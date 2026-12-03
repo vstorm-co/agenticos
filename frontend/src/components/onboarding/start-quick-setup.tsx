@@ -59,7 +59,11 @@ import { StartSubscriptions } from "./start-subscriptions";
 import { SubscriptionModelForm } from "@/components/agents/subscription-model-form";
 import { useSavedChatControls } from "@/hooks/use-saved-chat-controls";
 import { useSubscriptionAccounts } from "@/hooks/use-subscription-accounts";
-import { SUBSCRIPTION_PROVIDERS, subscriptionBelongsTo } from "@/lib/subscription-accounts-api";
+import {
+  SUBSCRIPTION_PROVIDERS,
+  subscriptionBelongsTo,
+  type SubscriptionProvider,
+} from "@/lib/subscription-accounts-api";
 import { StartTypedMessage } from "./start-typed-message";
 import styles from "./start-quick-setup.module.css";
 
@@ -345,19 +349,41 @@ function AiStep({ onSent, onDone }: { onSent: () => void; onDone: () => void }) 
  */
 function SubscriptionModel() {
   const t = useTranslations("start.quick.ai");
+  const names = useTranslations("subscriptionAccounts.providers");
   const accounts = useSubscriptionAccounts().accounts.data?.items ?? [];
   const saved = useSavedChatControls();
-  const provider = SUBSCRIPTION_PROVIDERS.find((candidate) =>
+  const connected = SUBSCRIPTION_PROVIDERS.filter((candidate) =>
     accounts.some(
       (account) =>
         subscriptionBelongsTo(account, candidate) && !account.disabled && !account.unavailable,
     ),
   );
+  const [picked, setPicked] = useState<SubscriptionProvider | null>(null);
+  // Every connected service is offered: the one just signed into is not
+  // necessarily the first in the catalog's order.
+  const provider = picked !== null && connected.includes(picked) ? picked : connected.at(0);
   if (provider === undefined) return null;
   return (
     <div className="space-y-3 border-t pt-4">
       <p className="text-sm font-medium">{t("pickModel")}</p>
+      {connected.length > 1 && (
+        <div className="flex flex-wrap gap-2" role="group" aria-label={t("pickModel")}>
+          {connected.map((candidate) => (
+            <Button
+              key={candidate}
+              type="button"
+              size="sm"
+              variant={candidate === provider ? "secondary" : "ghost"}
+              aria-pressed={candidate === provider}
+              onClick={() => setPicked(candidate)}
+            >
+              {names(candidate)}
+            </Button>
+          ))}
+        </div>
+      )}
       <SubscriptionModelForm
+        key={provider}
         provider={provider}
         onCreated={(profile) => saved.update({ modelProfileId: profile.id })}
       />
@@ -436,10 +462,13 @@ function TaskStep({ data, onConnect }: { data: Onboarding; onConnect: () => void
   const starterModel = data.can_prepare && data.agents.length === 0 ? shared : undefined;
   // A subscription answers its own person's chats: a turn that brings it
   // publishes the starter for it, so the examples run on it.
-  const own =
+  // The model the person picked from their subscription, where it is still
+  // usable; the first one only when it is not.
+  const ownModels =
     shared === undefined
-      ? profiles.find((profile) => usableForAgents(profile) && profile.signs_in === true)
-      : undefined;
+      ? profiles.filter((profile) => usableForAgents(profile) && profile.signs_in === true)
+      : [];
+  const own = ownModels.find((profile) => profile.id === saved.modelProfileId) ?? ownModels.at(0);
   const settingsReady = (!appAdmin || deployment.settings !== null) && loaded;
   const agent = data.agents.at(0);
   const preparing = starterModel !== undefined && agent === undefined;

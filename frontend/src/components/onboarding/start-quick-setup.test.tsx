@@ -23,6 +23,7 @@ const env = vi.hoisted(() => ({
   saveStart: vi.fn(),
   prepare: vi.fn(),
   saveControls: vi.fn(),
+  savedModel: null as string | null,
 }));
 
 vi.mock("next/navigation", () => ({
@@ -89,7 +90,7 @@ vi.mock("@/hooks/use-start", () => ({
   }),
 }));
 vi.mock("@/hooks/use-saved-chat-controls", () => ({
-  useSavedChatControls: () => ({ update: env.saveControls }),
+  useSavedChatControls: () => ({ update: env.saveControls, modelProfileId: env.savedModel }),
 }));
 vi.mock("@/hooks/use-subscription-accounts", () => ({
   useSubscriptionAccounts: () => ({ accounts: { data: { items: env.accounts } } }),
@@ -137,6 +138,7 @@ beforeEach(() => {
   env.navigation = null;
   env.profiles = [];
   env.accounts = [];
+  env.savedModel = null;
   env.createOrg.mockResolvedValue({ id: "created" });
   // Saving updates the experience the conversation reads its answer back from.
   env.saveExperience.mockImplementation(
@@ -297,6 +299,24 @@ it("asks which model a connected subscription should answer with, and keeps it f
   expect(env.saveControls).toHaveBeenCalledWith({ modelProfileId: "claude-sonnet" });
 });
 
+it("offers every connected subscription service, not only the first", async () => {
+  env.personal = false;
+  env.search = "start-step=quick.ai";
+  env.accounts = [
+    { name: "ada-claude", provider: "claude", disabled: false, unavailable: false },
+    { name: "ada-codex", provider: "codex", disabled: false, unavailable: false },
+  ];
+  const user = userEvent.setup();
+  render(<StartQuickSetup data={data} />);
+  await question("Now the important part: how should your agents reach a model?");
+  await user.click(screen.getByRole("button", { name: /My subscription/ }));
+  expect(within(thread()).getByRole("button", { name: "claude model form" })).toBeVisible();
+
+  await user.click(within(thread()).getByRole("button", { name: "ChatGPT (Codex)" }));
+  expect(within(thread()).getByRole("button", { name: "codex model form" })).toBeVisible();
+  expect(within(thread()).queryByRole("button", { name: "claude model form" })).toBeNull();
+});
+
 const taskData: Onboarding = { ...data, organization_id: "company", can_prepare: true };
 
 it("prepares the starter on a shared model, never on one reaching a subscription", async () => {
@@ -335,4 +355,24 @@ it("opens the examples on a person's own subscription when it is the only model"
   expect(opened.pathname).toBe("/chat");
   expect(opened.searchParams.get("with")).toBeNull();
   expect(opened.searchParams.get("example")).toBe("meeting");
+});
+
+it("opens the examples on the subscription model the person picked", async () => {
+  env.personal = false;
+  env.search = "start-step=quick.task";
+  // Listed by label, so the picked model is not the first one.
+  env.profiles = [
+    { id: "haiku", label: "Claude Haiku", signs_in: true, fallback_profile_ids: [] },
+    { id: "sonnet", label: "Claude Sonnet", signs_in: true, fallback_profile_ids: [] },
+  ];
+  env.savedModel = "sonnet";
+  const user = userEvent.setup();
+  render(<StartQuickSetup data={taskData} />);
+  expect(
+    await screen.findByText(/Your Claude Sonnet subscription answers your own chats/),
+  ).toBeVisible();
+
+  await user.click(screen.getByRole("button", { name: /Turn meeting notes into an action plan/ }));
+  await waitFor(() => expect(env.push).toHaveBeenCalledTimes(1));
+  expect(env.saveControls).toHaveBeenCalledWith({ modelProfileId: "sonnet" });
 });
