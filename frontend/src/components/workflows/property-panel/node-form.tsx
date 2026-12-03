@@ -1459,9 +1459,7 @@ function NodeFields({
       : objectFields(configSchema, defsOf(configSchema)).filter(
           (entry) =>
             entry.schema["x-internal"] !== true &&
-            (definition.id !== "code.python.actions" ||
-              (entry.name !== "use_workflow_tools" &&
-                (entry.name !== "actions" || Object.keys(record(node.config.actions)).length > 0))),
+            (definition.id !== "code.python.actions" || entry.name !== "use_workflow_tools"),
         );
   // An MCP tool's arguments, once its schema is known, are one field per
   // argument - each bound on its own as `arguments/<name>` - not one object.
@@ -1640,6 +1638,7 @@ function NodeFields({
               <PythonActions
                 editingAction={editingAction}
                 catalog={catalog}
+                schema={entry.schema}
                 value={record(node.config.actions)}
                 disabled={disabled}
                 onChange={(actions) => updateNodeConfig(node.id, { ...node.config, actions })}

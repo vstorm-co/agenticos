@@ -1,6 +1,7 @@
 "use client";
 
 import { common, createLowlight } from "lowlight";
+import { Maximize2 } from "lucide-react";
 import {
   useId,
   useLayoutEffect,
@@ -9,11 +10,24 @@ import {
   useState,
   type KeyboardEvent,
   type ReactElement,
+  type ReactNode,
+  type RefObject,
   type UIEvent,
 } from "react";
 import { useTranslations } from "next-intl";
 
 import { toReact } from "@/components/files/code-highlight";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { NativeSelect } from "@/components/ui/native-select";
+import { DIALOG_CANVAS, DIALOG_FILL } from "@/lib/dialog-sizes";
 import {
   type CodeLanguage,
   type Edit,
@@ -25,7 +39,6 @@ import {
   newline,
   typePair,
 } from "@/lib/workflows/code-editing";
-import { NativeSelect } from "@/components/ui/native-select";
 import { cn } from "@/lib/utils";
 
 // The set the chat's fenced blocks use, so the colours are the same `hljs-*`
@@ -35,6 +48,91 @@ const lowlight = createLowlight(common);
 /** The rows the editor opens at, and grows to before it scrolls. */
 const MIN_ROWS = 8;
 const MAX_ROWS = 28;
+
+type CodeEditorProps = {
+  id: string;
+  language: CodeLanguage;
+  value: string;
+  onChange: (next: string) => void;
+  label: string;
+  placeholder?: string;
+  disabled?: boolean;
+  actionCalls?: readonly ReactElement[];
+  /** Keep room for action setup and offer a larger editor for long scripts. */
+  compact?: boolean;
+  /** The keys of the bound `args`, offered as a key is typed. */
+  argKeys: readonly string[];
+};
+
+export function CodeEditor(props: CodeEditorProps) {
+  const t = useTranslations("workflows");
+  const inline = useRef<HTMLTextAreaElement>(null);
+  const expanded = useRef<HTMLTextAreaElement>(null);
+  const { language, value } = props;
+  const highlighted = useMemo(
+    () => toReact(lowlight.highlight(language, `${value}\n`).children),
+    [language, value],
+  );
+
+  return (
+    <div className="space-y-1.5">
+      {props.compact && (
+        <Dialog
+          onOpenChange={(open) => {
+            if (!open && inline.current && expanded.current) {
+              inline.current.setSelectionRange(
+                expanded.current.selectionStart,
+                expanded.current.selectionEnd,
+              );
+            }
+          }}
+        >
+          <div className="flex justify-end">
+            <DialogTrigger asChild>
+              <Button type="button" size="sm" variant="outline">
+                <Maximize2 aria-hidden />
+                {t("codeFullView")}
+              </Button>
+            </DialogTrigger>
+          </div>
+          <DialogContent
+            aria-describedby={undefined}
+            className={cn(DIALOG_CANVAS, DIALOG_FILL)}
+            onOpenAutoFocus={(event) => {
+              event.preventDefault();
+              expanded.current?.focus();
+              expanded.current?.setSelectionRange(
+                inline.current?.selectionStart ?? 0,
+                inline.current?.selectionEnd ?? 0,
+              );
+            }}
+            onEscapeKeyDown={(event) => {
+              // While editing, Escape releases Tab so it can reach the dialog controls.
+              if (event.target === expanded.current && !props.disabled) event.preventDefault();
+            }}
+          >
+            <DialogHeader>
+              <DialogTitle>{props.label}</DialogTitle>
+            </DialogHeader>
+            <CodeEditorField
+              {...props}
+              id={`${props.id}-full`}
+              area={expanded}
+              highlighted={highlighted}
+              expanded
+            />
+            <DialogClose asChild>
+              <Button type="button" className="self-end">
+                {t("nodeEditorDone")}
+              </Button>
+            </DialogClose>
+          </DialogContent>
+        </Dialog>
+      )}
+      <CodeEditorField {...props} area={inline} highlighted={highlighted} />
+    </div>
+  );
+}
 
 /**
  * A code field for a Python or JavaScript step: highlighted as it is typed, with
@@ -48,7 +146,7 @@ const MAX_ROWS = 28;
  * font, padding and scroll. Tab is the editor's until Escape is pressed, and
  * then the next Tab leaves it, so the field never traps the keyboard.
  */
-export function CodeEditor({
+function CodeEditorField({
   id,
   language,
   value,
@@ -59,34 +157,24 @@ export function CodeEditor({
   argKeys,
   actionCalls,
   compact = false,
-}: {
-  id: string;
-  language: CodeLanguage;
-  value: string;
-  onChange: (next: string) => void;
-  label: string;
-  placeholder?: string;
-  disabled?: boolean;
-  actionCalls?: readonly ReactElement[];
-  /** Keep the actions step's setup and bindings visible beside a short script. */
-  compact?: boolean;
-  /** The keys of the bound `args`, offered as a key is typed. */
-  argKeys: readonly string[];
+  area,
+  highlighted,
+  expanded = false,
+}: CodeEditorProps & {
+  area: RefObject<HTMLTextAreaElement | null>;
+  highlighted: ReactNode;
+  expanded?: boolean;
 }) {
   const t = useTranslations("workflows");
   const listId = useId();
-  const area = useRef<HTMLTextAreaElement>(null);
   const underlay = useRef<HTMLPreElement>(null);
   const marks = useRef<HTMLPreElement>(null);
+  const gutter = useRef<HTMLPreElement>(null);
   const pending = useRef<{ start: number; end: number } | null>(null);
   const [released, setReleased] = useState(false);
   const [caret, setCaret] = useState<number | null>(null);
   const [active, setActive] = useState(0);
 
-  const highlighted = useMemo(
-    () => toReact(lowlight.highlight(language, `${value}\n`).children),
-    [value, language],
-  );
   const typing = caret === null ? null : argKeyAt(value, caret, language);
   const pair = caret === null ? null : matchingBracket(value, caret);
   // Each key offered with the edit that completes it, worked out while the
@@ -98,9 +186,11 @@ export function CodeEditor({
           .filter((key) => key.startsWith(typing.prefix) && key !== typing.prefix)
           .map((key) => ({ key, edit: completeArg(value, caret, typing, key) }));
   const open = offered.length > 0;
-  const rows = Math.min(
-    compact ? 16 : MAX_ROWS,
-    Math.max(compact ? 6 : MIN_ROWS, value.split("\n").length + 1),
+  const lineCount = value.split("\n").length;
+  const rows = Math.min(compact ? 16 : MAX_ROWS, Math.max(compact ? 6 : MIN_ROWS, lineCount + 1));
+  const lineNumbers = useMemo(
+    () => (expanded ? Array.from({ length: lineCount }, (_, index) => index + 1).join("\n") : ""),
+    [expanded, lineCount],
   );
 
   useLayoutEffect(() => {
@@ -108,7 +198,7 @@ export function CodeEditor({
     if (target === null || area.current === null) return;
     area.current.setSelectionRange(target.start, target.end);
     pending.current = null;
-  }, [value]);
+  }, [area, value]);
 
   const apply = (edit: Edit) => {
     setCaret(edit.end);
@@ -167,89 +257,116 @@ export function CodeEditor({
   };
 
   const sync = (event: UIEvent<HTMLTextAreaElement>) => {
+    const { scrollTop, scrollLeft } = event.currentTarget;
     for (const pane of [underlay.current, marks.current]) {
       if (pane !== null) {
-        pane.scrollTop = event.currentTarget.scrollTop;
-        pane.scrollLeft = event.currentTarget.scrollLeft;
+        pane.scrollTop = scrollTop;
+        pane.scrollLeft = scrollLeft;
       }
     }
+    if (gutter.current !== null) gutter.current.style.transform = `translateY(${-scrollTop}px)`;
   };
 
-  const shared = "p-3 font-mono text-xs leading-5 whitespace-pre-wrap break-words";
+  const font = "p-3 font-mono text-xs leading-5";
+  const shared = cn(font, expanded ? "whitespace-pre" : "whitespace-pre-wrap break-words");
+  const layer = cn(
+    "pointer-events-none absolute inset-0 m-0",
+    expanded ? "overflow-auto [scrollbar-color:transparent_transparent]" : "overflow-hidden",
+  );
+
+  const panes = (
+    <>
+      <pre ref={underlay} aria-hidden className={cn(shared, layer, "hljs")}>
+        {highlighted}
+      </pre>
+      {pair !== null && (
+        // The same text again, invisible, with the two brackets boxed: laid
+        // over the highlighting so it keeps its colours.
+        <pre
+          ref={(pane) => {
+            marks.current = pane;
+            // Mounted as the caret reaches a bracket, into a field that may be
+            // scrolled already.
+            if (pane !== null && area.current !== null) {
+              pane.scrollTop = area.current.scrollTop;
+              pane.scrollLeft = area.current.scrollLeft;
+            }
+          }}
+          aria-hidden
+          data-testid="bracket-match"
+          className={cn(shared, layer, "text-transparent")}
+        >
+          {value.slice(0, pair[0])}
+          <mark className="ring-foreground/40 rounded-[2px] bg-transparent text-transparent ring-1">
+            {value[pair[0]]}
+          </mark>
+          {value.slice(pair[0] + 1, pair[1])}
+          <mark className="ring-foreground/40 rounded-[2px] bg-transparent text-transparent ring-1">
+            {value[pair[1]]}
+          </mark>
+          {`${value.slice(pair[1] + 1)}\n`}
+        </pre>
+      )}
+      <textarea
+        ref={area}
+        id={id}
+        value={value}
+        aria-label={label}
+        aria-autocomplete="list"
+        aria-controls={open ? listId : undefined}
+        aria-activedescendant={open ? `${listId}-${active}` : undefined}
+        placeholder={placeholder}
+        disabled={disabled && !expanded}
+        readOnly={disabled && expanded}
+        wrap={expanded ? "off" : undefined}
+        spellCheck={false}
+        autoCapitalize="off"
+        autoCorrect="off"
+        onChange={(event) => {
+          setCaret(event.target.selectionEnd);
+          onChange(event.target.value);
+        }}
+        onSelect={disabled ? undefined : (event) => setCaret(event.currentTarget.selectionEnd)}
+        onKeyDown={disabled ? undefined : onKeyDown}
+        onBlur={() => setCaret(null)}
+        onScroll={sync}
+        className={cn(
+          shared,
+          "caret-foreground text-foreground/0 placeholder:text-muted-foreground absolute inset-0 h-full w-full resize-none overflow-auto bg-transparent outline-none",
+        )}
+      />
+    </>
+  );
 
   return (
-    <div className="space-y-1.5">
+    <div className={expanded ? "flex min-h-0 min-w-0 flex-1 flex-col gap-1.5" : "space-y-1.5"}>
       <div
         className={cn(
           "border-input focus-within:ring-ring/50 relative rounded-md border focus-within:ring-[3px]",
-          disabled && "opacity-60",
+          disabled && !expanded && "opacity-60",
+          expanded && "flex min-h-0 flex-1",
         )}
-        style={{ height: `calc(${rows} * 1.25rem + 1.5rem)` }}
+        style={expanded ? undefined : { height: `calc(${rows} * 1.25rem + 1.5rem)` }}
       >
-        <pre
-          ref={underlay}
-          aria-hidden
-          className={cn(shared, "hljs pointer-events-none absolute inset-0 m-0 overflow-hidden")}
-        >
-          {highlighted}
-        </pre>
-        {pair !== null && (
-          // The same text again, invisible, with the two brackets boxed: laid
-          // over the highlighting so it keeps its colours.
-          <pre
-            ref={(pane) => {
-              marks.current = pane;
-              // Mounted as the caret reaches a bracket, into a field that may be
-              // scrolled already.
-              if (pane !== null && area.current !== null) {
-                pane.scrollTop = area.current.scrollTop;
-                pane.scrollLeft = area.current.scrollLeft;
-              }
-            }}
-            aria-hidden
-            data-testid="bracket-match"
-            className={cn(
-              shared,
-              "pointer-events-none absolute inset-0 m-0 overflow-hidden text-transparent",
-            )}
-          >
-            {value.slice(0, pair[0])}
-            <mark className="ring-foreground/40 rounded-[2px] bg-transparent text-transparent ring-1">
-              {value[pair[0]]}
-            </mark>
-            {value.slice(pair[0] + 1, pair[1])}
-            <mark className="ring-foreground/40 rounded-[2px] bg-transparent text-transparent ring-1">
-              {value[pair[1]]}
-            </mark>
-            {`${value.slice(pair[1] + 1)}\n`}
-          </pre>
+        {expanded ? (
+          <>
+            <div
+              aria-hidden
+              className="border-input bg-muted/40 text-muted-foreground shrink-0 overflow-hidden rounded-l-md border-r"
+            >
+              <pre
+                ref={gutter}
+                data-testid="code-line-numbers"
+                className={cn(font, "m-0 text-right")}
+              >
+                {lineNumbers}
+              </pre>
+            </div>
+            <div className="relative min-w-0 flex-1">{panes}</div>
+          </>
+        ) : (
+          panes
         )}
-        <textarea
-          ref={area}
-          id={id}
-          value={value}
-          aria-label={label}
-          aria-autocomplete="list"
-          aria-controls={open ? listId : undefined}
-          aria-activedescendant={open ? `${listId}-${active}` : undefined}
-          placeholder={placeholder}
-          disabled={disabled}
-          spellCheck={false}
-          autoCapitalize="off"
-          autoCorrect="off"
-          onChange={(event) => {
-            setCaret(event.target.selectionEnd);
-            onChange(event.target.value);
-          }}
-          onSelect={(event) => setCaret(event.currentTarget.selectionEnd)}
-          onKeyDown={onKeyDown}
-          onBlur={() => setCaret(null)}
-          onScroll={sync}
-          className={cn(
-            shared,
-            "caret-foreground text-foreground/0 placeholder:text-muted-foreground absolute inset-0 h-full w-full resize-none overflow-auto bg-transparent outline-none",
-          )}
-        />
       </div>
       {open && (
         <ul
@@ -303,7 +420,9 @@ export function CodeEditor({
           {actionCalls}
         </NativeSelect>
       )}
-      <p className="text-muted-foreground text-xs">{t("codeKeysHint")}</p>
+      {(!expanded || !disabled) && (
+        <p className="text-muted-foreground text-xs">{t("codeKeysHint")}</p>
+      )}
     </div>
   );
 }

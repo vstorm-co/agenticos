@@ -1,14 +1,15 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { ArrowDownRight, Braces, Code2, Trash2 } from "lucide-react";
+import { ArrowDownRight, Braces, Code2, Plus, Trash2 } from "lucide-react";
 
-import { Button } from "@/components/ui";
+import { Button, Input, Label, NativeSelect } from "@/components/ui";
 import { JsonView } from "@/components/ui/json-view";
 import { NativeDisclosure } from "@/components/ui/native-disclosure";
 import { HIDDEN_CATEGORIES } from "@/components/workflows/node-visuals";
 import { useMcpToolSchema } from "@/components/workflows/pickers/mcp-tool-picker";
+import { nodeCopyKey } from "@/lib/workflows/node-copy";
 import type { NodeCatalog, NodeDefinition } from "@/lib/workflows/types";
 import { NodeTile } from "@/components/workflows/node-tile";
 
@@ -185,9 +186,96 @@ export function PythonActionsGuide({
   );
 }
 
-/** Edit the actions already saved on this step. */
+function NewFunctionBinding({
+  actions,
+  schema,
+  bindings,
+  onBind,
+}: {
+  actions: readonly NodeDefinition[];
+  schema: Config;
+  bindings: Config;
+  onBind: (name: string, action: NodeDefinition) => void;
+}) {
+  const t = useTranslations("workflows");
+  const actionId = useId();
+  const nameId = useId();
+  const [selection, setSelection] = useState("");
+  const [name, setName] = useState("");
+  const actionKey = (action: NodeDefinition) => `${action.id}@${action.version}`;
+  const selected = actions.find((action) => actionKey(action) === selection);
+  const propertyNames = schema.propertyNames;
+  const forbidden =
+    isRecord(propertyNames) && isRecord(propertyNames.not) ? propertyNames.not.enum : undefined;
+  const reservedNames = Array.isArray(forbidden) ? forbidden : [];
+  const valid = (alias: string) =>
+    /^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(alias) &&
+    // Generated calls must keep their names when a new binding is added.
+    !/^(workflow|step|mcp)__/.test(alias) &&
+    !reservedNames.includes(alias) &&
+    !Object.hasOwn(bindings, alias);
+
+  function select(key: string) {
+    setSelection(key);
+    const action = actions.find((candidate) => actionKey(candidate) === key);
+    if (!action) return;
+    const stem = nodeCopyKey(action.id).slice(0, 60);
+    const base = /^[a-z]/.test(stem) ? stem : "action";
+    let candidate = base;
+    for (let suffix = 2; !valid(candidate); suffix += 1) candidate = `${base}_${suffix}`;
+    setName(candidate);
+  }
+
+  const validName = valid(name);
+  return (
+    <div className="space-y-2 rounded-md border p-3">
+      <Label htmlFor={actionId}>{t("pythonActionToBind")}</Label>
+      <NativeSelect
+        id={actionId}
+        value={selection}
+        onChange={(event) => select(event.target.value)}
+      >
+        <option value="">{t("pythonSelectAction")}</option>
+        {actions.map((action) => (
+          <option key={actionKey(action)} value={actionKey(action)}>
+            {action.name} · {actionKey(action)}
+          </option>
+        ))}
+      </NativeSelect>
+      {selected && (
+        <>
+          <Label htmlFor={nameId}>{t("pythonFunctionName")}</Label>
+          <Input
+            id={nameId}
+            value={name}
+            maxLength={64}
+            autoComplete="off"
+            spellCheck={false}
+            aria-invalid={!validName}
+            onChange={(event) => setName(event.target.value)}
+          />
+          {name && !validName && (
+            <p className="text-destructive text-xs">{t("pythonInvalidName")}</p>
+          )}
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={!validName}
+            onClick={() => onBind(name, selected)}
+          >
+            {t("pythonAddBinding")}
+          </Button>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Create and edit the fixed action settings used by this step's Python functions. */
 export function PythonActions({
   catalog,
+  schema,
   value,
   disabled,
   onChange,
@@ -195,6 +283,7 @@ export function PythonActions({
   editingAction,
 }: {
   catalog: NodeCatalog;
+  schema: Config;
   editingAction?: ActionEditorSelection;
   value: Config;
   disabled?: boolean;
@@ -207,11 +296,49 @@ export function PythonActions({
   ) => ReactNode;
 }) {
   const t = useTranslations("workflows");
+  const [adding, setAdding] = useState(false);
   const ownSelection = useState<string | null>(null);
   const [editing, setEditing] = editingAction ?? ownSelection;
+  const available = catalog.items.filter(
+    (action) => action.python_callable && !HIDDEN_CATEGORIES.has(action.category),
+  );
+  const count = Object.keys(value).length;
+  const canAdd = !disabled && available.length > 0;
+  const atLimit = typeof schema.maxProperties === "number" && count >= schema.maxProperties;
+  if (!canAdd && count === 0) return null;
   return (
     <div className="space-y-3">
-      <p className="text-xs font-medium">{t("pythonActions")}</p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs font-medium">{t("pythonActions")}</p>
+        {canAdd && (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            aria-expanded={adding && !atLimit}
+            disabled={atLimit}
+            onClick={() => setAdding(!adding)}
+          >
+            <Plus aria-hidden />
+            {t("pythonBindFunction")}
+          </Button>
+        )}
+      </div>
+      {canAdd && adding && !atLimit && (
+        <NewFunctionBinding
+          actions={available}
+          schema={schema}
+          bindings={value}
+          onBind={(name, action) => {
+            onChange({
+              [name]: { type: action.id, version: action.version, config: {} },
+              ...value,
+            });
+            setEditing(name);
+            setAdding(false);
+          }}
+        />
+      )}
       {boundPythonActions(catalog, value).map((bound) => {
         const { name, binding, action, signature } = bound;
         const outputKeys = properties(action?.output_schema ?? null);
