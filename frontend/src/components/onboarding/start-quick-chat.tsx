@@ -115,7 +115,7 @@ export function ConversationFrame({
     }),
     [],
   );
-  const { scroller, thread, spacer } = useAnchoredScroll(
+  const { scroller, thread } = useFollowingScroll(
     conversation.turn,
     !conversation.reducedMotion,
   );
@@ -170,7 +170,6 @@ export function ConversationFrame({
             </TypingGate.Provider>
           )}
         </div>
-        <div ref={spacer} aria-hidden />
       </div>
       <div className={styles.dock}>
         {/* Zero until something is measured, so even the first controls -
@@ -301,8 +300,8 @@ export const AgentTurn = forwardRef<HTMLDivElement, { children: ReactNode; conti
 );
 
 /**
- * The person's turn. It anchors the scroll: once it is sent the thread moves it
- * to the top, with the agent's reply arriving under it.
+ * The person's turn. It bounds the scroll: following the conversation's end, the
+ * view never moves past the latest answer, so a long reply opens at its start.
  *
  * `answer` is `undefined` while what it says is still loading and `null` for a
  * question that was skipped.
@@ -461,54 +460,77 @@ export function Replies({ children }: { children: ReactNode }) {
   return <div className={styles.replies}>{children}</div>;
 }
 
-/** Gap kept between the top of the thread's viewport and the turn it moves up. */
+/** Gap kept between the top of the thread's viewport and the person's answer at most. */
 const ANCHOR_GAP_PX = 16;
 
+/** How close to where it should rest the view counts as still following the conversation. */
+const FOLLOW_SLACK_PX = 24;
+
 /**
- * Scroll as the chat does after a message is sent: the person's last turn
- * moves to the top and the agent's reply arrives under it, rather than the
- * page jumping to its foot.
+ * Keep the conversation's end in view, as a chat does.
  *
- * The thread is usually too short to scroll that far, so the spacer after it
- * reserves the room below, and gives it back as the reply grows into it. Each
- * `turn` moves the anchor once; between turns the reader scrolls freely.
- * Returns the refs for the scrolling element, the thread and the spacer.
+ * The thread grows from the top: while it fits nothing moves at all, and once it
+ * does not, the view follows its end - but never past the person's latest answer
+ * (`[data-anchor]`), so a tall reply such as the tool catalog opens at its start
+ * instead of at its foot. Each `turn` moves the view once (smoothly after the
+ * first); after that it keeps following as the reply is typed and the dock
+ * changes height, until the reader scrolls away, and again once they come back.
+ * Returns the refs for the scrolling element and the thread.
  */
-export function useAnchoredScroll(turn: number, smooth: boolean) {
+export function useFollowingScroll(turn: number, smooth: boolean) {
   const scroller = useRef<HTMLDivElement>(null);
   const thread = useRef<HTMLDivElement>(null);
-  const spacer = useRef<HTMLDivElement>(null);
   const first = useRef(true);
   useLayoutEffect(() => {
     const scrolling = scroller.current;
     const content = thread.current;
-    const space = spacer.current;
-    if (!scrolling || !content || !space) return;
-    const offset = (element: Element) =>
-      element.getBoundingClientRect().top -
-      scrolling.getBoundingClientRect().top +
-      scrolling.scrollTop;
-    const anchorTop = () => {
+    if (!scrolling || !content) return;
+    const rest = () => {
+      const end = Math.max(0, scrolling.scrollHeight - scrolling.clientHeight);
       const anchors = content.querySelectorAll("[data-anchor]");
       const anchor = anchors.item(anchors.length - 1);
-      return anchor ? Math.max(0, offset(anchor) - ANCHOR_GAP_PX) : 0;
+      if (!anchor) return end;
+      const top =
+        anchor.getBoundingClientRect().top -
+        scrolling.getBoundingClientRect().top +
+        scrolling.scrollTop -
+        ANCHOR_GAP_PX;
+      return Math.min(end, Math.max(0, top));
     };
-    const reserve = () => {
-      const top = anchorTop();
-      const end = offset(content) + content.offsetHeight;
-      space.style.blockSize = `${Math.max(0, Math.ceil(top + scrolling.clientHeight - end))}px`;
-      return top;
+    const settle = (behavior: ScrollBehavior) => {
+      const top = rest();
+      if (Math.abs(scrolling.scrollTop - top) > 1) scrolling.scrollTo({ top, behavior });
     };
-    const top = reserve();
-    scrolling.scrollTo({ top, behavior: smooth && !first.current ? "smooth" : "auto" });
+    settle(smooth && !first.current ? "smooth" : "auto");
     first.current = false;
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(() => reserve());
-    observer.observe(content);
-    observer.observe(scrolling);
-    return () => observer.disconnect();
+    let following = true;
+    // Only the reader's own wheel or swipe stops the following; reaching the
+    // resting place again, by any scroll, resumes it.
+    const leave = () => {
+      following = false;
+    };
+    const onScroll = () => {
+      if (Math.abs(scrolling.scrollTop - rest()) <= FOLLOW_SLACK_PX) following = true;
+    };
+    scrolling.addEventListener("wheel", leave, { passive: true });
+    scrolling.addEventListener("touchmove", leave, { passive: true });
+    scrolling.addEventListener("scroll", onScroll, { passive: true });
+    const observer =
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(() => {
+            if (following) settle("auto");
+          });
+    observer?.observe(content);
+    observer?.observe(scrolling);
+    return () => {
+      observer?.disconnect();
+      scrolling.removeEventListener("wheel", leave);
+      scrolling.removeEventListener("touchmove", leave);
+      scrolling.removeEventListener("scroll", onScroll);
+    };
   }, [turn, smooth]);
-  return { scroller, thread, spacer };
+  return { scroller, thread };
 }
 
 /**
