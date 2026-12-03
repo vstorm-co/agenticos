@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import {
@@ -80,7 +80,7 @@ const CONNECTED_PAUSE_MS = 700;
  * dashboard's Finish setup list. New accounts join by invitation until the
  * owner says otherwise there.
  */
-export function StartQuickSetup({ data }: { data: Onboarding }) {
+export function StartQuickSetup({ data, notice }: { data: Onboarding; notice?: ReactNode }) {
   const t = useTranslations("start.quick");
   const { appName } = useBranding();
   const search = useSearchParams();
@@ -120,6 +120,7 @@ export function StartQuickSetup({ data }: { data: Onboarding }) {
         <StepProgress steps={QUICK_STEPS} step={step} name={(item) => t(`steps.${item}`)} />
       }
       conversation={conversation}
+      notice={notice}
       history={QUICK_STEPS.slice(0, index).map((item, position) => (
         <Exchange key={item} step={item} fresh={conversation.turn > 0 && position === index - 1} />
       ))}

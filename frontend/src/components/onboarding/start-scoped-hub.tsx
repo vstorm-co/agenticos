@@ -112,9 +112,10 @@ export function StartScopedHub({ data, children }: { data: Onboarding; children?
           : undefined,
       }}
     >
-      {children}
+      {/* A conversation fills the screen, so it places the slot itself. */}
+      {!quick && current !== "personal" && children}
       {quick ? (
-        <StartQuickSetup data={data} />
+        <StartQuickSetup data={data} notice={children} />
       ) : current === null ? (
         <StartAllDone data={data} />
       ) : current !== "personal" ? (
@@ -129,7 +130,7 @@ export function StartScopedHub({ data, children }: { data: Onboarding; children?
           pending={state.saveScope.isPending}
         />
       ) : (
-        <StartMember key={`${userId}:${data.organization_id}`} data={data} />
+        <StartMember key={`${userId}:${data.organization_id}`} data={data} notice={children} />
       )}
     </StartScopeProvider>
   );

@@ -171,6 +171,28 @@ it("offers received invitations inline during preferences when no staged flow ex
   expect(screen.queryByText("Staged invitation inline")).not.toBeInTheDocument();
 });
 
+it("does not ask somebody who has just joined from an invitation to prove a mailbox", () => {
+  env.entry = "joined";
+  render(<StartEntry />);
+  expect(screen.getByRole("heading", { name: "Personal preferences" })).toBeVisible();
+  expect(screen.queryByText("Received invitations inline")).not.toBeInTheDocument();
+});
+
+it("does not offer the deployment's administrator the received invitations", () => {
+  env.entry = "account";
+  useAuthStore.setState({
+    user: {
+      id: "admin",
+      email: "admin@example.com",
+      is_active: true,
+      is_app_admin: true,
+      created_at: "2026-01-01T00:00:00Z",
+    },
+  });
+  render(<StartEntry />);
+  expect(screen.queryByText("Received invitations inline")).not.toBeInTheDocument();
+});
+
 it.each(["account", "joined"])(
   "does not restart completed preferences after a %s refresh",
   (entry) => {

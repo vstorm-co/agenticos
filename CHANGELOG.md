@@ -37,7 +37,7 @@ Two things are versioned separately from this file and worth knowing about:
 - The conversation list on /chat starts folded to its rail; expanding it is remembered in this browser.
 - Approval emails say what each waiting call does, such as "Send email in Gmail", and to whoever can decide them, where each call goes and what it is about, quoted briefly with credentials left out. The footer links to the project on GitHub.
 - An invitation link that has expired, been withdrawn or been used says so and offers sign-in instead of a retry. Somebody already signed in confirms before joining, somebody already in the organization is taken to it, and a wrong account is told which address was invited without being signed out. Forgot password returns to the invitation, and the invitation email shows the role and when it expires.
-- Onboarding offers to email a sign-in link to somebody signed in with a password, so the invitations sent to their address can be listed.
+- Onboarding offers to email a sign-in link to somebody who created an account on their own and signed in with a password, so the invitations sent to their address can be listed. Somebody who has just joined from an invitation, and the deployment's administrator, are not asked.
 - The dashboard's start card and the no-model card in chat use the same isometric scenes as the Discover tiles.
 - Personal, organization and deployment settings are one column of cards with the same header, and save through one bar at the foot of the column that appears only while something is unsaved. On a page with several forms it saves the changed ones in turn and stops at the first refusal. A list page's main action, such as Invite teammate, sits at the right of its header, and Notifications lists its optional emails as rows in one card.
 
@@ -49,6 +49,7 @@ Two things are versioned separately from this file and worth knowing about:
 - An open select with nothing to choose says so, and a vault key picker with no keys says "No keys yet", instead of opening as an empty sliver.
 - Discover's scenes are no longer dark olive slabs in the dark theme, and the dashboard header no longer leaves a gap above the view tabs.
 - The Event sources list fills the page.
+- Sign-up keeps its button busy until the next page opens, instead of offering Register again under the success message. An invitation's page no longer opens inside the console with an empty sidebar, so an invited person goes from sign-up straight to setup.
 - An invitation staged before sign-up is no longer lost to a slow registration, a wrong account or a full organization: it is spent only when the acceptance succeeds.
 
 ### Upgrading

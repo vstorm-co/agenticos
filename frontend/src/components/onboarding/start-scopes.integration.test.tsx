@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
@@ -69,8 +70,11 @@ vi.mock("./start-shared-stage", () => ({
   ),
 }));
 vi.mock("./start-member", () => ({
-  StartMember: ({ data }: { data: Onboarding }) => (
-    <h1>Personal start in {data.organization_name}</h1>
+  StartMember: ({ data, notice }: { data: Onboarding; notice?: ReactNode }) => (
+    <section aria-label="Personal conversation">
+      <h1>Personal start in {data.organization_name}</h1>
+      {notice}
+    </section>
   ),
 }));
 vi.mock("./start-language", () => ({ StartLanguage: () => null }));
@@ -146,6 +150,19 @@ it("opens an application administrator's first run as the setup conversation", (
   render(<StartScopedHub data={state()} />);
   expect(screen.getByRole("log", { name: "Setup conversation" })).toBeVisible();
   expect(screen.queryByText("Body deployment")).toBeNull();
+});
+
+it("puts an invitation inside the setup conversation's frame, under its top bar", () => {
+  render(
+    <StartScopedHub data={state()}>
+      <aside>Invitation slot</aside>
+    </StartScopedHub>,
+  );
+  // Above the frame it would push the dock off a screen the frame exactly fills.
+  const slot = screen.getByText("Invitation slot");
+  expect(slot.parentElement?.nextElementSibling).toContainElement(
+    screen.getByRole("log", { name: "Setup conversation" }),
+  );
 });
 
 it("does not let a future personal URL bypass new shared setup or reset completed personal progress", () => {
@@ -262,8 +279,15 @@ it("starts the personal conversation only after applicable shared phases, with n
         : scope,
     ),
   };
-  render(<StartScopedHub data={state()} />);
+  render(
+    <StartScopedHub data={state()}>
+      <aside>Invitation slot</aside>
+    </StartScopedHub>,
+  );
   expect(screen.getByRole("heading", { name: "Personal start in Acme" })).toBeVisible();
+  expect(screen.getByRole("region", { name: "Personal conversation" })).toContainElement(
+    screen.getByText("Invitation slot"),
+  );
   expect(screen.queryByRole("navigation", { name: "Setup stages" })).toBeNull();
   expect(env.save).not.toHaveBeenCalled();
   expect(env.saveScope).not.toHaveBeenCalled();

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { ArrowRight } from "lucide-react";
@@ -55,7 +55,7 @@ import styles from "./start-quick-setup.module.css";
  * leaves the last turn for the chat, by an example or directly; the sidebar's
  * reminder also goes once they have sent a message anywhere in it.
  */
-export function StartMember({ data }: { data: Onboarding }) {
+export function StartMember({ data, notice }: { data: Onboarding; notice?: ReactNode }) {
   const t = useTranslations("start.member");
   const quick = useTranslations("start.quick");
   const search = useSearchParams();
@@ -102,6 +102,7 @@ export function StartMember({ data }: { data: Onboarding }) {
       title={t("title", { workspace: data.organization_name })}
       progress={<StepProgress steps={plan} step={step} name={(item) => t(`steps.${item}`)} />}
       conversation={conversation}
+      notice={notice}
       history={plan.slice(0, index).map((item, position) => (
         <Exchange
           key={item}

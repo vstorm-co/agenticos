@@ -81,12 +81,19 @@ export function ConversationFrame({
   progress,
   conversation,
   history,
+  notice,
   children,
 }: {
   title: string;
   progress: ReactNode;
   conversation: Conversation;
   history: ReactNode;
+  /**
+   * Something about the account rather than this conversation, such as an
+   * invitation to accept. It gets a row of its own under the top bar: above the
+   * frame it would push the dock off a screen the frame exactly fills.
+   */
+  notice?: ReactNode;
   children: ReactNode;
 }) {
   const t = useTranslations("start.quick");
@@ -114,6 +121,7 @@ export function ConversationFrame({
           <ArrowUpRight className="size-4" aria-hidden />
         </Link>
       </header>
+      <div className={styles.notice}>{notice}</div>
       <div ref={scroller} className={styles.scroller}>
         <div
           ref={thread}
