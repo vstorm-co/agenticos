@@ -47,6 +47,15 @@ from the phone; `localhost` on a phone refers to the phone, not your development
 computer. The [browser/home-screen version](#installing-the-console-instead)
 remains an option without building the native app.
 
+The welcome screen offers **Scan a code** and **Enter the address**, and below
+them **I don't have a server**. That screen explains that AgenticOS runs on a
+server the phone connects to, that a company may already run one, and that the
+desktop app runs AgenticOS on a computer. **Get the desktop app** opens the
+[GitHub release](https://github.com/vstorm-co/agenticos/releases/latest) in the
+system browser. A desktop app's local workspace answers on that computer's
+loopback only, so the screen says plainly that the phone needs a server it can
+reach; the phone cannot connect to the local workspace.
+
 The release workflow opts in to each platform separately. Android uses
 `AGENTICOS_MOBILE_RELEASES_ENABLED=true`. iOS uses
 `AGENTICOS_TESTFLIGHT_ENABLED=true` and the signing configuration in

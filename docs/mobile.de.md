@@ -1,5 +1,5 @@
 ---
-source_sha: "055ae1ddd895"
+source_sha: "50ca82856765"
 ---
 
 # Die Telefon-App { #the-phone-app }
@@ -51,6 +51,17 @@ Gib beim Start die Adresse deines Deployments ein. Sie muss vom Telefon erreichb
 sein; `localhost` auf dem Telefon bezeichnet das Telefon, nicht den Entwicklungsrechner.
 Die [Browser-/Startbildschirm-Version](#installing-the-console-instead) funktioniert
 auch ohne eigenen nativen Build.
+
+Der Begrüßungsbildschirm bietet **Scan a code** und **Enter the address**, darunter
+**I don't have a server**. Dieser Bildschirm erklärt, dass AgenticOS auf einem
+Server läuft, mit dem sich das Telefon verbindet, dass eine Firma vielleicht schon
+einen betreibt und dass die Desktop-App AgenticOS auf einem Computer ausführt.
+**Get the desktop app** öffnet das
+[GitHub-Release](https://github.com/vstorm-co/agenticos/releases/latest) im
+Systembrowser. Der lokale Workspace der Desktop-App antwortet nur auf dem Loopback
+dieses Computers; deshalb sagt der Bildschirm klar, dass das Telefon einen Server
+braucht, den es erreichen kann. Mit dem lokalen Workspace kann sich das Telefon
+nicht verbinden.
 
 Im Release-Workflow lässt sich die Verteilung für jede Plattform einzeln aktivieren.
 Für Android gilt `AGENTICOS_MOBILE_RELEASES_ENABLED=true`. iOS verwendet

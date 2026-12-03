@@ -30,6 +30,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
+- The desktop app's first run says "Runs on this computer" instead of naming Docker, and gives the disk space and setup time up front. The phone app's welcome screen adds "I don't have a server", which explains what a server is and links to the desktop app.
 - On a phone, the main chat's `+` opens as an action sheet from the bottom edge, its actions and controls as grouped full-width rows, the way the other chats' sheet already did.
 - On a desktop, a chat answer's actions - copy, reply, retry, branch and rating - show when you point at it, the latest answer's included; a phone still keeps the latest answer's in view. The agent picker opens straight onto the agents, without a note above them.
 - The collapsed navigation rail drops the console version, which ran past its edge, and shows an available update as a green arrow instead; a folded group is a single ⋯ and an open one a plain rule.

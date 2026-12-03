@@ -1,5 +1,5 @@
 ---
-source_sha: "eeb11941fc95"
+source_sha: "748c10c1c082"
 ---
 
 # Die Desktop-App { #the-desktop-app }
@@ -112,7 +112,10 @@ Beim ersten Start fragt die App, wo AgenticOS ist:
 - **Auf diesem Computer.** Die App prüft Docker, richtet die veröffentlichten
   Images mit Konsole und API nur auf Loopback ein, legt Ihre Organisation und
   deren Besitzer an und startet, stoppt und aktualisiert diesen Stack danach aus
-  der Menüleiste.
+  der Menüleiste. Die Auswahl lautet „Runs on this computer“ und nennt den
+  Aufwand, bevor Sie sie wählen: etwa 4 GB Speicherplatz und 5–15 Minuten für die
+  Einrichtung, überwiegend für den Download von etwa 1 GB. Docker wird nur in
+  Meldungen zur Fehlerbehebung genannt.
 - **Auf dem Server Ihrer Organisation.** Geben Sie seine Adresse ein; ein bloßer
   Host (`agenticos.acme.com`) wird über HTTPS geöffnet. Sie melden sich in Ihrem
   eigenen Browser an (siehe [Anmelden](#signing-in)).
@@ -169,6 +172,17 @@ Das sind Startprüfungen, keine Kapazitätsgarantie für jede Aufgabe. Image-Dow
 zeigen Fortschritt und sind auf 30 Minuten begrenzt. **Retry** setzt dieselbe
 Instanz mit ihren vorhandenen Schlüsseln fort. Zur normalen Nutzung sind auf dem
 Host weder Git, Python, uv noch Node.js erforderlich.
+
+Die Schätzungen auf den Einrichtungsbildschirmen beruhen auf den veröffentlichten
+Images. Der lokale Stack lädt vier: das Backend (etwa 580 MB komprimiert), das
+Frontend, PostgreSQL mit pgvector und Valkey (zusammen etwa 320 MB), also etwa
+1 GB Download und etwa 3,9 GB auf der Festplatte im containerd-Image-Speicher von
+Docker. Die 5–15 Minuten sind dieser Download über eine Verbindung mit
+10–100 Mbit/s, dazu Entpacken und der erste Start. Fehlt die Laufzeitumgebung,
+kommen mit ihrem festgelegten Installer je nach Plattform 460–600 MB Download
+hinzu, und ein installiertes Docker Desktop belegt etwa 2,5 GB (2,4 GB gemessen
+für Docker Desktop 4.61 unter macOS). Aktualisieren Sie die Zahlen, wenn sich die
+Image-Liste oder die festgelegte Laufzeitumgebung ändert.
 
 Neue Instanzen verwenden die mit der App gelieferte Plattformversion. Ein Update
 der Desktop-App ersetzt nicht automatisch die Version einer laufenden Instanz.

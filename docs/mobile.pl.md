@@ -1,5 +1,5 @@
 ---
-source_sha: "055ae1ddd895"
+source_sha: "50ca82856765"
 ---
 
 # Aplikacja na telefon { #the-phone-app }
@@ -51,6 +51,15 @@ Przy uruchomieniu wpisz adres swojego wdrożenia. Musi być osiągalny z telefon
 `localhost` na telefonie oznacza telefon, nie komputer deweloperski. Możesz też
 korzystać z [wersji przeglądarkowej dodanej do ekranu głównego](#installing-the-console-instead)
 bez budowania natywnej aplikacji.
+
+Ekran powitalny oferuje **Scan a code** i **Enter the address**, a pod nimi
+**I don't have a server**. Ten ekran wyjaśnia, że AgenticOS działa na serwerze,
+z którym łączy się telefon, że firma może już mieć taki serwer i że aplikacja
+desktopowa uruchamia AgenticOS na komputerze. **Get the desktop app** otwiera
+[wydanie na GitHubie](https://github.com/vstorm-co/agenticos/releases/latest) w
+przeglądarce systemowej. Lokalny workspace aplikacji desktopowej odpowiada tylko
+na loopbacku tego komputera, więc ekran mówi wprost, że telefon potrzebuje
+serwera, do którego może dotrzeć; z lokalnym workspace'em telefon się nie połączy.
 
 Workflow wydawniczy włącza dystrybucję osobno dla każdej platformy. Android używa
 `AGENTICOS_MOBILE_RELEASES_ENABLED=true`. iOS używa `AGENTICOS_TESTFLIGHT_ENABLED=true`

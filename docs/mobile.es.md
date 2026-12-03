@@ -1,5 +1,5 @@
 ---
-source_sha: "055ae1ddd895"
+source_sha: "50ca82856765"
 ---
 
 # La app del móvil { #the-phone-app }
@@ -51,6 +51,16 @@ Al iniciar, introduce la dirección de tu despliegue. Debe ser accesible desde e
 teléfono; `localhost` en un teléfono se refiere al propio teléfono, no al ordenador
 de desarrollo. La [versión del navegador/pantalla de inicio](#installing-the-console-instead)
 permite usar la consola sin compilar la app nativa.
+
+La pantalla de bienvenida ofrece **Scan a code** y **Enter the address**, y debajo
+**I don't have a server**. Esa pantalla explica que AgenticOS se ejecuta en un
+servidor al que se conecta el teléfono, que una empresa puede tener ya uno y que la
+app de escritorio ejecuta AgenticOS en un ordenador. **Get the desktop app** abre
+la [versión de GitHub](https://github.com/vstorm-co/agenticos/releases/latest) en
+el navegador del sistema. El workspace local de la app de escritorio solo responde
+en el loopback de ese ordenador, así que la pantalla dice claramente que el
+teléfono necesita un servidor al que pueda llegar; el teléfono no puede conectarse
+al workspace local.
 
 El workflow de versiones activa la distribución por separado para cada plataforma.
 Android usa `AGENTICOS_MOBILE_RELEASES_ENABLED=true`. iOS usa

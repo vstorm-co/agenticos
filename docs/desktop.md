@@ -106,6 +106,9 @@ The first launch asks where AgenticOS is:
 - **On this computer.** The app checks for Docker, sets up the published images
   with the console and the API on loopback only, creates your organization and its
   owner, and from then on starts, stops and updates that stack from the menu bar.
+  The choice reads "Runs on this computer" and names the cost before you pick it:
+  about 4 GB of disk space and 5–15 minutes to set up, most of it downloading
+  about 1 GB. Docker is named only in troubleshooting messages.
 - **On your organization's server.** Type its address; a bare host
   (`agenticos.acme.com`) is opened over HTTPS. You sign in through your own
   browser (see [Signing in](#signing-in)).
@@ -156,6 +159,16 @@ also requires at least 3 GB of memory visible to its engine. These are startup
 checks, not workload sizing guarantees. Image downloads show progress and have a
 30-minute limit. **Retry** continues the same instance with its existing keys.
 Git, Python, uv and Node.js are not required on the host for ordinary app use.
+
+The setup screens' estimates come from the published images. The local stack
+pulls four: the backend (about 580 MB compressed), the frontend, PostgreSQL with
+pgvector and Valkey (about 320 MB together), so about 1 GB to download and about
+3.9 GB on disk in Docker's containerd image store. The 5–15 minutes is that
+download over a 10–100 Mbit/s connection, plus unpacking and the first start.
+When the runtime is missing, its pinned installer adds 460–600 MB to download,
+depending on the platform, and an installed Docker Desktop takes about 2.5 GB
+(2.4 GB measured for Docker Desktop 4.61 on macOS). Update the figures when the image list or the pinned
+runtime changes.
 
 New instances pin the platform version shipped with the app. Updating the desktop
 app does not silently replace a running instance's version. **Update local workspace** downloads

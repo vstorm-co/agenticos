@@ -1,5 +1,5 @@
 ---
-source_sha: "eeb11941fc95"
+source_sha: "748c10c1c082"
 ---
 
 # La app de escritorio { #the-desktop-app }
@@ -112,6 +112,9 @@ La primera vez, la app pregunta dónde está AgenticOS:
 - **En este ordenador.** La app comprueba Docker, prepara las imágenes publicadas
   con la consola y la API solo en loopback, crea tu organización y su propietario,
   y desde entonces arranca, para y actualiza ese stack desde la barra de menús.
+  La opción dice «Runs on this computer» e indica el coste antes de elegirla:
+  unos 4 GB de disco y 5–15 minutos de configuración, casi todo para descargar
+  alrededor de 1 GB. Docker solo aparece en los mensajes de diagnóstico.
 - **En el servidor de tu organización.** Escribe su dirección; un host a secas
   (`agenticos.acme.com`) se abre por HTTPS. Inicias sesión en tu propio navegador
   (ver [Iniciar sesión](#signing-in)).
@@ -167,6 +170,17 @@ Son comprobaciones de inicio, no garantías de capacidad para cualquier tarea. L
 descargas de imágenes muestran progreso y tienen un límite de 30 minutos.
 **Retry** continúa la misma instancia conservando sus claves. El uso normal de
 la app no requiere Git, Python, uv ni Node.js en el equipo.
+
+Las estimaciones de las pantallas de configuración salen de las imágenes
+publicadas. El stack local descarga cuatro: el backend (unos 580 MB comprimido),
+el frontend, PostgreSQL con pgvector y Valkey (unos 320 MB en total), es decir,
+alrededor de 1 GB de descarga y unos 3,9 GB en disco en el almacén de imágenes
+containerd de Docker. Los 5–15 minutos son esa descarga con una conexión de
+10–100 Mbit/s, más la descompresión y el primer arranque. Si falta el entorno de
+ejecución, su instalador fijado añade 460–600 MB de descarga según la plataforma,
+y Docker Desktop instalado ocupa unos 2,5 GB (2,4 GB medidos con Docker Desktop
+4.61 en macOS). Actualiza las cifras cuando cambie la lista de imágenes o el
+entorno de ejecución fijado.
 
 Las instancias nuevas fijan la versión de plataforma incluida con la app.
 Actualizar la app de escritorio no cambia automáticamente una instancia en uso.

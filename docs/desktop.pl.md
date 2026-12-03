@@ -1,5 +1,5 @@
 ---
-source_sha: "eeb11941fc95"
+source_sha: "748c10c1c082"
 ---
 
 # Aplikacja desktopowa { #the-desktop-app }
@@ -110,6 +110,9 @@ Przy pierwszym uruchomieniu aplikacja pyta, gdzie jest AgenticOS:
 - **Na tym komputerze.** Aplikacja sprawdza Dockera, uruchamia opublikowane obrazy
   z konsolą i API tylko na loopbacku, tworzy twoją organizację i jej właściciela,
   a potem uruchamia, zatrzymuje i aktualizuje ten stos z paska menu.
+  Ten wybór brzmi „Runs on this computer” i podaje koszt, zanim go wybierzesz:
+  około 4 GB miejsca na dysku i 5–15 minut konfiguracji, głównie na pobranie
+  około 1 GB. Docker pojawia się tylko w komunikatach do rozwiązywania problemów.
 - **Na serwerze twojej organizacji.** Wpisz jego adres; sama nazwa hosta
   (`agenticos.acme.com`) jest otwierana przez HTTPS. Logujesz się we własnej
   przeglądarce (zobacz [Logowanie](#signing-in)).
@@ -162,6 +165,16 @@ wymaga też co najmniej 3 GB pamięci widocznej dla jego silnika. To kontrola st
 a nie gwarancja zasobów dla każdego zadania. Pobieranie obrazów pokazuje postęp i
 ma limit 30 minut. **Retry** kontynuuje tę samą instancję z zachowaniem kluczy.
 Zwykłe korzystanie z aplikacji nie wymaga Gita, Pythona, uv ani Node.js na hoście.
+
+Szacunki na ekranach konfiguracji wynikają z opublikowanych obrazów. Lokalny stos
+pobiera cztery: backend (około 580 MB po kompresji), frontend, PostgreSQL z
+pgvector i Valkey (razem około 320 MB), czyli około 1 GB do pobrania i około
+3,9 GB na dysku w magazynie obrazów containerd Dockera. 5–15 minut to to pobranie
+przy łączu 10–100 Mbit/s plus rozpakowanie i pierwsze uruchomienie. Gdy brakuje
+środowiska uruchomieniowego, jego przypięty instalator dodaje 460–600 MB do
+pobrania, zależnie od platformy, a zainstalowany Docker Desktop zajmuje około
+2,5 GB (2,4 GB zmierzone dla Docker Desktop 4.61 na macOS). Zaktualizuj te liczby,
+gdy zmieni się lista obrazów lub przypięte środowisko.
 
 Nowe instancje mają przypiętą wersję platformy dostarczoną z aplikacją. Aktualizacja
 aplikacji desktopowej nie zmienia automatycznie wersji działającej instancji.
