@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import BackgroundJobsPage from "./page";
@@ -42,9 +43,12 @@ describe("the Background jobs page", () => {
   it("keeps the queue sections and five counters in place while the overview loads", () => {
     overview = { isPending: true };
     const { container, rerender } = render(<BackgroundJobsPage />);
-    for (const title of ["Jobs", "Activity", "By kind", "Workers", "Schedules"]) {
-      expect(screen.getByText(title)).toBeInTheDocument();
+    const jobs = within(screen.getByRole("tabpanel", { name: "Jobs" }));
+    for (const title of ["Jobs", "Activity", "By kind"]) {
+      expect(jobs.getByText(title)).toBeInTheDocument();
     }
+    expect(screen.getByRole("tab", { name: "Workers & schedules" })).toBeVisible();
+    expect(screen.getByRole("tab", { name: "Paused job types" })).toBeVisible();
     const counts = screen.getByRole("button", { name: "Queued" }).parentElement;
     expect(counts?.children).toHaveLength(5);
     expect(screen.getByRole("button", { name: "Queued" })).toBeDisabled();
@@ -64,19 +68,20 @@ describe("the Background jobs page", () => {
     expect(refetch).toHaveBeenCalled();
   });
 
-  it("puts what is paused first and resumes it from there", () => {
+  it("resumes paused work from the Paused job types tab", async () => {
     overview = { isPending: false, error: null, data: DATA };
     render(<BackgroundJobsPage />);
 
-    expect(screen.getByText("A kind of job is paused")).toBeInTheDocument();
-    expect(screen.getByText("Jobs")).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Jobs", selected: true })).toBeVisible();
+    await userEvent.click(screen.getByRole("tab", { name: "Paused job types" }));
+    expect(screen.getByText("A kind of job is paused")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Resume" }));
     expect(resumeMutate).toHaveBeenCalledWith(
       expect.objectContaining({ kind: "ingest-document", organization_id: null }),
     );
   });
 
-  it("holds the button of the kind that is resuming", () => {
+  it("holds the button of the kind that is resuming", async () => {
     overview = { isPending: false, error: null, data: DATA };
     resumeState = {
       mutate: resumeMutate,
@@ -85,7 +90,20 @@ describe("the Background jobs page", () => {
     };
     render(<BackgroundJobsPage />);
 
+    await userEvent.click(screen.getByRole("tab", { name: "Paused job types" }));
     expect(screen.getByRole("button", { name: "Resume" })).toBeDisabled();
+  });
+
+  it("opens the workers and schedules in their shared view", async () => {
+    overview = { isPending: false, error: null, data: DATA };
+    render(<BackgroundJobsPage />);
+
+    const tab = screen.getByRole("tab", { name: "Workers & schedules" });
+    await userEvent.click(tab);
+    expect(tab).toHaveAttribute("aria-selected", "true");
+    const workers = within(screen.getByRole("tabpanel", { name: "Workers & schedules" }));
+    expect(workers.getByText("Workers", { exact: true })).toBeVisible();
+    expect(workers.getByText("Schedules", { exact: true })).toBeVisible();
   });
 
   it("filters the table by the state chosen in the counts", () => {

@@ -50,6 +50,23 @@ function mount(suggestedName: string, disabled = false) {
 }
 
 describe("the inline vault form's button", () => {
+  it("opens the Vault for AWS credentials", () => {
+    render(
+      <InlineSecret
+        kind="aws_credentials"
+        purpose="bedrock"
+        suggestedName="Amazon Bedrock"
+        onCreated={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole("link", { name: /open the vault/i })).toHaveAttribute(
+      "target",
+      "_blank",
+    );
+    expect(screen.queryByRole("button", { name: /add a key/i })).toBeNull();
+  });
+
   it("names the key it would store", () => {
     mount("OpenAI");
 

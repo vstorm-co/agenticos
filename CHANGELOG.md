@@ -23,12 +23,72 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Agents can show an existing file as a card with **Open** and **Download** under their answer: `present_file` (Sandbox) and `present_project_file` (Projects). A workbook, PDF or document a script saved is shown where it is kept, without copying or rewriting it; the card opens it with the reader's own access, keeps pointing at the same project or workspace after a reload, and says when the file was deleted or can no longer be opened (#3686).
 - Work done through an App is kept as an **App task**: its answers, the files given to it, its runs and what they delivered, so a person can close the page and come back. A task is started from the bar above the page and kept either in a Project folder, where its members see and continue it, or as a personal task only its creator sees. Pages work with it through `agenticos.onTask`, `saveTask`, `chooseFiles`, `removeFile` and `openFile` (`AO.*` in page kit 3), and a workflow takes files through new **file** and **files** input fields on its Manual or API trigger, which **Start a run**, **Test draft** and `POST /workflow-runs/with-files` also take as uploads that live as the run's own files. Delivered files are saved to `<folder>/results` in the Project instead of disappearing with run retention, and the Project's new **Workflow runs** tab lists its tasks with their runs, errors, inputs and results, filtered by status, workflow and date. A delivery that failed says why, and **Save again** saves it as whoever may continue the task; a delivery repeated after a crash writes no second copy. The task picker shows each task's status, and an HTML result of a personal task loads the stylesheets and images its run delivered beside it. A task's runs, their retries, the workflows they call and their Quick Log lines are read as agent runs are, by anyone holding `runs:view`, and otherwise as the task is: by whoever may view its Project, or by the person who started them for a personal task. Viewing the workflow alone does not show them (#3712).
-- Agents that read original documents with their own tools can skip extracted text files for attachments, including in Project chats.
-- The chat approval card names the delegate that asks for a call, as the Approvals tab does.
 
 ### Fixed
 
 - An agent no longer asks again for what someone already answered on a question card. Answers to `ask_user_question` are replayed in later turns of project, shared and channel conversations, and they are saved the moment they are accepted, so a continuation that fails or reaches its step limit keeps them (#3694).
+- An approved tool call is no longer left waiting for approval when the run ends before it runs. A continuation that fails, is cancelled or finishes without the call now records it as not run, so the run's steps and the Approvals tab stop showing it as pending.
+
+### Upgrading
+
+- Migration `0401_app_tasks` adds the App task tables (`app_tasks`, `app_task_files`, `app_task_events`) and `project_id` and `app_task_id` on `workflow_runs`. It changes no existing row. A new setting, `APP_TASK_SCRATCH_DAYS`, removes an untouched App task's own copies of its input files after that many days; the default, `0`, keeps them until the task is deleted.
+
+## [1.105.0] - 2026-12-03
+
+### Added
+
+- Use Amazon Bedrock or Mistral to embed knowledge-base documents
+  and queries. Bedrock supports Titan, Cohere Embed, Nova Multimodal, and TwelveLabs
+  Marengo, including explicit geographic inference profiles.
+
+### Changed
+
+- Update LiteParse to 2.21.5, which improves OCR on rotated scans and fixes
+  text ordering and extraction in PDF tables.
+
+## [1.104.0] - 2026-12-03
+
+### Added
+
+- Bind functions in Python with actions using the existing action settings and resource pickers, including MCP approvers. Open the code in Full view for a larger editor with line numbers.
+
+### Changed
+
+- Balance backend CI shards using measured test-file runtimes, with a size-based
+  estimate for new files.
+
+### Fixed
+
+- List Amazon Bedrock models again: the model picker refused AWS's own inference-profile metadata ("Bedrock returned invalid model availability metadata.") because `eu.*` profiles route to six regions and `global.*` profiles name a destination without a region.
+
+- A model list that cannot be fetched now records why in the server log. The Builder still falls back to curated suggestions or a typed model ID, and the warning now carries the error, such as an endpoint certificate from a CA the deployment does not trust.
+- Document `SSL_CERT_FILE` for endpoints signed by a custom CA. The managed Postgres and Redis example now points it at a bundle that keeps the public roots, rather than at the private CA alone.
+
+## [1.103.1] - 2026-12-03
+
+### Fixed
+
+- Sign the iOS app and its extensions with the configured provisioning profiles so that publishing a release uploads its iOS build to TestFlight automatically.
+
+## [1.103.0] - 2026-12-02
+
+### Added
+
+- Agents that read original documents with their own tools can skip extracted text files for attachments, including in Project chats.
+- The chat approval card names the delegate that asks for a call, as the Approvals tab does.
+
+### Changed
+
+- Use direct horizontal tabs across personal settings, organization settings, and deployment administration. Organization members have a details drawer, and personal two-step verification sits under Account & security.
+
+- Open organization permissions on the assigned role, add search to directory mappings, and distinguish inherited retention periods from explicitly indefinite requests.
+
+- Use a section chooser on phones, show API usage above the key list, and separate user details from account actions.
+
+- Illustrate the sidebar prompts for guided setup and the desktop app. Use labeled controls and swipe gestures when both prompts are available.
+
+### Fixed
+
 - Keep the Architect below the phone's status bar and keep nested action menus in place while tapping.
 - Attach photos from the iOS library in a format the console can display.
 - Open attached photos in the chat composer before sending them.
@@ -37,13 +97,11 @@ Two things are versioned separately from this file and worth knowing about:
 - A knowledge sync source saved through the API with a schedule of `0` minutes is manual, as documented, instead of syncing every minute. A negative schedule is refused with a field error.
 - Approving a delegate's tool no longer asks again for the delegation itself. When an agent's delegation (`task`) required approval and its delegate then parked on a tool of its own, approving that tool asked for the delegation again and started the delegate over, in a loop that never answered. Each approval is now asked once and the run continues where the delegate stopped. A run already parked in that loop asks for the delegation and the delegate's tool once more, then answers.
 - A gated tool call whose arguments cannot be shown to a person is now refused instead of ending the run. Approved arguments that differ from the replayed ones are validated by the tool before they run.
-- An approved tool call is no longer left waiting for approval when the run ends before it runs. A continuation that fails, is cancelled or finishes without the call now records it as not run, so the run's steps and the Approvals tab stop showing it as pending.
 - A sandbox or browser environment at its capacity limit is now reported to the agent as `capacity_reached`, so the agent stops and tells the person instead of being told to look for other tools.
 
 ### Upgrading
 
 - Migration `0400_sync_manual_schedule` sets every sync source stored with a schedule of `0` or less to manual. Those sources stop syncing every minute and sync only when someone starts a sync.
-- Migration `0401_app_tasks` adds the App task tables (`app_tasks`, `app_task_files`, `app_task_events`) and `project_id` and `app_task_id` on `workflow_runs`. It changes no existing row. A new setting, `APP_TASK_SCRATCH_DAYS`, removes an untouched App task's own copies of its input files after that many days; the default, `0`, keeps them until the task is deleted.
 
 ## [1.102.3] - 2026-12-02
 
@@ -23654,7 +23712,11 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.102.3...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.105.0...HEAD
+[1.105.0]: https://github.com/vstorm-co/agenticos/compare/v1.104.0...v1.105.0
+[1.104.0]: https://github.com/vstorm-co/agenticos/compare/v1.103.1...v1.104.0
+[1.103.1]: https://github.com/vstorm-co/agenticos/compare/v1.103.0...v1.103.1
+[1.103.0]: https://github.com/vstorm-co/agenticos/compare/v1.102.3...v1.103.0
 [1.102.3]: https://github.com/vstorm-co/agenticos/compare/v1.102.2...v1.102.3
 [1.102.2]: https://github.com/vstorm-co/agenticos/compare/v1.102.1...v1.102.2
 [1.102.1]: https://github.com/vstorm-co/agenticos/compare/v1.102.0...v1.102.1

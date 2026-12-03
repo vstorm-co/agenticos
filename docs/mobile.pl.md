@@ -1,5 +1,5 @@
 ---
-source_sha: "70ac7806b5df"
+source_sha: "26e26ab7c787"
 ---
 
 # Aplikacja na telefon { #the-phone-app }
@@ -70,7 +70,7 @@ serwera i zalogowanie się też działa. Sesja przetrwa restarty, a aplikacja
 blokuje się za Face ID, Touch ID albo odciskiem palca po pięciu minutach
 nieobecności.
 
-**Aktywne sesje** w Ustawienia → Profil wymieniają każde zalogowane urządzenie:
+**Aktywne sesje** w Ustawienia → Konto i bezpieczeństwo wymieniają każde zalogowane urządzenie:
 „AgenticOS for iOS 0.2.0” dla aplikacji, w innym razie przeglądarkę, oraz które z
 nich dostają push. Unieważnienie jednej z nich od razu wylogowuje tę aplikację.
 

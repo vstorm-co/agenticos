@@ -1,5 +1,5 @@
 ---
-source_sha: "bcaa86e7afac"
+source_sha: "4145ce0173b8"
 ---
 
 # Konfiguration { #configuration }
@@ -421,9 +421,11 @@ Hostnamen an der URL selbst, statt beides den Voreinstellungen von redis-py zu
     läuft als Benutzer ohne Root-Rechte, ohne einen Entrypoint, der ihn neu bauen
     könnte. asyncpg und libpq lesen beide die CA-Datei, die `PGSSLROOTCERT`
     nennt; redis-py vertraut dem Bundle, auf das OpenSSL zeigt, und das
-    überschreibt `SSL_CERT_FILE`. Hängen Sie die CA einmal ein und setzen Sie
-    beide Variablen darauf — `verify-ca` und `verify-full` scheitern ohne die
-    erste, weil asyncpg dann nach `~/.postgresql/root.crt` sucht und nichts findet.
+    überschreibt `SSL_CERT_FILE`. Setzen Sie `PGSSLROOTCERT` auf die CA und
+    `SSL_CERT_FILE` auf ein Bundle, das auch die öffentlichen Root-Zertifikate
+    enthält (siehe [Eigene CA](#custom-ca)) — `verify-ca` und `verify-full`
+    scheitern ohne die erste, weil asyncpg dann nach `~/.postgresql/root.crt`
+    sucht und nichts findet.
 
 !!! note "Jeder Dienst, der eine Verbindung zu einem Store öffnet, braucht die Änderung"
 
@@ -443,9 +445,10 @@ x-managed: &managed
     PGSSLROOTCERT: /run/tls/managed-ca.crt
     REDIS_HOST: redis.internal.example.com
     REDIS_SSL: "true"
-    SSL_CERT_FILE: /run/tls/managed-ca.crt
+    SSL_CERT_FILE: /run/tls/ca-bundle.pem
   volumes:
     - ./ca/managed-ca.crt:/run/tls/managed-ca.crt:ro
+    - ./ca/ca-bundle.pem:/run/tls/ca-bundle.pem:ro
 
 services:
   app: *managed
@@ -457,6 +460,18 @@ Die mitgelieferten Dienste `db` und `redis` starten weiter, ungenutzt;
 `agenticos cmd doctor` zeigt, welchen Store jede Verbindung tatsächlich erreicht
 hat und ob sie verschlüsselt war (`postgres: tls=on/off`, `redis: tls=on/off`,
 aus `pg_stat_ssl` und dem URL-Schema).
+
+## Eigene CA { #custom-ca }
+
+Das Backend läuft in Containern, die den Trust Store des Hosts nicht sehen, daher
+scheitern Verbindungen zu einem Modellserver oder einem anderen Endpunkt, dessen
+Zertifikat von Ihrer eigenen CA stammt, mit `CERTIFICATE_VERIFY_FAILED`. Hängen Sie
+ein PEM-Bundle in `app` und `worker` ein und setzen Sie `SSL_CERT_FILE` auf dessen
+Pfad: Modell-Provider, MCP-Verbindungen, Redis und die meisten anderen Clients lesen
+ihre vertrauenswürdigen CAs aus dieser Datei, S3 und Bedrock dagegen
+`AWS_CA_BUNDLE` und Git-Quellen `GIT_SSL_CAINFO`. Die Datei ersetzt die
+Standardliste, statt sie zu ergänzen, daher muss das Bundle neben Ihrer CA auch
+die öffentlichen Root-Zertifikate enthalten.
 
 ## E-Mail (SMTP) { #email-smtp }
 

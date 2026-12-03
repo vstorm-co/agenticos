@@ -21,7 +21,10 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
       .getByRole("link", { name: /^Open / })
       .first()
       .click();
-    await page.getByRole("tab", { name: "AI & services", exact: true }).click();
+    await page
+      .getByRole("navigation", { name: "Organizations", exact: true })
+      .getByRole("link", { name: "AI & services", exact: true })
+      .click();
     const trigger = page.getByRole("button", { name: "Speech to text", exact: true });
     const panelId = await trigger.getAttribute("aria-controls");
     expect(panelId).toBeTruthy();

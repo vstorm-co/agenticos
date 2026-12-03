@@ -188,6 +188,7 @@ export function ProfileIdentitySettings({
     >
       {section !== "context" && (
         <SectionCard
+          framed={unifiedSave}
           title={t("personalInfo")}
           description={t("visibleTeammatesSharedOrganizations")}
         >
@@ -310,7 +311,12 @@ export function ProfileIdentitySettings({
                   </MoreOptions>
                 )}
               </div>
-              <div className={cn("grid items-start gap-4", !unifiedSave && "md:grid-cols-2")}>
+              <div
+                className={cn(
+                  "grid items-start gap-4",
+                  unifiedSave ? "@min-[60rem]/profile:grid-cols-2" : "md:grid-cols-2",
+                )}
+              >
                 <FormField label={t("displayName")} htmlFor="profile-name">
                   <Input
                     id="profile-name"

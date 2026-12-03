@@ -1092,8 +1092,22 @@ export const TOUR_STEPS: readonly TourStep[] = [
   {
     id: "workflow-python-actions",
     page: WORKFLOW_DETAIL,
-    target: "workflow-python-actions",
+    target: "workflow-add-step",
     permission: Perm.workflowsEdit,
+    optional: true,
+  },
+  {
+    id: "workflow-python-bind-function",
+    page: WORKFLOW_DETAIL,
+    target: "workflow-python-bind-function",
+    permission: Perm.workflowsEdit,
+    optional: true,
+  },
+  {
+    id: "workflow-python-full-view",
+    page: WORKFLOW_DETAIL,
+    target: "workflow-python-full-view",
+    permission: Perm.workflowsView,
     optional: true,
   },
   {
