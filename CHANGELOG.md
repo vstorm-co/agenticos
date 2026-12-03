@@ -24,6 +24,8 @@ Two things are versioned separately from this file and worth knowing about:
 - Balance backend CI shards using measured test-file runtimes, with a size-based
   estimate for new files.
 
+## [1.103.1] - 2026-12-03
+
 ### Fixed
 
 - Sign the iOS app and its extensions with the configured provisioning profiles so that publishing a release uploads its iOS build to TestFlight automatically.
@@ -23670,7 +23672,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.103.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.103.1...HEAD
+[1.103.1]: https://github.com/vstorm-co/agenticos/compare/v1.103.0...v1.103.1
 [1.103.0]: https://github.com/vstorm-co/agenticos/compare/v1.102.3...v1.103.0
 [1.102.3]: https://github.com/vstorm-co/agenticos/compare/v1.102.2...v1.102.3
 [1.102.2]: https://github.com/vstorm-co/agenticos/compare/v1.102.1...v1.102.2
