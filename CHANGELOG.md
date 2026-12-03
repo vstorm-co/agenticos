@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- List Amazon Bedrock models again: the model picker refused AWS's own inference-profile metadata ("Bedrock returned invalid model availability metadata.") because `eu.*` profiles route to six regions and `global.*` profiles name a destination without a region.
+
 ## [1.103.1] - 2026-12-03
 
 ### Fixed

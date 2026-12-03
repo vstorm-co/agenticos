@@ -18,7 +18,7 @@ import pytest
 from botocore.client import BaseClient
 from botocore.exceptions import ClientError, EndpointConnectionError
 from botocore.stub import Stubber
-from pydantic import SecretStr
+from pydantic import SecretStr, ValidationError
 
 from app.core.exceptions import BadRequestError
 from app.core.secret_kinds import AwsCredentialsSecret
@@ -970,3 +970,50 @@ def test_foundation_lifecycle_timestamps_do_not_reject_an_available_catalog(
         offered = bedrock_models._fetch(_SECRET, threading.Event())
     assert [model.id for model in offered] == [mid]
     stub.assert_no_pending_responses()
+
+
+_EU_DESTINATIONS = (
+    "eu-central-1",
+    "eu-north-1",
+    "eu-south-1",
+    "eu-south-2",
+    "eu-west-1",
+    "eu-west-3",
+)
+
+
+def test_eu_profiles_with_six_destination_regions_are_listed() -> None:
+    mid = "anthropic.claude-opus-4-6-v1"
+    profile = {
+        **_profile(f"eu.{mid}"),
+        "models": [
+            {"modelArn": f"arn:aws:bedrock:{region}::foundation-model/{mid}"}
+            for region in _EU_DESTINATIONS
+        ],
+    }
+    [offered] = candidates([profile], [{**_foundation(mid), "outputModalities": ["TEXT"]}])
+    assert offered.id == f"eu.{mid}"
+    assert offered.output_modalities == ("text",)
+
+
+def test_global_profiles_naming_a_region_less_destination_are_listed() -> None:
+    mid = "anthropic.claude-opus-5-5"
+    profile = {
+        **_profile(f"global.{mid}"),
+        "models": [
+            {"modelArn": f"arn:aws:bedrock:::foundation-model/{mid}"},
+            {"modelArn": f"arn:aws:bedrock:eu-central-1::foundation-model/{mid}"},
+        ],
+    }
+    [offered] = candidates([profile], [{**_foundation(mid), "outputModalities": ["TEXT"]}])
+    assert offered.id == f"global.{mid}"
+    assert offered.output_modalities == ("text",)
+
+
+def test_destination_arns_of_another_service_are_still_refused() -> None:
+    profile = {
+        **_profile("eu.vendor.model"),
+        "models": [{"modelArn": "arn:aws:s3:::foundation-model/vendor.model"}],
+    }
+    with pytest.raises(ValidationError):
+        candidates([profile], [])
