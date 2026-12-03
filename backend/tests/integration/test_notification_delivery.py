@@ -765,7 +765,7 @@ class TestRenderDispatch:
         # Resolved at send time regardless of what render_context carried -
         # a queued send must reflect the deployment's current name, not a
         # snapshot from whenever the alert was written.
-        assert context["app_name"] == "agenticos"
+        assert context["app_name"] == settings.PROJECT_NAME
 
     async def test_a_renamed_deployment_overrides_the_frozen_app_name(self, db):
         """A send queued before an admin renamed the deployment must not

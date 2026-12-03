@@ -16,6 +16,68 @@
   --illustration: oklch(from var(--color-foreground) calc(l * 0.53 + 0.315) 0.125 295);
 }
 
+.row {
+  flex-direction: row;
+  align-items: center;
+}
+
+.rowLink {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-inline-size: 0;
+  padding: 7px 4px 7px 10px;
+  color: var(--color-foreground);
+}
+
+.rowLink:hover .rowHint {
+  color: var(--illustration);
+}
+
+.rowLink:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: -2px;
+}
+
+.rowIcon {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+  color: var(--illustration);
+}
+
+.rowText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.rowTitle {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowHint {
+  overflow: hidden;
+  color: var(--color-muted-foreground);
+  font-size: 11px;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowDismiss {
+  position: static;
+  flex: none;
+  margin-inline-end: 4px;
+}
+
 .artwork {
   position: relative;
   display: grid;
@@ -61,28 +123,6 @@
   block-size: 128px;
   border-style: dashed;
   opacity: 0.72;
-}
-
-.desktopArtwork::before,
-.desktopArtwork::after {
-  inline-size: 66px;
-  block-size: 33px;
-  border-radius: 9px;
-  background:
-    linear-gradient(
-        color-mix(in oklab, var(--illustration) 30%, transparent),
-        color-mix(in oklab, var(--illustration) 30%, transparent)
-      )
-      top 7px left / 100% 1px no-repeat,
-    color-mix(in oklab, var(--illustration) 9%, var(--color-popover));
-}
-
-.desktopArtwork::before {
-  transform: translateX(-46px) rotate(-12deg);
-}
-
-.desktopArtwork::after {
-  transform: translateX(46px) rotate(12deg);
 }
 
 .artworkIcon {

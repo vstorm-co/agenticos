@@ -96,7 +96,7 @@ test.describe("desktop pointer controls", () => {
     await page.goto("/login");
     await page.getByLabel("Email", { exact: true }).fill(OWNER_EMAIL);
     await page.getByLabel("Password", { exact: true }).fill(OWNER_PASSWORD);
-    await page.getByRole("button", { name: "Login", exact: true }).click();
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await expect(page).toHaveURL(/\/chat(?:\?.*)?$/, { timeout: 30_000 });
   });
 

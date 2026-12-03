@@ -6,7 +6,7 @@ it("offers the existing public release and delegates dismissal to its server act
   const dismiss = vi.fn();
   const storage = vi.spyOn(Storage.prototype, "setItem");
   render(<DesktopInstallCard dismiss={dismiss} />);
-  expect(screen.getByRole("link", { name: "Get the desktop app" })).toHaveAttribute(
+  expect(screen.getByRole("link", { name: /Get the desktop app/ })).toHaveAttribute(
     "href",
     "https://github.com/vstorm-co/agenticos/releases/latest",
   );

@@ -56,7 +56,7 @@ it("uses the server's order and selects the named card by its marker", () => {
   const first = screen.getByRole("button", { name: "AgenticOS on your desktop" });
   const second = screen.getByRole("button", { name: "Set up the deployment" });
   expect(first).toHaveAttribute("aria-current", "true");
-  expect(screen.getByRole("link", { name: "Get the desktop app" })).toBeVisible();
+  expect(screen.getByRole("link", { name: /Get the desktop app/ })).toBeVisible();
   fireEvent.click(second);
   expect(second).toHaveAttribute("aria-current", "true");
   expect(first).not.toHaveAttribute("aria-current");
@@ -80,7 +80,7 @@ it("updates the active card when the track is swiped", () => {
     "aria-current",
     "true",
   );
-  expect(screen.getByRole("link", { name: "Get the desktop app" })).toBeVisible();
+  expect(screen.getByRole("link", { name: /Get the desktop app/ })).toBeVisible();
 });
 it("names the marker for personal setup", () => {
   env.data = {
@@ -99,7 +99,7 @@ it("does not resurrect a server-dismissed card or invent a fallback", () => {
   expect(screen.queryByRole("link")).toBeNull();
   env.data = { ...response(), items: [{ kind: "desktop" }] };
   view.rerender(<SidebarPromotions />);
-  expect(screen.getByRole("link", { name: "Get the desktop app" })).toBeVisible();
+  expect(screen.getByRole("link", { name: /Get the desktop app/ })).toBeVisible();
   expect(screen.queryByRole("status")).toBeNull();
   expect(screen.getAllByRole("button")).toHaveLength(1);
 });

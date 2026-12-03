@@ -54,7 +54,7 @@ async function openDirectoryForm() {
 async function signIn(username: string, password: string) {
   await userEvent.type(screen.getByLabelText("Active Directory username"), username);
   await userEvent.type(screen.getByLabelText("Password"), password);
-  await userEvent.click(screen.getByRole("button", { name: "Login" }));
+  await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
 }
 
 beforeEach(() => {
@@ -136,7 +136,7 @@ describe("signing in with a directory account", () => {
     await signIn("jdoe", "wrong");
 
     expect(await screen.findByText("Invalid username or password")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Login" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeEnabled();
   });
 
   it("says sign-in failed for a failure that is not a refusal", async () => {
@@ -146,7 +146,7 @@ describe("signing in with a directory account", () => {
 
     await signIn("jdoe", "pw");
 
-    expect(await screen.findByText("Login failed. Please try again.")).toBeInTheDocument();
+    expect(await screen.findByText("Sign-in failed. Please try again.")).toBeInTheDocument();
   });
 
   it("says the server did not answer when a sign-in times out", async () => {
@@ -162,7 +162,7 @@ describe("signing in with a directory account", () => {
         "The server did not answer in time. Check your connection and try again.",
       ),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Login" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeEnabled();
   });
 
   it("says the same for the password form", async () => {
@@ -220,14 +220,14 @@ describe("credential refusal feedback", () => {
       );
       const password = screen.getByLabelText("Password");
       await userEvent.type(password, "retained-password");
-      await userEvent.click(screen.getByRole("button", { name: "Login" }));
+      await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
       await waitFor(() => expect(password).toHaveAttribute("aria-invalid", "true"));
       expect(password).toHaveValue("retained-password");
       expect(password).toHaveAccessibleDescription();
       await userEvent.type(password, "1");
       expect(password).toHaveAttribute("aria-invalid", "false");
       vi.mocked(apiClient.post).mockRejectedValue(new ApiError(503, "Unavailable"));
-      await userEvent.click(screen.getByRole("button", { name: "Login" }));
+      await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
       await screen.findByRole("alert");
       expect(password).toHaveAttribute("aria-invalid", "false");
     },
@@ -252,7 +252,7 @@ describe("credential refusal feedback", () => {
       );
       const password = screen.getByLabelText("Password");
       await userEvent.type(password, "correct-password");
-      await userEvent.click(screen.getByRole("button", { name: "Login" }));
+      await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
       await expect(screen.findByRole("alert")).resolves.toHaveTextContent(
         "User account is disabled",
       );
@@ -290,7 +290,7 @@ it("keeps the user signed out until the authenticator or recovery code is accept
   mount();
   await userEvent.type(screen.getByLabelText("Email"), "member@example.com");
   await userEvent.type(screen.getByLabelText("Password"), "local-password");
-  await userEvent.click(screen.getByRole("button", { name: "Login" }));
+  await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
 
   const code = await screen.findByRole("textbox", { name: "Authenticator code or recovery code" });
   expect(screen.queryByLabelText("Password")).not.toBeInTheDocument();
@@ -342,7 +342,7 @@ it.each([
   mount();
   await userEvent.type(screen.getByLabelText("Email"), "member@example.com");
   await userEvent.type(screen.getByLabelText("Password"), "local-password");
-  await userEvent.click(screen.getByRole("button", { name: "Login" }));
+  await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
   const code = await screen.findByRole("textbox", { name: "Authenticator code or recovery code" });
   const rejected = factor === "totp" ? "123456" : "a".repeat(32);
   await userEvent.type(code, rejected);

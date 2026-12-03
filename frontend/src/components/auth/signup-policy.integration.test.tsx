@@ -61,7 +61,7 @@ describe("a closed deployment", () => {
     // The most likely visitor is somebody who already has an account.
     render(<RegisterForm />, { wrapper: branded({ signupMode: "closed" }) });
 
-    expect(screen.getByRole("link", { name: /login/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Sign in" })).toBeInTheDocument();
   });
 
   it("names the deployment as its administrator named it", () => {

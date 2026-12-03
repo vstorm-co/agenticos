@@ -16,39 +16,37 @@ export function DesktopInstallCard({
   dismissing?: boolean;
 }) {
   const t = useTranslations("layout.desktopInstall");
+  // One row, not an illustrated card: the sidebar carries it on every page,
+  // and at 170 px it pushed the navigation below the fold on a laptop screen.
   return (
     <article
-      className={cn(styles.card, styles.desktopCard, embedded && styles.embedded)}
+      className={cn(styles.card, styles.desktopCard, styles.row, embedded && styles.embedded)}
       aria-label={t("title")}
     >
-      <div className={cn(styles.artwork, styles.desktopArtwork)} aria-hidden="true">
-        <span className={styles.artworkIcon}>
-          <MonitorDown className="size-5" />
+      <a
+        href="https://github.com/vstorm-co/agenticos/releases/latest"
+        target="_blank"
+        rel="noopener noreferrer"
+        title={t("description")}
+        className={styles.rowLink}
+      >
+        <MonitorDown className={styles.rowIcon} aria-hidden />
+        <span className={styles.rowText}>
+          <span className={styles.rowTitle}>{t("title")}</span>
+          <span className={styles.rowHint}>{t("download")}</span>
         </span>
-      </div>
+        <ArrowUpRight className="size-3.5 shrink-0" aria-hidden />
+      </a>
       <button
         type="button"
         aria-label={t("dismiss")}
         title={t("dismiss")}
         onClick={dismiss}
         disabled={dismissing}
-        className={styles.dismiss}
+        className={cn(styles.dismiss, styles.rowDismiss)}
       >
         <X className="size-3.5" aria-hidden />
       </button>
-      <div className={styles.content}>
-        <h3>{t("title")}</h3>
-        <p className={styles.hint}>{t("description")}</p>
-        <a
-          href="https://github.com/vstorm-co/agenticos/releases/latest"
-          target="_blank"
-          rel="noopener noreferrer"
-          className={styles.action}
-        >
-          <span className={styles.actionLabel}>{t("download")}</span>
-          <ArrowUpRight className="size-3.5" aria-hidden />
-        </a>
-      </div>
     </article>
   );
 }

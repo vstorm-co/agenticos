@@ -229,7 +229,7 @@ export async function signInAs(
     await page.goto("/login");
     await page.getByLabel("Email").fill(email);
     await page.getByLabel("Password").fill(password);
-    await page.getByRole("button", { name: "Login" }).click();
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await expect(page).toHaveURL(/\/chat(\?.*)?$/);
     if (organizationId) {
       const organizations = await rowsAt(context.request, "/api/orgs");

@@ -48,7 +48,7 @@ The config refuses an unset `VAULT_MASTER_KEY` outside `local`/`development`.
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `PROJECT_NAME` | `agenticos` | Display name for the project |
+| `PROJECT_NAME` | `AgenticOS` | Display name for the project |
 | `API_V1_STR` | `/api/v1` | API version prefix |
 | `DEBUG` | `false` | Enable debug mode (verbose errors, auto-reload) |
 | `ENVIRONMENT` | `local` | One of: `development`, `local`, `staging`, `production` |

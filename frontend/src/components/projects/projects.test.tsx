@@ -815,7 +815,8 @@ describe("ProjectPickerDialog", () => {
     await userEvent.click(screen.getByRole("button", { name: /No project/ }));
     expect(onPick).toHaveBeenLastCalledWith(null);
     expect(onOpenChange).toHaveBeenCalledWith(false);
-    await userEvent.type(screen.getByPlaceholderText("Search projects"), "treasury");
+    // Three rows need no search field, and on a phone it would raise the keyboard.
+    expect(screen.queryByPlaceholderText("Search projects")).toBeNull();
   });
 
   it("asks for the projects only once it is open", () => {
@@ -859,6 +860,13 @@ describe("ProjectPickerDialog", () => {
   });
   it("explains a search with no results and closes when opening project management", async () => {
     const onOpenChange = vi.fn();
+    const many = Array.from({ length: 8 }, (_, index) =>
+      aProject({ id: `p-${index}`, name: `Project ${index}` }),
+    );
+    projects.list.mockImplementation(() => {
+      const [query] = projects.query.mock.lastCall ?? [];
+      return (query as { search?: string } | undefined)?.search ? [] : many;
+    });
     wrap(
       <ProjectPickerDialog open onOpenChange={onOpenChange} selectedId={null} onPick={vi.fn()} />,
     );
