@@ -7,6 +7,7 @@ import {
   useContext,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -99,6 +100,21 @@ export function ConversationFrame({
   const t = useTranslations("start.quick");
   const { appName } = useBranding();
   const [dock, setDock] = useState<HTMLDivElement | null>(null);
+  const [typing, setTyping] = useState(0);
+  const gate = useMemo(
+    () => ({
+      begin: () => {
+        setTyping((count) => count + 1);
+        let ended = false;
+        return () => {
+          if (ended) return;
+          ended = true;
+          setTyping((count) => count - 1);
+        };
+      },
+    }),
+    [],
+  );
   const { scroller, thread, spacer } = useAnchoredScroll(
     conversation.turn,
     !conversation.reducedMotion,
@@ -106,7 +122,13 @@ export function ConversationFrame({
   // While the agent types, the answered question's controls have left and
   // the next ones have not arrived: the dock keeps its height, then eases to
   // the next one's, instead of collapsing and springing back under the thread.
-  const dockHeight = useHeldHeight(dock, conversation.thinking || conversation.leaving !== null);
+  // And while the agent's question is still being typed the controls wait, so
+  // the answers never arrive before the question they answer.
+  const writing = typing > 0;
+  const dockHeight = useHeldHeight(
+    dock,
+    conversation.thinking || conversation.leaving !== null || writing,
+  );
   return (
     <div className={styles.shell}>
       <h1 className="sr-only">{title}</h1>
@@ -141,7 +163,9 @@ export function ConversationFrame({
           ) : conversation.thinking ? (
             <ThinkingTurn />
           ) : (
-            <DockTarget.Provider value={dock}>{children}</DockTarget.Provider>
+            <TypingGate.Provider value={gate}>
+              <DockTarget.Provider value={writing ? null : dock}>{children}</DockTarget.Provider>
+            </TypingGate.Provider>
           )}
         </div>
         <div ref={spacer} aria-hidden />
@@ -223,7 +247,14 @@ export function AnsweredTurn({
 /** The dock under the thread; a step's controls render into it from anywhere. */
 export const DockTarget = createContext<HTMLElement | null>(null);
 
-/** The current question's answer controls, placed in the dock. */
+/**
+ * Lets an agent's message that is still being typed hold the dock back: it
+ * calls `begin` as it starts and the returned function once the last letter is
+ * in. Outside a conversation there is no dock to hold, and nothing happens.
+ */
+export const TypingGate = createContext<{ begin: () => () => void } | null>(null);
+
+/** The current question's answer controls, placed in the dock once the question is written. */
 export function Dock({ children }: { children: ReactNode }) {
   const target = useContext(DockTarget);
   return target ? createPortal(<div className={styles.dockContent}>{children}</div>, target) : null;
