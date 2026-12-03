@@ -1,0 +1,100 @@
+meta:
+  kind: principals
+  schema_version: 1
+  commit: ec18eab3cf
+  scope: "One actor used by the matrices; `fixture` is the pytest fixture that creates it"
+# Add a principal here before a case uses it. Keep `fixture: null` until the
+# fixture exists.
+entries:
+  - id: P-OWNER
+    description: "Org owner (Ania in the plan), signed in by browser session"
+    setup: "Active membership, role owner, org A"
+    fixture: null
+  - id: P-ADMIN
+    description: "Org admin, signed in by browser session"
+    setup: "Active membership, role admin, org A"
+    fixture: null
+  - id: P-BUILDER
+    description: "Builder, signed in by browser session"
+    setup: "Active membership, role builder, org A"
+    fixture: null
+  - id: P-OPERATOR
+    description: "Operator, signed in by browser session"
+    setup: "Active membership, role operator, org A"
+    fixture: null
+  - id: P-MEMBER
+    description: "Member (Bartek in the plan), signed in by browser session"
+    setup: "Active membership, role member, org A"
+    fixture: null
+  - id: P-VIEWER
+    description: "Viewer, signed in by browser session"
+    setup: "Active membership, role viewer, org A"
+    fixture: null
+  - id: P-NON-MEMBER
+    description: "A signed-in user with no membership in org A"
+    setup: "User exists; no membership row in org A"
+    fixture: null
+  - id: P-OTHER-ORG-OWNER
+    description: "Owner of a different organization"
+    setup: "Active membership, role owner, org B; the resources under test are in org A"
+    fixture: null
+  - id: P-APP-ADMIN-MEMBER
+    description: "Deployment app admin who is also a member of org A"
+    setup: "users.is_app_admin = true; active membership, role member, org A"
+    fixture: null
+  - id: P-APP-ADMIN-NON-MEMBER
+    description: "Deployment app admin with no membership in org A"
+    setup: "users.is_app_admin = true; no membership row in org A"
+    fixture: null
+  - id: P-DEACTIVATED
+    description: "A member whose user account is deactivated"
+    setup: "Membership row in org A; users.is_active = false"
+    fixture: null
+  - id: P-DEMOTED-MIDRUN
+    description: "A builder who starts long-running work and is then demoted to viewer"
+    setup: "Starts as builder; role changed to viewer after the run, routine or workflow starts"
+    fixture: null
+  - id: P-REMOVED-MIDRUN
+    description: "A member who starts long-running work and is then removed from the org"
+    setup: "Starts as member; membership removed after the run, routine or workflow starts"
+    fixture: null
+  - id: P-KEY-FULL
+    description: "P-MEMBER acting through their own API key with every scope their role allows"
+    setup: "API key issued by P-MEMBER, no scope restriction"
+    fixture: null
+  - id: P-KEY-READONLY
+    description: "P-MEMBER acting through their own read-only API key"
+    setup: "API key issued by P-MEMBER, key_scopes limited to view permissions"
+    fixture: null
+  - id: P-KEY-INTERNAL
+    description: "The internal key an agent run uses for platform calls on P-MEMBER's behalf"
+    setup: "key_internal = true, source_run_id set, issued for P-MEMBER"
+    fixture: null
+  - id: P-IMPERSONATED
+    description: "P-APP-ADMIN-NON-MEMBER impersonating P-MEMBER"
+    setup: "Impersonation session; current_impersonator() returns the app admin"
+    fixture: null
+  - id: P-ROUTINE-CREATOR
+    description: "A routine or trigger that fires with its creator's authority"
+    setup: "Routine created by P-MEMBER; fired_as_creator = schedule or event"
+    fixture: null
+  - id: P-PUBLISHER
+    description: "A public widget or channel run with its publisher's authority"
+    setup: "Widget published by P-BUILDER; anonymous visitor; subject_is_publisher_fallback = true"
+    fixture: null
+  - id: P-PUBLISHER-DEPARTED
+    description: "A public widget whose publisher has left the organization"
+    setup: "As P-PUBLISHER, then the publisher's membership is removed"
+    fixture: null
+  - id: P-CHANNEL-IDENTITY
+    description: "A chat-channel account (Slack, Telegram ...) linked to P-MEMBER"
+    setup: "channel_identity_id set; linked to P-MEMBER"
+    fixture: null
+  - id: P-CHANNEL-UNLINKED
+    description: "A chat-channel account linked to nobody"
+    setup: "channel_identity_id set; no linked user"
+    fixture: null
+  - id: P-SYSTEM
+    description: "A system context with no person"
+    setup: "user_id = None, role empty; for jobs, retention, cleanup"
+    fixture: null

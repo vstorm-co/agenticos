@@ -1,0 +1,8 @@
+meta:
+  kind: construction_sites
+  schema_version: 1
+  commit: ec18eab3cf
+  scope: "One line that matches S-01 (an AuthContext construction or a mention)"
+  completeness_search: S-01
+# Read README.md before adding an entry.
+entries: []

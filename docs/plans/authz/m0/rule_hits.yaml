@@ -1,0 +1,7 @@
+meta:
+  kind: rule_hits
+  schema_version: 1
+  commit: ec18eab3cf
+  scope: "One line that matches S-10 to S-15, with its disposition"
+# Read README.md before adding an entry.
+entries: []

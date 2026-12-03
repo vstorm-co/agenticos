@@ -1,0 +1,178 @@
+meta:
+  kind: searches
+  schema_version: 1
+  commit: ec18eab3cf
+  scope: "The searches that define a complete inventory, and the map from a path to its area"
+
+# `pattern` is a Python regular expression, matched against one line at a time.
+# `paths` are globs relative to the repository root.
+# `inventory` names the file whose entries must cover every hit.
+# `purpose: metric` searches are counted for the report and need no entries.
+searches:
+  - id: S-01
+    description: "Every place that builds an AuthContext directly"
+    pattern: 'AuthContext\('
+    paths: ["backend/app/**/*.py"]
+    purpose: completeness
+    inventory: construction_sites
+    count_at_commit: 68
+  - id: S-10
+    description: "Direct permission checks on a context"
+    pattern: '\.has\(Perm\.'
+    paths: ["backend/app/**/*.py"]
+    purpose: completeness
+    inventory: rule_hits
+    count_at_commit: 188
+  - id: S-11
+    description: "Direct scope reads"
+    pattern: 'scope_for\('
+    paths: ["backend/app/**/*.py"]
+    purpose: completeness
+    inventory: rule_hits
+    count_at_commit: 42
+  - id: S-12
+    description: "Deployment app admin checks"
+    pattern: 'is_app_admin'
+    paths: ["backend/app/**/*.py"]
+    purpose: completeness
+    inventory: rule_hits
+    count_at_commit: 146
+  - id: S-13
+    description: "Manual ownership comparisons"
+    pattern: 'owner_user_id =='
+    paths: ["backend/app/**/*.py"]
+    purpose: completeness
+    inventory: rule_hits
+    count_at_commit: 40
+  - id: S-14
+    description: "Impersonation read outside the context"
+    pattern: 'current_impersonator\('
+    paths: ["backend/app/**/*.py"]
+    purpose: completeness
+    inventory: rule_hits
+    count_at_commit: 38
+  - id: S-15
+    description: "In-person checks"
+    pattern: 'acts_in_person'
+    paths: ["backend/app/**/*.py"]
+    purpose: completeness
+    inventory: rule_hits
+    count_at_commit: 5
+  - id: S-20
+    description: "Single-row decisions through the core"
+    pattern: 'resolve_access\('
+    paths: ["backend/app/**/*.py"]
+    purpose: metric
+    inventory: null
+    count_at_commit: 190
+  - id: S-21
+    description: "Batch decisions through the core"
+    pattern: 'accessible_ids\('
+    paths: ["backend/app/**/*.py"]
+    purpose: metric
+    inventory: null
+    count_at_commit: 94
+  - id: S-22
+    description: "List filtering through the core"
+    pattern: 'visible_resource_ids\('
+    paths: ["backend/app/**/*.py"]
+    purpose: metric
+    inventory: null
+    count_at_commit: 33
+
+# Read by people and agents for bugs.yaml; the validator does not run them.
+history:
+  - id: H-01
+    description: "Commits whose subject mentions authorization"
+    command: "git log --oneline -i -E --grep='authz|permission|access|grant|impersonat|publisher|leak|tenant|approv' main"
+  - id: H-02
+    description: "Closed issues about authorization"
+    command: "gh issue list --state closed --limit 500 --search 'permission OR access OR grant OR leak OR tenant OR impersonation OR publisher'"
+  - id: H-03
+    description: "Merged fix PRs about authorization"
+    command: "gh pr list --state merged --limit 500 --search 'fix in:title permission OR access OR grant OR leak OR tenant OR impersonation OR publisher'"
+  - id: H-04
+    description: "Bugs the plan already names"
+    command: "gh issue view <n> for 640, 696, 788 and 1028"
+
+# The first matching glob wins; a path that matches none is in area `other`.
+# Order matters: specific names come before the broad `agent*`, `conversation*`
+# and `personal*` patterns.
+areas:
+  - name: request
+    globs:
+      - "backend/app/api/*"
+      - "backend/app/core/*"
+      - "backend/app/services/access.py"
+      - "backend/app/services/api_key*.py"
+      - "backend/app/services/api_runs.py"
+      - "backend/app/services/organization*.py"
+      - "backend/app/services/group*.py"
+      - "backend/app/services/user*.py"
+      - "backend/app/services/session*.py"
+  - name: routines
+    globs:
+      - "backend/app/services/routine*"
+      - "backend/app/services/agent_trigger*"
+      - "backend/app/services/virtual_tables/*"
+      - "backend/app/services/watch*"
+      - "backend/app/services/follow_ups*"
+      - "backend/app/services/task*"
+  - name: sandbox
+    globs:
+      - "backend/app/services/sandbox*"
+      - "backend/app/services/browser*"
+      - "backend/app/services/live_browse*"
+      - "backend/app/services/personal_coding*"
+      - "backend/app/services/openai_codex*"
+      - "backend/app/services/chatgpt_plan*"
+      - "backend/app/services/conversation_environment*"
+      - "backend/app/services/mcp*"
+  - name: channels_voice
+    globs:
+      - "backend/app/services/channels/*"
+      - "backend/app/services/channel*"
+      - "backend/app/services/voice/*"
+      - "backend/app/services/telephony/*"
+      - "backend/app/services/notification*"
+  - name: workflows
+    globs:
+      - "backend/app/services/workflow*"
+      - "backend/app/workflows/*"
+  - name: proactive
+    globs:
+      - "backend/app/services/proactive/*"
+      - "backend/app/services/memory*"
+      - "backend/app/services/personal*"
+  - name: knowledge
+    globs:
+      - "backend/app/services/rag/*"
+      - "backend/app/rag/*"
+      - "backend/app/services/knowledge*"
+      - "backend/app/services/collection*"
+      - "backend/app/services/embedding*"
+      - "backend/app/services/skill*"
+      - "backend/app/services/artifact*"
+      - "backend/app/services/project*"
+      - "backend/app/services/context*"
+  - name: agents
+    globs:
+      - "backend/app/services/agent*"
+      - "backend/app/services/assistant*"
+      - "backend/app/services/system_agents*"
+      - "backend/app/services/shipped_agents*"
+      - "backend/app/services/conversation*"
+      - "backend/app/services/authoring*"
+      - "backend/app/services/eval*"
+      - "backend/app/services/run*"
+      - "backend/app/services/chat*"
+      - "backend/app/agents/*"
+  - name: commands
+    globs:
+      - "backend/app/commands/*"
+      - "backend/app/worker/*"
+  - name: data_layer
+    globs:
+      - "backend/app/repositories/*"
+      - "backend/app/schemas/*"
+      - "backend/app/db/*"

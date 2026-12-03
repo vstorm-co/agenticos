@@ -1,0 +1,8 @@
+meta:
+  kind: matrix
+  schema_version: 1
+  commit: ec18eab3cf
+  scope: "Widgets, public links and channels: publisher authority, a departed publisher becomes viewer, memory routing (#788)"
+  prefix: CHN
+# Read README.md before adding a case.
+entries: []

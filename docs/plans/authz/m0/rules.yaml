@@ -1,0 +1,7 @@
+meta:
+  kind: rules
+  schema_version: 1
+  commit: ec18eab3cf
+  scope: "One authorization rule outside the default max(scope, grant) of resolve_access"
+# Read README.md before adding an entry.
+entries: []
