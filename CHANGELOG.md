@@ -46,7 +46,7 @@ Two things are versioned separately from this file and worth knowing about:
 ### Fixed
 
 - When an organization or the deployment requires two-factor authentication, a person who has not set it up yet can still read and change their own display preferences and language, so the console no longer answers 403 while they set it up.
-- Verify on the authenticator setup stops waiting behind another session change after 30 seconds with an error to retry, instead of spinning forever; a Verify the server has received still finishes. Sign out clears the session cookies even when the server does not answer.
+- Verify on the authenticator setup stops waiting behind another session change after 30 seconds with an error to retry, instead of spinning forever; a Verify the server has received still finishes. Sign out clears the session cookies even when the server does not answer. The server still revokes the session when it answers late.
 - The Bedrock model picker lists every model the AWS account may run, not only the few it has already used. Bedrock creates a third-party model's Marketplace agreement on its first invocation, and the picker used to hide every model whose agreement did not exist yet. A model whose subscription failed is now left out on its own instead of failing the whole list.
 - An open select with nothing to choose says so, and a vault key picker with no keys says "No keys yet", instead of opening as an empty sliver.
 - Discover's scenes are no longer dark olive slabs in the dark theme, and the dashboard header no longer leaves a gap above the view tabs.

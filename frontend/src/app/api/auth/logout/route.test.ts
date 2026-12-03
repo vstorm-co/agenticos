@@ -44,24 +44,48 @@ describe("POST /api/auth/logout", () => {
     expect(expiredCookies(response)).toEqual([ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE]);
   });
 
-  it("expires the cookies when the backend never answers", async () => {
-    const deadline = new AbortController();
-    const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValueOnce(deadline.signal);
-    vi.mocked(backendFetch).mockImplementationOnce(
-      (_path, init) =>
-        new Promise((_resolve, reject) =>
-          init?.signal?.addEventListener("abort", () => reject(init.signal?.reason)),
-        ),
-    );
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
+  it("expires the cookies at the deadline but lets the revocation finish", async () => {
+    vi.useFakeTimers();
+    try {
+      let answer: (value: undefined) => void = () => undefined;
+      vi.mocked(backendFetch).mockImplementationOnce(
+        () => new Promise((resolve) => (answer = resolve)),
+      );
 
-    const pending = POST(request());
-    deadline.abort(new DOMException("The operation timed out.", "TimeoutError"));
-    const response = await pending;
+      const pending = POST(request());
+      await vi.advanceTimersByTimeAsync(BACKEND_LOGOUT_DEADLINE_MS);
+      const response = await pending;
 
-    expect(timeout).toHaveBeenCalledWith(BACKEND_LOGOUT_DEADLINE_MS);
-    expect(response.status).toBe(200);
-    expect(expiredCookies(response)).toEqual([ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE]);
+      expect(response.status).toBe(200);
+      expect(expiredCookies(response)).toEqual([ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE]);
+      // Nothing aborts the request: the backend still revokes the token.
+      const [, init] = vi.mocked(backendFetch).mock.calls[0]!;
+      expect(init?.signal).toBeUndefined();
+      answer(undefined);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("logs a revocation that fails after the deadline", async () => {
+    vi.useFakeTimers();
+    try {
+      let fail: (error: Error) => void = () => undefined;
+      vi.mocked(backendFetch).mockImplementationOnce(
+        () => new Promise((_resolve, reject) => (fail = reject)),
+      );
+      const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+      const pending = POST(request());
+      await vi.advanceTimersByTimeAsync(BACKEND_LOGOUT_DEADLINE_MS);
+      await pending;
+      fail(new Error("connection reset"));
+      await vi.runAllTimersAsync();
+
+      expect(log).toHaveBeenCalledWith("Logout backend call failed:", expect.any(Error));
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("keeps the cookies when the backend rate-limits the revocation", async () => {
