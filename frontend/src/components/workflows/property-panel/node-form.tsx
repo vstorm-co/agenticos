@@ -604,6 +604,7 @@ function ConfigLeaf({
         disabled={ctx.disabled}
         onUpsert={ctx.upsertBinding}
         onRemove={ctx.removeBinding}
+        configValue={value}
       />
     );
   }

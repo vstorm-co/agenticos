@@ -317,6 +317,11 @@ export default function WorkflowsPage() {
                     }
                   : undefined
             }
+            alternative={
+              canCreate && !filtersActive
+                ? { label: t("templateLibrary"), onClick: () => setTemplatesOpen(true) }
+                : undefined
+            }
           />
         ) : (
           <div className="space-y-4">

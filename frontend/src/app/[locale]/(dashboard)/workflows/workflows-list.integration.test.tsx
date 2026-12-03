@@ -194,6 +194,12 @@ describe("the workflows list", () => {
     expect(offered).toHaveLength(2);
     await userEvent.click(offered[1]!);
     expect(await screen.findByText("How does it start?")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    // A template beside it, the quicker way to a first run.
+    const templates = screen.getAllByRole("button", { name: "Workflow templates" });
+    expect(templates).toHaveLength(2);
+    await userEvent.click(templates[1]!);
+    expect(await screen.findByRole("button", { name: /Examples/ })).toBeInTheDocument();
     unmount();
 
     perms.can = (permission: string) => permission === "workflows:view";

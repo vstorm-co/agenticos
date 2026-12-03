@@ -248,6 +248,7 @@ export function ListCardEmpty({
   title,
   description,
   cta,
+  alternative,
   className,
 }: {
   icon: LucideIcon;
@@ -257,6 +258,8 @@ export function ListCardEmpty({
   title: string;
   description?: ReactNode;
   cta?: { label: ReactNode; onClick: () => void };
+  /** Another way to the first item, beside `cta`: a template, say, rather than a blank one. */
+  alternative?: { label: ReactNode; onClick: () => void };
 }) {
   const t = useTranslations("ui");
   const action = onClearFilters ? { label: t("clearFilters"), onClick: onClearFilters } : cta;
@@ -276,9 +279,16 @@ export function ListCardEmpty({
         </p>
       )}
       {action && (
-        <Button variant="outline" size="sm" className="mt-5" onClick={action.onClick}>
-          {action.label}
-        </Button>
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+          <Button variant="outline" size="sm" onClick={action.onClick}>
+            {action.label}
+          </Button>
+          {!onClearFilters && alternative && (
+            <Button variant="ghost" size="sm" onClick={alternative.onClick}>
+              {alternative.label}
+            </Button>
+          )}
+        </div>
       )}
     </div>
   );
