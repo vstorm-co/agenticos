@@ -6487,7 +6487,15 @@
       },
       "workflow-python-actions": {
         "title": "Call tools from Python",
-        "body": "Choose Python with actions to call available MCP tools and workflow actions directly by namespace. Each call has its own approvals and execution record."
+        "body": "Open a Python with actions step to call tools by namespace. Use Bind function to set up reusable calls and Full view to open a larger script editor."
+      },
+      "workflow-python-bind-function": {
+        "title": "Bind function",
+        "body": "Choose an action, give it a Python name, and configure its fixed settings."
+      },
+      "workflow-python-full-view": {
+        "title": "Full view",
+        "body": "Open the same script in a larger view with line numbers."
       },
       "improvement-check": {
         "title": "Check",
@@ -12797,6 +12805,12 @@
       "unclosedQuote": "A quote in the command is never closed."
     },
     "pythonActions": "Saved function bindings",
+    "pythonBindFunction": "Bind function",
+    "pythonActionToBind": "Action to bind",
+    "pythonSelectAction": "Select an action",
+    "pythonFunctionName": "Python function name",
+    "pythonInvalidName": "Choose a unique Python name. Names beginning with workflow__, mcp__, or step__ are reserved.",
+    "pythonAddBinding": "Add binding",
     "pythonWorkflowToolsHint": "Call available tools by namespace, for example mcp__github__search_issues(query=...). The available names are saved when you publish.",
     "pythonInputGuide": "Input · Read mapped values from args: {keys}",
     "pythonInputUnbound": "no input fields mapped yet",
@@ -12814,6 +12828,7 @@
     "pythonOverrideFields": "Optional overrides: {fields}. Omit them to use the configured values.",
     "pythonResultFields": "Result fields: {fields}",
     "codeArgKeys": "Keys of args",
+    "codeFullView": "Full view",
     "codeKeysHint": "Tab indents and Shift+Tab outdents. Press Esc, then Tab, to leave the editor.",
     "validationConfigNotSet": "Required.",
     "versionCompare": "Compare with draft",

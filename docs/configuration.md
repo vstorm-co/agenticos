@@ -400,9 +400,10 @@ the URL itself, rather than leaving both to redis-py's defaults.
     Neither driver consults the container's trust store, and the image runs as a
     non-root user with no entrypoint that could rebuild it. asyncpg and libpq
     both read the CA file `PGSSLROOTCERT` names; redis-py trusts whatever bundle
-    OpenSSL points at, which `SSL_CERT_FILE` overrides. Mount the CA once and set
-    both variables to it - `verify-ca` and `verify-full` fail without the first,
-    since asyncpg then looks for `~/.postgresql/root.crt` and finds nothing.
+    OpenSSL points at, which `SSL_CERT_FILE` overrides. Point `PGSSLROOTCERT` at
+    the CA and `SSL_CERT_FILE` at a bundle that also holds the public roots (see
+    [Custom CA](#custom-ca)) - `verify-ca` and `verify-full` fail without the
+    first, since asyncpg then looks for `~/.postgresql/root.crt` and finds nothing.
 
 !!! note "Every service that opens a store connection needs the change"
 
@@ -421,9 +422,10 @@ x-managed: &managed
     PGSSLROOTCERT: /run/tls/managed-ca.crt
     REDIS_HOST: redis.internal.example.com
     REDIS_SSL: "true"
-    SSL_CERT_FILE: /run/tls/managed-ca.crt
+    SSL_CERT_FILE: /run/tls/ca-bundle.pem
   volumes:
     - ./ca/managed-ca.crt:/run/tls/managed-ca.crt:ro
+    - ./ca/ca-bundle.pem:/run/tls/ca-bundle.pem:ro
 
 services:
   app: *managed
@@ -435,6 +437,17 @@ The bundled `db` and `redis` services keep starting, unused; `agenticos cmd
 doctor` shows which store each connection actually reached and whether it was
 encrypted (`postgres: tls=on/off`, `redis: tls=on/off`, from `pg_stat_ssl` and the
 URL scheme).
+
+## Custom CA
+
+The backend runs in containers that do not see the host's trust store, so
+connections to a model server or another endpoint whose certificate comes from
+your own CA fail with `CERTIFICATE_VERIFY_FAILED`. Mount a PEM bundle into `app`
+and `worker` and set `SSL_CERT_FILE` to its path: model providers, MCP
+connections, Redis and most other clients read their trusted CAs from that file,
+while S3 and Bedrock read `AWS_CA_BUNDLE` and Git sources `GIT_SSL_CAINFO`. The
+file replaces the default list rather than adding to it, so the bundle must hold
+the public roots as well as your CA.
 
 ## Email (SMTP)
 

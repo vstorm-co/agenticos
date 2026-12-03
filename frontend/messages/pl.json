@@ -8123,7 +8123,15 @@
       },
       "workflow-python-actions": {
         "title": "Wywołuj narzędzia z Pythona",
-        "body": "Wybierz Python z akcjami, aby wywoływać dostępne narzędzia MCP i akcje przepływu bezpośrednio przez przestrzeń nazw. Każde wywołanie ma własne zatwierdzenia i wpis w historii wykonania."
+        "body": "Otwórz krok „Python z akcjami”, aby wywoływać narzędzia przez ich przestrzenie nazw. Wybierz „Powiąż funkcję”, aby przygotować wywołania wielokrotnego użytku, lub „Pełny widok”, aby powiększyć edytor skryptu."
+      },
+      "workflow-python-bind-function": {
+        "title": "Powiąż funkcję",
+        "body": "Wybierz akcję, nadaj jej nazwę w Pythonie i ustaw jej stałe parametry."
+      },
+      "workflow-python-full-view": {
+        "title": "Pełny widok",
+        "body": "Otwórz ten sam skrypt w większym widoku z numerami wierszy."
       },
       "improvement-check": {
         "title": "Sprawdzenie",
@@ -12987,6 +12995,12 @@
       "unclosedQuote": "Cudzysłów w poleceniu nie został zamknięty."
     },
     "pythonActions": "Zapisane powiązania funkcji",
+    "pythonBindFunction": "Powiąż funkcję",
+    "pythonActionToBind": "Akcja do powiązania",
+    "pythonSelectAction": "Wybierz akcję",
+    "pythonFunctionName": "Nazwa funkcji w Pythonie",
+    "pythonInvalidName": "Wybierz unikalną nazwę w Pythonie. Nazwy zaczynające się od workflow__, mcp__ lub step__ są zarezerwowane.",
+    "pythonAddBinding": "Dodaj powiązanie",
     "pythonWorkflowToolsHint": "Wywołuj dostępne narzędzia przez przestrzeń nazw, np. mcp__github__search_issues(query=...). Dostępne nazwy zostaną zapisane przy publikacji.",
     "pythonInputGuide": "Wejście · Odczytaj powiązane wartości z args: {keys}",
     "pythonInputUnbound": "nie powiązano jeszcze pól wejściowych",
@@ -13004,6 +13018,7 @@
     "pythonOverrideFields": "Opcjonalne nadpisania: {fields}. Pomiń te argumenty, aby użyć skonfigurowanych wartości.",
     "pythonResultFields": "Pola wyniku: {fields}",
     "codeArgKeys": "Klucze args",
+    "codeFullView": "Pełny widok",
     "codeKeysHint": "Tab wcina, a Shift+Tab cofa wcięcie. Naciśnij Esc, a potem Tab, by opuścić edytor.",
     "validationConfigNotSet": "Pole wymagane.",
     "versionCompare": "Porównaj ze szkicem",

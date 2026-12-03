@@ -37,6 +37,9 @@ _LIST_TIMEOUT_SECONDS = 5
 _LISTING_DEADLINE_SECONDS = 30
 _MAX_LISTING_WORKERS = 4
 _FINGERPRINT_KEY = secrets.token_bytes(32)
+# Destination regions of one cross-Region profile: six for eu.* today (eu-central-1,
+# eu-west-1/3, eu-north-1, eu-south-1/2), so leave room for AWS adding more.
+_MAX_PROFILE_DESTINATIONS = 64
 
 
 class _ProfileModel(BaseModel):
@@ -44,7 +47,8 @@ class _ProfileModel(BaseModel):
         default=None,
         alias="modelArn",
         max_length=2048,
-        pattern=r"^arn:aws(?:-[^:]+)?:bedrock:[a-z0-9-]{1,20}::foundation-model/[a-z0-9][a-z0-9.:-]*$",
+        # Global profiles also name a region-less destination: arn:aws:bedrock:::foundation-model/...
+        pattern=r"^arn:aws(?:-[^:]+)?:bedrock:[a-z0-9-]{0,20}::foundation-model/[a-z0-9][a-z0-9.:-]*$",
     )
 
 
@@ -55,7 +59,7 @@ class _Profile(BaseModel):
     )
     status: str = "ACTIVE"
     kind: str = Field(default="SYSTEM_DEFINED", alias="type", max_length=MAX_CATALOG_FIELD)
-    models: list[_ProfileModel] = Field(default_factory=list, max_length=5)
+    models: list[_ProfileModel] = Field(default_factory=list, max_length=_MAX_PROFILE_DESTINATIONS)
 
     def foundation_id(self) -> str | None:
         """Read one model identity from destination ARNs, never from a geographic prefix."""

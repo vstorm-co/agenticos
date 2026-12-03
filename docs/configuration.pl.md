@@ -1,5 +1,5 @@
 ---
-source_sha: "e5faff889613"
+source_sha: "a3a8c6d952f1"
 ---
 
 # Konfiguracja { #configuration }
@@ -405,9 +405,10 @@ samym URL-u, zamiast zostawiać jedno i drugie domyślnym ustawieniom redis-py.
     jako użytkownik bez uprawnień roota i bez entrypointu, który mógłby go
     przebudować. asyncpg i libpq czytają plik CA wskazany przez `PGSSLROOTCERT`;
     redis-py ufa temu zestawowi, na który wskazuje OpenSSL, a nadpisuje go
-    `SSL_CERT_FILE`. Zamontuj CA raz i ustaw obie zmienne na ten plik —
-    `verify-ca` i `verify-full` bez pierwszej z nich zawodzą, bo asyncpg szuka
-    wtedy `~/.postgresql/root.crt` i niczego nie znajduje.
+    `SSL_CERT_FILE`. Ustaw `PGSSLROOTCERT` na plik CA, a `SSL_CERT_FILE` na
+    zestaw, który zawiera także publiczne certyfikaty główne (zobacz [Własne
+    CA](#custom-ca)) — `verify-ca` i `verify-full` bez pierwszej z nich zawodzą,
+    bo asyncpg szuka wtedy `~/.postgresql/root.crt` i niczego nie znajduje.
 
 !!! note "Każda usługa, która otwiera połączenie do magazynu, potrzebuje tej zmiany"
 
@@ -426,9 +427,10 @@ x-managed: &managed
     PGSSLROOTCERT: /run/tls/managed-ca.crt
     REDIS_HOST: redis.internal.example.com
     REDIS_SSL: "true"
-    SSL_CERT_FILE: /run/tls/managed-ca.crt
+    SSL_CERT_FILE: /run/tls/ca-bundle.pem
   volumes:
     - ./ca/managed-ca.crt:/run/tls/managed-ca.crt:ro
+    - ./ca/ca-bundle.pem:/run/tls/ca-bundle.pem:ro
 
 services:
   app: *managed
@@ -440,6 +442,17 @@ Dołączone usługi `db` i `redis` dalej się uruchamiają, nieużywane; `agenti
 doctor` pokazuje, do którego magazynu faktycznie dotarło każde połączenie i czy
 było szyfrowane (`postgres: tls=on/off`, `redis: tls=on/off`, z `pg_stat_ssl` i ze
 schematu URL).
+
+## Własne CA { #custom-ca }
+
+Backend działa w kontenerach, które nie widzą magazynu zaufania hosta, więc
+połączenia z serwerem modeli albo z innym endpointem, którego certyfikat wystawiło
+Twoje własne CA, kończą się błędem `CERTIFICATE_VERIFY_FAILED`. Zamontuj zestaw PEM
+w `app` i `worker` i ustaw `SSL_CERT_FILE` na jego ścieżkę: providery modeli,
+połączenia MCP, Redis i większość pozostałych klientów czytają z tego pliku zaufane
+CA, a S3 i Bedrock czytają `AWS_CA_BUNDLE`, źródła z Gita zaś `GIT_SSL_CAINFO`. Plik
+zastępuje domyślną listę, zamiast ją uzupełniać, więc zestaw musi zawierać także
+publiczne certyfikaty główne, nie tylko Twoje CA.
 
 ## E-mail (SMTP) { #email-smtp }
 

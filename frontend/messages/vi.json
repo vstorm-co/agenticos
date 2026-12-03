@@ -6712,7 +6712,15 @@
       },
       "workflow-python-actions": {
         "title": "Gọi công cụ từ Python",
-        "body": "Chọn Python với các thao tác để gọi trực tiếp công cụ MCP và thao tác quy trình theo namespace. Mỗi lần gọi có phê duyệt và bản ghi thực thi riêng."
+        "body": "Mở bước Python với hành động để gọi công cụ theo namespace. Dùng «Liên kết hàm» để thiết lập các lệnh gọi có thể dùng lại và «Chế độ xem đầy đủ» để mở rộng trình chỉnh sửa mã."
+      },
+      "workflow-python-bind-function": {
+        "title": "Liên kết hàm",
+        "body": "Chọn một hành động, đặt tên Python và cấu hình các thiết lập cố định cho hành động đó."
+      },
+      "workflow-python-full-view": {
+        "title": "Chế độ xem đầy đủ",
+        "body": "Mở cùng một đoạn mã trong chế độ xem lớn hơn có số dòng."
       },
       "personal-subscription-accounts": {
         "title": "Tài khoản thuê bao",
@@ -12756,6 +12764,7 @@
       "unclosedQuote": "Có một dấu nháy trong lệnh chưa được đóng."
     },
     "codeArgKeys": "Các khoá của args",
+    "codeFullView": "Chế độ xem đầy đủ",
     "codeKeysHint": "Tab để thụt lề, Shift+Tab để lùi lề. Nhấn Esc rồi Tab để rời trình chỉnh sửa.",
     "validationConfigNotSet": "Bắt buộc.",
     "versionCompare": "So sánh với bản nháp",
@@ -13052,6 +13061,12 @@
     "pickerWebhookCredentials": "Thông tin xác thực webhook",
     "webhookSourceAudience": "Bất kỳ ai có thể xem run của quy trình này đều có thể thấy dữ liệu nguồn sự kiện gửi đến, kể cả run trước đây nếu bạn chia sẻ quy trình sau này. Xem run không cấp quyền truy cập nguồn.",
     "pythonActions": "Liên kết hàm đã lưu",
+    "pythonBindFunction": "Liên kết hàm",
+    "pythonActionToBind": "Hành động cần liên kết",
+    "pythonSelectAction": "Chọn hành động",
+    "pythonFunctionName": "Tên hàm Python",
+    "pythonInvalidName": "Chọn một tên Python duy nhất. Các tên bắt đầu bằng workflow__, mcp__ hoặc step__ được dành riêng.",
+    "pythonAddBinding": "Thêm liên kết",
     "pythonWorkflowToolsHint": "Gọi công cụ có sẵn theo namespace, ví dụ mcp__github__search_issues(query=...). Tên có sẵn được lưu khi phát hành.",
     "pythonInputGuide": "Đầu vào · Đọc giá trị được ánh xạ từ args: {keys}",
     "pythonInputUnbound": "chưa ánh xạ trường đầu vào",

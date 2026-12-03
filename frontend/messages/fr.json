@@ -6516,7 +6516,15 @@
       },
       "workflow-python-actions": {
         "title": "Appeler des outils depuis Python",
-        "body": "Choisissez Python avec actions pour appeler directement les outils MCP et les actions du processus par leur espace de noms. Chaque appel a ses propres approbations et son propre historique d’exécution."
+        "body": "Ouvrez une étape Python avec actions pour appeler des outils par leur espace de noms. Utilisez « Lier une fonction » pour préparer des appels réutilisables et « Vue agrandie » pour agrandir l’éditeur de script."
+      },
+      "workflow-python-bind-function": {
+        "title": "Lier une fonction",
+        "body": "Choisissez une action, donnez-lui un nom Python et configurez ses paramètres fixes."
+      },
+      "workflow-python-full-view": {
+        "title": "Vue agrandie",
+        "body": "Ouvrez le même script dans une vue agrandie avec les numéros de ligne."
       },
       "project-resources": {
         "title": "Regrouper les ressources liées",
@@ -12366,6 +12374,7 @@
       "unclosedQuote": "Un guillemet de la commande n’est jamais fermé."
     },
     "codeArgKeys": "Clés de args",
+    "codeFullView": "Vue agrandie",
     "codeKeysHint": "Tab indente et Maj+Tab désindente. Appuyez sur Échap, puis Tab, pour quitter l’éditeur.",
     "validationConfigNotSet": "Obligatoire.",
     "versionCompare": "Comparer avec le brouillon",
@@ -12661,6 +12670,12 @@
     "problemTableDependenciesChanged": "Retirez ou remplacez les liaisons de filtre, de tri et de valeur modifiées dans cette étape avant de mettre à jour le schéma de sa table.",
     "webhookSourceAudience": "Toute personne autorisée à consulter les runs de ce workflow peut voir les données reçues de la source d’événements. Cela inclut les runs passés si vous partagez le workflow par la suite. Consulter un run ne donne pas accès à la source.",
     "pythonActions": "Liaisons de fonctions enregistrées",
+    "pythonBindFunction": "Lier une fonction",
+    "pythonActionToBind": "Action à lier",
+    "pythonSelectAction": "Sélectionner une action",
+    "pythonFunctionName": "Nom de la fonction Python",
+    "pythonInvalidName": "Choisissez un nom Python unique. Les noms commençant par workflow__, mcp__ ou step__ sont réservés.",
+    "pythonAddBinding": "Ajouter la liaison",
     "pythonWorkflowToolsHint": "Appelez les outils disponibles par leur espace de noms, par exemple mcp__github__search_issues(query=...). Les noms disponibles sont enregistrés à la publication.",
     "pythonInputGuide": "Entrée · Lis les valeurs associées dans args : {keys}",
     "pythonInputUnbound": "aucun champ d’entrée associé",
