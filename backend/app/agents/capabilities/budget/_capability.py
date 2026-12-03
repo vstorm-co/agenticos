@@ -28,8 +28,8 @@ total as a floor.
 
 import asyncio
 import logging
-from collections.abc import Awaitable, Callable, Generator, Mapping
-from contextlib import contextmanager
+from collections.abc import AsyncGenerator, Awaitable, Callable, Generator, Mapping
+from contextlib import asynccontextmanager, contextmanager
 from contextvars import ContextVar
 from copy import copy
 from dataclasses import dataclass, field, replace
@@ -38,11 +38,14 @@ from enum import StrEnum
 from typing import Any
 from uuid import UUID
 
+import anyio
 from genai_prices import calc_price
 from pydantic_ai import RunContext
 from pydantic_ai.capabilities import AbstractCapability, WrapModelRequestHandler
-from pydantic_ai.messages import ModelResponse
-from pydantic_ai.models import ModelRequestContext
+from pydantic_ai.messages import ModelMessage, ModelResponse
+from pydantic_ai.models import Model, ModelRequestContext, ModelRequestParameters, StreamedResponse
+from pydantic_ai.models.wrapper import WrapperModel
+from pydantic_ai.settings import ModelSettings
 from pydantic_ai.usage import RequestUsage, RunUsage, UsageLimits
 
 from app.agents.model_resolver import otari_price_identity
@@ -974,6 +977,59 @@ class RefusedAfterAnswer(Exception):
     response: ModelResponse | None = None
 
 
+class _SentMark(WrapperModel):
+    """Marks the attempt in flight as sent, for the guard that wraps it.
+
+    A request counts as sent from the moment it is handed to the provider: a
+    stream sends it inside `__aenter__` and then waits there for the first
+    chunk, so a cancel during that wait was billed. It is unmarked again only
+    when the call fails with an ordinary exception, which means the provider
+    refused it or it never went out; a cancellation is a `BaseException` and
+    stays marked.
+    """
+
+    def __init__(self, wrapped: Model, guard: BudgetGuard) -> None:
+        super().__init__(wrapped)
+        self._guard = guard
+
+    def _mark(self, sent: bool) -> None:
+        self._guard.attempt_sent = sent
+
+    async def request(
+        self,
+        messages: list[ModelMessage],
+        model_settings: ModelSettings | None,
+        model_request_parameters: ModelRequestParameters,
+    ) -> ModelResponse:
+        self._mark(True)
+        try:
+            return await self.wrapped.request(messages, model_settings, model_request_parameters)
+        except Exception:
+            self._mark(False)
+            raise
+
+    @asynccontextmanager
+    async def request_stream(
+        self,
+        messages: list[ModelMessage],
+        model_settings: ModelSettings | None,
+        model_request_parameters: ModelRequestParameters,
+        run_context: RunContext[Any] | None = None,
+    ) -> AsyncGenerator[StreamedResponse]:
+        self._mark(True)
+        opened = False
+        try:
+            async with self.wrapped.request_stream(
+                messages, model_settings, model_request_parameters, run_context
+            ) as stream:
+                opened = True
+                yield stream
+        except Exception:
+            if not opened:
+                self._mark(False)
+            raise
+
+
 @dataclass
 class BudgetGuard(AbstractCapability[Any]):
     """Stops a run from issuing a model request it cannot afford.
@@ -1000,6 +1056,16 @@ class BudgetGuard(AbstractCapability[Any]):
     provider: str | None = None
     limits: list[SpendLimit] = field(default_factory=list)
     run_state: RunSpendState = field(default_factory=RunSpendState, repr=False)
+    attempt_sent: bool = field(default=False, init=False, repr=False)
+    """Whether the attempt in flight reached the provider, to tell a cut-off from a refusal.
+
+    Cleared when a request starts and flipped by the wrapper model. It lives on the
+    guard rather than in a context variable because a streamed request opens in the
+    consuming task, which does not inherit the context `wrap_model_request` runs in.
+    """
+
+    def get_wrapper_model(self, model: Model) -> Model:
+        return _SentMark(model, self)
 
     def for_delegate(self, *, provider: str | None) -> BudgetGuard:
         """A guard for a second agent spending against this same run.
@@ -1142,12 +1208,32 @@ class BudgetGuard(AbstractCapability[Any]):
         """Check the budget, make the request, then record what it cost."""
         await self.assert_within_budget()
 
+        self.attempt_sent = False
         try:
             with guarded_by(self):
                 response = await handler(request_context)
         except RefusedAfterAnswer as refused:
             if refused.response is not None:
                 self._record(refused.response)
+            raise
+        except anyio.get_cancelled_exc_class():
+            if not self.attempt_sent:
+                # Cancelled because the request failed before it reached the
+                # provider, so there is nothing to bill.
+                raise
+            # Cut off mid-flight: the provider may have billed what it had
+            # generated, and nothing says how much. Booked unpriced, so the run's
+            # cost reads as a floor. A user's stop that cancels a request is
+            # booked the same way.
+            self.ledger.book(
+                SpendEntry(
+                    model_name=request_context.model.model_name,
+                    input_tokens=0,
+                    output_tokens=0,
+                    cost_usd=Decimal(0),
+                    priced=False,
+                )
+            )
             raise
         self._record(response)
         return response
