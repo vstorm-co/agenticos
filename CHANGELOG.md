@@ -35,6 +35,12 @@ Two things are versioned separately from this file and worth knowing about:
 - Verify on the authenticator setup gives up after 30 seconds with an error to retry instead of spinning forever, and Sign out clears the session cookies itself when the server does not answer within 10 seconds.
 - The Bedrock model picker lists every model the AWS account may run, not only the few it has already used. Bedrock creates a third-party model's Marketplace agreement on its first invocation, and the picker used to hide every model whose agreement did not exist yet. A model whose subscription failed is now left out on its own instead of failing the whole list.
 
+## [1.103.1] - 2026-12-03
+
+### Fixed
+
+- Sign the iOS app and its extensions with the configured provisioning profiles so that publishing a release uploads its iOS build to TestFlight automatically.
+
 ## [1.103.0] - 2026-12-02
 
 ### Added
@@ -23677,7 +23683,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.103.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.103.1...HEAD
+[1.103.1]: https://github.com/vstorm-co/agenticos/compare/v1.103.0...v1.103.1
 [1.103.0]: https://github.com/vstorm-co/agenticos/compare/v1.102.3...v1.103.0
 [1.102.3]: https://github.com/vstorm-co/agenticos/compare/v1.102.2...v1.102.3
 [1.102.2]: https://github.com/vstorm-co/agenticos/compare/v1.102.1...v1.102.2
