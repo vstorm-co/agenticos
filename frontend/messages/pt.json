@@ -1364,6 +1364,8 @@
     "signupDomainsAllowed": "Somente endereços de {domains} podem se cadastrar aqui.",
     "signupClosedHeading": "Cadastro encerrado",
     "signupClosedBody": "{app} não está aceitando novas contas. Peça a um administrador que convide você.",
+    "signupClosedInvitedHeading": "Entre para aceitar este convite",
+    "signupClosedInvitedBody": "{app} não está criando novas contas, então somente uma conta que já existe pode aceitar este convite. Entre se você tiver uma. Se não tiver, peça a quem convidou você que um administrador abra o cadastro para pessoas convidadas.",
     "signupWithInvitation": "Você está se cadastrando com um convite, então as restrições de cadastro desta instalação não se aplicam a você.",
     "directorySignIn": "Entrar com {provider}",
     "directoryUsername": "Nome de usuário do {provider}",
@@ -2893,7 +2895,10 @@
       "localHint": "Ollama, LM Studio ou qualquer servidor na sua rede",
       "notice": "Resposta de configuração · Nenhum modelo de IA foi chamado e nenhum uso do provedor foi cobrado.",
       "ownerHint": "O administrador do seu workspace pode conectar a IA para a equipe. Você não precisa fornecer sua própria chave.",
-      "contact": "Fale com seu administrador"
+      "contact": "Fale com seu administrador",
+      "contactSubject": "Por favor, conecte um modelo de IA em {organization}",
+      "memberTitle": "Aguardando um modelo de IA",
+      "memberDescription": "Não posso responder até que um modelo de IA seja conectado a este workspace."
     },
     "runFailedTitle": "A execução não foi concluída",
     "runFailedHint": "Nenhuma resposta final foi gerada. Você pode revisar o trabalho acima.",
@@ -4405,9 +4410,7 @@
     }
   },
   "invitations": {
-    "acceptSuccess": "Você entrou na organização!",
     "description": "Você foi convidado para participar de uma organização.",
-    "failedTitle": "Não foi possível aceitar o convite",
     "redirecting": "Redirecionando para suas organizações...",
     "title": "Convite para a equipe",
     "received": {
@@ -4427,7 +4430,13 @@
         "member": "Membro",
         "viewer": "Visualizador"
       },
-      "more": "Mostrar mais convites"
+      "more": "Mostrar mais convites",
+      "proofTitle": "Convites enviados para o seu e-mail",
+      "proofDescription": "Os convites enviados para {email} aparecem aqui assim que você confirmar esse endereço. Vamos enviar um link de acesso por e-mail; ao abri-lo, você confirma o endereço e volta para cá.",
+      "proofSend": "Enviar um link de acesso para meu e-mail",
+      "proofSending": "Enviando…",
+      "proofSent": "Procure o link de acesso em {email}. Ao abri-lo, você volta para cá com seus convites.",
+      "proofFailed": "Não foi possível enviar o link. Tente novamente em instantes."
     },
     "staged": {
       "label": "Convite",
@@ -4435,6 +4444,30 @@
       "signUp": "Você foi convidado como {role}. Crie sua conta e você já entra no workspace.",
       "signIn": "Você foi convidado como {role}. Faça login e você já entra no workspace.",
       "joining": "Entrando em {organization}…"
+    },
+    "failure": {
+      "wrongAccountTitle": "Este convite é para outra conta",
+      "wrongAccountEmail": "Ele foi enviado para {invited}, e você entrou como {current}.",
+      "wrongAccountDomain": "Ele é para endereços @{domain}, e você entrou como {current}.",
+      "signOutAndContinue": "Sair e continuar",
+      "alreadyMemberTitle": "Você já faz parte de {organization}",
+      "alreadyMemberUnnamed": "Você já é membro desta organização",
+      "alreadyMemberBody": "Não há nada para aceitar: sua conta já pertence a ela.",
+      "open": "Abrir {organization}",
+      "openUnnamed": "Abrir a organização",
+      "expiredTitle": "Este convite expirou",
+      "revokedTitle": "Este convite foi cancelado",
+      "usedTitle": "Este convite já foi usado",
+      "askForNewLink": "Peça a quem convidou você que envie um novo link.",
+      "refusedTitle": "Este link de convite não pode mais ser usado",
+      "refusedBody": "Ele expirou, foi cancelado ou já foi usado. Peça um novo link a quem convidou você.",
+      "lapsedTitle": "Abra seu link de convite novamente",
+      "lapsedBody": "Passou tempo demais desde que você o abriu. Abra o link de convite novamente para continuar; se ele não funcionar mais, peça um novo a quem convidou você.",
+      "seatLimitTitle": "Não há licenças disponíveis",
+      "seatLimitBody": "Todas as licenças desta organização estão em uso. Peça a um dos administradores que libere uma licença ou adicione mais e tente novamente.",
+      "unavailableTitle": "Não foi possível conectar ao servidor",
+      "unavailableBody": "Seu convite continua válido. Tente novamente em instantes.",
+      "failedBody": "Tente novamente. Se continuar falhando, peça um novo link a quem convidou você."
     }
   },
   "kb": {
@@ -8013,7 +8046,6 @@
       "clickBelowAcceptInvitation": "Clique abaixo para aceitar este convite e entrar na equipe.",
       "failedAcceptInvitation": "Falha ao aceitar o convite",
       "joining": "Entrando...",
-      "redirectingYourOrganizations": "Redirecionando para suas organizações...",
       "teamInvitation": "Convite para equipe",
       "youAposVeBeen": "Você foi convidado para entrar em uma organização.",
       "youJoinedOrganization": "Você entrou na organização!"
@@ -9699,6 +9731,14 @@
       "workspace": "Workspace"
     }
   },
+  "settingsSaveBar": {
+    "unsaved": "Alterações não salvas",
+    "saving": "Salvando…",
+    "failed": "Suas alterações não foram salvas. Tente novamente.",
+    "discard": "Descartar",
+    "save": "Salvar",
+    "invalid": "Algumas alterações ainda não são válidas. Corrija-as para salvar."
+  },
   "settings": {
     "builtCommands": "Comandos integrados",
     "cancel": "Cancelar",
@@ -10301,6 +10341,7 @@
     "inviteLinkOnce": "Mostrado uma única vez. Nada o armazena, então copie-o antes de fechar esta janela.",
     "inviteMember": "Convidar membro",
     "inviteNotEmailed": "O convite existe, mas nenhum e-mail chegou a {email} - esta implantação não enviou um. Envie o link para a pessoa você mesmo.",
+    "signupClosedInviteNote": "O cadastro está fechado nesta implantação, então somente alguém que já tem uma conta pode aceitar. Para convidar alguém sem conta, um administrador precisa primeiro abrir o cadastro para pessoas convidadas.",
     "inviteReady": "Convite pronto",
     "inviteWithLink": "Convidar com um link",
     "joinAs": "Entrar como",
@@ -14036,6 +14077,7 @@
     "greeting": "Oi, eu sou o {assistant}. O que vamos fazer?",
     "greetingNamed": "Oi {person}, eu sou o {assistant}. O que vamos fazer?",
     "welcomeLead": "Eu crio agentes com você, encontro o que você já tem e explico o que deu errado, usando as suas permissões. Qualquer mudança que eu sugerir aguardará a sua aprovação.",
+    "welcomeLeadMember": "Eu organizo suas tarefas, rotinas e projetos, encontro o que você já tem e explico o que deu errado, usando as suas permissões. Qualquer mudança que eu sugerir aguardará a sua aprovação.",
     "tiles": {
       "build": {
         "label": "Criar um agente comigo",
@@ -14053,6 +14095,18 @@
       "recipes": {
         "label": "Receitas prontas",
         "ask": "Mostre-me as receitas prontas - um bot de FAQ, um widget para site, um bot do Slack, um relatório semanal - e ajude-me a escolher uma."
+      },
+      "tasks": {
+        "label": "Planejar minhas tarefas",
+        "ask": "Ajude-me a colocar meu trabalho em um quadro de tarefas. Pergunte-me em que estou trabalhando, uma pergunta por vez, e adicione as tarefas para mim."
+      },
+      "routine": {
+        "label": "Configurar uma rotina",
+        "ask": "Gostaria que algo fosse feito para mim em uma programação. Pergunte-me o quê e com que frequência e depois configure a rotina."
+      },
+      "project": {
+        "label": "Começar um projeto",
+        "ask": "Ajude-me a começar um projeto para meus arquivos, instruções e chats. Pergunte-me para que ele serve e configure-o."
       }
     },
     "bubbles": {
@@ -18996,7 +19050,6 @@
     "teamHint": "Antes de convidar: verifique se um membro consegue executar o agente compartilhado e se o endereço do seu servidor está acessível a partir do computador dele. Um endereço localhost funciona apenas no seu computador.",
     "localTeamWarning": "Este link usa um endereço local. Colegas em outros computadores não conseguem usá-lo. Peça ao administrador da implantação um endereço de servidor acessível antes de compartilhar.",
     "optionalHint": "Tarefas de texto não exigem acesso à tela, microfone, notificações ou atalhos. Você pode ativar esses recursos opcionais quando precisar.",
-    "invitationFailure": "Não foi possível aceitar este convite. Ele pode ter expirado, sido revogado, já ter sido aceito ou pertencer a outro endereço de e-mail. Verifique a conta com que você entrou e peça um novo link ao remetente, se necessário.",
     "examples": {
       "meeting": {
         "title": "Transforme anotações de reunião em um plano de ação",
@@ -19088,14 +19141,6 @@
       "advancedAssistants": "Assistentes da organização e automação",
       "advancedVoice": "Conversas por voz",
       "openOrganizationSettings": "Todas as configurações da organização ↗",
-      "memberReturningGuide": "Bem-vindo a uma nova organização. Seu perfil pessoal já existe, então você pode mantê-lo e ir direto para uma primeira tarefa. Você não precisará configurar a organização.",
-      "memberNewGuide": "Oi! Vou ajudar você a se familiarizar: uma apresentação rápida, um pouco de contexto e depois a primeira tarefa. Você pode pular qualquer dado pessoal. Seu administrador cuida da configuração da organização.",
-      "memberWelcome": "Bem-vindo(a) a {workspace}",
-      "memberWelcomeBody": "Suas pessoas, agentes e conhecimento compartilhado estão aqui. Vamos tornar sua primeira visita útil, um pequeno passo de cada vez.",
-      "memberExistingProfile": "Seu nome, foto e contexto de trabalho acompanham sua conta. Você pode usá-los aqui ou revisá-los antes de continuar.",
-      "useSavedProfile": "Usar meu perfil salvo",
-      "reviewProfile": "Revisar meu perfil",
-      "letsGo": "Vamos começar",
       "memberStep": {
         "welcome": "Boas-vindas",
         "profile": "Seu perfil",
@@ -19118,7 +19163,8 @@
       "title": "Quais assinaturas você já tem?",
       "description": "Selecione seus planos e entre aqui. Você pode conectar mais de um, ou continuar sem conectar nenhum.",
       "connected": "Conectado",
-      "hint": "Suas contas são pessoais. Escolha os modelos delas no chat; elas não substituem o modelo compartilhado da sua organização."
+      "hint": "Suas contas são pessoais. Escolha os modelos delas no chat; elas não substituem o modelo compartilhado da sua organização.",
+      "personalHint": "Suas contas são pessoais e continuam sendo suas. Elas não substituem o modelo compartilhado da sua organização."
     },
     "experience": {
       "configureAgent": "Configurar AgenticOS",
@@ -19204,6 +19250,8 @@
       "connectAiTitle": "Falta um passo: conectar IA",
       "connectAiHint": "Ainda não há nenhum modelo conectado a esta organização, então os agentes não podem responder. No chat, use sua própria assinatura, uma chave de provedor ou um modelo local.",
       "connectAi": "Conectar IA no chat",
+      "waitForAiTitle": "A configuração está concluída",
+      "waitForAiHint": "Nenhum agente pode responder a você ainda: um administrador ainda precisa conectar um modelo de IA. Enquanto isso, você pode dar uma olhada.",
       "workspaceTitle": "Criar ou escolher uma organização",
       "workspaceHint": "A instalação está configurada. Escolhe um espaço da empresa para as predefinições partilhadas e continua com a tua configuração pessoal.",
       "loadFailed": "Não foi possível carregar a configuração",
@@ -19327,6 +19375,63 @@
         "preparing": "Preparando seu agente…",
         "noModel": "Ainda não há nenhum modelo, então um agente não pode responder. Conecte um e eu abro o exemplo com uma resposta de verdade.",
         "connect": "Conectar IA",
+        "failed": "Algo deu errado: {reason}"
+      }
+    },
+    "member": {
+      "title": "Primeiros passos em {workspace}",
+      "steps": {
+        "name": "Nome",
+        "language": "Idioma",
+        "role": "Função",
+        "ai": "IA",
+        "task": "Primeira tarefa"
+      },
+      "greeting": "Olá! Boas-vindas a {workspace}. Algumas perguntas rápidas e você já pode começar.",
+      "greetingNamed": "Olá, {name}! Boas-vindas a {workspace}. Algumas perguntas rápidas e você já pode começar.",
+      "chat": {
+        "name": "Primeiro: como seus colegas devem chamar você?",
+        "language": "Qual idioma vamos usar?",
+        "role": "Entendi. O que você vai fazer aqui na maior parte do tempo?",
+        "ai": "Antes de começar: nenhum agente pode responder a você aqui ainda. Um administrador conecta o modelo de IA e decide quais agentes você pode usar.",
+        "aiConnect": "Antes de começar: nenhum agente pode responder aqui ainda, porque nenhum modelo de IA está conectado.",
+        "task": "Tudo pronto. Quer experimentar uma primeira tarefa?",
+        "taskWaiting": "É tudo de que eu preciso. Quando um agente puder responder a você, ele estará no chat."
+      },
+      "name": {
+        "hint": "Seus colegas e os agentes veem esse nome. Você pode alterá-lo depois no seu perfil.",
+        "label": "Seu nome",
+        "placeholder": "Ana Souza",
+        "send": "Enviar",
+        "enter": "Pressione Enter para enviar",
+        "count": "{count} / {max}",
+        "problems": {
+          "empty": "Não recebi nenhum nome. Como devemos chamar você?",
+          "long": "São {count} caracteres, e um nome pode ter no máximo {max}. Qual é a forma mais curta que você usa?",
+          "letters": "Isso não parece um nome: não há letras. Como devemos chamar você?",
+          "email": "Isso parece um endereço de e-mail. Preciso do seu nome, como Ana Souza. Como devemos chamar você?",
+          "url": "Isso parece um endereço da web. Preciso do seu nome. Como devemos chamar você?",
+          "server": "Não consegui salvar esse nome. O servidor disse: “{reason}”. Pode tentar de novo?"
+        }
+      },
+      "role": {
+        "hint": "Isso define sua barra lateral. Você pode mudar quando quiser pela própria barra lateral."
+      },
+      "ai": {
+        "hint": "Os administradores de {workspace} cuidam disso. Enquanto isso, você pode continuar e dar uma olhada.",
+        "hintContact": "Se você está esperando por isso, fale com {email}. Enquanto isso, você pode continuar e dar uma olhada.",
+        "hintConnect": "Você pode conectar um no chat: sua própria assinatura, uma chave de provedor ou um modelo local.",
+        "email": "Enviar e-mail para {email}",
+        "subject": "Conectar um modelo de IA em {workspace}",
+        "continue": "Continuar"
+      },
+      "task": {
+        "hint": "Escolha um exemplo e eu o abro no chat.",
+        "hintWaiting": "Enquanto isso, o painel mostra o que foi compartilhado com você.",
+        "hintConnect": "É no chat que você conecta um modelo; seus agentes respondem assim que houver um.",
+        "chat": "Ir para o chat",
+        "connect": "Conectar IA no chat",
+        "dashboard": "Ir para o painel",
         "failed": "Algo deu errado: {reason}"
       }
     }

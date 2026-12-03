@@ -1364,6 +1364,8 @@
     "signupDomainsAllowed": "Alleen adressen op {domains} kunnen zich hier registreren.",
     "signupClosedHeading": "Registreren is gesloten",
     "signupClosedBody": "{app} accepteert geen nieuwe accounts. Vraag een beheerder om je uit te nodigen.",
+    "signupClosedInvitedHeading": "Meld je aan om deze uitnodiging te accepteren",
+    "signupClosedInvitedBody": "{app} maakt geen nieuwe accounts aan, dus alleen een bestaand account kan deze uitnodiging accepteren. Meld je aan als je er een hebt. Zo niet, vraag dan degene die je heeft uitgenodigd om een beheerder registreren voor uitgenodigde personen te laten openzetten.",
     "signupWithInvitation": "Je registreert je met een uitnodiging, dus de registratiebeperkingen van deze installatie gelden niet voor jou.",
     "directorySignIn": "Inloggen met {provider}",
     "directoryUsername": "{provider}-gebruikersnaam",
@@ -2893,7 +2895,10 @@
       "localHint": "Ollama, LM Studio of een andere server op je netwerk",
       "notice": "Configuratieantwoord · Er is geen AI-model aangeroepen en er is geen providergebruik in rekening gebracht.",
       "ownerHint": "De beheerder van je workspace kan AI koppelen voor het team. Je hoeft geen eigen sleutel op te geven.",
-      "contact": "Neem contact op met je beheerder"
+      "contact": "Neem contact op met je beheerder",
+      "contactSubject": "Graag een AI-model koppelen in {organization}",
+      "memberTitle": "Wachten op een AI-model",
+      "memberDescription": "Ik kan niet antwoorden totdat er een AI-model voor deze workspace is gekoppeld."
     },
     "runFailedTitle": "Run is niet voltooid",
     "runFailedHint": "Er is geen eindantwoord gemaakt. Je kunt het werk hierboven bekijken.",
@@ -4405,9 +4410,7 @@
     }
   },
   "invitations": {
-    "acceptSuccess": "Lid geworden van de organisatie!",
     "description": "Je bent uitgenodigd om lid te worden van een organisatie.",
-    "failedTitle": "Uitnodiging accepteren mislukt",
     "redirecting": "Doorsturen naar je organisaties...",
     "title": "Teamuitnodiging",
     "received": {
@@ -4427,7 +4430,13 @@
         "member": "Lid",
         "viewer": "Lezer"
       },
-      "more": "Meer uitnodigingen tonen"
+      "more": "Meer uitnodigingen tonen",
+      "proofTitle": "Uitnodigingen verstuurd naar je e-mailadres",
+      "proofDescription": "Uitnodigingen aan {email} verschijnen hier zodra je dat adres bevestigt. We sturen je een inloglink per e-mail; als je die opent, bevestig je het adres en kom je hier terug.",
+      "proofSend": "Stuur me een inloglink",
+      "proofSending": "Versturen…",
+      "proofSent": "Kijk in {email} voor een inloglink. Als je die opent, kom je hier terug bij je uitnodigingen.",
+      "proofFailed": "We konden de link niet versturen. Probeer het zo opnieuw."
     },
     "staged": {
       "label": "Uitnodiging",
@@ -4435,6 +4444,30 @@
       "signUp": "Je bent uitgenodigd als {role}. Maak je account aan en je zit meteen in de workspace.",
       "signIn": "Je bent uitgenodigd als {role}. Meld je aan en je zit meteen in de workspace.",
       "joining": "Lid worden van {organization}…"
+    },
+    "failure": {
+      "wrongAccountTitle": "Deze uitnodiging is voor een ander account",
+      "wrongAccountEmail": "Ze is verstuurd naar {invited}, en je bent aangemeld als {current}.",
+      "wrongAccountDomain": "Ze is bedoeld voor @{domain}-adressen, en je bent aangemeld als {current}.",
+      "signOutAndContinue": "Afmelden en doorgaan",
+      "alreadyMemberTitle": "Je bent al lid van {organization}",
+      "alreadyMemberUnnamed": "Je bent al lid van deze organisatie",
+      "alreadyMemberBody": "Er valt niets te accepteren: je account hoort er al bij.",
+      "open": "{organization} openen",
+      "openUnnamed": "De organisatie openen",
+      "expiredTitle": "Deze uitnodiging is verlopen",
+      "revokedTitle": "Deze uitnodiging is ingetrokken",
+      "usedTitle": "Deze uitnodiging is al gebruikt",
+      "askForNewLink": "Vraag degene die je heeft uitgenodigd om een nieuwe link te sturen.",
+      "refusedTitle": "Deze uitnodigingslink kan niet meer worden gebruikt",
+      "refusedBody": "Hij is verlopen, ingetrokken of al gebruikt. Vraag degene die je heeft uitgenodigd om een nieuwe link.",
+      "lapsedTitle": "Open je uitnodigingslink opnieuw",
+      "lapsedBody": "Er is te veel tijd verstreken sinds je hem opende. Open de uitnodigingslink opnieuw om door te gaan; werkt hij niet meer, vraag dan degene die je heeft uitgenodigd om een nieuwe.",
+      "seatLimitTitle": "Geen vrije plaatsen",
+      "seatLimitBody": "Alle plaatsen in deze organisatie zijn bezet. Vraag een van de beheerders om een plaats vrij te maken of er meer toe te voegen, en probeer het daarna opnieuw.",
+      "unavailableTitle": "We konden de server niet bereiken",
+      "unavailableBody": "Je uitnodiging staat nog open. Probeer het zo opnieuw.",
+      "failedBody": "Probeer het opnieuw. Blijft het mislukken, vraag dan degene die je heeft uitgenodigd om een nieuwe link."
     }
   },
   "kb": {
@@ -8013,7 +8046,6 @@
       "clickBelowAcceptInvitation": "Klik hieronder om deze uitnodiging te accepteren en lid te worden van het team.",
       "failedAcceptInvitation": "Uitnodiging accepteren mislukt",
       "joining": "Lid worden...",
-      "redirectingYourOrganizations": "Doorsturen naar je organisaties...",
       "teamInvitation": "Teamuitnodiging",
       "youAposVeBeen": "Je bent uitgenodigd om lid te worden van een organisatie.",
       "youJoinedOrganization": "Je bent lid geworden van de organisatie!"
@@ -9699,6 +9731,14 @@
       "workspace": "Workspace"
     }
   },
+  "settingsSaveBar": {
+    "unsaved": "Niet-opgeslagen wijzigingen",
+    "saving": "Opslaan…",
+    "failed": "Je wijzigingen zijn niet opgeslagen. Probeer het opnieuw.",
+    "discard": "Verwerpen",
+    "save": "Opslaan",
+    "invalid": "Sommige wijzigingen zijn nog niet geldig. Corrigeer ze om op te slaan."
+  },
   "settings": {
     "builtCommands": "Ingebouwde commando's",
     "cancel": "Annuleren",
@@ -10301,6 +10341,7 @@
     "inviteLinkOnce": "Eén keer getoond. Niets bewaart hem, dus kopieer hem voordat je dit sluit.",
     "inviteMember": "Lid uitnodigen",
     "inviteNotEmailed": "De uitnodiging bestaat, maar er is geen e-mail bij {email} aangekomen - deze installatie heeft er geen verstuurd. Geef hen de link zelf.",
+    "signupClosedInviteNote": "Registreren is gesloten op deze implementatie, dus alleen iemand die al een account heeft kan accepteren. Om iemand zonder account uit te nodigen, moet een beheerder eerst registreren voor uitgenodigde personen openzetten.",
     "inviteReady": "Uitnodiging klaar",
     "inviteWithLink": "Uitnodigen met een link",
     "joinAs": "Lid worden als",
@@ -14036,6 +14077,7 @@
     "greeting": "Hoi, ik ben {assistant}. Wat zullen we doen?",
     "greetingNamed": "Hoi {person}, ik ben {assistant}. Wat zullen we doen?",
     "welcomeLead": "Ik bouw samen met jou agents, vind wat je hebt en leg uit wat er misging - met jouw rechten. Alles wat ik zou wijzigen, wacht op je goedkeuring.",
+    "welcomeLeadMember": "Ik zet je taken, routines en projecten op, vind wat je hebt en leg uit wat er misging - met jouw rechten. Alles wat ik zou wijzigen, wacht op je goedkeuring.",
     "tiles": {
       "build": {
         "label": "Samen een agent bouwen",
@@ -14053,6 +14095,18 @@
       "recipes": {
         "label": "Kant-en-klare recepten",
         "ask": "Toon me de kant-en-klare recepten - een FAQ-bot, een websitewidget, een Slack-bot, een wekelijks rapport - en help me er een te kiezen."
+      },
+      "tasks": {
+        "label": "Mijn taken plannen",
+        "ask": "Help me mijn werk op een takenbord te zetten. Vraag me, één vraag tegelijk, waar ik aan werk, en voeg de taken voor me toe."
+      },
+      "routine": {
+        "label": "Een routine instellen",
+        "ask": "Ik wil dat er volgens een schema iets voor me wordt gedaan. Vraag me wat en hoe vaak, en stel dan de routine in."
+      },
+      "project": {
+        "label": "Een project starten",
+        "ask": "Help me een project te starten voor mijn bestanden, instructies en chats. Vraag me waarvoor het is en zet het op."
       }
     },
     "bubbles": {
@@ -18996,7 +19050,6 @@
     "teamHint": "Controleer vóór het uitnodigen dat een lid de gedeelde agent kan uitvoeren en dat je serveradres bereikbaar is vanaf hun computer. Een localhost-adres werkt alleen op je eigen computer.",
     "localTeamWarning": "Deze link gebruikt een lokaal adres. Teamgenoten op andere computers kunnen hem niet gebruiken. Vraag je installatiebeheerder om een bereikbaar serveradres voordat je deelt.",
     "optionalHint": "Teksttaken vereisen geen schermtoegang, microfoon, meldingen of sneltoetsen. Je kunt deze optionele functies inschakelen wanneer je ze nodig hebt.",
-    "invitationFailure": "We konden deze uitnodiging niet aanvaarden. Ze is misschien verlopen, ingetrokken, al aanvaard of hoort bij een ander e-mailadres. Controleer met welk account je bent aangemeld en vraag de afzender zo nodig om een nieuwe link.",
     "examples": {
       "meeting": {
         "title": "Vergadernotities omzetten in een actieplan",
@@ -19088,14 +19141,6 @@
       "advancedAssistants": "Organisatie-assistenten en automatisering",
       "advancedVoice": "Spraakgesprekken",
       "openOrganizationSettings": "Alle organisatie-instellingen ↗",
-      "memberReturningGuide": "Welkom in een nieuwe organisatie. Je persoonlijke profiel bestaat al, dus je kunt het behouden en meteen naar een eerste taak gaan. Je wordt niet gevraagd de organisatie in te stellen.",
-      "memberNewGuide": "Hoi! Ik help je je thuis te voelen: een korte kennismaking, wat context en dan een eerste taak. Je kunt alle persoonlijke gegevens overslaan. Je beheerder zorgt voor de configuratie van de organisatie.",
-      "memberWelcome": "Welkom bij {workspace}",
-      "memberWelcomeBody": "Je mensen, agents en gedeelde kennis zijn hier. Laten we je eerste bezoek nuttig maken — stap voor stap.",
-      "memberExistingProfile": "Je naam, foto en werkcontext volgen je account. Je kunt ze hier gebruiken of ze bekijken voordat je verdergaat.",
-      "useSavedProfile": "Mijn opgeslagen profiel gebruiken",
-      "reviewProfile": "Mijn profiel bekijken",
-      "letsGo": "Aan de slag",
       "memberStep": {
         "welcome": "Welkom",
         "profile": "Je profiel",
@@ -19118,7 +19163,8 @@
       "title": "Welke abonnementen heb je al?",
       "description": "Selecteer je abonnementen en meld je hier aan. Je kunt er meer dan één koppelen, of doorgaan zonder er een te koppelen.",
       "connected": "Gekoppeld",
-      "hint": "Je accounts zijn persoonlijk. Kies hun modellen in de chat; ze vervangen het gedeelde model van je organisatie niet."
+      "hint": "Je accounts zijn persoonlijk. Kies hun modellen in de chat; ze vervangen het gedeelde model van je organisatie niet.",
+      "personalHint": "Je accounts zijn persoonlijk en blijven van jou. Ze vervangen het gedeelde model van je organisatie niet."
     },
     "experience": {
       "configureAgent": "AgenticOS instellen",
@@ -19204,6 +19250,8 @@
       "connectAiTitle": "Nog één stap: koppel AI",
       "connectAiHint": "Er is nog geen model aan deze organisatie gekoppeld, dus agents kunnen niet antwoorden. Gebruik in de chat je eigen abonnement, een providersleutel of een lokaal model.",
       "connectAi": "AI koppelen in de chat",
+      "waitForAiTitle": "De configuratie is voltooid",
+      "waitForAiHint": "Nog geen enkele agent kan je antwoorden: een beheerder moet eerst een AI-model koppelen. Je kunt intussen rondkijken.",
       "workspaceTitle": "Maak of kies een organisatie",
       "workspaceHint": "De implementatie is ingesteld. Kies een bedrijfswerkruimte voor de gedeelde standaardinstellingen en ga daarna door met je persoonlijke configuratie.",
       "loadFailed": "Configuratie kon niet worden geladen",
@@ -19327,6 +19375,63 @@
         "preparing": "Je agent wordt voorbereid…",
         "noModel": "Er is nog geen model, dus een agent kan niet antwoorden. Koppel er een en ik open het voorbeeld met een echt antwoord.",
         "connect": "AI koppelen",
+        "failed": "Er ging iets mis: {reason}"
+      }
+    },
+    "member": {
+      "title": "Aan de slag in {workspace}",
+      "steps": {
+        "name": "Naam",
+        "language": "Taal",
+        "role": "Rol",
+        "ai": "AI",
+        "task": "Eerste taak"
+      },
+      "greeting": "Hoi! Welkom bij {workspace}. Een paar korte vragen en je kunt aan de slag.",
+      "greetingNamed": "Hoi {name}! Welkom bij {workspace}. Een paar korte vragen en je kunt aan de slag.",
+      "chat": {
+        "name": "Eerst: hoe mogen je teamgenoten je noemen?",
+        "language": "Welke taal zullen we gebruiken?",
+        "role": "Duidelijk. Wat ga je hier vooral doen?",
+        "ai": "Voordat je begint: nog geen enkele agent kan je hier antwoorden. Een beheerder koppelt het AI-model en bepaalt welke agents je kunt gebruiken.",
+        "aiConnect": "Voordat je begint: nog geen enkele agent kan hier antwoorden, omdat er geen AI-model is gekoppeld.",
+        "task": "Alles staat klaar. Wil je een eerste taak proberen?",
+        "taskWaiting": "Meer heb ik niet nodig. Zodra een agent je kan antwoorden, vind je hem in de chat."
+      },
+      "name": {
+        "hint": "Je teamgenoten en agents zien hem. Je kunt hem later wijzigen in je profiel.",
+        "label": "Je naam",
+        "placeholder": "Sanne de Vries",
+        "send": "Versturen",
+        "enter": "Druk op Enter om te versturen",
+        "count": "{count} / {max}",
+        "problems": {
+          "empty": "Ik heb geen naam ontvangen. Hoe mogen we je noemen?",
+          "long": "Dat zijn {count} tekens, en een naam mag er hoogstens {max} hebben. Wat is de kortere vorm die je gebruikt?",
+          "letters": "Dat leest niet als een naam: er staan geen letters in. Hoe mogen we je noemen?",
+          "email": "Dat lijkt op een e-mailadres. Ik heb je naam nodig, zoals Sanne de Vries. Hoe mogen we je noemen?",
+          "url": "Dat lijkt op een webadres. Ik heb je naam nodig. Hoe mogen we je noemen?",
+          "server": "Ik kon die naam niet opslaan. De server zei: “{reason}”. Wil je het opnieuw proberen?"
+        }
+      },
+      "role": {
+        "hint": "Dit bepaalt je zijbalk. Je kunt het altijd wijzigen vanuit de zijbalk."
+      },
+      "ai": {
+        "hint": "De beheerders van {workspace} regelen dit. Je kunt intussen doorgaan en rondkijken.",
+        "hintContact": "Wacht je hierop, vraag het dan aan {email}. Je kunt intussen doorgaan en rondkijken.",
+        "hintConnect": "Je kunt er een koppelen in de chat: je eigen abonnement, een providersleutel of een lokaal model.",
+        "email": "Mail {email}",
+        "subject": "Een AI-model koppelen in {workspace}",
+        "continue": "Doorgaan"
+      },
+      "task": {
+        "hint": "Kies een voorbeeld en ik open het in de chat.",
+        "hintWaiting": "Intussen laat het dashboard zien wat er met je is gedeeld.",
+        "hintConnect": "In de chat koppel je een model; je agents antwoorden zodra er een is.",
+        "chat": "Naar de chat",
+        "connect": "AI koppelen in de chat",
+        "dashboard": "Naar het dashboard",
         "failed": "Er ging iets mis: {reason}"
       }
     }

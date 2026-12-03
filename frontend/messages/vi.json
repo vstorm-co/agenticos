@@ -1287,6 +1287,8 @@
     "signupDomainsAllowed": "Chỉ các địa chỉ thuộc {domains} mới có thể đăng ký ở đây.",
     "signupClosedHeading": "Đã đóng đăng ký",
     "signupClosedBody": "{app} không nhận tài khoản mới. Hãy nhờ quản trị viên mời bạn.",
+    "signupClosedInvitedHeading": "Đăng nhập để chấp nhận lời mời này",
+    "signupClosedInvitedBody": "{app} không tạo tài khoản mới, nên chỉ tài khoản đã có sẵn mới chấp nhận được lời mời này. Hãy đăng nhập nếu bạn đã có tài khoản. Nếu chưa, hãy nhờ người đã mời bạn đề nghị quản trị viên mở đăng ký cho người được mời.",
     "signupWithInvitation": "Bạn đang đăng ký bằng lời mời, nên các hạn chế đăng ký của bản triển khai này không áp dụng với bạn.",
     "directorySignIn": "Đăng nhập bằng {provider}",
     "directoryUsername": "Tên người dùng {provider}",
@@ -2865,7 +2867,10 @@
       "localHint": "Ollama, LM Studio hoặc bất kỳ máy chủ nào trong mạng của bạn",
       "notice": "Phản hồi thiết lập · Không có mô hình AI nào được gọi và không có mức dùng provider nào bị tính phí.",
       "ownerHint": "Quản trị viên workspace của bạn có thể kết nối AI cho nhóm. Bạn không cần tự cung cấp key.",
-      "contact": "Liên hệ quản trị viên"
+      "contact": "Liên hệ quản trị viên",
+      "contactSubject": "Đề nghị kết nối mô hình AI trong {organization}",
+      "memberTitle": "Đang chờ mô hình AI",
+      "memberDescription": "Tôi chưa thể trả lời cho đến khi workspace này được kết nối mô hình AI."
     },
     "runFailedTitle": "Run chưa hoàn tất",
     "runFailedHint": "Chưa có câu trả lời cuối cùng. Bạn có thể xem lại công việc ở trên.",
@@ -4366,9 +4371,7 @@
     }
   },
   "invitations": {
-    "acceptSuccess": "Đã tham gia tổ chức!",
     "description": "Bạn được mời tham gia một tổ chức.",
-    "failedTitle": "Không chấp nhận được lời mời",
     "redirecting": "Đang chuyển đến các tổ chức của bạn...",
     "title": "Lời mời tham gia nhóm",
     "received": {
@@ -4388,7 +4391,13 @@
         "member": "Thành viên",
         "viewer": "Người xem"
       },
-      "more": "Hiện thêm lời mời"
+      "more": "Hiện thêm lời mời",
+      "proofTitle": "Lời mời gửi đến email của bạn",
+      "proofDescription": "Lời mời gửi đến {email} sẽ xuất hiện ở đây sau khi bạn xác nhận địa chỉ đó. Chúng tôi sẽ gửi cho bạn một liên kết đăng nhập qua email; mở liên kết đó sẽ xác nhận địa chỉ và đưa bạn trở lại đây.",
+      "proofSend": "Gửi liên kết đăng nhập qua email cho tôi",
+      "proofSending": "Đang gửi…",
+      "proofSent": "Hãy kiểm tra {email} để lấy liên kết đăng nhập. Mở liên kết đó sẽ đưa bạn trở lại đây cùng các lời mời của bạn.",
+      "proofFailed": "Chúng tôi không gửi được liên kết. Hãy thử lại sau giây lát."
     },
     "staged": {
       "label": "Lời mời",
@@ -4396,6 +4405,30 @@
       "signUp": "Bạn được mời với vai trò {role}. Hãy tạo tài khoản và bạn sẽ vào workspace ngay.",
       "signIn": "Bạn được mời với vai trò {role}. Hãy đăng nhập và bạn sẽ vào workspace ngay.",
       "joining": "Đang tham gia {organization}…"
+    },
+    "failure": {
+      "wrongAccountTitle": "Lời mời này dành cho một tài khoản khác",
+      "wrongAccountEmail": "Lời mời được gửi đến {invited}, còn bạn đang đăng nhập bằng {current}.",
+      "wrongAccountDomain": "Lời mời dành cho các địa chỉ @{domain}, còn bạn đang đăng nhập bằng {current}.",
+      "signOutAndContinue": "Đăng xuất và tiếp tục",
+      "alreadyMemberTitle": "Bạn đã ở trong {organization}",
+      "alreadyMemberUnnamed": "Bạn đã là thành viên của tổ chức này",
+      "alreadyMemberBody": "Không có gì cần chấp nhận: tài khoản của bạn đã thuộc tổ chức này.",
+      "open": "Mở {organization}",
+      "openUnnamed": "Mở tổ chức",
+      "expiredTitle": "Lời mời này đã hết hạn",
+      "revokedTitle": "Lời mời này đã bị thu hồi",
+      "usedTitle": "Lời mời này đã được sử dụng",
+      "askForNewLink": "Hãy nhờ người đã mời bạn gửi liên kết mới.",
+      "refusedTitle": "Liên kết mời này không còn dùng được nữa",
+      "refusedBody": "Liên kết đã hết hạn, bị thu hồi hoặc đã được sử dụng. Hãy nhờ người đã mời bạn gửi liên kết mới.",
+      "lapsedTitle": "Mở lại liên kết mời của bạn",
+      "lapsedBody": "Đã quá lâu kể từ khi bạn mở liên kết. Hãy mở lại liên kết mời để tiếp tục; nếu liên kết không còn hoạt động, hãy nhờ người đã mời bạn gửi liên kết mới.",
+      "seatLimitTitle": "Không còn chỗ trống",
+      "seatLimitBody": "Tất cả chỗ trong tổ chức này đã được dùng hết. Hãy nhờ một quản trị viên của tổ chức giải phóng một chỗ hoặc thêm chỗ, rồi thử lại.",
+      "unavailableTitle": "Chúng tôi không kết nối được với máy chủ",
+      "unavailableBody": "Lời mời của bạn vẫn còn hiệu lực. Hãy thử lại sau giây lát.",
+      "failedBody": "Hãy thử lại. Nếu vẫn thất bại, hãy nhờ người đã mời bạn gửi liên kết mới."
     }
   },
   "kb": {
@@ -8090,7 +8123,6 @@
       "clickBelowAcceptInvitation": "Nhấp bên dưới để chấp nhận lời mời này và tham gia nhóm.",
       "failedAcceptInvitation": "Không chấp nhận được lời mời",
       "joining": "Đang tham gia...",
-      "redirectingYourOrganizations": "Đang chuyển đến các tổ chức của bạn...",
       "teamInvitation": "Lời mời tham gia nhóm",
       "youAposVeBeen": "Bạn được mời tham gia một tổ chức.",
       "youJoinedOrganization": "Bạn đã tham gia tổ chức!"
@@ -9776,6 +9808,14 @@
       "workspace": "Workspace"
     }
   },
+  "settingsSaveBar": {
+    "unsaved": "Có thay đổi chưa lưu",
+    "saving": "Đang lưu…",
+    "failed": "Thay đổi của bạn chưa được lưu. Hãy thử lại.",
+    "discard": "Bỏ thay đổi",
+    "save": "Lưu",
+    "invalid": "Một số thay đổi chưa hợp lệ. Hãy sửa lại để lưu."
+  },
   "settings": {
     "builtCommands": "Lệnh tích hợp sẵn",
     "cancel": "Huỷ",
@@ -10378,6 +10418,7 @@
     "inviteLinkOnce": "Chỉ hiện một lần. Không nơi nào lưu nó, nên hãy sao chép trước khi đóng.",
     "inviteMember": "Mời thành viên",
     "inviteNotEmailed": "Lời mời đã được tạo, nhưng không có email nào đến {email} - hệ thống triển khai này không gửi email. Hãy tự gửi liên kết cho họ.",
+    "signupClosedInviteNote": "Bản triển khai này đã đóng đăng ký, nên chỉ người đã có tài khoản mới chấp nhận được lời mời. Để mời người chưa có tài khoản, quản trị viên cần mở đăng ký cho người được mời trước.",
     "inviteReady": "Lời mời đã sẵn sàng",
     "inviteWithLink": "Mời bằng liên kết",
     "joinAs": "Tham gia với vai trò",
@@ -14113,6 +14154,7 @@
     "greeting": "Chào bạn, tôi là {assistant}. Chúng ta làm gì đây?",
     "greetingNamed": "Chào {person}, tôi là {assistant}. Chúng ta làm gì đây?",
     "welcomeLead": "Tôi cùng bạn xây dựng agent, tìm những gì bạn có và giải thích điều gì đã sai - trong phạm vi quyền của bạn. Mọi thay đổi của tôi đều chờ bạn phê duyệt.",
+    "welcomeLeadMember": "Tôi thiết lập tác vụ, tác vụ định kỳ và dự án cho bạn, tìm những gì bạn có và giải thích điều gì đã sai - trong phạm vi quyền của bạn. Mọi thay đổi của tôi đều chờ bạn phê duyệt.",
     "tiles": {
       "build": {
         "label": "Cùng xây dựng một agent",
@@ -14130,6 +14172,18 @@
       "recipes": {
         "label": "Các công thức dựng sẵn",
         "ask": "Cho tôi xem các công thức dựng sẵn - bot FAQ, widget website, bot Slack, báo cáo hằng tuần - và giúp tôi chọn một."
+      },
+      "tasks": {
+        "label": "Lên kế hoạch tác vụ của tôi",
+        "ask": "Hãy giúp tôi đưa công việc lên một bảng tác vụ. Hãy hỏi tôi đang làm gì, từng câu một, rồi thêm các tác vụ giúp tôi."
+      },
+      "routine": {
+        "label": "Thiết lập tác vụ định kỳ",
+        "ask": "Tôi muốn có việc được làm giúp tôi theo lịch. Hãy hỏi tôi việc gì và bao lâu một lần, rồi thiết lập tác vụ định kỳ."
+      },
+      "project": {
+        "label": "Bắt đầu một dự án",
+        "ask": "Hãy giúp tôi bắt đầu một dự án cho tệp, hướng dẫn và cuộc trò chuyện của tôi. Hãy hỏi tôi dự án dùng để làm gì rồi thiết lập nó."
       }
     },
     "bubbles": {
@@ -19017,7 +19071,6 @@
     "teamHint": "Trước khi mời: hãy kiểm tra rằng một thành viên có thể chạy agent dùng chung và địa chỉ máy chủ của bạn truy cập được từ máy của họ. Địa chỉ localhost chỉ hoạt động trên máy của bạn.",
     "localTeamWarning": "Liên kết này dùng địa chỉ cục bộ. Đồng đội trên máy tính khác không thể dùng nó. Hãy hỏi quản trị viên triển khai để có địa chỉ máy chủ truy cập được trước khi chia sẻ.",
     "optionalHint": "Các tác vụ văn bản không cần quyền truy cập màn hình, micrô, thông báo hay phím tắt. Bạn có thể bật các tính năng tuỳ chọn này khi cần.",
-    "invitationFailure": "Chúng tôi không thể chấp nhận lời mời này. Lời mời có thể đã hết hạn, bị thu hồi, đã được chấp nhận hoặc thuộc về một địa chỉ email khác. Hãy kiểm tra tài khoản bạn đã đăng nhập và nhờ người gửi cấp liên kết mới nếu cần.",
     "examples": {
       "meeting": {
         "title": "Biến ghi chú cuộc họp thành kế hoạch hành động",
@@ -19109,14 +19162,6 @@
       "advancedAssistants": "Trợ lý và tự động hoá của tổ chức",
       "advancedVoice": "Hội thoại bằng giọng nói",
       "openOrganizationSettings": "Tất cả cài đặt tổ chức ↗",
-      "memberReturningGuide": "Chào mừng đến với một tổ chức mới. Hồ sơ cá nhân của bạn đã có sẵn, nên bạn có thể giữ nguyên và đi thẳng đến tác vụ đầu tiên. Bạn sẽ không bị yêu cầu cấu hình tổ chức.",
-      "memberNewGuide": "Xin chào! Tôi sẽ giúp bạn làm quen: một lời giới thiệu nhanh, một chút ngữ cảnh, rồi tác vụ đầu tiên. Bạn có thể bỏ qua mọi thông tin cá nhân. Quản trị viên của bạn lo việc thiết lập tổ chức.",
-      "memberWelcome": "Chào mừng đến với {workspace}",
-      "memberWelcomeBody": "Con người, agent và tri thức dùng chung của bạn đều ở đây. Hãy làm cho lần đầu ghé thăm trở nên hữu ích — từng bước nhỏ một.",
-      "memberExistingProfile": "Tên, ảnh và ngữ cảnh công việc của bạn đi theo tài khoản. Bạn có thể dùng chúng ở đây hoặc xem lại trước khi tiếp tục.",
-      "useSavedProfile": "Dùng hồ sơ đã lưu của tôi",
-      "reviewProfile": "Xem lại hồ sơ của tôi",
-      "letsGo": "Bắt đầu thôi",
       "memberStep": {
         "welcome": "Chào mừng",
         "profile": "Hồ sơ của bạn",
@@ -19153,7 +19198,8 @@
       "title": "Bạn đã có những gói đăng ký nào?",
       "description": "Chọn các gói và đăng nhập tại đây. Bạn có thể kết nối nhiều gói hoặc tiếp tục mà không kết nối gói nào.",
       "connected": "Đã kết nối",
-      "hint": "Tài khoản của bạn là cá nhân. Chọn mô hình của các tài khoản trong trò chuyện; chúng không thay thế mô hình dùng chung của tổ chức."
+      "hint": "Tài khoản của bạn là cá nhân. Chọn mô hình của các tài khoản trong trò chuyện; chúng không thay thế mô hình dùng chung của tổ chức.",
+      "personalHint": "Tài khoản của bạn là cá nhân và vẫn thuộc về bạn. Chúng không thay thế mô hình dùng chung của tổ chức."
     },
     "experience": {
       "configureAgent": "Cấu hình AgenticOS",
@@ -19239,6 +19285,8 @@
       "connectAiTitle": "Chỉ còn một bước: kết nối AI",
       "connectAiHint": "Tổ chức này chưa kết nối mô hình nào, nên agent chưa thể trả lời. Trong cuộc trò chuyện, hãy dùng gói đăng ký của riêng bạn, key của provider hoặc mô hình cục bộ.",
       "connectAi": "Kết nối AI trong cuộc trò chuyện",
+      "waitForAiTitle": "Đã hoàn tất thiết lập",
+      "waitForAiHint": "Chưa agent nào có thể trả lời bạn: quản trị viên vẫn cần kết nối một mô hình AI. Trong lúc chờ, bạn có thể xem qua mọi thứ.",
       "workspaceTitle": "Tạo hoặc chọn tổ chức",
       "workspaceHint": "Đã hoàn tất thiết lập triển khai. Chọn workspace công ty để dùng các giá trị mặc định chung, rồi tiếp tục thiết lập cá nhân.",
       "loadFailed": "Không thể tải thiết lập",
@@ -19362,6 +19410,63 @@
         "preparing": "Đang chuẩn bị agent của bạn…",
         "noModel": "Chưa có mô hình nào nên agent chưa thể trả lời. Hãy kết nối một mô hình và tôi sẽ mở ví dụ với câu trả lời thật.",
         "connect": "Kết nối AI",
+        "failed": "Đã xảy ra lỗi: {reason}"
+      }
+    },
+    "member": {
+      "title": "Bắt đầu với {workspace}",
+      "steps": {
+        "name": "Tên",
+        "language": "Ngôn ngữ",
+        "role": "Vai trò",
+        "ai": "AI",
+        "task": "Tác vụ đầu tiên"
+      },
+      "greeting": "Xin chào! Chào mừng bạn đến với {workspace}. Chỉ vài câu hỏi nhanh là bạn có thể bắt đầu.",
+      "greetingNamed": "Xin chào {name}! Chào mừng bạn đến với {workspace}. Chỉ vài câu hỏi nhanh là bạn có thể bắt đầu.",
+      "chat": {
+        "name": "Trước tiên: đồng nghiệp nên gọi bạn là gì?",
+        "language": "Chúng ta nên dùng ngôn ngữ nào?",
+        "role": "Đã rõ. Bạn sẽ chủ yếu làm gì ở đây?",
+        "ai": "Trước khi bắt đầu: hiện chưa agent nào có thể trả lời bạn ở đây. Quản trị viên sẽ kết nối mô hình AI và quyết định bạn được dùng những agent nào.",
+        "aiConnect": "Trước khi bắt đầu: hiện chưa agent nào có thể trả lời ở đây, vì chưa kết nối mô hình AI nào.",
+        "task": "Xong cả rồi. Bạn có muốn thử một tác vụ đầu tiên không?",
+        "taskWaiting": "Tôi chỉ cần vậy thôi. Khi agent có thể trả lời bạn, bạn sẽ thấy nó trong cuộc trò chuyện."
+      },
+      "name": {
+        "hint": "Đồng nghiệp và agent sẽ thấy tên này. Bạn có thể đổi sau trong hồ sơ.",
+        "label": "Tên của bạn",
+        "placeholder": "Nguyễn Minh Anh",
+        "send": "Gửi",
+        "enter": "Nhấn Enter để gửi",
+        "count": "{count} / {max}",
+        "problems": {
+          "empty": "Tôi chưa nhận được tên nào. Chúng tôi nên gọi bạn là gì?",
+          "long": "Tên này có {count} ký tự, trong khi tên chỉ được tối đa {max}. Bạn thường dùng dạng ngắn hơn nào?",
+          "letters": "Đây không giống một cái tên: không có chữ cái nào. Chúng tôi nên gọi bạn là gì?",
+          "email": "Đây có vẻ là một địa chỉ email. Tôi cần tên của bạn, ví dụ Nguyễn Minh Anh. Chúng tôi nên gọi bạn là gì?",
+          "url": "Đây có vẻ là một địa chỉ web. Tôi cần tên của bạn. Chúng tôi nên gọi bạn là gì?",
+          "server": "Tôi không lưu được tên đó. Máy chủ báo: “{reason}”. Bạn thử lại được không?"
+        }
+      },
+      "role": {
+        "hint": "Lựa chọn này quyết định thanh bên của bạn. Bạn có thể đổi bất cứ lúc nào từ thanh bên."
+      },
+      "ai": {
+        "hint": "Quản trị viên của {workspace} sẽ thiết lập việc này. Trong lúc chờ, bạn có thể tiếp tục và xem qua mọi thứ.",
+        "hintContact": "Nếu bạn đang chờ việc này, hãy hỏi {email}. Trong lúc chờ, bạn có thể tiếp tục và xem qua mọi thứ.",
+        "hintConnect": "Bạn có thể kết nối một mô hình trong cuộc trò chuyện: gói đăng ký của riêng bạn, key của provider hoặc mô hình cục bộ.",
+        "email": "Gửi email cho {email}",
+        "subject": "Kết nối mô hình AI trong {workspace}",
+        "continue": "Tiếp tục"
+      },
+      "task": {
+        "hint": "Chọn một ví dụ và tôi sẽ mở nó trong cuộc trò chuyện.",
+        "hintWaiting": "Trong lúc chờ, bảng điều khiển hiển thị những gì đã được chia sẻ với bạn.",
+        "hintConnect": "Cuộc trò chuyện là nơi bạn kết nối mô hình; agent của bạn sẽ trả lời khi đã có mô hình.",
+        "chat": "Đến cuộc trò chuyện",
+        "connect": "Kết nối AI trong cuộc trò chuyện",
+        "dashboard": "Đến bảng điều khiển",
         "failed": "Đã xảy ra lỗi: {reason}"
       }
     }
