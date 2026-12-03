@@ -134,6 +134,7 @@ export function AuthPanel() {
                   <p className="text-sm leading-5 font-medium">{art("agentName")}</p>
                   <p className="text-muted-foreground flex items-center gap-1 text-xs">
                     <GlyphIcon glyph={AUTH_PANEL_GLYPHS.slack} className="size-3" />
+                    {/* i18n-exempt: a Slack channel name, the same in every language */}
                     #support
                   </p>
                 </div>
