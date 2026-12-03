@@ -620,11 +620,7 @@ def build_agent(
         ),
         # After the configured ones, so a compaction that rebuilds the request in
         # its own before hook cannot drop the loop warning.
-        *(
-            [LoopGuard(repeats=spec.loop_guard.repeats, cycles=spec.loop_guard.cycles)]
-            if spec.loop_guard.enabled
-            else []
-        ),
+        *([LoopGuard.for_spec(spec.loop_guard)] if spec.loop_guard.enabled else []),
         *_reviewers(spec, reviewer_models or {}, recorder, session_key, session_scope),
         # Off unless the spec asks, and never under a session that asks before
         # every tool: nothing could be folded into a script there.
