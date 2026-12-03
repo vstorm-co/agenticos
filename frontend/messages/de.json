@@ -7185,11 +7185,15 @@
       "tryAgain": "erneut versuchen",
       "tagline": "Ein Ort, um die KI-Agents Ihres Unternehmens zu <b>bauen</b>, <b>auszuführen</b> und zu <b>steuern</b>.",
       "panelTitle": "Agents, die dort arbeiten, wo Ihr Team arbeitet",
-      "panelEvents": {
-        "ticket": "#support · Neues Ticket",
-        "invoice": "Rechnung synchronisiert",
-        "reply": "Antwort entworfen",
-        "review": "PR geprüft"
+      "panelArt": {
+        "agentName": "Support-Agent",
+        "question": "Wo ist meine Bestellung #4821? Sie sollte am Montag ankommen.",
+        "step": "Bestellung #4821 in Stripe geprüft",
+        "reply": "Sie wurde am Dienstag verschickt und kommt morgen an. Sie wurden doppelt belastet, deshalb habe ich die Erstattung der zweiten Zahlung beantragt.",
+        "approvalAsk": "Support-Agent bittet um Freigabe",
+        "approvalAction": "Erstattung von 49 € für Bestellung #4821",
+        "approve": "Freigeben",
+        "deny": "Ablehnen"
       }
     },
     "channelLink": {

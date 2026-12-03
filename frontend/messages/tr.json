@@ -2717,11 +2717,15 @@
       "tryAgain": "yeniden dene",
       "tagline": "Şirketinizin AI agentlarını <b>oluşturun</b>, <b>çalıştırın</b> ve <b>yönetin</b>; hepsi tek yerde.",
       "panelTitle": "Ekibinizin çalıştığı yerde çalışan agentlar",
-      "panelEvents": {
-        "ticket": "#support · Yeni talep",
-        "invoice": "Fatura eşitlendi",
-        "reply": "Yanıt taslağı hazır",
-        "review": "PR incelendi"
+      "panelArt": {
+        "agentName": "Destek ajanı",
+        "question": "#4821 numaralı siparişim nerede? Pazartesi gelmesi gerekiyordu.",
+        "step": "#4821 numaralı sipariş Stripe'ta kontrol edildi",
+        "reply": "Salı günü kargoya verildi, yarın ulaşacak. İki kez ücret alındığı için ikinci ödemenin iadesini istedim.",
+        "approvalAsk": "Destek ajanı onay istiyor",
+        "approvalAction": "#4821 numaralı sipariş için 49 € iade",
+        "approve": "Onayla",
+        "deny": "Reddet"
       }
     },
     "channelLink": {

@@ -1,56 +1,33 @@
 "use client";
 
+import { Check } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { BrandMark } from "@/components/branding/brand-mark";
 import { GlyphIcon } from "@/components/icons/glyph";
-import { AUTH_PANEL_GLYPHS, type AuthPanelService } from "@/lib/auth-glyphs.generated";
+import { AvatarFace } from "@/components/ui/avatar-face";
+import { StatusRing } from "@/components/ui/status-ring";
+import { AUTH_PANEL_GLYPHS } from "@/lib/auth-glyphs.generated";
 import { cn } from "@/lib/utils";
 
 import styles from "./auth-panel.module.css";
 
-/** The drawing's own coordinate space, in CSS pixels: the hub sits at its centre. */
-const WIDTH = 448;
-const HEIGHT = 416;
-const HUB = { x: WIDTH / 2, y: HEIGHT / 2 };
-
-type EventKey = "ticket" | "invoice" | "reply" | "review";
-
-interface Node {
-  service: AuthPanelService;
-  x: number;
-  y: number;
-  /** The event pill beside the tile, and which side of it the pill sits. */
-  event?: { key: EventKey; side: "left" | "right" };
-  dot: "blue" | "lavender";
-}
-
-/** Six services around the mark, four of them with something just happening. */
-const NODES: readonly Node[] = [
-  { service: "stripe", x: 224, y: 58, event: { key: "invoice", side: "left" }, dot: "lavender" },
-  { service: "slack", x: 366, y: 132, event: { key: "ticket", side: "right" }, dot: "blue" },
-  { service: "hubspot", x: 366, y: 284, dot: "lavender" },
-  { service: "github", x: 224, y: 358, event: { key: "review", side: "left" }, dot: "blue" },
-  { service: "gmail", x: 82, y: 284, event: { key: "reply", side: "left" }, dot: "lavender" },
-  { service: "notion", x: 82, y: 132, dot: "blue" },
-];
-
-/** How far from the hub, along each connector, its dot sits. */
-const DOT_AT = 0.36;
-
-const DOT_CLASS = { blue: styles.dotBlue, lavender: styles.dotLavender } as const;
+/** A floating surface in the panel: the card colour, a hairline and a soft lift. */
+const SURFACE = "bg-card text-foreground shadow-float ring-foreground/5 absolute ring-1";
 
 /**
- * The panel beside the sign-in form: the mark at the hub of the services a
- * company's agents work in, each joined to it by a dotted line, with the odd
- * event arriving - "connected work", said as a picture. Real service marks from
- * the auth glyph table (never the full brand table, which would put every mark
- * on the sign-in page's critical path, #955), over the house dusk pastels.
+ * The panel beside the sign-in form: a piece of the product at work rather
+ * than a diagram of it. An agent answers a customer in Slack after checking
+ * Stripe, and the refund it wants waits on a person's approval - working in the
+ * team's tools, governed, in one picture - over the house dusk pastels. The
+ * service marks come from the small auth glyph table, never the full brand
+ * table, which would put every mark on the sign-in page's critical path (#955).
  *
- * Decoration: hidden from assistive technology, and below `lg` not drawn.
+ * Decoration: hidden from assistive technology, and below `lg` not drawn - the
+ * form beside it is the page's one task.
  */
 export function AuthPanel() {
   const t = useTranslations("pages.auth");
+  const art = useTranslations("pages.auth.panelArt");
   return (
     <aside aria-hidden className="hidden p-3 lg:block">
       <div
@@ -67,89 +44,63 @@ export function AuthPanel() {
 
         <div className="relative flex flex-1 items-center justify-center">
           <div
-            className="relative shrink-0 scale-[0.85] xl:scale-100"
-            style={{ width: WIDTH, height: HEIGHT }}
+            className="relative shrink-0 scale-[0.85] xl:scale-100 2xl:scale-110"
+            style={{ width: 460, height: 400 }}
           >
-            <svg
-              viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-              className="text-foreground/25 absolute inset-0 size-full"
-            >
-              {NODES.map(({ service, x, y }) => (
-                <line
-                  key={service}
-                  x1={HUB.x}
-                  y1={HUB.y}
-                  x2={x}
-                  y2={y}
-                  stroke="currentColor"
-                  strokeWidth={1}
-                  strokeDasharray="2 4"
-                  strokeLinecap="round"
-                />
-              ))}
-            </svg>
-
-            {NODES.map(({ service, x, y, dot }) => (
-              <span
-                key={`dot-${service}`}
-                className={cn(
-                  DOT_CLASS[dot],
-                  "ring-card absolute size-2 -translate-1/2 rounded-full ring-2",
-                )}
-                style={{
-                  left: HUB.x + (x - HUB.x) * DOT_AT,
-                  top: HUB.y + (y - HUB.y) * DOT_AT,
-                }}
-              />
-            ))}
-
-            <span
-              className={cn(
-                styles.halo,
-                "absolute flex size-28 -translate-1/2 items-center justify-center rounded-[2rem]",
-              )}
-              style={{ left: HUB.x, top: HUB.y }}
-            >
-              <span className="bg-card shadow-float ring-foreground/5 flex size-[4.5rem] items-center justify-center rounded-2xl ring-1">
-                <BrandMark size={36} />
-              </span>
-            </span>
-
-            {NODES.map(({ service, x, y, event, dot }) => (
-              <span
-                key={service}
-                className="bg-card shadow-float ring-foreground/5 absolute flex size-11 -translate-1/2 items-center justify-center rounded-xl ring-1"
-                style={{ left: x, top: y }}
-              >
-                <GlyphIcon glyph={AUTH_PANEL_GLYPHS[service]} className="size-6" />
-                {event && (
-                  <span
-                    className={cn(
-                      "bg-card text-foreground shadow-card ring-foreground/5 absolute top-1/2 flex h-7 -translate-y-1/2 items-center gap-1.5 rounded-full px-2.5 text-xs whitespace-nowrap ring-1",
-                      event.side === "left" ? "right-full mr-2.5" : "left-full ml-2.5",
-                    )}
-                  >
-                    <span className={cn(DOT_CLASS[dot], "size-1.5 rounded-full")} />
-                    {t(`panelEvents.${event.key}`)}
+            <div className={cn(SURFACE, "rounded-2xl")} style={{ left: 0, top: 0, width: 380 }}>
+              <div className="border-border/60 flex items-center gap-3 border-b px-4 py-3">
+                <StatusRing tone="live" label="">
+                  <AvatarFace seed="support" className="size-8" />
+                </StatusRing>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm leading-5 font-medium">{art("agentName")}</p>
+                  <p className="text-muted-foreground flex items-center gap-1 text-xs">
+                    <GlyphIcon glyph={AUTH_PANEL_GLYPHS.slack} className="size-3" />
+                    #support
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-col gap-3 px-4 pt-4 pb-5 text-[13px] leading-[19px]">
+                <p className="bg-muted ml-auto max-w-[78%] rounded-2xl rounded-br-md px-3 py-2">
+                  {art("question")}
+                </p>
+                <p className="text-muted-foreground flex items-center gap-2 text-xs">
+                  <span className="bg-muted flex size-5 items-center justify-center rounded-md">
+                    <GlyphIcon glyph={AUTH_PANEL_GLYPHS.stripe} className="size-3" />
                   </span>
-                )}
-              </span>
-            ))}
+                  {art("step")}
+                  <Check className="text-success size-3.5" />
+                </p>
+                <p className="max-w-[88%]">{art("reply")}</p>
+              </div>
+            </div>
+
+            <div
+              className={cn(SURFACE, "rounded-2xl p-4")}
+              style={{ left: 176, top: 268, width: 284 }}
+            >
+              <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
+                <span className="bg-warning size-1.5 rounded-full" />
+                {art("approvalAsk")}
+              </p>
+              <p className="mt-1 text-sm font-medium">{art("approvalAction")}</p>
+              <div className="mt-3 flex gap-2">
+                <span className="bg-foreground text-background flex h-8 flex-1 items-center justify-center rounded-lg text-xs font-medium">
+                  {art("approve")}
+                </span>
+                <span className="bg-muted flex h-8 flex-1 items-center justify-center rounded-lg text-xs font-medium">
+                  {art("deny")}
+                </span>
+              </div>
+            </div>
           </div>
         </div>
 
-        <div className="relative flex flex-col items-center gap-1.5 px-8 pb-10 text-center">
-          <p className="text-foreground text-sm font-medium">{t("panelTitle")}</p>
-          <p className="text-muted-foreground max-w-md text-[13px]">
+        <div className="relative flex flex-col items-center gap-1.5 px-8 pb-12 text-center">
+          <p className="text-foreground text-base font-medium">{t("panelTitle")}</p>
+          <p className="text-muted-foreground max-w-md text-sm">
             {t.rich("tagline", { b: (chunks) => chunks })}
           </p>
-          {/* Carousel-style page marks: one statement, so only decoration. */}
-          <span className="mt-4 flex items-center gap-1.5">
-            <span className="bg-foreground/70 h-1 w-5 rounded-full" />
-            <span className="bg-foreground/15 h-1 w-2.5 rounded-full" />
-            <span className="bg-foreground/15 h-1 w-2.5 rounded-full" />
-            <span className="bg-foreground/15 h-1 w-2.5 rounded-full" />
-          </span>
         </div>
       </div>
     </aside>

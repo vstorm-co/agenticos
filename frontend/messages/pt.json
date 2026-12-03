@@ -7866,11 +7866,15 @@
       "tryAgain": "tente novamente",
       "tagline": "Um só lugar para <b>criar</b>, <b>executar</b> e <b>governar</b> os agentes de IA da sua empresa.",
       "panelTitle": "Agentes que trabalham onde sua equipe trabalha",
-      "panelEvents": {
-        "ticket": "#support · Novo chamado",
-        "invoice": "Fatura sincronizada",
-        "reply": "Resposta redigida",
-        "review": "PR revisado"
+      "panelArt": {
+        "agentName": "Agente de suporte",
+        "question": "Cadê meu pedido #4821? Era para ter chegado na segunda.",
+        "step": "Pedido #4821 verificado no Stripe",
+        "reply": "Ele foi enviado na terça e chega amanhã. Você foi cobrado duas vezes, então pedi o estorno do segundo pagamento.",
+        "approvalAsk": "O agente de suporte pede aprovação",
+        "approvalAction": "Reembolsar € 49 no pedido #4821",
+        "approve": "Aprovar",
+        "deny": "Recusar"
       }
     },
     "channelLink": {

@@ -7943,11 +7943,15 @@
       "tryAgain": "thử lại",
       "tagline": "Một nơi để <b>xây dựng</b>, <b>vận hành</b> và <b>quản trị</b> các agent AI của công ty bạn.",
       "panelTitle": "Các agent làm việc ngay nơi đội của bạn làm việc",
-      "panelEvents": {
-        "ticket": "#support · Yêu cầu mới",
-        "invoice": "Đã đồng bộ hóa đơn",
-        "reply": "Đã soạn thư trả lời",
-        "review": "Đã review PR"
+      "panelArt": {
+        "agentName": "Agent hỗ trợ",
+        "question": "Đơn hàng #4821 của tôi đâu rồi? Lẽ ra phải đến hôm thứ Hai.",
+        "step": "Đã kiểm tra đơn hàng #4821 trong Stripe",
+        "reply": "Đơn đã gửi đi hôm thứ Ba và sẽ đến vào ngày mai. Bạn bị trừ tiền hai lần nên tôi đã yêu cầu hoàn lại khoản thứ hai.",
+        "approvalAsk": "Agent hỗ trợ xin phê duyệt",
+        "approvalAction": "Hoàn 49 € cho đơn hàng #4821",
+        "approve": "Phê duyệt",
+        "deny": "Từ chối"
       }
     },
     "channelLink": {

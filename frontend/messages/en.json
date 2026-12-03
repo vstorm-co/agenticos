@@ -7982,11 +7982,15 @@
       "tryAgain": "try again",
       "tagline": "One place to <b>build</b>, <b>run</b> and <b>govern</b> your company’s AI agents.",
       "panelTitle": "Agents that work where your team works",
-      "panelEvents": {
-        "ticket": "#support · New ticket",
-        "invoice": "Invoice synced",
-        "reply": "Reply drafted",
-        "review": "PR reviewed"
+      "panelArt": {
+        "agentName": "Support agent",
+        "question": "Where's my order #4821? It should have arrived on Monday.",
+        "step": "Checked order #4821 in Stripe",
+        "reply": "It shipped on Tuesday and arrives tomorrow. You were charged twice, so I've asked for the second payment back.",
+        "approvalAsk": "Support agent asks for approval",
+        "approvalAction": "Refund €49 on order #4821",
+        "approve": "Approve",
+        "deny": "Deny"
       }
     },
     "channelLink": {

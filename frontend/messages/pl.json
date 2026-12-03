@@ -3004,11 +3004,15 @@
       "tryAgain": "spróbuj ponownie",
       "tagline": "Jedno miejsce, by <b>budować</b>, <b>uruchamiać</b> i <b>nadzorować</b> agentów AI Twojej firmy.",
       "panelTitle": "Agenci, którzy pracują tam, gdzie Twój zespół",
-      "panelEvents": {
-        "ticket": "#support · Nowe zgłoszenie",
-        "invoice": "Faktura zsynchronizowana",
-        "reply": "Odpowiedź przygotowana",
-        "review": "PR przejrzany"
+      "panelArt": {
+        "agentName": "Agent wsparcia",
+        "question": "Gdzie jest moje zamówienie #4821? Miało dojść w poniedziałek.",
+        "step": "Sprawdzono zamówienie #4821 w Stripe",
+        "reply": "Wysłaliśmy je we wtorek, dotrze jutro. Pobraliśmy płatność dwa razy, więc poprosiłem o zwrot drugiej.",
+        "approvalAsk": "Agent wsparcia prosi o zatwierdzenie",
+        "approvalAction": "Zwrot 49 € za zamówienie #4821",
+        "approve": "Zatwierdź",
+        "deny": "Odrzuć"
       }
     },
     "channelLink": {

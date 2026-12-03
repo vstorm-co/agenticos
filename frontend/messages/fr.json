@@ -7685,11 +7685,15 @@
       "tryAgain": "réessayez",
       "tagline": "Un seul endroit pour <b>construire</b>, <b>exécuter</b> et <b>gouverner</b> les agents IA de votre entreprise.",
       "panelTitle": "Des agents qui travaillent là où votre équipe travaille",
-      "panelEvents": {
-        "ticket": "#support · Nouveau ticket",
-        "invoice": "Facture synchronisée",
-        "reply": "Réponse rédigée",
-        "review": "PR relue"
+      "panelArt": {
+        "agentName": "Agent support",
+        "question": "Où est ma commande #4821 ? Elle devait arriver lundi.",
+        "step": "Commande #4821 vérifiée dans Stripe",
+        "reply": "Elle est partie mardi et arrive demain. Vous avez été débité deux fois, j’ai donc demandé le remboursement du second paiement.",
+        "approvalAsk": "L’agent support demande une approbation",
+        "approvalAction": "Rembourser 49 € sur la commande #4821",
+        "approve": "Approuver",
+        "deny": "Refuser"
       }
     },
     "channelLink": {

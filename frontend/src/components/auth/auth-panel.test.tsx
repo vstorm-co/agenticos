@@ -8,17 +8,18 @@ import messages from "../../../messages/en.json";
 import { AuthPanel } from "./auth-panel";
 
 describe("AuthPanel", () => {
-  it("draws the services around the mark, with their events and the caption", () => {
+  it("shows an agent answering in Slack and its refund waiting for approval, under the caption", () => {
     const { container } = render(<AuthPanel />);
 
     // Decoration only: the form beside it is the page's one task.
     expect(container.querySelector("aside")).toHaveAttribute("aria-hidden", "true");
-    for (const event of Object.values(messages.pages.auth.panelEvents)) {
-      expect(screen.getByText(event)).toBeInTheDocument();
+    for (const line of Object.values(messages.pages.auth.panelArt)) {
+      expect(screen.getByText(line)).toBeInTheDocument();
     }
+    expect(screen.getByText("#support")).toBeInTheDocument();
     expect(screen.getByText(messages.pages.auth.panelTitle)).toBeInTheDocument();
-    // Six service tiles, each its own mark, and a connector to each.
-    expect(container.querySelectorAll("line")).toHaveLength(6);
+    // The agent is live: the same ring its card wears in the console.
+    expect(container.querySelector('[data-status-ring="live"]')).not.toBeNull();
   });
 
   it("keeps the full brand table off the sign-in page (#955)", () => {

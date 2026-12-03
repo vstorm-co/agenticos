@@ -7866,11 +7866,15 @@
       "tryAgain": "probeer het opnieuw",
       "tagline": "Eén plek om de AI-agents van je bedrijf te <b>bouwen</b>, <b>draaien</b> en <b>beheren</b>.",
       "panelTitle": "Agents die werken waar je team werkt",
-      "panelEvents": {
-        "ticket": "#support · Nieuw ticket",
-        "invoice": "Factuur gesynchroniseerd",
-        "reply": "Antwoord opgesteld",
-        "review": "PR beoordeeld"
+      "panelArt": {
+        "agentName": "Supportagent",
+        "question": "Waar is mijn bestelling #4821? Die zou maandag binnenkomen.",
+        "step": "Bestelling #4821 gecontroleerd in Stripe",
+        "reply": "Hij is dinsdag verzonden en komt morgen aan. Er is twee keer afgeschreven, dus ik heb de tweede betaling teruggevraagd.",
+        "approvalAsk": "Supportagent vraagt om goedkeuring",
+        "approvalAction": "€ 49 terugbetalen voor bestelling #4821",
+        "approve": "Goedkeuren",
+        "deny": "Weigeren"
       }
     },
     "channelLink": {

@@ -7,10 +7,6 @@
   --dusk-lavender: #c7b8ff;
   --dusk-orchid: #f3c6e3;
   --dusk-mint: #a8e6d6;
-  /* The saturated pair for the connector and event dots: the house accent
-     blue and a deeper lavender, which a pastel dot on white would lose. */
-  --dot-blue: #5b8def;
-  --dot-lavender: #8b7cf6;
   background: color-mix(in oklab, var(--color-muted) 55%, var(--color-card));
 }
 
@@ -38,14 +34,8 @@
   background: color-mix(in oklab, var(--dusk-mint) 50%, var(--color-card));
 }
 
-.halo {
-  background: color-mix(in oklab, var(--dusk-lavender) 35%, var(--color-card));
-}
-
-.dotBlue {
-  background: var(--dot-blue);
-}
-
-.dotLavender {
-  background: var(--dot-lavender);
+/* Over the dark surface the pastels mixed into the card read as a grey wash;
+   half the strength keeps them a tint. */
+:global(:root.dark) .blob {
+  opacity: 0.4;
 }

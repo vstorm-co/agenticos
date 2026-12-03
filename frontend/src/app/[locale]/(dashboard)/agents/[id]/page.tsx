@@ -65,7 +65,8 @@ import { entryForConnection } from "@/lib/mcp-servers";
 import { openPrimaryConversation } from "@/lib/primary-conversation-api";
 import { askedToTest, readTestPanel, writeTestPanel } from "@/lib/test-panel-state";
 import { toMapDelegates } from "@/components/agents/agent-map-tree";
-import { AgentStatusBadge } from "@/components/agents/status-badge";
+import { AGENT_LABEL, AGENT_RING } from "@/components/agents/status-badge";
+import { StatusRing } from "@/components/ui/status-ring";
 import { RemoteChangeBanner } from "@/components/live-updates/remote-change-banner";
 import { ContextHelp } from "@/components/ui/context-help";
 import { InstructionsEditor } from "@/components/agents/instructions-editor";
@@ -1233,7 +1234,11 @@ function AgentBuilderPage({ params }: PageProps) {
         )}
         <PageHeader
           icon={
-            <span className="group relative shrink-0">
+            <StatusRing
+              tone={AGENT_RING[agent.status]}
+              label={tAgents(AGENT_LABEL[agent.status])}
+              className="group"
+            >
               <AgentAvatar
                 agentId={id}
                 slug={agent.slug}
@@ -1254,7 +1259,7 @@ function AgentBuilderPage({ params }: PageProps) {
                   <ImagePlus className="h-5 w-5" />
                 </button>
               )}
-            </span>
+            </StatusRing>
           }
           title={
             <span className="truncate" title={agent.name}>
@@ -1263,8 +1268,6 @@ function AgentBuilderPage({ params }: PageProps) {
           }
           badges={
             <>
-              <AgentStatusBadge status={agent.status} />
-              {false}
               {/* Two badges, two different questions. This one: is the stored
                 draft a published version, and which one production runs -
                 computed from the server's copies, so the autosave settling
