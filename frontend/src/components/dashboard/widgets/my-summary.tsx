@@ -16,6 +16,8 @@ import { WidgetFrame } from "../widget-frame";
 import { WidgetErrorBody, WidgetSkeleton } from "../widget-states";
 import type { DashboardWidgetProps } from "./types";
 
+const MIN_RUNS_FOR_TREND = 5;
+
 /**
  * A person's own period at a glance: their runs, how many finished, what is
  * waiting on a decision and what it cost - four measures, each in its own
@@ -43,6 +45,9 @@ export function MySummaryWidget({ title, hint, period, seeAll, options }: Dashbo
   const labels = timelineOf(usage).map(bucketLabeller(usage, locale));
   const waiting = waitingOn(usage?.pending_approvals ?? 0, others);
   const onlyWaitingKind = waiting.length === 1 ? waiting[0]?.[0] : undefined;
+  // A line through two runs is a drop and a flat tail, which reads as a trend
+  // that is not there; below a handful the figures stand alone.
+  const trend = (usage?.total_runs ?? 0) >= MIN_RUNS_FOR_TREND;
 
   return (
     <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>
@@ -61,7 +66,7 @@ export function MySummaryWidget({ title, hint, period, seeAll, options }: Dashbo
             tone="indigo"
             label={t("runs")}
             value={<AnimatedTally value={usage?.total_runs ?? 0} />}
-            spark={timelineOf(usage).map((step) => step.runs)}
+            spark={trend ? timelineOf(usage).map((step) => step.runs) : undefined}
             sparkLabels={labels}
           />
           <Figure
@@ -69,7 +74,7 @@ export function MySummaryWidget({ title, hint, period, seeAll, options }: Dashbo
             label={t("finished")}
             value={formatCompletedShare(completedShare(statusTally(usage?.by_status ?? [])))}
             caption={t("finishedOf", { total: usage?.total_runs ?? 0 })}
-            spark={timelineOf(usage).map((step) => step.completed)}
+            spark={trend ? timelineOf(usage).map((step) => step.completed) : undefined}
             sparkLabels={labels}
           />
           <Figure
@@ -87,7 +92,7 @@ export function MySummaryWidget({ title, hint, period, seeAll, options }: Dashbo
                 label={t("spentLabel", { amount: formatMoney(usage?.cost?.period_usd, locale) })}
               />
             }
-            spark={timelineOf(usage).map((step) => Number(step.cost_usd))}
+            spark={trend ? timelineOf(usage).map((step) => Number(step.cost_usd)) : undefined}
             sparkLabels={labels}
             sparkFormat={(value) => formatMoney(value, locale)}
           />

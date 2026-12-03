@@ -73,7 +73,7 @@ export function WidgetFrame({
       // a card that is waiting reads as waiting rather than as disabled.
       className={cn(
         CARD_SURFACE,
-        "dash-widget group @container/widget flex h-full min-w-0 flex-col overflow-hidden shadow-none [&:has([data-widget-empty]:not([open]))>div:last-child]:pt-2 [&:has([data-widget-empty]:not([open]))>div:last-child]:pb-3",
+        "dash-widget group @container/widget flex h-full min-w-0 flex-col overflow-hidden shadow-none",
         surface === "plain" && "rounded-none border-0 bg-transparent",
         className,
       )}

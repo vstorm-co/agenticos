@@ -761,6 +761,27 @@ describe("the member's dashboard", () => {
     expect(callsTo("/orgs/org1/members")).toHaveLength(0);
   });
 
+  it.each([
+    ["before", 0],
+    ["after", 40],
+  ])("puts Discover %s the summary when %i runs are on record", async (place, runs) => {
+    auth.role = "member";
+    auth.can = holds("agents:view", "agents:edit", "agents:run", "collections:view");
+    vi.mocked(apiClient.get).mockImplementation((path: string, options?: unknown) =>
+      Promise.resolve(
+        path === "/stats/usage"
+          ? { ...USAGE, scope: "own", total_runs: runs }
+          : respond(path, options as { params?: Record<string, string> }),
+      ),
+    );
+
+    render(<DashboardPage />, { wrapper });
+    const discover = await screen.findByText("dashboard.discover.title");
+    const summary = await screen.findByText("dashboard.widgets.my-summary.title");
+    const follows = discover.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING;
+    expect(Boolean(follows)).toBe(place === "before");
+  });
+
   it("never asks who else is using it", async () => {
     auth.role = "member";
     auth.can = holds("agents:view", "agents:edit", "agents:run", "collections:view");

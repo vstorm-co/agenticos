@@ -31,7 +31,13 @@ import { MySummaryWidget } from "@/components/dashboard/widgets/my-summary";
 import { Button, Popover, PopoverContent, PopoverTrigger } from "@/components/ui";
 import { useConsolePresentation } from "@/components/settings/console-experience-provider";
 import { ErrorState, EmptyState } from "@/components/states";
-import { useDashboardLayout, useDashboardPresets, useGroups, usePermissions } from "@/hooks";
+import {
+  useDashboardLayout,
+  useDashboardPresets,
+  useGroups,
+  usePermissions,
+  useUsageStats,
+} from "@/hooks";
 import type { DashboardPreset } from "@/lib/dashboard-preset-api";
 import { useOrgStore } from "@/stores";
 import {
@@ -143,6 +149,13 @@ export default function DashboardPage() {
   const personal = (viewParam === null && !configuredHome) || viewParam === "me";
   const start = useStart(personal);
   const briefing = useSuggestions(personal && can(Perm.agentsRun));
+  // The same question the summary card asks, so it is one request: a person
+  // with nothing run yet sees what the product does before empty figures.
+  const own = useUsageStats(
+    { from: period.from, to: period.to },
+    { scope: "own", enabled: personal && can(Perm.agentsRun) },
+  );
+  const nothingRunYet = own.usage !== null && own.usage.total_runs === 0;
   const openingLoading =
     personal &&
     ((activeOrgId !== null && start.isLoading) || (can(Perm.agentsRun) && briefing.isLoading));
@@ -460,11 +473,7 @@ export default function DashboardPage() {
                   return (
                     <div
                       key={`${entry.widget}-${index}`}
-                      className={cn(
-                        cell,
-                        !isCustom && "lg:has-[[data-widget-empty]:not([open])]:row-span-1",
-                        coloured && "dash-tile-accent",
-                      )}
+                      className={cn(cell, coloured && "dash-tile-accent")}
                     >
                       <Widget
                         title={t(entry.titleKey ?? `widgets.${entry.widget}.title`)}
@@ -550,8 +559,13 @@ export default function DashboardPage() {
           own view or the organization's - not beside a group's or the host's
           numbers. */}
             {activeOrgId && view === "org" && <StartChecklist orgId={activeOrgId} />}
+            {view === "me" && nothingRunYet && (
+              <div className="mb-6">
+                <DiscoverTips />
+              </div>
+            )}
             {personalSummary && (
-              <div className="min-h-64 lg:h-[18.5rem]">
+              <div className="min-h-40">
                 <MySummaryWidget
                   title={t(personalSummary.titleKey ?? "widgets.my-summary.title")}
                   hint={t("widgets.my-summary.description")}
@@ -568,7 +582,7 @@ export default function DashboardPage() {
             {view === "me" && (
               <MeOpening orgId={activeOrgId} period={period} pending={openingLoading} />
             )}
-            {view === "me" && <DiscoverTips />}
+            {view === "me" && !nothingRunYet && <DiscoverTips />}
             {/* The bands own a rhythm of their own, four times the gap between two
           cards, which is what makes a band read as a band. The header and the
           control strip stays 16px above the first surface; the panel owns
