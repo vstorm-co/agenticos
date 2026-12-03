@@ -20,6 +20,7 @@ import { useDesktopLiveTurn } from "./use-desktop-live-turn";
 import { useDesktopRunControl } from "./use-desktop-run-control";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { qk } from "@/lib/query-keys";
+import { refreshPersonalStart } from "@/lib/sidebar-promotions-api";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useWebSocket } from "./use-websocket";
@@ -717,6 +718,8 @@ export function useChat(options: UseChatOptions = {}) {
     },
     [updateToolCallPart, chatApi],
   );
+
+  const queryClient = useQueryClient();
 
   const handleWebSocketMessage = useCallback(
     (event: MessageEvent) => {
@@ -1807,6 +1810,7 @@ export function useChat(options: UseChatOptions = {}) {
             if (finished && completedMessage && !parked)
               useWorkingStore.getState().finish(finished, completedMessage.runId);
             setIsProcessing(false);
+            refreshPersonalStart(queryClient);
           }
           // A connection prompt belongs to the live turn. Durable approval and
           // question cards outlive this socket's turn and resume their own runs.
@@ -1908,6 +1912,7 @@ export function useChat(options: UseChatOptions = {}) {
       refreshConversationCost,
       setQueue,
       pauseQueued,
+      queryClient,
       t,
     ],
   );
@@ -2625,8 +2630,6 @@ export function useChat(options: UseChatOptions = {}) {
     canDecide,
     activeConversationId,
   ]);
-
-  const queryClient = useQueryClient();
 
   /** Record one decision on the `approvals` row it belongs to. */
   const decideApproval = useCallback(
