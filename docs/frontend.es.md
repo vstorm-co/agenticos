@@ -1,5 +1,5 @@
 ---
-source_sha: "e295a226ff3c"
+source_sha: "23335466c6c6"
 ---
 
 # El código de la consola { #the-consoles-code }
@@ -115,8 +115,9 @@ organización descarta los frames pendientes.
 Se reutilizan el Markdown y los resultados de herramientas sin cambios. El
 desplazamiento sigue el crecimiento medido del contenido. Los dibujos terminados
 se montan cerca del viewport y se desmontan fuera, conservando su espacio medido;
-sus scripts se reinician al volver. Los dibujos en stream siguen activos y la
-pantalla completa suspende la copia del transcript.
+sus scripts se reinician al volver. Los dibujos en stream siguen activos. Abrir un
+dibujo en el área de trabajo traslada allí el mismo documento activo y reserva su
+altura en el transcript.
 
 ## Los permisos son una decisión de renderizado { #permissions-are-a-rendering-decision }
 

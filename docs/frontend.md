@@ -102,7 +102,8 @@ conversation, account or organization discards buffered frames.
 Unchanged Markdown and tool output are reused. Scrolling follows measured content
 growth. Completed drawings mount near the viewport and unmount outside it,
 retaining their measured space; their scripts restart when they return. Streaming
-drawings remain live, and fullscreen suspends the inline copy.
+drawings remain live. Opening a drawing in the workspace moves the same live
+document there and keeps its height reserved in the transcript.
 
 ## Permissions are a rendering decision
 

@@ -261,8 +261,9 @@ as a link. Saved views and triggers block only a column archive.
 An archived table's page says when it was archived. For a member who may edit the
 table, the notice carries **Restore**, which brings it back under its name; anyone
 else reads its records and is told who can restore it. The catalog lists live tables
-until **Archived included** is chosen above it, and an archived table's card says it
-is archived.
+until **Archived included** is chosen above it. An archived table's card has a dashed
+ring round its icon, where an active table's is green; a table you can only read
+shows a small pencil mark with **Read only** as its tooltip.
 
 | Action | Route | Refused with |
 |---|---|---|

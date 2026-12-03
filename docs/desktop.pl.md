@@ -1,5 +1,5 @@
 ---
-source_sha: "748c10c1c082"
+source_sha: "6e7b366f6083"
 ---
 
 # Aplikacja desktopowa { #the-desktop-app }
@@ -342,8 +342,9 @@ pozwoliłeś AgenticOS czytać zaznaczenie.
 Przytrzymaj `⌥⇧Space`, żeby dyktować do szybkiego pytania; rozmowa głosowa z
 domyślnym agentem ma własny skrót. **Ustawienia → Skróty** zmieniają je
 wszystkie: kombinacja potrzebuje co najmniej jednego modyfikatora, taka, którą
-trzyma już inna aplikacja, jest odrzucana z zachowaniem starego skrótu, a
-**Wyczyść** go wyłącza.
+trzyma już inna aplikacja, jest odrzucana z zachowaniem starego skrótu.
+Nagrana kombinacja czeka na pasku zapisu, dopóki jej nie zapiszesz; **Wyczyść**
+wyłącza skrót od razu.
 
 **Zrzut ekranu do nowego czatu** (`⌘⇧A`) pokazuje systemowy celownik; wybrany
 obszar trafia do nowego czatu, już w załączniku. Pierwsze naciśnięcie prosi macOS
@@ -644,8 +645,10 @@ przejmuje sterowanie; **Oddaj agentowi** zwraca je agentowi.
 
 Przy szerokim czacie przeglądarka otwiera się obok rozmowy, zarówno lokalnie, jak
 i zdalnie. Przeciągnij separator lub użyj jego klawiszy strzałek, aby zmienić
-szerokość. **Maksymalizuj** otwiera pełny ekran, a **Wróć obok czatu** przywraca
-panel. Wąskie obszary czatu i telefony automatycznie używają pełnego ekranu.
+szerokość. **Otwórz obok czatu** w menu karty przeglądarki przenosi przeglądarkę
+do panelu bocznego. Karta pokazuje wtedy, że strona jest otwarta w panelu
+przeglądarki; kliknięcie jej zamyka panel i przywraca przeglądarkę pod wiadomość.
+Wąskie obszary czatu i telefony automatycznie używają pełnego ekranu.
 
 Natywna karta należy do komputera, organizacji, osoby, agenta i rozmowy. Pozostaje
 otwarta między runami, a `browser_read` ją wznawia. W danej chwili może jej używać

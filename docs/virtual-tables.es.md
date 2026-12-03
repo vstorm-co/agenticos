@@ -1,5 +1,5 @@
 ---
-source_sha: "6a12d80a62ea"
+source_sha: "8fb7e57329af"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -272,8 +272,10 @@ enlace. Las vistas guardadas y los triggers solo bloquean el archivado de una co
 La página de una tabla archivada indica cuándo se archivó. Para un miembro que puede
 editar la tabla, el aviso incluye **Restore**, que la devuelve con su nombre; cualquier
 otro lee sus registros y se le dice quién puede restaurarla. El catálogo muestra las
-tablas activas hasta que se elige **Archived included** encima de él, y la tarjeta de una
-tabla archivada indica que está archivada.
+tablas activas hasta que se elige **Archived included** encima de él. La tarjeta de una
+tabla archivada tiene un anillo discontinuo alrededor de su icono, y la de una tabla
+activa, uno verde; una tabla que solo puedes leer muestra una pequeña marca de lápiz
+con **Read only** como texto de ayuda.
 
 | Acción | Ruta | Se rechaza con |
 |---|---|---|

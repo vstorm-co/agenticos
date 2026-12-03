@@ -1,5 +1,5 @@
 ---
-source_sha: "748c10c1c082"
+source_sha: "6e7b366f6083"
 ---
 
 # Die Desktop-App { #the-desktop-app }
@@ -359,8 +359,9 @@ haben.
 Halten Sie `⌥⇧Space`, um in die schnelle Frage zu diktieren; ein Sprachanruf mit
 dem Standard-Agent hat ein eigenes Kürzel. **Einstellungen → Tastenkürzel** belegt
 sie alle neu: Eine Kombination braucht mindestens eine Sondertaste, eine, die schon
-eine andere App hält, wird abgelehnt und die alte Belegung bleibt, und
-**Löschen** schaltet sie ab.
+eine andere App hält, wird abgelehnt und die alte Belegung bleibt. Eine
+aufgenommene Kombination wartet in der Speicherleiste, bis Sie sie speichern;
+**Löschen** schaltet ein Kürzel sofort ab.
 
 **Screenshot in einen neuen Chat** (`⌘⇧A`) zeigt das Fadenkreuz des Systems; der
 gewählte Bereich landet in einem neuen Chat, schon angehängt. Der erste Druck
@@ -681,8 +682,11 @@ Eingaben übernehmen die Kontrolle; **An Agent zurückgeben** gibt sie zurück.
 
 Bei breitem Chat öffnet sich der Browser neben dem Gespräch, lokal wie remote.
 Ziehen Sie die Trennlinie oder ändern Sie die Breite mit deren Pfeiltasten.
-**Maximieren** öffnet das Vollbild; **Zurück neben den Chat** stellt den Bereich
-wieder her. Schmale Chatbereiche und Telefone verwenden automatisch das Vollbild.
+**Neben dem Chat öffnen** im Menü der Browserkarte verschiebt den Browser in den
+Seitenbereich. Die Karte zeigt dann, dass die Seite im Browserbereich geöffnet
+ist; ein Klick darauf schließt den Bereich und holt den Browser unter die
+Nachricht zurück. Schmale Chatbereiche und Telefone verwenden automatisch das
+Vollbild.
 
 Ein nativer Tab gehört zu Computer, Organisation, Person, Agent und Gespräch.
 Er bleibt zwischen Runs offen; `browser_read` setzt ihn fort. Nur ein Run kann ihn

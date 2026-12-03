@@ -31,7 +31,7 @@ A step shown before you choose or join an organization is not recorded as member
 
 Inbox keeps the same list frame, row spacing, source marks, title/detail typography and responsive action alignment across All, Urgent, Routine results, Suggestions and Done. Done retains its decision badge and Bring back action for dismissed items, with source and time visible on phones too. Approval forms keep the same outer inset while retaining their required fields and permission checks.
 
-Browser, Desktop and Files share one workspace width: initially 55%, adjustable from 35% to 65%. Switching tabs or fullscreen preserves that width and your manual conversation-list choice. Narrow desktop panels stay within the chat; phone panels fill the screen. Sources remains a separate compact panel, and following a citation scrolls only its list while preserving the transcript position. Scrolled more than half a screen up from the newest message, a round arrow above the composer goes back to it and follows the conversation again.
+Browser, Desktop and Files share one workspace width: initially 55%, adjustable from 35% to 65%. Switching tabs preserves that width and your manual conversation-list choice. Narrow desktop panels stay within the chat; phone panels fill the screen. Sources remains a separate compact panel, and following a citation scrolls only its list while preserving the transcript position. Scrolled more than half a screen up from the newest message, a round arrow above the composer goes back to it and follows the conversation again.
 
 Collapsed to its icon rail, the navigation keeps the bell, settings and your avatar at the foot and leaves the console version to the full column, where an update still shows as a green arrow; a folded group is a single ⋯ that opens it, an open one a plain rule.
 
@@ -57,15 +57,15 @@ Sharing uses the same compact fields, menus and rows as the rest of the console.
 
 Apps resolve which walkthrough targets exist before showing the first step, so its count excludes unavailable controls. The last visible step offers Finish. Help remains in the persistent viewer header even when other options are folded away.
 
-Agent galleries show publication state as a dot and text. Needs attention uses a small amber indicator whose reason is available on hover, keyboard focus or tap. Workflow cards focus on name, description, access, publication and existing actions; triggers, nodes, tags and run statistics remain in their editor, filters or history. Tag entry uses one field and preserves keyboard and duplicate handling.
+Agent galleries show publication state as a ring round the avatar. Needs attention uses a small amber indicator whose reason is available on hover, keyboard focus or tap. Workflow cards focus on name, description, access, publication and existing actions; triggers, nodes, tags and run statistics remain in their editor, filters or history. Tag entry uses one field and preserves keyboard and duplicate handling.
 
-Resource galleries use restrained spacing, neutral metadata and consistent actions. Projects, knowledge bases, tables and datasets retain access, size and relevant resource links without gallery timestamps. In Build, Instructions has its own writing surface; Model and the optional Variables, Voice and First messages settings share one panel with separators. The primary model stays visible. Thinking and Answer format remain within Model settings; missing required configuration and validation errors remain reachable.
+Resource galleries use restrained spacing, neutral metadata and consistent actions. Projects, knowledge bases, tables and datasets retain access, size and relevant resource links without gallery timestamps. Agent, workflow, MCP server, app, table and dataset cards show their state as a ring round the avatar or icon instead of a status badge: green in use, amber a draft or needing attention, dashed archived or off; screen readers still read the state in words. In Build, Instructions has its own writing surface; Model and the optional Variables, Voice and First messages settings share one panel with separators. The primary model stays visible. Thinking and Answer format remain within Model settings; missing required configuration and validation errors remain reachable.
 
 In Build, First messages previews cards with the icon, title and message. Open a card to edit it. Saving a built-in example as a custom message keeps the other examples in the draft. The Skills, Context and Knowledge search pickers in Toolbox use selectable rows. Previously used models remain in the single Models list.
 
 Variables, Voice, First messages, Run reviewers, Alerts and Tracing start collapsed, with the current configuration visible in each summary. Open the section you want to change; required setup and validation errors remain reachable. Model stays open, and Voice setup links open its matching tab.
 
-The inline instructions editor scales to the window height; expand it for longer editing. For an existing model, Provider and Model stay visible while **Connection settings** holds its endpoint, authorization, API and region; missing required setup or a refused field opens it.
+The inline instructions editor scales to the window height; drag its lower edge to make it taller. For an existing model, Provider and Model stay visible while **Connection settings** holds its endpoint, authorization, API and region; missing required setup or a refused field opens it.
 
 Creating a project asks for its name, workspace and audience first. **Instructions and defaults** holds its optional description, instructions and starting agent; a refusal concerning one of those fields opens the section. In a table with many columns, **Add record** keeps the first fields, required values, document bodies and grid-prefilled values visible. Expand **More fields** to fill the remaining optional properties.
 
@@ -75,7 +75,7 @@ The AI Architect card controls organization availability without a separate Agen
 
 The Me view starts with its period summary in a card, followed by a compact Briefing with titles, sources and actions. Full proposal details remain in Inbox.
 
-The personal dashboard reads onboarding and Briefing together before drawing its opening row. A single reserved loading area avoids alternating placeholder layouts; other widgets load independently. Failed reads retain their retry state. Phones offer no workspace expansion, because the workspace already fills the screen; resizing keeps unsaved fields.
+The personal dashboard reads onboarding and Briefing together before drawing its opening row. A single reserved loading area avoids alternating placeholder layouts; other widgets load independently. Failed reads retain their retry state. The workspace has no expand control, on phones or on desktop; resizing the window keeps unsaved fields.
 
 Context settings lists files in compact rows with per-agent usage controls. Long descriptions no longer stretch neighbouring files, and injected-only context uses an informational note. Availability shows each chat app’s platform logo beside the bot name. App sharing puts the page link and people with access first; expiration, version pinning, embedding and password settings start collapsed under Link settings. Active restrictions remain visible as badges, and collapsing the options preserves edits.
 
@@ -151,7 +151,7 @@ Inbox filters and the table format use selects. Personal settings and deployment
 
 Opening a project or workspace file opens its full-screen reader; the back arrow returns to the folders. Workflow step dialogs show one chosen panel at a time: settings, input or output. Switching panels preserves edits; desktop keeps the panels side by side.
 
-Markdown fields and file editors also offer an expand button without discarding the current draft. Skill descriptions and categories can be expanded above the editor. The chat composer uses less space and caps long drafts against the available screen height. Opening navigation focuses the panel, while Tab still reaches its controls. On phones the workflow canvas opens with the whole flow in view and starts with the minimap hidden.
+Markdown fields and file editors stay in the page and have no separate expanded view; a long note on the workflow canvas scrolls inside its card. Skill descriptions and categories can be expanded above the editor. The chat composer uses less space and caps long drafts against the available screen height. Opening navigation focuses the panel, while Tab still reaches its controls. On phones the workflow canvas opens with the whole flow in view and starts with the minimap hidden.
 
 Page headers use the surrounding layout’s spacing once. Cards, sidebar rows, tabs and empty states use compact spacing on desktop while interactive controls keep larger touch targets.
 
@@ -171,7 +171,7 @@ Capability cards have one settings target and a separate enable switch; settings
 
 Template category dialogs fit their content; choosing an agent or skill industry opens the larger library. On phones, appearance choices use compact rows with thumbnails.
 
-Agent and project instructions share one compact toolbar for their heading, help, source/preview and expansion. Expanded Markdown keeps the selected source or preview view. Prompt variables start folded with a summary of the configured variables; opening and closing the section preserves your draft. Expanded text and file editors keep consistent phone gutters; phone text inputs use larger type without enlarging desktop fields.
+Agent and project instructions share one compact toolbar for their heading, help and source/preview. Prompt variables start folded with a summary of the configured variables; opening and closing the section preserves your draft. Text and file editors keep consistent phone gutters; phone text inputs use larger type without enlarging desktop fields.
 
 On phones, focusing the chat message switches to a compact writing row with attachment and send controls. Agent selection and voice input remain available under **+**. The welcome suggestions and connection suggestions step aside while composing, and completion menus stay within the available height. Moving focus from the draft to Send keeps the layout stable.
 
@@ -804,11 +804,11 @@ The console tracks both the visible viewport’s height and its vertical offset.
 **Drawings.** An agent with [Visuals](reference/capabilities.md#visuals) draws
 under its message - a diagram, an explainer with sliders, a 3D scene - and you watch
 it appear while it is written; its scripts start once it is complete. The panel shows
-the whole drawing, sized to the conversation, with buttons to open it full screen,
-show its code, download it, copy an SVG as an image, zoom in, and save it as an
+the whole drawing, sized to the conversation, with buttons to open it in the side
+panel, show its code, download it, copy an SVG as an image, zoom in, and save it as an
 [app](artifacts.md#visuals) with a link you can share. When a drawing reports an
 error, the agent has already been told; **Fix it** asks again. On a phone a tap opens
-it full screen. The dashboard's **Recent visuals** card shows the latest ones drawn for
+it in the workspace. The dashboard's **Recent visuals** card shows the latest ones drawn for
 you, each opening the conversation it was drawn in.
 
 **Drafts.** An agent with [Drafts](reference/capabilities.md#drafts) shows text you will

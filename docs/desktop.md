@@ -336,7 +336,8 @@ AgenticOS to read the selection.
 Hold `⌥⇧Space` to dictate into quick ask; a voice call with the default agent has
 a shortcut of its own. **Settings → Shortcuts** rebinds them all: a combination
 needs at least one modifier, one another application already holds is refused with
-the old binding kept, and **Clear** switches it off.
+the old binding kept. A recorded combination waits in the save bar until you save it;
+**Clear** switches a shortcut off at once.
 
 **Screenshot to a new chat** (`⌘⇧A`) shows the system's crosshair; the region you
 pick lands in a fresh chat, already attached. The first press asks macOS for
@@ -630,7 +631,9 @@ Manual input takes control from the agent; **Return to agent** gives it back.
 
 On a wide chat, the browser opens beside the conversation, for both local and
 remote browsing. Drag the divider or use its arrow keys to change the width.
-**Maximize** uses the full screen; **Back beside the chat** restores the panel.
+Use **Open beside the chat** from the browser card's menu to move the browser into
+the side panel. The card then says the page is open in the browser panel; clicking
+it closes the panel and brings the browser back under the message.
 Narrow chat areas and phones use the full screen automatically.
 
 A native tab belongs to this computer, organization, person, agent and

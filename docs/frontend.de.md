@@ -1,5 +1,5 @@
 ---
-source_sha: "e295a226ff3c"
+source_sha: "23335466c6c6"
 ---
 
 # Der Code der Konsole { #the-consoles-code }
@@ -118,8 +118,9 @@ Organisation verwirft gepufferte Frames.
 Unverändertes Markdown und Tool-Ausgaben werden wiederverwendet. Das Scrollen folgt
 dem gemessenen Inhaltswachstum. Fertige Zeichnungen werden nahe dem Viewport
 eingebunden und außerhalb entfernt, behalten aber ihren gemessenen Platz; bei der
-Rückkehr starten ihre Skripte neu. Gestreamte Zeichnungen bleiben aktiv, und der
-Vollbildmodus pausiert die Inline-Kopie.
+Rückkehr starten ihre Skripte neu. Gestreamte Zeichnungen bleiben aktiv. Wird eine
+Zeichnung im Arbeitsbereich geöffnet, wandert dasselbe aktive Dokument dorthin, und
+im Verlauf bleibt seine Höhe reserviert.
 
 ## Permissions sind eine Rendering-Entscheidung { #permissions-are-a-rendering-decision }
 

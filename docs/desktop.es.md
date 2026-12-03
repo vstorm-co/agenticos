@@ -1,5 +1,5 @@
 ---
-source_sha: "748c10c1c082"
+source_sha: "6e7b366f6083"
 ---
 
 # La app de escritorio { #the-desktop-app }
@@ -358,7 +358,8 @@ enviarlo y solo si has permitido a AgenticOS leer la selección.
 Mantén `⌥⇧Space` para dictar en la pregunta rápida; una llamada de voz con el
 agent por defecto tiene su propio atajo. **Ajustes → Atajos** los reasigna todos:
 una combinación necesita al menos un modificador, una que ya tiene otra app se
-rechaza conservando la anterior, y **Borrar** la desactiva.
+rechaza conservando la anterior. Una combinación grabada espera en la barra de
+guardado hasta que la guardas; **Borrar** desactiva un atajo al instante.
 
 **Captura a un chat nuevo** (`⌘⇧A`) muestra la mira del sistema; la zona que
 eliges llega a un chat nuevo, ya adjunta. La primera pulsación pide a macOS
@@ -673,9 +674,11 @@ lo devuelve al agente.
 
 En un chat ancho, el navegador se abre junto a la conversación, tanto local como
 remoto. Arrastra el separador o usa sus teclas de flecha para ajustar el ancho.
-Maximizar abre la pantalla completa y la acción de volver junto al chat restaura
-el panel. Las áreas de chat estrechas y los teléfonos usan la pantalla completa
-automáticamente.
+**Abrir junto al chat**, en el menú de la tarjeta del navegador, lleva el
+navegador al panel lateral. La tarjeta indica entonces que la página está abierta
+en el panel del navegador; al pulsarla se cierra el panel y el navegador vuelve
+bajo el mensaje. Las áreas de chat estrechas y los teléfonos usan la pantalla
+completa automáticamente.
 
 La pestaña nativa pertenece al equipo, organización, persona, agente y conversación.
 Permanece abierta entre runs; `browser_read` la reanuda. Solo un run puede usarla

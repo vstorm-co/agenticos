@@ -1,5 +1,5 @@
 ---
-source_sha: "e295a226ff3c"
+source_sha: "23335466c6c6"
 ---
 
 # Kod konsoli { #the-consoles-code }
@@ -107,8 +107,9 @@ rozmowy, konta lub organizacji usuwa oczekujące ramki.
 Niezmieniony Markdown i wyniki narzędzi są wykorzystywane ponownie. Przewijanie
 śledzi zmierzony przyrost treści. Gotowe wizualizacje montują się blisko viewportu
 i odmontowują poza nim, zachowując zmierzone miejsce; ich skrypty uruchamiają się
-ponownie po powrocie. Streamowane wizualizacje pozostają aktywne, a pełny ekran
-wstrzymuje kopię w transcripcie.
+ponownie po powrocie. Streamowane wizualizacje pozostają aktywne. Otwarcie
+wizualizacji w obszarze roboczym przenosi tam ten sam żywy dokument, a w transcripcie
+zostaje zarezerwowana jego wysokość.
 
 ## Uprawnienia to decyzja o renderowaniu { #permissions-are-a-rendering-decision }
 

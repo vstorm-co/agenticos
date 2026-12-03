@@ -1,5 +1,5 @@
 ---
-source_sha: "6a12d80a62ea"
+source_sha: "8fb7e57329af"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -293,8 +293,10 @@ Die Seite einer archivierten Tabelle sagt, wann sie archiviert wurde. Für ein
 Mitglied, das die Tabelle bearbeiten darf, trägt der Hinweis **Restore**, das sie
 unter ihrem Namen zurückholt; alle anderen lesen ihre Datensätze und erfahren, wer
 sie wiederherstellen kann. Der Katalog listet aktive Tabellen, bis darüber
-**Archived included** gewählt wird, und die Karte einer archivierten Tabelle sagt,
-dass sie archiviert ist.
+**Archived included** gewählt wird. Die Karte einer archivierten Tabelle hat einen
+gestrichelten Ring um ihr Symbol, die einer aktiven Tabelle einen grünen; eine
+Tabelle, die Sie nur lesen dürfen, zeigt ein kleines Stiftzeichen mit dem Tooltip
+**Read only**.
 
 | Aktion | Route | Abgelehnt mit |
 |---|---|---|

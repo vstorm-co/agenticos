@@ -1,5 +1,5 @@
 ---
-source_sha: "6a12d80a62ea"
+source_sha: "8fb7e57329af"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -273,8 +273,9 @@ pokazuje go jako link. Zapisane widoki i wyzwalacze blokują tylko archiwizację
 Strona zarchiwizowanej tabeli mówi, kiedy ją zarchiwizowano. Dla członka, który może
 edytować tabelę, komunikat zawiera **Restore**, które przywraca ją pod jej nazwą;
 każdy inny czyta jej rekordy i dowiaduje się, kto może ją przywrócić. Katalog pokazuje
-aktywne tabele, dopóki nad nim nie wybierze się **Archived included**, a karta
-zarchiwizowanej tabeli mówi, że jest zarchiwizowana.
+aktywne tabele, dopóki nad nim nie wybierze się **Archived included**. Karta
+zarchiwizowanej tabeli ma przerywaną obwódkę wokół ikony, a aktywnej - zieloną;
+tabela, którą możesz tylko czytać, ma mały znak ołówka z podpowiedzią **Read only**.
 
 | Akcja | Trasa | Kod odmowy |
 |---|---|---|
