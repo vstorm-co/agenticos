@@ -742,12 +742,13 @@ network rather than at a fixed host, so it is not listed either.
 
 **Bedrock reads availability metadata with the selected key pair.** An AWS key pair is not a bearer token. The picker calls `ListInferenceProfiles`, `ListFoundationModels` and `GetFoundationModelAvailability` in the selected key's Region. It keeps active system profiles returned for that source Region, including `au.` profiles from Sydney, without inferring availability from an ID prefix. See [AWS source-region profiles](https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-support.html).
 
-Destination foundation-model ARNs identify each profile's model. Missing or inconsistent profile identities produce a metadata error. Direct models are offered only when metadata declares `ON_DEMAND`, no retained profile covers them, and local Region availability is confirmed. Unavailable account or agreement status excludes either kind; a system profile may route to other Regions when direct inference is unavailable locally.
+Destination foundation-model ARNs identify each profile's model. Missing or inconsistent profile identities produce a metadata error. Direct models are offered only when metadata declares `ON_DEMAND`, no retained profile covers them, and local Region availability is confirmed. An unauthorized account, an unavailable entitlement or a failed (`ERROR`) agreement excludes either kind. A third-party model the account has never run reads `NOT_AVAILABLE` until its first invocation creates the Marketplace agreement, so that status, and `PENDING`, do not exclude it; a system profile may route to other Regions when direct inference is unavailable locally.
 
 The foundation catalog is read without a `TEXT` filter. Profiles inherit output modalities only from matching model metadata. Declared `EMBEDDING`- or `IMAGE`-only choices are marked not chat-capable. Missing modalities remain unknown and do not establish `Converse` support. Listing never calls `Converse` or `InvokeModel`, submits a prompt, or creates a Marketplace agreement.
 
 Availability metadata does **not** prove effective invocation IAM/SCP permissions,
-cross-Region routing or quotas. Verify the chosen profile through an explicit
+cross-Region routing, quotas or Anthropic's First Time Use form, which older Claude
+models still need once per account. Verify the chosen profile through an explicit
 agent test or run before relying on it. Results are cached for an hour per
 organization and full credential version; refreshing rereads metadata. Without a
 selected key pair, Bedrock stays `unlisted`.

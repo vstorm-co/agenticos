@@ -27,6 +27,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 - When an organization or the deployment requires two-factor authentication, a person who has not set it up yet can still read and change their own display preferences and language, so the console no longer answers 403 while they set it up.
 - Verify on the authenticator setup gives up after 30 seconds with an error to retry instead of spinning forever, and Sign out clears the session cookies itself when the server does not answer within 10 seconds.
+- The Bedrock model picker lists every model the AWS account may run, not only the few it has already used. Bedrock creates a third-party model's Marketplace agreement on its first invocation, and the picker used to hide every model whose agreement did not exist yet. A model whose subscription failed is now left out on its own instead of failing the whole list.
 
 ## [1.103.0] - 2026-12-02
 

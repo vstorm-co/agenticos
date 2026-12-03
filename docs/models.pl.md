@@ -1,5 +1,5 @@
 ---
-source_sha: "4c177ac13838"
+source_sha: "d0569a854e0b"
 ---
 
 # Modele i providery { #models-and-providers }
@@ -763,12 +763,13 @@ wymieniony.
 
 **Bedrock odczytuje metadane dostępności przy użyciu wybranej pary kluczy.** Para kluczy AWS nie jest tokenem bearer. Picker wywołuje `ListInferenceProfiles`, `ListFoundationModels` i `GetFoundationModelAvailability` w regionie wybranego klucza. Zachowuje aktywne profile systemowe zwrócone dla tego regionu źródłowego, w tym profile `au.` z Sydney, bez wnioskowania o dostępności z prefiksu ID. Zobacz [profile regionu źródłowego w AWS](https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-support.html).
 
-Model każdego profilu identyfikują ARN-y modeli bazowych w regionach docelowych. Brak spójnej tożsamości modelu profilu powoduje błąd metadanych. Modele bezpośrednie są oferowane tylko wtedy, gdy metadane podają `ON_DEMAND`, nie obejmuje ich żaden zachowany profil i potwierdzono dostępność w lokalnym regionie. Niedostępność konta lub umowy wyklucza oba rodzaje wpisów; profil systemowy może kierować do innych regionów, gdy bezpośrednia inferencja jest lokalnie niedostępna.
+Model każdego profilu identyfikują ARN-y modeli bazowych w regionach docelowych. Brak spójnej tożsamości modelu profilu powoduje błąd metadanych. Modele bezpośrednie są oferowane tylko wtedy, gdy metadane podają `ON_DEMAND`, nie obejmuje ich żaden zachowany profil i potwierdzono dostępność w lokalnym regionie. Nieautoryzowane konto, niedostępne uprawnienie (entitlement) lub nieudana (`ERROR`) umowa wyklucza oba rodzaje wpisów. Model zewnętrznego dostawcy, którego konto jeszcze nie uruchomiło, ma status `NOT_AVAILABLE` do pierwszego wywołania, które tworzy umowę w Marketplace, więc ten status i `PENDING` go nie wykluczają; profil systemowy może kierować do innych regionów, gdy bezpośrednia inferencja jest lokalnie niedostępna.
 
 Katalog modeli bazowych jest odczytywany bez filtra `TEXT`. Profile dziedziczą modalności wyjściowe tylko z pasujących metadanych modelu. Wpisy deklarujące wyłącznie `EMBEDDING` lub `IMAGE` są oznaczane jako nieobsługujące chatu. Brak modalności pozostaje informacją nieznaną i nie potwierdza obsługi `Converse`. Listing nie wywołuje `Converse` ani `InvokeModel`, nie wysyła promptu i nie tworzy umowy Marketplace.
 
 Metadane dostępności **nie dowodzą** uprawnień IAM/SCP do inferencji, możliwości
-routingu cross-Region ani dostępności limitów. Zweryfikuj wybrany profil przez
+routingu cross-Region, dostępności limitów ani wypełnienia formularza First Time Use
+Anthropic, którego starsze modele Claude nadal wymagają raz na konto. Zweryfikuj wybrany profil przez
 jawny test agenta lub uruchomienie, zanim zaczniesz na nim polegać. Wynik trafia
 na godzinę do cache osobnego dla organizacji i pełnej wersji credentiali;
 odświeżenie ponownie odczytuje metadane. Bez wybranej pary kluczy Bedrock pozostaje
