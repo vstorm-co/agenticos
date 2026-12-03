@@ -21,7 +21,9 @@ it.each(["deployment", "organization"] as const)(
   "keeps shared %s setup available without a personal dismissal",
   (scope) => {
     render(<OnboardingReminderCard reminder={{ ...reminder(), scope }} />);
-    expect(screen.getByRole("link")).toHaveTextContent("Continue");
+    // One short line; which stage is left is the link's name.
+    const name = scope === "deployment" ? "Set up the deployment" : "Set up the organization";
+    expect(screen.getByRole("link", { name })).toHaveTextContent("Finish setup");
     expect(screen.queryByRole("button")).toBeNull();
   },
 );

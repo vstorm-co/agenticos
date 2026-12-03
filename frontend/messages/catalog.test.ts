@@ -563,7 +563,6 @@ it("describes Ukrainian agent edits and archival without changing their meaning"
 
 it("keeps Ukrainian setup reminder copy meaningful at one and twenty-one days", () => {
   const t = createTranslator({ locale: "uk", messages: uk.start.sidebarReminder });
-  expect(t("heading")).toBe("Налаштуйте робочий простір під себе");
   expect(t("manualTitle")).toBe("Покрокове налаштування");
   expect(t("snoozeDays", { days: 1 })).toBe("Нагадати через 1 день");
   expect(t("snoozeDays", { days: 21 })).toBe("Нагадати через 21 день");

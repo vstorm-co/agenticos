@@ -53,16 +53,19 @@ export function OnboardingReminderCard({
   return (
     <article aria-label={title} className={cn(styles.card, embedded && styles.embedded)}>
       <div className={styles.row}>
-        <Link href={href} onClick={onNavigate} aria-label={title} className={styles.rowLink}>
+        {/* One short label for every stage, so it fits the sidebar's width;
+            which stage is left is the link's name and its tooltip. */}
+        <Link
+          href={href}
+          onClick={onNavigate}
+          aria-label={title}
+          title={title}
+          className={styles.rowLink}
+        >
           <span className={styles.rowIcon} aria-hidden>
             <Compass />
           </span>
-          <span className={styles.rowText}>
-            <span className={styles.rowTitle}>
-              {shared ? scopes(`${shared}.title`) : t("heading")}
-            </span>
-            <span className={styles.rowHint}>{scopes("continueShort")}</span>
-          </span>
+          <span className={styles.rowTitle}>{t("title")}</span>
           <ArrowRight className={styles.rowArrow} aria-hidden />
         </Link>
         {!shared && (

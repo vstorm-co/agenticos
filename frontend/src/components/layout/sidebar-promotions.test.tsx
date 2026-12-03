@@ -61,9 +61,7 @@ it("offers the personal setup's own snooze beside the desktop row", () => {
     items: [{ kind: "onboarding", scope: "personal", snooze_days: 1 }, { kind: "desktop" }],
   };
   render(<SidebarPromotions />);
-  expect(screen.getByRole("link", { name: "Finish setup" })).toHaveTextContent(
-    "Make this workspace yours",
-  );
+  expect(screen.getByRole("link", { name: "Finish setup" })).toHaveTextContent("Finish setup");
   fireEvent.click(screen.getByRole("button", { name: "Remind me tomorrow" }));
   expect(env.dismissOnboarding).toHaveBeenCalledOnce();
 });

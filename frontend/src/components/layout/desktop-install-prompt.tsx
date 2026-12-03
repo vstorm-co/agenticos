@@ -31,10 +31,7 @@ export function DesktopInstallCard({
           <span className={styles.rowIcon} aria-hidden>
             <MonitorDown />
           </span>
-          <span className={styles.rowText}>
-            <span className={styles.rowTitle}>{t("title")}</span>
-            <span className={styles.rowHint}>{t("download")}</span>
-          </span>
+          <span className={styles.rowTitle}>{t("download")}</span>
           <ArrowUpRight className={styles.rowArrow} aria-hidden />
         </a>
         <button

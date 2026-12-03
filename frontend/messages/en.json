@@ -18982,7 +18982,6 @@
       "title": "Finish setup",
       "snooze": "Remind me tomorrow",
       "saveFailed": "Could not hide the reminder. Try again.",
-      "heading": "Make this workspace yours",
       "manualTitle": "Guided setup",
       "manualHint": "Return to setup whenever you need, even with reminders turned off.",
       "manualAction": "Open setup",

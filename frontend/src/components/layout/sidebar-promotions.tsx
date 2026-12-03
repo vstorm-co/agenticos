@@ -8,7 +8,6 @@ import { useSidebarPromotions } from "@/hooks/use-sidebar-promotions";
 import type { SidebarPromotion } from "@/lib/sidebar-promotions-api";
 import cardStyles from "@/components/onboarding/onboarding-reminder.module.css";
 import { DesktopInstallCard } from "./desktop-install-prompt";
-import { cn } from "@/lib/utils";
 
 /** One server decision supplies the cards and their order; unresolved optional data renders nothing. */
 export function SidebarPromotions({
@@ -51,7 +50,7 @@ export function SidebarPromotions({
   // Stacked rows in one card rather than a carousel: two rows are shorter than
   // one illustrated slide, and nothing is hidden behind a dot.
   return (
-    <section aria-label={t("title")} className={cn(cardStyles.card, cardStyles.group)}>
+    <section aria-label={t("title")} className={cardStyles.card}>
       {items.map((item) => (
         <Fragment key={item.kind}>{card(item, true)}</Fragment>
       ))}
