@@ -23,12 +23,14 @@ const NAME_LINE = 20;
 const SUMMARY_LINE = 16;
 
 /**
- * How tall a step's card is before anyone resizes it, worked out from its classes:
- * the head - border, padding, label and name, 60 px - plus a summary or resource
- * line (16), a waits band, the labelled output rows, the policy badges (which wrap
- * once there are three) and a loop's "enter" row, where the step has them.
- * `hasTextLine` is whether the card draws that line; placement does not know and
- * leaves it on, a little over rather than under.
+ * How tall a step's card is before anyone resizes it, worked out from its classes.
+ * The frame is 36 px: the shell's border, its 28 px header, the body's border and
+ * the 4 px inset under it. The body's first row is its 16 px of padding around the
+ * 28 px tile, or around the name and a summary or resource line (20 + 16) where
+ * there is one. Each further row brings a 1 px rule: a waits row (28), the labelled
+ * output rows, the policy badges (which wrap once there are three) and a loop's
+ * "enter" row, where the step has them. `hasTextLine` is whether the card draws
+ * that line; placement does not know and leaves it on, a little over rather than under.
  */
 export function cardHeight(
   instance: NodeInstance,
@@ -36,8 +38,8 @@ export function cardHeight(
   bindings: readonly Binding[],
   hasTextLine = true,
 ): number {
-  let height = hasTextLine ? 76 : 60;
-  if (waitsBand(instance, bindings) !== null) height += 22;
+  let height = 36 + 16 + (hasTextLine ? 36 : 28);
+  if (waitsBand(instance, bindings) !== null) height += 29;
   const outputs = definition?.ports.filter((port) => port.kind === "output") ?? [];
   if (outputs.length > 1 || outputs.some((port) => port.id === ERROR_PORT)) {
     height += 13 + outputs.length * 16 + (outputs.length - 1) * 2;
@@ -47,8 +49,9 @@ export function cardHeight(
     (policy?.timeout_seconds ? 1 : 0) +
     ((policy?.retry?.max_attempts ?? 1) > 1 ? 1 : 0) +
     (routesErrors(instance) ? 1 : 0);
-  if (badges > 0) height += 28.5 + (badges >= 3 ? 22.5 : 0);
-  if (definition !== null && ownsAScope(definition)) height += 45;
+  // A rule, 16 px of padding and 20 px badges; a wrapped row is a 6 px gap and another.
+  if (badges > 0) height += 37 + (badges >= 3 ? 26 : 0);
+  if (definition !== null && ownsAScope(definition)) height += 37;
   return height;
 }
 

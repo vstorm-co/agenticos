@@ -6,7 +6,6 @@ import { useSearchParams } from "next/navigation";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { ArrowRight } from "lucide-react";
 
 import { DirectoryLoginForm } from "@/components/auth/directory-login-form";
 import { OAuthBlock } from "@/components/auth/oauth-buttons";
@@ -114,27 +113,19 @@ export function LoginForm() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {invitation && <InvitationBanner invitation={invitation} action="signIn" />}
-      <div className="space-y-2">
+      <div className="space-y-1.5">
         <AuthHeading>{t("signInHeading")}</AuthHeading>
-        <p className="text-foreground/65 text-sm">
-          {t("noAccount")}{" "}
-          <Link
-            href={signUpHref}
-            className="text-foreground hover:text-foreground/80 font-medium underline-offset-4 hover:underline"
-          >
-            {t("register")}
-          </Link>
-        </p>
+        <p className="text-muted-foreground text-[13px] leading-5">{t("signInLead")}</p>
       </div>
 
       {directory ? (
         <DirectoryLoginForm onBack={() => setDirectory(false)} />
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form onSubmit={handleSubmit} className="space-y-3">
           <div className="space-y-1.5">
-            <Label htmlFor="email" className="text-foreground text-sm font-medium">
+            <Label htmlFor="email" className="text-foreground text-[13px] font-medium">
               {t("email")}
             </Label>
             <Input
@@ -152,6 +143,7 @@ export function LoginForm() {
               required
               disabled={isLoading}
               autoComplete="email"
+              className="md:h-9"
               aria-invalid={Boolean(emailTouched && email && !emailValid)}
               aria-describedby={emailTouched && email && !emailValid ? emailErrorId : undefined}
             />
@@ -164,7 +156,7 @@ export function LoginForm() {
 
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <Label htmlFor="password" className="text-foreground text-sm font-medium">
+              <Label htmlFor="password" className="text-foreground text-[13px] font-medium">
                 {t("password")}
               </Label>
               <Link
@@ -190,6 +182,7 @@ export function LoginForm() {
               required
               disabled={isLoading}
               autoComplete="current-password"
+              className="md:h-9"
             />
           </div>
 
@@ -203,18 +196,23 @@ export function LoginForm() {
             </p>
           )}
 
-          <Button type="submit" disabled={isLoading} size="lg" className="w-full">
-            {isLoading ? (
-              t("loggingIn")
-            ) : (
-              <>
-                {t("login")}
-                <ArrowRight className="ml-2 h-4 w-4" />
-              </>
-            )}
+          <Button type="submit" disabled={isLoading} className="mt-1 w-full md:h-9">
+            {isLoading ? t("loggingIn") : t("login")}
           </Button>
         </form>
       )}
+
+      {/* Under the button, where somebody who has no account to sign in with
+          looks once the form has told them what it wants. */}
+      <p className="text-muted-foreground text-center text-xs">
+        {t("noAccount")}{" "}
+        <Link
+          href={signUpHref}
+          className="text-foreground hover:text-foreground/80 font-medium underline underline-offset-4"
+        >
+          {t("register")}
+        </Link>
+      </p>
 
       {!directory && (
         <OAuthBlock

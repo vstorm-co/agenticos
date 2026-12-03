@@ -1,5 +1,5 @@
 ---
-source_sha: "0ebc8a9e8c40"
+source_sha: "5ae8539d4486"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -33,7 +33,7 @@ Die Spaltentypen `user` und `agent` verweisen auf ein Organisationsmitglied oder
 
 **Dokumentvorlagen** im Markdown-Feld öffnen die Bibliothek dieser Spalte. Speichern Sie das aktuelle Dokument, passen Sie eine Startvorlage an, bearbeiten oder löschen Sie benannte Vorlagen und wählen Sie einen Standard. Dieser füllt neue Datensätze automatisch; Änderungen überschreiben keine vorhandenen Dokumente. Pro Spalte sind bis zu 10 Vorlagen mit insgesamt 100.000 Zeichen möglich. Normale Datensatzeigenschaften stehen im Datensatzpanel über den Dokumentinhalten.
 
-Die Datensatzauswahl zeigt eine schwebende Aktionsleiste, ohne das Raster zu verschieben. Der Öffnen-Button bleibt neben dem Auswahlkästchen angeheftet, auch beim horizontalen Scrollen. Jedes Datensatzpanel zeigt Erstellungs- und Änderungszeiten sowie Autoren mit Avataren. Seitenpanels starten in Preview, ganzseitige Dokumente in Write.
+Die Datensatzauswahl zeigt eine schwebende Aktionsleiste, ohne das Raster zu verschieben. Die erste Spalte nummeriert die Zeilen; in einer Tabelle, die du bearbeiten kannst, wird die Nummer einer Zeile zu ihrem Auswahlkästchen, sobald du auf die Zeile zeigst, und sobald eine Zeile angehakt ist, zeigt jede Zeile ihr Kästchen. Der Öffnen-Button bleibt daneben angeheftet, auch beim horizontalen Scrollen, und erscheint auf dem Desktop beim Darüberfahren. Jedes Datensatzpanel zeigt Erstellungs- und Änderungszeiten sowie Autoren mit Avataren. Seitenpanels starten in Preview, ganzseitige Dokumente in Write.
 
 ## Externe Clients { #external-clients }
 

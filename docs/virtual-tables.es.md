@@ -1,5 +1,5 @@
 ---
-source_sha: "0ebc8a9e8c40"
+source_sha: "5ae8539d4486"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -33,7 +33,7 @@ Los tipos de columna `user` y `agent` hacen referencia a un miembro de la organi
 
 **Plantillas de documentos** en un campo Markdown abre la biblioteca de esa columna. Guarda el documento actual, personaliza una plantilla inicial, edita o elimina plantillas con nombre y elige una predeterminada. Esta completa automáticamente los registros nuevos; editarla no reescribe los documentos existentes. Cada columna admite hasta 10 plantillas con un total de 100.000 caracteres. Las propiedades normales del registro aparecen encima del contenido de los documentos en el panel del registro.
 
-Seleccionar registros muestra una barra de acciones flotante sin desplazar la cuadrícula. El botón para abrir el registro permanece junto a su casilla, incluso al desplazar horizontalmente la tabla. Todos los paneles de registros muestran las fechas y los autores de creación y actualización, con avatares. Los paneles laterales empiezan en Preview y los documentos a página completa en Write.
+Seleccionar registros muestra una barra de acciones flotante sin desplazar la cuadrícula. La primera columna numera las filas; en una tabla que puedes editar, el número de una fila se convierte en su casilla al señalar la fila, y en cuanto marcas una, todas las filas muestran la suya. El botón para abrir el registro permanece junto a ella, incluso al desplazar horizontalmente la tabla, y en el escritorio aparece al pasar el puntero. Todos los paneles de registros muestran las fechas y los autores de creación y actualización, con avatares. Los paneles laterales empiezan en Preview y los documentos a página completa en Write.
 
 ## Clientes externos { #external-clients }
 

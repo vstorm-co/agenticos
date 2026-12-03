@@ -1,5 +1,5 @@
 ---
-source_sha: "7c6cc2cda554"
+source_sha: "40f914d96c92"
 ---
 
 # Workflows { #workflows }
@@ -72,9 +72,10 @@ Karta przeglądarki może przywrócić transfer po odświeżeniu dla tej samej z
 
 ### Wyszukiwanie, nazywanie i wycofywanie workflow { #finding-naming-and-retiring-a-workflow }
 
-Każda karta mówi, co uruchamia workflow i ile ma kroków, czy jest aktywny, czy to
-szkic, oraz jak i kiedy poszedł jego ostatni przebieg - do pierwszego przebiegu datę
-edycji.
+Każda karta mówi, co uruchamia workflow i ile ma kroków oraz jak i kiedy poszedł jego
+ostatni przebieg - do pierwszego przebiegu datę edycji. Obwódka wokół ikony jest
+zielona, gdy workflow jest aktywny, bursztynowa dla szkicu i przerywana dla
+zarchiwizowanego; filtr statusu pokazuje te same kolory.
 
 Nad kartami wyszukiwanie znajduje workflow po nazwie, opisie lub tagach, filtr tagów
 zawęża listę do jednego tagu, a kolejność to ostatnia edycja, nazwa albo najnowsze
@@ -227,13 +228,15 @@ gdy piszesz w polu.
 
 ### Jak rysowany jest krok { #how-a-step-is-drawn }
 
-Karta mówi, jakiego rodzaju jest krok, zanim powie, co robi. Nad nazwą mała etykieta
-zapisuje **Rodzina · Rodzaj** - **AI · Classify**, **Dane · Save a record** - a ikona
-leży na kafelku w barwie rodziny kroku, czyli tych samych sekcji, które ma wybór kroków:
+Każdy krok ma ten sam kształt: szarą kartę z wierszem nagłówka i białym panelem pod
+nim, w którym leżą wiersze kroku. Nagłówek mówi, jakiego rodzaju jest krok, zanim panel
+powie, co robi - **Rodzina · Rodzaj**, jak w **AI · Classify** albo **Dane · Save a
+record** - a ikona obok nazwy leży na kafelku w barwie rodziny kroku, czyli tych samych
+sekcji, które ma wybór kroków:
 
 | Rodzina | Jej kafelek |
 |---|---|
-| **Start** | W kolorze tekstu - ciemny w jasnym motywie, jasny w ciemnym - i okrągły, na karcie z zaokrąglonym lewym końcem |
+| **Start** | W kolorze tekstu - ciemny w jasnym motywie, jasny w ciemnym - i okrągły |
 | **AI** | Pełny fiolet |
 | **Przepływ** (Flow) | Szary |
 | **Dane** (Data) | Morski (teal) |
@@ -244,30 +247,31 @@ Rodziny różnią się jasnością i kształtem, nie tylko kolorem, więc rozró
 z zaburzeniami widzenia barw i da się je poznać na kanwie oddalonej tak, że nic nie da
 się przeczytać. Minimapa też rysuje każdy krok w kolorze jego rodziny. Obramowanie i
 poświata karty nigdy nie należą do rodziny: należą do runu (patrz niżej), zmiany,
-zaznaczenia albo wyłączonego kroku.
+zaznaczenia albo wyłączonego kroku. Zaznaczony krok dostaje obrys, nałożony na
+obramowanie, które daje mu run albo zmiana.
 
 Linia pod nazwą zaczyna się od tego, z czym krok pracuje - agent, model, tabela - i
 ciągnie się dalej tym, co krok ma robić, jak w **gpt-4.1-mini · 3 categories**.
 
-Krok, który może wstrzymać run, ma na górze karty pasek, sformułowany na podstawie
-jego ustawień, nigdy runu:
+Krok, który może wstrzymać run, ma pod nazwą wiersz, sformułowany na podstawie jego
+ustawień, nigdy runu:
 
-| Krok | Pasek mówi |
+| Krok | Wiersz mówi |
 |---|---|
 | Approval | **Czeka na osobę** |
 | Wait | **Czeka 2 dni** (albo godziny, minuty, sekundy), **Czeka do wskazanej chwili** albo **Czeka ustalony czas**, gdy chwilę lub długość dostarcza wcześniejszy krok, albo **Czeka na wywołanie** - to wygrywa, gdy ustawiono i czas, i wywołanie |
-| Run a workflow | **Czeka na wywołany workflow**; bez paska, gdy **Wait for it to finish** jest wyłączone |
-| MCP call | **Pyta przed zapisem** albo **Pyta przed każdym wywołaniem**, według ustawienia zatwierdzania; bez paska, gdy nigdy nie pyta |
+| Run a workflow | **Czeka na wywołany workflow**; bez wiersza, gdy **Wait for it to finish** jest wyłączone |
+| MCP call | **Pyta przed zapisem** albo **Pyta przed każdym wywołaniem**, według ustawienia zatwierdzania; bez wiersza, gdy nigdy nie pyta |
 
-Krok pytający człowieka ma pasek różowy; timer albo wywołanie - szary. Krok agenta
-paska nie ma: jego zatwierdzenia pochodzą ze spec samego agenta, a tego karta nie widzi.
+Krok pytający człowieka ma wiersz różowy; timer albo wywołanie - szary. Krok agenta
+takiego wiersza nie ma: jego zatwierdzenia pochodzą ze spec samego agenta, a tego karta nie widzi.
 
 Na kanwie runu krok czekający na osobę jest rysowany na różowo, z klepsydrą w
 plakietce, niezależnie od sposobu rysowania kroków.
 
 **Prosty** rysuje wszystkie kafelki neutralnie, a minimapę na szaro, tak jak kanwa
 wyglądała, zanim kroki miały rodziny. Zachowuje to, co nie zależy od koloru: szarą
-etykietę, zaokrąglony koniec startu i neutralny pasek. Przełączysz go przyciskiem
+etykietę i neutralny wiersz oczekiwania. Przełączysz go przyciskiem
 palety na pasku narzędzi kanwy albo w **Ustawienia → Profil → Wygląd (Settings →
 Profile → Appearance) → Kroki workflow**; jest zapamiętywany dla każdej przeglądarki,
 jak motyw.

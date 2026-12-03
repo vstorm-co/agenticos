@@ -84,6 +84,15 @@ interface DataTableProps<T> {
    */
   isRowActive?: (row: T) => boolean;
   /**
+   * Which rows a person has ticked for a bulk action.
+   *
+   * Not the same answer as `isRowActive`: several rows can be ticked while one
+   * is open, and a tick is a choice still to act on rather than a place. So it
+   * takes a fainter tint and no rule, and the row carries `data-selected` for a
+   * cell that has to follow it (a pinned cell paints its own background).
+   */
+  isRowSelected?: (row: T) => boolean;
+  /**
    * Fill the height its container gives it, scrolling the rows rather than the
    * page - and pinning the column headers while they scroll.
    *
@@ -161,6 +170,7 @@ export function DataTable<T>({
   error,
   onRowClick,
   isRowActive,
+  isRowSelected,
   fillHeight = false,
   clientPagination = false,
   pageSize = PAGE_SIZE,
@@ -266,21 +276,20 @@ export function DataTable<T>({
           fillHeight && showEmpty && "flex flex-col",
         )}
       >
-        {/* Explicit roles retain semantics when narrow-container CSS changes display types. */}
+        {/* Explicit roles retain semantics when narrow-container CSS changes display
+            types. Tabular figures throughout: a count, a cost or an id lines its
+            digits up down a column whether or not the column is right-aligned. */}
         <table
           role={stackOnNarrow ? "table" : undefined}
-          className="w-full border-collapse text-sm leading-5"
+          className="w-full border-collapse text-sm leading-5 tabular-nums"
           aria-busy={loading || undefined}
         >
           {/* No column headings over no rows: an empty table read as a grid
               with a hole in it, the empty state boxed again inside it. */}
           <thead
             role={stackOnNarrow ? "rowgroup" : undefined}
-            className={cn(
-              "bg-muted/30",
-              fillHeight && "bg-card sticky top-0 z-10",
-              showEmpty && "hidden",
-            )}
+            // Opaque, so a pinned header never lets the rows under it show through.
+            className={cn("bg-card", fillHeight && "sticky top-0 z-10", showEmpty && "hidden")}
           >
             <tr role={stackOnNarrow ? "row" : undefined} className="border-border border-b">
               {columns.map((col) => {
@@ -297,7 +306,9 @@ export function DataTable<T>({
                     className={cn(
                       // One line: a two-word heading wrapped to two rows made every
                       // header taller than the rows under it.
-                      "text-muted-foreground px-3 py-2.5 text-xs leading-5 font-medium whitespace-nowrap sm:px-4",
+                      // A fixed height rather than padding alone, so a sortable
+                      // heading (a button) and a plain one sit on the same line.
+                      "text-muted-foreground h-9 px-3 py-1.5 text-xs leading-5 font-medium whitespace-nowrap",
                       alignClass[col.align ?? "left"],
                       col.hideBelow && hideBelowClass[col.hideBelow],
                       col.className,
@@ -333,7 +344,7 @@ export function DataTable<T>({
                       role={stackOnNarrow ? "cell" : undefined}
                       key={col.key}
                       className={cn(
-                        "px-3 py-3 sm:px-4",
+                        "px-3 py-2",
                         col.hideBelow && hideBelowClass[col.hideBelow],
                         col.className,
                       )}
@@ -375,11 +386,19 @@ export function DataTable<T>({
                   // `aria-selected` as well as the tint, because "which row is
                   // open" is an answer a screen reader needs too, and a colour
                   // is not one.
-                  aria-selected={isRowActive ? isRowActive(row) : undefined}
+                  aria-selected={
+                    isRowActive || isRowSelected
+                      ? Boolean(isRowActive?.(row) || isRowSelected?.(row))
+                      : undefined
+                  }
+                  data-selected={isRowSelected?.(row) || undefined}
                   className={cn(
-                    "border-border/60 border-b transition-colors last:border-0 motion-reduce:transition-none",
+                    // `group/row`: a cell can answer the row's hover or focus -
+                    // a row number that turns into its checkbox, say.
+                    "group/row border-border/60 border-b transition-colors last:border-0 motion-reduce:transition-none",
                     onRowClick &&
                       "hover:bg-accent focus-visible:bg-accent focus-visible:outline-ring cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2",
+                    isRowSelected?.(row) && "bg-primary/5 hover:bg-primary/[0.07]",
                     // A tint alone reads as hover - they were the same colour,
                     // and a reader who has moved the mouse cannot tell which row
                     // the panel beside them is showing. The rule down the left
@@ -393,8 +412,7 @@ export function DataTable<T>({
                       role={stackOnNarrow ? "cell" : undefined}
                       key={col.key}
                       className={cn(
-                        "text-foreground px-3 py-3 sm:px-4",
-                        col.align === "right" && "tabular-nums",
+                        "text-foreground px-3 py-2",
                         alignClass[col.align ?? "left"],
                         col.hideBelow && hideBelowClass[col.hideBelow],
                         col.className,

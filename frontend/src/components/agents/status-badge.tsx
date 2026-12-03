@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui";
+import type { RingTone } from "@/components/ui/status-ring";
 import { cn } from "@/lib/utils";
 import type { AgentStatus } from "@/types/agents";
 import type { RunStatus } from "@/types/runs";
@@ -18,7 +19,7 @@ export function StatusDot({ className }: { className: string }) {
   return <span aria-hidden className={cn("h-1.5 w-1.5 shrink-0 rounded-full", className)} />;
 }
 
-const AGENT_DOT: Record<AgentStatus, string> = {
+export const AGENT_DOT: Record<AgentStatus, string> = {
   published: "bg-success",
   draft: "bg-warning",
   archived: "bg-muted-foreground/50",
@@ -32,10 +33,17 @@ const AGENT_DOT: Record<AgentStatus, string> = {
  * while `agents.failed` and `chat.steps.awaitingApproval` already held it in the
  * catalog for somebody else to read (#425).
  */
-const AGENT_LABEL: Record<AgentStatus, string> = {
+export const AGENT_LABEL: Record<AgentStatus, string> = {
   published: "statusPublished",
   draft: "statusDraft",
   archived: "statusArchived",
+};
+
+/** The same statuses as the ring round an agent's avatar on its card. */
+export const AGENT_RING: Record<AgentStatus, RingTone> = {
+  published: "live",
+  draft: "draft",
+  archived: "off",
 };
 
 export function AgentStatusBadge({

@@ -270,12 +270,25 @@ const RUN_RING: Partial<Record<NodeRunState, string>> = {
 const NAME_LINES = { 1: "truncate", 2: "line-clamp-2 break-words", 3: "line-clamp-3 break-words" };
 const SUMMARY_LINES = { 1: "truncate", 2: "line-clamp-2 break-words" };
 
+/** The step's tile in the body's first row; an agent's face stands in at the same size. */
+const TILE = "size-7 rounded-md";
+const FACE = "size-7";
+
+/**
+ * A row of the body under the first, the rule between them included. The body's
+ * last row takes its lower corners, so a tinted row does not square them off.
+ */
+const ROW = "border-border/70 border-t last:rounded-b-[7px]";
+
 /**
  * One workflow node on the canvas - the single component every catalog `kind`
  * bucket renders through (`nodeTypes` maps all three to it).
  *
- * A card: the step's icon and name, a line of what it is set to do, and its
- * output ports as labelled rows with their handles beside them, so a `logic.if`
+ * Every family shares one card: a grey shell whose header names the step's family
+ * and kind, around a white body of rows split by hairlines - the step's icon and
+ * name with a line of what it is set to do, then what applies (a wait, run counts,
+ * policy badges) and its output ports as labelled rows with their handles beside
+ * them, so a `logic.if`
  * shows which wire is `true` and which `false`, a loop its `Done`, and a
  * step that routes its failures its red `error` port. `Port.kind` places each
  * handle - inputs on the left, outputs on the right - never a port-id
@@ -373,18 +386,18 @@ function WorkflowCard({
     <WorkflowAppIcon
       app={mcp.app}
       name={mcp.app.name ?? t(`category.${mcp.app.id}`)}
-      className="size-8"
-      iconClassName="size-5"
+      className={TILE}
+      iconClassName="size-4"
     />
   ) : (
     <NodeTile
       definitionId={instance.definition_id}
       category={definition?.category ?? ""}
-      className="size-8 rounded-lg"
+      className={TILE}
       iconClassName="size-4"
     />
   );
-  // Above the name, "Family · Kind": what sort of step it is, whatever it is called.
+  // The header's "Family · Kind": what sort of step it is, whatever it is called.
   // A step still called by its kind's own name would say the kind twice: family alone.
   const kindName = definition?.name ?? instance.definition_id;
   const cardLabel =
@@ -410,7 +423,9 @@ function WorkflowCard({
   // Every ring the card draws - selected, the run's, the change's - as one set, so
   // a docked strip can be wrapped by them with the card instead of left outside.
   const ring = cn(
-    selected && "ring-primary/60 ring-2",
+    // An outline laid over the border, not a recoloured border: a run's or a change's
+    // border stays readable under it, and a docked strip's overlay can draw the same.
+    selected && "outline-primary ring-primary/10 -outline-offset-1 outline-[1.5px] ring-4",
     runState !== null && RUN_RING[runState.state],
     change === "added" && "ring-2 ring-emerald-500/25",
     change === "changed" && "ring-2 ring-[var(--domain-use-line)]",
@@ -482,16 +497,16 @@ function WorkflowCard({
       data-node-kind={kind}
       data-node-family={family}
       className={cn(
-        "group bg-card text-card-foreground relative rounded-xl border shadow-sm transition-shadow",
+        // One silhouette for every family: a grey shell holding a header and a white
+        // body. The header's label says what sort of step it is, never the shape.
+        "group bg-muted text-card-foreground relative rounded-xl border px-1 pb-1 shadow-xs transition-shadow",
         sizedWidth == null ? "w-60" : "w-full",
         // A quick log's strip is docked to the right side: the card's corners there give way to it.
         logged !== null && "rounded-r-none",
         // Taller than it needs: the ports sit at the bottom, the text at the top. A row
         // the estimate misses (Connect to, run counts) grows the card, never spills out.
         sizedHeight != null && "flex min-h-full flex-col",
-        // A run starts here: the card's left end is rounded like a start cap, in either style.
-        family === "start" && "rounded-l-[2rem]",
-        selected ? "border-primary/40" : "hover:shadow-md",
+        !selected && "hover:shadow-sm",
         // Beside a docked strip the rings go on the overlay below, around both.
         logged === null && ring,
         runState !== null && RUN_CARD[runState.state],
@@ -579,152 +594,266 @@ function WorkflowCard({
         />
       ))}
 
-      {band !== null && (
-        <div
-          role="note"
-          aria-label={t("waits.label", { what: t(`waits.${band.key}`, band.values) })}
+      {/* Inset by the shell's own padding, so its text lines up with the body's tile. */}
+      <div data-slot="node-header" className="flex h-7 min-w-0 items-center gap-1.5 px-[13px]">
+        <span
+          title={definition?.description}
           className={cn(
-            "flex h-[22px] items-center gap-1.5 px-3 text-[11px] font-semibold",
-            // Square where a docked strip meets the card, as the card's own corners are.
-            logged !== null ? "rounded-tl-[11px]" : "rounded-t-[11px]",
-            band.tone === "person" && style === "colour"
-              ? "bg-[var(--domain-admin-subtle)] text-[var(--domain-admin)]"
-              : "bg-muted text-foreground",
+            "min-w-0 truncate text-xs leading-4 font-medium",
+            familyLabelClass(family, style),
           )}
         >
-          <band.icon aria-hidden="true" className="size-3 shrink-0" />
-          <span className="truncate">{t(`waits.${band.key}`, band.values)}</span>
-        </div>
-      )}
-      <div className={cn("flex items-start gap-2.5 p-3", family === "start" && "pl-3.5")}>
-        {pin?.kind === "agent" ? (
-          <AgentTile agentId={pin.id} fallback={tile} />
-        ) : pin?.kind === "inline_agent" ? (
-          <InlineAgentTile name={pin.name} />
-        ) : (
-          tile
-        )}
-        <div className="min-w-0 flex-1">
-          <p
-            title={definition?.description}
+          {cardLabel}
+        </span>
+        {change !== null && (
+          <span
             className={cn(
-              "truncate text-[10.5px] leading-[14px] font-semibold tracking-[0.06em] uppercase",
-              familyLabelClass(family, style),
+              "shrink-0 rounded px-1.5 text-[11px] leading-4 font-medium",
+              change === "added" && "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+              change === "removed" && "bg-destructive/10 text-destructive",
+              change === "changed" && "bg-[var(--domain-use-subtle)] text-[var(--domain-use)]",
             )}
           >
-            {cardLabel}
-          </p>
-          <div className="flex items-baseline justify-between gap-2">
-            <span
-              className={cn(
-                "text-sm leading-5 font-medium",
-                // An app's action reads in full: the tool is what tells two cards apart.
-                mcpAction !== null && !instance.label ? "break-words" : NAME_LINES[lines.name],
-              )}
-            >
-              {name}
-            </span>
-            <span className="flex shrink-0 items-center gap-1">
-              {mcp !== null && (
-                <span
-                  title={t("appMcpBadgeHint")}
-                  className="text-muted-foreground border-border rounded border px-1 text-[10px] font-medium tracking-wide"
-                >
-                  {t("appMcpBadge")}
-                </span>
-              )}
-              {instance.disabled && (
-                <span
-                  role="img"
-                  aria-label={t("stepIsSwitchedOff")}
-                  title={t("stepIsSwitchedOff")}
-                  className="text-muted-foreground"
-                >
-                  <CirclePause aria-hidden="true" className="size-3.5" />
-                </span>
-              )}
-              {instance.pinned_output != null && (
-                <span
-                  role="img"
-                  aria-label={t("stepHasPinnedData")}
-                  title={t("stepHasPinnedData")}
-                  className="text-muted-foreground"
-                >
-                  <Pin aria-hidden="true" className="size-3.5" />
-                </span>
-              )}
-              {instance.notes && (
-                <span
-                  role="img"
-                  aria-label={t("stepHasNote")}
-                  title={instance.notes}
-                  className="text-muted-foreground"
-                >
-                  <StickyNote aria-hidden="true" className="size-3.5" />
-                </span>
-              )}
-              {change !== null && (
-                <span
-                  className={cn(
-                    "rounded px-1.5 text-[10px] font-medium tracking-wide uppercase",
-                    change === "added" &&
-                      "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
-                    change === "removed" && "bg-destructive/10 text-destructive",
-                    change === "changed" &&
-                      "bg-[var(--domain-use-subtle)] text-[var(--domain-use)]",
-                  )}
-                >
-                  {t(`diff.${change}`)}
-                </span>
-              )}
-              {problems.length > 0 && (
-                <ProblemBadge
-                  revealed={problemsRevealed}
-                  problems={problems}
-                  onOpen={() => editNode(instance.id)}
-                />
-              )}
-              {warnings.length > 0 && (
-                <WarningBadge warnings={warnings} onOpen={() => editNode(instance.id)} />
-              )}
-              {!labelledOutputs &&
-                outputs.map((port) => <span key={port.id}>{connectButton(port)}</span>)}
-            </span>
-          </div>
-          {(summary !== null || pin !== null) && (
-            <p
-              title={definition?.description}
-              className={cn(
-                "text-muted-foreground text-xs",
-                mcp !== null && mcp.tool !== "" ? "break-words" : SUMMARY_LINES[lines.summary],
-                summary !== null && summaryIsCode(instance) && "font-mono",
-              )}
-            >
-              {pin !== null && (
-                // Empty while the name loads or for one the caller cannot see: no dangling dot.
-                <span
-                  className={cn(
-                    "empty:hidden",
-                    summary !== null && "after:mx-1 after:content-['·']",
-                  )}
-                >
-                  <ResourceLine pin={pin} fallback={null} />
-                </span>
-              )}
-              {summary}
-            </p>
+            {t(`diff.${change}`)}
+          </span>
+        )}
+      </div>
+
+      <div data-slot="node-body" className="bg-card flex flex-1 flex-col rounded-lg border">
+        <div className="flex items-center gap-2.5 px-3 py-2">
+          {pin?.kind === "agent" ? (
+            <AgentTile agentId={pin.id} fallback={tile} className={FACE} />
+          ) : pin?.kind === "inline_agent" ? (
+            <InlineAgentTile name={pin.name} className={FACE} />
+          ) : (
+            tile
           )}
+          <div className="min-w-0 flex-1">
+            <div className="flex items-baseline justify-between gap-2">
+              <span
+                className={cn(
+                  "text-[13px] leading-5 font-medium",
+                  // An app's action reads in full: the tool is what tells two cards apart.
+                  mcpAction !== null && !instance.label ? "break-words" : NAME_LINES[lines.name],
+                )}
+              >
+                {name}
+              </span>
+              <span className="text-muted-foreground flex shrink-0 items-center gap-1">
+                {mcp !== null && (
+                  <span
+                    title={t("appMcpBadgeHint")}
+                    className="border-border rounded border px-1 text-[10px] font-medium tracking-wide"
+                  >
+                    {t("appMcpBadge")}
+                  </span>
+                )}
+                {instance.disabled && (
+                  <span
+                    role="img"
+                    aria-label={t("stepIsSwitchedOff")}
+                    title={t("stepIsSwitchedOff")}
+                  >
+                    <CirclePause aria-hidden="true" className="size-3.5" />
+                  </span>
+                )}
+                {instance.pinned_output != null && (
+                  <span
+                    role="img"
+                    aria-label={t("stepHasPinnedData")}
+                    title={t("stepHasPinnedData")}
+                  >
+                    <Pin aria-hidden="true" className="size-3.5" />
+                  </span>
+                )}
+                {instance.notes && (
+                  <span role="img" aria-label={t("stepHasNote")} title={instance.notes}>
+                    <StickyNote aria-hidden="true" className="size-3.5" />
+                  </span>
+                )}
+                {problems.length > 0 && (
+                  <ProblemBadge
+                    revealed={problemsRevealed}
+                    problems={problems}
+                    onOpen={() => editNode(instance.id)}
+                  />
+                )}
+                {warnings.length > 0 && (
+                  <WarningBadge warnings={warnings} onOpen={() => editNode(instance.id)} />
+                )}
+                {!labelledOutputs &&
+                  outputs.map((port) => <span key={port.id}>{connectButton(port)}</span>)}
+              </span>
+            </div>
+            {(summary !== null || pin !== null) && (
+              <p
+                title={definition?.description}
+                className={cn(
+                  "text-muted-foreground text-xs leading-4",
+                  mcp !== null && mcp.tool !== "" ? "break-words" : SUMMARY_LINES[lines.summary],
+                  summary !== null && summaryIsCode(instance) && "font-mono",
+                )}
+              >
+                {pin !== null && (
+                  // Empty while the name loads or for one the caller cannot see: no dangling dot.
+                  <span
+                    className={cn(
+                      "empty:hidden",
+                      summary !== null && "after:mx-1 after:content-['·']",
+                    )}
+                  >
+                    <ResourceLine pin={pin} fallback={null} />
+                  </span>
+                )}
+                {summary}
+              </p>
+            )}
+          </div>
         </div>
+
+        {band !== null && (
+          <div
+            role="note"
+            aria-label={t("waits.label", { what: t(`waits.${band.key}`, band.values) })}
+            className={cn(
+              ROW,
+              "flex h-7 items-center gap-1.5 px-3 text-[11px] font-medium",
+              band.tone === "person" && style === "colour"
+                ? "bg-[var(--domain-admin-subtle)] text-[var(--domain-admin)]"
+                : "bg-muted/60 text-foreground",
+            )}
+          >
+            <band.icon aria-hidden="true" className="size-3 shrink-0" />
+            <span className="truncate">{t(`waits.${band.key}`, band.values)}</span>
+          </div>
+        )}
+
+        {run !== null && (run.runs > 1 || run.attempts > 1) && (
+          <p className={cn(ROW, "text-muted-foreground px-3 py-1.5 text-[11px] tabular-nums")}>
+            {run.runs > 1
+              ? t("runIterations", { done: run.succeeded, count: run.runs })
+              : t("runAttempts", { count: run.attempts })}
+          </p>
+        )}
+
+        {policy !== null &&
+          (policy.timeout_seconds ||
+            retryBadgeTries(policy, run) > 1 ||
+            routesErrors(instance)) && (
+            <div
+              className={cn(
+                ROW,
+                "text-muted-foreground flex flex-wrap gap-1.5 px-3 py-2 text-[11px] leading-none",
+              )}
+            >
+              {policy.timeout_seconds ? (
+                <span className="bg-muted inline-flex h-5 items-center gap-1 rounded px-1.5">
+                  <Timer aria-hidden="true" className="size-3" />
+                  {t("nodeTimeoutBadge", { seconds: policy.timeout_seconds })}
+                </span>
+              ) : null}
+              {retryBadgeTries(policy, run) > 1 && (
+                <span className="bg-muted inline-flex h-5 items-center gap-1 rounded px-1.5">
+                  <RotateCw aria-hidden="true" className="size-3" />
+                  {t("nodeRetryBadge", { count: retryBadgeTries(policy, run) })}
+                </span>
+              )}
+              {routesErrors(instance) && (
+                <span className="inline-flex h-5 items-center gap-1 rounded bg-rose-500/10 px-1.5 text-rose-700 dark:text-rose-300">
+                  <ShieldAlert aria-hidden="true" className="size-3" />
+                  {t("nodeRoutesErrorsBadge")}
+                </span>
+              )}
+            </div>
+          )}
+
+        {labelledOutputs && (
+          <ul className={cn(ROW, "mt-auto space-y-0.5 py-1.5")}>
+            {outputs.map((port) => (
+              <li
+                key={port.id}
+                className={cn(
+                  // Reaching past the body's inset to the card's own edge, where the handle sits;
+                  // under a quick log across the docked strip too (20px and its border), so the
+                  // handle and the "+" sit on the strip's outer edge.
+                  "relative flex items-center justify-end gap-1 pl-3 text-xs",
+                  logged === null ? "-mr-[5px] pr-[17px]" : "-mr-[26px] pr-[38px]",
+                  isErrorPort(port) ? "text-destructive" : "text-muted-foreground",
+                )}
+              >
+                {connectButton(port)}
+                {logged?.has(port.id) && (
+                  // In the LOG strip, on this output's row, at the card's side: a bar, so it is
+                  // never read as a second handle.
+                  <span
+                    role="img"
+                    aria-label={t("quickLogMark")}
+                    title={t("quickLogMark")}
+                    className="bg-primary absolute right-[13px] h-0.5 w-1.5 rounded-full"
+                  />
+                )}
+                <span>{port.label}</span>
+                {quickAdd(port)}
+                <Handle
+                  id={port.id}
+                  type="source"
+                  position={Position.Right}
+                  isConnectable={!readOnly}
+                  data-port-id={port.id}
+                  data-port-variant={isErrorPort(port) ? "error" : "output"}
+                  className={cn(
+                    "!border-background !size-3 !border-2",
+                    isErrorPort(port) ? "!bg-destructive" : "!bg-primary",
+                    readOnly && "!pointer-events-none",
+                  )}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {!readOnly && connecting && connectSource.nodeId !== instance.id && inputs.length > 0 && (
+          <div className={cn(ROW, "flex flex-wrap gap-1 px-3 py-2")}>
+            {inputs.map((port) => (
+              <button
+                key={port.id}
+                type="button"
+                aria-label={t("connectTo", { name, port: port.label })}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  completeConnect(connectSource, { nodeId: instance.id, portId: port.id });
+                }}
+                className="bg-primary text-primary-foreground rounded-md px-2 py-0.5 text-xs font-medium"
+              >
+                {t("connectFinish", { port: port.label })}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {scopeOwner && (
+          // The button's own padding lines its text up with the rows above.
+          <div className={cn(ROW, "p-1")}>
+            <button
+              type="button"
+              aria-label={t("enterScope", { name })}
+              onClick={(event) => {
+                event.stopPropagation();
+                enterScope(instance.id);
+              }}
+              className="hover:bg-accent text-foreground focus-visible:ring-ring flex w-full items-center justify-between rounded-md px-2 py-1.5 text-xs font-medium outline-none focus-visible:ring-2"
+            >
+              <span>{readOnly ? t("openScopeLabel") : t("enterScopeLabel")}</span>
+              <span className="text-muted-foreground inline-flex items-center gap-1 font-normal">
+                {t("scopeStepCount", { count: bodySize })}
+                <ArrowUpRight aria-hidden="true" className="size-3.5" />
+              </span>
+            </button>
+          </div>
+        )}
       </div>
 
       {runState !== null && <RunPill state={runState.state} summary={run} />}
-      {run !== null && (run.runs > 1 || run.attempts > 1) && (
-        <p className="text-muted-foreground px-3 pb-2 text-[0.6875rem] tabular-nums">
-          {run.runs > 1
-            ? t("runIterations", { done: run.succeeded, count: run.runs })
-            : t("runAttempts", { count: run.attempts })}
-        </p>
-      )}
       {crashed && run?.problem && (
         // Under the card, where it cannot be missed: the step's own error.
         <div
@@ -738,73 +867,7 @@ function WorkflowCard({
         </div>
       )}
 
-      {policy !== null &&
-        (policy.timeout_seconds || retryBadgeTries(policy, run) > 1 || routesErrors(instance)) && (
-          <div className="text-muted-foreground flex flex-wrap gap-1.5 px-3 pb-2 text-[0.6875rem]">
-            {policy.timeout_seconds ? (
-              <span className="bg-muted inline-flex items-center gap-1 rounded px-1.5 py-0.5">
-                <Timer aria-hidden="true" className="size-3" />
-                {t("nodeTimeoutBadge", { seconds: policy.timeout_seconds })}
-              </span>
-            ) : null}
-            {retryBadgeTries(policy, run) > 1 && (
-              <span className="bg-muted inline-flex items-center gap-1 rounded px-1.5 py-0.5">
-                <RotateCw aria-hidden="true" className="size-3" />
-                {t("nodeRetryBadge", { count: retryBadgeTries(policy, run) })}
-              </span>
-            )}
-            {routesErrors(instance) && (
-              <span className="inline-flex items-center gap-1 rounded bg-rose-500/10 px-1.5 py-0.5 text-rose-700 dark:text-rose-300">
-                <ShieldAlert aria-hidden="true" className="size-3" />
-                {t("nodeRoutesErrorsBadge")}
-              </span>
-            )}
-          </div>
-        )}
-
-      {labelledOutputs ? (
-        <ul className="border-border mt-auto space-y-0.5 border-t py-1.5">
-          {outputs.map((port) => (
-            <li
-              key={port.id}
-              className={cn(
-                // Under a quick log the row reaches across the docked strip (20px and its
-                // border), so the handle and the "+" sit on the strip's outer edge.
-                "relative flex items-center justify-end gap-1 pl-3 text-xs",
-                logged === null ? "pr-3" : "-mr-[21px] pr-[33px]",
-                isErrorPort(port) ? "text-destructive" : "text-muted-foreground",
-              )}
-            >
-              {connectButton(port)}
-              {logged?.has(port.id) && (
-                // In the LOG strip, on this output's row, at the card's side: a bar, so it is
-                // never read as a second handle.
-                <span
-                  role="img"
-                  aria-label={t("quickLogMark")}
-                  title={t("quickLogMark")}
-                  className="bg-primary absolute right-[13px] h-0.5 w-1.5 rounded-full"
-                />
-              )}
-              <span>{port.label}</span>
-              {quickAdd(port)}
-              <Handle
-                id={port.id}
-                type="source"
-                position={Position.Right}
-                isConnectable={!readOnly}
-                data-port-id={port.id}
-                data-port-variant={isErrorPort(port) ? "error" : "output"}
-                className={cn(
-                  "!border-background !size-3 !border-2",
-                  isErrorPort(port) ? "!bg-destructive" : "!bg-primary",
-                  readOnly && "!pointer-events-none",
-                )}
-              />
-            </li>
-          ))}
-        </ul>
-      ) : (
+      {!labelledOutputs &&
         outputs.map((port) => (
           <span key={port.id}>
             {quickAdd(port, logged !== null)}
@@ -823,47 +886,7 @@ function WorkflowCard({
               )}
             />
           </span>
-        ))
-      )}
-
-      {!readOnly && connecting && connectSource.nodeId !== instance.id && inputs.length > 0 && (
-        <div className="border-border flex flex-wrap gap-1 border-t px-3 py-2">
-          {inputs.map((port) => (
-            <button
-              key={port.id}
-              type="button"
-              aria-label={t("connectTo", { name, port: port.label })}
-              onClick={(event) => {
-                event.stopPropagation();
-                completeConnect(connectSource, { nodeId: instance.id, portId: port.id });
-              }}
-              className="bg-primary text-primary-foreground rounded-md px-2 py-0.5 text-xs font-medium"
-            >
-              {t("connectFinish", { port: port.label })}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {scopeOwner && (
-        <div className="border-border border-t p-2">
-          <button
-            type="button"
-            aria-label={t("enterScope", { name })}
-            onClick={(event) => {
-              event.stopPropagation();
-              enterScope(instance.id);
-            }}
-            className="hover:bg-accent text-foreground focus-visible:ring-ring flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-xs font-medium outline-none focus-visible:ring-2"
-          >
-            <span>{readOnly ? t("openScopeLabel") : t("enterScopeLabel")}</span>
-            <span className="text-muted-foreground inline-flex items-center gap-1 font-normal">
-              {t("scopeStepCount", { count: bodySize })}
-              <ArrowUpRight aria-hidden="true" className="size-3.5" />
-            </span>
-          </button>
-        </div>
-      )}
+        ))}
     </div>
   );
 }

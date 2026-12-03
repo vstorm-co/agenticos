@@ -34,7 +34,9 @@ import { WorkflowCreateDialog } from "@/components/workflows/workflow-create-dia
 import type { WorkflowCreateChoice } from "@/components/workflows/workflow-create-dialog";
 import { usePermissions, useWorkflowActions, useWorkflows } from "@/hooks";
 import { useUrlState } from "@/hooks/use-url-state";
+import { StatusDot } from "@/components/agents/status-badge";
 import { ROUTES } from "@/lib/constants";
+import { cn } from "@/lib/utils";
 import { Perm } from "@/types/permissions";
 import type { WorkflowRead, WorkflowStatus } from "@/lib/workflows/types";
 
@@ -43,6 +45,11 @@ type Sort = "edited" | "name" | "created";
 
 const FILTERS: readonly Filter[] = ["all", "draft", "published", "archived"];
 const SORTS: readonly Sort[] = ["edited", "name", "created"];
+const FILTER_DOT: Record<Exclude<Filter, "all">, string> = {
+  published: "bg-success",
+  draft: "bg-warning",
+  archived: "bg-muted-foreground/50",
+};
 const ALL_TAGS = "__all__";
 
 function parseFilter(value: string | null): Filter {
@@ -175,7 +182,15 @@ export default function WorkflowsPage() {
           <SelectContent>
             {FILTERS.map((value) => (
               <SelectItem key={value} value={value}>
-                {t(`filter.${value}`)}
+                {value === "all" ? (
+                  t(`filter.${value}`)
+                ) : (
+                  // The colours of the cards' rings: the filter is their legend.
+                  <span className="inline-flex items-center gap-2">
+                    <StatusDot className={cn("size-2", FILTER_DOT[value])} />
+                    {t(`filter.${value}`)}
+                  </span>
+                )}
               </SelectItem>
             ))}
           </SelectContent>

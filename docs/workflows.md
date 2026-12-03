@@ -69,8 +69,10 @@ The tab can restore a transfer after a page refresh for the same signed-in perso
 
 ### Finding, naming and retiring a workflow { #finding-naming-and-retiring-a-workflow }
 
-Each card says what starts the workflow and how many steps it has, whether it is live
-or a draft, and how its last run went and when - its edit date until it has run.
+Each card says what starts the workflow and how many steps it has, and how its last run
+went and when - its edit date until it has run. The ring round its icon is green when it
+is live, amber for a draft and dashed when it is archived; the status filter shows the
+same colours.
 
 Above the cards, a search finds a workflow by its name, description or tags, a tag
 filter narrows the list to one tag, and the order is the last edit, the name or the
@@ -219,14 +221,15 @@ shortcut; **Tab** opens the step picker. None of them fires while you type in a 
 
 ### How a step is drawn { #how-a-step-is-drawn }
 
-A card says what sort of step it is before it says what it does. Above the name a
-small label reads **Family · Kind** - **AI · Classify**, **Data · Save a record** -
-and the icon sits on a tile drawn in the step's family, the same sections the step
-picker uses:
+Every step is the same shape: a grey card with a header row, and a white panel under
+it holding the step's rows. The header says what sort of step it is before the panel
+says what it does - **Family · Kind**, as in **AI · Classify** or **Data · Save a
+record** - and the icon beside the name sits on a tile drawn in the step's family, the
+same sections the step picker uses:
 
 | Family | Its tile |
 |---|---|
-| **Start** | In the ink colour - dark in the light theme, light in the dark one - and round, on a card whose left end is rounded to match |
+| **Start** | In the ink colour - dark in the light theme, light in the dark one - and round |
 | **AI** | Solid violet |
 | **Flow** | Grey |
 | **Data** | Teal |
@@ -237,23 +240,24 @@ The families differ in lightness and shape as well as colour, so they still tell
 apart for someone who is colour blind and on a canvas zoomed out too far to read.
 The minimap draws each step in its family's colour too. A card's border and ring are
 never a family's: they belong to the run (see below), a change, a selection or a
-step that is switched off.
+step that is switched off. A selected step is outlined, over whatever border its run
+or change gives it.
 
 Under the name, the line starts with what the step works with - the agent, the
 model, the table - and goes on with what it is set to do, as in **gpt-4.1-mini · 3
 categories**.
 
-A step that can park the run carries a band across the top of its card, worded from
-its settings and never from a run:
+A step that can park the run has a row under its name, worded from its settings and
+never from a run:
 
-| Step | The band reads |
+| Step | The row reads |
 |---|---|
 | Approval | **Waits for a person** |
 | Wait | **Waits 2 days** (or hours, minutes, seconds), **Waits until a time** or **Waits a set time** when an earlier step supplies the time or the length, or **Waits for a call** - which wins when both a duration and a call are set |
-| Run a workflow | **Waits for the called workflow**; no band when **Wait for it to finish** is off |
-| MCP call | **Asks before writes** or **Asks before every call**, by its approval setting; no band when it never asks |
+| Run a workflow | **Waits for the called workflow**; no row when **Wait for it to finish** is off |
+| MCP call | **Asks before writes** or **Asks before every call**, by its approval setting; no row when it never asks |
 
-A step that asks a person shows the band in rose; a timer or a call shows it in
+A step that asks a person shows the row in rose; a timer or a call shows it in
 grey. The agent step has none: its approvals come from the agent's own spec, which
 the card cannot see.
 
@@ -262,7 +266,7 @@ its pill, whichever way the steps are drawn.
 
 **Simple** draws every tile neutral and the minimap grey, the way the canvas looked
 before steps had families. It keeps what does not depend on colour: the label in
-grey, the start's rounded end and a neutral band. Switch it with the palette button
+grey and a neutral waiting row. Switch it with the palette button
 on the canvas toolbar or under **Settings → Profile → Appearance → Workflow steps**;
 it is remembered per browser, like the theme.
 

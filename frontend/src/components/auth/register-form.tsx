@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { ArrowRight, Check, X } from "lucide-react";
+import { Check, X } from "lucide-react";
 
 import { getErrorMessage } from "@/lib/api-error";
 import { useBranding } from "@/components/branding/branding-provider";
@@ -124,28 +124,18 @@ export function RegisterForm() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {invitation && <InvitationBanner invitation={invitation} action="signUp" />}
-      <div className="space-y-2">
+      <div className="space-y-1.5">
         <AuthHeading>{t("createHeading")}</AuthHeading>
-        <p className="text-foreground/65 text-sm">
-          {t("hasAccount")}{" "}
-          <Link
-            href={
-              returnTo ? `${ROUTES.LOGIN}?returnTo=${encodeURIComponent(returnTo)}` : ROUTES.LOGIN
-            }
-            className="text-foreground hover:text-foreground/80 font-medium underline-offset-4 hover:underline"
-          >
-            {t("login")}
-          </Link>
-        </p>
+        <p className="text-muted-foreground text-[13px] leading-5">{t("createLead")}</p>
       </div>
 
       {!invitation && <SignupPolicyNotice invited={invited} />}
 
-      <form onSubmit={handleSubmit} className="space-y-5">
+      <form onSubmit={handleSubmit} className="space-y-3">
         <div className="space-y-1.5">
-          <Label htmlFor="name" className="text-foreground text-sm font-medium">
+          <Label htmlFor="name" className="text-foreground text-[13px] font-medium">
             {t("nameOptional")}
           </Label>
           <Input
@@ -156,11 +146,12 @@ export function RegisterForm() {
             onChange={(e) => setName(e.target.value)}
             disabled={isLoading}
             autoComplete="name"
+            className="md:h-9"
           />
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="email" className="text-foreground text-sm font-medium">
+          <Label htmlFor="email" className="text-foreground text-[13px] font-medium">
             {t("email")}
           </Label>
           <Input
@@ -174,6 +165,7 @@ export function RegisterForm() {
             required
             disabled={isLoading}
             autoComplete="email"
+            className="md:h-9"
             aria-invalid={Boolean(emailTouched && email && !emailValid)}
           />
           {emailTouched && email && !emailValid && (
@@ -182,7 +174,7 @@ export function RegisterForm() {
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="password" className="text-foreground text-sm font-medium">
+          <Label htmlFor="password" className="text-foreground text-[13px] font-medium">
             {t("password")}
           </Label>
           <Input
@@ -194,6 +186,7 @@ export function RegisterForm() {
             required
             disabled={isLoading}
             autoComplete="new-password"
+            className="md:h-9"
             aria-invalid={Boolean(password && !passwordLongEnough)}
           />
           {password && (
@@ -229,7 +222,7 @@ export function RegisterForm() {
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="confirmPassword" className="text-foreground text-sm font-medium">
+          <Label htmlFor="confirmPassword" className="text-foreground text-[13px] font-medium">
             {t("confirmPassword")}
           </Label>
           <Input
@@ -241,6 +234,7 @@ export function RegisterForm() {
             required
             disabled={isLoading}
             autoComplete="new-password"
+            className="md:h-9"
             aria-invalid={Boolean(confirmPassword && !passwordsMatch)}
           />
           {confirmPassword && !passwordsMatch && (
@@ -257,29 +251,35 @@ export function RegisterForm() {
           </p>
         )}
 
-        <Button type="submit" disabled={isLoading} size="lg" className="w-full">
-          {isLoading ? (
-            t("creatingAccount")
-          ) : (
-            <>
-              {t("register")}
-              <ArrowRight className="ml-2 h-4 w-4" />
-            </>
-          )}
+        <Button type="submit" disabled={isLoading} className="mt-1 w-full md:h-9">
+          {isLoading ? t("creatingAccount") : t("register")}
         </Button>
-
-        <p className="text-muted-foreground text-center text-xs">
-          {t.rich("agreeToTerms", {
-            terms: (chunks) => <LegalAnchor link={terms}>{chunks}</LegalAnchor>,
-            privacy: (chunks) => <LegalAnchor link={privacy}>{chunks}</LegalAnchor>,
-          })}
-        </p>
       </form>
+
+      <p className="text-muted-foreground text-center text-xs">
+        {t("hasAccount")}{" "}
+        <Link
+          href={
+            returnTo ? `${ROUTES.LOGIN}?returnTo=${encodeURIComponent(returnTo)}` : ROUTES.LOGIN
+          }
+          className="text-foreground hover:text-foreground/80 font-medium underline underline-offset-4"
+        >
+          {t("login")}
+        </Link>
+      </p>
 
       {/* The staged invitation travels with the provider too, as its httpOnly
           handle attached same-origin (#1414): an `invite_only` deployment otherwise
           refuses the button beside a form that accepts the same person. */}
       <OAuthBlock label={t("orSignUpWith")} variant="signup" returnTo={returnTo} />
+
+      {/* Fine print last, as it applies to every way of signing up above it. */}
+      <p className="text-muted-foreground pt-2 text-xs leading-5">
+        {t.rich("agreeToTerms", {
+          terms: (chunks) => <LegalAnchor link={terms}>{chunks}</LegalAnchor>,
+          privacy: (chunks) => <LegalAnchor link={privacy}>{chunks}</LegalAnchor>,
+        })}
+      </p>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 ---
-source_sha: "7c6cc2cda554"
+source_sha: "40f914d96c92"
 ---
 
 # Workflows { #workflows }
@@ -76,9 +76,10 @@ Der Tab kann eine Übertragung nach dem Neuladen für dieselbe angemeldete Perso
 
 ### Workflows finden, benennen und stilllegen { #finding-naming-and-retiring-a-workflow }
 
-Jede Karte sagt, was den Workflow startet und wie viele Schritte er hat, ob er live
-oder ein Entwurf ist und wie und wann sein letzter Lauf ausging - bis zum ersten Lauf
-das Datum der Bearbeitung.
+Jede Karte sagt, was den Workflow startet und wie viele Schritte er hat und wie und wann
+sein letzter Lauf ausging - bis zum ersten Lauf das Datum der Bearbeitung. Der Ring um
+sein Symbol ist grün, wenn er live ist, bernsteinfarben bei einem Entwurf und
+gestrichelt, wenn er archiviert ist; der Statusfilter zeigt dieselben Farben.
 
 Über den Karten findet eine Suche einen Workflow nach Name, Beschreibung oder Tags,
 ein Tag-Filter grenzt die Liste auf einen Tag ein, und sortiert wird nach letzter
@@ -241,14 +242,16 @@ Schrittauswahl. Keines davon greift, während Sie in einem Feld schreiben.
 
 ### Wie ein Schritt gezeichnet wird { #how-a-step-is-drawn }
 
-Eine Karte sagt, was für ein Schritt es ist, bevor sie sagt, was er tut. Über dem Namen
-steht ein kleines Etikett **Familie · Art** - **KI · Classify**, **Daten · Save a
-record** -, und das Symbol sitzt auf einer Kachel in der Familie des Schritts, also in
-denselben Abschnitten, die die Schrittauswahl verwendet:
+Jeder Schritt hat dieselbe Form: eine graue Karte mit einer Kopfzeile und darunter ein
+weißes Panel mit den Zeilen des Schritts. Die Kopfzeile sagt, was für ein Schritt es
+ist, bevor das Panel sagt, was er tut - **Familie · Art**, wie **KI · Classify** oder
+**Daten · Save a record** -, und das Symbol neben dem Namen sitzt auf einer Kachel in
+der Familie des Schritts, also in denselben Abschnitten, die die Schrittauswahl
+verwendet:
 
 | Familie | Ihre Kachel |
 |---|---|
-| **Start** | In der Schriftfarbe - dunkel im hellen Design, hell im dunklen - und rund, auf einer Karte mit abgerundetem linken Ende |
+| **Start** | In der Schriftfarbe - dunkel im hellen Design, hell im dunklen - und rund |
 | **KI** | Volles Violett |
 | **Ablauf** (Flow) | Grau |
 | **Daten** (Data) | Petrol (Teal) |
@@ -260,24 +263,25 @@ sie auch bei Farbfehlsichtigkeit und auf einer so weit herausgezoomten Canvas, d
 nichts lesbar ist, zu unterscheiden bleiben. Auch die Minikarte zeichnet jeden Schritt
 in der Farbe seiner Familie. Rand und Ring einer Karte gehören nie einer Familie: Sie
 gehören dem Run (siehe unten), einer Änderung, einer Auswahl oder einem
-ausgeschalteten Schritt.
+ausgeschalteten Schritt. Ein ausgewählter Schritt wird umrandet, über dem Rand, den
+ihm sein Run oder eine Änderung gibt.
 
 Die Zeile unter dem Namen beginnt mit dem, womit der Schritt arbeitet - Agent, Modell,
 Tabelle - und fährt fort mit dem, was er tun soll, wie in **gpt-4.1-mini · 3
 categories**.
 
-Ein Schritt, der den Run anhalten kann, trägt oben auf seiner Karte ein Band, formuliert
+Ein Schritt, der den Run anhalten kann, hat unter seinem Namen eine Zeile, formuliert
 nach seinen Einstellungen und nie nach einem Run:
 
-| Schritt | Das Band lautet |
+| Schritt | Die Zeile lautet |
 |---|---|
 | Approval | **Wartet auf eine Person** |
 | Wait | **Wartet 2 Tage** (oder Stunden, Minuten, Sekunden), **Wartet bis zu einem Zeitpunkt** oder **Wartet eine festgelegte Zeit**, wenn ein früherer Schritt den Zeitpunkt oder die Dauer liefert, oder **Wartet auf einen Aufruf** - das gewinnt, wenn Dauer und Aufruf gesetzt sind |
-| Run a workflow | **Wartet auf den aufgerufenen Workflow**; kein Band, wenn **Wait for it to finish** aus ist |
-| MCP call | **Fragt vor Schreibzugriffen** oder **Fragt vor jedem Aufruf**, je nach Freigabe-Einstellung; kein Band, wenn er nie fragt |
+| Run a workflow | **Wartet auf den aufgerufenen Workflow**; keine Zeile, wenn **Wait for it to finish** aus ist |
+| MCP call | **Fragt vor Schreibzugriffen** oder **Fragt vor jedem Aufruf**, je nach Freigabe-Einstellung; keine Zeile, wenn er nie fragt |
 
-Ein Schritt, der eine Person fragt, zeigt das Band in Rosa; ein Timer oder ein Aufruf
-in Grau. Der Agent-Schritt hat keines: Seine Freigaben stammen aus der Spec des Agents
+Ein Schritt, der eine Person fragt, zeigt die Zeile in Rosa; ein Timer oder ein Aufruf
+in Grau. Der Agent-Schritt hat keine: Seine Freigaben stammen aus der Spec des Agents
 selbst, die die Karte nicht sehen kann.
 
 Auf der Canvas eines Runs wird ein Schritt, der auf eine Person wartet, in Rosa mit
@@ -286,7 +290,7 @@ werden.
 
 **Schlicht** zeichnet jede Kachel neutral und die Minikarte grau, so wie die Canvas
 aussah, bevor Schritte Familien hatten. Es behält, was nicht von der Farbe abhängt: das
-graue Etikett, das abgerundete Ende des Starts und ein neutrales Band. Umgeschaltet wird
+graue Etikett und eine neutrale Wartezeile. Umgeschaltet wird
 es mit der Palettenschaltfläche in der Werkzeugleiste der Canvas oder unter
 **Einstellungen → Profil → Darstellung (Settings → Profile → Appearance) →
 Workflow-Schritte**; es wird pro Browser gespeichert, wie das Design.

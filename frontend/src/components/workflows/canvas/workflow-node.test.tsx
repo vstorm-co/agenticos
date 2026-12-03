@@ -425,7 +425,7 @@ describe("a node card by family", () => {
     seed([instance("m", "data.map"), instance("l", "data.map", { label: "Tidy the lead" })]);
     const { container } = render(<WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} />);
 
-    const label = (id: string) => family(container, id)?.querySelector("p.uppercase");
+    const label = (id: string) => family(container, id)?.querySelector('[data-slot="node-header"]');
     expect(label("m")?.textContent).toBe("Data");
     expect(label("l")?.textContent).toBe("Data · Map");
   });
@@ -465,7 +465,7 @@ describe("a node card by family", () => {
     expect(screen.getByText("Flow · Approval")).toHaveClass("text-muted-foreground");
   });
 
-  it("draws neutral tiles and a grey label in Simple, keeping the start cap", () => {
+  it("draws neutral tiles and a grey label in Simple, in the same silhouette", () => {
     useWorkflowNodeStyleStore.setState({ style: "simple" });
     seed(
       FAMILIES.map(([definitionId], index) =>
@@ -481,15 +481,38 @@ describe("a node card by family", () => {
     expect(tile("n6")).toHaveClass("text-destructive");
     expect(screen.getByText("AI · Agent")).toHaveClass("text-muted-foreground");
     expect(screen.getByText("Data · Map")).toHaveClass("text-muted-foreground");
-    expect(family(container, "n0")).toHaveClass("rounded-l-[2rem]");
+    expect(family(container, "n0")?.className).toBe(family(container, "n1")?.className);
   });
 
-  it("caps a start's left end, and no other step's", () => {
-    seed([instance("t", "trigger.manual"), instance("a", "agent.run")]);
+  it("draws every family in one silhouette: a header naming it over a white body", () => {
+    seed(
+      FAMILIES.map(([definitionId], index) =>
+        instance(`n${index}`, definitionId, { label: `Step ${index}` }),
+      ),
+    );
     const { container } = render(<WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} />);
+    const parts = (id: string) => {
+      const card = family(container, id) as HTMLElement;
+      const header = card.querySelector(':scope > [data-slot="node-header"]') as HTMLElement;
+      const body = card.querySelector(':scope > [data-slot="node-body"]') as HTMLElement;
+      return { card, header, body };
+    };
 
-    expect(family(container, "t")).toHaveClass("rounded-l-[2rem]");
-    expect(family(container, "a")).not.toHaveClass("rounded-l-[2rem]");
+    const first = parts("n0");
+    expect(first.card).toHaveClass("bg-muted", "rounded-xl");
+    expect(first.card.className).not.toContain("rounded-l-");
+    expect(first.body).toHaveClass("bg-card", "rounded-lg", "border");
+    // The header comes before the body, and the step's name lives in the body.
+    expect(first.header.compareDocumentPosition(first.body)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    FAMILIES.forEach(([, , label], index) => {
+      const { card, header, body } = parts(`n${index}`);
+      expect(header).toHaveTextContent(label);
+      expect(within(body).getByText(`Step ${index}`)).toBeInTheDocument();
+      // No family shapes its card: only the header's label tells them apart.
+      expect(card.className).toBe(first.card.className);
+      expect(header.className).toBe(first.header.className);
+      expect(body.className).toBe(first.body.className);
+    });
   });
 
   it("keeps a brand trigger on the white tile in colour only", () => {
@@ -603,15 +626,13 @@ describe("a node card's waits band", () => {
     expect(band(container, "h")?.className).toContain("--domain-admin");
   });
 
-  it("squares the band's top-right corner where a quick log's strip is docked", () => {
-    const container = draw([
-      instance("h", "human.approval"),
-      instance("l", "human.approval", { quick_log: { message: "seen", outputs: null } }),
-    ]);
+  it("is a row of the body under the name, taking the body's corners when it is last", () => {
+    const container = draw([instance("h", "human.approval")]);
 
-    expect(band(container, "h")?.className).toContain("rounded-t-[11px]");
-    expect(band(container, "l")?.className).toContain("rounded-tl-[11px]");
-    expect(band(container, "l")?.className).not.toContain("rounded-t-[11px]");
+    const row = band(container, "h") as HTMLElement;
+    expect(row.parentElement).toHaveAttribute("data-slot", "node-body");
+    expect(row.previousElementSibling).toHaveTextContent("Approval");
+    expect(row).toHaveClass("border-t", "last:rounded-b-[7px]");
   });
 
   it("says how long a wait lasts, in the largest whole unit", () => {
@@ -1202,20 +1223,20 @@ describe("a resizable node card", () => {
         .querySelector("[data-resize-position='bottom']")
         ?.getAttribute("data-resize-min-height");
 
-    it("is the card's own height once sized: 60 px with no summary line", () => {
+    it("is the card's own height once sized: 80 px with no summary line", () => {
       const plain = instance("a", "data.map", { layout: { x: 0, y: 0, height: 200 } });
-      expect(floor(draw([plain], ["a"]))).toBe("60");
+      expect(floor(draw([plain], ["a"]))).toBe("80");
     });
 
-    it("is 76 px with a summary line", () => {
-      expect(floor(draw([sized(200)], ["a"]))).toBe("76");
+    it("is 88 px with a summary line", () => {
+      expect(floor(draw([sized(200)], ["a"]))).toBe("88");
     });
 
-    it("counts a loop's enter row, 45 px under its head", () => {
-      // The head and its summary line (76) and the 45 px enter row; its one output, Done,
-      // takes no labelled row - the body is entered by that row, not by a port.
+    it("counts a loop's enter row, 37 px under its first row", () => {
+      // The frame and the row with its summary line (88) and the 37 px enter row; its one
+      // output, Done, takes no labelled row - the body is entered by that row, not by a port.
       const loop = instance("a", "control.foreach", { layout: { x: 0, y: 0, height: 300 } });
-      expect(floor(draw([loop], ["a"]))).toBe(String(76 + 45));
+      expect(floor(draw([loop], ["a"]))).toBe(String(88 + 37));
     });
 
     it("counts the policy badges, and the row they wrap onto", () => {
@@ -1224,7 +1245,7 @@ describe("a resizable node card", () => {
         policy: { timeout_seconds: 30, retry: { max_attempts: 3 }, on_error: "route" },
       } as Partial<NodeInstance>);
       // Three badges wrap onto two rows; the error port makes the output rows labelled.
-      expect(floor(draw([badges], ["a"]))).toBe(String(60 + 28.5 + 22.5 + 13 + 32 + 2));
+      expect(floor(draw([badges], ["a"]))).toBe(String(80 + 37 + 26 + 13 + 32 + 2));
     });
 
     it("is what xyflow measured while the card is unsized, not the estimate", () => {
@@ -1246,7 +1267,7 @@ describe("a resizable node card", () => {
   });
 
   it("lets the name wrap onto more lines, then the summary, as the card grows", () => {
-    // A plain card measures 76 px; each extra 20 px is a line for the name.
+    // A plain card measures 88 px; each extra 20 px is a line for the name.
     const lines = (height?: number) => {
       cleanup();
       draw([sized(height)]);
@@ -1256,23 +1277,23 @@ describe("a resizable node card", () => {
       ];
     };
 
-    expect(lines(76)).toEqual(["truncate", "truncate"]);
-    expect(lines(96)).toEqual(["line-clamp-2", "truncate"]);
-    expect(lines(116)).toEqual(["line-clamp-3", "truncate"]);
-    expect(lines(132)).toEqual(["line-clamp-3", "line-clamp-2"]);
+    expect(lines(88)).toEqual(["truncate", "truncate"]);
+    expect(lines(108)).toEqual(["line-clamp-2", "truncate"]);
+    expect(lines(128)).toEqual(["line-clamp-3", "truncate"]);
+    expect(lines(144)).toEqual(["line-clamp-3", "line-clamp-2"]);
     expect(lines(400)).toEqual(["line-clamp-3", "line-clamp-2"]);
   });
 
-  it("counts a taller natural height - a waits band - before it gives text more lines", () => {
-    // An Approval with no summary line needs 82 px (60 and a 22 px band): lines start 20 px beyond that.
+  it("counts a taller natural height - a waits row - before it gives text more lines", () => {
+    // An Approval with no summary line needs 109 px (80 and a 29 px row): lines start 20 px beyond that.
     const name = (height: number) => {
       cleanup();
       draw([instance("a", "human.approval", { layout: { x: 0, y: 0, height } })]);
       return screen.getByText("Approval").className;
     };
 
-    expect(name(101)).toContain("truncate");
-    expect(name(102)).toContain("line-clamp-2");
+    expect(name(128)).toContain("truncate");
+    expect(name(129)).toContain("line-clamp-2");
   });
 });
 

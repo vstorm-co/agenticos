@@ -11,6 +11,7 @@ import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import { Bot, Library, Plus } from "lucide-react";
 
 import { AgentCard } from "@/components/agents/agent-card";
+import { AGENT_DOT, AGENT_LABEL, StatusDot } from "@/components/agents/status-badge";
 import { ImportAgentDialog } from "@/components/agents/import-dialog";
 import {
   AGENT_LIMIT_NOTICE_ID,
@@ -40,6 +41,7 @@ import {
 } from "@/components/ui";
 import { useAgentAttention, useAgentCeiling, useAgents, usePermissions } from "@/hooks";
 import { ROUTES } from "@/lib/constants";
+import { cn } from "@/lib/utils";
 import { resolvePreset } from "@/lib/dashboard/period";
 import { Perm } from "@/types/permissions";
 import type { Agent, AgentStatus } from "@/types/agents";
@@ -49,11 +51,6 @@ import { MAX_AGENT_CATEGORIES, MAX_AGENT_TAGS } from "@/lib/agent-labels";
 type Filter = "all" | AgentStatus;
 
 const FILTERS: Filter[] = ["all", "published", "draft", "archived"];
-const STATUS_LABEL: Record<AgentStatus, string> = {
-  published: "statusPublished",
-  draft: "statusDraft",
-  archived: "statusArchived",
-};
 
 /** The shared list-card, with this page's count line - honest about a filter
  * narrowing the view. */
@@ -201,7 +198,15 @@ export default function AgentsPage() {
         <SelectContent>
           {FILTERS.map((entry) => (
             <SelectItem key={entry} value={entry}>
-              {entry === "all" ? tAdmin("all") : tStatus(STATUS_LABEL[entry])}
+              {entry === "all" ? (
+                tAdmin("all")
+              ) : (
+                // The colours the cards' avatar rings use: the filter is their legend.
+                <span className="inline-flex items-center gap-2">
+                  <StatusDot className={cn("size-2", AGENT_DOT[entry])} />
+                  {tStatus(AGENT_LABEL[entry])}
+                </span>
+              )}
             </SelectItem>
           ))}
         </SelectContent>

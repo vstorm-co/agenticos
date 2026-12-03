@@ -28,11 +28,11 @@ export function ProviderSignIn({
   const signInProviders = useSignInProviders();
   const [directory, setDirectory] = useState(false);
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {invitation && <InvitationBanner invitation={invitation} action="signIn" />}
-      <div className="space-y-2">
+      <div className="space-y-1.5">
         <AuthHeading>{t("signInHeading")}</AuthHeading>
-        <p className="text-foreground/65 text-sm">
+        <p className="text-muted-foreground text-[13px] leading-5">
           {signInProviders.length ? t("providerSignInOnly") : t("providerSignInUnavailable")}
         </p>
       </div>

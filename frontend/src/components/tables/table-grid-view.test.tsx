@@ -121,6 +121,26 @@ describe("TableGridView", () => {
     expect(screen.getByText("Rush")).toBeInTheDocument();
   });
 
+  it("numbers the rows of a read-only table, with nothing to tick", () => {
+    render(
+      <TableGridView
+        tableId="t1"
+        canEdit={false}
+        columns={columns}
+        records={[records[0] as RecordRead, { ...(records[0] as RecordRead), id: "r2" }]}
+        isLoading={false}
+        sort={{ by: "created_at", direction: "asc" }}
+        onSort={vi.fn()}
+        onOpenRecord={vi.fn()}
+      />,
+      { wrapper },
+    );
+    expect(screen.getByRole("columnheader", { name: "Row" })).toBeInTheDocument();
+    expect(screen.getByText("1")).toBeInTheDocument();
+    expect(screen.getByText("2")).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+  });
+
   it("renders a boolean cell through the cells translations", () => {
     const boolColumn: ColumnDef = {
       id: "c3",
@@ -463,6 +483,27 @@ describe("TableGridView", () => {
 
       await user.click(screen.getByRole("button", { name: "Clear" }));
       expect(screen.queryByText(/selected/)).not.toBeInTheDocument();
+    });
+
+    it("shows row numbers at rest, and every checkbox once a row is ticked", async () => {
+      const user = userEvent.setup();
+      renderEditable({ records: [records[0] as RecordRead, second] });
+      const boxes = screen.getAllByRole("checkbox", { name: "Select row" });
+
+      // At rest the gutter reads as numbers, each box waiting under the pointer.
+      expect(screen.getByText("2")).not.toHaveClass("invisible");
+      for (const box of boxes) expect(box).toHaveClass("opacity-0", "group-hover/row:opacity-100");
+
+      await user.click(boxes[0] as HTMLElement);
+
+      // Mid-selection every row shows its box, not just the one under the pointer.
+      for (const box of screen.getAllByRole("checkbox", { name: "Select row" }))
+        expect(box).not.toHaveClass("opacity-0");
+      expect(screen.getByText("2")).toHaveClass("invisible");
+      const rows = screen.getAllByRole("row").slice(1);
+      expect(rows[0]).toHaveAttribute("data-selected", "true");
+      expect(rows[0]).toHaveClass("bg-primary/5");
+      expect(rows[1]).not.toHaveAttribute("data-selected");
     });
 
     it("unselects every row from the header when all are selected", async () => {

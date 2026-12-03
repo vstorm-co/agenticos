@@ -216,7 +216,7 @@ describe("planInsertion", () => {
     const planned = plan(g, STEP, { from: { nodeId: "a", portId: "out" } });
     expect(planned.edge).toMatchObject({ source_node_id: "a", source_port: "out" });
     // Clear of `b`, which already sits where it would have gone.
-    expect(planned.node.layout).toEqual({ x: RIGHT, y: 76 + 24 });
+    expect(planned.node.layout).toEqual({ x: RIGHT, y: 88 + 24 });
   });
 
   it("places a step asked for after a node that is gone after the rightmost one, unwired", () => {

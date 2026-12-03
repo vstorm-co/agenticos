@@ -1,5 +1,5 @@
 ---
-source_sha: "7c6cc2cda554"
+source_sha: "40f914d96c92"
 ---
 
 # Workflows { #workflows }
@@ -79,9 +79,10 @@ con un paso que este despliegue no tiene se rechaza, y no se crea nada.
 
 ### Encontrar, nombrar y retirar un workflow { #finding-naming-and-retiring-a-workflow }
 
-Cada tarjeta dice qué inicia el workflow y cuántos pasos tiene, si está en vivo o es
-un borrador, y cómo y cuándo fue su última ejecución - la fecha de edición hasta que
-se ejecute.
+Cada tarjeta dice qué inicia el workflow y cuántos pasos tiene, y cómo y cuándo fue su
+última ejecución - la fecha de edición hasta que se ejecute. El anillo alrededor de su
+icono es verde cuando está en vivo, ámbar si es un borrador y discontinuo si está
+archivado; el filtro de estado muestra los mismos colores.
 
 Sobre las tarjetas, una búsqueda encuentra un workflow por su nombre, descripción o
 etiquetas, un filtro de etiquetas acota la lista a una, y el orden es la última edición,
@@ -237,14 +238,15 @@ Ninguno actúa mientras escribes en un campo.
 
 ### Cómo se dibuja un paso { #how-a-step-is-drawn }
 
-Una tarjeta dice de qué tipo es el paso antes de decir qué hace. Encima del nombre, una
-etiqueta pequeña dice **Family · Kind** - **AI · Classify**, **Data · Save a record** -
-y el icono se asienta en una ficha dibujada en la familia del paso, las mismas secciones
-que usa el selector de pasos:
+Todos los pasos tienen la misma forma: una tarjeta gris con una fila de cabecera y,
+debajo, un panel blanco con las filas del paso. La cabecera dice de qué tipo es el paso
+antes de que el panel diga qué hace - **Family · Kind**, como **AI · Classify** o
+**Data · Save a record** - y el icono junto al nombre se asienta en una ficha dibujada en
+la familia del paso, las mismas secciones que usa el selector de pasos:
 
 | Familia | Su ficha |
 |---|---|
-| **Start** | Del color de la tinta - oscura en el tema claro, clara en el oscuro - y redonda, en una tarjeta con el extremo izquierdo redondeado |
+| **Start** | Del color de la tinta - oscura en el tema claro, clara en el oscuro - y redonda |
 | **AI** | Violeta sólido |
 | **Flow** | Gris |
 | **Data** | Verde azulado (teal) |
@@ -255,23 +257,24 @@ Las familias se distinguen por luminosidad y forma además de por color, así qu
 distinguiéndose para quien no ve bien los colores y en un lienzo alejado hasta no poder
 leerse. El minimapa también dibuja cada paso con el color de su familia. El borde y el
 anillo de una tarjeta nunca son de una familia: pertenecen a la ejecución (véase más
-abajo), a un cambio, a una selección o a un paso desactivado.
+abajo), a un cambio, a una selección o a un paso desactivado. Un paso seleccionado se
+contornea, por encima del borde que le dan su ejecución o un cambio.
 
 La línea bajo el nombre empieza por aquello con lo que trabaja el paso - el agente, el
 modelo, la tabla - y sigue con lo que está configurado para hacer, como en
 **gpt-4.1-mini · 3 categories**.
 
-Un paso que puede detener la ejecución lleva una banda en la parte superior de su
-tarjeta, redactada a partir de su configuración y nunca de una ejecución:
+Un paso que puede detener la ejecución tiene una fila bajo su nombre, redactada a partir
+de su configuración y nunca de una ejecución:
 
-| Paso | La banda dice |
+| Paso | La fila dice |
 |---|---|
 | Approval | **Waits for a person** |
 | Wait | **Waits 2 days** (or hours, minutes, seconds), **Waits until a time** o **Waits a set time** cuando un paso anterior aporta la hora o la duración, o **Waits for a call** - que gana si hay a la vez una duración y una llamada |
-| Run a workflow | **Waits for the called workflow**; sin banda si **Wait for it to finish** está desactivado |
-| MCP call | **Asks before writes** o **Asks before every call**, según su ajuste de aprobación; sin banda si nunca pregunta |
+| Run a workflow | **Waits for the called workflow**; sin fila si **Wait for it to finish** está desactivado |
+| MCP call | **Asks before writes** o **Asks before every call**, según su ajuste de aprobación; sin fila si nunca pregunta |
 
-Un paso que pregunta a una persona muestra la banda en rosa; un temporizador o una
+Un paso que pregunta a una persona muestra la fila en rosa; un temporizador o una
 llamada, en gris. El paso de agente no tiene ninguna: sus aprobaciones vienen de la
 spec del propio agente, que la tarjeta no puede ver.
 
@@ -280,7 +283,7 @@ un reloj de arena en su etiqueta, se dibujen como se dibujen los pasos.
 
 **Simple** dibuja todas las fichas neutras y el minimapa en gris, como se veía el lienzo
 antes de que los pasos tuvieran familias. Conserva lo que no depende del color: la
-etiqueta en gris, el extremo redondeado del inicio y una banda neutra. Se cambia con el
+etiqueta en gris y una fila de espera neutra. Se cambia con el
 botón de paleta de la barra de herramientas del lienzo o en **Settings →
 Profile → Appearance → Workflow steps**; se recuerda por
 navegador, como el tema.

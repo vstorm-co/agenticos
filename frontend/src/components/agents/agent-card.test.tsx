@@ -103,10 +103,25 @@ describe("AgentCard", () => {
     );
   });
 
-  it("keeps publication readable without another badge frame", () => {
-    mount({ status: "draft" });
-    expect(screen.getByText("draft")).toBeVisible();
-    expect(screen.getByText("draft").closest('[data-slot="badge"]')).toBeNull();
+  it.each([
+    ["published", "live"],
+    ["draft", "draft"],
+    ["archived", "off"],
+  ] as const)(
+    "shows a %s agent as a %s ring round its avatar, in words for a screen reader",
+    (status, tone) => {
+      mount({ status });
+      const ring = document.querySelector(`[data-status-ring="${tone}"]`);
+      expect(ring).not.toBeNull();
+      expect(ring?.querySelector("[data-agent-avatar]")).not.toBeNull();
+      expect(screen.getByText(status)).toHaveClass("sr-only");
+    },
+  );
+
+  it("closes a card with no labels on its edited line, not an empty footer", () => {
+    mount();
+    const edited = screen.getByText(/never edited|edited/i);
+    expect(edited.parentElement).toHaveClass("border-t");
   });
 
   it("flags an agent that needs attention, saying why on hover", () => {

@@ -28,32 +28,35 @@ function definition(
 }
 
 describe("cardHeight", () => {
-  it("is 60 px for a step with no summary line, 16 more with one, known or not", () => {
-    expect(cardHeight(step("x"), definition("x"), [], false)).toBe(60);
-    expect(cardHeight(step("x"), null, [], false)).toBe(60);
-    expect(cardHeight(step("x"), definition("x"), [], true)).toBe(76);
+  it("is 80 px for a step with no summary line, 8 more with one, known or not", () => {
+    // The 36 px frame (shell border, header, body border, inset) and a 44 px first row.
+    expect(cardHeight(step("x"), definition("x"), [], false)).toBe(80);
+    expect(cardHeight(step("x"), null, [], false)).toBe(80);
+    // The name and summary (36) outgrow the 28 px tile beside them.
+    expect(cardHeight(step("x"), definition("x"), [], true)).toBe(88);
     // Placement does not know whether the card draws one, and leaves it in.
-    expect(cardHeight(step("x"), definition("x"), [])).toBe(76);
+    expect(cardHeight(step("x"), definition("x"), [])).toBe(88);
   });
 
-  it("adds a waits band, labelled output rows and a loop's enter row", () => {
-    expect(cardHeight(step("human.approval"), definition("human.approval"), [])).toBe(76 + 22);
+  it("adds a waits row, labelled output rows and a loop's enter row", () => {
+    // The waits row: a 1 px rule over 28 px.
+    expect(cardHeight(step("human.approval"), definition("human.approval"), [])).toBe(88 + 29);
     // Two outputs, or an error one, are labelled rows: 13 + 16 each + 2 between.
-    expect(cardHeight(step("x"), definition("x", ["a", "b"]), [])).toBe(76 + 13 + 32 + 2);
-    expect(cardHeight(step("x"), definition("x", ["out", "error"]), [])).toBe(76 + 47);
-    // The enter row: a 1 px rule, 16 px of padding and a 28 px button.
+    expect(cardHeight(step("x"), definition("x", ["a", "b"]), [])).toBe(88 + 13 + 32 + 2);
+    expect(cardHeight(step("x"), definition("x", ["out", "error"]), [])).toBe(88 + 47);
+    // The enter row: a 1 px rule, 8 px of padding and a 28 px button.
     const loop = definition("control.foreach", ["body"], "control");
-    expect(cardHeight(step("control.foreach"), loop, [], false)).toBe(60 + 45);
+    expect(cardHeight(step("control.foreach"), loop, [], false)).toBe(80 + 37);
   });
 
   it("adds a row of policy badges, and a second one once all three no longer fit", () => {
     const withPolicy = (policy: NodeInstance["policy"], definitionId = definition("x")) =>
       cardHeight(step("x", { policy }), definitionId, [], false);
-    expect(withPolicy({ timeout_seconds: 30 })).toBe(60 + 28.5);
-    expect(withPolicy({ retry: { max_attempts: 3 } } as NodeInstance["policy"])).toBe(60 + 28.5);
-    expect(withPolicy({ on_error: "route" })).toBe(60 + 28.5);
-    expect(withPolicy({ retry: { max_attempts: 1 } } as NodeInstance["policy"])).toBe(60);
-    expect(withPolicy(null)).toBe(60);
+    expect(withPolicy({ timeout_seconds: 30 })).toBe(80 + 37);
+    expect(withPolicy({ retry: { max_attempts: 3 } } as NodeInstance["policy"])).toBe(80 + 37);
+    expect(withPolicy({ on_error: "route" })).toBe(80 + 37);
+    expect(withPolicy({ retry: { max_attempts: 1 } } as NodeInstance["policy"])).toBe(80);
+    expect(withPolicy(null)).toBe(80);
     // Timeout, retry and routes-errors together wrap onto a second row.
     expect(
       withPolicy({
@@ -61,7 +64,7 @@ describe("cardHeight", () => {
         retry: { max_attempts: 3 },
         on_error: "route",
       } as NodeInstance["policy"]),
-    ).toBe(60 + 28.5 + 22.5);
+    ).toBe(80 + 37 + 26);
   });
 });
 
@@ -69,11 +72,12 @@ describe("stepFootprint", () => {
   it("is the size a step was given, else the default width and its natural height", () => {
     expect(stepFootprint(step("x"), definition("x"), [])).toEqual({
       width: NODE_WIDTH,
-      height: 76,
+      height: 88,
     });
     const sized = step("x", { layout: { x: 0, y: 0, width: 320, height: 200 } });
     expect(stepFootprint(sized, definition("x"), [])).toEqual({ width: 320, height: 200 });
-    expect(NODE_HEIGHT).toBeGreaterThan(76);
+    // The placement default holds a card with a summary line.
+    expect(NODE_HEIGHT).toBeGreaterThanOrEqual(88);
   });
 });
 

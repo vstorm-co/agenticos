@@ -31,6 +31,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui";
 import { ROUTES } from "@/lib/constants";
+import { StatusRing } from "@/components/ui/status-ring";
 import { cn } from "@/lib/utils";
 import type { WorkflowRead } from "@/lib/workflows/types";
 
@@ -85,7 +86,13 @@ export function WorkflowCard({
           aria-label={tc("openNamed", { name: workflow.name })}
         />
         <ResourceCardHeader className="pointer-events-none">
-          <ResourceIcon kind="workflow" icon={workflow.icon} />
+          <StatusRing
+            tone={archived ? "off" : live ? "live" : "draft"}
+            label={archived ? t("statusArchived") : live ? t("statusLive") : t("statusDraft")}
+            shape="tile"
+          >
+            <ResourceIcon kind="workflow" icon={workflow.icon} />
+          </StatusRing>
           <div className="min-w-0 flex-1 space-y-1.5">
             <p className="text-foreground line-clamp-2 font-semibold break-words">
               {workflow.name}
@@ -105,16 +112,6 @@ export function WorkflowCard({
           {workflow.description || t("cardNoDescription")}
         </ResourceCardDescription>
         <ResourceCardFooter className="pointer-events-none justify-between">
-          <span className="text-muted-foreground pointer-events-none inline-flex shrink-0 items-center gap-1.5 text-xs">
-            <span
-              aria-hidden
-              className={cn(
-                "size-1.5 rounded-full",
-                archived ? "bg-muted-foreground/50" : live ? "bg-success" : "bg-warning",
-              )}
-            />
-            {archived ? t("statusArchived") : live ? t("statusLive") : t("statusDraft")}
-          </span>
           <div className="pointer-events-auto ml-auto flex items-center gap-1">
             <CardAction
               href={ROUTES.WORKFLOW_RUNS(workflow.id)}

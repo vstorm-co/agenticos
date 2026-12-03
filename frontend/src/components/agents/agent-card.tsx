@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
-import { AgentStatusBadge } from "@/components/agents/status-badge";
+import { AGENT_LABEL, AGENT_RING } from "@/components/agents/status-badge";
 import { SystemAgentBadge } from "@/components/agents/system-agent-badge";
 import {
   Badge,
@@ -40,6 +40,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui";
+import { StatusRing } from "@/components/ui/status-ring";
 import { ROUTES } from "@/lib/constants";
 import { cn, formatDate } from "@/lib/utils";
 import { isSystemAgent } from "@/lib/system-agents";
@@ -113,6 +114,7 @@ export function AgentCard({
   const archived = agent.status === "archived";
   const editable = agent.can_edit === true;
   const canDuplicate = canEdit && agent.can_view_configuration === true;
+  const labelled = attention !== undefined || isSystemAgent(agent.kind) || footer !== undefined;
 
   return (
     <div className="h-full">
@@ -124,13 +126,15 @@ export function AgentCard({
         />
 
         <ResourceCardHeader className="pointer-events-none">
-          <AgentAvatar
-            agentId={agent.id}
-            slug={agent.slug}
-            hasAvatar={agent.has_avatar}
-            colorSlot={agent.avatar_color}
-            size="lg"
-          />
+          <StatusRing tone={AGENT_RING[agent.status]} label={t(AGENT_LABEL[agent.status])}>
+            <AgentAvatar
+              agentId={agent.id}
+              slug={agent.slug}
+              hasAvatar={agent.has_avatar}
+              colorSlot={agent.avatar_color}
+              size="lg"
+            />
+          </StatusRing>
           <div className="min-w-0 flex-1 space-y-1.5">
             <h3
               className={cn(
@@ -146,25 +150,32 @@ export function AgentCard({
         <ResourceCardDescription className="pointer-events-none">
           {agent.description || t("noDescription")}
         </ResourceCardDescription>
-        <ResourceCardFooter className="pointer-events-none min-h-12">
-          <AgentStatusBadge status={agent.status} compact />
-          {attention && <AttentionBadge attention={attention} />}
-          {isSystemAgent(agent.kind) &&
-            (agent.system_key ? (
-              <Badge
-                variant="secondary"
-                className="font-normal"
-                title={t(`defaultBadge.${agent.kind}Hint`)}
-              >
-                {t(`defaultBadge.${agent.kind}`)}
-              </Badge>
-            ) : (
-              <SystemAgentBadge kind={agent.kind} />
-            ))}
-          {footer !== undefined && <div className="w-full text-xs">{footer}</div>}
-        </ResourceCardFooter>
+        {labelled && (
+          <ResourceCardFooter className="pointer-events-none">
+            {attention && <AttentionBadge attention={attention} />}
+            {isSystemAgent(agent.kind) &&
+              (agent.system_key ? (
+                <Badge
+                  variant="secondary"
+                  className="font-normal"
+                  title={t(`defaultBadge.${agent.kind}Hint`)}
+                >
+                  {t(`defaultBadge.${agent.kind}`)}
+                </Badge>
+              ) : (
+                <SystemAgentBadge kind={agent.kind} />
+              ))}
+            {footer !== undefined && <div className="w-full text-xs">{footer}</div>}
+          </ResourceCardFooter>
+        )}
 
-        <div className="relative flex items-start justify-between gap-2 pt-3">
+        <div
+          className={cn(
+            "relative flex items-start justify-between gap-2 pt-3",
+            // Without labels above it, this row closes the card itself.
+            !labelled && "mt-auto border-t",
+          )}
+        >
           <span
             className="text-muted-foreground pointer-events-none py-2 text-xs"
             title={`@${agent.slug}`}

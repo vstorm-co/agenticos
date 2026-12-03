@@ -72,7 +72,7 @@ export function QuickLogControl({ instance, outputs, name, readOnly }: QuickLogP
             // Over the card's border at top and bottom, so its edge runs on into the strip.
             // Only the word is turned: vertical writing on the strip itself would make its
             // logical insets horizontal and fold the strip into the card's corner.
-            className="nodrag nopan bg-card text-primary focus-visible:ring-ring group/log absolute -top-px -bottom-px left-full flex w-5 items-start justify-center overflow-hidden rounded-r-xl border border-l-0 pt-2 text-[10px] leading-none font-semibold tracking-wider uppercase outline-none focus-visible:ring-2 focus-visible:ring-inset"
+            className="nodrag nopan bg-muted text-primary focus-visible:ring-ring group/log absolute -top-px -bottom-px left-full flex w-5 items-start justify-center overflow-hidden rounded-r-xl border border-l-0 pt-2 text-[10px] leading-none font-semibold tracking-wider uppercase outline-none focus-visible:ring-2 focus-visible:ring-inset"
           >
             <span
               aria-hidden="true"

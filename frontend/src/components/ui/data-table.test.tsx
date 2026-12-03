@@ -211,6 +211,31 @@ describe("the row a panel beside the table is showing", () => {
   });
 });
 
+describe("rows ticked for a bulk action", () => {
+  it("tints them apart from the open row, and says so to the accessibility tree", () => {
+    renderTable({
+      rows: [
+        { id: "1", name: "Billing clerk" },
+        { id: "2", name: "Answers" },
+        { id: "3", name: "Triage" },
+      ],
+      isRowSelected: (row) => row.id !== "1",
+      isRowActive: (row) => row.id === "3",
+    });
+
+    const rows = screen.getAllByRole("row").slice(1);
+    expect(rows[0]).toHaveAttribute("aria-selected", "false");
+    expect(rows[0]).not.toHaveAttribute("data-selected");
+    expect(rows[1]).toHaveAttribute("aria-selected", "true");
+    expect(rows[1]).toHaveAttribute("data-selected", "true");
+    expect(rows[1]).toHaveClass("bg-primary/5");
+    // The open row keeps its own mark when it is ticked too: which row a panel
+    // shows is the answer that must not be lost under a selection.
+    expect(rows[2]).toHaveClass("bg-accent");
+    expect(rows[2]).not.toHaveClass("bg-primary/5");
+  });
+});
+
 describe("DataTable client-side sorting", () => {
   it("sorts the rows it holds when a sortable header is pressed, descending first", async () => {
     const user = userEvent.setup();
