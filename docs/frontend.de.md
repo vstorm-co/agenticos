@@ -1,5 +1,5 @@
 ---
-source_sha: "a270a6c47244"
+source_sha: "e295a226ff3c"
 ---
 
 # Der Code der Konsole { #the-consoles-code }
@@ -31,7 +31,11 @@ Verwende `PageHeader` für kompakte Titel und Aktionen. Kartenkataloge verwenden
 `ListCard layout="grid"` ohne zusätzlichen Rahmen; Tabellen behalten ihr Panel.
 Aktionsschaltflächen nutzen neutrale `action`-Tokens, unabhängig von den
 `primary`-Tokens für aktivierte Steuerelemente und Badges. Fokus und
-Eingabefeldränder bleiben sichtbar.
+Eingabefeldränder bleiben sichtbar. Der Tastaturfokus ist eine 2px-Umrandung in
+`--color-ring`, der Textfarbe zu 65 %, gleich an jedem Steuerelement und Link; nie ein
+eigener Farbton. Das dunkle Design setzt eigene `--shadow-card`, `--shadow-float` und
+`--shadow-dialog`, weil die Schatten des hellen auf einer fast schwarzen Seite kaum zu
+sehen sind.
 
 Formularfelder stammen aus `components/ui`: `Input`, `Textarea`, `SelectTrigger`, `NativeSelect`, `Button`, `Checkbox` und `Switch`. Eigene Combobox-Auslöser verwenden `control-styles.ts`. Gefüllte Flächen, weiche 2px-Ränder, Tastaturfokus sowie Fehler- und deaktivierte Zustände folgen dem aktiven Stil; Seiten-Stylesheets dürfen nicht alle untergeordneten Eingabefelder überschreiben. Standardfelder und Aktionen sind auf dem Desktop 40px hoch, mit ausdrücklich kompakten/großen Varianten und 44px-Touch-Zielen. Anmeldung und Registrierung beachten das gewählte Theme und den Stil; ihre Felder nehmen `AUTH_FIELD` aus `components/auth/auth-field.ts`, die Fläche der Seite mit heller Kante, denn diese Seiten sind eine Fläche, und ein gefülltes Feld wirkte schwerer als das Formular. Die Komponentengalerie im Entwicklungsmodus zeigt alle fünf Stile in Hell und Dunkel.
 

@@ -333,9 +333,12 @@
   --color-destructive-ink: #a52a34;
   --color-warning-ink: #795000;
   --color-success-ink: #236846;
-  /* The bright step, not the text step: a focused field ringed in the deep
-     rust of `brand` read as a field in error. */
-  --color-ring: var(--brand-500);
+  /* One focus colour for everything: ink, as the console has no accent hue.
+     Fields and buttons drew `brand` while links and the rest drew grey, so a
+     Tab through one form changed colour on the way. 65% of the text colour
+     keeps well over 3:1 against either theme's surfaces (WCAG 2.4.13) and
+     follows the theme, since `--color-foreground` does. */
+  --color-ring: color-mix(in oklab, var(--color-foreground) 65%, transparent);
 
   /* Radius */
   --radius: 0.5rem;
@@ -537,6 +540,12 @@
   --color-accent: #34343c;
   --color-accent-foreground: oklch(95% 0 0);
   --color-border: #393941;
+  /* The light theme's shadows are black at 3-6%, which a near-black page does
+     not show: a menu or a dialog lay flat on it, held up by its border alone.
+     Several times the opacity reads as lifted here. */
+  --shadow-card: 0 1px 2px 0 oklch(0% 0 0 / 0.3), 0 1px 3px 0 oklch(0% 0 0 / 0.2);
+  --shadow-float: 0 2px 4px oklch(0% 0 0 / 0.25), 0 12px 32px -8px oklch(0% 0 0 / 0.55);
+  --shadow-dialog: 0 2px 8px oklch(0% 0 0 / 0.3), 0 24px 64px -16px oklch(0% 0 0 / 0.65);
   --color-destructive-ink: #ffb4b4;
   --color-warning-ink: #f0cc84;
   --color-success-ink: #99d5b1;
@@ -685,9 +694,10 @@
 
   /* Visible focus ring on every interactive element. Browsers handle :focus-visible
      correctly only when we don't override outline universally; here we set a
-     consistent neutral outline with a 2px offset. */
+     consistent neutral outline with a 2px offset, in the same `--color-ring` the
+     controls' own focus utilities use. */
   :focus-visible {
-    outline: 2px solid color-mix(in oklab, var(--color-foreground) 60%, transparent);
+    outline: 2px solid var(--color-ring);
     outline-offset: 2px;
     border-radius: 4px;
   }
@@ -738,7 +748,7 @@
   .skip-link:focus,
   .skip-link:focus-visible {
     transform: translateY(0);
-    outline: 2px solid color-mix(in oklab, var(--color-foreground) 60%, transparent);
+    outline: 2px solid var(--color-ring);
     outline-offset: 2px;
   }
 }

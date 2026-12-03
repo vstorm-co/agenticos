@@ -26,7 +26,7 @@ handlers, not for habit.
 Use `PageHeader` for compact titles and actions. Grid catalogs use
 `ListCard layout="grid"` to avoid a panel around cards; tables keep the panel.
 Action buttons use neutral `action` tokens, independently of the `primary`
-ink used by checked controls and badges. Keep focus and input edges visible.
+ink used by checked controls and badges. Keep focus and input edges visible. Keyboard focus is one 2px outline in `--color-ring`, the text colour at 65%, on every control and link alike; never a hue of its own. The dark theme sets its own `--shadow-card`, `--shadow-float` and `--shadow-dialog`, since the light theme's barely show on a near-black page.
 
 Form controls come from `components/ui`: `Input`, `Textarea`, `SelectTrigger`, `NativeSelect`, `Button`, `Checkbox` and `Switch`. Reuse `control-styles.ts` for custom combobox triggers. Filled fields, soft 2px edges, keyboard focus, invalid and disabled states derive from the active look; do not override all descendant inputs in a page stylesheet. Standard fields and actions are 40px high on desktop, with explicit compact/large variants and 44px touch targets. Sign-in and registration respect the selected theme and look; their fields take `AUTH_FIELD` from `components/auth/auth-field.ts`, the page's own surface with a light edge, since those pages are one surface and a filled well read heavier than the form. Use the development component gallery to compare all five looks in light and dark.
 
