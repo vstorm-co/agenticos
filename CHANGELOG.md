@@ -19,6 +19,11 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Changed
+
+- Balance backend CI shards using measured test-file runtimes, with a size-based
+  estimate for new files.
+
 ### Fixed
 
 - A model list that cannot be fetched now records why in the server log. The Builder still falls back to curated suggestions or a typed model ID, and the warning now carries the error, such as an endpoint certificate from a CA the deployment does not trust.
