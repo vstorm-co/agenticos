@@ -168,10 +168,11 @@ class Settings(BaseSettings):
     # 20MB attachment passed the client, crossed the wire and was refused by a
     # limit no configuration produced (#498).
     CHAT_MAX_UPLOAD_SIZE_MB: int = 10
-    # An App task's private input copies are kept while it may still be continued;
-    # a task nobody touched for this many days has them removed (#3712). Its answers,
-    # history and delivered files stay.
-    APP_TASK_SCRATCH_DAYS: int = Field(default=30, gt=0)
+    # An App task keeps its own copies of its input files, the snapshot each result
+    # was made from, for as long as the task exists (#3712). An operator who wants
+    # abandoned tasks cleaned sets this many idle days, after which the copies go;
+    # answers, history and delivered files stay. 0, the default, keeps them.
+    APP_TASK_SCRATCH_DAYS: int = Field(default=0, ge=0)
 
     # Processing bounds for the extra chat attachment formats (FA-013). Each has a
     # concrete default and `gt=0` so a misconfigured `0`/negative is refused at

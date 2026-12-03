@@ -17,6 +17,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.core.exceptions import AuthorizationError, BadRequestError, ConflictError, NotFoundError
 from app.core.permissions import AuthContext
 from app.db.models.app_task import AppTask, AppTaskEvent, AppTaskFile
@@ -604,9 +605,35 @@ class TestDelivery:
         assert await service.collect(world.org.id, uuid.uuid4()) == 0
 
 
+@pytest.fixture
+def scratch_days(monkeypatch: pytest.MonkeyPatch) -> int:
+    """An operator who opted in to removing idle tasks' input copies after 30 days."""
+    monkeypatch.setattr(settings, "APP_TASK_SCRATCH_DAYS", 30)
+    return 30
+
+
 class TestCleanup:
-    async def test_an_idle_tasks_copies_go_and_its_results_stay(
+    async def test_by_default_an_idle_tasks_copies_stay(
         self, db: AsyncSession, storage: LocalFileStorage
+    ) -> None:
+        world, workflow, page_id, project = await _setup(db)
+        service = AppTaskService(db)
+        task_id = await _task(db, world.olga, page_id, project)
+        source = await service.add_upload(
+            world.olga, task_id, field="source", filename="a.pdf", data=PDF
+        )
+        task = await db.get(AppTask, task_id)
+        assert task is not None
+        task.last_activity_at = datetime.now(UTC) - timedelta(days=3650)
+        await db.flush()
+
+        assert await service.expire_scratch(now=datetime.now(UTC)) == []
+        read = await service.read(world.olga, task_id)
+        assert read.scratch_expired_at is None and read.inputs[0].available
+        await _submit(db, world.olga, page_id, workflow, task_id, {"source": str(source.id)})
+
+    async def test_an_idle_tasks_copies_go_and_its_results_stay(
+        self, db: AsyncSession, storage: LocalFileStorage, scratch_days: int
     ) -> None:
         world, workflow, page_id, project = await _setup(db)
         service = AppTaskService(db)
@@ -888,7 +915,7 @@ class TestTheEdges:
             await service.file_bytes(world.olga, task_id, path=f"{kept.id}/{kept.filename}")
 
     async def test_an_idle_task_with_nothing_kept_is_only_marked(
-        self, db: AsyncSession, storage: LocalFileStorage
+        self, db: AsyncSession, storage: LocalFileStorage, scratch_days: int
     ) -> None:
         world, _workflow, page_id, project = await _setup(db)
         service = AppTaskService(db)

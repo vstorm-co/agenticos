@@ -18,8 +18,9 @@ Who may do what:
   a Project task, or kept by the task for a personal one. A principal who may no
   longer write there delivers nothing, and the history says so.
 
-Storage: a task's input copies are scratch the task needs while it may continue; a
-task nobody touched for `APP_TASK_SCRATCH_DAYS` has them removed. Its answers,
+Storage: a task keeps its own copies of its inputs, the snapshot each result was made
+from, for as long as it exists; an operator may set `APP_TASK_SCRATCH_DAYS` to remove
+those of a task nobody touched for that long. Its answers,
 history and deliverables stay until the task is deleted, and a Project's own files
 are the Project's - deleting a task never removes them.
 """
@@ -1105,11 +1106,13 @@ class AppTaskService:
     # Cleanup ------------------------------------------------------------------
 
     async def expire_scratch(self, *, now: datetime, limit: int = 200) -> list[str]:
-        """Remove the input copies of tasks idle for `APP_TASK_SCRATCH_DAYS`.
+        """Remove the input copies of tasks idle for `APP_TASK_SCRATCH_DAYS`; none at 0.
 
         Answers the storage paths to delete once this commits. The task, its answers,
         history and deliverables stay; its inputs read as no longer kept.
         """
+        if not settings.APP_TASK_SCRATCH_DAYS:
+            return []
         before = now - timedelta(days=settings.APP_TASK_SCRATCH_DAYS)
         paths: list[str] = []
         for task in await task_repo.idle_with_scratch(self.db, before=before, limit=limit):
