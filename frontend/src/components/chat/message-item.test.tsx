@@ -1779,14 +1779,18 @@ describe("phone message actions", () => {
     expect(screen.queryByRole("button", { name: "More" })).toBeNull();
   });
 
-  it("keeps the latest answer's actions in view instead of behind a toggle", () => {
+  it("shows the latest answer's actions on a phone, and only on hover on a wider screen", () => {
     item({}, { latest: true, onRegenerate: vi.fn() });
     expect(screen.queryByRole("button", { name: "More" })).toBeNull();
     const regenerate = screen.getByRole("button", { name: "Regenerate response" });
     const row = regenerate.parentElement!;
-    // Shown on a phone, and not left to hover on a wider screen.
+    // A phone has no hover: there the row is in view, not behind "More".
     expect(row.className).not.toContain("max-sm:hidden");
-    expect(row.className).toContain("[&_button]:opacity-100");
+    expect(row.className).toContain("max-sm:[&_button]:opacity-100");
+    // On a desktop nothing overrides each button's own hover reveal.
+    expect(row.className.split(" ")).not.toContain("[&_button]:opacity-100");
+    expect(regenerate.className).toContain("sm:opacity-0");
+    expect(regenerate.className).toContain("sm:group-hover:opacity-100");
   });
 });
 
