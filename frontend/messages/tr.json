@@ -9473,7 +9473,6 @@
     "accessLevel": "Erişim düzeyi",
     "accessRevoked": "Erişim iptal edildi",
     "agentPicker": {
-      "appliesNext": "Sonraki mesajınızdan itibaren geçerli olur; önceki yanıtlar Agent'ını korur.",
       "current": "Agent: {name}",
       "default": "Varsayılan",
       "defaultForNewChats": "Yeni chat'ler için varsayılan Agent",
@@ -9485,7 +9484,6 @@
       "noneSelected": "hiçbiri seçilmedi",
       "setDefault": "{name} öğesini varsayılan Agent yap",
       "unsetDefault": "{name} öğesini varsayılan Agent olmaktan çıkar",
-      "whoAnswers": "Bu konuşmayı kim yanıtlayacak?",
       "workflows": "Workflow'lar"
     },
     "analyzeFiles": "Ekli dosyaları incele",

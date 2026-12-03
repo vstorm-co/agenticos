@@ -1406,7 +1406,6 @@
     "accessLevel": "Nível de acesso",
     "accessRevoked": "Acesso revogado",
     "agentPicker": {
-      "appliesNext": "Vale a partir da sua próxima mensagem - respostas anteriores mantêm o agente original.",
       "current": "Agente: {name}",
       "default": "Padrão",
       "defaultForNewChats": "Agente padrão para novas conversas",
@@ -1418,7 +1417,6 @@
       "noneSelected": "nenhum selecionado",
       "setDefault": "Definir {name} como agente padrão",
       "unsetDefault": "Remover {name} como agente padrão",
-      "whoAnswers": "Quem responde esta conversa.",
       "workflows": "Workflows"
     },
     "analyzeFiles": "Analise o(s) arquivo(s) anexado(s)",

@@ -10,7 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui";
 import { useAgents, usePermissions, useWorkflows } from "@/hooks";
-import { useAgentSelectionStore, useConversationStore } from "@/stores";
+import { useAgentSelectionStore } from "@/stores";
 import { cn } from "@/lib/utils";
 import { CHAT_TRIGGER } from "@/lib/workflows/triggers";
 import type { WorkflowRead } from "@/lib/workflows/types";
@@ -67,7 +67,6 @@ export function AgentPicker() {
   const selectAgent = useAgentSelectionStore((state) => state.select);
   const defaultAgentId = useAgentSelectionStore((state) => state.defaultAgentId);
   const setDefaultAgent = useAgentSelectionStore((state) => state.setDefault);
-  const currentConversationId = useConversationStore((state) => state.currentConversationId);
   const selectedWorkflowId = useAgentSelectionStore((state) => state.selectedWorkflowId);
   const selectWorkflow = useAgentSelectionStore((state) => state.selectWorkflow);
   const { can } = usePermissions();
@@ -177,13 +176,6 @@ export function AgentPicker() {
         sideOffset={8}
         className="border-border bg-popover w-[300px] rounded-xl border p-1.5 shadow-md"
       >
-        {/* One line, and the smallest type in the menu. It is a footnote about when the
-            change takes effect; at twelve pixels over two lines it was the loudest
-            thing in a list of agents. */}
-        <p className="text-muted-foreground border-foreground/8 mb-1 border-b px-2 pt-1 pb-2 text-xs leading-snug">
-          {currentConversationId ? t("appliesNext") : t("whoAnswers")}
-        </p>
-
         <div
           ref={options}
           tabIndex={-1}

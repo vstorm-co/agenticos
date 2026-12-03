@@ -1379,7 +1379,6 @@
     "accessLevel": "Mức truy cập",
     "accessRevoked": "Đã thu hồi quyền truy cập",
     "agentPicker": {
-      "appliesNext": "Áp dụng từ tin nhắn tiếp theo của bạn - các câu trả lời trước đó giữ nguyên agent của chúng.",
       "current": "Agent: {name}",
       "default": "Mặc định",
       "defaultForNewChats": "Agent mặc định cho các chat mới",
@@ -1391,7 +1390,6 @@
       "noneSelected": "chưa chọn",
       "setDefault": "Đặt {name} làm agent mặc định",
       "unsetDefault": "Bỏ {name} khỏi agent mặc định",
-      "whoAnswers": "Ai trả lời hội thoại này.",
       "workflows": "Quy trình"
     },
     "analyzeFiles": "Phân tích tệp đính kèm",

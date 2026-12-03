@@ -1402,7 +1402,6 @@
     "accessLevel": "Zugriffsstufe",
     "accessRevoked": "Zugriff widerrufen",
     "agentPicker": {
-      "appliesNext": "Gilt ab Ihrer nächsten Nachricht - frühere Antworten behalten ihren Agent.",
       "current": "Agent: {name}",
       "default": "Standard",
       "defaultForNewChats": "Standard-Agent für neue Chats",
@@ -1414,7 +1413,6 @@
       "noneSelected": "keiner gewählt",
       "setDefault": "{name} als Standard-Agent setzen",
       "unsetDefault": "{name} nicht mehr als Standard-Agent",
-      "whoAnswers": "Wer diese Unterhaltung beantwortet.",
       "workflows": "Workflows"
     },
     "analyzeFiles": "Die angehängte(n) Datei(en) analysieren",

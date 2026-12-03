@@ -1406,7 +1406,6 @@
     "accessLevel": "Access level",
     "accessRevoked": "Access revoked",
     "agentPicker": {
-      "appliesNext": "Applies from your next message - earlier answers keep their agent.",
       "current": "Agent: {name}",
       "default": "Default",
       "defaultForNewChats": "Default agent for new chats",
@@ -1418,7 +1417,6 @@
       "noneSelected": "none selected",
       "setDefault": "Set {name} as default agent",
       "unsetDefault": "Unset {name} as default agent",
-      "whoAnswers": "Who answers this conversation.",
       "workflows": "Workflows"
     },
     "analyzeFiles": "Analyze the attached file(s)",

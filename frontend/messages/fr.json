@@ -1409,7 +1409,6 @@
     "accessLevel": "Niveau d’accès",
     "accessRevoked": "Accès révoqué",
     "agentPicker": {
-      "appliesNext": "S’applique dès votre prochain message - les réponses précédentes gardent leur agent.",
       "current": "Agent : {name}",
       "default": "Par défaut",
       "defaultForNewChats": "Agent par défaut des nouveaux chats",
@@ -1421,7 +1420,6 @@
       "noneSelected": "aucun sélectionné",
       "setDefault": "Définir {name} comme agent par défaut",
       "unsetDefault": "Retirer {name} comme agent par défaut",
-      "whoAnswers": "Qui répond à cette conversation.",
       "workflows": "Workflows"
     },
     "analyzeFiles": "Analyser le ou les fichiers joints",

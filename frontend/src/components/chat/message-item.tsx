@@ -111,9 +111,10 @@ interface MessageItemProps {
   turnUsage?: TurnUsage;
   onRegenerate?: () => void;
   /**
-   * The conversation's latest finished answer. Its actions stay in view, as
-   * the next thing somebody does is copy, rate or retry it; every earlier
-   * turn keeps them on hover, or behind its "More" button on a phone.
+   * The conversation's latest finished answer. On a desktop its actions show on
+   * hover like every other turn's - a row of icons always in view under the
+   * answer read as part of it. A phone has no hover, so there the latest
+   * answer keeps them in view and earlier turns put them behind "More".
    */
   latest?: boolean;
   /** Fork the conversation at a message, given its id; absent where the reader may not (#2762). */
@@ -532,8 +533,6 @@ export const MessageItem = memo(function MessageItem({
             className={cn(
               "flex flex-wrap items-center gap-0.5 max-sm:[&_button]:opacity-100",
               isUser && "flex-row-reverse",
-              // Outranks each button's own `sm:opacity-0`: element under a class.
-              latest && "[&_button]:opacity-100",
               !actionsOpen && !latest && "max-sm:hidden",
             )}
           >

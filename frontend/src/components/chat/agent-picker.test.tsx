@@ -241,12 +241,13 @@ describe("the chat's agent picker", () => {
     expect(select).toHaveBeenCalledWith("a1");
   });
 
-  it("says a switch applies from the next message, not retroactively", async () => {
-    // Changing agent mid-conversation is supported; what it cannot do is
-    // reattribute the answers already above it.
+  it("opens straight onto the agents, with no footnote over them", async () => {
+    // A line about when a switch takes effect sat above the list; the owner
+    // called it redundant, and the list is what the menu is for.
     await open();
 
-    expect(screen.getByText(/Applies from your next message/)).toBeInTheDocument();
+    expect(screen.queryByText(/Applies from your next message/)).toBeNull();
+    expect(screen.queryByText(/Who answers this conversation/)).toBeNull();
   });
 
   it("offers neither a draft nor an archived agent", async () => {

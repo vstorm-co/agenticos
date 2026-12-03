@@ -1406,7 +1406,6 @@
     "accessLevel": "Toegangsniveau",
     "accessRevoked": "Toegang ingetrokken",
     "agentPicker": {
-      "appliesNext": "Geldt vanaf je volgende bericht - eerdere antwoorden houden hun agent.",
       "current": "Agent: {name}",
       "default": "Standaard",
       "defaultForNewChats": "Standaardagent voor nieuwe chats",
@@ -1418,7 +1417,6 @@
       "noneSelected": "niets geselecteerd",
       "setDefault": "{name} instellen als standaardagent",
       "unsetDefault": "{name} niet meer als standaardagent gebruiken",
-      "whoAnswers": "Wie dit gesprek beantwoordt.",
       "workflows": "Workflows"
     },
     "analyzeFiles": "Analyseer de bijgevoegde bestand(en)",

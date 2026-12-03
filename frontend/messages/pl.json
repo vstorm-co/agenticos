@@ -373,7 +373,6 @@
     "accessRevoked": "Dostęp cofnięty",
     "agentPicker": {
       "workflows": "Workflow",
-      "appliesNext": "Działa od Twojej następnej wiadomości - wcześniejsze odpowiedzi zachowują swojego agenta.",
       "current": "Agent: {name}",
       "default": "Domyślny",
       "defaultForNewChats": "Domyślny agent dla nowych czatów",
