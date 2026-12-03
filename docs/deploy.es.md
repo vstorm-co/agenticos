@@ -1,5 +1,5 @@
 ---
-source_sha: "f2aed7ebed0e"
+source_sha: "6a12b9c099d3"
 ---
 
 # Despliega en un servidor { #deploy-to-a-server }
@@ -549,6 +549,11 @@ entonces toda cuenta. Lista solo servicios que comprueben su propia credencial.
 `agenticos cmd doctor` informa de la lista en su línea `private network`. Falla
 cuando un rango listado cubre la base de datos o Redis, y avisa de un rango más
 ancho que /16 (IPv4) o /48 (IPv6).
+
+Un servicio cuyo certificado procede de la CA propia de tu organización —un
+servidor de modelos, un servidor MCP, un servidor Git— necesita además que el
+despliegue confíe en esa CA: consulta [Confiar en una CA
+privada](configuration.md#trusting-a-private-ca).
 
 ### Encender la sandbox { #turning-the-sandbox-on }
 

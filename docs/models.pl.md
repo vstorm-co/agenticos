@@ -1,5 +1,5 @@
 ---
-source_sha: "4c177ac13838"
+source_sha: "acd748234c93"
 ---
 
 # Modele i providery { #models-and-providers }
@@ -584,6 +584,11 @@ zapisany pod nazwą dostawcy mówi o tym dostawcy.
 lista w polu oferuje to, co Twój serwer faktycznie udostępnia. Identyfikator
 modelu pozostaje wolnym tekstem: serwer, który nie publikuje listy, nadal da
 się użyć, wpisując identyfikator ręcznie.
+
+**Certyfikat z własnego CA.** Gdy certyfikat endpointu wystawiło CA Twojej
+organizacji, wdrożenie odrzuca połączenie, dopóki nie zaufa temu CA: lista modeli
+pozostaje pusta, a runy kończą się błędem `ModelConnectionError`. Zobacz
+[Zaufanie do prywatnego CA](configuration.md#trusting-a-private-ca).
 
 **Embeddingi przez ten sam gateway.** Gateway osiągany przez profil czatu `openai_compatible` może też
 embedować: zarejestruj go w Knowledge → Integrations jako **połączenie usługi** ze stylem API

@@ -1,5 +1,5 @@
 ---
-source_sha: "51712be94fdc"
+source_sha: "212b457ce01d"
 ---
 
 # Wdrożenie na Kubernetes { #deploy-on-kubernetes }
@@ -85,6 +85,11 @@ API i workerze oraz ustawia `PGSSLROOTCERT`. Inną nazwę pliku wybiera
 CA i wskaż jego klucz przez `trust.sslCaKey`; ustawi to `SSL_CERT_FILE`. Zachowaj
 publiczne CA potrzebne dostawcom modeli. Inne ustawienia SDK, np. `AWS_CA_BUNDLE`,
 mogą wskazywać ten sam mount przez `extraEnv`.
+
+Ten sam pakiet sprawia, że backend ufa serwerowi modeli, serwerowi MCP i każdemu
+innemu endpointowi podpisanemu Twoim własnym CA. [Zaufanie do prywatnego
+CA](configuration.md#trusting-a-private-ca) pokazuje, jak go zbudować, jakim
+ścisłym sprawdzeniom podlega i które połączenia czytają własne ustawienie CA.
 
 ## Instalacja { #install }
 

@@ -521,6 +521,10 @@ only services that check their own credential.
 when a listed range covers the database or Redis, and warns about a range wider
 than /16 (IPv4) or /48 (IPv6).
 
+A service whose certificate comes from your organization's own CA - a model
+server, an MCP server, a Git server - also needs the deployment to trust that CA:
+see [Trusting a private CA](configuration.md#trusting-a-private-ca).
+
 ### Turning the sandbox on
 
 The service that runs an agent's code is behind a compose profile, because it is

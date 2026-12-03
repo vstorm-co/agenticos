@@ -1,5 +1,5 @@
 ---
-source_sha: "f2aed7ebed0e"
+source_sha: "6a12b9c099d3"
 ---
 
 # Auf einem Server deployen { #deploy-to-a-server }
@@ -568,6 +568,11 @@ erreicht. Listen Sie nur Dienste, die ihre eigenen Zugangsdaten prüfen.
 `agenticos cmd doctor` meldet die Liste als Zeile `private network`. Er schlägt
 fehl, wenn ein gelisteter Bereich die Datenbank oder Redis abdeckt, und warnt
 vor einem Bereich, der größer ist als /16 (IPv4) oder /48 (IPv6).
+
+Ein Dienst, dessen Zertifikat von der eigenen CA Ihrer Organisation stammt — ein
+Modellserver, ein MCP-Server, ein Git-Server —, setzt außerdem voraus, dass das
+Deployment dieser CA vertraut: siehe [Einer privaten CA
+vertrauen](configuration.md#trusting-a-private-ca).
 
 ### Die Sandbox einschalten { #turning-the-sandbox-on }
 

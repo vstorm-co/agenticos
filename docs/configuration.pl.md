@@ -1,5 +1,5 @@
 ---
-source_sha: "4de24c558792"
+source_sha: "bf433d2f0c3b"
 ---
 
 # Konfiguracja { #configuration }
@@ -403,11 +403,16 @@ samym URL-u, zamiast zostawiać jedno i drugie domyślnym ustawieniom redis-py.
 
     Żaden ze sterowników nie zagląda do magazynu zaufania kontenera, a obraz działa
     jako użytkownik bez uprawnień roota i bez entrypointu, który mógłby go
-    przebudować. asyncpg i libpq czytają plik CA wskazany przez `PGSSLROOTCERT`;
-    redis-py ufa temu zestawowi, na który wskazuje OpenSSL, a nadpisuje go
-    `SSL_CERT_FILE`. Zamontuj CA raz i ustaw obie zmienne na ten plik —
-    `verify-ca` i `verify-full` bez pierwszej z nich zawodzą, bo asyncpg szuka
-    wtedy `~/.postgresql/root.crt` i niczego nie znajduje.
+    przebudować. asyncpg i libpq czytają plik CA wskazany przez `PGSSLROOTCERT` —
+    `verify-ca` i `verify-full` bez niego zawodzą, bo asyncpg szuka wtedy
+    `~/.postgresql/root.crt` i niczego nie znajduje. redis-py ufa temu zestawowi,
+    na który wskazuje OpenSSL, a nadpisuje go `SSL_CERT_FILE`.
+
+    Ustaw `PGSSLROOTCERT` na sam plik CA, a `SSL_CERT_FILE` na zestaw, który
+    zawiera to CA obok publicznych certyfikatów głównych. Tę zmienną czytają też
+    klienci HTTP backendu, a plik zawierający tylko Twoje CA odcina wdrożenie od
+    wszystkich hostowanych providerów modeli; [Zaufanie do prywatnego
+    CA](#trusting-a-private-ca) pokazuje, jak zbudować taki zestaw.
 
 !!! note "Każda usługa, która otwiera połączenie do magazynu, potrzebuje tej zmiany"
 
@@ -426,9 +431,11 @@ x-managed: &managed
     PGSSLROOTCERT: /run/tls/managed-ca.crt
     REDIS_HOST: redis.internal.example.com
     REDIS_SSL: "true"
-    SSL_CERT_FILE: /run/tls/managed-ca.crt
+    SSL_CERT_FILE: /run/tls/ca-bundle.pem
   volumes:
     - ./ca/managed-ca.crt:/run/tls/managed-ca.crt:ro
+    # The public roots plus managed-ca.crt - see "Trusting a private CA".
+    - ./ca/ca-bundle.pem:/run/tls/ca-bundle.pem:ro
 
 services:
   app: *managed
@@ -440,6 +447,133 @@ Dołączone usługi `db` i `redis` dalej się uruchamiają, nieużywane; `agenti
 doctor` pokazuje, do którego magazynu faktycznie dotarło każde połączenie i czy
 było szyfrowane (`postgres: tls=on/off`, `redis: tls=on/off`, z `pg_stat_ssl` i ze
 schematu URL).
+
+## Zaufanie do prywatnego CA { #trusting-a-private-ca }
+
+Serwer modeli, serwer MCP, dostawca logowania jednokrotnego (SSO) albo serwer
+pocztowy w Twojej własnej sieci często przedstawia certyfikat wystawiony przez
+własny urząd certyfikacji Twojej organizacji. Backend odrzuca takie połączenia,
+dopóki nie zaufa temu CA. W konsoli wygląda to jak lista modeli, która pozostaje
+pusta, albo run kończący się błędem `ModelConnectionError`; log serwera podaje
+przyczynę, `CERTIFICATE_VERIFY_FAILED`.
+
+Większość połączeń backendu bierze zaufanie z jednego pliku, który wskazuje
+`SSL_CERT_FILE`: providery modeli zgodne z API OpenAI i Anthropic oraz listy
+modeli w Builderze, połączenia MCP, logowanie przez OIDC, kroki HTTP workflowów,
+Redis i SMTP. Ustaw tę zmienną w `app` i `worker` — dwóch usługach, które
+nawiązują te połączenia. Połączenia, które czytają własne ustawienie, są
+wymienione [niżej](#connections-that-read-a-ca-setting-of-their-own).
+
+!!! warning "Plik zastępuje publiczne certyfikaty główne, zamiast je uzupełniać"
+
+    Gdy `SSL_CERT_FILE` jest ustawiona, ci klienci ufają temu, co jest w pliku, i
+    niczemu poza tym. Plik zawierający tylko Twoje CA odcina wdrożenie od
+    wszystkich hostowanych providerów modeli i wszystkich publicznych serwerów
+    MCP, dlatego musi to być zestaw: publiczne certyfikaty główne i Twoje CA
+    razem.
+
+Zbuduj zestaw z publicznych certyfikatów głównych samego obrazu, gdy stos działa,
+a potem dodaj swoje CA i każdy certyfikat pośredni, którego Twoje serwery nie
+wysyłają. Polecenia używają plików produkcyjnych z [Wdrożenia na
+serwer](deploy.md); użyj tych, z którymi wdrażasz.
+
+```bash
+mkdir -p ca
+docker compose --env-file backend/.env -f docker-compose-prod.yml \
+  exec -T app cat /etc/ssl/certs/ca-certificates.crt > ca/ca-bundle.pem
+cat your-root-ca.pem >> ca/ca-bundle.pem
+chmod 644 ca/ca-bundle.pem
+```
+
+Kontenery działają jako uid 1000, więc ten użytkownik musi móc odczytać plik.
+Proxy, które inspekcjonuje TLS, ponownie podpisuje publiczne strony własnym CA;
+dodaj to CA do tego samego zestawu.
+
+Zamontuj zestaw i ustaw na niego `SSL_CERT_FILE` w pliku override, który sięga
+obu usług:
+
+```yaml
+# docker-compose.ca.yml - trust a private CA. Add it after the files you deploy with:
+# docker compose --env-file backend/.env -f docker-compose-prod.yml -f docker-compose.ca.yml up -d
+x-private-ca: &private-ca
+  environment:
+    SSL_CERT_FILE: /run/tls/ca-bundle.pem
+  volumes:
+    - ./ca/ca-bundle.pem:/run/tls/ca-bundle.pem:ro
+
+services:
+  app: *private-ca
+  worker: *private-ca
+```
+
+Trzymaj zmienną w pliku override, a nie w `backend/.env`: inne usługi wczytują ten
+plik i nie dostają montowania. Na hoście z wymuszonym SELinuksem dodaj `z` do
+opcji montowania (`:ro,z`), żeby oba kontenery mogły czytać plik.
+
+!!! danger "Ścieżka, która nie jest czytelnym plikiem, psuje każde połączenie HTTPS"
+
+    Gdy `SSL_CERT_FILE` wskazuje plik, który nie istnieje — albo katalog, bo taki
+    Docker tworzy, gdy brakuje źródła montowania bind — w tym kontenerze nie da się
+    zbudować żadnego klienta HTTPS, nie tylko tych, które łączą się z Twoimi
+    serwerami. Zanim zaczniesz na tym polegać, sprawdź montowanie poleceniem
+    `ls -l /run/tls/ca-bundle.pem` w kontenerach `app` i `worker`.
+
+Następnie sprawdź, czy obie usługi akceptują certyfikat Twojego serwera. Dowolny
+status HTTP, również `401`, oznacza, że handshake się powiódł. `httpx` i `httpx2`
+to dwie biblioteki HTTP backendu i obie muszą odpowiedzieć:
+
+```bash
+docker compose --env-file backend/.env -f docker-compose-prod.yml -f docker-compose.ca.yml \
+  exec -T app python -c '
+import httpx, httpx2
+url = "https://llm.internal.example.com/v1/models"
+for lib in (httpx, httpx2):
+    try:
+        print(lib.__name__, "HTTP", lib.get(url, timeout=10).status_code)
+    except Exception as exc:
+        print(lib.__name__, type(exc).__name__, exc)
+'
+```
+
+Uruchom to ponownie z `worker` zamiast `app`.
+
+### Ścisłe sprawdzanie certyfikatów { #strict-certificate-checks }
+
+Python 3.13 i nowsze sprawdzają CA z `SSL_CERT_FILE` według ścisłych reguł X.509
+OpenSSL, a Python w obrazie jest jednym z nich. Łańcuch, który przechodzi zwykłe
+`openssl verify`, nadal może zostać odrzucony — zwykle certyfikat serwera bez
+Authority Key Identifier albo CA, którego basic constraints nie są oznaczone jako
+krytyczne. Błąd nazywa to, czego brakuje, na przykład `Missing Authority Key
+Identifier`. Sprawdź certyfikat przed wdrożeniem, dodając `-untrusted` z każdym
+certyfikatem pośrednim:
+
+```bash
+openssl verify -x509_strict -CAfile your-root-ca.pem server.pem
+```
+
+Żadne ustawienie nie łagodzi tych sprawdzeń. Gdy polecenie zawodzi, wystaw
+certyfikat ponownie z rozszerzeniami, które wymienia.
+
+### Połączenia, które czytają własne ustawienie CA { #connections-that-read-a-ca-setting-of-their-own }
+
+Te połączenia nie przechodzą przez wymienionych wyżej klientów:
+
+| Połączenie | Ustawienie |
+|---|---|
+| Postgres z `verify-ca` albo `verify-full` | `PGSSLROOTCERT` — zobacz [Szyfrowane połączenia (TLS)](#encrypted-connections-tls) |
+| Przechowywanie plików i źródła w S3 albo MinIO, AWS Bedrock | `AWS_CA_BUNDLE` |
+| Źródła wiedzy z Gita | `GIT_SSL_CAINFO` |
+| Tokeny kont usług Google (synchronizacja Drive, Vertex AI) | `REQUESTS_CA_BUNDLE` |
+| Logowanie katalogowe (LDAP) | `LDAP_CA_CERT_FILE` — zobacz [Logowanie katalogowe (LDAP)](#directory-sign-in-ldap) |
+| Pliki projektu na żywo w sandboksie | `SANDBOXD_FILESYSTEM_CA_BUNDLE`, ustawiane w sandboxd — zobacz [Projekty](projects.md#private-skill-workbook) |
+
+Ustaw `AWS_CA_BUNDLE`, `GIT_SSL_CAINFO` i `REQUESTS_CA_BUNDLE` na ten sam zestaw, w
+tym samym pliku override co `SSL_CERT_FILE`. Sesje sandboksa i zarządzana
+przeglądarka, z których korzystają agenci, działają we własnych kontenerach, z
+własnymi magazynami zaufania, i żadne z tych ustawień do nich nie sięga.
+
+Na Kubernetesie chart Helm montuje zestaw i ustawia `SSL_CERT_FILE` w każdym podzie
+backendu: zobacz [Przygotowanie usług zewnętrznych](kubernetes.md#prepare-external-services).
 
 ## E-mail (SMTP) { #email-smtp }
 

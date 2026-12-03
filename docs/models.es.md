@@ -1,5 +1,5 @@
 ---
-source_sha: "4c177ac13838"
+source_sha: "acd748234c93"
 ---
 
 # Modelos y providers { #models-and-providers }
@@ -597,6 +597,11 @@ clave archivada bajo el nombre de un proveedor habla de ese proveedor.
 desplegable ofrece lo que tu servidor sirve de verdad. El identificador del
 modelo sigue siendo texto libre: un servidor que no publica ninguna lista se
 puede usar escribiendo el identificador a mano.
+
+**Un certificado de tu propia CA.** Cuando el certificado del endpoint lo emite la
+CA de tu organización, el despliegue rechaza la conexión hasta que confía en esa
+CA: la lista de modelos sigue vacía y los runs fallan con `ModelConnectionError`.
+Consulta [Confiar en una CA privada](configuration.md#trusting-a-private-ca).
 
 **Embeddings a través del mismo gateway.** Un gateway al que llega un perfil de chat `openai_compatible` también
 puede generar embeddings: regístralo en Knowledge → Integrations como **conexión de servicio** con estilo de

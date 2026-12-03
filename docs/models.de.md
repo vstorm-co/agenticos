@@ -1,5 +1,5 @@
 ---
-source_sha: "4c177ac13838"
+source_sha: "acd748234c93"
 ---
 
 # Modelle und Provider { #models-and-providers }
@@ -619,6 +619,12 @@ Anbieters spricht über diesen Anbieter.
 dass die Auswahl genau das anbietet, was Ihr Server ausliefert. Die Modell-ID
 bleibt Freitext: Ein Server ohne veröffentlichte Liste ist trotzdem benutzbar,
 wenn Sie die ID eintippen.
+
+**Ein Zertifikat Ihrer eigenen CA.** Stellt die CA Ihrer Organisation das
+Zertifikat des Endpunkts aus, lehnt das Deployment die Verbindung ab, bis es
+dieser CA vertraut: Die Modellliste bleibt leer, und Runs schlagen mit
+`ModelConnectionError` fehl. Siehe [Einer privaten CA
+vertrauen](configuration.md#trusting-a-private-ca).
 
 **Embeddings über dasselbe Gateway.** Ein Gateway, das ein `openai_compatible`-Chatprofil erreicht, kann auch
 embedden: Registrieren Sie es unter Knowledge → Integrations als **Dienstverbindung** mit dem API-Stil
