@@ -226,7 +226,6 @@ describe("OnboardingTour", () => {
         expect(shownStep().element).toBe(screen.getByRole("button", { name: "Add step" })),
       );
       expect(shownStep().popover?.description).toContain("Bind function");
-      expect(shownStep().popover?.description).toContain("Full view");
 
       act(() => shownStep().popover?.onNextClick?.(undefined, {} as DriveStep, {} as never));
       await waitFor(() => expect(useOnboardingStore.getState().isOpen).toBe(false));

@@ -9,11 +9,10 @@ import {
   Hand,
   ListChecks,
   Lock,
-  Maximize2,
   MessageSquarePlus,
-  Minimize2,
   MoreHorizontal,
   Monitor,
+  PanelRightOpen,
   Undo2,
   X,
 } from "lucide-react";
@@ -284,7 +283,7 @@ function useFitted(
  * The agent's browser, drawn as a browser: a tab, an address bar, the page.
  *
  * The one view of a browse. The chat draws it under the agent's message (and
- * full screen when somebody maximises it), and the link a channel posts opens it
+ * beside the chat when somebody opens it in the panel), and the link a channel posts opens it
  * on a page of its own - so what somebody watches,
  * and where they take over, is the same window wherever they arrived from. The
  * page has the room; activity stays in the conversation and the full list of
@@ -302,9 +301,7 @@ export function BrowserWindow({
   selectingTab = false,
   control,
   onClose,
-  maximized,
-  onMaximize,
-  maximizeLabel,
+  onOpenPanel,
   newTabHref,
   waitForFit = false,
   onComment,
@@ -320,9 +317,8 @@ export function BrowserWindow({
   selectingTab?: boolean;
   control: BrowseControl | null;
   onClose?: () => void;
-  maximized?: boolean;
-  onMaximize?: () => void;
-  maximizeLabel?: string;
+  /** Move this browse from under the message into the chat's side panel. */
+  onOpenPanel?: () => void;
   /** Where the same browse opens on a page of its own, where that is somewhere else. */
   newTabHref?: string;
   /** Hold the picture back until a frame of this window's size arrives - see `useFitted`. */
@@ -494,14 +490,10 @@ export function BrowserWindow({
                   </a>
                 </DropdownMenuItem>
               )}
-              {onMaximize && (
-                <DropdownMenuItem onSelect={onMaximize}>
-                  {maximized ? (
-                    <Minimize2 className="size-4" aria-hidden />
-                  ) : (
-                    <Maximize2 className="size-4" aria-hidden />
-                  )}
-                  {maximizeLabel ?? (maximized ? t("browserRestore") : t("browserMaximize"))}
+              {onOpenPanel && (
+                <DropdownMenuItem onSelect={onOpenPanel}>
+                  <PanelRightOpen className="size-4" aria-hidden />
+                  {t("browserOpenPanel")}
                 </DropdownMenuItem>
               )}
               {onClose && (

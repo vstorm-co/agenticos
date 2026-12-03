@@ -2429,8 +2429,6 @@
     "browserLive": "Live",
     "browserAgentCursor": "Agent",
     "browserStarting": "Seite wird geöffnet…",
-    "browserMaximize": "Maximieren",
-    "browserRestore": "Zurück unter die Nachricht",
     "browserShowSteps": "{count, plural, =0 {Schritte} one {# Schritt} other {# Schritte}}",
     "browserOpenNewTab": "In neuem Tab öffnen",
     "browserNoSteps": "Noch keine Schritte.",
@@ -2473,8 +2471,6 @@
       "browser": "Browser",
       "files": "Dateien",
       "resize": "Breite des Arbeitsbereichs ändern",
-      "expand": "Arbeitsbereich vergrößern",
-      "dock": "Arbeitsbereich andocken",
       "allFiles": "Zurück zu allen Dateien",
       "close": "Workspace schließen",
       "desktop": "Desktop",
@@ -2487,7 +2483,6 @@
       "revisionOf": "Überarbeitung von {title}",
       "showCode": "Code anzeigen",
       "showVisual": "Visual anzeigen",
-      "fullScreen": "Vollbild",
       "zoomIn": "Vergrößern",
       "zoomOut": "Verkleinern",
       "zoomReset": "Zoom zurücksetzen",
@@ -2527,7 +2522,6 @@
       "followUpEdit": "Bearbeiten",
       "followUpDismiss": "Verwerfen",
       "openWorkspace": "Seitenbereich öffnen",
-      "dockWorkspace": "Zurück zum Seitenbereich",
       "closeWorkspace": "Visualisierung schließen",
       "workspaceTitle": "Visualisierung: {title}",
       "workspaceViews": "Ansichten der Visualisierung",
@@ -2793,7 +2787,6 @@
     "waitingForComputer": "Warte auf Ihren Computer. Öffnen Sie dort die AgenticOS-App, dann läuft der Lauf weiter…",
     "browserShownInPanel": "{host} ist im Browserbereich geöffnet",
     "browserOpenPanel": "Neben dem Chat öffnen",
-    "browserDock": "Zurück neben den Chat",
     "browserResize": "Breite des Seitenbereichs ändern",
     "computerLineUsed": "Hat einen Computer bedient",
     "queuedWaitingForNetwork": "Wartet auf das Netz",
@@ -5069,9 +5062,6 @@
     "configureNamed": "{name} vor dem Verbinden konfigurieren",
     "configure": "Konfigurieren",
     "cardNotConnected": "Nicht verbunden",
-    "cardYours": "{count, plural, =1 {Ihr Konto} other {Ihre # Konten}}",
-    "cardOrganizations": "{count, plural, =1 {Das Konto der Organisation} other {# Konten der Organisation}}",
-    "cardYoursAndOrganizations": "Ihres und das der Organisation",
     "accountActions": "Mehr für {name}",
     "watch": "Beobachten",
     "trustReadOnlyHints": "Evals Tools aufrufen lassen, die dieser Server als nur lesend und geschlossen (closed-world) markiert",
@@ -5202,7 +5192,8 @@
     "desktopApp": "Desktop-App",
     "developerAccess": "API & MCP",
     "subscriptions": "Abonnements",
-    "eventSources": "Ereignisquellen"
+    "eventSources": "Ereignisquellen",
+    "more": "Mehr"
   },
   "navigation": {
     "dashboard": "Dashboard",
@@ -5778,18 +5769,6 @@
         "title": "Ihre Dokumente",
         "body": "Wenn ein Agent eine Datei speichert, landet sie hier - durchsuchen, ansehen und herunterladen, was Ihre Unterhaltungen erzeugt haben."
       },
-      "agent-editor-fullscreen": {
-        "title": "Editor vergrößern",
-        "body": "Mit der Vergrößern-Schaltfläche kannst du das ganze Dokument lesen oder bearbeiten. Beim Schließen bleibt dein aktueller Entwurf erhalten."
-      },
-      "skill-editor-fullscreen": {
-        "title": "Editor vergrößern",
-        "body": "Mit der Vergrößern-Schaltfläche kannst du das ganze Dokument lesen oder bearbeiten. Beim Schließen bleibt dein aktueller Entwurf erhalten."
-      },
-      "context-editor-fullscreen": {
-        "title": "Editor vergrößern",
-        "body": "Mit der Vergrößern-Schaltfläche kannst du das ganze Dokument lesen oder bearbeiten. Beim Schließen bleibt dein aktueller Entwurf erhalten."
-      },
       "workspaces-detail": {
         "title": "In einem Ordner",
         "body": "Die Dateien eines Agents, Ordner für Ordner. Sehen Sie eine Datei an oder laden Sie herunter, was ein Agent für Sie erstellt hat."
@@ -6041,15 +6020,15 @@
       },
       "chat-visual": {
         "title": "Zeichnungen",
-        "body": "Ein Agent mit Visuals zeichnet hier Diagramme, Erklärungen und 3D-Szenen, live während er sie schreibt. Öffnen Sie eine im Vollbild, laden Sie sie herunter, fragen Sie danach oder speichern Sie sie als App mit einem Link zum Teilen."
+        "body": "Ein Agent mit Visuals zeichnet hier Diagramme, Erklärungen und 3D-Szenen, live während er sie schreibt. Öffnen Sie eine neben dem Chat, laden Sie sie herunter, fragen Sie danach oder speichern Sie sie als App mit einem Link zum Teilen."
       },
       "chat-workspace-tabs": {
         "title": "Ein Arbeitsbereich neben deinem Chat",
-        "body": "Wechsle hier zwischen Visualisierungen, Browser und Dateien. Die ausgewählte Seite und Datei bleiben beim Wechsel der Tabs geöffnet. Vergrößere den Arbeitsbereich oder schließe ihn, um zum Gespräch zurückzukehren."
+        "body": "Wechsle hier zwischen Visualisierungen, Browser und Dateien. Die ausgewählte Seite und Datei bleiben beim Wechsel der Tabs geöffnet. Schließe den Arbeitsbereich, um zum Gespräch zurückzukehren."
       },
       "chat-visual-workspace": {
         "title": "Eine Seite neben dem Chat",
-        "body": "Öffnen Sie eine Visualisierung im verstellbaren Seitenbereich und nutzen Sie sie während des Chats. Wechseln Sie zwischen Vorschau und Code, öffnen Sie das Vollbild oder schließen Sie den Bereich, ohne die Steuerelemente zurückzusetzen."
+        "body": "Öffnen Sie eine Visualisierung im verstellbaren Seitenbereich und nutzen Sie sie während des Chats. Wechseln Sie zwischen Vorschau und Code oder schließen Sie den Bereich, ohne die Steuerelemente zurückzusetzen."
       },
       "chat-voice-call": {
         "title": "Mit dem Agent sprechen",
@@ -6301,15 +6280,11 @@
       },
       "workflow-python-actions": {
         "title": "Tools aus Python aufrufen",
-        "body": "Öffne einen Schritt vom Typ „Python mit Aktionen“, um Tools über ihren Namensraum aufzurufen. Mit „Funktion binden“ richtest du wiederverwendbare Aufrufe ein. „Vollansicht“ öffnet einen größeren Skripteditor."
+        "body": "Öffne einen Schritt vom Typ „Python mit Aktionen“, um Tools über ihren Namensraum aufzurufen. Mit „Funktion binden“ richtest du wiederverwendbare Aufrufe ein."
       },
       "workflow-python-bind-function": {
         "title": "Funktion binden",
         "body": "Wähle eine Aktion, gib ihr einen Python-Namen und lege ihre festen Einstellungen fest."
-      },
-      "workflow-python-full-view": {
-        "title": "Vollansicht",
-        "body": "Öffne dasselbe Skript in einer größeren Ansicht mit Zeilennummern."
       },
       "improvement-check": {
         "title": "Prüfung",
@@ -6707,9 +6682,7 @@
       "notYours": "Die Aufbewahrung ist eine Einstellung der Administration",
       "askAnAdmin": "Wie lange diese Organisation ihre Daten aufbewahrt, setzt ein Owner oder ein Admin. Fragen Sie einen von ihnen, wenn es sich ändern soll.",
       "howLongEachClassLives": "Wie lange jede Klasse lebt",
-      "dataClass": "Daten",
       "keepForDays": "Aufbewahren für (Tage)",
-      "whatSweeps": "Was tatsächlich passiert",
       "deploymentPeriod": "Standard der Instanz",
       "emptyPeriodHint": "Ein unverändertes leeres Feld verwendet den Standard der Instanz. Löschst du eine eingetragene Frist, beantragst du eine unbegrenzte Aufbewahrung. Die wirksame Frist zeigt, was die Instanz anwendet.",
       "forEver": "für immer",
@@ -8568,6 +8541,7 @@
       "noDescription": "Noch keine Beschreibung.",
       "readOnly": "Nur lesen",
       "archivedBadge": "Archiviert",
+      "statusActive": "Aktiv",
       "editedWhen": "bearbeitet {when}",
       "triggers": {
         "button": "Trigger",
@@ -10485,7 +10459,6 @@
   },
   "ui": {
     "clearFilters": "Filter zurücksetzen",
-    "expandEditor": "{label} vergrößern",
     "cancel": "Abbrechen",
     "checkConnection": "Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
     "close": "Schließen",
@@ -12485,7 +12458,6 @@
     "pythonOverrideFields": "Optionale Überschreibungen: {fields}. Ohne diese Argumente gelten die konfigurierten Werte.",
     "pythonResultFields": "Ergebnisfelder: {fields}",
     "codeArgKeys": "Schlüssel von args",
-    "codeFullView": "Vollansicht",
     "codeKeysHint": "Tab rückt ein, Shift+Tab rückt aus. Drücke Esc und dann Tab, um den Editor zu verlassen.",
     "validationConfigNotSet": "Erforderlich.",
     "versionCompare": "Mit Entwurf vergleichen",
@@ -12734,7 +12706,6 @@
     "noteSizeSmall": "Kompakt",
     "noteSizeWide": "Breit",
     "noteSizeLarge": "Groß",
-    "noteExpand": "Notiz öffnen",
     "emailSender": "Absenderkonto",
     "httpAuthTitle": "Authentifizierung",
     "httpAuthMethod": "Authentifizierungsmethode",
@@ -12913,6 +12884,7 @@
     "archivedWhy": "Niemand kann diese Seite öffnen, und der Agent kann sie nicht erneut veröffentlichen. Nach dem Wiederherstellen bleibt ihr öffentlicher Link aus, bis Sie ihn einschalten.",
     "unarchive": "Wiederherstellen",
     "archivedBadge": "Archiviert",
+    "statusPublished": "Veröffentlicht",
     "shownFilter": "Welche Apps",
     "shown": {
       "live": "Aktive Apps",
@@ -13252,7 +13224,8 @@
       "rowNumber": "Zeile",
       "editCell": "{column} bearbeiten",
       "selected": "{count, plural, one {# ausgewählt} other {# ausgewählt}}",
-      "clearSelection": "Aufheben",
+      "clearSelection": "Auswahl aufheben",
+      "clearSelectionHint": "Auswahl aufheben (Esc)",
       "delete": "Löschen",
       "deleteTitle": "{count, plural, one {# Datensatz löschen?} other {# Datensätze löschen?}}",
       "deleteDescription": "Gelöschte Datensätze verschwinden aus jeder Ansicht, und ein Tabellen-Trigger für Löschungen wird für jeden ausgelöst. Ein paar Sekunden lang lässt sich das rückgängig machen.",
@@ -13263,7 +13236,25 @@
       "newRecordLine": "Neuer Datensatz: {column}",
       "newRecordPlaceholder": "Gib {column} ein und drücke Enter, um einen Datensatz hinzuzufügen",
       "newRecordAdded": "{value} hinzugefügt",
-      "undo": "Rückgängig"
+      "undo": "Rückgängig",
+      "aggregate": {
+        "calculate": "Berechnen",
+        "trigger": "Berechnen für {column}",
+        "chosen": "{column}: {kind} {value}",
+        "none": "Keine",
+        "partial": "{loaded, plural, one {Über den # bisher geladenen Datensatz, nicht alle passenden} other {Über die # bisher geladenen Datensätze, nicht alle passenden}}",
+        "kinds": {
+          "count": "Anzahl",
+          "empty": "Leer",
+          "filled": "Gefüllt",
+          "checked": "Angehakt",
+          "unchecked": "Nicht angehakt",
+          "sum": "Summe",
+          "average": "Durchschnitt",
+          "min": "Min",
+          "max": "Max"
+        }
+      }
     },
     "filters": {
       "button": "Filter",
@@ -13447,7 +13438,6 @@
       },
       "write": "Schreiben",
       "preview": "Vorschau",
-      "expand": "Editor vergrößern",
       "hint": "Schreiben Sie Markdown. Tippen Sie / für Blöcke oder fügen Sie Bilder ein. Datensatzeigenschaften verwalten Sie in den Tabellenspalten.",
       "empty": "Noch kein Inhalt für die Vorschau.",
       "done": "Fertig",
@@ -22488,7 +22478,13 @@
         "viewer": "Betrachter"
       },
       "loadError": "Konsoleneinstellungen konnten nicht geladen werden.",
-      "customizeNavigation": "Seitenleiste anpassen"
+      "customizeNavigation": "Seitenleiste anpassen",
+      "presetUse": "Nutzen",
+      "presetUseHint": "Übersicht, Chat, Posteingang, Projekte, Apps und Dokumente.",
+      "presetBuild": "Bauen",
+      "presetBuildHint": "Der Standard deiner Organisation für deine Rolle. Er ändert sich, wenn deine Organisation ihn ändert.",
+      "presetAdminister": "Verwalten",
+      "presetAdministerHint": "Jede Seite, die deine Organisation dir anbietet, als deine eigene Liste gespeichert."
     },
     "catalogs": {
       "personalTitle": "Kataloge",

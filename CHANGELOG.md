@@ -21,6 +21,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
+- Virtual Tables: a footer row under the grid works out Count, Empty, Filled, Checked, Unchecked, Sum, Average, Min or Max per column, over the rows loaded so far and remembered per view in your browser. The selection bar floats at the bottom with a clear control, compact actions and Esc to clear.
+- My navigation offers Use, Build and Administer presets with a live preview of the sidebar, and a More row at the end of the sidebar lists the pages your selection hides.
 - The workflow editor shows a summary beside the canvas while no step is selected: the workflow's checklist before publishing, where it stands, what starts it, its steps, its last run and how many it has had. A problem in the checklist opens its step; the panel folds to a rail and stays folded in that browser.
 - Scrolled well up in a chat, a round arrow above the composer jumps back to the newest message and follows the conversation again.
 - The macOS app's View menu toggles the sidebar (`⌃⌘S`) and zooms the console in, out and back to actual size (`⌘=`, `⌘-`, `⌘0`).
@@ -30,6 +32,9 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
+- MCP server, app, table and dataset cards show their state as a ring round the picture instead of a badge or status line: green in use, amber needs attention or unfinished, dashed archived or off. MCP cards with accounts get a **Manage** button.
+- Every expand, maximise and full-screen toggle is gone (editors, notes, workflow code steps, the chat workspace, the browser, visuals, files and sources): editors fill their normal space, and the browser opens beside the chat instead.
+- The desktop app, Blobby, mobile app, shortcuts, account password and retention settings use the shared card-and-row layout; recorded shortcuts and retention periods save from the one save bar.
 - The desktop app's first run says "Runs on this computer" instead of naming Docker, and gives the disk space and setup time up front. The phone app's welcome screen adds "I don't have a server", which explains what a server is and links to the desktop app.
 - On a phone, the main chat's `+` opens as an action sheet from the bottom edge, its actions and controls as grouped full-width rows, the way the other chats' sheet already did.
 - On a desktop, a chat answer's actions - copy, reply, retry, branch and rating - show when you point at it, the latest answer's included; a phone still keeps the latest answer's in view. The agent picker opens straight onto the agents, without a note above them.

@@ -17,7 +17,7 @@ export type CodeEditorProps = {
   placeholder?: string;
   disabled?: boolean;
   actionCalls?: readonly ReactElement[];
-  /** Keep room for action setup and offer a larger editor for long scripts. */
+  /** Keep room for the action setup shown above the script. */
   compact?: boolean;
   /** The keys of the bound `args`, offered as a key is typed. */
   argKeys: readonly string[];
@@ -37,16 +37,14 @@ export function CodeEditorField({
   area,
   underlay,
   highlighted,
-  expanded = false,
 }: CodeEditorProps & {
   area: RefObject<HTMLTextAreaElement | null>;
   underlay: RefObject<HTMLPreElement | null>;
   highlighted: ReactNode;
-  expanded?: boolean;
 }) {
   const t = useTranslations("workflows");
   const listId = useId();
-  const editor = useCodeEditorField({ area, argKeys, expanded, language, onChange, value });
+  const editor = useCodeEditorField({ area, argKeys, language, onChange, value });
   const open = editor.offered.length > 0;
 
   const insertCall = (call: string) => {
@@ -64,7 +62,7 @@ export function CodeEditorField({
   };
 
   return (
-    <div className={expanded ? "flex min-h-0 min-w-0 flex-1 flex-col gap-1.5" : "space-y-1.5"}>
+    <div className="space-y-1.5">
       <CodeEditorInput
         area={area}
         underlay={underlay}
@@ -72,7 +70,6 @@ export function CodeEditorField({
         pair={editor.pair}
         value={value}
         compact={compact}
-        expanded={expanded}
         disabled={disabled}
         textareaProps={{
           id,
@@ -88,10 +85,8 @@ export function CodeEditorField({
       />
       {open && (
         <ArgumentSuggestions
-          suggestions={editor.suggestions}
           id={listId}
           label={t("codeArgKeys")}
-          expanded={expanded}
           offered={editor.offered}
           active={editor.active}
           pick={editor.pick}
@@ -108,41 +103,30 @@ export function CodeEditorField({
           {actionCalls}
         </NativeSelect>
       )}
-      {(!expanded || !disabled) && (
-        <p className="text-muted-foreground text-xs">{t("codeKeysHint")}</p>
-      )}
+      <p className="text-muted-foreground text-xs">{t("codeKeysHint")}</p>
     </div>
   );
 }
 
 function ArgumentSuggestions({
-  suggestions,
   id,
   label,
-  expanded,
   offered,
   active,
   pick,
 }: {
-  suggestions: RefObject<HTMLUListElement | null>;
   id: string;
   label: string;
-  expanded: boolean;
   offered: readonly OfferedArgument[];
   active: number;
   pick: (edit: Edit) => void;
 }) {
   return (
     <ul
-      ref={suggestions}
       id={id}
       role="listbox"
       aria-label={label}
-      className={cn(
-        "border-border bg-popover flex flex-wrap gap-1 rounded-md border p-1",
-        expanded &&
-          "max-h-[min(6rem,25%)] shrink-0 content-start overflow-y-auto overscroll-contain",
-      )}
+      className="border-border bg-popover flex flex-wrap gap-1 rounded-md border p-1"
     >
       {offered.map(({ key, edit }, index) => (
         <li
@@ -152,7 +136,6 @@ function ArgumentSuggestions({
           aria-selected={index === active}
           className={cn(
             "cursor-pointer rounded px-2 py-0.5 font-mono text-xs",
-            expanded && "max-w-full break-all",
             index === active ? "bg-accent text-accent-foreground" : "text-muted-foreground",
           )}
           // Before the textarea blurs, so the caret the key completes at is kept.

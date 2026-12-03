@@ -2406,8 +2406,6 @@
     "browserLive": "Trực tiếp",
     "browserAgentCursor": "Agent",
     "browserStarting": "Đang mở trang…",
-    "browserMaximize": "Phóng to",
-    "browserRestore": "Về lại dưới tin nhắn",
     "browserShowSteps": "{count, plural, =0 {Các bước} other {# bước}}",
     "browserOpenNewTab": "Mở trong tab mới",
     "browserNoSteps": "Chưa có bước nào.",
@@ -2450,7 +2448,6 @@
       "revisionOf": "Bản sửa của {title}",
       "showCode": "Hiện mã",
       "showVisual": "Hiện hình ảnh trực quan",
-      "fullScreen": "Toàn màn hình",
       "zoomIn": "Phóng to",
       "zoomOut": "Thu nhỏ",
       "zoomReset": "Đặt lại thu phóng",
@@ -2490,7 +2487,6 @@
       "preparingPng": "Đang chuẩn bị PNG…",
       "pngDownloadFailed": "Không thể tải PNG xuống. Hãy thử lại.",
       "openWorkspace": "Mở bảng bên",
-      "dockWorkspace": "Trở về bảng bên",
       "closeWorkspace": "Đóng hình trực quan",
       "workspaceTitle": "Hình trực quan: {title}",
       "workspaceViews": "Các chế độ xem hình trực quan",
@@ -2756,7 +2752,6 @@
     "waitingForComputer": "Đang chờ máy tính của bạn. Hãy mở ứng dụng AgenticOS trên đó và run sẽ tiếp tục…",
     "browserShownInPanel": "{host} đang mở trong bảng trình duyệt",
     "browserOpenPanel": "Mở bên cạnh cuộc trò chuyện",
-    "browserDock": "Quay lại bên cạnh cuộc trò chuyện",
     "browserResize": "Đổi kích thước bảng bên",
     "computerLineUsed": "Đã dùng máy tính",
     "queuedWaitingForNetwork": "Đang chờ mạng",
@@ -2893,8 +2888,6 @@
       "browser": "Trình duyệt",
       "files": "Tệp",
       "resize": "Đổi kích thước workspace",
-      "expand": "Mở rộng workspace",
-      "dock": "Neo workspace",
       "allFiles": "Quay lại tất cả tệp",
       "close": "Đóng workspace",
       "desktop": "Màn hình",
@@ -5209,9 +5202,6 @@
     "configureNamed": "Cấu hình {name} trước khi kết nối",
     "configure": "Cấu hình",
     "cardNotConnected": "Chưa kết nối",
-    "cardYours": "{count, plural, =1 {Tài khoản của bạn} other {# tài khoản của bạn}}",
-    "cardOrganizations": "{count, plural, =1 {Tài khoản của tổ chức} other {# tài khoản của tổ chức}}",
-    "cardYoursAndOrganizations": "Của bạn và của tổ chức",
     "accountActions": "Thêm cho {name}",
     "watch": "Theo dõi",
     "trustReadOnlyHints": "Cho phép các đánh giá gọi những công cụ mà server này đánh dấu chỉ đọc",
@@ -5351,7 +5341,8 @@
     "backgroundWork": "Công việc nền",
     "developerAccess": "API & MCP",
     "subscriptions": "Thuê bao",
-    "eventSources": "Nguồn sự kiện"
+    "eventSources": "Nguồn sự kiện",
+    "more": "Thêm"
   },
   "navigation": {
     "dashboard": "Bảng điều khiển",
@@ -5923,18 +5914,6 @@
         "title": "Tài liệu của bạn",
         "body": "Khi agent lưu một tệp, nó sẽ nằm ở đây - duyệt, xem trước và tải xuống mọi thứ các hội thoại của bạn tạo ra."
       },
-      "agent-editor-fullscreen": {
-        "title": "Mở rộng trình soạn thảo",
-        "body": "Dùng nút mở rộng để đọc hoặc chỉnh sửa toàn bộ tài liệu. Đóng trình soạn thảo mở rộng sẽ giữ nguyên bản nháp hiện tại của bạn."
-      },
-      "skill-editor-fullscreen": {
-        "title": "Mở rộng trình soạn thảo",
-        "body": "Dùng nút mở rộng để đọc hoặc chỉnh sửa toàn bộ tài liệu. Đóng trình soạn thảo mở rộng sẽ giữ nguyên bản nháp hiện tại của bạn."
-      },
-      "context-editor-fullscreen": {
-        "title": "Mở rộng trình soạn thảo",
-        "body": "Dùng nút mở rộng để đọc hoặc chỉnh sửa toàn bộ tài liệu. Đóng trình soạn thảo mở rộng sẽ giữ nguyên bản nháp hiện tại của bạn."
-      },
       "workspaces-detail": {
         "title": "Bên trong một thư mục",
         "body": "Tệp của một agent, theo từng thư mục. Xem trước một tệp, hoặc tải xuống những gì agent đã tạo cho bạn."
@@ -6174,7 +6153,7 @@
       },
       "chat-visual": {
         "title": "Bản vẽ",
-        "body": "Agent có Visuals vẽ sơ đồ, hình giải thích và cảnh 3D tại đây, trực tiếp trong khi nó viết. Mở toàn màn hình, tải xuống, hỏi về nó, hoặc lưu thành ứng dụng với liên kết bạn có thể chia sẻ."
+        "body": "Agent có Visuals vẽ sơ đồ, hình giải thích và cảnh 3D tại đây, trực tiếp trong khi nó viết. Mở bên cạnh cuộc trò chuyện, tải xuống, hỏi về nó, hoặc lưu thành ứng dụng với liên kết bạn có thể chia sẻ."
       },
       "chat-voice-call": {
         "title": "Nói chuyện với agent",
@@ -6706,23 +6685,19 @@
       },
       "chat-workspace-tabs": {
         "title": "Một workspace bên cạnh cuộc trò chuyện",
-        "body": "Chuyển giữa Hình ảnh, Trình duyệt và Tệp tại đây. Trang và tệp đã chọn vẫn mở khi bạn đổi thẻ. Mở rộng workspace để có thêm chỗ hoặc đóng lại để trở về cuộc trò chuyện."
+        "body": "Chuyển giữa Hình ảnh, Trình duyệt và Tệp tại đây. Trang và tệp đã chọn vẫn mở khi bạn đổi thẻ. Đóng workspace để trở về cuộc trò chuyện."
       },
       "chat-visual-workspace": {
         "title": "Một trang bên cạnh cuộc trò chuyện",
-        "body": "Mở nội dung trực quan trong bảng bên có thể đổi kích thước để vừa trò chuyện vừa sử dụng. Chuyển giữa Xem trước và Mã, mở rộng hoặc đóng bảng mà không đặt lại các điều khiển."
+        "body": "Mở nội dung trực quan trong bảng bên có thể đổi kích thước để vừa trò chuyện vừa sử dụng. Chuyển giữa Xem trước và Mã, hoặc đóng bảng mà không đặt lại các điều khiển."
       },
       "workflow-python-actions": {
         "title": "Gọi công cụ từ Python",
-        "body": "Mở bước Python với hành động để gọi công cụ theo namespace. Dùng «Liên kết hàm» để thiết lập các lệnh gọi có thể dùng lại và «Chế độ xem đầy đủ» để mở rộng trình chỉnh sửa mã."
+        "body": "Mở bước Python với hành động để gọi công cụ theo namespace. Dùng «Liên kết hàm» để thiết lập các lệnh gọi có thể dùng lại."
       },
       "workflow-python-bind-function": {
         "title": "Liên kết hàm",
         "body": "Chọn một hành động, đặt tên Python và cấu hình các thiết lập cố định cho hành động đó."
-      },
-      "workflow-python-full-view": {
-        "title": "Chế độ xem đầy đủ",
-        "body": "Mở cùng một đoạn mã trong chế độ xem lớn hơn có số dòng."
       },
       "personal-subscription-accounts": {
         "title": "Tài khoản thuê bao",
@@ -7465,9 +7440,7 @@
       "notYours": "Lưu giữ là cài đặt của quản trị viên",
       "askAnAdmin": "Thời gian tổ chức này giữ dữ liệu do Chủ sở hữu hoặc Quản trị viên đặt. Hãy hỏi một trong hai người nếu cần thay đổi.",
       "howLongEachClassLives": "Mỗi loại được giữ bao lâu",
-      "dataClass": "Dữ liệu",
       "keepForDays": "Giữ trong (ngày)",
-      "whatSweeps": "Thực tế sẽ xảy ra gì",
       "deploymentPeriod": "Mặc định của hệ thống",
       "emptyPeriodHint": "Ô trống chưa chỉnh sửa dùng thời hạn mặc định của hệ thống. Xóa thời hạn đã đặt là yêu cầu lưu trữ không giới hạn. Thời hạn thực tế cho biết quy tắc hệ thống sẽ áp dụng.",
       "forEver": "vĩnh viễn",
@@ -9325,6 +9298,7 @@
       "noDescription": "Chưa có mô tả.",
       "readOnly": "Chỉ đọc",
       "archivedBadge": "Đã lưu trữ",
+      "statusActive": "Đang dùng",
       "editedWhen": "đã sửa {when}",
       "triggers": {
         "button": "Trình kích hoạt",
@@ -10642,7 +10616,6 @@
   "ui": {
     "selectEmpty": "Chưa có gì để chọn",
     "clearFilters": "Xoá bộ lọc",
-    "expandEditor": "Mở rộng {label}",
     "cancel": "Huỷ",
     "checkConnection": "Kiểm tra kết nối của bạn và thử lại.",
     "close": "Đóng",
@@ -11577,7 +11550,6 @@
         },
         "press": "Nhấn một tổ hợp phím",
         "notBound": "Chưa gán",
-        "save": "Lưu",
         "clear": "Xoá",
         "taken": "Không thể gán {accelerator}: ứng dụng khác đang giữ nó. Hãy chọn tổ hợp khác.",
         "dictate": {
@@ -12806,7 +12778,6 @@
       "unclosedQuote": "Có một dấu nháy trong lệnh chưa được đóng."
     },
     "codeArgKeys": "Các khoá của args",
-    "codeFullView": "Chế độ xem đầy đủ",
     "codeKeysHint": "Tab để thụt lề, Shift+Tab để lùi lề. Nhấn Esc rồi Tab để rời trình chỉnh sửa.",
     "validationConfigNotSet": "Bắt buộc.",
     "versionCompare": "So sánh với bản nháp",
@@ -13055,7 +13026,6 @@
     "noteSizeSmall": "Gọn",
     "noteSizeWide": "Rộng",
     "noteSizeLarge": "Lớn",
-    "noteExpand": "Mở ghi chú",
     "emailSender": "Tài khoản người gửi",
     "httpAuthTitle": "Xác thực",
     "httpAuthMethod": "Phương thức xác thực",
@@ -13259,6 +13229,7 @@
     "archivedWhy": "Không ai mở được trang này và agent không thể xuất bản lại. Sau khi khôi phục, liên kết công khai của nó vẫn tắt cho đến khi bạn bật.",
     "unarchive": "Khôi phục",
     "archivedBadge": "Đã lưu trữ",
+    "statusPublished": "Đã xuất bản",
     "shownFilter": "App nào",
     "shown": {
       "live": "App đang hoạt động",
@@ -13598,7 +13569,8 @@
       "rowNumber": "Hàng",
       "editCell": "Sửa {column}",
       "selected": "{count, plural, other {# đã chọn}}",
-      "clearSelection": "Xoá",
+      "clearSelection": "Bỏ chọn",
+      "clearSelectionHint": "Bỏ chọn (Esc)",
       "delete": "Xoá",
       "deleteTitle": "{count, plural, other {Xoá # bản ghi?}}",
       "deleteDescription": "Các bản ghi bị xoá rời khỏi mọi chế độ xem, và trình kích hoạt bảng theo dõi việc xoá sẽ kích hoạt cho từng bản ghi. Bạn có thể hoàn tác trong vài giây.",
@@ -13609,7 +13581,25 @@
       "newRecordLine": "Bản ghi mới: {column}",
       "newRecordPlaceholder": "Nhập {column} và nhấn Enter để thêm bản ghi",
       "newRecordAdded": "Đã thêm {value}",
-      "undo": "Hoàn tác"
+      "undo": "Hoàn tác",
+      "aggregate": {
+        "calculate": "Tính",
+        "trigger": "Tính cho {column}",
+        "chosen": "{column}: {kind} {value}",
+        "none": "Không",
+        "partial": "{loaded, plural, other {Trên # bản ghi đã tải đến giờ, không phải mọi bản ghi khớp}}",
+        "kinds": {
+          "count": "Đếm",
+          "empty": "Trống",
+          "filled": "Đã điền",
+          "checked": "Đã đánh dấu",
+          "unchecked": "Chưa đánh dấu",
+          "sum": "Tổng",
+          "average": "Trung bình",
+          "min": "Nhỏ nhất",
+          "max": "Lớn nhất"
+        }
+      }
     },
     "filters": {
       "button": "Bộ lọc",
@@ -13793,7 +13783,6 @@
       },
       "write": "Ghi",
       "preview": "Xem trước",
-      "expand": "Mở rộng trình chỉnh sửa",
       "hint": "Viết Markdown. Gõ / để chèn khối hoặc dán ảnh. Quản lý thuộc tính bản ghi trong các cột của bảng.",
       "empty": "Chưa có gì để xem trước.",
       "done": "Xong",
@@ -22796,6 +22785,12 @@
       "navigationHint": "Các trang bị ẩn vẫn truy cập được qua URL nếu có quyền. Cài đặt tài khoản và chuyển tổ chức luôn khả dụng.",
       "simple": "Trợ lý đơn giản",
       "presetsLabel": "Lựa chọn có sẵn",
+      "presetUse": "Sử dụng",
+      "presetUseHint": "Tổng quan, trò chuyện, hộp thư, dự án, ứng dụng và tài liệu.",
+      "presetBuild": "Xây dựng",
+      "presetBuildHint": "Mặc định của tổ chức cho vai trò của bạn. Nó thay đổi khi tổ chức thay đổi.",
+      "presetAdminister": "Quản trị",
+      "presetAdministerHint": "Mọi trang tổ chức cung cấp cho bạn, được lưu thành danh sách của riêng bạn.",
       "presetDefault": "Mặc định",
       "presetAll": "Tất cả",
       "resetNavigation": "Đặt lại về mặc định",

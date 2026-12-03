@@ -2433,8 +2433,6 @@
     "browserLive": "Live",
     "browserAgentCursor": "Agent",
     "browserStarting": "Opening the page…",
-    "browserMaximize": "Maximize",
-    "browserRestore": "Back under the message",
     "browserShowSteps": "{count, plural, =0 {Steps} one {# step} other {# steps}}",
     "browserOpenNewTab": "Open in a new tab",
     "browserNoSteps": "No steps yet.",
@@ -2477,8 +2475,6 @@
       "browser": "Browser",
       "files": "Files",
       "resize": "Resize workspace",
-      "expand": "Expand workspace",
-      "dock": "Dock workspace",
       "allFiles": "Back to all files",
       "close": "Close workspace",
       "desktop": "Desktop",
@@ -2491,7 +2487,6 @@
       "revisionOf": "Revision of {title}",
       "showCode": "Show code",
       "showVisual": "Show visual",
-      "fullScreen": "Full screen",
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out",
       "zoomReset": "Reset zoom",
@@ -2531,7 +2526,6 @@
       "followUpEdit": "Edit",
       "followUpDismiss": "Dismiss",
       "openWorkspace": "Open side panel",
-      "dockWorkspace": "Return to side panel",
       "closeWorkspace": "Close visual",
       "workspaceTitle": "Visual: {title}",
       "workspaceViews": "Visual views",
@@ -2797,7 +2791,6 @@
     "waitingForComputer": "Waiting for your computer. Open the AgenticOS app on it and the run carries on…",
     "browserShownInPanel": "{host} is open in the browser panel",
     "browserOpenPanel": "Open beside the chat",
-    "browserDock": "Back beside the chat",
     "browserResize": "Resize side panel",
     "computerLineUsed": "Used a computer",
     "queuedWaitingForNetwork": "Waiting for the network",
@@ -5254,9 +5247,6 @@
     "configureNamed": "Configure {name} before connecting",
     "configure": "Configure",
     "cardNotConnected": "Not connected",
-    "cardYours": "{count, plural, =1 {Your account} other {Your # accounts}}",
-    "cardOrganizations": "{count, plural, =1 {The organization's account} other {The organization's # accounts}}",
-    "cardYoursAndOrganizations": "Yours and the organization's",
     "accountActions": "More for {name}",
     "watch": "Watch",
     "trustReadOnlyHints": "Let evals call tools this server marks read-only and closed-world",
@@ -5390,7 +5380,8 @@
     "backgroundWork": "Background work",
     "developerAccess": "API & MCP",
     "subscriptions": "Subscriptions",
-    "eventSources": "Event sources"
+    "eventSources": "Event sources",
+    "more": "More"
   },
   "navigation": {
     "dashboard": "Dashboard",
@@ -5966,18 +5957,6 @@
         "title": "Your documents",
         "body": "When an agent saves a file, it lands here - browse, preview and download whatever your conversations produced."
       },
-      "agent-editor-fullscreen": {
-        "title": "Expand the editor",
-        "body": "Use the expand button to read or edit the whole document. Closing the expanded editor keeps your current draft."
-      },
-      "skill-editor-fullscreen": {
-        "title": "Expand the editor",
-        "body": "Use the expand button to read or edit the whole document. Closing the expanded editor keeps your current draft."
-      },
-      "context-editor-fullscreen": {
-        "title": "Expand the editor",
-        "body": "Use the expand button to read or edit the whole document. Closing the expanded editor keeps your current draft."
-      },
       "workspaces-detail": {
         "title": "Inside a folder",
         "body": "One agent's files, folder by folder. Preview a file, or download whatever an agent produced for you."
@@ -6229,15 +6208,15 @@
       },
       "chat-visual": {
         "title": "Drawings",
-        "body": "An agent with Visuals draws diagrams, explainers and 3D scenes here, live while it writes them. Open one full screen, download it, ask about it, or save it as an app with a link you can share."
+        "body": "An agent with Visuals draws diagrams, explainers and 3D scenes here, live while it writes them. Open one beside the chat, download it, ask about it, or save it as an app with a link you can share."
       },
       "chat-workspace-tabs": {
         "title": "One workspace beside your chat",
-        "body": "Switch between Visuals, Browser and Files here. Your selected page and file stay open when you change tabs. Expand the workspace for more room or close it to return to the conversation."
+        "body": "Switch between Visuals, Browser and Files here. Your selected page and file stay open when you change tabs. Close the workspace to return to the conversation."
       },
       "chat-visual-workspace": {
         "title": "A page beside your chat",
-        "body": "Open a visual in the resizable side panel to keep chatting while you use it. Switch between Preview and Code, expand it, or close the panel without resetting its controls."
+        "body": "Open a visual in the resizable side panel to keep chatting while you use it. Switch between Preview and Code, or close the panel without resetting its controls."
       },
       "chat-voice-call": {
         "title": "Talk to the agent",
@@ -6489,15 +6468,11 @@
       },
       "workflow-python-actions": {
         "title": "Call tools from Python",
-        "body": "Open a Python with actions step to call tools by namespace. Use Bind function to set up reusable calls and Full view to open a larger script editor."
+        "body": "Open a Python with actions step to call tools by namespace. Use Bind function to set up reusable calls."
       },
       "workflow-python-bind-function": {
         "title": "Bind function",
         "body": "Choose an action, give it a Python name, and configure its fixed settings."
-      },
-      "workflow-python-full-view": {
-        "title": "Full view",
-        "body": "Open the same script in a larger view with line numbers."
       },
       "improvement-check": {
         "title": "Check",
@@ -7504,9 +7479,7 @@
       "notYours": "Retention is an administrator's setting",
       "askAnAdmin": "How long this organization keeps its data is set by an Owner or an Admin. Ask one of them if it needs to change.",
       "howLongEachClassLives": "How long each class lives",
-      "dataClass": "Data",
       "keepForDays": "Keep for (days)",
-      "whatSweeps": "What actually happens",
       "deploymentPeriod": "Deployment default",
       "emptyPeriodHint": "An untouched blank uses the deployment default. Clearing a set period requests no time limit. The effective period shows what the deployment will apply.",
       "forEver": "for ever",
@@ -9364,6 +9337,7 @@
       "noDescription": "No description yet.",
       "readOnly": "Read only",
       "archivedBadge": "Archived",
+      "statusActive": "Active",
       "editedWhen": "edited {when}",
       "triggers": {
         "button": "Triggers",
@@ -10681,7 +10655,6 @@
   "ui": {
     "selectEmpty": "Nothing to choose from yet",
     "clearFilters": "Clear filters",
-    "expandEditor": "Expand {label}",
     "cancel": "Cancel",
     "checkConnection": "Check your connection and try again.",
     "close": "Close",
@@ -11616,7 +11589,6 @@
         },
         "press": "Press a combination",
         "notBound": "Not bound",
-        "save": "Save",
         "clear": "Clear",
         "taken": "{accelerator} could not be bound: another application holds it. Pick another combination.",
         "dictate": {
@@ -12870,7 +12842,6 @@
     "pythonOverrideFields": "Optional overrides: {fields}. Omit them to use the configured values.",
     "pythonResultFields": "Result fields: {fields}",
     "codeArgKeys": "Keys of args",
-    "codeFullView": "Full view",
     "codeKeysHint": "Tab indents and Shift+Tab outdents. Press Esc, then Tab, to leave the editor.",
     "validationConfigNotSet": "Required.",
     "versionCompare": "Compare with draft",
@@ -13119,7 +13090,6 @@
     "noteSizeSmall": "Compact",
     "noteSizeWide": "Wide",
     "noteSizeLarge": "Large",
-    "noteExpand": "Open note",
     "emailSender": "Sender account",
     "httpAuthTitle": "Authentication",
     "httpAuthMethod": "Authentication method",
@@ -13298,6 +13268,7 @@
     "archivedWhy": "Nobody can open this page and the agent can't publish it again. After a restore, its public link stays off until you turn it on.",
     "unarchive": "Restore",
     "archivedBadge": "Archived",
+    "statusPublished": "Published",
     "shownFilter": "Which apps",
     "shown": {
       "live": "Active apps",
@@ -13637,7 +13608,8 @@
       "rowNumber": "Row",
       "editCell": "Edit {column}",
       "selected": "{count, plural, one {# selected} other {# selected}}",
-      "clearSelection": "Clear",
+      "clearSelection": "Clear selection",
+      "clearSelectionHint": "Clear selection (Esc)",
       "delete": "Delete",
       "deleteTitle": "{count, plural, one {Delete # record?} other {Delete # records?}}",
       "deleteDescription": "Deleted records leave every view, and a table trigger watching deletions fires for each. You can undo it for a few seconds.",
@@ -13648,7 +13620,25 @@
       "newRecordLine": "New record: {column}",
       "newRecordPlaceholder": "Type a {column} and press Enter to add a record",
       "newRecordAdded": "Added {value}",
-      "undo": "Undo"
+      "undo": "Undo",
+      "aggregate": {
+        "calculate": "Calculate",
+        "trigger": "Calculate for {column}",
+        "chosen": "{column}: {kind} {value}",
+        "none": "None",
+        "partial": "{loaded, plural, one {Over the # record loaded so far, not every matching one} other {Over the # records loaded so far, not every matching one}}",
+        "kinds": {
+          "count": "Count",
+          "empty": "Empty",
+          "filled": "Filled",
+          "checked": "Checked",
+          "unchecked": "Unchecked",
+          "sum": "Sum",
+          "average": "Average",
+          "min": "Min",
+          "max": "Max"
+        }
+      }
     },
     "filters": {
       "button": "Filter",
@@ -13832,7 +13822,6 @@
       },
       "write": "Write",
       "preview": "Preview",
-      "expand": "Expand editor",
       "hint": "Write Markdown. Type / for blocks or paste images. Manage record properties in table columns.",
       "empty": "Nothing to preview yet.",
       "done": "Done",
@@ -23014,6 +23003,12 @@
       "navigationHint": "Hidden pages stay reachable by link. Account settings and switching organizations are always there.",
       "simple": "Simple",
       "presetsLabel": "Ready selections",
+      "presetUse": "Use",
+      "presetUseHint": "Overview, chat, inbox, projects, apps and documents.",
+      "presetBuild": "Build",
+      "presetBuildHint": "Your organization's default for your role. It changes when your organization changes it.",
+      "presetAdminister": "Administer",
+      "presetAdministerHint": "Every page your organization offers you, kept as your own list.",
       "presetDefault": "Default",
       "presetAll": "Everything",
       "resetNavigation": "Reset to default",

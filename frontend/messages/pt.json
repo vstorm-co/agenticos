@@ -2433,8 +2433,6 @@
     "browserLive": "Ao vivo",
     "browserAgentCursor": "Agente",
     "browserStarting": "Abrindo a página…",
-    "browserMaximize": "Maximizar",
-    "browserRestore": "Voltar abaixo da mensagem",
     "browserShowSteps": "{count, plural, =0 {Etapas} one {# etapa} other {# etapas}}",
     "browserOpenNewTab": "Abrir em uma nova aba",
     "browserNoSteps": "Nenhuma etapa ainda.",
@@ -2478,7 +2476,6 @@
       "revisionOf": "Revisão de {title}",
       "showCode": "Mostrar código",
       "showVisual": "Mostrar visual",
-      "fullScreen": "Tela cheia",
       "zoomIn": "Aumentar zoom",
       "zoomOut": "Diminuir zoom",
       "zoomReset": "Redefinir zoom",
@@ -2518,7 +2515,6 @@
       "preparingPng": "Preparando PNG…",
       "pngDownloadFailed": "Não foi possível baixar o PNG. Tente novamente.",
       "openWorkspace": "Abrir painel lateral",
-      "dockWorkspace": "Voltar ao painel lateral",
       "closeWorkspace": "Fechar visual",
       "workspaceTitle": "Visual: {title}",
       "workspaceViews": "Modos de exibição do visual",
@@ -2784,7 +2780,6 @@
     "waitingForComputer": "Aguardando seu computador. Abra o aplicativo AgenticOS nele e a execução continua…",
     "browserShownInPanel": "{host} está aberto no painel do navegador",
     "browserOpenPanel": "Abrir ao lado do chat",
-    "browserDock": "Voltar ao lado do chat",
     "browserResize": "Redimensionar painel lateral",
     "computerLineUsed": "Usou um computador",
     "queuedWaitingForNetwork": "Aguardando a rede",
@@ -2927,8 +2922,6 @@
       "browser": "Navegador",
       "files": "Arquivos",
       "resize": "Redimensionar workspace",
-      "expand": "Expandir workspace",
-      "dock": "Acoplar workspace",
       "allFiles": "Voltar para todos os arquivos",
       "close": "Fechar workspace",
       "desktop": "Ambiente de trabalho",
@@ -5138,9 +5131,6 @@
     "configureNamed": "Configure {name} antes de conectar",
     "configure": "Configurar",
     "cardNotConnected": "Não conectado",
-    "cardYours": "{count, plural, =1 {Sua conta} other {Suas # contas}}",
-    "cardOrganizations": "{count, plural, =1 {A conta da organização} other {As # contas da organização}}",
-    "cardYoursAndOrganizations": "Sua e da organização",
     "accountActions": "Mais para {name}",
     "watch": "Acompanhar",
     "trustReadOnlyHints": "Permitir que avaliações chamem ferramentas que este servidor marca como somente leitura e de mundo fechado (closed-world)",
@@ -5274,7 +5264,8 @@
     "backgroundWork": "Trabalho em segundo plano",
     "developerAccess": "API e MCP",
     "subscriptions": "Assinaturas",
-    "eventSources": "Fontes de eventos"
+    "eventSources": "Fontes de eventos",
+    "more": "Mais"
   },
   "navigation": {
     "dashboard": "Painel",
@@ -5850,18 +5841,6 @@
         "title": "Seus documentos",
         "body": "Quando um agente salva um arquivo, ele aparece aqui. Navegue, visualize e baixe tudo o que suas conversas produziram."
       },
-      "agent-editor-fullscreen": {
-        "title": "Expandir o editor",
-        "body": "Use o botão de expandir para ler ou editar o documento inteiro. Ao fechar o editor expandido, seu rascunho atual é mantido."
-      },
-      "skill-editor-fullscreen": {
-        "title": "Expandir o editor",
-        "body": "Use o botão de expandir para ler ou editar o documento inteiro. Ao fechar o editor expandido, seu rascunho atual é mantido."
-      },
-      "context-editor-fullscreen": {
-        "title": "Expandir o editor",
-        "body": "Use o botão de expandir para ler ou editar o documento inteiro. Ao fechar o editor expandido, seu rascunho atual é mantido."
-      },
       "workspaces-detail": {
         "title": "Dentro de uma pasta",
         "body": "Os arquivos de um agente, pasta por pasta. Visualize um arquivo ou baixe o que um agente produziu para você."
@@ -6109,7 +6088,7 @@
       },
       "chat-visual": {
         "title": "Desenhos",
-        "body": "Um agente com Visuais desenha diagramas, explicações e cenas 3D aqui, ao vivo, enquanto os escreve. Abra um em tela cheia, baixe-o, pergunte sobre ele ou salve-o como um app com um link que você pode compartilhar."
+        "body": "Um agente com Visuais desenha diagramas, explicações e cenas 3D aqui, ao vivo, enquanto os escreve. Abra um ao lado do chat, baixe-o, pergunte sobre ele ou salve-o como um app com um link que você pode compartilhar."
       },
       "chat-voice-call": {
         "title": "Converse com o agente",
@@ -6701,15 +6680,11 @@
       },
       "workflow-python-actions": {
         "title": "Chamar ferramentas a partir do Python",
-        "body": "Abra uma etapa Python com ações para chamar ferramentas pelo espaço de nomes. Use «Associar função» para configurar chamadas reutilizáveis e «Vista completa» para abrir um editor de scripts maior."
+        "body": "Abra uma etapa Python com ações para chamar ferramentas pelo espaço de nomes. Use «Associar função» para configurar chamadas reutilizáveis."
       },
       "workflow-python-bind-function": {
         "title": "Associar função",
         "body": "Escolha uma ação, dê-lhe um nome Python e configure as suas opções fixas."
-      },
-      "workflow-python-full-view": {
-        "title": "Vista completa",
-        "body": "Abra o mesmo script numa vista maior com números de linha."
       },
       "project-resources": {
         "title": "Reunir recursos relacionados",
@@ -6717,11 +6692,11 @@
       },
       "chat-workspace-tabs": {
         "title": "Um workspace ao lado do seu chat",
-        "body": "Alterne entre Visuais, Navegador e Arquivos aqui. A página e o arquivo selecionados permanecem abertos quando você troca de aba. Expanda o workspace para ter mais espaço ou feche-o para voltar à conversa."
+        "body": "Alterne entre Visuais, Navegador e Arquivos aqui. A página e o arquivo selecionados permanecem abertos quando você troca de aba. Feche o workspace para voltar à conversa."
       },
       "chat-visual-workspace": {
         "title": "Uma página ao lado do seu chat",
-        "body": "Abra um visual no painel lateral redimensionável para continuar conversando enquanto o utiliza. Alterne entre Prévia e Código, expanda ou feche o painel sem redefinir os controles."
+        "body": "Abra um visual no painel lateral redimensionável para continuar conversando enquanto o utiliza. Alterne entre Prévia e Código, ou feche o painel sem redefinir os controles."
       },
       "skills-arrange": {
         "title": "Organizar a biblioteca",
@@ -7388,9 +7363,7 @@
       "notYours": "A retenção é uma configuração do administrador",
       "askAnAdmin": "Por quanto tempo esta organização mantém seus dados é definido por um Proprietário ou Administrador. Peça a um deles se precisar alterar.",
       "howLongEachClassLives": "Por quanto tempo cada tipo de dado existe",
-      "dataClass": "Dados",
       "keepForDays": "Manter por (dias)",
-      "whatSweeps": "O que realmente acontece",
       "deploymentPeriod": "Padrão da implantação",
       "emptyPeriodHint": "Um campo em branco que não foi alterado usa o padrão da implantação. Apagar um prazo definido solicita retenção sem limite de tempo. O prazo efetivo mostra a regra aplicada pela implantação.",
       "forEver": "para sempre",
@@ -9248,6 +9221,7 @@
       "noDescription": "Nenhuma descrição ainda.",
       "readOnly": "Somente leitura",
       "archivedBadge": "Arquivada",
+      "statusActive": "Ativa",
       "editedWhen": "editada {when}",
       "triggers": {
         "button": "Gatilhos",
@@ -10565,7 +10539,6 @@
   "ui": {
     "selectEmpty": "Ainda não há nada para escolher",
     "clearFilters": "Limpar filtros",
-    "expandEditor": "Expandir {label}",
     "cancel": "Cancelar",
     "checkConnection": "Verifique sua conexão e tente novamente.",
     "close": "Fechar",
@@ -11500,7 +11473,6 @@
         },
         "press": "Pressione uma combinação",
         "notBound": "Não definido",
-        "save": "Salvar",
         "clear": "Limpar",
         "taken": "Não foi possível definir {accelerator}: outro aplicativo já o está usando. Escolha outra combinação.",
         "dictate": {
@@ -12730,7 +12702,6 @@
       "unclosedQuote": "Uma aspa no comando nunca é fechada."
     },
     "codeArgKeys": "Chaves de args",
-    "codeFullView": "Vista completa",
     "codeKeysHint": "Tab aumenta o recuo e Shift+Tab o diminui. Pressione Esc e depois Tab para sair do editor.",
     "validationConfigNotSet": "Obrigatório.",
     "versionCompare": "Comparar com o rascunho",
@@ -12979,7 +12950,6 @@
     "noteSizeSmall": "Compacta",
     "noteSizeWide": "Larga",
     "noteSizeLarge": "Grande",
-    "noteExpand": "Abrir nota",
     "emailSender": "Conta remetente",
     "httpAuthTitle": "Autenticação",
     "httpAuthMethod": "Método de autenticação",
@@ -13182,6 +13152,7 @@
     "archivedWhy": "Ninguém pode abrir esta página e o agente não pode publicá-la novamente. Após a restauração, o link público permanece desativado até você ativá-lo.",
     "unarchive": "Restaurar",
     "archivedBadge": "Arquivado",
+    "statusPublished": "Publicado",
     "shownFilter": "Quais apps",
     "shown": {
       "live": "Apps ativos",
@@ -13521,7 +13492,8 @@
       "rowNumber": "Linha",
       "editCell": "Editar {column}",
       "selected": "{count, plural, one {# selecionado} other {# selecionados}}",
-      "clearSelection": "Limpar",
+      "clearSelection": "Limpar seleção",
+      "clearSelectionHint": "Limpar seleção (Esc)",
       "delete": "Excluir",
       "deleteTitle": "{count, plural, one {Excluir # registro?} other {Excluir # registros?}}",
       "deleteDescription": "Registros excluídos saem de todas as visualizações, e um gatilho da tabela que monitora exclusões é disparado para cada um. Você pode desfazer por alguns segundos.",
@@ -13532,7 +13504,25 @@
       "newRecordLine": "Novo registro: {column}",
       "newRecordPlaceholder": "Digite um(a) {column} e pressione Enter para adicionar um registro",
       "newRecordAdded": "Adicionado {value}",
-      "undo": "Desfazer"
+      "undo": "Desfazer",
+      "aggregate": {
+        "calculate": "Calcular",
+        "trigger": "Calcular para {column}",
+        "chosen": "{column}: {kind} {value}",
+        "none": "Nenhum",
+        "partial": "{loaded, plural, one {Sobre o # registro carregado até agora, não todos os correspondentes} other {Sobre os # registros carregados até agora, não todos os correspondentes}}",
+        "kinds": {
+          "count": "Contagem",
+          "empty": "Vazios",
+          "filled": "Preenchidos",
+          "checked": "Marcados",
+          "unchecked": "Desmarcados",
+          "sum": "Soma",
+          "average": "Média",
+          "min": "Mín",
+          "max": "Máx"
+        }
+      }
     },
     "filters": {
       "button": "Filtrar",
@@ -13716,7 +13706,6 @@
       },
       "write": "Escrever",
       "preview": "Pré-visualizar",
-      "expand": "Expandir editor",
       "hint": "Escreva em Markdown. Digite / para blocos ou cole imagens. Gerencie as propriedades do registro nas colunas da tabela.",
       "empty": "Nada para pré-visualizar ainda.",
       "done": "Concluído",
@@ -22761,6 +22750,12 @@
       "navigationHint": "As páginas ocultas continuam acessíveis por URL com as permissões necessárias. As definições da conta e a mudança de organização continuam disponíveis.",
       "simple": "Assistente simples",
       "presetsLabel": "Seleções prontas",
+      "presetUse": "Usar",
+      "presetUseHint": "Visão geral, chat, caixa de entrada, projetos, apps e documentos.",
+      "presetBuild": "Construir",
+      "presetBuildHint": "A predefinição da sua organização para a sua função. Muda quando a sua organização a altera.",
+      "presetAdminister": "Administrar",
+      "presetAdministerHint": "Todas as páginas que a sua organização lhe oferece, guardadas como a sua própria lista.",
       "presetDefault": "Padrão",
       "presetAll": "Tudo",
       "resetNavigation": "Redefinir para o padrão",

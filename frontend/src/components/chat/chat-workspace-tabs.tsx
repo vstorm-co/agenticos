@@ -1,6 +1,6 @@
 "use client";
 
-import { FolderOpen, Globe, Maximize2, Minimize2, Monitor, Shapes, X } from "lucide-react";
+import { FolderOpen, Globe, Monitor, Shapes, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { IconButton } from "@/components/ui";
 import { cn } from "@/lib/utils";
@@ -10,13 +10,7 @@ const PANELS = ["visuals", "browser", "desktop", "files"] as const;
 const ICONS = { visuals: Shapes, browser: Globe, desktop: Monitor, files: FolderOpen };
 
 /** One tab contract across the visual's top layer and the mounted browser/file panes. */
-export function ChatWorkspaceTabs({
-  panel,
-  canExpand = true,
-}: {
-  panel: WorkspacePanel;
-  canExpand?: boolean;
-}) {
+export function ChatWorkspaceTabs({ panel }: { panel: WorkspacePanel }) {
   const t = useTranslations("chat.workspace");
   const workspace = useChatWorkspace();
   if (!workspace?.shared || workspace.activePanel !== panel) return null;
@@ -80,27 +74,14 @@ export function ChatWorkspaceTabs({
           );
         })}
       </div>
-      <div className="flex shrink-0 items-center gap-1">
-        {canExpand && (
-          // Below the docked width the panel already covers the screen.
-          <IconButton
-            className="touch-hit hidden size-9 @min-[900px]/browser-layout:flex"
-            aria-label={t(workspace.fullscreen ? "dock" : "expand")}
-            title={t(workspace.fullscreen ? "dock" : "expand")}
-            onClick={() => workspace.setFullscreen(!workspace.fullscreen)}
-          >
-            {workspace.fullscreen ? <Minimize2 /> : <Maximize2 />}
-          </IconButton>
-        )}
-        <IconButton
-          className="touch-hit size-9"
-          aria-label={t("close")}
-          title={t("close")}
-          onClick={workspace.close}
-        >
-          <X />
-        </IconButton>
-      </div>
+      <IconButton
+        className="touch-hit size-9 shrink-0"
+        aria-label={t("close")}
+        title={t("close")}
+        onClick={workspace.close}
+      >
+        <X />
+      </IconButton>
     </header>
   );
 }

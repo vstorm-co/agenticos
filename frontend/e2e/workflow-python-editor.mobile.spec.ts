@@ -5,7 +5,6 @@ import type { WorkflowDetail, WorkflowList } from "@/lib/workflows/types";
 import { expect, test } from "./fixtures";
 import {
   AUTH_STATE,
-  PYTHON_EDITOR_ARGS,
   PYTHON_EDITOR_CODE,
   PYTHON_EDITOR_STEP,
   PYTHON_EDITOR_WORKFLOW,
@@ -58,36 +57,14 @@ test("tapping highlighted Python places the caret at that character on a phone",
   page,
 }) => {
   const step = await openStep(page);
-  await step.getByRole("button", { name: "Full view", exact: true }).click();
-  const full = page.getByRole("dialog", { name: "Code", exact: true });
-  const code = full.getByRole("textbox", { name: "Code", exact: true });
-  await expect(code).toBeFocused();
+  await expect(step.getByRole("button", { name: "Full view", exact: true })).toHaveCount(0);
+  const code = step.getByRole("textbox", { name: "Code", exact: true });
   const offset = 16;
-  const point = await caretPoint(full.locator("pre.hljs"), offset);
+  const point = await caretPoint(step.locator("pre.hljs"), offset);
   const bounds = await code.boundingBox();
-  if (bounds === null) throw new Error("The expanded code field has no visible bounds");
+  if (bounds === null) throw new Error("The code field has no visible bounds");
   await code.tap({ position: { x: point.x - bounds.x, y: point.y - bounds.y } });
   await expect
     .poll(() => code.evaluate((area: HTMLTextAreaElement) => area.selectionStart))
     .toBe(offset);
-});
-
-test("a long Python argument menu scrolls to the active option on a phone", async ({ page }) => {
-  const step = await openStep(page);
-  await step.getByRole("button", { name: "Full view", exact: true }).click();
-  const full = page.getByRole("dialog", { name: "Code", exact: true });
-  const code = full.getByRole("textbox", { name: "Code", exact: true });
-  await code.fill(PYTHON_EDITOR_CODE.slice(0, -2));
-  const menu = full.getByRole("listbox", { name: "Keys of args", exact: true });
-  await expect(menu.getByRole("option")).toHaveCount(PYTHON_EDITOR_ARGS.length);
-  await expect
-    .poll(() => menu.evaluate((list) => list.scrollHeight > list.clientHeight))
-    .toBe(true);
-  await expect(code).toBeInViewport();
-  await expect(full.getByRole("button", { name: "Done", exact: true })).toBeInViewport();
-
-  await code.press("ArrowUp");
-  const last = menu.getByRole("option").last();
-  await expect(last).toHaveAttribute("aria-selected", "true");
-  await expect(last).toBeInViewport({ ratio: 0.9 });
 });

@@ -20,14 +20,13 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
   Button,
-  FormField,
   Input,
 } from "@/components/ui";
 import { getErrorMessage } from "@/lib/api-error";
 import { ActiveSessions } from "@/components/dashboard/active-sessions";
 import { ActingCredentialsSection } from "@/components/settings/acting-credentials";
 import { TotpSettings } from "@/components/settings/totp-settings";
-import { SectionCard } from "@/components/settings/settings-section";
+import { SectionCard, SettingsRow } from "@/components/settings/settings-section";
 import { useAuth } from "@/hooks";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { useTranslations } from "next-intl";
@@ -96,24 +95,30 @@ export default function AccountSettingsPage() {
     <div className="flex min-w-0 flex-col gap-4">
       <SectionCard framed title={t("changePassword")} description={t("useStrongUniquePassword")}>
         <form
-          className="space-y-4"
           onSubmit={(event) => {
             event.preventDefault();
             void handleChangePassword();
           }}
         >
-          <FormField className="max-w-120" label={t("currentPassword")} htmlFor="current-pw">
-            <Input
-              id="current-pw"
-              disabled={saving}
-              type="password"
-              value={currentPassword}
-              onChange={(e) => setCurrentPassword(e.target.value)}
-              autoComplete="current-password"
-            />
-          </FormField>
-          <div className="grid max-w-2xl gap-4 sm:grid-cols-2">
-            <FormField label={t("newPassword")} htmlFor="new-pw">
+          <SettingsRow
+            label={t("currentPassword")}
+            htmlFor="current-pw"
+            control={
+              <Input
+                id="current-pw"
+                disabled={saving}
+                type="password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                autoComplete="current-password"
+                className="w-64 max-w-full"
+              />
+            }
+          />
+          <SettingsRow
+            label={t("newPassword")}
+            htmlFor="new-pw"
+            control={
               <Input
                 id="new-pw"
                 disabled={saving}
@@ -121,9 +126,14 @@ export default function AccountSettingsPage() {
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 autoComplete="new-password"
+                className="w-64 max-w-full"
               />
-            </FormField>
-            <FormField label={t("confirmNewPassword")} htmlFor="confirm-pw">
+            }
+          />
+          <SettingsRow
+            label={t("confirmNewPassword")}
+            htmlFor="confirm-pw"
+            control={
               <Input
                 id="confirm-pw"
                 disabled={saving}
@@ -131,10 +141,11 @@ export default function AccountSettingsPage() {
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 autoComplete="new-password"
+                className="w-64 max-w-full"
               />
-            </FormField>
-          </div>
-          <div className="pt-1">
+            }
+          />
+          <SettingsRow>
             <Button
               type="submit"
               loading={saving}
@@ -142,7 +153,7 @@ export default function AccountSettingsPage() {
             >
               {t("updatePassword")}
             </Button>
-          </div>
+          </SettingsRow>
         </form>
       </SectionCard>
       {user && !user.impersonation && <TotpSettings key={user.id} userId={user.id} />}

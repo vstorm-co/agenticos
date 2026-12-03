@@ -1098,13 +1098,6 @@ export const TOUR_STEPS: readonly TourStep[] = [
     optional: true,
   },
   {
-    id: "workflow-python-full-view",
-    page: WORKFLOW_DETAIL,
-    target: "workflow-python-full-view",
-    permission: Perm.workflowsView,
-    optional: true,
-  },
-  {
     id: "workflow-input-contract",
     page: WORKFLOW_DETAIL,
     target: "workflow-input-contract",
@@ -1670,29 +1663,6 @@ export const TOUR_STEPS: readonly TourStep[] = [
   },
   { id: "project-file-location", page: PROJECT_DETAIL, target: "project-file-location" },
   { id: "project-graph", page: PROJECT_DETAIL, target: "workspace-graph", optional: true },
-
-  {
-    id: "agent-editor-fullscreen",
-    page: AGENT_BUILDER,
-    target: "text-editor-expand",
-    activate: "agent-tab-build",
-    permission: Perm.agentsView,
-    optional: true,
-  },
-  {
-    id: "skill-editor-fullscreen",
-    page: ROUTES.SKILLS,
-    target: "text-editor-expand",
-    permission: Perm.skillsView,
-    optional: true,
-  },
-  {
-    id: "context-editor-fullscreen",
-    page: ROUTES.CONTEXT,
-    target: "text-editor-expand",
-    permission: Perm.contextView,
-    optional: true,
-  },
 
   // Other vendors' agents, reached over A2A (#2092). The list is what the page
   // is for; registering is `agents:edit`, which the button carries.

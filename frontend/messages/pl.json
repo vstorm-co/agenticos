@@ -172,7 +172,8 @@
     "backgroundWork": "Praca w tle",
     "developerAccess": "API i MCP",
     "subscriptions": "Subskrypcje",
-    "eventSources": "Źródła zdarzeń"
+    "eventSources": "Źródła zdarzeń",
+    "more": "Więcej"
   },
   "auth": {
     "mfa": {
@@ -1399,8 +1400,6 @@
     "browserLive": "Na żywo",
     "browserAgentCursor": "Agent",
     "browserStarting": "Otwieranie strony…",
-    "browserMaximize": "Maksymalizuj",
-    "browserRestore": "Wróć pod wiadomość",
     "browserShowSteps": "{count, plural, =0 {Kroki} one {# krok} few {# kroki} many {# kroków} other {# kroku}}",
     "browserOpenNewTab": "Otwórz w nowej karcie",
     "browserNoSteps": "Jeszcze bez kroków.",
@@ -1443,8 +1442,6 @@
       "browser": "Przeglądarka",
       "files": "Pliki",
       "resize": "Zmień szerokość obszaru roboczego",
-      "expand": "Rozwiń obszar roboczy",
-      "dock": "Przypnij obszar roboczy",
       "allFiles": "Wróć do wszystkich plików",
       "close": "Zamknij workspace",
       "desktop": "Pulpit",
@@ -1457,7 +1454,6 @@
       "revisionOf": "Poprawka: {title}",
       "showCode": "Pokaż kod",
       "showVisual": "Pokaż wizual",
-      "fullScreen": "Pełny ekran",
       "zoomIn": "Powiększ",
       "zoomOut": "Pomniejsz",
       "zoomReset": "Przywróć rozmiar",
@@ -1497,7 +1493,6 @@
       "followUpEdit": "Edytuj",
       "followUpDismiss": "Odrzuć",
       "openWorkspace": "Otwórz panel boczny",
-      "dockWorkspace": "Wróć do panelu bocznego",
       "closeWorkspace": "Zamknij wizualizację",
       "workspaceTitle": "Wizualizacja: {title}",
       "workspaceViews": "Widoki wizualizacji",
@@ -1763,7 +1758,6 @@
     "waitingForComputer": "Czekam na twój komputer. Otwórz na nim aplikację AgenticOS, a run będzie kontynuowany…",
     "browserShownInPanel": "{host} jest otwarte w panelu przeglądarki",
     "browserOpenPanel": "Otwórz obok czatu",
-    "browserDock": "Wróć obok czatu",
     "browserResize": "Zmień szerokość panelu bocznego",
     "computerLineUsed": "Korzystał z komputera",
     "queuedWaitingForNetwork": "Czeka na sieć",
@@ -2527,9 +2521,7 @@
       "notYours": "Retencja to ustawienie administratora",
       "askAnAdmin": "Jak długo ta organizacja trzyma swoje dane, ustawia Owner albo Admin. Poproś jedno z nich, jeśli trzeba to zmienić.",
       "howLongEachClassLives": "Jak długo żyje każda klasa",
-      "dataClass": "Dane",
       "keepForDays": "Trzymaj przez (dni)",
-      "whatSweeps": "Co się faktycznie dzieje",
       "deploymentPeriod": "Domyślna wdrożenia",
       "emptyPeriodHint": "Puste pole bez zmian korzysta z domyślnego okresu wdrożenia. Usunięcie ustawionego okresu oznacza prośbę o przechowywanie bez limitu czasu. Obok zobaczysz faktyczny okres stosowany przez wdrożenie.",
       "forEver": "na zawsze",
@@ -4157,6 +4149,7 @@
       "noDescription": "Brak opisu.",
       "readOnly": "Tylko odczyt",
       "archivedBadge": "Zarchiwizowana",
+      "statusActive": "Aktywna",
       "editedWhen": "edytowano {when}",
       "triggers": {
         "button": "Wyzwalacze",
@@ -6441,7 +6434,6 @@
   "ui": {
     "selectEmpty": "Na razie nie ma tu nic do wyboru",
     "clearFilters": "Wyczyść filtry",
-    "expandEditor": "Powiększ: {label}",
     "cancel": "Anuluj",
     "checkConnection": "Sprawdź połączenie i spróbuj ponownie.",
     "close": "Zamknij",
@@ -7618,18 +7610,6 @@
         "title": "Twoje dokumenty",
         "body": "Gdy agent zapisze plik, trafia tutaj - przeglądaj, podglądaj i pobieraj wszystko, co powstało w Twoich rozmowach."
       },
-      "agent-editor-fullscreen": {
-        "title": "Powiększ edytor",
-        "body": "Przycisk powiększania pozwala wygodnie czytać i edytować dokument. Zamknięcie powiększonego edytora zachowuje bieżącą wersję roboczą."
-      },
-      "skill-editor-fullscreen": {
-        "title": "Powiększ edytor",
-        "body": "Przycisk powiększania pozwala wygodnie czytać i edytować dokument. Zamknięcie powiększonego edytora zachowuje bieżący szkic."
-      },
-      "context-editor-fullscreen": {
-        "title": "Powiększ edytor",
-        "body": "Przycisk powiększania pozwala wygodnie czytać i edytować dokument. Zamknięcie powiększonego edytora zachowuje bieżący szkic."
-      },
       "workspaces-detail": {
         "title": "W folderze",
         "body": "Pliki jednego agenta, folder po folderze. Podejrzyj plik albo pobierz to, co agent dla Ciebie przygotował."
@@ -7881,15 +7861,15 @@
       },
       "chat-visual": {
         "title": "Rysunki",
-        "body": "Agent z Visuals rysuje tu diagramy, explainery i sceny 3D, na żywo, w trakcie pisania. Otwórz rysunek na pełnym ekranie, pobierz go, zapytaj o niego albo zapisz jako aplikację z linkiem do udostępnienia."
+        "body": "Agent z Visuals rysuje tu diagramy, explainery i sceny 3D, na żywo, w trakcie pisania. Otwórz rysunek obok czatu, pobierz go, zapytaj o niego albo zapisz jako aplikację z linkiem do udostępnienia."
       },
       "chat-workspace-tabs": {
         "title": "Jeden obszar roboczy obok czatu",
-        "body": "Przełączaj się między Wizualizacjami, Przeglądarką i Plikami. Wybrana strona i plik pozostają otwarte po zmianie karty. Rozwiń obszar roboczy, aby mieć więcej miejsca, lub zamknij go, by wrócić do rozmowy."
+        "body": "Przełączaj się między Wizualizacjami, Przeglądarką i Plikami. Wybrana strona i plik pozostają otwarte po zmianie karty. Zamknij obszar roboczy, by wrócić do rozmowy."
       },
       "chat-visual-workspace": {
         "title": "Strona obok rozmowy",
-        "body": "Otwórz wizualizację w panelu bocznym o regulowanej szerokości i korzystaj z niej podczas rozmowy. Przełączaj Podgląd i Kod, włącz pełny ekran lub zamknij panel bez resetowania kontrolek."
+        "body": "Otwórz wizualizację w panelu bocznym o regulowanej szerokości i korzystaj z niej podczas rozmowy. Przełączaj Podgląd i Kod albo zamknij panel bez resetowania kontrolek."
       },
       "chat-voice-call": {
         "title": "Porozmawiaj z agentem",
@@ -8141,15 +8121,11 @@
       },
       "workflow-python-actions": {
         "title": "Wywołuj narzędzia z Pythona",
-        "body": "Otwórz krok „Python z akcjami”, aby wywoływać narzędzia przez ich przestrzenie nazw. Wybierz „Powiąż funkcję”, aby przygotować wywołania wielokrotnego użytku, lub „Pełny widok”, aby powiększyć edytor skryptu."
+        "body": "Otwórz krok „Python z akcjami”, aby wywoływać narzędzia przez ich przestrzenie nazw. Wybierz „Powiąż funkcję”, aby przygotować wywołania wielokrotnego użytku."
       },
       "workflow-python-bind-function": {
         "title": "Powiąż funkcję",
         "body": "Wybierz akcję, nadaj jej nazwę w Pythonie i ustaw jej stałe parametry."
-      },
-      "workflow-python-full-view": {
-        "title": "Pełny widok",
-        "body": "Otwórz ten sam skrypt w większym widoku z numerami wierszy."
       },
       "improvement-check": {
         "title": "Sprawdzenie",
@@ -8791,9 +8767,6 @@
     "configureNamed": "Skonfiguruj {name} przed połączeniem",
     "configure": "Konfiguruj",
     "cardNotConnected": "Niepołączony",
-    "cardYours": "{count, plural, =1 {Twoje konto} few {Twoje # konta} many {Twoich # kont} other {Twoich # kont}}",
-    "cardOrganizations": "{count, plural, =1 {Konto organizacji} few {# konta organizacji} many {# kont organizacji} other {# kont organizacji}}",
-    "cardYoursAndOrganizations": "Twoje i organizacji",
     "accountActions": "Więcej dla {name}",
     "watch": "Obserwuj",
     "googleOAuthClientRequired": "Google wymaga identyfikatora klienta i sekretu z Google Cloud, zanim połączysz konto.",
@@ -13061,7 +13034,6 @@
     "pythonOverrideFields": "Opcjonalne nadpisania: {fields}. Pomiń te argumenty, aby użyć skonfigurowanych wartości.",
     "pythonResultFields": "Pola wyniku: {fields}",
     "codeArgKeys": "Klucze args",
-    "codeFullView": "Pełny widok",
     "codeKeysHint": "Tab wcina, a Shift+Tab cofa wcięcie. Naciśnij Esc, a potem Tab, by opuścić edytor.",
     "validationConfigNotSet": "Pole wymagane.",
     "versionCompare": "Porównaj ze szkicem",
@@ -13310,7 +13282,6 @@
     "noteSizeSmall": "Kompaktowa",
     "noteSizeWide": "Szeroka",
     "noteSizeLarge": "Duża",
-    "noteExpand": "Otwórz notatkę",
     "emailSender": "Konto nadawcy",
     "httpAuthTitle": "Uwierzytelnianie",
     "httpAuthMethod": "Sposób uwierzytelniania",
@@ -13489,6 +13460,7 @@
     "archivedWhy": "Nikt nie może otworzyć tej strony, a agent nie opublikuje jej ponownie. Po przywróceniu jej publiczny link pozostaje wyłączony, dopóki go nie włączysz.",
     "unarchive": "Przywróć",
     "archivedBadge": "Zarchiwizowany",
+    "statusPublished": "Opublikowany",
     "shownFilter": "Które aplikacje",
     "shown": {
       "live": "Aktywne aplikacje",
@@ -13828,7 +13800,8 @@
       "rowNumber": "Wiersz",
       "editCell": "Edytuj {column}",
       "selected": "{count, plural, one {# zaznaczony} few {# zaznaczone} many {# zaznaczonych} other {# zaznaczonego}}",
-      "clearSelection": "Wyczyść",
+      "clearSelection": "Wyczyść zaznaczenie",
+      "clearSelectionHint": "Wyczyść zaznaczenie (Esc)",
       "delete": "Usuń",
       "deleteTitle": "{count, plural, one {Usunąć # rekord?} few {Usunąć # rekordy?} many {Usunąć # rekordów?} other {Usunąć # rekordu?}}",
       "deleteDescription": "Usunięte rekordy znikają ze wszystkich widoków, a wyzwalacz tabeli obserwujący usunięcia uruchomi się dla każdego z nich. Przez kilka sekund można to cofnąć.",
@@ -13839,7 +13812,25 @@
       "newRecordLine": "Nowy rekord: {column}",
       "newRecordPlaceholder": "Wpisz {column} i naciśnij Enter, by dodać rekord",
       "newRecordAdded": "Dodano {value}",
-      "undo": "Cofnij"
+      "undo": "Cofnij",
+      "aggregate": {
+        "calculate": "Oblicz",
+        "trigger": "Oblicz dla kolumny {column}",
+        "chosen": "{column}: {kind} {value}",
+        "none": "Brak",
+        "partial": "{loaded, plural, one {Z # wczytanego dotąd rekordu, nie ze wszystkich pasujących} few {Z # wczytanych dotąd rekordów, nie ze wszystkich pasujących} many {Z # wczytanych dotąd rekordów, nie ze wszystkich pasujących} other {Z # wczytanego dotąd rekordu, nie ze wszystkich pasujących}}",
+        "kinds": {
+          "count": "Liczba",
+          "empty": "Puste",
+          "filled": "Wypełnione",
+          "checked": "Zaznaczone",
+          "unchecked": "Niezaznaczone",
+          "sum": "Suma",
+          "average": "Średnia",
+          "min": "Min",
+          "max": "Maks"
+        }
+      }
     },
     "filters": {
       "button": "Filtr",
@@ -14023,7 +14014,6 @@
       },
       "write": "Pisz",
       "preview": "Podgląd",
-      "expand": "Powiększ edytor",
       "hint": "Pisz w Markdown. Wpisz /, aby wstawić blok, lub wklej zdjęcie. Właściwości rekordu zmienisz w kolumnach tabeli.",
       "empty": "Nie ma jeszcze treści do podglądu.",
       "done": "Gotowe",
@@ -15353,7 +15343,6 @@
         },
         "press": "Naciśnij kombinację",
         "notBound": "Nieprzypisany",
-        "save": "Zapisz",
         "clear": "Wyczyść",
         "taken": "Nie udało się przypisać {accelerator}: zajmuje go inna aplikacja. Wybierz inną kombinację.",
         "dictate": {
@@ -22788,6 +22777,12 @@
       "navigationHint": "Ukryte strony nadal można otwierać po adresie URL, jeśli ma się uprawnienia. Ustawienia konta i zmiana organizacji pozostają dostępne.",
       "simple": "Prosty",
       "presetsLabel": "Gotowe zestawy",
+      "presetUse": "Korzystam",
+      "presetUseHint": "Przegląd, czat, Inbox, projekty, aplikacje i dokumenty.",
+      "presetBuild": "Buduję",
+      "presetBuildHint": "Domyślne menu organizacji dla Twojej roli. Zmienia się, gdy organizacja je zmieni.",
+      "presetAdminister": "Administruję",
+      "presetAdministerHint": "Każda strona, którą udostępnia Ci organizacja, zapisana jako Twoja własna lista.",
       "presetDefault": "Domyślny",
       "presetAll": "Wszystko",
       "resetNavigation": "Przywróć domyślne",

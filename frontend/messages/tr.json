@@ -385,7 +385,8 @@
     "whatsNewDescription": "Kullandığınız sürümdeki son değişiklikler.",
     "whatsNewDone": "Anladım",
     "developerAccess": "API ve MCP",
-    "eventSources": "Olay kaynakları"
+    "eventSources": "Olay kaynakları",
+    "more": "Daha fazla"
   },
   "layout": {
     "breadcrumb": "Gezinme yolu",
@@ -438,7 +439,6 @@
   },
   "ui": {
     "clearFilters": "Filtreleri temizle",
-    "expandEditor": "{label} alanını genişlet",
     "cancel": "İptal",
     "checkConnection": "Bağlantınızı kontrol edip tekrar deneyin.",
     "close": "Kapat",
@@ -1378,7 +1378,6 @@
     "pythonOverrideFields": "İsteğe bağlı geçersiz kılmalar: {fields}. Yapılandırılan değerleri kullanmak için bu argümanları atlayın.",
     "pythonResultFields": "Sonuç alanları: {fields}",
     "codeArgKeys": "args anahtarları",
-    "codeFullView": "Tam görünüm",
     "codeKeysHint": "Tab girinti ekler, Shift+Tab girintiyi azaltır. Düzenleyiciden çıkmak için Esc, ardından Tab tuşuna basın.",
     "created": "Workflow oluşturuldu",
     "duplicated": "Workflow çoğaltıldı",
@@ -1823,7 +1822,6 @@
     "noteSizeSmall": "Kompakt",
     "noteSizeWide": "Geniş",
     "noteSizeLarge": "Büyük",
-    "noteExpand": "Notu aç",
     "emailSender": "Gönderen hesabı",
     "httpAuthTitle": "Kimlik doğrulama",
     "httpAuthMethod": "Kimlik doğrulama yöntemi",
@@ -2009,6 +2007,7 @@
       "editCell": "{column} sütununu düzenle",
       "selected": "{count, plural, one {# seçili} other {# seçili}}",
       "clearSelection": "Seçimi temizle",
+      "clearSelectionHint": "Seçimi temizle (Esc)",
       "delete": "Sil",
       "deleteTitle": "{count, plural, one {# kayıt silinsin mi?} other {# kayıt silinsin mi?}}",
       "deleteDescription": "Silinen kayıtlar tüm görünümlerden kaldırılır ve silme işlemlerini izleyen bir table trigger her kayıt için çalışır. İşlemi birkaç saniye içinde geri alabilirsiniz.",
@@ -2019,7 +2018,25 @@
       "newRecordLine": "Yeni kayıt: {column}",
       "newRecordPlaceholder": "Bir {column} değeri yazıp kayıt eklemek için Enter tuşuna basın",
       "newRecordAdded": "Eklendi: {value}",
-      "undo": "Geri al"
+      "undo": "Geri al",
+      "aggregate": {
+        "calculate": "Hesapla",
+        "trigger": "{column} için hesapla",
+        "chosen": "{column}: {kind} {value}",
+        "none": "Yok",
+        "partial": "{loaded, plural, one {Şimdiye kadar yüklenen # kayıt üzerinden, eşleşenlerin tümü değil} other {Şimdiye kadar yüklenen # kayıt üzerinden, eşleşenlerin tümü değil}}",
+        "kinds": {
+          "count": "Sayı",
+          "empty": "Boş",
+          "filled": "Dolu",
+          "checked": "İşaretli",
+          "unchecked": "İşaretsiz",
+          "sum": "Toplam",
+          "average": "Ortalama",
+          "min": "En küçük",
+          "max": "En büyük"
+        }
+      }
     },
     "filters": {
       "button": "Filtrele",
@@ -2267,7 +2284,6 @@
       },
       "write": "Yaz",
       "preview": "Önizle",
-      "expand": "Düzenleyiciyi genişlet",
       "hint": "Markdown yazın. Blok eklemek için / yazın veya görsel yapıştırın. Kayıt özelliklerini tablo sütunlarından yönetin.",
       "empty": "Önizlenecek içerik yok.",
       "done": "Tamam",
@@ -2579,6 +2595,7 @@
     "archivedWhy": "Kimse bu sayfayı açamaz ve agent yeniden yayımlayamaz. Geri yükledikten sonra siz etkinleştirene kadar herkese açık bağlantısı kapalı kalır.",
     "unarchive": "Geri yükle",
     "archivedBadge": "Arşivlendi",
+    "statusPublished": "Yayınlandı",
     "shownFilter": "Gösterilecek uygulamalar",
     "shown": {
       "live": "Etkin uygulamalar",
@@ -2660,9 +2677,7 @@
       "notYours": "Saklama süresi bir yönetici ayarıdır",
       "askAnAdmin": "Bu kuruluşun verilerinin ne kadar süre saklanacağını Sahip veya Yönetici belirler. Değişmesi gerekiyorsa onlardan birine sorun.",
       "howLongEachClassLives": "Her veri türünün saklanma süresi",
-      "dataClass": "Veri",
       "keepForDays": "Saklama süresi (gün)",
-      "whatSweeps": "Temizleme işleminin etkisi",
       "deploymentPeriod": "Dağıtım varsayılanı",
       "emptyPeriodHint": "Değiştirilmemiş boş alan dağıtımın varsayılanını kullanır. Ayarlanmış bir süreyi silmek, süresiz saklama isteği gönderir. Geçerli süre, dağıtımın uygulayacağı kuralı gösterir.",
       "forEver": "süresiz",
@@ -3763,6 +3778,7 @@
       "noDescription": "Henüz açıklama yok.",
       "readOnly": "Salt okunur",
       "archivedBadge": "Arşivlendi",
+      "statusActive": "Etkin",
       "editedWhen": "düzenlendi {when}",
       "triggers": {
         "button": "Tetikleyiciler",
@@ -5254,9 +5270,6 @@
     "configureNamed": "Bağlanmadan önce {name} öğesini yapılandırın",
     "configure": "Yapılandır",
     "cardNotConnected": "Bağlı değil",
-    "cardYours": "{count, plural, =1 {Hesabınız} other {# hesabınız}}",
-    "cardOrganizations": "{count, plural, =1 {Kuruluşun hesabı} other {Kuruluşun # hesabı}}",
-    "cardYoursAndOrganizations": "Sizin ve kuruluşun",
     "accountActions": "{name} için diğer işlemler",
     "watch": "İzle",
     "onboarding": {
@@ -9046,18 +9059,6 @@
         "title": "Belgeleriniz",
         "body": "Bir agent dosya kaydettiğinde burada görünür. Konuşmalarınızın oluşturduğu dosyalara göz atın, önizleyin veya indirin."
       },
-      "agent-editor-fullscreen": {
-        "title": "Düzenleyiciyi genişletin",
-        "body": "Belgenin tamamını okumak veya düzenlemek için genişlet düğmesini kullanın. Genişletilmiş düzenleyiciyi kapatınca geçerli taslağınız korunur."
-      },
-      "skill-editor-fullscreen": {
-        "title": "Düzenleyiciyi genişletin",
-        "body": "Belgenin tamamını okumak veya düzenlemek için genişlet düğmesini kullanın. Genişletilmiş düzenleyiciyi kapatınca geçerli taslağınız korunur."
-      },
-      "context-editor-fullscreen": {
-        "title": "Düzenleyiciyi genişletin",
-        "body": "Belgenin tamamını okumak veya düzenlemek için genişlet düğmesini kullanın. Genişletilmiş düzenleyiciyi kapatınca geçerli taslağınız korunur."
-      },
       "workspaces-detail": {
         "title": "Klasörün içi",
         "body": "Bir agent’ın dosyaları, klasörlere göre düzenlenir. Dosyayı önizleyin veya agent’ın sizin için oluşturduğu dosyaları indirin."
@@ -9172,15 +9173,15 @@
       },
       "chat-visual": {
         "title": "Çizimler",
-        "body": "Visuals capability’si olan agent, yazarken diyagramları, açıklayıcı görselleri ve 3D sahneleri burada canlı olarak çizer. Tam ekran açın, indirin, hakkında soru sorun veya paylaşılabilir bağlantıyla uygulama olarak kaydedin."
+        "body": "Visuals capability’si olan agent, yazarken diyagramları, açıklayıcı görselleri ve 3D sahneleri burada canlı olarak çizer. Sohbetin yanında açın, indirin, hakkında soru sorun veya paylaşılabilir bağlantıyla uygulama olarak kaydedin."
       },
       "chat-workspace-tabs": {
         "title": "Sohbetinin yanında tek çalışma alanı",
-        "body": "Buradan Görseller, Tarayıcı ve Dosyalar arasında geçiş yap. Sekme değiştirdiğinde seçtiğin sayfa ve dosya açık kalır. Daha fazla alan için çalışma alanını genişlet veya sohbete dönmek için kapat."
+        "body": "Buradan Görseller, Tarayıcı ve Dosyalar arasında geçiş yap. Sekme değiştirdiğinde seçtiğin sayfa ve dosya açık kalır. Sohbete dönmek için çalışma alanını kapat."
       },
       "chat-visual-workspace": {
         "title": "Sohbetinizin yanında bir sayfa",
-        "body": "Sohbete devam ederken görseli kullanmak için genişliği ayarlanabilir yan panelde açın. Kontrolleri sıfırlamadan Önizleme ve Kod arasında geçiş yapın, tam ekranı açın veya paneli kapatın."
+        "body": "Sohbete devam ederken görseli kullanmak için genişliği ayarlanabilir yan panelde açın. Kontrolleri sıfırlamadan Önizleme ve Kod arasında geçiş yapın veya paneli kapatın."
       },
       "chat-voice-call": {
         "title": "Agent’la konuşun",
@@ -9340,15 +9341,11 @@
       },
       "workflow-python-actions": {
         "title": "Python’dan araç çağırın",
-        "body": "Araçları ad alanları üzerinden çağırmak için Eylemlerle Python adımını açın. Yeniden kullanılabilir çağrılar için İşlev bağla, daha büyük bir betik düzenleyicisi için Tam görünüm seçeneğini kullanın."
+        "body": "Araçları ad alanları üzerinden çağırmak için Eylemlerle Python adımını açın. Yeniden kullanılabilir çağrılar için İşlev bağla seçeneğini kullanın."
       },
       "workflow-python-bind-function": {
         "title": "İşlev bağla",
         "body": "Bir eylem seçin, ona bir Python adı verin ve sabit ayarlarını yapılandırın."
-      },
-      "workflow-python-full-view": {
-        "title": "Tam görünüm",
-        "body": "Aynı betiği satır numaralarıyla daha geniş bir görünümde açın."
       },
       "chat-coding-settings": {
         "body": "Yüklü kodlama agent’ından bir model ve akıl yürütme düzeyi seçin. Seçimler bu konuşmaya özeldir; boş bırakırsanız kodlama agent’ının kendi ayarları kullanılır.",
@@ -10470,8 +10467,6 @@
     "browserLive": "Canlı",
     "browserAgentCursor": "Agent",
     "browserStarting": "Sayfa açılıyor…",
-    "browserMaximize": "Büyüt",
-    "browserRestore": "Mesajın altına geri al",
     "browserShowSteps": "{count, plural, =0 {Adımlar} one {# adım} other {# adım}}",
     "browserOpenNewTab": "Yeni sekmede aç",
     "browserNoSteps": "Henüz adım yok.",
@@ -10514,8 +10509,6 @@
       "browser": "Tarayıcı",
       "files": "Dosyalar",
       "resize": "Çalışma alanını yeniden boyutlandır",
-      "expand": "Çalışma alanını genişlet",
-      "dock": "Çalışma alanını sabitle",
       "allFiles": "Tüm dosyalara dön",
       "close": "Workspace’i kapat",
       "desktop": "Masaüstü",
@@ -10528,7 +10521,6 @@
       "revisionOf": "{title} öğesinin yeni sürümü",
       "showCode": "Kodu göster",
       "showVisual": "Görseli göster",
-      "fullScreen": "Tam ekran",
       "zoomIn": "Yakınlaştır",
       "zoomOut": "Uzaklaştır",
       "zoomReset": "Yakınlaştırmayı sıfırla",
@@ -10568,7 +10560,6 @@
       "followUpEdit": "Düzenle",
       "followUpDismiss": "Kapat",
       "openWorkspace": "Yan paneli aç",
-      "dockWorkspace": "Yan panele dön",
       "closeWorkspace": "Görseli kapat",
       "workspaceTitle": "Görsel: {title}",
       "workspaceViews": "Görsel görünümleri",
@@ -10832,7 +10823,6 @@
     "waitingForComputer": "Bilgisayarınız bekleniyor. AgenticOS app'ini açın; run kaldığı yerden devam eder…",
     "browserShownInPanel": "{host} browser panelinde açık",
     "browserOpenPanel": "Chat'in yanında aç",
-    "browserDock": "Chat'in yanına geri al",
     "browserResize": "Yan paneli yeniden boyutlandır",
     "computerLineUsed": "Bilgisayar kullandı",
     "queuedWaitingForNetwork": "Ağ bekleniyor",
@@ -12786,7 +12776,6 @@
         },
         "press": "Bir tuş kombinasyonuna basın",
         "notBound": "Atanmamış",
-        "save": "Kaydet",
         "clear": "Temizle",
         "taken": "{accelerator} atanamadı: başka bir uygulama kullanıyor. Başka bir kombinasyon seçin.",
         "dictate": {
@@ -19126,7 +19115,13 @@
         "viewer": "İzleyici"
       },
       "loadError": "Konsol tercihleri yüklenemedi.",
-      "customizeNavigation": "Kenar çubuğunu özelleştir"
+      "customizeNavigation": "Kenar çubuğunu özelleştir",
+      "presetUse": "Kullan",
+      "presetUseHint": "Kontrol paneli, sohbet, gelen kutusu, projeler, uygulamalar ve belgeler.",
+      "presetBuild": "Oluştur",
+      "presetBuildHint": "Kuruluşunuzun rolünüz için varsayılanı. Kuruluşunuz değiştirdiğinde o da değişir.",
+      "presetAdminister": "Yönet",
+      "presetAdministerHint": "Kuruluşunuzun size sunduğu her sayfa, kendi listeniz olarak saklanır."
     },
     "catalogs": {
       "personalTitle": "Kataloglar",

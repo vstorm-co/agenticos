@@ -12,7 +12,7 @@ export default function MobileAppPage() {
   const t = useTranslations("mobile.settings");
 
   return (
-    <div className="space-y-6">
+    <div className="flex min-w-0 flex-1 flex-col gap-4">
       <SectionHeading title={t("heading")} />
       <MobileSettingsPanel />
       <MobileSetupPanel />

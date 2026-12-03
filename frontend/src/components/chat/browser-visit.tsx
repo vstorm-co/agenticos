@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, Globe, Maximize2, Minimize2 } from "lucide-react";
+import { ArrowUpRight, Globe, PanelRightClose, PanelRightOpen } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { LinkFavicon } from "./link-favicon";
 
@@ -24,7 +24,7 @@ export function BrowserVisit({
   const t = useTranslations("chat");
   const host = url ? new URL(url).hostname.replace(/^www\./, "") : null;
   const label = title || (host ? t("browserLineBrowsed", { host }) : t("browserLineBrowsedWeb"));
-  const PanelIcon = expanded ? Minimize2 : Maximize2;
+  const PanelIcon = expanded ? PanelRightClose : PanelRightOpen;
   const content = (
     <>
       {url ? (

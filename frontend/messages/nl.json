@@ -2433,8 +2433,6 @@
     "browserLive": "Live",
     "browserAgentCursor": "Agent",
     "browserStarting": "De pagina openen…",
-    "browserMaximize": "Maximaliseren",
-    "browserRestore": "Terug onder het bericht",
     "browserShowSteps": "{count, plural, =0 {Stappen} one {# stap} other {# stappen}}",
     "browserOpenNewTab": "Openen in een nieuw tabblad",
     "browserNoSteps": "Nog geen stappen.",
@@ -2478,7 +2476,6 @@
       "revisionOf": "Herziening van {title}",
       "showCode": "Code tonen",
       "showVisual": "Visual tonen",
-      "fullScreen": "Volledig scherm",
       "zoomIn": "Inzoomen",
       "zoomOut": "Uitzoomen",
       "zoomReset": "Zoom herstellen",
@@ -2518,7 +2515,6 @@
       "preparingPng": "PNG voorbereiden…",
       "pngDownloadFailed": "De PNG kon niet worden gedownload. Probeer het opnieuw.",
       "openWorkspace": "Zijpaneel openen",
-      "dockWorkspace": "Terug naar zijpaneel",
       "closeWorkspace": "Visual sluiten",
       "workspaceTitle": "Visual: {title}",
       "workspaceViews": "Weergaven van de visual",
@@ -2784,7 +2780,6 @@
     "waitingForComputer": "Wachten op je computer. Open de AgenticOS-app erop en de run gaat verder…",
     "browserShownInPanel": "{host} is geopend in het browserpaneel",
     "browserOpenPanel": "Openen naast de chat",
-    "browserDock": "Terug naast de chat",
     "browserResize": "Zijpaneel van grootte veranderen",
     "computerLineUsed": "Een computer gebruikt",
     "queuedWaitingForNetwork": "Wachten op het netwerk",
@@ -2927,8 +2922,6 @@
       "browser": "Browser",
       "files": "Bestanden",
       "resize": "Grootte van workspace wijzigen",
-      "expand": "Workspace vergroten",
-      "dock": "Workspace vastzetten",
       "allFiles": "Terug naar alle bestanden",
       "close": "Workspace sluiten",
       "desktop": "Bureaublad",
@@ -5138,9 +5131,6 @@
     "configureNamed": "{name} configureren vóór het koppelen",
     "configure": "Configureren",
     "cardNotConnected": "Niet gekoppeld",
-    "cardYours": "{count, plural, =1 {Je account} other {Je # accounts}}",
-    "cardOrganizations": "{count, plural, =1 {Het account van de organisatie} other {De # accounts van de organisatie}}",
-    "cardYoursAndOrganizations": "Van jou en van de organisatie",
     "accountActions": "Meer voor {name}",
     "watch": "Bewaken",
     "trustReadOnlyHints": "Evals tools laten aanroepen die deze server als alleen-lezen en closed-world markeert",
@@ -5274,7 +5264,8 @@
     "backgroundWork": "Achtergrondwerk",
     "developerAccess": "API en MCP",
     "subscriptions": "Abonnementen",
-    "eventSources": "Gebeurtenisbronnen"
+    "eventSources": "Gebeurtenisbronnen",
+    "more": "Meer"
   },
   "navigation": {
     "dashboard": "Dashboard",
@@ -5850,18 +5841,6 @@
         "title": "Je documenten",
         "body": "Als een agent een bestand opslaat, komt het hier terecht - blader, bekijk en download wat je gesprekken hebben opgeleverd."
       },
-      "agent-editor-fullscreen": {
-        "title": "De editor vergroten",
-        "body": "Gebruik de vergrootknop om het hele document te lezen of te bewerken. Als je de vergrote editor sluit, blijft je huidige concept bewaard."
-      },
-      "skill-editor-fullscreen": {
-        "title": "De editor vergroten",
-        "body": "Gebruik de vergrootknop om het hele document te lezen of te bewerken. Als je de vergrote editor sluit, blijft je huidige concept bewaard."
-      },
-      "context-editor-fullscreen": {
-        "title": "De editor vergroten",
-        "body": "Gebruik de vergrootknop om het hele document te lezen of te bewerken. Als je de vergrote editor sluit, blijft je huidige concept bewaard."
-      },
       "workspaces-detail": {
         "title": "Binnen een map",
         "body": "De bestanden van één agent, map per map. Bekijk een bestand, of download wat een agent voor je heeft gemaakt."
@@ -6109,7 +6088,7 @@
       },
       "chat-visual": {
         "title": "Tekeningen",
-        "body": "Een agent met Visuals tekent hier diagrammen, uitleg en 3D-scènes, live terwijl hij ze schrijft. Open er een op volledig scherm, download hem, stel er vragen over, of sla hem op als app met een link die je kunt delen."
+        "body": "Een agent met Visuals tekent hier diagrammen, uitleg en 3D-scènes, live terwijl hij ze schrijft. Open er een naast de chat, download hem, stel er vragen over, of sla hem op als app met een link die je kunt delen."
       },
       "chat-voice-call": {
         "title": "Praat met de agent",
@@ -6701,15 +6680,11 @@
       },
       "workflow-python-actions": {
         "title": "Tools aanroepen vanuit Python",
-        "body": "Open een stap Python met acties om tools via hun naamruimte aan te roepen. Kies ‘Functie koppelen’ voor herbruikbare aanroepen en ‘Volledige weergave’ voor een grotere scripteditor."
+        "body": "Open een stap Python met acties om tools via hun naamruimte aan te roepen. Kies ‘Functie koppelen’ voor herbruikbare aanroepen."
       },
       "workflow-python-bind-function": {
         "title": "Functie koppelen",
         "body": "Kies een actie, geef deze een Python-naam en stel de vaste instellingen in."
-      },
-      "workflow-python-full-view": {
-        "title": "Volledige weergave",
-        "body": "Open hetzelfde script in een grotere weergave met regelnummers."
       },
       "project-resources": {
         "title": "Houd gerelateerde bronnen bij elkaar",
@@ -6717,11 +6692,11 @@
       },
       "chat-workspace-tabs": {
         "title": "Eén workspace naast je chat",
-        "body": "Wissel hier tussen Visuals, Browser en Bestanden. Je geselecteerde pagina en bestand blijven open wanneer je van tabblad wisselt. Vergroot de workspace voor meer ruimte of sluit deze om terug te keren naar het gesprek."
+        "body": "Wissel hier tussen Visuals, Browser en Bestanden. Je geselecteerde pagina en bestand blijven open wanneer je van tabblad wisselt. Sluit de workspace om terug te keren naar het gesprek."
       },
       "chat-visual-workspace": {
         "title": "Een pagina naast je chat",
-        "body": "Open een visual in het zijpaneel met aanpasbare grootte om verder te chatten terwijl je de visual gebruikt. Wissel tussen Voorbeeld en Code, vergroot het paneel of sluit het zonder de bedieningselementen opnieuw in te stellen."
+        "body": "Open een visual in het zijpaneel met aanpasbare grootte om verder te chatten terwijl je de visual gebruikt. Wissel tussen Voorbeeld en Code, of sluit het paneel zonder de bedieningselementen opnieuw in te stellen."
       },
       "skills-arrange": {
         "title": "De bibliotheek ordenen",
@@ -7388,9 +7363,7 @@
       "notYours": "Bewaring is een instelling van een beheerder",
       "askAnAdmin": "Hoe lang deze organisatie haar gegevens bewaart, wordt ingesteld door een Eigenaar of een Beheerder. Vraag het aan een van hen als het moet veranderen.",
       "howLongEachClassLives": "Hoe lang elke categorie blijft",
-      "dataClass": "Gegevens",
       "keepForDays": "Bewaren gedurende (dagen)",
-      "whatSweeps": "Wat er echt gebeurt",
       "deploymentPeriod": "Standaardinstelling",
       "emptyPeriodHint": "Een leeg veld dat je ongemoeid laat gebruikt de standaardinstelling van de implementatie. Wis je een ingestelde termijn, dan vraag je om onbeperkte bewaring. Bij de effectieve termijn staat welke termijn geldt.",
       "forEver": "voor altijd",
@@ -9248,6 +9221,7 @@
       "noDescription": "Nog geen beschrijving.",
       "readOnly": "Alleen lezen",
       "archivedBadge": "Gearchiveerd",
+      "statusActive": "Actief",
       "editedWhen": "bewerkt {when}",
       "triggers": {
         "button": "Triggers",
@@ -10565,7 +10539,6 @@
   "ui": {
     "selectEmpty": "Nog niets om uit te kiezen",
     "clearFilters": "Filters wissen",
-    "expandEditor": "{label} vergroten",
     "cancel": "Annuleren",
     "checkConnection": "Controleer je verbinding en probeer het opnieuw.",
     "close": "Sluiten",
@@ -11500,7 +11473,6 @@
         },
         "press": "Druk op een combinatie",
         "notBound": "Niet ingesteld",
-        "save": "Opslaan",
         "clear": "Wissen",
         "taken": "{accelerator} kon niet worden ingesteld: een andere applicatie gebruikt hem. Kies een andere combinatie.",
         "dictate": {
@@ -12730,7 +12702,6 @@
       "unclosedQuote": "Een aanhalingsteken in het commando wordt nooit gesloten."
     },
     "codeArgKeys": "Sleutels van args",
-    "codeFullView": "Volledige weergave",
     "codeKeysHint": "Tab springt in en Shift+Tab springt terug. Druk op Esc en dan op Tab om de editor te verlaten.",
     "validationConfigNotSet": "Verplicht.",
     "versionCompare": "Vergelijken met concept",
@@ -12979,7 +12950,6 @@
     "noteSizeSmall": "Compact",
     "noteSizeWide": "Breed",
     "noteSizeLarge": "Groot",
-    "noteExpand": "Notitie openen",
     "emailSender": "Afzenderaccount",
     "httpAuthTitle": "Authenticatie",
     "httpAuthMethod": "Authenticatiemethode",
@@ -13182,6 +13152,7 @@
     "archivedWhy": "Niemand kan deze pagina openen en de agent kan haar niet opnieuw publiceren. Na het herstellen blijft de openbare link uit tot je hem inschakelt.",
     "unarchive": "Herstellen",
     "archivedBadge": "Gearchiveerd",
+    "statusPublished": "Gepubliceerd",
     "shownFilter": "Welke apps",
     "shown": {
       "live": "Actieve apps",
@@ -13521,7 +13492,8 @@
       "rowNumber": "Rij",
       "editCell": "{column} bewerken",
       "selected": "{count, plural, one {# geselecteerd} other {# geselecteerd}}",
-      "clearSelection": "Wissen",
+      "clearSelection": "Selectie wissen",
+      "clearSelectionHint": "Selectie wissen (Esc)",
       "delete": "Verwijderen",
       "deleteTitle": "{count, plural, one {# record verwijderen?} other {# records verwijderen?}}",
       "deleteDescription": "Verwijderde records verdwijnen uit elke weergave, en een tabeltrigger die verwijderingen bewaakt, gaat voor elk af. Je kunt het een paar seconden ongedaan maken.",
@@ -13532,7 +13504,25 @@
       "newRecordLine": "Nieuw record: {column}",
       "newRecordPlaceholder": "Typ een {column} en druk op Enter om een record toe te voegen",
       "newRecordAdded": "{value} toegevoegd",
-      "undo": "Ongedaan maken"
+      "undo": "Ongedaan maken",
+      "aggregate": {
+        "calculate": "Berekenen",
+        "trigger": "Berekenen voor {column}",
+        "chosen": "{column}: {kind} {value}",
+        "none": "Geen",
+        "partial": "{loaded, plural, one {Over het # tot nu toe geladen record, niet alle overeenkomende} other {Over de # tot nu toe geladen records, niet alle overeenkomende}}",
+        "kinds": {
+          "count": "Aantal",
+          "empty": "Leeg",
+          "filled": "Gevuld",
+          "checked": "Aangevinkt",
+          "unchecked": "Niet aangevinkt",
+          "sum": "Som",
+          "average": "Gemiddelde",
+          "min": "Min",
+          "max": "Max"
+        }
+      }
     },
     "filters": {
       "button": "Filter",
@@ -13716,7 +13706,6 @@
       },
       "write": "Schrijven",
       "preview": "Voorbeeld",
-      "expand": "Editor vergroten",
       "hint": "Schrijf Markdown. Typ / voor blokken of plak afbeeldingen. Beheer recordeigenschappen in tabelkolommen.",
       "empty": "Nog niets om te tonen.",
       "done": "Klaar",
@@ -22761,6 +22750,12 @@
       "navigationHint": "Verborgen pagina’s blijven met de juiste rechten via hun URL bereikbaar. Accountinstellingen en wisselen van organisatie blijven beschikbaar.",
       "simple": "Eenvoudige assistent",
       "presetsLabel": "Kant-en-klare selecties",
+      "presetUse": "Gebruiken",
+      "presetUseHint": "Overzicht, chat, inbox, projecten, apps en documenten.",
+      "presetBuild": "Bouwen",
+      "presetBuildHint": "De standaard van je organisatie voor je rol. Die verandert mee wanneer je organisatie hem aanpast.",
+      "presetAdminister": "Beheren",
+      "presetAdministerHint": "Elke pagina die je organisatie je aanbiedt, bewaard als je eigen lijst.",
       "presetDefault": "Standaard",
       "presetAll": "Alles",
       "resetNavigation": "Standaard herstellen",
