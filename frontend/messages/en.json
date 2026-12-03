@@ -422,6 +422,7 @@
     "noModelAskAdmin": "Models are added in the Builder by a member who manages connections. Once one exists, it can be chosen here.",
     "noNote": "No note",
     "noProviderKeyAddOneHere": "No {provider} key in the vault yet. Add one here and it is stored for every agent in this organization.",
+    "proxyKeyOptional": "Only if your {provider} checks a key: add it here and it is stored for every agent in this organization.",
     "noProviderKeyAskSomebody": "No {provider} key in the vault yet, and storing one needs a permission you do not hold. Somebody who can manage this organization's vault has to add it before this model will run.",
     "noSandboxConnectionRegistered": "No sandbox connection registered",
     "noSecretOfKind": "No {kind} secret in the vault",

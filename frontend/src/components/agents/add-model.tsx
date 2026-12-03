@@ -431,6 +431,9 @@ export function AddModel({
   // A model server on the organization's own network: the endpoint is what it
   // needs, and asking for a key it does not have sent people to the vault.
   const selfHosted = SELF_HOSTED.has(providerId);
+  // Ollama has no keys; a LiteLLM proxy may check a master key, so the field
+  // stays on offer there, as an option rather than a missing requirement.
+  const proxyKeyOptional = providerId === "litellm";
   // Only `openai` and `azure` serve both of OpenAI's APIs; for every other
   // provider there is nothing to choose and the field is not drawn.
   // What the provider publishes, where it publishes anything. Cached hard: a
@@ -941,16 +944,18 @@ export function AddModel({
               </>
             )}
 
-            {keys.length === 0 && !selfHosted && (
+            {keys.length === 0 && (!selfHosted || (proxyKeyOptional && canStoreKey)) && (
               <div className="space-y-2">
                 {/* The sentence stays either way: a panel that simply drops the
                   form leaves somebody staring at a submit they cannot enable
                   with nothing saying why. What changes is what it points at -
                   a field here, or the person who may fill one in. */}
                 <p className="text-muted-foreground text-xs">
-                  {canStoreKey
-                    ? t("noProviderKeyAddOneHere", { provider: provider.label })
-                    : t("noProviderKeyAskSomebody", { provider: provider.label })}
+                  {proxyKeyOptional
+                    ? t("proxyKeyOptional", { provider: provider.label })
+                    : canStoreKey
+                      ? t("noProviderKeyAddOneHere", { provider: provider.label })
+                      : t("noProviderKeyAskSomebody", { provider: provider.label })}
                 </p>
                 {canStoreKey && isChatGPTSignInKind(provider.kind) && (
                   <InlineChatGPTSignIn

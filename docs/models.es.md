@@ -1,5 +1,5 @@
 ---
-source_sha: "a91516dcd92f"
+source_sha: "30f73844f63e"
 ---
 
 # Modelos y providers { #models-and-providers }
@@ -547,7 +547,8 @@ un caso especial.
 campo de la clave pasa a ser opcional en cuanto se rellena uno. Sin endpoint el
 perfil se rechaza: no hay una API pública a la que recurrir ni nada con lo que
 autenticarse. Por eso el formulario para añadir un modelo pide a Ollama y a un proxy
-de LiteLLM el endpoint, con un ejemplo local, y ninguna clave.
+de LiteLLM el endpoint, con un ejemplo local. A Ollama no le pide clave; un proxy
+de LiteLLM que comprueba una master key puede recibirla como opción.
 
 !!! note "Lo que marca un perfil como autoalojado es el endpoint, no `keyless`"
 

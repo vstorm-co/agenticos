@@ -1,5 +1,5 @@
 ---
-source_sha: "a91516dcd92f"
+source_sha: "30f73844f63e"
 ---
 
 # Modele i providery { #models-and-providers }
@@ -534,7 +534,8 @@ szczególny.
 Pole klucza staje się opcjonalne, gdy tylko endpoint zostanie wypełniony. Bez
 endpointu profil jest odrzucany: nie ma publicznego API, na które można by spaść,
 ani nic, czym się uwierzytelnić. Dlatego formularz dodawania modelu pyta Ollamę i
-proxy LiteLLM o endpoint, z lokalnym przykładem, a nie o klucz.
+proxy LiteLLM o endpoint, z lokalnym przykładem. Od Ollamy nie chce klucza;
+proxy LiteLLM, które sprawdza master key, może go dostać jako opcję.
 
 !!! note "To endpoint oznacza profil jako samodzielnie hostowany, a nie `keyless`"
 

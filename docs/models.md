@@ -523,7 +523,8 @@ of treating a missing value as a special case.
 key field goes optional as soon as one is filled in. Without an endpoint the
 profile is refused: there is no public API to fall back on and nothing to
 authenticate with. The add model form therefore asks Ollama and a LiteLLM proxy
-for the endpoint, with a local example, and no key.
+for the endpoint, with a local example. It asks Ollama for no key; a LiteLLM
+proxy that checks a master key can be given one, as an option.
 
 !!! note "The endpoint is what marks a profile self-hosted, not `keyless`"
 

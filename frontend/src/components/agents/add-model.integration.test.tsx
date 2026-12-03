@@ -698,6 +698,22 @@ describe("a model server the organization runs itself", () => {
     );
     expect(screen.queryByText(/No Ollama key in the vault yet/)).toBeNull();
   });
+
+  it("offers a LiteLLM proxy an optional key, for a proxy that checks one", async () => {
+    state.purposes = [...state.purposes, purpose("litellm", "LiteLLM proxy")];
+    state.catalog = [
+      ...state.catalog,
+      capabilities("litellm", "LiteLLM proxy", {
+        supports_base_url: true,
+        keyless: true,
+        requires_base_url: true,
+      }),
+    ];
+    mount();
+    await pickProvider("LiteLLM proxy");
+    expect(screen.getByText(/Only if your LiteLLM proxy checks a key/)).toBeVisible();
+    expect(screen.queryByText(/No LiteLLM proxy key in the vault yet/)).toBeNull();
+  });
 });
 
 describe("pointing a model somewhere other than the provider's own API", () => {

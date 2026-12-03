@@ -1,5 +1,5 @@
 ---
-source_sha: "a91516dcd92f"
+source_sha: "30f73844f63e"
 ---
 
 # Modelle und Provider { #models-and-providers }
@@ -568,7 +568,8 @@ braucht.** Das Key-Feld wird optional, sobald ein Endpunkt eingetragen ist. Ohne
 Endpunkt wird das Profile abgelehnt: es gibt keine öffentliche API, auf die man
 zurückfallen könnte, und nichts, womit man authentifizieren könnte. Das Formular
 zum Hinzufügen eines Modells fragt Ollama und einen LiteLLM-Proxy deshalb nach dem
-Endpunkt, mit einem lokalen Beispiel, und nach keinem Key.
+Endpunkt, mit einem lokalen Beispiel. Von Ollama verlangt es keinen Key; ein
+LiteLLM-Proxy, der einen Master Key prüft, kann optional einen bekommen.
 
 !!! note "Der Endpunkt ist es, was ein Profile als selbst gehostet kennzeichnet, nicht `keyless`"
 

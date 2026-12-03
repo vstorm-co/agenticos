@@ -10343,6 +10343,7 @@
     "noModelAskAdmin": "Modele są dodawane w Builderze przez członka, który zarządza połączeniami. Gdy jakiś istnieje, można go tu wybrać.",
     "noNote": "Brak notatki",
     "noProviderKeyAddOneHere": "Brak jeszcze klucza {provider} w vault. Dodaj go tutaj, a zostanie zapisany dla każdego agenta w tej organizacji.",
+    "proxyKeyOptional": "Tylko jeśli {provider} sprawdza klucz: dodaj go tutaj, a zostanie zapisany dla każdego agenta w tej organizacji.",
     "noProviderKeyAskSomebody": "Brak jeszcze klucza {provider} w vault, a zapisanie go wymaga uprawnienia, którego nie masz. Ktoś, kto może zarządzać vault tej organizacji, musi go dodać, zanim ten model zadziała.",
     "noSandboxConnectionRegistered": "Nie zarejestrowano połączenia sandbox",
     "noSecretOfKind": "Brak sekretu {kind} w vault",
