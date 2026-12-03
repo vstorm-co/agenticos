@@ -10613,6 +10613,7 @@
     "minutesAgo": "{count, plural, other {#m ago}}"
   },
   "ui": {
+    "selectEmpty": "Nothing to choose from yet",
     "clearFilters": "Clear filters",
     "expandEditor": "Expand {label}",
     "cancel": "Cancel",
@@ -10679,6 +10680,7 @@
     "access": "Access",
     "actions": "Actions",
     "addKeyNamed": "Add a key: {name}",
+    "noKeysYet": "No keys yet",
     "addSecret": "Add a key",
     "storeSmtpAccount": "Save account",
     "addSmtpAccount": "Add an SMTP account",

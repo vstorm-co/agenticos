@@ -10574,6 +10574,7 @@
     "minutesAgo": "{count, plural, other {# phút trước}}"
   },
   "ui": {
+    "selectEmpty": "Chưa có gì để chọn",
     "clearFilters": "Xoá bộ lọc",
     "expandEditor": "Mở rộng {label}",
     "cancel": "Huỷ",
@@ -10639,6 +10640,7 @@
     "access": "Quyền truy cập",
     "actions": "Thao tác",
     "addKeyNamed": "Thêm key: {name}",
+    "noKeysYet": "Chưa có key nào",
     "addSecret": "Thêm key",
     "storeSmtpAccount": "Lưu tài khoản",
     "addSmtpAccount": "Thêm tài khoản SMTP",

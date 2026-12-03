@@ -132,6 +132,7 @@ export function IngestionSettings({
   onDraftInvalid,
 }: IngestionSettingsProps) {
   const t = useTranslations("kb");
+  const tVault = useTranslations("vault");
   const { secrets } = useSecrets();
   const llamaparseKeys = secrets.filter((secret) => secret.purpose === LLAMAPARSE);
   // Only LiteParse sends pages anywhere, so the list of OCR servers is fetched
@@ -337,7 +338,7 @@ export function IngestionSettings({
                 >
                   <SelectValue placeholder={t("chooseKey")} />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent empty={tVault("noKeysYet")}>
                   {llamaparseKeys.map((secret) => (
                     <SelectItem key={secret.id} value={secret.id} textValue={secret.name}>
                       {/* Every key in this list is a LlamaParse key - that is

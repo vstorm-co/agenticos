@@ -688,6 +688,7 @@ function SecretField({
 }: SecretFieldProps) {
   const tErrors = useTranslations("errors");
   const t = useTranslations("agents");
+  const tVault = useTranslations("vault");
   const { secrets, isLoading, listError } = useSecrets();
   const fieldId = `${binding.id}-secret`;
   const errorId = `${fieldId}-error`;
@@ -752,7 +753,7 @@ function SecretField({
         >
           <SelectValue placeholder={placeholderFor(state, requirement, t)} />
         </SelectTrigger>
-        <SelectContent>
+        <SelectContent empty={tVault("noKeysYet")}>
           {optional && <SelectItem value={NO_SECRET}>{t("noSecret")}</SelectItem>}
           {usable.map((secret) => (
             <SelectItem key={secret.id} value={secret.id} textValue={secret.name}>

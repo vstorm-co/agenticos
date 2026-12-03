@@ -296,6 +296,7 @@ export function AddModel({
   );
   const tErrors = useTranslations("errors");
   const t = useTranslations("agents");
+  const tVault = useTranslations("vault");
   // Root, for the absolute keys `modelPlaceholder` answers with - see the note on
   // `placeholderWords`. The chat's picker resolves the same keys from its own
   // namespace, so they cannot be relative to either caller's.
@@ -932,7 +933,7 @@ export function AddModel({
                   <SelectTrigger id={`${fieldId}-add-model-key`}>
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent empty={tVault("noKeysYet")}>
                     {offersNoKey && <SelectItem value={NO_KEY}>{t("noKeyForEndpoint")}</SelectItem>}
                     {keys.map((secret) => (
                       <SelectItem key={secret.id} value={secret.id} textValue={secret.name}>

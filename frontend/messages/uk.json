@@ -10355,6 +10355,7 @@
     "minutesAgo": "{count, plural, other {# м тому} one {# мм назад} few {# мм назад} many {# м тому}}"
   },
   "ui": {
+    "selectEmpty": "Поки що немає з чого вибрати",
     "clearFilters": "Очистити фільтри",
     "expandEditor": "Розгорнути {label}",
     "cancel": "Скасувати",
@@ -10421,6 +10422,7 @@
     "access": "Доступ",
     "actions": "Дії",
     "addKeyNamed": "Додати ключ: {name}",
+    "noKeysYet": "Ключів поки немає",
     "addSecret": "Додати ключ",
     "storeSmtpAccount": "Зберегти рахунок",
     "addSmtpAccount": "Додати обліковий запис SMTP",

@@ -145,6 +145,7 @@ export function EmbeddingProviderFields({
   idPrefix: string;
 }) {
   const t = useTranslations("kb");
+  const tVault = useTranslations("vault");
   const { secrets } = useSecrets();
   const { can } = usePermissions();
   const entry = models.providers.find((item) => item.provider === provider);
@@ -258,7 +259,7 @@ export function EmbeddingProviderFields({
             <SelectTrigger id={`${idPrefix}-key`}>
               <SelectValue placeholder={t("chooseKey")} />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent empty={tVault("noKeysYet")}>
               {keys.map((secret) => (
                 <SelectItem key={secret.id} value={secret.id} textValue={secret.name}>
                   <ProviderRow provider={provider} name={secret.name} hint={secret.hint} />

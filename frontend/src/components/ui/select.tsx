@@ -3,6 +3,7 @@
 import * as React from "react";
 import * as SelectPrimitive from "@radix-ui/react-select";
 import { Check, ChevronDown, ChevronUp, ListFilter, type LucideIcon } from "lucide-react";
+import { useTranslations } from "next-intl";
 import {
   FILTER_CONTROL,
   FORM_CONTROL,
@@ -85,12 +86,30 @@ const SelectScrollDownButton = React.forwardRef<
 ));
 SelectScrollDownButton.displayName = SelectPrimitive.ScrollDownButton.displayName;
 
+/**
+ * The open list. A list with no options says so - `empty`, or a generic line -
+ * instead of opening as a bare sliver of panel, which reads as a broken
+ * control. The line stays in the tree and CSS hides it once an option is
+ * there, so it holds however a caller builds its items (a map, groups, a
+ * fragment).
+ */
 const SelectContent = React.forwardRef<
   React.ComponentRef<typeof SelectPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Content>
+  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Content> & {
+    /** What an empty list says, in the caller's words: "No keys yet". */
+    empty?: React.ReactNode;
+  }
 >(
   (
-    { className, children, position = "popper", sideOffset = 6, collisionPadding = 12, ...props },
+    {
+      className,
+      children,
+      empty,
+      position = "popper",
+      sideOffset = 6,
+      collisionPadding = 12,
+      ...props
+    },
     ref,
   ) => (
     <SelectPrimitive.Portal>
@@ -109,12 +128,13 @@ const SelectContent = React.forwardRef<
         <SelectScrollUpButton />
         <SelectPrimitive.Viewport
           className={cn(
-            "overscroll-contain p-1.5",
+            "group/options overscroll-contain p-1.5",
             position === "popper" &&
               "h-[var(--radix-select-trigger-height)] w-full min-w-[var(--radix-select-trigger-width)]",
           )}
         >
           {children}
+          <SelectEmpty>{empty}</SelectEmpty>
         </SelectPrimitive.Viewport>
         <SelectScrollDownButton />
       </SelectPrimitive.Content>
@@ -122,6 +142,15 @@ const SelectContent = React.forwardRef<
   ),
 );
 SelectContent.displayName = SelectPrimitive.Content.displayName;
+
+function SelectEmpty({ children }: { children?: React.ReactNode }) {
+  const t = useTranslations("ui");
+  return (
+    <p className="text-muted-foreground px-2.5 py-2 text-sm group-has-[[role=option]]/options:hidden">
+      {children ?? t("selectEmpty")}
+    </p>
+  );
+}
 
 const SelectLabel = React.forwardRef<
   React.ComponentRef<typeof SelectPrimitive.Label>,

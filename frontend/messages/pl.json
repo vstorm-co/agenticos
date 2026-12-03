@@ -6389,6 +6389,7 @@
     }
   },
   "ui": {
+    "selectEmpty": "Na razie nie ma tu nic do wyboru",
     "clearFilters": "Wyczyść filtry",
     "expandEditor": "Powiększ: {label}",
     "cancel": "Anuluj",
@@ -9317,6 +9318,7 @@
     "access": "Dostęp",
     "actions": "Akcje",
     "addKeyNamed": "Dodaj klucz: {name}",
+    "noKeysYet": "Nie ma jeszcze kluczy",
     "addSecret": "Dodaj klucz",
     "storeSmtpAccount": "Zapisz konto",
     "addSmtpAccount": "Dodaj konto SMTP",

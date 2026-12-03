@@ -10497,6 +10497,7 @@
     "minutesAgo": "{count, plural, other {#m geleden}}"
   },
   "ui": {
+    "selectEmpty": "Nog niets om uit te kiezen",
     "clearFilters": "Filters wissen",
     "expandEditor": "{label} vergroten",
     "cancel": "Annuleren",
@@ -10563,6 +10564,7 @@
     "access": "Toegang",
     "actions": "Acties",
     "addKeyNamed": "Een sleutel toevoegen: {name}",
+    "noKeysYet": "Nog geen sleutels",
     "addSecret": "Een sleutel toevoegen",
     "storeSmtpAccount": "Account opslaan",
     "addSmtpAccount": "Een SMTP-account toevoegen",

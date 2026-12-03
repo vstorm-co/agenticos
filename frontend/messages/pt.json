@@ -10497,6 +10497,7 @@
     "minutesAgo": "{count, plural, other {há #min}}"
   },
   "ui": {
+    "selectEmpty": "Ainda não há nada para escolher",
     "clearFilters": "Limpar filtros",
     "expandEditor": "Expandir {label}",
     "cancel": "Cancelar",
@@ -10563,6 +10564,7 @@
     "access": "Acesso",
     "actions": "Ações",
     "addKeyNamed": "Adicionar uma chave: {name}",
+    "noKeysYet": "Ainda não há chaves",
     "addSecret": "Adicionar uma chave",
     "storeSmtpAccount": "Salvar conta",
     "addSmtpAccount": "Adicionar uma conta SMTP",
