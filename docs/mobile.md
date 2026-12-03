@@ -187,6 +187,12 @@ while the app is locked.
   act.
 - **Pages move like the phone's own.** A page opened slides in from the trailing
   edge and one gone back to from the leading edge. Reduced motion turns it off.
+- **The phone's own chrome.** On iPhone the status bar, the keyboard and the
+  system's sheets follow the console's theme rather than only the phone's. Tap
+  the status bar to scroll back to the top. The keyboard opens without the
+  browser's previous, next and Done bar; drag the page to put it away.
+- **A title that stays in view.** Once a page's title scrolls up under the top
+  bar, the bar shows it. A switch ticks under the finger as it flips.
 
 The sign-in form and chat fit the visible area above the keyboard, including
 the status bar and home indicator. Touch controls keep a full tap target even

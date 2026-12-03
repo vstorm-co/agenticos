@@ -23,12 +23,16 @@ import { BrandLink } from "@/components/layout/brand-link";
 import { NotificationBell } from "@/components/layout/notification-bell";
 import { Button } from "@/components/ui";
 import { useAssistant } from "@/hooks/use-assistant";
+import { useScrolledTitle } from "@/hooks/use-scrolled-title";
 import { pageOf } from "@/lib/assistant-bubbles";
+import { cn } from "@/lib/utils";
 import { useSidebarStore } from "@/stores";
 
 export function MobileHeader() {
   const { toggle } = useSidebarStore();
-  const onChat = pageOf(usePathname()).startsWith("/chat");
+  const pathname = usePathname();
+  const onChat = pageOf(pathname).startsWith("/chat");
+  const title = useScrolledTitle(pathname, !onChat);
   const t = useTranslations("nav");
   const { assistant } = useAssistant();
   const hasArchitect =
@@ -46,7 +50,27 @@ export function MobileHeader() {
         <Menu className="h-5 w-5" />
         <span className="sr-only">{t("toggleMenu")}</span>
       </Button>
-      <BrandLink />
+      {/* The brand gives way to the page's title once that has scrolled up
+          under the bar, centred as a navigation bar's title is. */}
+      <div
+        className={cn(
+          "transition-opacity duration-[var(--duration-fast)]",
+          title !== null && "pointer-events-none opacity-0",
+        )}
+        inert={title !== null}
+      >
+        <BrandLink />
+      </div>
+      <p
+        aria-hidden
+        data-scrolled-title
+        className={cn(
+          "pointer-events-none absolute inset-x-24 truncate text-center text-[15px] font-semibold transition-opacity duration-[var(--duration-fast)]",
+          title === null && "opacity-0",
+        )}
+      >
+        {title}
+      </p>
       <div className="ml-auto flex items-center gap-1">
         {hasArchitect && <span aria-hidden data-architect-slot className="size-11 shrink-0" />}
         <NotificationBell variant="icon" />

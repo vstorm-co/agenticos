@@ -41,9 +41,11 @@ export function DashboardHeader({
   const now = useLocalClock();
   const greeting = now === null ? "night" : partOfDay(now.getHours());
   const name = firstName(user?.full_name, user?.email);
+  const salutation = name === null ? t(greeting) : t(`${greeting}Named`, { name });
   return (
     <PageHeader
       className="mb-4 [&>div>p]:line-clamp-2"
+      compactTitle={salutation}
       descriptionMode="summary"
       title={
         <span className="flex flex-col">
@@ -55,7 +57,7 @@ export function DashboardHeader({
                 month: "long",
               }).format(now)}
           </span>
-          <span>{name === null ? t(greeting) : t(`${greeting}Named`, { name })}</span>
+          <span>{salutation}</span>
         </span>
       }
       description={description}

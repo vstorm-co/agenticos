@@ -15,6 +15,7 @@
 //! only once the person is through the lock.
 
 mod apns;
+mod chrome;
 mod live;
 mod managed;
 mod navigation;
@@ -297,7 +298,7 @@ fn open_window(app: &AppHandle, url: WebviewUrl) -> tauri::Result<WebviewWindow>
 
 /// What the console - a remote page - may ask of the app: the unlock prompt
 /// again, its live activities, what was shared with the app, the widget's
-/// counts, a pinned agent, push, and a haptic tap. Granted for the configured
+/// counts, a pinned agent, push, a haptic tap and the system chrome's theme. Granted for the configured
 /// server's origin only, as the desktop shell grants its console's commands.
 fn grant_console(app: &AppHandle, server: &Url) -> Result<(), String> {
     let pattern = format!("{}/*", server.origin().ascii_serialization());
@@ -328,6 +329,7 @@ fn grant_console(app: &AppHandle, server: &Url) -> Result<(), String> {
             .permission("allow-apns-status")
             .permission("allow-apns-register")
             .permission("allow-apns-unregister")
+            .permission("allow-set-interface-style")
             // A tap under the finger when a swipe decides or a pull refreshes.
             .permission("haptics:allow-impact-feedback")
             .permission("haptics:allow-notification-feedback")
@@ -802,6 +804,7 @@ pub fn run() {
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_biometric::init())
         .plugin(privacy::init())
+        .plugin(chrome::init())
         .plugin(tauri_plugin_haptics::init())
         .plugin(apns::init())
         .plugin(live::init())
@@ -843,7 +846,8 @@ pub fn run() {
             push::push_unregister,
             apns::apns_status,
             apns::apns_register,
-            apns::apns_unregister
+            apns::apns_unregister,
+            chrome::set_interface_style
         ])
         .manage(PendingSignIn::default())
         .manage(SignInProof::default())

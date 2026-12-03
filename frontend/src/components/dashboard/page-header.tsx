@@ -16,6 +16,11 @@ export interface Crumb {
 
 interface PageHeaderProps {
   title: ReactNode;
+  /**
+   * The title as plain words, where `title` holds more than them: what the
+   * phone's top bar shows once the heading has scrolled up under it.
+   */
+  compactTitle?: string;
   /** A resource mark or picker beside the heading, outside its accessible name. */
   icon?: ReactNode;
   description?: ReactNode;
@@ -38,6 +43,7 @@ interface PageHeaderProps {
  */
 export function PageHeader({
   title,
+  compactTitle,
   icon,
   description,
   descriptionMode = "help",
@@ -115,7 +121,12 @@ export function PageHeader({
         <div className="min-w-0 flex-1 basis-auto">
           <div className="flex min-h-9 items-center gap-2 sm:gap-3">
             {icon}
-            <h1 className="console-page-title text-foreground min-w-0">{title}</h1>
+            <h1
+              data-compact-title={compactTitle}
+              className="console-page-title text-foreground min-w-0"
+            >
+              {title}
+            </h1>
             <PageHelp description={descriptionMode === "help" ? description : undefined} />
           </div>
           {/* Status belongs to the thing named, so it sits under the name - it

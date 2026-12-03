@@ -3,13 +3,18 @@
 import * as React from "react";
 import * as SwitchPrimitives from "@radix-ui/react-switch";
 import { CONTROL_DISABLED, CONTROL_FOCUS, CONTROL_INVALID } from "./control-styles";
+import { haptic } from "@/lib/mobile/haptics";
 import { cn } from "@/lib/utils";
 
 const Switch = React.forwardRef<
   React.ComponentRef<typeof SwitchPrimitives.Root>,
   React.ComponentPropsWithoutRef<typeof SwitchPrimitives.Root>
->(({ className, ...props }, ref) => (
+>(({ className, onCheckedChange, ...props }, ref) => (
   <SwitchPrimitives.Root
+    onCheckedChange={(checked) => {
+      haptic("selection");
+      onCheckedChange?.(checked);
+    }}
     className={cn(
       `${CONTROL_FOCUS} ${CONTROL_DISABLED} ${CONTROL_INVALID} peer group/switch touch:h-10 touch:w-11 inline-flex h-5 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full`,
       className,

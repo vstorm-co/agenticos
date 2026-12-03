@@ -1,5 +1,5 @@
 ---
-source_sha: "26e26ab7c787"
+source_sha: "7efffb6e0adf"
 ---
 
 # Aplikacja na telefon { #the-phone-app }
@@ -194,6 +194,13 @@ nie jest dołączane, gdy aplikacja jest zablokowana.
 - **Strony ruszają się jak w telefonie.** Otwierana strona wjeżdża od końcowej
   krawędzi, a ta, do której się wraca, od początkowej. Ograniczony ruch to
   wyłącza.
+- **Systemowe elementy telefonu.** Na iPhonie pasek statusu, klawiatura i
+  arkusze systemu idą za motywem konsoli, a nie tylko telefonu. Stuknij pasek
+  statusu, żeby przewinąć do góry. Klawiatura otwiera się bez paska przeglądarki
+  z poprzednim, następnym polem i przyciskiem Gotowe; przeciągnij stronę, żeby ją
+  schować.
+- **Tytuł zawsze widoczny.** Gdy tytuł strony zjedzie pod górny pasek, pasek go
+  pokazuje. Przełącznik daje wibrację pod palcem, gdy się przestawia.
 
 Formularz logowania i czat mieszczą się nad klawiaturą, z uwzględnieniem paska
 stanu i wskaźnika gestów. Przyciski zachowują pełne pole dotyku także przy małych

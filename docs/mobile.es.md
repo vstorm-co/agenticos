@@ -1,5 +1,5 @@
 ---
-source_sha: "26e26ab7c787"
+source_sha: "7efffb6e0adf"
 ---
 
 # La app del móvil { #the-phone-app }
@@ -198,6 +198,14 @@ mensaje nuevo. Con la app bloqueada no se adjunta nada.
 - **Las páginas se mueven como las del móvil.** Una página abierta entra desde el
   borde final y una a la que se vuelve, desde el inicial. Reducir el movimiento lo
   desactiva.
+- **Los elementos del propio móvil.** En el iPhone, la barra de estado, el
+  teclado y las hojas del sistema siguen el tema de la consola y no solo el del
+  móvil. Toca la barra de estado para volver arriba. El teclado se abre sin la
+  barra del navegador con anterior, siguiente y OK; arrastra la página para
+  ocultarlo.
+- **Un título que sigue a la vista.** Cuando el título de una página sube por
+  debajo de la barra superior, la barra lo muestra. Un interruptor da una vibración
+  bajo el dedo al cambiar.
 
 El formulario de acceso y el chat se ajustan al área visible sobre el teclado,
 incluidas la barra de estado y la zona de gestos. Los controles táctiles mantienen

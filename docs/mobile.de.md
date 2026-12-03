@@ -1,5 +1,5 @@
 ---
-source_sha: "26e26ab7c787"
+source_sha: "7efffb6e0adf"
 ---
 
 # Die Telefon-App { #the-phone-app }
@@ -201,6 +201,14 @@ Solange die App gesperrt ist, wird nichts angehängt.
 - **Seiten bewegen sich wie die des Telefons.** Eine geöffnete Seite gleitet von der
   hinteren Kante herein, eine, zu der man zurückgeht, von der vorderen. Reduzierte
   Bewegung schaltet das ab.
+- **Die Bedienelemente des Telefons.** Auf dem iPhone folgen Statusleiste,
+  Tastatur und die Blätter des Systems dem Design der Konsole, nicht nur dem des
+  Telefons. Tippen Sie auf die Statusleiste, um nach oben zu scrollen. Die Tastatur
+  öffnet sich ohne die Leiste des Browsers mit Zurück, Weiter und Fertig; ziehen
+  Sie die Seite, um sie auszublenden.
+- **Ein Titel, der sichtbar bleibt.** Sobald der Titel einer Seite unter die obere
+  Leiste scrollt, zeigt die Leiste ihn an. Ein Schalter gibt beim Umlegen ein
+  haptisches Tippen.
 
 Anmeldeformular und Chat passen in den sichtbaren Bereich über der Tastatur,
 einschließlich Statusleiste und Gestenanzeige. Touch-Bedienelemente behalten auch

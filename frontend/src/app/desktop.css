@@ -85,6 +85,8 @@
 :root[data-shell] :is(aside, nav, [role="tablist"], button, [data-titlebar]) {
   -webkit-user-select: none;
   user-select: none;
+  /* Nor does a long press on it offer to copy or share a link, as Safari's does. */
+  -webkit-touch-callout: none;
 }
 
 /* The arrow over navigation, as on every native sidebar; links in content keep
