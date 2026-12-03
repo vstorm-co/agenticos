@@ -34,6 +34,10 @@ test("sidebars yield in order before a workspace can cover the conversation", as
     await expect(panel).toBeVisible();
     const nav = page.locator("[data-app-sidebar]");
     const list = page.locator("[data-conversation-sidebar]:visible");
+    // The list starts folded until the reader opens it; opened, it stays open
+    // wherever the width allows. Wide first, or the rail would open the sheet.
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await page.getByRole("button", { name: "Expand conversations sidebar", exact: true }).click();
     for (const [width, navigationCollapsed, listCollapsed] of [
       [1600, false, false],
       [1340, false, true],

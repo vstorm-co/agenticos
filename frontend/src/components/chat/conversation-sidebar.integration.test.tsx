@@ -178,7 +178,11 @@ afterEach(() => vi.useRealTimers());
 beforeEach(() => {
   vi.clearAllMocks();
   useAuthStore.setState({ user: null });
-  useChatListPreferencesStore.setState({ groupedByUser: {} });
+  // These tests read the open list; the folded default has its own below.
+  useChatListPreferencesStore.setState({
+    groupedByUser: {},
+    expandedByUser: { "": true, reader: true },
+  });
   useChatSidebarStore.getState().close();
   urlParams = new URLSearchParams();
   window.history.replaceState({}, "", "/chat");
@@ -1298,6 +1302,26 @@ describe("sidebar layout previews", () => {
     mount();
     await within(list()).findByRole("button", { name: /^Quarterly numbers$/ });
     expect(list()).toHaveAttribute("data-conversation-sidebar", "workspace");
+  });
+});
+
+describe("the list's default fold", () => {
+  it("opens on the rail until the reader opens the list, and remembers each choice", async () => {
+    useChatListPreferencesStore.setState({ expandedByUser: {} });
+    const view = mount();
+    const expand = await screen.findByRole("button", { name: "Expand conversations sidebar" });
+    expect(screen.queryByRole("button", { name: "Collapse conversations sidebar" })).toBeNull();
+
+    await userEvent.click(expand);
+    expect(
+      await screen.findByRole("button", { name: "Collapse conversations sidebar" }),
+    ).toBeVisible();
+    view.unmount();
+    mount();
+    await screen.findByRole("button", { name: "Collapse conversations sidebar" });
+
+    await userEvent.click(screen.getByRole("button", { name: "Collapse conversations sidebar" }));
+    expect(useChatListPreferencesStore.getState().expandedByUser[""]).toBe(false);
   });
 });
 

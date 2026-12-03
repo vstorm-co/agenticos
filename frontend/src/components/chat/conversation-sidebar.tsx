@@ -1083,15 +1083,20 @@ interface ConversationSidebarProps {
 
 export function ConversationSidebar({ className }: ConversationSidebarProps) {
   const ts = useTranslations("chat.sidebar");
-  const [isCollapsed, setCollapsed] = useState(false);
   const automatic = useResponsiveChatShell()?.collapseConversations ?? false;
   const userId = useAuthStore((state) => state.user?.id);
   const grouped = useChatListPreferencesStore((state) =>
     userId ? (state.groupedByUser[userId] ?? true) : true,
   );
   const setGrouped = useChatListPreferencesStore((state) => state.setGrouped);
+  const reader = userId ?? "";
+  const isCollapsed = !useChatListPreferencesStore(
+    (state) => state.expandedByUser[reader] ?? false,
+  );
+  const setExpanded = useChatListPreferencesStore((state) => state.setExpanded);
   const [searchOpen, setSearchOpen] = useState(false);
-  const collapse = () => setCollapsed(true);
+  const collapse = () => setExpanded(reader, false);
+  const expand = () => setExpanded(reader, true);
   const { isOpen, close } = useChatSidebarStore();
   // Seeded from the URL and written back to it, so a reload lands on the list
   // somebody was reading rather than on the default one. Written with
@@ -1342,7 +1347,7 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
         <CollapsedSidebar
           {...listProps}
           toolbar={toolbar(undefined, true)}
-          onExpand={() => (automatic ? useChatSidebarStore.getState().open() : setCollapsed(false))}
+          onExpand={() => (automatic ? useChatSidebarStore.getState().open() : expand())}
           className={className}
         />
       )}
