@@ -342,9 +342,11 @@ class OnboardingService:
             skip += len(page)
             if not page or skip >= total:
                 break
-        # AgenticOS first: the first task, and every start that opens a chat,
-        # takes the first agent, and it is the one every organization has.
-        agents.sort(key=lambda agent: not agent.is_starter)
+        # The first task, and every start that opens a chat, takes the first agent.
+        # One that can answer comes before one that would only ask for a model -
+        # AgenticOS published without a model is that - and among those that can
+        # answer, AgenticOS leads, since every organization has it.
+        agents.sort(key=lambda agent: (agent.setup_required, not agent.is_starter))
         return [OnboardingAgent(id=agent.id, name=agent.name) for agent in agents]
 
     async def preview_member(self, ctx: AuthContext, user_id: UUID) -> MemberStartRead:

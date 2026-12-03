@@ -302,6 +302,39 @@ async def test_agenticos_leads_the_runnable_agents(
     ]
 
 
+async def test_an_answerable_agent_leads_a_starter_that_needs_a_model(
+    start: StartFixture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ctx, _, _, service = start
+    other = AgentRead(
+        id=uuid4(),
+        name="Support desk",
+        slug="support-desk",
+        status="published",
+        visibility="org",
+        can_run=True,
+        categories=[],
+        tags=[],
+        created_at=datetime.now(UTC),
+    )
+    agenticos = other.model_copy(
+        update={
+            "id": uuid4(),
+            "name": "AgenticOS",
+            "slug": "agenticos",
+            "is_starter": True,
+            "setup_required": True,
+        }
+    )
+    monkeypatch.setattr(
+        AgentRegistryService, "list_agents", AsyncMock(return_value=([agenticos, other], 2))
+    )
+    assert [agent.name for agent in (await service.state(ctx)).agents] == [
+        "Support desk",
+        "AgenticOS",
+    ]
+
+
 async def test_preparation_rechecks_the_organization_under_lock(
     start: StartFixture, monkeypatch: pytest.MonkeyPatch
 ) -> None:
