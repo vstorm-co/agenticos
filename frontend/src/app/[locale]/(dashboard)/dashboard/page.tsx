@@ -559,11 +559,7 @@ export default function DashboardPage() {
           own view or the organization's - not beside a group's or the host's
           numbers. */}
             {activeOrgId && view === "org" && <StartChecklist orgId={activeOrgId} />}
-            {view === "me" && nothingRunYet && (
-              <div className="mb-6">
-                <DiscoverTips />
-              </div>
-            )}
+            {view === "me" && nothingRunYet && <DiscoverTips />}
             {personalSummary && (
               <div className="min-h-40">
                 <MySummaryWidget

@@ -176,7 +176,7 @@ export function DiscoverTips() {
     });
 
   return (
-    <Card className="mt-6">
+    <Card>
       <CardContent className="space-y-3 p-5">
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
