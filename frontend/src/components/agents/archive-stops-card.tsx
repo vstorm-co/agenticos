@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { PowerOff } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -10,17 +11,19 @@ import { useArchiveStops } from "@/hooks/use-agent-archive";
 /**
  * What the agent's archive turned off and is still off, after it was restored.
  *
- * One row per routine, watch, eval suite, binding or embed, with a checkbox for
- * each the viewer may turn on and, for one they may not, who can. Other members'
+ * One row per routine, watch, eval suite, binding, embed or cancelled task, with a
+ * checkbox for each the viewer may turn on and, for one they may not, who can. A
+ * cancelled task is not turned on here: its row links to its board to schedule it
+ * again. Tasks on boards the viewer cannot see are counted, never named. Other members'
  * watches are their owners' alone, so they are counted, never named. Turning on goes
  * through each item's own checks on the server; the card disappears once nothing
  * it turned off is still off.
  */
 export function ArchiveStopsCard({ agentId, enabled }: { agentId: string; enabled: boolean }) {
   const t = useTranslations("agents.archiveStops");
-  const { stops, othersWatches, turnOn } = useArchiveStops(agentId, enabled);
+  const { stops, othersWatches, hiddenTasks, turnOn } = useArchiveStops(agentId, enabled);
   const [selected, setSelected] = useState<string[]>([]);
-  if (!enabled || (stops.length === 0 && othersWatches === 0)) return null;
+  if (!enabled || (stops.length === 0 && othersWatches === 0 && hiddenTasks === 0)) return null;
   const allowed = stops.filter((stop) => stop.can_enable);
   const toggle = (id: string, on: boolean) =>
     setSelected((current) => (on ? [...current, id] : current.filter((one) => one !== id)));
@@ -60,6 +63,14 @@ export function ArchiveStopsCard({ agentId, enabled }: { agentId: string; enable
                 {t(`blocked.${stop.blocked}`)}
               </span>
             )}
+            {stop.table_id && (
+              <Link
+                href={`/tables/${stop.table_id}`}
+                className="text-primary shrink-0 text-xs underline-offset-4 hover:underline"
+              >
+                {t("scheduleAgain")}
+              </Link>
+            )}
           </li>
         ))}
       </ul>
@@ -67,6 +78,9 @@ export function ArchiveStopsCard({ agentId, enabled }: { agentId: string; enable
         <p className="text-muted-foreground text-xs">
           {t("othersWatches", { count: othersWatches })}
         </p>
+      )}
+      {hiddenTasks > 0 && (
+        <p className="text-muted-foreground text-xs">{t("hiddenTasks", { count: hiddenTasks })}</p>
       )}
       {allowed.length > 0 && (
         <div className="flex flex-wrap gap-2">

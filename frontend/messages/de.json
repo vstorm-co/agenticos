@@ -1213,18 +1213,22 @@
         "watch": "Beobachtung",
         "eval_suite": "Eval-Suite",
         "exposure": "Kanal",
-        "embed": "Embed"
+        "embed": "Embed",
+        "task": "Aufgabe"
       },
       "blocked": {
         "creator_only": "Nur ihr Ersteller kann sie einschalten",
         "owner_at_limit": "Noch archiviert: Der Eigentümer hat bereits die erlaubte Zahl an Beobachtungen",
-        "not_permitted": "Erfordert die Berechtigung, den Agent zu veröffentlichen"
+        "not_permitted": "Erfordert die Berechtigung, den Agent zu veröffentlichen",
+        "task_cancelled": "Beim Archivieren des Agents abgebrochen"
       },
       "turnAllOn": "Alle einschalten",
       "turnSelectedOn": "{count, plural, =0 {Ausgewählte einschalten} =1 {1 ausgewähltes einschalten} other {# ausgewählte einschalten}}",
       "turnedOn": "Wieder eingeschaltet",
       "othersWatches": "{count, plural, =1 {Auch 1 Beobachtung eines anderen Mitglieds ist aus; nur ihr Eigentümer kann sie einschalten} other {Auch # Beobachtungen anderer Mitglieder sind aus; nur ihre Eigentümer können sie einschalten}}",
-      "someRefused": "{count, plural, =1 {1 Element konnte nicht eingeschaltet werden} other {# Elemente konnten nicht eingeschaltet werden}}"
+      "someRefused": "{count, plural, =1 {1 Element konnte nicht eingeschaltet werden} other {# Elemente konnten nicht eingeschaltet werden}}",
+      "scheduleAgain": "Neu planen",
+      "hiddenTasks": "{count, plural, =1 {Auch 1 Aufgabe auf einem Board, das Sie nicht sehen, wurde abgebrochen} other {Auch # Aufgaben auf Boards, die Sie nicht sehen, wurden abgebrochen}}"
     },
     "archiveImpact": {
       "stops": "Stoppt außerdem {list}.",
@@ -1232,7 +1236,8 @@
       "watch": "{count, plural, =1 {1 Beobachtung} other {# Beobachtungen}}",
       "eval_suite": "{count, plural, =1 {1 Eval-Suite} other {# Eval-Suiten}}",
       "exposure": "{count, plural, =1 {1 Kanalbindung} other {# Kanalbindungen}}",
-      "embed": "{count, plural, =1 {1 Embed} other {# Embeds}}"
+      "embed": "{count, plural, =1 {1 Embed} other {# Embeds}}",
+      "task": "{count, plural, =1 {1 geplante Aufgabe} other {# geplante Aufgaben}}"
     },
     "archivedBinding": {
       "notice": "Wissensdatenbank »{name}« ist archiviert — der Agent nutzt sie nicht",

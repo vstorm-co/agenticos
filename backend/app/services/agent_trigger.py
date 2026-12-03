@@ -1864,6 +1864,14 @@ class AgentTriggerService:
             details={"trigger_id": str(trigger.id), "reason": "agent_archived"},
         )
 
+    async def cancel_task_with_agent(self, trigger: AgentTrigger) -> None:
+        """Turn off a planned task's one-shot routine because its agent is being archived.
+
+        Its task is cancelled, not left planned: the archived agent would refuse the
+        run. The audit entry names `agent_archived` as the reason.
+        """
+        await self._disable(trigger, reason="agent_archived")
+
     async def _archive_row(self, ctx: AuthContext, trigger: AgentTrigger) -> None:
         # A hook the provider did not confirm removing stays recorded: restore then
         # keeps it rather than registering a second one beside it.

@@ -7,15 +7,16 @@ from pydantic import Field
 
 from app.schemas.base import BaseSchema
 
-ArchiveStopKind = Literal["routine", "watch", "eval_suite", "exposure", "embed"]
+ArchiveStopKind = Literal["routine", "watch", "eval_suite", "exposure", "embed", "task"]
 
-ArchiveStopBlock = Literal["creator_only", "owner_at_limit", "not_permitted"]
+ArchiveStopBlock = Literal["creator_only", "owner_at_limit", "not_permitted", "task_cancelled"]
 """Why the viewer cannot turn an item on from the card.
 
 `creator_only`: a routine acting as its creator, which only they resume.
 `owner_at_limit`: a watch left archived on restore because its owner already has
 as many as allowed. `not_permitted`: the item's own permission (publishing the
-agent, for a binding or an embed).
+agent, for a binding or an embed). `task_cancelled`: a planned task the archive
+cancelled, which is scheduled again from its board rather than turned on.
 """
 
 
@@ -23,6 +24,9 @@ class ArchiveItem(BaseSchema):
     kind: ArchiveStopKind
     id: UUID
     name: str
+    table_id: UUID | None = Field(
+        default=None, description="For a task, the table of the board it is on; otherwise null"
+    )
 
 
 class ArchiveImpact(BaseSchema):
@@ -36,6 +40,10 @@ class ArchiveImpact(BaseSchema):
     )
     others_watches: int = Field(
         description="Other members' watches among them; a watch is its owner's alone"
+    )
+    hidden_tasks: int = Field(
+        default=0,
+        description="Planned tasks among them on boards the caller cannot see; counted, never named",
     )
 
 
@@ -53,6 +61,10 @@ class ArchiveStopList(BaseSchema):
     total: int
     others_watches: int = Field(
         description="Other members' watches still off; only their owners turn them on"
+    )
+    hidden_tasks: int = Field(
+        default=0,
+        description="Cancelled tasks on boards the caller cannot see; counted, never named",
     )
 
 

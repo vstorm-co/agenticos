@@ -1,8 +1,8 @@
 """What archiving an agent turned off, so restoring it can offer to turn each back on.
 
 Archiving an agent stops what runs for it: its routines and watches are archived,
-its eval suites paused, its channel bindings and embeds switched off. Only what
-was on is touched, and each is recorded here. After a restore the agent's page
+its eval suites paused, its channel bindings and embeds switched off, its planned
+tasks cancelled. Only what was on is touched, and each is recorded here. After a restore the agent's page
 lists exactly these - not a routine somebody had paused for reasons of their own -
 with a way to turn each on again.
 """
@@ -16,7 +16,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
 
-ARCHIVE_STOP_KINDS = ("routine", "watch", "eval_suite", "exposure", "embed")
+ARCHIVE_STOP_KINDS = ("routine", "watch", "eval_suite", "exposure", "embed", "task")
 """What an agent's archive can turn off; the check below and the cascade name each one."""
 
 

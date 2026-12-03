@@ -1,5 +1,5 @@
 ---
-source_sha: "5907ed9f4a93"
+source_sha: "433a5d42fefd"
 ---
 
 # Koncepcje { #concepts }
@@ -213,6 +213,13 @@ nazw.
 Dopóki agent jest zarchiwizowany, nie można dla niego utworzyć ani włączyć
 rutyny, powiązania z kanałem, embedu ani zestawu ewaluacji; najpierw trzeba go
 przywrócić.
+
+Jego zaplanowane zadania są anulowane, a nie wstrzymywane, bo agent i tak by je
+odrzucił: potwierdzenie je liczy, każde zadanie ma status **Anulowane**, a
+przywrócenie agenta nie planuje ich ponownie. Opisana niżej karta wymienia je, każde
+z linkiem do tablicy, na której można je zaplanować ponownie. Zadanie z tablicy,
+której nie widzisz, jest tam liczone, ale nie nazwane. Zadanie, które wcześniejsza
+archiwizacja zostawiła zaplanowane, zostaje anulowane w swoim terminie.
 
 Przywrócenie agenta przywraca agenta. Jego rutyny i obserwacje wracają
 wstrzymane - obserwacja, której właściciel ma już maksymalną dozwoloną liczbę,

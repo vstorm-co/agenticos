@@ -7523,18 +7523,22 @@
         "watch": "Watch",
         "eval_suite": "Eval paketi",
         "exposure": "Kanal",
-        "embed": "Embed"
+        "embed": "Embed",
+        "task": "Görev"
       },
       "blocked": {
         "creator_only": "Yalnızca oluşturanı açabilir",
         "owner_at_limit": "Hâlâ arşivde: sahibi izin verilen en fazla watch sayısına ulaştı",
-        "not_permitted": "Agent’ı yayımlama izni gerekir"
+        "not_permitted": "Agent’ı yayımlama izni gerekir",
+        "task_cancelled": "Agent arşivlenince iptal edildi"
       },
       "turnAllOn": "Tümünü aç",
       "turnSelectedOn": "{count, plural, =0 {Seçilenleri aç} =1 {Seçilen 1 öğeyi aç} other {Seçilen # öğeyi aç}}",
       "turnedOn": "Yeniden açıldı",
       "othersWatches": "{count, plural, =1 {Başka bir üyenin 1 watch’u da kapalı; yalnızca sahibi açabilir} other {Diğer üyelerin # watch’u da kapalı; yalnızca sahipleri açabilir}}",
-      "someRefused": "{count, plural, =1 {1 öğe açılamadı} other {# öğe açılamadı}}"
+      "someRefused": "{count, plural, =1 {1 öğe açılamadı} other {# öğe açılamadı}}",
+      "scheduleAgain": "Yeniden planla",
+      "hiddenTasks": "{count, plural, =1 {Göremediğiniz bir panodaki 1 görev de iptal edildi} other {Göremediğiniz panolardaki # görev de iptal edildi}}"
     },
     "archiveImpact": {
       "stops": "Ayrıca durdurur: {list}.",
@@ -7542,7 +7546,8 @@
       "watch": "{count, plural, =1 {1 watch} other {# watch}}",
       "eval_suite": "{count, plural, =1 {1 eval paketi} other {# eval paketi}}",
       "exposure": "{count, plural, =1 {1 kanal bağlantısı} other {# kanal bağlantısı}}",
-      "embed": "{count, plural, =1 {1 embed} other {# embed}}"
+      "embed": "{count, plural, =1 {1 embed} other {# embed}}",
+      "task": "{count, plural, =1 {1 planlanmış görev} other {# planlanmış görev}}"
     },
     "archivedBinding": {
       "notice": "»{name}« bilgi tabanı arşivlendi — agent onu kullanmıyor",

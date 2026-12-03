@@ -1213,18 +1213,22 @@
         "watch": "Watch",
         "eval_suite": "Eval suite",
         "exposure": "Channel",
-        "embed": "Embed"
+        "embed": "Embed",
+        "task": "Task"
       },
       "blocked": {
         "creator_only": "Only its creator can turn it on",
         "owner_at_limit": "Still archived: its owner has the most watches allowed",
-        "not_permitted": "Needs permission to publish the agent"
+        "not_permitted": "Needs permission to publish the agent",
+        "task_cancelled": "Cancelled when the agent was archived"
       },
       "turnAllOn": "Turn all on",
       "turnSelectedOn": "{count, plural, =0 {Turn on selected} =1 {Turn on 1 selected} other {Turn on # selected}}",
       "turnedOn": "Turned back on",
       "othersWatches": "{count, plural, =1 {1 watch of another member is also off; only its owner can turn it on} other {# watches of other members are also off; only their owners can turn them on}}",
-      "someRefused": "{count, plural, =1 {1 item could not be turned on} other {# items could not be turned on}}"
+      "someRefused": "{count, plural, =1 {1 item could not be turned on} other {# items could not be turned on}}",
+      "scheduleAgain": "Schedule again",
+      "hiddenTasks": "{count, plural, =1 {1 task on a board you cannot see was cancelled too} other {# tasks on boards you cannot see were cancelled too}}"
     },
     "archiveImpact": {
       "stops": "Also stops {list}.",
@@ -1232,7 +1236,8 @@
       "watch": "{count, plural, =1 {1 watch} other {# watches}}",
       "eval_suite": "{count, plural, =1 {1 eval suite} other {# eval suites}}",
       "exposure": "{count, plural, =1 {1 channel binding} other {# channel bindings}}",
-      "embed": "{count, plural, =1 {1 embed} other {# embeds}}"
+      "embed": "{count, plural, =1 {1 embed} other {# embeds}}",
+      "task": "{count, plural, =1 {1 planned task} other {# planned tasks}}"
     },
     "archivedBinding": {
       "notice": "Knowledge base »{name}« is archived — the agent doesn't use it",

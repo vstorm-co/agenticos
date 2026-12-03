@@ -3,10 +3,11 @@
 An archived agent refuses every run, so whatever starts it by itself is turned off
 rather than left to be refused on every fire: its routines and watches are
 archived (provider webhooks taken down), its eval suites paused, its channel
-bindings and embeds switched off. Only what was on is touched, and each item is
-recorded (`agent_archive_stops`). Restoring the agent brings its routines and
-watches back paused; the rest stays off until somebody turns it on from the
-agent's page, through that item's own checks.
+bindings and embeds switched off, and its planned tasks cancelled. Only what was
+on is touched, and each item is recorded (`agent_archive_stops`). Restoring the
+agent brings its routines and watches back paused; the rest stays off until
+somebody turns it on from the agent's page, through that item's own checks. A
+cancelled task is not turned on there: it is scheduled again from its board.
 
 Example:
     ```python
@@ -29,6 +30,7 @@ from app.db.models.agent_embed import AgentEmbed
 from app.db.models.agent_exposure import AgentExposure
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.eval_suite import EvalSuite
+from app.db.models.task_board import TaskBoard
 from app.db.models.watch import Watch
 from app.repositories import (
     agent_archive_stop_repo,
@@ -38,6 +40,7 @@ from app.repositories import (
     eval_suite_repo,
     watch_repo,
 )
+from app.repositories import task as task_repo
 from app.schemas.agent_archive import (
     ArchiveImpact,
     ArchiveItem,
@@ -50,12 +53,37 @@ from app.schemas.agent_archive import (
     ArchiveStopRead,
 )
 from app.services.access import AGENT, resolve_access
+from app.services.task_columns import from_cells
 
 logger = logging.getLogger(__name__)
 
-type Dependant = AgentTrigger | Watch | EvalSuite | AgentExposure | AgentEmbed
 
-_KINDS: tuple[ArchiveStopKind, ...] = ("routine", "watch", "eval_suite", "exposure", "embed")
+@dataclass(frozen=True)
+class _Task:
+    """A task on a board that this agent was to work on, through its one-shot routine.
+
+    `is_active` reads as it does on the other kinds: true while the task is still
+    to run (planned), false once the archive cancelled it.
+    """
+
+    id: UUID
+    title: str
+    table_id: UUID
+    board: TaskBoard
+    trigger: AgentTrigger | None
+    is_active: bool
+
+
+type Dependant = AgentTrigger | Watch | EvalSuite | AgentExposure | AgentEmbed | _Task
+
+_KINDS: tuple[ArchiveStopKind, ...] = (
+    "routine",
+    "watch",
+    "eval_suite",
+    "exposure",
+    "embed",
+    "task",
+)
 
 
 @dataclass(frozen=True)
@@ -66,6 +94,8 @@ class _Item:
 
 
 def _name(kind: ArchiveStopKind, row: Dependant, agent: Agent) -> str:
+    if isinstance(row, _Task):
+        return row.title
     if isinstance(row, AgentTrigger):
         return row.name or agent.name
     if isinstance(row, Watch):
@@ -75,6 +105,10 @@ def _name(kind: ArchiveStopKind, row: Dependant, agent: Agent) -> str:
     if isinstance(row, EvalSuite | AgentEmbed):
         return row.name
     raise AssertionError(kind)  # pragma: no cover - `_KINDS` is closed
+
+
+def _table(item: _Item) -> UUID | None:
+    return item.row.table_id if isinstance(item.row, _Task) else None
 
 
 def _is_on(row: Dependant) -> bool:
@@ -108,11 +142,16 @@ class AgentArchiveService:
         counts: dict[ArchiveStopKind, int] = dict.fromkeys(_KINDS, 0)
         for item in items:
             counts[item.kind] += 1
-        shown = [item for item in items if _mine(ctx, item)]
+        unseen = await self._unseen_tasks(ctx, items)
         return ArchiveImpact(
             counts=counts,
-            items=[ArchiveItem(kind=item.kind, id=item.row.id, name=item.name) for item in shown],
-            others_watches=len(items) - len(shown),
+            items=[
+                ArchiveItem(kind=item.kind, id=item.row.id, name=item.name, table_id=_table(item))
+                for item in items
+                if _mine(ctx, item) and item.row.id not in unseen
+            ],
+            others_watches=sum(1 for item in items if not _mine(ctx, item)),
+            hidden_tasks=len(unseen),
         )
 
     async def cascade(self, ctx: AuthContext, agent: Agent) -> dict[ArchiveStopKind, int]:
@@ -129,7 +168,7 @@ class AgentArchiveService:
         from app.services.notifications import NotificationService
         from app.services.watches import WatchService
 
-        items = await self._on(ctx, agent)
+        items = await self._on(ctx, agent, lock=True)
         notices = NotificationService(self.db)
         for item in items:
             row = item.row
@@ -163,6 +202,9 @@ class AgentArchiveService:
                 await agent_exposure_repo.update(
                     self.db, exposure=row, update_data={"is_active": False}
                 )
+            elif isinstance(row, _Task):
+                assert row.trigger is not None
+                await AgentTriggerService(self.db).cancel_task_with_agent(row.trigger)
             else:
                 await agent_embed_repo.update(
                     self.db, db_embed=row, update_data={"is_active": False}
@@ -244,11 +286,14 @@ class AgentArchiveService:
             self.db, ctx, agent, Perm.AGENTS_PUBLISH, resource_type=AGENT
         )
         at_limit = await self._at_watch_limit(ctx, live)
+        unseen = await self._unseen_tasks(ctx, [item for _, item in live])
         items = []
         others_watches = 0
         for _, item in live:
             if not _mine(ctx, item):
                 others_watches += 1
+                continue
+            if item.row.id in unseen:
                 continue
             blocked = self._blocked(ctx, item, publish=publish, at_limit=at_limit)
             items.append(
@@ -256,11 +301,17 @@ class AgentArchiveService:
                     kind=item.kind,
                     id=item.row.id,
                     name=item.name,
+                    table_id=_table(item),
                     can_enable=blocked is None,
                     blocked=blocked,
                 )
             )
-        return ArchiveStopList(items=items, total=len(items), others_watches=others_watches)
+        return ArchiveStopList(
+            items=items,
+            total=len(items),
+            others_watches=others_watches,
+            hidden_tasks=len(unseen),
+        )
 
     async def enable(
         self, ctx: AuthContext, agent_id: UUID, data: ArchiveStopEnable
@@ -357,6 +408,8 @@ class AgentArchiveService:
         ctx: AuthContext, item: _Item, *, publish: bool, at_limit: bool
     ) -> ArchiveStopBlock | None:
         row = item.row
+        if isinstance(row, _Task):
+            return "task_cancelled"
         if isinstance(row, AgentTrigger):
             acts_for_someone_else = row.runs_as_creator and row.created_by_user_id != ctx.user_id
             return "creator_only" if acts_for_someone_else else None
@@ -386,8 +439,12 @@ class AgentArchiveService:
 
         return await AgentRegistryService(self.db).get(ctx, agent_id, perm=Perm.AGENTS_EDIT)
 
-    async def _on(self, ctx: AuthContext, agent: Agent) -> list[_Item]:
-        """Everything that runs for this agent and is on now."""
+    async def _on(self, ctx: AuthContext, agent: Agent, *, lock: bool = False) -> list[_Item]:
+        """Everything that runs for this agent and is on now.
+
+        `lock` is the cascade's: each planned task's record is locked, and one a
+        concurrent edit holds is passed over (see `_task`).
+        """
         organization_id = agent.organization_id
         rows: list[tuple[ArchiveStopKind, Dependant]] = [
             *(
@@ -422,6 +479,7 @@ class AgentArchiveService:
                     self.db, agent_id=agent.id, organization_id=organization_id
                 )
             ),
+            *(("task", task) for task in await self._planned_tasks(agent, lock=lock)),
         ]
         return [
             _Item(kind=kind, row=row, name=_name(kind, row, agent))
@@ -471,10 +529,101 @@ class AgentArchiveService:
         for stop in await agent_archive_stop_repo.list_for_agent(
             self.db, organization_id=organization_id, agent_id=agent.id
         ):
-            row = found.get((stop.kind, stop.item_id))
+            row = (
+                await self._task(stop.item_id, organization_id)
+                if stop.kind == "task"
+                else found.get((stop.kind, stop.item_id))
+            )
             if row is None or _is_on(row):
                 stale.append(stop.id)
                 continue
             kind = cast(ArchiveStopKind, stop.kind)
             live.append((stop.id, _Item(kind=kind, row=row, name=_name(kind, row, agent))))
         return live, stale
+
+    async def _planned_tasks(self, agent: Agent, *, lock: bool) -> list[_Task]:
+        """The tasks this agent is still to work on: planned, with their one-shot routine on."""
+        tasks: list[_Task] = []
+        for trigger in await agent_trigger_repo.list_for_agent(
+            self.db, agent_id=agent.id, organization_id=agent.organization_id
+        ):
+            if trigger.one_shot is not True or not trigger.is_active:
+                continue
+            link = await task_repo.for_trigger(self.db, trigger.id)
+            task = (
+                await self._task(link.record_id, agent.organization_id, trigger=trigger, lock=lock)
+                if link is not None
+                else None
+            )
+            if task is not None and task.is_active:
+                tasks.append(task)
+        return tasks
+
+    async def _task(
+        self,
+        record_id: UUID,
+        organization_id: UUID,
+        *,
+        trigger: AgentTrigger | None = None,
+        lock: bool = False,
+    ) -> _Task | None:
+        """The task on this record, or `None` once its record or board is gone or archived.
+
+        Active while it is planned; a task in any other state is not the archive's
+        to cancel, and one cancelled is what the card lists. A task on an archived
+        board takes no writes, so it is left to its board's restore.
+
+        With `lock`, the record is locked after its table, as every task write does,
+        but without waiting: a task write holds its record and then waits for the
+        agent the archive already holds. A task it holds is passed over; its routine
+        stays on, and its next fire is refused and cancels it.
+        """
+        from app.repositories import virtual_table_repo
+
+        record = await task_repo.record(self.db, record_id, organization_id)
+        table = (
+            await virtual_table_repo.get_table(
+                self.db, record.table_id, organization_id=organization_id, for_share=lock
+            )
+            if record is not None
+            else None
+        )
+        if record is None or table is None or table.archived_at is not None:
+            return None
+        if lock:
+            record = await task_repo.record(
+                self.db, record_id, organization_id, lock=True, skip_locked=True
+            )
+        board = (
+            await task_repo.for_table(self.db, record.table_id, organization_id)
+            if record is not None
+            else None
+        )
+        if record is None or board is None:
+            return None
+        fields = from_cells(board, record.values)
+        if fields.status not in {"planned", "cancelled"}:
+            return None
+        return _Task(
+            id=record.id,
+            title=fields.title,
+            table_id=record.table_id,
+            board=board,
+            trigger=trigger,
+            is_active=fields.status == "planned",
+        )
+
+    async def _unseen_tasks(self, ctx: AuthContext, items: list[_Item]) -> set[UUID]:
+        """The tasks among `items` on boards the viewer cannot see: counted, never named.
+
+        Assigning an agent does not share the task, so who may edit the agent learns
+        only how many of these the archive reaches.
+        """
+        from app.services.task_access import board_allows
+
+        return {
+            item.row.id
+            for item in items
+            if isinstance(item.row, _Task)
+            and not await board_allows(self.db, ctx, item.row.board, Perm.TABLES_VIEW)
+        }

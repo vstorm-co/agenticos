@@ -1213,18 +1213,22 @@
         "watch": "Bewaking",
         "eval_suite": "Evaluatiesuite",
         "exposure": "Kanaal",
-        "embed": "Embed"
+        "embed": "Embed",
+        "task": "Taak"
       },
       "blocked": {
         "creator_only": "Alleen de maker kan haar inschakelen",
         "owner_at_limit": "Nog gearchiveerd: de eigenaar heeft al het toegestane aantal bewakingen",
-        "not_permitted": "Vereist het recht om de agent te publiceren"
+        "not_permitted": "Vereist het recht om de agent te publiceren",
+        "task_cancelled": "Geannuleerd toen de agent werd gearchiveerd"
       },
       "turnAllOn": "Alles inschakelen",
       "turnSelectedOn": "{count, plural, =0 {Selectie inschakelen} =1 {1 geselecteerde inschakelen} other {# geselecteerde inschakelen}}",
       "turnedOn": "Weer ingeschakeld",
       "othersWatches": "{count, plural, =1 {Ook 1 bewaking van een ander lid staat uit; alleen de eigenaar kan haar inschakelen} other {Ook # bewakingen van andere leden staan uit; alleen hun eigenaars kunnen ze inschakelen}}",
-      "someRefused": "{count, plural, =1 {1 onderdeel kon niet worden ingeschakeld} other {# onderdelen konden niet worden ingeschakeld}}"
+      "someRefused": "{count, plural, =1 {1 onderdeel kon niet worden ingeschakeld} other {# onderdelen konden niet worden ingeschakeld}}",
+      "scheduleAgain": "Opnieuw plannen",
+      "hiddenTasks": "{count, plural, =1 {Ook 1 taak op een bord dat je niet ziet is geannuleerd} other {Ook # taken op borden die je niet ziet zijn geannuleerd}}"
     },
     "archiveImpact": {
       "stops": "Stopt ook {list}.",
@@ -1232,7 +1236,8 @@
       "watch": "{count, plural, =1 {1 bewaking} other {# bewakingen}}",
       "eval_suite": "{count, plural, =1 {1 evaluatiesuite} other {# evaluatiesuites}}",
       "exposure": "{count, plural, =1 {1 kanaalkoppeling} other {# kanaalkoppelingen}}",
-      "embed": "{count, plural, =1 {1 embed} other {# embeds}}"
+      "embed": "{count, plural, =1 {1 embed} other {# embeds}}",
+      "task": "{count, plural, =1 {1 geplande taak} other {# geplande taken}}"
     },
     "archivedBinding": {
       "notice": "Kennisbank »{name}« is gearchiveerd — de agent gebruikt haar niet",
