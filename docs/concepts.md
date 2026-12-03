@@ -207,8 +207,9 @@ created for it or turned on; restore it first.
 Its planned tasks are cancelled rather than paused, since the agent would refuse
 them: the confirmation counts them, each task shows **Cancelled**, and restoring
 the agent does not schedule them again. The card below lists them, each with a
-link to its board, where it can be scheduled again. A task left planned by an
-earlier archive is cancelled when it comes due.
+link to its board, where it can be scheduled again. A task on a board you cannot
+see is counted there, never named. A task left planned by an earlier archive is
+cancelled when it comes due.
 
 Restoring the agent restores the agent. Its routines and watches come back
 paused - a watch whose owner already has as many as allowed stays archived - and

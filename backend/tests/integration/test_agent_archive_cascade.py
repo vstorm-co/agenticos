@@ -747,3 +747,78 @@ class TestPlannedTasks:
 
         status = (await TaskService(db).get(_ctx(org, owner), task.id)).status
         assert status == ("cancelled" if archived else "blocked")
+
+    async def test_a_task_on_a_board_the_archiver_cannot_see_is_cancelled_but_never_named(
+        self, db: AsyncSession
+    ):
+        from app.services.tasks import TaskService
+
+        org, owner, member, agent = await _world(db)
+        await _grant_edit(db, org, member, agent)
+        task = await _planned_task(db, org, owner, agent, "Owner's private plan")
+        archiver = _ctx(org, member, OrgRoleName.MEMBER)
+        registry = AgentRegistryService(db)
+        archive = AgentArchiveService(db)
+
+        impact = await archive.impact(archiver, agent.id)
+        await registry.archive(archiver, agent.id)
+        await registry.unarchive(archiver, agent.id)
+        stops = await archive.stops(archiver, agent.id)
+        owners = await archive.stops(_ctx(org, owner), agent.id)
+
+        assert impact.counts["task"] == 1 and impact.hidden_tasks == 1
+        assert [item for item in impact.items if item.kind == "task"] == []
+        assert (stops.items, stops.hidden_tasks) == ([], 1)
+        assert [(item.id, owners.hidden_tasks) for item in owners.items] == [(task.id, 0)]
+        assert (await TaskService(db).get(_ctx(org, owner), task.id)).status == "cancelled"
+
+    async def test_a_task_on_an_archived_board_is_settled_when_the_board_comes_back(
+        self, db: AsyncSession
+    ):
+        from app.services.agent_trigger import AgentTriggerService
+        from app.services.tasks import TaskService
+        from app.services.virtual_tables import VirtualTableService
+
+        org, owner, _, agent = await _world(db)
+        ctx = _ctx(org, owner)
+        refused = await _planned_task(db, org, owner, agent, "Refused while archived")
+        waiting = await _planned_task(db, org, owner, agent, "Not yet due")
+        trigger = await _task_trigger(db, refused.id)
+        tables = VirtualTableService(db)
+        await tables.archive_table(ctx, refused.table_id)
+        registry = AgentRegistryService(db)
+
+        impact = await AgentArchiveService(db).impact(ctx, agent.id)
+        await registry.archive(ctx, agent.id)
+        await AgentTriggerService(db)._disable(trigger, reason="agent_not_runnable")
+        await tables.unarchive_table(ctx, refused.table_id)
+
+        assert impact.counts["task"] == 0
+        assert await _stops(db, agent) == set()
+        tasks = TaskService(db)
+        assert (await tasks.get(ctx, refused.id)).status == "cancelled"
+        assert (await tasks.get(ctx, waiting.id)).status == "planned"
+        assert (await _task_trigger(db, waiting.id)).is_active
+
+    async def test_a_task_a_concurrent_edit_holds_is_left_to_its_refused_run(
+        self, db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+    ):
+        from app.repositories import task as task_repo
+        from app.services.tasks import TaskService
+
+        org, owner, _, agent = await _world(db)
+        ctx = _ctx(org, owner)
+        task = await _planned_task(db, org, owner, agent, "Being rescheduled")
+        trigger = await _task_trigger(db, task.id)
+        read = task_repo.record
+
+        async def held(*args, skip_locked: bool = False, **kwargs):
+            return None if skip_locked else await read(*args, **kwargs)
+
+        monkeypatch.setattr(task_repo, "record", held)
+
+        await AgentRegistryService(db).archive(ctx, agent.id)
+
+        monkeypatch.setattr(task_repo, "record", read)
+        assert (await TaskService(db).get(ctx, task.id)).status == "planned"
+        assert trigger.is_active and await _stops(db, agent) == set()

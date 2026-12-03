@@ -1233,7 +1233,8 @@
       "turnedOn": "Réactivé",
       "othersWatches": "{count, plural, =1 {1 veille d’un autre membre est aussi désactivée ; seul son propriétaire peut la réactiver} other {# veilles d’autres membres sont aussi désactivées ; seuls leurs propriétaires peuvent les réactiver}}",
       "someRefused": "{count, plural, =1 {1 élément n’a pas pu être réactivé} other {# éléments n’ont pas pu être réactivés}}",
-      "scheduleAgain": "Replanifier"
+      "scheduleAgain": "Replanifier",
+      "hiddenTasks": "{count, plural, =1 {1 tâche sur un tableau que vous ne voyez pas a aussi été annulée} other {# tâches sur des tableaux que vous ne voyez pas ont aussi été annulées}}"
     },
     "archiveImpact": {
       "stops": "Arrête aussi {list}.",

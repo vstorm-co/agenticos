@@ -1227,7 +1227,8 @@
       "turnedOn": "Weer ingeschakeld",
       "othersWatches": "{count, plural, =1 {Ook 1 bewaking van een ander lid staat uit; alleen de eigenaar kan haar inschakelen} other {Ook # bewakingen van andere leden staan uit; alleen hun eigenaars kunnen ze inschakelen}}",
       "someRefused": "{count, plural, =1 {1 onderdeel kon niet worden ingeschakeld} other {# onderdelen konden niet worden ingeschakeld}}",
-      "scheduleAgain": "Opnieuw plannen"
+      "scheduleAgain": "Opnieuw plannen",
+      "hiddenTasks": "{count, plural, =1 {Ook 1 taak op een bord dat je niet ziet is geannuleerd} other {Ook # taken op borden die je niet ziet zijn geannuleerd}}"
     },
     "archiveImpact": {
       "stops": "Stopt ook {list}.",

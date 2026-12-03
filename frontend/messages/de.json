@@ -1227,7 +1227,8 @@
       "turnedOn": "Wieder eingeschaltet",
       "othersWatches": "{count, plural, =1 {Auch 1 Beobachtung eines anderen Mitglieds ist aus; nur ihr Eigentümer kann sie einschalten} other {Auch # Beobachtungen anderer Mitglieder sind aus; nur ihre Eigentümer können sie einschalten}}",
       "someRefused": "{count, plural, =1 {1 Element konnte nicht eingeschaltet werden} other {# Elemente konnten nicht eingeschaltet werden}}",
-      "scheduleAgain": "Neu planen"
+      "scheduleAgain": "Neu planen",
+      "hiddenTasks": "{count, plural, =1 {Auch 1 Aufgabe auf einem Board, das Sie nicht sehen, wurde abgebrochen} other {Auch # Aufgaben auf Boards, die Sie nicht sehen, wurden abgebrochen}}"
     },
     "archiveImpact": {
       "stops": "Stoppt außerdem {list}.",

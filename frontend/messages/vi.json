@@ -1196,7 +1196,8 @@
       "turnedOn": "Đã bật lại",
       "othersWatches": "{count, plural, =1 {1 mục theo dõi của thành viên khác cũng đã tắt; chỉ chủ sở hữu mới có thể bật lại} other {# mục theo dõi của các thành viên khác cũng đã tắt; chỉ chủ sở hữu của chúng mới có thể bật lại}}",
       "someRefused": "{count, plural, =1 {Không thể bật lại 1 mục} other {Không thể bật lại # mục}}",
-      "scheduleAgain": "Lên lịch lại"
+      "scheduleAgain": "Lên lịch lại",
+      "hiddenTasks": "{count, plural, =1 {1 tác vụ trên bảng bạn không xem được cũng đã bị huỷ} other {# tác vụ trên các bảng bạn không xem được cũng đã bị huỷ}}"
     },
     "archiveImpact": {
       "stops": "Đồng thời dừng {list}.",

@@ -18,6 +18,8 @@ export interface ArchiveImpact {
   /** Every item except other members' watches, which are only counted. */
   items: ArchiveItem[];
   others_watches: number;
+  /** Planned tasks on boards the viewer cannot see: counted, never named. */
+  hidden_tasks: number;
 }
 
 export interface ArchiveStop extends ArchiveItem {
@@ -30,6 +32,8 @@ export interface ArchiveStopList {
   total: number;
   /** Other members' watches still off: a watch is its owner's, so it is counted, never named. */
   others_watches: number;
+  /** Cancelled tasks on boards the viewer cannot see: counted, never named. */
+  hidden_tasks: number;
 }
 
 export interface ArchiveStopOutcome {

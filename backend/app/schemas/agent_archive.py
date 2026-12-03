@@ -41,6 +41,10 @@ class ArchiveImpact(BaseSchema):
     others_watches: int = Field(
         description="Other members' watches among them; a watch is its owner's alone"
     )
+    hidden_tasks: int = Field(
+        default=0,
+        description="Planned tasks among them on boards the caller cannot see; counted, never named",
+    )
 
 
 class ArchiveStopRead(ArchiveItem):
@@ -57,6 +61,10 @@ class ArchiveStopList(BaseSchema):
     total: int
     others_watches: int = Field(
         description="Other members' watches still off; only their owners turn them on"
+    )
+    hidden_tasks: int = Field(
+        default=0,
+        description="Cancelled tasks on boards the caller cannot see; counted, never named",
     )
 
 

@@ -11288,7 +11288,8 @@
       "turnedOn": "Włączono ponownie",
       "othersWatches": "{count, plural, =1 {Wyłączona jest też 1 obserwacja innej osoby; włączyć może ją tylko jej właściciel} few {Wyłączone są też # obserwacje innych osób; włączyć je mogą tylko ich właściciele} many {Wyłączonych jest też # obserwacji innych osób; włączyć je mogą tylko ich właściciele} other {Wyłączonych jest też # obserwacji innych osób; włączyć je mogą tylko ich właściciele}}",
       "someRefused": "{count, plural, =1 {Nie udało się włączyć 1 elementu} few {Nie udało się włączyć # elementów} many {Nie udało się włączyć # elementów} other {Nie udało się włączyć # elementu}}",
-      "scheduleAgain": "Zaplanuj ponownie"
+      "scheduleAgain": "Zaplanuj ponownie",
+      "hiddenTasks": "{count, plural, =1 {Anulowano też 1 zadanie na tablicy, której nie widzisz} few {Anulowano też # zadania na tablicach, których nie widzisz} many {Anulowano też # zadań na tablicach, których nie widzisz} other {Anulowano też # zadania na tablicach, których nie widzisz}}"
     },
     "archiveImpact": {
       "stops": "Zatrzyma też: {list}.",

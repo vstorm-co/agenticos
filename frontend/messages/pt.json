@@ -1227,7 +1227,8 @@
       "turnedOn": "Ligado novamente",
       "othersWatches": "{count, plural, =1 {1 monitoramento de outro membro também está desligado; só o dono pode ligá-lo} other {# monitoramentos de outros membros também estão desligados; só os donos podem ligá-los}}",
       "someRefused": "{count, plural, =1 {1 item não pôde ser ligado} other {# itens não puderam ser ligados}}",
-      "scheduleAgain": "Agendar de novo"
+      "scheduleAgain": "Agendar de novo",
+      "hiddenTasks": "{count, plural, =1 {1 tarefa num quadro que você não vê também foi cancelada} other {# tarefas em quadros que você não vê também foram canceladas}}"
     },
     "archiveImpact": {
       "stops": "Também para {list}.",

@@ -1,5 +1,5 @@
 ---
-source_sha: "018475aceaba"
+source_sha: "433a5d42fefd"
 ---
 
 # Begriffe { #concepts }
@@ -228,8 +228,10 @@ muss er wiederhergestellt werden.
 Seine geplanten Aufgaben werden abgebrochen statt pausiert, denn der Agent würde
 sie ablehnen: Die Bestätigung zählt sie, jede Aufgabe zeigt **Abgebrochen**, und
 das Wiederherstellen des Agents plant sie nicht neu. Die Karte unten listet sie,
-jede mit einem Link zu ihrem Board, wo sie neu geplant werden kann. Eine Aufgabe,
-die ein früheres Archivieren geplant gelassen hat, wird zu ihrem Termin abgebrochen.
+jede mit einem Link zu ihrem Board, wo sie neu geplant werden kann. Eine Aufgabe
+auf einem Board, das Sie nicht sehen, wird dort gezählt, aber nicht genannt. Eine
+Aufgabe, die ein früheres Archivieren geplant gelassen hat, wird zu ihrem Termin
+abgebrochen.
 
 Das Wiederherstellen des Agents stellt den Agent wieder her. Seine Routinen und
 Beobachtungen kommen pausiert zurück - eine Beobachtung, deren Eigentümer schon

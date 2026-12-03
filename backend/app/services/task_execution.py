@@ -39,7 +39,8 @@ class TaskExecution:
 
         A case settled while the board was archived could not move its task, so the
         task takes that outcome now. Planned human reminders consumed meanwhile are
-        rearmed.
+        rearmed, and a planned agent task whose run was refused meanwhile is settled
+        as `unavailable` would have.
         """
         from app.repositories import background_job as job_repo
 
@@ -57,6 +58,16 @@ class TaskExecution:
                 if case is not None and case.status in _SETTLED:
                     await self.settled(case)
                     continue
+            if fields.next_actor == "agent" and fields.status == "planned":
+                trigger = (
+                    await agent_trigger_repo.get_by_id(self.db, link.trigger_id)
+                    if link.trigger_id is not None
+                    else None
+                )
+                # Its run was refused while the board was archived: settle it now.
+                if trigger is not None and not trigger.is_active:
+                    await self.unavailable(trigger)
+                continue
             if fields.next_actor != "user" or fields.status != "planned" or fields.start_at is None:
                 continue
             await job_repo.cancel_queued_for_payload(
@@ -432,6 +443,10 @@ class TaskExecution:
             "planned",
             "in_progress",
         }:
+            return
+        if not await self._live_table(board):
+            # An archived board takes no writes, so the task keeps its link and its
+            # state; `restored_table` settles it once the board is back.
             return
         agent = await agent_repo.get(
             self.db, trigger.agent_id, organization_id=trigger.organization_id

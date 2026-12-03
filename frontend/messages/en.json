@@ -1227,7 +1227,8 @@
       "turnedOn": "Turned back on",
       "othersWatches": "{count, plural, =1 {1 watch of another member is also off; only its owner can turn it on} other {# watches of other members are also off; only their owners can turn them on}}",
       "someRefused": "{count, plural, =1 {1 item could not be turned on} other {# items could not be turned on}}",
-      "scheduleAgain": "Schedule again"
+      "scheduleAgain": "Schedule again",
+      "hiddenTasks": "{count, plural, =1 {1 task on a board you cannot see was cancelled too} other {# tasks on boards you cannot see were cancelled too}}"
     },
     "archiveImpact": {
       "stops": "Also stops {list}.",

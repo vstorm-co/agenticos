@@ -1,5 +1,5 @@
 ---
-source_sha: "018475aceaba"
+source_sha: "433a5d42fefd"
 ---
 
 # Conceptos { #concepts }
@@ -222,8 +222,9 @@ vínculo con un canal, embed ni suite de eval; primero hay que restaurarlo.
 Sus tareas planificadas se cancelan en lugar de pausarse, porque el agent las
 rechazaría: la confirmación las cuenta, cada tarea muestra **Cancelada** y
 restaurar el agent no las vuelve a planificar. La tarjeta de abajo las lista, cada
-una con un enlace a su tablero, donde se puede planificar de nuevo. Una tarea que
-un archivado anterior dejó planificada se cancela cuando llega su momento.
+una con un enlace a su tablero, donde se puede planificar de nuevo. Una tarea de
+un tablero que no puedes ver se cuenta allí, pero no se nombra. Una tarea que un
+archivado anterior dejó planificada se cancela cuando llega su momento.
 
 Restaurar el agent restaura el agent. Sus rutinas y vigilancias vuelven en pausa
 -una vigilancia cuyo dueño ya tiene el máximo permitido sigue archivada- y todo lo

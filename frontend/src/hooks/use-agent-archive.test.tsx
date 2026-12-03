@@ -34,7 +34,12 @@ it("reads the impact only for an agent being archived", async () => {
 });
 
 it("turns items on and says when some were refused", async () => {
-  vi.mocked(apiClient.get).mockResolvedValue({ items: [], total: 0, others_watches: 2 });
+  vi.mocked(apiClient.get).mockResolvedValue({
+    items: [],
+    total: 0,
+    others_watches: 2,
+    hidden_tasks: 1,
+  });
   vi.mocked(apiClient.post)
     .mockResolvedValueOnce({ items: [{ kind: "embed", id: "e1", enabled: true, reason: null }] })
     .mockResolvedValueOnce({
@@ -45,6 +50,7 @@ it("turns items on and says when some were refused", async () => {
   await waitFor(() => expect(apiClient.get).toHaveBeenCalledWith("/agents/a1/archive-stops"));
   expect(result.current.stops).toEqual([]);
   await waitFor(() => expect(result.current.othersWatches).toBe(2));
+  expect(result.current.hiddenTasks).toBe(1);
 
   await act(() => result.current.turnOn.mutateAsync(null));
   await act(() => result.current.turnOn.mutateAsync(["r1"]));

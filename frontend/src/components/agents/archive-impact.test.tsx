@@ -23,7 +23,7 @@ it("names what the archive will stop, and says nothing while loading or when not
   const { container, rerender } = render(<ArchiveImpactLine agentId="a1" />);
   expect(container).toBeEmptyDOMElement();
 
-  state.impact = { counts: counts({}), items: [], others_watches: 0 };
+  state.impact = { counts: counts({}), items: [], others_watches: 0, hidden_tasks: 0 };
   rerender(<ArchiveImpactLine agentId="a1" />);
   expect(container).toBeEmptyDOMElement();
 
@@ -31,6 +31,7 @@ it("names what the archive will stop, and says nothing while loading or when not
     counts: counts({ routine: 3, eval_suite: 1, embed: 1, task: 2 }),
     items: [],
     others_watches: 0,
+    hidden_tasks: 0,
   };
   rerender(<ArchiveImpactLine agentId="a1" />);
   expect(

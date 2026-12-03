@@ -7537,7 +7537,8 @@
       "turnedOn": "Yeniden açıldı",
       "othersWatches": "{count, plural, =1 {Başka bir üyenin 1 watch’u da kapalı; yalnızca sahibi açabilir} other {Diğer üyelerin # watch’u da kapalı; yalnızca sahipleri açabilir}}",
       "someRefused": "{count, plural, =1 {1 öğe açılamadı} other {# öğe açılamadı}}",
-      "scheduleAgain": "Yeniden planla"
+      "scheduleAgain": "Yeniden planla",
+      "hiddenTasks": "{count, plural, =1 {Göremediğiniz bir panodaki 1 görev de iptal edildi} other {Göremediğiniz panolardaki # görev de iptal edildi}}"
     },
     "archiveImpact": {
       "stops": "Ayrıca durdurur: {list}.",

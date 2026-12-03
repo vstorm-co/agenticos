@@ -58,5 +58,10 @@ export function useArchiveStops(agentId: string, enabled: boolean) {
     },
     onError: (error) => toast.error(getErrorMessage(error, tErrors)),
   });
-  return { stops: data?.items ?? [], othersWatches: data?.others_watches ?? 0, turnOn };
+  return {
+    stops: data?.items ?? [],
+    othersWatches: data?.others_watches ?? 0,
+    hiddenTasks: data?.hidden_tasks ?? 0,
+    turnOn,
+  };
 }

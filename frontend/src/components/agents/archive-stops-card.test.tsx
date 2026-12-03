@@ -8,6 +8,7 @@ import { ArchiveStopsCard } from "./archive-stops-card";
 const state = vi.hoisted(() => ({
   stops: [] as ArchiveStop[],
   othersWatches: 0,
+  hiddenTasks: 0,
   mutate: vi.fn(),
   pending: false,
   enabledArg: undefined as boolean | undefined,
@@ -18,6 +19,7 @@ vi.mock("@/hooks/use-agent-archive", () => ({
     return {
       stops: state.stops,
       othersWatches: state.othersWatches,
+      hiddenTasks: state.hiddenTasks,
       turnOn: { mutate: state.mutate, isPending: state.pending },
     };
   },
@@ -36,6 +38,7 @@ const stop = (overrides: Partial<ArchiveStop>): ArchiveStop => ({
 beforeEach(() => {
   state.stops = [];
   state.othersWatches = 0;
+  state.hiddenTasks = 0;
   state.mutate.mockReset();
   state.pending = false;
 });
@@ -120,4 +123,12 @@ it("lists a cancelled task without a checkbox and links to its board to schedule
   );
   expect(screen.queryByRole("checkbox")).toBeNull();
   expect(screen.queryByRole("button", { name: "Turn all on" })).toBeNull();
+});
+
+it("counts cancelled tasks on boards the viewer cannot see without naming them", () => {
+  state.hiddenTasks = 2;
+  render(<ArchiveStopsCard agentId="a1" enabled />);
+
+  expect(screen.getByText("2 tasks on boards you cannot see were cancelled too")).toBeVisible();
+  expect(screen.queryByRole("listitem")).toBeNull();
 });
