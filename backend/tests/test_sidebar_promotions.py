@@ -28,6 +28,7 @@ def scenario(monkeypatch):
     monkeypatch.setattr(module.member_repo, "get_active", AsyncMock(return_value=member))
     monkeypatch.setattr(module.organization_repo, "get_by_id", AsyncMock(return_value=org))
     monkeypatch.setattr(module.deployment_settings_repo, "get", AsyncMock(return_value=deployment))
+    monkeypatch.setattr(module.onboarding_repo, "has_activity", AsyncMock(return_value=False))
     monkeypatch.setattr(
         module.OnboardingService,
         "state",
@@ -176,3 +177,28 @@ async def test_legacy_completion_applies_only_to_memberships_present_then(scenar
     assert not (await service.sidebar_promotions(actor, org.id, "native")).items
     member.joined_at = actor.onboarding_completed_at + timedelta(hours=1)
     assert (await service.sidebar_promotions(actor, org.id, "native")).items[0].scope == "personal"
+
+
+async def test_a_member_who_already_chats_here_is_not_invited_back_to_start(scenario):
+    actor, org, member, deployment, service = scenario
+    assert (await service.sidebar_promotions(actor, org.id, "native")).items[0].scope == "personal"
+    module.onboarding_repo.has_activity.return_value = True
+    assert not (await service.sidebar_promotions(actor, org.id, "native")).items
+    module.onboarding_repo.has_activity.assert_awaited_with(
+        service.db, organization_id=org.id, user_id=actor.id
+    )
+
+
+async def test_activity_is_read_only_when_the_personal_card_would_show(scenario):
+    actor, org, member, deployment, service = scenario
+    module.onboarding_repo.has_activity.return_value = True
+    member.onboarding_completed_at = datetime.now(UTC)
+    assert not (await service.sidebar_promotions(actor, org.id, "native")).items
+    member.onboarding_completed_at = None
+    actor.is_app_admin = True
+    member.role = "owner"
+    # Activity never hides a shared stage that is still open.
+    assert (await service.sidebar_promotions(actor, org.id, "native")).items[
+        0
+    ].scope == "deployment"
+    module.onboarding_repo.has_activity.assert_not_awaited()

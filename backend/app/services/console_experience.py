@@ -48,7 +48,13 @@ class ConsoleExperienceService:
     async def sidebar_promotions(
         self, actor: User, organization_id: UUID | None, client: SidebarPromotionClient
     ) -> SidebarPromotionsRead:
-        """Read cheap completion and invitation policy, without loading agents or activity."""
+        """Read cheap completion and invitation policy, without loading agents.
+
+        Activity is read only when the personal card would otherwise show: a
+        member who already chats in the organization has started, and the card
+        would send them back to a start they have outgrown. Shared stages stay
+        until they are finished, whatever the activity.
+        """
         if not actor.is_active or current_impersonator() is not None:
             raise AuthorizationError(message="Console invitations require your own active account")
         now = datetime.now(UTC)
@@ -114,6 +120,10 @@ class ConsoleExperienceService:
                     ),
                     None,
                 )
+                if active == "personal" and await onboarding_repo.has_activity(
+                    self.db, organization_id=organization.id, user_id=actor.id
+                ):
+                    active = None
                 if active is not None:
                     items.append(
                         SidebarOnboardingPromotionRead(

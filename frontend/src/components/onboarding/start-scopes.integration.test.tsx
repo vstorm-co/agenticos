@@ -65,24 +65,8 @@ vi.mock("./start-shared-stage", () => ({
   ),
 }));
 vi.mock("./start-member", () => ({
-  StartMember: ({ resumeStep }: { resumeStep: string | null }) => (
-    <h1>Personal review {resumeStep}</h1>
-  ),
-}));
-vi.mock("./start-preferences", () => ({
-  StartPreferences: ({
-    onContinue,
-    continuing,
-  }: {
-    onContinue: () => void;
-    continuing: boolean;
-  }) => (
-    <>
-      <h1>Personal preferences</h1>
-      <button disabled={continuing} onClick={onContinue}>
-        Finish preferences
-      </button>
-    </>
+  StartMember: ({ data }: { data: Onboarding }) => (
+    <h1>Personal start in {data.organization_name}</h1>
   ),
 }));
 vi.mock("./start-language", () => ({ StartLanguage: () => null }));
@@ -169,7 +153,7 @@ it("does not let a future personal URL bypass new shared setup or reset complete
   render(<StartScopedHub data={state()} />);
   expect(screen.getByText("Body deployment")).toBeVisible();
   expect(screen.getByRole("button", { name: /Your personal setup/ })).toBeDisabled();
-  expect(screen.queryByRole("heading", { name: "Personal preferences" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("heading", { name: /Personal start/ })).not.toBeInTheDocument();
   expect(env.save).not.toHaveBeenCalled();
   expect(env.saveScope).not.toHaveBeenCalled();
   expect(env.report).toHaveBeenCalledWith("admin.deployment", "org", true, "deployment");
@@ -193,9 +177,7 @@ it("keeps the open shared draft after another administrator completes it, until 
   view.rerender(<StartScopedHub data={state()} />);
   expect(organizationDraft).toHaveValue("Unsent team name");
   expect(screen.getByRole("textbox", { name: "Unsent workspace name" })).toBe(organizationDraft);
-  expect(
-    screen.queryByRole("heading", { name: /Personal review|Personal preferences/ }),
-  ).not.toBeInTheDocument();
+  expect(screen.queryByRole("heading", { name: /Personal start/ })).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Continue to the next stage" }));
   expect(screen.getByRole("heading", { name: "Setup is complete" })).toBeVisible();
   expect(env.save).not.toHaveBeenCalled();
@@ -261,7 +243,7 @@ it("does not render another organization's cached stage", () => {
   expect(screen.queryByText("Body deployment")).not.toBeInTheDocument();
   expect(env.report).not.toHaveBeenCalled();
 });
-it("starts personal preferences only after applicable shared phases, then preserves a saved personal resume", async () => {
+it("starts the personal conversation only after applicable shared phases, with no preferences screen first", () => {
   complete("deployment");
   complete("organization");
   env.data = {
@@ -272,28 +254,22 @@ it("starts personal preferences only after applicable shared phases, then preser
     current_step: null,
     scopes: state().scopes?.map((scope) =>
       scope.scope === "personal"
-        ? { ...scope, completed: false, current_step: null, completed_at: null }
+        ? { ...scope, completed: false, current_step: "admin.context", completed_at: null }
         : scope,
     ),
   };
-  const view = render(<StartScopedHub data={state()} />);
-  expect(screen.getByRole("heading", { name: "Personal preferences" })).toBeVisible();
-  await userEvent.click(screen.getByRole("button", { name: "Finish preferences" }));
-  expect(env.save).toHaveBeenCalledWith({ current_step: "member.welcome" }, expect.any(Object));
-  env.data = {
-    ...state(),
-    scopes: state().scopes?.map((scope) =>
-      scope.scope === "personal" ? { ...scope, current_step: "admin.context" } : scope,
-    ),
-  };
-  view.rerender(<StartScopedHub data={state()} />);
-  expect(screen.getByRole("heading", { name: "Personal review member.context" })).toBeVisible();
+  render(<StartScopedHub data={state()} />);
+  expect(screen.getByRole("heading", { name: "Personal start in Acme" })).toBeVisible();
+  expect(screen.queryByRole("navigation", { name: "Setup stages" })).toBeNull();
+  expect(env.save).not.toHaveBeenCalled();
+  expect(env.saveScope).not.toHaveBeenCalled();
   expect(state().completed).toBe(false);
 });
 
 it("ends setup by asking for AI when no model is connected", async () => {
   env.models = 0;
   for (const scope of START_SCOPES) complete(scope);
+  env.data = { ...state(), can_configure_model: true };
   render(<StartScopedHub data={state()} />);
   expect(await screen.findByRole("heading", { name: "One step left: connect AI" })).toBeVisible();
   expect(screen.queryByRole("heading", { name: "Setup is complete" })).toBeNull();
@@ -301,4 +277,28 @@ it("ends setup by asking for AI when no model is connected", async () => {
     "href",
     "/chat",
   );
+});
+
+it("tells someone who may not connect a model that it waits on an administrator", async () => {
+  env.models = 0;
+  for (const scope of START_SCOPES) complete(scope);
+  render(<StartScopedHub data={state()} />);
+  expect(await screen.findByRole("heading", { name: "Setup is complete" })).toBeVisible();
+  expect(screen.getByText(/an administrator still has to connect an AI model/)).toBeVisible();
+  expect(screen.queryByRole("link", { name: "Connect AI in the chat" })).toBeNull();
+  expect(screen.getByRole("link", { name: "Open the app" })).toHaveAttribute("href", "/chat");
+});
+
+it("shows someone whose only stage is their own no stage counter", async () => {
+  env.data = {
+    ...state(),
+    active_scope: null,
+    scopes: state().scopes?.map((scope) =>
+      scope.scope === "personal" ? scope : { ...scope, applicable: false },
+    ),
+  };
+  render(<StartScopedHub data={state()} />);
+  expect(await screen.findByRole("heading", { name: "Setup is complete" })).toBeVisible();
+  expect(screen.queryByRole("navigation", { name: "Setup stages" })).toBeNull();
+  expect(screen.queryByText(/Stage \d of \d/)).toBeNull();
 });

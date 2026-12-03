@@ -5,28 +5,43 @@ import { useTranslations } from "next-intl";
 import { BrandMark } from "@/components/branding/brand-mark";
 import { useBranding } from "@/components/branding/branding-provider";
 import { Skeleton } from "@/components/ui/skeleton";
+import { memberPlanFrom, memberStepFrom } from "@/lib/onboarding/member-start";
 import { QUICK_STEPS, quickStepFrom } from "@/lib/onboarding/quick-start";
 import styles from "./start-quick-setup.module.css";
 
+/** A member's questions when the address does not carry them: name, role, first task. */
+const MEMBER_SEGMENTS = 3;
+
+/** How many questions the conversation in the address has, and which one it is on. */
+function useShape(conversation: "quick" | "member"): { total: number; index: number } {
+  const search = useSearchParams();
+  if (conversation === "quick") {
+    const step = quickStepFrom(search.get("start-step"));
+    return { total: QUICK_STEPS.length, index: step === null ? 0 : QUICK_STEPS.indexOf(step) };
+  }
+  const plan = memberPlanFrom(search.get("start-plan"));
+  const step = memberStepFrom(search.get("start-step"));
+  if (plan === null) return { total: MEMBER_SEGMENTS, index: 0 };
+  return { total: plan.length, index: step === null ? 0 : Math.max(0, plan.indexOf(step)) };
+}
+
 /**
- * The setup conversation while it loads, in its own layout: the same bar,
+ * A setup conversation while it loads, in its own layout: the same bar,
  * segments filled to the step in the address, the last exchange and the dock.
  * The organization's start reloads after the company is created and after a
  * language change, so this is what stands between two turns; anything shaped
  * differently would read as the page changing under the person.
  */
-export function StartQuickSkeleton() {
+export function StartQuickSkeleton({ conversation }: { conversation: "quick" | "member" }) {
   const t = useTranslations("states");
   const { appName } = useBranding();
-  const search = useSearchParams();
-  const step = quickStepFrom(search.get("start-step"));
-  const index = step === null ? 0 : QUICK_STEPS.indexOf(step);
+  const { total, index } = useShape(conversation);
   return (
     <div
       role="status"
       aria-label={t("loading")}
       aria-busy="true"
-      data-onboarding-skeleton="quick"
+      data-onboarding-skeleton={conversation}
       className={styles.shell}
     >
       <div className={styles.topbar} aria-hidden>
@@ -37,8 +52,8 @@ export function StartQuickSkeleton() {
         <div className={styles.progress}>
           <Skeleton className="h-3.5 w-24" />
           <span className={styles.segments}>
-            {QUICK_STEPS.map((item, position) => (
-              <span key={item} data-state={position < index ? "done" : undefined} />
+            {Array.from({ length: total }, (_, position) => (
+              <span key={position} data-state={position < index ? "done" : undefined} />
             ))}
           </span>
         </div>

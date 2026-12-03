@@ -18993,14 +18993,6 @@
       "advancedAssistants": "Asystenci i automatyzacja organizacji",
       "advancedVoice": "Rozmowy głosowe",
       "openOrganizationSettings": "Wszystkie ustawienia organizacji ↗",
-      "memberReturningGuide": "Witaj w nowej organizacji. Masz już profil osobisty, więc możesz go zachować i od razu przejść do zadania. Nie musisz konfigurować organizacji.",
-      "memberNewGuide": "Cześć! Pomogę Ci zacząć: krótkie przedstawienie, trochę kontekstu i pierwsze zadanie. Dane osobiste możesz pominąć. Organizację konfiguruje administrator.",
-      "memberWelcome": "Witaj w {workspace}",
-      "memberWelcomeBody": "Tu są Twoi ludzie, agenci i wspólna wiedza. Zadbajmy o udany pierwszy start — małymi krokami.",
-      "memberExistingProfile": "Nazwa, zdjęcie i kontekst pracy są przypisane do Twojego konta. Możesz ich tutaj użyć albo przejrzeć je przed kontynuowaniem.",
-      "useSavedProfile": "Użyj mojego profilu",
-      "reviewProfile": "Przejrzyj mój profil",
-      "letsGo": "Zaczynajmy",
       "memberStep": {
         "welcome": "Powitanie",
         "profile": "Twój profil",
@@ -19023,7 +19015,8 @@
       "title": "Z których subskrypcji już korzystasz?",
       "description": "Zaznacz swoje subskrypcje i zaloguj się tutaj. Możesz połączyć kilka kont albo kontynuować bez ich łączenia.",
       "connected": "Połączono",
-      "hint": "Te konta są prywatne. Ich modele wybierzesz w czacie; nie zastępują wspólnego modelu organizacji."
+      "hint": "Te konta są prywatne. Ich modele wybierzesz w czacie; nie zastępują wspólnego modelu organizacji.",
+      "personalHint": "Te konta są prywatne i zostają Twoje. Nie zastępują wspólnego modelu organizacji."
     },
     "experience": {
       "configureAgent": "Skonfiguruj AgenticOS",
@@ -19109,6 +19102,8 @@
       "connectAiTitle": "Jeszcze jeden krok: podłącz AI",
       "connectAiHint": "Ta organizacja nie ma jeszcze podłączonego modelu, więc agenci nie odpowiedzą. W czacie użyj własnej subskrypcji, klucza dostawcy albo modelu lokalnego.",
       "connectAi": "Podłącz AI w czacie",
+      "waitForAiTitle": "Konfiguracja zakończona",
+      "waitForAiHint": "Żaden agent nie może Ci jeszcze odpowiedzieć: administrator musi najpierw podłączyć model AI. W międzyczasie możesz się rozejrzeć.",
       "workspaceTitle": "Utwórz lub wybierz organizację",
       "workspaceHint": "Konfiguracja wdrożenia jest gotowa. Wybierz przestrzeń firmy, aby ustawić wspólne wartości domyślne, a następnie przejdź do ustawień osobistych.",
       "loadFailed": "Nie udało się wczytać konfiguracji",
@@ -19232,6 +19227,63 @@
         "preparing": "Przygotowuję agenta…",
         "noModel": "Nie ma jeszcze modelu, więc agent nie odpowie. Podłącz go, a otworzę przykład z prawdziwą odpowiedzią.",
         "connect": "Podłącz AI",
+        "failed": "Coś poszło nie tak: {reason}"
+      }
+    },
+    "member": {
+      "title": "Pierwsze kroki w {workspace}",
+      "steps": {
+        "name": "Imię",
+        "language": "Język",
+        "role": "Rola",
+        "ai": "AI",
+        "task": "Pierwsze zadanie"
+      },
+      "greeting": "Cześć! Witaj w {workspace}. Kilka krótkich pytań i możesz zaczynać.",
+      "greetingNamed": "Cześć, {name}! Witaj w {workspace}. Kilka krótkich pytań i możesz zaczynać.",
+      "chat": {
+        "name": "Najpierw: jak mają się do Ciebie zwracać współpracownicy?",
+        "language": "W jakim języku rozmawiamy?",
+        "role": "Jasne. Czym będziesz się tu głównie zajmować?",
+        "ai": "Zanim zaczniesz: żaden agent nie może Ci tu jeszcze odpowiedzieć. Model AI podłącza administrator, który decyduje też, z których agentów możesz korzystać.",
+        "aiConnect": "Zanim zaczniesz: żaden agent nie może tu jeszcze odpowiedzieć, bo nie podłączono modelu AI.",
+        "task": "Gotowe. Spróbujesz pierwszego zadania?",
+        "taskWaiting": "To wszystko, czego potrzebowałem. Gdy agent będzie mógł Ci odpowiedzieć, znajdziesz go w czacie."
+      },
+      "name": {
+        "hint": "Widzą je współpracownicy i agenci. Możesz je później zmienić w profilu.",
+        "label": "Twoje imię i nazwisko",
+        "placeholder": "Anna Kowalska",
+        "send": "Wyślij",
+        "enter": "Naciśnij Enter, aby wysłać",
+        "count": "{count} / {max}",
+        "problems": {
+          "empty": "Nie dostałem imienia. Jak mamy się do Ciebie zwracać?",
+          "long": "To {count} znaków, a imię i nazwisko może mieć najwyżej {max}. Jakiej krótszej formy używasz?",
+          "letters": "To nie wygląda na imię: nie ma w nim liter. Jak mamy się do Ciebie zwracać?",
+          "email": "To wygląda na adres e-mail. Potrzebuję Twojego imienia, np. Anna Kowalska. Jak mamy się do Ciebie zwracać?",
+          "url": "To wygląda na adres strony. Potrzebuję Twojego imienia. Jak mamy się do Ciebie zwracać?",
+          "server": "Nie udało mi się zapisać tego imienia. Serwer odpowiedział: „{reason}”. Spróbujesz jeszcze raz?"
+        }
+      },
+      "role": {
+        "hint": "To ustawia menu boczne. Możesz je zmienić w każdej chwili z poziomu menu bocznego."
+      },
+      "ai": {
+        "hint": "Konfiguracją zajmują się administratorzy {workspace}. Możesz iść dalej i w międzyczasie się rozejrzeć.",
+        "hintContact": "Jeśli na to czekasz, napisz do {email}. Możesz iść dalej i w międzyczasie się rozejrzeć.",
+        "hintConnect": "Możesz go podłączyć w czacie: własną subskrypcją, kluczem dostawcy albo modelem lokalnym.",
+        "email": "Napisz do {email}",
+        "subject": "Podłączenie modelu AI w {workspace}",
+        "continue": "Dalej"
+      },
+      "task": {
+        "hint": "Wybierz przykład, a otworzę go w czacie.",
+        "hintWaiting": "Do tego czasu na dashboardzie zobaczysz, co Ci udostępniono.",
+        "hintConnect": "Model podłączysz w czacie; agenci odpowiedzą, gdy będzie dostępny.",
+        "chat": "Przejdź do czatu",
+        "connect": "Podłącz AI w czacie",
+        "dashboard": "Przejdź do dashboardu",
         "failed": "Coś poszło nie tak: {reason}"
       }
     }

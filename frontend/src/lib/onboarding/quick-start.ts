@@ -20,6 +20,16 @@ export function quickStepFrom(value: string | null): QuickStep | null {
 export const QUICK_ROLES = ["use", "build", "administer"] as const;
 export type QuickRole = (typeof QUICK_ROLES)[number];
 
+/**
+ * The roles a person may pick: using agents always, building them only with
+ * the permission to edit one, running the platform only with the
+ * organization's settings. A role offered without its permission would set a
+ * sidebar of pages that refuse the person who chose it.
+ */
+export function offeredRoles(may: { build: boolean; administer: boolean }): QuickRole[] {
+  return QUICK_ROLES.filter((role) => role === "use" || may[role]);
+}
+
 /** What someone who only works with agents needs in the sidebar. */
 const USE_NAVIGATION = ["dashboard", "chat", "inbox", "allProjects", "artifacts", "documents"];
 
@@ -83,6 +93,30 @@ export function checkCompanyName(raw: string): CompanyCheck {
   if (length > COMPANY_MAX) return { ok: false, problem: "long", length };
   if (!/[\p{L}\p{N}]/u.test(name)) return { ok: false, problem: "symbols", length };
   if (length < COMPANY_MIN) return { ok: false, problem: "short", length };
+  if (EMAIL.test(name)) return { ok: false, problem: "email", length };
+  if (URL_LIKE.test(name)) return { ok: false, problem: "url", length };
+  return { ok: true, name };
+}
+
+/** The display name's bound on the server (`UserUpdate.full_name`). */
+export const PERSON_NAME_MAX = 255;
+
+export type PersonNameProblem = "empty" | "long" | "letters" | "email" | "url";
+
+export type PersonNameCheck =
+  { ok: true; name: string } | { ok: false; problem: PersonNameProblem; length: number };
+
+/**
+ * Whether a typed answer can be the name teammates and agents see, and if not,
+ * why. The company's rules, except that one letter is enough and a name needs
+ * a letter rather than only digits.
+ */
+export function checkPersonName(raw: string): PersonNameCheck {
+  const name = raw.replace(/\s+/g, " ").trim();
+  const length = [...name].length;
+  if (length === 0) return { ok: false, problem: "empty", length };
+  if (length > PERSON_NAME_MAX) return { ok: false, problem: "long", length };
+  if (!/\p{L}/u.test(name)) return { ok: false, problem: "letters", length };
   if (EMAIL.test(name)) return { ok: false, problem: "email", length };
   if (URL_LIKE.test(name)) return { ok: false, problem: "url", length };
   return { ok: true, name };

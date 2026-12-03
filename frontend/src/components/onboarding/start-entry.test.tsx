@@ -204,7 +204,8 @@ it("keeps a resumed step's layout while data loads without exposing form control
   env.pending = true;
   env.resume = true;
   render(<StartEntry />);
-  expect(screen.getByRole("status")).toHaveAttribute("data-onboarding-skeleton", "context");
+  // The wizard's old member steps resume as the member's conversation.
+  expect(screen.getByRole("status")).toHaveAttribute("data-onboarding-skeleton", "member");
   expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
   expect(screen.queryByRole("button")).not.toBeInTheDocument();
 });
@@ -216,7 +217,7 @@ it.each(["pending", "orgPending"] as const)(
     env.resume = true;
     env[pending] = true;
     render(<StartEntry />);
-    expect(screen.getByRole("status")).toHaveAttribute("data-onboarding-skeleton", "context");
+    expect(screen.getByRole("status")).toHaveAttribute("data-onboarding-skeleton", "member");
     expect(screen.queryByRole("heading", { name: "Workspace setup" })).not.toBeInTheDocument();
   },
 );
@@ -248,11 +249,16 @@ it("remembers a safe current step without entry metadata and clears it after com
   );
 });
 
-it.each(["admin.subscriptions", "member.subscriptions"])(
-  "restores the subscription loading view: %s",
+it("restores the administrator's subscription loading view", async () => {
+  const { startLoadingView } = await import("./start-skeleton");
+  expect(startLoadingView("admin.subscriptions", null)).toBe("subscriptions");
+});
+
+it.each(["member.subscriptions", "member.welcome", "member.role", "preferences.language"])(
+  "restores a member's step as their conversation: %s",
   async (step) => {
     const { startLoadingView } = await import("./start-skeleton");
-    expect(startLoadingView(step, null)).toBe("subscriptions");
+    expect(startLoadingView(step, null)).toBe("member");
   },
 );
 

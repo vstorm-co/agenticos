@@ -3,18 +3,24 @@
 import {
   createContext,
   forwardRef,
+  useCallback,
   useContext,
   useEffect,
   useLayoutEffect,
   useRef,
+  useState,
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { ArrowRight, Check, LoaderCircle, type LucideIcon } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, LoaderCircle, type LucideIcon } from "lucide-react";
+import { BrandMark } from "@/components/branding/brand-mark";
+import { useBranding } from "@/components/branding/branding-provider";
 import { YouFace } from "@/components/chat/you-face";
 import { AvatarFace } from "@/components/ui/avatar-face";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import styles from "./start-quick-setup.module.css";
 
 /**
@@ -23,6 +29,170 @@ import styles from "./start-quick-setup.module.css";
  * the person's on the right in a tinted panel, and whatever answers the current
  * question in the dock under the thread, where the chat keeps its composer.
  */
+
+/** How long the agent "types" before a question: long enough to read as a reply. */
+const THINKING_MS = 650;
+
+/**
+ * The conversation's pace: whether the agent is typing its next question, the
+ * answer a reload is about to carry away, and the count of sent turns that
+ * moves the scroll anchor. A conversation the page opens in the middle of
+ * starts with the agent typing.
+ */
+export function useConversation(resumed: boolean) {
+  const reducedMotion = useReducedMotion();
+  const [thinking, setThinking] = useState(resumed);
+  const [turn, setTurn] = useState(0);
+  const [leaving, setLeaving] = useState<string | null>(null);
+  useEffect(() => {
+    if (!thinking) return;
+    const timer = window.setTimeout(() => setThinking(false), reducedMotion ? 0 : THINKING_MS);
+    return () => window.clearTimeout(timer);
+  }, [thinking, reducedMotion]);
+  const sent = useCallback(() => setTurn((count) => count + 1), []);
+  return {
+    turn,
+    thinking,
+    leaving,
+    reducedMotion,
+    /** The person's message is in the thread; the scroll anchors on it. */
+    sent,
+    /** The question is answered and the agent types the next one. */
+    next: () => {
+      setThinking(true);
+      sent();
+    },
+    /** The answer leaves with the page, which reloads to apply it. */
+    leave: (answer: string) => {
+      setLeaving(answer);
+      sent();
+    },
+  };
+}
+export type Conversation = ReturnType<typeof useConversation>;
+
+/**
+ * The page a setup conversation fills: the bar with its progress, the thread
+ * and the dock. `history` holds the questions already answered; `children` the
+ * current one and whatever answers it, shown once the agent stops typing.
+ */
+export function ConversationFrame({
+  title,
+  progress,
+  conversation,
+  history,
+  children,
+}: {
+  title: string;
+  progress: ReactNode;
+  conversation: Conversation;
+  history: ReactNode;
+  children: ReactNode;
+}) {
+  const t = useTranslations("start.quick");
+  const { appName } = useBranding();
+  const [dock, setDock] = useState<HTMLDivElement | null>(null);
+  const { scroller, thread, spacer } = useAnchoredScroll(
+    conversation.turn,
+    !conversation.reducedMotion,
+  );
+  return (
+    <div className={styles.shell}>
+      <h1 className="sr-only">{title}</h1>
+      <header className={styles.topbar}>
+        <Link href="/chat" className={styles.brand}>
+          <BrandMark size={28} />
+          <span>{appName}</span>
+        </Link>
+        {progress}
+        <Link href="/chat" className={styles.openApp}>
+          <span>{t("openApp")}</span>
+          <ArrowUpRight className="size-4" aria-hidden />
+        </Link>
+      </header>
+      <div ref={scroller} className={styles.scroller}>
+        <div ref={thread} className={styles.thread} role="log" aria-label={t("conversation")}>
+          {history}
+          {conversation.leaving !== null ? (
+            <>
+              <PersonTurn answer={conversation.leaving} />
+              <ThinkingTurn />
+            </>
+          ) : conversation.thinking ? (
+            <ThinkingTurn />
+          ) : (
+            <DockTarget.Provider value={dock}>{children}</DockTarget.Provider>
+          )}
+        </div>
+        <div ref={spacer} aria-hidden />
+      </div>
+      <div ref={setDock} className={styles.dock} />
+    </div>
+  );
+}
+
+/** Where the conversation is, as a segment per question and the current one's name. */
+export function StepProgress<T extends string>({
+  steps,
+  step,
+  name,
+}: {
+  steps: readonly T[];
+  step: T;
+  name: (step: T) => string;
+}) {
+  const t = useTranslations("start.quick");
+  const index = steps.indexOf(step);
+  return (
+    <div
+      className={styles.progress}
+      role="progressbar"
+      aria-label={t("progress")}
+      aria-valuemin={1}
+      aria-valuemax={steps.length}
+      aria-valuenow={index + 1}
+      aria-valuetext={t("progressValue", {
+        step: index + 1,
+        total: steps.length,
+        name: name(step),
+      })}
+    >
+      <span className={styles.progressLabel} aria-hidden>
+        {name(step)}
+        <span>
+          {index + 1}/{steps.length}
+        </span>
+      </span>
+      <span className={styles.segments} aria-hidden>
+        {steps.map((item, position) => (
+          <span
+            key={item}
+            data-state={position < index ? "done" : position === index ? "current" : undefined}
+          />
+        ))}
+      </span>
+    </div>
+  );
+}
+
+/** A question already answered, and the person's answer to it. */
+export function AnsweredTurn({
+  answer,
+  fresh,
+  children,
+}: {
+  answer: ReactNode | null | undefined;
+  fresh: boolean;
+  /** The agent's side of the exchange. */
+  children: ReactNode;
+}) {
+  return (
+    <div className={styles.exchange}>
+      <AgentTurn>{children}</AgentTurn>
+      <PersonTurn answer={answer} fresh={fresh} />
+    </div>
+  );
+}
 
 /** The dock under the thread; a step's controls render into it from anywhere. */
 export const DockTarget = createContext<HTMLElement | null>(null);

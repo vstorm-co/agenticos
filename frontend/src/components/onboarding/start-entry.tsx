@@ -100,7 +100,7 @@ export function StartEntry() {
               ? search.has("start-scope")
                 ? "workspace"
                 : "quick"
-              : "welcome"
+              : "member"
         }
         question={search.get("question")}
         workspaceCount={organizations.data?.length}

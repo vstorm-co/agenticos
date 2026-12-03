@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   checkCompanyName,
+  checkPersonName,
   COMPANY_MAX,
+  offeredRoles,
+  PERSON_NAME_MAX,
   QUICK_ROLES,
   quickStepFrom,
   roleFromNavigation,
@@ -42,6 +45,41 @@ describe("checkCompanyName", () => {
   it("counts characters, not UTF-16 units, at the limit", () => {
     expect(checkCompanyName("😀".repeat(COMPANY_MAX - 1) + "a")).toMatchObject({ ok: true });
     expect(checkCompanyName("a".repeat(COMPANY_MAX + 1))).toMatchObject({ problem: "long" });
+  });
+});
+
+describe("checkPersonName", () => {
+  it("accepts a name in any script and collapses its whitespace", () => {
+    expect(checkPersonName("  Ada \n  Lovelace ")).toEqual({ ok: true, name: "Ada Lovelace" });
+    expect(checkPersonName("Łucja")).toEqual({ ok: true, name: "Łucja" });
+    expect(checkPersonName("李")).toEqual({ ok: true, name: "李" });
+  });
+
+  it.each([
+    ["", "empty"],
+    ["   ", "empty"],
+    ["1234", "letters"],
+    ["ada@northwind.com", "email"],
+    ["https://ada.dev", "url"],
+  ])("refuses %j as %s", (raw, problem) => {
+    expect(checkPersonName(raw)).toMatchObject({ ok: false, problem });
+  });
+
+  it("refuses a name over the server's limit and says how long it was", () => {
+    expect(checkPersonName("a".repeat(PERSON_NAME_MAX))).toMatchObject({ ok: true });
+    expect(checkPersonName("a".repeat(PERSON_NAME_MAX + 1))).toEqual({
+      ok: false,
+      problem: "long",
+      length: PERSON_NAME_MAX + 1,
+    });
+  });
+});
+
+describe("offeredRoles", () => {
+  it("offers each role only to someone who may do it", () => {
+    expect(offeredRoles({ build: true, administer: true })).toEqual(QUICK_ROLES);
+    expect(offeredRoles({ build: true, administer: false })).toEqual(["use", "build"]);
+    expect(offeredRoles({ build: false, administer: false })).toEqual(["use"]);
   });
 });
 

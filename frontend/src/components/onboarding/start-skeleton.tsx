@@ -23,8 +23,8 @@ export type StartLoadingView =
   | "budget"
   | "organization"
   | "tasks"
-  | "welcome"
-  | "quick";
+  | "quick"
+  | "member";
 
 /** Resume metadata selects a placeholder only; it grants no access to a step. */
 export function startLoadingView(step: string | null, question: string | null): StartLoadingView {
@@ -33,13 +33,14 @@ export function startLoadingView(step: string | null, question: string | null): 
   if (step === "admin.deployment") return "deployment";
   if (step === "admin.identity") return "identity";
   if (step === "admin.team") return "team";
-  if (step === "admin.profile" || step === "member.profile") return "profile";
-  if (step === "admin.context" || step === "member.context") return "context";
-  if (step === "admin.subscriptions" || step === "member.subscriptions") return "subscriptions";
-  if (step === "admin.models" || step === "member.models") return "models";
-  if (step === "admin.tools" || step === "member.tools") return "tools";
-  if (step === "admin.task" || step === "member.task") return "tasks";
-  if (step === "member.welcome") return "welcome";
+  if (step === "admin.profile") return "profile";
+  if (step === "admin.context") return "context";
+  if (step === "admin.subscriptions") return "subscriptions";
+  if (step === "admin.models") return "models";
+  if (step === "admin.tools") return "tools";
+  if (step === "admin.task") return "tasks";
+  // Every member step opens the member's conversation, the wizard's old ones too.
+  if (step?.startsWith("member.") || step?.startsWith("preferences.")) return "member";
   return "workspace";
 }
 
@@ -58,11 +59,11 @@ export function StartSkeleton({
 }) {
   const t = useTranslations("states");
   const { appName } = useBranding();
-  if (view === "quick") return <StartQuickSkeleton />;
+  if (view === "quick" || view === "member") return <StartQuickSkeleton conversation={view} />;
   const focused = ["budget", "deployment", "organization"].includes(view);
   const body = (
     <>
-      {fullPage && !focused && view !== "welcome" && (
+      {fullPage && !focused && (
         <div className={styles.heading}>
           <Skeleton className="h-16 w-3/4 max-w-2xl sm:h-10" />
           <Skeleton className="mt-4 h-4 w-full max-w-3xl" />
@@ -72,7 +73,7 @@ export function StartSkeleton({
         </div>
       )}
       {(fullPage || focused) && (
-        <div className={`${guided.guide} ${focused || view === "welcome" ? guided.journey : ""}`}>
+        <div className={`${guided.guide} ${focused ? guided.journey : ""}`}>
           <Skeleton className={`${guided.face} shrink-0`} />
           <div className="min-w-0 flex-1 space-y-3 py-1">
             <Skeleton className="h-3 w-36" />

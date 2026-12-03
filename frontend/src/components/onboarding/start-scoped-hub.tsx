@@ -12,7 +12,6 @@ import { START_SCOPES, type Onboarding, type StartScope } from "@/lib/onboarding
 import {
   availableStartScopes,
   canReviewStartScope,
-  personalStartStep,
   scopeForStartStep,
 } from "@/lib/onboarding/scopes";
 import { setUrlParam } from "@/lib/utils";
@@ -25,11 +24,9 @@ import { StartQuickSetup } from "./start-quick-setup";
 import { StartScopeProvider } from "./start-scope-context";
 import { StartScopeProgress } from "./start-scope-progress";
 import { StartSharedJourney } from "./start-shared-journey";
-import { StartPreferences } from "./start-preferences";
 import { StartMember } from "./start-member";
 import styles from "./administration.module.css";
 import { StartSkeleton } from "./start-skeleton";
-import { rememberStartPosition } from "./start-position";
 
 /** Selection reviews earlier stages; server state determines which stage is still required. */
 export function StartScopedHub({ data, children }: { data: Onboarding; children?: ReactNode }) {
@@ -46,7 +43,6 @@ export function StartScopedHub({ data, children }: { data: Onboarding; children?
   const [review, setReview] = useState<StartScope | null>(() =>
     requested && canReviewStartScope(scopes, requested) ? requested : required,
   );
-  const [preferencesDone, setPreferencesDone] = useState(false);
   const appAdmin = useAuthStore((store) => store.user?.is_app_admin === true);
   // The deployment owner's first run is the quick setup, not the three stages.
   // Sticky once chosen: its last step records every stage finished and must
@@ -61,10 +57,7 @@ export function StartScopedHub({ data, children }: { data: Onboarding; children?
         required === "organization"),
   );
   const changed = useChanged(`${userId}:${data.organization_id}`);
-  if (changed) {
-    setReview(required);
-    setPreferencesDone(false);
-  }
+  if (changed) setReview(required);
   if (review && !canReviewStartScope(scopes, review)) setReview(required);
   const current = review && canReviewStartScope(scopes, review) ? review : required;
   const reviewingComplete =
@@ -97,20 +90,10 @@ export function StartScopedHub({ data, children }: { data: Onboarding; children?
       },
     );
   }
-  const personal = scopes.find((scope) => scope.scope === "personal");
-  const requestedPersonal =
-    search.get("workspace") === data.organization_id
-      ? personalStartStep(search.get("start-step"))
-      : null;
-  const resume =
-    requestedPersonal ?? personalStartStep(personal?.current_step ?? data.current_step);
-  const preferences =
-    current === "personal" &&
-    !preferencesDone &&
-    (requestedPersonal?.startsWith("preferences.") ||
-      (!data.completed && !resume?.startsWith("member.")));
   if (!userId || activeOrg?.id !== data.organization_id)
-    return <StartSkeleton view={quick ? "quick" : "workspace"} />;
+    return (
+      <StartSkeleton view={quick ? "quick" : current === "personal" ? "member" : "workspace"} />
+    );
   return (
     <StartScopeProvider
       value={{
@@ -133,7 +116,7 @@ export function StartScopedHub({ data, children }: { data: Onboarding; children?
       {quick ? (
         <StartQuickSetup data={data} />
       ) : current === null ? (
-        <StartAllDone />
+        <StartAllDone data={data} />
       ) : current !== "personal" ? (
         <StartSharedJourney
           key={`${userId}:${data.organization_id}:${current}`}
@@ -145,26 +128,8 @@ export function StartScopedHub({ data, children }: { data: Onboarding; children?
           onComplete={complete}
           pending={state.saveScope.isPending}
         />
-      ) : preferences ? (
-        <StartPreferences
-          initialStage={resume === "preferences.appearance" ? "appearance" : "language"}
-          continuing={state.save.isPending}
-          onContinue={() =>
-            state.save.mutate(
-              { current_step: "member.welcome" },
-              {
-                onSuccess: () => {
-                  if (owns()) {
-                    setPreferencesDone(true);
-                    rememberStartPosition("member.welcome", data.organization_id, "personal");
-                  }
-                },
-              },
-            )
-          }
-        />
       ) : (
-        <StartMember key={`${userId}:${data.organization_id}`} data={data} resumeStep={resume} />
+        <StartMember key={`${userId}:${data.organization_id}`} data={data} />
       )}
     </StartScopeProvider>
   );
@@ -175,25 +140,24 @@ export function StartScopedHub({ data, children }: { data: Onboarding; children?
  *
  * Skipping the model step used to end on "Setup is complete" with no model
  * behind any agent, so the first message met a card instead of an answer. The
- * chat is where a model is connected in place, so the same button leads there.
+ * chat is where a model is connected in place, so the same button leads there -
+ * for someone who may connect one. Anyone else is told it waits on an
+ * administrator, never sent to a picker that refuses them.
  */
-function StartAllDone() {
+function StartAllDone({ data }: { data: Onboarding }) {
   const t = useTranslations("start.scopes");
   const { can } = usePermissions();
   const { profiles, loaded } = useModelProfiles({ enabled: can(Perm.agentsView) });
   const needsModel = loaded && profiles.length === 0;
+  const state = !needsModel ? "allDone" : data.can_configure_model ? "connectAi" : "waitForAi";
   return (
     <div className={styles.shell}>
       <div className={styles.frame}>
         <StartScopeProgress />
-        <h1 className="text-2xl font-semibold">
-          {t(needsModel ? "connectAiTitle" : "allDoneTitle")}
-        </h1>
-        <p className="text-muted-foreground mt-3">
-          {t(needsModel ? "connectAiHint" : "allDoneHint")}
-        </p>
+        <h1 className="text-2xl font-semibold">{t(`${state}Title`)}</h1>
+        <p className="text-muted-foreground mt-3">{t(`${state}Hint`)}</p>
         <Button asChild className="mt-6">
-          <Link href="/chat">{t(needsModel ? "connectAi" : "openApp")}</Link>
+          <Link href="/chat">{t(state === "connectAi" ? "connectAi" : "openApp")}</Link>
         </Button>
       </div>
     </div>

@@ -23,6 +23,10 @@ vi.mock("@/stores", () => {
     ),
   };
 });
+let managesConnections = true;
+vi.mock("@/hooks/use-permissions", () => ({
+  usePermissions: () => ({ can: () => managesConnections }),
+}));
 let enabled = true;
 let items: SubscriptionAccount[] = [];
 let failed = false;
@@ -41,6 +45,7 @@ beforeEach(() => {
   enabled = true;
   items = [];
   failed = false;
+  managesConnections = true;
   vi.mocked(apiClient.get).mockImplementation(async () => {
     if (failed) throw new Error("offline");
     return { enabled, items };
@@ -108,4 +113,13 @@ it("shows a read failure and retries instead of calling connected accounts empty
   mount();
   await userEvent.click(await screen.findByRole("button", { name: "Retry" }));
   expect(apiClient.get).toHaveBeenCalledTimes(2);
+});
+it("promises a model choice in the chat only to someone whose picker allows it", async () => {
+  const view = mount();
+  expect(await screen.findByText(/Choose their models in chat/)).toBeVisible();
+  view.unmount();
+  managesConnections = false;
+  mount();
+  expect(await screen.findByText(/Your accounts are personal/)).toBeVisible();
+  expect(screen.queryByText(/in chat/)).not.toBeInTheDocument();
 });

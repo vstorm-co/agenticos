@@ -19220,14 +19220,6 @@
       "advancedAssistants": "Organization assistants and automation",
       "advancedVoice": "Voice conversations",
       "openOrganizationSettings": "All organization settings ↗",
-      "memberReturningGuide": "Welcome to a new organization. Your personal profile already exists, so you can keep it and go straight to a first task. You won't be asked to configure the organization.",
-      "memberNewGuide": "Hi! I'll help you settle in: a quick introduction, a little context, then a first task. You can skip any personal details. Your administrator handles the organization's setup.",
-      "memberWelcome": "Welcome to {workspace}",
-      "memberWelcomeBody": "Your people, agents and shared knowledge are here. Let's make your first visit useful — one small step at a time.",
-      "memberExistingProfile": "Your name, photo and work context follow your account. You can use them here or review them before continuing.",
-      "useSavedProfile": "Use my saved profile",
-      "reviewProfile": "Review my profile",
-      "letsGo": "Let's get started",
       "memberStep": {
         "welcome": "Welcome",
         "profile": "Your profile",
@@ -19250,7 +19242,8 @@
       "title": "Which subscriptions do you already have?",
       "description": "Select your plans and sign in here. You can connect more than one, or continue without connecting any.",
       "connected": "Connected",
-      "hint": "Your accounts are personal. Choose their models in chat; they do not replace the shared model for your organization."
+      "hint": "Your accounts are personal. Choose their models in chat; they do not replace the shared model for your organization.",
+      "personalHint": "Your accounts are personal and stay yours. They do not replace the shared model for your organization."
     },
     "experience": {
       "configureAgent": "Configure AgenticOS",
@@ -19336,6 +19329,8 @@
       "connectAiTitle": "One step left: connect AI",
       "connectAiHint": "No model is connected to this organization yet, so agents cannot answer. In the chat, use your own subscription, a provider key or a local model.",
       "connectAi": "Connect AI in the chat",
+      "waitForAiTitle": "Setup is complete",
+      "waitForAiHint": "No agent can answer you yet: an administrator still has to connect an AI model. You can look around in the meantime.",
       "workspaceTitle": "Create or choose an organization",
       "workspaceHint": "Deployment setup is complete. Choose a company workspace for its shared defaults, then continue with your personal setup.",
       "loadFailed": "Could not load setup",
@@ -19459,6 +19454,63 @@
         "preparing": "Preparing your agent…",
         "noModel": "There’s no model yet, so an agent can’t answer. Connect one and I’ll open the example with a real answer.",
         "connect": "Connect AI",
+        "failed": "Something went wrong: {reason}"
+      }
+    },
+    "member": {
+      "title": "Get started in {workspace}",
+      "steps": {
+        "name": "Name",
+        "language": "Language",
+        "role": "Role",
+        "ai": "AI",
+        "task": "First task"
+      },
+      "greeting": "Hi! Welcome to {workspace}. A few quick questions and you're in.",
+      "greetingNamed": "Hi {name}! Welcome to {workspace}. A few quick questions and you're in.",
+      "chat": {
+        "name": "First: what should your teammates call you?",
+        "language": "Which language should we use?",
+        "role": "Got it. What will you mostly do here?",
+        "ai": "Before you start: no agent can answer you here yet. An administrator connects the AI model and decides which agents you can use.",
+        "aiConnect": "Before you start: no agent can answer here yet, because no AI model is connected.",
+        "task": "All set. Want to try a first task?",
+        "taskWaiting": "That's all I need. Once an agent can answer you, you'll find it in the chat."
+      },
+      "name": {
+        "hint": "Teammates and agents see it. You can change it later in your profile.",
+        "label": "Your name",
+        "placeholder": "Alex Morgan",
+        "send": "Send",
+        "enter": "Press Enter to send",
+        "count": "{count} / {max}",
+        "problems": {
+          "empty": "I didn't get a name there. What should we call you?",
+          "long": "That's {count} characters, and a name can have at most {max}. What's the shorter form you go by?",
+          "letters": "That doesn't read as a name: there are no letters in it. What should we call you?",
+          "email": "That looks like an email address. I need your name, like Alex Morgan. What should we call you?",
+          "url": "That looks like a web address. I need your name. What should we call you?",
+          "server": "I couldn't save that name. The server said: “{reason}”. Could you try again?"
+        }
+      },
+      "role": {
+        "hint": "This sets your sidebar. You can change it any time from the sidebar."
+      },
+      "ai": {
+        "hint": "The administrators of {workspace} set this up. You can carry on and look around meanwhile.",
+        "hintContact": "If you're waiting on it, ask {email}. You can carry on and look around meanwhile.",
+        "hintConnect": "You can connect one in the chat: your own subscription, a provider key or a local model.",
+        "email": "Email {email}",
+        "subject": "Connecting an AI model in {workspace}",
+        "continue": "Continue"
+      },
+      "task": {
+        "hint": "Pick an example and I'll open it in the chat.",
+        "hintWaiting": "Meanwhile, the dashboard shows what's shared with you.",
+        "hintConnect": "The chat is where you connect a model; your agents answer once one is there.",
+        "chat": "Go to the chat",
+        "connect": "Connect AI in the chat",
+        "dashboard": "Go to the dashboard",
         "failed": "Something went wrong: {reason}"
       }
     }

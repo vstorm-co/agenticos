@@ -32,7 +32,9 @@ export function StartLaunch({ data }: { data: Onboarding }) {
     agents.agents.find((agent) => agent.is_starter) ??
     agents.agents.find((agent) => agent.slug === "agenticos" && agent.status === "published");
   const runnable = starter && data.agents.some((agent) => agent.id === starter.id);
-  const setup = starter && data.setup_agent?.id === starter.id;
+  // Only someone who may publish it is offered to set the draft up; anyone else
+  // would open a chat with an agent that cannot answer them.
+  const setup = starter && data.can_prepare && data.setup_agent?.id === starter.id;
   const existingStarter = starter ?? agents.agents.find((agent) => agent.slug === "agenticos");
   return (
     <div className={styles.launch}>

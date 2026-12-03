@@ -46,8 +46,8 @@ function OrganizationStartHub({ invitation }: { invitation?: ReactNode }) {
   const t = useTranslations("start");
   const { appName } = useBranding();
   const search = useSearchParams();
-  // The owner's first run is the setup conversation; it loads in its shape.
-  const loading = appAdmin && !search.has("start-scope") ? "quick" : "workspace";
+  // The owner's first run and a member's are conversations; each loads in its shape.
+  const loading = appAdmin ? (search.has("start-scope") ? "workspace" : "quick") : "member";
   if (state.isLoading) return <StartSkeleton view={loading} />;
   if (state.error)
     return (
@@ -86,7 +86,7 @@ function OrganizationStartHub({ invitation }: { invitation?: ReactNode }) {
       />
     );
   if (activeOrg && !activeOrg.is_personal && !permissions.isLoaded && !permissions.error)
-    return <StartSkeleton view="welcome" steps={variant ? 7 : 5} />;
+    return <StartSkeleton view="member" />;
   if (organizations.error)
     return (
       <StartFailure
@@ -105,8 +105,7 @@ function OrganizationStartHub({ invitation }: { invitation?: ReactNode }) {
         </Link>
       </section>
     );
-  if (state.isLoading || state.waitingForScope)
-    return <StartSkeleton view="welcome" steps={variant ? 7 : 5} />;
+  if (state.isLoading || state.waitingForScope) return <StartSkeleton view="member" />;
   if (state.error || !state.data)
     return (
       <StartFailure
