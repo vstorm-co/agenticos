@@ -441,11 +441,13 @@ URL scheme).
 ## Custom CA
 
 The backend runs in containers that do not see the host's trust store, so
-connections to a model server or any other endpoint whose certificate comes from
+connections to a model server or another endpoint whose certificate comes from
 your own CA fail with `CERTIFICATE_VERIFY_FAILED`. Mount a PEM bundle into `app`
-and `worker` and set `SSL_CERT_FILE` to its path: the backend's HTTP clients and
-Redis read their trusted CAs from that file. It replaces the default list rather
-than adding to it, so the bundle must hold the public roots as well as your CA.
+and `worker` and set `SSL_CERT_FILE` to its path: model providers, MCP
+connections, Redis and most other clients read their trusted CAs from that file,
+while S3 and Bedrock read `AWS_CA_BUNDLE` and Git sources `GIT_SSL_CAINFO`. The
+file replaces the default list rather than adding to it, so the bundle must hold
+the public roots as well as your CA.
 
 ## Email (SMTP)
 

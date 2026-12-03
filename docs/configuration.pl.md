@@ -1,5 +1,5 @@
 ---
-source_sha: "97fbbc246df1"
+source_sha: "464132a15341"
 ---
 
 # Konfiguracja { #configuration }
@@ -448,10 +448,11 @@ schematu URL).
 Backend działa w kontenerach, które nie widzą magazynu zaufania hosta, więc
 połączenia z serwerem modeli albo z innym endpointem, którego certyfikat wystawiło
 Twoje własne CA, kończą się błędem `CERTIFICATE_VERIFY_FAILED`. Zamontuj zestaw PEM
-w `app` i `worker` i ustaw `SSL_CERT_FILE` na jego ścieżkę: klienci HTTP backendu i
-Redis czytają z tego pliku zaufane CA. Plik zastępuje domyślną listę, zamiast ją
-uzupełniać, więc zestaw musi zawierać także publiczne certyfikaty główne, nie tylko
-Twoje CA.
+w `app` i `worker` i ustaw `SSL_CERT_FILE` na jego ścieżkę: providery modeli,
+połączenia MCP, Redis i większość pozostałych klientów czytają z tego pliku zaufane
+CA, a S3 i Bedrock czytają `AWS_CA_BUNDLE`, źródła z Gita zaś `GIT_SSL_CAINFO`. Plik
+zastępuje domyślną listę, zamiast ją uzupełniać, więc zestaw musi zawierać także
+publiczne certyfikaty główne, nie tylko Twoje CA.
 
 ## E-mail (SMTP) { #email-smtp }
 

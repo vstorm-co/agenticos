@@ -1,5 +1,5 @@
 ---
-source_sha: "97fbbc246df1"
+source_sha: "464132a15341"
 ---
 
 # Configuración { #configuration }
@@ -459,12 +459,13 @@ esquema de la URL).
 ## CA propia { #custom-ca }
 
 El backend se ejecuta en contenedores que no ven el almacén de confianza del host,
-así que las conexiones a un servidor de modelos o a cualquier otro endpoint cuyo
-certificado emita tu propia CA fallan con `CERTIFICATE_VERIFY_FAILED`. Monta un
-bundle PEM en `app` y `worker` y apunta `SSL_CERT_FILE` a su ruta: los clientes HTTP
-del backend y Redis leen de ese archivo las CA en las que confían. Sustituye a la
-lista por defecto en vez de sumarse a ella, así que el bundle debe contener también
-las raíces públicas, no solo tu CA.
+así que las conexiones a un servidor de modelos o a otro endpoint cuyo certificado
+emita tu propia CA fallan con `CERTIFICATE_VERIFY_FAILED`. Monta un bundle PEM en
+`app` y `worker` y apunta `SSL_CERT_FILE` a su ruta: los providers de modelos, las
+conexiones MCP, Redis y la mayoría de los demás clientes leen de ese archivo sus CA
+de confianza, mientras que S3 y Bedrock leen `AWS_CA_BUNDLE` y las fuentes de Git,
+`GIT_SSL_CAINFO`. El archivo sustituye a la lista por defecto en vez de sumarse a
+ella, así que el bundle debe contener las raíces públicas además de tu CA.
 
 ## Correo (SMTP) { #email-smtp }
 

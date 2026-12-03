@@ -1,5 +1,5 @@
 ---
-source_sha: "97fbbc246df1"
+source_sha: "464132a15341"
 ---
 
 # Konfiguration { #configuration }
@@ -466,9 +466,11 @@ Das Backend läuft in Containern, die den Trust Store des Hosts nicht sehen, dah
 scheitern Verbindungen zu einem Modellserver oder einem anderen Endpunkt, dessen
 Zertifikat von Ihrer eigenen CA stammt, mit `CERTIFICATE_VERIFY_FAILED`. Hängen Sie
 ein PEM-Bundle in `app` und `worker` ein und setzen Sie `SSL_CERT_FILE` auf dessen
-Pfad: Die HTTP-Clients des Backends und Redis lesen ihre vertrauenswürdigen CAs aus
-dieser Datei. Sie ersetzt die Standardliste, statt sie zu ergänzen, daher muss das
-Bundle neben Ihrer CA auch die öffentlichen Root-Zertifikate enthalten.
+Pfad: Modell-Provider, MCP-Verbindungen, Redis und die meisten anderen Clients lesen
+ihre vertrauenswürdigen CAs aus dieser Datei, S3 und Bedrock dagegen
+`AWS_CA_BUNDLE` und Git-Quellen `GIT_SSL_CAINFO`. Die Datei ersetzt die
+Standardliste, statt sie zu ergänzen, daher muss das Bundle neben Ihrer CA auch
+die öffentlichen Root-Zertifikate enthalten.
 
 ## E-Mail (SMTP) { #email-smtp }
 
