@@ -858,6 +858,7 @@ class TestATurnThatFinished:
                     # Beside the figure, because without it the figure lies on a
                     # run that reached an unpriced model (#772).
                     "cost_is_partial": False,
+                    "partial_reason": None,
                     "budget_percent": 25,
                     "agent_budget_percent": None,
                     "sandbox": None,

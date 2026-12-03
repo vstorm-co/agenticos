@@ -302,3 +302,42 @@ async def test_a_queued_api_run_result_carries_the_reason() -> None:
         result: AgentRunResult = await service.run(job)
 
     assert result.partial_reason is PartialReason.TOOL_CALLS_LIMIT
+
+
+async def test_the_usage_report_and_its_frame_carry_the_runs_reason() -> None:
+    from app.services.usage_report import UsageReportService, usage_frame
+
+    run = _run(status=RunStatus.COMPLETED.value, partial_reason="goal_unmet")
+    service = UsageReportService(MagicMock())
+
+    report = await service.for_run(MagicMock(), run)
+
+    assert report.partial_reason == "goal_unmet"
+    frame = usage_frame(report)
+    assert frame is not None and frame["partial_reason"] == "goal_unmet"
+    whole = await service.for_run(MagicMock(), _run(status=RunStatus.FAILED.value))
+    whole_frame = usage_frame(whole)
+    assert whole.partial_reason is None
+    assert whole_frame is not None and whole_frame["partial_reason"] is None
+
+
+def test_the_message_check_constraint_lists_exactly_the_enum_values() -> None:
+    from app.db.models.conversation import Message
+
+    constraint = next(
+        (
+            item
+            for item in Message.__table__.constraints
+            if "ck_messages_partial_reason" in str(getattr(item, "name", ""))
+        ),
+        None,
+    )
+    assert constraint is not None
+    listed = {part.strip(" ')") for part in str(constraint.sqltext).split("IN (")[1].split(",")}
+    assert listed == {reason.value for reason in PartialReason}
+
+
+def test_the_message_read_serializes_the_reason() -> None:
+    from app.schemas.conversation import MessageRead
+
+    assert "partial_reason" in MessageRead.model_fields

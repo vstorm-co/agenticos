@@ -231,6 +231,15 @@ describe("TriggerRow run list", () => {
     expect(dialog.querySelector(".text-destructive")).not.toBeNull();
   });
 
+  it("marks a fire that completed with a partial answer", async () => {
+    serveRuns([run({ id: "r1", partial_reason: "tool_calls_limit" })]);
+    render(<TriggerRow trigger={trigger()} />, { wrapper });
+
+    await userEvent.click(screen.getByRole("button", OPEN));
+
+    expect(within(await screen.findByRole("dialog")).getByText("Partial")).toBeVisible();
+  });
+
   it("says what each fire cost, which the transcript could not", async () => {
     serveRuns([run()]);
     render(<TriggerRow trigger={trigger()} />, { wrapper });

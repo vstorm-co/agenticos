@@ -537,6 +537,13 @@
     "runFailed": "Fehlgeschlagen",
     "runGuardrailBlocked": "Vom Guardrail gestoppt",
     "runLoopStopped": "Gestoppt: Schleife",
+    "runPartial": "Teilweise",
+    "partialReason": {
+      "request_limit": "Das Anfragelimit wurde erreicht, der Run hat mit dem Vorhandenen abgeschlossen.",
+      "tool_calls_limit": "Das Tool-Aufruf-Budget wurde erreicht, der Run hat mit dem Vorhandenen abgeschlossen.",
+      "goal_unmet": "Das Ziel wurde nicht erreicht.",
+      "unverified": "Eine erforderliche Prüfung wurde nicht ausgeführt."
+    },
     "runRunning": "Läuft",
     "runningThemOneAt": "Sie nacheinander laufen zu lassen macht eine Unterhaltung leichter nachvollziehbar und leichter freizugeben.",
     "runs": "Runs",
@@ -3329,6 +3336,7 @@
           "awaiting_approval": "Wartet auf Freigabe",
           "budget_exceeded": "Budget überschritten",
           "completed": "Abgeschlossen",
+          "partial": "Teilweise Antwort",
           "failed": "Fehlgeschlagen",
           "other": "Läuft oder abgebrochen"
         },
@@ -3365,6 +3373,7 @@
           "title": "Keine Fehlschläge"
         },
         "failed": "fehlgeschlagen",
+        "partial": "teilweise Antwort",
         "open": "Runs öffnen",
         "title": "Letzte Fehlschläge",
         "unknownAgent": "Unbekannter Agent",
@@ -3560,6 +3569,7 @@
         "fired": "ausgelöst",
         "succeeded": "ok",
         "ratedDown": "negativ bewertet",
+        "partial": "teilweise Antwort",
         "status": {
           "failed": "fehlgeschlagen",
           "budget_exceeded": "über Budget",
@@ -7769,6 +7779,8 @@
       "personFilter": "Nach Person filtern",
       "previousRun": "Vorheriger Run",
       "problemsOnly": "Probleme",
+      "partialOnly": "Teilantworten",
+      "wholeOnly": "Vollständig abgeschlossen",
       "providerColumn": "Provider",
       "queueCouldNotBeRead": "Die Freigabe-Warteschlange konnte nicht gelesen werden",
       "ratedDown": "Negativ bewertet",
@@ -11799,6 +11811,7 @@
         "run_failed": "Der Run wurde nicht erfolgreich beendet. Prüfen Sie die Aktivität, bevor Sie es erneut versuchen.",
         "run_budget": "Der Run hat an einem Ausgabenlimit angehalten. Prüfen Sie ihr Budget und die Aktivität.",
         "run_guardrail": "Eine Schutzregel hat den Run angehalten. Prüfen Sie die Aktivität und ihre Richtlinie.",
+        "run_partial": "Der Run endete mit einer Teilantwort: {reason, select, request_limit {er hat sein Schrittlimit erreicht} tool_calls_limit {er hat sein Limit für Tool-Aufrufe erreicht} goal_unmet {er hat sein Ziel nicht erreicht} unverified {seine Arbeit wurde nicht überprüft} other {Details stehen in der Aktivität}}.",
         "trigger_auto_stopped": "Nach {failures, plural, one {# erfolglosen Ausführung} other {# erfolglosen Ausführungen}} automatisch pausiert. Prüfen Sie die Aktivität und setzen Sie sie fort, wenn sie bereit ist.",
         "computer_start_failed": "Drei Startversuche auf ihrem Computer sind vor der Modellzulassung fehlgeschlagen. Prüfen Sie den Fehler, bevor Sie fortsetzen.",
         "review_sources": "Prüfen Sie die Quellen dieser Routine in ihren Einstellungen, bevor Sie sie erneut ausführen.",

@@ -39,7 +39,7 @@ from sqlalchemy.orm.attributes import set_committed_value
 from app.core.permissions import Scope
 from app.db.locks import LockScope, hold_subject
 from app.db.models.agent import Agent
-from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
+from app.db.models.agent_run import AgentRun, PartialReason, RunStatus, RunSurface
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.channel_identity import ChannelIdentity
 from app.db.models.channel_session import ChannelMessageSource, ChannelSession
@@ -2659,6 +2659,7 @@ async def create_message(
     cache_write_tokens: int | None = None,
     cost_usd: Decimal | None = None,
     cost_is_partial: bool | None = None,
+    partial_reason: PartialReason | None = None,
     context_used_tokens: int | None = None,
     agent_id: UUID | None = None,
     agent_version_id: UUID | None = None,
@@ -2690,6 +2691,7 @@ async def create_message(
         cache_write_tokens=cache_write_tokens,
         cost_usd=cost_usd,
         cost_is_partial=cost_is_partial,
+        partial_reason=None if partial_reason is None else partial_reason.value,
         context_used_tokens=context_used_tokens,
         agent_id=agent_id,
         agent_version_id=agent_version_id,

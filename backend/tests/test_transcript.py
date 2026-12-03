@@ -68,6 +68,7 @@ def _run(
         channel_identity_id=channel_identity_id,
         user_id=user_id,
         initiated_by_publisher_fallback=publisher_fallback,
+        partial_reason=None,
     )
 
 
@@ -638,6 +639,24 @@ class TestWritingTheTranscript:
         )
         assert (answer["role"], answer["content"], answer["run_id"]) == ("assistant", "two", run.id)
         assert answer["model_name"] == "gpt-4.1"
+
+    async def test_the_answer_row_carries_why_the_run_is_partial(self, conversations):
+        run = _run()
+        run.partial_reason = "goal_unmet"
+
+        await TranscriptService(_session()).record(run, prompt="ask", answer="half")
+
+        prompt, answer = (call.kwargs for call in conversations.create_message.await_args_list)
+        assert answer["partial_reason"] == "goal_unmet"
+        assert prompt.get("partial_reason") is None
+
+    async def test_a_run_that_did_not_complete_leaves_the_answer_row_whole(self, conversations):
+        run = _run()
+        run.partial_reason = None
+
+        await TranscriptService(_session()).record(run, prompt="ask", answer="stopped")
+
+        assert conversations.create_message.await_args_list[-1].kwargs["partial_reason"] is None
 
     async def test_a_resumed_turn_records_only_its_own_cache_split(self, conversations):
         """The row is cumulative across a park, so the continuation is written

@@ -2,9 +2,11 @@
 
 `agent_runs.partial_reason` is null for a whole answer and one of four values
 for a `completed` run that wrapped up at a limit, missed its goal or skipped a
-required check. Existing rows stay null: none of them recorded a reason.
+required check. `messages.partial_reason` keeps the same value on the answer
+row, because run retention deletes runs and a chat reads its badge from the
+message. Existing rows stay null: none of them recorded a reason.
 
-Downgrade drops the check and the column.
+Downgrade drops the checks and the columns.
 """
 
 from collections.abc import Sequence
@@ -27,9 +29,18 @@ def upgrade() -> None:
         "partial_reason IS NULL OR partial_reason IN "
         "('request_limit', 'tool_calls_limit', 'goal_unmet', 'unverified')",
     )
+    op.add_column("messages", sa.Column("partial_reason", sa.String(), nullable=True))
+    op.create_check_constraint(
+        op.f("messages_ck_messages_partial_reason_check"),
+        "messages",
+        "partial_reason IS NULL OR partial_reason IN "
+        "('request_limit', 'tool_calls_limit', 'goal_unmet', 'unverified')",
+    )
 
 
 def downgrade() -> None:
+    op.drop_constraint(op.f("messages_ck_messages_partial_reason_check"), "messages", type_="check")
+    op.drop_column("messages", "partial_reason")
     op.drop_constraint(
         op.f("agent_runs_ck_agent_runs_partial_reason_check"), "agent_runs", type_="check"
     )

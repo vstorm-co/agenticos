@@ -3528,6 +3528,8 @@
       "personFilter": "Filtruj według osoby",
       "previousRun": "Poprzedni run",
       "problemsOnly": "Problemy",
+      "partialOnly": "Odpowiedzi częściowe",
+      "wholeOnly": "Zakończone w całości",
       "providerColumn": "Provider",
       "queueCouldNotBeRead": "Nie udało się odczytać kolejki zatwierdzeń",
       "ratedDown": "Łapka w dół",
@@ -5466,6 +5468,7 @@
         "attention": "1 na {n} uruchomień wymagało uwagi w tym okresie",
         "status": {
           "completed": "Ukończone",
+          "partial": "Odpowiedź częściowa",
           "failed": "Nieudane",
           "budget_exceeded": "Przekroczony budżet",
           "awaiting_approval": "Czeka na zatwierdzenie",
@@ -5505,6 +5508,7 @@
         "unknownAgent": "Nieznany agent",
         "budgetExceeded": "budżet przekroczony w trakcie",
         "failed": "nieudane",
+        "partial": "odpowiedź częściowa",
         "open": "Otwórz runy",
         "empty": {
           "title": "Brak niepowodzeń",
@@ -5701,6 +5705,7 @@
         "fired": "odpalona",
         "succeeded": "ok",
         "ratedDown": "oceniona negatywnie",
+        "partial": "odpowiedź częściowa",
         "status": {
           "failed": "niepowodzenie",
           "budget_exceeded": "przekroczony budżet",
@@ -10469,6 +10474,13 @@
     "runFailed": "Nieudany",
     "runGuardrailBlocked": "Zablokowany przez zabezpieczenie",
     "runLoopStopped": "Zatrzymany: pętla",
+    "runPartial": "Częściowy",
+    "partialReason": {
+      "request_limit": "Osiągnął limit zapytań i podsumował to, co miał.",
+      "tool_calls_limit": "Wyczerpał budżet wywołań narzędzi i podsumował to, co miał.",
+      "goal_unmet": "Jego cel nie został osiągnięty.",
+      "unverified": "Wymagane sprawdzenie nie zostało uruchomione."
+    },
     "runRunning": "W trakcie",
     "runningThemOneAt": "Uruchamianie ich pojedynczo sprawia, że rozmowę łatwiej śledzić i łatwiej zatwierdzać.",
     "runs": "Runy",
@@ -12339,6 +12351,7 @@
         "run_failed": "Run nie zakończył się powodzeniem. Przejrzyj Aktywność przed ponowieniem.",
         "run_budget": "Run zatrzymał się na limicie wydatków. Przejrzyj jej budget i Aktywność.",
         "run_guardrail": "Zabezpieczenie zatrzymało run. Przejrzyj Aktywność i jej zasady.",
+        "run_partial": "Run zakończył się częściową odpowiedzią: {reason, select, request_limit {osiągnął limit kroków} tool_calls_limit {osiągnął limit wywołań narzędzi} goal_unmet {nie osiągnął celu} unverified {jego praca nie została zweryfikowana} other {powód znajdziesz w Aktywności}}.",
         "trigger_auto_stopped": "Wstrzymano automatycznie po {failures, plural, one {# nieudanym wykonaniu} other {# nieudanych wykonaniach}}. Przejrzyj Aktywność i wznów, gdy będzie gotowa.",
         "computer_start_failed": "Trzy próby uruchomienia na jej komputerze nie powiodły się przed dopuszczeniem modelu. Przejrzyj błąd przed wznowieniem.",
         "review_sources": "Przejrzyj źródła tej rutyny w jej ustawieniach, zanim uruchomisz ją ponownie.",
