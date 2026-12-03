@@ -1,5 +1,5 @@
 ---
-source_sha: "5b7909f5abc7"
+source_sha: "3ccda3ae2283"
 ---
 
 # Samo wdrożenie { #the-deployment-itself }
@@ -262,17 +262,23 @@ skądinąd byłaby dozwolona, w błąd dotyczący czegoś, czego ta osoba nie mo
 naprawić.
 
 **Rejestracja z tokenem nie przyjmuje zaproszenia.** Wpuszcza konto i nic więcej;
-dołączenie do organizacji to nadal `InvitationService.accept`, które klient
-wywołuje, gdy ma już sesję. Token w nieuwierzytelnionym ciele rejestracji, który
+dołączenie do organizacji to nadal `InvitationService.accept`, które konsola
+wywołuje sama, gdy tylko nowe konto ma sesję. Token w nieuwierzytelnionym ciele rejestracji, który
 dodatkowo przyznawałby członkostwo, byłby przyznaniem członkostwa na publicznej
 trasie.
 
 Konsola nigdy nie przenosi tokena przez obieg logowania. Zaproszony bez konta
 otwiera `/invitations/<token>`; `AuthGuard` wymienia token po stronie serwera na
 nieprzezroczysty uchwyt, który trzyma w ciasteczku `httpOnly`, nieczytelnym dla
-przeglądarki, a potem odsyła go na `/login?returnTo=/invitations/pending?flow=…` —
+przeglądarki, a potem odsyła go na `/register?returnTo=/invitations/pending?flow=…` —
 stronę bez poświadczenia, więc tokena nie ma ani w `returnTo`, ani w historii
-przeglądarki, ani w session storage. Jeśli wymiana się nie uda — serwer
+przeglądarki, ani w session storage. Rejestracja jest pierwsza, bo większość
+zaproszonych nie ma jeszcze konta; `/login` otwiera się zamiast niej tylko wtedy,
+gdy zaproszenie wskazuje adres, który ma już konto. Guard dowiaduje się tego z
+`GET /api/v1/invitations/staged`, które podgląda uchwyt i zwraca organizację, rolę,
+zaproszony adres i to, czy ma on konto. Oba formularze pokazują ten podgląd jako
+„Dołącz do *organizacji*”, a formularz rejestracji przyjmuje zaproszony adres
+jako dany. Jeśli wymiana się nie uda — serwer
 nieosiągalny, limit żądań — guard zostaje przy linku z zaproszeniem i proponuje
 ponowną próbę, zamiast odejść bez niczego przygotowanego, bo ten link jest
 jedynym poświadczeniem, jakie zaproszony ma.
@@ -288,8 +294,9 @@ Teraz każda karta realizuje dokładnie to ciasteczko, które wskazuje jej włas
 „Create an account” niesie tę pozbawioną poświadczenia stronę dalej, a proxy
 rejestracji przekazuje przygotowany uchwyt wskazanego `flow` jako nagłówek, więc
 wpuszczenie przy rejestracji nadal ma token, którego potrzebuje, a token nigdy
-nie znajduje się w URL-u ani w ciele żądania. Po zalogowaniu strona oczekująca
-realizuje uchwyt i przyjmuje zaproszenie — ten sam kształt co wymiana kodu OAuth:
+nie znajduje się w URL-u ani w ciele żądania. Po zalogowaniu albo rejestracji
+strona oczekująca od razu realizuje uchwyt i przyjmuje zaproszenie, bez drugiego
+potwierdzenia, a potem otwiera konfigurację w organizacji, do której dołączono — ten sam kształt co wymiana kodu OAuth:
 nieprzezroczysty, jednorazowy, wygasający zamiennik poświadczenia, żeby samo
 poświadczenie nigdy nie jechało w URL-u. Ciasteczko jest czyszczone po wykonanej
 realizacji; 401, 429 albo awaria serwera je zostawia, bo uchwyt może być wciąż

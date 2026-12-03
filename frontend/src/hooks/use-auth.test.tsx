@@ -530,7 +530,7 @@ describe("signing in", () => {
   });
 
   it.each([null, "/invitations/pending?flow=0123456789abcdef0123456789abcdef"])(
-    "starts a new directory account in onboarding, preserving staged flow %s",
+    "starts a new directory account in onboarding, or first in the invitation %s",
     async (returnTo) => {
       vi.mocked(apiClient.post).mockResolvedValue({
         user: user(),
@@ -543,7 +543,7 @@ describe("signing in", () => {
       });
       expect(push).toHaveBeenLastCalledWith(
         returnTo
-          ? "/onboarding?welcome=1&entry=account&flow=0123456789abcdef0123456789abcdef"
+          ? "/invitations/pending?flow=0123456789abcdef0123456789abcdef"
           : "/onboarding?welcome=1&entry=account",
       );
     },

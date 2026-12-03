@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Changed
+
+- An invitation link opens sign-up for someone with no account, and sign-in only when the invited address already has one. Both pages say which organization invited them and as what role, and sign-up fills in the invited address. After signing up or in, the invitation is accepted at once and setup opens in that organization, so nobody has to open the link a second time.
+
 ## [1.103.0] - 2026-12-02
 
 ### Added

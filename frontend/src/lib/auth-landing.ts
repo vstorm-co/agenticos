@@ -1,6 +1,6 @@
 import { isSafeReturnPath } from "@/lib/safe-return-path";
 import { ROUTES } from "@/lib/constants";
-import { invitationFlowFrom } from "@/lib/invitation-links";
+import { invitationFlowFrom, pendingLandingFor } from "@/lib/invitation-links";
 
 /**
  * Where a fresh session lands: the deep link the visitor was headed to when
@@ -57,12 +57,18 @@ export function isSignInPage(path: string): boolean {
   );
 }
 
-/** New accounts start setup; only an already staged invitation's public flow survives. */
+/**
+ * Where a new account lands: setup, or first the invitation it was created for.
+ *
+ * Somebody who signed up from an invitation link did so to join that organization,
+ * so the pending landing accepts it straight away and opens setup inside it. Sending
+ * them to setup with the invitation as one more card to find left new members in no
+ * organization until they opened the link a second time.
+ */
 export function postRegistrationDestination(returnTo?: string | null): string {
-  const query = new URLSearchParams({ welcome: "1", entry: "account" });
   const flow = invitationFlowFrom(returnTo);
-  if (flow) query.set("flow", flow);
-  return `${ROUTES.ONBOARDING}?${query}`;
+  if (flow) return pendingLandingFor(flow);
+  return `${ROUTES.ONBOARDING}?${new URLSearchParams({ welcome: "1", entry: "account" })}`;
 }
 
 /**

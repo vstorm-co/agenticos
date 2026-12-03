@@ -4405,6 +4405,13 @@
         "viewer": "Viewer"
       },
       "more": "Show more invitations"
+    },
+    "staged": {
+      "label": "Invitation",
+      "title": "Join {organization}",
+      "signUp": "You were invited as {role}. Create your account and you will be in the workspace right away.",
+      "signIn": "You were invited as {role}. Sign in and you will be in the workspace right away.",
+      "joining": "Joining {organization}…"
     }
   },
   "kb": {

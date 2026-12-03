@@ -767,6 +767,7 @@ export const qk = {
   },
   invitations: {
     received: (user: string) => ["invitations", "received", user] as const,
+    staged: (flow: string) => ["invitations", "staged", flow] as const,
     all: () => ["invitations"] as const,
     list: (orgId: string) => ["invitations", orgId] as const,
   },

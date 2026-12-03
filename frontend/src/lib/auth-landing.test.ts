@@ -126,13 +126,13 @@ describe("postRegistrationDestination", () => {
     expect(postRegistrationDestination(returnTo)).toBe("/onboarding?welcome=1&entry=account");
   });
 
-  it("carries only a valid staged invitation flow into onboarding", () => {
+  it("sends an account made from a staged invitation to join it first", () => {
     const flow = "0123456789abcdef0123456789abcdef";
     expect(postRegistrationDestination(`/invitations/pending?flow=${flow}`)).toBe(
-      `/onboarding?welcome=1&entry=account&flow=${flow}`,
+      `/invitations/pending?flow=${flow}`,
     );
-    expect(postRegistrationDestination(`/de/invitations/pending?flow=${flow}`)).toContain(
-      `flow=${flow}`,
+    expect(postRegistrationDestination(`/de/invitations/pending?flow=${flow}`)).toBe(
+      `/invitations/pending?flow=${flow}`,
     );
     expect(postRegistrationDestination("/invitations/pending?flow=invalid")).toBe(
       "/onboarding?welcome=1&entry=account",

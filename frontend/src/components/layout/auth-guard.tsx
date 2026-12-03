@@ -8,7 +8,8 @@ import { readSession, sessionUnavailable, stayOffline, useAdoptSession } from "@
 import { ROUTES } from "@/lib/constants";
 import { isSignInPage } from "@/lib/auth-landing";
 import { invitationTokenFrom, pendingLandingFor } from "@/lib/invitation-links";
-import { stageInvitation } from "@/lib/invitation-staging";
+import { previewStagedInvitation, stageInvitation } from "@/lib/invitation-staging";
+import { useBranding } from "@/components/branding/branding-provider";
 import type { User } from "@/types";
 import { MfaSetupGate } from "@/components/layout/mfa-policy-gate";
 import { ErrorState } from "@/components/states";
@@ -18,6 +19,7 @@ import { useTranslations } from "next-intl";
 export function AuthGuard({ children }: { children: React.ReactNode }) {
   const t = useTranslations("layout");
   const router = useRouter();
+  const signupOpen = useBranding().signupMode !== "closed";
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const user = useAuthStore((state) => state.user);
   // Through the same door as every other sign-in. This guard wraps the whole
@@ -43,17 +45,24 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   // is a session to report to. A staging the server refused - transiently, or with a
   // rate limit - keeps the invitee here to try again rather than sending them to sign
   // in with nothing staged to come back to.
+  //
+  // Most invitees have no account yet, so the form they need first is sign-up: only
+  // an address the invitation names and an account already holds opens sign-in. A
+  // preview that cannot be read falls back to sign-in, which links to sign-up.
   const stageAndGo = useCallback(
     async (token: string) => {
       const flow = await stageInvitation(token);
       if (flow) {
+        const preview = await previewStagedInvitation(flow);
+        const firstForm =
+          preview && preview.account_exists !== true && signupOpen ? ROUTES.REGISTER : ROUTES.LOGIN;
         setUnstagedToken(null);
-        router.replace(`${ROUTES.LOGIN}?returnTo=${encodeURIComponent(pendingLandingFor(flow))}`);
+        router.replace(`${firstForm}?returnTo=${encodeURIComponent(pendingLandingFor(flow))}`);
       } else {
         setUnstagedToken(token);
       }
     },
-    [router],
+    [router, signupOpen],
   );
 
   const signInAgain = useCallback(async () => {

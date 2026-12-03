@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, XCircle, Loader2 } from "lucide-react";
@@ -24,18 +24,31 @@ export function InvitationAcceptCard({
   accept,
   presentation = "page",
   onAccepted,
+  automatic = false,
+  organizationName,
 }: {
   accept: () => Promise<string>;
   presentation?: "page" | "inline";
   /** Replaces navigation after the accepted organization becomes active. */
   onAccepted?: (organizationId: string) => void;
+  /**
+   * Accept on arrival. For the staged landing: the visitor followed the link and
+   * signed in or up to join, so a second confirmation only delays them. A refusal
+   * still shows, with a retry.
+   */
+  automatic?: boolean;
+  /** Named in the title when known, so the card says where the visitor is joining. */
+  organizationName?: string;
 }) {
   const t = useTranslations("pages.invitations");
   const start = useTranslations("start");
+  const staged = useTranslations("invitations.staged");
   const router = useRouter();
   const queryClient = useQueryClient();
   const setActiveOrgId = useOrgStore((state) => state.setActiveOrgId);
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
+
+  const started = useRef(false);
 
   const handleAccept = async () => {
     setStatus("loading");
@@ -54,6 +67,15 @@ export function InvitationAcceptCard({
     }
   };
 
+  useEffect(() => {
+    // Once per mount: a remount in development must not redeem a spent handle again.
+    if (!automatic || started.current) return;
+    started.current = true;
+    void handleAccept();
+    // handleAccept is recreated every render; the ref, not the deps, bounds this.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [automatic]);
+
   return (
     <div
       className={
@@ -66,7 +88,11 @@ export function InvitationAcceptCard({
         aria-label={t("teamInvitation")}
       >
         <CardHeader className={presentation === "page" ? "text-center" : undefined}>
-          <CardTitle>{t("teamInvitation")}</CardTitle>
+          <CardTitle>
+            {organizationName
+              ? staged("title", { organization: organizationName })
+              : t("teamInvitation")}
+          </CardTitle>
           <CardDescription>{t("youAposVeBeen")}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col items-center gap-4">

@@ -70,6 +70,14 @@ def service() -> MagicMock:
     stub.revoke_by_id = AsyncMock(return_value=invitation)
     stub.revoke = AsyncMock(return_value=invitation)
     stub.ensure_stageable = AsyncMock(return_value=None)
+    stub.preview = AsyncMock(
+        return_value={
+            "organization_name": "Acme",
+            "role": "member",
+            "email": "invitee@example.com",
+            "account_exists": False,
+        }
+    )
     stub.accept = AsyncMock(return_value=invitation)
     stub.accept_received = AsyncMock(return_value=invitation)
     stub.received = AsyncMock(
@@ -287,6 +295,36 @@ class TestStagingKeepsTheTokenOffTheSignInTrip:
 
         assert response.status_code == 404
         service.accept.assert_not_awaited()
+
+    async def test_a_staged_handle_previews_without_being_spent(
+        self, client: AsyncClient, service: MagicMock, staging: MagicMock
+    ) -> None:
+        """The sign-in pages read it first, and the accept after sign-in still redeems it."""
+        response = await client.get(
+            _token_url("/staged"), headers={"X-Invitation-Handle": "an-opaque-handle"}
+        )
+
+        assert response.status_code == 200
+        assert response.json() == {
+            "organization_name": "Acme",
+            "organization_avatar_color": None,
+            "role": "member",
+            "email": "invitee@example.com",
+            "account_exists": False,
+        }
+        assert staging.peek.await_args.args[0] == "an-opaque-handle"
+        staging.redeem.assert_not_awaited()
+        assert service.preview.await_args.args[0] == _TOKEN
+
+    async def test_previewing_a_spent_handle_is_a_clean_miss(
+        self, client: AsyncClient, service: MagicMock, staging: MagicMock
+    ) -> None:
+        staging.peek = AsyncMock(return_value=None)
+
+        response = await client.get(_token_url("/staged"), headers={"X-Invitation-Handle": "spent"})
+
+        assert response.status_code == 404
+        service.preview.assert_not_awaited()
 
     async def test_accepting_without_a_handle_is_refused(self, client: AsyncClient) -> None:
         """The header is the credential; a request without one cannot be an accept."""

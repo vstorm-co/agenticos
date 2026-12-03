@@ -22,6 +22,8 @@ import { ApiError } from "@/lib/api-client";
 import { credentialsRejected, getErrorMessage, isTimeout } from "@/lib/api-error";
 import { ROUTES } from "@/lib/constants";
 import { registerHref } from "@/lib/invitation-links";
+import { useStagedInvitation } from "@/hooks/use-staged-invitation";
+import { InvitationBanner } from "@/components/auth/invitation-banner";
 import { EMAIL_RE } from "@/lib/utils";
 import { useRejectedFieldMotion } from "@/hooks/use-rejected-field-motion";
 
@@ -37,7 +39,10 @@ export function LoginForm() {
   // would drop it - leaving an `invite_only` deployment refusing somebody who is
   // holding a valid invitation (#916).
   const signUpHref = registerHref(search.toString());
-  const [email, setEmail] = useState("");
+  const invitation = useStagedInvitation(search.get("returnTo"));
+  // The invited address fills the field until the visitor types their own.
+  const [typedEmail, setEmail] = useState<string | null>(null);
+  const email = typedEmail ?? invitation?.email ?? "";
   const [challenge, setChallenge] = useState<string | null>(null);
   const [password, setPassword] = useState("");
   // A sign-in that failed away from this page - a Kerberos ticket the backend
@@ -109,6 +114,7 @@ export function LoginForm() {
 
   return (
     <div className="space-y-8">
+      {invitation && <InvitationBanner invitation={invitation} action="signIn" />}
       <div className="space-y-2">
         <AuthHeading>{t("signInHeading")}</AuthHeading>
         <p className="text-foreground/65 text-sm">

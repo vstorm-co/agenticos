@@ -22,6 +22,8 @@ import { ApiError } from "@/lib/api-client";
 import { ROUTES } from "@/lib/constants";
 import { postRegistrationDestination } from "@/lib/auth-landing";
 import { invitationFlowFrom } from "@/lib/invitation-links";
+import { useStagedInvitation } from "@/hooks/use-staged-invitation";
+import { InvitationBanner } from "@/components/auth/invitation-banner";
 import { privacyLink, termsLink } from "@/lib/legal-links";
 import { EMAIL_RE, getPasswordStrength } from "@/lib/utils";
 
@@ -43,7 +45,13 @@ export function RegisterForm() {
   const branding = useBranding();
   const terms = termsLink(branding);
   const privacy = privacyLink(branding);
-  const [email, setEmail] = useState("");
+  const invitation = useStagedInvitation(returnTo);
+  // An invitation sent to an address can only be accepted by an account under that
+  // address, so the form takes it as given rather than letting a typo strand the
+  // invitee in an account the invitation refuses.
+  const invitedEmail = invitation?.email ?? null;
+  const [typedEmail, setEmail] = useState("");
+  const email = invitedEmail ?? typedEmail;
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [name, setName] = useState("");
@@ -85,8 +93,8 @@ export function RegisterForm() {
         invitationFlow,
       );
       toast.success(t("registerSuccess"));
-      // Setup is the first screen for every new account. A staged invitation is
-      // carried there for an explicit join; creating the account never accepts it.
+      // Setup is the first screen for every new account; one created from an
+      // invitation joins its organization first, on the pending landing.
       const destination = postRegistrationDestination(returnTo);
       try {
         await login({ email, password }, destination);
@@ -116,6 +124,7 @@ export function RegisterForm() {
 
   return (
     <div className="space-y-8">
+      {invitation && <InvitationBanner invitation={invitation} action="signUp" />}
       <div className="space-y-2">
         <AuthHeading>{t("createHeading")}</AuthHeading>
         <p className="text-foreground/65 text-sm">
@@ -131,7 +140,7 @@ export function RegisterForm() {
         </p>
       </div>
 
-      <SignupPolicyNotice invited={invited} />
+      {!invitation && <SignupPolicyNotice invited={invited} />}
 
       <form onSubmit={handleSubmit} className="space-y-5">
         <div className="space-y-1.5">
@@ -159,6 +168,7 @@ export function RegisterForm() {
             placeholder={t("emailPlaceholder")}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
+            readOnly={invitedEmail !== null}
             onBlur={() => setEmailTouched(true)}
             required
             disabled={isLoading}

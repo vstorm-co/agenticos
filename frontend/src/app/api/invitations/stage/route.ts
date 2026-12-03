@@ -1,7 +1,8 @@
 import { NextRequest } from "next/server";
 import { BackendApiError, backendFetch, bffJson, bffRefusal, forwardedFor } from "@/lib/server-api";
-import { stageCookieName } from "@/lib/invitation-links";
+import { INVITATION_FLOW_PARAM, isInvitationFlow, stageCookieName } from "@/lib/invitation-links";
 import { secureCookies } from "@/lib/session-cookie";
+import type { StagedInvitationPreview } from "@/types";
 
 /**
  * Stage an invitation deep link before the sign-in round trip (#1414).
@@ -40,6 +41,31 @@ export async function POST(request: NextRequest) {
       path: "/",
     });
     return response;
+  } catch (error) {
+    if (error instanceof BackendApiError)
+      return bffJson({ detail: error.message }, { status: error.status });
+    return bffRefusal("INTERNAL_SERVER_ERROR", 500);
+  }
+}
+
+/**
+ * What the flow's staged invitation offers: the organization, the role, the address
+ * it was sent to and whether that address already has an account.
+ *
+ * The sign-in and sign-up pages read it to name the organization and to send an
+ * invitee with no account to sign-up first. The handle stays in its `httpOnly`
+ * cookie and is only peeked, so the accept after sign-in still redeems it.
+ */
+export async function GET(request: NextRequest) {
+  const flow = request.nextUrl.searchParams.get(INVITATION_FLOW_PARAM);
+  if (!isInvitationFlow(flow)) return bffRefusal("INVITATION_NOT_FOUND", 404);
+  const handle = request.cookies.get(stageCookieName(flow))?.value;
+  if (!handle) return bffRefusal("INVITATION_NOT_FOUND", 404);
+  try {
+    const preview = await backendFetch<StagedInvitationPreview>("/api/v1/invitations/staged", {
+      headers: { ...forwardedFor(request), "X-Invitation-Handle": handle },
+    });
+    return bffJson(preview);
   } catch (error) {
     if (error instanceof BackendApiError)
       return bffJson({ detail: error.message }, { status: error.status });

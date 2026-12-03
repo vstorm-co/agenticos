@@ -483,6 +483,22 @@ class InvitationStaged(BaseSchema):
     handle: str
 
 
+class StagedInvitationPreview(BaseSchema):
+    """What a staged invitation offers, shown before the invitee signs in.
+
+    Read with the handle only, so it tells the holder of a live invitation what
+    they already hold: the organization, the role and the address it was sent to.
+    `account_exists` decides whether the console opens sign-up or sign-in; it is
+    `None` for a shareable link, which names no address to look up.
+    """
+
+    organization_name: str
+    organization_avatar_color: int | None = None
+    role: str
+    email: str | None = None
+    account_exists: bool | None = None
+
+
 class TransferOwnershipRequest(BaseSchema):
     new_owner_user_id: _ID
 

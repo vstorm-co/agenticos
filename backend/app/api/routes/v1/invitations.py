@@ -40,6 +40,7 @@ from app.schemas.organization import (
     InvitationStageRequest,
     InviteLinkCreate,
     ReceivedInvitation,
+    StagedInvitationPreview,
 )
 
 org_router = APIRouter(dependencies=[PUBLIC])
@@ -269,6 +270,27 @@ async def stage_invitation(
     await service.ensure_stageable(body.token)
     handle = await staging.stage(body.token)
     return InvitationStaged(handle=handle)
+
+
+@token_router.get("/invitations/staged", response_model=StagedInvitationPreview)
+async def preview_staged_invitation(
+    request: Request,
+    service: InvitationSvc,
+    staging: InvitationStagingSvc,
+    handle: Annotated[str, Header(alias="X-Invitation-Handle")],
+) -> Any:
+    """Describe the invitation a staged handle stands for, without consuming it.
+
+    Public like the staging it follows: the sign-in and sign-up pages read it to
+    name the organization and to send someone with no account to sign-up rather
+    than sign-in. The handle is peeked, so the acceptance after sign-in still
+    redeems it. An unknown, expired or spent handle is a 404 that names nothing.
+    """
+    await enforce_auth_limit(request, surface="invitation_preview")
+    token = await staging.peek(handle)
+    if token is None:
+        raise NotFoundError(message="Invitation not found or no longer valid")
+    return await service.preview(token)
 
 
 @token_router.post("/invitations/staged/accept", response_model=InvitationAccepted)

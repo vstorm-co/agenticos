@@ -1,5 +1,5 @@
 ---
-source_sha: "5b7909f5abc7"
+source_sha: "3ccda3ae2283"
 ---
 
 # Das Deployment selbst { #the-deployment-itself }
@@ -279,7 +279,8 @@ Person nicht beheben kann.
 
 **Eine Registrierung mit Token nimmt die Einladung nicht an.** Sie lässt das Konto
 zu und sonst nichts; der Beitritt zur Organisation ist weiterhin
-`InvitationService.accept`, das der Client aufruft, sobald er eine Session hat.
+`InvitationService.accept`, das die Konsole selbst aufruft, sobald das neue Konto
+eine Session hat.
 Ein Token in einem unauthentifizierten Anmelde-Body, der auch noch Mitgliedschaft
 gewährte, wäre eine Mitgliedschaftszuteilung auf einer öffentlichen Route.
 
@@ -287,9 +288,15 @@ Die Konsole trägt den Token nie über den Anmelde-Roundtrip. Eine eingeladene
 Person ohne Konto öffnet `/invitations/<token>`; `AuthGuard` tauscht den Token
 serverseitig gegen einen undurchsichtigen Handle, den er in einem
 `httpOnly`-Cookie hält, das der Browser nicht lesen kann, und schickt sie dann zu
-`/login?returnTo=/invitations/pending?flow=…` — eine Landeseite ohne Credential
+`/register?returnTo=/invitations/pending?flow=…` — eine Landeseite ohne Credential
 darin, der Token steht also weder im `returnTo` noch im Browserverlauf noch im
-Session Storage. Schlägt der Tausch fehl — Server nicht erreichbar, ein Rate
+Session Storage. Die Registrierung kommt zuerst, weil die meisten Eingeladenen
+noch kein Konto haben; `/login` öffnet sich stattdessen nur, wenn die Einladung
+eine Adresse nennt, zu der es schon ein Konto gibt. Das erfährt der Guard von
+`GET /api/v1/invitations/staged`, das den Handle nur ansieht und Organisation,
+Rolle, eingeladene Adresse und das Bestehen eines Kontos zurückgibt. Beide
+Formulare zeigen diese Vorschau als „Join *Organisation*“, und das
+Registrierungsformular übernimmt die eingeladene Adresse fest. Schlägt der Tausch fehl — Server nicht erreichbar, ein Rate
 Limit — bleibt der Guard auf dem Einladungslink und bietet einen neuen Versuch
 an, statt ohne etwas Vorgemerktes zu gehen, denn der Link ist das einzige
 Credential, das die eingeladene Person hält.
@@ -308,7 +315,9 @@ weiterhin, ohne dass der Token je in einer URL oder im Body steht. Nach der
 Anmeldung löst die wartende Seite den Handle ein und nimmt an — dieselbe Form wie
 der Tausch des OAuth-Codes, ein undurchsichtiger, einmal verwendbarer,
 ablaufender Stellvertreter für ein Credential, damit das Credential nie auf einer
-URL mitreist. Das Cookie wird gelöscht, sobald das Einlösen gelaufen ist; ein
+URL mitreist. Nach der Anmeldung oder Registrierung geschieht das sofort, ohne
+zweite Bestätigung, und danach öffnet sich die Einrichtung in der beigetretenen
+Organisation. Das Cookie wird gelöscht, sobald das Einlösen gelaufen ist; ein
 401, ein 429 oder ein Serverfehler lässt es stehen, denn der Handle ist
 womöglich noch ungenutzt und ein neuer Versuch braucht ihn.
 

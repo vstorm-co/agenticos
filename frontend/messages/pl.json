@@ -2171,6 +2171,13 @@
         "viewer": "Obserwator"
       },
       "more": "Pokaż kolejne zaproszenia"
+    },
+    "staged": {
+      "label": "Zaproszenie",
+      "title": "Dołącz do {organization}",
+      "signUp": "Zaproszono Cię jako {role}. Załóż konto, a od razu znajdziesz się w przestrzeni roboczej.",
+      "signIn": "Zaproszono Cię jako {role}. Zaloguj się, a od razu znajdziesz się w przestrzeni roboczej.",
+      "joining": "Dołączanie do {organization}…"
     }
   },
   "kb": {

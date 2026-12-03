@@ -11,7 +11,7 @@
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { POST as stage } from "./stage/route";
+import { GET as previewStaged, POST as stage } from "./stage/route";
 import { POST as acceptPending } from "./pending/accept/route";
 import { GET as oauthLogin } from "../oauth/[provider]/login/route";
 import { BackendApiError, backendFetch } from "@/lib/server-api";
@@ -127,6 +127,55 @@ describe("staging a token", () => {
 
     expect(response.status).toBe(500);
     expect(response.headers.getSetCookie()).toEqual([]);
+  });
+});
+
+describe("previewing a staged invitation", () => {
+  const preview = {
+    organization_name: "Acme",
+    role: "member",
+    email: "invitee@example.com",
+    account_exists: false,
+  };
+
+  it("reads the flow's cookie and forwards its handle, leaving the cookie in place", async () => {
+    vi.mocked(backendFetch).mockResolvedValueOnce(preview);
+
+    const response = await previewStaged(
+      request(
+        { [stageCookie(FLOW)]: "h", [stageCookie(OTHER_FLOW)]: "other" },
+        undefined,
+        forFlow(FLOW),
+      ),
+    );
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual(preview);
+    expect(backendFetch).toHaveBeenCalledWith("/api/v1/invitations/staged", {
+      headers: { "X-Invitation-Handle": "h" },
+    });
+    expect(response.headers.getSetCookie()).toEqual([]);
+  });
+
+  it.each([
+    ["no flow", {}, ""],
+    ["a malformed flow", { [stageCookie(FLOW)]: "h" }, "?flow=nope"],
+    ["no cookie for the flow", { [stageCookie(OTHER_FLOW)]: "other" }, forFlow(FLOW)],
+  ])("is a clean miss with %s", async (_case, cookies, query) => {
+    const response = await previewStaged(request(cookies, undefined, query));
+
+    expect(response.status).toBe(404);
+    expect(backendFetch).not.toHaveBeenCalled();
+  });
+
+  it("forwards a refusal and answers 500 when the backend cannot be reached", async () => {
+    vi.mocked(backendFetch)
+      .mockRejectedValueOnce(new BackendApiError(404, "Not Found", { detail: "gone" }))
+      .mockRejectedValueOnce(new Error("network down"));
+    const staged = request({ [stageCookie(FLOW)]: "h" }, undefined, forFlow(FLOW));
+
+    expect((await previewStaged(staged)).status).toBe(404);
+    expect((await previewStaged(staged)).status).toBe(500);
   });
 });
 

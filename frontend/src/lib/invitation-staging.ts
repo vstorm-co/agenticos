@@ -11,7 +11,7 @@
 
 import { apiClient } from "@/lib/api-client";
 import { INVITATION_FLOW_PARAM } from "@/lib/invitation-links";
-import type { InvitationAccepted } from "@/types";
+import type { InvitationAccepted, StagedInvitationPreview } from "@/types";
 
 /**
  * Exchange an invitation token for the server-set handle cookie.
@@ -29,6 +29,25 @@ export async function stageInvitation(token: string): Promise<string | null> {
       token,
     });
     return flow;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * What the flow's staged invitation offers, or `null` when it cannot be read.
+ *
+ * Only a hint for the sign-in pages - which one opens first, and the organization
+ * they name - so a refusal or a failed read answers `null` and the pages fall back
+ * to their plain form. The accept after sign-in is what decides.
+ */
+export async function previewStagedInvitation(
+  flow: string,
+): Promise<StagedInvitationPreview | null> {
+  try {
+    return await apiClient.get<StagedInvitationPreview>(
+      `/invitations/stage?${INVITATION_FLOW_PARAM}=${encodeURIComponent(flow)}`,
+    );
   } catch {
     return null;
   }
