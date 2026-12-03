@@ -466,7 +466,9 @@ function VisualPanel({ call }: { call: ToolCall }) {
       >
         <PanelRightOpen className="size-3.5" />
       </IconButton>
+      {/* On a phone the panel is already the whole screen: one way in is enough. */}
       <IconButton
+        className="max-md:hidden"
         aria-label={t("fullScreen")}
         title={t("fullScreen")}
         onClick={() => workspace.show(true)}

@@ -112,7 +112,7 @@ export function DateRangePicker({ value, onChange, maxDate, className }: DateRan
                 if (!cell.inMonth) {
                   // Padding only - a labelled button here would duplicate the
                   // neighbouring month's real cell for the same date.
-                  return <span key={cell.date} className="touch:min-h-11 min-h-8" aria-hidden />;
+                  return <span key={cell.date} className="touch:min-h-10 min-h-8" aria-hidden />;
                 }
                 const disabled = cell.date > latest;
                 return (
@@ -123,7 +123,7 @@ export function DateRangePicker({ value, onChange, maxDate, className }: DateRan
                     aria-label={cell.date}
                     aria-pressed={!disabled && highlight(cell.date)}
                     className={cn(
-                      "focus-visible:ring-ring touch:min-h-11 flex min-h-8 w-full min-w-0 touch-manipulation items-center justify-center rounded-md text-sm transition-colors duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset",
+                      "focus-visible:ring-ring touch:min-h-10 flex min-h-8 w-full min-w-0 touch-manipulation items-center justify-center rounded-md text-sm transition-colors duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset",
                       disabled && "text-muted-foreground pointer-events-none",
                       !disabled && "hover:bg-accent",
                       !disabled && highlight(cell.date) && "bg-primary text-primary-foreground",

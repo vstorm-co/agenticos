@@ -94,7 +94,7 @@ function ComposerModelControl({ onChange }: { onChange?: (id: string | null) => 
           aria-describedby={model ? captionId : undefined}
           data-chat-model
           title={open ? undefined : [caption, identity].filter(Boolean).join(" · ")}
-          className="group/model focus-visible:ring-ring hover:bg-muted inline-flex min-h-11 min-w-0 items-center gap-2 rounded-lg px-2.5 text-sm outline-none focus-visible:ring-2"
+          className="group/model focus-visible:ring-ring hover:bg-muted inline-flex min-h-10 min-w-0 items-center gap-2 rounded-lg px-2.5 text-sm outline-none focus-visible:ring-2"
         >
           {model && <ModelIcon model={model.model} provider={model.provider} />}
           <span id={captionId} className="chat-model-caption">
@@ -136,7 +136,7 @@ function ComposerModelControl({ onChange }: { onChange?: (id: string | null) => 
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="touch:min-h-11 touch:min-w-11 min-w-0 px-2 text-xs"
+                className="touch-hit min-w-0 px-2 text-xs"
                 aria-label={t("backAgentAposS")}
                 title={t("backAgentAposS")}
                 onClick={() => {
@@ -152,7 +152,7 @@ function ComposerModelControl({ onChange }: { onChange?: (id: string | null) => 
               type="button"
               aria-label={common("close")}
               onClick={() => setOpen(false)}
-              className="hover:bg-muted touch:size-11 grid size-8 shrink-0 place-items-center rounded-md"
+              className="hover:bg-muted touch-hit grid size-8 shrink-0 place-items-center rounded-md"
             >
               <X className="size-3.5" aria-hidden />
             </button>

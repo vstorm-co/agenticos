@@ -333,7 +333,8 @@ function Files({
                       aria-label={tWorkspace(fullscreen ? "dock" : "expand")}
                       title={tWorkspace(fullscreen ? "dock" : "expand")}
                       onClick={toggleFullscreen}
-                      className="text-muted-foreground hover:text-foreground rounded-md p-1"
+                      // Below the docked width the panel already covers the screen.
+                      className="text-muted-foreground hover:text-foreground hidden rounded-md p-1 @min-[900px]/browser-layout:flex"
                     >
                       {fullscreen ? (
                         <Minimize2 className="size-4" />
@@ -413,7 +414,7 @@ function Files({
                     >
                       <SelectTrigger
                         id={`${panelId}-origin`}
-                        className="h-9 min-h-9 min-w-0 flex-1 text-xs pointer-coarse:min-h-11"
+                        className="touch:min-h-10 h-9 min-h-9 min-w-0 flex-1 text-xs"
                       >
                         <SelectValue placeholder={t("chooseLocation")} />
                       </SelectTrigger>
@@ -575,7 +576,7 @@ function WorkspaceTree({
                 aria-label={t("downloadFolder", { name: node.label })}
                 title={t("downloadFolder", { name: node.label })}
                 onClick={() => onZipFolder(node.path)}
-                className="text-muted-foreground hover:text-foreground hover:bg-foreground/5 touch:size-11 mr-1 flex size-7 shrink-0 items-center justify-center rounded-md focus-visible:outline-offset-[-2px]"
+                className="text-muted-foreground hover:text-foreground hover:bg-foreground/5 touch-hit mr-1 flex size-7 shrink-0 items-center justify-center rounded-md focus-visible:outline-offset-[-2px]"
               >
                 <Download className="h-3.5 w-3.5" aria-hidden />
               </button>

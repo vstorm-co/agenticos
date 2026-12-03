@@ -156,35 +156,14 @@ test("case editing keeps fields and save reachable on narrow and short screens",
                 parseFloat(getComputedStyle(frame).paddingBottom);
               return Math.abs(element.getBoundingClientRect().bottom - bottom);
             }),
-          { message: `${tab} fills the page at ${width}px before expanding` },
+          { message: `${tab} fills the page at ${width}px` },
         )
         .toBeLessThanOrEqual(1);
-      const expand = page.getByRole("button", { name: "Full screen", exact: true });
-      if (width >= 768) {
-        await expect(expand).toBeHidden();
-        await fitsPage(page);
-        continue;
-      }
-      await expand.click();
-      const workspace = page.getByRole("dialog", { name, exact: true });
-      await expect(workspace).toBeVisible();
-      const bounds = await workspace.boundingBox();
-      if (!bounds) throw new Error("The dataset workspace has no bounds");
-      expect(bounds.x).toBe(0);
-      expect(bounds.y).toBe(0);
-      expect(bounds.width).toBe(width);
-      expect(bounds.height).toBe(844);
       await fitsPage(page);
       await page.screenshot({
         path: info.outputPath(`workspace-${view}-${width}.png`),
         animations: "disabled",
       });
-      await page.keyboard.press("Escape");
-      await expect(workspace).toHaveCount(0);
-      await expect(page.getByRole("tab", { name: new RegExp(`^${tab}`) })).toHaveAttribute(
-        "data-state",
-        "active",
-      );
     }
   }
 });

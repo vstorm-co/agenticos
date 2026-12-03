@@ -3049,8 +3049,6 @@
     "moreInformation": "Meer informatie",
     "details": "Details",
     "resourceActions": "Meer acties voor {name}",
-    "workspaceExpand": "Volledig scherm",
-    "workspaceCollapse": "Volledig scherm sluiten",
     "copyFailed": "Kopiëren mislukt"
   },
   "dashboard": {
@@ -5787,14 +5785,6 @@
         "title": "Je documenten",
         "body": "Als een agent een bestand opslaat, komt het hier terecht - blader, bekijk en download wat je gesprekken hebben opgeleverd."
       },
-      "project-file-fullscreen": {
-        "title": "Meer ruimte voor bestanden",
-        "body": "Open een bestand en vergroot dan de lezer om het scherm te gebruiken. De pijl terug brengt je naar de lijst met mappen."
-      },
-      "workspace-file-fullscreen": {
-        "title": "Meer ruimte voor bestanden",
-        "body": "Open een bestand en vergroot dan de lezer om het scherm te gebruiken. De pijl terug brengt je naar de lijst met mappen."
-      },
       "agent-editor-fullscreen": {
         "title": "De editor vergroten",
         "body": "Gebruik de vergrootknop om het hele document te lezen of te bewerken. Als je de vergrote editor sluit, blijft je huidige concept bewaard."
@@ -5806,10 +5796,6 @@
       "context-editor-fullscreen": {
         "title": "De editor vergroten",
         "body": "Gebruik de vergrootknop om het hele document te lezen of te bewerken. Als je de vergrote editor sluit, blijft je huidige concept bewaard."
-      },
-      "workflow-canvas-fullscreen": {
-        "title": "Werken op volledig scherm",
-        "body": "Deze zwevende knop vergroot het diagram. Gebruik hem opnieuw om terug te gaan naar de kop van de workflow; je concept blijft staan."
       },
       "workspaces-detail": {
         "title": "Binnen een map",

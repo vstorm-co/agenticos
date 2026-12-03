@@ -58,7 +58,7 @@ export function AgentSelect({
           disabled={disabled || loading}
           className={cn(
             FORM_CONTROL,
-            "touch:min-h-11 flex min-h-10 items-center gap-2 px-3 py-1.5 text-left text-sm",
+            "touch:min-h-10 flex min-h-10 items-center gap-2 px-3 py-1.5 text-left text-sm",
           )}
         >
           {chosen && (
@@ -84,7 +84,7 @@ export function AgentSelect({
           <Command.Input
             aria-label={t("search")}
             placeholder={t("search")}
-            className="placeholder:text-muted-foreground h-11 w-full border-b bg-transparent px-3 text-sm outline-none"
+            className="placeholder:text-muted-foreground h-10 w-full border-b bg-transparent px-3 text-sm outline-none"
           />
           <Command.List
             id={listId}

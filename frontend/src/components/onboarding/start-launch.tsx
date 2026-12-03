@@ -49,7 +49,7 @@ export function StartLaunch({ data }: { data: Onboarding }) {
             <p>{t("agenticosBody")}</p>
           </div>
           {agents.isLoading ? (
-            <LoadingState variant="pending" className="min-h-11 w-full justify-start" />
+            <LoadingState variant="pending" className="min-h-10 w-full justify-start" />
           ) : agents.error ? (
             <ErrorState
               title={t("agentsFailed")}
@@ -97,7 +97,7 @@ export function StartLaunch({ data }: { data: Onboarding }) {
             <p>{t("architectBody")}</p>
           </div>
           {assistant.isLoading ? (
-            <LoadingState variant="pending" className="min-h-11 w-full justify-start" />
+            <LoadingState variant="pending" className="min-h-10 w-full justify-start" />
           ) : assistant.error ? (
             <ErrorState
               title={t("agentsFailed")}

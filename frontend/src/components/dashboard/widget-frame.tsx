@@ -97,7 +97,7 @@ export function WidgetFrame({
         {seeAll ? (
           <Link
             href={seeAll}
-            className="text-muted-foreground hover:text-foreground touch:min-h-11 inline-flex shrink-0 items-center rounded-md text-xs"
+            className="text-muted-foreground hover:text-foreground touch:min-h-10 inline-flex shrink-0 items-center rounded-md text-xs"
           >
             {t("seeAll")}
           </Link>

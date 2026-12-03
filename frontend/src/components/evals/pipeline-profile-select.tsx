@@ -62,7 +62,7 @@ export function PipelineProfileSelect({
             disabled={disabled}
             className={cn(
               FORM_CONTROL,
-              "flex min-h-11 w-full items-center gap-3 px-3 py-2 text-left text-sm",
+              "flex min-h-10 w-full items-center gap-3 px-3 py-2 text-left text-sm",
             )}
           >
             {selected && <ModelIcon model={selected.model} provider={selected.provider} />}
@@ -80,7 +80,7 @@ export function PipelineProfileSelect({
             <Command.Input
               aria-label={t("searchModels")}
               placeholder={t("searchModels")}
-              className="placeholder:text-muted-foreground h-11 w-full border-b bg-transparent px-3 text-sm outline-none"
+              className="placeholder:text-muted-foreground h-10 w-full border-b bg-transparent px-3 text-sm outline-none"
             />
             <Command.List id={listId} className="max-h-64 overflow-y-auto overscroll-contain p-1.5">
               <Command.Empty className="text-muted-foreground px-3 py-5 text-center text-sm">

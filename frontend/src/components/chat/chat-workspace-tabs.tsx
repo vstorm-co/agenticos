@@ -68,7 +68,7 @@ export function ChatWorkspaceTabs({
               tabIndex={panel === one ? 0 : -1}
               onClick={() => workspace.openPanel(one)}
               className={cn(
-                "focus-visible:ring-ring inline-flex shrink-0 items-center gap-2 rounded-lg border border-transparent px-3 py-2 text-xs font-medium focus-visible:ring-2 focus-visible:outline-none pointer-coarse:min-h-11",
+                "focus-visible:ring-ring touch:min-h-10 inline-flex shrink-0 items-center gap-2 rounded-lg border border-transparent px-3 py-2 text-xs font-medium focus-visible:ring-2 focus-visible:outline-none",
                 panel === one
                   ? "border-border bg-background text-foreground shadow-xs"
                   : "text-muted-foreground hover:bg-muted/60",
@@ -82,8 +82,9 @@ export function ChatWorkspaceTabs({
       </div>
       <div className="flex shrink-0 items-center gap-1">
         {canExpand && (
+          // Below the docked width the panel already covers the screen.
           <IconButton
-            className="size-9 pointer-coarse:size-11"
+            className="touch-hit hidden size-9 @min-[900px]/browser-layout:flex"
             aria-label={t(workspace.fullscreen ? "dock" : "expand")}
             title={t(workspace.fullscreen ? "dock" : "expand")}
             onClick={() => workspace.setFullscreen(!workspace.fullscreen)}
@@ -92,7 +93,7 @@ export function ChatWorkspaceTabs({
           </IconButton>
         )}
         <IconButton
-          className="size-9 pointer-coarse:size-11"
+          className="touch-hit size-9"
           aria-label={t("close")}
           title={t("close")}
           onClick={workspace.close}

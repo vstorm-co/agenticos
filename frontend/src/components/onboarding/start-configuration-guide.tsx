@@ -57,7 +57,7 @@ export function StartConfigurationGuide() {
       className="group border-border rounded-xl border text-sm"
       data-tour="start-configuration-guide"
     >
-      <summary className="focus-visible:outline-ring flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 font-medium focus-visible:outline-2 [&::-webkit-details-marker]:hidden">
+      <summary className="focus-visible:outline-ring flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 font-medium focus-visible:outline-2 [&::-webkit-details-marker]:hidden">
         {t("title")}
         <ChevronDown
           className="text-muted-foreground size-4 shrink-0 group-open:rotate-180"

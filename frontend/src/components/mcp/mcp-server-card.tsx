@@ -112,7 +112,7 @@ export function McpServerCard({
         })
       }
     >
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col gap-3">
         <ResourceCardHeader>
           {/* A white tile in both themes: the logos are drawn for a light ground. */}
           <span className="border-foreground/10 grid size-10 shrink-0 place-items-center rounded-xl border bg-white">
@@ -133,12 +133,13 @@ export function McpServerCard({
               </span>
               {badge}
             </div>
+            {/* Beside the logo rather than under it: a row the card no longer spends. */}
+            <ResourceCardDescription className="my-0 mt-0.5 line-clamp-2 flex-none text-xs leading-5">
+              {description}
+            </ResourceCardDescription>
           </div>
           {headerAction && <span className="shrink-0">{headerAction}</span>}
         </ResourceCardHeader>
-        <ResourceCardDescription className="my-3 flex-none text-xs">
-          {description}
-        </ResourceCardDescription>
         <ResourceCardFooter className="mt-auto min-h-8 min-w-0 pt-2.5">
           <span className="text-muted-foreground flex min-w-0 flex-1 items-center gap-1.5 text-xs">
             {status}

@@ -49,7 +49,7 @@ export function ArrangeMenu({
             FILTER_CONTROL,
             // An icon alone on a phone, like the Filters button beside it, so the
             // search keeps the room it needs on one row.
-            "touch:min-h-11 touch:min-w-11 shrink-0 touch-manipulation max-sm:min-w-11 max-sm:px-2.5",
+            "touch-hit shrink-0 touch-manipulation max-sm:min-w-11 max-sm:px-2.5",
           )}
           title={t("arrangeBy")}
           data-tour="skills-arrange"

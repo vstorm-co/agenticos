@@ -13,7 +13,6 @@ import { treeOf, type WorkspaceTreeNode } from "@/lib/workspace-tree";
 import { hasSourceView, readsAsText, resolveFileKind } from "@/lib/file-kinds";
 import { useWorkspaceFiles } from "@/hooks";
 import { useWorkspaceFullscreen } from "@/hooks/use-workspace-fullscreen";
-import { WorkspaceFullscreenButton } from "@/components/ui/workspace-fullscreen-button";
 import { cn, formatBytes } from "@/lib/utils";
 import { workspaceFileAccess, type FileSource } from "@/lib/workspace-files";
 import type { WorkspaceFile, WorkspaceFiles } from "@/lib/sandbox-workspaces-api";
@@ -549,7 +548,7 @@ export function FileExplorer({
                       type="button"
                       aria-label={tc("downloadNamed", { name: node.path })}
                       onClick={() => void workspaceFileAccess(source, node.path).download()}
-                      className="text-muted-foreground hover:text-foreground hover:bg-foreground/5 touch:size-11 flex size-7 shrink-0 items-center justify-center rounded-md focus-visible:outline-offset-[-2px]"
+                      className="text-muted-foreground hover:text-foreground hover:bg-foreground/5 touch-hit flex size-7 shrink-0 items-center justify-center rounded-md focus-visible:outline-offset-[-2px]"
                     >
                       <Download className="h-3.5 w-3.5" aria-hidden />
                     </button>
@@ -621,12 +620,6 @@ export function FileExplorer({
                     >
                       {chosen.path}
                     </span>
-                    <span data-tour="workspace-fullscreen" className="shrink-0">
-                      <WorkspaceFullscreenButton
-                        expanded={readerExpanded}
-                        onToggle={toggleReader}
-                      />
-                    </span>
                   </div>
                   <span className="text-muted-foreground shrink-0 text-xs">
                     {source.kind !== "project" &&
@@ -691,7 +684,7 @@ function RemoveButton({ path, onRemove }: { path: string; onRemove: (path: strin
       type="button"
       aria-label={tc("removeNamed", { name: path })}
       onClick={() => onRemove(path)}
-      className="text-muted-foreground hover:text-destructive hover:bg-destructive/5 touch:size-11 flex size-7 shrink-0 items-center justify-center rounded-md focus-visible:outline-offset-[-2px]"
+      className="text-muted-foreground hover:text-destructive hover:bg-destructive/5 touch-hit flex size-7 shrink-0 items-center justify-center rounded-md focus-visible:outline-offset-[-2px]"
     >
       <Trash2 className="h-3.5 w-3.5" aria-hidden />
     </button>
@@ -730,7 +723,7 @@ function FileList({
             onClick={() => onSelect(file.path)}
             aria-current={file.path === selected}
             className={cn(
-              "touch:min-h-11 flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-2 text-left",
+              "touch:min-h-10 flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-2 text-left",
               "focus-visible:outline-offset-[-2px]",
             )}
             title={file.path}
@@ -756,7 +749,7 @@ function FileList({
               type="button"
               aria-label={tc("downloadNamed", { name: file.path })}
               onClick={() => void workspaceFileAccess(source, file.path).download()}
-              className="text-muted-foreground hover:text-foreground hover:bg-foreground/5 touch:size-11 flex size-7 shrink-0 items-center justify-center rounded-md focus-visible:outline-offset-[-2px]"
+              className="text-muted-foreground hover:text-foreground hover:bg-foreground/5 touch-hit flex size-7 shrink-0 items-center justify-center rounded-md focus-visible:outline-offset-[-2px]"
             >
               <Download className="h-3.5 w-3.5" />
             </button>

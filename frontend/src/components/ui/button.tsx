@@ -6,7 +6,7 @@ import { CONTROL_DISABLED, CONTROL_FOCUS, SECONDARY_CONTROL } from "./control-st
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  `${CONTROL_FOCUS} ${CONTROL_DISABLED} pressable-control inline-flex touch:min-h-11 touch:min-w-11 touch-manipulation items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-medium transition-colors duration-[var(--duration-fast)] disabled:pointer-events-none aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[loading=true]:opacity-100 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0`,
+  `${CONTROL_FOCUS} ${CONTROL_DISABLED} pressable-control inline-flex touch-hit touch-manipulation items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-medium transition-colors duration-[var(--duration-fast)] disabled:pointer-events-none aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[loading=true]:opacity-100 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0`,
   {
     variants: {
       // Primary actions carry full contrast; repeated row actions use softer fills.
@@ -26,10 +26,10 @@ const buttonVariants = cva(
       size: {
         default: "h-10 px-3.5 py-1.5",
         sm: "h-8 px-3.5 text-[13px]",
-        lg: "h-11 px-6",
+        lg: "h-10 px-5",
         icon: "pressable-icon h-10 w-10",
         "icon-sm": "pressable-icon h-8 w-8 [&_svg]:size-3.5",
-        "icon-lg": "pressable-icon h-11 w-11",
+        "icon-lg": "pressable-icon h-10 w-10",
       },
     },
     // The small secondary buttons - Export CSV, a filter, a period - are lower

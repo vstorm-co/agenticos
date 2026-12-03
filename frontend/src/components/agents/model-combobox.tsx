@@ -121,7 +121,7 @@ export function ModelCombobox({
           disabled={disabled}
           className={cn(
             FORM_CONTROL,
-            "touch:min-h-11 flex h-10 w-full items-center gap-2 px-3 text-left text-sm",
+            "touch:min-h-10 flex h-10 w-full items-center gap-2 px-3 text-left text-sm",
           )}
         >
           {value !== "" && <ModelIcon model={value} provider={provider} />}

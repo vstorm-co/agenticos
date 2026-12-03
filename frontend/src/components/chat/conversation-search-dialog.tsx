@@ -86,7 +86,7 @@ export function ConversationSearchDialog({
                 maxLength={500}
                 placeholder={t("searchLabel")}
                 aria-label={t("searchLabel")}
-                className="placeholder:text-muted-foreground h-11 min-w-0 flex-1 bg-transparent text-base outline-none md:text-sm"
+                className="placeholder:text-muted-foreground h-10 min-w-0 flex-1 bg-transparent text-base outline-none md:text-sm"
               />
               {isFetching && <Spinner className="size-4" />}
             </div>

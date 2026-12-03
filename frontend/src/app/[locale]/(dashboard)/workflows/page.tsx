@@ -1,13 +1,9 @@
 "use client";
 
-import { cn } from "@/lib/utils";
-
 import { ProjectFilter } from "@/components/projects/project-filter";
 
 import { CatalogLoading } from "@/components/states/catalog-loading";
 
-import { useWorkspaceFullscreen } from "@/hooks/use-workspace-fullscreen";
-import { WorkspaceFullscreenButton } from "@/components/ui/workspace-fullscreen-button";
 import { useMemo, useState } from "react";
 import { ListFilters } from "@/components/ui/list-filters";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
@@ -41,7 +37,6 @@ import { useUrlState } from "@/hooks/use-url-state";
 import { ROUTES } from "@/lib/constants";
 import { Perm } from "@/types/permissions";
 import type { WorkflowRead, WorkflowStatus } from "@/lib/workflows/types";
-import { FULLSCREEN_SAFE_PADDED } from "@/lib/safe-area";
 
 type Filter = "all" | WorkflowStatus;
 type Sort = "edited" | "name" | "created";
@@ -74,11 +69,6 @@ function compare(sort: Sort): (a: WorkflowRead, b: WorkflowRead) => number {
  * seed a new workflow's draft and route straight into the editor.
  */
 export default function WorkflowsPage() {
-  const {
-    ref: galleryRef,
-    expanded: galleryFullscreen,
-    toggle: toggleGalleryFullscreen,
-  } = useWorkspaceFullscreen();
   const t = useTranslations("pages.workflows");
   const router = useRouter();
   const tc = useTranslations("common");
@@ -284,19 +274,8 @@ export default function WorkflowsPage() {
       />
 
       <ListCard
-        ref={galleryRef}
         fill
-        role={galleryFullscreen ? "dialog" : undefined}
-        aria-modal={galleryFullscreen || undefined}
         aria-label={t("catalog")}
-        className={
-          galleryFullscreen
-            ? cn(
-                "bg-background fixed inset-0 z-40 overflow-y-auto rounded-none p-4 sm:p-6",
-                FULLSCREEN_SAFE_PADDED,
-              )
-            : undefined
-        }
         namedByPage
         layout="grid"
         title={t("catalog")}
@@ -307,15 +286,7 @@ export default function WorkflowsPage() {
               ? t("shownCount", { count: list.total })
               : t("shownOfTotal", { visible: list.matched, total: list.total })
         }
-        controls={
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
-            {statusControls}
-            <WorkspaceFullscreenButton
-              expanded={galleryFullscreen}
-              onToggle={toggleGalleryFullscreen}
-            />
-          </div>
-        }
+        controls={<div className="flex min-w-0 flex-wrap items-center gap-2">{statusControls}</div>}
       >
         {loading ? (
           <CatalogLoading kind="resource" />

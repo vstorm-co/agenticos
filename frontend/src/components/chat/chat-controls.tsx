@@ -235,7 +235,7 @@ export function ChatControls({
             type="button"
             aria-label={tCommon("close")}
             onClick={() => setOpen(false)}
-            className="pressable-icon text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring touch:min-h-11 touch:min-w-11 flex size-8 items-center justify-center rounded-lg outline-none focus-visible:ring-2"
+            className="pressable-icon text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring touch-hit flex size-8 items-center justify-center rounded-lg outline-none focus-visible:ring-2"
           >
             <X className="size-4" aria-hidden />
           </button>

@@ -247,13 +247,12 @@ describe("DictationBar", () => {
     expect(screen.queryByTestId("waveform")).not.toBeInTheDocument();
   });
 
-  it("gives Cancel and Stop a 44 px target on a coarse pointer", () => {
+  it("keeps Cancel and Stop compact with a 44 px touch target", () => {
     render(<DictationBar state={dictationState()} actions={fakeActions()} />);
 
     for (const name of ["Cancel dictation", "Stop and transcribe"]) {
       const button = screen.getByRole("button", { name });
-      expect(button.className).toContain("pointer-coarse:h-11");
-      expect(button.className).toContain("pointer-coarse:w-11");
+      expect(button.className).toContain("touch-hit");
     }
   });
 });

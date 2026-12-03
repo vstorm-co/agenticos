@@ -105,6 +105,8 @@ export function FileEditor({
             type="button"
             variant="ghost"
             size="icon"
+            // A dialog the size of the screen it opens on, on a phone.
+            className="max-md:hidden"
             data-tour="text-editor-expand"
             aria-label={tu("expandEditor", { label: called })}
             onClick={() => setExpanded(true)}

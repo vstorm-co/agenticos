@@ -6,7 +6,6 @@ import { Building2, User } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import {
-  Badge,
   Button,
   Dialog,
   DialogContent,
@@ -356,11 +355,12 @@ function ConnectionForm({
             question with a single answer. */}
         {scopes.length > 1 && (
           <div>
-            <Label>{t("connectAction")}</Label>
             {/* One choice, said as what it means for the people using it (#2073):
-              one shared account an admin sets up, or each person's own. */}
+              one shared account an admin sets up, or each person's own. Two
+              segments and one line on the chosen one, where two cards each
+              carrying a paragraph filled a phone's screen. */}
             <div
-              className="mt-1.5 grid gap-2 sm:grid-cols-2"
+              className="bg-muted grid grid-cols-2 gap-1 rounded-lg p-1"
               role="radiogroup"
               aria-label={t("connect2")}
             >
@@ -375,27 +375,29 @@ function ConnectionForm({
                     disabled={draft.existing !== null}
                     onClick={() => setScope(option)}
                     className={cn(
-                      "flex flex-col items-start gap-1 rounded-lg border p-3 text-left text-sm transition-colors",
+                      "flex min-h-9 min-w-0 flex-col items-center justify-center rounded-md px-2 py-1.5 text-center text-sm font-medium transition-colors",
                       scope === option
-                        ? "border-foreground/30 bg-accent text-foreground"
-                        : "border-input text-muted-foreground hover:text-foreground",
+                        ? "bg-background text-foreground shadow-sm"
+                        : "text-muted-foreground hover:text-foreground",
                       draft.existing !== null && "cursor-not-allowed opacity-60",
                     )}
                   >
-                    <span className="flex items-center gap-1.5 font-medium">
-                      <Icon className="h-3.5 w-3.5" />
-                      {t(SCOPE_LABEL[option])}
-                      {option === recommended && draft.row.entry !== null && (
-                        <Badge variant="secondary">{t("recommended")}</Badge>
-                      )}
+                    <span className="flex max-w-full items-center gap-1.5">
+                      <Icon className="size-3.5 shrink-0" aria-hidden />
+                      <span className="leading-tight">{t(SCOPE_LABEL[option])}</span>
                     </span>
-                    <span className="text-xs">
-                      {option === "organization" ? t("everyAgentCanReach") : t("yoursAloneYourOwn")}
-                    </span>
+                    {option === recommended && draft.row.entry !== null && (
+                      <span className="text-muted-foreground text-[0.6875rem] leading-4 font-normal">
+                        {t("recommended")}
+                      </span>
+                    )}
                   </button>
                 );
               })}
             </div>
+            <p className="text-muted-foreground mt-1.5 text-xs">
+              {scope === "organization" ? t("everyAgentCanReach") : t("yoursAloneYourOwn")}
+            </p>
             {draft.existing !== null && (
               // Moving a live connection between owners would mean re-sealing
               // its credential under another envelope and changing who may

@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { LinkFavicon } from "./link-favicon";
 
 const surface =
-  "group text-muted-foreground hover:text-foreground hover:bg-muted/40 focus-visible:ring-ring touch:min-h-11 inline-flex w-fit max-w-full min-w-0 items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs outline-none transition-colors focus-visible:ring-2";
+  "group text-muted-foreground hover:text-foreground hover:bg-muted/40 focus-visible:ring-ring touch:min-h-10 inline-flex w-fit max-w-full min-w-0 items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs outline-none transition-colors focus-visible:ring-2";
 
 /** A visited page keeps its identity in the transcript, even after its live view closes. */
 export function BrowserVisit({

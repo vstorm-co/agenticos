@@ -233,8 +233,6 @@
     "moreInformation": "Daha fazla bilgi",
     "details": "Ayrıntılar",
     "resourceActions": "{name} için diğer işlemler",
-    "workspaceExpand": "Tam ekran",
-    "workspaceCollapse": "Tam ekrandan çık",
     "copyFailed": "Kopyalanamadı"
   },
   "navigation": {
@@ -8999,14 +8997,6 @@
         "title": "Belgeleriniz",
         "body": "Bir agent dosya kaydettiğinde burada görünür. Konuşmalarınızın oluşturduğu dosyalara göz atın, önizleyin veya indirin."
       },
-      "project-file-fullscreen": {
-        "title": "Dosyalar için daha fazla alan",
-        "body": "Bir dosyayı açıp okuyucusunu tam ekran yapın. Geri oku klasör listesine döndürür."
-      },
-      "workspace-file-fullscreen": {
-        "title": "Dosyalar için daha fazla alan",
-        "body": "Bir dosyayı açıp okuyucusunu tam ekran yapın. Geri oku klasör listesine döndürür."
-      },
       "agent-editor-fullscreen": {
         "title": "Düzenleyiciyi genişletin",
         "body": "Belgenin tamamını okumak veya düzenlemek için genişlet düğmesini kullanın. Genişletilmiş düzenleyiciyi kapatınca geçerli taslağınız korunur."
@@ -9018,10 +9008,6 @@
       "context-editor-fullscreen": {
         "title": "Düzenleyiciyi genişletin",
         "body": "Belgenin tamamını okumak veya düzenlemek için genişlet düğmesini kullanın. Genişletilmiş düzenleyiciyi kapatınca geçerli taslağınız korunur."
-      },
-      "workflow-canvas-fullscreen": {
-        "title": "Tam ekranda çalışın",
-        "body": "Bu kayan düğme diyagramı genişletir. Workflow başlığına dönmek için yeniden kullanın; taslağınız yerinde kalır."
       },
       "workspaces-detail": {
         "title": "Klasörün içi",

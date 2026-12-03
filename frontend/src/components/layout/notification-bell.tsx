@@ -88,7 +88,7 @@ export function NotificationBell({ variant = "row" }: NotificationBellProps) {
         label={label}
         size={36}
         variant="dot"
-        className="text-muted-foreground hover:text-foreground touch:min-h-11 touch:min-w-11 shrink-0 rounded-lg"
+        className="text-muted-foreground hover:text-foreground touch-hit shrink-0 rounded-lg"
       />
     );
   const panel = (
@@ -212,7 +212,7 @@ function NotificationPanel({
             <button
               type="button"
               onClick={() => void markAllRead().catch(() => {})}
-              className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring touch:min-h-11 min-h-8 rounded-md px-2 text-[13px] transition-colors outline-none focus-visible:ring-2"
+              className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring touch:min-h-10 min-h-8 rounded-md px-2 text-[13px] transition-colors outline-none focus-visible:ring-2"
             >
               {t("markAllRead")}
             </button>
@@ -221,7 +221,7 @@ function NotificationPanel({
             <button
               type="button"
               onClick={() => void clearAll().catch(() => {})}
-              className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring touch:min-h-11 min-h-8 rounded-md px-2 text-[13px] transition-colors outline-none focus-visible:ring-2"
+              className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring touch:min-h-10 min-h-8 rounded-md px-2 text-[13px] transition-colors outline-none focus-visible:ring-2"
             >
               {t("clearAll")}
             </button>
@@ -257,7 +257,7 @@ function NotificationPanel({
                 type="button"
                 onClick={loadMore}
                 disabled={isLoadingMore}
-                className="text-muted-foreground hover:text-foreground touch:min-h-11 min-h-9 w-full py-2 text-center text-xs disabled:opacity-50"
+                className="text-muted-foreground hover:text-foreground touch:min-h-10 min-h-9 w-full py-2 text-center text-xs disabled:opacity-50"
               >
                 {t("loadMore")}
               </button>
@@ -391,7 +391,7 @@ function NotificationRow({
         // keyboard never reaches. `touch:` keeps it out permanently on a device
         // that cannot hover at all, where a tap produces no `focus-visible`
         // either and there would otherwise be no way to find it.
-        className="text-muted-foreground hover:text-foreground focus-visible:ring-ring touch:opacity-100 touch:min-h-11 touch:min-w-11 absolute top-1.5 right-1 flex size-11 items-center justify-center rounded-lg opacity-0 transition-opacity outline-none group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 sm:size-7"
+        className="text-muted-foreground hover:text-foreground focus-visible:ring-ring touch:opacity-100 touch-hit absolute top-1.5 right-1 flex size-11 items-center justify-center rounded-lg opacity-0 transition-opacity outline-none group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 sm:size-7"
       >
         <X className="h-3 w-3" aria-hidden />
       </button>

@@ -3000,8 +3000,6 @@
     "moreInformation": "Plus d’informations",
     "details": "Détails",
     "resourceActions": "Plus d’actions pour {name}",
-    "workspaceExpand": "Plein écran",
-    "workspaceCollapse": "Quitter le plein écran",
     "copyFailed": "Échec de la copie"
   },
   "dashboard": {
@@ -5687,14 +5685,6 @@
         "title": "Vos documents",
         "body": "Quand un agent enregistre un fichier, il arrive ici : parcourez, prévisualisez et téléchargez tout ce que vos conversations ont produit."
       },
-      "project-file-fullscreen": {
-        "title": "Plus de place pour les fichiers",
-        "body": "Ouvrez un fichier, puis agrandissez son lecteur pour utiliser tout l’écran. La flèche de retour ramène à la liste des dossiers."
-      },
-      "workspace-file-fullscreen": {
-        "title": "Plus de place pour les fichiers",
-        "body": "Ouvrez un fichier, puis agrandissez son lecteur pour utiliser tout l’écran. La flèche de retour ramène à la liste des dossiers."
-      },
       "agent-editor-fullscreen": {
         "title": "Agrandir l’éditeur",
         "body": "Utilisez le bouton d’agrandissement pour lire ou modifier tout le document. Fermer l’éditeur agrandi conserve votre brouillon actuel."
@@ -5706,10 +5696,6 @@
       "context-editor-fullscreen": {
         "title": "Agrandir l’éditeur",
         "body": "Utilisez le bouton d’agrandissement pour lire ou modifier tout le document. Fermer l’éditeur agrandi conserve votre brouillon actuel."
-      },
-      "workflow-canvas-fullscreen": {
-        "title": "Travaillez en plein écran",
-        "body": "Ce bouton flottant agrandit le diagramme. Utilisez-le de nouveau pour revenir à l’en-tête du workflow ; votre brouillon reste en place."
       },
       "workspaces-detail": {
         "title": "À l’intérieur d’un dossier",

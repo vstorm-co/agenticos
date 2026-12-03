@@ -308,7 +308,7 @@ export function ArtifactViewer({
         <Button
           size="sm"
           variant="outline"
-          className="max-sm:size-11 max-sm:p-0"
+          className="max-sm:size-9 max-sm:p-0"
           aria-pressed={artifact.following}
           disabled={follow.isPending}
           onClick={() => follow.mutate(!artifact.following)}

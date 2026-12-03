@@ -24,6 +24,10 @@ export function TaskBoardButton({ scope, scopeId }: { scope: TaskScope; scopeId?
   return (
     <Button
       variant="outline"
+      // The icon alone on a phone, where the label pushed the page's own
+      // primary action onto a second row.
+      className="max-sm:w-10 max-sm:px-0"
+      title={t("taskTable")}
       disabled={ensure.isPending}
       onClick={() => {
         if (existing) router.push(`/tables/${existing.table_id}`);
@@ -39,7 +43,7 @@ export function TaskBoardButton({ scope, scopeId }: { scope: TaskScope; scopeId?
       }}
     >
       <ListTodo className="size-4" aria-hidden />
-      {t("taskTable")}
+      <span className="max-sm:sr-only">{t("taskTable")}</span>
     </Button>
   );
 }

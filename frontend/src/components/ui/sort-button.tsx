@@ -49,7 +49,7 @@ export function SortButton({ active, direction, onClick, children }: SortButtonP
       title={label}
       className={cn(
         CONTROL_FOCUS,
-        "hover:text-foreground touch:min-h-11 inline-flex min-h-7 touch-manipulation items-center gap-1 rounded text-left transition-colors",
+        "hover:text-foreground touch:min-h-10 inline-flex min-h-7 touch-manipulation items-center gap-1 rounded text-left transition-colors",
         active && "text-foreground",
       )}
     >

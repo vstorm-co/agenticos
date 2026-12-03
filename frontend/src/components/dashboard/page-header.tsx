@@ -49,6 +49,7 @@ export function PageHeader({
 }: PageHeaderProps) {
   const t = useTranslations("dashboard");
   const [secondaryOpen, setSecondaryOpen] = useState(false);
+  const [summaryOpen, setSummaryOpen] = useState(false);
   const secondaryId = useId();
   const inside = useRef(new WeakSet<PointerEvent>());
   const secondaryButton = useRef<HTMLButtonElement>(null);
@@ -130,8 +131,17 @@ export function PageHeader({
             </div>
           )}
         </div>
+        {/* Two lines on a phone, where a six-line summary pushed the first record
+            below the fold; a tap shows the rest. The clamp is visual only, so a
+            screen reader still reads the whole summary. */}
         {description && descriptionMode === "summary" && (
-          <p className="text-muted-foreground order-1 basis-full text-sm leading-relaxed md:order-2">
+          <p
+            className={cn(
+              "text-muted-foreground order-1 basis-full text-sm leading-relaxed md:order-2",
+              !summaryOpen && "max-md:line-clamp-2 max-md:cursor-pointer",
+            )}
+            onClick={() => setSummaryOpen(true)}
+          >
             {description}
           </p>
         )}
@@ -139,8 +149,7 @@ export function PageHeader({
             sat past the screen's edge with nothing saying they were there. */}
         <div
           className={cn(
-            "page-actions order-2 flex w-auto max-w-full min-w-0 flex-wrap items-center gap-2 md:order-1 md:justify-end",
-            secondaryOpen && "max-md:w-full",
+            "page-actions relative order-2 flex w-auto max-w-full min-w-0 flex-wrap items-center gap-2 md:order-1 md:justify-end",
           )}
         >
           {secondaryActions && (
@@ -150,7 +159,8 @@ export function PageHeader({
                 type="button"
                 variant="outline"
                 size="icon"
-                className="md:hidden"
+                // After the primary action, where a menu's button is looked for.
+                className="max-md:order-last md:hidden"
                 aria-label={t("morePageActions")}
                 aria-expanded={secondaryOpen}
                 data-state={secondaryOpen ? "active" : "inactive"}
@@ -163,8 +173,13 @@ export function PageHeader({
               <div
                 id={secondaryId}
                 data-secondary-actions
+                // A menu under "…" on a phone, not a second grid of full-size
+                // buttons. It stays mounted while closed, so a dialog one of these
+                // controls opens is not unmounted with it.
                 className={cn(
-                  "order-2 grid basis-full grid-cols-2 gap-2 md:contents max-md:[&>div]:col-span-2",
+                  "md:contents",
+                  "max-md:bg-popover max-md:border-border max-md:absolute max-md:top-full max-md:right-0 max-md:z-30 max-md:mt-1.5 max-md:flex max-md:w-60 max-md:flex-col max-md:gap-0.5 max-md:rounded-2xl max-md:border max-md:p-1 max-md:shadow-[var(--shadow-dialog)]",
+                  "max-md:[&_:is(button,a)]:w-full max-md:[&_:is(button,a)]:justify-start max-md:[&_:is(button,a)]:border-transparent max-md:[&_:is(button,a)]:bg-transparent max-md:[&_:is(button,a)]:text-left max-md:[&_:is(button,a)]:shadow-none",
                   !secondaryOpen && "max-md:hidden",
                 )}
               >

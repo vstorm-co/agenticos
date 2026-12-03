@@ -3049,8 +3049,6 @@
     "moreInformation": "Weitere Informationen",
     "details": "Details",
     "resourceActions": "Weitere Aktionen für {name}",
-    "workspaceExpand": "Vollbild",
-    "workspaceCollapse": "Vollbild verlassen",
     "copyFailed": "Kopieren fehlgeschlagen"
   },
   "dashboard": {
@@ -5782,14 +5780,6 @@
         "title": "Ihre Dokumente",
         "body": "Wenn ein Agent eine Datei speichert, landet sie hier - durchsuchen, ansehen und herunterladen, was Ihre Unterhaltungen erzeugt haben."
       },
-      "project-file-fullscreen": {
-        "title": "Mehr Platz für Dateien",
-        "body": "Öffne eine Datei und vergrößere ihre Ansicht auf dem Bildschirm. Der Zurück-Pfeil führt zur Ordnerliste."
-      },
-      "workspace-file-fullscreen": {
-        "title": "Mehr Platz für Dateien",
-        "body": "Öffne eine Datei und vergrößere ihre Ansicht auf dem Bildschirm. Der Zurück-Pfeil führt zur Ordnerliste."
-      },
       "agent-editor-fullscreen": {
         "title": "Editor vergrößern",
         "body": "Mit der Vergrößern-Schaltfläche kannst du das ganze Dokument lesen oder bearbeiten. Beim Schließen bleibt dein aktueller Entwurf erhalten."
@@ -5801,10 +5791,6 @@
       "context-editor-fullscreen": {
         "title": "Editor vergrößern",
         "body": "Mit der Vergrößern-Schaltfläche kannst du das ganze Dokument lesen oder bearbeiten. Beim Schließen bleibt dein aktueller Entwurf erhalten."
-      },
-      "workflow-canvas-fullscreen": {
-        "title": "Im Vollbild arbeiten",
-        "body": "Die schwebende Schaltfläche vergrößert das Diagramm. Erneut drücken, um zum Workflow-Kopf zurückzukehren; dein Entwurf bleibt erhalten."
       },
       "workspaces-detail": {
         "title": "In einem Ordner",

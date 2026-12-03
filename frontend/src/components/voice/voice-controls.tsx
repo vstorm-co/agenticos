@@ -38,7 +38,7 @@ interface VoiceControlsProps {
   inverse?: boolean;
 }
 
-const ICON = "h-9 w-9 shrink-0 pointer-coarse:h-11 pointer-coarse:w-11";
+const ICON = "h-9 w-9 shrink-0 touch-hit";
 
 /**
  * The call bar's controls (#54): push to talk, then Mute - or, with push to
@@ -149,7 +149,7 @@ export function VoiceControls({
           onPointerCancel={release}
           onLostPointerCapture={release}
           className={cn(
-            "h-9 touch-none gap-2 px-3 select-none pointer-coarse:h-11",
+            "touch-hit h-9 touch-none gap-2 px-3 select-none",
             inverse && "bg-background/10 rounded-full",
             ghost,
             holding && cn(on, "motion-safe:scale-[0.97]"),
@@ -185,7 +185,7 @@ export function VoiceControls({
         aria-label={t("end")}
         onClick={onEnd}
         className={cn(
-          "h-9 w-9 gap-1.5 px-0 pointer-coarse:h-11 pointer-coarse:w-11",
+          "touch-hit h-9 w-9 gap-1.5 px-0",
           // The pill keeps End round and icon-only: its label is the call's.
           inverse ? "rounded-full" : "@xl:w-auto @xl:px-4",
         )}

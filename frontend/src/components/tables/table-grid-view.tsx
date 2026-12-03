@@ -265,7 +265,7 @@ export function TableGridView({
         onKeyDown={(event) => moveFrom(event, records.indexOf(record), columns.indexOf(column))}
         aria-label={tGrid("editCell", { column: column.label })}
         className={cn(
-          "hover:bg-accent/60 focus-visible:ring-ring -mx-4 -my-3 block min-h-11 w-[calc(100%+2rem)] px-4 py-3 focus-visible:ring-1 focus-visible:outline-none focus-visible:ring-inset",
+          "hover:bg-accent/60 focus-visible:ring-ring -mx-4 -my-3 block min-h-10 w-[calc(100%+2rem)] px-4 py-3 focus-visible:ring-1 focus-visible:outline-none focus-visible:ring-inset",
           isNumeric(column.type) ? "text-right" : "text-left",
         )}
         onClick={(event) => {
@@ -326,7 +326,9 @@ export function TableGridView({
   if (canEdit) {
     tableColumns.unshift({
       key: "__select",
-      className: "bg-card sticky left-0 z-20 w-12 min-w-12 px-3 sm:px-3",
+      // No bulk selection on a phone: two leading controls per row left the
+      // record's own name a third of the screen.
+      className: "bg-card sticky left-0 z-20 w-12 min-w-12 px-3 max-sm:hidden sm:px-3",
       header: (
         <Checkbox
           aria-label={tGrid("selectAll")}
@@ -347,7 +349,7 @@ export function TableGridView({
     });
     tableColumns.splice(1, 0, {
       key: "__open",
-      className: "bg-card sticky left-12 z-20 w-10 min-w-10 px-1 sm:px-1",
+      className: "bg-card sticky left-0 z-20 w-10 min-w-10 px-1 sm:left-12 sm:px-1",
       header: <span className="sr-only">{tGrid("openRecord")}</span>,
       cell: (record) => (
         <Button

@@ -55,7 +55,7 @@ export function CaseConversation({
     <section aria-label={t("conversationTitle")} className="space-y-6">
       {content.history.length > 0 && (
         <NativeDisclosure className="group border-border border-b pb-4">
-          <summary className="text-muted-foreground flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+          <summary className="text-muted-foreground flex min-h-10 cursor-pointer items-center gap-2 text-sm">
             <ChevronRight className="size-4 transition-transform group-open:rotate-90" />
             {t("turnsBefore", { count: content.history.length })}
           </summary>

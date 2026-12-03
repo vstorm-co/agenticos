@@ -3010,8 +3010,6 @@
     "moreInformation": "Thông tin thêm",
     "details": "Chi tiết",
     "resourceActions": "Thêm thao tác cho {name}",
-    "workspaceExpand": "Toàn màn hình",
-    "workspaceCollapse": "Thoát toàn màn hình",
     "copyFailed": "Sao chép thất bại"
   },
   "dashboard": {
@@ -5860,14 +5858,6 @@
         "title": "Tài liệu của bạn",
         "body": "Khi agent lưu một tệp, nó sẽ nằm ở đây - duyệt, xem trước và tải xuống mọi thứ các hội thoại của bạn tạo ra."
       },
-      "project-file-fullscreen": {
-        "title": "Thêm không gian cho tệp",
-        "body": "Mở một tệp, rồi mở rộng trình đọc để dùng toàn màn hình. Mũi tên quay lại đưa bạn về danh sách thư mục."
-      },
-      "workspace-file-fullscreen": {
-        "title": "Thêm không gian cho tệp",
-        "body": "Mở một tệp, rồi mở rộng trình đọc để dùng toàn màn hình. Mũi tên quay lại đưa bạn về danh sách thư mục."
-      },
       "agent-editor-fullscreen": {
         "title": "Mở rộng trình soạn thảo",
         "body": "Dùng nút mở rộng để đọc hoặc chỉnh sửa toàn bộ tài liệu. Đóng trình soạn thảo mở rộng sẽ giữ nguyên bản nháp hiện tại của bạn."
@@ -5879,10 +5869,6 @@
       "context-editor-fullscreen": {
         "title": "Mở rộng trình soạn thảo",
         "body": "Dùng nút mở rộng để đọc hoặc chỉnh sửa toàn bộ tài liệu. Đóng trình soạn thảo mở rộng sẽ giữ nguyên bản nháp hiện tại của bạn."
-      },
-      "workflow-canvas-fullscreen": {
-        "title": "Làm việc toàn màn hình",
-        "body": "Nút nổi này mở rộng sơ đồ. Dùng lại để quay về phần đầu của quy trình; bản nháp của bạn vẫn được giữ nguyên."
       },
       "workspaces-detail": {
         "title": "Bên trong một thư mục",

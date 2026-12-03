@@ -350,7 +350,7 @@ export default function DashboardPage() {
         </PopoverTrigger>
         <PopoverContent
           align="end"
-          className="w-64 space-y-2 p-2 [&_button]:min-h-11 [&_button]:w-full [&_button]:justify-start"
+          className="w-64 space-y-2 p-2 [&_button]:min-h-9 [&_button]:w-full [&_button]:justify-start"
         >
           <DashboardPresetMenu {...presetActions} />
           <Button variant="ghost" onClick={() => openEditor(false)}>

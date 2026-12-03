@@ -443,7 +443,7 @@ export function BrowserWindow({
                   setRemember(false);
                 }}
                 aria-pressed
-                className="bg-muted text-foreground hover:bg-muted/80 flex size-8 shrink-0 items-center justify-center rounded-lg pointer-coarse:size-11"
+                className="bg-muted text-foreground hover:bg-muted/80 touch-hit flex size-8 shrink-0 items-center justify-center rounded-lg"
               >
                 <Undo2 className="size-4" aria-hidden />
               </button>
@@ -455,7 +455,7 @@ export function BrowserWindow({
                 disabled={hold.waiting}
                 title={hold.waiting ? tb("takingOverShort") : tb("takeOverHint")}
                 aria-pressed={false}
-                className="text-muted-foreground hover:bg-muted hover:text-foreground flex size-8 shrink-0 items-center justify-center rounded-lg disabled:opacity-60 pointer-coarse:size-11"
+                className="text-muted-foreground hover:bg-muted hover:text-foreground touch-hit flex size-8 shrink-0 items-center justify-center rounded-lg disabled:opacity-60"
               >
                 <Hand className="size-4" aria-hidden />
               </button>
@@ -475,7 +475,7 @@ export function BrowserWindow({
                 type="button"
                 aria-label={menuLabel}
                 title={menuLabel}
-                className="text-muted-foreground hover:bg-muted hover:text-foreground flex size-8 shrink-0 items-center justify-center rounded-full pointer-coarse:size-11"
+                className="text-muted-foreground hover:bg-muted hover:text-foreground touch-hit flex size-8 shrink-0 items-center justify-center rounded-full"
               >
                 <MoreHorizontal className="size-4" aria-hidden />
               </button>

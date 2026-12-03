@@ -45,26 +45,26 @@ export const FLOATING_PANEL =
 
 /** Geometry and states shared by menu actions, choices and command results. */
 export const MENU_ROW =
-  "touch:min-h-11 relative flex min-h-9 cursor-default touch-manipulation items-center gap-2 rounded-xl px-2.5 py-2 text-[13px] outline-none select-none transition-colors duration-[var(--duration-fast)] [&[data-disabled]:not([data-disabled=false])]:pointer-events-none [&[data-disabled]:not([data-disabled=false])]:opacity-50 [&>svg]:pointer-events-none [&>svg]:size-4 [&>svg]:shrink-0";
+  "touch:min-h-10 relative flex min-h-9 cursor-default touch-manipulation items-center gap-2 rounded-xl px-2.5 py-2 text-[13px] outline-none select-none transition-colors duration-[var(--duration-fast)] [&[data-disabled]:not([data-disabled=false])]:pointer-events-none [&[data-disabled]:not([data-disabled=false])]:opacity-50 [&>svg]:pointer-events-none [&>svg]:size-4 [&>svg]:shrink-0";
 
 export const MENU_LABEL = "text-muted-foreground px-2.5 py-2 text-xs font-medium";
 export const MENU_SEPARATOR = "bg-border mx-1 my-1 h-px";
 
 /** A disclosure is an action, not another bordered field. */
 // i18n-exempt: Tailwind control class tokens, never rendered as interface copy.
-export const DISCLOSURE_TRIGGER = `${CONTROL_FOCUS} text-muted-foreground hover:bg-muted/45 hover:text-foreground active:bg-muted/60 touch:min-h-11 flex min-h-9 w-fit max-w-full items-center gap-2 rounded-md px-2 text-left text-[13px] font-medium transition-colors duration-[var(--duration-fast)]`;
+export const DISCLOSURE_TRIGGER = `${CONTROL_FOCUS} text-muted-foreground hover:bg-muted/45 hover:text-foreground active:bg-muted/60 touch:min-h-10 flex min-h-9 w-fit max-w-full items-center gap-2 rounded-md px-2 text-left text-[13px] font-medium transition-colors duration-[var(--duration-fast)]`;
 
 export const CHOICE_SURFACE =
   "border-input bg-field inline-flex max-w-full items-center gap-0.5 rounded-xl border p-0.5";
 // i18n-exempt: Tailwind control class tokens, never rendered as interface copy.
-export const CHOICE_OPTION = `${CONTROL_FOCUS} ${CONTROL_DISABLED} touch:min-h-11 touch:min-w-11 inline-flex min-h-9 touch-manipulation items-center justify-center gap-1.5 rounded-lg px-3 py-1 text-[13px] transition-colors duration-[var(--duration-fast)]`;
+export const CHOICE_OPTION = `${CONTROL_FOCUS} ${CONTROL_DISABLED} touch-hit inline-flex min-h-9 touch-manipulation items-center justify-center gap-1.5 rounded-lg px-3 py-1 text-[13px] transition-colors duration-[var(--duration-fast)]`;
 
 /** Native radio/checkbox controls in rich choice cards keep browser semantics. */
 // i18n-exempt: Tailwind control class tokens, never rendered as interface copy.
 export const NATIVE_CHOICE = `${CONTROL_FOCUS} accent-foreground shrink-0 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50`;
 
 /** Page links and in-page tabs share a visual language, not ARIA roles. */
-export const TAB_TRIGGER = `${CONTROL_FOCUS} touch:min-h-11 inline-flex min-h-9 shrink-0 touch-manipulation items-center justify-center gap-2 rounded-t-lg border-b-2 border-transparent px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors duration-[var(--duration-fast)] hover:bg-foreground/[0.04] hover:text-foreground`;
+export const TAB_TRIGGER = `${CONTROL_FOCUS} touch:min-h-10 inline-flex min-h-9 shrink-0 touch-manipulation items-center justify-center gap-2 rounded-t-lg border-b-2 border-transparent px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors duration-[var(--duration-fast)] hover:bg-foreground/[0.04] hover:text-foreground`;
 
 /** Primary destinations and recent projects share one navigation rhythm and selection. */
-export const SIDEBAR_NAV_LINK = `${CONTROL_FOCUS} sidebar-nav-link touch:min-h-11 relative flex h-9 shrink-0 items-center rounded-lg text-sm font-normal text-foreground/80 transition-colors duration-[var(--duration-fast)] focus-visible:-outline-offset-2 hover:bg-foreground/5 hover:text-foreground aria-[current=page]:bg-accent aria-[current=page]:font-medium aria-[current=page]:text-foreground aria-[current=page]:hover:bg-accent`;
+export const SIDEBAR_NAV_LINK = `${CONTROL_FOCUS} sidebar-nav-link touch:min-h-10 relative flex h-9 shrink-0 items-center rounded-lg text-sm font-normal text-foreground/80 transition-colors duration-[var(--duration-fast)] focus-visible:-outline-offset-2 hover:bg-foreground/5 hover:text-foreground aria-[current=page]:bg-accent aria-[current=page]:font-medium aria-[current=page]:text-foreground aria-[current=page]:hover:bg-accent`;

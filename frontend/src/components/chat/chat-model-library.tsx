@@ -96,7 +96,7 @@ export function ChatModelLibrary(props: ChatModelLibraryProps) {
           onValueChange={props.onProviderChange}
           disabled={props.loadingProviders}
         >
-          <SelectTrigger aria-label={t("provider")} className="min-h-11 w-full">
+          <SelectTrigger aria-label={t("provider")} className="min-h-10 w-full">
             <SelectValue placeholder={t("provider")} />
           </SelectTrigger>
           <SelectContent>
@@ -149,7 +149,7 @@ export function ChatModelLibrary(props: ChatModelLibraryProps) {
                       }}
                       className={cn(
                         CONTROL_FOCUS,
-                        "touch:min-h-11 flex min-h-10 w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-xs",
+                        "touch:min-h-10 flex min-h-10 w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-xs",
                         props.providerId === entry.id
                           ? "bg-control-active font-medium [scroll-initial-target:nearest]"
                           : cn("text-muted-foreground", MENU_BUTTON_HOVER),

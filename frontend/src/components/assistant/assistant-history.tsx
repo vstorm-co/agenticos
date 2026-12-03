@@ -89,7 +89,7 @@ export function AssistantHistory({ agentId, onClose, onNew }: AssistantHistoryPr
 
       {conversations.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-2 px-8 pb-12 text-center">
-          <span className="bg-muted text-muted-foreground mb-1 flex h-11 w-11 items-center justify-center rounded-2xl">
+          <span className="bg-muted text-muted-foreground mb-1 flex h-10 w-11 items-center justify-center rounded-2xl">
             <MessageSquare className="h-5 w-5" />
           </span>
           <p className="text-sm font-medium">{t("noHistory")}</p>

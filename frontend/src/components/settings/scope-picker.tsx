@@ -118,7 +118,7 @@ export function ScopePicker({
             {shown.map((scope) => (
               <label
                 key={scope}
-                className="hover:bg-accent/50 has-[[data-state=checked]]:bg-accent flex min-h-11 min-w-0 cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2 font-mono text-xs"
+                className="hover:bg-accent/50 has-[[data-state=checked]]:bg-accent flex min-h-10 min-w-0 cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2 font-mono text-xs"
               >
                 <Checkbox
                   disabled={disabled}

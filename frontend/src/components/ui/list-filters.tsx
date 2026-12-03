@@ -39,7 +39,7 @@ export function ListFilters({
         }}
         className={cn(
           FILTER_CONTROL,
-          "touch:min-h-11 touch:min-w-11 inline-flex shrink-0 touch-manipulation items-center justify-center border",
+          "touch-hit inline-flex shrink-0 touch-manipulation items-center justify-center border",
           compact && "max-sm:min-w-11 max-sm:px-2.5",
         )}
       >

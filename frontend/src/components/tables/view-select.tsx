@@ -181,7 +181,7 @@ export function ViewSelect({
       <span className="sr-only">{t("label")}</span>
       <div className="flex min-w-0 flex-wrap items-center gap-1">
         {/* The view and saving the screen as a new one read as one control. */}
-        <div className="border-input bg-field touch:min-h-11 flex h-10 min-w-0 flex-1 items-stretch rounded-lg sm:h-9 sm:flex-none">
+        <div className="border-input bg-field touch:min-h-10 flex h-10 min-w-0 flex-1 items-stretch rounded-lg sm:h-9 sm:flex-none">
           <Select
             value={activeViewId ?? "__default__"}
             onValueChange={(id) => onSelect(id === "__default__" ? null : id)}
@@ -212,7 +212,7 @@ export function ViewSelect({
                   type="button"
                   aria-label={t("label")}
                   title={t("label")}
-                  className="border-input text-muted-foreground hover:bg-accent focus-visible:outline-foreground/60 touch:min-h-11 touch:min-w-11 flex min-h-10 min-w-9 shrink-0 touch-manipulation items-center justify-center rounded-r-lg border border-l-0 focus-visible:outline-2 focus-visible:outline-offset-2 sm:hidden"
+                  className="border-input text-muted-foreground hover:bg-accent focus-visible:outline-foreground/60 touch-hit flex min-h-10 min-w-9 shrink-0 touch-manipulation items-center justify-center rounded-r-lg border border-l-0 focus-visible:outline-2 focus-visible:outline-offset-2 sm:hidden"
                 >
                   <MoreHorizontal className="size-4" aria-hidden />
                 </button>
@@ -275,7 +275,7 @@ export function ViewSelect({
               aria-label={t("newView")}
               title={t("newView")}
               className={cn(
-                "border-input text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring touch:min-w-11 flex w-9 shrink-0 touch-manipulation items-center justify-center rounded-r-lg border border-l-0 outline-none focus-visible:ring-2",
+                "border-input text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring touch:min-w-10 flex w-9 shrink-0 touch-manipulation items-center justify-center rounded-r-lg border border-l-0 outline-none focus-visible:ring-2",
                 (active?.can_manage || active?.can_delete) && "max-sm:hidden",
               )}
             >

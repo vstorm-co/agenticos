@@ -89,7 +89,7 @@ function useProviderLabel(variant: Variant): (provider: SignInProvider) => strin
 }
 
 const BUTTON =
-  "border-input bg-card shadow-card hover:bg-accent text-foreground inline-flex h-11 w-full items-center justify-center gap-3 rounded-full border px-5 text-[15px] font-medium transition-colors";
+  "border-input bg-card shadow-card hover:bg-accent text-foreground inline-flex h-10 w-full items-center justify-center gap-3 rounded-full border px-5 text-[15px] font-medium transition-colors";
 
 interface OAuthButtonsProps {
   providers: readonly SignInProvider[];

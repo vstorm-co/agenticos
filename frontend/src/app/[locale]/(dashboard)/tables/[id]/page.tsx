@@ -656,7 +656,7 @@ export default function TableDetailPage({ params }: { params: Promise<{ id: stri
           </div>
           <div
             data-table-view-toolbar
-            className="grid w-full grid-cols-[minmax(0,1fr)_auto_auto_auto] items-center gap-2 sm:flex sm:flex-wrap [&>button]:min-h-11 sm:[&>button]:min-h-9"
+            className="grid w-full grid-cols-[minmax(0,1fr)_auto_auto_auto] items-center gap-2 sm:flex sm:flex-wrap [&>button]:min-h-9 sm:[&>button]:min-h-9"
           >
             <SearchInput
               value={searchDraft}

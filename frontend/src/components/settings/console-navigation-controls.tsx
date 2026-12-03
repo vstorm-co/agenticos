@@ -88,7 +88,7 @@ export function ConsoleNavigationControls({
           type="button"
           variant="outline"
           size="sm"
-          className="h-auto min-h-11 max-w-full self-start whitespace-normal sm:min-h-9"
+          className="h-auto min-h-10 max-w-full self-start whitespace-normal sm:min-h-9"
           disabled={disabled}
           onClick={() => setDraft(null)}
         >
@@ -150,7 +150,7 @@ export function ConsoleNavigationSelection({
             {group.items.map((item) => (
               <div
                 key={item.labelKey}
-                className="hover:bg-muted/40 flex min-h-11 items-center gap-3 rounded-lg px-2"
+                className="hover:bg-muted/40 flex min-h-10 items-center gap-3 rounded-lg px-2"
               >
                 <Checkbox
                   id={`${id}-${item.labelKey}`}
@@ -166,7 +166,7 @@ export function ConsoleNavigationSelection({
                 />
                 <Label
                   htmlFor={`${id}-${item.labelKey}`}
-                  className="flex min-h-11 flex-1 items-center gap-2 text-sm font-normal"
+                  className="flex min-h-10 flex-1 items-center gap-2 text-sm font-normal"
                 >
                   <item.icon className="text-muted-foreground size-4" aria-hidden />
                   {nav(item.labelKey)}

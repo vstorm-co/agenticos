@@ -1,13 +1,8 @@
 "use client";
 
-import { cn } from "@/lib/utils";
-
 import { useState } from "react";
 import { SearchX } from "lucide-react";
 import { useTranslations } from "next-intl";
-
-import { useWorkspaceFullscreen } from "@/hooks/use-workspace-fullscreen";
-import { WorkspaceFullscreenButton } from "@/components/ui/workspace-fullscreen-button";
 
 import { ErrorState, LoadingState } from "@/components/states";
 import {
@@ -22,7 +17,6 @@ import type { KnowledgeGapStatus } from "@/types/knowledge-gaps";
 import { KnowledgeGapDialog } from "./knowledge-gap-dialog";
 import { KnowledgeGapRow } from "./knowledge-gap-row";
 import { KnowledgeGapsToolbar } from "./knowledge-gaps-toolbar";
-import { FULLSCREEN_SAFE } from "@/lib/safe-area";
 
 const EMPTY = {
   open: { title: "emptyOpen", body: "emptyOpenBody" },
@@ -51,7 +45,6 @@ export function KnowledgeGapsPanel({
   status?: KnowledgeGapStatus;
   onStatusChange?: (status: KnowledgeGapStatus) => void;
 }) {
-  const { ref, expanded, toggle } = useWorkspaceFullscreen();
   const t = useTranslations("knowledgeGaps");
   const [ownStatus, setOwnStatus] = useState<KnowledgeGapStatus>("open");
   const status = onStatusChange ? (heldStatus ?? "open") : ownStatus;
@@ -71,20 +64,11 @@ export function KnowledgeGapsPanel({
     <>
       <ListCard
         fill
-        ref={ref}
-        role={expanded ? "dialog" : undefined}
-        aria-modal={expanded || undefined}
         aria-label={t("title")}
-        className={
-          expanded
-            ? cn("fixed inset-0 z-40 overflow-y-auto rounded-none", FULLSCREEN_SAFE)
-            : undefined
-        }
         title={t("title")}
         counted={isLoading ? null : t("topicCount", { count: total })}
         controls={
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <WorkspaceFullscreenButton expanded={expanded} onToggle={toggle} />
             <KnowledgeGapsToolbar
               scope={scope}
               canRegroup={canRegroup}

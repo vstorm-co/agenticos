@@ -116,6 +116,7 @@ export function VisualWorkspace({
               {actions}
               {!workspace.shared && (docked || workspace.fullscreen) && (
                 <IconButton
+                  className="max-md:hidden"
                   aria-label={workspace.fullscreen ? t("dockWorkspace") : t("fullScreen")}
                   title={workspace.fullscreen ? t("dockWorkspace") : t("fullScreen")}
                   onClick={() => workspace.show(!workspace.fullscreen)}

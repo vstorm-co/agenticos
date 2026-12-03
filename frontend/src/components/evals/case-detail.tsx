@@ -139,7 +139,7 @@ function Attempt({ attempt }: { attempt: EvalAttempt }) {
               return (
                 <li key={index}>
                   <NativeDisclosure className="group">
-                    <summary className="hover:bg-muted/40 flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 py-2">
+                    <summary className="hover:bg-muted/40 flex min-h-10 cursor-pointer list-none items-center gap-2 px-3 py-2">
                       <VerdictIcon tone={tone} />
                       <span className="text-foreground min-w-0 flex-1 font-semibold">
                         <CostCriterionName result={result} />

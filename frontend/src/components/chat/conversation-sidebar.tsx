@@ -577,7 +577,7 @@ export function RunningFor({ since }: { since: string }) {
 
 /** An icon in the list's header: square, quiet until pointed at. */
 const HEADER_ICON =
-  "text-foreground/85 hover:text-foreground touch:min-h-11 touch:min-w-11 size-8 shrink-0 rounded-lg [&_svg]:size-4";
+  "text-foreground/85 hover:text-foreground touch-hit size-8 shrink-0 rounded-lg [&_svg]:size-4";
 
 /** The bands a dated list falls into, newest first. */
 const AGES = ["today", "yesterday", "week", "month", "older"] as const;

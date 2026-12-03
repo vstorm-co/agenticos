@@ -57,7 +57,7 @@ export function ChatApprovalSelector({
           disabled={disabled}
           aria-label={t("activeApprovalMode", { mode: t(`mode.${approvalMode}`) })}
           className={cn(
-            "group/approval text-muted-foreground hover:bg-muted hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground focus-visible:ring-ring touch:min-h-11 inline-flex h-8 max-w-full min-w-0 items-center gap-1.5 rounded-lg px-2 text-xs transition-colors outline-none focus-visible:ring-2 disabled:opacity-50",
+            "group/approval text-muted-foreground hover:bg-muted hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground focus-visible:ring-ring touch:min-h-10 inline-flex h-8 max-w-full min-w-0 items-center gap-1.5 rounded-lg px-2 text-xs transition-colors outline-none focus-visible:ring-2 disabled:opacity-50",
             iconOnly && "size-9 shrink-0 justify-center px-0",
             iconOnly && approvalMode === "approve_all" && "text-warning-ink",
             iconOnly && approvalMode === "ask_all" && "text-foreground",

@@ -3049,8 +3049,6 @@
     "moreInformation": "More information",
     "details": "Details",
     "resourceActions": "More actions for {name}",
-    "workspaceExpand": "Full screen",
-    "workspaceCollapse": "Exit full screen",
     "copyFailed": "Copy failed"
   },
   "dashboard": {
@@ -5084,7 +5082,7 @@
     "documentation": "Documentation",
     "edit": "Edit",
     "editNamed": "Edit \"{name}\"",
-    "everyAgentCanReach": "Set up once, for everyone. Every agent in the organization can use it, with this one account's access - connect a service account, not your personal one.",
+    "everyAgentCanReach": "Set up once for everyone: every agent uses this one account's access. Use a service account, not your own.",
     "existingConnectionCannotChange": "An existing connection cannot change owner.",
     "failedLoadConnections": "Failed to load connections",
     "failedLoadOrgServers": "Failed to load the organization's MCP servers",
@@ -5158,7 +5156,7 @@
     "whoeverSignsGrantsIf": "Whoever signs in grants it. If their access at the provider is revoked, this server stops working for every agent until somebody signs in again - so use an account the organization controls.",
     "yourChatAndDirectMessages": "Yours alone - your chat, and your direct messages in a channel.",
     "yours": "Yours",
-    "yoursAloneYourOwn": "Only you. Used in your chats, and by agents set up to act as each person, with your own access.",
+    "yoursAloneYourOwn": "Only you: your chats, and agents set to act as each person, use your own access.",
     "recommended": "Recommended",
     "signInChecking": "Checking whether this server supports sign-in…",
     "signInNone": "No sign-in found. Use an access token, or no credentials.",
@@ -5903,14 +5901,6 @@
         "title": "Your documents",
         "body": "When an agent saves a file, it lands here - browse, preview and download whatever your conversations produced."
       },
-      "project-file-fullscreen": {
-        "title": "More room for files",
-        "body": "Open a file, then expand its reader to use the screen. The back arrow returns to the folder list."
-      },
-      "workspace-file-fullscreen": {
-        "title": "More room for files",
-        "body": "Open a file, then expand its reader to use the screen. The back arrow returns to the folder list."
-      },
       "agent-editor-fullscreen": {
         "title": "Expand the editor",
         "body": "Use the expand button to read or edit the whole document. Closing the expanded editor keeps your current draft."
@@ -5922,10 +5912,6 @@
       "context-editor-fullscreen": {
         "title": "Expand the editor",
         "body": "Use the expand button to read or edit the whole document. Closing the expanded editor keeps your current draft."
-      },
-      "workflow-canvas-fullscreen": {
-        "title": "Work on the full screen",
-        "body": "This floating button expands the diagram. Use it again to return to the workflow header; your draft stays in place."
       },
       "workspaces-detail": {
         "title": "Inside a folder",

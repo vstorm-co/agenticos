@@ -126,7 +126,7 @@ export default function NotificationsSettingsPage() {
                   {t(`${email.words}Trigger`)}
                 </p>
                 <NativeDisclosure className="group/audience text-muted-foreground text-xs">
-                  <summary className="hover:text-foreground touch:min-h-11 flex min-h-6 w-fit cursor-pointer list-none items-center gap-1 py-1 [&::-webkit-details-marker]:hidden">
+                  <summary className="hover:text-foreground touch:min-h-10 flex min-h-6 w-fit cursor-pointer list-none items-center gap-1 py-1 [&::-webkit-details-marker]:hidden">
                     <ChevronRight
                       className="h-3 w-3 transition-transform group-open/audience:rotate-90 motion-reduce:transition-none"
                       aria-hidden

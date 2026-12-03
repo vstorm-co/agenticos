@@ -21,7 +21,7 @@ export function SignupClosed() {
 
   return (
     <div className="space-y-6">
-      <span className="bg-muted text-foreground inline-flex h-11 w-11 items-center justify-center rounded-xl">
+      <span className="bg-muted text-foreground inline-flex h-10 w-11 items-center justify-center rounded-xl">
         <Lock className="h-5 w-5" aria-hidden />
       </span>
       <div className="space-y-2">

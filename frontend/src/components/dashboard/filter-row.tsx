@@ -51,7 +51,7 @@ export function FilterRow({
               <Button
                 variant="outline"
                 size="sm"
-                className="touch:min-h-11 touch:min-w-11 gap-1.5 max-sm:size-11 max-sm:px-0"
+                className="touch-hit gap-1.5 max-sm:size-9 max-sm:px-0"
               >
                 <ListFilter className="size-3.5" aria-hidden />
                 <span className="max-sm:sr-only">{t("sectionsFilter.label")}</span>

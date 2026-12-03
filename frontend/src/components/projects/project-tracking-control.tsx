@@ -35,7 +35,11 @@ export function ProjectTrackingControl({
   if (!error && !data && !canCreate) return primaryAction;
   return (
     <>
-      <div className="inline-flex items-stretch gap-1">
+      {/* One split button: the board and its options read as one control. */}
+      <div
+        data-split-button
+        className="inline-flex items-stretch [&>button:first-child]:rounded-r-none [&>button:first-child]:border-r-0"
+      >
         {primaryAction}
         <DropdownMenu>
           <span data-tour="project-tracking" className="inline-flex">
@@ -43,7 +47,7 @@ export function ProjectTrackingControl({
               <Button
                 variant="outline"
                 size="icon"
-                className="touch:w-11"
+                className="w-8 rounded-l-none"
                 disabled={isLoading}
                 aria-label={t("options")}
                 data-tour={!data && canCreate ? "project-tracking-create" : undefined}

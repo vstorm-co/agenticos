@@ -267,30 +267,6 @@ it("ignores a completed image upload after the record editor unmounts", async ()
   expect(discardTableImage).toHaveBeenCalledWith("table", "late");
 });
 
-it("opens a full-page document in Write and returns to Preview in its side panel", () => {
-  const metadata = { created_at: "2026-10-31T00:00:00Z", updated_at: null };
-  const { rerender } = render(
-    <RecordCellEditor
-      column={column}
-      value="# A document"
-      metadata={metadata}
-      onChange={vi.fn()}
-    />,
-  );
-  expect(screen.getByRole("button", { name: "Write" })).toBeInTheDocument();
-  rerender(
-    <RecordCellEditor
-      column={column}
-      value="# A document"
-      metadata={metadata}
-      fillEditor
-      onChange={vi.fn()}
-    />,
-  );
-  expect(screen.getByRole("textbox", { name: "Notes" })).toHaveValue("# A document");
-  expect(screen.getByRole("button", { name: "Preview" })).toBeInTheDocument();
-});
-
 it("releases earlier pasted images when a later upload fails", async () => {
   vi.mocked(uploadTableImage)
     .mockResolvedValueOnce({ id: "first", url: "/first" })

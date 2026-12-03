@@ -17,7 +17,6 @@ import {
   DialogTrigger,
 } from "@/components/ui";
 import { DIALOG_BODY, DIALOG_WINDOW } from "@/lib/dialog-sizes";
-import { cn } from "@/lib/utils";
 import { DocumentProperties, type DocumentMetadata } from "./document-properties";
 import { withDocumentBody } from "@/lib/document-properties";
 import { DocumentTemplates } from "./document-templates";
@@ -29,7 +28,6 @@ export function MarkdownCellEditor({
   tableId,
   columnId,
   onCommitValue,
-  fill,
   showMetadata = true,
   metadata,
   template,
@@ -48,7 +46,6 @@ export function MarkdownCellEditor({
   metadata?: DocumentMetadata;
   template?: string;
   id: string;
-  fill?: boolean;
   showMetadata?: boolean;
   label: string;
   value: string;
@@ -60,17 +57,8 @@ export function MarkdownCellEditor({
 }) {
   const t = useTranslations("tables.markdown");
   const [preview, setPreview] = useState(
-    Boolean(disabled) ||
-      (!fill && Boolean(metadata?.created_at && markdownDocument(value).body.trim())),
+    Boolean(disabled) || Boolean(metadata?.created_at && markdownDocument(value).body.trim()),
   );
-  const [layoutMode, setLayoutMode] = useState(fill);
-  if (layoutMode !== fill) {
-    setLayoutMode(fill);
-    setPreview(
-      Boolean(disabled) ||
-        (!fill && Boolean(metadata?.created_at && markdownDocument(value).body.trim())),
-    );
-  }
   const [expanded, setExpanded] = useState(false);
   const [replacement, setReplacement] = useState<string | null>(null);
   const dialog = useRef<HTMLDivElement>(null);
@@ -172,6 +160,8 @@ export function MarkdownCellEditor({
                 type="button"
                 variant="ghost"
                 size="icon"
+                // A dialog the size of the screen it opens on, on a phone.
+                className="max-md:hidden"
                 aria-label={t("expand")}
                 title={t("expand")}
               >
@@ -238,14 +228,7 @@ export function MarkdownCellEditor({
           setExpanded(open);
         }}
       >
-        <div
-          className={cn(
-            "flex min-w-0 flex-col overflow-hidden",
-            fill && "h-[max(32rem,calc(100dvh-22rem))] overflow-y-auto",
-          )}
-        >
-          {editor(id)}
-        </div>
+        <div className="flex min-w-0 flex-col overflow-hidden">{editor(id)}</div>
         {!preview && <p className="text-muted-foreground text-xs">{t("hint")}</p>}
         <DialogContent ref={dialog} className={DIALOG_WINDOW}>
           <DialogHeader>

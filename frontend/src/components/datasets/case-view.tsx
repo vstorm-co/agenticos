@@ -34,7 +34,7 @@ export function CaseView({ content }: { content: DatasetCaseContent & { masked?:
       <CaseConversation content={content} />
       {content.counter_example && (
         <NativeDisclosure className="group border-border border-t pt-4">
-          <summary className="text-muted-foreground flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium">
+          <summary className="text-muted-foreground flex min-h-10 cursor-pointer items-center gap-2 text-sm font-medium">
             <ChevronRight className="size-4 transition-transform group-open:rotate-90" />
             {t("field.counter_example")}
           </summary>

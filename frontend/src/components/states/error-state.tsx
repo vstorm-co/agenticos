@@ -22,7 +22,7 @@ export function ErrorState({ title, description, cta, secondaryCta, className }:
         className,
       )}
     >
-      <div className="bg-destructive/10 text-destructive mb-4 flex h-11 w-11 items-center justify-center rounded-full">
+      <div className="bg-destructive/10 text-destructive mb-4 flex h-10 w-11 items-center justify-center rounded-full">
         <AlertCircle className="h-5 w-5" aria-hidden />
       </div>
       <h3 className="text-foreground text-base font-semibold">

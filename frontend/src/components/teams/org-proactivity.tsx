@@ -361,7 +361,7 @@ function NightlyForm({
                             })
                           }
                           className={cn(
-                            "touch:min-h-11 touch:min-w-11 min-h-9 min-w-9 rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors",
+                            "touch-hit min-h-9 min-w-9 rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors",
                             on
                               ? "border-foreground/20 bg-accent text-foreground"
                               : "border-border bg-background text-muted-foreground hover:text-foreground",
@@ -433,7 +433,7 @@ function NightlyForm({
           <p role="status" className="text-muted-foreground text-sm">
             {t("unsavedChanges")}
           </p>
-          <div className="grid min-w-0 grid-cols-2 gap-2 sm:flex sm:items-center max-sm:[&>button]:h-auto max-sm:[&>button]:min-h-11 max-sm:[&>button]:whitespace-normal">
+          <div className="grid min-w-0 grid-cols-2 gap-2 sm:flex sm:items-center max-sm:[&>button]:h-auto max-sm:[&>button]:min-h-9 max-sm:[&>button]:whitespace-normal">
             <Button
               variant="ghost"
               disabled={saving || pendingCreations > 0}
@@ -562,7 +562,7 @@ function WelcomeForm({ org, collapsible }: { org: Organization; collapsible: boo
               <p role="status" className="text-muted-foreground text-sm">
                 {t("unsavedChanges")}
               </p>
-              <div className="grid min-w-0 grid-cols-2 gap-2 sm:flex sm:items-center max-sm:[&>button]:h-auto max-sm:[&>button]:min-h-11 max-sm:[&>button]:whitespace-normal">
+              <div className="grid min-w-0 grid-cols-2 gap-2 sm:flex sm:items-center max-sm:[&>button]:h-auto max-sm:[&>button]:min-h-9 max-sm:[&>button]:whitespace-normal">
                 <Button
                   variant="ghost"
                   disabled={saving}

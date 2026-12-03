@@ -140,7 +140,7 @@ export function SkillWorkbench({
       <div className="flex shrink-0 items-center gap-2 md:hidden">
         <button
           type="button"
-          className="touch:min-h-11 flex h-8 min-w-0 items-center gap-2 rounded-lg border px-3 text-left text-xs"
+          className="touch:min-h-10 flex h-8 min-w-0 items-center gap-2 rounded-lg border px-3 text-left text-xs"
           aria-expanded={metadataOpen}
           aria-controls={metadataId}
           onClick={() => {
@@ -336,7 +336,7 @@ export function SkillWorkbench({
             <Button
               variant="outline"
               aria-label={t("page.openFullView")}
-              className="max-md:size-11 max-md:p-0"
+              className="max-md:size-9 max-md:p-0"
               disabled={isSaving}
               onClick={onOpenFull}
             >

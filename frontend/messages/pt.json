@@ -3049,8 +3049,6 @@
     "moreInformation": "Mais informações",
     "details": "Detalhes",
     "resourceActions": "Mais ações para {name}",
-    "workspaceExpand": "Tela cheia",
-    "workspaceCollapse": "Sair da tela cheia",
     "copyFailed": "Falha ao copiar"
   },
   "dashboard": {
@@ -5787,14 +5785,6 @@
         "title": "Seus documentos",
         "body": "Quando um agente salva um arquivo, ele aparece aqui. Navegue, visualize e baixe tudo o que suas conversas produziram."
       },
-      "project-file-fullscreen": {
-        "title": "Mais espaço para arquivos",
-        "body": "Abra um arquivo e depois expanda o leitor para usar a tela inteira. A seta de voltar retorna à lista de pastas."
-      },
-      "workspace-file-fullscreen": {
-        "title": "Mais espaço para arquivos",
-        "body": "Abra um arquivo e depois expanda o leitor para usar a tela inteira. A seta de voltar retorna à lista de pastas."
-      },
       "agent-editor-fullscreen": {
         "title": "Expandir o editor",
         "body": "Use o botão de expandir para ler ou editar o documento inteiro. Ao fechar o editor expandido, seu rascunho atual é mantido."
@@ -5806,10 +5796,6 @@
       "context-editor-fullscreen": {
         "title": "Expandir o editor",
         "body": "Use o botão de expandir para ler ou editar o documento inteiro. Ao fechar o editor expandido, seu rascunho atual é mantido."
-      },
-      "workflow-canvas-fullscreen": {
-        "title": "Trabalhe em tela cheia",
-        "body": "Este botão flutuante expande o diagrama. Use-o novamente para voltar ao cabeçalho do workflow. Seu rascunho continua no lugar."
       },
       "workspaces-detail": {
         "title": "Dentro de uma pasta",

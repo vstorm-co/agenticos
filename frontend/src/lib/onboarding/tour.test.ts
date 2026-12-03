@@ -117,7 +117,6 @@ describe("pageKey", () => {
     expect(pageKey("/workflows/wf-1")).toBe("workflow-detail");
     expect(pageKey("/workflows/runs")).toBe("/workflows/runs");
     expect(stepsForPage("/workflows/wf-1", () => true).map((step) => step.id)).toEqual([
-      "workflow-canvas-fullscreen",
       "workflow-step-view",
       "workflow-python-actions",
       "workflow-input-contract",
@@ -410,7 +409,6 @@ describe("stepsForPage", () => {
       "settings-connected-apps",
     ]);
     expect(stepsForPage("/documents/some-id", () => true).map((s) => s.id)).toEqual([
-      "workspace-file-fullscreen",
       "workspaces-detail",
       "workspace-graph",
     ]);

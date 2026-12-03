@@ -133,6 +133,8 @@ export function MarkdownEditor({
           type="button"
           variant="ghost"
           size={compactToolbar ? "icon-sm" : "icon"}
+          // A dialog the size of the screen it opens on, on a phone.
+          className="max-md:hidden"
           data-tour="text-editor-expand"
           aria-label={t("expandEditor", { label })}
           onClick={() => setExpanded(true)}

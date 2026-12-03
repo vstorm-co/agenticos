@@ -125,7 +125,7 @@ export function ArtifactViewerBar({
       <IconButton
         asChild
         aria-label={backHref ? t("backToConversation") : t("backToArtifacts")}
-        className="max-sm:bg-background/95 max-sm:pointer-events-auto max-sm:size-11 max-sm:rounded-full max-sm:border max-sm:shadow-sm"
+        className="max-sm:bg-background/95 max-sm:pointer-events-auto max-sm:size-9 max-sm:rounded-full max-sm:border max-sm:shadow-sm"
       >
         <Link href={backHref ?? ROUTES.ARTIFACTS}>
           <ArrowLeft className="h-4 w-4" />
@@ -208,7 +208,7 @@ export function ArtifactViewerBar({
             </Button>
           )}
           {artifact.archived_at === null && (
-            <Button size="sm" className="max-sm:size-11 max-sm:p-0" onClick={onShare}>
+            <Button size="sm" className="max-sm:size-9 max-sm:p-0" onClick={onShare}>
               <UserPlus className="h-3.5 w-3.5" />
               {/* The word goes on a phone, where the version it shares would not fit beside it. */}
               <span className="sr-only sm:not-sr-only">{t("share")}</span>

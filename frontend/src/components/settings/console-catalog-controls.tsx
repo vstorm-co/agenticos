@@ -151,7 +151,7 @@ export function ConsoleCatalogControls({
             <div className="max-h-72 overflow-y-auto rounded-lg border p-2">
               <div className="space-y-1">
                 {options.map((option) => (
-                  <div key={option.key} className="flex min-h-11 items-center gap-3">
+                  <div key={option.key} className="flex min-h-10 items-center gap-3">
                     <Checkbox
                       id={`${id}-${option.key}`}
                       checked={selected.includes(option.key)}
@@ -162,7 +162,7 @@ export function ConsoleCatalogControls({
                     />
                     <Label
                       htmlFor={`${id}-${option.key}`}
-                      className="flex min-h-11 min-w-0 flex-1 items-center text-sm font-normal break-words"
+                      className="flex min-h-10 min-w-0 flex-1 items-center text-sm font-normal break-words"
                     >
                       {option.name}
                     </Label>

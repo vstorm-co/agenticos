@@ -288,7 +288,7 @@ function VoiceForm({ org, collapsible }: { org: Organization; collapsible: boole
             catalogUnavailable={isLoading || isError}
           />
         </fieldset>
-        <div className="mt-5 grid grid-cols-2 gap-2 sm:flex sm:justify-end max-sm:[&>button]:h-auto max-sm:[&>button]:min-h-11 max-sm:[&>button]:whitespace-normal">
+        <div className="mt-5 grid grid-cols-2 gap-2 sm:flex sm:justify-end max-sm:[&>button]:h-auto max-sm:[&>button]:min-h-9 max-sm:[&>button]:whitespace-normal">
           <Button
             variant="ghost"
             size="sm"

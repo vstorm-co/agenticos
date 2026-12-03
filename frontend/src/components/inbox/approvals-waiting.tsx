@@ -44,7 +44,7 @@ export function ApprovalsWaiting({
         {decidesAll && (
           <Link
             href={queue}
-            className="text-muted-foreground hover:text-foreground touch:min-h-11 inline-flex min-h-6 items-center gap-1 rounded-sm text-xs focus-visible:outline-2 focus-visible:outline-offset-4"
+            className="text-muted-foreground hover:text-foreground touch:min-h-10 inline-flex min-h-6 items-center gap-1 rounded-sm text-xs focus-visible:outline-2 focus-visible:outline-offset-4"
           >
             {t("open")}
             <ChevronRight className="size-3.5" aria-hidden />

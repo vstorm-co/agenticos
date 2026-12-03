@@ -230,7 +230,7 @@ export function ShareDialog({
     <div className={cn(DIALOG_BODY, "space-y-5")}>
       <div className="space-y-2">
         <div className="grid grid-cols-2 items-center gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
-          <div className="col-span-2 min-w-0 sm:col-span-1 [&>button]:min-h-10 [&>button]:w-full [&>button]:justify-start pointer-coarse:[&>button]:min-h-11">
+          <div className="col-span-2 min-w-0 sm:col-span-1 [&>button]:min-h-10 [&>button]:w-full [&>button]:justify-start pointer-coarse:[&>button]:min-h-9">
             <MemberPicker
               members={candidates}
               selected={picked === null ? [] : [picked]}
@@ -245,10 +245,7 @@ export function ShareDialog({
             onValueChange={(v) => setPermission(toPermission(v))}
             disabled={isSharing}
           >
-            <SelectTrigger
-              className="h-10 w-full sm:w-28 pointer-coarse:h-11"
-              aria-label={t("accessLevel")}
-            >
+            <SelectTrigger className="touch-hit h-10 w-full sm:w-28" aria-label={t("accessLevel")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -324,7 +321,7 @@ export function ShareDialog({
                   disabled={changingId !== null || revokingId !== null}
                 >
                   <SelectTrigger
-                    className="h-10 w-24 shrink-0 pointer-coarse:h-11"
+                    className="touch-hit h-10 w-24 shrink-0"
                     aria-label={t("accessLevelFor", { name: displayName(person) })}
                     aria-busy={changingId === share.id}
                   >
@@ -342,7 +339,7 @@ export function ShareDialog({
                   size="icon"
                   onClick={() => handleRevoke(share)}
                   disabled={changingId !== null || revokingId !== null}
-                  className="text-muted-foreground hover:text-destructive size-10 shrink-0 pointer-coarse:size-11"
+                  className="text-muted-foreground hover:text-destructive touch-hit size-10 shrink-0"
                   aria-label={t("revokeAccess")}
                 >
                   {revokingId === share.id ? <Loader2 className="animate-spin" /> : <X />}
@@ -374,7 +371,7 @@ export function ShareDialog({
               />
               <Button
                 variant="outline"
-                className="h-10 pointer-coarse:h-11"
+                className="touch-hit h-10"
                 onClick={() => void handleRevoke(linkShare)}
                 disabled={changingId !== null || revokingId !== null}
               >
@@ -383,7 +380,7 @@ export function ShareDialog({
             </>
           ) : (
             <Button
-              className="h-10 pointer-coarse:h-11"
+              className="touch-hit h-10"
               loading={isGeneratingLink}
               disabled={isLoading}
               onClick={handleGenerateLink}

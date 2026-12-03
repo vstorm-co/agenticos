@@ -2027,7 +2027,7 @@ function AgentBuilderPage({ params }: PageProps) {
                       <legend className="text-sm font-medium">{t("modelCredentialMode")}</legend>
                       <div className="grid gap-1 sm:grid-cols-2">
                         {(["organization", "personal"] as const).map((mode) => (
-                          <label key={mode} className="flex min-h-11 items-center gap-2 text-sm">
+                          <label key={mode} className="flex min-h-10 items-center gap-2 text-sm">
                             <input
                               type="radio"
                               className={NATIVE_CHOICE}
@@ -2582,7 +2582,7 @@ function BuilderSkeleton({ tab }: { tab: string }) {
               <Skeleton
                 key={index}
                 className={cn(
-                  "touch:min-h-11 h-10 rounded-lg",
+                  "touch:min-h-10 h-10 rounded-lg",
                   width,
                   index > 1 && "hidden md:block",
                 )}
@@ -2595,7 +2595,7 @@ function BuilderSkeleton({ tab }: { tab: string }) {
       {/* Tab strip - one placeholder per tab, at the width its label takes.
           Keyed by position rather than by the width class: the classes repeat,
           which React reported as duplicate keys on every load of this page. */}
-      <div className="border-border touch:min-h-11 flex h-9 max-w-full min-w-0 items-center gap-3 overflow-hidden border-b px-2">
+      <div className="border-border touch:min-h-10 flex h-9 max-w-full min-w-0 items-center gap-3 overflow-hidden border-b px-2">
         {["w-12", "w-20", "w-28", "w-16", "w-24", "w-16", "w-28", "w-16"].map((width, index) => (
           <div
             key={index}

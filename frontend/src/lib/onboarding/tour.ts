@@ -1078,12 +1078,6 @@ export const TOUR_STEPS: readonly TourStep[] = [
     permission: Perm.workflowsView,
   },
   {
-    id: "workflow-canvas-fullscreen",
-    page: WORKFLOW_DETAIL,
-    target: "workflow-canvas-fullscreen",
-    optional: true,
-  },
-  {
     id: "workflow-step-view",
     page: WORKFLOW_DETAIL,
     target: "workflow-step-view",
@@ -1663,18 +1657,6 @@ export const TOUR_STEPS: readonly TourStep[] = [
   { id: "project-file-location", page: PROJECT_DETAIL, target: "project-file-location" },
   { id: "project-graph", page: PROJECT_DETAIL, target: "workspace-graph", optional: true },
 
-  {
-    id: "project-file-fullscreen",
-    page: PROJECT_DETAIL,
-    target: "workspace-fullscreen",
-    optional: true,
-  },
-  {
-    id: "workspace-file-fullscreen",
-    page: WORKSPACE_DETAIL,
-    target: "workspace-fullscreen",
-    optional: true,
-  },
   {
     id: "agent-editor-fullscreen",
     page: AGENT_BUILDER,

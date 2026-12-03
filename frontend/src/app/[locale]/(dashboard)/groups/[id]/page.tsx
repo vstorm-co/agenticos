@@ -191,7 +191,7 @@ export default function GroupPage({ params }: PageProps) {
                             it drew it. */}
                         <Link
                           href={href(item.id)}
-                          className="hover:bg-accent/50 flex min-h-11 min-w-0 items-center gap-2.5 rounded-lg px-2 py-2"
+                          className="hover:bg-accent/50 flex min-h-10 min-w-0 items-center gap-2.5 rounded-lg px-2 py-2"
                         >
                           {item.kind === "agent" ? (
                             <AgentFace agentId={item.id} className="size-8 shrink-0" />

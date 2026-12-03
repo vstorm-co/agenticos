@@ -221,14 +221,14 @@ export function CommandPalette() {
           onValueChange={setSearch}
           placeholder={t("searchJump")}
           aria-label={t("searchJump")}
-          className="text-foreground placeholder:text-muted-foreground min-h-11 min-w-0 flex-1 bg-transparent text-base outline-none md:text-sm"
+          className="text-foreground placeholder:text-muted-foreground min-h-10 min-w-0 flex-1 bg-transparent text-base outline-none md:text-sm"
         />
         <button
           type="button"
           aria-label={common("close")}
           onClick={() => changeOpen(false)}
           onKeyDown={keepButtonActivation}
-          className="text-muted-foreground hover:bg-control hover:text-foreground focus-visible:outline-ring inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 md:hidden"
+          className="text-muted-foreground hover:bg-control hover:text-foreground focus-visible:outline-ring inline-flex min-h-10 min-w-11 shrink-0 items-center justify-center rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 md:hidden"
         >
           <X className="size-4" aria-hidden />
         </button>
@@ -246,7 +246,7 @@ export function CommandPalette() {
           <button
             type="button"
             onKeyDown={keepButtonActivation}
-            className="hover:bg-control min-h-10 shrink-0 rounded-md px-3 pointer-coarse:min-h-11"
+            className="hover:bg-control touch:min-h-10 min-h-10 shrink-0 rounded-md px-3"
             onClick={() => {
               for (const query of failedQueries) void query.refetch();
             }}

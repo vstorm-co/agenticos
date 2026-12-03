@@ -22,7 +22,7 @@ export function ContextHelp({
         <button
           type="button"
           aria-label={t("moreInformation")}
-          className="text-muted-foreground hover:text-foreground focus-visible:ring-ring touch:size-11 inline-flex size-6 shrink-0 items-center justify-center rounded-md outline-none focus-visible:ring-2"
+          className="text-muted-foreground hover:text-foreground focus-visible:ring-ring touch-hit inline-flex size-6 shrink-0 items-center justify-center rounded-md outline-none focus-visible:ring-2"
         >
           <Info className="size-4" aria-hidden />
         </button>
@@ -33,7 +33,7 @@ export function ContextHelp({
           <Button
             type="button"
             variant="secondary"
-            className="mt-3 min-h-11 w-full first:mt-0"
+            className="mt-3 min-h-10 w-full first:mt-0"
             onClick={() => {
               setOpen(false);
               action.onClick();

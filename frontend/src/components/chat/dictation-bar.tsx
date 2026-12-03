@@ -29,7 +29,7 @@ export function clock(seconds: number): string {
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
 }
 
-const ICON_BUTTON = "h-9 w-9 shrink-0 pointer-coarse:h-11 pointer-coarse:w-11";
+const ICON_BUTTON = "h-9 w-9 shrink-0 touch-hit";
 
 /** The level over the last few seconds, scrolling left, faded at its old end. */
 function Waveform({
@@ -244,9 +244,9 @@ const SWAP = {
 const DICTATION_INLINE = "text-foreground flex min-h-10 w-full min-w-0 items-center gap-2 py-1";
 
 const PILL_BUTTON =
-  "h-9 w-9 shrink-0 rounded-full pointer-coarse:h-11 pointer-coarse:w-11 text-background hover:bg-background/15 hover:text-background";
+  "h-9 w-9 shrink-0 rounded-full touch-hit text-background hover:bg-background/15 hover:text-background";
 const PILL_DONE =
-  "h-9 w-9 shrink-0 rounded-full pointer-coarse:h-11 pointer-coarse:w-11 bg-background text-foreground hover:bg-background/90";
+  "h-9 w-9 shrink-0 rounded-full touch-hit bg-background text-foreground hover:bg-background/90";
 
 /** A red dot and the time: what a recorder shows while it records. */
 function Recording({ seconds, live }: { seconds: number; live: boolean }) {

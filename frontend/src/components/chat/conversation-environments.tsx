@@ -232,7 +232,7 @@ export function ConversationEnvironments({
                   : t(workspace.activePanel === null ? "open" : "close")
               }
               data-tour="chat-workspace-open"
-              className="touch:size-11 size-8 shrink-0"
+              className="touch-hit size-8 shrink-0"
               disabled={conversationId === null || !hasMessages || opening}
               loading={opening}
               aria-busy={opening}

@@ -40,7 +40,7 @@ export function OnboardingReminderCard({
         onClick={onNavigate}
         title={title}
         aria-label={title}
-        className="text-muted-foreground hover:text-foreground focus-visible:ring-ring touch:min-h-11 touch:min-w-11 mx-auto mb-1 grid size-9 shrink-0 place-items-center rounded-lg outline-none focus-visible:ring-2"
+        className="text-muted-foreground hover:text-foreground focus-visible:ring-ring touch-hit mx-auto mb-1 grid size-9 shrink-0 place-items-center rounded-lg outline-none focus-visible:ring-2"
       >
         <span className={cn(styles.railMark, styles.unfinished)}>
           <Compass className="size-4 shrink-0" aria-hidden />
