@@ -1,5 +1,5 @@
 ---
-source_sha: "40f914d96c92"
+source_sha: "e708e53e0099"
 ---
 
 # Workflows { #workflows }
@@ -145,7 +145,7 @@ publicación lleva una marca de configuración (roja tras intentar probar o publ
 problemas, y un clic abre el paso.
 
 Un trackpad o la rueda del ratón mueve el lienzo, y
-un pellizco - o Ctrl o Cmd con la rueda - lo amplía; sus controles están en la esquina.
+un pellizco - o Ctrl o Cmd con la rueda - lo amplía. La barra abajo en el centro muestra el zoom, cuyo menú acerca, aleja, pone el 100 % o ajusta a la vista; a su lado están la mano, con la que arrastrar mueve el lienzo en vez de seleccionar pasos, la herramienta de selección, **Fit to view** y **Tidy up**.
 
 Los pasos se eligen en el **selector de pasos**. Muestra secciones - **Start**, **AI**,
 **Flow**, **Data**, **Apps and the web** - con sus grupos debajo. Un grupo como
@@ -231,9 +231,9 @@ teñirla - gris, amarillo, verde, azul, morado o rojo - para que un aviso se dis
 restauraciones y las copias del workflow la conservan, pero nada la ejecuta ni la
 comprueba. Seleccionar una conexión ofrece un **+** que pone el siguiente paso elegido
 en su mitad, conectado por ambos lados donde los puertos encajan. **Tidy up** en la
-barra de herramientas alinea los pasos visibles de izquierda a derecha como una sola
-edición que se puede deshacer, el botón del mapa muestra un minimapa, el botón de paleta cambia los pasos entre color y Simple (véase [Cómo se dibuja un paso](#how-a-step-is-drawn)), y el botón del
-teclado - o **?** - enumera todos los atajos; **Tab** abre el selector de pasos.
+barra inferior alinea los pasos visibles de izquierda a derecha como una sola
+edición que se puede deshacer. **Canvas options**, junto a **Add step**, muestra un minimapa, cambia los pasos entre color y Simple (véase [Cómo se dibuja un paso](#how-a-step-is-drawn)) y
+enumera todos los atajos, como **?**; **Tab** abre el selector de pasos.
 Ninguno actúa mientras escribes en un campo.
 
 ### Cómo se dibuja un paso { #how-a-step-is-drawn }
@@ -241,24 +241,33 @@ Ninguno actúa mientras escribes en un campo.
 Todos los pasos tienen la misma forma: una tarjeta gris con una fila de cabecera y,
 debajo, un panel blanco con las filas del paso. La cabecera dice de qué tipo es el paso
 antes de que el panel diga qué hace - **Family · Kind**, como **AI · Classify** o
-**Data · Save a record** - y el icono junto al nombre se asienta en una ficha dibujada en
+**Data · Save a record** - y el icono y la etiqueta de la cabecera se dibujan en
 la familia del paso, las mismas secciones que usa el selector de pasos:
 
-| Familia | Su ficha |
+| Familia | Su cabecera |
 |---|---|
-| **Start** | Del color de la tinta - oscura en el tema claro, clara en el oscuro - y redonda |
-| **AI** | Violeta sólido |
+| **Start** | Un rayo, del color de la tinta - oscuro en el tema claro, claro en el oscuro |
+| **AI** | Destellos, en violeta |
 | **Flow** | Gris |
-| **Data** | Verde azulado (teal) |
-| **Apps** | Blanca con contorno azul, para que la marca de un servicio se asiente sin cambios |
-| **Error** | Roja |
+| **Data** | Llaves, en verde azulado (teal) |
+| **Apps** | Azul |
+| **Error** | Rojo |
 
-Las familias se distinguen por luminosidad y forma además de por color, así que siguen
-distinguiéndose para quien no ve bien los colores y en un lienzo alejado hasta no poder
-leerse. El minimapa también dibuja cada paso con el color de su familia. El borde y el
+Cada familia tiene su propio icono además de su color, así que siguen
+distinguiéndose para quien no ve bien los colores. El minimapa también dibuja cada paso con el color de su familia. El borde y el
 anillo de una tarjeta nunca son de una familia: pertenecen a la ejecución (véase más
 abajo), a un cambio, a una selección o a un paso desactivado. Un paso seleccionado se
 contornea, por encima del borde que le dan su ejecución o un cambio.
+
+El icono propio del paso va pequeño y gris junto a su nombre; una app conserva su marca
+y un agente muestra su cara. Las píldoras al final de la cabecera dicen lo que conviene
+ver de un vistazo: **Active** o **Paused** en un disparador que inicia ejecuciones por sí
+solo, una vez publicada una versión; **N rules** en un If o un Filter con más de una
+regla; el número de pasos de un bucle; y **Added**, **Removed** o **Changed** al
+comparar versiones. Un paso cuya única salida aún no lleva a ninguna parte termina con
+una fila **Add step**, que abre el selector de pasos y conecta detrás el paso elegido.
+Las conexiones van en ángulo recto con esquinas redondeadas y terminan en una punta de
+flecha; una rama se distingue por la etiqueta de su línea.
 
 La línea bajo el nombre empieza por aquello con lo que trabaja el paso - el agente, el
 modelo, la tabla - y sigue con lo que está configurado para hacer, como en
@@ -281,10 +290,10 @@ spec del propio agente, que la tarjeta no puede ver.
 En el lienzo de una ejecución, un paso que espera a una persona se dibuja en rosa, con
 un reloj de arena en su etiqueta, se dibujen como se dibujen los pasos.
 
-**Simple** dibuja todas las fichas neutras y el minimapa en gris, como se veía el lienzo
+**Simple** dibuja en gris el icono y la etiqueta de cada cabecera, y también el minimapa, como se veía el lienzo
 antes de que los pasos tuvieran familias. Conserva lo que no depende del color: la
-etiqueta en gris y una fila de espera neutra. Se cambia con el
-botón de paleta de la barra de herramientas del lienzo o en **Settings →
+etiqueta en gris y una fila de espera neutra. Se cambia en
+**Canvas options** o en **Settings →
 Profile → Appearance → Workflow steps**; se recuerda por
 navegador, como el tema.
 

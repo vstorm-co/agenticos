@@ -33,7 +33,11 @@ export function WorkflowCanvas({ workflow, catalog, readOnly = false }: Workflow
   return (
     <div data-workflow-id={workflow.id} className={cn(styles.canvas, "relative h-full")}>
       <ReactFlowProvider>
-        <WorkflowGraphView catalog={catalog} readOnly={readOnly} />
+        <WorkflowGraphView
+          catalog={catalog}
+          readOnly={readOnly}
+          triggerActive={workflow.current_version_id === null ? null : workflow.trigger_active}
+        />
       </ReactFlowProvider>
     </div>
   );

@@ -1,5 +1,5 @@
 ---
-source_sha: "40f914d96c92"
+source_sha: "e708e53e0099"
 ---
 
 # Workflows { #workflows }
@@ -137,7 +137,7 @@ kroku, który obsługuje swoje błędy. Krok, który blokuje publikację, ma zna
 konfiguracji (czerwony po próbie testu lub publikacji): po najechaniu na niego widać pierwsze problemy, a kliknięcie otwiera krok.
 
 Gładzik albo kółko myszy przesuwa kanwę, a gest szczypania - albo Ctrl lub
-Cmd z kółkiem - ją przybliża; jej przyciski są w rogu.
+Cmd z kółkiem - ją przybliża. Pasek na dole pośrodku pokazuje powiększenie, a jego menu przybliża, oddala, ustawia 100% albo dopasowuje widok; obok są rączka, z którą przeciąganie przesuwa kanwę zamiast zaznaczać kroki, narzędzie zaznaczania, **Dopasuj do widoku** (Fit to view) i **Uporządkuj** (Tidy up).
 
 Kroki wybiera się w **wyborze kroków**. Pokazuje sekcje - **Start**, **AI**,
 **Flow**, **Data**, **Apps and the web** - z grupami pod każdą. Grupa taka jak
@@ -221,9 +221,9 @@ odróżniało się od zadania.
 Notatka jest zapisana w grafie, więc wersje, przywrócenia i kopie
 workflow ją zachowują, ale nic jej nie uruchamia ani nie sprawdza. Zaznaczone połączenie
 pokazuje **+**, które wstawia następny wybrany krok w jego środek, połączony z obu stron,
-gdzie porty pasują. **Uporządkuj** (Tidy up) na pasku narzędzi układa widoczne kroki od lewej do prawej
-jako jedną edycję do cofnięcia, przycisk mapy pokazuje minimapę, przycisk palety przełącza kroki między kolorem a trybem Prosty (patrz [Jak rysowany jest krok](#how-a-step-is-drawn)), a przycisk klawiatury -
-albo **?** - wypisuje wszystkie skróty; **Tab** otwiera wybór kroku. Żaden nie działa,
+gdzie porty pasują. **Uporządkuj** (Tidy up) na dolnym pasku układa widoczne kroki od lewej do prawej
+jako jedną edycję do cofnięcia. **Opcje kanwy** (Canvas options) obok **Dodaj krok** pokazują minimapę, przełączają kroki między kolorem a trybem Prosty (patrz [Jak rysowany jest krok](#how-a-step-is-drawn)) i wypisują wszystkie skróty,
+tak jak **?**; **Tab** otwiera wybór kroku. Żaden nie działa,
 gdy piszesz w polu.
 
 ### Jak rysowany jest krok { #how-a-step-is-drawn }
@@ -231,24 +231,33 @@ gdy piszesz w polu.
 Każdy krok ma ten sam kształt: szarą kartę z wierszem nagłówka i białym panelem pod
 nim, w którym leżą wiersze kroku. Nagłówek mówi, jakiego rodzaju jest krok, zanim panel
 powie, co robi - **Rodzina · Rodzaj**, jak w **AI · Classify** albo **Dane · Save a
-record** - a ikona obok nazwy leży na kafelku w barwie rodziny kroku, czyli tych samych
+record** - a ikona i etykieta nagłówka są rysowane w barwie rodziny kroku, czyli tych samych
 sekcji, które ma wybór kroków:
 
-| Rodzina | Jej kafelek |
+| Rodzina | Jej nagłówek |
 |---|---|
-| **Start** | W kolorze tekstu - ciemny w jasnym motywie, jasny w ciemnym - i okrągły |
-| **AI** | Pełny fiolet |
+| **Start** | Błyskawica w kolorze tekstu - ciemna w jasnym motywie, jasna w ciemnym |
+| **AI** | Iskry, fioletowe |
 | **Przepływ** (Flow) | Szary |
-| **Dane** (Data) | Morski (teal) |
-| **Aplikacje** (Apps) | Biały z niebieskim obrysem, żeby znak marki leżał na nim bez zmian |
+| **Dane** (Data) | Nawiasy klamrowe, morskie (teal) |
+| **Aplikacje** (Apps) | Niebieski |
 | **Błąd** (Error) | Czerwony |
 
-Rodziny różnią się jasnością i kształtem, nie tylko kolorem, więc rozróżni je też osoba
-z zaburzeniami widzenia barw i da się je poznać na kanwie oddalonej tak, że nic nie da
-się przeczytać. Minimapa też rysuje każdy krok w kolorze jego rodziny. Obramowanie i
+Każda rodzina ma własną ikonę, nie tylko kolor, więc rozróżni je też osoba
+z zaburzeniami widzenia barw. Minimapa też rysuje każdy krok w kolorze jego rodziny. Obramowanie i
 poświata karty nigdy nie należą do rodziny: należą do runu (patrz niżej), zmiany,
 zaznaczenia albo wyłączonego kroku. Zaznaczony krok dostaje obrys, nałożony na
 obramowanie, które daje mu run albo zmiana.
+
+Własna ikona kroku jest mała i szara, obok nazwy; aplikacja zachowuje znak marki, a
+agent pokazuje swoją twarz. Plakietki na końcu nagłówka mówią to, co warto zobaczyć od
+razu: **Aktywny** albo **Wstrzymany** (Active, Paused) na wyzwalaczu, który sam
+uruchamia runy, gdy wersja jest opublikowana; **N reguł** na If albo Filter z więcej
+niż jedną regułą; liczba kroków pętli; oraz **Dodany**, **Usunięty** albo **Zmieniony**
+przy porównywaniu wersji. Krok, którego jedyne wyjście jeszcze nigdzie nie prowadzi,
+kończy się wierszem **Dodaj krok** (Add step), który otwiera wybór kroku i łączy
+wybrany krok za nim. Połączenia biegną pod kątem prostym z zaokrąglonymi narożnikami i
+kończą się grotem strzałki; gałąź rozpoznasz po etykiecie na jej linii.
 
 Linia pod nazwą zaczyna się od tego, z czym krok pracuje - agent, model, tabela - i
 ciągnie się dalej tym, co krok ma robić, jak w **gpt-4.1-mini · 3 categories**.
@@ -269,10 +278,10 @@ takiego wiersza nie ma: jego zatwierdzenia pochodzą ze spec samego agenta, a te
 Na kanwie runu krok czekający na osobę jest rysowany na różowo, z klepsydrą w
 plakietce, niezależnie od sposobu rysowania kroków.
 
-**Prosty** rysuje wszystkie kafelki neutralnie, a minimapę na szaro, tak jak kanwa
+**Prosty** rysuje ikonę i etykietę każdego nagłówka na szaro, a minimapę też, tak jak kanwa
 wyglądała, zanim kroki miały rodziny. Zachowuje to, co nie zależy od koloru: szarą
-etykietę i neutralny wiersz oczekiwania. Przełączysz go przyciskiem
-palety na pasku narzędzi kanwy albo w **Ustawienia → Profil → Wygląd (Settings →
+etykietę i neutralny wiersz oczekiwania. Przełączysz go w **Opcjach
+kanwy** (Canvas options) albo w **Ustawienia → Profil → Wygląd (Settings →
 Profile → Appearance) → Kroki workflow**; jest zapamiętywany dla każdej przeglądarki,
 jak motyw.
 

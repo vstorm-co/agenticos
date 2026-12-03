@@ -63,6 +63,7 @@ import {
   Webhook,
   Zap,
   BookPlus,
+  Blocks,
   Languages,
   ScanSearch,
   Sparkles,
@@ -288,6 +289,19 @@ const FAMILY_TILE: Record<NodeFamily, string> = {
   data: "node-tile-data",
   apps: "node-tile-apps",
   error: TONE_CLASS.danger,
+};
+
+/**
+ * The glyph at the left of a card's header, beside its "Family · Kind" label: the
+ * family at a glance, where the step's own icon sits in the card's body.
+ */
+export const FAMILY_ICON: Record<NodeFamily, NodeIcon> = {
+  start: Zap,
+  ai: Sparkles,
+  flow: Workflow,
+  data: Braces,
+  apps: Blocks,
+  error: ShieldAlert,
 };
 
 /** The ink of the "Family · Kind" label above a card's name. */

@@ -1,5 +1,5 @@
 ---
-source_sha: "40f914d96c92"
+source_sha: "e708e53e0099"
 ---
 
 # Workflows { #workflows }
@@ -143,8 +143,10 @@ trägt eine Einrichtungsmarkierung (rot nach einem Test- oder Veröffentlichungs
 ein Klick darauf öffnet den Schritt.
 
 Ein Trackpad oder ein Mausrad bewegt die Zeichenfläche,
-und eine Pinch-Geste - oder Strg bzw. Cmd mit dem Rad - zoomt sie; ihre Steuerung
-sitzt in der Ecke.
+und eine Pinch-Geste - oder Strg bzw. Cmd mit dem Rad - zoomt sie. Die Leiste unten in der Mitte zeigt den Zoom, dessen Menü hinein-,
+herauszoomt, auf 100 % stellt oder einpasst; daneben liegen das Hand-Werkzeug, mit dem
+ein Ziehen die Zeichenfläche bewegt statt Schritte auszuwählen, das Auswahlwerkzeug,
+**An Ansicht anpassen** (Fit to view) und **Aufräumen** (Tidy up).
 
 Schritte wählen Sie in der **Schrittauswahl**. Sie zeigt Abschnitte - **Start**,
 **AI**, **Flow**, **Data**, **Apps and the web** - mit den Gruppen darunter. Eine
@@ -234,10 +236,10 @@ Notiz wird im Graphen gespeichert, sodass
 Versionen, Wiederherstellungen und Kopien des Workflows sie behalten, aber nichts führt
 sie aus oder prüft sie. Eine ausgewählte Verbindung bietet ein **+**, das den nächsten
 gewählten Schritt in ihre Mitte setzt, auf beiden Seiten verbunden, wo die Ports passen.
-**Aufräumen** (Tidy up) in der Werkzeugleiste ordnet die sichtbaren Schritte von links nach rechts
-als eine rückgängig machbare Bearbeitung, die Kartenschaltfläche zeigt eine Minikarte,
-die Palettenschaltfläche schaltet die Schritte zwischen Farbe und Schlicht um (siehe [Wie ein Schritt gezeichnet wird](#how-a-step-is-drawn)),
-und die Tastaturschaltfläche - oder **?** - listet jedes Kürzel; **Tab** öffnet die
+**Aufräumen** (Tidy up) in der unteren Leiste ordnet die sichtbaren Schritte von links nach rechts
+als eine rückgängig machbare Bearbeitung. **Canvas-Optionen** (Canvas options) neben
+**Schritt hinzufügen** zeigen eine Minikarte, schalten die Schritte zwischen Farbe und Schlicht um (siehe [Wie ein Schritt gezeichnet wird](#how-a-step-is-drawn))
+und listen jedes Kürzel, wie **?**; **Tab** öffnet die
 Schrittauswahl. Keines davon greift, während Sie in einem Feld schreiben.
 
 ### Wie ein Schritt gezeichnet wird { #how-a-step-is-drawn }
@@ -245,26 +247,37 @@ Schrittauswahl. Keines davon greift, während Sie in einem Feld schreiben.
 Jeder Schritt hat dieselbe Form: eine graue Karte mit einer Kopfzeile und darunter ein
 weißes Panel mit den Zeilen des Schritts. Die Kopfzeile sagt, was für ein Schritt es
 ist, bevor das Panel sagt, was er tut - **Familie · Art**, wie **KI · Classify** oder
-**Daten · Save a record** -, und das Symbol neben dem Namen sitzt auf einer Kachel in
-der Familie des Schritts, also in denselben Abschnitten, die die Schrittauswahl
+**Daten · Save a record** -, und Symbol und Beschriftung der Kopfzeile sind in der
+Familie des Schritts gezeichnet, also in denselben Abschnitten, die die Schrittauswahl
 verwendet:
 
-| Familie | Ihre Kachel |
+| Familie | Ihre Kopfzeile |
 |---|---|
-| **Start** | In der Schriftfarbe - dunkel im hellen Design, hell im dunklen - und rund |
-| **KI** | Volles Violett |
+| **Start** | Ein Blitz in der Schriftfarbe - dunkel im hellen Design, hell im dunklen |
+| **KI** | Funken, violett |
 | **Ablauf** (Flow) | Grau |
-| **Daten** (Data) | Petrol (Teal) |
-| **Apps** | Weiß mit blauem Rand, damit das Zeichen einer Marke unverändert darauf sitzt |
+| **Daten** (Data) | Geschweifte Klammern, petrol (Teal) |
+| **Apps** | Blau |
 | **Fehler** (Error) | Rot |
 
-Die Familien unterscheiden sich in Helligkeit und Form, nicht nur in der Farbe, sodass
-sie auch bei Farbfehlsichtigkeit und auf einer so weit herausgezoomten Canvas, dass
-nichts lesbar ist, zu unterscheiden bleiben. Auch die Minikarte zeichnet jeden Schritt
+Jede Familie hat ihr eigenes Symbol, nicht nur ihre Farbe, sodass sie auch bei
+Farbfehlsichtigkeit zu unterscheiden bleiben. Auch die Minikarte zeichnet jeden Schritt
 in der Farbe seiner Familie. Rand und Ring einer Karte gehören nie einer Familie: Sie
 gehören dem Run (siehe unten), einer Änderung, einer Auswahl oder einem
 ausgeschalteten Schritt. Ein ausgewählter Schritt wird umrandet, über dem Rand, den
 ihm sein Run oder eine Änderung gibt.
+
+Das eigene Symbol des Schritts sitzt klein und grau neben seinem Namen; eine App behält
+ihr Markenzeichen, ein Agent zeigt sein Gesicht. Pillen am Ende der Kopfzeile sagen,
+was auf einen Blick zählt: **Aktiv** oder **Pausiert** (Active, Paused) an einem
+Auslöser, der Runs von selbst startet, sobald eine Version veröffentlicht ist; **N
+Regeln** an einem If oder Filter mit mehr als einer Regel; die Schrittzahl einer
+Schleife; und **Hinzugefügt**, **Entfernt** oder **Geändert** beim Vergleich von
+Versionen. Ein Schritt, dessen einziger Ausgang noch nirgends hinführt, endet mit einer
+Zeile **Schritt hinzufügen** (Add step), die die Schrittauswahl öffnet und den
+gewählten Schritt dahinter verbindet. Verbindungen laufen rechtwinklig mit gerundeten
+Ecken und enden in einer Pfeilspitze; eine Verzweigung erkennt man an der Beschriftung
+ihrer Linie.
 
 Die Zeile unter dem Namen beginnt mit dem, womit der Schritt arbeitet - Agent, Modell,
 Tabelle - und fährt fort mit dem, was er tun soll, wie in **gpt-4.1-mini · 3
@@ -288,10 +301,10 @@ Auf der Canvas eines Runs wird ein Schritt, der auf eine Person wartet, in Rosa 
 einer Sanduhr in seiner Plakette gezeichnet, gleich wie die Schritte sonst gezeichnet
 werden.
 
-**Schlicht** zeichnet jede Kachel neutral und die Minikarte grau, so wie die Canvas
+**Schlicht** zeichnet Symbol und Beschriftung jeder Kopfzeile grau, die Minikarte auch, so wie die Canvas
 aussah, bevor Schritte Familien hatten. Es behält, was nicht von der Farbe abhängt: das
 graue Etikett und eine neutrale Wartezeile. Umgeschaltet wird
-es mit der Palettenschaltfläche in der Werkzeugleiste der Canvas oder unter
+es unter **Canvas-Optionen** (Canvas options) oder unter
 **Einstellungen → Profil → Darstellung (Settings → Profile → Appearance) →
 Workflow-Schritte**; es wird pro Browser gespeichert, wie das Design.
 

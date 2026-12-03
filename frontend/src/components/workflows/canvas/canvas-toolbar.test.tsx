@@ -351,13 +351,15 @@ describe("arranging and reading the canvas", () => {
     useWorkflowNodeStyleStore.setState({ style: "colour" });
     seed(node("a"));
     const { container } = render(<WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} />);
-    const tile = () => container.querySelector("[data-node-id='a'] span[data-node-family]");
-    expect(tile()).toHaveClass("node-tile-data");
+    // The family's ink lives in the card's header now: its glyph and its label.
+    const ink = () =>
+      container.querySelector("[data-node-id='a'] [data-slot='node-header'] span")?.className;
+    expect(ink()).toContain("--family-data-ink");
 
     await userEvent.click(screen.getByRole("button", { name: "Canvas options" }));
     await userEvent.click(screen.getByRole("menuitemcheckbox", { name: "Show steps plainly" }));
     expect(useWorkflowNodeStyleStore.getState().style).toBe("simple");
-    expect(tile()).toHaveClass("bg-muted");
+    expect(ink()).toContain("text-muted-foreground");
     // The minimap follows: no family colour in Simple, the family's colour otherwise.
     const mark = () =>
       container.querySelector("rect.react-flow__minimap-node") as SVGElement | null;
@@ -373,7 +375,7 @@ describe("arranging and reading the canvas", () => {
     await userEvent.click(screen.getByRole("button", { name: "Canvas options" }));
     await userEvent.click(screen.getByRole("menuitemcheckbox", { name: "Show steps in colour" }));
     expect(useWorkflowNodeStyleStore.getState().style).toBe("colour");
-    expect(tile()).toHaveClass("node-tile-data");
+    expect(ink()).toContain("--family-data-ink");
     expect(mark()?.parentElement?.querySelector("rect + rect")).toHaveAttribute(
       "fill",
       "var(--family-map-data)",

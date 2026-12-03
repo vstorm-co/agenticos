@@ -133,7 +133,7 @@ publish carries a setup mark (red after testing or publishing): hovering lists t
 opens the step.
 
 A trackpad or a mouse wheel moves the canvas, and a
-pinch - or Ctrl or Cmd with the wheel - zooms it; its controls sit in the corner.
+pinch - or Ctrl or Cmd with the wheel - zooms it. The bar at the bottom centre shows the zoom, whose menu zooms in, out, to 100% or to fit; beside it are the hand tool, with which a drag moves the canvas instead of selecting steps, the select tool, **Fit to view** and **Tidy up**.
 
 Steps are chosen in the **step picker**. It lists sections - **Start**, **AI**,
 **Flow**, **Data**, **Apps and the web** - with the groups under each. A group such
@@ -215,33 +215,43 @@ from its corners; selected, its palette button rolls out swatches to tint it - g
 yellow, green, blue, purple or red - so a warning reads apart from a to-do. A note is kept in the graph, so versions, restores and copies of the
 workflow keep it, but nothing runs or checks it. Selecting a connection offers a **+**
 that puts the next step picked into its middle, wired on both sides where the ports fit.
-The toolbar's **Tidy up** lines the steps in view up left to right as one undoable edit,
-the map button shows a minimap, the palette button switches the steps between colour and Simple (see [How a step is drawn](#how-a-step-is-drawn)), and the keyboard button - or **?** - lists every
-shortcut; **Tab** opens the step picker. None of them fires while you type in a field.
+**Tidy up** on the bottom bar lines the steps in view up left to right as one undoable edit.
+**Canvas options**, beside **Add step**, shows a minimap, switches the steps between colour and Simple (see [How a step is drawn](#how-a-step-is-drawn)) and lists every
+shortcut, as **?** does; **Tab** opens the step picker. None of them fires while you type in a field.
 
 ### How a step is drawn { #how-a-step-is-drawn }
 
 Every step is the same shape: a grey card with a header row, and a white panel under
 it holding the step's rows. The header says what sort of step it is before the panel
 says what it does - **Family · Kind**, as in **AI · Classify** or **Data · Save a
-record** - and the icon beside the name sits on a tile drawn in the step's family, the
-same sections the step picker uses:
+record** - and the header's icon and label are drawn in the step's family, the same sections
+the step picker uses:
 
-| Family | Its tile |
+| Family | Its header |
 |---|---|
-| **Start** | In the ink colour - dark in the light theme, light in the dark one - and round |
-| **AI** | Solid violet |
+| **Start** | A lightning bolt, in the ink colour - dark in the light theme, light in the dark one |
+| **AI** | Sparkles, in violet |
 | **Flow** | Grey |
-| **Data** | Teal |
-| **Apps** | White with a blue outline, so a brand's mark sits on it unchanged |
+| **Data** | Braces, in teal |
+| **Apps** | Blue |
 | **Error** | Red |
 
-The families differ in lightness and shape as well as colour, so they still tell
-apart for someone who is colour blind and on a canvas zoomed out too far to read.
+Each family has its own icon as well as its colour, so they still tell apart for
+someone who is colour blind.
 The minimap draws each step in its family's colour too. A card's border and ring are
 never a family's: they belong to the run (see below), a change, a selection or a
 step that is switched off. A selected step is outlined, over whatever border its run
 or change gives it.
+
+The step's own icon sits small and grey beside its name; an app keeps its brand mark
+and an agent shows its face. Pills at the end of the header say what is worth seeing at
+a glance: **Active** or **Paused** on a trigger that starts runs by itself, once a
+version is published; **N rules** on an If or a Filter with more than one rule; a
+loop's step count; and **Added**, **Removed** or **Changed** when you compare versions.
+A step whose one output leads nowhere yet ends with an **Add step** row, which opens
+the step picker and wires the step you pick after it. Connections run at right angles
+with rounded corners and end in an arrowhead; a branch's wire is told apart by its
+label.
 
 Under the name, the line starts with what the step works with - the agent, the
 model, the table - and goes on with what it is set to do, as in **gpt-4.1-mini · 3
@@ -264,10 +274,10 @@ the card cannot see.
 On a run's canvas a step waiting for a person is drawn in rose, with an hourglass in
 its pill, whichever way the steps are drawn.
 
-**Simple** draws every tile neutral and the minimap grey, the way the canvas looked
+**Simple** draws every header's icon and label grey, and the minimap too, the way the canvas looked
 before steps had families. It keeps what does not depend on colour: the label in
-grey and a neutral waiting row. Switch it with the palette button
-on the canvas toolbar or under **Settings → Profile → Appearance → Workflow steps**;
+grey and a neutral waiting row. Switch it under **Canvas options**
+on the canvas or under **Settings → Profile → Appearance → Workflow steps**;
 it is remembered per browser, like the theme.
 
 Drag the right edge, the bottom edge or the bottom-right corner of a selected step to

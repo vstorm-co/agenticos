@@ -1,6 +1,6 @@
 import { ownsAScope } from "@/components/workflows/palette";
 import { ERROR_PORT, routesErrors } from "@/lib/workflows/ports";
-import type { Binding, NodeDefinition, NodeInstance } from "@/lib/workflows/types";
+import type { Binding, NodeDefinition, NodeInstance, WorkflowGraph } from "@/lib/workflows/types";
 
 import { waitsBand } from "./waits-band";
 
@@ -18,27 +18,56 @@ export interface Footprint {
   height: number;
 }
 
+/**
+ * Where a card's single input and single output sit, from its top: level with
+ * the step's name (the 30 px frame, the row's 8 px padding and half its 20 px
+ * line). At the card's middle instead, a card with a summary line and one
+ * without had their ports at different heights, and a wire between two steps
+ * in a row stepped up or down on its way across.
+ */
+export const PORT_Y = 48;
+
 /** What one extra line of text costs a card, in pixels: the name's line, the summary's. */
 const NAME_LINE = 20;
 const SUMMARY_LINE = 16;
 
 /**
+ * Whether a step's card closes with an "Add step" row: its one output is unlabelled
+ * and nothing leaves it yet, so the next step is the natural move. A step with
+ * labelled outputs keeps a "+" beside each of them instead.
+ */
+export function endsTheFlow(
+  instance: NodeInstance,
+  definition: NodeDefinition | null,
+  edges: WorkflowGraph["edges"],
+): boolean {
+  const outputs = definition?.ports.filter((port) => port.kind === "output") ?? [];
+  return (
+    outputs.length === 1 &&
+    outputs[0]?.id !== ERROR_PORT &&
+    !edges.some((edge) => edge.source_node_id === instance.id)
+  );
+}
+
+/**
  * How tall a step's card is before anyone resizes it, worked out from its classes.
  * The frame is 36 px: the shell's border, its 28 px header, the body's border and
  * the 4 px inset under it. The body's first row is its 16 px of padding around the
- * 28 px tile, or around the name and a summary or resource line (20 + 16) where
- * there is one. Each further row brings a 1 px rule: a waits row (28), the labelled
- * output rows, the policy badges (which wrap once there are three) and a loop's
- * "enter" row, where the step has them. `hasTextLine` is whether the card draws
- * that line; placement does not know and leaves it on, a little over rather than under.
+ * name, or the name and a summary or resource line (20 + 16) where there is one.
+ * Each further row brings a 1 px rule: a waits row (28), the policy badges (which
+ * wrap once there are three), the labelled output rows, a loop's "enter" row and
+ * an "Add step" row (32), where the step has them. `hasTextLine` is whether the
+ * card draws that line; placement does not know and leaves it on, a little over
+ * rather than under.
  */
 export function cardHeight(
   instance: NodeInstance,
   definition: NodeDefinition | null,
   bindings: readonly Binding[],
   hasTextLine = true,
+  addsStep = false,
 ): number {
-  let height = 36 + 16 + (hasTextLine ? 36 : 28);
+  let height = 36 + 16 + (hasTextLine ? 36 : 20);
   if (waitsBand(instance, bindings) !== null) height += 29;
   const outputs = definition?.ports.filter((port) => port.kind === "output") ?? [];
   if (outputs.length > 1 || outputs.some((port) => port.id === ERROR_PORT)) {
@@ -52,6 +81,7 @@ export function cardHeight(
   // A rule, 16 px of padding and 20 px badges; a wrapped row is a 6 px gap and another.
   if (badges > 0) height += 37 + (badges >= 3 ? 26 : 0);
   if (definition !== null && ownsAScope(definition)) height += 37;
+  if (addsStep) height += 33;
   return height;
 }
 
@@ -59,11 +89,19 @@ export function cardHeight(
 export function stepFootprint(
   instance: NodeInstance,
   definition: NodeDefinition | null,
-  bindings: readonly Binding[],
+  graph: Pick<WorkflowGraph, "bindings" | "edges">,
 ): Footprint {
   return {
     width: instance.layout.width ?? NODE_WIDTH,
-    height: instance.layout.height ?? cardHeight(instance, definition, bindings),
+    height:
+      instance.layout.height ??
+      cardHeight(
+        instance,
+        definition,
+        graph.bindings,
+        true,
+        endsTheFlow(instance, definition, graph.edges),
+      ),
   };
 }
 

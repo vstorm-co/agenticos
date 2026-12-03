@@ -21,14 +21,19 @@ import {
 import { useTranslations } from "next-intl";
 
 import { WorkflowAppIcon } from "@/components/workflows/workflow-app-icon";
-import { NodeTile } from "@/components/workflows/node-tile";
-import { familyLabelClass, nodeFamily } from "@/components/workflows/node-visuals";
+import {
+  FAMILY_ICON,
+  familyLabelClass,
+  nodeFamily,
+  nodeVisual,
+} from "@/components/workflows/node-visuals";
 import { appToolLabel } from "@/components/workflows/apps";
 import { connectionLabel } from "@/lib/mcp-servers";
 import { type McpAppStep, useMcpAppStep } from "@/components/workflows/use-app-connections";
 import { cadenceDraftOf } from "@/components/workflows/property-panel/cadence";
 import { ownsAScope } from "@/components/workflows/palette";
 import { routesErrors, splitBranches } from "@/lib/workflows/ports";
+import { UNATTENDED_TRIGGERS } from "@/lib/workflows/triggers";
 import { nodeDisplayName, type NodeInstance, type Port } from "@/lib/workflows/types";
 import { cn } from "@/lib/utils";
 import { useWorkflowEditorStore } from "@/stores/workflow-editor-store";
@@ -44,9 +49,11 @@ import { QuickAdd, type QuickAddNext } from "./quick-add";
 import { QuickLogControl } from "./quick-log";
 import {
   cardHeight,
+  endsTheFlow,
   MAX_NODE_HEIGHT,
   MAX_NODE_WIDTH,
   MIN_NODE_WIDTH,
+  PORT_Y,
   textLines,
 } from "./node-size";
 import { waitsBand } from "./waits-band";
@@ -168,6 +175,14 @@ function summaryIsCode(instance: NodeInstance): boolean {
   );
 }
 
+/** How many rules a condition step's condition holds, where the builder could have written it. */
+function conditionRules(instance: NodeInstance): number | null {
+  const root = CONDITION_ROOT[instance.definition_id];
+  const condition = instance.config.condition;
+  if (root === undefined || typeof condition !== "string") return null;
+  return parseCondition(condition, root)?.rows.length ?? null;
+}
+
 /** When a Schedule trigger fires, from its cadence. */
 function scheduleSummary(config: Record<string, unknown>, t: Translate): string {
   const draft = cadenceDraftOf(config);
@@ -270,9 +285,11 @@ const RUN_RING: Partial<Record<NodeRunState, string>> = {
 const NAME_LINES = { 1: "truncate", 2: "line-clamp-2 break-words", 3: "line-clamp-3 break-words" };
 const SUMMARY_LINES = { 1: "truncate", 2: "line-clamp-2 break-words" };
 
-/** The step's tile in the body's first row; an agent's face stands in at the same size. */
-const TILE = "size-7 rounded-md";
-const FACE = "size-7";
+/** An agent's face, where it stands in for the step's icon in the body's first row. */
+const FACE = "size-5";
+
+/** A pill in the header, after the label: a count, a state, a version's change. */
+const PILL = "shrink-0 rounded border px-1.5 text-[11px] leading-4 font-medium";
 
 /**
  * A row of the body under the first, the rule between them included. The body's
@@ -321,6 +338,7 @@ function WorkflowCard({
   mcp,
 }: NodeProps<WorkflowFlowNode> & { mcp: McpAppStep | null }) {
   const t = useTranslations("workflows");
+  const tWorkflow = useTranslations("pages.workflows");
   const { instance, definition, readOnly, bodySize } = data;
   const {
     connectSource,
@@ -331,6 +349,7 @@ function WorkflowCard({
     problemTexts,
     warningTexts,
     changes,
+    triggerActive,
   } = useCanvasInteraction();
   const problemsRevealed = useWorkflowEditorStore((state) => state.problemsRevealed);
   const enterScope = useWorkflowEditorStore((state) => state.enterScope);
@@ -371,32 +390,34 @@ function WorkflowCard({
   // height above what the card needs goes to its text.
   const { width: sizedWidth, height: sizedHeight } = instance.layout;
   const pin = resourcePin(instance);
+  // The end of the flow so far: the card closes with an "Add step" row for the next one.
+  const addsStep = !readOnly && endsTheFlow(instance, definition, graph?.edges ?? []);
   const natural = cardHeight(
     instance,
     definition,
     graph?.bindings ?? [],
     summary !== null || pin !== null,
+    addsStep,
   );
   const lines = textLines(sizedHeight, natural);
   const resizable = selected && !readOnly;
   // Until it is sized the card is what xyflow measured, to the pixel, wrapped
   // badges and all; once sized, `height` is the box, so the floor is the estimate.
   const floor = sizedHeight == null && height ? height : natural;
-  const tile = mcp ? (
+  // The step's own icon, small and muted as every row's is; an app's mark keeps its colours.
+  const StepIcon = nodeVisual(instance.definition_id, definition?.category ?? "", style).icon;
+  const icon = mcp ? (
     <WorkflowAppIcon
       app={mcp.app}
       name={mcp.app.name ?? t(`category.${mcp.app.id}`)}
-      className={TILE}
-      iconClassName="size-4"
+      className="size-3.5 rounded-none bg-transparent"
+      iconClassName="size-3.5"
     />
   ) : (
-    <NodeTile
-      definitionId={instance.definition_id}
-      category={definition?.category ?? ""}
-      className={TILE}
-      iconClassName="size-4"
-    />
+    <StepIcon aria-hidden="true" className="text-muted-foreground size-3.5 shrink-0" />
   );
+  const FamilyIcon = FAMILY_ICON[family];
+  const rules = conditionRules(instance);
   // The header's "Family · Kind": what sort of step it is, whatever it is called.
   // A step still called by its kind's own name would say the kind twice: family alone.
   const kindName = definition?.name ?? instance.definition_id;
@@ -585,6 +606,7 @@ function WorkflowCard({
           type="target"
           position={Position.Left}
           isConnectable={!readOnly}
+          style={inputs.length === 1 ? { top: PORT_Y } : undefined}
           data-port-id={port.id}
           data-port-variant="input"
           className={cn(
@@ -595,7 +617,13 @@ function WorkflowCard({
       ))}
 
       {/* Inset by the shell's own padding, so its text lines up with the body's tile. */}
+      {/* Inset by the shell's own padding, so its glyph lines up with the body's icons. */}
       <div data-slot="node-header" className="flex h-7 min-w-0 items-center gap-1.5 px-[13px]">
+        {/* 10 px to the label, as from each row's icon to its text below. */}
+        <FamilyIcon
+          aria-hidden="true"
+          className={cn("mr-1 size-3.5 shrink-0", familyLabelClass(family, style))}
+        />
         <span
           title={definition?.description}
           className={cn(
@@ -605,10 +633,33 @@ function WorkflowCard({
         >
           {cardLabel}
         </span>
+        {triggerActive != null && UNATTENDED_TRIGGERS.has(instance.definition_id) && (
+          <span
+            className={cn(
+              PILL,
+              triggerActive
+                ? "bg-success/10 text-success border-transparent"
+                : "bg-card text-muted-foreground border-border/70",
+            )}
+          >
+            {tWorkflow(triggerActive ? "activeOn" : "activeOff")}
+          </span>
+        )}
+        {rules !== null && rules > 1 && (
+          <span className={cn(PILL, "bg-card text-muted-foreground border-border/70")}>
+            {t("nodeSummaryRules", { count: rules })}
+          </span>
+        )}
+        {scopeOwner && (
+          <span className={cn(PILL, "bg-card text-muted-foreground border-border/70")}>
+            {t("scopeStepCount", { count: bodySize })}
+          </span>
+        )}
         {change !== null && (
           <span
             className={cn(
-              "shrink-0 rounded px-1.5 text-[11px] leading-4 font-medium",
+              PILL,
+              "border-transparent",
               change === "added" && "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
               change === "removed" && "bg-destructive/10 text-destructive",
               change === "changed" && "bg-[var(--domain-use-subtle)] text-[var(--domain-use)]",
@@ -622,11 +673,11 @@ function WorkflowCard({
       <div data-slot="node-body" className="bg-card flex flex-1 flex-col rounded-lg border">
         <div className="flex items-center gap-2.5 px-3 py-2">
           {pin?.kind === "agent" ? (
-            <AgentTile agentId={pin.id} fallback={tile} className={FACE} />
+            <AgentTile agentId={pin.id} fallback={icon} className={FACE} />
           ) : pin?.kind === "inline_agent" ? (
             <InlineAgentTile name={pin.name} className={FACE} />
           ) : (
-            tile
+            icon
           )}
           <div className="min-w-0 flex-1">
             <div className="flex items-baseline justify-between gap-2">
@@ -717,13 +768,13 @@ function WorkflowCard({
             aria-label={t("waits.label", { what: t(`waits.${band.key}`, band.values) })}
             className={cn(
               ROW,
-              "flex h-7 items-center gap-1.5 px-3 text-[11px] font-medium",
+              "flex h-7 items-center gap-2.5 px-3 text-[11px] font-medium",
               band.tone === "person" && style === "colour"
                 ? "bg-[var(--domain-admin-subtle)] text-[var(--domain-admin)]"
                 : "bg-muted/60 text-foreground",
             )}
           >
-            <band.icon aria-hidden="true" className="size-3 shrink-0" />
+            <band.icon aria-hidden="true" className="size-3.5 shrink-0" />
             <span className="truncate">{t(`waits.${band.key}`, band.values)}</span>
           </div>
         )}
@@ -844,11 +895,24 @@ function WorkflowCard({
               className="hover:bg-accent text-foreground focus-visible:ring-ring flex w-full items-center justify-between rounded-md px-2 py-1.5 text-xs font-medium outline-none focus-visible:ring-2"
             >
               <span>{readOnly ? t("openScopeLabel") : t("enterScopeLabel")}</span>
-              <span className="text-muted-foreground inline-flex items-center gap-1 font-normal">
-                {t("scopeStepCount", { count: bodySize })}
-                <ArrowUpRight aria-hidden="true" className="size-3.5" />
-              </span>
+              <ArrowUpRight aria-hidden="true" className="text-muted-foreground size-3.5" />
             </button>
+          </div>
+        )}
+
+        {addsStep && (
+          <div className={ROW}>
+            {outputs.map((port) => (
+              <QuickAdd
+                key={port.id}
+                appearance="row"
+                catalog={catalog}
+                nodeName={name}
+                portLabel={port.label}
+                next={[]}
+                onPick={(next, config) => insertAfter(instance.id, port.id, next, config)}
+              />
+            ))}
           </div>
         )}
       </div>
@@ -870,14 +934,14 @@ function WorkflowCard({
       {!labelledOutputs &&
         outputs.map((port) => (
           <span key={port.id}>
-            {quickAdd(port, logged !== null)}
+            {!addsStep && quickAdd(port, logged !== null)}
             <Handle
               id={port.id}
               type="source"
               position={Position.Right}
               isConnectable={!readOnly}
               // On the docked strip's outer edge, as the labelled rows' handles are.
-              style={logged === null ? undefined : { right: -21 }}
+              style={logged === null ? { top: PORT_Y } : { right: -21 }}
               data-port-id={port.id}
               data-port-variant="output"
               className={cn(
