@@ -140,6 +140,7 @@ class TestTheCallback:
         apply = AsyncMock()
         monkeypatch.setattr(DirectorySyncService, "admits", admits)
         monkeypatch.setattr(DirectorySyncService, "apply", apply)
+        monkeypatch.setattr(UserService, "record_oidc_username", AsyncMock())
 
         resp = await client.get(_CALLBACK)
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "a832932c22ec"
+source_sha: "c4f33c95bd96"
 ---
 
 # Einen Agent dorthin bringen, wo die Menschen schon sind { #putting-an-agent-where-people-already-are }
@@ -2026,6 +2026,23 @@ normalisiert; unterschiedliche Pfade bleiben getrennte Identitätsquellen.
 Ein Serverwechsel kann weder die alte Identität fortsetzen noch eine alte
 Antwort über den neuen Server senden. Eine Raumunterhaltung sehen in der
 Konsole nur Personen, die weiterhin dem Raum angehören.
+
+**Ohne `link` verknüpft, wo der Homeserver Ihre Anmeldung ist.** Stammen die
+Konten des Homeservers nur vom Identitätsanbieter, mit dem sich AgenticOS
+anmeldet - der Matrix Authentication Service mit abgeschalteten Passwörtern und
+abgeschalteter Registrierung, der Localpart aus `preferred_username` mit
+`action: require` übernommen -, tragen Sie ihn in
+[`MATRIX_OIDC_SERVER_NAMES`](configuration.md#single-sign-on-generic-oidc) ein. Ein Absender
+`@ada:example.org` wird dann mit dem Mitglied verknüpft, das sich zuletzt über
+diesen Anbieter als `ada` bei AgenticOS angemeldet hat, ohne Link und ohne
+Direktnachricht. Das gilt nur, wenn auch das Konto des Bots auf diesem Server
+liegt, und nur für Konten, die sich über den Anbieter anmelden, nie für ein
+Passwortkonto; ob das Mitglied den Bot nutzen darf, entscheidet weiterhin seine
+Mitgliedschaft. Wer sich seitdem nicht angemeldet hat, behält `link`, bis er es
+tut. Konten auf diesem Server, die nicht der Anbieter angelegt hat - ein mit
+`mas-cli` ausgestellter Bot, ein Appservice-Nutzer -, werden ebenfalls über
+ihren Localpart vertraut; kein Benutzername beim Anbieter darf daher einem von
+ihnen gleichen.
 
 ## Ein Bot, der nicht starten kann, hört auf, statt es erneut zu versuchen { #a-bot-that-cannot-start-stops-rather-than-retrying }
 

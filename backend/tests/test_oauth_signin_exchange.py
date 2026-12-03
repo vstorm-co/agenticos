@@ -33,7 +33,9 @@ _EXCHANGE = f"{settings.API_V1_STR}/oauth/exchange"
 
 
 def _user() -> SimpleNamespace:
-    return SimpleNamespace(id=uuid4(), is_active=True, credential_version=0, totp_secret=None)
+    return SimpleNamespace(
+        id=uuid4(), is_active=True, credential_version=0, totp_secret=None, oidc_username=None
+    )
 
 
 @pytest.fixture(autouse=True)

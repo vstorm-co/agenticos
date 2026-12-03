@@ -1,5 +1,5 @@
 ---
-source_sha: "a832932c22ec"
+source_sha: "c4f33c95bd96"
 ---
 
 # Poner un agent donde la gente ya está { #putting-an-agent-where-people-already-are }
@@ -1928,6 +1928,23 @@ finales; las rutas diferentes conservan autoridades separadas. Cambiar el
 servidor del bot no permite reanudar la identidad anterior ni enviar una
 respuesta anterior por el servidor nuevo. Una conversación de sala se muestra
 en la consola a quienes siguen perteneciendo a esa sala.
+
+**Vinculado sin `link`, donde el homeserver es su inicio de sesión.** Si las
+cuentas del homeserver provienen solo del proveedor de identidad con el que
+inicia sesión AgenticOS - el Matrix Authentication Service con las contraseñas
+y el registro desactivados, y el localpart importado de `preferred_username` con
+`action: require` -, inclúyalo en
+[`MATRIX_OIDC_SERVER_NAMES`](configuration.md#single-sign-on-generic-oidc). Un remitente
+`@ada:example.org` queda entonces vinculado al miembro que inició sesión por
+última vez en AgenticOS a través de ese proveedor como `ada`, sin enlace y sin
+mensaje directo. Solo vale cuando la cuenta del propio bot también está en ese
+servidor, y solo para cuentas que inician sesión a través del proveedor, nunca
+para una cuenta con contraseña; si el miembro puede usar el bot lo sigue
+decidiendo su pertenencia. Quien no haya iniciado sesión desde entonces conserva
+`link` hasta que lo haga. Las cuentas de ese servidor que no creó el proveedor -
+un bot emitido con `mas-cli`, un usuario de appservice - también se aceptan por
+su localpart, así que ningún nombre de usuario del proveedor puede coincidir con
+una de ellas.
 
 ## Un bot que no puede arrancar se detiene, en vez de reintentar { #a-bot-that-cannot-start-stops-rather-than-retrying }
 

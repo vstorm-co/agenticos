@@ -1,5 +1,5 @@
 ---
-source_sha: "a832932c22ec"
+source_sha: "c4f33c95bd96"
 ---
 
 # Postawić agenta tam, gdzie ludzie już są { #putting-an-agent-where-people-already-are }
@@ -1887,6 +1887,22 @@ Wielkość liter hosta, domyślne porty i końcowe ukośniki są normalizowane;
 różne ścieżki pozostają osobnymi źródłami tożsamości. Zmiana serwera bota nie
 pozwala wznowić starej tożsamości ani wysłać starej odpowiedzi przez nowy serwer.
 Rozmowę z pokoju widzą w konsoli osoby, które nadal do niego należą.
+
+**Połączone bez `link`, gdy homeserver jest Twoim logowaniem.** Jeśli konta na
+homeserverze pochodzą wyłącznie od dostawcy tożsamości, przez którego loguje
+się AgenticOS - Matrix Authentication Service z wyłączonymi hasłami i
+rejestracją, z localpartem pobieranym z `preferred_username` przy
+`action: require` - wpisz go w
+[`MATRIX_OIDC_SERVER_NAMES`](configuration.md#single-sign-on-generic-oidc). Nadawca
+`@ada:example.org` zostaje wtedy połączony z członkiem, który ostatnio
+zalogował się do AgenticOS przez tego dostawcę jako `ada`, bez linku i bez
+wiadomości prywatnej. Działa to tylko wtedy, gdy konto samego bota też jest na
+tym serwerze, i tylko dla kont logujących się przez dostawcę, nigdy dla konta z
+hasłem; o tym, czy członek może używać bota, nadal decyduje jego członkostwo.
+Kto nie logował się od tego czasu, zachowuje `link`, dopóki tego nie zrobi.
+Konta na tym serwerze, których nie utworzył dostawca - bot wydany przez
+`mas-cli`, użytkownik appservice - też są uznawane po localparcie, więc żadna
+nazwa użytkownika u dostawcy nie może być taka sama jak jedno z nich.
 
 ## Bot, który nie może wystartować, zatrzymuje się, zamiast ponawiać { #a-bot-that-cannot-start-stops-rather-than-retrying }
 

@@ -592,6 +592,11 @@ class Settings(BaseSettings):
     # read as "in no groups", because that is what the providers that omit an
     # empty list mean by it.
     OIDC_GROUPS_CLAIM: str = ""
+    # Matrix server names (`example.org`) whose accounts are made only by this
+    # deployment's OIDC sign-in, the localpart being `preferred_username` (#3736):
+    # a sender `@alice:<server>` is linked to the member who signed in as `alice`.
+    # Empty, the default, links nobody this way.
+    MATRIX_OIDC_SERVER_NAMES: list[str] = []
 
     # Signing in with a directory account - Active Directory, OpenLDAP, FreeIPA -
     # by binding as it (#1773). Empty `LDAP_URL` switches it off and the sign-in

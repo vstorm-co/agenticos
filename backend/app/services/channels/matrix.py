@@ -97,6 +97,7 @@ from app.services.channels.matrix_protocol import (
     room_key,
     room_of,
     server_fingerprint,
+    split_user_id,
     text_content,
     with_latest_edit,
     without_mention,
@@ -666,6 +667,24 @@ class MatrixAdapter(ChannelAdapter):
         response.raise_for_status()
         joined = response.json().get("joined")
         return joined if isinstance(joined, dict) else {}
+
+    async def vouched_username(self, bot_token: str, incoming: IncomingMessage) -> str | None:
+        """The sender's localpart, if their server is named in `MATRIX_OIDC_SERVER_NAMES` (#3736).
+
+        The bot has to be on that server too: only the homeserver that issued the
+        sender's account is believed about it, never one federating the event.
+        """
+        trusted = {name.strip().lower() for name in settings.MATRIX_OIDC_SERVER_NAMES}
+        sender = split_user_id(incoming.platform_user_id)
+        if sender is None or sender[1] not in trusted:
+            return None
+        account = self._accounts.get(incoming.bot_id) or await self._account(
+            await self._homeserver(incoming.bot_id), bot_token
+        )
+        own = split_user_id(account.user_id)
+        if own is None or own[1] != sender[1] or own == sender:
+            return None
+        return sender[0]
 
     async def is_channel_member(
         self, bot_token: str, channel_id: str, platform_user_id: str, *, api_base_url: str | None

@@ -455,6 +455,18 @@ class UserService:
             self.db, db_user=user, update_data={"oidc_mfa_verified_at": datetime.now(UTC)}
         )
 
+    async def record_oidc_username(self, user: User, claim: object) -> None:
+        """Keep the provider's `preferred_username`, lower-cased like a Matrix localpart.
+
+        A missing claim clears it, so a name the provider dropped stops linking.
+        """
+        wanted = claim.strip().lower() or None if isinstance(claim, str) else None
+        if wanted == user.oidc_username:
+            return
+        if wanted is not None:
+            await user_repo.release_oidc_username(self.db, wanted, keep=user.id)
+        await user_repo.update(self.db, db_user=user, update_data={"oidc_username": wanted})
+
     async def lock_for_sign_in(self, user_id: UUID) -> User | None:
         """Read the credential version while holding the account through session creation."""
         return await user_repo.lock_for_authentication(self.db, user_id)

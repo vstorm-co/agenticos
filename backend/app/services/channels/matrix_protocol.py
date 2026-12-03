@@ -66,6 +66,11 @@ NO_MENTIONS: dict[str, Any] = {}
 nothing in it may notify anybody (MSC3952)."""
 
 _MXC = re.compile(r"^mxc://(?P<server>[A-Za-z0-9.\-:\[\]]+)/(?P<media>[A-Za-z0-9_\-]+)$")
+_USER_ID = re.compile(
+    r"^@(?P<localpart>[a-z0-9._=\-/+]+):(?P<server>[A-Za-z0-9.\-]+(?::\d{1,5})?)$"
+)
+"""A user id in the spec's current grammar with a host name server; historical
+localparts and IP literals never vouch."""
 _PILL = 'href="https://matrix.to/#/{}"'
 
 _MARKDOWN = (
@@ -100,6 +105,12 @@ def _identifier(value: str, sigil: str) -> bool:
         return len(value.encode()) <= 255
     except UnicodeEncodeError:
         return False
+
+
+def split_user_id(user_id: str) -> tuple[str, str] | None:
+    """`@alice:example.org` as `("alice", "example.org")`, the server case-folded; else None."""
+    match = _USER_ID.match(user_id)
+    return (match["localpart"], match["server"].lower()) if match else None
 
 
 def server_fingerprint(server_url: str) -> str:

@@ -1834,6 +1834,20 @@ Changing the bot's server cannot resume an old identity or send an old answer
 through the new server. A conversation from a room is shown in the console to
 those still joined to that room.
 
+**Linked without `link`, where your homeserver is your sign-in.** If the
+homeserver's accounts come only from the identity provider AgenticOS signs in
+with - the Matrix Authentication Service with passwords and registration off,
+and the localpart imported from `preferred_username` with `action: require` -
+name it in [`MATRIX_OIDC_SERVER_NAMES`](configuration.md#single-sign-on-generic-oidc). A
+sender `@ada:example.org` is then linked to the member who last signed in to
+AgenticOS through that provider as `ada`, with no link and no direct message.
+It holds only when the bot's own account is on that server too, and only for
+accounts that sign in through the provider, never a password account; whether
+the member may use the bot is still their membership. Somebody who has not
+signed in since keeps `link` until they do. Accounts the provider did not make
+on that server - a bot issued with `mas-cli`, an appservice user - are trusted
+by their localpart too, so no provider username may equal one of them.
+
 ## A bot that cannot start stops, rather than retrying
 
 Telegram polling, Slack Socket Mode, the Mattermost event stream, the Discord

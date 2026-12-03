@@ -265,6 +265,8 @@ async def provider_callback(
         require_external_sign_in(user, verified_mfa=mfa_subject is not None)
         if groups is not None:
             await directory_sync.apply(user.id, groups, provider=provider)
+        if provider == "oidc":
+            await user_service.record_oidc_username(user, (claims or {}).get("preferred_username"))
 
         refresh_token = create_refresh_token(
             subject=str(user.id), credential_version=user.credential_version

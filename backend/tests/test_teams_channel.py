@@ -385,7 +385,8 @@ class TestLinkingWhoTheDirectoryVouchesFor:
         adapter = MagicMock(
             vouched_email=AsyncMock(side_effect=answer)
             if isinstance(answer, Exception)
-            else AsyncMock(return_value=answer)
+            else AsyncMock(return_value=answer),
+            vouched_username=AsyncMock(return_value=None),
         )
         with (
             patch("app.services.channels.router.get_adapter", return_value=adapter),

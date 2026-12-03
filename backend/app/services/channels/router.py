@@ -2015,25 +2015,30 @@ class ChannelMessageRouter:
         db: AsyncSession,
         identity: ChannelIdentity,
     ) -> None:
-        """Link an unlinked sender the platform's directory vouches for, where it can (#1985).
+        """Link an unlinked sender the platform vouches for, where it can.
 
+        By address first (#1985), then by the OIDC provider's username (#3736).
         A platform that cannot say, or a lookup that fails, leaves the identity
         unlinked - the link flow is still there, and a failed lookup must not
         cost the person their answer.
         """
         try:
-            email = await get_adapter(incoming.platform).vouched_email(
-                unseal_bot_token(bot), incoming
-            )
+            adapter = get_adapter(incoming.platform)
+            token = unseal_bot_token(bot)
+            email = await adapter.vouched_email(token, incoming)
+            username = None if email else await adapter.vouched_username(token, incoming)
         except httpx.HTTPError, ChannelNotConfigured, ValueError:
             logger.warning(
-                "channel_vouched_email_failed",
+                "channel_vouch_failed",
                 extra={"platform": incoming.platform, "bot_id": incoming.bot_id},
                 exc_info=True,
             )
             return
-        if email is not None:
-            await ChannelLinkService(db).link_vouched(identity, email)
+        links = ChannelLinkService(db)
+        if email:
+            await links.link_vouched(identity, email)
+        elif username:
+            await links.link_vouched_username(identity, username)
 
     async def _resolve_session(
         self,

@@ -30,6 +30,7 @@ from app.core.exceptions import AuthorizationError, NotFoundError
 from app.core.permissions import AuthContext, Perm
 from app.db.models.channel_identity import ChannelIdentity
 from app.db.models.channel_link_request import ChannelLinkRequest
+from app.db.models.user import User
 from app.repositories import (
     agent_exposure_repo,
     channel_bot_repo,
@@ -227,7 +228,18 @@ class ChannelLinkService:
         flow (#1985). Whether the member may then use the bot is the router's
         membership check, as for any link.
         """
-        user = await user_repo.get_by_email(self.db, email)
+        return await self._link_to_oidc_user(identity, await user_repo.get_by_email(self.db, email))
+
+    async def link_vouched_username(self, identity: ChannelIdentity, username: str) -> bool:
+        """Link a chat account to the member whose OIDC sign-in carried `username` (#3736).
+
+        The same refusals as `link_vouched`.
+        """
+        return await self._link_to_oidc_user(
+            identity, await user_repo.get_by_oidc_username(self.db, username.lower())
+        )
+
+    async def _link_to_oidc_user(self, identity: ChannelIdentity, user: User | None) -> bool:
         if user is None or not user.is_active or user.oauth_provider != "oidc":
             return False
         await channel_identity_repo.update(

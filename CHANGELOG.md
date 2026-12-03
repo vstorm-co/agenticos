@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Link a Matrix sender without `link` where the homeserver signs in only through the deployment's own OIDC provider: name it in `MATRIX_OIDC_SERVER_NAMES`, and `@ada:example.org` is linked to the member who last signed in through that provider as `ada` (#3736). Each OIDC sign-in now records the provider's `preferred_username`; migration `0401_users_oidc_username` adds the column, empty until people sign in again.
+
 ## [1.105.0] - 2026-12-03
 
 ### Added

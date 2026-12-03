@@ -215,6 +215,7 @@ for its staff - without this, its MFA and its offboarding are solved twice.
 | `OIDC_SCOPES` | `openid email profile` | Space-separated. Add the provider's own scope where it needs one for the claims |
 | `OIDC_VERIFIED_CLAIM` | (empty) | A third claim to accept as "this address is confirmed", for a provider that names it something of its own |
 | `OIDC_GROUPS_CLAIM` | (empty) | The claim listing a person's groups, usually `groups`. Set, each sign-in applies the [directory group mappings](directory.md#directory-group-mappings); empty leaves memberships alone. Refused together with `LDAP_URL` |
+| `MATRIX_OIDC_SERVER_NAMES` | (empty) | Matrix server names (`example.org`) whose accounts are this provider's sign-in and nothing else. A sender there is linked to the member who last signed in here as that username, without `link` - see [Matrix](channels.md#matrix). Needs `OIDC_ISSUER` |
 | `OIDC_REQUIRED_ACR_VALUES` | (empty) | Space-separated authentication contexts that this issuer asserts after MFA. With this set, AgenticOS requests these values and requires a matching `acr` in the verified ID token. |
 
 To require MFA through your identity provider, apply its MFA policy to the AgenticOS client. If the issuer sends an `acr` claim in its ID token, set `OIDC_REQUIRED_ACR_VALUES` to the values it documents for MFA. The values are issuer-specific. Missing and unaccepted values prevent sign-in. The UserInfo response supplies profile fields and has no bearing on this check.
