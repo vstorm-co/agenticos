@@ -28,6 +28,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
+- Generated avatars are the landing's blob in the house pastels, shaped and glancing a little differently per person or agent, on a disc that is dark in the dark theme instead of a white coin. They blink and glance on hover and move on their own while an agent works. Embedded agents and the AgenticOS starter picture use the same face.
 - Keyboard focus is one ink outline everywhere: fields and buttons drew it blue while links and the rest drew grey. In the dark theme cards, menus and dialogs cast a shadow you can see.
 - An invitation link opens sign-up for someone with no account, and sign-in only when the invited address already has one. Both pages say which organization invited them and as what role, and sign-up fills in the invited address. After signing up or in, the invitation is accepted at once and setup opens in that organization, so nobody has to open the link a second time.
 - The console is more compact on phones. Buttons keep their desktop size with an invisible 44 px touch area, dialogs open as bottom sheets and no longer raise the keyboard on opening, secondary page actions sit in the last "More" menu, long page summaries clamp to two lines and the dashboard's period is a calendar button on its tab row. The phone-only full-screen toggles are gone from datasets, tables, workflows and records.

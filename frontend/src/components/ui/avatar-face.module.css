@@ -1,0 +1,86 @@
+/* The landing's blink and glance (content-os `kit/kit.css`), without its hop:
+   an avatar sits in a row of text, and a jump there reads as a notification.
+   Idle faces move only under the pointer; a face that is thinking moves on
+   its own, with a slow bob on top. */
+.face {
+  overflow: visible;
+}
+
+.eyes,
+.look {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.face:hover .eyes,
+.thinking .eyes {
+  animation: avatar-blink 5.2s ease-in-out infinite;
+}
+
+.face:hover .look,
+.thinking .look {
+  animation: avatar-look 7.5s ease-in-out infinite;
+}
+
+.thinking .bob {
+  animation: avatar-bob 2.6s ease-in-out infinite;
+}
+
+/* Hover starts the cycle at its eventful part, so a pointer passing over a
+   face sees it blink rather than a second of nothing. */
+.face:hover .eyes {
+  animation-delay: -2.2s;
+}
+
+.face:hover .look {
+  animation-delay: -2.6s;
+}
+
+@keyframes avatar-blink {
+  0%,
+  44%,
+  50%,
+  100% {
+    transform: scaleY(1);
+  }
+  47% {
+    transform: scaleY(0.1);
+  }
+}
+
+@keyframes avatar-look {
+  0%,
+  30%,
+  100% {
+    transform: translateX(0);
+  }
+  38%,
+  55% {
+    transform: translateX(7%);
+  }
+  63%,
+  80% {
+    transform: translateX(-6%);
+  }
+}
+
+@keyframes avatar-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+/* Still under either switch: the system setting, or the console's own. */
+@media (prefers-reduced-motion: reduce) {
+  .face * {
+    animation: none !important;
+  }
+}
+
+:global(:root[data-motion="reduce"]) .face * {
+  animation: none !important;
+}

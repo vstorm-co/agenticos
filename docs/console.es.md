@@ -1,5 +1,5 @@
 ---
-source_sha: "7bd3fee8892a"
+source_sha: "005a2347a1d9"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -135,7 +135,7 @@ y los menús usan superficies más opacas para leer.
 Las pestañas de organización, agentes y proyectos tienen iconos. Las filas de
 presupuesto muestran retratos de agentes.
 
-Los retratos generados usan formas seleccionadas de Blobatar 2.7 y tonos más claros; las caras inactivas se animan al pasar el cursor y los agentes trabajando mantienen su animación. Las imágenes subidas se conservan. Los nuevos agentes iniciales usan la misma familia visual; las imágenes almacenadas existentes no se sustituyen automáticamente.
+Los retratos generados son el blob de la landing: un cuerpo suave con un brillo y dos ojos en cápsula, algo distinto en cada persona y cada agente - más achatado, más alto o mirando hacia otro lado -, en uno de seis pasteles de atardecer (o el color elegido en **Color de reserva** / Fallback colour), sobre un disco teñido de ese color: claro en el tema claro y oscuro en el oscuro. Las caras inactivas parpadean y miran alrededor al pasar el cursor, y los agentes que trabajan se mueven solos y miran hacia arriba al pensar. Los agentes incrustados llevan la misma cara. Las imágenes subidas se conservan. Los nuevos agentes iniciales usan la misma familia visual; las imágenes almacenadas existentes no se sustituyen automáticamente.
 
 Los ajustes del chat muestran Browser y Work on antes de Permissions. Las
 notificaciones de la conversación y las conexiones de cuentas quedan debajo de los

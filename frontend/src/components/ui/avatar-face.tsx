@@ -1,17 +1,26 @@
 "use client";
 
-import { Blobatar } from "@blobatar/react";
-import { thinking } from "blobatar/expression";
-
-import "blobatar/motion.css";
-
-import { AVATAR_TRAITS, portraitHue } from "@/lib/avatar-policy";
+import {
+  BLOB_BODY,
+  BLOB_INK,
+  BLOB_LEFT_EYE,
+  BLOB_RIGHT_EYE,
+  BLOB_SHEEN,
+  EYE_SIZE_TRANSFORM,
+  THINKING_EYES,
+  blobLook,
+  blobTransform,
+  eyeShiftTransform,
+  themedDisc,
+} from "@/lib/avatar-blob";
 import { cn } from "@/lib/utils";
+
+import styles from "./avatar-face.module.css";
 
 export interface AvatarFaceProps {
   /** The stable id the face is generated from, so one entity keeps its face. */
   seed: string;
-  /** The chosen colour slot (1..10); null or absent lets the seed pick the hue. */
+  /** The chosen colour slot (1..10); null or absent lets the seed pick the colour. */
   colorSlot?: number | null;
   /** Draws the face mid-thought, for an agent that is working right now. */
   thinking?: boolean;
@@ -21,42 +30,76 @@ export interface AvatarFaceProps {
 }
 
 /**
- * The face somebody wears when they never uploaded a picture.
+ * The face somebody wears when they never uploaded a picture: the landing's
+ * blob, from the content-os house style, seeded per entity (`blobLook`).
  *
  * Generated from the seed rather than stored, so the same id always draws the
- * same face and a person or an agent is recognisable across every screen
+ * same blob and a person or an agent is recognisable across every screen
  * without a row, a request or an upload. A disc behind it, because every avatar
- * normally sits in a circle. Chat omits the disc and enlarges the face to use
- * the portrait area without another frame.
+ * normally sits in a circle: the body's colour mixed into the card surface, so
+ * it is pale in the light theme and a dark tint in the dark one rather than a
+ * white coin. Chat omits the disc and enlarges the body to use the portrait
+ * area without another frame.
  *
- * Idle faces animate on hover; only an agent doing work moves continuously.
- * Seeded CSS needs no timer per avatar and respects reduced motion.
+ * Idle faces blink and glance on hover; only an agent doing work moves
+ * continuously, and looks up a little, as somebody thinking does. Plain CSS
+ * animation, so no timer per avatar, and it holds still under reduced motion -
+ * the system's setting or the console's.
  *
  * Decorative, and deliberately: every one of these is drawn beside the name it
- * stands for, so a `<title>` on it would be the same words read twice - and it
- * would put them in the DOM as text, where a list that already renders the name
- * suddenly holds it twice.
+ * stands for, so a `<title>` on it would be the same words read twice.
  *
- * `thinking` activates continuous motion and a thinking expression.
- * The motion stylesheet honours `prefers-reduced-motion`, under which every
- * face holds still.
+ * The `mo-avatar`, `mo-root`, `mo-expr` and `mo-always` classes are hooks other
+ * surfaces and their tests find a generated face by; they carry no styling.
  */
 export function AvatarFace({
   seed,
   colorSlot,
-  thinking: isThinking,
+  thinking = false,
   background = true,
   className,
 }: AvatarFaceProps) {
+  const look = blobLook(seed, colorSlot);
+  const eyes = (
+    <g fill={BLOB_INK} transform={eyeShiftTransform(look)}>
+      <g transform={EYE_SIZE_TRANSFORM}>
+        <g className={styles.look}>
+          <g className={styles.eyes}>
+            <path d={BLOB_LEFT_EYE} />
+            <path d={BLOB_RIGHT_EYE} />
+          </g>
+        </g>
+      </g>
+    </g>
+  );
+
   return (
-    <Blobatar
-      name={seed}
-      hue={portraitHue(seed, colorSlot)}
-      background={background ? "circle" : false}
-      traits={AVATAR_TRAITS}
-      animate={isThinking ? "always" : "hover"}
-      expression={isThinking ? thinking : undefined}
-      className={cn("h-full w-full", className)}
-    />
+    <svg
+      viewBox="0 0 100 100"
+      aria-hidden="true"
+      className={cn(
+        "mo-avatar h-full w-full",
+        styles.face,
+        thinking && cn(styles.thinking, "mo-always"),
+        className,
+      )}
+    >
+      {background && <circle cx="50" cy="50" r="50" style={{ fill: themedDisc(look.body) }} />}
+      <g className={cn("mo-root", styles.bob)}>
+        <g transform={blobTransform(look, background)}>
+          <path d={BLOB_BODY} style={{ fill: look.body }} />
+          <path d={BLOB_SHEEN} fill="#fff" fillOpacity={0.4} />
+          {/* Thinking looks up and to the side, the pose of somebody working
+              something out, on a creature already moving. */}
+          {thinking ? (
+            <g className="mo-expr" transform={THINKING_EYES}>
+              {eyes}
+            </g>
+          ) : (
+            eyes
+          )}
+        </g>
+      </g>
+    </svg>
   );
 }

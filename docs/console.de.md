@@ -1,5 +1,5 @@
 ---
-source_sha: "7bd3fee8892a"
+source_sha: "005a2347a1d9"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -131,7 +131,7 @@ Leseflächen.
 Organisations-, Agenten- und Projektregister haben passende Symbole. Budgetzeilen
 zeigen Agentenporträts.
 
-Generierte Porträts verwenden ausgewählte Blobatar-2.7-Formen und hellere Farbtöne; ruhende Gesichter bewegen sich beim Darüberfahren, arbeitende Agenten behalten ihre Denkanimation. Hochgeladene Bilder bleiben erhalten. Neue Starteragentenbilder gehören zur gleichen Familie; vorhandene gespeicherte Bilder werden nicht automatisch ersetzt.
+Generierte Porträts sind der Blob der Landingpage: ein weicher Körper mit Glanzlicht und zwei kapselförmigen Augen, für jede Person und jeden Agenten etwas anders gestaucht, gestreckt und blickend, in einem von sechs Dämmerungspastellen (oder der unter **Ersatzfarbe** / Fallback colour gewählten Farbe), auf einer Scheibe in dieser Farbe - hell im hellen Design, dunkel im dunklen. Ruhende Gesichter blinzeln und schauen sich beim Darüberfahren um, arbeitende Agenten bewegen sich von selbst und blicken beim Nachdenken nach oben. Eingebettete Agenten bekommen dasselbe Gesicht. Hochgeladene Bilder bleiben erhalten. Neue Starteragentenbilder gehören zur gleichen Familie; vorhandene gespeicherte Bilder werden nicht automatisch ersetzt.
 
 Die Chat-Einstellungen zeigen Browser und Work on vor Permissions.
 Gesprächsbenachrichtigungen und Kontoverbindungen bleiben unter den

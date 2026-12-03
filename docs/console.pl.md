@@ -1,5 +1,5 @@
 ---
-source_sha: "7bd3fee8892a"
+source_sha: "005a2347a1d9"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -127,7 +127,7 @@ kryjące powierzchnie do czytania.
 Zakładki organizacji, kreatora agentów i projektów mają odpowiednie ikony. Wiersze
 budżetu pokazują avatary agentów.
 
-Generowane portrety korzystają z ograniczonego zestawu kształtów Blobatar 2.7 i jaśniejszych odcieni; animują się po najechaniu, a pracujący agenci zachowują animację myślenia. Wgrane zdjęcia pozostają bez zmian. Nowe zdjęcia agentów startowych należą do tej samej rodziny; istniejące zapisane obrazy nie są automatycznie zastępowane.
+Generowane portrety to blob z landingu: jedno miękkie ciało z połyskiem i dwoje kapsułkowych oczu, u każdej osoby i każdego agenta trochę inaczej spłaszczone, wydłużone i spoglądające, w jednym z sześciu pasteli dusk (albo w kolorze wybranym w **Kolor zastępczy** / Fallback colour), na krążku zabarwionym tym kolorem - jasnym w jasnym motywie, ciemnym w ciemnym. Po najechaniu twarz mruga i się rozgląda, a pracujący agenci ruszają się sami i patrzą w górę, gdy myślą. Osadzeni agenci mają tę samą twarz. Wgrane zdjęcia pozostają bez zmian. Nowe zdjęcia agentów startowych należą do tej samej rodziny; istniejące zapisane obrazy nie są automatycznie zastępowane.
 
 Ustawienia czatu pokazują Browser i Work on przed Permissions. Powiadomienia rozmowy
 i połączenia kont pozostają pod kontrolkami uprawnień.

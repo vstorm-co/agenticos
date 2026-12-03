@@ -124,7 +124,7 @@ material while giving content, cards and menus more opaque surfaces for reading.
 
 Organization, agent builder and project tabs carry matching icons. Budget headroom rows include agent portraits.
 
-Generated portraits use a constrained set of Blobatar 2.7 silhouettes and brighter tones; idle faces animate on hover, while working agents keep their thinking animation. Uploaded pictures are preserved. New starter-agent pictures use the same portrait family; existing stored uploads are not automatically replaced.
+Generated portraits are the landing's blob: one soft body with a sheen and two capsule eyes, squashed, stretched and glancing a little differently per person or agent, in one of six dusk pastels (or the colour chosen in **Fallback colour**), on a disc tinted from that colour - pale in the light theme, dark in the dark one. Idle faces blink and glance on hover, while working agents move on their own and look up as they think. Embedded agents get the same face. Uploaded pictures are preserved. New starter-agent pictures use the same portrait family; existing stored uploads are not automatically replaced.
 
 Chat settings show Browser and Work on before Permissions. Conversation notifications
 and account connections remain below the permissions controls.
