@@ -66,11 +66,13 @@ function wrapper({ children }: { children: ReactNode }) {
 
 type GridProps = ComponentProps<typeof TableGridView>;
 
-function renderEditable(overrides: Partial<GridProps> = {}) {
-  const props: GridProps = {
+function gridProps(overrides: Partial<GridProps> = {}): GridProps {
+  return {
     tableId: "t1",
+    viewId: "all",
     columns,
     records,
+    allRecordsLoaded: true,
     isLoading: false,
     sort: { by: "created_at", direction: "asc" },
     onSort: vi.fn(),
@@ -78,6 +80,10 @@ function renderEditable(overrides: Partial<GridProps> = {}) {
     canEdit: true,
     ...overrides,
   };
+}
+
+function renderEditable(overrides: Partial<GridProps> = {}) {
+  const props = gridProps(overrides);
   render(<TableGridView {...props} />, { wrapper });
   return props;
 }
@@ -85,6 +91,7 @@ function renderEditable(overrides: Partial<GridProps> = {}) {
 beforeEach(() => {
   vi.clearAllMocks();
   useTableViewStore.getState().reset();
+  localStorage.clear();
 });
 
 describe("TableGridView", () => {
@@ -114,6 +121,8 @@ describe("TableGridView", () => {
     render(
       <TableGridView
         tableId="t1"
+        viewId="all"
+        allRecordsLoaded
         canEdit={false}
         columns={columns}
         records={records}
@@ -132,6 +141,8 @@ describe("TableGridView", () => {
     render(
       <TableGridView
         tableId="t1"
+        viewId="all"
+        allRecordsLoaded
         canEdit={false}
         columns={columns}
         records={[records[0] as RecordRead, { ...(records[0] as RecordRead), id: "r2" }]}
@@ -161,6 +172,8 @@ describe("TableGridView", () => {
     render(
       <TableGridView
         tableId="t1"
+        viewId="all"
+        allRecordsLoaded
         canEdit={false}
         columns={[boolColumn]}
         records={[{ ...records[0], values: { c3: true } } as RecordRead]}
@@ -189,6 +202,8 @@ describe("TableGridView", () => {
     render(
       <TableGridView
         tableId="t1"
+        viewId="all"
+        allRecordsLoaded
         canEdit={false}
         columns={[boolColumn]}
         records={[{ ...records[0], values: { c3: false } } as RecordRead]}
@@ -207,6 +222,8 @@ describe("TableGridView", () => {
     render(
       <TableGridView
         tableId="t1"
+        viewId="all"
+        allRecordsLoaded
         canEdit={false}
         columns={[columns[0] as ColumnDef]}
         records={[{ ...records[0], values: {} } as RecordRead]}
@@ -226,6 +243,8 @@ describe("TableGridView", () => {
     render(
       <TableGridView
         tableId="t1"
+        viewId="all"
+        allRecordsLoaded
         canEdit={false}
         columns={columns}
         records={records}
@@ -248,6 +267,8 @@ describe("TableGridView", () => {
     render(
       <TableGridView
         tableId="t1"
+        viewId="all"
+        allRecordsLoaded
         canEdit={false}
         columns={columns}
         records={records}
@@ -268,6 +289,8 @@ describe("TableGridView", () => {
     render(
       <TableGridView
         tableId="t1"
+        viewId="all"
+        allRecordsLoaded
         canEdit={false}
         columns={columns}
         records={records}
@@ -286,6 +309,8 @@ describe("TableGridView", () => {
     render(
       <TableGridView
         tableId="t1"
+        viewId="all"
+        allRecordsLoaded
         canEdit={false}
         columns={columns}
         records={[]}
@@ -488,7 +513,7 @@ describe("TableGridView", () => {
       await user.click(screen.getAllByRole("checkbox", { name: "Select row" })[1] as HTMLElement);
       expect(screen.getByText("1 selected")).toBeInTheDocument();
 
-      await user.click(screen.getByRole("button", { name: "Clear" }));
+      await user.click(screen.getByRole("button", { name: "Clear selection" }));
       expect(screen.queryByText(/selected/)).not.toBeInTheDocument();
     });
 
@@ -610,6 +635,8 @@ it("wraps full cell text and dates using view preferences without writing cells"
     >
       <TableGridView
         tableId="t1"
+        viewId="all"
+        allRecordsLoaded
         columns={[columns[0]!, ...TABLE_SYSTEM_COLUMNS]}
         records={[{ ...records[0]!, values: { c1: source } }]}
         isLoading={false}
@@ -624,4 +651,161 @@ it("wraps full cell text and dates using view preferences without writing cells"
   expect(screen.getByText(/First line/)).toHaveClass("whitespace-pre-wrap");
   expect(screen.getAllByText("2026-09-23")).toHaveLength(2);
   expect(apiClient.patch).not.toHaveBeenCalled();
+});
+
+describe("footer aggregates", () => {
+  const amount: ColumnDef = {
+    id: "c3",
+    label: "Amount",
+    type: "number",
+    nullable: true,
+    default: null,
+    options: [],
+    archived: false,
+  };
+  const done: ColumnDef = { ...amount, id: "c4", label: "Done", type: "boolean" };
+  const priced: RecordRead[] = [
+    { ...records[0]!, id: "a", values: { c1: "Ada", c3: 1250.5, c4: true } },
+    { ...records[0]!, id: "b", values: { c1: "Bo", c3: 2000, c4: false } },
+    { ...records[0]!, id: "c", values: { c1: "", c3: null } },
+  ];
+  const footer = { columns: [columns[0]!, amount, done], records: priced, viewId: "v1" };
+
+  async function pick(user: ReturnType<typeof userEvent.setup>, trigger: string, kind: string) {
+    await user.click(screen.getByRole("button", { name: trigger }));
+    await user.click(await screen.findByRole("menuitemradio", { name: kind }));
+  }
+
+  it("reads Calculate until a choice, then the figure, and keeps it for the view", async () => {
+    const user = userEvent.setup();
+    const first = render(<TableGridView {...gridProps(footer)} />, { wrapper });
+
+    const calculate = screen.getByRole("button", { name: "Calculate for Amount" });
+    expect(calculate).toHaveTextContent("Calculate");
+    expect(calculate).not.toHaveAttribute("title");
+    await pick(user, "Calculate for Amount", "Sum");
+
+    const sum = screen.getByRole("button", { name: "Amount: Sum 3250.5" });
+    expect(sum).not.toHaveAttribute("title");
+    expect(JSON.parse(localStorage.getItem("agenticos:table-aggregates:t1:v1") ?? "")).toEqual({
+      c3: "sum",
+    });
+
+    first.unmount();
+    const again = render(<TableGridView {...gridProps(footer)} />, { wrapper });
+    expect(screen.getByRole("button", { name: "Amount: Sum 3250.5" })).toBeInTheDocument();
+    again.unmount();
+
+    render(<TableGridView {...gridProps({ ...footer, viewId: "v2" })} />, { wrapper });
+    expect(screen.getByRole("button", { name: "Calculate for Amount" })).toBeInTheDocument();
+  });
+
+  it("offers each column what its cells can answer, and None puts Calculate back", async () => {
+    const user = userEvent.setup();
+    render(<TableGridView {...gridProps(footer)} />, { wrapper });
+
+    await user.click(screen.getByRole("button", { name: "Calculate for Name" }));
+    expect(screen.queryByRole("menuitemradio", { name: "Sum" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("menuitemradio", { name: "Empty" }));
+    expect(screen.getByRole("button", { name: "Name: Empty 1" })).toBeInTheDocument();
+
+    await pick(user, "Calculate for Done", "Checked");
+    expect(screen.getByRole("button", { name: "Done: Checked 1" })).toBeInTheDocument();
+
+    await pick(user, "Name: Empty 1", "None");
+    expect(screen.getByRole("button", { name: "Calculate for Name" })).toBeInTheDocument();
+  });
+
+  it("has no average of nothing, and drops a stored choice its column no longer offers", async () => {
+    localStorage.setItem("agenticos:table-aggregates:t1:v1", JSON.stringify({ c1: "sum" }));
+    const user = userEvent.setup();
+    render(
+      <TableGridView
+        {...gridProps({
+          ...footer,
+          columns: [columns[0]!, amount, ...TABLE_SYSTEM_COLUMNS],
+          records: [{ ...records[0]!, values: { c1: "Ada" } }],
+        })}
+      />,
+      { wrapper },
+    );
+
+    expect(screen.getByRole("button", { name: "Calculate for Name" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Calculate for Created" })).toBeInTheDocument();
+    await pick(user, "Calculate for Amount", "Average");
+    expect(screen.getByRole("button", { name: "Amount: Average —" })).toBeInTheDocument();
+  });
+
+  it("says a figure covers only the records loaded while more remain", async () => {
+    const user = userEvent.setup();
+    render(<TableGridView {...gridProps({ ...footer, allRecordsLoaded: false })} />, { wrapper });
+    const note = "Over the 3 records loaded so far, not every matching one";
+
+    await user.click(screen.getByRole("button", { name: "Calculate for Amount" }));
+    expect(await screen.findByText(note)).toBeInTheDocument();
+    await user.click(screen.getByRole("menuitemradio", { name: "Max" }));
+
+    expect(screen.getByRole("button", { name: "Amount: Max 2000" })).toHaveAttribute("title", note);
+  });
+
+  it("draws no footer under an empty table", () => {
+    render(<TableGridView {...gridProps({ ...footer, records: [] })} />, { wrapper });
+    expect(screen.queryByRole("button", { name: /^Calculate for/ })).not.toBeInTheDocument();
+  });
+});
+
+describe("selection bar", () => {
+  const second: RecordRead = { ...records[0]!, id: "r2", values: { c1: "Bo" } };
+  const two = { records: [records[0]!, second] };
+
+  async function selectAll(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(screen.getByRole("checkbox", { name: "Select every row on this page" }));
+    return screen.getByRole("toolbar", { name: "2 selected" });
+  }
+
+  it("floats the count, a clear control and the actions, and Escape clears it", async () => {
+    const user = userEvent.setup();
+    render(<TableGridView {...gridProps(two)} />, { wrapper });
+
+    const bar = await selectAll(user);
+    expect(bar).toHaveTextContent("2 selected");
+    expect(within(bar).getByRole("button", { name: "Clear selection" })).toHaveAttribute(
+      "aria-keyshortcuts",
+      "Escape",
+    );
+    expect(within(bar).getByRole("button", { name: "Delete" })).toBeInTheDocument();
+
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("toolbar")).not.toBeInTheDocument();
+  });
+
+  it("leaves Escape to a field being typed in", async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <input aria-label="Elsewhere" />
+        <TableGridView {...gridProps(two)} />
+      </>,
+      { wrapper },
+    );
+    await selectAll(user);
+
+    fireEvent.keyDown(screen.getByRole("textbox", { name: "Elsewhere" }), { key: "Escape" });
+    expect(screen.getByRole("toolbar", { name: "2 selected" })).toBeInTheDocument();
+    fireEvent.keyDown(document.body, { key: "Enter" });
+    expect(screen.getByRole("toolbar", { name: "2 selected" })).toBeInTheDocument();
+  });
+
+  it("lets an open menu take the Escape that closes it", async () => {
+    const user = userEvent.setup();
+    render(<TableGridView {...gridProps(two)} />, { wrapper });
+    await selectAll(user);
+
+    await user.click(screen.getByRole("button", { name: "Calculate for Name" }));
+    expect(await screen.findByRole("menu")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+
+    await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
+    expect(screen.getByRole("toolbar", { name: "2 selected" })).toBeInTheDocument();
+  });
 });

@@ -40,6 +40,13 @@ export interface Column<T> {
    * a fast-to-slow scale, which is a different fact from having been fast.
    */
   sortValue?: (row: T) => string | number | null;
+  /**
+   * This column's cell in a footer row under the records - a sum, a count.
+   * The row is drawn when any column has one, pinned to the bottom of a
+   * `fillHeight` table so it stays in view while the rows scroll, and scrolled
+   * sideways with them so each figure stays under its column.
+   */
+  footer?: ReactNode;
 }
 
 export interface TableSort {
@@ -248,6 +255,8 @@ export function DataTable<T>({
   // and would otherwise be drawn as a collection with nothing in it.
   const showError = !loading && error != null;
   const showEmpty = !loading && !showError && visible && visible.length === 0;
+  const showFooter =
+    !loading && !showError && !showEmpty && columns.some((col) => col.footer !== undefined);
   // On a phone a list is as tall as its rows and the page scrolls. A window of
   // rows or a load-more needs its own scroll container, so it keeps one there too.
   const ownsScroll = rowHeight !== undefined || onEndReached !== undefined;
@@ -439,6 +448,30 @@ export function DataTable<T>({
               </tr>
             )}
           </tbody>
+          {showFooter && (
+            <tfoot
+              role={stackOnNarrow ? "rowgroup" : undefined}
+              // Opaque, like the header, so rows scrolling under it never show through.
+              className={cn("bg-card", fillHeight && "sticky bottom-0 z-10")}
+            >
+              <tr role={stackOnNarrow ? "row" : undefined} className="border-border border-t">
+                {columns.map((col) => (
+                  <td
+                    role={stackOnNarrow ? "cell" : undefined}
+                    key={col.key}
+                    className={cn(
+                      "h-9 px-3 py-0",
+                      alignClass[col.align ?? "left"],
+                      col.hideBelow && hideBelowClass[col.hideBelow],
+                      col.className,
+                    )}
+                  >
+                    {col.footer}
+                  </td>
+                ))}
+              </tr>
+            </tfoot>
+          )}
         </table>
 
         {showError && (

@@ -534,3 +534,33 @@ it("does not stretch inline empty tables or center populated catalog rows", () =
   );
   expect(screen.getByRole("cell")).toHaveTextContent("Existing row");
 });
+
+it("pins a footer row under the records, cell by column, and draws none without records", () => {
+  const columns: Column<Row>[] = [
+    { key: "name", header: "Name", cell: (row) => row.name, footer: "2 names" },
+    { key: "id", header: "Id", cell: (row) => row.id, align: "right", hideBelow: "sm" },
+  ];
+  const rows = [
+    { id: "a", name: "Ada" },
+    { id: "b", name: "Bo" },
+  ];
+  const view = renderTable({ columns, rows, fillHeight: true, stackOnNarrow: true });
+  const foot = view.container.querySelector("tfoot");
+  if (!foot) throw new Error("A column with a footer draws the footer row");
+  expect(foot).toHaveClass("sticky", "bottom-0");
+  const cells = within(foot).getAllByRole("cell");
+  expect(cells[0]).toHaveTextContent("2 names");
+  expect(cells[1]).toHaveClass("text-right", "hidden", "sm:table-cell");
+  view.unmount();
+
+  for (const props of [{ rows: [] }, { rows, loading: true }, { rows, error: "Failed" }]) {
+    const other = renderTable({ columns, ...props });
+    expect(other.container.querySelector("tfoot")).toBeNull();
+    other.unmount();
+  }
+  const unpinned = renderTable({ columns, rows });
+  expect(unpinned.container.querySelector("tfoot")).not.toHaveClass("sticky");
+  unpinned.unmount();
+  renderTable({ rows });
+  expect(screen.getByRole("table").querySelector("tfoot")).toBeNull();
+});

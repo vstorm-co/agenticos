@@ -818,12 +818,14 @@ export default function TableDetailPage({ params }: { params: Promise<{ id: stri
                   <TableGridView
                     recordColumns={liveColumns}
                     tableId={id}
+                    viewId={activeView?.id ?? ALL_RECORDS_VIEW_ID}
                     canEdit={canEdit}
                     onAddRecord={canEdit ? addRecord : undefined}
                     columnActions={canEdit ? columnActions : undefined}
                     onAddColumn={canManage ? () => setAddingColumn(true) : undefined}
                     columns={columns}
                     records={grid.records}
+                    allRecordsLoaded={grid.complete}
                     isLoading={grid.isLoading}
                     onEndReached={grid.loadMore}
                     sort={sort}

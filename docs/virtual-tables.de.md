@@ -1,5 +1,5 @@
 ---
-source_sha: "237935d80e5f"
+source_sha: "6a12d80a62ea"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -33,7 +33,9 @@ Die Spaltentypen `user` und `agent` verweisen auf ein Organisationsmitglied oder
 
 **Dokumentvorlagen** im Markdown-Feld öffnen die Bibliothek dieser Spalte. Speichern Sie das aktuelle Dokument, passen Sie eine Startvorlage an, bearbeiten oder löschen Sie benannte Vorlagen und wählen Sie einen Standard. Dieser füllt neue Datensätze automatisch; Änderungen überschreiben keine vorhandenen Dokumente. Pro Spalte sind bis zu 10 Vorlagen mit insgesamt 100.000 Zeichen möglich. Normale Datensatzeigenschaften stehen im Datensatzpanel über den Dokumentinhalten.
 
-Die Datensatzauswahl zeigt eine schwebende Aktionsleiste, ohne das Raster zu verschieben. Die erste Spalte nummeriert die Zeilen; in einer Tabelle, die du bearbeiten kannst, wird die Nummer einer Zeile zu ihrem Auswahlkästchen, sobald du auf die Zeile zeigst, und sobald eine Zeile angehakt ist, zeigt jede Zeile ihr Kästchen. Der Öffnen-Button bleibt daneben angeheftet, auch beim horizontalen Scrollen, und erscheint auf dem Desktop beim Darüberfahren. Jedes Datensatzpanel zeigt Erstellungs- und Änderungszeiten sowie Autoren mit Avataren. Seitenpanels starten in Preview, ganzseitige Dokumente in Write. Jede Spaltenüberschrift trägt das Symbol ihres Typs, auch die Systemspalten, und die Ansichtsauswahl zeigt, wie viele Datensätze die Ansicht enthält.
+Die Datensatzauswahl zeigt unten im Raster eine schwebende Leiste, ohne es zu verschieben: wie viele Datensätze ausgewählt sind, ein Steuerelement, das die Auswahl aufhebt, und **Löschen**. Auch Escape hebt die Auswahl auf, sofern nicht zuerst ein Menü, ein Dialog oder ein Feld, in das du tippst, die Taste übernimmt. Die erste Spalte nummeriert die Zeilen; in einer Tabelle, die du bearbeiten kannst, wird die Nummer einer Zeile zu ihrem Auswahlkästchen, sobald du auf die Zeile zeigst, und sobald eine Zeile angehakt ist, zeigt jede Zeile ihr Kästchen. Der Öffnen-Button bleibt daneben angeheftet, auch beim horizontalen Scrollen, und erscheint auf dem Desktop beim Darüberfahren. Jedes Datensatzpanel zeigt Erstellungs- und Änderungszeiten sowie Autoren mit Avataren. Seitenpanels starten in Preview, ganzseitige Dokumente in Write. Jede Spaltenüberschrift trägt das Symbol ihres Typs, auch die Systemspalten, und die Ansichtsauswahl zeigt, wie viele Datensätze die Ansicht enthält.
+
+Die Zeile unter den Datensätzen zeigt in jeder Spalte **Berechnen**. Wähle in ihrem Menü, was sie ausrechnet: **Anzahl**, **Leer** und **Gefüllt** für jede Spalte, **Angehakt** und **Nicht angehakt** für eine Ja/Nein-Spalte sowie **Summe**, **Durchschnitt**, **Min** und **Max** für eine Zahl, eine Ganzzahl oder ein Rollup, geschrieben wie die Zellen der Spalte. Das Raster lädt Datensätze beim Scrollen seitenweise, daher deckt ein Wert die bisher geladenen Datensätze ab: Bis alle passenden Datensätze geladen sind, ist der Wert gepunktet unterstrichen, und sein Tooltip und sein Menü nennen, wie viele Datensätze er abdeckt. Die Auswahl wird pro Tabelle und Ansicht in diesem Browser gespeichert; sie wird nicht mit der Ansicht gespeichert, und andere, die die Ansicht teilen, wählen ihre eigene.
 
 ## Externe Clients { #external-clients }
 

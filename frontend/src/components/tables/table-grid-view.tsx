@@ -5,15 +5,18 @@ import { useTableDisplay } from "./table-display-context";
 import { RecordSourceBadge } from "./record-source-badge";
 import { markdownDocument } from "@/lib/markdown-document";
 
-import { type KeyboardEvent, useMemo, useState } from "react";
+import { type KeyboardEvent, useCallback, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Check, PanelRightOpen, Plus, Trash2, FileText } from "lucide-react";
 
+import { AggregateFooterCell } from "./aggregate-footer-cell";
 import { type ColumnActions, ColumnHeaderMenu } from "./column-header-menu";
 import { ColumnTypeIcon, isNumeric } from "./column-type-icon";
 import { InlineCell } from "./inline-cell";
 import { NewRecordRow } from "./new-record-row";
 import { selectChips } from "./option-chip";
+import { SelectionBar } from "./selection-bar";
+import { useAggregateChoices } from "./use-aggregate-choices";
 import {
   Button,
   Checkbox,
@@ -35,6 +38,7 @@ import {
   type ColumnDef,
   type RecordRead,
   type RecordSort,
+  type SystemColumnKey,
 } from "@/types/tables";
 
 /** A cell's fixed 36px (`h-9`) and the row's bottom border. */
@@ -47,6 +51,14 @@ const ROW_HEIGHT = 37;
  */
 const PINNED_SELECTED =
   "group-data-[selected]/row:bg-[color-mix(in_oklab,var(--color-primary)_5%,var(--color-card))]";
+
+/** A system column's heading, under `tables.markdown`. */
+const SYSTEM_HEADING: Record<SystemColumnKey, string> = {
+  created_at: "createdAt",
+  updated_at: "updatedAt",
+  created_by: "createdBy",
+  updated_by: "updatedBy",
+};
 
 interface EditingCell {
   recordId: string;
@@ -124,12 +136,18 @@ function RowMarker({
  * together. A cell write that loses to a newer revision opens the sheet on that
  * record, where the refused value waits beside a retry - the same banner a sheet
  * field raises - rather than being dropped with the closed cell.
+ *
+ * Under the rows, a footer offers each column an aggregate - a count, a sum -
+ * worked out over the records loaded so far and remembered per view in this
+ * browser (`useAggregateChoices`).
  */
 export function TableGridView({
   tableId,
+  viewId,
   columns,
   recordColumns = columns,
   records,
+  allRecordsLoaded,
   isLoading,
   sort,
   onSort,
@@ -141,10 +159,14 @@ export function TableGridView({
   onEndReached,
 }: {
   tableId: string;
+  /** The view on screen, or the unsaved all-records one: what footer choices are kept under. */
+  viewId: string;
   columns: ColumnDef[];
   /** Full schema for validating quick creation, including hidden required fields. */
   recordColumns?: ColumnDef[];
   records: RecordRead[];
+  /** Whether `records` is every matching record, or only the pages scrolled through so far. */
+  allRecordsLoaded: boolean;
   isLoading: boolean;
   sort: RecordSort;
   onSort: (sort: RecordSort) => void;
@@ -175,6 +197,7 @@ export function TableGridView({
   const { commit } = useRecordMutation(tableId);
   const deleteLater = useDeferredDelete(tableId);
   const setConflict = useTableViewStore((state) => state.setConflict);
+  const aggregates = useAggregateChoices(tableId, viewId);
 
   const [editing, setEditing] = useState<EditingCell | null>(null);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
@@ -189,6 +212,8 @@ export function TableGridView({
     () => new Map(records.map((record, index) => [record.id, index + 1])),
     [records],
   );
+
+  const clearSelection = useCallback(() => setSelected(new Set()), []);
 
   const toggle = (recordId: string, on: boolean) => {
     const next = new Set(selected);
@@ -343,6 +368,9 @@ export function TableGridView({
     );
   };
 
+  const columnName = (column: ColumnDef) =>
+    column.system ? tMetadata(SYSTEM_HEADING[column.system]) : column.label;
+
   const tableColumns: Column<RecordRead>[] = columns.map((column) => ({
     key: column.system ?? column.id,
     header:
@@ -357,16 +385,7 @@ export function TableGridView({
               column.system ? (column.system.endsWith("_by") ? "user" : "datetime") : column.type
             }
           />
-          {column.system
-            ? tMetadata(
-                {
-                  created_at: "createdAt",
-                  updated_at: "updatedAt",
-                  created_by: "createdBy",
-                  updated_by: "updatedBy",
-                }[column.system],
-              )
-            : column.label}
+          {columnName(column)}
         </span>
       ),
     // Numbers read right-aligned, so their digits line up down the column.
@@ -376,6 +395,16 @@ export function TableGridView({
       column.id === columns[0]?.id && "font-medium text-foreground",
     ),
     cell: (record) => renderCell(column, record),
+    footer: (
+      <AggregateFooterCell
+        column={column}
+        name={columnName(column)}
+        records={records}
+        kind={aggregates.choices[column.system ?? column.id]}
+        partial={!allRecordsLoaded}
+        onChoose={(kind) => aggregates.choose(column.system ?? column.id, kind)}
+      />
+    ),
     sortable: column.system
       ? column.system.endsWith("_at")
       : !columnActions && !UNSORTABLE_TYPES.has(column.type),
@@ -463,24 +492,16 @@ export function TableGridView({
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
       {chosen.length > 0 && (
-        <div
-          role="toolbar"
-          aria-label={tGrid("selected", { count: chosen.length })}
-          className="border-border bg-popover/95 absolute bottom-5 left-1/2 z-30 flex max-w-[calc(100%-2rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-2 rounded-xl border px-3 py-2 text-sm whitespace-nowrap shadow-lg backdrop-blur"
-        >
-          <span className="tabular-nums">{tGrid("selected", { count: chosen.length })}</span>
-          <Button variant="ghost" size="sm" onClick={() => setSelected(new Set())}>
-            {tGrid("clearSelection")}
-          </Button>
+        <SelectionBar count={chosen.length} onClear={clearSelection}>
           <Button
             variant="destructive-ghost"
             size="sm"
-            className="ml-auto"
+            className="h-7 gap-1.5 rounded-lg px-2.5 [&_svg]:size-3.5"
             onClick={() => setConfirming(true)}
           >
-            <Trash2 className="size-3.5" /> {tGrid("delete")}
+            <Trash2 /> {tGrid("delete")}
           </Button>
-        </div>
+        </SelectionBar>
       )}
       <DataTable
         key={preferences.wrap_text ? "wrapped" : "compact"}
