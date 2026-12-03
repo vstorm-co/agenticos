@@ -19,6 +19,29 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Run limits for an agent: answer with what it has at the step limit, tell the model how many steps are left, and cap calls per tool or in total.
+- Required verification: an agent that edited code in its sandbox is sent back to test it before the run may end.
+- Completion check: an unattended answer is judged against the agent's criteria before it is returned.
+- A completed run whose answer is partial records why and shows a Partial badge in run history, trigger runs, chats and the dashboard.
+- An opt-in loop guard setting that catches loops inside one response, and a per-tool budget editor in the Builder.
+
+### Changed
+
+- The loop guard uses a new detector: the same result `repeats` times, the same call 3 x `repeats` times, or two calls alternating `cycles` times.
+
+### Fixed
+
+- Limits no longer reset when a run is continued after an approval.
+- A model request cancelled mid-flight is booked unpriced, so the run's cost reads as a lower bound. Its money still doesn't count against spend caps.
+
+### Upgrading
+
+- Migration `0401_run_partial_reason` adds the partial reason to runs and to chat messages.
+- Runs continued after an approval now count toward `max_steps`.
+- Drain workers before a rolling deploy: older workers reject the new parked-run state.
+
 ## [1.104.0] - 2026-12-03
 
 ### Added

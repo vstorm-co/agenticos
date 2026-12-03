@@ -146,6 +146,9 @@ across the sandbox boundary.
 | `guardrails` | Guardrails | utility | none, by design | — | — | on transcripts |
 | `compaction` | Long conversations | utility | none, by design | — | — | no effect |
 | `media` | Media offload | utility | none, by design | — | — | no effect |
+| `run_limits` | [Run limits](#run-limits) | utility | none, by design | — | — | no effect |
+| `require_verification` | [Require verification](#require-verification) | utility | none, by design | — | — | no effect |
+| `completion_check` | [Completion check](#completion-check) | utility | none, by design | — | — | no effect |
 | `tool_output_limits` | Tool output limits | utility | `read_tool_result` | — | — | as-is |
 | `artifacts` | Apps | utility | `publish_artifact`, `read_artifact`, `list_artifacts`, `preview_artifact`, `export_artifact`, `share_artifact` | — | — | as-is |
 | `channel_tools` | Chat channel lookup | channels | `get_channel_info`, `list_channel_members`, `search_channels`, `read_channel_history`, `send_channel_file` | — | — | not available |
@@ -161,6 +164,8 @@ has deferred tools — in isolation it declares nothing — `guardrails` inspect
 rewrites the text flowing through a run, `compaction` rewrites the history a
 request carries, `media` rewrites what a compacted history is *stored* as, and
 `system_reminders` appends steering text to the request tail.
+
+`run_limits`, `require_verification` and `completion_check` also have none: they hold a run to limits and checks.
 
 None of the seven leaves anything for a person to approve, so none
 declares a tool. A capability with genuinely no
@@ -2821,6 +2826,77 @@ It does not reduce what the model is *sent*: the parts are re-inlined before the
 request goes out, which is what keeps the run correct. Rewriting them to a URL
 the model fetches itself is a different feature and would need the public URL
 this store deliberately does not issue.
+
+## Run limits { #run-limits }
+
+`run_limits` holds an agent's runs to limits the step limit alone cannot express.
+It contributes no tools.
+
+| Field | Default | Meaning |
+|---|---|---|
+| `report_remaining` | on | Tell the model how many steps are left, in the newest request only, so the earlier prompt stays cached. Steps only, never an amount of money |
+| `total_tool_calls` | unset | The most tool calls one run may make |
+| `per_tool` | none | The most calls to one tool, keyed by the tool's stable id, so renaming a tool does not break it. The Builder edits these per tool |
+
+- **Answer at the limit.** Always on with the capability. When the step or
+  tool-call limit leaves room for one more request, that request is the last:
+  tools are off and the model answers with what it has. The run completes and is
+  recorded as partial (`request_limit` or `tool_calls_limit`).
+- **A call past a budget is refused.** The model is told and the run goes on.
+  The budget is checked before the approval gate, so a call over budget is refused
+  without asking anybody; a call parked for approval keeps its slot and is not
+  counted again once approved.
+- **Across an approval** the counts are carried, so a resumed run does not get its
+  limits back.
+
+## Require verification { #require-verification }
+
+`require_verification` sends an agent that edited code in its sandbox back to test
+it before the run may end. It contributes no tools and is opt in per agent.
+Publishing needs the Sandbox capability on a connection that allows shell
+commands.
+
+| Field | Default | Meaning |
+|---|---|---|
+| `max_attempts` | 2 (1 to 5) | How many times one run is sent back to test its edits |
+
+- **What counts as an edit.** A write or edit with the sandbox's file tools, or a
+  shell command that changes files, makes earlier test results stale.
+- **What counts as a check.** A test, lint, type-check or build command whose exit
+  status is the command's own. A timeout, a transport error or output cut short
+  does not read as a pass.
+- **What it records.** A run that ends without a passing check stays `completed`
+  and is recorded as partial (`unverified`); the mark is taken back if something
+  later in the run verifies it. At the last allowed request the model is asked
+  nothing more, and the run is recorded as stopped by the limit.
+- **Across an approval** the attempts already used are carried.
+- **Limit.** Edits an external coding harness makes (`coding_agent`,
+  `external_acp`) are not seen by this capability.
+
+## Completion check { #completion-check }
+
+`completion_check` checks an unattended run's answer before the run may end. It
+contributes no tools and is opt in per agent.
+
+| Field | Default | Meaning |
+|---|---|---|
+| `criteria` | empty | The standing bar every answer must meet, up to 4000 characters. Required to publish when the check is on |
+| `refine_rounds` | 0 (0 to 2) | How many times the agent reviews and revises its answer |
+| `goal` | off | Have a judge model check the answer against the criteria and send the agent back with what remains |
+| `model_profile_id` | none | The judge model. Required to publish when the check is on |
+| `effort` | none | How hard the judge reasons. Required to publish when the check is on |
+
+- **What the judge reads.** The criteria, the request the run was given, what the
+  tools returned and the answer. A judge at low effort refuses correct answers.
+- **It never blocks a run.** A judge call the budget or moderation refuses, or
+  that fails, leaves the answer unchecked: the run completes, recorded as partial
+  (`unverified`). A judge that never accepts is heard through the last output
+  retry, then the answer stands, recorded as `goal_unmet`. At the last allowed
+  request no review or rejection happens.
+- **Where it runs.** On API, A2A, schedule, workflow and eval runs. Never in chat
+  or on a channel, and never on a delegate, even when its own spec carries it.
+- **Cost.** Each judge call and review round is a model request, metered and
+  reported on the run. The rounds already used are carried across an approval.
 
 ## Tool output limits
 
