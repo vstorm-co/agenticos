@@ -14300,6 +14300,14 @@
       "example2": "Ein Werkzeug zum E-Mail-Versand, begrenzt auf 3 Aufrufe pro Lauf",
       "needs": "Nichts Zusätzliches.",
       "never": "Hebt nie das Schrittlimit an und verbirgt keine Antwort; ein Aufruf über der Grenze wird abgelehnt und der Agent erfährt es."
+    },
+    "require_verification": {
+      "name": "Verifikation verlangen",
+      "does": "Schickt einen Agenten, der Code in seiner Sandbox geändert hat, zum Testen zurück, bevor er enden darf, und markiert den Lauf als ungeprüft, wenn keine Prüfung bestanden wurde.",
+      "example1": "Ein Coding-Agent, der nach jeder Korrektur die Tests ausführen muss",
+      "example2": "Ein Wartungsagent, dessen Antwort erst nach bestandenem Build gilt",
+      "needs": "Die Sandbox-Fähigkeit auf einer Verbindung mit erlaubten Shell-Befehlen.",
+      "never": "Führt nie selbst Befehle aus und verbirgt keinen fehlgeschlagenen Lauf; Änderungen eines externen Coding-Harness sieht sie nicht."
     }
   },
   "capabilityCategories": {
@@ -15017,6 +15025,12 @@
       "per_tool": {
         "title": "Höchstens Aufrufe pro Werkzeug",
         "description": "Die meisten Aufrufe eines Werkzeugs pro Lauf, nach Werkzeug-ID - für ein teures Werkzeug oder eines, das etwas in der Welt ändert. Ein Aufruf darüber wird abgelehnt"
+      }
+    },
+    "require_verification": {
+      "max_attempts": {
+        "title": "Wie oft zurückschicken",
+        "description": "Wie oft ein Lauf zum Testen seiner Änderungen zurückgeschickt wird, bevor er enden darf"
       }
     }
   },

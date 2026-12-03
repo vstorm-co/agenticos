@@ -644,6 +644,33 @@ def _run_limit_problems(bindings: Sequence[CapabilityBindingSpec]) -> _SpecProbl
     return problems
 
 
+def _verification_problems(bindings: Sequence[CapabilityBindingSpec]) -> _SpecProblems:
+    """Require verification on an agent with no shell to test in.
+
+    It watches the commands the agent runs in its sandbox, so it needs the sandbox
+    capability on a backend that has a shell, with shell commands allowed - the
+    coding agent's own condition. Without one nothing is ever edited or tested
+    and the capability would read as a safeguard that does nothing.
+    """
+    problems = _SpecProblems()
+    if not any(b.id == "require_verification" and b.enabled for b in bindings):
+        return problems
+    sandbox = next((b for b in bindings if b.id == "sandbox" and b.enabled), None)
+    try:
+        config = None if sandbox is None else SandboxConfig.model_validate(sandbox.config)
+    except ValidationError:
+        # The sandbox binding's own validation reports its invalid field.
+        return problems
+    if config is None or config.backend not in {"service", "local"} or not config.include_execute:
+        problems.refuse(
+            "capabilities.require_verification",
+            "Capability 'require_verification' checks the commands the agent runs in its "
+            "sandbox, so it needs the Sandbox capability on a sandbox connection with shell "
+            "commands allowed",
+        )
+    return problems
+
+
 def _rename_clash_problems(spec: AgentSpec) -> list[str]:
     """Each rename onto a tool name another of the agent's capabilities offers (#2890).
 
@@ -2595,6 +2622,7 @@ class AgentRegistryService:
             problems.merge(await self._binding_problems(ctx, binding))
         problems.add(_rename_clash_problems(spec))
         problems.merge(_run_limit_problems(spec.capabilities))
+        problems.merge(_verification_problems(spec.capabilities))
 
         # A model, named. There is no organization-wide default to fall back
         # on: a model an agent did not choose is one somebody else's change can
@@ -3847,6 +3875,7 @@ class AgentRegistryService:
         for binding in specialist.capabilities:
             problems.merge(await self._binding_problems(ctx, binding))
         problems.merge(_run_limit_problems(specialist.capabilities))
+        problems.merge(_verification_problems(specialist.capabilities))
         problems.add(await self._collection_problems(ctx, specialist.collection_ids))
         problems.add(
             await self.skill_problems(ctx, specialist.skill_ids, specialist.skill_bindings)

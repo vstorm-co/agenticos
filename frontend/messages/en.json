@@ -14608,6 +14608,14 @@
       "example2": "A tool that sends email, limited to 3 calls per run",
       "needs": "Nothing extra.",
       "never": "Never raises the step limit or hides an answer; a capped tool call is refused and the agent is told."
+    },
+    "require_verification": {
+      "name": "Require verification",
+      "does": "Sends an agent that edited code in its sandbox back to run the tests before it may end, and records the run as unverified when no check passed.",
+      "example1": "A coding agent that must run the test suite after every fix",
+      "example2": "A maintenance agent whose answer is only trusted once the build passes",
+      "needs": "The Sandbox capability on a connection with shell commands allowed.",
+      "never": "Never runs a command itself and never hides a failing run; edits an external coding harness makes are not seen."
     }
   },
   "capabilityCategories": {
@@ -15325,6 +15333,12 @@
       "per_tool": {
         "title": "Most calls per tool",
         "description": "The most calls one run may make to a tool, by the tool's id - for a costly tool or one that acts on the world. A call past it is refused"
+      }
+    },
+    "require_verification": {
+      "max_attempts": {
+        "title": "Times to send it back",
+        "description": "How many times one run is sent back to test its edits before it may end"
       }
     }
   },

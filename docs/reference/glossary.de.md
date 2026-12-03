@@ -1,5 +1,5 @@
 ---
-source_sha: "8dec896eb606"
+source_sha: "b085ad38602a"
 ---
 
 # Glossar { #glossary }
@@ -162,6 +162,7 @@ Jede ist unter [Capabilities](capabilities.md) beschrieben.
 | Nachdenken | `thinking` |
 | Grenzen für Tool-Ergebnisse | `tool_output_limits` |
 | Laufgrenzen | `run_limits` |
+| Verifikation verlangen | `require_verification` |
 | Tool-Suche | `tool_search` |
 | Videoerzeugung | `video_generation` |
 | Visuals | `visuals` |

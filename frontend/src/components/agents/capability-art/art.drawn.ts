@@ -19,6 +19,7 @@ export const DRAWN_HUE: Readonly<Record<string, number>> = {
   monitor: 55,
   drafts: 36,
   run_limits: 18,
+  require_verification: 140,
 };
 
 /** Independent topic windows with a return path to the main conversation. */
@@ -342,6 +343,16 @@ const RUN_LIMITS =
   '<path class="igrid2" d="M102 38H138M120 30V46"/>' +
   "</svg>";
 
+/** Require verification: a slab with a ticked check line and the line it checks beneath. */
+const REQUIRE_VERIFICATION =
+  '<svg viewBox="0 0 240 135" aria-hidden="true" preserveAspectRatio="xMidYMid meet">' +
+  '<polygon class="ishb" points="120,46.5 195.7,90.2 120,133.8 44.3,90.2"/>' +
+  '<polygon class="ict" points="120,35 195,78 120,121 45,78"/>' +
+  '<rect class="inl" x="78" y="58" width="84" height="16" rx="4"/>' +
+  '<g class="breathe"><path class="inr" d="M90 66l6 6 14-12" fill="none" stroke-width="4"/></g>' +
+  '<path class="igrid2" d="M118 66H152M100 86H141"/>' +
+  "</svg>";
+
 export const DRAWN_ART: Readonly<Record<string, string>> = {
   external_acp: EXTERNAL_ACP,
   channel_actions: CHANNEL_ACTIONS,
@@ -356,6 +367,7 @@ export const DRAWN_ART: Readonly<Record<string, string>> = {
   video_generation: VIDEO_GENERATION,
   follow_ups: FOLLOW_UPS,
   run_limits: RUN_LIMITS,
+  require_verification: REQUIRE_VERIFICATION,
   phone_calls: PHONE_CALLS,
   drafts: DRAFTS,
 };

@@ -61,6 +61,8 @@ TOOLLESS = {
     # Holds a run to limits - answers at the step limit, caps a tool's calls - and
     # adds no tool of its own.
     "run_limits",
+    # Sends an agent back to test code it edited; adds no tool of its own.
+    "require_verification",
 }
 
 # Capabilities whose tools come from a library rather than this repository.

@@ -899,6 +899,7 @@ def load_builtins() -> None:
         phone_calls,
         planning,
         projects,
+        require_verification,
         run_limits,
         sandbox,
         skills,

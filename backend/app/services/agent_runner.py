@@ -2548,15 +2548,23 @@ _WRAP_UP_REASONS: Mapping[str, PartialReason] = {
 }
 
 
-def _partial_reason(result: AgentRunResult[AgentOutput]) -> PartialReason | None:
-    """Why a completed answer is only part of the ask, when the run wrapped up at a limit.
+def _partial_reason(
+    result: AgentRunResult[AgentOutput], live: LiveRunCounts | None = None
+) -> PartialReason | None:
+    """Why a completed answer is only part of the ask.
 
-    Read next to :func:`_classify_output` by both run surfaces, from the run's own
-    messages. The caller stores it only for a run that ends `COMPLETED`.
+    Read next to :func:`_classify_output` by both run surfaces: the limit the run
+    wrapped up at, from its own messages, and whatever its capabilities recorded
+    - an unverified edit, an unmet goal. When several apply the cause wins. The
+    caller stores it only for a run that ends `COMPLETED`.
     """
+    reasons: set[PartialReason] = (
+        set() if live is None else set(live.partial_reasons(result.run_id))
+    )
     limit = wrapped_up_by(result.new_messages())
-    reason = None if limit is None else _WRAP_UP_REASONS.get(limit)
-    return winning_partial_reason(() if reason is None else {reason})
+    if limit is not None and (reason := _WRAP_UP_REASONS.get(limit)) is not None:
+        reasons.add(reason)
+    return winning_partial_reason(reasons)
 
 
 type RunStream = Callable[[AgentIteration[AgentDeps, AgentOutput]], Awaitable[None]]
@@ -2613,7 +2621,7 @@ def _without_computer_tools(spec: AgentSpec, *, sandbox_missing: bool) -> AgentS
     """
     bindings: list[CapabilityBindingSpec] = []
     for binding in spec.capabilities:
-        if binding.id == "sandbox" and sandbox_missing:
+        if binding.id in {"sandbox", "require_verification"} and sandbox_missing:
             continue
         if binding.id == CODING_AGENT_ID and binding.enabled:
             runs_on = CodingAgentConfig.model_validate(binding.config).runs_on
@@ -9996,7 +10004,7 @@ class AgentRunnerService:
                 live=prepared.stash.live,
             )
             if status is RunStatus.COMPLETED:
-                partial_reason = _partial_reason(result)
+                partial_reason = _partial_reason(result, prepared.stash.live)
             if paused is not None:
                 paused.tool_identities = {
                     call.tool_call_id: ToolIdentity(call.tool_id, call.presentation_kind)

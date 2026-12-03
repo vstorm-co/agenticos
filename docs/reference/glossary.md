@@ -158,6 +158,7 @@ in [Capabilities](capabilities.md).
 | Thinking | `thinking` |
 | Tool output limits | `tool_output_limits` |
 | Run limits | `run_limits` |
+| Require verification | `require_verification` |
 | Tool search | `tool_search` |
 | Video generation | `video_generation` |
 | Visuals | `visuals` |

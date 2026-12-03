@@ -1,5 +1,5 @@
 ---
-source_sha: "8dec896eb606"
+source_sha: "b085ad38602a"
 ---
 
 # Słownik { #glossary }
@@ -161,6 +161,7 @@ w [Capabilities](capabilities.md).
 | Myślenie | `thinking` |
 | Limity wyników narzędzi | `tool_output_limits` |
 | Limity przebiegu | `run_limits` |
+| Wymagana weryfikacja | `require_verification` |
 | Wyszukiwanie narzędzi | `tool_search` |
 | Generowanie wideo | `video_generation` |
 | Wizualizacje | `visuals` |

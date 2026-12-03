@@ -805,7 +805,7 @@ class ChatAgentRunner:
                 live=prepared.stash.live,
             )
             if status is RunStatus.COMPLETED:
-                partial_reason = _partial_reason(result)
+                partial_reason = _partial_reason(result, prepared.stash.live)
             if paused is not None:
                 paused.tool_identities = dict(prepared.built.deps.tool_identities)
             finished_cleanly = True

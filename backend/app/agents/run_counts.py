@@ -7,10 +7,19 @@ this is stored in the parked run's state.
 """
 
 from datetime import datetime
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field
 from pydantic_ai.usage import RunUsage
+
+if TYPE_CHECKING:
+    from app.db.models.agent_run import PartialReason
+
+VERIFICATION_COUNTER = "verification_attempts"
+"""The counter `require_verification` registers: how often the run was sent back to test."""
+
+REFINE_COUNTER = "refine_rounds"
+GOAL_COUNTER = "goal_rejections"
 
 RUN_COUNTS_RESOURCE = "run_counts"
 """The resource that hands each built agent the run's live counts, shared by every level."""
@@ -73,6 +82,12 @@ class CarriedRunCounts(BaseModel):
     tool_calls: int = Field(default=0, ge=0)
     tool_budgets: ToolBudgetCounts | None = None
     loop: LoopSnapshot | None = None
+    verification_attempts: int = Field(default=0, ge=0, exclude_if=lambda count: count == 0)
+    verification_results: dict[str, bool] = Field(
+        default_factory=dict, exclude_if=lambda results: not results
+    )
+    refine_rounds: int = Field(default=0, ge=0, exclude_if=lambda count: count == 0)
+    goal_rejections: int = Field(default=0, ge=0, exclude_if=lambda count: count == 0)
 
 
 class _Snapshots[T](Protocol):
@@ -90,12 +105,35 @@ class LiveRunCounts:
     def __init__(self) -> None:
         self._loops: dict[str, _Snapshots[LoopSnapshot]] = {}
         self._budgets: dict[str, _Snapshots[ToolBudgetCounts]] = {}
+        self._counters: dict[tuple[str, str], _Snapshots[int]] = {}
+        self._partial: dict[str, set[PartialReason]] = {}
+        self._results: dict[str, _Snapshots[dict[str, bool]]] = {}
 
     def add_loop(self, run_id: str | None, guard: _Snapshots[LoopSnapshot]) -> None:
         self._loops[run_id or ""] = guard
 
     def add_budgets(self, run_id: str | None, budgets: _Snapshots[ToolBudgetCounts]) -> None:
         self._budgets[run_id or ""] = budgets
+
+    def record_partial(self, run_id: str | None, reason: PartialReason) -> None:
+        """Note that this run's answer is partial for `reason`, for the runner to store."""
+        self._partial.setdefault(run_id or "", set()).add(reason)
+
+    def clear_partial(self, run_id: str | None, reason: PartialReason) -> None:
+        """Take a reason back: what made it true no longer is."""
+        self._partial.get(run_id or "", set()).discard(reason)
+
+    def partial_reasons(self, run_id: str | None) -> frozenset[PartialReason]:
+        """Every reason capabilities recorded for this run."""
+        return frozenset(self._partial.get(run_id or "", ()))
+
+    def add_counter(self, run_id: str | None, name: str, source: _Snapshots[int]) -> None:
+        """Register a counter a capability keeps for this run, so a park can carry it."""
+        self._counters[(run_id or "", name)] = source
+
+    def add_results(self, run_id: str | None, source: _Snapshots[dict[str, bool]]) -> None:
+        """Register the verification results a run keeps, so a park can carry them."""
+        self._results[run_id or ""] = source
 
     def snapshot(self, run_id: str | None, usage: RunUsage | None) -> CarriedRunCounts | None:
         """The counts of one run, or `None` when its usage is not known.
@@ -113,7 +151,17 @@ class LiveRunCounts:
             tool_calls=usage.tool_calls,
             tool_budgets=None if budgets is None else budgets.snapshot(),
             loop=None if guard is None else guard.snapshot(),
+            verification_attempts=self._count(key, VERIFICATION_COUNTER),
+            verification_results=(
+                {} if (results := self._results.get(key)) is None else results.snapshot()
+            ),
+            refine_rounds=self._count(key, REFINE_COUNTER),
+            goal_rejections=self._count(key, GOAL_COUNTER),
         )
+
+    def _count(self, key: str, name: str) -> int:
+        source = self._counters.get((key, name))
+        return 0 if source is None else source.snapshot()
 
 
 def forces_final_answer(
@@ -167,7 +215,10 @@ def merge_usage(usage: RunUsage | None, carried: RunUsage | None) -> RunUsage | 
 
 
 __all__ = [
+    "GOAL_COUNTER",
+    "REFINE_COUNTER",
     "RUN_COUNTS_RESOURCE",
+    "VERIFICATION_COUNTER",
     "CallSnapshot",
     "CarriedRunCounts",
     "LiveRunCounts",
