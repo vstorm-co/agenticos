@@ -19,9 +19,18 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Bind functions in Python with actions using the existing action settings and resource pickers, including MCP approvers. Open the code in Full view for a larger editor with line numbers.
+
 ### Fixed
 
 - List Amazon Bedrock models again: the model picker refused AWS's own inference-profile metadata ("Bedrock returned invalid model availability metadata.") because `eu.*` profiles route to six regions and `global.*` profiles name a destination without a region.
+
+### Changed
+
+- Balance backend CI shards using measured test-file runtimes, with a size-based
+  estimate for new files.
 
 ## [1.103.1] - 2026-12-03
 

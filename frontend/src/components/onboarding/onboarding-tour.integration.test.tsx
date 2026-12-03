@@ -199,6 +199,43 @@ describe("OnboardingTour", () => {
     }
   });
 
+  it("explains the Python action controls from the canvas with the step editor closed", async () => {
+    servePermissions(OWNER);
+    nav.pathname = "/workflows/wf-1";
+    useOnboardingStore.setState({
+      isOpen: true,
+      mode: "page",
+      index: stepsForPage(nav.pathname, () => true).findIndex(
+        (step) => step.id === "workflow-python-actions",
+      ),
+    });
+    vi.mocked(waitForElement).mockImplementation(async (selector) =>
+      document.querySelector(selector),
+    );
+    try {
+      render(
+        <>
+          <button type="button" data-tour="workflow-add-step">
+            Add step
+          </button>
+          <OnboardingTour />
+        </>,
+        { wrapper },
+      );
+      await waitFor(() =>
+        expect(shownStep().element).toBe(screen.getByRole("button", { name: "Add step" })),
+      );
+      expect(shownStep().popover?.description).toContain("Bind function");
+      expect(shownStep().popover?.description).toContain("Full view");
+
+      act(() => shownStep().popover?.onNextClick?.(undefined, {} as DriveStep, {} as never));
+      await waitFor(() => expect(useOnboardingStore.getState().isOpen).toBe(false));
+      expect(activateTab).not.toHaveBeenCalled();
+    } finally {
+      vi.mocked(waitForElement).mockImplementation(async () => ({}) as Element);
+    }
+  });
+
   it("opens the requested tour and welcomes the reader", async () => {
     servePermissions(OWNER);
     if (!useOnboardingStore.getState().isOpen) useOnboardingStore.getState().openTour();
