@@ -115,10 +115,7 @@ export function ConversationFrame({
     }),
     [],
   );
-  const { scroller, thread } = useFollowingScroll(
-    conversation.turn,
-    !conversation.reducedMotion,
-  );
+  const { scroller, thread } = useFollowingScroll(conversation.turn, !conversation.reducedMotion);
   // While the agent types, the answered question's controls have left and
   // the next ones have not arrived: the dock keeps its height, then eases to
   // the next one's, instead of collapsing and springing back under the thread.
