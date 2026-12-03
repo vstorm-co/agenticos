@@ -50,16 +50,6 @@
     ]
   },
   {
-    "provider": "google",
-    "name": "Google Gemini",
-    "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
-    "keyless": false,
-    "models": [
-      { "model": "gemini-embedding-2", "dim": 3072 },
-      { "model": "gemini-embedding-001", "dim": 3072 }
-    ]
-  },
-  {
     "provider": "mistral",
     "name": "Mistral",
     "base_url": "https://api.mistral.ai/v1",

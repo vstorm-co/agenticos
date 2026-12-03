@@ -21,7 +21,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
-- Use Amazon Bedrock, Google Gemini, or Mistral to embed knowledge-base documents
+- Use Amazon Bedrock or Mistral to embed knowledge-base documents
   and queries. Bedrock supports Titan, Cohere Embed, Nova Multimodal, and TwelveLabs
   Marengo, including explicit geographic inference profiles.
 

@@ -2,7 +2,7 @@
 
 from decimal import Decimal
 from enum import StrEnum
-from typing import Annotated
+from typing import Annotated, assert_never
 
 from pydantic import BaseModel, Field, StrictInt, TypeAdapter
 
@@ -106,6 +106,7 @@ def request_body(
             return {"inputType": "text", "inputText": texts[0], "textTruncate": "none"}
         case BedrockEmbeddingFormat.MARENGO_30:
             return {"inputType": "text", "text": {"inputText": texts[0]}}
+    assert_never(form)
 
 
 class _VectorData(BaseModel):
@@ -138,6 +139,7 @@ class BedrockEmbeddingAnswer(BaseModel):
                 return [item.embedding for item in items]
             case BedrockEmbeddingFormat.MARENGO_30:
                 return [_VectorData.model_validate(self.data, strict=True).embedding]
+        assert_never(form)
 
 
 def reported_input_tokens(answer: BedrockEmbeddingAnswer, token_header: object) -> int | None:

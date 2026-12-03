@@ -630,7 +630,7 @@ async def _requires_reported_usage(db: AsyncSession, identity: TargetIdentity) -
     payer = identity.key_organization_id
     if payer is None or (
         identity.key_source is not EmbeddingKeySource.CONNECTION
-        and identity.provider not in {"bedrock", "google", "mistral"}
+        and identity.provider not in {"bedrock", "mistral"}
     ):
         return False
     organization = await organization_repo.get_by_id(db, payer)

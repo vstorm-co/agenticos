@@ -45,25 +45,18 @@ def _provider(*, usage: object) -> OpenAIEmbeddingProvider:
 
 class TestProviderMetering:
     @pytest.mark.parametrize(
-        ("provider", "model", "endpoint", "width"),
+        ("model", "width", "cost"),
         [
-            (
-                "google",
-                "gemini-embedding-2",
-                "https://generativelanguage.googleapis.com/v1beta/openai/embeddings",
-                3072,
-            ),
-            ("mistral", "mistral-embed", "https://api.mistral.ai/v1/embeddings", 1024),
+            ("mistral-embed", 1024, Decimal("0.000001")),
+            ("codestral-embed", 1536, Decimal("0.0000015")),
         ],
     )
-    def test_direct_provider_uses_its_key_endpoint_and_price(
-        self, provider, model, endpoint, width
-    ):
-        catalog_entry = embedding_providers.require(provider, model=model, dim=width)
+    def test_direct_mistral_uses_its_key_endpoint_and_price(self, model, width, cost):
+        catalog_entry = embedding_providers.require("mistral", model=model, dim=width)
         vector = [0.1] * width
 
         def respond(request: httpx.Request) -> httpx.Response:
-            assert str(request.url) == endpoint
+            assert str(request.url) == "https://api.mistral.ai/v1/embeddings"
             assert request.headers["authorization"] == "Bearer fixture-key"
             assert json.loads(request.content) == {
                 "model": model,
@@ -90,13 +83,13 @@ class TestProviderMetering:
                 service = EmbeddingService(
                     settings=RAGSettings(embeddings_config=EmbeddingsConfig(model=model)),
                     api_key="fixture-key",
-                    provider=provider,
+                    provider="mistral",
                     base_url=catalog_entry.base_url,
                     require_usage=True,
                 )
                 assert service.embed_query("test") == vector
             assert ledger.input_tokens == 10
-            assert ledger.total_usd > 0
+            assert ledger.total_usd == cost
 
     def test_what_a_query_embeds_is_booked_to_the_active_ledger(self):
         ledger = SpendLedger()
