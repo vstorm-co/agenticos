@@ -1,5 +1,5 @@
 ---
-source_sha: "005a2347a1d9"
+source_sha: "8b63aa14cde3"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -39,7 +39,7 @@ Un paso mostrado antes de elegir una organización o unirte a ella no se registr
 
 Inbox mantiene el mismo marco de lista, espaciado de filas, marcas de origen, tipografía de títulos y detalles y alineación adaptable de acciones en Todas, Urgentes, Resultados de rutinas, Sugerencias y Terminadas. Las terminadas conservan el estado de la decisión y la acción de recuperar elementos descartados; origen y hora también se ven en el teléfono. Los formularios de aprobación mantienen el mismo margen exterior, sus campos obligatorios y controles de permisos.
 
-Browser, Desktop y Archivos comparten el ancho del workspace: inicialmente el 55%, ajustable del 35% al 65%. Cambiar de pestaña o de pantalla completa conserva el ancho y tu elección manual de la lista de conversaciones. Los paneles de escritorio estrechos quedan dentro del chat; en teléfonos llenan la pantalla. Fuentes sigue siendo un panel compacto separado. Una cita desplaza solo su lista y conserva la posición de la conversación.
+Browser, Desktop y Archivos comparten el ancho del workspace: inicialmente el 55%, ajustable del 35% al 65%. Cambiar de pestaña o de pantalla completa conserva el ancho y tu elección manual de la lista de conversaciones. Los paneles de escritorio estrechos quedan dentro del chat; en teléfonos llenan la pantalla. Fuentes sigue siendo un panel compacto separado. Una cita desplaza solo su lista y conserva la posición de la conversación. Si te desplazas más de media pantalla por encima del mensaje más reciente, una flecha redonda sobre el cuadro de mensaje vuelve a él y sigue de nuevo la conversación.
 
 La lista de conversaciones de /chat empieza plegada en su barra, con el control para desplegarla, el chat nuevo y la búsqueda arriba. Desplegarla se recuerda para tu cuenta en este navegador hasta que vuelvas a plegarla. Al estrechar la ventana, primero se contrae la lista de conversaciones y después la navegación de la aplicación. Una barra contraída automáticamente se abre como panel superpuesto para conservar espacio para el chat y el workspace. Al ampliar la ventana se restaura la distribución sin cambiar las preferencias guardadas.
 

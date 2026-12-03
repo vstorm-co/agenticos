@@ -5,7 +5,7 @@ import { useWorkingStore } from "@/stores/working-store";
 import { onRemoteChange } from "@/lib/live-updates";
 import type { Mentionable } from "@/types/mention";
 import { useEffect, useEffectEvent, useRef, useCallback, useMemo, useState } from "react";
-import { Bot, Gauge, PhoneCall, SlidersHorizontal } from "lucide-react";
+import { ArrowDown, Bot, Gauge, PhoneCall, SlidersHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ChatMessageFile, ChatPerson } from "@/types";
 import type { PublishedModel } from "@/types/agents";
@@ -103,6 +103,7 @@ import { useMounted } from "@/hooks/use-mounted";
 import { useOnline } from "@/hooks/use-online";
 import { offlineAvailable } from "@/lib/offline/device-cache";
 import { useSlashCommands } from "@/hooks";
+import { ROUND_CHROME } from "@/components/ui/control-styles";
 import { useChatViewport } from "@/hooks/use-chat-viewport";
 import { useFocusAfterCall } from "@/hooks/use-focus-after-call";
 import { useAgentDictation } from "@/hooks/use-agent-dictation";
@@ -685,7 +686,7 @@ export function ChatContainer({
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const sentTurnSpacerRef = useRef<HTMLDivElement>(null);
   const dockRef = useRef<HTMLDivElement>(null);
-  const { dockHeight, bindScroller } = useChatViewport({
+  const { dockHeight, bindScroller, behind, jumpToLatest } = useChatViewport({
     conversationId: currentConversationId,
     messages,
     sentTurnId,
@@ -960,6 +961,8 @@ export function ChatContainer({
         bindScroller={bindScroller}
         dockRef={dockRef}
         dockHeight={dockHeight}
+        behindLatest={behind}
+        onJumpToLatest={jumpToLatest}
         sentTurnSpacerRef={sentTurnSpacerRef}
         pendingApproval={pendingApproval}
         onResumeDecisions={sendResumeDecisions}
@@ -1105,6 +1108,9 @@ interface ChatUIProps {
   bindScroller: (element: HTMLDivElement | null) => void;
   dockRef: React.RefObject<HTMLDivElement | null>;
   dockHeight: number;
+  /** Whether the newest message is well below what is in view. */
+  behindLatest?: boolean;
+  onJumpToLatest?: () => void;
   sentTurnSpacerRef: React.RefObject<HTMLDivElement | null>;
   pendingApproval?: PendingApproval | null;
   onResumeDecisions?: (decisions: Decision[], requests?: ActionRequest[]) => void;
@@ -1204,6 +1210,8 @@ function ChatUIContent({
   bindScroller,
   dockRef,
   dockHeight,
+  behindLatest = false,
+  onJumpToLatest,
   sentTurnSpacerRef,
   pendingApproval,
   onResumeDecisions,
@@ -1750,6 +1758,23 @@ function ChatUIContent({
               compact && "bg-background",
             )}
           >
+            {/* Back to the newest message, floating over the transcript just
+                above the composer, round as the phone app's own chrome is. */}
+            {behindLatest && onJumpToLatest && (
+              <button
+                type="button"
+                onClick={onJumpToLatest}
+                aria-label={t("jumpToLatest")}
+                title={t("jumpToLatest")}
+                data-chat-jump-latest
+                className={cn(
+                  ROUND_CHROME,
+                  "absolute bottom-full left-1/2 mb-2 size-9 -translate-x-1/2 [&_svg]:size-4",
+                )}
+              >
+                <ArrowDown aria-hidden />
+              </button>
+            )}
             <div data-chat-composer-region>
               {/* Findings and approval decisions sit beside the composer. */}
               {conversationId && !compact && (
