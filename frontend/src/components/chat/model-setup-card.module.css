@@ -10,25 +10,6 @@
   border-radius: 18px;
   background: var(--color-card);
 }
-.artwork {
-  height: 110px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 24px;
-  background: #6d46d7;
-}
-.key {
-  display: grid;
-  place-items: center;
-  width: 54px;
-  height: 54px;
-  border-radius: 16px;
-  color: #5934b7;
-  background: #faf7ff;
-  box-shadow: 0 5px 0 #4f29ae;
-  transform: rotate(-6deg);
-}
 .body {
   padding: 24px;
 }
@@ -123,16 +104,8 @@
   text-underline-offset: 3px;
 }
 @container model-setup (max-width: 480px) {
-  .artwork {
-    height: 76px;
-    gap: 12px;
-  }
-  .key {
-    width: 44px;
-    height: 44px;
-  }
-  .artwork > div {
-    transform: scale(0.8);
+  .artwork :global(.stage) {
+    height: 80px;
   }
   .body {
     padding: 18px;
@@ -151,11 +124,5 @@
 @media (max-width: 640px) {
   .body {
     padding: 18px;
-  }
-  .artwork {
-    gap: 10px;
-  }
-  .artwork > div {
-    transform: scale(0.85);
   }
 }

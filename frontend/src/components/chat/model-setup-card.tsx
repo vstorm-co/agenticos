@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { StartCompanions } from "@/components/onboarding/start-companions";
+import { CapabilityArt } from "@/components/agents/capability-art/capability-card";
 import { useAssistant } from "@/hooks/use-assistant";
 import { usePermissions } from "@/hooks/use-permissions";
 import { useStart } from "@/hooks/use-start";
@@ -63,11 +63,9 @@ export function ModelSetupCard({
   return (
     <div className={styles.reply}>
       <section className={styles.card} aria-label={own ? t("title") : t("memberTitle")}>
+        {/* The Discover tiles' isometric family: an agent waiting to think. */}
         <div className={styles.artwork} aria-hidden="true">
-          <span className={styles.key}>
-            <KeyRound size={26} strokeWidth={1.5} />
-          </span>
-          <StartCompanions members={["pebble", "mochi", "byte"]} />
+          <CapabilityArt id="thinking" name={t("eyebrow")} height="h-[110px] py-2" />
         </div>
         <div className={styles.body}>
           <p className={styles.label}>{t("eyebrow")}</p>
