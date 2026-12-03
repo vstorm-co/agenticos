@@ -32,7 +32,8 @@ entries:
         shows: "get_current_user refuses a deactivated account before this dependency runs, so member_repo.get without the is_active join is enough here."
     existing_tests: []
     filled_by: agent:construction_sites-filler
-    status: draft
+    status: verified
+    verified_by: agent:construction_sites-verifier
   - id: CS-002
     location:
       file: backend/app/api/deps.py
@@ -59,7 +60,8 @@ entries:
         shows: "The path variant additionally checks the organization's MFA session requirement."
     existing_tests: []
     filled_by: agent:construction_sites-filler
-    status: draft
+    status: verified
+    verified_by: agent:construction_sites-verifier
   - id: CS-003
     location:
       file: backend/app/services/access.py
@@ -84,7 +86,8 @@ entries:
         shows: "No active membership or no user means no context."
     existing_tests: []
     filled_by: agent:construction_sites-filler
-    status: draft
+    status: verified
+    verified_by: agent:construction_sites-verifier
   - id: CS-004
     location:
       file: backend/app/services/access.py
@@ -112,6 +115,11 @@ entries:
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: draft
+    disagreements:
+      - by: agent:construction_sites-verifier
+        field: evidence
+        note: "The values are right, but every ref is one line early. Use backend/app/services/access.py:368 (`if user is None or not user.is_active:`), :370 (`membership = await member_repo.get(...)`) and :371 (`if membership is None and not user.is_app_admin:`); :367 is only the user read and :369 is `return None`, which shows no membership read."
+        resolved: false
   - id: CS-005
     location:
       file: backend/app/services/access.py
@@ -141,7 +149,8 @@ entries:
       - backend/tests/integration/test_publisher_standing.py::TestWhichRoleAnAnonymousTurnBorrows::test_a_publisher_who_left_lends_nothing
       - backend/tests/integration/test_publisher_standing.py::test_a_publisher_context_is_always_flagged_a_fallback
     filled_by: agent:construction_sites-filler
-    status: draft
+    status: verified
+    verified_by: agent:construction_sites-verifier
   - id: CS-006
     location:
       file: backend/app/services/api_key.py
@@ -173,7 +182,8 @@ entries:
     existing_tests:
       - backend/tests/integration/test_mcp_oauth.py::test_an_app_admins_org_permission_grant_does_not_implicitly_gain_global_authority
     filled_by: agent:construction_sites-filler
-    status: draft
+    status: verified
+    verified_by: agent:construction_sites-verifier
   - id: CS-007
     location:
       file: backend/app/services/api_key.py
@@ -203,7 +213,8 @@ entries:
     finding_ids: [F-102]
     existing_tests: []
     filled_by: agent:construction_sites-filler
-    status: draft
+    status: verified
+    verified_by: agent:construction_sites-verifier
   - id: CS-008
     location:
       file: backend/app/services/api_runs.py
@@ -230,7 +241,8 @@ entries:
         shows: "member_context builds the same four fields from the same reads."
     existing_tests: []
     filled_by: agent:construction_sites-filler
-    status: draft
+    status: verified
+    verified_by: agent:construction_sites-verifier
   - id: CS-009
     location:
       file: backend/app/services/organization.py
@@ -258,6 +270,11 @@ entries:
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: draft
+    disagreements:
+      - by: agent:construction_sites-verifier
+        field: used_for
+        note: "[decision, attribution, audit]. install_from_library -> _copy_library_skill -> SkillService.create, where backend/app/services/skills.py:907 gates on platform_skill_write_allowed(ctx, name), which passes only because the literal owner role has Scope.ALL for agents.edit (backend/app/services/access.py:157); backend/app/services/skills.py:925 writes the audit entry's actor from ctx.subject_id."
+        resolved: false
   - id: CS-010
     location:
       file: backend/app/services/organization_secret.py
@@ -287,7 +304,8 @@ entries:
     finding_ids: [F-103]
     existing_tests: []
     filled_by: agent:construction_sites-filler
-    status: draft
+    status: verified
+    verified_by: agent:construction_sites-verifier
   - id: CS-011
     location:
       file: backend/app/commands/bootstrap.py
@@ -314,7 +332,8 @@ entries:
         shows: "Otherwise only an organization the account created and still owns is reused, or a new one is created."
     existing_tests: []
     filled_by: agent:construction_sites-filler
-    status: draft
+    status: verified
+    verified_by: agent:construction_sites-verifier
   - id: CS-012
     location:
       file: backend/app/commands/refresh_assistant.py
@@ -339,7 +358,8 @@ entries:
         shows: "first_owner_id is documented as the owner system-made rows are attributed to; it filters on role only, not on is_active."
     existing_tests: []
     filled_by: agent:construction_sites-filler
-    status: draft
+    status: verified
+    verified_by: agent:construction_sites-verifier
   - id: CS-013
     location:
       file: backend/app/commands/seed_skills.py
@@ -364,7 +384,8 @@ entries:
         shows: "The subject is member_repo.first_owner_id, which does not check is_active."
     existing_tests: []
     filled_by: agent:construction_sites-filler
-    status: draft
+    status: verified
+    verified_by: agent:construction_sites-verifier
   - id: CS-014
     location:
       file: backend/app/worker/tasks/project_tasks.py
@@ -394,7 +415,8 @@ entries:
     finding_ids: [F-101]
     existing_tests: []
     filled_by: agent:construction_sites-filler
-    status: draft
+    status: verified
+    verified_by: agent:construction_sites-verifier
   - id: CS-015
     location:
       file: backend/app/services/sandbox_connection.py
@@ -421,7 +443,8 @@ entries:
         shows: "A member's project request is one caller, so the owner context is built on behalf of any caller."
     existing_tests: []
     filled_by: agent:construction_sites-filler
-    status: draft
+    status: verified
+    verified_by: agent:construction_sites-verifier
   - id: CS-016
     location:
       file: backend/app/services/sandbox_workspace.py
@@ -449,6 +472,11 @@ entries:
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: draft
+    disagreements:
+      - by: agent:construction_sites-verifier
+        field: verdict
+        note: "suspicious, with finding_ids [F-101]. findings.yaml F-101 already names CS-016 as a source, but this entry has no finding_ids. The docstring at backend/app/services/sandbox_workspace.py:2097 explains why the teardown needs no person, not why it builds AuthContext(user_id=None, role=\"\") directly instead of AuthContext.anonymous, which backend/app/core/permissions.py:643 documents as the single constructor for a subject-less context."
+        resolved: false
   - id: CS-017
     location:
       file: backend/app/services/sandbox_workspace.py
@@ -476,6 +504,11 @@ entries:
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: draft
+    disagreements:
+      - by: agent:construction_sites-verifier
+        field: verdict
+        note: "suspicious, with finding_ids [F-101]. findings.yaml F-101 already names CS-017 as a source, but this entry has no finding_ids. The docstring at backend/app/services/sandbox_workspace.py:3327 explains why the sweep acts with no person, not why it builds AuthContext(user_id=None, role=\"\") directly instead of AuthContext.anonymous, which backend/app/core/permissions.py:643 documents as the single constructor for a subject-less context."
+        resolved: false
   - id: CS-018
     location:
       file: backend/app/services/browser_profile.py
@@ -502,7 +535,8 @@ entries:
         shows: "The resolved connection must match the stored id, organization and host, or cleanup is refused."
     existing_tests: []
     filled_by: agent:construction_sites-filler
-    status: draft
+    status: verified
+    verified_by: agent:construction_sites-verifier
   - id: CS-019
     location:
       file: backend/app/services/chatgpt_plan.py
@@ -532,7 +566,8 @@ entries:
     finding_ids: [F-103]
     existing_tests: []
     filled_by: agent:construction_sites-filler
-    status: draft
+    status: verified
+    verified_by: agent:construction_sites-verifier
   - id: CS-020
     location:
       file: backend/app/services/conversation_environment_managed_browser.py
@@ -559,7 +594,8 @@ entries:
         shows: "The resolved connection must match the stored id, organization and host."
     existing_tests: []
     filled_by: agent:construction_sites-filler
-    status: draft
+    status: verified
+    verified_by: agent:construction_sites-verifier
   - id: CS-021
     location:
       file: backend/app/services/conversation_environment_policy.py
@@ -589,6 +625,11 @@ entries:
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: draft
+    disagreements:
+      - by: agent:construction_sites-verifier
+        field: subject
+        note: "other (the environment row's owner, or the caller): owner_literal is for an owner chosen by code such as the first owner, but here the subject is the conversation environment's own user - backend/app/worker/tasks/conversation_environment_tasks.py:63 passes row.user_id, and backend/app/services/conversation_environment_policy.py:130 passes the request caller's ctx.user_id."
+        resolved: false
   - id: CS-022
     location:
       file: backend/app/services/live_browse.py
@@ -618,7 +659,8 @@ entries:
     finding_ids: [F-102]
     existing_tests: []
     filled_by: agent:construction_sites-filler
-    status: draft
+    status: verified
+    verified_by: agent:construction_sites-verifier
   - id: CS-023
     location:
       file: backend/app/services/openai_codex.py
@@ -646,7 +688,8 @@ entries:
     finding_ids: [F-103]
     existing_tests: []
     filled_by: agent:construction_sites-filler
-    status: draft
+    status: verified
+    verified_by: agent:construction_sites-verifier
   - id: CS-024
     location:
       file: backend/app/services/personal_coding.py
@@ -676,7 +719,8 @@ entries:
     finding_ids: [F-103]
     existing_tests: []
     filled_by: agent:construction_sites-filler
-    status: draft
+    status: verified
+    verified_by: agent:construction_sites-verifier
   - id: CS-025
     location:
       file: backend/app/services/agent.py
@@ -706,7 +750,8 @@ entries:
     finding_ids: [F-102]
     existing_tests: []
     filled_by: agent:construction_sites-filler
-    status: draft
+    status: verified
+    verified_by: agent:construction_sites-verifier
   - id: CS-026
     location:
       file: backend/app/services/agent_chat.py
@@ -734,7 +779,8 @@ entries:
     finding_ids: [F-102]
     existing_tests: []
     filled_by: agent:construction_sites-filler
-    status: draft
+    status: verified
+    verified_by: agent:construction_sites-verifier
   - id: CS-027
     location:
       file: backend/app/services/agent_runner.py
@@ -762,6 +808,11 @@ entries:
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: draft
+    disagreements:
+      - by: agent:construction_sites-verifier
+        field: verdict
+        note: "suspicious (consistency): the docstring explains the owner rebuild, key_scopes and the publisher-fallback flag, but not why is_app_admin is dropped. backend/app/services/access.py:351 shows member_context carries is_app_admin, and backend/app/core/permissions.py:747 shows the flag grants every permission, so an app-admin owner's run resumed by someone else loses authority it started with. Same class as F-102; consider adding CS-027 to its source_ids."
+        resolved: false
   - id: CS-028
     location:
       file: backend/app/services/agent_session.py
@@ -790,6 +841,11 @@ entries:
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: draft
+    disagreements:
+      - by: agent:construction_sites-verifier
+        field: used_for
+        note: "[decision, attribution]: backend/app/services/agent_session.py:750 passes this context to runner.answer, which resumes the run, and backend/app/services/agent_runner.py:4003 returns this same context as the run's own when the answerer is the run's person, so the resumed run acts and is attributed under it (as CS-026's run context is)."
+        resolved: false
   - id: CS-029
     location:
       file: backend/app/services/assistant.py
@@ -816,7 +872,8 @@ entries:
         shows: "A caller with its own ctx uses the installer context instead of the caller's."
     existing_tests: []
     filled_by: agent:construction_sites-filler
-    status: draft
+    status: verified
+    verified_by: agent:construction_sites-verifier
   - id: CS-030
     location:
       file: backend/app/services/chat_cost_visibility.py
@@ -843,7 +900,8 @@ entries:
         shows: "A non-member who is not app admin is refused; an app admin is accepted with no role, as in get_auth_context."
     existing_tests: []
     filled_by: agent:construction_sites-filler
-    status: draft
+    status: verified
+    verified_by: agent:construction_sites-verifier
   - id: CS-031
     location:
       file: backend/app/services/conversation.py
@@ -872,6 +930,15 @@ entries:
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: draft
+    disagreements:
+      - by: agent:construction_sites-verifier
+        field: origin
+        note: "other (request and agent_tool): besides the chat socket, ConversationService.visible_project_ids calls this with no reader from backend/app/services/conversation_search.py:92, which the conversation_search capability reaches during a run with the audience's user_id at backend/app/agents/capabilities/conversation_search/_toolset.py:160."
+        resolved: false
+      - by: agent:construction_sites-verifier
+        field: membership_rechecked
+        note: "no: backend/app/services/conversation.py:1012 reads member_repo.get, which does not join User.is_active (backend/app/repositories/member.py:72), and on the conversation_search tool path (backend/app/services/conversation_search.py:92) nothing re-authenticates the person, so a member deactivated mid-run still has their project chats searched. No cited evidence shows a deactivated account refused. Proposed finding F-616."
+        resolved: false
   - id: CS-032
     location:
       file: backend/app/services/eval_suite.py
@@ -900,6 +967,11 @@ entries:
       - backend/tests/integration/test_publisher_standing.py::test_only_publisher_context_sets_the_fallback_flag
     filled_by: agent:construction_sites-filler
     status: draft
+    disagreements:
+      - by: agent:construction_sites-verifier
+        field: verdict
+        note: "suspicious (consistency): the cited test and docstring explain subject_is_publisher_fallback, but nothing explains dropping is_app_admin, which backend/app/services/access.py:351 (member_context) carries and backend/app/core/permissions.py:747 turns into every permission. Same class as F-102; consider adding CS-032 to its source_ids."
+        resolved: false
   - id: CS-033
     location:
       file: backend/app/services/shipped_agents.py
@@ -924,7 +996,8 @@ entries:
         shows: "The subject is member_repo.first_owner_id, chosen by code."
     existing_tests: []
     filled_by: agent:construction_sites-filler
-    status: draft
+    status: verified
+    verified_by: agent:construction_sites-verifier
   - id: CS-034
     location:
       file: backend/app/services/shipped_agents.py
@@ -949,7 +1022,8 @@ entries:
         shows: "The subject is member_repo.first_owner_id, chosen by code."
     existing_tests: []
     filled_by: agent:construction_sites-filler
-    status: draft
+    status: verified
+    verified_by: agent:construction_sites-verifier
   - id: CS-035
     location:
       file: backend/app/services/system_agents.py
@@ -977,6 +1051,11 @@ entries:
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: draft
+    disagreements:
+      - by: agent:construction_sites-verifier
+        field: evidence
+        note: "The values are right, but the third ref is off: backend/app/services/system_agents.py:97 is the closing docstring quote. The call is at backend/app/services/system_agents.py:100 (`await self._adopt(existing, system_agent(key), organization_id=organization_id)`)."
+        resolved: false
   - id: CS-036
     location:
       file: backend/app/services/system_agents.py
@@ -1002,6 +1081,11 @@ entries:
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: draft
+    disagreements:
+      - by: agent:construction_sites-verifier
+        field: evidence
+        note: "The values are right, but the second ref is off: backend/app/services/system_agents.py:101 is `return existing`. ensure reads member_repo.first_owner_id at backend/app/services/system_agents.py:103 and passes it to _create at :108-109."
+        resolved: false
   - id: CS-037
     location:
       file: backend/app/services/agent_trigger.py
@@ -1029,7 +1113,8 @@ entries:
     existing_tests:
       - backend/tests/integration/test_publisher_standing.py::test_only_publisher_context_sets_the_fallback_flag
     filled_by: agent:construction_sites-filler
-    status: draft
+    status: verified
+    verified_by: agent:construction_sites-verifier
   - id: CS-038
     location:
       file: backend/app/services/agent_trigger.py
@@ -1060,6 +1145,19 @@ entries:
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: draft
+    disagreements:
+      - by: agent:construction_sites-verifier
+        field: equivalent_constructor
+        note: "_creator_context; backend/app/services/agent_trigger.py:3869 builds the fire's own context for the same creator with the same get_active read (3862) and also without is_app_admin, so delivery under the creator's fire authority compares with it, not with member_context."
+        resolved: false
+      - by: agent:construction_sites-verifier
+        field: verdict
+        note: "intentional_difference (not suspicious, and not a source of F-102); backend/app/services/agent_trigger.py:3869 shows the fire itself runs without is_app_admin, so delivery dropping it is consistent with the fire it delivers; the missing routine_id and stand-in flags change no decision here, because agents.get (4165) and ConversationService.get_conversation (4190) never read routine_id, fired_as_creator or subject_is_publisher_fallback (no such read in services/access.py or services/conversation.py)."
+        resolved: false
+      - by: agent:construction_sites-verifier
+        field: rationale
+        note: "Inaccurate: 'Today only agents.get reads it' - backend/app/services/agent_trigger.py:4197 passes ctx=ctx to ConversationService.get_conversation, whose _may_write (conversation.py:1163) uses it for project access when the target conversation is in a project."
+        resolved: false
   - id: CS-039
     location:
       file: backend/app/services/follow_ups.py
@@ -1089,6 +1187,11 @@ entries:
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: draft
+    disagreements:
+      - by: agent:construction_sites-verifier
+        field: used_for
+        note: "[decision, attribution]; backend/app/services/follow_ups.py:199 passes ctx to runner.prepare, which creates the auxiliary follow-ups run with user_id=ctx.user_id (backend/app/services/agent_runner.py:5204), so the context also names whom the run is attributed to."
+        resolved: false
   - id: CS-040
     location:
       file: backend/app/services/routine_authority.py
@@ -1115,7 +1218,8 @@ entries:
         shows: "The module docstring says role changes take effect before the next tool and a changed role requires a fresh run."
     existing_tests: []
     filled_by: agent:construction_sites-filler
-    status: draft
+    status: verified
+    verified_by: agent:construction_sites-verifier
   - id: CS-041
     location:
       file: backend/app/services/routine_authority.py
@@ -1144,7 +1248,8 @@ entries:
         shows: "The module docstring says role changes and revoked run grants take effect before the next tool."
     existing_tests: []
     filled_by: agent:construction_sites-filler
-    status: draft
+    status: verified
+    verified_by: agent:construction_sites-verifier
   - id: CS-042
     location:
       file: backend/app/services/routine_authority.py
@@ -1171,7 +1276,8 @@ entries:
         shows: "The module docstring says lost consent takes effect before the next tool."
     existing_tests: []
     filled_by: agent:construction_sites-filler
-    status: draft
+    status: verified
+    verified_by: agent:construction_sites-verifier
   - id: CS-043
     location:
       file: backend/app/services/virtual_tables/triggers.py
@@ -1201,6 +1307,11 @@ entries:
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: draft
+    disagreements:
+      - by: agent:construction_sites-verifier
+        field: subject
+        note: "publisher; backend/app/services/virtual_tables/triggers.py:164 (switch_on docstring) says the trigger subscribes a version just published 'as its publisher', and :206 stores execution_principal_user_id=ctx.subject_id of that publishing request."
+        resolved: false
   - id: CS-044
     location:
       file: backend/app/services/channel_link.py
@@ -1228,6 +1339,11 @@ entries:
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: draft
+    disagreements:
+      - by: agent:construction_sites-verifier
+        field: verdict
+        note: "suspicious (extend F-102); backend/app/services/channel_link.py:306 drops is_app_admin, which get_auth_context carries (backend/app/api/deps.py:1541), and the docstring at :296 explains only the per-organization rebuild, not the dropped flag; an app admin's profile page lists fewer agents than the same admin sees elsewhere, the F-102 inconsistency."
+        resolved: false
   - id: CS-045
     location:
       file: backend/app/services/channels/mentions.py
@@ -1255,6 +1371,11 @@ entries:
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: draft
+    disagreements:
+      - by: agent:construction_sites-verifier
+        field: verdict
+        note: "suspicious (extend F-102); backend/app/services/channels/mentions.py:813 drops is_app_admin, which member_context sets (backend/app/services/access.py:351), and the docstring (mentions.py:782-806) explains get_active and the fallback only; nothing says why a linked app admin runs a channel turn without the flag, so the dropped flag has no cited reason."
+        resolved: false
   - id: CS-046
     location:
       file: backend/app/services/channels/prompts.py
@@ -1282,6 +1403,15 @@ entries:
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: draft
+    disagreements:
+      - by: agent:construction_sites-verifier
+        field: used_for
+        note: "[decision, attribution, audit]; the context returned to backend/app/services/channels/prompts.py:465 is passed to _decide, where ApprovalService.decide(ctx, ...) (prompts.py:735) records decided_by_user_id=ctx.subject_id and the decision's actor (backend/app/services/approvals.py:602, :606), and runner.resume(ctx, ...) (prompts.py:742) continues the run with it."
+        resolved: false
+      - by: agent:construction_sites-verifier
+        field: verdict
+        note: "suspicious (extend F-102); backend/app/services/channels/prompts.py:155 drops is_app_admin, which member_context sets (backend/app/services/access.py:351); the docstring at :144 does not explain it, so an app admin deciding an approval from a chat button gets a narrower context than in the console."
+        resolved: false
   - id: CS-047
     location:
       file: backend/app/services/channels/prompts.py
@@ -1311,6 +1441,11 @@ entries:
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: draft
+    disagreements:
+      - by: agent:construction_sites-verifier
+        field: used_for
+        note: "[decision] (not tenant_only); in parked_calls the reader's user_id decides what the chat message shows: backend/app/services/agent_runner.py:8608 hidden_fields returns nothing hidden when _own_run(ctx, run.user_id) holds (backend/app/services/approvals.py:452, :104), and agent_runner.py:8612 described_for keeps the platform-call description only for the run's own person; the unhidden tool_args are then posted to the chat (backend/app/services/channels/prompts.py:353 onwards). The rationale's 'the context decides nothing' does not hold."
+        resolved: false
   - id: CS-048
     location:
       file: backend/app/services/notification_delivery.py
@@ -1339,7 +1474,8 @@ entries:
         shows: "The context decides whether the notification is still visible through gate_for."
     existing_tests: []
     filled_by: agent:construction_sites-filler
-    status: draft
+    status: verified
+    verified_by: agent:construction_sites-verifier
   - id: CS-049
     location:
       file: backend/app/services/voice/session.py
@@ -1370,6 +1506,15 @@ entries:
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: draft
+    disagreements:
+      - by: agent:construction_sites-verifier
+        field: membership_rechecked
+        note: "yes; the only non-anonymous caller without an auth_token is the outbound telephone call, and its heartbeat reauthorize calls live_contact before still_allowed (backend/app/services/telephony/runtime.py:459-460); live_contact rebuilds the member with acting_member (runtime.py:63), i.e. member_context's get_active, and raises when it is None (runtime.py:65), so a member deactivated mid-call is refused at the next heartbeat. Console callers re-check the token (voice/session.py:155) and embed callers are anonymous (backend/app/services/voice/embed.py:48)."
+        resolved: false
+      - by: agent:construction_sites-verifier
+        field: verdict
+        note: "suspicious, but on a different basis and with a new finding F-631 instead of F-103: deactivation is caught (see membership_rechecked note); what survives is is_app_admin, copied from the call's stored context when there is no token (backend/app/services/voice/session.py:154), so an app admin revoked mid-telephone-call keeps the flag until hang-up, contrary to the comment at voice/session.py:152-153."
+        resolved: false
   - id: CS-050
     location:
       file: backend/app/services/voice/session.py
@@ -1396,7 +1541,8 @@ entries:
         shows: "The socket organization dependency refuses a caller with no membership at the handshake."
     existing_tests: []
     filled_by: agent:construction_sites-filler
-    status: draft
+    status: verified
+    verified_by: agent:construction_sites-verifier
   - id: CS-051
     location:
       file: backend/app/services/workflow_execution/dispatcher.py
@@ -1423,7 +1569,8 @@ entries:
         shows: "The membership is read with member_repo.get_active on every dispatch."
     existing_tests: []
     filled_by: agent:construction_sites-filler
-    status: draft
+    status: verified
+    verified_by: agent:construction_sites-verifier
   - id: CS-052
     location:
       file: backend/app/services/workflow_execution/failure.py
@@ -1450,7 +1597,8 @@ entries:
         shows: "The context decides WORKFLOWS_RUN on the error workflow through resolve_access."
     existing_tests: []
     filled_by: agent:construction_sites-filler
-    status: draft
+    status: verified
+    verified_by: agent:construction_sites-verifier
   - id: CS-053
     location:
       file: backend/app/services/workflow_exposure.py
@@ -1477,7 +1625,8 @@ entries:
         shows: "The comment says this context only admits the run."
     existing_tests: []
     filled_by: agent:construction_sites-filler
-    status: draft
+    status: verified
+    verified_by: agent:construction_sites-verifier
   - id: CS-054
     location:
       file: backend/app/services/workflow_run_socket.py
@@ -1504,7 +1653,8 @@ entries:
         shows: "member_context builds the same four fields from the same reads."
     existing_tests: []
     filled_by: agent:construction_sites-filler
-    status: draft
+    status: verified
+    verified_by: agent:construction_sites-verifier
   - id: CS-055
     location:
       file: backend/app/workflows/nodes/notification_send/_handler.py
@@ -1531,7 +1681,8 @@ entries:
         shows: "The context decides WORKFLOWS_VIEW on the workflow through resolve_access."
     existing_tests: []
     filled_by: agent:construction_sites-filler
-    status: draft
+    status: verified
+    verified_by: agent:construction_sites-verifier
   - id: CS-056
     location:
       file: backend/app/services/proactive/_nightly.py
@@ -1561,6 +1712,11 @@ entries:
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: draft
+    disagreements:
+      - by: agent:construction_sites-verifier
+        field: verdict
+        note: "suspicious (consistency, see proposed F-646). The only difference from member_context (backend/app/services/access.py:347) is the dropped is_app_admin, and no cited line says why: backend/app/services/proactive/_nightly.py:329 explains whom the look runs as, not the omission, and nothing else in _nightly.py mentions app admins. It narrows authority, so it cannot widen access."
+        resolved: false
   - id: CS-057
     location:
       file: backend/app/services/proactive/_personal.py
@@ -1588,6 +1744,15 @@ entries:
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: draft
+    disagreements:
+      - by: agent:construction_sites-verifier
+        field: used_for
+        note: "[decision, attribution, data_routing]. The context is handed to PersonalModel (backend/app/services/proactive/_personal.py:264), whose read calls thinker.think with it (_personal.py:75), and think records the run under ctx.user_id (backend/app/services/proactive/_thinker.py:250)."
+        resolved: false
+      - by: agent:construction_sites-verifier
+        field: verdict
+        note: "intentional_difference, but no cited evidence explains the one difference from member_context, the dropped is_app_admin: _nightly.py:329 only says whom the look is for. The module docstring backend/app/services/proactive/_personal.py:1 ('Membership-private ... assistance') would support it; cite it, or the verdict is suspicious."
+        resolved: false
   - id: CS-058
     location:
       file: backend/app/services/proactive/_personal.py
@@ -1615,6 +1780,11 @@ entries:
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: draft
+    disagreements:
+      - by: agent:construction_sites-verifier
+        field: verdict
+        note: "intentional_difference, but no cited evidence explains the one difference from member_context, the dropped is_app_admin. The module docstring backend/app/services/proactive/_personal.py:1 ('Membership-private ... assistance') would support it; cite it, or the verdict is suspicious."
+        resolved: false
   - id: CS-059
     location:
       file: backend/app/services/proactive/_role_pack.py
@@ -1642,6 +1812,11 @@ entries:
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: draft
+    disagreements:
+      - by: agent:construction_sites-verifier
+        field: verdict
+        note: "suspicious (consistency, see proposed F-646). backend/app/services/proactive/_role_pack.py:23 says the routines are made 'the way the routine dialog makes them', but the dialog's request context (get_auth_context, backend/app/api/deps.py:1541) carries is_app_admin and this one drops it, with no line saying why. Narrowing only."
+        resolved: false
   - id: CS-060
     location:
       file: backend/app/services/proactive/_watch.py
@@ -1668,7 +1843,8 @@ entries:
         shows: "The fired_as_creator docstring says a schedule acting as its creator may use their memory and own MCP connections."
     existing_tests: []
     filled_by: agent:construction_sites-filler
-    status: draft
+    status: verified
+    verified_by: agent:construction_sites-verifier
   - id: CS-061
     location:
       file: backend/app/services/knowledge_gaps.py
@@ -1699,6 +1875,15 @@ entries:
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: draft
+    disagreements:
+      - by: agent:construction_sites-verifier
+        field: rationale
+        note: "Verdict suspicious agreed, but the path is wrong. The request path refuses an API key or impersonation before queueing (backend/app/services/knowledge_gaps.py:1722; the docstring at :1710 says why). The key case comes from an improvement session: improvement_pipeline.py:558 enqueues ClassifyGaps with only ctx.user_id, where ctx came from job_context with the session's actor_api_key_id (backend/app/services/improvement_pipeline.py:1726), so the classification drops the key's scopes. F-104's evidence should cite that path."
+        resolved: false
+      - by: agent:construction_sites-verifier
+        field: used_for
+        note: "[decision, attribution]. The classifier runs as the caller, 'metered, checked against budgets and listed in Activity' (backend/app/services/knowledge_gaps.py:1706)."
+        resolved: false
   - id: CS-062
     location:
       file: backend/app/services/project_workspace_transfer.py
@@ -1725,7 +1910,8 @@ entries:
         shows: "A missing membership or inactive user refuses the transfer."
     existing_tests: []
     filled_by: agent:construction_sites-filler
-    status: draft
+    status: verified
+    verified_by: agent:construction_sites-verifier
   - id: CS-063
     location:
       file: backend/app/services/change_feed.py
@@ -1753,6 +1939,11 @@ entries:
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: draft
+    disagreements:
+      - by: agent:construction_sites-verifier
+        field: verdict
+        note: "matches_constructor agreed, but the claim it rests on, that the handshake already requires a membership (so refusing an app admin who is not a member matches), has no evidence. backend/app/api/deps.py:2321 shows get_active_organization_ws closing the socket with 4003 for a non-member; add it."
+        resolved: false
   - id: CS-064
     location:
       file: backend/app/services/console_experience.py
@@ -1780,6 +1971,11 @@ entries:
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: draft
+    disagreements:
+      - by: agent:construction_sites-verifier
+        field: verdict
+        note: "intentional_difference. An app admin who is not a member and names the organization is refused with NotFoundError (backend/app/services/console_experience.py:63), where get_auth_context accepts them (backend/app/api/deps.py:1536). The deployment branch at :77 is reached only when no organization is named, so that ref does not show what it says. The reason is that the promotion reads the member row's own onboarding fields (:71, :98)."
+        resolved: false
   - id: CS-065
     location:
       file: backend/app/services/onboarding.py
@@ -1806,7 +2002,8 @@ entries:
         shows: "The teammate's context only computes the agents they can reach."
     existing_tests: []
     filled_by: agent:construction_sites-filler
-    status: draft
+    status: verified
+    verified_by: agent:construction_sites-verifier
   - id: CS-066
     location:
       file: backend/app/services/portability/transfers.py
@@ -1833,7 +2030,8 @@ entries:
         shows: "A missing membership or inactive user refuses the transfer."
     existing_tests: []
     filled_by: agent:construction_sites-filler
-    status: draft
+    status: verified
+    verified_by: agent:construction_sites-verifier
   - id: CS-067
     location:
       file: backend/app/services/retention.py
@@ -1861,6 +2059,11 @@ entries:
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: draft
+    disagreements:
+      - by: agent:construction_sites-verifier
+        field: verdict
+        note: "suspicious, finding_ids [F-101]. F-101 already lists CS-067 in source_ids. backend/app/core/permissions.py:643 names AuthContext.anonymous as the single subject-less constructor, and retention.py:1 does not say why the sweep bypasses it (it also uses role \"\" where anonymous uses \"anonymous\", permissions.py:521). used_for tenant_only agreed."
+        resolved: false
   - id: CS-068
     location:
       file: backend/app/services/retention.py
@@ -1886,3 +2089,8 @@ entries:
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: draft
+    disagreements:
+      - by: agent:construction_sites-verifier
+        field: verdict
+        note: "suspicious, finding_ids [F-101]. F-101 already lists CS-068 in source_ids. backend/app/core/permissions.py:643 names AuthContext.anonymous as the single subject-less constructor, and retention.py:1 does not say why the sweep bypasses it (role \"\" here, \"anonymous\" there, permissions.py:521)."
+        resolved: false

@@ -29,7 +29,8 @@ entries:
       - backend/tests/test_memory_self_service.py::TestReadingSomebodyElses::test_an_org_owner_may_not_read_a_colleagues_memory
       - backend/tests/test_memory_self_service.py::TestReadingSomebodyElses::test_an_app_admin_may_naming_the_tenant_and_the_person
     filled_by: agent:proactive-filler
-    status: draft
+    status: verified
+    verified_by: agent:proactive-verifier
     evidence:
       - ref: "backend/app/services/memory/facade.py:292"
         shows: "Only ctx.is_app_admin is read; every other caller gets AuthorizationError."
@@ -63,7 +64,8 @@ entries:
       - backend/tests/test_memory_service.py::TestForgettingAPerson::test_erasing_somebody_else_needs_members_manage
       - backend/tests/test_memory_service.py::TestForgettingAPerson::test_a_member_manager_may_erase_a_colleague
     filled_by: agent:proactive-filler
-    status: draft
+    status: verified
+    verified_by: agent:proactive-verifier
     evidence:
       - ref: "backend/app/services/memory/facade.py:493"
         shows: "Self (ctx.user_id == user_id) passes unconditionally; otherwise ctx.has(MEMBERS_MANAGE) is required."
@@ -120,6 +122,30 @@ entries:
         shows: "share_memory turns ShareRefused into a tool message, so the caller sees a tool error."
       - ref: "backend/app/services/memory/extraction.py:181"
         shows: "Background memory extraction skips key-scoped runs, while this path does not consider the run's key scopes."
+    disagreements:
+      - by: agent:proactive-verifier
+        field: monotonic
+        note: >-
+          My value: true. No added authority gives less access here. The refusal when
+          acting_member returns None (backend/app/services/memory/_runtime.py:168) applies
+          to every non-member alike, app admin or not, so it is a precondition, not a
+          case where more authority refuses; for an active member, app admin only adds
+          (backend/app/services/access.py:351 sets is_app_admin=user.is_app_admin, and
+          backend/app/core/permissions.py:747 then holds every permission at Scope.ALL),
+          and a project grant only widens through resolve_access
+          (backend/app/services/memory/_runtime.py:177). With true, forbid_condition
+          would be dropped.
+        resolved: false
+      - by: agent:proactive-verifier
+        field: on_refusal
+        note: >-
+          I agree with tool_error, but the cited evidence line does not show it:
+          backend/app/agents/capabilities/memory_files/_toolset.py:519 is the call to
+          memory_store.runtime.share; the conversion to a tool message is
+          backend/app/agents/capabilities/memory_files/_toolset.py:527
+          (except ShareRefused as refused: return f"Not shared: {refused}"), and line 480
+          for correct. Re-point the evidence ref.
+        resolved: false
   - id: R-004
     name: personal_connection_owner
     location:
@@ -146,7 +172,8 @@ entries:
       - backend/tests/test_personal_model_keys.py::test_personal_connections_cannot_be_managed_as_a_publisher_fallback
       - backend/tests/api/test_personal_model_keys.py::test_impersonated_requests_cannot_manage_the_subjects_personal_model_keys
     filled_by: agent:proactive-filler
-    status: draft
+    status: verified
+    verified_by: agent:proactive-verifier
     evidence:
       - ref: "backend/app/services/personal_model_key.py:37"
         shows: "An active impersonation (request) refuses, alongside run_impersonated() on the next line for runs."
@@ -202,6 +229,22 @@ entries:
         shows: "The module docstring says the floor is chosen on purpose so the answer does not move with the publisher's role."
       - ref: "backend/app/commands/audit_skill_bindings.py:182"
         shows: "The result is a BindingStatus or None that the caller turns into a report line; nothing is refused."
+    disagreements:
+      - by: agent:commands-verifier
+        field: evidence
+        note: >-
+          I agree with every judgment field (kind composite, inputs
+          [resource_state, ownership, grant], monotonic true, on_refusal
+          returns_false, target_milestone M4), but the evidence for the grant
+          input does not point at a line that shows it. The ref
+          backend/app/commands/audit_skill_bindings.py:174 is the `db,`
+          argument of the get_level call. The lines that show the rule are
+          backend/app/commands/audit_skill_bindings.py:173 (`level = await
+          resource_grant_repo.get_level(`, keyed on subject_user_id=publisher_id
+          at :176) and backend/app/commands/audit_skill_bindings.py:180
+          (`if level is not None: return None`). My value: replace :174 with
+          :173 and :180.
+        resolved: false
   - id: R-006
     name: live_browse.access_for
     location:
@@ -237,7 +280,8 @@ entries:
       - backend/tests/test_live_browse.py::TestAKeyOnTheLiveView::test_a_key_never_sees_a_person_s_own_browse
       - backend/tests/test_live_browse.py::TestAKeyOnTheLiveView::test_an_impersonating_administrator_is_not_the_browse_s_person
     filled_by: agent:sandbox-filler
-    status: draft
+    status: verified
+    verified_by: agent:sandbox-verifier
     evidence:
       - ref: "backend/app/services/live_browse.py:374"
         shows: "A key caller is refused a personal browse, another tenant's browse, or any browse without runs:view in its own scopes."
@@ -287,6 +331,11 @@ entries:
       - backend/tests/test_mcp_app_approval.py::test_an_approved_action_is_claimed_before_returning
     filled_by: agent:sandbox-filler
     status: draft
+    disagreements:
+      - by: agent:sandbox-verifier
+        field: inputs
+        note: "[other_relation, role_perm, resource_state, app_admin]. The decider check reads the approver's app admin flag as a separate path: backend/app/services/access.py:371 (`if membership is None and not user.is_app_admin:`) accepts an app admin who is not a member of the organization, and backend/app/core/permissions.py:747 (`if self.is_app_admin:`) then gives that context approvals:decide, so an action approved by a non-member app admin passes backend/app/services/mcp_app_approval.py:137."
+        resolved: false
     evidence:
       - ref: "backend/app/services/mcp_app_approval.py:76"
         shows: "A context without a user is refused."
@@ -331,6 +380,19 @@ entries:
       - backend/tests/test_connected_accounts.py::test_org_consent_rechecks_current_authority_before_exchanging_a_code
     filled_by: agent:sandbox-filler
     status: draft
+    disagreements:
+      - by: agent:sandbox-verifier
+        field: target_milestone
+        note: "M5. The rule decides who may complete a consent (the initiator relation at backend/app/services/mcp_connection.py:2318 plus a fresh mcp:manage at :2329); it reads no owner_user_id, visibility or grant of the connection row (no resolve_access/accessible_ids in this branch), and the README lists consent under M5."
+        resolved: false
+      - by: agent:sandbox-verifier
+        field: on_refusal
+        note: "Not authorization_error. The refusal is OAuthError (backend/app/agents/mcp_oauth.py:89, a plain Exception subclass, not AuthorizationError), and backend/app/api/routes/v1/me_mcp_connections.py:139 (`return McpOAuthCallbackResult(ok=False, error=str(exc))`) turns it into an HTTP 200 body with ok=false, as the entry's own description says. Closest enum value: returns_false (the caller sees a false result, not an error); otherwise the enum lacks a value for this."
+        resolved: false
+      - by: agent:sandbox-verifier
+        field: inputs
+        note: "[other_relation, credential_type, role_perm, app_admin]. The authority is rebuilt with decider_context at backend/app/services/mcp_connection.py:2324, which accepts a non-member app admin (backend/app/services/access.py:371) and gives that context mcp:manage (backend/app/core/permissions.py:747), so an app admin initiator passes :2329 without membership."
+        resolved: false
     evidence:
       - ref: "backend/app/services/mcp_connection.py:2318"
         shows: "The acting user must equal the consent's initiator, after the browser nonce digest matched."
@@ -368,7 +430,8 @@ entries:
       - backend/tests/test_mcp_listing.py::test_a_key_without_personal_run_scope_does_not_read_personal_accounts
       - backend/tests/test_mcp_listing.py::test_approved_custom_org_server_is_discoverable_without_org_management
     filled_by: agent:sandbox-filler
-    status: draft
+    status: verified
+    verified_by: agent:sandbox-verifier
     evidence:
       - ref: "backend/app/services/mcp_listing.py:172"
         shows: "Organization connections are listed only with mcp:manage, or for the organization_only gallery pass."
@@ -408,7 +471,8 @@ entries:
       - backend/tests/test_sandbox_workspace.py::TestWorkspacesAreScopedToTheirReader::test_a_projects_workspace_is_not_read_by_id_even_by_an_operator
       - backend/tests/integration/test_workspace_visibility.py::TestWhatAnOperatorSees::test_every_workspace_in_the_organization
     filled_by: agent:sandbox-filler
-    status: draft
+    status: verified
+    verified_by: agent:sandbox-verifier
     evidence:
       - ref: "backend/app/services/sandbox_workspace.py:2199"
         shows: "The listing passes see_all from this check to list_for_reader."
@@ -445,7 +509,8 @@ entries:
     existing_tests:
       - backend/tests/test_conversation_environment_policy.py::test_impersonated_run_lineage_cannot_inherit_personal_browser_authentication
     filled_by: agent:sandbox-filler
-    status: draft
+    status: verified
+    verified_by: agent:sandbox-verifier
     evidence:
       - ref: "backend/app/services/conversation_environment_policy.py:288"
         shows: "Private means no project and no edit share on the conversation."
@@ -480,7 +545,8 @@ entries:
     existing_tests:
       - backend/tests/test_browser_profile.py::test_impersonation_cannot_create_or_read_a_persons_profile
     filled_by: agent:sandbox-filler
-    status: draft
+    status: verified
+    verified_by: agent:sandbox-verifier
     evidence:
       - ref: "backend/app/services/browser_profile.py:87"
         shows: "refuse_binding_while_impersonating is called before the explicit checks."
@@ -514,7 +580,8 @@ entries:
     existing_tests:
       - backend/tests/test_workflow_registry_service.py::TestCreate::test_creating_without_the_permission_is_refused
     filled_by: agent:workflows-filler
-    status: draft
+    status: verified
+    verified_by: agent:workflows-verifier
     evidence:
       - ref: "backend/app/services/workflow_registry.py:475"
         shows: "Without workflows:create the call raises AuthorizationError."
@@ -549,7 +616,8 @@ entries:
     existing_tests:
       - backend/tests/integration/test_workflow_preparation.py::test_prepare_requires_edit_authority_before_creating_resources
     filled_by: agent:workflows-filler
-    status: draft
+    status: verified
+    verified_by: agent:workflows-verifier
     evidence:
       - ref: "backend/app/services/workflow_registry.py:532"
         shows: "Without workflows:edit the call raises AuthorizationError before anything is created."
@@ -583,7 +651,8 @@ entries:
       - backend/tests/api/test_workflow_run_routes.py::TestGraphRoute::test_a_key_that_may_not_list_members_reads_the_decision_without_its_decider
       - backend/tests/api/test_workflow_run_routes.py::TestNodesRoute::test_an_approval_step_says_who_decided_and_when
     filled_by: agent:workflows-filler
-    status: draft
+    status: verified
+    verified_by: agent:workflows-verifier
     evidence:
       - ref: "backend/app/services/workflow_execution/facade.py:1249"
         shows: "decided_by_name is filled only when ctx holds members:view, otherwise None."
@@ -616,7 +685,8 @@ entries:
       - backend/tests/integration/test_workflow_exposures.py::TestOutlook::test_naming_a_shared_mailbox_needs_the_permission_to_manage_connections
       - backend/tests/integration/test_workflow_exposures.py::TestOutlook::test_a_shared_mailbox_stops_starting_runs_once_its_publisher_loses_mcp_manage
     filled_by: agent:workflows-filler
-    status: draft
+    status: verified
+    verified_by: agent:workflows-verifier
     evidence:
       - ref: "backend/app/services/workflow_exposure.py:622"
         shows: "No mailbox, or mcp:manage, passes; otherwise the next lines refuse."
@@ -653,7 +723,8 @@ entries:
       - backend/tests/integration/test_workflow_exposures.py::TestChannelMessages::test_listening_to_a_bot_needs_channels_manage
       - backend/tests/integration/test_workflow_exposures.py::TestChannelMessages::test_a_listener_whose_publisher_lost_channels_manage_starts_nothing
     filled_by: agent:workflows-filler
-    status: draft
+    status: verified
+    verified_by: agent:workflows-verifier
     evidence:
       - ref: "backend/app/workflows/nodes/_channels.py:90"
         shows: "Without channels:manage the helper returns None, the same as a missing bot."
@@ -688,7 +759,8 @@ entries:
     existing_tests:
       - backend/tests/test_python_workflow_action_bindings.py::test_a_computed_table_name_does_not_hide_create_permission_or_fixed_columns
     filled_by: agent:workflows-filler
-    status: draft
+    status: verified
+    verified_by: agent:workflows-verifier
     evidence:
       - ref: "backend/app/workflows/nodes/table_create/_handler.py:53"
         shows: "Without tables:create the step's config gets the problem 'You cannot create tables'."
@@ -744,6 +816,18 @@ entries:
         shows: "_may_edit_table passes on tables:edit at any scope, otherwise on an edit grant on the board's table."
       - ref: "backend/app/services/tasks.py:176"
         shows: "TaskService.ensure_board turns a refusal into NotFoundError."
+    disagreements:
+      - by: agent:routines-verifier
+        field: inputs
+        note: >-
+          My value: [credential_type, role_perm, ownership, other_relation, grant, scope,
+          app_admin]. The ctx.has(...) calls at task_access.py:21, :23 and :68 read
+          is_app_admin through AuthContext.permissions (backend/app/core/permissions.py:747
+          gives an app admin every permission at ALL), so an app admin passes an
+          organization board and _may_edit_table on the role layer; the
+          forbid_condition itself names the app-admin flag. R-024, R-026 and R-027 list
+          app_admin for the same ctx.has read.
+        resolved: false
   - id: R-020
     name: task_access.board_manages
     location:
@@ -785,6 +869,17 @@ entries:
         shows: "A group board needs the caller to be the group's lead."
       - ref: "backend/app/services/task_access.py:115"
         shows: "A project board needs project.owner_user_id == ctx.user_id; grants on the project are not read."
+    disagreements:
+      - by: agent:routines-verifier
+        field: inputs
+        note: >-
+          My value: [role_perm, scope, ownership, other_relation, grant, app_admin,
+          credential_type]. task_access.py:101 passes on ctx.scope_for(tables:edit) is
+          ALL, which an app admin always holds (backend/app/core/permissions.py:747);
+          and the board_allows gate at task_access.py:99 reads the credential through
+          scope_allows (key_allows at task_access.py:18, publisher fallback at :16),
+          which R-019 lists as credential_type.
+        resolved: false
   - id: R-021
     name: _guard_shared_mailbox
     location:
@@ -823,6 +918,16 @@ entries:
         shows: "AgentTriggerService.update applies it against the stored event_config."
       - ref: "backend/app/api/routes/v1/agent_triggers.py:3"
         shows: "The per-agent trigger routes carry no require(...) gate, so this check is not a duplicate."
+    disagreements:
+      - by: agent:routines-verifier
+        field: inputs
+        note: >-
+          My value: [role_perm, app_admin, credential_type, resource_state]. ctx.has(mcp:manage)
+          at agent_trigger.py:428 (and :417) reads AuthContext.permissions, which grants an
+          app admin everything (backend/app/core/permissions.py:747) and drops every
+          permission a key was not issued for (backend/app/core/permissions.py:752), so a
+          key-scoped caller without mcp:manage in its scopes is refused whatever its role.
+        resolved: false
   - id: R-022
     name: _acts_as_themselves
     location:
@@ -852,7 +957,8 @@ entries:
     existing_tests:
       - backend/tests/test_agent_triggers.py::TestRunningAsTheCreator::test_the_creator_may_turn_it_on_when_creating
     filled_by: agent:routines-filler
-    status: draft
+    status: verified
+    verified_by: agent:routines-verifier
     evidence:
       - ref: "backend/app/services/agent_trigger.py:348"
         shows: "The caller must be the named person."
@@ -894,7 +1000,8 @@ entries:
     existing_tests:
       - backend/tests/integration/test_routine_actions.py::test_a_model_or_another_actor_cannot_consent
     filled_by: agent:routines-filler
-    status: draft
+    status: verified
+    verified_by: agent:routines-verifier
     evidence:
       - ref: "backend/app/services/routine_actions.py:269"
         shows: "The caller must be the trigger's creator."
@@ -929,7 +1036,8 @@ entries:
       - backend/tests/integration/test_routine_actions.py::test_options_say_why_standing_consent_cannot_be_given
       - backend/tests/integration/test_routine_actions.py::test_disallowed_standing_consent_can_still_be_revoked
     filled_by: agent:routines-filler
-    status: draft
+    status: verified
+    verified_by: agent:routines-verifier
     evidence:
       - ref: "backend/app/services/routine_actions.py:371"
         shows: "Non-empty consent without approvals:decide or the organization setting raises AuthorizationError."
@@ -963,7 +1071,8 @@ entries:
       - backend/tests/integration/test_routine_actions.py::test_standing_consent_never_survives_changed_authority
       - backend/tests/integration/test_routine_actions.py::test_standing_consent_refuses_removed_or_corrupt_authority
     filled_by: agent:routines-filler
-    status: draft
+    status: verified
+    verified_by: agent:routines-verifier
     evidence:
       - ref: "backend/app/services/routine_authority.py:784"
         shows: "Without the organization setting the consent is ignored."
@@ -1003,6 +1112,17 @@ entries:
         shows: "Without tables:create the TaskService.finding call is skipped."
       - ref: "backend/app/services/access.py:343"
         shows: "member_context reads get_active and carries is_app_admin from the user row."
+    disagreements:
+      - by: agent:routines-verifier
+        field: inputs
+        note: >-
+          My value: [role_perm, app_admin, other_relation]. The decision also reads
+          whether the routine's person is still an active member of the organization:
+          routine_delivery.py:253 builds `owner` through member_context, which returns
+          None without an active membership (backend/app/services/access.py:343,
+          :345), and routine_delivery.py:254 then skips the task. The description
+          says so; R-025 lists the same active-person read as other_relation.
+        resolved: false
   - id: R-027
     name: TableOperations.create_table
     location:
@@ -1034,6 +1154,18 @@ entries:
         shows: "POST /tables carries require(Perm.TABLES_CREATE), so for HTTP callers the check repeats the gate."
       - ref: "backend/app/workflows/nodes/table_create/_handler.py:53"
         shows: "A workflow step reaches table creation outside the HTTP route."
+    disagreements:
+      - by: agent:routines-verifier
+        field: evidence
+        note: >-
+          The value is right, but this ref does not show what it says:
+          table_create/_handler.py:53 is check_resources, the step's own
+          ctx.has(tables:create) validation, not a call into create_table. The line
+          that reaches TableOperations.create_table outside the HTTP route is
+          backend/app/workflows/nodes/table_create/_handler.py:64
+          (`table = await service.create_table(`), as the rule hit for
+          virtual_tables/tables.py:112 cites.
+        resolved: false
   - id: R-028
     name: table_views._may_manage
     location:
@@ -1056,7 +1188,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:routines-filler
-    status: draft
+    status: verified
+    verified_by: agent:routines-verifier
     evidence:
       - ref: "backend/app/services/virtual_tables/table_views.py:131"
         shows: "Owner or tables:edit at scope ALL passes; nothing else."
@@ -1089,7 +1222,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:routines-filler
-    status: draft
+    status: verified
+    verified_by: agent:routines-verifier
     evidence:
       - ref: "backend/app/services/virtual_tables/table_views.py:523"
         shows: "Only visibility == shared or ownership is read; no role, scope or app-admin flag."
@@ -1126,7 +1260,8 @@ entries:
       - backend/tests/test_watches.py::TestPersonalConsent::test_the_person_can_consent_in_a_session_their_private_chat_or_their_key
       - backend/tests/test_watches.py::TestPersonalConsent::test_impersonation_cannot_set_up_or_rearm_a_watch
     filled_by: agent:routines-filler
-    status: draft
+    status: verified
+    verified_by: agent:routines-verifier
     evidence:
       - ref: "backend/app/services/watches.py:157"
         shows: "acts_in_person false or an impersonator present raises AuthorizationError."
@@ -1169,6 +1304,16 @@ entries:
         shows: "Impersonation is refused."
       - ref: "backend/app/core/permissions.py:671"
         shows: "A key passes acts_in_person when it is external and holds personal:consent."
+    disagreements:
+      - by: agent:routines-verifier
+        field: evidence
+        note: >-
+          The value is right, but backend/app/core/permissions.py:671 is
+          `if self.api_key_id is None:`, the session branch. The external key with
+          personal:consent condition is backend/app/core/permissions.py:674-676
+          (`not self.key_internal`, `self.key_scopes is not None`,
+          `self.has(Perm.PERSONAL_CONSENT)`); the ref should point at :676.
+        resolved: false
   - id: R-032
     name: "ChannelBotService._refuse_unless_mappings_removable"
     location:
@@ -1196,7 +1341,8 @@ entries:
       - backend/tests/integration/test_discord_role_groups.py::TestMappings::test_deleting_the_bot_takes_what_deleting_its_mappings_takes
       - backend/tests/integration/test_discord_role_groups.py::TestMappings::test_a_new_token_takes_what_deleting_the_mappings_takes
     filled_by: agent:channels_voice-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_voice-verifier
     evidence:
       - ref: "backend/app/services/channel_bot.py:1090"
         shows: "Any mapping needs members:manage; a role-carrying one also needs roles:manage."
@@ -1234,7 +1380,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:channels_voice-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_voice-verifier
     evidence:
       - ref: "backend/app/services/channels/continuation.py:179"
         shows: "Without approvals:decide and not past their own platform call, the reason decider_cannot_decide is returned."
@@ -1273,7 +1420,8 @@ entries:
     existing_tests:
       - backend/tests/integration/test_channel_observation.py::test_configuration_requires_a_human_channel_manager_and_valid_model
     filled_by: agent:channels_voice-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_voice-verifier
     evidence:
       - ref: "backend/app/services/channels/observation.py:84"
         shows: "No user, any API key, or no channels:manage raises AuthorizationError."
@@ -1314,7 +1462,8 @@ entries:
     existing_tests:
       - backend/tests/integration/test_channel_observation.py::test_bot_policy_and_member_role_changes_revoke_pending_participation
     filled_by: agent:channels_voice-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_voice-verifier
     evidence:
       - ref: "backend/app/services/channels/observation.py:245"
         shows: "Without channels:manage on the rebuilt context the analysis is refused."
@@ -1347,7 +1496,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:channels_voice-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_voice-verifier
     evidence:
       - ref: "backend/app/services/channels/prompts.py:746"
         shows: "approvals:decide passes at once."
@@ -1379,7 +1529,8 @@ entries:
     existing_tests:
       - backend/tests/integration/test_notification_center.py::TestReadGateAppAdmin::test_an_org_scoped_row_reaches_an_app_admin_with_no_membership_there
     filled_by: agent:channels_voice-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_voice-verifier
     evidence:
       - ref: "backend/app/services/notification_center.py:977"
         shows: "list_inbox passes ctx.is_app_admin to the repository."
@@ -1413,7 +1564,8 @@ entries:
       - backend/tests/integration/test_notification_center.py::TestReadGateApprovalDegrade::test_a_decider_keeps_the_link_a_non_decider_loses_it
       - backend/tests/integration/test_notification_center.py::TestReadGateApprovalDegrade::test_the_runs_person_keeps_the_link_only_while_their_own_call_waits
     filled_by: agent:channels_voice-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_voice-verifier
     evidence:
       - ref: "backend/app/services/notification_center.py:1498"
         shows: "approvals:decide or answers_own_call keeps the full notice."
@@ -1445,7 +1597,8 @@ entries:
       - backend/tests/integration/test_notification_center.py::TestReadGateOrgAdminOrAppAdmin::test_an_org_scoped_security_event_excludes_a_plain_member
       - backend/tests/integration/test_notification_center.py::TestReadGateOrgAdminOrAppAdmin::test_a_deployment_wide_security_event_needs_is_app_admin
     filled_by: agent:channels_voice-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_voice-verifier
     evidence:
       - ref: "backend/app/services/notification_center.py:1509"
         shows: "A deployment-wide row is visible only to an app admin."
@@ -1477,7 +1630,8 @@ entries:
     existing_tests:
       - backend/tests/integration/test_notification_center.py::TestReadGateAppAdmin::test_configuration_changed_needs_is_app_admin
     filled_by: agent:channels_voice-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_voice-verifier
     evidence:
       - ref: "backend/app/services/notification_center.py:1512"
         shows: "Visibility is ctx.is_app_admin alone."
@@ -1503,7 +1657,8 @@ entries:
     existing_tests:
       - backend/tests/integration/test_notification_center.py::TestReadGateRunsView::test_a_report_needs_current_runs_view
     filled_by: agent:channels_voice-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_voice-verifier
     evidence:
       - ref: "backend/app/services/notification_center.py:1514"
         shows: "Visibility is ctx.has(Perm.RUNS_VIEW)."
@@ -1533,7 +1688,8 @@ entries:
       - backend/tests/integration/test_notification_center.py::TestReadGateCollectionsView::test_an_org_admin_cannot_see_a_colleagues_personal_collection_notice
       - backend/tests/integration/test_notification_center.py::TestReadGateCollectionsView::test_a_collection_deleted_mid_ingestion_stays_visible_to_a_current_org_admin
     filled_by: agent:channels_voice-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_voice-verifier
     evidence:
       - ref: "backend/app/services/notification_center.py:1532"
         shows: "An app admin sees every ingestion notice addressed to them."
@@ -1562,7 +1718,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:channels_voice-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_voice-verifier
     evidence:
       - ref: "backend/app/services/notification_center.py:1610"
         shows: "An app admin passes without a workflow check."
@@ -1595,7 +1752,8 @@ entries:
       - backend/tests/integration/test_notification_delivery.py::TestSendAndSettleReachability::test_a_deployment_wide_event_needs_current_app_admin_status
       - backend/tests/integration/test_notification_delivery.py::TestSendAndSettlePreference::test_an_app_admin_with_no_membership_is_still_reachable
     filled_by: agent:channels_voice-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_voice-verifier
     evidence:
       - ref: "backend/app/services/notification_delivery.py:405"
         shows: "A deployment-wide row reaches only a current app admin."
@@ -1632,7 +1790,8 @@ entries:
       - backend/tests/integration/test_notification_delivery.py::TestRenderDispatch::test_a_decider_gets_the_full_context_a_non_decider_loses_the_link
       - backend/tests/integration/test_notification_delivery.py::TestRenderDispatch::test_an_app_admin_always_counts_as_a_decider
     filled_by: agent:channels_voice-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_voice-verifier
     evidence:
       - ref: "backend/app/services/notification_delivery.py:447"
         shows: "App admin, a deciding role or own_call renders the full key."
@@ -1663,7 +1822,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:channels_voice-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_voice-verifier
     evidence:
       - ref: "backend/app/services/notifications.py:1966"
         shows: "named is visibility org or the resource's owner equals the agent's owner."
@@ -1697,7 +1857,8 @@ entries:
       - backend/tests/integration/test_notification_routes.py::test_only_a_current_human_member_can_route_notifications
       - backend/tests/test_notification_routes.py::test_background_or_impersonated_actor_cannot_enable_routes
     filled_by: agent:channels_voice-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_voice-verifier
     evidence:
       - ref: "backend/app/services/notification_routes.py:72"
         shows: "An impersonated request is refused."
@@ -1734,7 +1895,8 @@ entries:
     existing_tests:
       - backend/tests/integration/test_telephony.py::test_anonymous_and_detached_calls_never_inherit_a_members_authority
     filled_by: agent:channels_voice-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_voice-verifier
     evidence:
       - ref: "backend/app/services/telephony/calls.py:36"
         shows: "An impersonated caller is refused."
@@ -1768,7 +1930,8 @@ entries:
     existing_tests:
       - backend/tests/integration/test_telephony.py::test_telephone_history_is_tenant_scoped_and_inbound_callbacks_keep_their_signed_path
     filled_by: agent:channels_voice-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_voice-verifier
     evidence:
       - ref: "backend/app/services/telephony/calls.py:306"
         shows: "Not the call's member and no channels:manage raises NotFoundError."
@@ -1810,6 +1973,20 @@ entries:
         shows: "Any caller other than the call's member is refused."
       - ref: "backend/app/services/telephony/runtime.py:291"
         shows: "hangup goes through controllable."
+    disagreements:
+      - by: agent:channels_voice-verifier
+        field: existing_tests
+        note: >-
+          My value: [backend/tests/integration/test_telephony.py::test_operator_can_read_another_members_receipt_but_cannot_control_it].
+          The listed test_phone_authority.py test drives runtime.end_from_agent, which
+          refuses with its own run checks (backend/app/services/telephony/runtime.py:743,
+          :746) and never calls controllable. The test that exercises this rule is at
+          backend/tests/integration/test_telephony.py:1388-1399: it calls
+          service.controllable for the owner, another member with channels:manage, the
+          owner's API key and an impersonated owner. The rule's judgment fields are
+          otherwise correct; also the API-key refusal (calls.py:317, ctx.api_key_id is
+          not None) has no evidence ref of its own.
+        resolved: false
   - id: R-051
     name: "telephony.policy._human"
     location:
@@ -1835,7 +2012,8 @@ entries:
     existing_tests:
       - backend/tests/test_phone_policy_boundaries.py::test_phone_consent_cannot_be_changed_from_unattended_contexts
     filled_by: agent:channels_voice-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_voice-verifier
     evidence:
       - ref: "backend/app/services/telephony/policy.py:61"
         shows: "An impersonated request is refused."
@@ -1870,7 +2048,8 @@ entries:
     existing_tests:
       - backend/tests/integration/test_telephony.py::test_phone_settings_separate_personal_consent_from_operator_routes
     filled_by: agent:channels_voice-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_voice-verifier
     evidence:
       - ref: "backend/app/services/telephony/policy.py:359"
         shows: "Operator lists are filled only under ctx.has(channels:manage)."
@@ -1902,7 +2081,8 @@ entries:
       - backend/tests/test_voice_approvals.py::test_a_caller_who_lost_the_permission_mid_call_cannot_decide
       - backend/tests/test_voice_approvals.py::test_a_call_that_always_asks_is_left_to_text_even_for_a_caller_who_may_decide
     filled_by: agent:channels_voice-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_voice-verifier
     evidence:
       - ref: "backend/app/services/voice/starter.py:206"
         shows: "The bridge gets a decider only for a non-anonymous caller with approvals:decide."
@@ -1929,7 +2109,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:data_layer-filler
-    status: draft
+    status: verified
+    verified_by: agent:data_layer-verifier
     evidence:
       - ref: "backend/app/repositories/project.py:70"
         shows: "Without see_all only own, organization-visible or granted rows are listed."
@@ -1975,7 +2156,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:data_layer-filler
-    status: draft
+    status: verified
+    verified_by: agent:data_layer-verifier
     evidence:
       - ref: "backend/app/repositories/knowledge_base.py:128"
         shows: "A personal base is listed only when owner_user_id is the caller; no organization filter or scope applies."
@@ -2005,7 +2187,8 @@ entries:
     existing_tests:
       - backend/tests/integration/test_agent_categories.py::test_archived_agents_offer_choices_only_when_listed
     filled_by: agent:data_layer-filler
-    status: draft
+    status: verified
+    verified_by: agent:data_layer-verifier
     evidence:
       - ref: "backend/app/repositories/agent.py:288"
         shows: "An archived row passes only as the caller's own (archive_owner) or in archive_shared_ids."
@@ -2032,7 +2215,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:data_layer-filler
-    status: draft
+    status: verified
+    verified_by: agent:data_layer-verifier
     evidence:
       - ref: "backend/app/repositories/artifact.py:137"
         shows: "owner is the caller-owns arm of the scope predicate."
@@ -2065,7 +2249,8 @@ entries:
       - backend/tests/integration/test_artifact_listing.py::TestWhatAReaderSees::test_a_group_chat_lists_only_what_the_whole_organization_may_see
       - backend/tests/integration/test_artifact_listing.py::TestWhatAReaderSees::test_a_reader_who_left_keeps_only_their_own_pages
     filled_by: agent:data_layer-filler
-    status: draft
+    status: verified
+    verified_by: agent:data_layer-verifier
     evidence:
       - ref: "backend/app/repositories/artifact.py:303"
         shows: "A non-member keeps own pages, and in a room own pages that are also org-wide."
@@ -2095,7 +2280,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:data_layer-filler
-    status: draft
+    status: verified
+    verified_by: agent:data_layer-verifier
     evidence:
       - ref: "backend/app/repositories/conversation.py:440"
         shows: "At OWN scope the agent must be the caller's own or granted."
@@ -2131,7 +2317,8 @@ entries:
       - backend/tests/test_platform_skill_access.py::test_batch_editability_matches_detail_even_with_an_explicit_edit_grant
       - backend/tests/test_platform_skill_access.py::test_http_mutation_cannot_bypass_platform_skill_protection
     filled_by: agent:request-filler
-    status: draft
+    status: verified
+    verified_by: agent:request-verifier
     evidence:
       - ref: "backend/app/services/access.py:153"
         shows: "A name in the bundled library or the architect names is protected."
@@ -2165,7 +2352,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:request-filler
-    status: draft
+    status: verified
+    verified_by: agent:request-verifier
     evidence:
       - ref: "backend/app/api/deps.py:1536"
         shows: "No membership and no app admin flag raises NotFoundError for the active organization."
@@ -2197,7 +2385,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:request-filler
-    status: draft
+    status: verified
+    verified_by: agent:request-verifier
     evidence:
       - ref: "backend/app/api/routes/v1/members.py:46"
         shows: "include_mfa needs no key scopes and org:settings in the context."
@@ -2225,7 +2414,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:request-filler
-    status: draft
+    status: verified
+    verified_by: agent:request-verifier
     evidence:
       - ref: "backend/app/api/routes/v1/model_providers.py:512"
         shows: "A base_url without connections:manage raises AuthorizationError."
@@ -2257,6 +2447,17 @@ entries:
       - backend/tests/test_group_service.py::test_a_key_without_members_manage_cannot_change_a_group_even_for_its_lead
     filled_by: agent:request-filler
     status: draft
+    disagreements:
+      - by: agent:request-verifier
+        field: monotonic
+        note: >-
+          My value: true (and forbid_condition then not needed). The missing membership
+          row refuses every non-member alike (backend/app/services/group.py:73); a
+          non-member without the app admin flag is already refused one step earlier
+          (backend/app/api/deps.py:1588), so adding the flag never turns an allowed
+          caller into a refused one. It is a precondition that ignores the flag, an
+          inconsistency already recorded as F-208, not more authority giving less access.
+        resolved: false
     evidence:
       - ref: "backend/app/services/group.py:116"
         shows: "_membership is read first; a missing membership row raises NotFoundError (line 73), app admin or not."
@@ -2295,6 +2496,18 @@ entries:
     existing_tests: []
     filled_by: agent:request-filler
     status: draft
+    disagreements:
+      - by: agent:request-verifier
+        field: monotonic
+        note: >-
+          My value: true (and forbid_condition then not needed). The service reads
+          members:manage and the ceiling from the stored role
+          (backend/app/services/group.py:283, :288), which ignores the app admin flag but
+          never makes it subtract: the same member without the flag and without
+          members:manage is refused at the route gate (backend/app/api/routes/v1/groups.py:181).
+          The flag adds nothing here rather than taking access away; the mismatch is the
+          consistency issue F-208.
+        resolved: false
     evidence:
       - ref: "backend/app/services/group.py:283"
         shows: "members:manage is read from membership.role with role_has, not from ctx, so the app admin flag does not count."
@@ -2330,7 +2543,8 @@ entries:
       - backend/tests/integration/test_group_quality.py::test_a_lead_sees_the_split_the_busiest_agents_and_the_worst_answers
       - backend/tests/integration/test_group_quality.py::test_a_member_of_another_department_sees_none_of_it
     filled_by: agent:request-filler
-    status: draft
+    status: verified
+    verified_by: agent:request-verifier
     evidence:
       - ref: "backend/app/services/group_spend.py:66"
         shows: "The spend export passes with runs:view or the group's lead."
@@ -2363,7 +2577,8 @@ entries:
     existing_tests:
       - backend/tests/integration/test_secret_tenant_isolation.py::test_rotating_a_custom_priced_model_key_requires_budget_authority
     filled_by: agent:request-filler
-    status: draft
+    status: verified
+    verified_by: agent:request-verifier
     evidence:
       - ref: "backend/app/services/organization_secret.py:358"
         shows: "secrets:edit on the row is resolved first through _get."
@@ -2392,7 +2607,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:request-filler
-    status: draft
+    status: verified
+    verified_by: agent:request-verifier
     evidence:
       - ref: "backend/app/services/api_key.py:184"
         shows: "An active impersonation with mcp:personal_use in the scopes raises AuthorizationError."
@@ -2420,7 +2636,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:request-filler
-    status: draft
+    status: verified
+    verified_by: agent:request-verifier
     evidence:
       - ref: "backend/app/services/api_key.py:328"
         shows: "The hint needs a conversation and no key on the starting context."
@@ -2449,7 +2666,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:request-filler
-    status: draft
+    status: verified
+    verified_by: agent:request-verifier
     evidence:
       - ref: "backend/app/services/api_key.py:342"
         shows: "Without api_keys:manage the listing is narrowed to the caller's own keys."
@@ -2478,7 +2696,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:request-filler
-    status: draft
+    status: verified
+    verified_by: agent:request-verifier
     evidence:
       - ref: "backend/app/services/api_key.py:359"
         shows: "Another issuer's key without api_keys:manage raises NotFoundError."
@@ -2507,7 +2726,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:request-filler
-    status: draft
+    status: verified
+    verified_by: agent:request-verifier
     evidence:
       - ref: "backend/app/services/api_key.py:464"
         shows: "deployment_admin_granted needs an OAuth grant, a non-internal key and deployment:admin in the scopes."
@@ -2538,7 +2758,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:request-filler
-    status: draft
+    status: verified
+    verified_by: agent:request-verifier
     evidence:
       - ref: "backend/app/api/deps.py:2151"
         shows: "A user without is_app_admin is refused with AuthorizationError."
@@ -2568,7 +2789,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:request-filler
-    status: draft
+    status: verified
+    verified_by: agent:request-verifier
     evidence:
       - ref: "backend/app/api/deps.py:2163"
         shows: "A key whose issuer is not an app admin is refused."
@@ -2599,6 +2821,15 @@ entries:
     existing_tests: []
     filled_by: agent:request-filler
     status: draft
+    disagreements:
+      - by: agent:request-verifier
+        field: inputs
+        note: >-
+          My value: [impersonation, role_perm, credential_type, resource_state]. The
+          impersonation refusal applies only when the submitted value differs from the
+          stored one (backend/app/services/organization.py:541, data.public_live_data !=
+          org.public_live_data), so the decision reads the organization row's state.
+        resolved: false
     evidence:
       - ref: "backend/app/services/organization.py:535"
         shows: "public_live_data needs org:settings through holds()."
@@ -2629,6 +2860,18 @@ entries:
     existing_tests: []
     filled_by: agent:request-filler
     status: draft
+    disagreements:
+      - by: agent:request-verifier
+        field: inputs
+        note: >-
+          My value: [credential_type, impersonation, role_perm, resource_state].
+          Two-step verification of the session is an authentication fact
+          (credential_type), not a relation, so other_relation does not fit. require_mfa
+          is not excluded from wants_metadata, so the change also needs org:settings
+          through holds() (backend/app/services/organization.py:526), and the editor check
+          runs only when the value differs from the stored one
+          (backend/app/services/organization.py:551, data.require_mfa != org.require_mfa).
+        resolved: false
     evidence:
       - ref: "backend/app/services/organization.py:553"
         shows: "The editor must be MFA-verified, keyless and not impersonated."
@@ -2662,7 +2905,8 @@ entries:
       - backend/tests/test_services.py::TestUserServicePostgresql::test_an_admin_cannot_suspend_their_own_account
       - backend/tests/test_services.py::TestUserServicePostgresql::test_an_app_admin_cannot_suspend_themselves_through_the_self_route
     filled_by: agent:request-filler
-    status: draft
+    status: verified
+    verified_by: agent:request-verifier
     evidence:
       - ref: "backend/app/services/user.py:550"
         shows: "An app admin setting is_active false on themselves raises AuthorizationError."
@@ -2696,7 +2940,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:agents-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-verifier
     evidence:
       - ref: "backend/app/agents/platform_describers.py:54"
         shows: "Without runs:view the describer raises AuthorizationError before reading anything."
@@ -2731,7 +2976,8 @@ entries:
     finding_ids: [F-211]
     existing_tests: []
     filled_by: agent:agents-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-verifier
     evidence:
       - ref: "backend/app/services/agent_registry.py:1359"
         shows: "A non-read perm without org:settings goes through both refusals."
@@ -2767,7 +3013,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:agents-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-verifier
     evidence:
       - ref: "backend/app/services/agent_registry.py:2262"
         shows: "The source is read through get, which resolves access on the row."
@@ -2797,7 +3044,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:agents-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-verifier
     evidence:
       - ref: "backend/app/services/agent_registry.py:4940"
         shows: "sees_every_agent is agents:view at Scope.ALL."
@@ -2826,6 +3074,20 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:agents-filler
+    disagreements:
+      - by: agent:agents-verifier
+        field: description
+        note: >-
+          My value: the publisher keeps their own trigger's consent when
+          acts_in_person holds and nobody impersonates; a key or MCP token counts
+          only when it is external and carries personal:consent
+          (backend/app/core/permissions.py:676), not any key they issued, and the
+          internal run credential of the publisher's own private chat does count
+          (source_conversation_id, backend/app/core/permissions.py:669), so "a run
+          credential keeps nobody's" is too broad. Routine, creator-fired and
+          publisher-fallback contexts keep nobody's
+          (backend/app/core/permissions.py:663).
+        resolved: false
     status: draft
     evidence:
       - ref: "backend/app/services/agent_registry.py:4235"
@@ -2863,7 +3125,8 @@ entries:
     finding_ids: [F-210]
     existing_tests: []
     filled_by: agent:agents-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-verifier
     evidence:
       - ref: "backend/app/services/agent_runner.py:3462"
         shows: "A context with no user or a publisher fallback is refused."
@@ -2903,7 +3166,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:agents-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-verifier
     evidence:
       - ref: "backend/app/services/agent_runner.py:9417"
         shows: "Answering is refused to anyone but run.user_id."
@@ -2935,7 +3199,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:agents-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-verifier
     evidence:
       - ref: "backend/app/services/agent_runner.py:4454"
         shows: "A surface other than web is refused."
@@ -2965,7 +3230,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:agents-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-verifier
     evidence:
       - ref: "backend/app/services/agent_runner.py:8586"
         shows: "for_decision without approvals:decide and not answers_for refuses."
@@ -2995,7 +3261,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:agents-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-verifier
     evidence:
       - ref: "backend/app/services/agent_runner.py:9117"
         shows: "Any key is refused."
@@ -3028,7 +3295,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:agents-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-verifier
     evidence:
       - ref: "backend/app/services/agent_runner.py:10288"
         shows: "Transcript read needs runs:view, after the tenant-scoped existence check."
@@ -3062,7 +3330,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:agents-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-verifier
     evidence:
       - ref: "backend/app/services/agent_runner.py:10412"
         shows: "Configuration needs may_view_configuration on the agent."
@@ -3094,7 +3363,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:agents-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-verifier
     evidence:
       - ref: "backend/app/services/agent_runner.py:4980"
         shows: "An impersonated request refuses personal MCP delegation."
@@ -3125,7 +3395,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:agents-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-verifier
     evidence:
       - ref: "backend/app/services/agent_runner.py:2714"
         shows: "An impersonated run gets no routine source."
@@ -3155,7 +3426,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:agents-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-verifier
     evidence:
       - ref: "backend/app/services/agent_runner.py:6001"
         shows: "The audience must be the caller themselves."
@@ -3190,7 +3462,8 @@ entries:
       - backend/tests/test_collection_access.py::TestWhoMayWriteToACollection::test_a_member_writes_their_own_collection_and_not_a_strangers
       - backend/tests/test_collection_access.py::TestWhoMayWriteToACollection::test_an_edit_grant_admits_a_caller_whose_role_does_not
     filled_by: agent:knowledge-filler
-    status: draft
+    status: verified
+    verified_by: agent:knowledge-verifier
     evidence:
       - ref: "backend/app/services/collection_access.py:94"
         shows: "An app-scoped base is writable only when ctx.is_app_admin is set; no organization role passes."
@@ -3227,7 +3500,8 @@ entries:
       - backend/tests/test_collection_access.py::TestWhoMayReadACollection::test_a_key_reaches_its_issuers_personal_collection_only_within_its_scopes
       - backend/tests/test_collection_access.py::TestWhoMayReadACollection::test_an_app_collection_is_readable_by_everyone
     filled_by: agent:knowledge-filler
-    status: draft
+    status: verified
+    verified_by: agent:knowledge-verifier
     evidence:
       - ref: "backend/app/services/collection_access.py:77"
         shows: "An app-scoped base is readable by every caller."
@@ -3261,7 +3535,8 @@ entries:
       - backend/tests/test_collection_access.py::TestResolvingASyncSourceInAKnowledgeBase::test_an_app_base_reaches_only_the_callers_organizations_sources
       - backend/tests/test_collection_access.py::TestResolvingASyncSourceInAKnowledgeBase::test_an_app_base_reaches_no_source_of_a_tenant_with_its_own_base
     filled_by: agent:knowledge-filler
-    status: draft
+    status: verified
+    verified_by: agent:knowledge-verifier
     evidence:
       - ref: "backend/app/services/collection_access.py:139"
         shows: "The source is reached by an app admin or when its organization is the caller's."
@@ -3295,6 +3570,18 @@ entries:
       - backend/tests/test_collection_access.py::test_a_source_less_log_with_an_exact_owned_base_can_be_cancelled_but_a_same_named_one_cannot
     filled_by: agent:knowledge-filler
     status: draft
+    disagreements:
+      - by: agent:knowledge-verifier
+        field: monotonic
+        note: >-
+          My value: false, forbid_condition "the run wrote into another person's
+          personal base: no organization role, grant or app admin may cancel it".
+          _writes_run ends in writable_kb on the run's exact base
+          (backend/app/services/collection_access.py:711), and writable_kb admits a
+          personal base only to its owner (backend/app/services/collection_access.py:96),
+          so app admin, which passes lines 702 and 705, still gets not_found there.
+          This is the same inheritance R-206 records as monotonic false.
+        resolved: false
     evidence:
       - ref: "backend/app/services/collection_access.py:702"
         shows: "A run with no organization is refused to a non-admin unless its source is reached."
@@ -3331,7 +3618,8 @@ entries:
       - backend/tests/test_collection_access.py::TestListingTheOrganizationsSyncSources::test_a_member_gets_only_the_sources_of_bases_they_read
       - backend/tests/test_collection_access.py::TestListingTheOrganizationsSyncSources::test_a_key_without_the_permission_lists_as_a_reader_whoever_issued_it
     filled_by: agent:knowledge-filler
-    status: draft
+    status: verified
+    verified_by: agent:knowledge-verifier
     evidence:
       - ref: "backend/app/services/collection_access.py:290"
         shows: "connections:manage returns the whole organization list."
@@ -3366,7 +3654,8 @@ entries:
       - backend/tests/test_collection_access.py::TestResolvingASyncSourceToChange::test_the_source_of_a_base_the_caller_cannot_write_is_not_found
       - backend/tests/test_collection_access.py::test_org_integration_mutations_do_not_bypass_personal_base_access
     filled_by: agent:knowledge-filler
-    status: draft
+    status: verified
+    verified_by: agent:knowledge-verifier
     evidence:
       - ref: "backend/app/services/collection_access.py:629"
         shows: "The source must be in the caller's organization; app admin does not widen it."
@@ -3405,6 +3694,27 @@ entries:
       - backend/tests/test_collection_access.py::TestClaimingACollectionName::test_a_name_another_organization_owns_is_refused
     filled_by: agent:knowledge-filler
     status: draft
+    disagreements:
+      - by: agent:knowledge-verifier
+        field: monotonic
+        note: >-
+          My value: false, forbid_condition "a base holding the name is another
+          person's personal base: no organization role, grant or app admin may claim
+          it". Every holder must pass writable_kb
+          (backend/app/services/collection_access.py:389), which admits a personal base
+          only to its owner (backend/app/services/collection_access.py:96); the app
+          admin bypass at line 394 comes after that loop. Same inheritance as R-206.
+        resolved: false
+      - by: agent:knowledge-verifier
+        field: on_refusal
+        note: >-
+          My value: not authorization_error. Every refusal in claim raises
+          AlreadyExistsError via _taken (backend/app/services/collection_access.py:390,
+          :399, :403; _taken built at :142), a 409 that deliberately says nothing about
+          whose content it is - the entry's own description says so. No value in the
+          README enum fits (closest in effect is not_found: it conceals, it does not
+          say "forbidden"); the maintainer should pick one or extend the enum.
+        resolved: false
     evidence:
       - ref: "backend/app/services/collection_access.py:389"
         shows: "Each holder must be writable by the caller, else the name is taken."
@@ -3434,7 +3744,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:other-filler
-    status: draft
+    status: verified
+    verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/a2a_server.py:301"
         shows: "The run must match the agent and be the caller's own, or the caller must hold runs:view."
@@ -3462,7 +3773,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:other-filler
-    status: draft
+    status: verified
+    verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/approvals.py:149"
         shows: "approvals:decide at any scope passes; otherwise only the person branch can."
@@ -3500,7 +3812,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:other-filler
-    status: draft
+    status: verified
+    verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/approvals.py:165"
         shows: "An always-asking call with hidden content returns False for every caller."
@@ -3532,7 +3845,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:other-filler
-    status: draft
+    status: verified
+    verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/approvals.py:358"
         shows: "Without approvals:decide a caller who is not answering for themselves gets an empty page."
@@ -3566,7 +3880,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:other-filler
-    status: draft
+    status: verified
+    verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/approvals.py:645"
         shows: "The context is rebuilt with member_context, a fresh get_active read."
@@ -3599,7 +3914,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:other-filler
-    status: draft
+    status: verified
+    verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/case_generation/sources.py:289"
         shows: "Without runs:view the call raises refused_field for sources."
@@ -3629,7 +3945,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:other-filler
-    status: draft
+    status: verified
+    verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/change_feed.py:543"
         shows: "With members:view the event passes unchanged."
@@ -3663,7 +3980,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:other-filler
-    status: draft
+    status: verified
+    verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/change_feed.py:579"
         shows: "Any key scopes refuse a conversation event."
@@ -3699,7 +4017,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:knowledge-filler
-    status: draft
+    status: verified
+    verified_by: agent:knowledge-verifier
     evidence:
       - ref: "backend/app/services/knowledge_base.py:690"
         shows: "A context with no subject is refused."
@@ -3733,6 +4052,17 @@ entries:
     existing_tests: []
     filled_by: agent:knowledge-filler
     status: draft
+    disagreements:
+      - by: agent:knowledge-verifier
+        field: on_refusal
+        note: >-
+          My value: not authorization_error. Every site raises a 400 field refusal:
+          refused_field at backend/app/services/knowledge_base.py:1371, :1476 and :730,
+          and BadRequestError at backend/app/services/knowledge_base.py:717 - never
+          AuthorizationError, as the entry's own description says. No value in the
+          README enum fits; the maintainer should pick one or extend the enum
+          (e.g. a validation_error value).
+        resolved: false
     evidence:
       - ref: "backend/app/services/knowledge_base.py:1345"
         shows: "The docstring says a keyed connection spends its key, so naming one needs connections:view."
@@ -3766,7 +4096,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:knowledge-filler
-    status: draft
+    status: verified
+    verified_by: agent:knowledge-verifier
     evidence:
       - ref: "backend/app/services/knowledge_base.py:978"
         shows: "A custom URL on create needs connections:manage."
@@ -3797,7 +4128,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:knowledge-filler
-    status: draft
+    status: verified
+    verified_by: agent:knowledge-verifier
     evidence:
       - ref: "backend/app/services/knowledge_base.py:1505"
         shows: "An app-scoped base is refused unless ctx.is_app_admin."
@@ -3823,7 +4155,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:knowledge-filler
-    status: draft
+    status: verified
+    verified_by: agent:knowledge-verifier
     evidence:
       - ref: "backend/app/services/context_proposal.py:286"
         shows: "A single proposal is refused without runs:view."
@@ -3857,7 +4190,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:other-filler
-    status: draft
+    status: verified
+    verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/approvals.py:464"
         shows: "Below runs:view ALL every agent counts as hidden."
@@ -3891,7 +4225,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:other-filler
-    status: draft
+    status: verified
+    verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/dataset.py:523"
         shows: "The edit scope is passed into the repository only when editable is asked."
@@ -3923,7 +4258,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:other-filler
-    status: draft
+    status: verified
+    verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/dataset.py:1571"
         shows: "user_id is None for an ALL run reader, the subject otherwise."
@@ -3955,7 +4291,8 @@ entries:
       - backend/tests/test_external_agents.py::TestRegistering::test_a_member_changes_only_their_own_registration
       - backend/tests/test_external_agents.py::TestRegistering::test_the_list_says_which_registrations_the_caller_may_change
     filled_by: agent:other-filler
-    status: draft
+    status: verified
+    verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/external_agent.py:76"
         shows: "The registrant (created_by_user_id == subject_id) or agents:edit at ALL may change it."
@@ -3985,7 +4322,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:other-filler
-    status: draft
+    status: verified
+    verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/improvement_pipeline.py:429"
         shows: "Below runs:view ALL the method returns empty KnowledgeSources."
@@ -4014,7 +4352,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:other-filler
-    status: draft
+    status: verified
+    verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/scoring.py:172"
         shows: "shows() is false without runs:view; the next lines need sees_every_agent for a vanished agent."
@@ -4045,7 +4384,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:other-filler
-    status: draft
+    status: verified
+    verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/console_experience.py:52"
         shows: "Inactive users and impersonated sessions get AuthorizationError."
@@ -4076,7 +4416,8 @@ entries:
       - backend/tests/test_onboarding_scopes.py::test_no_organization_path_keeps_live_app_admin_gate
       - backend/tests/test_onboarding_scopes.py::test_no_organization_write_rechecks_app_admin_after_progress_lock
     filled_by: agent:other-filler
-    status: draft
+    status: verified
+    verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/onboarding.py:141"
         shows: "deployment_state refuses an inactive user or one without the app admin flag."
@@ -4115,7 +4456,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:agents-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-verifier
     evidence:
       - ref: "backend/app/services/agent_test_set.py:158"
         shows: "bootstrap_for_agent refuses a role without datasets:edit."
@@ -4147,7 +4489,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:agents-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-verifier
     evidence:
       - ref: "backend/app/services/assistant.py:181"
         shows: "Pending approvals are counted only for approvals:decide."
@@ -4179,7 +4522,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:agents-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-verifier
     evidence:
       - ref: "backend/app/services/assistant.py:233"
         shows: "A caller without org:settings is refused."
@@ -4208,7 +4552,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:agents-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-verifier
     evidence:
       - ref: "backend/app/services/authoring.py:318"
         shows: "Without runs:view the helper raises AuthorizationError."
@@ -4239,7 +4584,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:agents-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-verifier
     evidence:
       - ref: "backend/app/services/authoring.py:816"
         shows: "Skill files and new skills are read only with skills:edit."
@@ -4269,7 +4615,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:agents-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-verifier
     evidence:
       - ref: "backend/app/services/authoring.py:1267"
         shows: "Accepting a create-skill hunk without skills:edit raises AuthorizationError."
@@ -4298,7 +4645,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:agents-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-verifier
     evidence:
       - ref: "backend/app/services/authoring_evidence.py:395"
         shows: "Without runs:view the read raises AuthorizationError."
@@ -4326,7 +4674,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:agents-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-verifier
     evidence:
       - ref: "backend/app/services/authoring_evidence.py:669"
         shows: "A run with no conversation is shown only with runs:view."
@@ -4356,7 +4705,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:agents-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-verifier
     evidence:
       - ref: "backend/app/services/authoring_worker.py:687"
         shows: "A starter without runs:view now stops the request."
@@ -4388,7 +4738,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:agents-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-verifier
     evidence:
       - ref: "backend/app/services/chat_cost_visibility.py:146"
         shows: "eligible needs a member or an app admin."
@@ -4422,7 +4773,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:agents-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-verifier
     evidence:
       - ref: "backend/app/services/conversation.py:772"
         shows: "runs:view returns every requested conversation."
@@ -4449,7 +4801,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:agents-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-verifier
     evidence:
       - ref: "backend/app/services/conversation.py:1094"
         shows: "Without runs:view the answer is false."
@@ -4478,7 +4831,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:agents-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-verifier
     evidence:
       - ref: "backend/app/services/conversation.py:1424"
         shows: "runs:view is required before routine-log access is built."
@@ -4506,7 +4860,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:agents-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-verifier
     evidence:
       - ref: "backend/app/services/eval_run.py:755"
         shows: "Without runs:view the start is refused."
@@ -4533,7 +4888,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:agents-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-verifier
     evidence:
       - ref: "backend/app/services/eval_run.py:2286"
         shows: "Without runs:view the read raises AuthorizationError."
@@ -4563,7 +4919,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:agents-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-verifier
     evidence:
       - ref: "backend/app/services/eval_run_worker.py:489"
         shows: "runs:view is the first condition."
@@ -4592,7 +4949,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:agents-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-verifier
     evidence:
       - ref: "backend/app/services/eval_suite.py:603"
         shows: "Without runs:view the call raises AuthorizationError."
@@ -4622,7 +4980,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:agents-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-verifier
     evidence:
       - ref: "backend/app/services/eval_suite.py:617"
         shows: "A key, an impersonated request or no user is refused."
@@ -4653,7 +5012,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:agents-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-verifier
     evidence:
       - ref: "backend/app/services/runtime_tool_approvals.py:49"
         shows: "approvals:decide on a fresh member_context passes."
@@ -4686,7 +5046,8 @@ entries:
     finding_ids: [F-209]
     existing_tests: []
     filled_by: agent:agents-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-verifier
     evidence:
       - ref: "backend/app/services/run_project_workspace.py:88"
         shows: "The key branch sets is_app_admin from the re-read key context."
@@ -4720,7 +5081,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:agents-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-verifier
     evidence:
       - ref: "backend/app/services/run_export.py:160"
         shows: "Scope.ALL gives no floor; otherwise the subject id."
@@ -4752,7 +5114,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:other-filler
-    status: draft
+    status: verified
+    verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/console_catalogs.py:54"
         shows: "The MCP gallery reads mcp:manage at any scope."
@@ -4782,7 +5145,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:other-filler
-    status: draft
+    status: verified
+    verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/console_experience.py:204"
         shows: "spend_privileged is budgets:manage or runs:view at any scope."
@@ -4810,7 +5174,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:other-filler
-    status: draft
+    status: verified
+    verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/criterion_access.py:20"
         shows: "Without runs:view both sets come back empty."
@@ -4839,7 +5204,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:other-filler
-    status: draft
+    status: verified
+    verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/dataset.py:201"
         shows: "Without runs:view the conversation origin is hidden."
@@ -4867,7 +5233,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:other-filler
-    status: draft
+    status: verified
+    verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/dataset.py:312"
         shows: "Missing runs:view is reported, not raised."
@@ -4894,7 +5261,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:other-filler
-    status: draft
+    status: verified
+    verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/dataset.py:569"
         shows: "Without runs:view the question is None."
@@ -4920,7 +5288,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:other-filler
-    status: draft
+    status: verified
+    verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/dataset.py:861"
         shows: "runs:view masks nothing."
@@ -4949,7 +5318,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:other-filler
-    status: draft
+    status: verified
+    verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/dataset.py:888"
         shows: "No message, or no runs:view and no subject, is NotFoundError."
@@ -4981,7 +5351,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:other-filler
-    status: draft
+    status: verified
+    verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/discord_role_mapping.py:64"
         shows: "Without members:manage the call raises AuthorizationError."
@@ -5009,7 +5380,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:other-filler
-    status: draft
+    status: verified
+    verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/discord_role_mapping.py:87"
         shows: "Without roles:manage the call raises AuthorizationError."
@@ -5039,7 +5411,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:other-filler
-    status: draft
+    status: verified
+    verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/improvement_pipeline.py:355"
         shows: "_inputs, used to start a session, refuses without runs:view after agents:edit."
@@ -5073,7 +5446,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:other-filler
-    status: draft
+    status: verified
+    verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/improvement_pipeline.py:1549"
         shows: "Anyone else gets AuthorizationError on stop."
@@ -5106,7 +5480,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:other-filler
-    status: draft
+    status: verified
+    verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/improvement_pipeline.py:1351"
         shows: "Without members:view no user is fetched for the actors."
@@ -5133,7 +5508,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:other-filler
-    status: draft
+    status: verified
+    verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/improvement_pipeline.py:1804"
         shows: "Edit access to the agent is decided by registry.may_edit."
@@ -5165,7 +5541,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:knowledge-filler
-    status: draft
+    status: verified
+    verified_by: agent:knowledge-verifier
     evidence:
       - ref: "backend/app/services/embedding_probe.py:164"
         shows: "At request time an app-scoped base needs ctx.is_app_admin, as _check_create_permission does."
@@ -5207,7 +5584,8 @@ entries:
       - backend/tests/test_embedding_probe_receipts.py::test_actor_without_member_identity_refused
       - backend/tests/test_embedding_probe_receipts.py::test_changed_key_issuer_refused
     filled_by: agent:knowledge-filler
-    status: draft
+    status: verified
+    verified_by: agent:knowledge-verifier
     evidence:
       - ref: "backend/app/services/embedding_probe_call.py:34"
         shows: "No user, or a publisher fallback, is refused."
@@ -5242,7 +5620,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:knowledge-filler
-    status: draft
+    status: verified
+    verified_by: agent:knowledge-verifier
     evidence:
       - ref: "backend/app/services/project_tracking.py:82"
         shows: "Each non-console credential refuses."
@@ -5273,7 +5652,8 @@ entries:
     existing_tests:
       - backend/tests/test_project_tracking.py::test_collection_creation_permissions_are_required
     filled_by: agent:knowledge-filler
-    status: draft
+    status: verified
+    verified_by: agent:knowledge-verifier
     evidence:
       - ref: "backend/app/services/project_tracking.py:96"
         shows: "Both agents:edit and tables:create are required."
@@ -5302,7 +5682,8 @@ entries:
     existing_tests:
       - backend/tests/test_project_service.py::test_project_sandbox_selection_refuses_inactive_unavailable_and_unauthorized_hosts
     filled_by: agent:knowledge-filler
-    status: draft
+    status: verified
+    verified_by: agent:knowledge-verifier
     evidence:
       - ref: "backend/app/services/project.py:291"
         shows: "Naming a sandbox connection on create needs connections:view."
@@ -5334,7 +5715,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:other-filler
-    status: draft
+    status: verified
+    verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/key_coverage.py:511"
         shows: "With runs:view readable is None and nothing is filtered."
@@ -5362,7 +5744,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:other-filler
-    status: draft
+    status: verified
+    verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/ml/facade.py:702"
         shows: "The answer is runs:view at any scope."
@@ -5393,7 +5776,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:other-filler
-    status: draft
+    status: verified
+    verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/model_profile.py:385"
         shows: "Creating with prices needs budgets:manage."
@@ -5424,7 +5808,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:other-filler
-    status: draft
+    status: verified
+    verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/oauth_server.py:408"
         shows: "Without api_keys:manage the listing is filtered to the caller."
@@ -5451,7 +5836,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:other-filler
-    status: draft
+    status: verified
+    verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/oauth_server.py:439"
         shows: "Someone else's grant without api_keys:manage is treated as missing."
@@ -5479,7 +5865,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:other-filler
-    status: draft
+    status: verified
+    verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/onboarding.py:388"
         shows: "Missing either permission raises AuthorizationError."
@@ -5509,7 +5896,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:other-filler
-    status: draft
+    status: verified
+    verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/onboarding.py:126"
         shows: "The flag is connections:manage at any scope."
@@ -5538,7 +5926,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:other-filler
-    status: draft
+    status: verified
+    verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/onboarding.py:200"
         shows: "_scope_context replaces the role and app admin flag with the re-read member and person."
@@ -5571,7 +5960,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:other-filler
-    status: draft
+    status: verified
+    verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/onboarding.py:354"
         shows: "Without members:manage the call raises AuthorizationError."
@@ -5602,7 +5992,8 @@ entries:
       - backend/tests/test_impersonation.py::TestVerifying::test_a_demoted_administrator_stops_acting_as_anybody
       - backend/tests/test_impersonation.py::TestVerifying::test_a_row_that_no_longer_exists_is_refused
     filled_by: agent:other-filler
-    status: draft
+    status: verified
+    verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/impersonation.py:272"
         shows: "The administrator is read fresh from the user table on every verification."
@@ -5634,7 +6025,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:other-filler
-    status: draft
+    status: verified
+    verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/oauth_server.py:161"
         shows: "An impersonated request raises AuthorizationError."
@@ -5664,7 +6056,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:other-filler
-    status: draft
+    status: verified
+    verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/oauth_server.py:197"
         shows: "A non-app-admin asking for deployment_admin gets AuthorizationError."
@@ -5696,7 +6089,8 @@ entries:
       - backend/tests/test_service_connections.py::TestRegistering::test_a_deployment_wide_row_is_the_administrators_alone
       - backend/tests/test_service_connections.py::TestRegistering::test_the_administrator_registers_a_deployment_wide_row_with_no_owner
     filled_by: agent:other-filler
-    status: draft
+    status: verified
+    verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/service_connection.py:486"
         shows: "Changing a visible deployment-wide row needs the app admin flag."
@@ -5737,6 +6131,21 @@ entries:
         shows: "An impersonated request is refused."
       - ref: "backend/app/services/promotion_gate.py:293"
         shows: "Changing guards raises AuthorizationError when may_override is false."
+    disagreements:
+      - by: agent:other-verifier
+        field: monotonic
+        note: >-
+          My value: true (and so no forbid_condition). README defines false as more
+          authority (a higher role, a grant, app admin) giving less access. Here added
+          authority never refuses: backend/app/services/promotion_gate.py:688
+          (`and ctx.has(Perm.PROMOTIONS_OVERRIDE)`) is the only authority input, and
+          lines 685-687 refuse a subject-less context, any API key and any
+          impersonation for every caller alike, whatever their role - a credential
+          precondition, not authority reducing access. An impersonating app admin acts
+          as the target's context, so app admin never enters the decision. The filler
+          recorded the same kind of session-only precondition as monotonic: true in
+          R-330 (backend/app/services/onboarding.py:276) and R-302.
+        resolved: false
   - id: R-218
     name: skill run evidence needs runs:view
     location:
@@ -5761,7 +6170,8 @@ entries:
     existing_tests:
       - backend/tests/test_skill_improvement_rules.py::test_a_person_goes_on_only_with_edit_access_and_runs_view
     filled_by: agent:knowledge-filler
-    status: draft
+    status: verified
+    verified_by: agent:knowledge-verifier
     evidence:
       - ref: "backend/app/services/skill_check.py:404"
         shows: "Planning a check refuses without runs:view."
@@ -5802,7 +6212,8 @@ entries:
     existing_tests:
       - backend/tests/test_skill_proposals.py::test_a_reviewer_without_runs_view_cannot_read_generated_text
     filled_by: agent:knowledge-filler
-    status: draft
+    status: verified
+    verified_by: agent:knowledge-verifier
     evidence:
       - ref: "backend/app/services/skill_proposal.py:279"
         shows: "A single proposal refuses without runs:view."
@@ -5833,7 +6244,8 @@ entries:
     existing_tests:
       - backend/tests/test_skill_improvement_rules.py::test_a_person_goes_on_only_with_edit_access_and_runs_view
     filled_by: agent:knowledge-filler
-    status: draft
+    status: verified
+    verified_by: agent:knowledge-verifier
     evidence:
       - ref: "backend/app/services/skill_improvement.py:1644"
         shows: "The context is rebuilt at step time with job_context; an AuthenticationError stops the session."
@@ -5863,7 +6275,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:knowledge-filler
-    status: draft
+    status: verified
+    verified_by: agent:knowledge-verifier
     evidence:
       - ref: "backend/app/services/skill_versions.py:298"
         shows: "Without members:view no names are returned."
@@ -5893,6 +6306,17 @@ entries:
     existing_tests: []
     filled_by: agent:knowledge-filler
     status: draft
+    disagreements:
+      - by: agent:knowledge-verifier
+        field: monotonic
+        note: >-
+          My value: true (and so no forbid_condition). The only input is the
+          datasets:view scope (backend/app/services/skill_improvement.py:2761): a
+          higher scope keeps more answers, and nothing in _without_eval_answers takes
+          answers away from a caller with more authority. A grant that is not
+          consulted adds nothing, but it also removes nothing, which is not what
+          monotonic false means in the README (more authority giving less access).
+        resolved: false
     evidence:
       - ref: "backend/app/services/skill_improvement.py:2758"
         shows: "The docstring says a run does not record which dataset it answered."
@@ -5920,7 +6344,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:knowledge-filler
-    status: draft
+    status: verified
+    verified_by: agent:knowledge-verifier
     evidence:
       - ref: "backend/app/services/skill_improvement.py:3061"
         shows: "The creator or org:settings may discard."
@@ -5950,7 +6375,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:knowledge-filler
-    status: draft
+    status: verified
+    verified_by: agent:knowledge-verifier
     evidence:
       - ref: "backend/app/services/skill_check.py:2623"
         shows: "The skill must be editable first."
@@ -5986,6 +6412,19 @@ entries:
         shows: "The count is computed only with approvals:decide."
       - ref: "backend/app/services/outcome.py:297"
         shows: "Otherwise pending_approvals stays None."
+    disagreements:
+      - by: agent:other-verifier
+        field: finding_ids
+        note: >-
+          My value: [F-851]. I agree with every judgment field, but the behaviour the
+          description records is an unexplained inconsistency: backend/app/services/outcome.py:286
+          skips the count without approvals:decide, while ApprovalService.list_approvals
+          (backend/app/services/approvals.py:362, answerable_by=ctx.user_id) shows that same caller their own
+          pending person-only platform calls, and inbox_items' docstring
+          (backend/app/services/outcome.py:257) says it counts "approvals they may see".
+          No comment, test or doc says why the Inbox omits them. Proposed as F-851
+          (consistency).
+        resolved: false
   - id: R-333
     name: ParkedRunService.resume
     location:
@@ -6008,7 +6447,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:other-filler
-    status: draft
+    status: verified
+    verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/parked_runs.py:198"
         shows: "Neither branch raises AuthorizationError."
@@ -6038,7 +6478,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:other-filler
-    status: draft
+    status: verified
+    verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/portability/transfers.py:115"
         shows: "A caller without a subject or either permission gets AuthorizationError."
@@ -6066,7 +6507,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:other-filler
-    status: draft
+    status: verified
+    verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/proposal_reach.py:133"
         shows: "Suite names are read only with runs:view."
@@ -6093,7 +6535,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:other-filler
-    status: draft
+    status: verified
+    verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/resource_usage.py:114"
         shows: "Without members:view every resource maps to an empty list."
@@ -6118,7 +6561,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:other-filler
-    status: draft
+    status: verified
+    verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/scoring.py:431"
         shows: "The dataset is read with datasets:edit first."
@@ -6147,7 +6591,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:other-filler
-    status: draft
+    status: verified
+    verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/stats.py:186"
         shows: "scope=own without a subject is refused."
@@ -6177,7 +6622,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:other-filler
-    status: draft
+    status: verified
+    verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/sync_source.py:301"
         shows: "Creating without a collection needs connections:manage."
@@ -6206,7 +6652,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:knowledge-filler
-    status: draft
+    status: verified
+    verified_by: agent:knowledge-verifier
     evidence:
       - ref: "backend/app/services/artifact_ownership.py:53"
         shows: "A key or impersonated caller is refused first."
@@ -6240,7 +6687,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:knowledge-filler
-    status: draft
+    status: verified
+    verified_by: agent:knowledge-verifier
     evidence:
       - ref: "backend/app/services/artifact_consent.py:161"
         shows: "as_themselves refuses a key or an impersonated session."
@@ -6271,7 +6719,8 @@ entries:
     finding_ids: [F-239]
     existing_tests: []
     filled_by: agent:knowledge-filler
-    status: draft
+    status: verified
+    verified_by: agent:knowledge-verifier
     evidence:
       - ref: "backend/app/services/artifact_consent.py:143"
         shows: "Reading every table is tables:view at scope ALL."
@@ -6306,7 +6755,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:knowledge-filler
-    status: draft
+    status: verified
+    verified_by: agent:knowledge-verifier
     evidence:
       - ref: "backend/app/services/artifact.py:3478"
         shows: "Turning on needs owner and as_themselves."
@@ -6340,7 +6790,8 @@ entries:
       - backend/tests/test_artifact_pages.py::TestMay::test_a_departed_member_reaches_nothing
       - backend/tests/test_artifact_pages.py::TestMay::test_nobody_reaches_somebody_s_page
     filled_by: agent:knowledge-filler
-    status: draft
+    status: verified
+    verified_by: agent:knowledge-verifier
     evidence:
       - ref: "backend/app/services/artifact.py:2035"
         shows: "The owner passes before any membership read."
@@ -6371,7 +6822,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:knowledge-filler
-    status: draft
+    status: verified
+    verified_by: agent:knowledge-verifier
     evidence:
       - ref: "backend/app/services/knowledge_gaps.py:268"
         shows: "A runs:view scope below ALL refuses."
@@ -6401,7 +6853,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:knowledge-filler
-    status: draft
+    status: verified
+    verified_by: agent:knowledge-verifier
     evidence:
       - ref: "backend/app/services/knowledge_gaps.py:1082"
         shows: "A draft request refuses an impersonated caller."
@@ -6434,7 +6887,8 @@ entries:
     existing_tests:
       - backend/tests/test_artifact_consent.py::TestTheConsentAVersionStartsWith::test_auto_consent_is_not_the_owner_impersonated
     filled_by: agent:knowledge-filler
-    status: draft
+    status: verified
+    verified_by: agent:knowledge-verifier
     evidence:
       - ref: "backend/app/services/artifact_consent.py:315"
         shows: "A current impersonation counts as impersonated, besides the run's flag."

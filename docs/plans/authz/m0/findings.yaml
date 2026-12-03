@@ -418,3 +418,88 @@ entries:
         shows: "Followers are filtered by _may, so a departed owner still passes."
       - ref: "backend/tests/test_artifact_pages.py:370"
         shows: "The departed-member test uses a stranger, not the owner."
+  - id: F-616
+    summary: >-
+      ConversationService._member_ctx rebuilds a person's context with
+      member_repo.get, which does not check User.is_active. The
+      conversation_search capability reaches it during a run (through
+      visible_project_ids with no reader), so a member deactivated mid-run still
+      has their project chats searched and quoted to the run. The same gap as
+      F-103, on a site that finding does not list; member_context exists for
+      this case.
+    source_ids: [CS-031]
+    severity: security
+    issue: pending
+    fix_policy: separate_pr
+    filled_by: agent:construction_sites-verifier
+    status: draft
+    evidence:
+      - ref: "backend/app/services/conversation.py:1012"
+        shows: "_member_ctx reads the membership with member_repo.get."
+      - ref: "backend/app/services/conversation_search.py:92"
+        shows: "Conversation search calls visible_project_ids with no reader, so _member_ctx builds the context."
+      - ref: "backend/app/agents/capabilities/conversation_search/_toolset.py:160"
+        shows: "The agent tool calls search with the run audience's user_id during a run."
+  - id: F-631
+    summary: >-
+      The voice heartbeat of an outbound telephone call keeps the app-admin flag
+      it had when the call was claimed. still_allowed re-reads is_app_admin only
+      from the session token, and a telephone call has none, so the flag is
+      copied from the caller's stored context. An app administrator whose flag
+      is revoked mid-call keeps every permission the flag grants until hang-up,
+      contrary to the comment that promises loss at the next heartbeat.
+    source_ids: [CS-049]
+    severity: security
+    issue: pending
+    fix_policy: separate_pr
+    filled_by: agent:construction_sites-verifier
+    status: draft
+    evidence:
+      - ref: "backend/app/services/voice/session.py:154"
+        shows: "is_app_admin is taken from caller.ctx and replaced only when the caller has an auth_token."
+      - ref: "backend/app/services/voice/session.py:152"
+        shows: "The comment says a revoked app administrator loses the flag at the next heartbeat."
+      - ref: "backend/app/services/telephony/runtime.py:700"
+        shows: "A telephone call's VoiceCaller has auth_token=None."
+  - id: F-646
+    summary: >-
+      Two proactive background paths rebuild a member's context like
+      member_context but drop is_app_admin, with nothing saying why: the nightly
+      look and the role pack install. The role pack docstring says routines are
+      made the way the routine dialog makes them, but that dialog's request
+      context carries is_app_admin. It only narrows authority for an app admin
+      who is also a member. The same class as F-102, on sites that finding does
+      not list; the maintainer may merge the two.
+    source_ids: [CS-056, CS-059]
+    severity: consistency
+    issue: pending
+    fix_policy: separate_pr
+    filled_by: agent:construction_sites-verifier
+    status: draft
+    evidence:
+      - ref: "backend/app/services/proactive/_nightly.py:468"
+        shows: "The nightly look builds the person's context without is_app_admin."
+      - ref: "backend/app/services/proactive/_role_pack.py:32"
+        shows: "The role pack install builds the person's context without is_app_admin."
+      - ref: "backend/app/services/access.py:347"
+        shows: "member_context, the named constructor for acting as a member, carries is_app_admin."
+  - id: F-851
+    summary: >-
+      The personal Inbox's pending_approvals count is computed only for a holder of
+      approvals:decide, so a member without it whose own person-only platform call
+      is parked sees no count, although the approval queue (list_approvals) lists
+      that call to them and only they may approve it. Same caller, same pending
+      call, different answer on two surfaces; nothing documents why.
+    source_ids: [R-332, R-304]
+    severity: consistency
+    issue: pending
+    fix_policy: separate_pr
+    filled_by: agent:other-verifier
+    status: draft
+    evidence:
+      - ref: "backend/app/services/outcome.py:286"
+        shows: "The count is computed only when the caller holds approvals:decide."
+      - ref: "backend/app/services/outcome.py:257"
+        shows: "The docstring says it counts the approvals the caller may see."
+      - ref: "backend/app/services/approvals.py:362"
+        shows: "Without approvals:decide, list_approvals narrows to the calls the caller may answer, rather than returning nothing."
