@@ -7,12 +7,15 @@ nobody, and nothing failed while every knowledge search and every ingested
 document spent for free.
 """
 
+import json
 import uuid
 from contextlib import asynccontextmanager
 from decimal import Decimal
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import httpx
 import pytest
+from openai import OpenAI
 from pydantic_ai.usage import RequestUsage, RunUsage
 
 from app.agents.capabilities.budget import (
@@ -21,7 +24,9 @@ from app.agents.capabilities.budget import (
     SpendLedger,
     metered_by,
 )
-from app.services.rag.embeddings import OpenAIEmbeddingProvider
+from app.services.rag import embedding_providers
+from app.services.rag.config import EmbeddingsConfig, RAGSettings
+from app.services.rag.embeddings import EmbeddingService, OpenAIEmbeddingProvider
 from app.services.rag.image_describer import PydanticAIImageDescriber
 from app.worker.tasks.rag_tasks import _record_embedding_spend, _run_ingestion
 from tests.embedding_responses import embedding_response
@@ -39,6 +44,53 @@ def _provider(*, usage: object) -> OpenAIEmbeddingProvider:
 
 
 class TestProviderMetering:
+    @pytest.mark.parametrize(
+        ("model", "width", "cost"),
+        [
+            ("mistral-embed", 1024, Decimal("0.000001")),
+            ("codestral-embed", 1536, Decimal("0.0000015")),
+        ],
+    )
+    def test_direct_mistral_uses_its_key_endpoint_and_price(self, model, width, cost):
+        catalog_entry = embedding_providers.require("mistral", model=model, dim=width)
+        vector = [0.1] * width
+
+        def respond(request: httpx.Request) -> httpx.Response:
+            assert str(request.url) == "https://api.mistral.ai/v1/embeddings"
+            assert request.headers["authorization"] == "Bearer fixture-key"
+            assert json.loads(request.content) == {
+                "model": model,
+                "input": ["test"],
+                "encoding_format": "float",
+            }
+            return httpx.Response(
+                200,
+                json={
+                    "data": [{"embedding": vector, "index": 0}],
+                    "usage": {"prompt_tokens": 10},
+                },
+            )
+
+        with httpx.Client(transport=httpx.MockTransport(respond)) as http_client:
+            ledger = SpendLedger()
+            with (
+                patch(
+                    "app.services.rag.embeddings.OpenAI",
+                    side_effect=lambda **kwargs: OpenAI(http_client=http_client, **kwargs),
+                ),
+                metered_by(ledger),
+            ):
+                service = EmbeddingService(
+                    settings=RAGSettings(embeddings_config=EmbeddingsConfig(model=model)),
+                    api_key="fixture-key",
+                    provider="mistral",
+                    base_url=catalog_entry.base_url,
+                    require_usage=True,
+                )
+                assert service.embed_query("test") == vector
+            assert ledger.input_tokens == 10
+            assert ledger.total_usd == cost
+
     def test_what_a_query_embeds_is_booked_to_the_active_ledger(self):
         ledger = SpendLedger()
 

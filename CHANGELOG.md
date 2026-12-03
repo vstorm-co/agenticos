@@ -63,6 +63,19 @@ Two things are versioned separately from this file and worth knowing about:
 - On a deployment whose administrator never finished the deployment setup stage, the new first-run conversation switches open sign-up to invitation only when it reaches its last question. If registration should stay open, set it again under **Admin → Deployment → Access & accounts**.
 - API clients accepting an invitation: a wrong account now answers 403 `INVITATION_WRONG_ACCOUNT` instead of 401, and every refusal carries a code - 400 `INVITATION_EXPIRED`, `INVITATION_REVOKED`, `INVITATION_ALREADY_USED` or `INVITATION_USED_UP`, and 409 `INVITATION_ALREADY_MEMBER` with the organization.
 
+## [1.105.0] - 2026-12-03
+
+### Added
+
+- Use Amazon Bedrock or Mistral to embed knowledge-base documents
+  and queries. Bedrock supports Titan, Cohere Embed, Nova Multimodal, and TwelveLabs
+  Marengo, including explicit geographic inference profiles.
+
+### Changed
+
+- Update LiteParse to 2.21.5, which improves OCR on rotated scans and fixes
+  text ordering and extraction in PDF tables.
+
 ## [1.104.0] - 2026-12-03
 
 ### Added
@@ -23729,7 +23742,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.104.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.105.0...HEAD
+[1.105.0]: https://github.com/vstorm-co/agenticos/compare/v1.104.0...v1.105.0
 [1.104.0]: https://github.com/vstorm-co/agenticos/compare/v1.103.1...v1.104.0
 [1.103.1]: https://github.com/vstorm-co/agenticos/compare/v1.103.0...v1.103.1
 [1.103.0]: https://github.com/vstorm-co/agenticos/compare/v1.102.3...v1.103.0

@@ -45,7 +45,13 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.secret_kinds import ApiKeySecret, SecretKind, may_send, unseal_secret
+from app.core.secret_kinds import (
+    ApiKeySecret,
+    AwsCredentialsSecret,
+    SecretKind,
+    may_send,
+    unseal_secret,
+)
 from app.core.vault import VaultScope
 from app.db.models.knowledge_base import KnowledgeBase
 from app.db.models.service_connection import ServiceConnection
@@ -143,7 +149,7 @@ _EXPLANATIONS = {
         "no key at all, because the vault key the collection chose could not be unsealed"
     ),
     EmbeddingKeySource.SECRET_WRONG_KIND: (
-        "no key at all, because the vault entry the collection chose does not hold an API key"
+        "no key at all, because the vault entry does not hold the credential type the provider requires"
     ),
     EmbeddingKeySource.SECRET_NOT_STORED_FOR_ENDPOINT: (
         "no key at all, because the vault key the collection chose is not stored for its "
@@ -203,8 +209,9 @@ class ResolvedEmbeddings:
     # read for a shared name (#913), so the scope rides home with the key rather
     # than being resolved a second time.
     vector_scope: VectorScope
-    # A capped custom-key payer requires verifiable usage before another batch.
+    # A capped payer can require verifiable usage before another batch.
     require_usage: bool = False
+    aws_credentials: AwsCredentialsSecret | None = None
 
     def __repr__(self) -> str:
         return (
@@ -272,6 +279,7 @@ async def embeddings_for_collection(
             provider=kb.embedding_provider,
             vector_scope=kb.vector_scope,
             require_usage=require_usage,
+            aws_credentials=target.aws_credentials,
         )
 
 
@@ -361,6 +369,7 @@ class EmbeddingTarget:
 
     identity: TargetIdentity
     api_key: str
+    aws_credentials: AwsCredentialsSecret | None = None
 
     @property
     def keyless(self) -> bool:
@@ -545,10 +554,13 @@ async def open_target(
     except Exception:
         logger.warning("embedding_secret_unusable", extra={"collection": collection})
         return _degraded(identity, unusable)
-    if not isinstance(secret, ApiKeySecret):
-        logger.warning("embedding_secret_wrong_kind", extra={"collection": collection})
-        return _degraded(identity, _WRONG_KIND[identity.key_source])
-    return EmbeddingTarget(identity=identity, api_key=secret.api_key.get_secret_value())
+    if identity.provider == "bedrock":
+        if isinstance(secret, AwsCredentialsSecret) and row.purpose == identity.provider:
+            return EmbeddingTarget(identity=identity, api_key="", aws_credentials=secret)
+    elif isinstance(secret, ApiKeySecret):
+        return EmbeddingTarget(identity=identity, api_key=secret.api_key.get_secret_value())
+    logger.warning("embedding_secret_wrong_kind", extra={"collection": collection})
+    return _degraded(identity, _WRONG_KIND[identity.key_source])
 
 
 _KEYED = frozenset({EmbeddingKeySource.ORGANIZATION, EmbeddingKeySource.CONNECTION})
@@ -614,9 +626,12 @@ def _degraded(identity: TargetIdentity, source: EmbeddingKeySource) -> Embedding
 
 
 async def _requires_reported_usage(db: AsyncSession, identity: TargetIdentity) -> bool:
-    """Whether the custom endpoint pays against an organization dollar cap."""
+    """Whether this endpoint must account for its usage against a dollar cap."""
     payer = identity.key_organization_id
-    if identity.key_source is not EmbeddingKeySource.CONNECTION or payer is None:
+    if payer is None or (
+        identity.key_source is not EmbeddingKeySource.CONNECTION
+        and identity.provider not in {"bedrock", "mistral"}
+    ):
         return False
     organization = await organization_repo.get_by_id(db, payer)
     return organization is not None and organization.monthly_budget_usd is not None
