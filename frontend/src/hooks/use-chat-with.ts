@@ -7,9 +7,10 @@ import { useSearchParams } from "next/navigation";
 import { getProject } from "@/lib/projects-api";
 import { qk } from "@/lib/query-keys";
 import { setUrlParam } from "@/lib/utils";
-import { useAgentSelectionStore, useAuthStore, useConversationStore } from "@/stores";
+import { useAgentSelectionStore, useAuthStore, useConversationStore, useOrgStore } from "@/stores";
+import type { Organization } from "@/types";
 import { useConversations } from "@/hooks/use-conversations";
-import { useTenantGuard, useTenantId } from "@/hooks/use-organizations";
+import { serverFallbackOrg } from "@/hooks/use-organizations";
 
 /**
  * Explicit new-chat links from projects, the desktop shell, and pinned agents.
@@ -24,8 +25,6 @@ export function useChatWith(): void {
   const select = useAgentSelectionStore((state) => state.select);
   const conversationApi = useConversationStore.useApi();
   const queryClient = useQueryClient();
-  const tenant = useTenantId();
-  const stillSameTenant = useTenantGuard();
   const { startNewChat } = useConversations();
   const consumed = useRef<string | null>(null);
 
@@ -49,11 +48,20 @@ export function useChatWith(): void {
     // The lookup can finish after the user has moved on to another draft or chat.
     const { composerFocusRequest } = conversationApi.getState();
     const account = useAuthStore.getState().user?.id;
+    const fallbackTenant = () => {
+      const orgs = queryClient.getQueryData<Organization[]>(qk.organizations.list());
+      return serverFallbackOrg(orgs ?? [])?.id ?? null;
+    };
+    const startedIn = useOrgStore.getState().activeOrgId ?? fallbackTenant();
     const stillDraft = () => {
       const draft = conversationApi.getState();
+      // A request without an explicit organization uses the backend fallback,
+      // which the organization list may only identify after the request starts.
+      const fallback = fallbackTenant();
+      const currentTenant = useOrgStore.getState().activeOrgId ?? fallback;
       return (
         useAuthStore.getState().user?.id === account &&
-        stillSameTenant(tenant) &&
+        currentTenant === (startedIn ?? fallback) &&
         draft.composerFocusRequest === composerFocusRequest &&
         draft.currentConversationId === null &&
         draft.pendingProjectId === projectId
@@ -74,15 +82,5 @@ export function useChatWith(): void {
           if (stillDraft()) conversationApi.getState().setPendingProjectId(null);
         },
       );
-  }, [
-    request,
-    agentId,
-    projectId,
-    select,
-    startNewChat,
-    conversationApi,
-    queryClient,
-    tenant,
-    stillSameTenant,
-  ]);
+  }, [request, agentId, projectId, select, startNewChat, conversationApi, queryClient]);
 }

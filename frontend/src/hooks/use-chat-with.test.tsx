@@ -4,9 +4,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 
-import { useAgentSelectionStore, useConversationStore, useChatStore } from "@/stores";
+import { useAgentSelectionStore, useConversationStore, useChatStore, useOrgStore } from "@/stores";
+import type { Organization } from "@/types/organization";
 import type { Project } from "@/types/projects";
 import { useChatWith } from "./use-chat-with";
+import { useOrganizationList, useTenantId } from "./use-organizations";
 
 const params = vi.hoisted(() => ({ value: new URLSearchParams() }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => params.value }));
@@ -15,9 +17,12 @@ type ProjectDetails = Pick<Project, "id" | "can_use" | "default_agent_id">;
 const getProject = vi.hoisted(() => vi.fn<(id: string) => Promise<ProjectDetails>>());
 vi.mock("@/lib/projects-api", () => ({ getProject }));
 
-vi.mock("@/lib/api-client", () => ({
-  apiClient: { get: vi.fn(async () => ({ items: [], total: 0 })) },
-}));
+type OrganizationListResponse = {
+  items: Pick<Organization, "id" | "is_default" | "is_personal">[];
+  total: number;
+};
+const getApi = vi.hoisted(() => vi.fn<(path: string) => Promise<OrganizationListResponse>>());
+vi.mock("@/lib/api-client", () => ({ apiClient: { get: getApi } }));
 
 function Wrapper({ children }: { children: ReactNode }) {
   const [client] = useState(
@@ -27,6 +32,7 @@ function Wrapper({ children }: { children: ReactNode }) {
 }
 
 beforeEach(() => {
+  getApi.mockReset().mockResolvedValue({ items: [], total: 0 });
   getProject.mockReset().mockImplementation(async (id) => ({
     id,
     can_use: true,
@@ -37,6 +43,7 @@ beforeEach(() => {
     messages: [{ id: "m-old", role: "user", content: "old question", timestamp: new Date() }],
   });
   useConversationStore.setState({ currentConversationId: "c-old", pendingProjectId: null });
+  useOrgStore.getState().setActiveOrgId(null);
 });
 
 describe("useChatWith", () => {
@@ -162,6 +169,57 @@ describe("useChatWith", () => {
     expect(useConversationStore.getState().pendingProjectId).toBe("p-2");
     expect(useAgentSelectionStore.getState().selectedAgentId).toBe("a-other");
   });
+
+  it.each([
+    { activeOrg: null, expectedTenant: "org-default", expectedAgent: "a-project" },
+    { activeOrg: "org-other", expectedTenant: "org-other", expectedAgent: "a-old" },
+  ])(
+    "keeps the project result scoped to the server default when the tenant resolves to $expectedTenant",
+    async ({ activeOrg, expectedTenant, expectedAgent }) => {
+      const organizations = Promise.withResolvers<OrganizationListResponse>();
+      const membership = {
+        items: [
+          { id: "org-default", is_default: true, is_personal: false },
+          { id: "org-other", is_default: false, is_personal: false },
+        ],
+        total: 2,
+      };
+      getApi.mockImplementation((path) =>
+        path === "/orgs" ? organizations.promise : Promise.resolve({ items: [], total: 0 }),
+      );
+      const project = Promise.withResolvers<ProjectDetails>();
+      getProject.mockReturnValueOnce(project.promise);
+      window.history.replaceState({}, "", "/chat?project=p-1");
+      params.value = new URLSearchParams(window.location.search);
+
+      const { result } = renderHook(
+        () => {
+          useChatWith();
+          return { tenant: useTenantId(), organizations: useOrganizationList().data };
+        },
+        { wrapper: Wrapper },
+      );
+      expect(result.current).toEqual({ tenant: null, organizations: undefined });
+      expect(getProject).toHaveBeenCalledWith("p-1");
+      expect(useConversationStore.getState().pendingProjectId).toBe("p-1");
+
+      params.value = new URLSearchParams(window.location.search);
+      await act(async () => {
+        useOrgStore.getState().setActiveOrgId(activeOrg);
+        organizations.resolve(membership);
+        await organizations.promise;
+      });
+      await waitFor(() =>
+        expect(result.current).toEqual({ tenant: expectedTenant, organizations: membership.items }),
+      );
+
+      await act(async () => {
+        project.resolve({ id: "p-1", can_use: true, default_agent_id: "a-project" });
+        await project.promise;
+      });
+      expect(useAgentSelectionStore.getState().selectedAgentId).toBe(expectedAgent);
+    },
+  );
 });
 
 it("accepts the same desktop request again after leaving the request route", () => {
