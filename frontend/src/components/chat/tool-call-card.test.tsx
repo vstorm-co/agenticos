@@ -391,7 +391,9 @@ it.each([
   expect(row()).toHaveAttribute("aria-expanded", "false");
   await open();
   expect(screen.getByText(/"query": "profile job-title role"/)).toBeVisible();
-  expect(screen.getByText(result)).toBeVisible();
+  // The output as written, indented like the arguments rather than on one line.
+  expect(screen.getByText(/"title": "Only in the transcript"/)).toBeVisible();
+  expect(screen.queryByText(result)).not.toBeInTheDocument();
   expect(screen.queryByTestId("chart")).not.toBeInTheDocument();
   expect(screen.queryByText("Your memory")).not.toBeInTheDocument();
   await open();
