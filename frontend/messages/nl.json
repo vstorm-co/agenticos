@@ -19403,6 +19403,7 @@
         "label": "Manieren om AI te koppelen",
         "subscription": "Mijn abonnement",
         "subscriptionHint": "Claude of ChatGPT waarvoor je al betaalt",
+        "localPlans": "{names} {count, plural, one {is} other {zijn}} op deze computer aangemeld. Meld je hier aan met {count, plural, one {hetzelfde account} other {dezelfde accounts}} en je agents gebruiken {count, plural, one {dat abonnement} other {die abonnementen}}.",
         "key": "API-sleutel",
         "keyHint": "Anthropic, OpenAI, Google, OpenRouter en meer",
         "local": "Lokaal model",

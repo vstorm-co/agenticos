@@ -24,6 +24,7 @@ const env = vi.hoisted(() => ({
   prepare: vi.fn(),
   saveControls: vi.fn(),
   savedModel: null as string | null,
+  localAgents: [] as { name: string; signed_in: boolean | null }[],
 }));
 
 vi.mock("next/navigation", () => ({
@@ -112,6 +113,9 @@ vi.mock("@/hooks/use-deployment-settings", () => ({
   useDeploymentSettings: () => ({ settings: null }),
 }));
 vi.mock("@/hooks/use-permissions", () => ({ usePermissions: () => ({ can: () => true }) }));
+vi.mock("@/hooks/use-desktop", () => ({
+  useLocalAgents: () => ({ state: { data: env.localAgents } }),
+}));
 
 const data: Onboarding = {
   organization_id: "personal",
@@ -139,6 +143,7 @@ beforeEach(() => {
   env.profiles = [];
   env.accounts = [];
   env.savedModel = null;
+  env.localAgents = [];
   env.createOrg.mockResolvedValue({ id: "created" });
   // Saving updates the experience the conversation reads its answer back from.
   env.saveExperience.mockImplementation(
@@ -315,6 +320,38 @@ it("offers every connected subscription service, not only the first", async () =
   await user.click(within(thread()).getByRole("button", { name: "ChatGPT (Codex)" }));
   expect(within(thread()).getByRole("button", { name: "codex model form" })).toBeVisible();
   expect(within(thread()).queryByRole("button", { name: "claude model form" })).toBeNull();
+});
+
+it("names the plans already signed in on this computer once the subscription is chosen", async () => {
+  env.personal = false;
+  env.search = "start-step=quick.ai";
+  env.localAgents = [
+    { name: "Claude Code", signed_in: true },
+    { name: "Codex", signed_in: false },
+  ];
+  const user = userEvent.setup();
+  render(<StartQuickSetup data={data} />);
+  await question("Now the important part: how should your agents reach a model?");
+  // Asking the computer may prompt for the keychain, so nothing is said before the choice.
+  expect(screen.queryByText(/signed in on this computer/)).toBeNull();
+
+  await user.click(screen.getByRole("button", { name: /My subscription/ }));
+  expect(
+    within(thread()).getByText(
+      "Claude Code is signed in on this computer. Sign in here with the same account and your agents use that plan.",
+    ),
+  ).toBeVisible();
+});
+
+it("says nothing about this computer when no coding agent is signed in on it", async () => {
+  env.personal = false;
+  env.search = "start-step=quick.ai";
+  env.localAgents = [{ name: "Codex", signed_in: false }];
+  const user = userEvent.setup();
+  render(<StartQuickSetup data={data} />);
+  await question("Now the important part: how should your agents reach a model?");
+  await user.click(screen.getByRole("button", { name: /My subscription/ }));
+  expect(screen.queryByText(/signed in on this computer/)).toBeNull();
 });
 
 const taskData: Onboarding = { ...data, organization_id: "company", can_prepare: true };

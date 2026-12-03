@@ -19293,6 +19293,7 @@
         "label": "Sposoby podłączenia AI",
         "subscription": "Moja subskrypcja",
         "subscriptionHint": "Claude lub ChatGPT, za które już płacisz",
+        "localPlans": "Na tym komputerze {count, plural, one {zalogowany jest} few {zalogowane są} many {zalogowanych jest} other {zalogowane są}} {names}. Zaloguj się tutaj na {count, plural, one {to samo konto} other {te same konta}}, a twoi agenci będą korzystać z {count, plural, one {tego planu} other {tych planów}}.",
         "key": "Klucz API",
         "keyHint": "Anthropic, OpenAI, Google, OpenRouter i inni",
         "local": "Model lokalny",

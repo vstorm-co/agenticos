@@ -19519,6 +19519,7 @@
         "label": "Ways to connect AI",
         "subscription": "My subscription",
         "subscriptionHint": "Claude or ChatGPT you already pay for",
+        "localPlans": "{names} {count, plural, one {is} other {are}} signed in on this computer. Sign in here with the same {count, plural, one {account} other {accounts}} and your agents use {count, plural, one {that plan} other {those plans}}.",
         "key": "API key",
         "keyHint": "Anthropic, OpenAI, Google, OpenRouter and more",
         "local": "Local model",

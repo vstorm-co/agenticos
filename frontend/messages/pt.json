@@ -19403,6 +19403,7 @@
         "label": "Formas de conectar IA",
         "subscription": "Minha assinatura",
         "subscriptionHint": "Claude ou ChatGPT que você já paga",
+        "localPlans": "{names} {count, plural, one {tem sessão iniciada} other {têm sessão iniciada}} neste computador. Inicie sessão aqui com {count, plural, one {a mesma conta} other {as mesmas contas}} e os seus agentes usam {count, plural, one {esse plano} other {esses planos}}.",
         "key": "Chave de API",
         "keyHint": "Anthropic, OpenAI, Google, OpenRouter e mais",
         "local": "Modelo local",

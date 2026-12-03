@@ -19261,6 +19261,7 @@
         "label": "Способи підключити ШІ",
         "subscription": "Моя підписка",
         "subscriptionHint": "Claude або ChatGPT, за які ви вже платите",
+        "localPlans": "На цьому комп'ютері виконано вхід: {names}. Увійдіть тут {count, plural, one {у той самий обліковий запис} other {у ті самі облікові записи}}, і ваші агенти користуватимуться {count, plural, one {цим планом} other {цими планами}}.",
         "key": "Ключ API",
         "keyHint": "Anthropic, OpenAI, Google, OpenRouter та інші",
         "local": "Локальна модель",

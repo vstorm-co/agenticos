@@ -19438,6 +19438,7 @@
         "label": "Các cách kết nối AI",
         "subscription": "Gói đăng ký của tôi",
         "subscriptionHint": "Claude hoặc ChatGPT bạn đang trả phí",
+        "localPlans": "{names} đã đăng nhập trên máy tính này. Hãy đăng nhập tại đây bằng cùng {count, plural, other {tài khoản}} đó và các agent của bạn sẽ dùng {count, plural, other {gói}} đó.",
         "key": "API key",
         "keyHint": "Anthropic, OpenAI, Google, OpenRouter và nhiều provider khác",
         "local": "Mô hình cục bộ",

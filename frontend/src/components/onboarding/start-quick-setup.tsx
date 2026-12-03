@@ -17,6 +17,7 @@ import { McpServerList } from "@/components/mcp/mcp-server-list";
 import { Button } from "@/components/ui";
 import { useConsoleExperience } from "@/hooks/use-console-experience";
 import { useDeploymentSettings } from "@/hooks/use-deployment-settings";
+import { useLocalAgents } from "@/hooks/use-desktop";
 import { useModelProfiles, useProviderCatalog } from "@/hooks/use-model-providers";
 import { useMcpServers } from "@/hooks/use-mcp-servers";
 import { useOrgMcpConnections } from "@/hooks/use-org-mcp-connections";
@@ -290,6 +291,7 @@ function AiStep({ onSent, onDone }: { onSent: () => void; onDone: () => void }) 
             <div className={styles.card}>
               {way === "subscription" && (
                 <>
+                  <LocalPlans />
                   <StartSubscriptions />
                   <SubscriptionModel />
                 </>
@@ -338,6 +340,29 @@ function AiStep({ onSent, onDone }: { onSent: () => void; onDone: () => void }) 
         </Replies>
       </Dock>
     </>
+  );
+}
+
+/**
+ * In the desktop app, the coding agents already signed in on this computer:
+ * somebody signed in to Claude Code or Codex has the plan this question asks
+ * about, and signing in with the same account gives their agents that plan.
+ * Asked only once "My subscription" is chosen - the probe reads the system
+ * keychain, which may ask the person first - and silent outside the desktop
+ * app, where the query never runs.
+ */
+function LocalPlans() {
+  const t = useTranslations("start.quick.ai");
+  const locale = useLocale();
+  const signedIn = (useLocalAgents().state.data ?? []).filter((agent) => agent.signed_in === true);
+  if (signedIn.length === 0) return null;
+  const names = new Intl.ListFormat(locale, { type: "conjunction" }).format(
+    signedIn.map((agent) => agent.name),
+  );
+  return (
+    <p data-local-plans className="text-muted-foreground mb-4 text-sm">
+      {t("localPlans", { names, count: signedIn.length })}
+    </p>
   );
 }
 
