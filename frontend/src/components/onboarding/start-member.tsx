@@ -33,6 +33,7 @@ import { setUrlParam } from "@/lib/utils";
 import { useAuthStore } from "@/stores";
 import { Perm } from "@/types/permissions";
 import {
+  AfterWriting,
   AgentTurn,
   AnsweredTurn,
   ConversationFrame,
@@ -118,9 +119,11 @@ export function StartMember({ data, notice }: { data: Onboarding; notice?: React
         <p className={styles.question}>
           <StartTypedMessage message={turns.question(step)} />
         </p>
-        <p className={styles.hint}>
-          {step === "language" ? quick("language.hint") : turns.hint(step)}
-        </p>
+        <AfterWriting>
+          <p className={styles.hint}>
+            {step === "language" ? quick("language.hint") : turns.hint(step)}
+          </p>
+        </AfterWriting>
       </AgentTurn>
       {step === "name" && <NameStep onSent={conversation.sent} onDone={() => go("name")} />}
       {step === "language" && (

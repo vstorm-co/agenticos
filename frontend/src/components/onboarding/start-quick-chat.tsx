@@ -164,7 +164,9 @@ export function ConversationFrame({
             <ThinkingTurn />
           ) : (
             <TypingGate.Provider value={gate}>
-              <DockTarget.Provider value={writing ? null : dock}>{children}</DockTarget.Provider>
+              <Writing.Provider value={writing}>
+                <DockTarget.Provider value={writing ? null : dock}>{children}</DockTarget.Provider>
+              </Writing.Provider>
             </TypingGate.Provider>
           )}
         </div>
@@ -254,6 +256,18 @@ export const DockTarget = createContext<HTMLElement | null>(null);
  */
 export const TypingGate = createContext<{ begin: () => () => void } | null>(null);
 
+/** Whether the agent's current question is still being typed. */
+const Writing = createContext(false);
+
+/**
+ * What follows the agent's question - its hint, the material under it - shown
+ * once the question is written, so the agent never seems to say the second
+ * thing before the first.
+ */
+export function AfterWriting({ children }: { children: ReactNode }) {
+  return useContext(Writing) ? null : children;
+}
+
 /** The current question's answer controls, placed in the dock once the question is written. */
 export function Dock({ children }: { children: ReactNode }) {
   const target = useContext(DockTarget);
@@ -262,11 +276,14 @@ export function Dock({ children }: { children: ReactNode }) {
 
 /**
  * One of the agent's turns. `continues` leaves out the face and name, as the
- * chat does for a second message in the same turn.
+ * chat does for a second message in the same turn, and waits until the
+ * question before it is written.
  */
 export const AgentTurn = forwardRef<HTMLDivElement, { children: ReactNode; continues?: boolean }>(
   function AgentTurn({ children, continues = false }, ref) {
     const t = useTranslations("start.quick.chat");
+    // A second message in the same turn waits for the first to be written.
+    if (useContext(Writing) && continues) return null;
     return (
       <div ref={ref} className={styles.agent} data-continues={continues || undefined}>
         {!continues && (

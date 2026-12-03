@@ -44,6 +44,7 @@ import { setUrlParam } from "@/lib/utils";
 import { useAuthStore } from "@/stores";
 import { Perm } from "@/types/permissions";
 import {
+  AfterWriting,
   AgentTurn,
   AnsweredTurn,
   Choices,
@@ -140,7 +141,11 @@ export function StartQuickSetup({ data, notice }: { data: Onboarding; notice?: R
         </p>
         {/* The last question's hint depends on whether a model answers;
             its own step says which. */}
-        {step !== "task" && <p className={styles.hint}>{t(`${step}.hint`)}</p>}
+        {step !== "task" && (
+          <AfterWriting>
+            <p className={styles.hint}>{t(`${step}.hint`)}</p>
+          </AfterWriting>
+        )}
       </AgentTurn>
       {step === "company" && (
         <CompanyStep onSent={conversation.sent} onDone={() => go("language")} />
