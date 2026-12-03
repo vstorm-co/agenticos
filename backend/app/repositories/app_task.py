@@ -143,6 +143,28 @@ async def get_file(db: AsyncSession, file_id: UUID, *, task_id: UUID) -> AppTask
     return result.scalar_one_or_none()
 
 
+async def sibling(db: AsyncSession, of: AppTaskFile, *, name: str) -> AppTaskFile | None:
+    """The kept file named `name` that sits beside `of`: of its role, the same run's or
+    revision's first, then the newest. A document's relative reference resolves to it."""
+    result = await db.execute(
+        select(AppTaskFile)
+        .where(
+            AppTaskFile.task_id == of.task_id,
+            AppTaskFile.role == of.role,
+            AppTaskFile.filename == name,
+            AppTaskFile.storage_path.is_not(None),
+        )
+        .order_by(
+            AppTaskFile.workflow_run_id.is_not_distinct_from(of.workflow_run_id).desc(),
+            (AppTaskFile.revision == of.revision).desc(),
+            AppTaskFile.created_at.desc(),
+            AppTaskFile.id.desc(),
+        )
+        .limit(1)
+    )
+    return result.scalar_one_or_none()
+
+
 async def files(db: AsyncSession, task_id: UUID) -> list[AppTaskFile]:
     result = await db.execute(
         select(AppTaskFile)

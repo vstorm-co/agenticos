@@ -374,11 +374,22 @@ class TestWhoMayDoWhat:
         run_id = await _submit(db, world.olga, page_id, workflow, mine, {"source": str(upload.id)})
         run = await db.get(WorkflowRun, run_id)
         assert run is not None and run.project_id is None
-        await _finish(db, storage, run_id, "summary.txt")
-        assert await service.collect(world.org.id, run_id) == 1
+        await _finish(db, storage, run_id, "summary.html", "style.css")
+        assert await service.collect(world.org.id, run_id) == 2
         task = await service.read(world.olga, mine)
         delivered = task.deliverables[0]
         assert delivered.presented is not None and delivered.presented.origin.kind == "task"
+        # A delivered page's relative stylesheet resolves beside it, as in a Project folder;
+        # a name nothing delivered, or one only an input holds, does not.
+        assert (
+            await service.file_bytes(world.olga, mine, path=f"{delivered.id}/style.css")
+            == b"result style.css"
+        )
+        for wrong in (f"{delivered.id}/other.css", f"{delivered.id}/notes.txt"):
+            with pytest.raises(NotFoundError):
+                await service.file_bytes(world.olga, mine, path=wrong)
+        with pytest.raises(NotFoundError):
+            await service.file_bytes(world.olga, mine, path=f"{upload.id}/style.css")
         await service.delete_deliverable(world.olga, mine, delivered.id)
         task = await service.read(world.olga, mine)
         assert task.deliverables[0].available is False

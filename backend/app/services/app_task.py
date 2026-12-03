@@ -1075,7 +1075,10 @@ class AppTaskService:
         ]
 
     async def _kept(self, task: AppTask, path: str) -> AppTaskFile:
-        head = path.strip("/").split("/", 1)[0]
+        """The kept file `path` names: `<file id>/<its name>`, or `<file id>/<other name>`
+        for the file of that name beside it - how a delivered page's relative
+        stylesheet resolves, as it would in a Project folder."""
+        head, _, rest = path.strip("/").partition("/")
         missing = NotFoundError(message="No such file", details={"path": path})
         try:
             file_id = UUID(head)
@@ -1084,7 +1087,12 @@ class AppTaskService:
         row = await task_repo.get_file(self.db, file_id, task_id=task.id)
         if row is None:
             raise missing
-        return row
+        if rest in ("", row.filename):
+            return row
+        beside = await task_repo.sibling(self.db, row, name=rest)
+        if beside is None:
+            raise missing
+        return beside
 
     async def delete_deliverable(self, ctx: AuthContext, task_id: UUID, file_id: UUID) -> None:
         """Delete a file a personal task keeps; its entry stays, saying it was delivered.
