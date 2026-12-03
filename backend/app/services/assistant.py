@@ -1,11 +1,13 @@
 """Each organization's AI Architect: always there, ready to talk (#2063).
 
-Nobody has to install it. The first time anybody in an organization opens the
-console, the widget asks for the assistant and it is installed: an ordinary agent
-from the *Architect* template, shared with the whole organization, bound to
-the platform's own MCP server, and published on the organization's first model.
-An organization with no model yet gets it as a draft, and the widget says so - an
-administrator connects a model, and the next look publishes it.
+Nobody has to install it. A new organization is created with it and with the
+AgenticOS agent beside it (:meth:`AssistantService.seed`); one created before
+that gets both the first time anybody opens the console and the widget asks for
+the assistant. Each is an ordinary agent from its shipped template, shared with
+the whole organization, bound to the platform's own MCP server, and published on
+the organization's first model. An organization with no model yet has them as
+drafts, and the widget says so - an administrator connects a model, and the
+next look publishes them.
 
 It is installed as the organization's owner, because the person who happens to
 open the console first may not be allowed to create agents. Who may talk to it is
@@ -95,6 +97,31 @@ class AssistantService:
         return AssistantConfigurationRead(
             installed=True, agent_id=row.agent_id, enabled=row.enabled, greeting=row.greeting
         )
+
+    async def seed(self, organization_id: UUID) -> None:
+        """Install the Architect and the AgenticOS agent in a brand-new organization.
+
+        Both start as drafts, since a new organization has no model yet: the first
+        shared one publishes them on the next console open, or the first task's
+        preparation publishes AgenticOS on the model chosen there. One that cannot
+        be installed - the deployment's agent ceiling - is logged and left for the
+        console's next look, so it never refuses the organization itself.
+        """
+        from app.services.shipped_agents import ShippedAgentService
+
+        installer = await self._installer(organization_id)
+        for key in (TEMPLATE_KEY, agent_templates.STARTER_TEMPLATE):
+            try:
+                async with self.db.begin_nested():
+                    await organization_assistant_repo.lock_for_install(self.db, organization_id)
+                    if key == TEMPLATE_KEY:
+                        await self._installed(organization_id)
+                    else:
+                        await ShippedAgentService(self.db).starter(installer)
+            except AppException as exc:
+                _log_install_failure(
+                    exc, "Could not install shipped agent %s in %s", key, organization_id
+                )
 
     async def state(self, ctx: AuthContext) -> AssistantRead:
         """The organization's assistant as the widget needs it, installing it first.

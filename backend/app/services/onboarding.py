@@ -7,17 +7,15 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.agents.spec import AgentSpec, BudgetSpec
+from app.agents.spec import AgentSpec
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
 from app.core.permissions import AuthContext, Perm
 from app.db.models.agent import AgentStatus
 from app.db.models.deployment_settings import DeploymentSettings
 from app.db.models.organization import Organization, OrganizationMember, OrganizationOnboardingStep
-from app.db.models.resource_grant import Visibility
 from app.db.models.user import User
 from app.db.updates import writable
 from app.repositories import (
-    agent_repo,
     deployment_settings_repo,
     member_repo,
     onboarding_repo,
@@ -25,6 +23,7 @@ from app.repositories import (
     organization_repo,
     user_repo,
 )
+from app.schemas.agent import AgentRead
 from app.schemas.console_experience import OnboardingReminderOverrides, resolve_onboarding_reminders
 from app.schemas.onboarding import (
     MemberStartRead,
@@ -38,9 +37,6 @@ from app.schemas.onboarding import (
 from app.services.agent_registry import AgentRegistryService
 from app.services.model_profile import ModelProfileService, choosable_for_others
 from app.services.shipped_agents import ShippedAgentService
-
-STARTER_NAME = "Getting started"
-STARTER_SLUG = "getting-started"
 
 
 class OnboardingService:
@@ -333,20 +329,23 @@ class OnboardingService:
         return OnboardingAgent(id=agent.id, name=agent.name) if agent is not None else None
 
     async def _agents(self, ctx: AuthContext) -> list[OnboardingAgent]:
-        agents: list[OnboardingAgent] = []
+        agents: list[AgentRead] = []
         skip = 0
         # The registry applies effective resource grants, not just role names.
         while True:
             page, total = await self.registry.list_agents(ctx, skip=skip, limit=100)
             agents.extend(
-                OnboardingAgent(id=agent.id, name=agent.name)
+                agent
                 for agent in page
                 if agent.can_run and agent.status == AgentStatus.PUBLISHED.value
             )
             skip += len(page)
             if not page or skip >= total:
                 break
-        return agents
+        # AgenticOS first: the first task, and every start that opens a chat,
+        # takes the first agent, and it is the one every organization has.
+        agents.sort(key=lambda agent: not agent.is_starter)
+        return [OnboardingAgent(id=agent.id, name=agent.name) for agent in agents]
 
     async def preview_member(self, ctx: AuthContext, user_id: UUID) -> MemberStartRead:
         """Check a current teammate without impersonation or disclosing their private resources."""
@@ -379,10 +378,14 @@ class OnboardingService:
         return await self.state(ctx)
 
     async def prepare(self, ctx: AuthContext, model_profile_id: UUID) -> OnboardingAgent:
-        """Explicitly create one text-only starter; repeated requests never edit an existing agent.
+        """Publish the organization's AgenticOS agent on a shared model, for the first task.
 
-        The caller chooses the shared model. Publication reuses all normal model,
-        budget and scope validation; no provider call, sandbox or integration is needed.
+        Every organization has it as a draft until a model arrives; this is the
+        first task's one step to an agent that answers, rather than a second agent
+        made for it. A published AgenticOS is returned as it is, since its model is
+        the Builder's to change, and a model already in the draft is kept as
+        somebody's deliberate choice. Publication reuses all normal model, budget
+        and scope validation.
         """
         await self._member(ctx)
         if not ctx.has(Perm.AGENTS_EDIT) or not ctx.has(Perm.AGENTS_PUBLISH):
@@ -402,30 +405,17 @@ class OnboardingService:
         await organization_assistant_repo.lock_for_install(self.db, ctx.organization_id)
         if await organization_repo.get_by_id(self.db, ctx.organization_id) is None:
             raise NotFoundError(message="Organization not found", details={})
-        existing = await agent_repo.get_by_slug(
-            self.db, STARTER_SLUG, organization_id=ctx.organization_id
-        )
-        if existing is not None:
-            agent, spec, _version = await self.registry.get_runnable_spec(ctx, existing.id)
-            if spec.model_profile_id != model_profile_id:
-                raise BadRequestError(
-                    message="The existing starter uses another model. Change it in the Builder; its draft was kept.",
-                    details={"agent_id": agent.id},
+        agent = await ShippedAgentService(self.db).starter(ctx)
+        if agent.status == AgentStatus.ARCHIVED.value:
+            raise BadRequestError(
+                message="The AgenticOS agent is archived. Restore it under Agents first.",
+                details={"agent_id": agent.id},
+            )
+        if agent.current_version_id is None:
+            spec = AgentSpec.model_validate(agent.draft_spec)
+            if spec.model_profile_id is None:
+                await self.registry.save_draft(
+                    ctx, agent.id, spec.model_copy(update={"model_profile_id": model_profile_id})
                 )
-            return OnboardingAgent(id=agent.id, name=agent.name)
-        spec = AgentSpec(
-            name=STARTER_NAME,
-            description="Try a meeting plan, a document question or an offer comparison using fictional examples.",
-            instructions=(
-                "Help the person complete the task using the material in their message. "
-                "Answer in their language. Distinguish provided facts from assumptions, "
-                "and say when the material cannot answer a question. Do not claim to have "
-                "read files, used integrations or performed actions outside this conversation. "
-                "Use clear headings, practical next actions and tables when useful."
-            ),
-            model_profile_id=model_profile_id,
-            budget=BudgetSpec(monthly_usd=5),
-        )
-        agent = await self.registry.create(ctx, spec, visibility=Visibility.ORG, choose_model=False)
-        await self.registry.publish(ctx, agent.id, note="Prepare first task")
+            await self.registry.publish(ctx, agent.id, note="Prepare first task")
         return OnboardingAgent(id=agent.id, name=agent.name)

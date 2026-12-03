@@ -264,9 +264,13 @@ class OrganizationService:
     async def _seed_system_agents(self, organization_id: UUID, owner_id: UUID) -> None:
         # Imported locally: the system agents reach the agent registry, whose
         # browser capability imports this module back through the user service.
+        from app.services.assistant import AssistantService
         from app.services.system_agents import SystemAgentService
 
         await SystemAgentService(self.db).seed(organization_id=organization_id, owner_id=owner_id)
+        # Every organization opens with the Architect and AgenticOS, rather than
+        # waiting for somebody to open the console before it has either.
+        await AssistantService(self.db).seed(organization_id)
 
     async def _seed_bundled_skills(self, organization_id: UUID, owner_id: UUID) -> None:
         """Copy every bundled skill into a brand-new organization.

@@ -906,12 +906,14 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
   );
   const startNewChat = useCallback(
     async (projectId: string | null = null) => {
-      // A new chat starts with the user's default agent, when one is starred.
-      // Mid-thread switches stay per-thread; this is the reset point. If the
-      // default has since been unpublished, the picker resolves the stale
-      // selection to the first published agent as usual.
+      // A new chat starts with the user's default agent when one is starred,
+      // and otherwise with AgenticOS: the picker resolves an empty choice to
+      // it. Mid-thread switches stay per-thread; this is the reset point. A
+      // scoped chat keeps the agent its window is fixed on, and a default that
+      // has since been unpublished resolves as an empty choice does.
       const { defaultAgentId, select } = selectionApi.getState();
       if (defaultAgentId) select(defaultAgentId);
+      else if (!scoped) select(null);
       conversationApi.getState().setPendingProjectId(projectId);
       if (!scoped) useWorkOnStore.getState().resetDraft();
       // Even an empty stored conversation already has a project identity. A new
