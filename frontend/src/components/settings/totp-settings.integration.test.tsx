@@ -67,7 +67,7 @@ it("enrolls an authenticator, reveals recovery codes once, and replaces the sess
   expect(apiClient.post).toHaveBeenCalledWith(
     "/auth/mfa/totp/confirm",
     { enrollment: "pending-setup", code: "012345" },
-    { signal: expect.any(AbortSignal) },
+    { lockWaitDeadline: expect.any(AbortSignal) },
   );
   expect(useAuthStore.getState().accessToken).toBe("new-token");
 
@@ -101,7 +101,7 @@ it("clears the current session's verified state after disabling the authenticato
     expect(apiClient.post).toHaveBeenCalledWith(
       "/auth/mfa/totp/disable",
       { password: "my-password", code: "012345" },
-      { signal: expect.any(AbortSignal) },
+      { lockWaitDeadline: expect.any(AbortSignal) },
     );
     expect(useAuthStore.getState().user?.mfa_verified).toBe(false);
   } finally {
@@ -155,12 +155,12 @@ it.each(["totp", "recovery"])(
     expect(apiClient.post).toHaveBeenLastCalledWith(
       "/auth/mfa/totp/disable",
       { password: "my-password", code: alternative },
-      { signal: expect.any(AbortSignal) },
+      { lockWaitDeadline: expect.any(AbortSignal) },
     );
   },
 );
 
-it("ends a Verify the server never answers with an error to retry, not a spinner", async () => {
+it("ends a Verify stuck behind another session writer with an error to retry", async () => {
   vi.mocked(apiClient.get).mockResolvedValueOnce({ available: true, enabled: false });
   vi.mocked(apiClient.post)
     .mockResolvedValueOnce({
@@ -171,8 +171,9 @@ it("ends a Verify the server never answers with an error to retry, not a spinner
     .mockImplementationOnce(
       (_path, _body, options) =>
         new Promise((_resolve, reject) => {
-          const signal = (options as { signal: AbortSignal }).signal;
-          signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+          // The lock wait is the one thing the deadline may end.
+          const deadline = (options as { lockWaitDeadline: AbortSignal }).lockWaitDeadline;
+          deadline.addEventListener("abort", () => reject(deadline.reason), { once: true });
         }),
     );
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -197,4 +198,48 @@ it("ends a Verify the server never answers with an error to retry, not a spinner
   expect(await screen.findByText(/did not answer in time/i)).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Verify" })).toBeEnabled();
   timeout.mockRestore();
+});
+
+it("lets a Verify the server has received answer after the deadline", async () => {
+  vi.mocked(apiClient.get).mockResolvedValueOnce({ available: true, enabled: false });
+  let answer: (value: { recovery_codes: string[]; access_token: string }) => void = () => {};
+  vi.mocked(apiClient.post)
+    .mockResolvedValueOnce({
+      enrollment: "pending-setup",
+      provisioning_uri: "otpauth://totp/Example?secret=EXAMPLE",
+      manual_key: "EXAMPLE",
+    })
+    .mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+    );
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <TotpSettings userId="u-1" required />
+    </QueryClientProvider>,
+  );
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Enable two-step verification" }),
+  );
+  await userEvent.type(screen.getByLabelText("Current password"), "my-password");
+  await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+  await userEvent.type(await screen.findByLabelText("Six-digit code"), "012345");
+
+  const controller = new AbortController();
+  const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(controller.signal);
+  try {
+    await userEvent.click(screen.getByRole("button", { name: "Verify" }));
+    controller.abort(new DOMException("Timed out", "TimeoutError"));
+    answer({ recovery_codes: ["late-recovery-code"], access_token: "late-token" });
+
+    expect(await screen.findByText("late-recovery-code")).toBeInTheDocument();
+    expect(screen.queryByText(/did not answer in time/i)).not.toBeInTheDocument();
+    expect(useAuthStore.getState().accessToken).toBe("late-token");
+  } finally {
+    timeout.mockRestore();
+    useAuthStore.setState({ accessToken: null });
+  }
 });

@@ -24,7 +24,7 @@ Two things are versioned separately from this file and worth knowing about:
 - An invitation link opens sign-up for someone with no account, and sign-in only when the invited address already has one. Both pages say which organization invited them and as what role, and sign-up fills in the invited address. After signing up or in, the invitation is accepted at once and setup opens in that organization, so nobody has to open the link a second time.
 - The console is more compact on phones. Buttons keep their desktop size with an invisible 44 px touch area, dialogs open as bottom sheets and no longer raise the keyboard on opening, secondary page actions sit in the last "More" menu, long page summaries clamp to two lines and the dashboard's period is a calendar button on its tab row. The phone-only full-screen toggles are gone from datasets, tables, workflows and records.
 - Empty dashboard cards keep their size and say what fills them, and a person with no runs in the period sees Discover AgenticOS first. The summary draws trend lines from five runs.
-- A chat whose agent has no model offers three ways to one: your own subscription, a provider key or a local model. Ollama and a LiteLLM proxy now require an endpoint, and the add model form asks for it instead of a key.
+- A chat whose agent has no model offers three ways to one: your own subscription, a provider key or a local model. Ollama and a LiteLLM proxy now require an endpoint, and the add model form asks for it; a LiteLLM proxy that checks a key can still be given one.
 - My navigation puts Default, Simple and Everything in one choice above the list, keeps only Discard and Save in its footer and opens as a bottom sheet on phones.
 - The sign-in button says Sign in, like the page heading, and the product's built-in name is spelled AgenticOS. The desktop app offer in the sidebar is one row instead of an illustrated card, the Work in a project picker shows its search only from eight projects, and an account opened in the last day no longer gets What's new on its first screen.
 - Setup no longer ends on "Setup is complete" when the organization has no model: it says one step is left and leads to the chat, where a subscription, a key or a local model is connected. The organization stage no longer claims the essentials are in place.
@@ -33,7 +33,7 @@ Two things are versioned separately from this file and worth knowing about:
 ### Fixed
 
 - When an organization or the deployment requires two-factor authentication, a person who has not set it up yet can still read and change their own display preferences and language, so the console no longer answers 403 while they set it up.
-- Verify on the authenticator setup gives up after 30 seconds with an error to retry instead of spinning forever, and Sign out clears the session cookies itself when the server does not answer within 10 seconds.
+- Verify on the authenticator setup stops waiting behind another session change after 30 seconds with an error to retry, instead of spinning forever; a Verify the server has received still finishes. Sign out clears the session cookies even when the server does not answer.
 - The Bedrock model picker lists every model the AWS account may run, not only the few it has already used. Bedrock creates a third-party model's Marketplace agreement on its first invocation, and the picker used to hide every model whose agreement did not exist yet. A model whose subscription failed is now left out on its own instead of failing the whole list.
 
 ## [1.103.1] - 2026-12-03

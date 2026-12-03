@@ -361,6 +361,24 @@ describe("recovering from an expired token", () => {
     expect(useAuthStore.getState().sessionOwnerId).toBe("signed-in");
   });
 
+  it("bounds a session writer's wait for the lock without handing the deadline to its request", async () => {
+    useAuthStore.setState({ isAuthenticated: true });
+    fetchMock.mockResolvedValueOnce(ok({ access_token: "rotated" }));
+    const deadline = new AbortController();
+
+    await expect(
+      apiClient.post(
+        "/auth/mfa/totp/confirm",
+        { enrollment: "e", code: "012345" },
+        { lockWaitDeadline: deadline.signal },
+      ),
+    ).resolves.toEqual({ access_token: "rotated" });
+
+    const init = fetchMock.mock.calls[0]![1] as RequestInit & { lockWaitDeadline?: AbortSignal };
+    expect(init.signal).toBeUndefined();
+    expect(init).not.toHaveProperty("lockWaitDeadline");
+  });
+
   it("keeps the impersonation exit when a retried request reports it ended", async () => {
     useAuthStore.setState({ isAuthenticated: true, impersonationRevoked: false });
     markRefreshed();

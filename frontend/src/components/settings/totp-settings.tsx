@@ -77,8 +77,10 @@ export function TotpSettings({
     const code = String(form.get("code") ?? "").trim();
     setBusy(true);
     setError("");
-    // A step the server never answers ends as an error to retry, not a spinner:
-    // Verify replaces the session, and it waits on the same lock as Sign out.
+    // A step stuck behind another session writer ends as an error to retry, not
+    // a spinner: Verify replaces the session and waits on the same lock as Sign
+    // out. The deadline ends only that wait; a Verify the server has received is
+    // left to answer, because it spends the enrollment and sets new cookies.
     const deadline = AbortSignal.timeout(MFA_STEP_DEADLINE_MS);
     try {
       if (step.kind === "password") {
@@ -98,7 +100,7 @@ export function TotpSettings({
     } catch (failure) {
       const reason = failure instanceof ApiError ? failure.details?.reason : null;
       setError(
-        deadline.aborted
+        deadline.aborted && failure === deadline.reason
           ? t("timedOut")
           : reason === "mfa_factor_locked" && step.kind === "disable"
             ? t("factorLocked", {

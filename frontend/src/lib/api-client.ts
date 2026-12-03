@@ -28,6 +28,12 @@ interface RequestOptions extends Omit<RequestInit, "body"> {
    * `XMLHttpRequest` rather than `fetch`, which reports none.
    */
   onProgress?: UploadProgress;
+  /**
+   * Give up waiting for the session lock when this aborts. Unlike `signal`, it
+   * never aborts a request that has gone out, so a step that changes the
+   * session can be bounded without losing the cookies it answers with.
+   */
+  lockWaitDeadline?: AbortSignal;
 }
 
 /** Statuses whose response may not carry a body; `new Response` refuses one. */
@@ -361,7 +367,7 @@ class ApiClient {
       );
     };
     try {
-      const { params, body, onProgress, ...fetchOptions } = options;
+      const { params, body, onProgress, lockWaitDeadline, ...fetchOptions } = options;
 
       let url = `/api${endpoint}`;
 
@@ -420,7 +426,7 @@ class ApiClient {
       const path = endpoint.replace(/\?[\s\S]*/, "");
       const serverRefreshing = SERVER_REFRESHING.has(path);
       const sessionWriter = replacesSession(fetchOptions.method, path);
-      const lockOptions = { cancelOnTimeout: serverRefreshing };
+      const lockOptions = { cancelOnTimeout: serverRefreshing, waitDeadline: lockWaitDeadline };
       const fetchCurrent = (requestSignal?: AbortSignal) => {
         requireSession(context);
         return doFetch(requestSignal);

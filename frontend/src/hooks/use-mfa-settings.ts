@@ -16,14 +16,14 @@ export function useMfaSettings(userId: string, available: boolean) {
     void queryClient.invalidateQueries({ queryKey: qk.sessions.all() });
   }
 
-  async function confirm(enrollment: string, code: string, signal?: AbortSignal) {
-    const result = await mfaApi.confirm(enrollment, code, signal);
+  async function confirm(enrollment: string, code: string, lockWaitDeadline?: AbortSignal) {
+    const result = await mfaApi.confirm(enrollment, code, lockWaitDeadline);
     updateSession(result.access_token, true);
     return result.recovery_codes;
   }
 
-  async function disable(password: string, code: string, signal?: AbortSignal) {
-    const result = await mfaApi.disable(password, code, signal);
+  async function disable(password: string, code: string, lockWaitDeadline?: AbortSignal) {
+    const result = await mfaApi.disable(password, code, lockWaitDeadline);
     updateSession(result.access_token, false);
     const { user, setUser } = useAuthStore.getState();
     if (user?.id === userId) setUser({ ...user, mfa_verified: false });

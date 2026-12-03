@@ -116,7 +116,7 @@ export function RegisterForm() {
   // Before the heading, not inside the form: on a closed deployment there is no
   // form to show, and every hook above has already run so the early return is
   // still the same component.
-  if (!branding.passwordSignInEnabled) return <ProviderSignIn />;
+  if (!branding.passwordSignInEnabled) return <ProviderSignIn invitation={invitation} />;
 
   if (branding.signupMode === "closed") {
     return <SignupClosed />;

@@ -9,6 +9,14 @@ import {
 } from "@/lib/server-api";
 import { ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE, secureCookies } from "@/lib/session-cookie";
 
+/**
+ * How long sign-out waits for the backend to revoke the refresh token. Past it
+ * the cookies are cleared anyway: Sign out's own fallback calls this route again,
+ * and a route that only answers once the backend does would leave the browser's
+ * session in place behind a backend that never answers.
+ */
+export const BACKEND_LOGOUT_DEADLINE_MS = 5_000;
+
 export async function POST(request: NextRequest) {
   const refreshToken = request.cookies.get(REFRESH_TOKEN_COOKIE)?.value;
 
@@ -18,6 +26,7 @@ export async function POST(request: NextRequest) {
         method: "POST",
         headers: { ...forwardedFor(request) },
         body: JSON.stringify({ refresh_token: refreshToken }),
+        signal: AbortSignal.timeout(BACKEND_LOGOUT_DEADLINE_MS),
       });
     } catch (error) {
       // A rate limit is the one failure the cookies must survive. Every other

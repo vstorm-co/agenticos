@@ -99,7 +99,8 @@ export function LoginForm() {
     }
   };
 
-  if (!branding.passwordSignInEnabled) return <ProviderSignIn error={error} />;
+  if (!branding.passwordSignInEnabled)
+    return <ProviderSignIn error={error} invitation={invitation} />;
   if (challenge) {
     return (
       <MfaChallengeForm

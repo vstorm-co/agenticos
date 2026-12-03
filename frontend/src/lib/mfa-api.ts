@@ -15,16 +15,18 @@ export const mfaApi = {
   status: () => apiClient.get<{ available: boolean; enabled: boolean }>("/auth/mfa"),
   enroll: (password: string, signal?: AbortSignal) =>
     apiClient.post<TotpEnrollment>("/auth/mfa/totp/enroll", { password }, { signal }),
-  confirm: (enrollment: string, code: string, signal?: AbortSignal) =>
+  // Both replace the session, so a deadline only bounds the wait for the session
+  // lock: a request that has gone out answers with the cookies and codes it made.
+  confirm: (enrollment: string, code: string, lockWaitDeadline?: AbortSignal) =>
     apiClient.post<{ recovery_codes: string[]; access_token: string }>(
       "/auth/mfa/totp/confirm",
       { enrollment, code },
-      { signal },
+      { lockWaitDeadline },
     ),
-  disable: (password: string, code: string, signal?: AbortSignal) =>
+  disable: (password: string, code: string, lockWaitDeadline?: AbortSignal) =>
     apiClient.post<{ access_token: string }>(
       "/auth/mfa/totp/disable",
       { password, code },
-      { signal },
+      { lockWaitDeadline },
     ),
 };
