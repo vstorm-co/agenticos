@@ -143,7 +143,11 @@ Contextual sharing opens near the bottom of a phone screen, within the available
 
 Catalog search fields remain visible and editable while their rows load; loading does not discard a typed filter. An empty Inbox preview on the new-chat page renders no message or link and retains its reserved space above the composer.
 
-On phones, primary page actions stay visible and secondary commands fold behind **More page actions**, the last button in the row. Long page summaries are clamped to two lines, the dashboard's period becomes a calendar button on its tab row, and table rows drop the bulk-selection column while keeping the control that opens a record. Inbox filters and the table format use selects. Personal settings and deployment administration open a section menu with short descriptions on phones. Opening a project or workspace file opens its full-screen reader; the back arrow returns to the folders. Workflow step dialogs show one chosen panel at a time: settings, input or output. Switching panels preserves edits; desktop keeps the panels side by side.
+On phones, primary page actions stay visible and secondary commands fold behind **More page actions**, the last button in the row. Long page summaries are clamped to two lines, the dashboard's period becomes a calendar button on its tab row, and table rows drop the bulk-selection column while keeping the control that opens a record.
+
+Inbox filters and the table format use selects. Personal settings and deployment administration open a section menu with short descriptions on phones.
+
+Opening a project or workspace file opens its full-screen reader; the back arrow returns to the folders. Workflow step dialogs show one chosen panel at a time: settings, input or output. Switching panels preserves edits; desktop keeps the panels side by side.
 
 Markdown fields and file editors also offer an expand button without discarding the current draft. Skill descriptions and categories can be expanded above the editor. The chat composer uses less space and caps long drafts against the available screen height. Opening navigation focuses the panel, while Tab still reaches its controls. On phones the workflow canvas opens with the whole flow in view and starts with the minimap hidden.
 
@@ -289,7 +293,9 @@ departments, invite a teammate and - for whoever may - put an agent in a chat ap
 Each step is ticked from what exists, wherever it was done, not from a click on the
 card; closing the card hides it in that browser.
 
-Your own view also shows **Discover AgenticOS**, first on the page while you have no runs in the period. An empty card keeps its size and says what will fill it, and the summary draws its trend lines from five runs. It starts with personal Claude
+Your own view also shows **Discover AgenticOS**, first on the page while you have no runs in the period. An empty card keeps its size and says what will fill it, and the summary draws its trend lines from five runs.
+
+It starts with personal Claude
 Code, ChatGPT (Codex) and Antigravity subscriptions, a first chat task and using
 AgenticOS from an existing coding client. Further tiles cover personal tool
 connections, projects and memory, followed by sandboxes, subagents, apps,

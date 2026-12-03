@@ -1,5 +1,5 @@
 ---
-source_sha: "3ccda3ae2283"
+source_sha: "38e78cc23eba"
 ---
 
 # Das Deployment selbst { #the-deployment-itself }
@@ -290,13 +290,17 @@ serverseitig gegen einen undurchsichtigen Handle, den er in einem
 `httpOnly`-Cookie hält, das der Browser nicht lesen kann, und schickt sie dann zu
 `/register?returnTo=/invitations/pending?flow=…` — eine Landeseite ohne Credential
 darin, der Token steht also weder im `returnTo` noch im Browserverlauf noch im
-Session Storage. Die Registrierung kommt zuerst, weil die meisten Eingeladenen
+Session Storage.
+
+Die Registrierung kommt zuerst, weil die meisten Eingeladenen
 noch kein Konto haben; `/login` öffnet sich stattdessen nur, wenn die Einladung
 eine Adresse nennt, zu der es schon ein Konto gibt. Das erfährt der Guard von
 `GET /api/v1/invitations/staged`, das den Handle nur ansieht und Organisation,
 Rolle, eingeladene Adresse und das Bestehen eines Kontos zurückgibt. Beide
 Formulare zeigen diese Vorschau als „Join *Organisation*“, und das
-Registrierungsformular übernimmt die eingeladene Adresse fest. Schlägt der Tausch fehl — Server nicht erreichbar, ein Rate
+Registrierungsformular übernimmt die eingeladene Adresse fest.
+
+Schlägt der Tausch fehl — Server nicht erreichbar, ein Rate
 Limit — bleibt der Guard auf dem Einladungslink und bietet einen neuen Versuch
 an, statt ohne etwas Vorgemerktes zu gehen, denn der Link ist das einzige
 Credential, das die eingeladene Person hält.
@@ -311,13 +315,17 @@ löst jetzt genau das Cookie ein, das sein eigener `flow` benennt.
 „Create an account" trägt diese credential-freie Landeseite weiter, und der
 Register-Proxy reicht den vorgemerkten Handle des benannten `flow` als Header
 weiter, die Zulassung bei der Registrierung hat den benötigten Token also
-weiterhin, ohne dass der Token je in einer URL oder im Body steht. Nach der
+weiterhin, ohne dass der Token je in einer URL oder im Body steht.
+
+Nach der
 Anmeldung löst die wartende Seite den Handle ein und nimmt an — dieselbe Form wie
 der Tausch des OAuth-Codes, ein undurchsichtiger, einmal verwendbarer,
 ablaufender Stellvertreter für ein Credential, damit das Credential nie auf einer
 URL mitreist. Nach der Anmeldung oder Registrierung geschieht das sofort, ohne
 zweite Bestätigung, und danach öffnet sich die Einrichtung in der beigetretenen
-Organisation. Das Cookie wird gelöscht, sobald das Einlösen gelaufen ist; ein
+Organisation.
+
+Das Cookie wird gelöscht, sobald das Einlösen gelaufen ist; ein
 401, ein 429 oder ein Serverfehler lässt es stehen, denn der Handle ist
 womöglich noch ungenutzt und ein neuer Versuch braucht ihn.
 

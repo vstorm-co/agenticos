@@ -1,5 +1,5 @@
 ---
-source_sha: "f3d979e96e54"
+source_sha: "be6ce9e39215"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -145,11 +145,17 @@ El área de mensaje muestra el modo de aprobación activo junto al selector del 
 
 En el teléfono, los diálogos se abren como hojas desde abajo a todo el ancho, con un tirador arriba, y no enfocan ningún campo de texto al abrirse, así que el teclado no aparece hasta que tocas uno. Los encabezados compactos muestran título y acciones en una línea cuando caben. La descripción de Context se abre desde la barra del editor.
 
-La opción de compartir se abre junto al borde inferior del teléfono y se ajusta al espacio disponible sobre el teclado. El encabezado permanece visible mientras se desplaza el contenido. La lista móvil permite editar títulos en su sitio; compartir sustituye el contenido de la lista y **Atrás** la restaura. La búsqueda sustituye temporalmente la lista. Escape cancela primero la edición del título antes de cerrar la lista. Los botones mantienen en el teléfono su tamaño de escritorio y un anillo invisible de 44 px alrededor de cada uno recibe el toque; los campos y selectores miden 40 px de alto y el texto de entrada usa 16 px. La búsqueda de comandos mantiene visibles el campo y el botón de cierre al desplazar los resultados.
+La opción de compartir se abre junto al borde inferior del teléfono y se ajusta al espacio disponible sobre el teclado. El encabezado permanece visible mientras se desplaza el contenido. La lista móvil permite editar títulos en su sitio; compartir sustituye el contenido de la lista y **Atrás** la restaura. La búsqueda sustituye temporalmente la lista. Escape cancela primero la edición del título antes de cerrar la lista.
+
+Los botones mantienen en el teléfono su tamaño de escritorio y un anillo invisible de 44 px alrededor de cada uno recibe el toque; los campos y selectores miden 40 px de alto y el texto de entrada usa 16 px. La búsqueda de comandos mantiene visibles el campo y el botón de cierre al desplazar los resultados.
 
 Los campos de búsqueda de los catálogos siguen visibles y editables mientras cargan las listas; los filtros escritos se conservan. Una vista previa vacía de Inbox en el chat nuevo no muestra mensaje ni enlace y mantiene el espacio reservado encima del cuadro de mensaje.
 
-En el teléfono, las acciones principales siguen visibles y los comandos secundarios se despliegan con **Más acciones de la página**, el último botón de la fila. Las descripciones largas de página se recortan a dos líneas, el período del dashboard pasa a ser un botón de calendario en la fila de pestañas y las filas de tabla pierden la columna de selección múltiple, pero conservan el control que abre un registro. Inbox y el formato de tabla usan selectores. Los ajustes personales y la administración abren en el teléfono un menú con descripciones breves. Los archivos de proyecto o workspace se abren en un visor a pantalla completa; la flecha vuelve a las carpetas. El editor de pasos del workflow muestra un panel elegido: ajustes, entrada o salida. Cambiar de panel conserva las ediciones; en escritorio siguen uno al lado del otro.
+En el teléfono, las acciones principales siguen visibles y los comandos secundarios se despliegan con **Más acciones de la página**, el último botón de la fila. Las descripciones largas de página se recortan a dos líneas, el período del dashboard pasa a ser un botón de calendario en la fila de pestañas y las filas de tabla pierden la columna de selección múltiple, pero conservan el control que abre un registro.
+
+Inbox y el formato de tabla usan selectores. Los ajustes personales y la administración abren en el teléfono un menú con descripciones breves.
+
+Los archivos de proyecto o workspace se abren en un visor a pantalla completa; la flecha vuelve a las carpetas. El editor de pasos del workflow muestra un panel elegido: ajustes, entrada o salida. Cambiar de panel conserva las ediciones; en escritorio siguen uno al lado del otro.
 
 Los campos Markdown y los editores de archivos también ofrecen un botón para ampliar sin descartar el borrador actual. La descripción y la categoría de un skill pueden desplegarse encima del editor. El cuadro del chat ocupa menos espacio y limita los borradores largos según la altura disponible. Al abrir la navegación, el foco se sitúa en el panel; Tab sigue permitiendo acceder a sus controles. En el teléfono, el lienzo del workflow se abre con todo el flujo a la vista y empieza con el minimapa oculto.
 
@@ -225,7 +231,9 @@ La administración se abre desde el menú de cuenta. Sus ajustes usan pestañas 
 
 En **Admin → Deployment → Identidad → Disponibilidad de la consola**, el operador elige la navegación y las sugerencias opcionales que pueden ofrecer las organizaciones. En **IA y servicios → Consola por rol**, la organización elige un rol integrado, prepara su navegación, revisa la vista previa y guarda. **Asistente sencillo** selecciona Chat, Inbox, Proyectos y Documentos. Es una plantilla opcional, no un nuevo valor predeterminado para las cuentas existentes.
 
-Los miembros pueden reducir esa selección en **Ajustes → Perfil → Mi navegación**. Su editor reúne **Predeterminado**, **Simple** y **Todo** en una sola elección sobre la lista, deja en el pie solo Descartar y Guardar, y se abre como hoja inferior en el teléfono. Una selección vacía oculta intencionadamente todas las entradas principales; una heredada sigue la organización y el despliegue. Los borradores de navegación requieren **Guardar** y avisan antes de salir con cambios pendientes. Los ajustes de cuenta, el cambio de organización y el acceso del administrador siguen disponibles. Ocultar una página no revoca permisos: una persona autorizada aún puede abrir su URL. La comprobación normal de permisos se aplica después del filtro de presentación.
+Los miembros pueden reducir esa selección en **Ajustes → Perfil → Mi navegación**. Su editor reúne **Predeterminado**, **Simple** y **Todo** en una sola elección sobre la lista, deja en el pie solo Descartar y Guardar, y se abre como hoja inferior en el teléfono.
+
+Una selección vacía oculta intencionadamente todas las entradas principales; una heredada sigue la organización y el despliegue. Los borradores de navegación requieren **Guardar** y avisan antes de salir con cambios pendientes. Los ajustes de cuenta, el cambio de organización y el acceso del administrador siguen disponibles. Ocultar una página no revoca permisos: una persona autorizada aún puede abrir su URL. La comprobación normal de permisos se aplica después del filtro de presentación.
 
 La vista previa del rol filtra la navegación según el rol elegido y los permisos propios del administrador. **Abrir vista previa de la consola** muestra también las tarjetas permitidas del dashboard, las restricciones de los catálogos y la visibilidad de los avisos. Usa el borrador actual de navegación y los valores del rol guardados, antes de las preferencias personales. Las tarjetas son marcadores: la vista previa no suplanta a nadie ni carga datos privados. Las cifras de catálogo son límites máximos antes de comprobar entradas conectadas/instaladas y permisos, no totales actuales.
 
@@ -311,7 +319,9 @@ del equipo y - quien pueda - poner un agent en una app de chat. Cada paso se
 marca a partir de lo que existe, se haya hecho donde se haya hecho, no de un
 clic en la tarjeta; cerrar la tarjeta la oculta en ese navegador.
 
-Tu propia vista muestra además **Discover AgenticOS**, primero en la página mientras no tengas ejecuciones en el período. Una tarjeta vacía conserva su tamaño y explica qué la llenará, y el resumen dibuja sus líneas de tendencia a partir de cinco ejecuciones. Empieza con suscripciones
+Tu propia vista muestra además **Discover AgenticOS**, primero en la página mientras no tengas ejecuciones en el período. Una tarjeta vacía conserva su tamaño y explica qué la llenará, y el resumen dibuja sus líneas de tendencia a partir de cinco ejecuciones.
+
+Empieza con suscripciones
 personales de Claude Code, ChatGPT (Codex) y Antigravity, una primera tarea en el
 chat y el uso desde un cliente de programación existente. Otras tarjetas muestran
 conexiones personales a herramientas, proyectos y memoria, seguidas de sandboxes,
@@ -532,7 +542,9 @@ Además de las
 aprobaciones y de una organización vacía, su bocadillo avisa cuando un run tuyo
 acaba de fallar y cuando un formulario lleva un minuto abierto sin terminar.
 
-Antes de conectar un modelo, el Architect abre el mismo chat con una tarjeta visual de configuración que ofrece tres caminos hacia un modelo: tu propia suscripción, ofrecida a todos los miembros porque es personal, una clave de proveedor o un modelo local. Los dos últimos requieren el derecho a gestionar conexiones. Un mensaje en el widget o en el chat con el borrador del Architect recibe una respuesta de configuración y una tarjeta guardadas, sin llamar al modelo ni registrar un run de IA. La respuesta usa el nombre del agente elegido. Las acciones respetan los permisos; los demás miembros reciben indicaciones para contactar al administrador. Tras publicarlo, el widget permanece abierto para conversar normalmente.
+Antes de conectar un modelo, el Architect abre el mismo chat con una tarjeta visual de configuración que ofrece tres caminos hacia un modelo: tu propia suscripción, ofrecida a todos los miembros porque es personal, una clave de proveedor o un modelo local. Los dos últimos requieren el derecho a gestionar conexiones.
+
+Un mensaje en el widget o en el chat con el borrador del Architect recibe una respuesta de configuración y una tarjeta guardadas, sin llamar al modelo ni registrar un run de IA. La respuesta usa el nombre del agente elegido. Las acciones respetan los permisos; los demás miembros reciben indicaciones para contactar al administrador. Tras publicarlo, el widget permanece abierto para conversar normalmente.
 
 El Architect es un agente como cualquier otro, así que su nombre, su modelo, su
 conocimiento y el resto de su spec se editan en el Agent Builder - lo hace quien
@@ -1258,7 +1270,9 @@ El pie de la barra lateral muestra la versión de compilación de la consola jun
 
 Una versión estable más reciente de AgenticOS resalta el número con un punto verde. Al pulsarlo se ven las versiones en uso y disponible y un enlace al lanzamiento oficial. La comprobación en segundo plano se ejecuta al abrir la consola, cada 30 minutos durante el uso y, si los datos están obsoletos, al recuperar el foco o la conexión. El servidor comparte los resultados públicos durante cinco minutos y no envía a GitHub datos de la cuenta, organización o despliegue. Los fallos de red mantienen visible la versión en uso sin afirmar que sea la última. El aviso no recarga la página ni instala actualizaciones automáticamente.
 
-Tras iniciar sesión, **Novedades** muestra las notas públicas de GitHub de la versión instalada una vez por cuenta en este dispositivo. Espera a que se cierre el onboarding. Una cuenta creada en el último día lo omite y parte de la versión instalada, porque una lista de cambios no es una novedad para quien acaba de llegar. Cerrarlo marca la versión como leída; la ausencia de notas o un error de red no interrumpen la sesión. Las funciones de una versión más reciente aún no instalada solo aparecen desde el aviso de actualización. Las secciones **Upgrading** y **Notes for operators**, con migraciones y pasos de actualización, solo las ven los administradores del despliegue; una versión que no contiene nada más no abre ninguna ventana para los demás.
+Tras iniciar sesión, **Novedades** muestra las notas públicas de GitHub de la versión instalada una vez por cuenta en este dispositivo. Espera a que se cierre el onboarding. Una cuenta creada en el último día lo omite y parte de la versión instalada, porque una lista de cambios no es una novedad para quien acaba de llegar.
+
+Cerrarlo marca la versión como leída; la ausencia de notas o un error de red no interrumpen la sesión. Las funciones de una versión más reciente aún no instalada solo aparecen desde el aviso de actualización. Las secciones **Upgrading** y **Notes for operators**, con migraciones y pasos de actualización, solo las ven los administradores del despliegue; una versión que no contiene nada más no abre ninguna ventana para los demás.
 
 Chat controls recuerda el modelo, el modo de aprobación y las herramientas locales por cuenta y organización entre chats. Los ajustes de archivos del proyecto tienen prioridad. El consentimiento para todo el ordenador pertenece a una conversación, o a un agente cuando ese agente trabaja en tu equipo. Omitir aprobaciones requiere el permiso actual y la política de la organización. Agent setting (o Cloud para archivos) se desactiva si el agente publicado no tiene esa capacidad; ninguna alternativa local se activa automáticamente. Pulsar la opción local seleccionada la desactiva.
 

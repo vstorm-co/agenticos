@@ -261,12 +261,16 @@ no account opens `/invitations/<token>`; `AuthGuard` exchanges the token server-
 for an opaque handle it keeps in an `httpOnly` cookie the browser cannot read, then
 sends them to `/register?returnTo=/invitations/pending?flow=…` — a landing with no
 credential in it, so the token is not in the `returnTo`, in browser history, or in
-session storage. Sign-up comes first because most invitees have no account yet;
+session storage.
+
+Sign-up comes first because most invitees have no account yet;
 `/login` opens instead only when the invitation names an address that already has
 one. The guard learns that from `GET /api/v1/invitations/staged`, which peeks the
 handle and answers the organization, the role, the invited address and whether it
 has an account. Both forms show the same preview as "Join *organization*", and the
-sign-up form takes the invited address as given. If the exchange fails — the server unreachable, a rate limit — the
+sign-up form takes the invited address as given.
+
+If the exchange fails — the server unreachable, a rate limit — the
 guard stays on the invitation link and offers to try again rather than leaving with
 nothing staged, because the link is the only credential the invitee holds.
 
@@ -278,11 +282,15 @@ Each tab now redeems exactly the cookie its own flow names.
 
 "Create an account" carries that credential-free landing on, and the register proxy
 forwards the named flow's staged handle as a header, so the sign-up admission still
-has the token it needs without the token ever being in a URL or the body. After
+has the token it needs without the token ever being in a URL or the body.
+
+After
 sign-in or sign-up the pending page redeems the handle and accepts at once, without a
 second confirmation, then opens setup in the organization joined — the same shape as the OAuth
 code exchange, an opaque single-use expiring stand-in for a credential so the
-credential never rides a URL. The cookie is cleared once the redeem has run; a 401, a
+credential never rides a URL.
+
+The cookie is cleared once the redeem has run; a 401, a
 429 or a server failure leaves it, because the handle may still be unspent and a
 retry needs it.
 

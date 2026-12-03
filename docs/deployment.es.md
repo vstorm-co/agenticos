@@ -1,5 +1,5 @@
 ---
-source_sha: "3ccda3ae2283"
+source_sha: "38e78cc23eba"
 ---
 
 # El despliegue en sí { #the-deployment-itself }
@@ -280,13 +280,17 @@ el servidor por un identificador opaco que guarda en una cookie `httpOnly` que e
 navegador no puede leer, y lo envía a
 `/register?returnTo=/invitations/pending?flow=…`: un destino sin credencial, así que
 el token no está ni en el `returnTo`, ni en el historial del navegador, ni en el
-almacenamiento de sesión. El registro va primero porque la mayoría de los
+almacenamiento de sesión.
+
+El registro va primero porque la mayoría de los
 invitados aún no tiene cuenta; `/login` se abre en su lugar solo cuando la
 invitación nombra una dirección que ya tiene cuenta. El guard lo sabe por
 `GET /api/v1/invitations/staged`, que consulta el handle sin gastarlo y devuelve
 la organización, el rol, la dirección invitada y si ya tiene cuenta. Ambos
 formularios muestran esa vista previa como «Join *organización*», y el de
-registro toma la dirección invitada como dada. Si el canje falla —servidor inalcanzable, un rate
+registro toma la dirección invitada como dada.
+
+Si el canje falla —servidor inalcanzable, un rate
 limit—, el guard se queda en el enlace de invitación y ofrece reintentar en lugar
 de marcharse sin nada preparado, porque el enlace es la única credencial del
 invitado.
@@ -301,10 +305,13 @@ exactamente la cookie que nombra su propio flow.
 «Create an account» continúa desde ese destino sin credencial, y el proxy de
 registro reenvía como cabecera el handle preparado del flow nombrado, así que la
 admisión del registro sigue teniendo el token que necesita sin que este pise
-nunca una URL ni el cuerpo. Tras iniciar sesión o registrarse, la página pendiente
+nunca una URL ni el cuerpo.
+
+Tras iniciar sesión o registrarse, la página pendiente
 canjea el handle y acepta al momento, sin una segunda confirmación, y abre la
 configuración en la organización a la que se unió: la misma forma que el intercambio del código OAuth, un sustituto
 opaco, de un solo uso y caducable, para que la credencial nunca viaje por URL.
+
 La cookie se borra tras ejecutarse el canje; un 401, un 429 o un fallo del
 servidor la dejan, porque el handle puede seguir sin gastar y un reintento lo
 necesita.
