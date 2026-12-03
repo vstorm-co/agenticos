@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import { resetSessionState, useAuthStore } from "@/stores";
 import { accessTokenIdentity } from "@/lib/access-token-identity";
 import { isTimeout, SessionChangedError } from "@/lib/api-error";
-import { apiClient, ApiError } from "@/lib/api-client";
+import { apiClient, ApiError, forceSignOut, LOGOUT_DEADLINE_MS } from "@/lib/api-client";
 import type { MfaChallenge } from "@/lib/mfa-api";
 import type { DirectoryLoginRequest, User, LoginRequest, RegisterRequest } from "@/types";
 import {
@@ -261,19 +261,7 @@ function runAuthCheck(setUser: (u: User | null) => void): Promise<void> {
 }
 
 /** How long Sign out waits for the server before clearing this browser's session itself. */
-export const LOGOUT_DEADLINE_MS = 10_000;
-
-/** Clear the session cookies through the proxy without waiting for the session lock. */
-async function clearSessionCookies(): Promise<void> {
-  try {
-    await fetch("/api/auth/logout", {
-      method: "POST",
-      signal: AbortSignal.timeout(LOGOUT_DEADLINE_MS),
-    });
-  } catch {
-    // The local sign-out below still runs; the next sign-in replaces the cookies.
-  }
-}
+export { LOGOUT_DEADLINE_MS };
 
 export function useAuth() {
   const router = useRouter();
@@ -445,7 +433,7 @@ export function useAuth() {
       try {
         await apiClient.post("/auth/logout", undefined, { signal: deadline });
       } catch (error) {
-        if (deadline.aborted) await clearSessionCookies();
+        if (deadline.aborted) await forceSignOut();
         else if (error instanceof SessionChangedError) changed = true;
         // Offline sign-out still clears this session locally.
       } finally {

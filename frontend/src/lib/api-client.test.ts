@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ApiError, apiClient } from "./api-client";
+import { ApiError, apiClient, forceSignOut } from "./api-client";
+import { SessionChangedError } from "./api-error";
 import { markRefreshed } from "./auth-lock";
 import { CONSOLE_TAB, CONSOLE_TAB_HEADER } from "./console-tab";
 import { useAuthStore, useOrgStore } from "@/stores";
@@ -377,6 +378,40 @@ describe("recovering from an expired token", () => {
     const init = fetchMock.mock.calls[0]![1] as RequestInit & { lockWaitDeadline?: AbortSignal };
     expect(init.signal).toBeUndefined();
     expect(init).not.toHaveProperty("lockWaitDeadline");
+  });
+
+  it("revokes the session a writer brings back after a forced sign-out", async () => {
+    // A two-step confirmation still in flight when Sign out gave up waiting:
+    // its answer sets fresh cookies, which must not sign the person back in.
+    useAuthStore.setState({ isAuthenticated: true });
+    let answer: (response: Response) => void = () => undefined;
+    fetchMock.mockImplementationOnce(() => new Promise<Response>((resolve) => (answer = resolve)));
+
+    const confirming = apiClient
+      .post("/auth/mfa/totp/confirm", { enrollment: "e", code: "012345" })
+      .catch((error: unknown) => error);
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    await forceSignOut();
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      "/api/auth/logout",
+      expect.objectContaining({ method: "POST" }),
+    );
+    answer(ok({ access_token: "late" }));
+
+    expect(await confirming).toBeInstanceOf(SessionChangedError);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock.mock.calls[2]![0]).toBe("/api/auth/logout");
+  });
+
+  it("leaves a writer that started after a forced sign-out alone", async () => {
+    useAuthStore.setState({ isAuthenticated: true });
+    await forceSignOut();
+    fetchMock.mockResolvedValueOnce(ok({ access_token: "fresh" }));
+
+    await expect(
+      apiClient.post("/auth/mfa/totp/confirm", { enrollment: "e", code: "012345" }),
+    ).resolves.toEqual({ access_token: "fresh" });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it("keeps the impersonation exit when a retried request reports it ended", async () => {

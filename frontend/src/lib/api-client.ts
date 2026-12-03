@@ -36,6 +36,37 @@ interface RequestOptions extends Omit<RequestInit, "body"> {
   lockWaitDeadline?: AbortSignal;
 }
 
+/** How long a sign-out waits for the server before clearing this browser's session itself. */
+export const LOGOUT_DEADLINE_MS = 10_000;
+
+/**
+ * Sign-outs that cleared the cookies without waiting for the session lock.
+ *
+ * A request that replaces the session and was already on its way - a two-step
+ * confirmation, say - answers with new cookies after such a sign-out, and the
+ * browser applies them: reloading would sign the person back in. Each writer
+ * notes this count when it starts and, finding it moved when it answers, revokes
+ * and clears what it just wrote.
+ */
+let forcedSignOuts = 0;
+
+async function postLogout(): Promise<void> {
+  try {
+    await fetch("/api/auth/logout", {
+      method: "POST",
+      signal: AbortSignal.timeout(LOGOUT_DEADLINE_MS),
+    });
+  } catch {
+    // The local sign-out still runs; the next sign-in replaces the cookies.
+  }
+}
+
+/** Clear the session cookies through the proxy without waiting for the session lock. */
+export async function forceSignOut(): Promise<void> {
+  forcedSignOuts += 1;
+  await postLogout();
+}
+
 /** Statuses whose response may not carry a body; `new Response` refuses one. */
 const NULL_BODY_STATUSES: ReadonlySet<number> = new Set([204, 205, 304]);
 
@@ -426,6 +457,7 @@ class ApiClient {
       const path = endpoint.replace(/\?[\s\S]*/, "");
       const serverRefreshing = SERVER_REFRESHING.has(path);
       const sessionWriter = replacesSession(fetchOptions.method, path);
+      const signOutsBefore = forcedSignOuts;
       const lockOptions = { cancelOnTimeout: serverRefreshing, waitDeadline: lockWaitDeadline };
       const fetchCurrent = (requestSignal?: AbortSignal) => {
         requireSession(context);
@@ -490,6 +522,13 @@ class ApiClient {
           lockOptions,
         );
         mfaSubmissionRejected = await rejectedMfaSubmission(path, response);
+      }
+
+      if (sessionWriter && forcedSignOuts !== signOutsBefore) {
+        // Signed out while this was in flight: whatever session it just wrote
+        // must not outlive the sign-out.
+        await postLogout();
+        throw new SessionChangedError();
       }
 
       if (!response.ok) {
