@@ -222,7 +222,8 @@
       "expired": "Żądanie wygasło. Zacznij od nowa.",
       "invalidCode": "Kod jest nieprawidłowy lub został już użyty.",
       "factorLocked": "{factor, select, totp {Próby kodów z aplikacji uwierzytelniającej dla tego konta są zablokowane. Użyj kodu odzyskiwania lub poproś operatora wdrożenia o odblokowanie prób.} recovery {Próby kodów odzyskiwania dla tego konta są zablokowane. Użyj aplikacji uwierzytelniającej lub poproś operatora wdrożenia o odblokowanie prób.} other {Próby weryfikacji dla tego konta są zablokowane. Użyj innej dostępnej metody lub poproś operatora wdrożenia o odblokowanie prób.}}",
-      "wrongPassword": "Obecne hasło jest nieprawidłowe."
+      "wrongPassword": "Obecne hasło jest nieprawidłowe.",
+      "timedOut": "Serwer nie odpowiedział na czas. Sprawdź połączenie i spróbuj ponownie."
     },
     "agreeToTerms": "Tworząc konto, akceptujesz nasz <terms>Regulamin</terms> i <privacy>Politykę prywatności</privacy>.",
     "atLeast8Characters": "Co najmniej 8 znaków",

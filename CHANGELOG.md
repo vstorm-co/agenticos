@@ -23,6 +23,11 @@ Two things are versioned separately from this file and worth knowing about:
 
 - An invitation link opens sign-up for someone with no account, and sign-in only when the invited address already has one. Both pages say which organization invited them and as what role, and sign-up fills in the invited address. After signing up or in, the invitation is accepted at once and setup opens in that organization, so nobody has to open the link a second time.
 
+### Fixed
+
+- When an organization or the deployment requires two-factor authentication, a person who has not set it up yet can still read and change their own display preferences and language, so the console no longer answers 403 while they set it up.
+- Verify on the authenticator setup gives up after 30 seconds with an error to retry instead of spinning forever, and Sign out clears the session cookies itself when the server does not answer within 10 seconds.
+
 ## [1.103.0] - 2026-12-02
 
 ### Added

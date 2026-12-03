@@ -344,3 +344,50 @@ async def test_an_installation_policy_prevents_disabling_the_authenticator(
     assert response.status_code == 400
     assert member.user.totp_secret is not None
     assert len(member.user.totp_recovery_hashes) == 10
+
+
+@pytest.mark.parametrize(
+    ("path", "admitted"),
+    [
+        ("/auth/mfa/totp/confirm", True),
+        ("/users/me/preferences", True),
+        ("/users/me/locale", True),
+        ("/users/me", False),
+        ("/agents", False),
+    ],
+)
+async def test_an_installation_policy_leaves_the_setup_screen_its_own_settings(
+    monkeypatch: pytest.MonkeyPatch, path: str, admitted: bool
+):
+    """The setup screen reads the person's theme and language; refusing them left
+    it half-styled and its requests failing while the person was doing what the
+    policy asks. Everything else stays refused until they verify."""
+    from starlette.requests import Request
+
+    from app.core.exceptions import MfaPolicyError
+
+    user = User(id=uuid4(), email="member@example.com", is_active=True)
+    monkeypatch.setattr(
+        deps, "verify_token", lambda _token: {"type": "access", "sub": str(user.id)}
+    )
+    monkeypatch.setattr(deps, "deployment_requires_mfa", AsyncMock(return_value=True))
+    request = Request(
+        {"type": "http", "path": f"/api/v1{path}", "headers": [], "query_string": b""}
+    )
+
+    async def authenticate() -> User:
+        return await deps.get_current_user(
+            request,
+            "a-session-token",
+            MagicMock(get_by_id=AsyncMock(return_value=user)),
+            MagicMock(verify=AsyncMock()),
+            MagicMock(verify_access_session=AsyncMock(return_value=None), db=AsyncMock()),
+            MagicMock(),
+        )
+
+    if admitted:
+        assert await authenticate() is user
+    else:
+        with pytest.raises(MfaPolicyError):
+            await authenticate()
+    assert request.state.mfa_required is True

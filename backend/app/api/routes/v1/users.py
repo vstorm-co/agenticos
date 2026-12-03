@@ -19,6 +19,7 @@ from app.api.deps import (
     SessionSvc,
     UserSvc,
     key_needs,
+    personal_key_needs,
     require_personal_onboarding_session,
     require_recent_sign_in,
 )
@@ -155,7 +156,7 @@ async def revoke_acting_credentials(
 @router.get(
     "/me/preferences",
     response_model=UserPreferences,
-    dependencies=[PUBLIC, Depends(key_needs(Perm.AGENTS_RUN))],
+    dependencies=[PUBLIC, Depends(personal_key_needs(Perm.AGENTS_RUN))],
 )
 async def read_current_user_preferences(current_user: CurrentUser) -> Any:
     """Read my console theme, style and language, without exposing account details."""
@@ -165,7 +166,7 @@ async def read_current_user_preferences(current_user: CurrentUser) -> Any:
 @router.patch(
     "/me/preferences",
     response_model=UserPreferences,
-    dependencies=[PUBLIC, Depends(key_needs(Perm.AGENTS_RUN))],
+    dependencies=[PUBLIC, Depends(personal_key_needs(Perm.AGENTS_RUN))],
 )
 async def update_current_user_preferences(
     data: UserPreferences,
@@ -184,7 +185,7 @@ async def update_current_user_preferences(
 @router.put(
     "/me/locale",
     response_model=UserLocale,
-    dependencies=[PUBLIC, Depends(key_needs(Perm.AGENTS_RUN))],
+    dependencies=[PUBLIC, Depends(personal_key_needs(Perm.AGENTS_RUN))],
 )
 async def set_current_user_locale(
     data: UserLocale, current_user: CurrentUser, user_service: UserSvc

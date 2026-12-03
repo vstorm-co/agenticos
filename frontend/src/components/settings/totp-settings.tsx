@@ -13,6 +13,9 @@ import { ApiError, getErrorMessage } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
 import { RecoveryCodeActions } from "./recovery-code-actions";
 
+/** How long one setup step waits for the server before it reports a timeout. */
+export const MFA_STEP_DEADLINE_MS = 30_000;
+
 type Step =
   | { kind: "password" }
   | { kind: "confirm"; handle: string; uri: string; key: string }
@@ -74,9 +77,12 @@ export function TotpSettings({
     const code = String(form.get("code") ?? "").trim();
     setBusy(true);
     setError("");
+    // A step the server never answers ends as an error to retry, not a spinner:
+    // Verify replaces the session, and it waits on the same lock as Sign out.
+    const deadline = AbortSignal.timeout(MFA_STEP_DEADLINE_MS);
     try {
       if (step.kind === "password") {
-        const result = await enroll(password);
+        const result = await enroll(password, deadline);
         setStep({
           kind: "confirm",
           handle: result.enrollment,
@@ -84,28 +90,30 @@ export function TotpSettings({
           key: result.manual_key,
         });
       } else if (step.kind === "confirm") {
-        setStep({ kind: "recovery", codes: await confirm(step.handle, code) });
+        setStep({ kind: "recovery", codes: await confirm(step.handle, code, deadline) });
       } else if (step.kind === "disable") {
-        await disable(password, code);
+        await disable(password, code, deadline);
         setStep(null);
       }
     } catch (failure) {
       const reason = failure instanceof ApiError ? failure.details?.reason : null;
       setError(
-        reason === "mfa_factor_locked" && step.kind === "disable"
-          ? t("factorLocked", {
-              factor:
-                failure instanceof ApiError && typeof failure.details?.factor === "string"
-                  ? failure.details.factor
-                  : "other",
-            })
-          : reason === "mfa_expired"
-            ? t("expired")
-            : reason === "mfa_invalid_code"
-              ? t("invalidCode")
-              : reason === "mfa_wrong_password"
-                ? t("wrongPassword")
-                : getErrorMessage(failure, tErrors),
+        deadline.aborted
+          ? t("timedOut")
+          : reason === "mfa_factor_locked" && step.kind === "disable"
+            ? t("factorLocked", {
+                factor:
+                  failure instanceof ApiError && typeof failure.details?.factor === "string"
+                    ? failure.details.factor
+                    : "other",
+              })
+            : reason === "mfa_expired"
+              ? t("expired")
+              : reason === "mfa_invalid_code"
+                ? t("invalidCode")
+                : reason === "mfa_wrong_password"
+                  ? t("wrongPassword")
+                  : getErrorMessage(failure, tErrors),
       );
     } finally {
       setBusy(false);
