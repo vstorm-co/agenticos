@@ -40,6 +40,7 @@ from app.db.models.agent_run import (
     AgentRun,
     ApprovalDecidedVia,
     ApprovalStatus,
+    PartialReason,
     RunOrder,
     RunRating,
     RunSource,
@@ -217,6 +218,7 @@ async def finish_run(
     cost_is_partial: bool,
     ended_at: datetime,
     error: str | None = None,
+    partial_reason: PartialReason | None = None,
     logfire_trace_id: str | None = None,
     paused_state: dict[str, Any] | None = None,
     tool_args_repaired: int | None = None,
@@ -237,6 +239,9 @@ async def finish_run(
         run.cache_write_tokens = cache_write_tokens
     run.cost_usd = cost_usd
     run.cost_is_partial = cost_is_partial
+    # Written even when null: a resumed run is finished once per segment, and a
+    # segment that is not partial must not keep the reason of an earlier one.
+    run.partial_reason = None if partial_reason is None else partial_reason.value
     # Left alone by a path that ran no model - an approval that expired - so it
     # does not wipe what the run's earlier segments counted.
     if tool_args_repaired is not None:
@@ -301,6 +306,7 @@ async def record_delegated_run(
     started_at: datetime,
     ended_at: datetime,
     error: str | None = None,
+    partial_reason: PartialReason | None = None,
     cache_read_tokens: int = 0,
     cache_write_tokens: int = 0,
     cache_busts: int = 0,
@@ -350,6 +356,7 @@ async def record_delegated_run(
         output_tokens=output_tokens,
         cost_usd=cost_usd,
         cost_is_partial=cost_is_partial,
+        partial_reason=None if partial_reason is None else partial_reason.value,
         started_at=started_at,
         ended_at=ended_at,
         error=error,

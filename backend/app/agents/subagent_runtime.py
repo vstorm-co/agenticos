@@ -32,6 +32,7 @@ from pydantic_ai.tools import DeferredToolResults
 from pydantic_ai.workspaces import Workspace
 
 from app.agents.spec import DelegationMode, SubagentRef
+from app.db.models.agent_run import PartialReason
 from app.db.vector_tables import VectorScope
 
 if TYPE_CHECKING:
@@ -311,6 +312,8 @@ class DelegationOutcome:
     cost_is_partial: bool = False
     cache_read_tokens: int = 0
     cache_write_tokens: int = 0
+    partial_reason: PartialReason | None = None
+    """Why a completed delegate's answer is partial; stored only on a completed row."""
     loop_stopped: bool = False
     """The delegate was stopped by the loop guard - recorded as `loop_stopped`,
     which `status` (the library's three outcomes) cannot say."""

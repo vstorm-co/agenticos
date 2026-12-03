@@ -23,7 +23,7 @@ from app.agents.spec import (
 )
 from app.core.secret_kinds import SecretRequirement
 from app.db.models.agent import AgentKind
-from app.db.models.agent_run import RunStatus
+from app.db.models.agent_run import PartialReason, RunStatus
 from app.db.models.resource_grant import Visibility
 from app.schemas.base import BaseSchema
 from app.schemas.promotion_gate import PromotionOverrideRead
@@ -1228,6 +1228,16 @@ class AgentRunResult(BaseSchema):
             "price entry, whose request the ledger books at zero. The chat draws the "
             "resumed turn's cost from here, so without it a continuation reports a "
             "figure that lies where the parked half did not."
+        ),
+    )
+    partial_reason: PartialReason | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description=(
+            "Set when the run completed but its answer is only part of what was asked: "
+            "`request_limit` or `tool_calls_limit` when it wrapped up at a limit, "
+            "`goal_unmet` when its goal was not reached, `unverified` when a required "
+            "check did not run. Absent when the answer is whole"
         ),
     )
     input_tokens: int

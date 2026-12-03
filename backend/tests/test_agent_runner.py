@@ -11345,6 +11345,7 @@ async def test_http_continuation_keeps_the_delegate_outcome_when_the_parent_park
     # The parent can now be waiting on an unrelated operation of its own.
     segment.run.status = RunStatus.AWAITING_APPROVAL
     segment.run.cost_usd = Decimal("0")
+    segment.run.partial_reason = None
     segment.run.cost_is_partial = False
     segment.run.input_tokens = 0
     segment.run.output_tokens = 0

@@ -322,6 +322,7 @@ from app.db.models.agent_run import (
     CHANNEL_SURFACES,
     AgentRun,
     ApprovalStatus,
+    PartialReason,
     RunOrder,
     RunStatus,
     RunSurface,
@@ -1907,6 +1908,7 @@ class RecordedDelegation:
     error: str | None = None
     cache_read_tokens: int = 0
     cache_write_tokens: int = 0
+    partial_reason: PartialReason | None = None
 
 
 @dataclass(frozen=True)
@@ -7327,6 +7329,12 @@ class AgentRunnerService:
                 # parent's row a floor and says nothing about a delegate that ran
                 # on a priced one.
                 cost_is_partial=outcome.cost_is_partial,
+                partial_reason=(
+                    outcome.partial_reason
+                    if _DELEGATION_RUN_STATUS[outcome.status] == RunStatus.COMPLETED
+                    and not outcome.loop_stopped
+                    else None
+                ),
                 started_at=started_at,
                 ended_at=ended_at,
                 error=outcome.error,
@@ -7411,6 +7419,11 @@ class AgentRunnerService:
                         cache_write_tokens=delegation.cache_write_tokens,
                         cost_usd=delegation.cost_usd,
                         cost_is_partial=delegation.cost_is_partial,
+                        partial_reason=(
+                            delegation.partial_reason
+                            if delegation.status == RunStatus.COMPLETED
+                            else None
+                        ),
                         started_at=delegation.started_at,
                         ended_at=delegation.ended_at,
                         error=delegation.error,
@@ -7770,6 +7783,7 @@ class AgentRunnerService:
         paused_state: PausedRunState | None = None,
         budget_scope: BudgetScope | None = None,
         budget: BudgetExceeded | None = None,
+        partial_reason: PartialReason | None = None,
     ) -> AgentRun:
         """Record what the run consumed and how it ended.
 
@@ -7799,6 +7813,9 @@ class AgentRunnerService:
         error message - and it decides who gets mailed: an agent's cap is its
         author's to raise, the organization's is not. `budget` is the refusal
         itself, for the limit and spend its notification states.
+
+        `partial_reason` is stored only when the run ends `COMPLETED`: a status
+        that is anything else, or one downgraded below to `FAILED`, records null.
         """
         # A timed-out cancellation may leave a delegate alive; refuse its next
         # operation before collecting outputs and closing providers.
@@ -7935,6 +7952,7 @@ class AgentRunnerService:
             cost_is_partial=ledger.has_unpriced_models,
             ended_at=datetime.now(UTC),
             error=error,
+            partial_reason=partial_reason if status == RunStatus.COMPLETED else None,
             logfire_trace_id=current_trace_id(),
             paused_state=None if parked is None else parked.model_dump(mode="json"),
             # Added to what the run's earlier segments counted: a resumed run is

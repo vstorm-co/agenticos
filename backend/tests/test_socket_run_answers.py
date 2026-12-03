@@ -49,6 +49,7 @@ def _run(session: AgentSession) -> SimpleNamespace:
         status="awaiting_answer",
         cost_usd=Decimal("0"),
         cost_is_partial=False,
+        partial_reason=None,
         input_tokens=0,
         output_tokens=0,
         cache_read_tokens=0,
