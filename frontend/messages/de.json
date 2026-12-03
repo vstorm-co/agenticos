@@ -8905,7 +8905,8 @@
         "date": "Das muss ein Datum sein.",
         "choice": "Wähle eine der Optionen.",
         "invalid": "Diese Antwort passt nicht - bitte prüfen.",
-        "file": "Füge zuerst in der Aufgabe der App eine Datei hinzu."
+        "file": "Füge zuerst in der Aufgabe der App eine Datei hinzu.",
+        "chooseFile": "Wählen Sie eine Datei."
       },
       "exposureManualDescription": "Eine Person startet ihn mit Run im Editor oder mit Start a run auf seiner Run-Seite.",
       "runDraft": "Draft testen",
@@ -9244,7 +9245,8 @@
       "runQuestionsRetry": "Erneut versuchen",
       "startRunSchema": "Erwartetes Eingabeschema",
       "nameRequired": "Geben Sie einen Namen für diesen Workflow ein.",
-      "startRunFileField": "Dateien kommen aus einer App-Aufgabe: Öffne die App, aus der dieser Workflow läuft, und füge sie dort hinzu."
+      "startRunFileField": "Dateien kommen aus einer App-Aufgabe: Öffne die App, aus der dieser Workflow läuft, und füge sie dort hinzu.",
+      "startRunFileUpload": "Dokumente, Tabellen, Text und Bilder. Der Lauf behält eine eigene Kopie."
     },
     "adminApns": {
       "title": "iPhone-Benachrichtigungen",

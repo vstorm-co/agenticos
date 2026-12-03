@@ -6982,7 +6982,8 @@
         "date": "Isto precisa ser uma data.",
         "choice": "Escolha uma das opções.",
         "invalid": "Esta resposta não é válida - verifique.",
-        "file": "Adicione primeiro um arquivo na tarefa do App."
+        "file": "Adicione primeiro um arquivo na tarefa do App.",
+        "chooseFile": "Escolha um arquivo."
       },
       "exposureManualDescription": "Uma pessoa o inicia com Executar no editor ou com Iniciar uma execução na página de execuções dele.",
       "runDraft": "Testar rascunho",
@@ -7323,7 +7324,8 @@
       "nameRequired": "Digite um nome para este workflow.",
       "triggerSourceCredentials": "Gerenciar credenciais em Fontes de eventos",
       "runPythonCall": "Chamada {index}: {name}",
-      "startRunFileField": "Os arquivos vêm de uma tarefa de App: abra o App que executa este workflow e adicione-os lá."
+      "startRunFileField": "Os arquivos vêm de uma tarefa de App: abra o App que executa este workflow e adicione-os lá.",
+      "startRunFileUpload": "Documentos, planilhas, texto e imagens. A execução guarda a sua própria cópia."
     },
     "retention": {
       "title": "Retenção de dados",

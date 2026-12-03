@@ -506,6 +506,79 @@ class TestListRoute:
         assert filters.created_after.year == 2026 and filters.created_before is None
 
 
+class TestStartWithFilesRoute:
+    async def test_each_file_is_handed_on_for_its_field(self, owner_client: OpenClient):
+        run = _run_row()
+        start = AsyncMock(return_value=_read(run))
+        workflow_id = uuid.uuid4()
+        with patch.object(WorkflowExecutionService, "start", new=start):
+            async with owner_client() as http:
+                response = await http.post(
+                    _url("/with-files"),
+                    data={
+                        "start": f'{{"workflow_id": "{workflow_id}", "mode": "test", '
+                        '"input": {"note": "urgent"}}',
+                        "fields": ["contract", "annexes"],
+                    },
+                    files=[
+                        ("files", ("c.pdf", b"%PDF", "application/pdf")),
+                        ("files", ("a.txt", b"annex", "text/plain")),
+                    ],
+                )
+        assert response.status_code == 201
+        assert response.json()["id"] == str(run.id)
+        call = start.await_args
+        assert call.args[1] == workflow_id
+        assert call.kwargs["mode"] == WorkflowRunMode.TEST
+        assert call.kwargs["run_input"] == {"note": "urgent"}
+        assert [(u.field, u.filename, u.data) for u in call.kwargs["uploads"]] == [
+            ("contract", "c.pdf", b"%PDF"),
+            ("annexes", "a.txt", b"annex"),
+        ]
+
+    @pytest.mark.parametrize(
+        ("start", "fields"),
+        [
+            ("not json", ["contract"]),
+            ('{"mode": "real"}', ["contract"]),
+            (f'{{"workflow_id": "{uuid.uuid4()}"}}', ["contract", "annexes"]),
+            (f'{{"workflow_id": "{uuid.uuid4()}"}}', ["Not A Field"]),
+        ],
+    )
+    async def test_a_start_that_does_not_parse_or_match_its_files_is_refused(
+        self, owner_client: OpenClient, start: str, fields: list[str]
+    ):
+        begun = AsyncMock()
+        with patch.object(WorkflowExecutionService, "start", new=begun):
+            async with owner_client() as http:
+                response = await http.post(
+                    _url("/with-files"),
+                    data={"start": start, "fields": fields},
+                    files=[("files", ("c.pdf", b"%PDF", "application/pdf"))],
+                )
+        assert response.status_code == 422
+        begun.assert_not_awaited()
+
+    async def test_files_over_the_runs_ceiling_are_refused_before_the_run(
+        self, owner_client: OpenClient, monkeypatch: pytest.MonkeyPatch
+    ):
+        monkeypatch.setattr(settings, "WORKFLOW_RUN_MAX_FILE_BYTES", 5)
+        begun = AsyncMock()
+        with patch.object(WorkflowExecutionService, "start", new=begun):
+            async with owner_client() as http:
+                response = await http.post(
+                    _url("/with-files"),
+                    data={"start": f'{{"workflow_id": "{uuid.uuid4()}"}}', "fields": ["a", "b"]},
+                    files=[
+                        ("files", ("a.txt", b"abc", "text/plain")),
+                        ("files", ("b.txt", b"def", "text/plain")),
+                    ],
+                )
+        assert response.status_code == 413
+        assert response.json()["error"]["code"] == "FILE_QUOTA_EXCEEDED"
+        begun.assert_not_awaited()
+
+
 class TestRetryRoute:
     async def test_retrying_answers_the_new_run(self, owner_client: OpenClient):
         run = _run_row()

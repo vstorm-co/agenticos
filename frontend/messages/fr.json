@@ -6866,7 +6866,8 @@
         "date": "Ce doit être une date.",
         "choice": "Choisissez l’une des options.",
         "invalid": "Cette réponse ne convient pas - vérifiez-la.",
-        "file": "Ajoutez d'abord un fichier dans la tâche de l'App."
+        "file": "Ajoutez d'abord un fichier dans la tâche de l'App.",
+        "chooseFile": "Choisissez un fichier."
       },
       "exposureManualDescription": "Une personne le démarre avec Exécuter dans l’éditeur ou Démarrer un run sur sa page de runs.",
       "runDraft": "Tester le brouillon",
@@ -7207,7 +7208,8 @@
       "nameRequired": "Saisissez un nom pour ce workflow.",
       "triggerSourceCredentials": "Gérer les identifiants dans Sources d’événements",
       "runPythonCall": "Appel {index} : {name}",
-      "startRunFileField": "Les fichiers proviennent d'une tâche d'App : ouvrez l'App qui lance ce workflow et ajoutez-les là."
+      "startRunFileField": "Les fichiers proviennent d'une tâche d'App : ouvrez l'App qui lance ce workflow et ajoutez-les là.",
+      "startRunFileUpload": "Documents, feuilles de calcul, texte et images. L'exécution en garde sa propre copie."
     },
     "retention": {
       "title": "Conservation des données",

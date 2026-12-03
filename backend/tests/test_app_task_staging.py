@@ -3,7 +3,8 @@
 `tests/integration/test_app_tasks.py` runs the whole path on real rows. These pin
 the refusals that path rarely reaches: the run's and the organization's file ceilings,
 a copy that fails halfway, a reference the run before could not read, an entry that
-declares no fields, a card origin naming the wrong place, and the two worker jobs.
+declares no fields, a card origin naming the wrong place, and the two worker jobs; and
+how files uploaded as a run starts are put in its fields and become its files.
 """
 
 import uuid
@@ -16,11 +17,15 @@ import pytest
 from pydantic import ValidationError
 
 from app.core.config import settings
+from app.core.exceptions import BadRequestError
 from app.db.models.workflow_run import WorkflowRun
 from app.schemas.presented_file import PresentedFileOrigin
 from app.services.file_storage import LocalFileStorage
 from app.services.workflow_execution import staged_files
-from app.services.workflow_execution.exceptions import WorkflowFileQuotaError
+from app.services.workflow_execution.exceptions import (
+    WorkflowFileQuotaError,
+    WorkflowRunInputInvalidError,
+)
 from app.worker.handlers import settle_ended
 from app.worker.jobs import COLLECT_APP_TASK_RUN, CollectAppTaskRun
 from app.worker.tasks import app_task_tasks
@@ -172,3 +177,108 @@ async def test_a_delivery_the_queue_gave_up_on_is_settled_on_its_task():
             "TimeoutError: /srv/media/app-tasks/secret",
         )
     service.settle_lost_delivery.assert_awaited_once_with(payload.organization_id, payload.run_id)
+
+
+def _declaring(*fields: tuple[str, str]) -> WorkflowGraph:
+    entry = NodeInstance(
+        id=uuid.uuid4(),
+        definition_id="core.input",
+        definition_version=1,
+        config={"fields": [{"name": name, "type": kind} for name, kind in fields]},
+        layout=NodePosition(x=0, y=0),
+    )
+    return WorkflowGraph(entry_node_id=entry.id, nodes=(entry,))
+
+
+_PDF = b"%PDF-1.7 a contract"
+
+
+def test_uploads_are_put_in_their_fields_in_the_order_sent():
+    graph = _declaring(("contract", "file"), ("annexes", "files"), ("note", "text"))
+    placed, uploaded = staged_files.place_uploads(
+        graph,
+        {"note": "urgent", "contract": {"kind": "file", "file_id": str(uuid.uuid4())}},
+        [
+            staged_files.Upload(field="annexes", filename="b.txt", data=b"second"),
+            staged_files.Upload(field="contract", filename="dir/c\x07.pdf", data=_PDF),
+            staged_files.Upload(field="annexes", filename="a.csv", data=b"x,y"),
+        ],
+    )
+    by_name = {item.filename: item for item in uploaded}
+    assert set(by_name) == {"b.txt", "c.pdf", "a.csv"}
+    assert placed["note"] == "urgent"
+    # An uploaded field replaces what the input held for it.
+    assert placed["contract"] == by_name["c.pdf"].ref()
+    assert placed["annexes"] == [by_name["b.txt"].ref(), by_name["a.csv"].ref()]
+    assert by_name["c.pdf"].content_type == "application/pdf"
+    assert by_name["a.csv"].byte_size == 3
+    staged_files.check_supplied(graph, placed, uploaded)
+
+
+@pytest.mark.parametrize(
+    ("uploads", "kind"),
+    [
+        ([("note", "a.txt")], staged_files.NOT_A_FILE_FIELD),
+        ([("missing", "a.txt")], staged_files.NOT_A_FILE_FIELD),
+        ([("contract", "a.txt"), ("contract", "b.txt")], staged_files.TOO_MANY_FILES),
+        ([("annexes", f"{n}.txt") for n in range(21)], staged_files.TOO_MANY_FILES),
+    ],
+)
+def test_a_file_for_a_field_that_takes_none_or_one_too_many_is_refused(
+    uploads: list[tuple[str, str]], kind: str
+):
+    graph = _declaring(("contract", "file"), ("annexes", "files"), ("note", "text"))
+    with pytest.raises(WorkflowRunInputInvalidError) as refused:
+        staged_files.place_uploads(
+            graph,
+            {},
+            [staged_files.Upload(field=field, filename=name, data=b"x") for field, name in uploads],
+        )
+    assert refused.value.details["problems"][0]["type"] == kind
+
+
+@pytest.mark.parametrize(
+    ("name", "data", "message"),
+    [
+        ("a.exe", b"MZ", "A file input takes"),
+        ("a.pdf", b"not a pdf", "do not match"),
+        ("a.png", _PDF, "do not match"),
+    ],
+)
+def test_an_unsupported_or_mislabelled_file_is_refused(name: str, data: bytes, message: str):
+    with pytest.raises(BadRequestError) as refused:
+        staged_files.checked_input(name, data)
+    assert message in refused.value.message
+
+
+def test_an_over_large_file_is_refused(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(settings, "MAX_UPLOAD_SIZE_MB", 0)
+    with pytest.raises(BadRequestError) as refused:
+        staged_files.checked_input("a.txt", b"x")
+    assert refused.value.details == {"filename": "a.txt", "size": 1}
+
+
+def test_a_nameless_upload_is_named_file():
+    assert staged_files.input_name(None) == "file"
+    assert staged_files.input_name("\x07") == "file"
+
+
+async def test_an_upload_becomes_one_of_the_runs_files(tmp_path: Path):
+    storage = LocalFileStorage(tmp_path)
+    run = _run()
+    _, (upload,) = staged_files.place_uploads(
+        _declaring(("contract", "file")),
+        {},
+        [staged_files.Upload(field="contract", filename="c.pdf", data=_PDF)],
+    )
+    create = AsyncMock()
+    with (
+        patch.object(staged_files, "get_file_storage", return_value=storage),
+        patch.object(staged_files.workflow_file_repo, "sum_bytes", AsyncMock(return_value=0)),
+        patch.object(staged_files.workflow_file_repo, "create", create),
+    ):
+        await staged_files.materialize(MagicMock(), run, [upload])
+    path = f"workflow-files/{run.organization_id}/{run.id}/{upload.file_id}"
+    assert await storage.load(path) == _PDF
+    assert create.await_args.kwargs["workflow_run_id"] == run.id
+    assert create.await_args.kwargs["byte_size"] == len(_PDF)

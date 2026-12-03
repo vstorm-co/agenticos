@@ -28,7 +28,6 @@ are the Project's - deleting a task never removes them.
 import hashlib
 import json
 import logging
-import mimetypes
 import posixpath
 from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
@@ -79,54 +78,14 @@ from app.services.access import PROJECT, member_context, resolve_access
 from app.services.artifact_consent import as_themselves
 from app.services.file_storage import delete_files_best_effort, get_file_storage
 from app.services.project import ProjectService, project_path
-from app.services.workflow_execution.staged_files import StagedFile
+from app.services.workflow_execution.staged_files import StagedFile, checked_input, input_name
 from app.workflows.contracts.fields import FILE_FIELD_TYPES
 from app.workflows.contracts.io import FileRef, file_refs
-from app.workflows.files import normalized_filename, sniff
 
 logger = logging.getLogger(__name__)
 
 INPUTS_FOLDER = "inputs"
 RESULTS_FOLDER = "results"
-
-ALLOWED_SUFFIXES = frozenset(
-    {
-        "pdf",
-        "doc",
-        "docx",
-        "odt",
-        "rtf",
-        "xls",
-        "xlsx",
-        "ods",
-        "csv",
-        "tsv",
-        "ppt",
-        "pptx",
-        "odp",
-        "txt",
-        "md",
-        "json",
-        "xml",
-        "html",
-        "yaml",
-        "yml",
-        "png",
-        "jpg",
-        "jpeg",
-        "gif",
-        "webp",
-        "zip",
-    }
-)
-"""What an App task takes as an input: documents, spreadsheets, text and images."""
-
-_TYPE_OF = {
-    "md": "text/markdown",
-    "yaml": "application/yaml",
-    "yml": "application/yaml",
-    "tsv": "text/tab-separated-values",
-}
 
 NOT_FOUND = "Task not found"
 NO_LONGER_KEPT = (
@@ -153,38 +112,6 @@ def _delivery_of(
         return "delivered", None
     reason = event.details.get("reason")
     return "failed", reason if isinstance(reason, str) else None
-
-
-def _clean_name(filename: str | None) -> str:
-    name = normalized_filename(filename) or "file"
-    return "".join(c for c in name if c.isprintable()).strip() or "file"
-
-
-def _accepted_type(name: str, data: bytes) -> str:
-    """The media type of an input, or why it is refused.
-
-    The name's suffix must be one App tasks take, and the bytes must not contradict
-    it: a `.pdf` that is not a PDF, or an image that is not one, is refused.
-
-    Raises:
-        BadRequestError: An unsupported or mislabelled file.
-    """
-    suffix = name.rpartition(".")[2].lower() if "." in name else ""
-    if suffix not in ALLOWED_SUFFIXES:
-        raise BadRequestError(
-            message="An App task takes documents, spreadsheets, text and images "
-            f"({', '.join(sorted(ALLOWED_SUFFIXES))})",
-            details={"filename": name},
-        )
-    sniffed = sniff(data)
-    expected = _TYPE_OF.get(suffix) or mimetypes.guess_type(name)[0] or "application/octet-stream"
-    if (suffix == "pdf") != (sniffed == "application/pdf") or (
-        expected.startswith("image/") != sniffed.startswith("image/")
-    ):
-        raise BadRequestError(
-            message="This file's contents do not match its name", details={"filename": name}
-        )
-    return expected
 
 
 def _digest(workflow_id: UUID, revision: int, run_input: dict[str, Any]) -> str:
@@ -653,8 +580,8 @@ class AppTaskService:
             BadRequestError: An unsupported, mislabelled or over-large file.
         """
         task, project = await self._task(ctx, task_id, act=True)
-        name = _clean_name(filename)
-        content_type = self._checked(name, data)
+        name = input_name(filename)
+        content_type = checked_input(name, data)
         original = None
         if project is not None and task.folder is not None:
             original = await self.projects.add_file_beside(
@@ -688,8 +615,8 @@ class AppTaskService:
         """
         task, project = await self._task(ctx, task_id, act=True)
         data = await self.projects.file_bytes(ctx, project_id, path=path)
-        name = _clean_name(posixpath.basename(path))
-        content_type = self._checked(name, data)
+        name = input_name(posixpath.basename(path))
+        content_type = checked_input(name, data)
         same = project is not None and project.id == project_id
         return await self._add_input(
             ctx,
@@ -700,15 +627,6 @@ class AppTaskService:
             data=data,
             original=project_path(path) if same else None,
         )
-
-    def _checked(self, name: str, data: bytes) -> str:
-        limit = settings.MAX_UPLOAD_SIZE_MB * 1024 * 1024
-        if len(data) > limit:
-            raise BadRequestError(
-                message=f"An App task's file may be up to {settings.MAX_UPLOAD_SIZE_MB} MB",
-                details={"filename": name, "size": len(data)},
-            )
-        return _accepted_type(name, data)
 
     async def _add_input(
         self,
@@ -1032,7 +950,7 @@ class AppTaskService:
                 if source is None:
                     continue
                 data = await storage.load(source.storage_path)
-                name = _clean_name(source.filename or f"result-{delivered + 1}")
+                name = input_name(source.filename or f"result-{delivered + 1}")
                 await self._deliver(principal, task, run, name, source.content_type, data)
                 delivered += 1
         except (NotFoundError, AuthorizationError, BadRequestError, FileNotFoundError) as exc:

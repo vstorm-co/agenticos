@@ -104,7 +104,7 @@ from app.services.workflow_execution.exceptions import (
     WorkflowTriggerMismatchError,
 )
 from app.services.workflow_execution.run_status import refresh_run_status
-from app.services.workflow_execution.staged_files import StagedFile
+from app.services.workflow_execution.staged_files import StagedFile, Upload, UploadedFile
 from app.workflows.contracts.payload import json_byte_size
 from app.workflows.graph.errors import GraphValidationError
 from app.workflows.graph.model import WorkflowGraph, jsonb_value_fits
@@ -316,6 +316,7 @@ class WorkflowExecutionService:
         project_id: UUID | None = None,
         app_task_id: UUID | None = None,
         staged_files: Sequence[StagedFile] = (),
+        uploads: Sequence[Upload] = (),
     ) -> WorkflowRunRead:
         """Admit a new run of `workflow_id`'s current published version (or,
         in `test` mode, a snapshot of its current draft).
@@ -351,6 +352,10 @@ class WorkflowExecutionService:
         the run's own files as it is admitted, and a file field naming any other file
         is refused.
 
+        `uploads` are files a person sent for the selected trigger's file fields as
+        they start the run: each is checked, its reference put in its field, and it
+        becomes one of the run's files as the run is admitted.
+
         Raises:
             NotFoundError: The workflow does not exist, or this caller may
                 not reach it.
@@ -369,9 +374,13 @@ class WorkflowExecutionService:
             WorkflowRunInputTooLargeError: `run_input` is over
                 `WORKFLOW_RUN_MAX_INPUT_BYTES`.
             WorkflowRunInputInvalidError: The selected trigger's fields or JSON
-                Schema refuse `run_input`, schema validation exceeds its limit, or a
-                file field names a file that is not one of `staged_files`.
-            WorkflowFileQuotaError: The staged files would pass a stored-bytes ceiling.
+                Schema refuse `run_input`, schema validation exceeds its limit, a
+                file field names a file that is not one of `staged_files` or `uploads`,
+                an upload names a field that takes no file, or a field is sent more
+                files than it takes.
+            BadRequestError: An upload is over-large, unsupported or mislabelled.
+            WorkflowFileQuotaError: The staged files and uploads would pass a
+                stored-bytes ceiling.
             RateLimitError: Every isolated schema-validation slot is busy.
             WorkflowInputValidationUnavailableError: The isolated validator fails
                 before it can return a trustworthy answer.
@@ -441,8 +450,12 @@ class WorkflowExecutionService:
                 "fired_at": datetime.now(UTC).isoformat(),
                 "input": {**configured, **payload},
             }
+        given: list[StagedFile | UploadedFile] = list(staged_files)
+        if uploads:
+            payload, uploaded = staged_files_module.place_uploads(graph, payload, uploads)
+            given.extend(uploaded)
         await _check_declared_input(graph, payload)
-        staged_files_module.check_supplied(graph, payload, staged_files)
+        staged_files_module.check_supplied(graph, payload, given)
         run, _entry = await self._admit(
             ctx,
             workflow,
@@ -464,7 +477,7 @@ class WorkflowExecutionService:
             project_id=project_id,
             app_task_id=app_task_id,
         )
-        await staged_files_module.materialize(self.db, run, staged_files)
+        await staged_files_module.materialize(self.db, run, given)
         return _read(run)
 
     async def admit_pinned(

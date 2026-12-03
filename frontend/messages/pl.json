@@ -4436,7 +4436,8 @@
         "date": "To musi być data.",
         "choice": "Wybierz jedną z opcji.",
         "invalid": "Ta odpowiedź nie pasuje - sprawdź ją.",
-        "file": "Najpierw dodaj plik w zadaniu aplikacji."
+        "file": "Najpierw dodaj plik w zadaniu aplikacji.",
+        "chooseFile": "Wybierz plik."
       },
       "exposureManualDescription": "Uruchamia go osoba przyciskiem Run w edytorze albo Start a run na stronie runów.",
       "runDraft": "Testuj draft",
@@ -4775,7 +4776,8 @@
       "runQuestionsRetry": "Spróbuj ponownie",
       "startRunSchema": "Oczekiwany schemat wejścia",
       "nameRequired": "Podaj nazwę workflow.",
-      "startRunFileField": "Pliki pochodzą z zadania w aplikacji: otwórz aplikację, z której uruchamia się ten workflow, i dodaj je tam."
+      "startRunFileField": "Pliki pochodzą z zadania w aplikacji: otwórz aplikację, z której uruchamia się ten workflow, i dodaj je tam.",
+      "startRunFileUpload": "Dokumenty, arkusze, tekst i obrazy. Przebieg zachowuje własną kopię."
     },
     "adminApns": {
       "title": "Powiadomienia na iPhone'a",

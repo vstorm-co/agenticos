@@ -25,8 +25,8 @@ export const INPUT_FIELD_TYPES = [
 export type InputFieldType = (typeof INPUT_FIELD_TYPES)[number];
 
 /**
- * The types whose value is a file an App task supplies (#3712): a public form has
- * nowhere to keep one, and the Run dialog does not upload one.
+ * The types whose value is a file (#3712): an App task supplies one, and the Start a
+ * run dialog uploads one with the run. A public form has nowhere to keep one.
  */
 export const FILE_FIELD_TYPES: readonly InputFieldType[] = ["file", "files"];
 
@@ -177,7 +177,7 @@ export function initialValues(fields: readonly InputField[]): Record<string, For
 
 /** Why a field's value cannot start the run. */
 export type FieldProblem =
-  "required" | "number" | "integer" | "date" | "choice" | "invalid" | "file";
+  "required" | "number" | "integer" | "date" | "choice" | "invalid" | "file" | "chooseFile";
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -191,10 +191,15 @@ function isIsoDate(text: string): boolean {
 function fieldValue(
   field: InputField,
   value: FormValue,
+  files: Readonly<Record<string, readonly File[]>> | undefined,
 ): { value: unknown } | { problem: FieldProblem } | null {
   if (typeof value === "boolean") return { value };
-  // Only an App task stages a file for a run; the Run form has none to give.
-  if (isFileField(field)) return field.required ? { problem: "file" } : null;
+  // A file goes with the run as an upload, never in its input; without uploads only
+  // an App task can stage one.
+  if (isFileField(field)) {
+    if ((files?.[field.name]?.length ?? 0) > 0 || !field.required) return null;
+    return { problem: files === undefined ? "file" : "chooseFile" };
+  }
   const text = value.trim();
   if (text === "") return field.required ? { problem: "required" } : null;
   switch (field.type) {
@@ -225,16 +230,22 @@ function fieldValue(
 /**
  * The run's input from the Run form, typed the way the trigger declares it, or
  * what is wrong with each field that cannot start the run. An optional field
- * left empty is left out.
+ * left empty is left out. `files` are the files chosen for file fields where the
+ * form uploads them; a required file field needs one.
  */
 export function runInputFrom(
   fields: readonly InputField[],
   values: Readonly<Record<string, FormValue>>,
+  files?: Readonly<Record<string, readonly File[]>>,
 ): { input: Record<string, unknown> } | { problems: Record<string, FieldProblem> } {
   const input: Record<string, unknown> = {};
   const problems: Record<string, FieldProblem> = {};
   for (const field of fields) {
-    const result = fieldValue(field, values[field.name] ?? (field.type === "boolean" ? false : ""));
+    const result = fieldValue(
+      field,
+      values[field.name] ?? (field.type === "boolean" ? false : ""),
+      files,
+    );
     if (result === null) continue;
     if ("problem" in result) problems[field.name] = result.problem;
     else input[field.name] = result.value;

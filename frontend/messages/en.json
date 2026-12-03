@@ -7100,7 +7100,8 @@
         "date": "This has to be a date.",
         "choice": "Choose one of the options.",
         "invalid": "This answer does not fit - check it.",
-        "file": "Add a file in the App's task first."
+        "file": "Add a file in the App's task first.",
+        "chooseFile": "Choose a file."
       },
       "exposureManualDescription": "A person starts it with Run in the editor or Start a run on its runs page.",
       "runDraft": "Test draft",
@@ -7439,7 +7440,8 @@
       "runQuestionsRetry": "Try again",
       "startRunSchema": "Expected input schema",
       "nameRequired": "Enter a name for this workflow.",
-      "startRunFileField": "Files come from an App task: open the App this workflow runs from and add them there."
+      "startRunFileField": "Files come from an App task: open the App this workflow runs from and add them there.",
+      "startRunFileUpload": "Documents, spreadsheets, text and images. The run keeps its own copy."
     },
     "retention": {
       "title": "Data retention",

@@ -202,6 +202,16 @@ describe("file fields", () => {
     expect(runInputFrom([many], { scans: "" })).toEqual({ input: {} });
   });
 
+  it("are left out of the input when the form uploads them, a required one chosen", () => {
+    const chosen = new File(["%PDF"], "c.pdf");
+    expect(runInputFrom([one, many], { contract: "" }, {})).toEqual({
+      problems: { contract: "chooseFile" },
+    });
+    expect(runInputFrom([one, many], {}, { contract: [chosen], scans: [] })).toEqual({
+      input: {},
+    });
+  });
+
   it("read the server's refusal as a missing file", () => {
     expect(
       serverFieldProblems(

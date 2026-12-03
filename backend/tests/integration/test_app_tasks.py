@@ -44,6 +44,7 @@ from app.services.workflow_execution.exceptions import (
     WorkflowRunInputInvalidError,
     WorkflowRunNotFoundError,
 )
+from app.services.workflow_execution.staged_files import Upload
 from tests.integration.test_artifact_action_runs import _live, _page, _served_id, _viewer
 from tests.integration.test_artifact_actions import _World, _world
 
@@ -448,6 +449,41 @@ class TestWhoMayDoWhat:
         for value in (forged, str(other.id), [str(other.id)]):
             with pytest.raises(BadRequestError):
                 await _submit(db, world.olga, page_id, workflow, task_id, {"source": value})
+
+    async def test_a_person_starting_a_run_uploads_its_files_with_it(
+        self, db: AsyncSession, storage: LocalFileStorage
+    ) -> None:
+        world, workflow, _page_id, _project = await _setup(db)
+        started = await WorkflowExecutionService(db).start(
+            world.olga,
+            workflow.id,
+            run_input={"brief": "Quote it"},
+            uploads=[
+                Upload(field="source", filename="quote.pdf", data=PDF),
+                Upload(field="references", filename="terms.txt", data=b"Net 30"),
+            ],
+        )
+        run = await db.get(WorkflowRun, started.id)
+        assert run is not None and run.input["brief"] == "Quote it"
+        source = run.input["source"]
+        (reference,) = run.input["references"]
+        for ref, data in ((source, PDF), (reference, b"Net 30")):
+            kept = await workflow_file_repo.get_for_run(
+                db,
+                uuid.UUID(ref["file_id"]),
+                organization_id=world.org.id,
+                workflow_run_id=run.id,
+            )
+            # One of the run's own files: run retention is what removes it.
+            assert kept is not None and kept.workflow_run_id == run.id
+            assert await storage.load(kept.storage_path) == data
+        with pytest.raises(WorkflowRunInputInvalidError) as refused:
+            await WorkflowExecutionService(db).start(
+                world.olga,
+                workflow.id,
+                uploads=[Upload(field="brief", filename="a.txt", data=b"x")],
+            )
+        assert refused.value.details["problems"][0]["type"] == "not_a_file_field"
 
 
 class TestFiles:

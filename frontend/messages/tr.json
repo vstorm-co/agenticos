@@ -4494,7 +4494,8 @@
         "date": "Tarih girin.",
         "choice": "Seçeneklerden birini seçin.",
         "invalid": "Yanıt bu alana uymuyor; kontrol edin.",
-        "file": "Önce App'in görevine bir dosya ekleyin."
+        "file": "Önce App'in görevine bir dosya ekleyin.",
+        "chooseFile": "Bir dosya seçin."
       },
       "exposureManualDescription": "Bir kişi editörde Run düğmesiyle veya run sayfasında Start a run seçeneğiyle başlatır.",
       "runDraft": "Taslağı test et",
@@ -4811,7 +4812,8 @@
       "exampleCategoryHint": "Kendi otomasyonunuzu öğrenmek ve oluşturmak için küçük akışlar.",
       "startRunSchema": "Beklenen giriş şeması",
       "nameRequired": "Bu iş akışı için bir ad girin.",
-      "startRunFileField": "Dosyalar bir App görevinden gelir: bu workflow'u çalıştıran App'i açın ve dosyaları orada ekleyin."
+      "startRunFileField": "Dosyalar bir App görevinden gelir: bu workflow'u çalıştıran App'i açın ve dosyaları orada ekleyin.",
+      "startRunFileUpload": "Belgeler, tablolar, metin ve görseller. Çalıştırma kendi kopyasını saklar."
     },
     "runs": {
       "aParkedRunIsStill": "Beklemeye alınmış run hâlâ beklemede. Hiçbir karar verilmedi ve hiçbir şeyin süresi dolmadı.",

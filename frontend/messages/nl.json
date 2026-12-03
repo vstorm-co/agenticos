@@ -6982,7 +6982,8 @@
         "date": "Dit moet een datum zijn.",
         "choice": "Kies een van de opties.",
         "invalid": "Dit antwoord past niet - controleer het.",
-        "file": "Voeg eerst een bestand toe in de taak van de App."
+        "file": "Voeg eerst een bestand toe in de taak van de App.",
+        "chooseFile": "Kies een bestand."
       },
       "exposureManualDescription": "Een persoon start hem met Uitvoeren in de editor of Een run starten op de pagina met runs.",
       "runDraft": "Concept testen",
@@ -7323,7 +7324,8 @@
       "nameRequired": "Vul een naam in voor deze workflow.",
       "triggerSourceCredentials": "Inloggegevens beheren bij Gebeurtenisbronnen",
       "runPythonCall": "Aanroep {index}: {name}",
-      "startRunFileField": "Bestanden komen uit een App-taak: open de App waaruit deze workflow draait en voeg ze daar toe."
+      "startRunFileField": "Bestanden komen uit een App-taak: open de App waaruit deze workflow draait en voeg ze daar toe.",
+      "startRunFileUpload": "Documenten, spreadsheets, tekst en afbeeldingen. De run bewaart een eigen kopie."
     },
     "retention": {
       "title": "Bewaring van gegevens",

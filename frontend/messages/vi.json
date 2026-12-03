@@ -7059,7 +7059,8 @@
         "date": "Mục này phải là một ngày.",
         "choice": "Hãy chọn một trong các tuỳ chọn.",
         "invalid": "Câu trả lời này không phù hợp - hãy kiểm tra lại.",
-        "file": "Hãy thêm tệp trong nhiệm vụ của App trước."
+        "file": "Hãy thêm tệp trong nhiệm vụ của App trước.",
+        "chooseFile": "Chọn một tệp."
       },
       "exposureManualDescription": "Một người bắt đầu nó bằng Chạy trong trình chỉnh sửa hoặc Bắt đầu run trên trang các run của nó.",
       "runDraft": "Thử bản nháp",
@@ -7400,7 +7401,8 @@
       "nameRequired": "Hãy nhập tên cho quy trình này.",
       "runPythonCall": "Lệnh gọi {index}: {name}",
       "triggerSourceCredentials": "Quản lý thông tin xác thực trong Nguồn sự kiện",
-      "startRunFileField": "Tệp đến từ một nhiệm vụ của App: mở App chạy workflow này và thêm tệp ở đó."
+      "startRunFileField": "Tệp đến từ một nhiệm vụ của App: mở App chạy workflow này và thêm tệp ở đó.",
+      "startRunFileUpload": "Tài liệu, bảng tính, văn bản và hình ảnh. Lượt chạy giữ bản sao riêng."
     },
     "retention": {
       "title": "Lưu giữ dữ liệu",
