@@ -421,6 +421,7 @@
     "noModelAskAdmin": "Os modelos são adicionados no Builder por um membro que gerencia conexões. Depois que um existir, ele poderá ser escolhido aqui.",
     "noNote": "Sem nota",
     "noProviderKeyAddOneHere": "Ainda não há uma chave de {provider} no cofre. Adicione uma aqui e ela será armazenada para todos os agentes desta organização.",
+    "proxyKeyOptional": "Só se o seu {provider} verificar uma chave: adicione-a aqui e ela fica salva para todos os agentes desta organização.",
     "noProviderKeyAskSomebody": "Ainda não há uma chave de {provider} no cofre, e armazenar uma exige uma permissão que você não tem. Alguém que possa gerenciar o cofre desta organização precisa adicioná-la antes que este modelo possa ser executado.",
     "noSandboxConnectionRegistered": "Nenhuma conexão de sandbox registrada",
     "noSecretOfKind": "Nenhum segredo do tipo {kind} no cofre",
@@ -1260,7 +1261,8 @@
       "expired": "O pedido expirou. Comece de novo.",
       "invalidCode": "Este código é inválido ou já foi usado.",
       "factorLocked": "{factor, select, totp {As tentativas com códigos do autenticador estão bloqueadas para esta conta. Use um código de recuperação ou peça ao operador da instalação para desbloquear as tentativas.} recovery {As tentativas com códigos de recuperação estão bloqueadas para esta conta. Use a aplicação de autenticação ou peça ao operador da instalação para desbloquear as tentativas.} other {As tentativas de verificação estão bloqueadas para esta conta. Use outro método disponível ou peça ao operador da instalação para desbloquear as tentativas.}}",
-      "wrongPassword": "A palavra-passe atual está incorreta."
+      "wrongPassword": "A palavra-passe atual está incorreta.",
+      "timedOut": "O servidor não respondeu a tempo. Verifique sua conexão e tente novamente."
     },
     "agreeToTerms": "Ao criar uma conta, você concorda com nossos <terms>Termos</terms> e com nossa <privacy>Política de Privacidade</privacy>.",
     "atLeast8Characters": "Pelo menos 8 caracteres",
@@ -2882,6 +2884,13 @@
       "eyebrow": "Um passo mais perto da sua primeira resposta",
       "title": "Me dê um modelo para trabalhar",
       "description": "Conecte a IA que você quer usar. Seu workspace e esta conversa continuam aqui.",
+      "optionsLabel": "Formas de conectar um modelo",
+      "subscription": "Usar minha assinatura",
+      "subscriptionHint": "Claude, ChatGPT ou Gemini, com o seu login",
+      "apiKey": "Adicionar uma chave de API",
+      "apiKeyHint": "OpenAI, Anthropic, OpenRouter e outros",
+      "local": "Executar um modelo local",
+      "localHint": "Ollama, LM Studio ou qualquer servidor na sua rede",
       "notice": "Resposta de configuração · Nenhum modelo de IA foi chamado e nenhum uso do provedor foi cobrado.",
       "ownerHint": "O administrador do seu workspace pode conectar a IA para a equipe. Você não precisa fornecer sua própria chave.",
       "contact": "Fale com seu administrador"
@@ -4209,7 +4218,28 @@
     },
     "appSession": "AgenticOS para {platform} {version}",
     "pushOn": "Push",
-    "pushOnHint": "Este dispositivo recebe notificações push"
+    "pushOnHint": "Este dispositivo recebe notificações push",
+    "finishSetup": {
+      "title": "Concluir a configuração",
+      "hint": "Faltam {left} de {total}. Cada item já tem um padrão que funciona.",
+      "hide": "Ocultar a lista",
+      "done": "Concluído",
+      "todo": "A fazer",
+      "items": {
+        "ai": "Conectar IA",
+        "aiHint": "Os agentes respondem assim que um modelo é conectado",
+        "team": "Convide sua equipe",
+        "teamHint": "Colegas entram nesta organização por convite",
+        "access": "Decida quem pode entrar",
+        "accessHint": "Agora: somente por convite",
+        "mfa": "Exigir verificação em duas etapas",
+        "mfaHint": "Para todos nesta organização",
+        "budget": "Definir o orçamento mensal",
+        "budgetHint": "Um limite para o que os agentes podem gastar",
+        "branding": "Adicionar sua identidade visual",
+        "brandingHint": "Nome, logotipo e cores desta implantação"
+      }
+    }
   },
   "errors": {
     "authorizationFailed": "Falha na autorização",
@@ -4398,6 +4428,13 @@
         "viewer": "Visualizador"
       },
       "more": "Mostrar mais convites"
+    },
+    "staged": {
+      "label": "Convite",
+      "title": "Entrar em {organization}",
+      "signUp": "Você foi convidado como {role}. Crie sua conta e você já entra no workspace.",
+      "signIn": "Você foi convidado como {role}. Faça login e você já entra no workspace.",
+      "joining": "Entrando em {organization}…"
     }
   },
   "kb": {
@@ -4747,10 +4784,7 @@
     },
     "signInAgain": "Entrar novamente",
     "sidebarPromotions": {
-      "title": "Primeiros passos",
-      "carousel": "carrossel",
-      "slide": "diapositivo",
-      "position": "{current} de {total}"
+      "title": "Primeiros passos"
     }
   },
   "legal": {
@@ -18774,15 +18808,13 @@
     },
     "sidebarReminder": {
       "title": "Concluir configuração",
-      "hint": "Seu perfil, conexões e preferências.",
       "snooze": "Lembrar amanhã",
       "saveFailed": "Não foi possível ocultar o lembrete. Tente novamente.",
       "heading": "Deixe este workspace com a sua cara",
       "manualTitle": "Configuração guiada",
       "manualHint": "Volte à configuração sempre que precisar, mesmo com os lembretes desativados.",
       "manualAction": "Abrir configuração",
-      "snoozeDays": "{days, plural, one {Lembrar amanhã} other {Lembrar em # dias}}",
-      "organizationHint": "Defina as configurações compartilhadas da equipe."
+      "snoozeDays": "{days, plural, one {Lembrar amanhã} other {Lembrar em # dias}}"
     },
     "administration": {
       "title": "Prepare sua organização para sua equipe",
@@ -18834,7 +18866,7 @@
       "skipOptional": "Pular por enquanto",
       "stepPosition": "Etapa {current} de {total}",
       "teamBenefitTitle": "Sua equipe, junta",
-      "teamBenefitBody": "Convide colegas para esta organização. Os papéis定义 o que cada um pode usar e gerenciar.",
+      "teamBenefitBody": "Convide colegas para esta organização. Os papéis definem o que cada um pode usar e gerenciar.",
       "deploymentBenefitTitle": "Sua implantação. Suas regras.",
       "deploymentBenefitBody": "Escolha como novas pessoas entram e onde começam. Essas configurações valem para toda a sua instalação.",
       "organizationBenefitTitle": "Um espaço compartilhado, limites claros",
@@ -19167,6 +19199,9 @@
       "allDoneTitle": "A configuração está concluída",
       "allDoneHint": "A configuração partilhada está concluída e o teu progresso pessoal foi preservado. Revê qualquer etapa ou abre a aplicação.",
       "openApp": "Abrir a aplicação",
+      "connectAiTitle": "Falta um passo: conectar IA",
+      "connectAiHint": "Ainda não há nenhum modelo conectado a esta organização, então os agentes não podem responder. No chat, use sua própria assinatura, uma chave de provedor ou um modelo local.",
+      "connectAi": "Conectar IA no chat",
       "workspaceTitle": "Criar ou escolher uma organização",
       "workspaceHint": "A instalação está configurada. Escolhe um espaço da empresa para as predefinições partilhadas e continua com a tua configuração pessoal.",
       "loadFailed": "Não foi possível carregar a configuração",
@@ -19197,6 +19232,101 @@
       "continueShort": "Continuar",
       "skipShort": "Ignorar",
       "finishShort": "Concluir"
+    },
+    "quick": {
+      "title": "Configurar {app}",
+      "conversation": "Conversa de configuração",
+      "openApp": "Abrir o app",
+      "progress": "Progresso da configuração",
+      "progressValue": "Etapa {step} de {total}: {name}",
+      "keys": "Pressione 1–{last} para escolher",
+      "saveFailed": "Não consegui salvar isso ({reason}). Quer tentar de novo?",
+      "steps": {
+        "company": "Empresa",
+        "language": "Idioma",
+        "role": "Função",
+        "ai": "IA",
+        "tools": "Ferramentas",
+        "task": "Primeira tarefa"
+      },
+      "chat": {
+        "agent": "AgenticOS",
+        "company": "Olá! Vou configurar tudo com você em algumas perguntas rápidas. Primeiro: qual é o nome da sua empresa?",
+        "language": "Qual idioma vamos usar?",
+        "role": "Entendi. O que você vai fazer aqui na maior parte do tempo?",
+        "ai": "Agora a parte importante: como seus agentes devem acessar um modelo?",
+        "tools": "Seus agentes devem acessar alguma ferramenta, como GitHub, Linear ou Notion? Esta etapa é opcional.",
+        "task": "Tudo pronto. Quer experimentar uma primeira tarefa juntos?",
+        "skipped": "Pulado por enquanto",
+        "typing": "AgenticOS está digitando"
+      },
+      "company": {
+        "hint": "Ele dá nome ao workspace em que sua equipe vai entrar. Você pode alterá-lo depois.",
+        "label": "Nome da empresa",
+        "placeholder": "Northwind",
+        "send": "Enviar",
+        "enter": "Pressione Enter para enviar",
+        "count": "{count} / {max}",
+        "problems": {
+          "empty": "Não recebi nenhum nome. Qual é o nome da sua empresa?",
+          "short": "Isso é um pouco curto para o nome de uma empresa: ele precisa ter pelo menos dois caracteres. Qual é o nome completo?",
+          "long": "São {count} caracteres, e o nome de uma empresa pode ter no máximo {max}. Qual é o nome curto que você colocaria em uma nota fiscal?",
+          "symbols": "Isso não parece um nome: não há letras nem dígitos. Qual é o nome da empresa?",
+          "email": "Isso parece um endereço de e-mail. Preciso do nome da empresa, como Northwind. Qual é o nome dela?",
+          "url": "Isso parece um endereço da web. Preciso do nome da empresa, não do site. Qual é o nome dela?",
+          "server": "Não consegui criar o workspace com esse nome. O servidor disse: “{reason}”. Pode tentar outro nome?"
+        }
+      },
+      "language": {
+        "hint": "O console e as respostas dos seus agentes seguem este idioma. Você pode alterá-lo quando quiser em Configurações.",
+        "label": "Idiomas"
+      },
+      "role": {
+        "hint": "Isso define sua barra lateral. Todo o resto continua a um clique, em Mais.",
+        "label": "Funções",
+        "use": "Usar agentes",
+        "useHint": "Chat, projetos e aprovações",
+        "build": "Criar agentes",
+        "buildHint": "Agentes, workflows e conhecimento",
+        "administer": "Administrar a plataforma",
+        "administerHint": "Tudo, incluindo conexões e a equipe"
+      },
+      "ai": {
+        "hint": "Os agentes respondem assim que um modelo é conectado. Você pode adicionar outros depois.",
+        "label": "Formas de conectar IA",
+        "subscription": "Minha assinatura",
+        "subscriptionHint": "Claude ou ChatGPT que você já paga",
+        "key": "Chave de API",
+        "keyHint": "Anthropic, OpenAI, Google, OpenRouter e mais",
+        "local": "Modelo local",
+        "localHint": "Ollama ou um proxy LiteLLM na sua rede",
+        "connected": "{count, plural, one {# modelo conectado} other {# modelos conectados}}",
+        "skip": "Pular por enquanto",
+        "another": "Escolher outra forma",
+        "continueWith": "Continuar com {model}",
+        "intro": {
+          "subscription": "Entre com a assinatura que você já tem. Seus agentes a usam, e ela continua sendo sua.",
+          "key": "Escolha o provedor e cole uma chave. Vou verificá-la antes de salvar.",
+          "local": "Diga onde o seu servidor de modelos roda e qual modelo usar."
+        }
+      },
+      "tools": {
+        "hint": "Conecte um serviço e seus agentes poderão ler e agir nele. Cada conexão pede a conta correspondente.",
+        "later": "Você pode adicionar ferramentas a qualquer momento em Conexões.",
+        "skip": "Pular por enquanto",
+        "continue": "Continuar com {count, plural, one {# ferramenta} other {# ferramentas}}"
+      },
+      "task": {
+        "hint": "Escolha um exemplo e eu o abro no chat.",
+        "label": "Exemplos de primeira tarefa",
+        "later": "Quem pode entrar, verificação em duas etapas, orçamento e identidade visual ficam esperando na lista Concluir a configuração do painel. Novas contas entram somente por convite até você mudar isso lá.",
+        "dashboard": "Ir para o painel",
+        "open": "Experimentar",
+        "preparing": "Preparando seu agente…",
+        "noModel": "Ainda não há nenhum modelo, então um agente não pode responder. Conecte um e eu abro o exemplo com uma resposta de verdade.",
+        "connect": "Conectar IA",
+        "failed": "Algo deu errado: {reason}"
+      }
     }
   },
   "skillImprovement": {
@@ -22463,6 +22593,10 @@
       "deploymentHint": "Escolha a navegação e as sugestões opcionais disponíveis para as organizações. As permissões dos recursos permanecem inalteradas.",
       "navigationHint": "As páginas ocultas continuam acessíveis por URL com as permissões necessárias. As definições da conta e a mudança de organização continuam disponíveis.",
       "simple": "Assistente simples",
+      "presetsLabel": "Seleções prontas",
+      "presetDefault": "Padrão",
+      "presetAll": "Tudo",
+      "resetNavigation": "Redefinir para o padrão",
       "role": "Função",
       "preview": "Pré-visualização da navegação",
       "previewRole": "Pré-visualizar como {role}",

@@ -421,6 +421,7 @@
     "noModelAskAdmin": "Modellen worden in de Builder toegevoegd door een lid dat koppelingen beheert. Zodra er een bestaat, kan die hier worden gekozen.",
     "noNote": "Geen notitie",
     "noProviderKeyAddOneHere": "Nog geen {provider}-sleutel in de vault. Voeg er hier een toe en die wordt opgeslagen voor elke agent in deze organisatie.",
+    "proxyKeyOptional": "Alleen als je {provider} een sleutel controleert: voeg hem hier toe en hij wordt bewaard voor elke agent in deze organisatie.",
     "noProviderKeyAskSomebody": "Nog geen {provider}-sleutel in de vault, en er een opslaan vereist een recht dat je niet hebt. Iemand die de vault van deze organisatie mag beheren, moet hem toevoegen voordat dit model kan draaien.",
     "noSandboxConnectionRegistered": "Geen sandboxkoppeling geregistreerd",
     "noSecretOfKind": "Geen {kind}-geheim in de vault",
@@ -1260,7 +1261,8 @@
       "expired": "Dit verzoek is verlopen. Begin opnieuw.",
       "invalidCode": "Deze code is ongeldig of al gebruikt.",
       "factorLocked": "{factor, select, totp {Pogingen met authenticatorcodes voor dit account zijn geblokkeerd. Gebruik een herstelcode of vraag de beheerder van je installatie om de pogingen te ontgrendelen.} recovery {Pogingen met herstelcodes voor dit account zijn geblokkeerd. Gebruik je authenticator-app of vraag de beheerder van je installatie om de pogingen te ontgrendelen.} other {Verificatiepogingen voor dit account zijn geblokkeerd. Gebruik een andere beschikbare methode of vraag de beheerder van je installatie om de pogingen te ontgrendelen.}}",
-      "wrongPassword": "Het huidige wachtwoord is onjuist."
+      "wrongPassword": "Het huidige wachtwoord is onjuist.",
+      "timedOut": "De server antwoordde niet op tijd. Controleer je verbinding en probeer het opnieuw."
     },
     "agreeToTerms": "Door een account aan te maken, ga je akkoord met onze <terms>Voorwaarden</terms> en ons <privacy>Privacybeleid</privacy>.",
     "atLeast8Characters": "Minstens 8 tekens",
@@ -2882,6 +2884,13 @@
       "eyebrow": "Een stap dichter bij je eerste antwoord",
       "title": "Geef me een model om mee te werken",
       "description": "Koppel de AI die je wilt gebruiken. Je workspace en dit gesprek blijven gewoon hier.",
+      "optionsLabel": "Manieren om een model te koppelen",
+      "subscription": "Mijn abonnement gebruiken",
+      "subscriptionHint": "Claude, ChatGPT of Gemini, aangemeld als jij",
+      "apiKey": "Een API-sleutel toevoegen",
+      "apiKeyHint": "OpenAI, Anthropic, OpenRouter en andere",
+      "local": "Een lokaal model draaien",
+      "localHint": "Ollama, LM Studio of een andere server op je netwerk",
       "notice": "Configuratieantwoord · Er is geen AI-model aangeroepen en er is geen providergebruik in rekening gebracht.",
       "ownerHint": "De beheerder van je workspace kan AI koppelen voor het team. Je hoeft geen eigen sleutel op te geven.",
       "contact": "Neem contact op met je beheerder"
@@ -4209,7 +4218,28 @@
     },
     "appSession": "AgenticOS voor {platform} {version}",
     "pushOn": "Push",
-    "pushOnHint": "Dit apparaat ontvangt pushmeldingen"
+    "pushOnHint": "Dit apparaat ontvangt pushmeldingen",
+    "finishSetup": {
+      "title": "Instellen afronden",
+      "hint": "Nog {left} van {total} te gaan. Elk onderdeel heeft al een werkende standaardinstelling.",
+      "hide": "Lijst verbergen",
+      "done": "Klaar",
+      "todo": "Te doen",
+      "items": {
+        "ai": "AI koppelen",
+        "aiHint": "Agents antwoorden zodra er een model is gekoppeld",
+        "team": "Je team uitnodigen",
+        "teamHint": "Collega's worden lid van deze organisatie via een uitnodiging",
+        "access": "Bepalen wie lid kan worden",
+        "accessHint": "Nu: alleen op uitnodiging",
+        "mfa": "Tweestapsverificatie verplichten",
+        "mfaHint": "Voor iedereen in deze organisatie",
+        "budget": "Het maandbudget instellen",
+        "budgetHint": "Een limiet op wat agents mogen uitgeven",
+        "branding": "Je huisstijl toevoegen",
+        "brandingHint": "Naam, logo en kleuren van deze installatie"
+      }
+    }
   },
   "errors": {
     "authorizationFailed": "Autorisatie mislukt",
@@ -4398,6 +4428,13 @@
         "viewer": "Lezer"
       },
       "more": "Meer uitnodigingen tonen"
+    },
+    "staged": {
+      "label": "Uitnodiging",
+      "title": "Lid worden van {organization}",
+      "signUp": "Je bent uitgenodigd als {role}. Maak je account aan en je zit meteen in de workspace.",
+      "signIn": "Je bent uitgenodigd als {role}. Meld je aan en je zit meteen in de workspace.",
+      "joining": "Lid worden van {organization}…"
     }
   },
   "kb": {
@@ -4747,10 +4784,7 @@
     },
     "signInAgain": "Opnieuw inloggen",
     "sidebarPromotions": {
-      "title": "Aan de slag",
-      "carousel": "carrousel",
-      "slide": "dia",
-      "position": "{current} van {total}"
+      "title": "Aan de slag"
     }
   },
   "legal": {
@@ -18774,15 +18808,13 @@
     },
     "sidebarReminder": {
       "title": "Instellen afronden",
-      "hint": "Je profiel, verbindingen en voorkeuren.",
       "snooze": "Herinner me morgen",
       "saveFailed": "Kon de herinnering niet verbergen. Probeer het opnieuw.",
       "heading": "Maak deze workspace van jou",
       "manualTitle": "Begeleide configuratie",
       "manualHint": "Keer terug naar de configuratie wanneer je wilt, ook met herinneringen uit.",
       "manualAction": "Configuratie openen",
-      "snoozeDays": "{days, plural, one {Herinner me morgen} other {Herinner me over # dagen}}",
-      "organizationHint": "Stel gedeelde voorkeuren voor je team in."
+      "snoozeDays": "{days, plural, one {Herinner me morgen} other {Herinner me over # dagen}}"
     },
     "administration": {
       "title": "Je organisatie klaarmaken voor je team",
@@ -19167,6 +19199,9 @@
       "allDoneTitle": "De configuratie is voltooid",
       "allDoneHint": "De gedeelde configuratie is voltooid en je persoonlijke voortgang blijft bewaard. Bekijk een fase of open de app.",
       "openApp": "Open de app",
+      "connectAiTitle": "Nog één stap: koppel AI",
+      "connectAiHint": "Er is nog geen model aan deze organisatie gekoppeld, dus agents kunnen niet antwoorden. Gebruik in de chat je eigen abonnement, een providersleutel of een lokaal model.",
+      "connectAi": "AI koppelen in de chat",
       "workspaceTitle": "Maak of kies een organisatie",
       "workspaceHint": "De implementatie is ingesteld. Kies een bedrijfswerkruimte voor de gedeelde standaardinstellingen en ga daarna door met je persoonlijke configuratie.",
       "loadFailed": "Configuratie kon niet worden geladen",
@@ -19197,6 +19232,101 @@
       "continueShort": "Doorgaan",
       "skipShort": "Overslaan",
       "finishShort": "Afronden"
+    },
+    "quick": {
+      "title": "{app} instellen",
+      "conversation": "Configuratiegesprek",
+      "openApp": "Open de app",
+      "progress": "Voortgang van de configuratie",
+      "progressValue": "Stap {step} van {total}: {name}",
+      "keys": "Druk op 1–{last} om te kiezen",
+      "saveFailed": "Ik kon dat niet opslaan ({reason}). Wil je het opnieuw proberen?",
+      "steps": {
+        "company": "Bedrijf",
+        "language": "Taal",
+        "role": "Rol",
+        "ai": "AI",
+        "tools": "Tools",
+        "task": "Eerste taak"
+      },
+      "chat": {
+        "agent": "AgenticOS",
+        "company": "Hoi! Ik zet dit samen met je op in een paar korte vragen. Eerst: hoe heet je bedrijf?",
+        "language": "Welke taal zullen we gebruiken?",
+        "role": "Duidelijk. Wat ga je hier vooral doen?",
+        "ai": "Nu het belangrijke deel: hoe bereiken je agents een model?",
+        "tools": "Moeten je agents tools kunnen gebruiken, zoals GitHub, Linear of Notion? Deze stap is optioneel.",
+        "task": "Alles staat klaar. Zullen we samen een eerste taak proberen?",
+        "skipped": "Voorlopig overgeslagen",
+        "typing": "AgenticOS typt"
+      },
+      "company": {
+        "hint": "Dit wordt de naam van de workspace waar je team lid van wordt. Je kunt hem later wijzigen.",
+        "label": "Bedrijfsnaam",
+        "placeholder": "Northwind",
+        "send": "Versturen",
+        "enter": "Druk op Enter om te versturen",
+        "count": "{count} / {max}",
+        "problems": {
+          "empty": "Ik heb geen naam ontvangen. Hoe heet je bedrijf?",
+          "short": "Dat is wat kort voor een bedrijfsnaam: er zijn minstens twee tekens nodig. Wat is de volledige naam?",
+          "long": "Dat zijn {count} tekens, en een bedrijfsnaam mag er hoogstens {max} hebben. Wat is de korte naam die je op een factuur zou zetten?",
+          "symbols": "Dat leest niet als een naam: er staan geen letters of cijfers in. Hoe heet het bedrijf?",
+          "email": "Dat lijkt op een e-mailadres. Ik heb de naam van het bedrijf nodig, zoals Northwind. Hoe heet het?",
+          "url": "Dat lijkt op een webadres. Ik heb de naam van het bedrijf nodig, niet de website. Hoe heet het?",
+          "server": "Ik kon de workspace met die naam niet aanmaken. De server zei: “{reason}”. Wil je een andere naam proberen?"
+        }
+      },
+      "language": {
+        "hint": "De console en de antwoorden van je agents volgen deze taal. Je kunt hem altijd wijzigen in Instellingen.",
+        "label": "Talen"
+      },
+      "role": {
+        "hint": "Dit bepaalt je zijbalk. Al het andere blijft met één klik bereikbaar onder Meer.",
+        "label": "Rollen",
+        "use": "Agents gebruiken",
+        "useHint": "Chat, projecten en goedkeuringen",
+        "build": "Agents bouwen",
+        "buildHint": "Agents, workflows en kennis",
+        "administer": "Het platform beheren",
+        "administerHint": "Alles, inclusief koppelingen en het team"
+      },
+      "ai": {
+        "hint": "Agents antwoorden zodra er een model is gekoppeld. Je kunt er later meer toevoegen.",
+        "label": "Manieren om AI te koppelen",
+        "subscription": "Mijn abonnement",
+        "subscriptionHint": "Claude of ChatGPT waarvoor je al betaalt",
+        "key": "API-sleutel",
+        "keyHint": "Anthropic, OpenAI, Google, OpenRouter en meer",
+        "local": "Lokaal model",
+        "localHint": "Ollama of een LiteLLM-proxy op je netwerk",
+        "connected": "{count, plural, one {# model gekoppeld} other {# modellen gekoppeld}}",
+        "skip": "Voorlopig overslaan",
+        "another": "Een andere manier kiezen",
+        "continueWith": "Doorgaan met {model}",
+        "intro": {
+          "subscription": "Meld je aan met het abonnement dat je al hebt. Je agents gebruiken het, en het blijft van jou.",
+          "key": "Kies de provider en plak een sleutel. Ik controleer hem voordat ik hem opsla.",
+          "local": "Vertel me waar je modelserver draait en welk model je wilt gebruiken."
+        }
+      },
+      "tools": {
+        "hint": "Koppel een dienst en je agents kunnen erin lezen en handelen. Elke koppeling vraagt om het bijbehorende account.",
+        "later": "Je kunt altijd tools toevoegen via Koppelingen.",
+        "skip": "Voorlopig overslaan",
+        "continue": "Doorgaan met {count, plural, one {# tool} other {# tools}}"
+      },
+      "task": {
+        "hint": "Kies een voorbeeld en ik open het in de chat.",
+        "label": "Voorbeelden van een eerste taak",
+        "later": "Wie lid kan worden, tweestapsverificatie, budget en huisstijl wachten in de lijst Instellen afronden op het dashboard. Nieuwe accounts worden alleen op uitnodiging lid, tot je dat daar wijzigt.",
+        "dashboard": "Naar het dashboard",
+        "open": "Probeer het",
+        "preparing": "Je agent wordt voorbereid…",
+        "noModel": "Er is nog geen model, dus een agent kan niet antwoorden. Koppel er een en ik open het voorbeeld met een echt antwoord.",
+        "connect": "AI koppelen",
+        "failed": "Er ging iets mis: {reason}"
+      }
     }
   },
   "skillImprovement": {
@@ -22463,6 +22593,10 @@
       "deploymentHint": "Kies navigatie en optionele productsuggesties voor organisaties. Rechten op resources blijven ongewijzigd.",
       "navigationHint": "Verborgen pagina’s blijven met de juiste rechten via hun URL bereikbaar. Accountinstellingen en wisselen van organisatie blijven beschikbaar.",
       "simple": "Eenvoudige assistent",
+      "presetsLabel": "Kant-en-klare selecties",
+      "presetDefault": "Standaard",
+      "presetAll": "Alles",
+      "resetNavigation": "Standaard herstellen",
       "role": "Rol",
       "preview": "Navigatievoorbeeld",
       "previewRole": "Voorbeeld als {role}",

@@ -388,6 +388,7 @@
     "noModelAskAdmin": "Các mô hình được thêm trong Builder bởi thành viên quản lý các kết nối. Khi đã có, bạn có thể chọn ở đây.",
     "noNote": "Không có ghi chú",
     "noProviderKeyAddOneHere": "Chưa có key {provider} trong vault. Hãy thêm một key ở đây và nó sẽ được lưu cho mọi agent trong tổ chức này.",
+    "proxyKeyOptional": "Chỉ khi {provider} của bạn kiểm tra key: hãy thêm key ở đây và key sẽ được lưu cho mọi agent trong tổ chức này.",
     "noProviderKeyAskSomebody": "Chưa có key {provider} trong vault, và việc lưu key cần một quyền mà bạn không có. Người có thể quản lý vault của tổ chức này phải thêm key trước khi mô hình này chạy được.",
     "noSandboxConnectionRegistered": "Chưa đăng ký kết nối sandbox nào",
     "noSecretOfKind": "Không có bí mật {kind} trong vault",
@@ -1338,7 +1339,8 @@
       "expired": "Yêu cầu này đã hết hạn. Hãy bắt đầu lại.",
       "invalidCode": "Mã này không hợp lệ hoặc đã được sử dụng.",
       "factorLocked": "{factor, select, totp {Các lần thử mã ứng dụng xác thực của tài khoản này đã bị khóa. Hãy dùng mã khôi phục hoặc nhờ người vận hành hệ thống mở khóa.} recovery {Các lần thử mã khôi phục của tài khoản này đã bị khóa. Hãy dùng ứng dụng xác thực hoặc nhờ người vận hành hệ thống mở khóa.} other {Các lần thử xác minh của tài khoản này đã bị khóa. Hãy thử yếu tố xác thực khác đang có hoặc nhờ người vận hành hệ thống mở khóa.}}",
-      "wrongPassword": "Mật khẩu hiện tại không đúng."
+      "wrongPassword": "Mật khẩu hiện tại không đúng.",
+      "timedOut": "Máy chủ không phản hồi kịp. Hãy kiểm tra kết nối và thử lại."
     },
     "providerSignInOnly": "Đăng nhập qua provider định danh của tổ chức. Mật khẩu cục bộ và liên kết đăng nhập qua email đã bị tắt.",
     "providerSignInUnavailable": "Không có provider định danh khả dụng. Hãy liên hệ quản trị viên triển khai.",
@@ -2854,6 +2856,13 @@
       "eyebrow": "Gần đến câu trả lời đầu tiên của bạn rồi",
       "title": "Hãy cho tôi một mô hình để làm việc",
       "description": "Kết nối AI bạn muốn dùng. Workspace và cuộc trò chuyện này vẫn ở ngay đây.",
+      "optionsLabel": "Các cách kết nối mô hình",
+      "subscription": "Dùng gói đăng ký của tôi",
+      "subscriptionHint": "Claude, ChatGPT hoặc Gemini, đăng nhập bằng tài khoản của bạn",
+      "apiKey": "Thêm API key",
+      "apiKeyHint": "OpenAI, Anthropic, OpenRouter và các provider khác",
+      "local": "Chạy mô hình cục bộ",
+      "localHint": "Ollama, LM Studio hoặc bất kỳ máy chủ nào trong mạng của bạn",
       "notice": "Phản hồi thiết lập · Không có mô hình AI nào được gọi và không có mức dùng provider nào bị tính phí.",
       "ownerHint": "Quản trị viên workspace của bạn có thể kết nối AI cho nhóm. Bạn không cần tự cung cấp key.",
       "contact": "Liên hệ quản trị viên"
@@ -4170,7 +4179,28 @@
     },
     "appSession": "AgenticOS cho {platform} {version}",
     "pushOn": "Push",
-    "pushOnHint": "Thiết bị này nhận thông báo đẩy"
+    "pushOnHint": "Thiết bị này nhận thông báo đẩy",
+    "finishSetup": {
+      "title": "Hoàn tất thiết lập",
+      "hint": "Còn {left}/{total} mục. Mỗi mục đều đã có giá trị mặc định dùng được.",
+      "hide": "Ẩn danh sách",
+      "done": "Đã xong",
+      "todo": "Cần làm",
+      "items": {
+        "ai": "Kết nối AI",
+        "aiHint": "Agent sẽ trả lời khi đã kết nối mô hình",
+        "team": "Mời nhóm của bạn",
+        "teamHint": "Đồng nghiệp tham gia tổ chức này qua lời mời",
+        "access": "Quyết định ai được tham gia",
+        "accessHint": "Hiện tại: chỉ theo lời mời",
+        "mfa": "Yêu cầu xác minh hai bước",
+        "mfaHint": "Cho mọi người trong tổ chức này",
+        "budget": "Đặt budget hằng tháng",
+        "budgetHint": "Giới hạn số tiền agent được phép chi",
+        "branding": "Thêm nhận diện thương hiệu",
+        "brandingHint": "Tên, logo và màu sắc của hệ thống này"
+      }
+    }
   },
   "errors": {
     "authorizationFailed": "Ủy quyền thất bại",
@@ -4359,6 +4389,13 @@
         "viewer": "Người xem"
       },
       "more": "Hiện thêm lời mời"
+    },
+    "staged": {
+      "label": "Lời mời",
+      "title": "Tham gia {organization}",
+      "signUp": "Bạn được mời với vai trò {role}. Hãy tạo tài khoản và bạn sẽ vào workspace ngay.",
+      "signIn": "Bạn được mời với vai trò {role}. Hãy đăng nhập và bạn sẽ vào workspace ngay.",
+      "joining": "Đang tham gia {organization}…"
     }
   },
   "kb": {
@@ -4708,10 +4745,7 @@
     "signInAgain": "Đăng nhập lại",
     "staleRead": "Một phần trang này đã ngừng cập nhật và có thể lỗi thời. {reason}",
     "sidebarPromotions": {
-      "title": "Bắt đầu",
-      "carousel": "băng chuyền thẻ",
-      "slide": "thẻ",
-      "position": "{current} trên {total}"
+      "title": "Bắt đầu"
     }
   },
   "legal": {
@@ -18795,15 +18829,13 @@
   "start": {
     "sidebarReminder": {
       "title": "Hoàn tất thiết lập",
-      "hint": "Thêm thông tin của bạn, chọn cách các agent hỗ trợ, và thử tác vụ đầu tiên.",
       "snooze": "Nhắc tôi ngày mai",
       "saveFailed": "Không thể ẩn lời nhắc. Hãy thử lại.",
       "heading": "Biến workspace này thành của bạn",
       "manualTitle": "Thiết lập có hướng dẫn",
       "manualHint": "Quay lại thiết lập bất cứ lúc nào, kể cả khi đã tắt lời nhắc.",
       "manualAction": "Mở thiết lập",
-      "snoozeDays": "{days, plural, other {Nhắc tôi sau # ngày}}",
-      "organizationHint": "Đặt các giá trị mặc định dùng chung cho nhóm."
+      "snoozeDays": "{days, plural, other {Nhắc tôi sau # ngày}}"
     },
     "administration": {
       "title": "Chuẩn bị tổ chức cho nhóm của bạn",
@@ -19202,6 +19234,9 @@
       "allDoneTitle": "Đã hoàn tất thiết lập",
       "allDoneHint": "Thiết lập dùng chung đã hoàn tất và tiến độ cá nhân được giữ nguyên. Hãy xem lại bất kỳ giai đoạn nào hoặc mở ứng dụng.",
       "openApp": "Mở ứng dụng",
+      "connectAiTitle": "Chỉ còn một bước: kết nối AI",
+      "connectAiHint": "Tổ chức này chưa kết nối mô hình nào, nên agent chưa thể trả lời. Trong cuộc trò chuyện, hãy dùng gói đăng ký của riêng bạn, key của provider hoặc mô hình cục bộ.",
+      "connectAi": "Kết nối AI trong cuộc trò chuyện",
       "workspaceTitle": "Tạo hoặc chọn tổ chức",
       "workspaceHint": "Đã hoàn tất thiết lập triển khai. Chọn workspace công ty để dùng các giá trị mặc định chung, rồi tiếp tục thiết lập cá nhân.",
       "loadFailed": "Không thể tải thiết lập",
@@ -19232,6 +19267,101 @@
       "continueShort": "Tiếp tục",
       "skipShort": "Bỏ qua",
       "finishShort": "Hoàn tất"
+    },
+    "quick": {
+      "title": "Thiết lập {app}",
+      "conversation": "Cuộc trò chuyện thiết lập",
+      "openApp": "Mở ứng dụng",
+      "progress": "Tiến độ thiết lập",
+      "progressValue": "Bước {step}/{total}: {name}",
+      "keys": "Nhấn 1–{last} để chọn",
+      "saveFailed": "Tôi chưa lưu được ({reason}). Bạn có muốn thử lại không?",
+      "steps": {
+        "company": "Công ty",
+        "language": "Ngôn ngữ",
+        "role": "Vai trò",
+        "ai": "AI",
+        "tools": "Công cụ",
+        "task": "Tác vụ đầu tiên"
+      },
+      "chat": {
+        "agent": "AgenticOS",
+        "company": "Xin chào! Tôi sẽ cùng bạn thiết lập qua vài câu hỏi nhanh. Trước tiên: công ty của bạn tên là gì?",
+        "language": "Chúng ta nên dùng ngôn ngữ nào?",
+        "role": "Đã rõ. Bạn sẽ chủ yếu làm gì ở đây?",
+        "ai": "Giờ đến phần quan trọng: các agent của bạn nên kết nối với mô hình bằng cách nào?",
+        "tools": "Các agent của bạn có cần dùng công cụ nào không, như GitHub, Linear hoặc Notion? Bước này không bắt buộc.",
+        "task": "Xong cả rồi. Bạn có muốn cùng thử một tác vụ đầu tiên không?",
+        "skipped": "Tạm bỏ qua",
+        "typing": "AgenticOS đang nhập"
+      },
+      "company": {
+        "hint": "Đây sẽ là tên workspace mà nhóm của bạn tham gia. Bạn có thể đổi sau.",
+        "label": "Tên công ty",
+        "placeholder": "Northwind",
+        "send": "Gửi",
+        "enter": "Nhấn Enter để gửi",
+        "count": "{count} / {max}",
+        "problems": {
+          "empty": "Tôi chưa nhận được tên nào. Công ty của bạn tên là gì?",
+          "short": "Tên này hơi ngắn cho một công ty: cần ít nhất hai ký tự. Tên đầy đủ là gì?",
+          "long": "Tên này có {count} ký tự, trong khi tên công ty chỉ được tối đa {max}. Tên ngắn bạn sẽ ghi trên hóa đơn là gì?",
+          "symbols": "Đây không giống một cái tên: không có chữ cái hay chữ số nào. Công ty tên là gì?",
+          "email": "Đây có vẻ là một địa chỉ email. Tôi cần tên công ty, ví dụ Northwind. Công ty tên là gì?",
+          "url": "Đây có vẻ là một địa chỉ web. Tôi cần tên công ty chứ không phải trang web. Công ty tên là gì?",
+          "server": "Tôi không tạo được workspace với tên đó. Máy chủ báo: “{reason}”. Bạn thử tên khác được không?"
+        }
+      },
+      "language": {
+        "hint": "Bảng điều khiển và câu trả lời của agent sẽ dùng ngôn ngữ này. Bạn có thể đổi bất cứ lúc nào trong Cài đặt.",
+        "label": "Ngôn ngữ"
+      },
+      "role": {
+        "hint": "Lựa chọn này quyết định thanh bên của bạn. Mọi thứ khác vẫn chỉ cách một cú nhấp trong mục Thêm.",
+        "label": "Vai trò",
+        "use": "Dùng agent",
+        "useHint": "Trò chuyện, dự án và phê duyệt",
+        "build": "Xây dựng agent",
+        "buildHint": "Agent, quy trình và tri thức",
+        "administer": "Vận hành nền tảng",
+        "administerHint": "Mọi thứ, gồm cả kết nối và nhóm"
+      },
+      "ai": {
+        "hint": "Agent sẽ trả lời khi đã kết nối mô hình. Bạn có thể thêm mô hình khác sau.",
+        "label": "Các cách kết nối AI",
+        "subscription": "Gói đăng ký của tôi",
+        "subscriptionHint": "Claude hoặc ChatGPT bạn đang trả phí",
+        "key": "API key",
+        "keyHint": "Anthropic, OpenAI, Google, OpenRouter và nhiều provider khác",
+        "local": "Mô hình cục bộ",
+        "localHint": "Ollama hoặc LiteLLM proxy trong mạng của bạn",
+        "connected": "{count, plural, other {Đã kết nối # mô hình}}",
+        "skip": "Bỏ qua lúc này",
+        "another": "Chọn cách khác",
+        "continueWith": "Tiếp tục với {model}",
+        "intro": {
+          "subscription": "Đăng nhập bằng gói đăng ký bạn đang có. Agent của bạn sẽ dùng gói này, và gói vẫn là của bạn.",
+          "key": "Chọn provider và dán key. Tôi sẽ kiểm tra key trước khi lưu.",
+          "local": "Cho tôi biết máy chủ mô hình của bạn chạy ở đâu và nên dùng mô hình nào."
+        }
+      },
+      "tools": {
+        "hint": "Kết nối một dịch vụ để agent có thể đọc và thao tác trong đó. Mỗi kết nối sẽ yêu cầu tài khoản tương ứng.",
+        "later": "Bạn có thể thêm công cụ bất cứ lúc nào trong Kết nối.",
+        "skip": "Bỏ qua lúc này",
+        "continue": "Tiếp tục với {count, plural, other {# công cụ}}"
+      },
+      "task": {
+        "hint": "Chọn một ví dụ và tôi sẽ mở nó trong cuộc trò chuyện.",
+        "label": "Ví dụ tác vụ đầu tiên",
+        "later": "Ai được tham gia, xác minh hai bước, budget và nhận diện thương hiệu đang chờ trong danh sách Hoàn tất thiết lập trên bảng điều khiển. Tài khoản mới chỉ tham gia theo lời mời cho đến khi bạn thay đổi ở đó.",
+        "dashboard": "Đến bảng điều khiển",
+        "open": "Thử ngay",
+        "preparing": "Đang chuẩn bị agent của bạn…",
+        "noModel": "Chưa có mô hình nào nên agent chưa thể trả lời. Hãy kết nối một mô hình và tôi sẽ mở ví dụ với câu trả lời thật.",
+        "connect": "Kết nối AI",
+        "failed": "Đã xảy ra lỗi: {reason}"
+      }
     }
   },
   "skillImprovement": {
@@ -22498,6 +22628,10 @@
       "deploymentHint": "Chọn các mục điều hướng và prompt sản phẩm tùy chọn được cung cấp cho tổ chức. Quyền truy cập tài nguyên không thay đổi.",
       "navigationHint": "Các trang bị ẩn vẫn truy cập được qua URL nếu có quyền. Cài đặt tài khoản và chuyển tổ chức luôn khả dụng.",
       "simple": "Trợ lý đơn giản",
+      "presetsLabel": "Lựa chọn có sẵn",
+      "presetDefault": "Mặc định",
+      "presetAll": "Tất cả",
+      "resetNavigation": "Đặt lại về mặc định",
       "role": "Vai trò",
       "preview": "Xem trước điều hướng",
       "previewRole": "Xem trước với vai trò {role}",
