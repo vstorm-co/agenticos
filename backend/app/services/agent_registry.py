@@ -44,6 +44,7 @@ from app.agents.capabilities.browser_use import (
 from app.agents.capabilities.browser_use._route import check_address
 from app.agents.capabilities.channel_tools import CHANNEL_TOOLS_CAPABILITY_ID
 from app.agents.capabilities.coding_agent import CODING_AGENT_ID, CodingAgentConfig
+from app.agents.capabilities.completion_check import CompletionCheckConfig
 from app.agents.capabilities.computer_use import (
     COMPUTER_USE_ID,
     ComputerUseConfig,
@@ -671,6 +672,34 @@ def _verification_problems(bindings: Sequence[CapabilityBindingSpec]) -> _SpecPr
     return problems
 
 
+def _completion_check_problems(config: CompletionCheckConfig) -> _SpecProblems:
+    """A completion check with no judge, or a judge with nothing to check against.
+
+    Required here and not in the config's own validation, so a draft can be saved
+    half-filled. The judge's model and effort are the author's to choose: a model
+    picked for them would be one somebody else's change can swap, and a judge at
+    its default effort has refused correct answers.
+    """
+    problems = _SpecProblems()
+    base = "capabilities.completion_check.config"
+    if config.goal and not config.criteria.strip():
+        problems.refuse(
+            f"{base}.criteria",
+            "Capability 'completion_check': say what a finished answer must have (the criteria)",
+        )
+    if config.goal and config.model_profile_id is None:
+        problems.refuse(
+            f"{base}.model_profile_id",
+            "Capability 'completion_check': pick the judge model that checks the answer",
+        )
+    if config.goal and config.effort is None:
+        problems.refuse(
+            f"{base}.effort",
+            "Capability 'completion_check': choose how hard the judge reasons (its effort)",
+        )
+    return problems
+
+
 def _rename_clash_problems(spec: AgentSpec) -> list[str]:
     """Each rename onto a tool name another of the agent's capabilities offers (#2890).
 
@@ -1038,7 +1067,9 @@ def _binding_model_refs(bindings: Sequence[CapabilityBindingSpec]) -> list[_Mode
             # Reported by `_binding_problems`; a config that does not parse
             # names no model anybody could run.
             continue
-        if isinstance(config, WebBrowserConfig):
+        if isinstance(config, CompletionCheckConfig):
+            name, profile_id = "model_profile_id", config.model_profile_id
+        elif isinstance(config, WebBrowserConfig):
             name, profile_id = "step_model_profile_id", config.step_model_profile_id
         elif isinstance(config, FollowUpsConfig):
             name, profile_id = "model_profile_id", config.model_profile_id
@@ -2804,6 +2835,10 @@ class AgentRegistryService:
                 problems.add(await self.model_profile_problems(ctx, config.step_model_profile_id))
             if isinstance(config, FollowUpsConfig) and config.model_profile_id is not None:
                 problems.add(await self.model_profile_problems(ctx, config.model_profile_id))
+            if isinstance(config, CompletionCheckConfig) and binding.enabled:
+                problems.merge(_completion_check_problems(config))
+                if config.goal and config.model_profile_id is not None:
+                    problems.add(await self.model_profile_problems(ctx, config.model_profile_id))
             if isinstance(config, PhoneCallsConfig):
                 from app.services.telephony.policy import PhonePolicyService
 

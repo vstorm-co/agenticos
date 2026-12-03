@@ -883,6 +883,7 @@ def load_builtins() -> None:
         code_execution,
         coding_agent,
         compaction,
+        completion_check,
         computer_use,
         context,
         conversation_search,

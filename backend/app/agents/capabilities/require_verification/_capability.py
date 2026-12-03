@@ -34,7 +34,7 @@ from pydantic_ai_harness._shell_command import shell_command_arg
 from pydantic_ai_harness.file_system._tool_kinds import EDIT_FILE_KIND, WRITE_FILE_KIND
 from pydantic_graph import End
 
-from app.agents.capabilities.run_limits import run_is_wrapping_up
+from app.agents.capabilities.run_limits import stand_down_reason
 from app.agents.deps import AgentDeps
 from app.agents.run_counts import VERIFICATION_COUNTER, LiveRunCounts
 from app.db.models.agent_run import PartialReason
@@ -139,7 +139,8 @@ class RunRequireVerification(RequireVerification[AgentDeps]):
         from that report, and taken back if something later verifies the run.
         """
         attempts = self._attempts
-        stand_down = run_is_wrapping_up(ctx)
+        cause = stand_down_reason(ctx)
+        stand_down = cause is not None
         if stand_down:
             self._attempts = self.max_attempts
         try:
@@ -150,7 +151,7 @@ class RunRequireVerification(RequireVerification[AgentDeps]):
         if self.live is not None and isinstance(node, CallToolsNode) and isinstance(result, End):
             passed = bool(self._results) and all(self._results.values())
             if self._reported and not passed:
-                self.live.record_partial(ctx.run_id, PartialReason.UNVERIFIED)
+                self.live.record_partial(ctx.run_id, cause or PartialReason.UNVERIFIED)
             else:
                 self.live.clear_partial(ctx.run_id, PartialReason.UNVERIFIED)
         return result

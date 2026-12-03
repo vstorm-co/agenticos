@@ -1,5 +1,5 @@
 ---
-source_sha: "b085ad38602a"
+source_sha: "2a8c2741205c"
 ---
 
 # Słownik { #glossary }
@@ -162,6 +162,7 @@ w [Capabilities](capabilities.md).
 | Limity wyników narzędzi | `tool_output_limits` |
 | Limity przebiegu | `run_limits` |
 | Wymagana weryfikacja | `require_verification` |
+| Kontrola ukończenia | `completion_check` |
 | Wyszukiwanie narzędzi | `tool_search` |
 | Generowanie wideo | `video_generation` |
 | Wizualizacje | `visuals` |

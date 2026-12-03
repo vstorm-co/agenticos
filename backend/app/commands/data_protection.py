@@ -184,6 +184,9 @@ CAPABILITIES_STAYING_INSIDE = frozenset(
         "clock",
         "code_execution",
         "compaction",
+        # The answer and what the tools returned go to the judge's model profile,
+        # a provider this report already lists.
+        "completion_check",
         "context",
         "conversation_search",
         # The draft goes to the person's own screen, as a card in the answer.

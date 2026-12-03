@@ -11844,6 +11844,28 @@
         "title": "Ile razy odesłać",
         "description": "Ile razy jeden przebieg jest odsyłany do przetestowania zmian, zanim może zakończyć"
       }
+    },
+    "completion_check": {
+      "criteria": {
+        "title": "Kryteria ukończenia",
+        "description": "Co musi zawierać każda gotowa odpowiedź, np. sumę z walutą albo źródło każdego twierdzenia. Model oceniający czyta też samą prośbę. Wymagane do publikacji, gdy sprawdzanie jest włączone"
+      },
+      "refine_rounds": {
+        "title": "Rundy przeglądu",
+        "description": "Ile razy agent przegląda i poprawia odpowiedź, zanim zakończy. 0 oznacza brak"
+      },
+      "goal": {
+        "title": "Sprawdzaj względem kryteriów",
+        "description": "Model oceniający sprawdza odpowiedź względem kryteriów i odsyła agenta z tym, czego brakuje, aż przejdzie albo skończą się ponowienia"
+      },
+      "model_profile_id": {
+        "title": "Model oceniający",
+        "description": "Model, który ocenia odpowiedź. Wymagany do publikacji, gdy kontrola jest włączona. Jego wywołania są mierzone jak wywołania agenta"
+      },
+      "effort": {
+        "title": "Wysiłek oceniającego",
+        "description": "Jak intensywnie model oceniający rozumuje. Wymagany do publikacji, gdy kontrola jest włączona: przy niskim wysiłku odrzuca poprawne odpowiedzi"
+      }
     }
   },
   "apiReference": {
@@ -14826,6 +14848,14 @@
       "example2": "Agent utrzymaniowy, któremu ufamy dopiero po przejściu buildu",
       "needs": "Możliwość Piaskownica na połączeniu z dozwolonymi poleceniami powłoki.",
       "never": "Sam nie uruchamia poleceń i nie ukrywa nieudanego przebiegu; zmian zewnętrznego narzędzia kodującego nie widzi."
+    },
+    "completion_check": {
+      "name": "Kontrola ukończenia",
+      "does": "Sprawdza odpowiedź nienadzorowanego przebiegu względem Twoich kryteriów, zanim się zakończy, i odsyła agenta z tym, czego brakuje.",
+      "example1": "Nocny agent raportowy, którego odpowiedź musi wymieniać każdego klienta i podawać sumy w euro",
+      "example2": "Rutyna przyjmowania zgłoszeń, która nie może skończyć bez źródła dla każdego twierdzenia",
+      "needs": "Do kontroli model oceniający i jego wysiłek rozumowania. Działa w przebiegach z API, harmonogramu i przepływów pracy, nie w czacie.",
+      "never": "Nigdy nie blokuje przebiegu: gdy model oceniający nie odpowie, odpowiedź zostaje bez zmian i jest oznaczona jako niezweryfikowana. Model o niskim wysiłku odrzuca poprawne odpowiedzi."
     }
   },
   "capabilityCategories": {

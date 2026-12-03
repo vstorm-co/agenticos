@@ -22,6 +22,7 @@ from app.agents.capabilities.run_limits._capability import (
 )
 from app.agents.deps import AgentDeps
 from app.agents.run_counts import RUN_COUNTS_RESOURCE, LiveRunCounts
+from app.db.models.agent_run import PartialReason
 
 __all__ = [
     "RUN_LIMITS_CAPABILITY_ID",
@@ -29,7 +30,9 @@ __all__ = [
     "RunLimitsConfig",
     "RunToolBudgets",
     "run_is_wrapping_up",
+    "stand_down_reason",
     "tool_names_by_id",
+    "wrapped_up_here",
 ]
 
 RUN_LIMITS_CAPABILITY_ID = "run_limits"
@@ -52,6 +55,16 @@ def tool_names_by_id(bindings: Iterable[CapabilityBinding]) -> dict[str, frozens
     return {tool_id: frozenset(found) for tool_id, found in names.items()}
 
 
+def wrapped_up_here(ctx: RunContext[AgentDeps]) -> bool:
+    """Whether this run was told, in a request of its own, that its last one is coming."""
+    return any(
+        isinstance(part, WrapUpPart)
+        for message in ctx.messages
+        if isinstance(message, ModelRequest) and message.run_id == ctx.run_id
+        for part in message.parts
+    )
+
+
 def run_is_wrapping_up(ctx: RunContext[AgentDeps]) -> bool:
     """Whether this run is on its last request: told to wrap up, or with none left.
 
@@ -65,12 +78,31 @@ def run_is_wrapping_up(ctx: RunContext[AgentDeps]) -> bool:
         and ctx.usage.requests >= limits.request_limit
     ):
         return True
-    return any(
-        isinstance(part, WrapUpPart)
-        for message in ctx.messages
-        if isinstance(message, ModelRequest) and message.run_id == ctx.run_id
-        for part in message.parts
-    )
+    return wrapped_up_here(ctx)
+
+
+def stand_down_reason(ctx: RunContext[AgentDeps]) -> PartialReason | None:
+    """Why a check that stands down at the last request does so: the limit, or `None`.
+
+    A run with no request left was cut short by the request limit, and one that was
+    told to wrap up names the limit that told it. What a stand-down records is this
+    cause, never "unverified": the check could not run because the run ran out.
+    """
+    limits = ctx.usage_limits
+    if (
+        limits is not None
+        and limits.request_limit is not None
+        and ctx.usage.requests >= limits.request_limit
+    ):
+        return PartialReason.REQUEST_LIMIT
+    for message in ctx.messages:
+        if isinstance(message, ModelRequest) and message.run_id == ctx.run_id:
+            for part in message.parts:
+                if isinstance(part, WrapUpPart):
+                    if part.limit == "tool_calls_limit":
+                        return PartialReason.TOOL_CALLS_LIMIT
+                    return PartialReason.REQUEST_LIMIT
+    return None
 
 
 @register(

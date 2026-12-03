@@ -599,8 +599,8 @@ class TestAtTheStepLimit:
 
         assert segment.result.output == "Here is what I have."
         assert segment.redirects == 0
-        # Both are recorded; the cause comes first.
-        assert segment.recorded == frozenset({PartialReason.UNVERIFIED})
+        # The cause is what is recorded: the run was not sent back because it could not be.
+        assert segment.recorded == frozenset({PartialReason.REQUEST_LIMIT})
         assert segment.partial is PartialReason.REQUEST_LIMIT
 
     async def test_a_run_with_no_request_left_is_not_sent_back_either(
@@ -614,7 +614,8 @@ class TestAtTheStepLimit:
 
         assert segment.result.output == "done"
         assert segment.redirects == 0
-        assert segment.partial is PartialReason.UNVERIFIED
+        assert segment.recorded == frozenset({PartialReason.REQUEST_LIMIT})
+        assert segment.partial is PartialReason.REQUEST_LIMIT
 
     async def test_a_run_that_edited_nothing_is_just_partial_at_the_limit(
         self, workspace: Workspace

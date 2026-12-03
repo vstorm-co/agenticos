@@ -163,6 +163,13 @@ from app.agents.capabilities.coding_agent import (
     CodingAgentConfig,
     CodingPreferences,
 )
+from app.agents.capabilities.completion_check import (
+    COMPLETION_CHECK_CAPABILITY_ID,
+    COMPLETION_CHECKED_SURFACES,
+    CompletionCheckConfig,
+    completion_check_parts,
+    judge_model_settings,
+)
 from app.agents.capabilities.context import (
     CONTEXT_BODIES_RESOURCE,
     CONTEXT_FILES_RESOURCE,
@@ -288,6 +295,7 @@ from app.agents.steering import ChannelTurnStopped, SteeringInbox
 from app.agents.subagent_events import SubagentEvent
 from app.agents.subagent_runtime import (
     SUBAGENT_RUNTIME_RESOURCE,
+    WRAP_UP_REASONS,
     DelegateWorkspace,
     DelegationOutcome,
     DelegationRecorder,
@@ -2124,6 +2132,9 @@ class PreparedRun:
     library emits no event for.
     """
 
+    completion_judge: ModelRequestSpec | None = None
+    """The model that judges this run's answer, when its completion check asks for one."""
+
     run_limit_usd: Decimal | None = None
     """The ceiling the caller set on this one run, if any - kept for a park to record."""
 
@@ -2226,6 +2237,7 @@ class PreparedRun:
                         message_history, has_current_prompt=user_prompt is not None
                     ),
                     *self._forced_answer(),
+                    *self._completion_checks(),
                 ],
             )
 
@@ -2285,6 +2297,7 @@ class PreparedRun:
                         message_history, has_current_prompt=user_prompt is not None
                     ),
                     *self._forced_answer(),
+                    *self._completion_checks(),
                 ],
             ) as iteration:
                 yield iteration
@@ -2357,6 +2370,32 @@ class PreparedRun:
         limits = self.built.usage_limits
         return carried_usage(
             carried, request_limit=limits.request_limit, tool_calls_limit=limits.tool_calls_limit
+        )
+
+    def _completion_checks(self) -> list[AbstractCapability[Any]]:
+        """The checks this run's answer goes through, if its agent asked for any.
+
+        Decided by the surface the run came from, so a channel run that streams its
+        first segment live and resumes the next without a stream is decided the same
+        way on both. A delegate never reaches here: only a run the runner prepared does.
+        """
+        binding = next(
+            (
+                binding
+                for binding in self.spec.capabilities
+                if binding.id == COMPLETION_CHECK_CAPABILITY_ID and binding.enabled
+            ),
+            None,
+        )
+        if binding is None or RunSurface(self.run.surface) not in COMPLETION_CHECKED_SURFACES:
+            return []
+        config = CompletionCheckConfig.model_validate(binding.config)
+        judge = self.completion_judge
+        return completion_check_parts(
+            config,
+            judge=None if judge is None else judge.build(),
+            judge_settings=None if judge is None else judge_model_settings(config, judge.params),
+            live=self.stash.live,
         )
 
     def _forced_answer(self) -> list[AbstractCapability[Any]]:
@@ -2542,12 +2581,6 @@ def _classify_output(
     return RunStatus.COMPLETED, result.output, None, None
 
 
-_WRAP_UP_REASONS: Mapping[str, PartialReason] = {
-    "request_limit": PartialReason.REQUEST_LIMIT,
-    "tool_calls_limit": PartialReason.TOOL_CALLS_LIMIT,
-}
-
-
 def _partial_reason(
     result: AgentRunResult[AgentOutput], live: LiveRunCounts | None = None
 ) -> PartialReason | None:
@@ -2562,7 +2595,7 @@ def _partial_reason(
         set() if live is None else set(live.partial_reasons(result.run_id))
     )
     limit = wrapped_up_by(result.new_messages())
-    if limit is not None and (reason := _WRAP_UP_REASONS.get(limit)) is not None:
+    if limit is not None and (reason := WRAP_UP_REASONS.get(limit)) is not None:
         reasons.add(reason)
     return winning_partial_reason(reasons)
 
@@ -4504,6 +4537,34 @@ class AgentRunnerService:
             prepared.built.deps.on_compaction = on_compaction
         return prepared
 
+    async def _completion_judge(
+        self, ctx: AuthContext, spec: AgentSpec, *, surface: RunSurface
+    ) -> ModelRequestSpec | None:
+        """The model that judges this run's answer, when its completion check asks for one.
+
+        Like a reviewer's, optional to the run it checks: a profile deleted since
+        publish, or a key that no longer unseals, leaves the answer unchecked and
+        recorded as unverified rather than taking the agent offline. Resolved only on
+        a surface the check runs on, so a chat never unseals a key it will not use.
+        """
+        if surface not in COMPLETION_CHECKED_SURFACES:
+            return None
+        for binding in spec.capabilities:
+            if binding.id != COMPLETION_CHECK_CAPABILITY_ID or not binding.enabled:
+                continue
+            config = CompletionCheckConfig.model_validate(binding.config)
+            if not config.goal or config.model_profile_id is None:
+                return None
+            try:
+                return await self.models.resolve(ctx, profile_id=config.model_profile_id)
+            except AppException:
+                logger.warning(
+                    "The completion check cannot resolve its judge model; the answer goes unchecked",
+                    exc_info=True,
+                )
+                return None
+        return None
+
     async def _reviewer_models(
         self, ctx: AuthContext, spec: AgentSpec
     ) -> dict[UUID, ModelRequestSpec]:
@@ -4990,6 +5051,7 @@ class AgentRunnerService:
         # from `resources`, which every capability reads and a log line may carry:
         # a resolved model holds its unsealed credential.
         reviewer_models = await self._reviewer_models(models_ctx, spec)
+        completion_judge = await self._completion_judge(models_ctx, spec, surface=surface)
         step_profile = _browser_step_profile(spec)
         if step_profile is not None:
             # Built here, where the vault and the session are: a fast model for
@@ -6260,6 +6322,7 @@ class AgentRunnerService:
             workspace=workspace,
             project_workspace=project_workspace,
             hand_off=hand_off,
+            completion_judge=completion_judge,
             earlier_attachments_checked=(
                 checked_earlier
                 and workspace is not None

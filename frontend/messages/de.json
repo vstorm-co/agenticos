@@ -14308,6 +14308,14 @@
       "example2": "Ein Wartungsagent, dessen Antwort erst nach bestandenem Build gilt",
       "needs": "Die Sandbox-Fähigkeit auf einer Verbindung mit erlaubten Shell-Befehlen.",
       "never": "Führt nie selbst Befehle aus und verbirgt keinen fehlgeschlagenen Lauf; Änderungen eines externen Coding-Harness sieht sie nicht."
+    },
+    "completion_check": {
+      "name": "Abschlussprüfung",
+      "does": "Prüft die Antwort eines unbeaufsichtigten Laufs gegen Ihre Kriterien, bevor er enden darf, und schickt den Agenten mit dem Fehlenden zurück.",
+      "example1": "Ein nächtlicher Berichtsagent, dessen Antwort jeden Kunden nennen und Summen in Euro angeben muss",
+      "example2": "Eine Erfassungsroutine, die nicht ohne Quelle für jede Aussage enden darf",
+      "needs": "Für die Prüfung ein Prüfmodell und dessen Denkaufwand. Gilt für API-, Zeitplan- und Workflow-Läufe, nicht im Chat.",
+      "never": "Blockiert nie einen Lauf: Kann das Prüfmodell nicht antworten, bleibt die Antwort wie sie ist und wird als ungeprüft markiert. Ein Prüfmodell mit geringem Aufwand lehnt richtige Antworten ab."
     }
   },
   "capabilityCategories": {
@@ -15031,6 +15039,28 @@
       "max_attempts": {
         "title": "Wie oft zurückschicken",
         "description": "Wie oft ein Lauf zum Testen seiner Änderungen zurückgeschickt wird, bevor er enden darf"
+      }
+    },
+    "completion_check": {
+      "criteria": {
+        "title": "Abschlusskriterien",
+        "description": "Was jede fertige Antwort enthalten muss, etwa eine Summe mit Währung oder eine Quelle je Aussage. Das Prüfmodell liest auch die Anfrage selbst. Zum Veröffentlichen erforderlich, wenn die Prüfung an ist"
+      },
+      "refine_rounds": {
+        "title": "Überprüfungsrunden",
+        "description": "Wie oft der Agent seine Antwort prüft und überarbeitet, bevor er endet. 0 für keine"
+      },
+      "goal": {
+        "title": "Gegen die Kriterien prüfen",
+        "description": "Ein Prüfmodell prüft die Antwort gegen die Kriterien und schickt den Agenten mit dem Fehlenden zurück, bis sie besteht oder die Wiederholungen aufgebraucht sind"
+      },
+      "model_profile_id": {
+        "title": "Prüfmodell",
+        "description": "Das Modell, das die Antwort beurteilt. Zum Veröffentlichen erforderlich, wenn die Prüfung aktiv ist. Seine Aufrufe werden wie die des Agenten erfasst"
+      },
+      "effort": {
+        "title": "Prüfaufwand",
+        "description": "Wie intensiv das Prüfmodell nachdenkt. Zum Veröffentlichen erforderlich, wenn die Prüfung aktiv ist: Bei geringem Aufwand lehnt es richtige Antworten ab"
       }
     }
   },

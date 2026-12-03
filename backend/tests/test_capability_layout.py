@@ -63,6 +63,8 @@ TOOLLESS = {
     "run_limits",
     # Sends an agent back to test code it edited; adds no tool of its own.
     "require_verification",
+    # Judges an unattended run's answer against the author's criteria; adds no tool.
+    "completion_check",
 }
 
 # Capabilities whose tools come from a library rather than this repository.

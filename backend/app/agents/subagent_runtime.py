@@ -19,7 +19,7 @@ the config allows. A capability walking it at run time would need a session per
 delegation, on a shared `AsyncSession` that is not concurrency-safe.
 """
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from decimal import Decimal
@@ -30,10 +30,11 @@ from pydantic_ai import Agent as PydanticAgent
 from pydantic_ai.messages import ModelMessage
 from pydantic_ai.tools import DeferredToolResults
 from pydantic_ai.workspaces import Workspace
+from pydantic_ai_harness.wrap_up_at_limits import wrapped_up_by
 
 from app.agents.run_counts import CarriedRunCounts, LiveRunCounts
 from app.agents.spec import DelegationMode, SubagentRef
-from app.db.models.agent_run import PartialReason
+from app.db.models.agent_run import PartialReason, winning_partial_reason
 from app.db.vector_tables import VectorScope
 
 if TYPE_CHECKING:
@@ -66,6 +67,28 @@ delegation the parent's workspace whenever one is attached: the share list is
 what decides who works in the parent's files, and with the library's default a
 delegate nobody shared it with would run its own shell in them.
 """
+
+
+WRAP_UP_REASONS: Mapping[str, PartialReason] = {
+    "request_limit": PartialReason.REQUEST_LIMIT,
+    "tool_calls_limit": PartialReason.TOOL_CALLS_LIMIT,
+}
+"""The partial reason each limit a run wraps up at stands for."""
+
+
+def partial_reason_of(
+    messages: Sequence[ModelMessage], run_id: str | None, live: LiveRunCounts
+) -> PartialReason | None:
+    """Why one run's answer is partial: the limit it wrapped up at, and what its capabilities recorded.
+
+    Only the run's own messages count - a continued history carries the wrap-ups of
+    earlier runs. When several reasons apply the cause wins.
+    """
+    own = [message for message in messages if message.run_id == run_id]
+    reasons = set(live.partial_reasons(run_id))
+    if (limit := wrapped_up_by(own)) is not None and (reason := WRAP_UP_REASONS.get(limit)):
+        reasons.add(reason)
+    return winning_partial_reason(reasons)
 
 
 @dataclass(frozen=True)

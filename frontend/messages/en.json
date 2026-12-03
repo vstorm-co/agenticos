@@ -14616,6 +14616,14 @@
       "example2": "A maintenance agent whose answer is only trusted once the build passes",
       "needs": "The Sandbox capability on a connection with shell commands allowed.",
       "never": "Never runs a command itself and never hides a failing run; edits an external coding harness makes are not seen."
+    },
+    "completion_check": {
+      "name": "Completion check",
+      "does": "Checks an unattended run's answer against your criteria before it may end, and sends the agent back with what is missing.",
+      "example1": "A nightly report agent whose answer must name every customer and quote totals in euros",
+      "example2": "An intake routine that must not finish without a source for each claim",
+      "needs": "For the check, a judge model and its reasoning effort. Used on API, schedule and workflow runs, not in chat.",
+      "never": "Never blocks a run: a judge that cannot answer leaves the answer as it is, marked unverified. A judge at low effort refuses correct answers."
     }
   },
   "capabilityCategories": {
@@ -15339,6 +15347,28 @@
       "max_attempts": {
         "title": "Times to send it back",
         "description": "How many times one run is sent back to test its edits before it may end"
+      }
+    },
+    "completion_check": {
+      "criteria": {
+        "title": "Completion criteria",
+        "description": "What every finished answer must have, such as a total with its currency or a source for each claim. The judge also reads the request itself. Required to publish when the check is on"
+      },
+      "refine_rounds": {
+        "title": "Review rounds",
+        "description": "How many times the agent reviews and revises its answer before it ends. 0 for none"
+      },
+      "goal": {
+        "title": "Check against the criteria",
+        "description": "Have a judge model check the answer against the criteria, and send the agent back with what remains until it passes or the retries run out"
+      },
+      "model_profile_id": {
+        "title": "Judge model",
+        "description": "The model that judges the answer. Required to publish when the check is on. Its calls are metered like the agent's own"
+      },
+      "effort": {
+        "title": "Judge effort",
+        "description": "How hard the judge reasons. Required to publish when the check is on: a judge at low effort refuses correct answers"
       }
     }
   },

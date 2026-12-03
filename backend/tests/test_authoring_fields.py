@@ -576,6 +576,7 @@ STAYS_INSIDE = frozenset(
         "clock",
         "code_execution",
         "compaction",
+        "completion_check",
         "context",
         "conversation_search",
         "drafts",
