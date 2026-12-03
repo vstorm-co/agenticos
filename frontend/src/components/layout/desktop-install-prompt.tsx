@@ -19,34 +19,35 @@ export function DesktopInstallCard({
   // One row, not an illustrated card: the sidebar carries it on every page,
   // and at 170 px it pushed the navigation below the fold on a laptop screen.
   return (
-    <article
-      className={cn(styles.card, styles.desktopCard, styles.row, embedded && styles.embedded)}
-      aria-label={t("title")}
-    >
-      <a
-        href="https://github.com/vstorm-co/agenticos/releases/latest"
-        target="_blank"
-        rel="noopener noreferrer"
-        title={t("description")}
-        className={styles.rowLink}
-      >
-        <MonitorDown className={styles.rowIcon} aria-hidden />
-        <span className={styles.rowText}>
-          <span className={styles.rowTitle}>{t("title")}</span>
-          <span className={styles.rowHint}>{t("download")}</span>
-        </span>
-        <ArrowUpRight className="size-3.5 shrink-0" aria-hidden />
-      </a>
-      <button
-        type="button"
-        aria-label={t("dismiss")}
-        title={t("dismiss")}
-        onClick={dismiss}
-        disabled={dismissing}
-        className={cn(styles.dismiss, styles.rowDismiss)}
-      >
-        <X className="size-3.5" aria-hidden />
-      </button>
+    <article className={cn(styles.card, embedded && styles.embedded)} aria-label={t("title")}>
+      <div className={styles.row}>
+        <a
+          href="https://github.com/vstorm-co/agenticos/releases/latest"
+          target="_blank"
+          rel="noopener noreferrer"
+          title={t("description")}
+          className={styles.rowLink}
+        >
+          <span className={styles.rowIcon} aria-hidden>
+            <MonitorDown />
+          </span>
+          <span className={styles.rowText}>
+            <span className={styles.rowTitle}>{t("title")}</span>
+            <span className={styles.rowHint}>{t("download")}</span>
+          </span>
+          <ArrowUpRight className={styles.rowArrow} aria-hidden />
+        </a>
+        <button
+          type="button"
+          aria-label={t("dismiss")}
+          title={t("dismiss")}
+          onClick={dismiss}
+          disabled={dismissing}
+          className={styles.dismiss}
+        >
+          <X className="size-3.5" aria-hidden />
+        </button>
+      </div>
     </article>
   );
 }

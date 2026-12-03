@@ -162,7 +162,8 @@ export function ConsoleNavigationSelection({
   const nav = useTranslations("nav");
   const selection = allowed.filter((entry) => value == null || value.includes(entry));
   return (
-    <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+    // One column: the list is read top to bottom like the sidebar it edits.
+    <div className="grid gap-y-4">
       {(showUnavailable ? GROUPS : presentedNavigation(GROUPS, allowed)).map((group) => (
         // A heading and its rows, not a box around each group: the dialog is
         // the box, and eight bordered panels inside it read as eight cards.

@@ -4784,10 +4784,7 @@
     },
     "signInAgain": "Sign in again",
     "sidebarPromotions": {
-      "title": "Getting started",
-      "carousel": "carousel",
-      "slide": "slide",
-      "position": "{current} of {total}"
+      "title": "Getting started"
     }
   },
   "legal": {
@@ -18927,15 +18924,13 @@
     },
     "sidebarReminder": {
       "title": "Finish setup",
-      "hint": "Your profile, connections and preferences.",
       "snooze": "Remind me tomorrow",
       "saveFailed": "Could not hide the reminder. Try again.",
       "heading": "Make this workspace yours",
       "manualTitle": "Guided setup",
       "manualHint": "Return to setup whenever you need, even with reminders turned off.",
       "manualAction": "Open setup",
-      "snoozeDays": "{days, plural, one {Remind me tomorrow} other {Remind me in # days}}",
-      "organizationHint": "Set shared defaults for your team."
+      "snoozeDays": "{days, plural, one {Remind me tomorrow} other {Remind me in # days}}"
     },
     "administration": {
       "title": "Prepare your organization for your team",

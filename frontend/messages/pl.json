@@ -6497,10 +6497,7 @@
     },
     "signInAgain": "Zaloguj się ponownie",
     "sidebarPromotions": {
-      "title": "Na początek",
-      "carousel": "karuzela",
-      "slide": "slajd",
-      "position": "{current} z {total}"
+      "title": "Na początek"
     }
   },
   "teams": {
@@ -18700,15 +18697,13 @@
     },
     "sidebarReminder": {
       "title": "Dokończ konfigurację",
-      "hint": "Profil, połączenia i preferencje.",
       "snooze": "Przypomnij mi jutro",
       "saveFailed": "Nie udało się ukryć przypomnienia. Spróbuj ponownie.",
       "heading": "Dopasuj obszar pracy do siebie",
       "manualTitle": "Konfiguracja z przewodnikiem",
       "manualHint": "Wróć do konfiguracji w dowolnym momencie, także przy wyłączonych przypomnieniach.",
       "manualAction": "Otwórz konfigurację",
-      "snoozeDays": "{days, plural, one {Przypomnij mi jutro} few {Przypomnij mi za # dni} many {Przypomnij mi za # dni} other {Przypomnij mi za # dni}}",
-      "organizationHint": "Ustaw wspólne opcje dla zespołu."
+      "snoozeDays": "{days, plural, one {Przypomnij mi jutro} few {Przypomnij mi za # dni} many {Przypomnij mi za # dni} other {Przypomnij mi za # dni}}"
     },
     "administration": {
       "title": "Przygotuj organizację dla swojego zespołu",

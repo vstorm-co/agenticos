@@ -1,6 +1,6 @@
 import type { ComponentProps } from "react";
 import { renderToString } from "react-dom/server";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { SidebarPromotionsRead } from "@/lib/sidebar-promotions-api";
 import { SidebarPromotions } from "./sidebar-promotions";
@@ -36,62 +36,36 @@ it("renders no early desktop while the one server decision is unresolved", () =>
   const view = render(<SidebarPromotions />);
   expect(screen.queryByRole("link")).toBeNull();
   expect(screen.queryByRole("button")).toBeNull();
-  expect(screen.queryByText("1 of 2")).toBeNull();
   expect(view.container).toBeEmptyDOMElement();
   env.data = response();
   view.rerender(<SidebarPromotions />);
-  expect(screen.getByRole("link", { name: "Set up the deployment" })).toBeVisible();
-  expect(screen.getByRole("status")).toHaveTextContent("1 of 2");
-  expect(screen.getByRole("button", { name: "Set up the deployment" })).toHaveAttribute(
-    "aria-current",
-    "true",
-  );
-  expect(screen.getByRole("button", { name: "AgenticOS on your desktop" })).toBeVisible();
-  expect(screen.queryByRole("button", { name: "Remind me in 14 days" })).toBeNull();
+  const group = screen.getByRole("region", { name: "Getting started" });
+  expect(within(group).getByRole("link", { name: "Set up the deployment" })).toBeVisible();
+  expect(within(group).getByRole("link", { name: /Get the desktop app/ })).toBeVisible();
 });
-it("uses the server's order and selects the named card by its marker", () => {
+it("stacks every card as a row in the server's order, with nothing behind a dot", () => {
   const value = response();
   env.data = { ...value, items: [...value.items].reverse() };
   render(<SidebarPromotions />);
-  const first = screen.getByRole("button", { name: "AgenticOS on your desktop" });
-  const second = screen.getByRole("button", { name: "Set up the deployment" });
-  expect(first).toHaveAttribute("aria-current", "true");
-  expect(screen.getByRole("link", { name: /Get the desktop app/ })).toBeVisible();
-  fireEvent.click(second);
-  expect(second).toHaveAttribute("aria-current", "true");
-  expect(first).not.toHaveAttribute("aria-current");
-  expect(screen.getByRole("status")).toHaveTextContent("2 of 2");
-  expect(document.getElementById(first.getAttribute("aria-controls")!)).toHaveAttribute("inert");
-  expect(screen.getByRole("link", { name: "Set up the deployment" })).toBeVisible();
-  fireEvent.click(first);
+  expect(screen.getAllByRole("article").map((card) => card.getAttribute("aria-label"))).toEqual([
+    "AgenticOS on your desktop",
+    "Set up the deployment",
+  ]);
+  expect(screen.queryByRole("status")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Remind me in 14 days" }));
   expect(env.dismissDesktop).toHaveBeenCalledOnce();
 });
-it("updates the active card when the track is swiped", () => {
-  render(<SidebarPromotions />);
-  const active = screen.getByRole("group", { name: "1 of 2" });
-  const track = active.parentElement!;
-  fireEvent.scroll(track, { target: { scrollLeft: 216 } });
-  expect(screen.getByRole("status")).toHaveTextContent("1 of 2");
-
-  Object.defineProperty(track, "clientWidth", { value: 216 });
-  fireEvent.scroll(track, { target: { scrollLeft: 216 } });
-  expect(screen.getByRole("button", { name: "AgenticOS on your desktop" })).toHaveAttribute(
-    "aria-current",
-    "true",
-  );
-  expect(screen.getByRole("link", { name: /Get the desktop app/ })).toBeVisible();
-});
-it("names the marker for personal setup", () => {
+it("offers the personal setup's own snooze beside the desktop row", () => {
   env.data = {
     ...response(),
     items: [{ kind: "onboarding", scope: "personal", snooze_days: 1 }, { kind: "desktop" }],
   };
   render(<SidebarPromotions />);
-  expect(screen.getByRole("button", { name: "Make this workspace yours" })).toHaveAttribute(
-    "aria-current",
-    "true",
+  expect(screen.getByRole("link", { name: "Finish setup" })).toHaveTextContent(
+    "Make this workspace yours",
   );
+  fireEvent.click(screen.getByRole("button", { name: "Remind me tomorrow" }));
+  expect(env.dismissOnboarding).toHaveBeenCalledOnce();
 });
 it("does not resurrect a server-dismissed card or invent a fallback", () => {
   env.data = { ...response(), items: [] };

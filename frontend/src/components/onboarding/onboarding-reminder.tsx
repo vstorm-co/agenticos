@@ -48,42 +48,41 @@ export function OnboardingReminderCard({
       </Link>
     );
 
+  // The same row as the desktop app's offer, so the sidebar's foot reads as
+  // one list rather than two cards in two styles.
   return (
     <article aria-label={title} className={cn(styles.card, embedded && styles.embedded)}>
-      <div className={cn(styles.artwork, styles.setupArtwork)} aria-hidden="true">
-        <span className={styles.artworkIcon}>
-          <Compass className="size-5" />
-        </span>
-      </div>
-      {!shared && (
-        <button
-          type="button"
-          disabled={reminder.dismissing}
-          onClick={reminder.dismiss}
-          aria-label={t("snoozeDays", { days: reminder.snoozeDays })}
-          title={t("snoozeDays", { days: reminder.snoozeDays })}
-          className={styles.dismiss}
-        >
-          <X className="size-3.5" aria-hidden />
-        </button>
-      )}
-      <div className={styles.content}>
-        <h3>{shared ? scopes(`${shared}.title`) : t("heading")}</h3>
-        {shared !== "deployment" && (
-          <p className={styles.hint}>
-            {t(shared === "organization" ? "organizationHint" : "hint")}
-          </p>
-        )}
-        <Link href={href} onClick={onNavigate} aria-label={title} className={styles.action}>
-          <span className={styles.actionLabel}>{scopes("continueShort")}</span>
-          <ArrowRight className="size-3.5" aria-hidden />
+      <div className={styles.row}>
+        <Link href={href} onClick={onNavigate} aria-label={title} className={styles.rowLink}>
+          <span className={styles.rowIcon} aria-hidden>
+            <Compass />
+          </span>
+          <span className={styles.rowText}>
+            <span className={styles.rowTitle}>
+              {shared ? scopes(`${shared}.title`) : t("heading")}
+            </span>
+            <span className={styles.rowHint}>{scopes("continueShort")}</span>
+          </span>
+          <ArrowRight className={styles.rowArrow} aria-hidden />
         </Link>
-        {!shared && reminder.failed && (
-          <p role="alert" className="text-destructive text-xs">
-            {t("saveFailed")}
-          </p>
+        {!shared && (
+          <button
+            type="button"
+            disabled={reminder.dismissing}
+            onClick={reminder.dismiss}
+            aria-label={t("snoozeDays", { days: reminder.snoozeDays })}
+            title={t("snoozeDays", { days: reminder.snoozeDays })}
+            className={styles.dismiss}
+          >
+            <X className="size-3.5" aria-hidden />
+          </button>
         )}
       </div>
+      {!shared && reminder.failed && (
+        <p role="alert" className={styles.failure}>
+          {t("saveFailed")}
+        </p>
+      )}
     </article>
   );
 }

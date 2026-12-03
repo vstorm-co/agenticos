@@ -12,7 +12,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui";
-import { DIALOG_COLUMN, DIALOG_WIDE } from "@/lib/dialog-sizes";
+import { DIALOG_COLUMN, DIALOG_CONFIRM } from "@/lib/dialog-sizes";
 import { ConsoleNavigationControls } from "./console-navigation-controls";
 
 /** The sidebar and profile share the same membership-scoped navigation editor. */
@@ -61,7 +61,7 @@ export function ConsoleNavigationDialog({
         }}
       >
         <DialogContent
-          className={`${DIALOG_WIDE} ${DIALOG_COLUMN}`}
+          className={`${DIALOG_CONFIRM} ${DIALOG_COLUMN}`}
           dismissible={!dirty && !experience.save.isPending}
         >
           <DialogHeader data-tour="personal-console-navigation">
