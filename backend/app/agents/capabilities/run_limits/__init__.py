@@ -15,8 +15,13 @@ from app.agents.capabilities._registry import (
     get,
     register,
 )
-from app.agents.capabilities.run_limits._capability import RunLimitsConfig, RunToolBudgets
+from app.agents.capabilities.run_limits._capability import (
+    RunLimitsConfig,
+    RunToolBudgets,
+    carried_budgets,
+)
 from app.agents.deps import AgentDeps
+from app.agents.run_counts import RUN_COUNTS_RESOURCE, LiveRunCounts
 
 __all__ = [
     "RUN_LIMITS_CAPABILITY_ID",
@@ -91,5 +96,13 @@ def _build(ctx: CapabilityBuildContext) -> AbstractCapability[Any]:
     if config.report_remaining:
         parts.append(ReportRemainingBudget())
     if per_tool or config.total_tool_calls is not None:
-        parts.append(RunToolBudgets(per_tool=per_tool, total=config.total_tool_calls))
+        live = ctx.resources.get(RUN_COUNTS_RESOURCE)
+        parts.append(
+            RunToolBudgets(
+                per_tool=per_tool,
+                total=config.total_tool_calls,
+                resume_from=carried_budgets,
+                live=live if isinstance(live, LiveRunCounts) else None,
+            )
+        )
     return CombinedCapability(parts)

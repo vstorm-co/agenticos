@@ -27,10 +27,8 @@ compaction rewrites it, wherever this capability sits in the agent's list.
 
 from collections.abc import Callable
 from dataclasses import dataclass, replace
-from datetime import datetime
 from typing import TYPE_CHECKING, Self
 
-from pydantic import BaseModel, ConfigDict
 from pydantic_ai.exceptions import ModelRetry
 from pydantic_ai.messages import ModelRequest, OperatorSource, OperatorText
 from pydantic_ai.models import ModelRequestContext
@@ -40,6 +38,7 @@ from pydantic_ai_harness.detect_loops import DetectedLoop, LoopNudgePart
 from pydantic_ai_harness.detect_loops._capability import _Call, _Step
 
 from app.agents.deps import AgentDeps
+from app.agents.run_counts import CallSnapshot, LiveRunCounts, LoopSnapshot, StepSnapshot
 
 if TYPE_CHECKING:
     from app.agents.spec import LoopGuardSpec
@@ -59,37 +58,10 @@ class ToolLoopStopped(Exception):
     """
 
 
-class _CallSnapshot(BaseModel):
-    model_config = ConfigDict(frozen=True)
-
-    tool_name: str
-    tool_call_id: str
-    fingerprint: str
-    """A hash of the call's arguments, never the arguments."""
-    result: str | None
-
-
-class _StepSnapshot(BaseModel):
-    model_config = ConfigDict(frozen=True)
-
-    timestamp: datetime
-    calls: tuple[_CallSnapshot, ...]
-    text: str | None
-
-
-class LoopSnapshot(BaseModel):
-    """What a loop guard needs to carry a run's loop state into a continuation.
-
-    Hashes and tool names only. Nothing supplies one yet; `LoopGuard.resume_from`
-    is where a continuation will.
-    """
-
-    model_config = ConfigDict(frozen=True)
-
-    steps: tuple[_StepSnapshot, ...]
-    counted_steps: int
-    results_pending: bool
-    warned: bool
+def carried_loop(ctx: RunContext[AgentDeps]) -> LoopSnapshot | None:
+    """The loop state of the parked run this run continues, if there is one."""
+    carried = ctx.deps.carried_counts
+    return None if carried is None else carried.loop
 
 
 @dataclass
@@ -140,6 +112,8 @@ class LoopGuard(DetectLoops[AgentDeps]):
 
     resume_from: Callable[[RunContext[AgentDeps]], LoopSnapshot | None] | None = None
     """Where a continuing run's earlier loop state comes from, if it has any."""
+    live: LiveRunCounts | None = None
+    """Where each run's guard is kept, by run id, so a park can read its state."""
 
     @classmethod
     def for_spec(
@@ -147,6 +121,7 @@ class LoopGuard(DetectLoops[AgentDeps]):
         spec: LoopGuardSpec,
         *,
         resume_from: Callable[[RunContext[AgentDeps]], LoopSnapshot | None] | None = None,
+        live: LiveRunCounts | None = None,
     ) -> Self:
         """The guard for an agent's `loop_guard` settings.
 
@@ -162,6 +137,7 @@ class LoopGuard(DetectLoops[AgentDeps]):
             window=max(10, 3 * repeats, 2 * cycles),
             action=_WarnThenStop(),
             resume_from=resume_from,
+            live=live,
         )
         if spec.within_response:
             return guard
@@ -191,6 +167,8 @@ class LoopGuard(DetectLoops[AgentDeps]):
             ]
             fresh._counted_steps = snapshot.counted_steps
             fresh._results_pending = snapshot.results_pending
+        if self.live is not None:
+            self.live.add_loop(ctx.run_id, fresh)
         return fresh
 
     async def before_model_request(
@@ -217,10 +195,10 @@ class LoopGuard(DetectLoops[AgentDeps]):
         assert isinstance(action, _WarnThenStop)
         return LoopSnapshot(
             steps=tuple(
-                _StepSnapshot(
+                StepSnapshot(
                     timestamp=step.timestamp,
                     calls=tuple(
-                        _CallSnapshot(
+                        CallSnapshot(
                             tool_name=call.tool_name,
                             tool_call_id=call.tool_call_id,
                             fingerprint=call.fingerprint,

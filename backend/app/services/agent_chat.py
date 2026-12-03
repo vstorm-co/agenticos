@@ -802,6 +802,7 @@ class ChatAgentRunner:
                 if isinstance(message_history, ModelHistory)
                 else None,
                 history_provenance=prepared.history_provenance,
+                live=prepared.stash.live,
             )
             if status is RunStatus.COMPLETED:
                 partial_reason = _partial_reason(result)

@@ -1224,7 +1224,7 @@ class TestATurnThatFinished:
             ) as agent_run:
                 await kwargs["stream"](agent_run)
             assert agent_run.result is not None
-            status, _, _, paused = _classify_output(agent_run.result, parked={})
+            status, _, _, paused = _classify_output(agent_run.result, parked={}, live=None)
             assert status is RunStatus.AWAITING_ANSWER
             assert paused is not None and tuple(paused.questions) == turn.questions
             return turn

@@ -31,6 +31,7 @@ from pydantic_ai.messages import ModelMessage
 from pydantic_ai.tools import DeferredToolResults
 from pydantic_ai.workspaces import Workspace
 
+from app.agents.run_counts import CarriedRunCounts, LiveRunCounts
 from app.agents.spec import DelegationMode, SubagentRef
 from app.db.models.agent_run import PartialReason
 from app.db.vector_tables import VectorScope
@@ -461,6 +462,7 @@ class ParkedDelegation:
     messages: list[dict[str, Any]]
     spent: DelegationSpend
     started_at: datetime | None
+    run_counts: CarriedRunCounts | None = None
 
 
 @dataclass(frozen=True)
@@ -493,6 +495,8 @@ class ResumedDelegation:
     level - each level gets its own, and a nested delegate's are reached the same
     way one level further in.
     """
+    run_counts: CarriedRunCounts | None = None
+    """What this delegate had counted when it parked, so it goes on from there."""
 
 
 @dataclass
@@ -519,6 +523,9 @@ class DelegationStash:
     enclosing `task` call when the run ends, and seeds each level's fresh registry
     from the same key on the resume.
     """
+
+    live: LiveRunCounts = field(default_factory=LiveRunCounts, repr=False)
+    """The counting capabilities of every run in the tree, by run id."""
 
     mirage_authorities: dict[str, str] = field(default_factory=dict)
     restoring_mirage: bool = False

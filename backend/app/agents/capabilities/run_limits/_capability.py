@@ -32,7 +32,7 @@ from pydantic_ai_harness import ToolBudgets
 
 from app.agents.capabilities.approval import ApprovalGate
 from app.agents.deps import AgentDeps
-from app.agents.run_counts import ToolBudgetCounts
+from app.agents.run_counts import LiveRunCounts, ToolBudgetCounts
 
 
 class RunLimitsConfig(BaseModel):
@@ -77,6 +77,8 @@ class RunToolBudgets(ToolBudgets[AgentDeps]):
 
     resume_from: Callable[[RunContext[AgentDeps]], ToolBudgetCounts | None] | None = None
     """Where a continuing run's earlier counts come from, if it has any."""
+    live: LiveRunCounts | None = None
+    """Where each run's budgets are kept, by run id, so a park can read their counts."""
 
     def get_ordering(self) -> CapabilityOrdering:
         return CapabilityOrdering(wraps=[ApprovalGate])
@@ -88,6 +90,8 @@ class RunToolBudgets(ToolBudgets[AgentDeps]):
         if carried is not None:
             fresh._calls = Counter(carried.calls)
             fresh._ran = dict(carried.ran)
+        if self.live is not None:
+            self.live.add_budgets(ctx.run_id, fresh)
         return fresh
 
     def snapshot(self) -> ToolBudgetCounts:
@@ -114,3 +118,9 @@ class RunToolBudgets(ToolBudgets[AgentDeps]):
             # The harness hands the slot back; a parked call keeps it.
             self._calls[call.tool_name] += 1
             raise
+
+
+def carried_budgets(ctx: RunContext[AgentDeps]) -> ToolBudgetCounts | None:
+    """The tool budgets of the parked run this run continues, if there is one."""
+    carried = ctx.deps.carried_counts
+    return None if carried is None else carried.tool_budgets

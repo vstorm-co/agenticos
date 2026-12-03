@@ -677,6 +677,13 @@ class DelegationJournal:
                 messages=[] if history is None else without_ephemeral(list(json.loads(history))),
                 spent=self._carried_for_park(delegation),
                 started_at=self._span_start(delegation, handle),
+                # A suspension without a result leaves the handle no usage, and then
+                # nothing is carried: a guessed count would grant or refuse a limit.
+                run_counts=(
+                    None
+                    if handle is None or handle.usage is None
+                    else self.runtime.stash.live.snapshot(handle.run_id, handle.usage)
+                ),
             )
         )
 

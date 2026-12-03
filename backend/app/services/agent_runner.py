@@ -76,6 +76,7 @@ from pydantic import (
 from pydantic_ai import Agent as PydanticAgent
 from pydantic_ai import ToolReturn
 from pydantic_ai.agent import AgentRealtime
+from pydantic_ai.capabilities import AbstractCapability
 from pydantic_ai.exceptions import ModelAPIError
 from pydantic_ai.messages import (
     ModelMessage,
@@ -95,8 +96,9 @@ from pydantic_ai.run import AgentRun as AgentIteration
 from pydantic_ai.run import AgentRunResult
 from pydantic_ai.tools import DeferredToolRequests, DeferredToolResults, ToolApproved
 from pydantic_ai.toolsets import AbstractToolset
-from pydantic_ai.usage import UsageLimits
+from pydantic_ai.usage import RunUsage, UsageLimits
 from pydantic_ai.workspaces import Workspace, WorkspaceUnavailableError
+from pydantic_ai_harness import WrapUpAtLimits
 from pydantic_ai_harness.ask_user import DECLINED, ask_user_result
 from pydantic_ai_harness.ask_user import TOOL_NAME as ASK_USER_TOOL
 from pydantic_ai_harness.guardrails import GuardrailResult
@@ -190,6 +192,7 @@ from app.agents.capabilities.planning import (
     put_down,
     still_open,
 )
+from app.agents.capabilities.run_limits import RUN_LIMITS_CAPABILITY_ID
 from app.agents.capabilities.sandbox import (
     SHARED_SCOPES,
     WORKSPACE_RESOURCE,
@@ -257,6 +260,13 @@ from app.agents.observability import current_trace_id
 from app.agents.person_briefing import Person, with_person
 from app.agents.routine_actions import RoutineToolCheck
 from app.agents.routine_authority import RoutineCheck, guard_for
+from app.agents.run_counts import (
+    RUN_COUNTS_RESOURCE,
+    CarriedRunCounts,
+    LiveRunCounts,
+    carried_usage,
+    forces_final_answer,
+)
 from app.agents.runtime_questions import RuntimeQuestionsCallback
 from app.agents.spec import (
     AgentSpec,
@@ -1033,6 +1043,14 @@ class DelegationFrame(BaseModel):
             "start across every segment so far; null when none was ever stamped"
         ),
     )
+    run_counts: CarriedRunCounts | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description=(
+            "What this delegate had counted when it stopped, so it goes on from its own "
+            "limits. Null when its usage was not known, and for a frame written before this existed"
+        ),
+    )
     delegations: list[DelegationFrame] = Field(
         default_factory=list, description="Delegations this delegate had itself parked on"
     )
@@ -1332,6 +1350,15 @@ class PausedRunState(BaseModel):
             "`PlanItem`. Re-seeded into a fresh store on resume so a run that parked "
             "mid-plan does not resume with an empty checklist. Empty for a run "
             "without the capability, and for one parked before this existed"
+        ),
+    )
+    run_counts: CarriedRunCounts | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description=(
+            "What the run had counted when it parked - steps, tool calls, tool budgets, "
+            "the loop detector - so the continuation goes on from it instead of getting "
+            "its limits back. Null for a run parked before this existed, which carried nothing"
         ),
     )
     generated_files: list[str] = Field(
@@ -1672,6 +1699,7 @@ def _delegation_frames(
                 billed_cache_write_tokens=entry.spent.billed_cache_write_tokens,
                 billed_cost_is_partial=entry.spent.billed_has_unpriced_models,
                 started_at=entry.started_at,
+                run_counts=entry.run_counts,
                 delegations=frames(by_parent.get(entry.task_id, [])),
                 dynamic_specialists=specialists(entry.tool_call_id),
             )
@@ -1849,6 +1877,7 @@ def _resume_plan(state: PausedRunState, decided_args: Mapping[str, dict[str, Any
                 task_id=frame.task_id,
                 messages=ModelMessagesTypeAdapter.validate_python(frame.messages),
                 results=level(frame.delegations, by_delegation.get(frame.task_id, [])),
+                run_counts=frame.run_counts,
             )
             # Seeded only for a continued delegate, and keyed by the `task` call it
             # was delegated from - which is what its own `build_delegation` reads back
@@ -2191,9 +2220,13 @@ class PreparedRun:
                 deferred_tool_results=deferred_tool_results,
                 usage_limits=self.built.usage_limits,
                 workspace=self._workspace(),
-                capabilities=self._channel_references(
-                    message_history, has_current_prompt=user_prompt is not None
-                ),
+                usage=self._continuation(),
+                capabilities=[
+                    *self._channel_references(
+                        message_history, has_current_prompt=user_prompt is not None
+                    ),
+                    *self._forced_answer(),
+                ],
             )
 
     @asynccontextmanager
@@ -2246,9 +2279,13 @@ class PreparedRun:
                 deferred_tool_results=deferred_tool_results,
                 usage_limits=self.built.usage_limits,
                 workspace=self._workspace(),
-                capabilities=self._channel_references(
-                    message_history, has_current_prompt=user_prompt is not None
-                ),
+                usage=self._continuation(),
+                capabilities=[
+                    *self._channel_references(
+                        message_history, has_current_prompt=user_prompt is not None
+                    ),
+                    *self._forced_answer(),
+                ],
             ) as iteration:
                 yield iteration
 
@@ -2301,6 +2338,44 @@ class PreparedRun:
                 provider_session=provider_session, audio_retention="transcript_only"
             ) as session:
                 yield session
+
+    def _carried(self) -> CarriedRunCounts | None:
+        """What the parked run this one continues had counted, if this is a continuation."""
+        carried = self.built.deps.carried_counts
+        return carried if isinstance(carried, CarriedRunCounts) else None
+
+    def _continuation(self) -> RunUsage | None:
+        """The usage a continuation starts from, so its limits go on where the park left them.
+
+        Seeded into the run rather than kept on the side: `UsageLimits`, the wrap-up
+        and the remaining-steps report all read the run's own usage. Billing does
+        not - tokens and money come from the ledger, which the seed never touches.
+        """
+        carried = self._carried()
+        if carried is None:
+            return None
+        limits = self.built.usage_limits
+        return carried_usage(
+            carried, request_limit=limits.request_limit, tool_calls_limit=limits.tool_calls_limit
+        )
+
+    def _forced_answer(self) -> list[AbstractCapability[Any]]:
+        """The wrap-up a run needs when it parked on its last allowed request.
+
+        Its one remaining request answers with tools off, so it cannot park again.
+        An agent with `run_limits` has the capability already.
+        """
+        carried = self._carried()
+        limits = self.built.usage_limits
+        if carried is None or not forces_final_answer(
+            carried, request_limit=limits.request_limit, tool_calls_limit=limits.tool_calls_limit
+        ):
+            return []
+        has_it = any(
+            binding.id == RUN_LIMITS_CAPABILITY_ID and binding.enabled
+            for binding in self.spec.capabilities
+        )
+        return [] if has_it else [WrapUpAtLimits()]
 
     def _workspace(self) -> Workspace | None:
         """The workspace this run works in: the one the runner opened, if any.
@@ -2425,11 +2500,13 @@ def _classify_output(
     history_revision: int | None = None,
     history_frontier: HistoryCheckpointFrontier | None = None,
     history_provenance: HistoryProvenance | None = None,
+    live: LiveRunCounts | None,
 ) -> tuple[RunStatus, str, dict[str, Any] | None, PausedRunState | None]:
     """The terminal status a finished run reaches, and what it carries there.
 
     The success half of both run surfaces - the batch runner's `_run` and the
-    chat runner - which have to move in lockstep: a `DeferredToolRequests` output
+    chat runner - which have to move in lockstep (`live` has no default for that
+    reason: a surface that forgot it would park without its run's counts): a `DeferredToolRequests` output
     is a run parked on an approval, and a new `PausedRunState` field or a change to
     how a park is recorded belongs in one place rather than two copies. Anything
     else is the completed answer: its text, and - for an agent that answers in
@@ -2447,6 +2524,7 @@ def _classify_output(
         paused = PausedRunState(
             messages=dump_messages(result.all_messages()),
             tool_call_ids=parked,
+            run_counts=None if live is None else live.snapshot(result.run_id, result.usage),
             questions=questions,
             guardrail_revision=history_revision,
             history_frontier=history_frontier,
@@ -3575,6 +3653,7 @@ def _delegate_builder(
             coding_available=_coding_available(delegation.computer_resources),
         )
         own_resources = dict(resources)
+        own_resources[RUN_COUNTS_RESOURCE] = delegation.stash.live
         if any(_computer_requirements(spec)):
             own_resources.update(delegation.computer_resources)
         from app.services.conversation_environment_delegates import (
@@ -5788,6 +5867,7 @@ class AgentRunnerService:
         )
         if runtime is not None:
             resources[SUBAGENT_RUNTIME_RESOURCE] = runtime
+        resources[RUN_COUNTS_RESOURCE] = stash.live
         # The versions the run could answer from: its own and its specialists'. A
         # resumed run serves what its lines say now, which may be newer than what it
         # started on, so it keeps both.
@@ -9014,6 +9094,7 @@ class AgentRunnerService:
         prepared.admitted_as.conversation_task_id = state.admitted_as.conversation_task_id
         prepared.built.deps.conversation_task_id = state.admitted_as.conversation_task_id
         prepared.built.deps.generated_files.update(state.generated_files)
+        prepared.built.deps.carried_counts = state.run_counts
         prepared.built.deps.code_continuations.checkpoints.update(state.code_checkpoints)
         prepared.built.deps.code_continuations.native_tools = _native_approval_tools(state)
         if can_ask:
@@ -9912,6 +9993,7 @@ class AgentRunnerService:
                 if isinstance(message_history, ModelHistory)
                 else None,
                 history_provenance=prepared.history_provenance,
+                live=prepared.stash.live,
             )
             if status is RunStatus.COMPLETED:
                 partial_reason = _partial_reason(result)

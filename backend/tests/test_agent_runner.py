@@ -37,7 +37,7 @@ from pydantic_ai.models import Model
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.models.test import TestModel
 from pydantic_ai.tools import DeferredToolRequests
-from pydantic_ai.usage import RequestUsage
+from pydantic_ai.usage import RequestUsage, RunUsage
 from pydantic_ai.workspaces import LocalWorkspaceBackend, Workspace, WorkspaceRef
 from pydantic_ai_backends import StateBackend
 from pydantic_ai_harness.ask_user import DECLINED
@@ -4259,7 +4259,8 @@ class TestParking:
         prepared = _prepared()
         prepared.built.deps.ask_questions = None
         prepared.approvals.parked = {"approval-1": "call-1"}
-        result = MagicMock(output=DeferredToolRequests())
+        result = MagicMock(output=DeferredToolRequests(), run_id="run-1")
+        result.usage = RunUsage(requests=2, tool_calls=1)
         result.all_messages = MagicMock(return_value=[])
         prepared.built.agent.run = AsyncMock(return_value=result)
 
@@ -4280,6 +4281,8 @@ class TestParking:
             "channel_context": "",
             "channel_authors": {},
             "tool_call_ids": {"approval-1": "call-1"},
+            # What the run had counted, so the continuation goes on from it.
+            "run_counts": {"requests": 2, "tool_calls": 1, "tool_budgets": None, "loop": None},
             # No question asked, so nothing waits on an answer (#2064).
             "questions": [],
             # A run that delegated nothing parks with an empty tree, which is what
@@ -8797,7 +8800,7 @@ class TestParkedQuestions:
         result = MagicMock(output=DeferredToolRequests(calls=[call]))
         result.all_messages = MagicMock(return_value=[])
 
-        status, output, _, paused = _classify_output(result, parked={})
+        status, output, _, paused = _classify_output(result, parked={}, live=None)
 
         assert (status, output) == (RunStatus.AWAITING_ANSWER, "")
         assert paused is not None and paused.questions == ["ask-1"]
@@ -8807,7 +8810,7 @@ class TestParkedQuestions:
         result = MagicMock(output=DeferredToolRequests(calls=[call]))
         result.all_messages = MagicMock(return_value=[])
 
-        status, _, _, paused = _classify_output(result, parked={"approval-1": "call-1"})
+        status, _, _, paused = _classify_output(result, parked={"approval-1": "call-1"}, live=None)
 
         assert status is RunStatus.AWAITING_APPROVAL
         assert paused is not None and paused.questions == ["ask-1"]
@@ -11845,7 +11848,11 @@ def test_the_parked_payload_carries_the_history_revision():
     result.all_messages.return_value = []
     frontier = HistoryCheckpointFrontier(summary_ordinal=2, message_ordinal=4)
     _, _, _, state = _classify_output(
-        result, parked={"approval-1": "send-1"}, history_revision=7, history_frontier=frontier
+        result,
+        parked={"approval-1": "send-1"},
+        history_revision=7,
+        history_frontier=frontier,
+        live=None,
     )
     assert state is not None
     assert state.model_dump(mode="json")["guardrail_revision"] == 7
