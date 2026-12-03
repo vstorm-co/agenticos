@@ -126,9 +126,10 @@ function appTaskFileAccess(taskId: string, path: string): FileAccess {
       prepareHtmlFilePreview(
         path,
         await readAppTaskText(taskId, path),
-        // A delivered file stands alone: there is no folder beside it to resolve assets in.
-        () => Promise.reject(new Error("not found")),
-        () => Promise.reject(new Error("not found")),
+        // `<file id>/style.css` names the file the same run delivered as `style.css`:
+        // the task resolves it beside this one, and refuses any other name.
+        (asset) => readAppTaskText(taskId, asset),
+        (asset) => readAppTaskBytes(taskId, asset),
       ),
     readBytes: () => readAppTaskBytes(taskId, path),
     download: async () => {

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ArtifactFrame } from "./artifact-frame";
 import type { OpenTask } from "@/hooks/use-artifact-actions";
 import { apiClient } from "@/lib/api-client";
+import * as presentedFile from "@/lib/presented-file";
 import { ApiError } from "@/lib/api-error";
 import { appTaskFileFixture, appTaskFixture } from "@/test-utils/app-task";
 import type { ArtifactActionView, ArtifactVersion } from "@/types/artifact";
@@ -77,11 +78,17 @@ const RESULT = appTaskFileFixture({
 const TASK = appTaskFixture({ state: { step: 1 }, inputs: [CONTRACT], deliverables: [RESULT] });
 const OPEN: OpenTask = { task: TASK, projectName: "Legal" };
 
-function page(task: OpenTask | null = OPEN) {
+function page(task: OpenTask | null = OPEN, onTaskRun?: (taskId: string) => void) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const tree = (open: OpenTask | null) => (
     <QueryClientProvider client={client}>
-      <ArtifactFrame artifactId="a1" versionId={null} title="Q3 page" task={open} />
+      <ArtifactFrame
+        artifactId="a1"
+        versionId={null}
+        title="Q3 page"
+        task={open}
+        onTaskRun={onTaskRun}
+      />
     </QueryClientProvider>
   );
   const view = render(tree(task));
@@ -289,6 +296,50 @@ describe("the App task beside a page", () => {
       expect(replies().at(-1)).toMatchObject({ ok: true, value: null });
     });
 
+    it("opens a file in the console's viewer, one question to the person at a time", async () => {
+      vi.spyOn(apiClient, "get").mockResolvedValue({
+        scope: "project",
+        backend: "state",
+        items: [],
+      });
+      const { frame, replies } = page();
+      await ask(frame, { op: "open", file: "f1" });
+      expect(replies().at(-1)).toMatchObject({ ok: true, value: null });
+      await settle();
+      expect(screen.getByRole("dialog", { name: /contract\.pdf/ })).toBeInTheDocument();
+      say(frame, { type: "agenticos:task-request", n: "n1", id: "q2", op: "open", file: "f1" });
+      await settle();
+      expect(replies().at(-1)).toMatchObject({ id: "q2", ok: false, reason: "busy" });
+      fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+      await settle();
+      expect(screen.queryByRole("dialog")).toBeNull();
+      await ask(frame, { op: "choose", field: "contract", multiple: false });
+      expect(screen.getByRole("dialog", { name: "Choose a file" })).toBeInTheDocument();
+    });
+
+    it("downloads a file, and says when it could not", async () => {
+      const download = vi
+        .fn<() => Promise<void>>()
+        .mockResolvedValueOnce(undefined)
+        .mockRejectedValueOnce(new Error("gone"));
+      vi.spyOn(presentedFile, "presentedFileAccess").mockReturnValue({
+        download,
+      } as unknown as ReturnType<typeof presentedFile.presentedFileAccess>);
+      const { frame, replies } = page();
+      await ask(frame, { op: "open", file: "f1", download: true });
+      expect(replies().at(-1)).toMatchObject({ ok: true, value: null });
+      await ask(frame, { op: "open", file: "f1", download: true });
+      expect(replies().at(-1)).toMatchObject({ ok: false, reason: "failed" });
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
+    it("says when taking an input out failed", async () => {
+      vi.spyOn(apiClient, "delete").mockRejectedValue(new Error("offline"));
+      const { frame, replies } = page();
+      await ask(frame, { op: "remove", file: "f1" });
+      expect(replies().at(-1)).toMatchObject({ ok: false, reason: "failed" });
+    });
+
     it("opens only a file of the task that is still there", async () => {
       const gone = appTaskFileFixture({ id: "g1", available: false });
       const { frame, replies } = page({ ...OPEN, task: { ...TASK, inputs: [CONTRACT, gone] } });
@@ -331,6 +382,34 @@ describe("the App task beside a page", () => {
       const { frame, sent } = page({ ...OPEN, task: { ...TASK, can_continue: false } });
       say(frame, RUN);
       expect(rejected(sent)).toEqual([expect.objectContaining({ reason: "no_task" })]);
+    });
+
+    it("has its task read again each time its run moves", async () => {
+      vi.spyOn(apiClient, "post").mockResolvedValue({ run_id: "run1", status: "pending" });
+      vi.spyOn(apiClient, "get").mockResolvedValue({
+        status: "running",
+        finished: false,
+        paused: false,
+        run_path: null,
+        output_text: null,
+        output_structured: null,
+        error_message: null,
+        task_id: "t1",
+        files: [],
+        delivering: false,
+      });
+      const onTaskRun = vi.fn();
+      const { frame } = page(OPEN, onTaskRun);
+      say(frame, RUN);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(500);
+      });
+      await act(async () => fireEvent.click(screen.getByRole("button", { name: "Run" })));
+      onTaskRun.mockClear();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5000);
+      });
+      expect(onTaskRun).toHaveBeenCalledWith("t1");
     });
 
     it("says where its files go, and starts in the task under one key", async () => {

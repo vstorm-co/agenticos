@@ -195,9 +195,10 @@ export function useAppTaskBridge({ frame, nonce, enabled, open, fileFields, aski
       waiting.current = null;
       setChoosing(null);
       asking.release("file");
-      if (asked === null) return;
-      if (files === null) refuse(asked.generation, asked.id, "cancelled");
-      else reply(asked.generation, asked.id, files.map(pageFile));
+      if (asked !== null && files === null) refuse(asked.generation, asked.id, "cancelled");
+      else if (asked !== null && files !== null) {
+        reply(asked.generation, asked.id, files.map(pageFile));
+      }
     },
     [asking, reply, refuse],
   );

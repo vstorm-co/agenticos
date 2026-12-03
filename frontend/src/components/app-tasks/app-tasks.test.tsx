@@ -348,6 +348,51 @@ describe("a Project's Workflow runs", () => {
     await waitFor(() => expect(String(get.mock.calls.at(-1)?.[0])).not.toContain("status="));
   });
 
+  it("narrows by the first day, and turns to the next page", async () => {
+    const get = serve({ "/projects/p1/tasks": { items: [summary], total: 120 } });
+    wrapped(<ProjectWorkflowRuns project={project} />);
+    await screen.findByRole("button", { name: /Q3/ });
+    await userEvent.type(screen.getByLabelText("From"), "2026-11-01");
+    await waitFor(() =>
+      expect(String(get.mock.calls.at(-1)?.[0])).toContain(
+        `since=${encodeURIComponent("2026-11-01T00:00:00Z")}`,
+      ),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Next page" }));
+    await waitFor(() => expect(String(get.mock.calls.at(-1)?.[0])).toContain("skip=50"));
+  });
+
+  it("says when a task cannot be opened", async () => {
+    serve({ "/projects/p1/tasks": { items: [summary], total: 1 } });
+    vi.spyOn(apiClient, "get").mockImplementation(async (path: string) => {
+      if (path.startsWith("/projects/p1/tasks")) return { items: [summary], total: 1 };
+      throw new Error("This task is no longer yours to read");
+    });
+    wrapped(<ProjectWorkflowRuns project={project} />);
+    await userEvent.click(await screen.findByRole("button", { name: /Q3/ }));
+    expect(await screen.findByText("This task is no longer yours to read")).toBeInTheDocument();
+  });
+
+  it("deletes a task its creator may delete, and says when that failed", async () => {
+    serve({
+      "/projects/p1/tasks": { items: [summary], total: 1 },
+      "/app-tasks/t1": { ...detail, can_delete: true },
+    });
+    const remove = vi
+      .spyOn(apiClient, "delete")
+      .mockRejectedValueOnce(new Error("Try again"))
+      .mockResolvedValue(undefined);
+    wrapped(<ProjectWorkflowRuns project={project} />);
+    await userEvent.click(await screen.findByRole("button", { name: /Q3/ }));
+    await userEvent.click(await screen.findByRole("button", { name: "Delete task" }));
+    const confirm = await screen.findByRole("dialog", { name: /Delete "Q3/ });
+    await userEvent.click(within(confirm).getByRole("button", { name: "Delete task" }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    await userEvent.click(within(confirm).getByRole("button", { name: "Delete task" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(remove).toHaveBeenCalledWith("/app-tasks/t1");
+  });
+
   it("says when nothing has run, and when nothing matches", async () => {
     serve({ "/projects/p1/tasks": { items: [], total: 0 } });
     wrapped(<ProjectWorkflowRuns project={project} />);

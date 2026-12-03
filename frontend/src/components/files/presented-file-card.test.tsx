@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 
 import { apiClient } from "@/lib/api-client";
@@ -126,4 +127,14 @@ it("matches a listing that spells the path with its mount root", () => {
   expect(listedEntry(items, "out/report.pdf")?.path).toBe("/workspace/out/report.pdf");
   expect(listedEntry(items, "/workspace/report.pdf")?.path).toBe("/workspace/report.pdf");
   expect(listedEntry(items, "missing.pdf")).toBeNull();
+});
+
+it("opens the file in the console's viewer, and closes it", async () => {
+  vi.mocked(apiClient.get).mockResolvedValue(listing(["Quotes/proposal.xlsx"]));
+  vi.mocked(apiClient.raw).mockResolvedValue(new Response("x"));
+  show();
+  await userEvent.click(await screen.findByRole("button", { name: "Open" }));
+  expect(await screen.findByRole("dialog", { name: /proposal\.xlsx/ })).toBeInTheDocument();
+  await userEvent.keyboard("{Escape}");
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 });
