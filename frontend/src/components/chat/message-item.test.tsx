@@ -121,6 +121,7 @@ function item(
   props: {
     agent?: Agent;
     onRegenerate?: () => void;
+    latest?: boolean;
     onFork?: (messageId: string) => void;
     groupPosition?: "first" | "middle" | "last" | "single";
     continuesTurn?: boolean;
@@ -548,19 +549,23 @@ describe("the ordered timeline", () => {
     expect(queryByText("Asked you")).not.toBeInTheDocument();
   });
 
-  it("keeps live reasoning behind the activity disclosure", () => {
+  it("keeps live reasoning behind the activity disclosure, and shows it once opened", () => {
     const parts: ChatMessage["parts"] = [{ id: "p-1", type: "thinking", content: "Checking." }];
     const { container, unmount } = item({ parts, isStreaming: true, content: "" });
     const toggle = screen.getByRole("button", { name: /Working/ });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(container.querySelector("details")).toBeNull();
+    expect(screen.queryByText("Checking.")).toBeNull();
     fireEvent.click(toggle);
-    expect(container.querySelector("details")).not.toHaveAttribute("open");
+    expect(screen.getByText("Checking.")).toBeVisible();
     unmount();
     const closed = item({ parts, isStreaming: false });
-    expect(closed.container.querySelector("details")).toBeNull();
+    expect(screen.queryByText("Checking.")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Thought about it" }));
-    expect(closed.container.querySelector("details")).not.toHaveAttribute("open");
+    // The fold's own label names the thoughts; no second row repeats it.
+    expect(screen.getByText("Checking.")).toBeVisible();
+    expect(screen.getAllByText("Thought about it")).toHaveLength(1);
+    expect(container.querySelector("details")).toBeNull();
+    expect(closed.container.querySelector("details")).toBeNull();
   });
 
   it("shows a concise answer receipt with one disclosure for its full question", async () => {
@@ -577,7 +582,7 @@ describe("the ordered timeline", () => {
     );
   });
 
-  it("leaves the reasoning closed once something newer is streaming", async () => {
+  it("leaves the reasoning folded once something newer is streaming", async () => {
     const reduced = vi.spyOn(motion, "prefersReducedMotion").mockReturnValue(true);
     const { container } = item({
       isStreaming: true,
@@ -589,8 +594,9 @@ describe("the ordered timeline", () => {
     });
     expect(container.querySelector("details")).toBeNull();
     expect(await screen.findByText("Thirty")).toBeVisible();
+    expect(screen.queryByText("Checking.")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Thought about it" }));
-    expect(container.querySelector("details")).not.toHaveAttribute("open");
+    expect(screen.getByText("Checking.")).toBeVisible();
     reduced.mockRestore();
   });
 
@@ -1771,6 +1777,16 @@ describe("phone message actions", () => {
   it("does not offer a toggle before the streamed turn finishes", () => {
     item({ isStreaming: true });
     expect(screen.queryByRole("button", { name: "More" })).toBeNull();
+  });
+
+  it("keeps the latest answer's actions in view instead of behind a toggle", () => {
+    item({}, { latest: true, onRegenerate: vi.fn() });
+    expect(screen.queryByRole("button", { name: "More" })).toBeNull();
+    const regenerate = screen.getByRole("button", { name: "Regenerate response" });
+    const row = regenerate.parentElement!;
+    // Shown on a phone, and not left to hover on a wider screen.
+    expect(row.className).not.toContain("max-sm:hidden");
+    expect(row.className).toContain("[&_button]:opacity-100");
   });
 });
 

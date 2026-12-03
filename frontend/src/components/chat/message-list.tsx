@@ -287,6 +287,7 @@ export function MessageList({
             request={pins ? undefined : row.request}
             onFork={onFork}
             forkingMessageId={forkingMessageId}
+            latest={index === lastAssistantIndex && !message.isStreaming}
             onRegenerate={
               onRegenerate && index === lastAssistantIndex && !message.isStreaming
                 ? regenerateLast

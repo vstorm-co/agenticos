@@ -110,6 +110,12 @@ interface MessageItemProps {
    */
   turnUsage?: TurnUsage;
   onRegenerate?: () => void;
+  /**
+   * The conversation's latest finished answer. Its actions stay in view, as
+   * the next thing somebody does is copy, rate or retry it; every earlier
+   * turn keeps them on hover, or behind its "More" button on a phone.
+   */
+  latest?: boolean;
   /** Fork the conversation at a message, given its id; absent where the reader may not (#2762). */
   onFork?: (messageId: string) => void;
   forkingMessageId?: string | null;
@@ -132,6 +138,7 @@ export const MessageItem = memo(function MessageItem({
   endsTurn = true,
   turnUsage,
   onRegenerate,
+  latest = false,
   onFork,
   forkingMessageId = null,
   pins,
@@ -282,7 +289,7 @@ export const MessageItem = memo(function MessageItem({
           switched agents mid-way says so, instead of relabelling the whole thread
           with whatever is selected now. The version, where the transcript
           recorded one, because this turn was answered by one frozen spec. */}
-      {(!continuesTurn || canShowActions) && (
+      {(!continuesTurn || (canShowActions && !latest)) && (
         <div
           className={cn(
             "flex items-center gap-2",
@@ -313,7 +320,7 @@ export const MessageItem = memo(function MessageItem({
               )}
             </span>
           )}
-          {canShowActions && (
+          {canShowActions && !latest && (
             <button
               type="button"
               aria-label={tc("showMore")}
@@ -525,7 +532,9 @@ export const MessageItem = memo(function MessageItem({
             className={cn(
               "flex flex-wrap items-center gap-0.5 max-sm:[&_button]:opacity-100",
               isUser && "flex-row-reverse",
-              !actionsOpen && "max-sm:hidden",
+              // Outranks each button's own `sm:opacity-0`: element under a class.
+              latest && "[&_button]:opacity-100",
+              !actionsOpen && !latest && "max-sm:hidden",
             )}
           >
             {/* When and what it cost, as one quiet group before the actions. */}
