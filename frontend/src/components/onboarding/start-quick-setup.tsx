@@ -28,7 +28,7 @@ import { apiClient } from "@/lib/api-client";
 import { getErrorMessage } from "@/lib/api-error";
 import { useRouter } from "@/lib/locale-navigation";
 import { locales } from "@/lib/locales";
-import { usableForAgents } from "@/lib/model-profiles";
+import { choosableForOthers, usableForAgents } from "@/lib/model-profiles";
 import { exampleChat, type Onboarding, type StartGoal } from "@/lib/onboarding-api";
 import {
   checkCompanyName,
@@ -56,6 +56,10 @@ import {
 import { ExampleTasks, LanguageStep, RoleStep, TypedAnswer } from "./start-quick-steps";
 import { StartModels } from "./start-models";
 import { StartSubscriptions } from "./start-subscriptions";
+import { SubscriptionModelForm } from "@/components/agents/subscription-model-form";
+import { useSavedChatControls } from "@/hooks/use-saved-chat-controls";
+import { useSubscriptionAccounts } from "@/hooks/use-subscription-accounts";
+import { SUBSCRIPTION_PROVIDERS, subscriptionBelongsTo } from "@/lib/subscription-accounts-api";
 import { StartTypedMessage } from "./start-typed-message";
 import styles from "./start-quick-setup.module.css";
 
@@ -280,7 +284,12 @@ function AiStep({ onSent, onDone }: { onSent: () => void; onDone: () => void }) 
           <AgentTurn>
             <p>{t(`intro.${way}`)}</p>
             <div className={styles.card}>
-              {way === "subscription" && <StartSubscriptions />}
+              {way === "subscription" && (
+                <>
+                  <StartSubscriptions />
+                  <SubscriptionModel />
+                </>
+              )}
               {way === "key" && <StartModels kind="hosted" scopeNote={false} />}
               {way === "local" && <StartModels kind="local" scopeNote={false} />}
             </div>
@@ -325,6 +334,34 @@ function AiStep({ onSent, onDone }: { onSent: () => void; onDone: () => void }) 
         </Replies>
       </Dock>
     </>
+  );
+}
+
+/**
+ * A signed-in subscription is an account, not yet a model: the chat runs on a
+ * profile made from one of its models. Offered once an account is connected,
+ * like the chat's model picker does, and kept as this person's chat model so
+ * the first task runs on it.
+ */
+function SubscriptionModel() {
+  const t = useTranslations("start.quick.ai");
+  const accounts = useSubscriptionAccounts().accounts.data?.items ?? [];
+  const saved = useSavedChatControls();
+  const provider = SUBSCRIPTION_PROVIDERS.find((candidate) =>
+    accounts.some(
+      (account) =>
+        subscriptionBelongsTo(account, candidate) && !account.disabled && !account.unavailable,
+    ),
+  );
+  if (provider === undefined) return null;
+  return (
+    <div className="space-y-3 border-t pt-4">
+      <p className="text-sm font-medium">{t("pickModel")}</p>
+      <SubscriptionModelForm
+        provider={provider}
+        onCreated={(profile) => saved.update({ modelProfileId: profile.id })}
+      />
+    </div>
   );
 }
 
@@ -392,12 +429,22 @@ function TaskStep({ data, onConnect }: { data: Onboarding; onConnect: () => void
   const organizationPending = pending("organization");
   const personalPending = !data.completed;
   const { profiles, loaded } = useModelProfiles();
-  const starterModel =
-    data.can_prepare && data.agents.length === 0 ? profiles.find(usableForAgents) : undefined;
+  const saved = useSavedChatControls();
+  // The starter is prepared only on a model the platform may choose for others;
+  // the server refuses one that reaches somebody's subscription.
+  const shared = profiles.find((profile) => choosableForOthers(profile, profiles));
+  const starterModel = data.can_prepare && data.agents.length === 0 ? shared : undefined;
+  // A subscription answers its own person's chats: a turn that brings it
+  // publishes the starter for it, so the examples run on it.
+  const own =
+    shared === undefined
+      ? profiles.find((profile) => usableForAgents(profile) && profile.signs_in === true)
+      : undefined;
   const settingsReady = (!appAdmin || deployment.settings !== null) && loaded;
   const agent = data.agents.at(0);
   const preparing = starterModel !== undefined && agent === undefined;
-  const noModel = loaded && agent === undefined && starterModel === undefined;
+  const ownOnly = agent === undefined && starterModel === undefined && own !== undefined;
+  const noModel = loaded && agent === undefined && starterModel === undefined && !ownOnly;
   useEffect(() => {
     if (finished.current || !settingsReady) return;
     finished.current = true;
@@ -429,11 +476,12 @@ function TaskStep({ data, onConnect }: { data: Onboarding; onConnect: () => void
     errors,
   ]);
   async function open(goal: StartGoal) {
-    if (agent === undefined) return;
+    if (agent === undefined && !ownOnly) return;
     setOpening(goal);
     try {
       await state.save.mutateAsync({ goal });
-      router.push(exampleChat(agent.id, goal));
+      if (ownOnly && own) saved.update({ modelProfileId: own.id });
+      router.push(exampleChat(agent?.id, goal));
     } catch (error) {
       setFailure(getErrorMessage(error, errors));
       setOpening(null);
@@ -443,14 +491,20 @@ function TaskStep({ data, onConnect }: { data: Onboarding; onConnect: () => void
     <>
       {loaded && (
         <AgentTurn continues>
-          {noModel ? <p>{t("noModel")}</p> : <p className={styles.hint}>{t("hint")}</p>}
+          {noModel ? (
+            <p>{t("noModel")}</p>
+          ) : ownOnly && own ? (
+            <p className={styles.hint}>{t("ownModel", { model: own.label })}</p>
+          ) : (
+            <p className={styles.hint}>{t("hint")}</p>
+          )}
           {failure && <p>{t("failed", { reason: failure })}</p>}
         </AgentTurn>
       )}
       <Dock>
         {!noModel && (
           <ExampleTasks
-            disabled={agent === undefined}
+            disabled={agent === undefined && !ownOnly}
             opening={opening}
             preparing={preparing}
             onOpen={(goal) => void open(goal)}

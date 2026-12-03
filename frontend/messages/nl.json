@@ -19368,6 +19368,7 @@
         "skip": "Voorlopig overslaan",
         "another": "Een andere manier kiezen",
         "continueWith": "Doorgaan met {model}",
+        "pickModel": "Welk van de modellen moet je antwoorden?",
         "intro": {
           "subscription": "Meld je aan met het abonnement dat je al hebt. Je agents gebruiken het, en het blijft van jou.",
           "key": "Kies de provider en plak een sleutel. Ik controleer hem voordat ik hem opsla.",
@@ -19388,6 +19389,7 @@
         "open": "Probeer het",
         "preparing": "Je agent wordt voorbereid…",
         "noModel": "Er is nog geen model, dus een agent kan niet antwoorden. Koppel er een en dan proberen we samen een eerste taak.",
+        "ownModel": "Je {model}-abonnement beantwoordt je eigen chats, dus kies een voorbeeld om het te proberen. Agents van je team hebben een gedeeld model nodig; voeg er een toe via Instellen afronden op het dashboard.",
         "connect": "AI koppelen",
         "failed": "Er ging iets mis: {reason}"
       }

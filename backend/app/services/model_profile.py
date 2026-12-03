@@ -26,6 +26,7 @@ from app.agents.model_resolver import (
     get_provider,
     is_decision_api,
     lacks_key,
+    signs_in,
 )
 from app.clients.subscription_gateway import configured_gateway
 from app.core.audit import record_audit
@@ -190,11 +191,7 @@ def usable_for_agents(profile: ModelProfile) -> bool:
 def is_sign_in(profile: ModelProfile) -> bool:
     """Whether the profile runs on a person's own subscription: a ChatGPT sign-in,
     or the subscription accounts each runner signs in to themselves."""
-    provider = PROVIDERS.get(profile.provider)
-    return provider is not None and (
-        provider.personal_gateway
-        or provider.secret_kind in {SecretKind.OPENAI_CODEX, SecretKind.OPENAI_CHATGPT}
-    )
+    return signs_in(profile.provider)
 
 
 def choosable_for_others(profile: ModelProfile, profiles: Mapping[UUID, ModelProfile]) -> bool:

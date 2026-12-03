@@ -19257,6 +19257,7 @@
         "skip": "Pomiń na razie",
         "another": "Wybierz inny sposób",
         "continueWith": "Dalej z {model}",
+        "pickModel": "Który z jej modeli ma Ci odpowiadać?",
         "intro": {
           "subscription": "Zaloguj się subskrypcją, którą już masz. Agenci będą z niej korzystać, a ona zostaje Twoja.",
           "key": "Wybierz dostawcę i wklej klucz. Sprawdzę go przed zapisaniem.",
@@ -19277,6 +19278,7 @@
         "open": "Wypróbuj",
         "preparing": "Przygotowuję agenta…",
         "noModel": "Nie ma jeszcze modelu, więc agent nie odpowie. Podłącz go, a spróbujemy razem pierwszego zadania.",
+        "ownModel": "Subskrypcja {model} odpowiada w Twoich czatach, więc wybierz przykład i wypróbuj ją. Agenci zespołu potrzebują wspólnego modelu; dodasz go z listy Dokończ konfigurację na pulpicie.",
         "connect": "Podłącz AI",
         "failed": "Coś poszło nie tak: {reason}"
       }

@@ -19484,6 +19484,7 @@
         "skip": "Skip for now",
         "another": "Choose another way",
         "continueWith": "Continue with {model}",
+        "pickModel": "Which of its models should answer you?",
         "intro": {
           "subscription": "Sign in with the subscription you already have. Your agents use it, and it stays yours.",
           "key": "Pick the provider and paste a key. I’ll check it before saving.",
@@ -19504,6 +19505,7 @@
         "open": "Try it",
         "preparing": "Preparing your agent…",
         "noModel": "There’s no model yet, so an agent can’t answer. Connect one and we’ll try a first task together.",
+        "ownModel": "Your {model} subscription answers your own chats, so pick an example to try it. Teammates’ agents need a shared model; add one from Finish setup on the dashboard.",
         "connect": "Connect AI",
         "failed": "Something went wrong: {reason}"
       }

@@ -1379,6 +1379,29 @@ class TestAProfileWithoutAKey:
         )
 
     @pytest.mark.parametrize(
+        ("provider", "personal"),
+        [
+            ("openai_chatgpt", True),
+            ("openai_codex", True),
+            ("subscription_accounts", True),
+            ("openai", False),
+            ("ollama", False),
+            ("not-a-provider", False),
+        ],
+    )
+    def test_the_listing_says_which_run_on_a_persons_own_subscription(self, provider, personal):
+        """The console prepares a starter only on a model that does not (#2535)."""
+        read = ModelProfileRead(
+            id=uuid.uuid4(),
+            label="x",
+            provider=provider,
+            model="m",
+            created_at=datetime(2026, 12, 3, tzinfo=UTC),
+        )
+        assert read.signs_in is personal
+        assert is_sign_in(_profile(_ctx(), provider=provider)) is personal
+
+    @pytest.mark.parametrize(
         ("model", "secret", "usable"),
         [("gpt-4.1", True, True), ("gpt-4.1", False, False), ("gpt-4o-mini-tts", True, False)],
     )

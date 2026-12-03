@@ -19368,6 +19368,7 @@
         "skip": "Pular por enquanto",
         "another": "Escolher outra forma",
         "continueWith": "Continuar com {model}",
+        "pickModel": "Qual dos modelos deve responder a você?",
         "intro": {
           "subscription": "Entre com a assinatura que você já tem. Seus agentes a usam, e ela continua sendo sua.",
           "key": "Escolha o provedor e cole uma chave. Vou verificá-la antes de salvar.",
@@ -19388,6 +19389,7 @@
         "open": "Experimentar",
         "preparing": "Preparando seu agente…",
         "noModel": "Ainda não há um modelo, então um agente não pode responder. Conecte um e vamos tentar uma primeira tarefa juntos.",
+        "ownModel": "A sua assinatura {model} responde às suas próprias conversas, então escolha um exemplo para experimentar. Os agentes da equipe precisam de um modelo compartilhado; adicione um em Concluir configuração no painel.",
         "connect": "Conectar IA",
         "failed": "Algo deu errado: {reason}"
       }

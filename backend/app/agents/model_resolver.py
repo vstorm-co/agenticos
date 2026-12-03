@@ -619,6 +619,20 @@ PROVIDERS: dict[str, ProviderSpec] = {
 }
 
 
+def signs_in(provider: str) -> bool:
+    """Whether a profile on this provider runs on one person's own subscription.
+
+    A ChatGPT sign-in, or the subscription accounts each runner signs in to
+    themselves through the personal gateway. A provider the platform does not
+    know is not one.
+    """
+    spec = PROVIDERS.get(provider)
+    return spec is not None and (
+        spec.personal_gateway
+        or spec.secret_kind in {SecretKind.OPENAI_CODEX, SecretKind.OPENAI_CHATGPT}
+    )
+
+
 def get_provider(provider: str) -> ProviderSpec:
     """Look up a provider.
 

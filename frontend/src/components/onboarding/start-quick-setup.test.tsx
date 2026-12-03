@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { Onboarding } from "@/lib/onboarding-api";
@@ -11,7 +11,18 @@ const env = vi.hoisted(() => ({
   switchOrg: vi.fn(),
   saveExperience: vi.fn(),
   navigation: null as string[] | null,
-  profiles: [] as { id: string; label: string; chat_capable?: boolean }[],
+  profiles: [] as {
+    id: string;
+    label: string;
+    chat_capable?: boolean;
+    signs_in?: boolean;
+    fallback_profile_ids?: string[];
+  }[],
+  accounts: [] as { name: string; provider: string; disabled: boolean; unavailable: boolean }[],
+  push: vi.fn(),
+  saveStart: vi.fn(),
+  prepare: vi.fn(),
+  saveControls: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -66,7 +77,36 @@ vi.mock("./start-models", () => ({
   StartModels: ({ kind }: { kind: string }) => <p>{`${kind} model form`}</p>,
 }));
 vi.mock("./start-subscriptions", () => ({ StartSubscriptions: () => null }));
-vi.mock("@/hooks/use-start", () => ({ useStart: () => ({}) }));
+vi.mock("@/lib/locale-navigation", () => ({
+  useRouter: () => ({ push: env.push, replace: vi.fn(), prefetch: vi.fn() }),
+  usePathname: () => "/start",
+}));
+vi.mock("@/hooks/use-start", () => ({
+  useStart: () => ({
+    save: { mutateAsync: env.saveStart },
+    saveScope: { mutateAsync: vi.fn() },
+    prepare: { mutateAsync: env.prepare },
+  }),
+}));
+vi.mock("@/hooks/use-saved-chat-controls", () => ({
+  useSavedChatControls: () => ({ update: env.saveControls }),
+}));
+vi.mock("@/hooks/use-subscription-accounts", () => ({
+  useSubscriptionAccounts: () => ({ accounts: { data: { items: env.accounts } } }),
+}));
+vi.mock("@/components/agents/subscription-model-form", () => ({
+  SubscriptionModelForm: ({
+    provider,
+    onCreated,
+  }: {
+    provider: string;
+    onCreated: (profile: { id: string }) => void;
+  }) => (
+    <button type="button" onClick={() => onCreated({ id: "claude-sonnet" })}>
+      {`${provider} model form`}
+    </button>
+  ),
+}));
 vi.mock("@/hooks/use-deployment-settings", () => ({
   useDeploymentSettings: () => ({ settings: null }),
 }));
@@ -96,6 +136,7 @@ beforeEach(() => {
   env.search = "";
   env.navigation = null;
   env.profiles = [];
+  env.accounts = [];
   env.createOrg.mockResolvedValue({ id: "created" });
   // Saving updates the experience the conversation reads its answer back from.
   env.saveExperience.mockImplementation(
@@ -237,4 +278,61 @@ it("moves on by itself once the model asked for is connected", async () => {
   rerender(<StartQuickSetup data={data} />);
   expect(within(thread()).getByRole("status")).toHaveTextContent("1 model connected");
   expect(await question(/Should your agents reach any tools/)).toBeVisible();
+});
+
+it("asks which model a connected subscription should answer with, and keeps it for the chat", async () => {
+  env.personal = false;
+  env.search = "start-step=quick.ai";
+  const user = userEvent.setup();
+  const { rerender } = render(<StartQuickSetup data={data} />);
+  await question("Now the important part: how should your agents reach a model?");
+  await user.click(screen.getByRole("button", { name: /My subscription/ }));
+  // Before signing in there is no account to take a model from.
+  expect(screen.queryByText("Which of its models should answer you?")).toBeNull();
+
+  env.accounts = [{ name: "ada-claude", provider: "claude", disabled: false, unavailable: false }];
+  rerender(<StartQuickSetup data={data} />);
+  expect(within(thread()).getByText("Which of its models should answer you?")).toBeVisible();
+  await user.click(within(thread()).getByRole("button", { name: "claude model form" }));
+  expect(env.saveControls).toHaveBeenCalledWith({ modelProfileId: "claude-sonnet" });
+});
+
+const taskData: Onboarding = { ...data, organization_id: "company", can_prepare: true };
+
+it("prepares the starter on a shared model, never on one reaching a subscription", async () => {
+  env.personal = false;
+  env.search = "start-step=quick.task";
+  // The subscription comes first, and so does a model falling back to it; the
+  // server refuses both for an agent other people use.
+  env.profiles = [
+    { id: "mine", label: "Claude Sonnet", signs_in: true, fallback_profile_ids: [] },
+    { id: "relay", label: "GPT relay", fallback_profile_ids: ["mine"] },
+    { id: "shared", label: "GPT-5", fallback_profile_ids: [] },
+  ];
+  render(<StartQuickSetup data={taskData} />);
+  await waitFor(() => expect(env.prepare).toHaveBeenCalledWith("shared"));
+  expect(env.prepare).toHaveBeenCalledTimes(1);
+});
+
+it("opens the examples on a person's own subscription when it is the only model", async () => {
+  env.personal = false;
+  env.search = "start-step=quick.task";
+  env.profiles = [{ id: "mine", label: "Claude Sonnet", signs_in: true, fallback_profile_ids: [] }];
+  const user = userEvent.setup();
+  render(<StartQuickSetup data={taskData} />);
+  expect(
+    await screen.findByText(/Your Claude Sonnet subscription answers your own chats/),
+  ).toBeVisible();
+  expect(env.prepare).not.toHaveBeenCalled();
+
+  await user.click(screen.getByRole("button", { name: /Turn meeting notes into an action plan/ }));
+  await waitFor(() => expect(env.push).toHaveBeenCalledTimes(1));
+  expect(env.saveControls).toHaveBeenCalledWith({ modelProfileId: "mine" });
+  // No `with`: the chat opens on the starter, which a turn bringing this model
+  // publishes for it.
+  const [[href]] = env.push.mock.calls as [[string]];
+  const opened = new URL(href, "http://console");
+  expect(opened.pathname).toBe("/chat");
+  expect(opened.searchParams.get("with")).toBeNull();
+  expect(opened.searchParams.get("example")).toBe("meeting");
 });

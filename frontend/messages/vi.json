@@ -19403,6 +19403,7 @@
         "skip": "Bỏ qua lúc này",
         "another": "Chọn cách khác",
         "continueWith": "Tiếp tục với {model}",
+        "pickModel": "Mô hình nào của gói này sẽ trả lời bạn?",
         "intro": {
           "subscription": "Đăng nhập bằng gói đăng ký bạn đang có. Agent của bạn sẽ dùng gói này, và gói vẫn là của bạn.",
           "key": "Chọn provider và dán key. Tôi sẽ kiểm tra key trước khi lưu.",
@@ -19423,6 +19424,7 @@
         "open": "Thử ngay",
         "preparing": "Đang chuẩn bị agent của bạn…",
         "noModel": "Chưa có mô hình nên agent chưa thể trả lời. Hãy kết nối một mô hình và chúng ta sẽ cùng thử nhiệm vụ đầu tiên.",
+        "ownModel": "Gói {model} của bạn trả lời các cuộc trò chuyện của riêng bạn, nên hãy chọn một ví dụ để thử. Agent của nhóm cần một mô hình dùng chung; hãy thêm từ danh sách Hoàn tất thiết lập trên bảng điều khiển.",
         "connect": "Kết nối AI",
         "failed": "Đã xảy ra lỗi: {reason}"
       }
