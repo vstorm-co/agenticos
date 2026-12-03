@@ -603,7 +603,12 @@ function ConfigLeaf({
         error={error}
         disabled={ctx.disabled}
         onUpsert={ctx.upsertBinding}
-        onRemove={ctx.removeBinding}
+        onRemove={(nodeId, target) => {
+          ctx.removeBinding(nodeId, target);
+          // The configured value is what the field showed: clearing the field
+          // has to clear it too, or a run still uses it.
+          if (value !== undefined) onChange(undefined);
+        }}
         configValue={value}
       />
     );

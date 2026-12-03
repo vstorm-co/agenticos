@@ -1277,6 +1277,18 @@ describe("config leaves", () => {
     expect(updateNodeConfig).not.toHaveBeenCalled();
   });
 
+  it("clears a configured value when its bindable field is emptied", async () => {
+    const { updateNodeConfig, removeBinding } = renderForm({
+      config: { dynamic: "https://api.example.com" },
+    });
+    const field = screen.getByLabelText("Dynamic");
+    expect(field).toHaveValue("https://api.example.com");
+    await userEvent.clear(field);
+    fireEvent.blur(field);
+    expect(removeBinding).toHaveBeenCalledWith("N", "dynamic");
+    expect(updateNodeConfig).toHaveBeenLastCalledWith("N", {});
+  });
+
   it("recurses into a nested object", async () => {
     const { updateNodeConfig } = renderForm();
     await userEvent.type(screen.getByLabelText("Inner"), "h");
