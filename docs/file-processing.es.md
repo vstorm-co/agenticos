@@ -1,5 +1,5 @@
 ---
-source_sha: "6584f14eea48"
+source_sha: "291eb67c8c46"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -930,7 +930,9 @@ que un provider puede servir de verdad — antes ofrecía todos los modelos de l
 que este build conocía la *anchura*, tres de ellos pesos de sentence-transformers
 que aquí nada puede llamar.
 
-Para embeddings alojados, selecciona una credencial de OpenRouter, OpenAI, Google Gemini, Mistral o Amazon Bedrock en el Vault de la organización. Bedrock usa la clave de acceso de AWS, el token de sesión opcional y la región guardados en la credencial. El modelo Titan elegido debe estar disponible en esa región y la credencial necesita el permiso `bedrock:InvokeModel`.
+Para embeddings alojados, selecciona una credencial de OpenRouter, OpenAI, Google Gemini, Mistral o Amazon Bedrock en el Vault de la organización. Bedrock usa la clave de acceso de AWS, el token de sesión opcional y la región guardados en la credencial. El modelo o perfil de inferencia seleccionado debe estar disponible en esa región y la credencial necesita el permiso `bedrock:InvokeModel`.
+
+Las bases de conocimiento envían texto extraído a Titan, Cohere Embed, Nova Multimodal y TwelveLabs Marengo. Selecciona de forma explícita un perfil geográfico para la inferencia entre regiones. Por ejemplo, `eu.cohere.embed-v4:0` enruta las peticiones desde una región compatible dentro de la UE. Marengo 2.7 requiere un perfil geográfico para peticiones síncronas. Ajusta el tamaño de los fragmentos a los límites del modelo. Cohere Embed v3 admite hasta 512 tokens y Marengo 2.7 y 3.0 admiten 77 y 500 tokens, respectivamente.
 
 Una colección en OpenRouter puede indicar su propio **endpoint**
 (`embedding_base_url`), como el regional `https://eu.openrouter.ai/api/v1`. Un

@@ -1054,7 +1054,7 @@ class PgVectorStore(BaseVectorStore):
                     "The embedding model changed since the knowledge check was confirmed"
                 )
             vectors = await run_blocking_settled(
-                embedder.embed_queries, [query, *(doc.content for doc in documents)]
+                embedder.embed_query_and_chunks, query, [doc.content for doc in documents]
             )
             if len(vectors) != len(documents) + 1 or any(len(vector) != dim for vector in vectors):
                 assert overlay is not None

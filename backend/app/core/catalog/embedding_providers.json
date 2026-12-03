@@ -33,7 +33,20 @@
     "secret_kind": "aws_credentials",
     "models": [
       { "model": "amazon.titan-embed-text-v2:0", "dim": 1024 },
-      { "model": "amazon.titan-embed-text-v1", "dim": 1536 }
+      { "model": "amazon.titan-embed-text-v1", "dim": 1536 },
+      { "model": "cohere.embed-multilingual-v3", "dim": 1024 },
+      { "model": "cohere.embed-english-v3", "dim": 1024 },
+      { "model": "eu.cohere.embed-v4:0", "dim": 1536 },
+      { "model": "us.cohere.embed-v4:0", "dim": 1536 },
+      { "model": "cohere.embed-v4:0", "dim": 1536 },
+      { "model": "global.cohere.embed-v4:0", "dim": 1536 },
+      { "model": "amazon.titan-embed-image-v1", "dim": 1024 },
+      { "model": "amazon.nova-2-multimodal-embeddings-v1:0", "dim": 3072 },
+      { "model": "twelvelabs.marengo-embed-3-0-v1:0", "dim": 512 },
+      { "model": "eu.twelvelabs.marengo-embed-3-0-v1:0", "dim": 512 },
+      { "model": "us.twelvelabs.marengo-embed-3-0-v1:0", "dim": 512 },
+      { "model": "eu.twelvelabs.marengo-embed-2-7-v1:0", "dim": 1024 },
+      { "model": "us.twelvelabs.marengo-embed-2-7-v1:0", "dim": 1024 }
     ]
   },
   {
