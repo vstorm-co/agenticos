@@ -507,8 +507,8 @@ services:
 ```
 
 Trzymaj zmienną w pliku override, a nie w `backend/.env`: inne usługi wczytują ten
-plik i nie dostają montowania. Na hoście z wymuszonym SELinuksem dodaj `z` do
-opcji montowania (`:ro,z`), żeby oba kontenery mogły czytać plik.
+plik i nie dostają montowania. Na hoście z SELinux enforcing dodaj `z` do opcji
+montowania (`:ro,z`), żeby oba kontenery mogły czytać plik.
 
 !!! danger "Ścieżka, która nie jest czytelnym plikiem, psuje każde połączenie HTTPS"
 

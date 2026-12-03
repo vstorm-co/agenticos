@@ -477,8 +477,8 @@ fehlschlägt; das Server-Log nennt den Grund, `CERTIFICATE_VERIFY_FAILED`.
 Die meisten Verbindungen des Backends beziehen ihr Vertrauen aus der einen Datei,
 die `SSL_CERT_FILE` nennt: die OpenAI- und Anthropic-kompatiblen Modell-Provider
 und die Modelllisten im Builder, MCP-Verbindungen, die Anmeldung über OIDC,
-HTTP-Schritte in Workflows, Redis und SMTP. Setzen Sie die Variable auf `app` und
-`worker`, den beiden Diensten, die diese Verbindungen aufbauen. Die Verbindungen,
+HTTP-Schritte in Workflows, Redis und SMTP. Setzen Sie die Variable in den
+Diensten `app` und `worker`, die diese Verbindungen aufbauen. Die Verbindungen,
 die eine eigene Einstellung lesen, stehen
 [weiter unten](#connections-that-read-a-ca-setting-of-their-own).
 
@@ -525,9 +525,9 @@ services:
 ```
 
 Lassen Sie die Variable in der Override-Datei statt in `backend/.env`: Andere
-Dienste laden diese Datei und bekommen den Mount nicht. Auf einem Host mit
-erzwungenem SELinux ergänzen Sie `z` in den Mount-Optionen (`:ro,z`), damit beide
-Container die Datei lesen dürfen.
+Dienste laden diese Datei und bekommen den Mount nicht. Auf einem Host mit SELinux
+enforcing ergänzen Sie `z` in den Mount-Optionen (`:ro,z`), damit beide Container
+die Datei lesen dürfen.
 
 !!! danger "Ein Pfad, der keine lesbare Datei ist, legt jeden HTTPS-Aufruf lahm"
 
@@ -586,7 +586,7 @@ Diese Verbindungen laufen nicht über die oben genannten Clients:
 | Git als Wissensquelle | `GIT_SSL_CAINFO` |
 | Tokens von Google-Dienstkonten (Drive-Synchronisation, Vertex AI) | `REQUESTS_CA_BUNDLE` |
 | Verzeichnisanmeldung (LDAP) | `LDAP_CA_CERT_FILE` — siehe [Verzeichnisanmeldung (LDAP)](#directory-sign-in-ldap) |
-| Live-Projektdateien in der Sandbox | `SANDBOXD_FILESYSTEM_CA_BUNDLE`, gesetzt auf sandboxd — siehe [Projekte](projects.md#private-skill-workbook) |
+| Live-Projektdateien in der Sandbox | `SANDBOXD_FILESYSTEM_CA_BUNDLE`, gesetzt für sandboxd — siehe [Projekte](projects.md#private-skill-workbook) |
 
 Setzen Sie `AWS_CA_BUNDLE`, `GIT_SSL_CAINFO` und `REQUESTS_CA_BUNDLE` in derselben
 Override-Datei wie `SSL_CERT_FILE` auf dasselbe Bundle. Die Sandbox-Sessions und
