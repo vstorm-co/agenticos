@@ -41,6 +41,7 @@ Two things are versioned separately from this file and worth knowing about:
 - The dashboard's start card and the no-model card in chat use the same isometric scenes as the Discover tiles.
 - Personal, organization and deployment settings are one column of cards with the same header, and save through one bar at the foot of the column that appears only while something is unsaved. On a page with several forms it saves the changed ones in turn and stops at the first refusal. A list page's main action, such as Invite teammate, sits at the right of its header, and Notifications lists its optional emails as rows in one card.
 - An empty workflow list offers the template library beside New workflow.
+- On a phone, a workflow's run history lists each run as a labelled block instead of a five-column table that cut the start time mid-date, and a run's page shows its steps, with their times and states, above the graph.
 - In chat, the latest answer keeps its copy, retry and rating buttons in view on every screen size; earlier answers still show theirs on hover, or behind More on a phone. A step that was only reasoning opens straight to the reasoning instead of a second "Thought about it" row. While the answer renderer loads, a reopened conversation shows the words without their Markdown syntax rather than raw `###` and `|` characters, and the renderer starts loading with the page.
 
 ### Fixed

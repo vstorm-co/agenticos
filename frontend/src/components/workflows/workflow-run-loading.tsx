@@ -32,10 +32,13 @@ export function WorkflowRunLoading() {
         ))}
       </dl>
       <div className={WORKFLOW_RUN_PANELS}>
-        <div className="border-border bg-card min-h-[28rem] overflow-hidden rounded-xl border lg:min-h-0">
-          <LoadingState variant="pending" className="h-full min-h-[28rem]" />
+        <div className="border-border bg-card min-h-72 overflow-hidden rounded-xl border sm:min-h-[28rem] lg:min-h-0">
+          <LoadingState variant="pending" className="h-full min-h-72 sm:min-h-[28rem]" />
         </div>
-        <div aria-hidden="true" className="border-border bg-card space-y-4 rounded-xl border p-4">
+        <div
+          aria-hidden="true"
+          className="border-border bg-card space-y-4 rounded-xl border p-4 max-sm:order-first"
+        >
           <Skeleton className="h-5 w-28" />
           {[0, 1, 2].map((row) => (
             <Skeleton key={row} className="h-12 w-full rounded-lg" />
