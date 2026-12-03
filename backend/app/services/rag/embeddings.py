@@ -2,11 +2,8 @@ import json
 import logging
 from abc import ABC, abstractmethod
 from contextlib import closing
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated
 
-from boto3.session import Session
-from botocore.client import BaseClient
-from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
 from openai import (
     APIConnectionError,
@@ -37,6 +34,9 @@ from app.services.rag import embedding_providers
 from app.services.rag.config import RAGSettings
 from app.services.rag.models import Document
 from app.services.rag.vector_limits import FLOAT32_MAX, HALFVEC_MAX_COMPONENT, HNSW_MAX_VECTOR_DIM
+
+if TYPE_CHECKING:
+    from botocore.client import BaseClient
 
 logger = logging.getLogger(__name__)
 
@@ -436,6 +436,9 @@ class _TitanAnswer(BaseModel):
 
 
 def _bedrock_client(credentials: AwsCredentialsSecret) -> BaseClient:
+    from boto3.session import Session
+    from botocore.config import Config
+
     token = credentials.aws_session_token
     session = Session(
         aws_access_key_id=credentials.aws_access_key_id,
