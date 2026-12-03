@@ -32,6 +32,7 @@ import {
   WorkflowSettingsForm,
   RunButton,
   VersionHistory,
+  WorkflowSummary,
   useRestoreVersion,
 } from "@/components/workflows/editor";
 import { TriggerPanel } from "@/components/workflows/triggers";
@@ -362,6 +363,7 @@ export default function WorkflowEditorPage({ params }: PageProps) {
             />
           )}
         </div>
+        <WorkflowSummary workflow={workflow} catalog={nodes} editing={editing} />
       </div>
       <NodeEditorDialog workflowId={workflow.id} catalog={nodes} readOnly={!editing} />
       {canEdit && <StepDataFeed workflowId={workflow.id} />}

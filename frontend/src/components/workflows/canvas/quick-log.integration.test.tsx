@@ -308,7 +308,7 @@ describe("a step's quick log", () => {
     // Only the logged output carries a mark; its row reaches across the strip.
     const marks = within(card("i")).getAllByRole("img", { name: "Writes a log line" });
     expect(marks).toHaveLength(1);
-    expect(marks[0]!.closest("li")).toHaveClass("-mr-[26px]", "pr-[38px]");
+    expect(marks[0]!.closest("li")).toHaveClass("-mr-[28px]", "pr-[40px]");
     // A step with one unlabelled output gets the strip and no row to dot.
     expect(within(card("h")).getByRole("button", { name: /Quick log of/ })).toBeInTheDocument();
     expect(within(card("h")).queryByRole("img", { name: "Writes a log line" })).toBeNull();

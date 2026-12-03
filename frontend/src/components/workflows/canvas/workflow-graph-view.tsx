@@ -25,7 +25,7 @@ import { ContextMenu, ContextMenuTrigger } from "@/components/ui";
 import { readNodeDragData } from "@/components/workflows/palette";
 import { fittingMergeConfigs } from "@/components/workflows/property-panel/merge-config";
 import { problemText } from "@/components/workflows/property-panel/problems";
-import { graphWarnings, validateGraph, withTableDrift } from "@/components/workflows/validation";
+import { graphWarnings } from "@/components/workflows/validation";
 import { useNarrowScreen } from "@/hooks/use-narrow-screen";
 import { useResolvedTheme } from "@/hooks/use-resolved-theme";
 import type { NodeDefinition, WorkflowGraph } from "@/lib/workflows/types";
@@ -35,7 +35,7 @@ import { CanvasInteractionProvider, type ConnectEndpoint } from "./canvas-contex
 import { WorkflowMinimap } from "./workflow-minimap";
 import { CanvasContextMenu } from "./canvas-context-menu";
 import { CanvasToolbar } from "./canvas-toolbar";
-import { fitViewOptions, minZoomFor } from "./fit-view";
+import { entryFitOptions, fitViewOptions, minZoomFor } from "./fit-view";
 import { PanePicker, type PanePoint } from "./pane-picker";
 import {
   autoBindings,
@@ -49,6 +49,7 @@ import {
 import { withLiveScopes } from "./insertion";
 import { NODE_HEIGHT, NODE_WIDTH } from "./node-size";
 import { scopedGraph } from "./scope-view";
+import { useDraftProblems } from "./use-draft-problems";
 import { useInsertNode } from "./use-insert-node";
 import { useCanvasShortcuts } from "./use-canvas-shortcuts";
 import { edgeTypes } from "./workflow-edge";
@@ -115,7 +116,6 @@ export function WorkflowGraphView({ catalog, readOnly, triggerActive }: Workflow
   const fitOptions = useMemo(() => fitViewOptions(readOnly, narrow), [readOnly, narrow]);
 
   const graph = useWorkflowEditorStore((state) => state.graph);
-  const tableDrift = useWorkflowEditorStore((state) => state.tableDrift);
   const scopePath = useWorkflowEditorStore((state) => state.scopePath);
   const applyNodeChanges = useWorkflowEditorStore((state) => state.applyNodeChanges);
   const applyEdgeChanges = useWorkflowEditorStore((state) => state.applyEdgeChanges);
@@ -125,7 +125,7 @@ export function WorkflowGraphView({ catalog, readOnly, triggerActive }: Workflow
   const clearReveal = useWorkflowEditorStore((state) => state.clearReveal);
   const insert = useInsertNode(catalog, readOnly);
 
-  const { screenToFlowPosition, fitView, getZoom, flowToScreenPosition } = useReactFlow();
+  const { screenToFlowPosition, fitView, getZoom, flowToScreenPosition, getNodes } = useReactFlow();
   const flowStore = useStoreApi();
 
   const [connectSource, setConnectSource] = useState<ConnectEndpoint | null>(null);
@@ -292,14 +292,17 @@ export function WorkflowGraphView({ catalog, readOnly, triggerActive }: Workflow
   }, [revealNodeId, graph, clearReveal, flowToScreenPosition, fitView, getZoom, fitOptions]);
 
   // A different scope is a different drawing: frame it, or entering a loop body
-  // leaves the viewport where the outer graph was and the body off-screen.
+  // leaves the viewport where the outer graph was and the body off-screen. On a
+  // wide screen it opens at a size its cards read at, on the flow's start when
+  // the whole of it would not fit (`entryFitOptions`).
   const scopeKey = scopePath.join("/");
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
-      void fitView(fitOptions);
+      const width = regionRef.current?.getBoundingClientRect().width ?? 0;
+      void fitView(entryFitOptions(getNodes(), width, fitOptions, narrow));
     });
     return () => cancelAnimationFrame(frame);
-  }, [scopeKey, fitView, fitOptions]);
+  }, [scopeKey, fitView, fitOptions, getNodes, narrow]);
 
   const onKeyDown = useCanvasShortcuts(readOnly, cancelConnect, catalog);
 
@@ -324,19 +327,7 @@ export function WorkflowGraphView({ catalog, readOnly, triggerActive }: Workflow
     },
     [insert],
   );
-  // Worked out once for the whole graph, not per card: each rule reads the graph
-  // around a node, and a read-only version was checked when it was published.
-  const problems = useMemo(
-    () =>
-      readOnly || graph === null
-        ? []
-        : withTableDrift(
-            validateGraph(graph, { items: catalog, total: catalog.length }, t),
-            tableDrift,
-            t,
-          ),
-    [readOnly, graph, catalog, t, tableDrift],
-  );
+  const problems = useDraftProblems(catalog, readOnly);
   const problemTexts = useMemo(() => {
     const texts = new Map<string, string[]>();
     for (const problem of problems) {

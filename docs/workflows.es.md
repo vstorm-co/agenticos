@@ -1,5 +1,5 @@
 ---
-source_sha: "e708e53e0099"
+source_sha: "e89c6f6a5dd8"
 ---
 
 # Workflows { #workflows }
@@ -131,10 +131,25 @@ Tras **Test draft**, el lienzo muestra el estado del run y el número de pasos c
 
 El editor mantiene visibles **Runs**, **Test draft** y **Publish**. **More** contiene **Versions** y el cambio entre edición y lectura. **Canvas options** reúne minimapa, estilo de conexión y atajos. Un paso sin conexión entrante omite el panel Input vacío y deja más espacio a los parámetros; **Expected output fields** despliega el esquema de salida. **Review setup before testing** muestra la configuración pendiente.
 
-El **lienzo** es donde aparecen los pasos y las conexiones de un workflow, y tiene
-todo el ancho del editor bajo la cabecera. Un **nodo** es un paso; una **arista** es
+El **lienzo** es donde aparecen los pasos y las conexiones de un workflow, bajo la
+cabecera. Un **nodo** es un paso; una **arista** es
 una conexión que fija el orden: el paso al que apunta se ejecuta después del paso del
 que sale.
+
+En una pantalla ancha, mientras no hay ningún paso seleccionado, a la derecha del
+lienzo aparece un **resumen**: el nombre y la descripción del workflow, una lista de lo
+que separa el borrador de una publicación y sus detalles: si es un borrador o está
+activo, qué lo inicia, cuántos pasos tiene, cuándo se ejecutó por última vez (cuenta
+también una ejecución de prueba) y cuántas ejecuciones ha tenido. Al seleccionar un
+paso, el lienzo recupera ese espacio para los ajustes del paso. El panel se pliega con
+su botón a una barra estrecha y queda plegado en ese navegador. Por debajo de 1280 px
+de ancho no se muestra.
+
+El lienzo se abre a un tamaño en el que sus tarjetas se pueden leer. Un flujo
+demasiado largo para caber a ese tamaño se abre por su inicio - el disparador y los
+pasos siguientes que caben - y el resto queda a un desplazamiento; **Fit to view** lo
+encuadra entero. En un teléfono, la primera vista muestra todo el flujo y se lee
+ampliando con dos dedos.
 
 Cada nodo es una tarjeta con el icono del paso, su nombre y una línea debajo: lo que
 está configurado para hacer - una condición, una URL, el número de campos mapeados -
@@ -298,7 +313,7 @@ Profile → Appearance → Workflow steps**; se recuerda por
 navegador, como el tema.
 
 Arrastra el borde derecho, el borde inferior o la esquina inferior derecha de un paso
-seleccionado para cambiar su tamaño. Una tarjeta mide de 200 a 560 px de ancho y hasta
+seleccionado para cambiar su tamaño. Una tarjeta mide 300 px de ancho al principio, de 240 a 560 px de ancho y hasta
 400 px de alto, y nunca es más baja de lo que necesita su contenido. Más ancho da cabida a
 más del nombre y del resumen; más alto deja que el nombre se divida hasta en tres líneas
 y después el resumen en dos, y los puertos se quedan en la parte inferior de la tarjeta.
@@ -666,7 +681,7 @@ trabajo.
 
 ## Retroalimentación de validación { #validation-feedback }
 
-El editor comprueba el grafo mientras editas. Antes de probar, los pasos incompletos llevan un indicador neutro y el lienzo muestra **Finish setup**. Abre la lista para saltar a un paso. Probar o publicar revela los errores; salir de un campo obligatorio vacío muestra su mensaje inline. La publicación sigue bloqueada hasta resolver todos los problemas de validación.
+El editor comprueba el grafo mientras editas. Antes de probar, los pasos incompletos llevan un indicador neutro y el lienzo muestra **Finish setup**. Abre la lista para saltar a un paso. El resumen junto al lienzo enumera los mismos problemas - atenuados hasta que se intenta una prueba o una publicación, en ámbar después - y al hacer clic en uno se abre su paso. Probar o publicar revela los errores; salir de un campo obligatorio vacío muestra su mensaje inline. La publicación sigue bloqueada hasta resolver todos los problemas de validación.
 
 Los ajustes de un paso se mantienen cortos. Lo que el paso necesita, y lo que ya
 estableciste, se ve de inmediato; los ajustes opcionales aún en sus valores

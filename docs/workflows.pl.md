@@ -1,5 +1,5 @@
 ---
-source_sha: "e708e53e0099"
+source_sha: "e89c6f6a5dd8"
 ---
 
 # Workflows { #workflows }
@@ -124,10 +124,24 @@ Po **Test draft** kanwa pokazuje status runu i liczbę ukończonych kroków. **O
 
 Edytor pozostawia widoczne **Runs**, **Test draft** i **Publish**. **More** zawiera **Versions** i przełącznik edycji/podglądu. **Canvas options** mieści minimapę, styl połączeń i skróty. Krok bez połączenia wejściowego pomija pusty panel Input, zostawiając więcej miejsca na parametry; **Expected output fields** rozwija schemat wyjścia. **Review setup before testing** odsłania brakującą konfigurację.
 
-**Kanwa** to miejsce, w którym pojawiają się kroki i połączenia workflow, i ma całą
-szerokość edytora pod nagłówkiem. **Węzeł** to jeden krok; **krawędź** to
+**Kanwa** to miejsce, w którym pojawiają się kroki i połączenia workflow, pod
+nagłówkiem. **Węzeł** to jeden krok; **krawędź** to
 połączenie ustalające kolejność: krok, na który wskazuje, działa po tym, z którego
 wychodzi.
+
+Na szerokim ekranie, dopóki żaden krok nie jest zaznaczony, na prawo od kanwy stoi
+**podsumowanie**: nazwa i opis workflow, lista tego, co dzieli szkic od publikacji,
+oraz szczegóły - czy to szkic, czy działa, co go uruchamia, ile ma kroków, kiedy
+ostatnio działał (liczy się też uruchomienie testowe) i ile razy go uruchamiano.
+Zaznaczenie kroku oddaje to miejsce kanwie na ustawienia kroku. Panel zwija się
+przyciskiem do wąskiego paska i pozostaje zwinięty w tej przeglądarce. Poniżej 1280 px
+szerokości się nie pokazuje.
+
+Kanwa otwiera się w rozmiarze, w którym karty da się przeczytać. Przepływ zbyt długi,
+by zmieścić się w tym rozmiarze, otwiera się na swoim początku - wyzwalaczu i krokach
+za nim, które się mieszczą - a resztę widać po przesunięciu; **Fit to view** obejmuje
+całość. Na telefonie pierwszy widok pokazuje cały przepływ, a resztę czyta się gestem
+przybliżenia.
 
 Każdy węzeł to karta z ikoną kroku, jego nazwą i jedną linią pod nią: co krok ma
 robić - warunek, URL, liczba zmapowanych pól - po agencie, modelu albo tabeli,
@@ -286,7 +300,7 @@ Profile → Appearance) → Kroki workflow**; jest zapamiętywany dla każdej pr
 jak motyw.
 
 Przeciągnij prawą krawędź, dolną krawędź lub prawy dolny róg zaznaczonego kroku, aby
-zmienić jego rozmiar. Karta ma od 200 do 560 px szerokości i do 400 px wysokości, i nigdy
+zmienić jego rozmiar. Karta ma na start 300 px szerokości, od 240 do 560 px szerokości i do 400 px wysokości, i nigdy
 nie jest niższa, niż wymaga jej zawartość. Większa szerokość mieści więcej nazwy i
 podsumowania; większa wysokość pozwala zawinąć nazwę do trzech wierszy, a potem
 podsumowanie do dwóch, a porty zostają na dole karty.
@@ -649,7 +663,7 @@ praca.
 
 ## Informacja zwrotna walidacji { #validation-feedback }
 
-Edytor sprawdza graf podczas edycji. Przed testowaniem niekompletne kroki mają neutralny znacznik konfiguracji, a kanwa pokazuje **Finish setup**. Rozwiń znacznik, aby zobaczyć listę i przejść do kroku. Testowanie lub publikacja ujawnia błędy, a opuszczenie pustego wymaganego pola pokazuje komunikat przy nim. Publikacja pozostaje zablokowana do usunięcia wszystkich problemów walidacji.
+Edytor sprawdza graf podczas edycji. Przed testowaniem niekompletne kroki mają neutralny znacznik konfiguracji, a kanwa pokazuje **Finish setup**. Rozwiń znacznik, aby zobaczyć listę i przejść do kroku. Podsumowanie obok kanwy wymienia te same problemy - wyciszone do pierwszego testu lub publikacji, potem bursztynowe - a kliknięcie problemu otwiera jego krok. Testowanie lub publikacja ujawnia błędy, a opuszczenie pustego wymaganego pola pokazuje komunikat przy nim. Publikacja pozostaje zablokowana do usunięcia wszystkich problemów walidacji.
 
 Ustawienia kroku pozostają krótkie. To, czego krok potrzebuje, i to, co już ustawiłeś,
 widać od razu; opcjonalne ustawienia wciąż z wartościami domyślnymi czekają za

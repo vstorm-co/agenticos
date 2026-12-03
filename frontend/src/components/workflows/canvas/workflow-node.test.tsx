@@ -387,6 +387,35 @@ describe("a node card", () => {
     for (const port of ports) expect(port.style.top).toBe(`${PORT_Y}px`);
   });
 
+  it("keeps a wired output and its + level with the name, beside a quick log too", () => {
+    seed(
+      [
+        instance("a", "data.map", { quick_log: { message: "m", outputs: null } }),
+        instance("b", "data.map"),
+      ],
+      {
+        edges: [
+          {
+            id: "e",
+            source_node_id: "a",
+            source_port: "out",
+            target_node_id: "b",
+            target_port: "in",
+          },
+        ],
+      },
+    );
+    const { container } = render(<WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} />);
+    const card = container.querySelector('[data-node-id="a"]') as HTMLElement;
+
+    const output = card.querySelector<HTMLElement>('[data-port-variant="output"]');
+    // On the strip's outer edge, at the input's height rather than the card's middle.
+    expect(output?.style.top).toBe(`${PORT_Y}px`);
+    expect(output?.style.right).toBe("-21px");
+    const add = card.querySelector('button[aria-label^="Add a step or a branch after"]');
+    expect(add?.closest<HTMLElement>("[style]")?.style.top).toBe(`${PORT_Y}px`);
+  });
+
   it("starts a connection without selecting the step it starts from", () => {
     seed([instance("a", "data.map"), instance("b", "data.map")]);
     // xyflow keeps a node hidden until it is measured, which jsdom never does, so
@@ -480,7 +509,7 @@ describe("a node card by family", () => {
     expect(screen.getByText("Flow · Approval")).toHaveClass("text-muted-foreground");
     FAMILIES.forEach((_, index) => {
       // Small and muted in every family: the header carries the family's colour.
-      expect(stepIcon(container, `n${index}`)).toHaveClass("size-3.5", "text-muted-foreground");
+      expect(stepIcon(container, `n${index}`)).toHaveClass("size-4", "text-muted-foreground");
     });
     // No coloured tile in the card any more: that is the picker's and the dialog's.
     expect(container.querySelector("[data-node-id] span[data-node-family]")).toBeNull();
@@ -517,9 +546,9 @@ describe("a node card by family", () => {
     };
 
     const first = parts("n0");
-    expect(first.card).toHaveClass("bg-muted", "rounded-xl");
+    expect(first.card).toHaveClass("bg-muted", "rounded-2xl");
     expect(first.card.className).not.toContain("rounded-l-");
-    expect(first.body).toHaveClass("bg-card", "rounded-lg", "border");
+    expect(first.body).toHaveClass("bg-card", "rounded-xl", "border");
     // The header comes before the body, and the step's name lives in the body.
     expect(first.header.compareDocumentPosition(first.body)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     FAMILIES.forEach(([, , label], index) => {
@@ -587,7 +616,7 @@ describe("a node card by family", () => {
     ]);
     const { container } = render(<WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} />);
 
-    const line = container.querySelector('[data-node-id="m"] p.text-xs');
+    const line = container.querySelector('[data-node-id="m"] p.text-muted-foreground');
     expect(line?.textContent).toBe("uses p1GET api.example.com");
   });
 
@@ -631,7 +660,7 @@ describe("a node card's waits band", () => {
     const row = band(container, "h") as HTMLElement;
     expect(row.parentElement).toHaveAttribute("data-slot", "node-body");
     expect(row.previousElementSibling).toHaveTextContent("Approval");
-    expect(row).toHaveClass("border-t", "last:rounded-b-[7px]");
+    expect(row).toHaveClass("border-t", "last:rounded-b-[11px]");
   });
 
   it("says how long a wait lasts, in the largest whole unit", () => {
@@ -1181,7 +1210,7 @@ describe("a resizable node card", () => {
   it("keeps the default card at the default size, one line each", () => {
     const container = draw([sized()]);
 
-    expect(card(container, "a").className).toContain("w-60");
+    expect(card(container, "a").className).toContain("w-[300px]");
     expect(card(container, "a").className).not.toContain("h-full");
     expect(screen.getByText("HTTP")).toHaveClass("truncate");
     expect(screen.getByText("GET api.example.com")).toHaveClass("truncate");
@@ -1207,7 +1236,7 @@ describe("a resizable node card", () => {
       }),
     ]);
 
-    expect(card(container, "a").className).toContain("w-60");
+    expect(card(container, "a").className).toContain("w-[300px]");
     expect(card(container, "a").className).not.toContain("w-full");
     expect(card(container, "a").className).not.toContain("h-full");
     expect(screen.getByText("HTTP")).toHaveClass("truncate");
@@ -1222,21 +1251,21 @@ describe("a resizable node card", () => {
         .querySelector("[data-resize-position='bottom']")
         ?.getAttribute("data-resize-min-height");
 
-    // Each step drawn alone leads nowhere yet, so each closes with the 33 px Add step row.
-    it("is the card's own height once sized: 72 px with no summary line", () => {
+    // Each step drawn alone leads nowhere yet, so each closes with the 37 px Add step row.
+    it("is the card's own height once sized: 90 px with no summary line", () => {
       const plain = instance("a", "data.map", { layout: { x: 0, y: 0, height: 200 } });
-      expect(floor(draw([plain], ["a"]))).toBe(String(72 + 33));
+      expect(floor(draw([plain], ["a"]))).toBe(String(90 + 37));
     });
 
-    it("is 88 px with a summary line", () => {
-      expect(floor(draw([sized(200)], ["a"]))).toBe(String(88 + 33));
+    it("is 108 px with a summary line", () => {
+      expect(floor(draw([sized(200)], ["a"]))).toBe(String(108 + 37));
     });
 
     it("counts a loop's enter row, 37 px under its first row", () => {
-      // The frame and the row with its summary line (88) and the 37 px enter row; its one
+      // The frame and the row with its summary line (108) and the 37 px enter row; its one
       // output, Done, takes no labelled row - the body is entered by that row, not by a port.
       const loop = instance("a", "control.foreach", { layout: { x: 0, y: 0, height: 300 } });
-      expect(floor(draw([loop], ["a"]))).toBe(String(88 + 37 + 33));
+      expect(floor(draw([loop], ["a"]))).toBe(String(108 + 37 + 37));
     });
 
     it("counts the policy badges, and the row they wrap onto", () => {
@@ -1245,13 +1274,13 @@ describe("a resizable node card", () => {
         policy: { timeout_seconds: 30, retry: { max_attempts: 3 }, on_error: "route" },
       } as Partial<NodeInstance>);
       // Three badges wrap onto two rows; the error port makes the output rows labelled.
-      expect(floor(draw([badges], ["a"]))).toBe(String(72 + 37 + 26 + 13 + 32 + 2));
+      expect(floor(draw([badges], ["a"]))).toBe(String(90 + 41 + 30 + 13 + 32 + 2));
     });
 
     it("is what xyflow measured while the card is unsized, not the estimate", () => {
-      // jsdom measures nothing, so xyflow hands over the 88 px it started from.
+      // jsdom measures nothing, so xyflow hands over the 108 px it started from.
       const plain = instance("a", "data.map");
-      expect(floor(draw([plain], ["a"]))).toBe("88");
+      expect(floor(draw([plain], ["a"]))).toBe("108");
     });
   });
 
@@ -1267,7 +1296,7 @@ describe("a resizable node card", () => {
   });
 
   it("lets the name wrap onto more lines, then the summary, as the card grows", () => {
-    // A plain card measures 121 px (88 and its Add step row); each extra 20 px is a line for the name.
+    // A plain card measures 145 px (108 and its Add step row); each extra 20 px is a line for the name.
     const lines = (height?: number) => {
       cleanup();
       draw([sized(height)]);
@@ -1277,15 +1306,17 @@ describe("a resizable node card", () => {
       ];
     };
 
-    expect(lines(121)).toEqual(["truncate", "truncate"]);
-    expect(lines(141)).toEqual(["line-clamp-2", "truncate"]);
-    expect(lines(161)).toEqual(["line-clamp-3", "truncate"]);
-    expect(lines(177)).toEqual(["line-clamp-3", "line-clamp-2"]);
+    expect(lines(145)).toEqual(["truncate", "truncate"]);
+    expect(lines(165)).toEqual(["line-clamp-2", "truncate"]);
+    expect(lines(185)).toEqual(["line-clamp-3", "truncate"]);
+    // Then 18 px more for the summary's second line.
+    expect(lines(202)).toEqual(["line-clamp-3", "truncate"]);
+    expect(lines(203)).toEqual(["line-clamp-3", "line-clamp-2"]);
     expect(lines(400)).toEqual(["line-clamp-3", "line-clamp-2"]);
   });
 
   it("counts a taller natural height - a waits row - before it gives text more lines", () => {
-    // An Approval with no summary line needs 134 px (72, a 29 px waits row and the 33 px
+    // An Approval with no summary line needs 160 px (90, a 33 px waits row and the 37 px
     // Add step row): lines start 20 px beyond that.
     const name = (height: number) => {
       cleanup();
@@ -1293,8 +1324,8 @@ describe("a resizable node card", () => {
       return screen.getByText("Approval").className;
     };
 
-    expect(name(153)).toContain("truncate");
-    expect(name(154)).toContain("line-clamp-2");
+    expect(name(179)).toContain("truncate");
+    expect(name(180)).toContain("line-clamp-2");
   });
 });
 

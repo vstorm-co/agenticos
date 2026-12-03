@@ -1,5 +1,5 @@
 ---
-source_sha: "e708e53e0099"
+source_sha: "e89c6f6a5dd8"
 ---
 
 # Workflows { #workflows }
@@ -129,9 +129,25 @@ Nach **Test draft** zeigt die Zeichenfläche den Status des Runs und die Anzahl 
 Der Editor zeigt **Runs**, **Test draft** und **Publish** direkt. **More** enthält **Versions** und den Wechsel zwischen Bearbeiten und Ansicht. **Canvas options** enthält Minimap, Verbindungsstil und Tastenkürzel. Ein Schritt ohne eingehende Verbindung lässt das leere Input-Panel weg und gibt Parametern mehr Platz; **Expected output fields** öffnet das Ausgabeschema. **Review setup before testing** zeigt die unvollständige Einrichtung.
 
 Die **Zeichenfläche** ist der Ort, an dem die Schritte und Verbindungen eines
-Workflows erscheinen, und sie hat die ganze Breite des Editors unter dem Kopf. Ein
+Workflows erscheinen, unter dem Kopf. Ein
 **Knoten** ist ein Schritt; eine **Kante** ist eine Verbindung, die die Reihenfolge
 festlegt: Der Schritt, auf den sie zeigt, läuft nach dem, von dem sie ausgeht.
+
+Auf einem breiten Bildschirm steht rechts neben der Zeichenfläche eine
+**Zusammenfassung**, solange kein Schritt ausgewählt ist: Name und Beschreibung des
+Workflows, eine Checkliste dessen, was zwischen Entwurf und Veröffentlichung steht,
+und seine Details - ob er ein Entwurf ist oder läuft, was ihn startet, wie viele
+Schritte er hat, wann er zuletzt lief (ein Testlauf zählt mit) und wie viele Läufe er
+hatte. Die Auswahl eines Schritts gibt der Zeichenfläche diesen Platz für die
+Einstellungen des Schritts zurück. Das Feld klappt mit seiner Schaltfläche zu einer
+schmalen Leiste zusammen und bleibt in diesem Browser zugeklappt. Unter 1280 px Breite
+wird es nicht angezeigt.
+
+Die Zeichenfläche öffnet in einer Größe, in der ihre Karten lesbar sind. Ein Ablauf,
+der dabei nicht ganz passt, öffnet an seinem Anfang - dem Auslöser und den Schritten
+danach, die passen - und der Rest ist einen Schwenk entfernt; **Fit to view** zeigt
+alles. Auf einem Telefon zeigt der erste Blick den ganzen Ablauf, und Zoomen mit zwei
+Fingern macht ihn lesbar.
 
 Jeder Knoten ist eine Karte mit dem Symbol des Schritts, seinem Namen und einer Zeile
 darunter: was er tun soll - eine Bedingung, eine URL, die Zahl der zugeordneten
@@ -309,7 +325,7 @@ es unter **Canvas-Optionen** (Canvas options) oder unter
 Workflow-Schritte**; es wird pro Browser gespeichert, wie das Design.
 
 Ziehen Sie die rechte Kante, die untere Kante oder die untere rechte Ecke eines
-ausgewählten Schritts, um seine Größe zu ändern. Eine Karte ist 200 bis 560 px breit und
+ausgewählten Schritts, um seine Größe zu ändern. Eine Karte ist anfangs 300 px breit, 240 bis 560 px breit und
 bis zu 400 px hoch und nie niedriger, als ihr Inhalt braucht. Mehr Breite nimmt mehr vom
 Namen und von der Zusammenfassung auf; mehr Höhe lässt den Namen auf bis zu drei Zeilen
 umbrechen und danach die Zusammenfassung auf zwei, und die Ports bleiben am unteren Rand
@@ -702,7 +718,7 @@ so breit, wie die Arbeit es verlangt.
 
 ## Validierungs-Rückmeldung { #validation-feedback }
 
-Der Editor prüft den Graphen während der Bearbeitung. Vor dem Test tragen unvollständige Schritte eine neutrale Einrichtungsmarkierung; die Zeichenfläche zeigt **Finish setup**. Öffnen Sie die Checkliste, um zu einem Schritt zu springen. Testen oder Veröffentlichen zeigt Fehler an; beim Verlassen eines leeren Pflichtfelds erscheint dessen Meldung inline. Die Veröffentlichung bleibt gesperrt, bis alle Validierungsprobleme behoben sind.
+Der Editor prüft den Graphen während der Bearbeitung. Vor dem Test tragen unvollständige Schritte eine neutrale Einrichtungsmarkierung; die Zeichenfläche zeigt **Finish setup**. Öffnen Sie die Checkliste, um zu einem Schritt zu springen. Die Zusammenfassung neben der Zeichenfläche listet dieselben Probleme - gedämpft, bis ein Test oder eine Veröffentlichung versucht wurde, danach bernsteinfarben - und ein Klick öffnet den betroffenen Schritt. Testen oder Veröffentlichen zeigt Fehler an; beim Verlassen eines leeren Pflichtfelds erscheint dessen Meldung inline. Die Veröffentlichung bleibt gesperrt, bis alle Validierungsprobleme behoben sind.
 
 Die Einstellungen eines Schritts bleiben kurz. Was der Schritt braucht und was Sie
 bereits gesetzt haben, steht sofort da; optionale Einstellungen mit ihren Standardwerten

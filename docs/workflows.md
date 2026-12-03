@@ -120,9 +120,22 @@ After **Test draft**, the canvas shows the run's status and completed-step count
 
 The editor keeps **Runs**, **Test draft** and **Publish** visible. **More** contains **Versions** and the edit/view switch. **Canvas options** holds the minimap, connection style and shortcuts. A step with no incoming connection leaves more room for parameters by omitting the empty Input pane; **Expected output fields** expands the output schema. **Review setup before testing** opens the unfinished setup.
 
-The **canvas** is where a workflow's steps and connections appear, and it has the
-editor's whole width below the header. A **node** is one step; an **edge** is a
+The **canvas** is where a workflow's steps and connections appear, below the
+header. A **node** is one step; an **edge** is a
 connection that sets the order: the step it points to runs after the one it leaves.
+
+On a wide screen a **summary** sits to the right of the canvas while no step is
+selected: the workflow's name and description, a checklist of what stands between
+the draft and a publish, and its details - whether it is a draft or live, what
+starts it, how many steps it has, when it last ran (a test run counts) and how many
+runs it has had. Selecting a step gives the canvas that room back for the step's
+settings. The panel folds to a narrow rail with its button and stays folded in that
+browser. Below 1280 px wide it is not shown.
+
+The canvas opens at a size its cards can be read at. A flow too long to fit at
+that size opens on its start - the trigger and the steps after it that fit - and
+the rest is a pan away; **Fit to view** frames all of it. On a phone the first look
+shows the whole flow and a pinch reads it.
 
 Each node is a card with the step's icon, its name and one line under it: what it
 is set up to do - a condition, a URL, the number of mapped fields - after the
@@ -281,7 +294,7 @@ on the canvas or under **Settings → Profile → Appearance → Workflow steps*
 it is remembered per browser, like the theme.
 
 Drag the right edge, the bottom edge or the bottom-right corner of a selected step to
-resize it. A card is 200 to 560 px wide and up to 400 px tall, and never shorter than its
+resize it. A card is 300 px wide to start with, 240 to 560 px wide and up to 400 px tall, and never shorter than its
 own content needs. More width fits more of the name and the summary; more height lets the
 name wrap onto up to three lines and then the summary onto two, and the ports stay at the
 bottom of the card.
@@ -632,7 +645,7 @@ therefore slows other runs on that worker; keep it as wide as the work needs.
 
 ## Validation feedback { #validation-feedback }
 
-The editor checks the graph as you edit. Before testing, incomplete steps carry a neutral setup indicator and the canvas says **Finish setup**. Open the indicator to see the checklist and jump to a step. Testing or publishing reveals errors, and leaving an empty required field shows its message inline. Publishing remains blocked until every validation problem is resolved.
+The editor checks the graph as you edit. Before testing, incomplete steps carry a neutral setup indicator and the canvas says **Finish setup**. Open the indicator to see the checklist and jump to a step. The summary beside the canvas lists the same problems - muted until a test or a publish is tried, amber after - and clicking one opens its step. Testing or publishing reveals errors, and leaving an empty required field shows its message inline. Publishing remains blocked until every validation problem is resolved.
 
 A step's settings stay short. What the step needs, and whatever you already set, show
 at once; optional settings still at their defaults wait behind a button that counts

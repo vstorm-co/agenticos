@@ -111,7 +111,7 @@ describe("graph-adapter", () => {
       { ...instance("c", "act", 1), layout: { x: 0, y: 0, width: 300 } },
     ]);
     const flow = toFlowNodes(graph, definitionsByNode(graph, buildCatalogMap([ACTION])), false);
-    expect(flow[0]).toMatchObject({ initialWidth: 240, initialHeight: 88 });
+    expect(flow[0]).toMatchObject({ initialWidth: 300, initialHeight: 108 });
     expect(flow[0]).not.toHaveProperty("width");
     expect(flow[0]).not.toHaveProperty("height");
     expect(flow[1]).toMatchObject({
@@ -120,7 +120,7 @@ describe("graph-adapter", () => {
       initialWidth: 320,
       initialHeight: 160,
     });
-    expect(flow[2]).toMatchObject({ width: 300, initialHeight: 88 });
+    expect(flow[2]).toMatchObject({ width: 300, initialHeight: 108 });
     expect(flow[2]).not.toHaveProperty("height");
   });
 
