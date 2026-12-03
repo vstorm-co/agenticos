@@ -141,10 +141,15 @@ export function soleKeyedProvider(
  * otherwise: `openai/gpt-5` is not English, it is what the provider calls the model,
  * and asking the catalog for it produced a missing-message error per keystroke.
  */
+/** Model servers people run themselves, with no vendor API and usually no key. */
+const SELF_HOSTED: ReadonlySet<string> = new Set(["ollama", "litellm"]);
+
 export function modelPlaceholder(providerId: string | undefined): { key: string } | string {
   if (providerId === undefined) return { key: "agents.pickProviderFirst" };
   if (providerId === "openrouter") return "openai/gpt-5";
   if (providerId === "otari") return "anthropic:claude-sonnet-4-6";
+  // A model server names its models after what was pulled onto it.
+  if (providerId === "ollama") return "llama3.2, qwen3:4b, gemma3…"; // i18n-exempt: example model ids
   return "gpt-5, claude-opus-5, gemini-3-pro…"; // i18n-exempt: example model ids
 }
 
@@ -423,6 +428,9 @@ export function AddModel({
   // Each person's own signed-in accounts: no key and no endpoint to choose.
   const personal = capabilities?.personal_gateway ?? false;
   const keyOptional = personal || ((capabilities?.keyless ?? false) && baseUrl.trim() !== "");
+  // A model server on the organization's own network: the endpoint is what it
+  // needs, and asking for a key it does not have sent people to the vault.
+  const selfHosted = SELF_HOSTED.has(providerId);
   // Only `openai` and `azure` serve both of OpenAI's APIs; for every other
   // provider there is nothing to choose and the field is not drawn.
   // What the provider publishes, where it publishes anything. Cached hard: a
@@ -611,7 +619,7 @@ export function AddModel({
       ? "https://models.example/v1"
       : providerId === "anthropic_compatible"
         ? "https://models.example"
-        : (capabilities?.requires_base_url ?? false)
+        : (capabilities?.requires_base_url ?? false) && !selfHosted
           ? "https://gateway.example/api/v1"
           : endpointRequired
             ? "http://localhost:11434/v1"
@@ -933,7 +941,7 @@ export function AddModel({
               </>
             )}
 
-            {keys.length === 0 && (
+            {keys.length === 0 && !selfHosted && (
               <div className="space-y-2">
                 {/* The sentence stays either way: a panel that simply drops the
                   form leaves somebody staring at a submit they cannot enable

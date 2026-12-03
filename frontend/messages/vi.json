@@ -2854,10 +2854,6 @@
       "eyebrow": "Gần đến câu trả lời đầu tiên của bạn rồi",
       "title": "Hãy cho tôi một mô hình để làm việc",
       "description": "Kết nối AI bạn muốn dùng. Workspace và cuộc trò chuyện này vẫn ở ngay đây.",
-      "provider": "Chọn một provider và một mô hình trò chuyện",
-      "key": "Thêm API key của nó, nếu cần",
-      "publish": "Xuất bản agent và quay lại hội thoại này",
-      "action": "Kết nối mô hình AI của tôi",
       "notice": "Phản hồi thiết lập · Không có mô hình AI nào được gọi và không có mức dùng provider nào bị tính phí.",
       "ownerHint": "Quản trị viên workspace của bạn có thể kết nối AI cho nhóm. Bạn không cần tự cung cấp key.",
       "contact": "Liên hệ quản trị viên"

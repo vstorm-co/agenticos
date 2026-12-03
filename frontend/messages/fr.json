@@ -2849,10 +2849,6 @@
       "eyebrow": "Un pas de plus vers votre première réponse",
       "title": "Donnez-moi un modèle avec lequel travailler",
       "description": "Connectez l’IA que vous souhaitez utiliser. Votre workspace et cette conversation restent ici.",
-      "provider": "Choisissez un provider et un modèle de chat",
-      "key": "Ajoutez sa clé API, si nécessaire",
-      "publish": "Publiez l’agent et revenez à cette conversation",
-      "action": "Connecter mon modèle d’IA",
       "notice": "Réponse de configuration · Aucun modèle d’IA n’a été appelé et aucune utilisation du provider n’a été facturée.",
       "ownerHint": "L’administrateur de votre workspace peut connecter l’IA pour l’équipe. Vous n’avez pas besoin de fournir votre propre clé.",
       "contact": "Contacter votre administrateur"

@@ -21,18 +21,25 @@ beforeEach(() => {
   env.manage = true;
   env.email = "owner@example.com";
 });
-it("takes a builder directly to the chosen starter's model settings", () => {
+it("offers a builder a subscription, a key or a local model", () => {
   render(<ModelSetupCard agentId="starter" interactive={env.interactive} />);
-  expect(screen.getByRole("link", { name: "Connect my AI model" })).toHaveAttribute(
+  expect(screen.getByRole("link", { name: /Use my subscription/ })).toHaveAttribute(
     "href",
-    "/agents/starter?highlight=agent-model-picker",
+    "/settings/subscriptions",
   );
+  for (const name of [/Add an API key/, /Run a local model/])
+    expect(screen.getByRole("link", { name })).toHaveAttribute(
+      "href",
+      "/agents/starter?highlight=agent-model-picker",
+    );
   expect(screen.getByText(/No AI model was called/)).toBeVisible();
 });
 it("offers members their administrator rather than a forbidden configuration control", () => {
   env.manage = false;
   render(<ModelSetupCard agentId="starter" interactive={env.interactive} />);
-  expect(screen.queryByRole("link", { name: "Connect my AI model" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: /Add an API key/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: /Run a local model/ })).not.toBeInTheDocument();
+  expect(screen.getByRole("link", { name: /Use my subscription/ })).toBeVisible();
   expect(screen.getByRole("link", { name: "Contact your administrator" })).toHaveAttribute(
     "href",
     "mailto:owner@example.com",
@@ -48,5 +55,5 @@ it("keeps the member explanation when no support address is available", () => {
   env.email = null;
   render(<ModelSetupCard agentId="starter" interactive={env.interactive} />);
   expect(screen.getByText(/Your workspace administrator can connect AI/)).toBeVisible();
-  expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Contact your administrator" })).toBeNull();
 });

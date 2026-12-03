@@ -2882,10 +2882,6 @@
       "eyebrow": "Een stap dichter bij je eerste antwoord",
       "title": "Geef me een model om mee te werken",
       "description": "Koppel de AI die je wilt gebruiken. Je workspace en dit gesprek blijven gewoon hier.",
-      "provider": "Kies een provider en een chatmodel",
-      "key": "Voeg de API-sleutel toe, indien nodig",
-      "publish": "Publiceer de agent en keer terug naar dit gesprek",
-      "action": "Mijn AI-model koppelen",
       "notice": "Configuratieantwoord · Er is geen AI-model aangeroepen en er is geen providergebruik in rekening gebracht.",
       "ownerHint": "De beheerder van je workspace kan AI koppelen voor het team. Je hoeft geen eigen sleutel op te geven.",
       "contact": "Neem contact op met je beheerder"

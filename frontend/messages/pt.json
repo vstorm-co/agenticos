@@ -2882,10 +2882,6 @@
       "eyebrow": "Um passo mais perto da sua primeira resposta",
       "title": "Me dê um modelo para trabalhar",
       "description": "Conecte a IA que você quer usar. Seu workspace e esta conversa continuam aqui.",
-      "provider": "Escolha um provedor e um modelo de chat",
-      "key": "Adicione a chave de API, se for necessária",
-      "publish": "Publique o agente e volte para esta conversa",
-      "action": "Conectar meu modelo de IA",
       "notice": "Resposta de configuração · Nenhum modelo de IA foi chamado e nenhum uso do provedor foi cobrado.",
       "ownerHint": "O administrador do seu workspace pode conectar a IA para a equipe. Você não precisa fornecer sua própria chave.",
       "contact": "Fale com seu administrador"

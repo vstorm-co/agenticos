@@ -679,6 +679,27 @@ describe("storing the key the model runs on", () => {
   });
 });
 
+describe("a model server the organization runs itself", () => {
+  it("asks Ollama for its endpoint and never for a key", async () => {
+    state.purposes = [...state.purposes, purpose("ollama", "Ollama")];
+    state.catalog = [
+      ...state.catalog,
+      capabilities("ollama", "Ollama", {
+        supports_base_url: true,
+        keyless: true,
+        requires_base_url: true,
+      }),
+    ];
+    mount();
+    await pickProvider("Ollama");
+    expect(screen.getByLabelText("Endpoint")).toHaveAttribute(
+      "placeholder",
+      "http://localhost:11434/v1",
+    );
+    expect(screen.queryByText(/No Ollama key in the vault yet/)).toBeNull();
+  });
+});
+
 describe("pointing a model somewhere other than the provider's own API", () => {
   /**
    * The feature existed in pieces and was reachable from nowhere: the catalog said

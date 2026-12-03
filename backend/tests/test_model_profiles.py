@@ -2265,6 +2265,13 @@ class TestACustomEndpoint:
         assert spec.requires_base_url
         assert spec.keyless is False
 
+    @pytest.mark.parametrize("provider_id", ["ollama", "litellm"])
+    def test_a_self_hosted_server_needs_its_endpoint(self, provider_id):
+        """No public API to fall back on, so a form leads with the endpoint, not a key."""
+        spec = PROVIDERS[provider_id]
+        assert spec.requires_base_url
+        assert spec.keyless
+
     def test_the_messages_one_serves_one_api_and_needs_an_endpoint(self):
         spec = PROVIDERS["anthropic_compatible"]
         assert spec.apis == ()

@@ -534,8 +534,18 @@ PROVIDERS: dict[str, ProviderSpec] = {
         _api_key("huggingface", "Hugging Face", base_url_param="base_url"),
         # Self-hosted. These are why `keyless` exists: a model server on the
         # deployment's own network usually has nothing to authenticate against.
-        _api_key("ollama", "Ollama", base_url_param="base_url", keyless=True),
-        _api_key("litellm", "LiteLLM proxy", base_url_param="api_base", keyless=True),
+        # Neither has a public API, so the endpoint is the one thing they need,
+        # and a form asking for a key first sent people looking for a field.
+        _api_key(
+            "ollama", "Ollama", base_url_param="base_url", keyless=True, requires_base_url=True
+        ),
+        _api_key(
+            "litellm",
+            "LiteLLM proxy",
+            base_url_param="api_base",
+            keyless=True,
+            requires_base_url=True,
+        ),
         # The organization's own endpoint, spoken to in one of the two API shapes
         # in the wild: OpenAI's Chat Completions and Anthropic's Messages. A
         # server somebody runs, reached at an address they type and a key they

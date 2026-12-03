@@ -748,7 +748,7 @@ it("opens the real chat and shared model card before Architect has a model", () 
   render(<AssistantWidget />);
   fireEvent.click(screen.getByRole("button", { name: "Open Architect" }));
   expect(chat()).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Connect my AI model" })).toHaveAttribute(
+  expect(screen.getByRole("link", { name: /Add an API key/ })).toHaveAttribute(
     "href",
     "/agents/a1?highlight=agent-model-picker",
   );
@@ -762,14 +762,14 @@ it("keeps the setup chat open when Architect becomes ready", () => {
   state.assistant = assistant();
   view.rerender(<AssistantWidget />);
   expect(screen.getByRole("dialog", { name: "Architect" })).not.toHaveClass("hidden");
-  expect(screen.queryByRole("link", { name: "Connect my AI model" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: /Add an API key/ })).not.toBeInTheDocument();
 });
 
 it("offers members administrator guidance in the unconfigured Architect chat", () => {
   state.assistant = assistant({ status: "needs_model", can_configure: false });
   render(<AssistantWidget />);
   fireEvent.click(screen.getByRole("button", { name: "Open Architect" }));
-  expect(screen.queryByRole("link", { name: "Connect my AI model" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: /Add an API key/ })).not.toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Contact your administrator" })).toHaveAttribute(
     "href",
     "mailto:owner@example.com",
