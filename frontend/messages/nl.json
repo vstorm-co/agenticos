@@ -22463,7 +22463,6 @@
       "deploymentHint": "Kies navigatie en optionele productsuggesties voor organisaties. Rechten op resources blijven ongewijzigd.",
       "navigationHint": "Verborgen pagina’s blijven met de juiste rechten via hun URL bereikbaar. Accountinstellingen en wisselen van organisatie blijven beschikbaar.",
       "simple": "Eenvoudige assistent",
-      "inheritNavigation": "Overgenomen navigatie gebruiken",
       "role": "Rol",
       "preview": "Navigatievoorbeeld",
       "previewRole": "Voorbeeld als {role}",

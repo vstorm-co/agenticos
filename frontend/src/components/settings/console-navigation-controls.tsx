@@ -2,7 +2,6 @@
 
 import { useId, useState, useEffect, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { RotateCcw } from "lucide-react";
 import { Button, Checkbox, Label } from "@/components/ui";
 import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
 import { cn } from "@/lib/utils";
@@ -10,7 +9,19 @@ import { NAV_GROUPS, presentedNavigation } from "@/lib/nav-sections";
 
 const GROUPS = NAV_GROUPS.filter((group) => !group.adminOnly && !group.switcherOnly);
 
-/** Draft a complete selection before replacing this one presentation field. */
+/** One of the ready selections, or none when the person ticked their own. */
+type Preset = "default" | "simple" | "all";
+
+const sameSelection = (left: readonly string[], right: readonly string[]) =>
+  left.length === right.length && left.every((entry) => right.includes(entry));
+
+/**
+ * Draft a complete selection before replacing this one presentation field.
+ *
+ * The ready selections sit first as one switch - the default, the simple
+ * assistant where the organization offers one, and everything - because most
+ * people pick one of those and stop; the lists below are for the rest.
+ */
 export function ConsoleNavigationControls({
   value,
   allowed,
@@ -38,13 +49,30 @@ export function ConsoleNavigationControls({
   const t = useTranslations("consoleExperience.presentation");
   const common = useTranslations("common");
   const [draft, setDraft] = useState<string[] | null | undefined>(undefined);
-  const selected = (draft === undefined ? value : draft) ?? inherited ?? allowed;
+  const stored = draft === undefined ? value : draft;
+  const selected = stored ?? inherited ?? allowed;
   const selection = allowed.filter((entry) => selected.includes(entry));
   const dirty = draft !== undefined;
   useEffect(() => {
     onDirtyChange?.(dirty);
   }, [dirty, onDirtyChange]);
   useUnsavedChanges(id, { dirty, discard: () => setDraft(undefined) });
+  const simpleSelection = simple && allowed.filter((entry) => simple.includes(entry));
+  const presets: { id: Preset; label: string; apply: string[] | null }[] = [
+    { id: "default", label: t("presetDefault"), apply: null },
+    ...(simpleSelection
+      ? [{ id: "simple" as const, label: t("simple"), apply: simpleSelection }]
+      : []),
+    { id: "all", label: t("presetAll"), apply: [...allowed] },
+  ];
+  const active: Preset | null =
+    stored == null
+      ? "default"
+      : simpleSelection && sameSelection(selection, simpleSelection)
+        ? "simple"
+        : sameSelection(selection, allowed)
+          ? "all"
+          : null;
   return (
     <div className={cn("space-y-4", scrollable && "flex min-h-0 flex-1 flex-col space-y-0")}>
       <div
@@ -53,20 +81,30 @@ export function ConsoleNavigationControls({
           scrollable && "min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1",
         )}
       >
-        {simple && (
-          <div className="flex flex-wrap gap-2">
-            <Button
+        <div
+          role="radiogroup"
+          aria-label={t("presetsLabel")}
+          className="bg-muted grid auto-cols-fr grid-flow-col gap-1 rounded-lg p-1"
+        >
+          {presets.map((preset) => (
+            <button
+              key={preset.id}
               type="button"
-              variant="outline"
-              size="sm"
+              role="radio"
+              aria-checked={active === preset.id}
               disabled={disabled}
-              onClick={() => setDraft(allowed.filter((entry) => simple.includes(entry)))}
+              onClick={() => setDraft(preset.apply)}
+              className={cn(
+                "min-h-8 min-w-0 rounded-md px-2 text-sm font-medium transition-colors disabled:opacity-50",
+                active === preset.id
+                  ? "bg-background text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
             >
-              {t("simple")}
-            </Button>
-          </div>
-        )}
-        <p className="text-muted-foreground text-xs leading-5">{t("navigationHint")}</p>
+              {preset.label}
+            </button>
+          ))}
+        </div>
         <div className={cn("grid gap-6", preview && "lg:grid-cols-2")}>
           <ConsoleNavigationSelection
             value={selection}
@@ -77,43 +115,31 @@ export function ConsoleNavigationControls({
           />
           {preview?.(selection)}
         </div>
+        <p className="text-muted-foreground text-xs leading-5">{t("navigationHint")}</p>
       </div>
       <div
         className={cn(
-          "flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between",
+          "flex flex-wrap justify-end gap-2 border-t pt-4",
           scrollable && "mt-4 shrink-0",
         )}
       >
         <Button
           type="button"
-          variant="outline"
-          size="sm"
-          className="h-auto min-h-10 max-w-full self-start whitespace-normal sm:min-h-9"
-          disabled={disabled}
-          onClick={() => setDraft(null)}
+          variant="ghost"
+          disabled={disabled || !dirty}
+          onClick={() => setDraft(undefined)}
         >
-          <RotateCcw className="size-4 shrink-0" aria-hidden />
-          {t("inheritNavigation")}
+          {t("discard")}
         </Button>
-        <div className="flex flex-wrap justify-end gap-2 self-end">
-          <Button
-            type="button"
-            variant="ghost"
-            disabled={disabled || !dirty}
-            onClick={() => setDraft(undefined)}
-          >
-            {t("discard")}
-          </Button>
-          <Button
-            type="button"
-            disabled={disabled || !dirty}
-            onClick={() => {
-              if (draft !== undefined) onSave(draft, () => setDraft(undefined));
-            }}
-          >
-            {common("save")}
-          </Button>
-        </div>
+        <Button
+          type="button"
+          disabled={disabled || !dirty}
+          onClick={() => {
+            if (draft !== undefined) onSave(draft, () => setDraft(undefined));
+          }}
+        >
+          {common("save")}
+        </Button>
       </div>
     </div>
   );
@@ -136,21 +162,19 @@ export function ConsoleNavigationSelection({
   const nav = useTranslations("nav");
   const selection = allowed.filter((entry) => value == null || value.includes(entry));
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
       {(showUnavailable ? GROUPS : presentedNavigation(GROUPS, allowed)).map((group) => (
-        <fieldset
-          key={group.labelKey ?? "main"}
-          disabled={disabled}
-          className="min-w-0 rounded-xl border px-3 pb-2"
-        >
-          <legend className="text-muted-foreground px-1 text-xs font-medium">
+        // A heading and its rows, not a box around each group: the dialog is
+        // the box, and eight bordered panels inside it read as eight cards.
+        <fieldset key={group.labelKey ?? "main"} disabled={disabled} className="min-w-0">
+          <legend className="text-muted-foreground mb-1 px-2 text-xs font-medium">
             {nav(group.labelKey ?? "navigate")}
           </legend>
           <div>
             {group.items.map((item) => (
               <div
                 key={item.labelKey}
-                className="hover:bg-muted/40 flex min-h-10 items-center gap-3 rounded-lg px-2"
+                className="hover:bg-muted/40 flex min-h-9 items-center gap-3 rounded-lg px-2"
               >
                 <Checkbox
                   id={`${id}-${item.labelKey}`}
@@ -166,7 +190,7 @@ export function ConsoleNavigationSelection({
                 />
                 <Label
                   htmlFor={`${id}-${item.labelKey}`}
-                  className="flex min-h-10 flex-1 items-center gap-2 text-sm font-normal"
+                  className="flex min-h-9 flex-1 items-center gap-2 text-sm font-normal"
                 >
                   <item.icon className="text-muted-foreground size-4" aria-hidden />
                   {nav(item.labelKey)}

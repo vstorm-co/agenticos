@@ -22463,7 +22463,6 @@
       "deploymentHint": "Escolha a navegação e as sugestões opcionais disponíveis para as organizações. As permissões dos recursos permanecem inalteradas.",
       "navigationHint": "As páginas ocultas continuam acessíveis por URL com as permissões necessárias. As definições da conta e a mudança de organização continuam disponíveis.",
       "simple": "Assistente simples",
-      "inheritNavigation": "Usar a navegação herdada",
       "role": "Função",
       "preview": "Pré-visualização da navegação",
       "previewRole": "Pré-visualizar como {role}",

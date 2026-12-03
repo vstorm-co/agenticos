@@ -21998,7 +21998,6 @@
       "deploymentHint": "Choisissez la navigation et les suggestions facultatives accessibles aux organisations. Les droits sur les ressources restent inchangés.",
       "navigationHint": "Les pages masquées restent accessibles par URL avec les droits requis. Les réglages du compte et le changement d’organisation restent disponibles.",
       "simple": "Assistant simple",
-      "inheritNavigation": "Utiliser la navigation héritée",
       "role": "Rôle",
       "preview": "Aperçu de la navigation",
       "previewRole": "Aperçu en tant que {role}",

@@ -22498,7 +22498,6 @@
       "deploymentHint": "Chọn các mục điều hướng và prompt sản phẩm tùy chọn được cung cấp cho tổ chức. Quyền truy cập tài nguyên không thay đổi.",
       "navigationHint": "Các trang bị ẩn vẫn truy cập được qua URL nếu có quyền. Cài đặt tài khoản và chuyển tổ chức luôn khả dụng.",
       "simple": "Trợ lý đơn giản",
-      "inheritNavigation": "Dùng điều hướng kế thừa",
       "role": "Vai trò",
       "preview": "Xem trước điều hướng",
       "previewRole": "Xem trước với vai trò {role}",

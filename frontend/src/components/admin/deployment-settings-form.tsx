@@ -265,7 +265,7 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
                     set("console_availability", { ...draft.console_availability, navigation: null })
                   }
                 >
-                  {experience("presentation.inheritNavigation")}
+                  {experience("presentation.resetNavigation")}
                 </Button>
                 <ConsoleNavigationSelection
                   value={draft.console_availability?.navigation}

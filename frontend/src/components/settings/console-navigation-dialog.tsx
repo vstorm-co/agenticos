@@ -12,6 +12,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui";
+import { DIALOG_COLUMN, DIALOG_WIDE } from "@/lib/dialog-sizes";
 import { ConsoleNavigationControls } from "./console-navigation-controls";
 
 /** The sidebar and profile share the same membership-scoped navigation editor. */
@@ -60,14 +61,11 @@ export function ConsoleNavigationDialog({
         }}
       >
         <DialogContent
-          className="flex max-h-[85dvh] max-w-3xl flex-col overflow-hidden"
+          className={`${DIALOG_WIDE} ${DIALOG_COLUMN}`}
           dismissible={!dirty && !experience.save.isPending}
         >
           <DialogHeader data-tour="personal-console-navigation">
-            <DialogTitle className="flex items-center gap-2">
-              <PanelLeft className="size-5" aria-hidden />
-              {t("personalTitle")}
-            </DialogTitle>
+            <DialogTitle>{t("personalTitle")}</DialogTitle>
             <DialogDescription>{t("personalHint")}</DialogDescription>
           </DialogHeader>
           <div className="flex min-h-0 flex-1 flex-col">
@@ -78,6 +76,7 @@ export function ConsoleNavigationDialog({
               value={presentation.preferences.navigation}
               allowed={presentation.organization_navigation}
               inherited={presentation.navigation_default}
+              simple={presentation.simple_navigation}
               disabled={experience.save.isPending}
               onDirtyChange={setDirty}
               onSave={(navigation, saved) =>

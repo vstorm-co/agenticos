@@ -22408,7 +22408,6 @@
       "deploymentHint": "Wähle Navigation und optionale Produkthinweise für Organisationen. Ressourcenberechtigungen bleiben unverändert.",
       "navigationHint": "Verborgene Seiten sind mit Berechtigung weiterhin per URL erreichbar. Kontoeinstellungen und Organisationswechsel bleiben verfügbar.",
       "simple": "Einfacher Assistent",
-      "inheritNavigation": "Geerbte Navigation verwenden",
       "role": "Rolle",
       "preview": "Navigationsvorschau",
       "previewRole": "Vorschau als {role}",

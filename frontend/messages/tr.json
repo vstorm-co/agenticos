@@ -19046,7 +19046,6 @@
       "deploymentHint": "Kuruluşlara sunulan gezinmeyi ve isteğe bağlı ürün önerilerini seçin. Kaynak izinleri değişmez.",
       "navigationHint": "Gizli sayfalara izin varsa URL üzerinden erişilebilir. Hesap ayarları ve kuruluş değiştirme kullanılabilir kalır.",
       "simple": "Basit asistan",
-      "inheritNavigation": "Devralınan gezinmeyi kullan",
       "role": "Rol",
       "preview": "Gezinme önizlemesi",
       "previewRole": "{role} olarak önizle",
