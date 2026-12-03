@@ -35,7 +35,11 @@
    rows and a card's footer looked like a form; the visible control is now the
    desktop size and an invisible ring around it takes the rest of the finger.
    It sits in the base layer so a control's own `absolute` or `fixed`, a
-   utility, still wins; either anchors the ring just as well. */
+   utility, still wins; either anchors the ring just as well.
+   The ring takes no layout space, and where two rings overlap the later
+   control wins the tap, even inside the earlier one's visible box. Controls
+   stacked closer than the ring - rows of checkboxes with no gap - need 44px
+   rows on touch (`touch:min-h-11`), so each ring stays inside its own row. */
 @layer base {
   @media (hover: none) {
     .touch-hit {

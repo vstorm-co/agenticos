@@ -174,7 +174,9 @@ export function ConsoleNavigationSelection({
             {group.items.map((item) => (
               <div
                 key={item.labelKey}
-                className="hover:bg-muted/40 flex min-h-9 items-center gap-3 rounded-lg px-2"
+                // 44px on touch: the rows stack with no gap, and a shorter row
+                // would let the next checkbox's touch ring take this row's taps.
+                className="hover:bg-muted/40 touch:min-h-11 flex min-h-9 items-center gap-3 rounded-lg px-2"
               >
                 <Checkbox
                   id={`${id}-${item.labelKey}`}
@@ -190,7 +192,7 @@ export function ConsoleNavigationSelection({
                 />
                 <Label
                   htmlFor={`${id}-${item.labelKey}`}
-                  className="flex min-h-9 flex-1 items-center gap-2 text-sm font-normal"
+                  className="touch:min-h-11 flex min-h-9 flex-1 items-center gap-2 text-sm font-normal"
                 >
                   <item.icon className="text-muted-foreground size-4" aria-hidden />
                   {nav(item.labelKey)}
