@@ -56,10 +56,12 @@ import {
 import { ModelProfilePicker } from "@/components/agents/model-profile-picker";
 import { useOrgStore } from "@/stores";
 import { COMPUTED_TYPES, type ColumnDef } from "@/types/tables";
+import { columnLabelFold } from "@/lib/workflows/column-label-fold";
 import { cn } from "@/lib/utils";
 import { Perm } from "@/types/permissions";
 import {
   bindingFieldPath,
+  parseBindingFieldPath,
   type Binding,
   type NodeCatalog,
   type NodeDefinition,
@@ -1179,6 +1181,19 @@ function TableValues(props: FieldProps) {
     (binding) => binding.target_node_id === props.ctx.node.id && binding.target_field === "values",
   );
   if (table === null || whole) return <InputNode {...props} />;
+  // The server keys a value by column id or by label, so a template or an
+  // imported graph may bind `values/Title`. Each field takes the key its
+  // binding already uses; otherwise the id, which survives a rename.
+  const boundKeys = props.ctx.bindings.flatMap((binding) => {
+    if (binding.target_node_id !== props.ctx.node.id) return [];
+    const [head, key, ...rest] = parseBindingFieldPath(binding.target_field);
+    return head === "values" && key !== undefined && rest.length === 0 ? [key] : [];
+  });
+  const keyOf = (column: ColumnDef) =>
+    boundKeys.includes(column.id)
+      ? column.id
+      : (boundKeys.find((key) => columnLabelFold(key) === columnLabelFold(column.label)) ??
+        column.id);
   const properties: Record<string, Schema> = {};
   const required: string[] = [];
   for (const column of table.columns.filter(
@@ -1187,13 +1202,14 @@ function TableValues(props: FieldProps) {
       !COMPUTED_TYPES.has(column.type) &&
       (selected === null || selected.includes(column.id)),
   )) {
-    properties[column.id] = columnSchema(column);
+    const key = keyOf(column);
+    properties[key] = columnSchema(column);
     if (
       props.ctx.node.definition_id === "table.record.create" &&
       !column.nullable &&
       column.default === null
     )
-      required.push(column.id);
+      required.push(key);
   }
   return (
     <InputNode

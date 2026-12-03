@@ -57,6 +57,7 @@ Two things are versioned separately from this file and worth knowing about:
 - An invitation staged before sign-up is no longer lost to a slow registration, a wrong account or a full organization: it is spent only when the acceptance succeeds.
 - A workflow step's bindable field, such as an HTTP request's URL, shows the value its configuration holds instead of an empty box. The Public API → table template's request read blank although its run called the URL. Emptying such a field clears the configured value too, so a run no longer calls the URL the box no longer shows.
 - Chat names an MCP server's steps for every member who can chat with the agent, such as *GitHub · Search code* with GitHub's mark, instead of only for members who manage connections; everyone else saw *Github Search Code* with a wrench. A failed step shows the reason on its row, such as *401 Bad credentials*, and a step the run ended under says *interrupted* instead of looking finished. A query or an issue title beside a step is set as text, not as code.
+- A record step's value fields show what is bound to them when the binding names the column by its label, as the Public API → table template and imported graphs do. They used to look empty while the run wrote the values.
 
 ### Upgrading
 

@@ -1880,6 +1880,30 @@ describe("record values from a table's columns", () => {
     expect(screen.queryByText("Title")).toBeNull();
   });
 
+  it("shows a value bound by column label, as a template binds it, and keeps id-keyed ones", () => {
+    tableColumns.columns = [
+      column({ id: "title-col", label: "Title", type: "text" }),
+      column({ id: "notes-col", label: "Notes", type: "text" }),
+      column({ id: "source-col", label: "Source ID", type: "text" }),
+    ];
+    const literal = (target_field: string, value: string) =>
+      ({ target_node_id: "N", target_field, source: { kind: "literal", value } }) as Binding;
+    renderForm({
+      folded: true,
+      config: { table: { table_id: "table-id", schema_version: 1, column_ids: null } },
+      bindings: [
+        literal("values/Title", "Hello"),
+        literal("values/notes", "Folded"),
+        literal("values/source-col", "By id"),
+      ],
+      definition: recordStep("table.record.upsert"),
+    });
+
+    expect(screen.getByLabelText("Title")).toHaveValue("Hello");
+    expect(screen.getByLabelText("Notes")).toHaveValue("Folded");
+    expect(screen.getByLabelText("Source ID")).toHaveValue("By id");
+  });
+
   it("falls back to one untyped values field once the whole object is bound", () => {
     tableColumns.columns = [column({ id: "title", label: "Title", type: "text" })];
     renderForm({
