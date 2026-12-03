@@ -927,21 +927,21 @@ it, from the left edge of the message's text: an SVG is fitted by its `viewBox`
 and shrunk past 560 pixels, a page is laid out at the column's width and shrunk
 past 900. A quiet line under it names it and says whether it is still being
 drawn; *Show code*, *Download* (`.svg`, `.html`, or the Mermaid source), *Copy
-as image* for an SVG, *Save to Apps* and *Full screen* appear on that line when
+as image* for an SVG, *Save to Apps* and *Open side panel* appear on that line when
 the pointer is over the drawing, and always on a touch screen. While it streams,
 the drawing keeps the height its call declared, on a faint shade, so the
-conversation does not move under the reader. Full screen shows it at its own
-size; on a phone the preview opens full screen at a tap. Zoom sits in the
+conversation does not move under the reader. On a phone, a tap on the preview
+opens it over the conversation. Zoom sits in the
 drawing's bottom right corner while the pointer is on it: an SVG is drawn
 larger, a page is scaled, and the box scrolls once the drawing outgrows it. An
 error the drawing reports comes with *Fix it*, which asks the agent.
 
 For a finished SVG, **Download** offers the vector source or a PNG 2000 pixels wide
 with the same proportions. The PNG is prepared in your browser and is also available
-from full screen. During preparation, downloading is disabled. If export fails,
+from the side panel. During preparation, downloading is disabled. If export fails,
 a message explains that you can try again.
 
-**Open side panel** keeps a visual beside the conversation and composer on wide screens. Drag its boundary, use the arrow keys to resize it, and switch between **Preview** and **Code**. Narrow chats use the full window. The same live page stays mounted through code, side-panel and full-screen views and when you close the panel, so form inputs, sliders and 3D camera positions remain intact. Opening another visual selects it without resetting the previous page. Switching conversations ends that workspace.
+**Open side panel** keeps a visual beside the conversation and composer on wide screens. Drag its boundary, use the arrow keys to resize it, and switch between **Preview** and **Code**. Narrow chats use the full window. The same live page stays mounted through code and side-panel views and when you close the panel, so form inputs, sliders and 3D camera positions remain intact. Opening another visual selects it without resetting the previous page. Switching conversations ends that workspace.
 
 The **Visuals**, **Browser** and **Files** tabs share this workspace. Switching tabs keeps the selected visual and file mounted, including their controls and scroll position. The browser session also remains selected; its live feed pauses while its tab is hidden. Automatic browsing does not replace a tab you selected. Opening an attachment selects Files, where **Back to all files** returns to the listing. Closing the workspace preserves its selection until you switch conversations.
 
@@ -1282,8 +1282,9 @@ were not there:
   not available. Someone who may edit it sees when it was archived, with
   **Restore** and **Delete**.
 - **Lists.** The Apps list and the dashboard widget leave it out. Choose
-  **Archived included** on the list to see it, marked **Archived**. Only those who
-  may edit it see it there.
+  **Archived included** on the list to see it, with a dashed ring round its page
+  where a served page has a green one; a screen reader reads it as **Archived**.
+  Only those who may edit it see it there.
 - **The public link and the embed.** Both open nothing.
 - **The agent.** `publish_artifact` refuses the name with a message naming the
   archive, so a run cannot start a second page under it. `read_artifact`,

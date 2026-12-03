@@ -1,5 +1,5 @@
 ---
-source_sha: "7f0a33ba781b"
+source_sha: "cdb67469af7c"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -938,10 +938,13 @@ Benennen Sie die Connection um, oder schränken Sie ihre Tools ein.
 
 ### Zustand, Nutzer und Aufrufe { #health-users-and-calls }
 
-Die Karte eines Servers auf der Seite MCP servers sagt, wenn eines seiner Konten
-bei der letzten Prüfung nicht geantwortet hat, und die Liste seiner Konten sagt,
-welches und was es meldete; wer MCP-Server verwaltet, kann ihn dort erneut
-prüfen.
+Die Karte eines Servers auf der Seite MCP servers zeigt seinen Zustand als Ring
+um sein Logo: grün, wenn seine Konten antworten, bernsteinfarben, wenn eines bei
+der letzten Prüfung nicht geantwortet hat oder eine Autorisierung braucht,
+gestrichelt, wenn alle ausgeschaltet sind, und keinen für einen Server, den
+niemand verbunden hat. Ein Screenreader liest den Zustand in Worten vor.
+**Verwalten** auf der Karte öffnet die Liste seiner Konten, die sagt, welches
+und was es meldete; wer MCP-Server verwaltet, kann ihn dort erneut prüfen.
 Ein OAuth-Konto, dessen Anmeldung nicht erneuert werden konnte, wird als
 autorisierungsbedürftig statt als unerreichbar gezeigt, mit **Autorisieren**, um
 sich erneut anzumelden.

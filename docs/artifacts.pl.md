@@ -1,5 +1,5 @@
 ---
-source_sha: "efadd9573dca"
+source_sha: "6b5636b90b19"
 ---
 
 # Aplikacje { #artifacts }
@@ -956,18 +956,18 @@ tekstu wiadomości: SVG jest dopasowane po `viewBox` i zmniejszane powyżej 560 
 strona jest układana w szerokości kolumny i zmniejszana powyżej 900. Cicha linia pod
 nim podaje jego nazwę i mówi, czy wciąż jest rysowany; *Pokaż kod*, *Pobierz*
 (`.svg`, `.html` albo źródło Mermaid), *Kopiuj jako obraz* dla SVG, *Zapisz w
-aplikacjach* i *Pełny ekran* pojawiają się w tej linii, gdy kursor jest nad
+aplikacjach* i *Otwórz panel boczny* pojawiają się w tej linii, gdy kursor jest nad
 rysunkiem, a na ekranie dotykowym zawsze. Podczas streamingu rysunek trzyma
 wysokość zadeklarowaną w wywołaniu, na delikatnym tle, więc rozmowa nie przesuwa
-się pod czytelnikiem. Pełny ekran pokazuje go w jego rozmiarze; na telefonie podgląd
-otwiera pełny ekran po stuknięciu. Powiększenie pojawia się w prawym dolnym rogu
+się pod czytelnikiem. Na telefonie stuknięcie w podgląd otwiera go nad rozmową.
+Powiększenie pojawia się w prawym dolnym rogu
 rysunku, gdy jest na nim kursor: SVG jest rysowane większe, strona skalowana, a
 ramka przewija się, gdy rysunek z niej wyrośnie. Błąd zgłoszony przez rysunek
 przychodzi z *Napraw*, które prosi agenta.
 
 Dla gotowego SVG opcja **Pobierz** oferuje źródło wektorowe albo PNG o szerokości
 2000 pikseli, z zachowaniem proporcji. PNG powstaje w przeglądarce i można je pobrać
-także w pełnym ekranie. Podczas przygotowania pobieranie jest zablokowane. Jeśli
+także w panelu bocznym. Podczas przygotowania pobieranie jest zablokowane. Jeśli
 eksport się nie powiedzie, komunikat informuje o możliwości ponownej próby.
 
 **Otwórz panel boczny** wyświetla wizualizację obok rozmowy i pola wiadomości na szerokim ekranie. Przeciągnij granicę panelu lub zmień szerokość klawiszami strzałek i przełączaj **Podgląd** oraz **Kod**. Wąska rozmowa wykorzystuje całe okno. Ta sama strona pozostaje zamontowana po zmianie widoku i zamknięciu panelu, więc pola formularzy, suwaki i pozycja kamery 3D zachowują stan. Otwarcie innej wizualizacji nie resetuje poprzedniej strony. Zmiana rozmowy kończy ten workspace.
@@ -1314,8 +1314,9 @@ tak, jakby jej nie było:
   się, że nie jest dostępna. Ktoś, kto może ją edytować, widzi, kiedy ją
   zarchiwizowano, razem z **Restore** i **Delete**.
 - **Listy.** Lista Aplikacje i widget na dashboardzie ją pomijają. Wybierz na
-  liście **Archived included**, żeby ją zobaczyć, oznaczoną jako **Archived**. Widzą
-  ją tam tylko ci, którzy mogą ją edytować.
+  liście **Archived included**, żeby ją zobaczyć, z przerywaną obwódką wokół
+  strony tam, gdzie udostępniana strona ma zieloną; czytnik ekranu odczytuje ją
+  jako **Archived**. Widzą ją tam tylko ci, którzy mogą ją edytować.
 - **Publiczny link i embed.** Oba nie otwierają niczego.
 - **Agent.** `publish_artifact` odrzuca nazwę komunikatem wskazującym archiwum,
   więc run nie może założyć pod nią drugiej strony. `read_artifact`,
