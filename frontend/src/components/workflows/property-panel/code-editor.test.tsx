@@ -307,6 +307,20 @@ describe("CodeEditor", () => {
     expect(screen.queryByRole("listbox")).toBeNull();
   });
 
+  it("keeps the active argument aligned with the visible suggestions as the prefix changes", async () => {
+    render(<Harness argKeys={["name", "score", "scope"]} />);
+    await userEvent.click(editor());
+    await userEvent.keyboard("args[['{ArrowUp}s");
+    expect(screen.getByRole("option", { selected: true })).toHaveTextContent("scope");
+
+    await userEvent.keyboard("cor");
+    const active = screen.getByRole("option", { selected: true });
+    expect(active).toHaveTextContent("score");
+    expect(editor()).toHaveAttribute("aria-activedescendant", active.id);
+    await userEvent.keyboard("{Enter}");
+    expect(editor().value).toBe("args['score']");
+  });
+
   it("completes a dotted key in JavaScript with Tab, and hides the list on Escape", async () => {
     render(<Harness language="javascript" argKeys={["rows"]} />);
     await userEvent.click(editor());

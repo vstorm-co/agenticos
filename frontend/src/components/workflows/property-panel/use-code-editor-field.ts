@@ -43,7 +43,7 @@ export function useCodeEditorField({
   const pending = useRef<{ start: number; end: number } | null>(null);
   const [released, setReleased] = useState(false);
   const [caret, setCaret] = useState<number | null>(null);
-  const [active, setActive] = useState(0);
+  const [activeKey, setActiveKey] = useState<string | null>(null);
 
   const typing = caret === null ? null : argKeyAt(value, caret, language);
   const pair = caret === null ? null : matchingBracket(value, caret);
@@ -54,6 +54,10 @@ export function useCodeEditorField({
       : argKeys
           .filter((key) => key.startsWith(typing.prefix) && key !== typing.prefix)
           .map((key) => ({ key, edit: completeArg(value, caret, typing, key) }));
+  const active = Math.max(
+    0,
+    offered.findIndex(({ key }) => key === activeKey),
+  );
 
   useLayoutEffect(() => {
     const target = pending.current;
@@ -75,7 +79,7 @@ export function useCodeEditorField({
 
   const pick = (edit: Edit) => {
     apply(edit);
-    setActive(0);
+    setActiveKey(null);
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -85,21 +89,22 @@ export function useCodeEditorField({
       event.preventDefault();
       const step = event.key === "ArrowDown" ? 1 : -1;
       const next = (active + step + offered.length) % offered.length;
-      setActive(next);
+      setActiveKey(offered[next]?.key ?? null);
       const option = expanded ? suggestions.current?.children[next] : undefined;
       if (option instanceof HTMLElement) scrollWithin(option, "nearest", "instant");
       return;
     }
-    if (offered.length > 0 && (event.key === "Enter" || event.key === "Tab")) {
+    const chosen = offered[active];
+    if (chosen && (event.key === "Enter" || event.key === "Tab")) {
       event.preventDefault();
-      const chosen = offered[Math.min(active, offered.length - 1)];
-      if (chosen !== undefined) pick(chosen.edit);
+      pick(chosen.edit);
       return;
     }
     // Give the next Tab back to browser focus navigation.
     if (event.key === "Escape") {
       setReleased(true);
       setCaret(null);
+      setActiveKey(null);
       return;
     }
     if (event.key === "Tab" && !released && !event.altKey && !event.ctrlKey && !event.metaKey) {
@@ -130,7 +135,10 @@ export function useCodeEditorField({
     pick,
     suggestions,
     onKeyDown,
-    onBlur: () => setCaret(null),
+    onBlur: () => {
+      setCaret(null);
+      setActiveKey(null);
+    },
     onChange: (event: ChangeEvent<HTMLTextAreaElement>) => {
       setCaret(event.target.selectionEnd);
       onChange(event.target.value);

@@ -77,9 +77,7 @@ test("a long Python argument menu scrolls to the active option on a phone", asyn
   await step.getByRole("button", { name: "Full view", exact: true }).click();
   const full = page.getByRole("dialog", { name: "Code", exact: true });
   const code = full.getByRole("textbox", { name: "Code", exact: true });
-  await code.press("Control+End");
-  await code.press("ArrowLeft");
-  await code.press("ArrowLeft");
+  await code.fill(PYTHON_EDITOR_CODE.slice(0, -2));
   const menu = full.getByRole("listbox", { name: "Keys of args", exact: true });
   await expect(menu.getByRole("option")).toHaveCount(PYTHON_EDITOR_ARGS.length);
   await expect
