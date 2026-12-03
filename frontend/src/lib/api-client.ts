@@ -45,10 +45,27 @@ export const LOGOUT_DEADLINE_MS = 10_000;
  * A request that replaces the session and was already on its way - a two-step
  * confirmation, say - answers with new cookies after such a sign-out, and the
  * browser applies them: reloading would sign the person back in. Each writer
- * notes this count when it starts and, finding it moved when it answers, revokes
+ * notes this mark when it starts and, finding it moved when it answers, revokes
  * and clears what it just wrote.
+ *
+ * The cookies are shared by every tab, so the mark is too: a writer in another
+ * tab must see this tab's sign-out. Storage that refuses (a locked-down profile)
+ * leaves the count in this tab, which still fences its own writers.
  */
+const FORCED_SIGN_OUT_KEY = "agenticos:forced-sign-out";
 let forcedSignOuts = 0;
+
+function storedSignOut(): string | null {
+  try {
+    return window.localStorage.getItem(FORCED_SIGN_OUT_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function signOutMark(): string {
+  return `${forcedSignOuts}|${storedSignOut() ?? ""}`;
+}
 
 async function postLogout(): Promise<void> {
   try {
@@ -64,6 +81,11 @@ async function postLogout(): Promise<void> {
 /** Clear the session cookies through the proxy without waiting for the session lock. */
 export async function forceSignOut(): Promise<void> {
   forcedSignOuts += 1;
+  try {
+    window.localStorage.setItem(FORCED_SIGN_OUT_KEY, `${Date.now()}-${crypto.randomUUID()}`);
+  } catch {
+    // This tab's own count still fences its writers.
+  }
   await postLogout();
 }
 
@@ -457,7 +479,14 @@ class ApiClient {
       const path = endpoint.replace(/\?[\s\S]*/, "");
       const serverRefreshing = SERVER_REFRESHING.has(path);
       const sessionWriter = replacesSession(fetchOptions.method, path);
-      const signOutsBefore = forcedSignOuts;
+      const signOutsBefore = signOutMark();
+      // Signed out while a session writer was in flight: whatever session it
+      // just wrote must not outlive the sign-out.
+      const fenceLateSession = async () => {
+        if (!sessionWriter || signOutMark() === signOutsBefore) return;
+        await postLogout();
+        throw new SessionChangedError();
+      };
       const lockOptions = { cancelOnTimeout: serverRefreshing, waitDeadline: lockWaitDeadline };
       const fetchCurrent = (requestSignal?: AbortSignal) => {
         requireSession(context);
@@ -477,6 +506,9 @@ class ApiClient {
             lockOptions,
           )
         : doFetch());
+      // Before the session check: a sign-out that also cleared this tab's
+      // session would make that check throw and leave the cookies just written.
+      await fenceLateSession();
       if (serverRefreshing || sessionWriter) requireSession(context);
 
       let retriedAfterRefresh = false;
@@ -524,12 +556,7 @@ class ApiClient {
         mfaSubmissionRejected = await rejectedMfaSubmission(path, response);
       }
 
-      if (sessionWriter && forcedSignOuts !== signOutsBefore) {
-        // Signed out while this was in flight: whatever session it just wrote
-        // must not outlive the sign-out.
-        await postLogout();
-        throw new SessionChangedError();
-      }
+      await fenceLateSession();
 
       if (!response.ok) {
         let errorData: unknown;

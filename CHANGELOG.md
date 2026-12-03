@@ -62,6 +62,7 @@ Two things are versioned separately from this file and worth knowing about:
 - A record step's value fields show what is bound to them when the binding names the column by its label, as the Public API → table template and imported graphs do. They used to look empty while the run wrote the values.
 - A field bound to a path inside a free-form value, such as an HTTP response's `body › title`, no longer names the value's type (*object*) as if it were the field's.
 
+- A sign-out that stopped waiting for a slow session change now fences that change in every tab of the browser, and also after it cleared the tab's own session: a two-step confirmation finishing late no longer signs the person back in.
 ### Upgrading
 
 - On a deployment whose administrator never finished the deployment setup stage, the new first-run conversation switches open sign-up to invitation only when it reaches its last question. If registration should stay open, set it again under **Admin → Deployment → Access & accounts**.

@@ -403,6 +403,45 @@ describe("recovering from an expired token", () => {
     expect(fetchMock.mock.calls[2]![0]).toBe("/api/auth/logout");
   });
 
+  it("revokes a late session even after the sign-out also cleared this tab's session", async () => {
+    // Sign out forces the cookies clear and then ends the session in the store;
+    // the late answer must still be revoked, not dropped by the session check.
+    useAuthStore.setState({ isAuthenticated: true });
+    let answer: (response: Response) => void = () => undefined;
+    fetchMock.mockImplementationOnce(() => new Promise<Response>((resolve) => (answer = resolve)));
+
+    const confirming = apiClient
+      .post("/auth/mfa/totp/confirm", { enrollment: "e", code: "012345" })
+      .catch((error: unknown) => error);
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    await forceSignOut();
+    useAuthStore.getState().logout();
+    answer(ok({ access_token: "late" }));
+
+    expect(await confirming).toBeInstanceOf(SessionChangedError);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock.mock.calls[2]![0]).toBe("/api/auth/logout");
+  });
+
+  it("revokes a writer's session when another tab forced the sign-out", async () => {
+    // The cookies are the browser's, not the tab's: a sign-out in another tab
+    // is seen here only through the shared mark.
+    useAuthStore.setState({ isAuthenticated: true });
+    let answer: (response: Response) => void = () => undefined;
+    fetchMock.mockImplementationOnce(() => new Promise<Response>((resolve) => (answer = resolve)));
+
+    const confirming = apiClient
+      .post("/auth/mfa/totp/confirm", { enrollment: "e", code: "012345" })
+      .catch((error: unknown) => error);
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    window.localStorage.setItem("agenticos:forced-sign-out", "other-tab");
+    answer(ok({ access_token: "late" }));
+
+    expect(await confirming).toBeInstanceOf(SessionChangedError);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls[1]![0]).toBe("/api/auth/logout");
+  });
+
   it("leaves a writer that started after a forced sign-out alone", async () => {
     useAuthStore.setState({ isAuthenticated: true });
     await forceSignOut();
