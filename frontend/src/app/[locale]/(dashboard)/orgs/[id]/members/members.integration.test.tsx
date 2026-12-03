@@ -686,7 +686,9 @@ describe("organization settings tabs", () => {
       const header = card.querySelector("header");
       expect(header).not.toBeNull();
       headers.push(header!);
-      expect(header!.querySelector('[data-slot="service-icon"] > svg')).not.toBeNull();
+      // A title and its description, with no icon tile beside them.
+      expect(header!.querySelector("h2")).toHaveTextContent(title);
+      expect(header!.querySelector('[data-slot="service-icon"]')).toBeNull();
       if (title === "AI Architect") {
         expect(within(card).queryByRole("link", { name: "Open in Agent Builder" })).toBeNull();
         expect(within(header!).queryByRole("link", { name: "Open in Agent Builder" })).toBeNull();

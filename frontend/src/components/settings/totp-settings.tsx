@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
-import { ArrowRight, ChevronDown, ShieldCheck, Smartphone } from "lucide-react";
+import { ArrowRight, ChevronDown, ShieldCheck } from "lucide-react";
 import { MfaCodeField } from "@/components/auth/mfa-code-field";
 import { useBranding } from "@/components/branding/branding-provider";
 import { QrCode } from "@/components/mobile/qr-code";
@@ -11,6 +11,7 @@ import { useMfaSettings } from "@/hooks/use-mfa-settings";
 import { useAuthStore } from "@/stores";
 import { ApiError, getErrorMessage } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
+import { CardHeading } from "@/components/ui/card-heading";
 import { RecoveryCodeActions } from "./recovery-code-actions";
 
 /** How long one setup step waits for the server before it reports a timeout. */
@@ -131,22 +132,15 @@ export function TotpSettings({
   return (
     <section
       aria-labelledby={titleId}
-      className={cn("space-y-5", !required && "bg-card rounded-2xl border p-4 sm:p-5")}
+      className={cn("space-y-5", !required && "bg-card rounded-xl border p-(--card-pad)")}
     >
-      <div className="flex flex-wrap items-center gap-4">
-        <div
-          className={cn("flex min-w-0 flex-1 basis-52 items-start gap-3", required && "sr-only")}
-        >
-          <span className="bg-muted text-foreground/75 grid size-10 shrink-0 place-items-center rounded-xl">
-            <Smartphone className="size-[19px]" aria-hidden />
-          </span>
-          <div className="space-y-1">
-            <h2 id={titleId} className="text-sm font-semibold">
-              {t("title")}
-            </h2>
-            <p className="text-muted-foreground text-sm">{t("description")}</p>
-          </div>
-        </div>
+      <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
+        <CardHeading
+          titleId={titleId}
+          title={t("title")}
+          description={t("description")}
+          className={cn("basis-52", required && "sr-only")}
+        />
         {!step && status.data && (
           <Button
             type="button"

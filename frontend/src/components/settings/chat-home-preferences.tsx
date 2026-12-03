@@ -8,11 +8,11 @@ import { SectionCard } from "./settings-section";
 import { OnboardingReminderControls } from "./onboarding-reminder-controls";
 import { ConsoleCatalogControls } from "./console-catalog-controls";
 import { ConsoleNavigationDialog } from "./console-navigation-dialog";
-import { PanelLeft, Library, Megaphone, MessageSquare, Coins, BellRing } from "lucide-react";
 import { ConsoleNoticeControls } from "./console-notice-controls";
 import { PersonalChatCostControl } from "./chat-cost-controls";
 import { ChatHomeControls } from "./chat-home-controls";
 import { CHAT_HOME_ITEMS, DEFAULT_CHAT_HOME } from "@/lib/console-experience-api";
+import { OnboardingResumeLink } from "@/components/onboarding/onboarding-resume-link";
 
 export function ChatHomePreferences() {
   const t = useTranslations("consoleExperience");
@@ -25,17 +25,18 @@ export function ChatHomePreferences() {
     <>
       {experience.data?.presentation && (
         <SectionCard
+          framed
           title={t("presentation.personalTitle")}
-          icon={PanelLeft}
           description={t("presentation.personalHint")}
-        >
-          <ConsoleNavigationDialog key={`${experience.organizationId}-${experience.userId}`} />
-        </SectionCard>
+          action={
+            <ConsoleNavigationDialog key={`${experience.organizationId}-${experience.userId}`} />
+          }
+        />
       )}
       {experience.data?.presentation && (
         <SectionCard
+          framed
           title={t("catalogs.personalTitle")}
-          icon={Library}
           description={t("catalogs.personalHint")}
           tour="personal-console-catalogs"
         >
@@ -61,8 +62,8 @@ export function ChatHomePreferences() {
       )}
       {experience.data?.presentation && (
         <SectionCard
+          framed
           title={t("presentation.noticesTitle")}
-          icon={Megaphone}
           description={t("presentation.personalNoticesHint")}
           tour="personal-console-notices"
         >
@@ -82,27 +83,15 @@ export function ChatHomePreferences() {
           />
         </SectionCard>
       )}
-      <SectionCard icon={MessageSquare} title={t("title")} description={t("personalHint")}>
-        {experience.isPending ? (
-          <LoadingState variant="skeleton-list" rows={4} />
-        ) : experience.error || !experience.data ? (
-          <ErrorState cta={{ label: tc("retry"), onClick: () => void experience.refetch() }} />
-        ) : (
-          <>
-            <ChatHomeControls
-              mode="inheritance"
-              value={experience.data.preferences}
-              defaults={defaults}
-              availability={experience.data.availability}
-              disabled={experience.save.isPending}
-              onChange={(field, value) =>
-                experience.save.mutate({ preferences: { [field]: value } })
-              }
-            />
+      <SectionCard
+        framed
+        title={t("title")}
+        description={t("personalHint")}
+        action={
+          experience.data && (
             <Button
               variant="ghost"
               size="sm"
-              className="mt-4"
               disabled={
                 experience.save.isPending ||
                 Object.values(experience.data.preferences).every((value) => value === null)
@@ -111,12 +100,27 @@ export function ChatHomePreferences() {
             >
               {t("reset")}
             </Button>
-          </>
+          )
+        }
+      >
+        {experience.isPending ? (
+          <LoadingState variant="skeleton-list" rows={4} />
+        ) : experience.error || !experience.data ? (
+          <ErrorState cta={{ label: tc("retry"), onClick: () => void experience.refetch() }} />
+        ) : (
+          <ChatHomeControls
+            mode="inheritance"
+            value={experience.data.preferences}
+            defaults={defaults}
+            availability={experience.data.availability}
+            disabled={experience.save.isPending}
+            onChange={(field, value) => experience.save.mutate({ preferences: { [field]: value } })}
+          />
         )}
       </SectionCard>
       <SectionCard
+        framed
         title={t("costs.title")}
-        icon={Coins}
         description={t("costs.personalHint")}
         tour="personal-chat-costs"
       >
@@ -128,11 +132,7 @@ export function ChatHomePreferences() {
           />
         )}
       </SectionCard>
-      <SectionCard
-        icon={BellRing}
-        title={t("remindersTitle")}
-        description={t("remindersPersonalHint")}
-      >
+      <SectionCard framed title={t("remindersTitle")} description={t("remindersPersonalHint")}>
         {experience.data && (
           <OnboardingReminderControls
             value={experience.data.reminders.preferences}
@@ -148,6 +148,8 @@ export function ChatHomePreferences() {
         {experience.error && (
           <ErrorState cta={{ label: tc("retry"), onClick: () => void experience.refetch() }} />
         )}
+        {/* The way back to setup sits with the reminders that otherwise lead there. */}
+        <OnboardingResumeLink />
       </SectionCard>
     </>
   );

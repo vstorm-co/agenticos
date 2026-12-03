@@ -62,13 +62,7 @@ export function DeploymentUpdatesCard() {
           ? 2
           : 0;
   return (
-    <ServiceCard
-      icon={Download}
-      headingLevel={3}
-      title={t("title")}
-      description={t("hint")}
-      action={null}
-    >
+    <ServiceCard title={t("title")} description={t("hint")} action={null}>
       <div className="space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>

@@ -9,7 +9,6 @@ import {
   Card,
   CardContent,
   CardHeader,
-  CardTitle,
   NativeSelect,
   SearchInput,
   ListCardEmpty,
@@ -18,6 +17,7 @@ import { usePermissions, useRoleCatalog } from "@/hooks";
 import type { PermissionScope } from "@/types/permissions";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
+import { CardHeading } from "@/components/ui/card-heading";
 
 const SCOPE_VARIANT: Record<PermissionScope, "default" | "secondary" | "outline"> = {
   none: "outline",
@@ -77,8 +77,8 @@ export default function RolesPage() {
     return (
       <div className="flex min-h-0 flex-1 flex-col gap-4">
         <Card className="flex min-h-0 flex-1 flex-col">
-          <CardHeader className="border-b px-5 py-4">
-            <CardTitle className="text-sm">{t("permissionMatrix")}</CardTitle>
+          <CardHeader className="border-b">
+            <CardHeading title={t("permissionMatrix")} />
           </CardHeader>
           {toolbar}
           <CardContent className="flex-1 p-0">
@@ -117,26 +117,27 @@ export default function RolesPage() {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       <Card data-tour="org-roles" className="flex min-h-0 flex-col">
-        <CardHeader className="gap-3 space-y-0 border-b px-4 py-4 sm:px-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle id={matrixId} className="text-sm">
-              {t("permissionMatrix2")}
-            </CardTitle>
-            {myRole ? (
-              <div className="text-muted-foreground text-xs">
-                {t.rich("yourRoleHere", {
-                  role: myRole,
-                  badge: (chunks) => (
-                    <Badge variant="secondary" className="capitalize">
-                      {chunks}
-                    </Badge>
-                  ),
-                })}
-                {isAppAdmin ? t("platformSuperadmin") : null}
-              </div>
-            ) : null}
-          </div>
-          <details className="text-muted-foreground text-xs leading-5">
+        <CardHeader className="gap-3 space-y-0 border-b">
+          <CardHeading
+            titleId={matrixId}
+            title={t("permissionMatrix2")}
+            description={
+              myRole ? (
+                <>
+                  {t.rich("yourRoleHere", {
+                    role: myRole,
+                    badge: (chunks) => (
+                      <Badge variant="secondary" className="capitalize">
+                        {chunks}
+                      </Badge>
+                    ),
+                  })}
+                  {isAppAdmin ? t("platformSuperadmin") : null}
+                </>
+              ) : undefined
+            }
+          />
+          <details className="text-muted-foreground text-[13px] leading-5">
             <summary className="focus-visible:outline-ring text-foreground w-fit cursor-pointer rounded-sm underline-offset-2 hover:underline focus-visible:outline-2">
               {t("roleAccessHelp")}
             </summary>

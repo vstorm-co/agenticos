@@ -19,13 +19,7 @@ export function DiagnosticsCard() {
     refetchInterval: 60_000,
   });
   return (
-    <ServiceCard
-      icon={Activity}
-      headingLevel={3}
-      title={t("title")}
-      description={t("hint")}
-      action={null}
-    >
+    <ServiceCard title={t("title")} description={t("hint")} action={null}>
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-3">
           <span className="flex items-center gap-2 font-medium">

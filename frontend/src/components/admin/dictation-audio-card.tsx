@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { TriangleAlert, Mic } from "lucide-react";
+import { TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ServiceCard } from "@/components/settings/service-card";
 
@@ -51,8 +51,6 @@ export function DictationAudioCard({ checked, disabled, onChange }: DictationAud
 
   return (
     <ServiceCard
-      icon={Mic}
-      headingLevel={3}
       title={t("title")}
       description={t("hint")}
       action={
@@ -64,7 +62,7 @@ export function DictationAudioCard({ checked, disabled, onChange }: DictationAud
         />
       }
     >
-      <p className="text-muted-foreground text-xs leading-5">{t("toggleHint")}</p>
+      <p className="text-muted-foreground text-[13px] leading-5">{t("toggleHint")}</p>
 
       {/* No trigger inside it, so the dialog only ever asks to close. */}
       <Dialog open={asking} onOpenChange={close}>

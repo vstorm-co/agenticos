@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it } from "vitest";
-import { SectionCard, SettingsSection } from "./settings-section";
+import { SectionCard, SettingsRow, SettingsSection } from "./settings-section";
 
 it("keeps destructive-action warnings visible before any help is opened", () => {
   render(
@@ -79,4 +79,47 @@ it("does not animate a static settings section as an opening disclosure", () => 
   );
   expect(screen.getByRole("textbox", { name: "Limit" })).toBeVisible();
   expect(view.container.querySelector(".disclosure-content")).toBeNull();
+});
+
+it("shows a settings card's title and description, with its action on the header", () => {
+  render(
+    <SectionCard
+      framed
+      title="Spending limit"
+      description="Stops runs once the month's spend reaches it."
+      action={<button>Reset to default</button>}
+    >
+      <input aria-label="Limit" />
+    </SectionCard>,
+  );
+  const heading = screen.getByRole("heading", { name: "Spending limit", level: 2 });
+  const header = heading.closest("header");
+  expect(screen.getByText("Stops runs once the month's spend reaches it.")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "More information" })).toBeNull();
+  expect(header).toContainElement(screen.getByRole("button", { name: "Reset to default" }));
+  expect(header?.querySelector("svg")).toBeNull();
+  expect(heading.closest("section")).toHaveAttribute("data-slot", "settings-card");
+});
+
+it("names a row's control by its label and describes it with the row's description", () => {
+  render(
+    <SectionCard framed title="Notifications">
+      <SettingsRow
+        htmlFor="digest"
+        label="Weekly digest"
+        description="A summary every Monday."
+        descriptionId="digest-hint"
+        control={<input id="digest" type="checkbox" aria-describedby="digest-hint" />}
+      >
+        <p>Sent to your sign-in address.</p>
+      </SettingsRow>
+      <SettingsRow label="Plain row" />
+    </SectionCard>,
+  );
+  const control = screen.getByRole("checkbox", { name: "Weekly digest" });
+  expect(control).toHaveAccessibleDescription("A summary every Monday.");
+  expect(screen.getByText("Sent to your sign-in address.")).toBeVisible();
+  const rows = document.querySelectorAll('[data-slot="settings-row"]');
+  expect(rows).toHaveLength(2);
+  expect(rows[1]).toHaveClass("not-first:border-t");
 });

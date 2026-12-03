@@ -25,23 +25,24 @@ export function CodingAccounts() {
   return (
     <>
       <SectionCard
+        framed
         title={t("title")}
-        description={
-          <div className="space-y-3">
-            <p>{t("description")}</p>
-            <p>{t("localHelp")}</p>
-            <p>{t("disconnectHelp")}</p>
-          </div>
-        }
+        description={t("description")}
         tour="personal-coding-accounts"
       >
         <CodingAccountList harnesses={HARNESSES} />
+        <div className="text-muted-foreground mt-4 space-y-2 text-[13px] leading-5">
+          <p>{t("localHelp")}</p>
+          <p>{t("disconnectHelp")}</p>
+        </div>
       </SectionCard>
       {isDesktopShell(shell) && (
-        <>
+        // Desktop-only sections the device page also shows unframed; here they
+        // share one card rather than sitting loose between the profile's cards.
+        <div className="bg-card min-w-0 rounded-xl border px-(--card-pad)">
           <LocalAgentSettings />
           <ExternalAgentSettings />
-        </>
+        </div>
       )}
     </>
   );
@@ -68,7 +69,7 @@ export function PersonalCodingAccount({
       {!compact && (
         <>
           <h3 className="text-[13px] font-medium">{t("chatTitle", { name: t(harness) })}</h3>
-          <p className="text-muted-foreground mt-1 text-xs leading-relaxed">{t("chatHelp")}</p>
+          <p className="text-muted-foreground mt-1 text-[13px] leading-5">{t("chatHelp")}</p>
         </>
       )}
       <CodingAccountList harnesses={[harness]} />

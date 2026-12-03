@@ -3,6 +3,7 @@
 import { useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
+import { useSettingsDraft } from "@/components/settings/settings-drafts";
 import { getErrorMessage } from "@/lib/api-error";
 import { AlertTriangle } from "lucide-react";
 
@@ -98,13 +99,17 @@ export function RetentionForm({ policy, isSaving, saved, onSave }: RetentionForm
     }
   };
 
-  useUnsavedChanges(`org-retention:${guardId}`, {
+  const discard = () => {
+    setDraft(asText(policy.requested));
+    setTouched(new Set());
+  };
+  useUnsavedChanges(`org-retention:${guardId}`, { dirty, save: submit, discard });
+  // The settings page's save bar saves it; Enter in a box still submits the form.
+  const inBar = useSettingsDraft(`org-retention:${guardId}`, {
     dirty,
+    saving: isSaving,
     save: submit,
-    discard: () => {
-      setDraft(asText(policy.requested));
-      setTouched(new Set());
-    },
+    discard,
   });
 
   return (
@@ -126,7 +131,7 @@ export function RetentionForm({ policy, isSaving, saved, onSave }: RetentionForm
       ) : null}
       <p
         id={`retention-${guardId}-hint`}
-        className="text-muted-foreground px-4 py-3 text-xs leading-5 sm:px-5"
+        className="text-muted-foreground px-4 py-3 text-[13px] leading-5 sm:px-5"
       >
         {t("emptyPeriodHint")}
       </p>
@@ -172,17 +177,21 @@ export function RetentionForm({ policy, isSaving, saved, onSave }: RetentionForm
       </RetentionTable>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-t p-4 sm:px-5">
-        <div className="flex items-center gap-3">
-          <Button type="submit" disabled={isSaving || !dirty}>
-            {isSaving ? t("saving") : t("save")}
-          </Button>
-          {saved && !dirty ? (
-            <span role="status" className="text-muted-foreground text-xs">
-              {t("saved")}
-            </span>
-          ) : null}
-        </div>
-        <p className="text-muted-foreground max-w-2xl flex-1 basis-64 text-xs leading-5">
+        {(!inBar || (saved && !dirty)) && (
+          <div className="flex items-center gap-3">
+            {!inBar && (
+              <Button type="submit" disabled={isSaving || !dirty}>
+                {isSaving ? t("saving") : t("save")}
+              </Button>
+            )}
+            {saved && !dirty ? (
+              <span role="status" className="text-muted-foreground text-[13px]">
+                {t("saved")}
+              </span>
+            ) : null}
+          </div>
+        )}
+        <p className="text-muted-foreground max-w-2xl flex-1 basis-64 text-[13px] leading-5">
           {t("hardDeleteNotice")}
         </p>
       </div>

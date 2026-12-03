@@ -1,6 +1,5 @@
 "use client";
 
-import { ShieldOff } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -70,7 +69,7 @@ export function ActingCredentialsSection() {
 
   return (
     <SectionCard
-      icon={ShieldOff}
+      framed
       title={t("title")}
       description={t("description")}
       action={

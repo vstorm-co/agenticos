@@ -121,9 +121,9 @@ describe("deployment settings loading", () => {
     const { container, rerender } = render(<DeploymentSettingsPage />, { wrapper: queryWrapper() });
     // Only form surfaces matter here; a decorative header may change freely.
     const formCards = () =>
-      Array.from(container.querySelectorAll('[data-slot="service-card"]')).filter(
-        (card) => card.querySelector("input,textarea,button[role=combobox]") !== null,
-      );
+      Array.from(
+        container.querySelectorAll('[data-slot="settings-card"],[data-slot="service-card"]'),
+      ).filter((card) => card.querySelector("input,textarea,button[role=combobox]") !== null);
     const cards = formCards();
     const inputs = Array.from(container.querySelectorAll("input,textarea,button[role=combobox]"));
     expect(cards.length).toBeGreaterThan(0);
@@ -164,9 +164,9 @@ describe("deployment settings loading", () => {
     );
     await userEvent.click(screen.getByRole("tab", { name: /^Identity$/ }));
     expect(screen.getByLabelText("Name")).toHaveValue("New name");
-    fireEvent.click(screen.getByRole("button", { name: "Discard changes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Discard" }));
     expect(screen.getByLabelText("Name")).toHaveValue("Acme");
-    expect(screen.getByRole("button", { name: /^Save$/ })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: /^Save$/ })).not.toBeInTheDocument();
     expect(save).not.toHaveBeenCalled();
   });
 

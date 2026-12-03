@@ -6,7 +6,9 @@ import { Archive } from "lucide-react";
 import { RetentionFormLoading } from "@/components/orgs/retention-table";
 import { RetentionForm } from "@/components/orgs/retention-form";
 import { EmptyState, ErrorState } from "@/components/states";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui";
+import { Card, CardContent, CardHeader } from "@/components/ui";
+import { CardHeading } from "@/components/ui/card-heading";
+import { SettingsDrafts } from "@/components/settings/settings-drafts";
 import { usePermissions, useRetention } from "@/hooks";
 import { Perm } from "@/types/permissions";
 import { useTranslations } from "next-intl";
@@ -54,8 +56,8 @@ export default function RetentionPage({ params }: PageProps) {
     return (
       <div className="flex min-h-0 flex-1 flex-col gap-4">
         <Card className="flex min-h-0 flex-1 flex-col">
-          <CardHeader className="border-b px-5 py-4">
-            <CardTitle className="text-sm">{t("howLongEachClassLives")}</CardTitle>
+          <CardHeader className="border-b">
+            <CardHeading title={t("howLongEachClassLives")} />
           </CardHeader>
           <CardContent className="flex flex-1 flex-col p-0">
             <RetentionFormLoading />
@@ -74,28 +76,30 @@ export default function RetentionPage({ params }: PageProps) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <Card data-tour="org-retention" className="flex min-h-0 flex-1 flex-col">
-        <CardHeader className="border-b px-5 py-4">
-          <CardTitle className="text-sm">{t("howLongEachClassLives")}</CardTitle>
-        </CardHeader>
-        <CardContent className="flex min-h-0 flex-1 flex-col p-0">
-          {error ? (
-            <ErrorState cta={{ label: tc("retry"), onClick: () => void refetch() }} />
-          ) : isLoading || !policy ? (
-            <RetentionFormLoading />
-          ) : (
-            <RetentionForm
-              policy={policy}
-              isSaving={isSaving}
-              saved={saved}
-              onSave={async (days) => {
-                await save(days);
-                setSaved(true);
-              }}
-            />
-          )}
-        </CardContent>
-      </Card>
+      <SettingsDrafts>
+        <Card data-tour="org-retention" className="flex min-h-0 flex-1 flex-col">
+          <CardHeader className="border-b">
+            <CardHeading title={t("howLongEachClassLives")} />
+          </CardHeader>
+          <CardContent className="flex min-h-0 flex-1 flex-col p-0">
+            {error ? (
+              <ErrorState cta={{ label: tc("retry"), onClick: () => void refetch() }} />
+            ) : isLoading || !policy ? (
+              <RetentionFormLoading />
+            ) : (
+              <RetentionForm
+                policy={policy}
+                isSaving={isSaving}
+                saved={saved}
+                onSave={async (days) => {
+                  await save(days);
+                  setSaved(true);
+                }}
+              />
+            )}
+          </CardContent>
+        </Card>
+      </SettingsDrafts>
     </div>
   );
 }

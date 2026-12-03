@@ -17,7 +17,6 @@ import {
   Label,
   Switch,
   MarkdownEditor,
-  ListCard,
   DataTable,
   type Column,
 } from "@/components/ui";
@@ -30,6 +29,7 @@ import { DIALOG_BODY, DIALOG_COLUMN, DIALOG_WIDE } from "@/lib/dialog-sizes";
 import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
 import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
 import { cn } from "@/lib/utils";
+import { SectionCard } from "@/components/settings/settings-section";
 
 interface CommandRow {
   name: string;
@@ -275,14 +275,15 @@ export function SlashCommandsManager() {
         </div>
       )}
 
-      <ListCard
-        fill
-        contentClassName="p-0"
+      <SectionCard
+        framed
+        className="flex min-h-0 flex-1 flex-col"
+        contentClassName="border-border flex min-h-0 flex-1 flex-col border-t p-0"
         title={t("commandCatalog")}
-        counted={t("disableAnyYouDon")}
-        controls={
-          <Button size="sm" onClick={openCreate}>
-            <Plus className="size-4" aria-hidden />
+        description={t("disableAnyYouDon")}
+        action={
+          <Button onClick={openCreate}>
+            <Plus aria-hidden />
             {t("newCommand")}
           </Button>
         }
@@ -300,7 +301,7 @@ export function SlashCommandsManager() {
             <EmptyState title={t("noCustomCommandsYet")} description={t("createOneSendLong")} />
           }
         />
-      </ListCard>
+      </SectionCard>
 
       <Dialog open={editingId !== null} onOpenChange={(o) => !o && closeDialog()}>
         <DialogContent dismissible={!submitting} className={cn(DIALOG_WIDE, DIALOG_COLUMN)}>

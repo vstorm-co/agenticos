@@ -52,10 +52,15 @@ import { OrgChatHomeSettings } from "@/components/teams/org-chat-home-settings";
 import { OrgCurrency } from "@/components/teams/org-currency";
 import { MfaStatusBadge } from "@/components/settings/mfa-status-badge";
 import { OrgMfaPolicy } from "@/components/teams/org-mfa-policy";
+import { SectionCard } from "@/components/settings/settings-section";
+import { SettingsDrafts } from "@/components/settings/settings-drafts";
 
 interface PageProps {
   params: Promise<{ id: string }>;
 }
+
+/** A label over a run of cards on one tab, quieter than the cards' own titles. */
+const GROUP_HEADING = "text-muted-foreground pt-2 text-[13px] font-medium first:pt-0";
 
 import { useLocale, useTranslations } from "next-intl";
 export default function OrgMembersPage({ params }: PageProps) {
@@ -215,18 +220,6 @@ export default function OrgMembersPage({ params }: PageProps) {
   return (
     <div className="flex flex-1 flex-col space-y-4">
       <section hidden={tab !== "members"} aria-label={t("members")} className="min-w-0 space-y-4">
-        {canManage && (
-          <div className="flex flex-wrap justify-end gap-2">
-            <Button variant="outline" onClick={() => setLinkOpen(true)}>
-              <Link2 aria-hidden />
-              {t("inviteLink")}
-            </Button>
-            <Button onClick={() => setInviteOpen(true)}>
-              <UserPlus aria-hidden />
-              {t("inviteTeammate")}
-            </Button>
-          </div>
-        )}
         {/* The table draws its own skeleton from the same column definitions, so
           the header and every column width are already right while it loads -
           a stand-in list could only approximate them. The shared list card
@@ -236,6 +229,20 @@ export default function OrgMembersPage({ params }: PageProps) {
           data-tour="org-members"
           title={t("membersCard")}
           namedByPage
+          action={
+            canManage && (
+              <>
+                <Button variant="outline" onClick={() => setLinkOpen(true)}>
+                  <Link2 aria-hidden />
+                  {t("inviteLink")}
+                </Button>
+                <Button onClick={() => setInviteOpen(true)}>
+                  <UserPlus aria-hidden />
+                  {t("inviteTeammate")}
+                </Button>
+              </>
+            )
+          }
           controls={
             <>
               <SearchInput
@@ -303,18 +310,19 @@ export default function OrgMembersPage({ params }: PageProps) {
         </ListCard>
 
         {pendingInvitations.length > 0 && (
-          <section className="max-h-52 shrink-0 space-y-3 overflow-auto">
-            <div>
-              <p className="text-muted-foreground font-mono text-xs tracking-wider uppercase">
-                {t("pendingInvitations")}
-              </p>
-              <h2 className="text-foreground text-sm font-semibold">
-                {t("waitingOnResponse", { count: pendingInvitations.length })}
-              </h2>
-            </div>
-            <ul className="border-border bg-card divide-border divide-y overflow-hidden rounded-xl border">
+          <SectionCard
+            framed
+            className="shrink-0"
+            title={t("pendingInvitations")}
+            description={t("waitingOnResponse", { count: pendingInvitations.length })}
+            contentClassName="px-0 pb-1"
+          >
+            <ul className="divide-border border-border max-h-52 divide-y overflow-auto border-t">
               {pendingInvitations.map((inv) => (
-                <li key={inv.id} className="flex flex-wrap items-center gap-3 px-4 py-3.5">
+                <li
+                  key={inv.id}
+                  className="flex flex-wrap items-center gap-3 px-(--card-pad) py-3.5"
+                >
                   <span className="bg-muted text-muted-foreground inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg">
                     <MailPlus className="h-4 w-4" />
                   </span>
@@ -322,7 +330,7 @@ export default function OrgMembersPage({ params }: PageProps) {
                     <p className="text-foreground truncate text-sm font-medium">
                       {inv.email ?? t("shareableLink")}
                     </p>
-                    <p className="text-muted-foreground mt-0.5 truncate text-xs">
+                    <p className="text-muted-foreground mt-0.5 truncate text-[13px]">
                       {/* A link is not waiting on one person, so "invited" is the
                         wrong word for it and its limits are what matter. */}
                       {inv.email === null ? (
@@ -363,39 +371,53 @@ export default function OrgMembersPage({ params }: PageProps) {
                 </li>
               ))}
             </ul>
-          </section>
+          </SectionCard>
         )}
       </section>
-      <section data-tour="org-governance" hidden={tab !== "governance"} className="space-y-4">
-        {org && <OrgCurrency org={org} />}
-        {org && <OrgSpendingLimit org={org} />}
-        {org && <OrgApprovalWaiver org={org} />}
-        {org && <OrgPublicAttribution org={org} />}
-        {org && <OrgPublicLiveData org={org} />}
+      <section
+        data-tour="org-governance"
+        hidden={tab !== "governance"}
+        className="flex flex-1 flex-col gap-4"
+      >
+        <SettingsDrafts>
+          {org && <OrgCurrency org={org} />}
+          {org && <OrgSpendingLimit org={org} />}
+          {org && <OrgApprovalWaiver org={org} />}
+          {org && <OrgPublicAttribution org={org} />}
+          {org && <OrgPublicLiveData org={org} />}
+        </SettingsDrafts>
       </section>
       {tab === "security" && org && canSettings && (
         <section className="space-y-4">
           <OrgMfaPolicy org={org} />
         </section>
       )}
-      <section hidden={tab !== "assistant"} aria-label={t("tabAssistant")} className="space-y-4">
-        <div className="space-y-4">
-          <h2 className="text-sm font-medium">{t("assistantServices")}</h2>
-          {canConfigureAssistant && <OrgAssistant orgId={id} />}
-          <div data-tour="org-proactivity">
-            {org && (
-              <OrgProactivity org={org} collapsible defaultOpen={tabParam === "proactivity"} />
+      <section
+        hidden={tab !== "assistant"}
+        aria-label={t("tabAssistant")}
+        className="flex flex-1 flex-col gap-4"
+      >
+        <SettingsDrafts>
+          <div className="space-y-4">
+            <h2 className={GROUP_HEADING}>{t("assistantServices")}</h2>
+            {canConfigureAssistant && <OrgAssistant orgId={id} />}
+            <div data-tour="org-proactivity">
+              {org && (
+                <OrgProactivity org={org} collapsible defaultOpen={tabParam === "proactivity"} />
+              )}
+            </div>
+            {org && canSettings && (
+              <OrgVoiceSettings org={org} collapsible={tabParam !== "voice"} />
             )}
           </div>
-          {org && canSettings && <OrgVoiceSettings org={org} collapsible={tabParam !== "voice"} />}
-        </div>
-        {org && canSystemServices && (
-          <section className="space-y-4" aria-label={t("backgroundServices")}>
-            <h2 className="text-sm font-medium">{t("backgroundServices")}</h2>
-            <OrgSystemAgents org={org} excludeBriefing />
-          </section>
-        )}
-        {org && canSettings && <OrgChatHomeSettings org={org} />}
+          {org && canSystemServices && (
+            <section className="space-y-4" aria-label={t("backgroundServices")}>
+              <h2 className={GROUP_HEADING}>{t("backgroundServices")}</h2>
+              <OrgSystemAgents org={org} excludeBriefing />
+            </section>
+          )}
+          {org && canSettings && <OrgChatHomeSettings org={org} />}
+        </SettingsDrafts>
       </section>
       {tab === "members" && memberDetails && (
         <MemberDetails

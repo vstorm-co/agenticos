@@ -179,11 +179,12 @@ export function SubscriptionAccounts() {
   ];
   return (
     <SectionCard
+      framed
       title={t("title")}
-      description={<p>{t("description")}</p>}
+      description={t("description")}
       tour="personal-subscription-accounts"
-      className="flex min-h-0 flex-1 flex-col border-0"
-      contentClassName="flex min-h-0 flex-1 flex-col gap-3 py-0"
+      className="flex min-h-0 flex-1 flex-col"
+      contentClassName="flex min-h-0 flex-1 flex-col gap-3"
     >
       {disabled ? (
         <EmptyState
@@ -217,7 +218,7 @@ export function SubscriptionAccounts() {
             empty={<p className="text-muted-foreground p-5 text-sm">{t("noMatches")}</p>}
             className="rounded-none border-0 bg-transparent"
           />
-          <p role="note" className="text-muted-foreground pb-4 text-xs">
+          <p role="note" className="text-muted-foreground text-[13px] leading-5">
             {t("risk")}
           </p>
         </>

@@ -73,7 +73,7 @@ export function ChatAccounts() {
   }
 
   return (
-    <SectionCard title={t("chatAccounts")} description={t("chatAccountsDescription")}>
+    <SectionCard framed title={t("chatAccounts")} description={t("chatAccountsDescription")}>
       {error && (
         <ErrorState
           description={error}
@@ -91,9 +91,9 @@ export function ChatAccounts() {
       {!error && accounts !== null && accounts.length === 0 && (
         <p className="text-muted-foreground text-sm">{t("noChatAccountsYet")}</p>
       )}
-      <div className="space-y-2">
+      <div className="divide-border divide-y">
         {(accounts ?? []).map((account) => (
-          <div key={account.id} className="space-y-3 rounded-lg border p-3">
+          <div key={account.id} className="space-y-3 py-3 first:pt-0 last:pb-0">
             <div className="flex items-center gap-3">
               <ChannelPlatformIcon platform={account.platform} className="size-9" />
               <div className="min-w-0 flex-1">

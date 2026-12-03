@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 import { Pencil, Search, Trash2, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
@@ -38,6 +40,8 @@ interface GroupListProps {
   onDelete: (group: Group) => void;
   onOpenMembers: (group: Group) => void;
   onRetry?: () => void;
+  /** The page's primary action, on the list's header; the empty state carries its own. */
+  action?: ReactNode;
 }
 
 /** A department's identity and people stay together at every screen width. */
@@ -51,6 +55,7 @@ export function GroupList({
   onDelete,
   onOpenMembers,
   onRetry,
+  action,
 }: GroupListProps) {
   const t = useTranslations("groups");
   const tc = useTranslations("common");
@@ -72,6 +77,7 @@ export function GroupList({
       counted={isLoading || error ? null : t("groupCount", { count: groups.length })}
       empty={!isLoading && !error && groups.length === 0}
       contentClassName="p-0"
+      action={action}
       controls={
         (isLoading || groups.length > 0) &&
         !error && (

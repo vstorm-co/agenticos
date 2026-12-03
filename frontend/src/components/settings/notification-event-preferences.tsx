@@ -67,10 +67,9 @@ export function NotificationEventPreferences() {
   };
   return (
     <SectionCard
+      framed
       title={t("notificationPreferences")}
       description={t("notificationPreferencesDescription")}
-      className="[&>header]:py-2"
-      contentClassName="pt-1 pb-3"
     >
       {error ? (
         <ErrorState description={error} cta={{ label: tc("retry"), onClick: retry }} />
@@ -86,7 +85,7 @@ export function NotificationEventPreferences() {
             <div className="flex flex-col gap-1 sm:w-56 sm:shrink-0 lg:w-auto lg:flex-row lg:items-center lg:gap-2">
               <Label
                 htmlFor={channelId}
-                className="text-muted-foreground touch:min-h-0 min-h-0 text-xs"
+                className="text-muted-foreground touch:min-h-0 min-h-0 text-[13px]"
               >
                 {t("chatChannelPreferences")}
               </Label>
@@ -123,25 +122,23 @@ export function NotificationEventPreferences() {
                 cta={{ label: t("notificationClearSearch"), onClick: () => list.setQuery("") }}
               />
             ) : (
-              <ul ref={rows} className="grid scroll-mt-32 gap-2 lg:scroll-mt-6">
+              <ul
+                ref={rows}
+                className="divide-border border-border scroll-mt-32 divide-y border-y lg:scroll-mt-6"
+              >
                 {list.visible.map((event) => (
                   <li
                     key={event.eventType}
                     aria-label={t(event.words)}
-                    className="flex min-w-0 flex-col gap-3 rounded-xl border p-3 lg:flex-row lg:items-center"
+                    className="flex min-w-0 flex-col gap-3 py-3 lg:flex-row lg:items-center"
                   >
-                    <div className="flex min-w-0 flex-1 items-start gap-3">
-                      <span className="bg-muted text-muted-foreground grid size-9 shrink-0 place-items-center rounded-lg">
-                        <event.icon className="size-4" aria-hidden />
-                      </span>
-                      <div className="min-w-0 space-y-1">
-                        <h3 className="text-sm font-medium [overflow-wrap:anywhere]">
-                          {t(event.words)}
-                        </h3>
-                        <p className="text-muted-foreground text-xs leading-relaxed">
-                          {t(`${event.words}Trigger`)}
-                        </p>
-                      </div>
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <h3 className="text-sm font-medium [overflow-wrap:anywhere]">
+                        {t(event.words)}
+                      </h3>
+                      <p className="text-muted-foreground text-[13px] leading-5">
+                        {t(`${event.words}Trigger`)}
+                      </p>
                     </div>
                     <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:w-80 lg:shrink-0">
                       {[...event.channels, chatChannel].map((channel) => (

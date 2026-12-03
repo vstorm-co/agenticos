@@ -16,6 +16,7 @@ export function ListCard({
   title,
   counted,
   controls,
+  action,
   namedByPage = false,
   layout = "panel",
   fill = false,
@@ -38,6 +39,12 @@ export function ListCard({
   counted?: string | null;
   /** The header's right side - a search box, a view toggle. */
   controls?: ReactNode;
+  /**
+   * The list's primary action - Invite member, New group, Create key - at the
+   * header's right end, the one place every list page keeps it. An `empty` list
+   * drops it with the rest of the toolbar; its empty state offers the action.
+   */
+  action?: ReactNode;
   /**
    * The card is the page's own list, under a page header that already names
    * it. "Skills" over "Skills · 11 skills" said the same word twice before the
@@ -74,7 +81,7 @@ export function ListCard({
         {...rest}
       >
         <CardHeader
-          hidden={empty || (counted === undefined && !controls)}
+          hidden={empty || (counted === undefined && !controls && !action)}
           data-tour={headerTour}
           className={cn(
             "shrink-0 flex-col gap-3 space-y-0 py-3 sm:min-h-14 sm:flex-row sm:items-center sm:justify-between",
@@ -90,6 +97,17 @@ export function ListCard({
           {counted !== undefined && (
             <div className="text-muted-foreground shrink-0 text-xs tabular-nums sm:ml-auto">
               {counted === null ? <Skeleton className="h-4 w-24" /> : counted}
+            </div>
+          )}
+          {action && (
+            <div
+              data-slot="list-action"
+              className={cn(
+                "flex shrink-0 flex-wrap items-center gap-2",
+                counted === undefined && "sm:ml-auto",
+              )}
+            >
+              {action}
             </div>
           )}
         </CardHeader>
@@ -121,9 +139,14 @@ export function ListCard({
             {counted === null ? <Skeleton className="h-3 w-24" /> : counted}
           </CardDescription>
         </div>
-        {controls && (
+        {(controls || action) && (
           <div className="flex min-w-0 flex-wrap items-center gap-2 max-sm:w-full max-sm:[&>div:only-child]:flex-1">
             {controls}
+            {action && (
+              <div data-slot="list-action" className="flex shrink-0 flex-wrap items-center gap-2">
+                {action}
+              </div>
+            )}
           </div>
         )}
       </CardHeader>

@@ -9255,6 +9255,14 @@
       "binaryHelp": "Pliki binarne zachowujemy bez zmian. Pobierz plik lub zastąp go przesłanym plikiem."
     }
   },
+  "settingsSaveBar": {
+    "unsaved": "Niezapisane zmiany",
+    "saving": "Zapisywanie…",
+    "failed": "Zmiany nie zostały zapisane. Spróbuj ponownie.",
+    "discard": "Odrzuć",
+    "save": "Zapisz",
+    "invalid": "Niektóre zmiany są jeszcze nieprawidłowe. Popraw je, aby zapisać."
+  },
   "settings": {
     "builtCommands": "Wbudowane polecenia",
     "cancel": "Anuluj",

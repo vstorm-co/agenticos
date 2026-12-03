@@ -100,3 +100,14 @@ it("does not offer a personal navigation editor before policy is loaded", () => 
   render(<ConsoleNavigationDialog sidebar />);
   expect(screen.queryByRole("button")).toBeNull();
 });
+
+it("keeps the manual route into guided setup with the onboarding reminders", () => {
+  render(<ChatHomePreferences />);
+  const reminders = screen
+    .getByRole("heading", { name: "Setup reminders" })
+    .closest('[data-slot="settings-card"]');
+  expect(reminders).not.toBeNull();
+  const link = screen.getByRole("link", { name: "Open setup" });
+  expect(reminders).toContainElement(link);
+  expect(link).toHaveAttribute("href", "/onboarding");
+});

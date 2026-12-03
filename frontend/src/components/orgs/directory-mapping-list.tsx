@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Network, Search, Trash2 } from "lucide-react";
+import { Network, Plus, Search, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { ErrorState } from "@/components/states";
@@ -114,6 +114,17 @@ export function DirectoryMappingList({
       empty={!isLoading && !error && mappings.length === 0}
       counted={isLoading || error ? null : t("mappingCount", { count: visible.length })}
       contentClassName="p-0"
+      action={
+        canEdit &&
+        !isLoading &&
+        !error &&
+        mappings.length > 0 && (
+          <Button onClick={onAdd} data-tour="org-directory-new">
+            <Plus aria-hidden />
+            {t("addMapping")}
+          </Button>
+        )
+      }
       controls={
         !error && (isLoading || mappings.length > 0) ? (
           <search className="w-full sm:max-w-sm">

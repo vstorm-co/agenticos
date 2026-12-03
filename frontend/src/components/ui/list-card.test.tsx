@@ -223,3 +223,28 @@ it("keeps pagination outside the table scrollport at the panel bottom", () => {
   expect(screen.getByRole("table").contains(footer)).toBe(false);
   expect(container.firstElementChild).toHaveClass("flex-1");
 });
+
+it("keeps a list's primary action at the header's end, and drops it for an empty list", () => {
+  const view = render(
+    <ListCard
+      title="Members"
+      namedByPage
+      counted="2 members"
+      controls={<input aria-label="Search members" />}
+      action={<button>Invite member</button>}
+    >
+      <p>rows</p>
+    </ListCard>,
+  );
+  const action = screen.getByRole("button", { name: "Invite member" });
+  expect(action.closest('[data-slot="list-action"]')).not.toBeNull();
+  expect(action.compareDocumentPosition(screen.getByText("2 members"))).toBe(
+    Node.DOCUMENT_POSITION_PRECEDING,
+  );
+  view.rerender(
+    <ListCard title="Members" namedByPage empty action={<button>Invite member</button>}>
+      <p>No members yet</p>
+    </ListCard>,
+  );
+  expect(screen.queryByRole("button", { name: "Invite member" })).not.toBeInTheDocument();
+});

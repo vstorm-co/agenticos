@@ -182,7 +182,7 @@ export function ProfileIdentitySettings({
   return (
     <div
       className={cn(
-        unifiedSave ? styles.overview : "flex flex-1 flex-col space-y-4",
+        unifiedSave ? "flex min-w-0 flex-col gap-4" : "flex flex-1 flex-col space-y-4",
         onContinue && section === "identity" && styles.guided,
       )}
     >
@@ -278,7 +278,7 @@ export function ProfileIdentitySettings({
                           {isAppAdmin(user) ? t("admin") : ""}
                           {t("memberSince", { date: formatDate(user.created_at, locale) })}
                         </p>
-                        <p className="text-muted-foreground mt-1 text-xs">
+                        <p className="text-muted-foreground mt-1 text-[13px]">
                           {t("squareImagesLookBest")}
                         </p>
                       </>
@@ -302,7 +302,7 @@ export function ProfileIdentitySettings({
                   />
                 ) : (
                   <MoreOptions label={t("avatarColour")}>
-                    <p className="text-muted-foreground text-xs">{t("avatarColourHint")}</p>
+                    <p className="text-muted-foreground text-[13px]">{t("avatarColourHint")}</p>
                     <AvatarColorPicker
                       value={user.avatar_color ?? null}
                       disabled={busy}
@@ -314,7 +314,7 @@ export function ProfileIdentitySettings({
               <div
                 className={cn(
                   "grid items-start gap-4",
-                  unifiedSave ? "@min-[60rem]/profile:grid-cols-2" : "md:grid-cols-2",
+                  unifiedSave ? "max-w-2xl sm:grid-cols-2" : "md:grid-cols-2",
                 )}
               >
                 <FormField label={t("displayName")} htmlFor="profile-name">
@@ -376,6 +376,14 @@ export function ProfileIdentitySettings({
           formId={unifiedSave ? sharedFormId : undefined}
           onSave={unifiedSave ? saveProfileTab : undefined}
           identityChanged={unifiedSave ? profileChanged : undefined}
+          onDiscard={
+            unifiedSave
+              ? () => {
+                  setName(user.full_name ?? "");
+                  setEmail(user.email);
+                }
+              : undefined
+          }
           disabled={identityBusy}
           onSavingChange={setContextSaving}
           beforeSave={onContinue && section !== "context" ? handleSaveProfile : undefined}

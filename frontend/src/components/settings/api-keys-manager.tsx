@@ -23,6 +23,7 @@ import { useApiKeys, usePermissions } from "@/hooks";
 import { formatDate } from "@/lib/utils";
 import type { ApiKey } from "@/types/api-keys";
 import { Perm } from "@/types/permissions";
+import { SectionCard } from "@/components/settings/settings-section";
 
 const apiKeyRowId = (key: ApiKey): string => key.id;
 
@@ -129,34 +130,28 @@ export function ApiKeysManager() {
   ];
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <section
-        className="bg-card border-foreground/[0.07] shadow-card flex min-h-0 flex-1 flex-col rounded-2xl border"
-        data-tour="api-keys"
+    <div className="flex min-h-0 flex-1 flex-col" data-tour="api-keys">
+      <SectionCard
+        framed
+        className="flex min-h-0 flex-1 flex-col"
+        contentClassName="flex min-h-0 flex-1 flex-col gap-4"
+        title={t("title")}
+        description={t("why")}
+        action={
+          canCreate &&
+          catalog && (
+            <Button onClick={() => setCreating(true)}>
+              <Plus aria-hidden />
+              {t("createTitle")}
+            </Button>
+          )
+        }
       >
-        <header className="border-foreground/[0.06] flex flex-col items-start justify-between gap-3 border-b px-5 py-4 sm:flex-row sm:px-6">
-          <div className="min-w-0 flex-1">
-            <div className="space-y-1">
-              <h2 className="text-foreground text-sm font-semibold">{t("title")}</h2>
-              <p className="text-muted-foreground max-w-2xl text-xs leading-5">{t("why")}</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            {canCreate && catalog && (
-              <Button size="sm" className="w-full sm:w-auto" onClick={() => setCreating(true)}>
-                <Plus className="h-4 w-4" />
-                {t("createTitle")}
-              </Button>
-            )}
-          </div>
-        </header>
         {canCreate && catalogError && (
-          <div className="px-4 pt-4 sm:px-6">
-            <ErrorState
-              title={t("couldNotLoadScopes")}
-              cta={{ label: tc("retry"), onClick: () => void retryCatalog() }}
-            />
-          </div>
+          <ErrorState
+            title={t("couldNotLoadScopes")}
+            cta={{ label: tc("retry"), onClick: () => void retryCatalog() }}
+          />
         )}
         {!isLoading && !error && keys.length === 0 ? (
           <EmptyState
@@ -166,7 +161,7 @@ export function ApiKeysManager() {
             className="flex-1 border-0 bg-transparent"
           />
         ) : (
-          <div className="flex min-h-0 flex-1 flex-col gap-4 p-4 sm:p-6">
+          <div className="flex min-h-0 flex-1 flex-col gap-4">
             {(isLoading || keys.length > 0) && !error && (
               <SearchInput
                 value={list.query}
@@ -273,7 +268,7 @@ export function ApiKeysManager() {
             onConfirm={() => revoke.mutate(revoking.id, { onSuccess: () => setRevoking(null) })}
           />
         )}
-      </section>
+      </SectionCard>
     </div>
   );
 }

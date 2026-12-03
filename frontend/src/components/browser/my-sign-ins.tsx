@@ -29,7 +29,8 @@ export function MySignIns() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <SectionCard
-        className="bg-card flex min-h-0 flex-1 flex-col rounded-xl border px-5 sm:px-6 [&>header]:border-b"
+        framed
+        className="flex min-h-0 flex-1 flex-col"
         contentClassName="flex flex-1 flex-col justify-center"
         title={t("title")}
         description={t("description")}
