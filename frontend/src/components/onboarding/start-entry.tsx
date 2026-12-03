@@ -97,7 +97,9 @@ export function StartEntry() {
           search.has("start-step")
             ? startLoadingView(search.get("start-step"), search.get("question"))
             : appAdmin
-              ? "workspace"
+              ? search.has("start-scope")
+                ? "workspace"
+                : "quick"
               : "welcome"
         }
         question={search.get("question")}

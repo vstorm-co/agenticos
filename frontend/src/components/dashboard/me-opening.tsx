@@ -7,6 +7,7 @@ import { usePermissions } from "@/hooks";
 import { ROUTES } from "@/lib/constants";
 import type { Period } from "@/lib/dashboard/period";
 import { Perm } from "@/types/permissions";
+import { FinishSetup } from "./finish-setup";
 import { StartChecklist } from "./start-checklist";
 import { SuggestionsWidget } from "./widgets/suggestions";
 
@@ -44,6 +45,7 @@ export function MeOpening({
     // keep the space of a checklist that has been completed or dismissed.
     <div className="mt-6 flex flex-col gap-6 lg:flex-row [&>*]:min-w-0 [&>*]:shrink-0 lg:[&>*]:flex-1 [&>.dash-widget]:h-auto [&>.dash-widget]:max-h-[38rem]">
       {orgId && <StartChecklist orgId={orgId} className="mt-0" />}
+      {orgId && <FinishSetup key={orgId} orgId={orgId} />}
       {can(Perm.agentsRun) && (
         <SuggestionsWidget
           title={t("title")}

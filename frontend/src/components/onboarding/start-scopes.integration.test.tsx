@@ -17,6 +17,13 @@ const env = vi.hoisted(() => ({
 }));
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(window.location.search),
+  // The owner's setup conversation navigates through next-intl, which wraps
+  // these at import time.
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
+  usePathname: () => "/start",
+  useParams: () => ({}),
+  redirect: vi.fn(),
+  permanentRedirect: vi.fn(),
 }));
 vi.mock("@/hooks/use-start", () => ({
   useStart: () => ({
@@ -142,6 +149,17 @@ beforeEach(() => {
   });
   useOrgStore.setState({ activeOrgId: "org" });
 });
+/** The stages as the dashboard's Finish setup list opens them. */
+function openStages() {
+  window.history.replaceState(null, "", "/onboarding?start-scope=deployment");
+}
+
+it("opens an application administrator's first run as the setup conversation", () => {
+  render(<StartScopedHub data={state()} />);
+  expect(screen.getByRole("log", { name: "Setup conversation" })).toBeVisible();
+  expect(screen.queryByText("Body deployment")).toBeNull();
+});
+
 it("does not let a future personal URL bypass new shared setup or reset completed personal progress", () => {
   window.history.replaceState(
     null,
@@ -158,6 +176,7 @@ it("does not let a future personal URL bypass new shared setup or reset complete
   expect(state().completed).toBe(true);
 });
 it("keeps the open shared draft after another administrator completes it, until explicit Continue", async () => {
+  openStages();
   const view = render(<StartScopedHub data={state()} />);
   const deploymentDraft = screen.getByRole("textbox", { name: "Unsent deployment name" });
   await userEvent.type(deploymentDraft, "Unsent deployment edit");
@@ -184,6 +203,7 @@ it("keeps the open shared draft after another administrator completes it, until 
 });
 
 it("allows explicit earlier-stage review and clears it when its current authority disappears", async () => {
+  openStages();
   complete("deployment");
   const view = render(<StartScopedHub data={state()} />);
   await userEvent.click(screen.getByRole("button", { name: /Set up the deployment/ }));
@@ -207,6 +227,7 @@ it("allows explicit earlier-stage review and clears it when its current authorit
   expect(screen.getByText("Body workspace")).toBeVisible();
 });
 it("marks only the explicit shared scope on completion and fences a late callback after logout", async () => {
+  openStages();
   render(<StartScopedHub data={state()} />);
   await userEvent.click(screen.getByRole("button", { name: "Next deployment" }));
   expect(env.saveScope).toHaveBeenCalledWith(
@@ -223,6 +244,7 @@ it("marks only the explicit shared scope on completion and fences a late callbac
   expect(screen.queryByText("Body deployment")).not.toBeInTheDocument();
 });
 it("shows saving failures and disables phase changes without pretending completion", () => {
+  openStages();
   env.pending = true;
   env.failed = true;
   render(<StartScopedHub data={state()} />);

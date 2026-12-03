@@ -1,0 +1,257 @@
+"use client";
+
+import {
+  createContext,
+  forwardRef,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  type ReactNode,
+} from "react";
+import { createPortal } from "react-dom";
+import { useTranslations } from "next-intl";
+import { ArrowRight, Check, LoaderCircle, type LucideIcon } from "lucide-react";
+import { YouFace } from "@/components/chat/you-face";
+import { AvatarFace } from "@/components/ui/avatar-face";
+import { Skeleton } from "@/components/ui/skeleton";
+import styles from "./start-quick-setup.module.css";
+
+/**
+ * The pieces the setup conversation is made of, drawn as `/chat` draws a
+ * transcript: the agent's turns at the column's width under its face and name,
+ * the person's on the right in a tinted panel, and whatever answers the current
+ * question in the dock under the thread, where the chat keeps its composer.
+ */
+
+/** The dock under the thread; a step's controls render into it from anywhere. */
+export const DockTarget = createContext<HTMLElement | null>(null);
+
+/** The current question's answer controls, placed in the dock. */
+export function Dock({ children }: { children: ReactNode }) {
+  const target = useContext(DockTarget);
+  return target ? createPortal(<div className={styles.dockContent}>{children}</div>, target) : null;
+}
+
+/**
+ * One of the agent's turns. `continues` leaves out the face and name, as the
+ * chat does for a second message in the same turn.
+ */
+export const AgentTurn = forwardRef<HTMLDivElement, { children: ReactNode; continues?: boolean }>(
+  function AgentTurn({ children, continues = false }, ref) {
+    const t = useTranslations("start.quick.chat");
+    return (
+      <div ref={ref} className={styles.agent} data-continues={continues || undefined}>
+        {!continues && (
+          <div className={styles.speaker}>
+            <span className={styles.agentFace} aria-hidden>
+              <AvatarFace seed="agenticos" />
+            </span>
+            <span className={styles.name}>{t("agent")}</span>
+          </div>
+        )}
+        <div className={styles.body}>{children}</div>
+      </div>
+    );
+  },
+);
+
+/**
+ * The person's turn. It anchors the scroll: once it is sent the thread moves it
+ * to the top, with the agent's reply arriving under it.
+ *
+ * `answer` is `undefined` while what it says is still loading and `null` for a
+ * question that was skipped.
+ */
+export function PersonTurn({
+  answer,
+  fresh = true,
+}: {
+  answer: ReactNode | null | undefined;
+  /** Sent just now, so it slides in; an answer the page opened with does not. */
+  fresh?: boolean;
+}) {
+  const t = useTranslations("start.quick.chat");
+  const rail = useTranslations("chat.rail");
+  return (
+    <div className={styles.person} data-anchor data-fresh={fresh || undefined}>
+      <div className={styles.speaker} data-end>
+        <span className={styles.personFace} aria-hidden>
+          <YouFace />
+        </span>
+        <span className={styles.name}>{rail("you")}</span>
+      </div>
+      {answer === undefined ? (
+        <Skeleton className="h-10 w-40 rounded-2xl" />
+      ) : (
+        <p className={styles.bubble} data-skipped={answer === null || undefined}>
+          {answer ?? t("skipped")}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** The agent writing its next turn: the chat's three dots under its face. */
+export function ThinkingTurn() {
+  const t = useTranslations("start.quick.chat");
+  return (
+    <AgentTurn>
+      <span className={styles.thinking}>
+        <span className="sr-only">{t("typing")}</span>
+        <span className="typing-dots" aria-hidden>
+          <i />
+          <i />
+          <i />
+        </span>
+      </span>
+    </AgentTurn>
+  );
+}
+
+export interface ChoiceOption<T extends string> {
+  id: T;
+  title: string;
+  hint?: string;
+  icon?: LucideIcon;
+}
+
+/**
+ * A question's answers as rows in the dock, each one tap away. Pressing a
+ * row's number picks it too, unless a field has the keyboard.
+ */
+export function Choices<T extends string>({
+  label,
+  options,
+  chosen = null,
+  busy = null,
+  waiting = false,
+  onChoose,
+}: {
+  label: string;
+  options: readonly ChoiceOption<T>[];
+  /** The answer already given, marked as it is. */
+  chosen?: T | null;
+  /** The answer being saved; every row waits for it. */
+  busy?: T | null;
+  /** What choosing needs has not loaded yet. */
+  waiting?: boolean;
+  onChoose: (id: T) => void;
+}) {
+  const t = useTranslations("start.quick");
+  const choose = useRef(onChoose);
+  useLayoutEffect(() => {
+    choose.current = onChoose;
+  });
+  useEffect(() => {
+    if (busy !== null || waiting) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey || event.repeat) return;
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
+      )
+        return;
+      const option = options[Number.parseInt(event.key, 10) - 1];
+      if (!option) return;
+      event.preventDefault();
+      choose.current(option.id);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [options, busy, waiting]);
+  return (
+    <div className={`panel composer-box ${styles.choices}`}>
+      <ul aria-label={label}>
+        {options.map(({ id, title, hint, icon: Icon }, index) => (
+          <li key={id}>
+            <button
+              type="button"
+              className={styles.choice}
+              aria-pressed={chosen === id}
+              aria-busy={busy === id || undefined}
+              aria-keyshortcuts={String(index + 1)}
+              disabled={busy !== null || waiting}
+              onClick={() => onChoose(id)}
+            >
+              <kbd className={styles.key} aria-hidden>
+                {index + 1}
+              </kbd>
+              {Icon && <Icon className={styles.choiceIcon} aria-hidden />}
+              <span className={styles.choiceText}>
+                <span className={styles.choiceTitle}>{title}</span>
+                {hint && <span className={styles.choiceHint}>{hint}</span>}
+              </span>
+              {busy === id ? (
+                <LoaderCircle className={styles.spin} aria-hidden />
+              ) : chosen === id ? (
+                <Check className={styles.go} aria-hidden />
+              ) : (
+                <ArrowRight className={styles.go} data-hover aria-hidden />
+              )}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p className={styles.keysHint} aria-hidden>
+        {t("keys", { last: options.length })}
+      </p>
+    </div>
+  );
+}
+
+/** Small answers beside the main ones: skip, go back, carry on. */
+export function Replies({ children }: { children: ReactNode }) {
+  return <div className={styles.replies}>{children}</div>;
+}
+
+/** Gap kept between the top of the thread's viewport and the turn it moves up. */
+const ANCHOR_GAP_PX = 16;
+
+/**
+ * Scroll as the chat does after a message is sent: the person's last turn
+ * moves to the top and the agent's reply arrives under it, rather than the
+ * page jumping to its foot.
+ *
+ * The thread is usually too short to scroll that far, so the spacer after it
+ * reserves the room below, and gives it back as the reply grows into it. Each
+ * `turn` moves the anchor once; between turns the reader scrolls freely.
+ * Returns the refs for the scrolling element, the thread and the spacer.
+ */
+export function useAnchoredScroll(turn: number, smooth: boolean) {
+  const scroller = useRef<HTMLDivElement>(null);
+  const thread = useRef<HTMLDivElement>(null);
+  const spacer = useRef<HTMLDivElement>(null);
+  const first = useRef(true);
+  useLayoutEffect(() => {
+    const scrolling = scroller.current;
+    const content = thread.current;
+    const space = spacer.current;
+    if (!scrolling || !content || !space) return;
+    const offset = (element: Element) =>
+      element.getBoundingClientRect().top -
+      scrolling.getBoundingClientRect().top +
+      scrolling.scrollTop;
+    const anchorTop = () => {
+      const anchors = content.querySelectorAll("[data-anchor]");
+      const anchor = anchors.item(anchors.length - 1);
+      return anchor ? Math.max(0, offset(anchor) - ANCHOR_GAP_PX) : 0;
+    };
+    const reserve = () => {
+      const top = anchorTop();
+      const end = offset(content) + content.offsetHeight;
+      space.style.blockSize = `${Math.max(0, Math.ceil(top + scrolling.clientHeight - end))}px`;
+      return top;
+    };
+    const top = reserve();
+    scrolling.scrollTo({ top, behavior: smooth && !first.current ? "smooth" : "auto" });
+    first.current = false;
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => reserve());
+    observer.observe(content);
+    observer.observe(scrolling);
+    return () => observer.disconnect();
+  }, [turn, smooth]);
+  return { scroller, thread, spacer };
+}

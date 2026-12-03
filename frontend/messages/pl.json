@@ -6365,7 +6365,28 @@
     },
     "appSession": "AgenticOS na {platform} {version}",
     "pushOn": "Push",
-    "pushOnHint": "To urządzenie otrzymuje powiadomienia push"
+    "pushOnHint": "To urządzenie otrzymuje powiadomienia push",
+    "finishSetup": {
+      "title": "Dokończ konfigurację",
+      "hint": "Zostało {left} z {total}. Każdy punkt ma już działające ustawienie domyślne.",
+      "hide": "Ukryj listę",
+      "done": "Gotowe",
+      "todo": "Do zrobienia",
+      "items": {
+        "ai": "Podłącz AI",
+        "aiHint": "Agenci odpowiadają, gdy podłączony jest model",
+        "team": "Zaproś zespół",
+        "teamHint": "Współpracownicy dołączają do tej organizacji przez zaproszenie",
+        "access": "Zdecyduj, kto może dołączyć",
+        "accessHint": "Teraz: tylko przez zaproszenie",
+        "mfa": "Wymagaj weryfikacji dwuetapowej",
+        "mfaHint": "Dla wszystkich w tej organizacji",
+        "budget": "Ustaw miesięczny budżet",
+        "budgetHint": "Limit tego, ile mogą wydać agenci",
+        "branding": "Dodaj swój branding",
+        "brandingHint": "Nazwa, logo i kolory tej instalacji"
+      }
+    }
   },
   "ui": {
     "clearFilters": "Wyczyść filtry",
@@ -19105,6 +19126,101 @@
       "continueShort": "Dalej",
       "skipShort": "Pomiń",
       "finishShort": "Zakończ"
+    },
+    "quick": {
+      "title": "Konfiguracja {app}",
+      "conversation": "Rozmowa konfiguracyjna",
+      "openApp": "Otwórz aplikację",
+      "progress": "Postęp konfiguracji",
+      "progressValue": "Krok {step} z {total}: {name}",
+      "keys": "Naciśnij 1–{last}, aby wybrać",
+      "saveFailed": "Nie udało się tego zapisać ({reason}). Spróbujemy jeszcze raz?",
+      "steps": {
+        "company": "Firma",
+        "language": "Język",
+        "role": "Rola",
+        "ai": "AI",
+        "tools": "Narzędzia",
+        "task": "Pierwsze zadanie"
+      },
+      "chat": {
+        "agent": "AgenticOS",
+        "company": "Cześć! Skonfigurujemy to razem w kilku krótkich pytaniach. Najpierw: jak nazywa się Twoja firma?",
+        "language": "W jakim języku rozmawiamy?",
+        "role": "Jasne. Czym będziesz się tu głównie zajmować?",
+        "ai": "Teraz najważniejsze: jak Twoi agenci mają łączyć się z modelem?",
+        "tools": "Czy Twoi agenci mają sięgać do jakichś narzędzi, np. GitHub, Linear albo Notion? To pytanie jest opcjonalne.",
+        "task": "Gotowe. Spróbujemy razem pierwszego zadania?",
+        "skipped": "Na razie pominięte",
+        "typing": "AgenticOS pisze"
+      },
+      "company": {
+        "hint": "To nazwa przestrzeni, do której dołączy Twój zespół. Możesz ją później zmienić.",
+        "label": "Nazwa firmy",
+        "placeholder": "Northwind",
+        "send": "Wyślij",
+        "enter": "Naciśnij Enter, aby wysłać",
+        "count": "{count} / {max}",
+        "problems": {
+          "empty": "Nie dostałem nazwy. Jak nazywa się Twoja firma?",
+          "short": "To trochę za krótko na nazwę firmy: potrzebuję co najmniej dwóch znaków. Jaka jest pełna nazwa?",
+          "long": "To {count} znaków, a nazwa firmy może mieć najwyżej {max}. Jaka krótka nazwa trafiłaby na fakturę?",
+          "symbols": "To nie wygląda na nazwę: nie ma w niej liter ani cyfr. Jak nazywa się firma?",
+          "email": "To wygląda na adres e-mail. Potrzebuję nazwy firmy, np. Northwind. Jak się nazywa?",
+          "url": "To wygląda na adres strony. Potrzebuję nazwy firmy, nie jej strony. Jak się nazywa?",
+          "server": "Nie udało mi się utworzyć przestrzeni o tej nazwie. Serwer odpowiedział: „{reason}”. Spróbujesz innej nazwy?"
+        }
+      },
+      "language": {
+        "hint": "Konsola i odpowiedzi agentów będą w tym języku. Zmienisz go w każdej chwili w ustawieniach.",
+        "label": "Języki"
+      },
+      "role": {
+        "hint": "To ustawia menu boczne. Reszta zostaje pod „Więcej”.",
+        "label": "Role",
+        "use": "Korzystam z agentów",
+        "useHint": "Czat, projekty i zatwierdzenia",
+        "build": "Buduję agentów",
+        "buildHint": "Agenci, workflowy i wiedza",
+        "administer": "Administruję platformą",
+        "administerHint": "Wszystko, także połączenia i zespół"
+      },
+      "ai": {
+        "hint": "Agenci odpowiadają, gdy podłączony jest model. Kolejne dodasz później.",
+        "label": "Sposoby podłączenia AI",
+        "subscription": "Moja subskrypcja",
+        "subscriptionHint": "Claude lub ChatGPT, za które już płacisz",
+        "key": "Klucz API",
+        "keyHint": "Anthropic, OpenAI, Google, OpenRouter i inni",
+        "local": "Model lokalny",
+        "localHint": "Ollama lub proxy LiteLLM w Twojej sieci",
+        "connected": "{count, plural, one {Podłączony # model} few {Podłączone # modele} many {Podłączonych # modeli} other {Podłączono # modelu}}",
+        "skip": "Pomiń na razie",
+        "another": "Wybierz inny sposób",
+        "continueWith": "Dalej z {model}",
+        "intro": {
+          "subscription": "Zaloguj się subskrypcją, którą już masz. Agenci będą z niej korzystać, a ona zostaje Twoja.",
+          "key": "Wybierz dostawcę i wklej klucz. Sprawdzę go przed zapisaniem.",
+          "local": "Powiedz mi, gdzie działa Twój serwer modeli i którego modelu użyć."
+        }
+      },
+      "tools": {
+        "hint": "Podłącz usługę, a agenci będą mogli z niej czytać i w niej działać. Każde połączenie osobno poprosi o konto.",
+        "later": "Narzędzia dodasz w każdej chwili w Połączeniach.",
+        "skip": "Pomiń na razie",
+        "continue": "Dalej z {count, plural, one {# narzędziem} other {# narzędziami}}"
+      },
+      "task": {
+        "hint": "Wybierz przykład, a otworzę go w czacie.",
+        "label": "Przykładowe pierwsze zadania",
+        "later": "Kto może dołączyć, weryfikacja dwuetapowa, budżet i branding czekają na liście „Dokończ konfigurację” na dashboardzie. Nowe konta dołączają przez zaproszenie, dopóki tego tam nie zmienisz.",
+        "dashboard": "Przejdź do dashboardu",
+        "open": "Wypróbuj",
+        "preparing": "Przygotowuję agenta…",
+        "noModel": "Nie ma jeszcze modelu, więc agent nie odpowie. Podłącz go, a otworzę przykład z prawdziwą odpowiedzią.",
+        "connect": "Podłącz AI",
+        "failed": "Coś poszło nie tak: {reason}"
+      }
     }
   },
   "skillImprovement": {

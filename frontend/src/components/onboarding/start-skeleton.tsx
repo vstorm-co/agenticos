@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BrandMark } from "@/components/branding/brand-mark";
 import { useBranding } from "@/components/branding/branding-provider";
+import { StartQuickSkeleton } from "./start-quick-skeleton";
 import { StartSkeletonBody } from "./start-skeleton-body";
 import layout from "./administration.module.css";
 import guided from "./guided-start.module.css";
@@ -22,10 +23,12 @@ export type StartLoadingView =
   | "budget"
   | "organization"
   | "tasks"
-  | "welcome";
+  | "welcome"
+  | "quick";
 
 /** Resume metadata selects a placeholder only; it grants no access to a step. */
 export function startLoadingView(step: string | null, question: string | null): StartLoadingView {
+  if (step?.startsWith("quick.")) return "quick";
   if (step === "admin.organization") return question === "advanced" ? "organization" : "budget";
   if (step === "admin.deployment") return "deployment";
   if (step === "admin.identity") return "identity";
@@ -55,6 +58,7 @@ export function StartSkeleton({
 }) {
   const t = useTranslations("states");
   const { appName } = useBranding();
+  if (view === "quick") return <StartQuickSkeleton />;
   const focused = ["budget", "deployment", "organization"].includes(view);
   const body = (
     <>

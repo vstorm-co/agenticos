@@ -697,6 +697,10 @@ describe("a model server the organization runs itself", () => {
       "http://localhost:11434/v1",
     );
     expect(screen.queryByText(/No Ollama key in the vault yet/)).toBeNull();
+    // Its model is typed by hand: a Load button that waits for a key Ollama
+    // never has could not be pressed.
+    await userEvent.type(screen.getByLabelText("Endpoint"), "http://ollama:11434/v1");
+    expect(screen.queryByRole("button", { name: "Load models" })).toBeNull();
   });
 
   it("offers a LiteLLM proxy an optional key, for a proxy that checks one", async () => {

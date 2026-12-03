@@ -20,6 +20,8 @@ import { Button } from "@/components/ui";
 import { useModelProfiles } from "@/hooks/use-model-providers";
 import { usePermissions } from "@/hooks/use-permissions";
 import { Perm } from "@/types/permissions";
+import { quickStepFrom } from "@/lib/onboarding/quick-start";
+import { StartQuickSetup } from "./start-quick-setup";
 import { StartScopeProvider } from "./start-scope-context";
 import { StartScopeProgress } from "./start-scope-progress";
 import { StartSharedJourney } from "./start-shared-journey";
@@ -45,6 +47,19 @@ export function StartScopedHub({ data, children }: { data: Onboarding; children?
     requested && canReviewStartScope(scopes, requested) ? requested : required,
   );
   const [preferencesDone, setPreferencesDone] = useState(false);
+  const appAdmin = useAuthStore((store) => store.user?.is_app_admin === true);
+  // The deployment owner's first run is the quick setup, not the three stages.
+  // Sticky once chosen: its last step records every stage finished and must
+  // stay on screen while the person picks a task. An explicit `start-scope`
+  // (the Finish setup list's links) opens the full stage instead.
+  const [quick] = useState(
+    () =>
+      appAdmin &&
+      !search.has("start-scope") &&
+      (quickStepFrom(search.get("start-step")) !== null ||
+        required === "deployment" ||
+        required === "organization"),
+  );
   const changed = useChanged(`${userId}:${data.organization_id}`);
   if (changed) {
     setReview(required);
@@ -94,7 +109,8 @@ export function StartScopedHub({ data, children }: { data: Onboarding; children?
     !preferencesDone &&
     (requestedPersonal?.startsWith("preferences.") ||
       (!data.completed && !resume?.startsWith("member.")));
-  if (!userId || activeOrg?.id !== data.organization_id) return <StartSkeleton view="workspace" />;
+  if (!userId || activeOrg?.id !== data.organization_id)
+    return <StartSkeleton view={quick ? "quick" : "workspace"} />;
   return (
     <StartScopeProvider
       value={{
@@ -114,7 +130,9 @@ export function StartScopedHub({ data, children }: { data: Onboarding; children?
       }}
     >
       {children}
-      {current === null ? (
+      {quick ? (
+        <StartQuickSetup data={data} />
+      ) : current === null ? (
         <StartAllDone />
       ) : current !== "personal" ? (
         <StartSharedJourney

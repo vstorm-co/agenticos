@@ -4218,7 +4218,28 @@
     },
     "appSession": "AgenticOS for {platform} {version}",
     "pushOn": "Push",
-    "pushOnHint": "This device receives push notifications"
+    "pushOnHint": "This device receives push notifications",
+    "finishSetup": {
+      "title": "Finish setup",
+      "hint": "{left} of {total} left. Each one already has a working default.",
+      "hide": "Hide the list",
+      "done": "Done",
+      "todo": "To do",
+      "items": {
+        "ai": "Connect AI",
+        "aiHint": "Agents answer once a model is connected",
+        "team": "Invite your team",
+        "teamHint": "Colleagues join this organization by invitation",
+        "access": "Decide who can join",
+        "accessHint": "Now: by invitation only",
+        "mfa": "Require two-step verification",
+        "mfaHint": "For everyone in this organization",
+        "budget": "Set the monthly budget",
+        "budgetHint": "A cap on what agents may spend",
+        "branding": "Add your branding",
+        "brandingHint": "Name, logo and colours of this deployment"
+      }
+    }
   },
   "errors": {
     "authorizationFailed": "Authorization failed",
@@ -19332,6 +19353,101 @@
       "continueShort": "Continue",
       "skipShort": "Skip",
       "finishShort": "Finish"
+    },
+    "quick": {
+      "title": "Set up {app}",
+      "conversation": "Setup conversation",
+      "openApp": "Open the app",
+      "progress": "Setup progress",
+      "progressValue": "Step {step} of {total}: {name}",
+      "keys": "Press 1–{last} to choose",
+      "saveFailed": "I couldn't save that ({reason}). Want to try again?",
+      "steps": {
+        "company": "Company",
+        "language": "Language",
+        "role": "Role",
+        "ai": "AI",
+        "tools": "Tools",
+        "task": "First task"
+      },
+      "chat": {
+        "agent": "AgenticOS",
+        "company": "Hi! I'll set this up with you in a few quick questions. First: what is your company called?",
+        "language": "Which language should we use?",
+        "role": "Got it. What will you mostly do here?",
+        "ai": "Now the important part: how should your agents reach a model?",
+        "tools": "Should your agents reach any tools, like GitHub, Linear or Notion? This one is optional.",
+        "task": "All set. Want to try a first task together?",
+        "skipped": "Skipped for now",
+        "typing": "AgenticOS is typing"
+      },
+      "company": {
+        "hint": "It names the workspace your team joins. You can change it later.",
+        "label": "Company name",
+        "placeholder": "Northwind",
+        "send": "Send",
+        "enter": "Press Enter to send",
+        "count": "{count} / {max}",
+        "problems": {
+          "empty": "I didn't get a name there. What is your company called?",
+          "short": "That's a bit short for a company name: it needs at least two characters. What is the full name?",
+          "long": "That's {count} characters, and a company name can have at most {max}. What's the short name you'd put on an invoice?",
+          "symbols": "That doesn't read as a name: there are no letters or digits in it. What is the company called?",
+          "email": "That looks like an email address. I need the company's name, like Northwind. What is it called?",
+          "url": "That looks like a web address. I need the company's name rather than its site. What is it called?",
+          "server": "I couldn't create the workspace with that name. The server said: “{reason}”. Could you try another name?"
+        }
+      },
+      "language": {
+        "hint": "The console and your agents’ answers follow it. You can change it any time in Settings.",
+        "label": "Languages"
+      },
+      "role": {
+        "hint": "This sets your sidebar. Everything stays one click away under More.",
+        "label": "Roles",
+        "use": "Use agents",
+        "useHint": "Chat, projects and approvals",
+        "build": "Build agents",
+        "buildHint": "Agents, workflows and knowledge",
+        "administer": "Run the platform",
+        "administerHint": "Everything, including connections and the team"
+      },
+      "ai": {
+        "hint": "Agents answer once a model is connected. You can add more later.",
+        "label": "Ways to connect AI",
+        "subscription": "My subscription",
+        "subscriptionHint": "Claude or ChatGPT you already pay for",
+        "key": "API key",
+        "keyHint": "Anthropic, OpenAI, Google, OpenRouter and more",
+        "local": "Local model",
+        "localHint": "Ollama or a LiteLLM proxy on your network",
+        "connected": "{count, plural, one {# model connected} other {# models connected}}",
+        "skip": "Skip for now",
+        "another": "Choose another way",
+        "continueWith": "Continue with {model}",
+        "intro": {
+          "subscription": "Sign in with the subscription you already have. Your agents use it, and it stays yours.",
+          "key": "Pick the provider and paste a key. I’ll check it before saving.",
+          "local": "Tell me where your model server runs and which model to use."
+        }
+      },
+      "tools": {
+        "hint": "Connect a service and your agents can read and act in it. Each connection asks for its account.",
+        "later": "You can add tools any time from Connections.",
+        "skip": "Skip for now",
+        "continue": "Continue with {count, plural, one {# tool} other {# tools}}"
+      },
+      "task": {
+        "hint": "Pick an example and I’ll open it in the chat.",
+        "label": "First task examples",
+        "later": "Who can join, two-step verification, budget and branding wait on the dashboard’s Finish setup list. New accounts join by invitation until you change it there.",
+        "dashboard": "Go to the dashboard",
+        "open": "Try it",
+        "preparing": "Preparing your agent…",
+        "noModel": "There’s no model yet, so an agent can’t answer. Connect one and I’ll open the example with a real answer.",
+        "connect": "Connect AI",
+        "failed": "Something went wrong: {reason}"
+      }
     }
   },
   "skillImprovement": {

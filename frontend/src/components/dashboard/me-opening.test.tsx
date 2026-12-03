@@ -19,6 +19,9 @@ vi.mock("./start-checklist", () => ({
     <section aria-label={`checklist:${orgId}`} className={className} />
   ),
 }));
+vi.mock("./finish-setup", () => ({
+  FinishSetup: ({ orgId }: { orgId: string }) => <section aria-label={`finish:${orgId}`} />,
+}));
 vi.mock("./widgets/suggestions", () => ({
   SuggestionsWidget: ({ title, seeAll }: { title: string; seeAll?: string }) => (
     <section aria-label={title} data-see-all={seeAll} />
@@ -36,6 +39,7 @@ describe("MeOpening", () => {
     render(<MeOpening orgId="o1" period={period} />);
 
     expect(screen.getByRole("region", { name: "checklist:o1" })).toHaveClass("mt-0");
+    expect(screen.getByRole("region", { name: "finish:o1" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Briefing" })).toHaveAttribute(
       "data-see-all",
       "/inbox",

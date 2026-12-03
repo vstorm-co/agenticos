@@ -15,9 +15,16 @@ import { StartProviderSetup } from "./start-provider-setup";
 import styles from "./start-models.module.css";
 
 const FIRST_PROVIDERS = ["openrouter", "anthropic", "openai", "google"];
+/** Model servers that run on the organization's own machines. */
+const LOCAL_PROVIDERS = ["ollama", "litellm"];
 
-/** Provider discovery comes before account configuration and a model catalog. */
-export function StartModels() {
+/**
+ * Provider discovery comes before account configuration and a model catalog.
+ *
+ * `kind` narrows the grid to the providers behind one of the quick start's
+ * choices: a hosted provider's key, or a model server on this network.
+ */
+export function StartModels({ kind }: { kind?: "hosted" | "local" } = {}) {
   const t = useTranslations("start.modelSetup");
   const shared = useTranslations("start.experience");
   const picker = useTranslations("chat.modelPicker");
@@ -42,7 +49,8 @@ export function StartModels() {
       (entry) =>
         !entry.personal_gateway &&
         entry.secret_kind !== "openai_codex" &&
-        entry.secret_kind !== "openai_chatgpt",
+        entry.secret_kind !== "openai_chatgpt" &&
+        (kind === undefined || LOCAL_PROVIDERS.includes(entry.id) === (kind === "local")),
     )
     .sort((a, b) => {
       const rank = (id: string) =>

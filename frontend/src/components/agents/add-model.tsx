@@ -456,7 +456,9 @@ export function AddModel({
     providerId !== "system-one" &&
     (providerId === "otari" ||
       (KEYED_PLAN_ENDPOINTS.includes(providerId) && endpoint !== "") ||
-      (capabilities?.requires_base_url ?? false));
+      // A model server people run themselves needs its endpoint too, but its
+      // model is named by hand; there is no listing behind a Load button.
+      ((capabilities?.requires_base_url ?? false) && !selfHosted));
   const confirmedGateway =
     gatewayDiscovery?.endpoint === endpoint && gatewayDiscovery?.secretId === chosenKey;
   const listingEndpoint = manualDiscovery && !confirmedGateway ? undefined : endpoint || undefined;
