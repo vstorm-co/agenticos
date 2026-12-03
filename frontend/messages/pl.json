@@ -19261,7 +19261,7 @@
         "dashboard": "Przejdź do dashboardu",
         "open": "Wypróbuj",
         "preparing": "Przygotowuję agenta…",
-        "noModel": "Nie ma jeszcze modelu, więc agent nie odpowie. Podłącz go, a otworzę przykład z prawdziwą odpowiedzią.",
+        "noModel": "Nie ma jeszcze modelu, więc agent nie odpowie. Podłącz go, a spróbujemy razem pierwszego zadania.",
         "connect": "Podłącz AI",
         "failed": "Coś poszło nie tak: {reason}"
       }

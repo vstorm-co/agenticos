@@ -96,6 +96,10 @@ export function ConversationFrame({
     conversation.turn,
     !conversation.reducedMotion,
   );
+  // While the agent types, the answered question's controls have left and
+  // the next ones have not arrived: the dock keeps its height, then eases to
+  // the next one's, instead of collapsing and springing back under the thread.
+  const dockHeight = useHeldHeight(dock, conversation.thinking || conversation.leaving !== null);
   return (
     <div className={styles.shell}>
       <h1 className="sr-only">{title}</h1>
@@ -111,7 +115,15 @@ export function ConversationFrame({
         </Link>
       </header>
       <div ref={scroller} className={styles.scroller}>
-        <div ref={thread} className={styles.thread} role="log" aria-label={t("conversation")}>
+        <div
+          ref={thread}
+          className={styles.thread}
+          role="log"
+          aria-label={t("conversation")}
+          // Opened mid-way, the agent's first typing turn continues the
+          // loading view, which already showed it, rather than rising again.
+          data-still={(conversation.turn === 0 && conversation.thinking) || undefined}
+        >
           {history}
           {conversation.leaving !== null ? (
             <>
@@ -126,7 +138,13 @@ export function ConversationFrame({
         </div>
         <div ref={spacer} aria-hidden />
       </div>
-      <div ref={setDock} className={styles.dock} />
+      <div className={styles.dock}>
+        {/* Zero until something is measured, so even the first controls -
+            after a reload mid-conversation - grow in from the minimum. */}
+        <div className={styles.dockViewport} style={{ blockSize: dockHeight ?? 0 }}>
+          <div ref={setDock} />
+        </div>
+      </div>
     </div>
   );
 }
@@ -279,6 +297,9 @@ export function ThinkingTurn() {
   );
 }
 
+/** Nothing to pick by number while an answer is saving or loading. */
+const NO_OPTIONS: readonly never[] = [];
+
 export interface ChoiceOption<T extends string> {
   id: T;
   title: string;
@@ -309,28 +330,7 @@ export function Choices<T extends string>({
   onChoose: (id: T) => void;
 }) {
   const t = useTranslations("start.quick");
-  const choose = useRef(onChoose);
-  useLayoutEffect(() => {
-    choose.current = onChoose;
-  });
-  useEffect(() => {
-    if (busy !== null || waiting) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey || event.repeat) return;
-      const target = event.target;
-      if (
-        target instanceof HTMLElement &&
-        (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
-      )
-        return;
-      const option = options[Number.parseInt(event.key, 10) - 1];
-      if (!option) return;
-      event.preventDefault();
-      choose.current(option.id);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [options, busy, waiting]);
+  useNumberKeys(busy !== null || waiting ? NO_OPTIONS : options, (option) => onChoose(option.id));
   return (
     <div className={`panel composer-box ${styles.choices}`}>
       <ul aria-label={label}>
@@ -369,6 +369,35 @@ export function Choices<T extends string>({
       </p>
     </div>
   );
+}
+
+/**
+ * Pressing 1 to 9 picks that item of `items`, unless a field has the keyboard
+ * or a modifier is held. An empty list listens to nothing.
+ */
+export function useNumberKeys<T>(items: readonly T[], onPick: (item: T) => void) {
+  const pick = useRef(onPick);
+  useLayoutEffect(() => {
+    pick.current = onPick;
+  });
+  useEffect(() => {
+    if (items.length === 0) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey || event.repeat) return;
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
+      )
+        return;
+      const item = items[Number.parseInt(event.key, 10) - 1];
+      if (item === undefined) return;
+      event.preventDefault();
+      pick.current(item);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [items]);
 }
 
 /** Small answers beside the main ones: skip, go back, carry on. */
@@ -424,4 +453,26 @@ export function useAnchoredScroll(turn: number, smooth: boolean) {
     return () => observer.disconnect();
   }, [turn, smooth]);
   return { scroller, thread, spacer };
+}
+
+/**
+ * The height `element` has, held at its last value while `hold` is true or
+ * while it is empty, between one question's controls and the next one's.
+ * `null` until it is first measured with something in it.
+ */
+function useHeldHeight(element: HTMLElement | null, hold: boolean): number | null {
+  const [measured, setMeasured] = useState(0);
+  const [held, setHeld] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    if (!element) return;
+    const measure = () => setMeasured(element.offsetHeight);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [element]);
+  const current = measured > 0 ? measured : null;
+  if (!hold && current !== null && current !== held) setHeld(current);
+  return hold || current === null ? held : current;
 }

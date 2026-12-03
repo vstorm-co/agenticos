@@ -52,9 +52,12 @@ vi.mock("@/hooks/use-console-experience", () => ({
   }),
 }));
 vi.mock("@/hooks/use-choose-locale", () => ({ useChooseLocale: () => vi.fn() }));
+const warmed = vi.hoisted(() => ({ providers: vi.fn(), tools: vi.fn() }));
 vi.mock("@/hooks/use-model-providers", () => ({
   useModelProfiles: () => ({ profiles: env.profiles, loaded: true }),
+  useProviderCatalog: warmed.providers,
 }));
+vi.mock("@/hooks/use-mcp-servers", () => ({ useMcpServers: warmed.tools }));
 vi.mock("@/hooks/use-org-mcp-connections", () => ({
   useOrgMcpConnections: () => ({ connections: [], isLoading: false }),
 }));
@@ -168,6 +171,27 @@ it("starts at language when the owner already works in a company", async () => {
     "aria-pressed",
     "true",
   );
+});
+
+it("loads the later questions' providers and tools from the first question", () => {
+  render(<StartQuickSetup data={data} />);
+  expect(warmed.providers).toHaveBeenCalled();
+  expect(warmed.tools).toHaveBeenCalled();
+});
+
+it("names each language in its own words and the page's, and takes one by its number", async () => {
+  env.personal = false;
+  render(<StartQuickSetup data={data} />);
+  await question("Which language should we use?");
+  const languages = screen.getByRole("list", { name: "Languages" });
+  const german = within(languages).getByRole("button", { name: /Deutsch/ });
+  expect(german).toHaveTextContent("German");
+  // The page's own language is not named twice.
+  expect(within(languages).getByRole("button", { name: /English/ })).not.toHaveTextContent(
+    /English.*English/,
+  );
+  await userEvent.setup().keyboard("1");
+  expect(await question("Got it. What will you mostly do here?")).toBeVisible();
 });
 
 it("sets the sidebar from the role picked by its number", async () => {

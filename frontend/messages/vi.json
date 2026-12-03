@@ -19407,7 +19407,7 @@
         "dashboard": "Đến bảng điều khiển",
         "open": "Thử ngay",
         "preparing": "Đang chuẩn bị agent của bạn…",
-        "noModel": "Chưa có mô hình nào nên agent chưa thể trả lời. Hãy kết nối một mô hình và tôi sẽ mở ví dụ với câu trả lời thật.",
+        "noModel": "Chưa có mô hình nên agent chưa thể trả lời. Hãy kết nối một mô hình và chúng ta sẽ cùng thử nhiệm vụ đầu tiên.",
         "connect": "Kết nối AI",
         "failed": "Đã xảy ra lỗi: {reason}"
       }

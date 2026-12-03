@@ -24,7 +24,17 @@ const LOCAL_PROVIDERS = ["ollama", "litellm"];
  * `kind` narrows the grid to the providers behind one of the quick start's
  * choices: a hosted provider's key, or a model server on this network.
  */
-export function StartModels({ kind }: { kind?: "hosted" | "local" } = {}) {
+export function StartModels({
+  kind,
+  scopeNote = true,
+}: {
+  kind?: "hosted" | "local";
+  /**
+   * Whether to say a choice is remembered for one's own chats. The owner's
+   * first run connects a model for the whole organization, where it is not.
+   */
+  scopeNote?: boolean;
+} = {}) {
   const t = useTranslations("start.modelSetup");
   const shared = useTranslations("start.experience");
   const picker = useTranslations("chat.modelPicker");
@@ -61,7 +71,7 @@ export function StartModels({ kind }: { kind?: "hosted" | "local" } = {}) {
   if (catalog.isLoading || permissionsLoading)
     return (
       <div role="status" aria-label={common("loading")} className={styles.providers}>
-        {Array.from({ length: 6 }, (_, index) => (
+        {Array.from({ length: kind === "local" ? LOCAL_PROVIDERS.length : 6 }, (_, index) => (
           <Skeleton key={index} className="h-28 rounded-xl" />
         ))}
       </div>
@@ -86,7 +96,7 @@ export function StartModels({ kind }: { kind?: "hosted" | "local" } = {}) {
     return (
       <div className={styles.setup}>
         <StartAvailableModels providers={providers.map((entry) => entry.id)} />
-        <p className={styles.scope}>{shared("modelsScope")}</p>
+        {scopeNote && <p className={styles.scope}>{shared("modelsScope")}</p>}
       </div>
     );
   return (
@@ -136,7 +146,7 @@ export function StartModels({ kind }: { kind?: "hosted" | "local" } = {}) {
           )}
         </>
       )}
-      <p className={styles.scope}>{shared("modelsScope")}</p>
+      {scopeNote && <p className={styles.scope}>{shared("modelsScope")}</p>}
     </div>
   );
 }

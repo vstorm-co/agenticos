@@ -7,6 +7,7 @@ import { useBranding } from "@/components/branding/branding-provider";
 import { Skeleton } from "@/components/ui/skeleton";
 import { memberPlanFrom, memberStepFrom } from "@/lib/onboarding/member-start";
 import { QUICK_STEPS, quickStepFrom } from "@/lib/onboarding/quick-start";
+import { PersonTurn, ThinkingTurn } from "./start-quick-chat";
 import styles from "./start-quick-setup.module.css";
 
 /** A member's questions when the address does not carry them: name, role, first task. */
@@ -60,29 +61,35 @@ export function StartQuickSkeleton({ conversation }: { conversation: "quick" | "
         <Skeleton className="h-3.5 w-24 justify-self-end" />
       </div>
       <div className={styles.scroller} aria-hidden>
-        <div className={styles.thread}>
-          <div className="grid gap-2">
-            <div className="flex items-center gap-2">
-              <Skeleton className="size-9 rounded-full" />
-              <Skeleton className="h-3.5 w-20" />
-            </div>
-            <Skeleton className="h-4 w-full max-w-lg" />
-            <Skeleton className="h-4 w-2/3 max-w-sm" />
+        {index > 0 ? (
+          // Between two turns - after the company is created, after a language
+          // change - the conversation stands where it will resume: the last
+          // answer at the top and the agent typing under it, with nothing in
+          // the dock yet. The same turns, still, so the swap does not show.
+          <div className={styles.thread} data-still data-resumed>
+            <PersonTurn answer={undefined} fresh={false} />
+            <ThinkingTurn />
           </div>
-          {index > 0 && (
-            <div className="grid justify-items-end gap-2">
-              <div className="flex flex-row-reverse items-center gap-2">
-                <Skeleton className="size-7 rounded-full" />
-                <Skeleton className="h-3.5 w-10" />
+        ) : (
+          <div className={styles.thread}>
+            <div className="grid gap-2">
+              <div className="flex items-center gap-2">
+                <Skeleton className="size-9 rounded-full" />
+                <Skeleton className="h-3.5 w-20" />
               </div>
-              <Skeleton className="h-10 w-36 rounded-2xl" />
+              <Skeleton className="h-4 w-full max-w-lg" />
+              <Skeleton className="h-4 w-2/3 max-w-sm" />
             </div>
-          )}
-        </div>
+          </div>
+        )}
       </div>
       <div className={styles.dock} aria-hidden>
-        <div className="mx-auto max-w-3xl">
-          <Skeleton className="h-14 w-full rounded-3xl" />
+        <div className={styles.dockViewport}>
+          {index === 0 && (
+            <div className="mx-auto max-w-3xl">
+              <Skeleton className="h-14 w-full rounded-3xl" />
+            </div>
+          )}
         </div>
       </div>
     </div>

@@ -17,7 +17,8 @@ import { McpServerList } from "@/components/mcp/mcp-server-list";
 import { Button } from "@/components/ui";
 import { useConsoleExperience } from "@/hooks/use-console-experience";
 import { useDeploymentSettings } from "@/hooks/use-deployment-settings";
-import { useModelProfiles } from "@/hooks/use-model-providers";
+import { useModelProfiles, useProviderCatalog } from "@/hooks/use-model-providers";
+import { useMcpServers } from "@/hooks/use-mcp-servers";
 import { useOrgMcpConnections } from "@/hooks/use-org-mcp-connections";
 import { useOrganizations } from "@/hooks/use-organizations";
 import { usePermissions } from "@/hooks/use-permissions";
@@ -96,6 +97,12 @@ export function StartQuickSetup({ data }: { data: Onboarding }) {
       : requested,
   );
   const index = QUICK_STEPS.indexOf(step);
+  // The later questions' data loads while the first ones are answered, so the
+  // role's choices, the providers and the tools open ready rather than greyed
+  // out or on a skeleton of another shape.
+  useConsoleExperience();
+  useProviderCatalog();
+  useMcpServers();
   // A page that opens mid-conversation - after the company is created, or in
   // a newly chosen language - continues it: the agent is typing its next turn.
   const conversation = useConversation(index > 0);
@@ -121,7 +128,9 @@ export function StartQuickSetup({ data }: { data: Onboarding }) {
         <p className={styles.question}>
           <StartTypedMessage message={t(`chat.${step}`)} />
         </p>
-        <p className={styles.hint}>{t(`${step}.hint`)}</p>
+        {/* The last question's hint depends on whether a model answers;
+            its own step says which. */}
+        {step !== "task" && <p className={styles.hint}>{t(`${step}.hint`)}</p>}
       </AgentTurn>
       {step === "company" && (
         <CompanyStep onSent={conversation.sent} onDone={() => go("language")} />
@@ -271,8 +280,8 @@ function AiStep({ onSent, onDone }: { onSent: () => void; onDone: () => void }) 
             <p>{t(`intro.${way}`)}</p>
             <div className={styles.card}>
               {way === "subscription" && <StartSubscriptions />}
-              {way === "key" && <StartModels kind="hosted" />}
-              {way === "local" && <StartModels kind="local" />}
+              {way === "key" && <StartModels kind="hosted" scopeNote={false} />}
+              {way === "local" && <StartModels kind="local" scopeNote={false} />}
             </div>
             {connected && (
               <p className={styles.success} role="status">
@@ -431,9 +440,9 @@ function TaskStep({ data, onConnect }: { data: Onboarding; onConnect: () => void
   }
   return (
     <>
-      {(noModel || failure) && (
+      {loaded && (
         <AgentTurn continues>
-          {noModel && <p>{t("noModel")}</p>}
+          {noModel ? <p>{t("noModel")}</p> : <p className={styles.hint}>{t("hint")}</p>}
           {failure && <p>{t("failed", { reason: failure })}</p>}
         </AgentTurn>
       )}
@@ -446,11 +455,11 @@ function TaskStep({ data, onConnect }: { data: Onboarding; onConnect: () => void
             onOpen={(goal) => void open(goal)}
           />
         )}
+        <p className={styles.dockNote}>
+          <ShieldCheck className="size-4 shrink-0" aria-hidden />
+          {t("later")}
+        </p>
         <Replies>
-          <span className={styles.repliesNote}>
-            <ShieldCheck className="size-4 shrink-0" aria-hidden />
-            {t("later")}
-          </span>
           {noModel && (
             <Button type="button" size="sm" onClick={onConnect}>
               {t("connect")}

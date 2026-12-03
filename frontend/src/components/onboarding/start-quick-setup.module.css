@@ -159,6 +159,16 @@
     transform: translate(8px, 4px);
   }
 }
+/* A conversation that loads mid-way stands still where it resumes: the
+   loading view and the agent's first typing turn after it do not rise. */
+.thread[data-still] .agent,
+.thread[data-still] .person {
+  animation: none;
+}
+/* Where the anchored scroll puts the last answer once the thread resumes. */
+.thread[data-resumed] {
+  padding-block-start: 1rem;
+}
 /* An answered question was already on screen as the current one, and an
    answer the page opened with was never sent here: neither rises again. */
 .exchange .agent,
@@ -268,8 +278,26 @@
 
 .dock {
   position: relative;
-  min-block-size: 4.5rem;
   padding: 0 1.25rem max(1rem, env(safe-area-inset-bottom, 0px));
+}
+/* Eases between one question's controls and the next one's; holds its
+   height while the agent types. The fade above stays on .dock, unclipped. */
+.dockViewport {
+  min-block-size: 3.5rem;
+  overflow: hidden;
+  /* The panels' focus rings and shadows sit just outside their boxes. */
+  margin: -4px;
+  padding: 4px;
+  box-sizing: content-box;
+  transition: block-size 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+:global(html[data-motion="reduce"]) .dockViewport {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dockViewport {
+    transition: none;
+  }
 }
 /* The thread fades out under the dock instead of being cut by an edge. */
 .dock::before {
@@ -472,48 +500,80 @@
   }
 }
 
-.chipPanel {
+/* The languages as a grid of tiles, each under its own name and the page's. */
+.languagePanel {
+  display: grid;
+  gap: 0.25rem;
   border-radius: 20px;
-  padding: 0.625rem;
+  padding: 0.375rem;
 }
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.375rem;
+.languages {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.125rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-block-size: 2.5rem;
-  padding: 0 0.875rem;
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
-  color: inherit;
-  font-size: 0.875rem;
-  transition:
-    background-color 150ms ease,
-    border-color 150ms ease,
-    transform 150ms ease;
+@media (max-width: 560px) {
+  .languages {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
-.chip:hover {
-  border-color: color-mix(in oklab, var(--color-foreground) 30%, transparent);
+.language {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  inline-size: 100%;
+  min-block-size: 3.25rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 14px;
+  color: inherit;
+  text-align: start;
+  transition: background-color 150ms ease;
+}
+.language:hover,
+.language:focus-visible {
   background: var(--color-muted);
 }
-.chip:active {
-  transform: scale(0.97);
-}
-.chip[aria-pressed="true"] {
-  border-color: var(--color-foreground);
-  background: var(--color-foreground);
-  color: var(--color-background);
-}
-.chip:focus-visible {
+.language:focus-visible {
   outline: 2px solid var(--color-ring);
-  outline-offset: 2px;
+  outline-offset: -2px;
+}
+.language[aria-pressed="true"] {
+  background: color-mix(in oklab, var(--color-foreground) 7%, transparent);
+}
+.flag {
+  flex: none;
+  font-size: 1.375rem;
+  line-height: 1;
+}
+.languageText {
+  display: grid;
+  flex: 1;
+  min-inline-size: 0;
+}
+.languageName,
+.languageHint {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.languageName {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.languageHint {
+  color: var(--color-muted-foreground);
+  font-size: 0.75rem;
+}
+.languageCheck {
+  flex: none;
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+.languagePanel .keysHint {
+  padding-inline: 0.75rem;
 }
 
 .replies {
@@ -522,6 +582,20 @@
   align-items: center;
   justify-content: flex-end;
   gap: 0.5rem;
+}
+/* A longer note above the replies, across the column rather than squeezed
+   beside the buttons. */
+.dockNote {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0;
+  color: var(--color-muted-foreground);
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+.dockNote > svg {
+  margin-block-start: 0.0625rem;
 }
 .repliesNote {
   display: inline-flex;

@@ -19372,7 +19372,7 @@
         "dashboard": "Ir para o painel",
         "open": "Experimentar",
         "preparing": "Preparando seu agente…",
-        "noModel": "Ainda não há nenhum modelo, então um agente não pode responder. Conecte um e eu abro o exemplo com uma resposta de verdade.",
+        "noModel": "Ainda não há um modelo, então um agente não pode responder. Conecte um e vamos tentar uma primeira tarefa juntos.",
         "connect": "Conectar IA",
         "failed": "Algo deu errado: {reason}"
       }

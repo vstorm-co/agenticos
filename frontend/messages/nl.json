@@ -19372,7 +19372,7 @@
         "dashboard": "Naar het dashboard",
         "open": "Probeer het",
         "preparing": "Je agent wordt voorbereid…",
-        "noModel": "Er is nog geen model, dus een agent kan niet antwoorden. Koppel er een en ik open het voorbeeld met een echt antwoord.",
+        "noModel": "Er is nog geen model, dus een agent kan niet antwoorden. Koppel er een en dan proberen we samen een eerste taak.",
         "connect": "AI koppelen",
         "failed": "Er ging iets mis: {reason}"
       }

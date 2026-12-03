@@ -28,6 +28,7 @@ import {
   Dock,
   PersonTurn,
   ThinkingTurn,
+  useNumberKeys,
   type ChoiceOption,
 } from "./start-quick-chat";
 import styles from "./start-quick-setup.module.css";
@@ -206,8 +207,12 @@ export function LanguageStep({
   onDone: () => void;
 }) {
   const t = useTranslations("start.quick.language");
+  const quick = useTranslations("start.quick");
   const locale = useLocale();
   const chooseLocale = useChooseLocale();
+  // Each language under its own name, and under the one the page is in, so a
+  // reader finds theirs whichever of the two they look for.
+  const names = new Intl.DisplayNames([locale], { type: "language" });
   const pick = (target: Locale) => {
     if (target === locale) {
       chooseLocale(target, { navigate: false });
@@ -217,25 +222,45 @@ export function LanguageStep({
     onLeave(`${getLocaleFlag(target)} ${getLocaleLabel(target)}`);
     chooseLocale(target);
   };
+  useNumberKeys(locales, pick);
   return (
     <Dock>
-      <div className={`panel composer-box ${styles.chipPanel}`}>
-        <ul className={styles.chips} aria-label={t("label")}>
-          {locales.map((option) => (
-            <li key={option}>
-              <button
-                type="button"
-                className={styles.chip}
-                aria-pressed={option === locale}
-                onClick={() => pick(option)}
-              >
-                <span aria-hidden>{getLocaleFlag(option)}</span>
-                <span lang={option}>{getLocaleLabel(option)}</span>
-                {option === locale && <Check className="size-3.5" aria-hidden />}
-              </button>
-            </li>
-          ))}
+      <div className={`panel composer-box ${styles.languagePanel}`}>
+        <ul className={styles.languages} aria-label={t("label")}>
+          {locales.map((option, index) => {
+            const native = getLocaleLabel(option);
+            const local = names.of(option);
+            const translated =
+              local && local.toLocaleLowerCase(locale) !== native.toLocaleLowerCase(option)
+                ? local.charAt(0).toLocaleUpperCase(locale) + local.slice(1)
+                : null;
+            return (
+              <li key={option}>
+                <button
+                  type="button"
+                  className={styles.language}
+                  aria-pressed={option === locale}
+                  aria-keyshortcuts={String(index + 1)}
+                  onClick={() => pick(option)}
+                >
+                  <span className={styles.flag} aria-hidden>
+                    {getLocaleFlag(option)}
+                  </span>
+                  <span className={styles.languageText}>
+                    <span className={styles.languageName} lang={option}>
+                      {native}
+                    </span>
+                    {translated && <span className={styles.languageHint}>{translated}</span>}
+                  </span>
+                  {option === locale && <Check className={styles.languageCheck} aria-hidden />}
+                </button>
+              </li>
+            );
+          })}
         </ul>
+        <p className={styles.keysHint} aria-hidden>
+          {quick("keys", { last: locales.length })}
+        </p>
       </div>
     </Dock>
   );

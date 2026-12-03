@@ -42,7 +42,11 @@ vi.mock("@/hooks/use-model-providers", () => ({
     profiles: Array.from({ length: env.models }, (_, index) => ({ id: `model-${index}` })),
     loaded: true,
   }),
+  useProviderCatalog: () => ({}),
 }));
+// The setup conversation loads its later questions' data up front.
+vi.mock("@/hooks/use-console-experience", () => ({ useConsoleExperience: () => ({}) }));
+vi.mock("@/hooks/use-mcp-servers", () => ({ useMcpServers: () => ({}) }));
 vi.mock("@/hooks/use-report-start-step", () => ({
   useReportStartStep: (...args: unknown[]) => env.report(...args),
 }));

@@ -19488,7 +19488,7 @@
         "dashboard": "Go to the dashboard",
         "open": "Try it",
         "preparing": "Preparing your agent…",
-        "noModel": "There’s no model yet, so an agent can’t answer. Connect one and I’ll open the example with a real answer.",
+        "noModel": "There’s no model yet, so an agent can’t answer. Connect one and we’ll try a first task together.",
         "connect": "Connect AI",
         "failed": "Something went wrong: {reason}"
       }
