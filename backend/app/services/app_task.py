@@ -1026,6 +1026,7 @@ class AppTaskService:
                 folder=posixpath.join(task.folder, RESULTS_FOLDER),
                 name=name,
                 data=data,
+                reuse_identical=True,
             )
         else:
             stored = _storage_path(task, file_id)

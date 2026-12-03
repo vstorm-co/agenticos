@@ -578,6 +578,51 @@ class TestFiles:
         assert (numbered, bare) == ("results/quote (3).pdf", "results/README (2)")
         assert workspace.write_bytes.await_args_list[0].args == ("results/quote (3).pdf", b"%PDF")
 
+    async def test_a_file_beside_others_reuses_one_holding_the_same_bytes(self) -> None:
+        project = _project()
+        service = _service(project, Perm.PROJECTS_VIEW, Perm.PROJECTS_USE)
+        held = {
+            "results/quote.pdf": (False, 3, b"old"),
+            "results/quote (2).pdf": (True, None, b""),
+            "results/quote (3).pdf": (False, None, b"%PDF"),
+        }
+        workspace = MagicMock(
+            make_dir=AsyncMock(),
+            write_bytes=AsyncMock(),
+            exists=AsyncMock(side_effect=lambda path: path in held),
+            stat=AsyncMock(
+                side_effect=lambda path: MagicMock(is_dir=held[path][0], size=held[path][1])
+            ),
+            read_bytes=AsyncMock(side_effect=lambda path: held[path][2]),
+        )
+        service.workspaces.open_project = AsyncMock(return_value=MagicMock(workspace=workspace))
+        with patch.object(module, "record_audit", AsyncMock()) as audit:
+            # A smaller file and a folder of the name are passed over unread.
+            same = await service.add_file_beside(
+                _ctx(),
+                project.id,
+                folder="results",
+                name="quote.pdf",
+                data=b"%PDF",
+                reuse_identical=True,
+            )
+            audit.assert_not_awaited()
+            other = await service.add_file_beside(
+                _ctx(),
+                project.id,
+                folder="results",
+                name="quote.pdf",
+                data=b"%PDF-2",
+                reuse_identical=True,
+            )
+        assert (same, other) == ("results/quote (3).pdf", "results/quote (4).pdf")
+        assert [call.args[0] for call in workspace.read_bytes.await_args_list] == [
+            "results/quote (3).pdf",
+            "results/quote (3).pdf",
+        ]
+        assert workspace.write_bytes.await_args_list[0].args == ("results/quote (4).pdf", b"%PDF-2")
+        audit.assert_awaited_once()
+
     async def test_a_file_beside_others_is_bounded_and_fails_with_its_flush(self) -> None:
         from app.core.exceptions import WorkspaceCapacityError
         from app.services.sandbox_workspace import WorkspaceFlushFailure

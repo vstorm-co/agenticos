@@ -132,10 +132,12 @@ async def _finish(
     run = await db.get(WorkflowRun, run_id)
     assert run is not None
     refs = []
-    for name in names:
+    for index, name in enumerate(names):
         file_id = uuid.uuid4()
         path = f"workflow-files/{run.organization_id}/{run.id}/{file_id}"
-        await storage.save_at(path, f"result {name}".encode())
+        # Each its own bytes: a file holding what another of the name holds is not copied.
+        body = f"result {name}" + (f" #{index + 1}" if names.index(name) != index else "")
+        await storage.save_at(path, body.encode())
         row = await workflow_file_repo.create(
             db,
             file_id=file_id,
@@ -144,7 +146,7 @@ async def _finish(
             producing_node_run_id=None,
             storage_path=path,
             content_type="text/plain",
-            byte_size=len(f"result {name}"),
+            byte_size=len(body),
             filename=name,
         )
         refs.append(
@@ -246,6 +248,24 @@ class TestTheAcceptancePath:
         assert await service.collect(world.org.id, run_id) == 2
         # Delivered once: the job retried finds the run already delivered for.
         assert await service.collect(world.org.id, run_id) == 0
+        # A worker that died after writing the files but before its commit left the
+        # Project files and no record: the retry finds the same bytes and copies nothing.
+        for row in (
+            await db.execute(select(AppTaskFile).where(AppTaskFile.workflow_run_id == run_id))
+        ).scalars():
+            await db.delete(row)
+        for event in (
+            await db.execute(
+                select(AppTaskEvent).where(
+                    AppTaskEvent.workflow_run_id == run_id, AppTaskEvent.kind == "delivered"
+                )
+            )
+        ).scalars():
+            await db.delete(event)
+        await db.flush()
+        assert await service.collect(world.org.id, run_id) == 2
+        with pytest.raises(NotFoundError):
+            await files.file_bytes(member, project.id, path="quotes/acme/results/quote (3).xlsx")
         state = await artifact_actions.run_state(db, member, artifact, run_id)
         assert state.delivering is False and state.task_id == task_id
         assert [file.name for file in state.files] == ["quote.xlsx", "quote (2).xlsx"]
