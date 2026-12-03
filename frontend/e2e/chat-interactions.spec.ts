@@ -550,7 +550,8 @@ for (const columnWidth of [300, 400]) {
     const settingsBox = await controls.boundingBox();
     expect(filesBox?.width).toBeGreaterThanOrEqual(44);
     expect(filesBox?.height).toBeGreaterThanOrEqual(44);
-    expect(settingsBox!.x - (filesBox!.x + filesBox!.width)).toBeGreaterThanOrEqual(8);
+    // One pill, its 44px buttons 4px apart like the conversations pair: no overlap.
+    expect(settingsBox!.x - (filesBox!.x + filesBox!.width)).toBeGreaterThanOrEqual(4);
     await expect(composer.locator("[data-chat-actions]")).toBeHidden();
     await expect(composer.getByRole("button", { name: "Model", exact: true })).toBeHidden();
     await expect

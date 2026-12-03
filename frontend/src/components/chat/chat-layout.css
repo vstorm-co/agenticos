@@ -488,9 +488,27 @@
   .chat-floating-settings {
     display: contents;
   }
+  /* Files and chat settings share one pill, drawn like the conversations and
+     new-chat pair across the top (PhoneChatBar), rather than a bare icon and
+     an outlined circle side by side. */
+  .chat-floating-controls {
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border: 1px solid color-mix(in oklab, var(--color-foreground) 6%, transparent);
+    border-radius: 9999px;
+    background: color-mix(in oklab, var(--color-background) 80%, transparent);
+    box-shadow: 0 1px 3px #0000001a;
+    backdrop-filter: blur(12px);
+  }
   .chat-floating-controls button {
     min-inline-size: 44px;
     min-block-size: 44px;
+    border-radius: 9999px;
+    color: var(--color-foreground);
+  }
+  .chat-floating-controls button svg {
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
   }
   .chat-layout [data-chat-actions],
   .chat-layout .chat-input-send > span.contents {

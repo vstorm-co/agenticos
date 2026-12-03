@@ -229,8 +229,7 @@ export function ChatComposerControls({
               data-tour="chat-settings"
               className={cn(
                 "focus-visible:ring-ring text-muted-foreground hover:bg-muted grid size-9 shrink-0 place-items-center rounded-lg outline-none focus-visible:ring-2",
-                floating &&
-                  "bg-background/90 size-11 rounded-full border shadow-sm backdrop-blur-md",
+                floating && "size-11 rounded-full",
               )}
             >
               <SlidersHorizontal className="size-4" aria-hidden />
