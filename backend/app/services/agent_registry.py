@@ -619,6 +619,31 @@ def _variable_problems(spec: AgentSpec) -> _SpecProblems:
     return problems
 
 
+def _run_limit_problems(bindings: Sequence[CapabilityBindingSpec]) -> _SpecProblems:
+    """A per-tool budget naming an id none of the agent's capabilities offers.
+
+    Refused at publish: at run time it would match nothing, and the tool the
+    author meant to cap would run without a cap and without anyone being told.
+    """
+    problems = _SpecProblems()
+    known = {definition.id: definition for definition in all_capabilities()}
+    offered = {
+        tool.id
+        for binding in bindings
+        if binding.enabled and binding.id in known
+        for tool in known[binding.id].tools
+    }
+    for binding in bindings:
+        if binding.id != "run_limits" or not binding.enabled:
+            continue
+        for tool_id in sorted(set(binding.config.get("per_tool") or {}) - offered):
+            problems.refuse(
+                "capabilities.run_limits.config.per_tool",
+                f"Capability 'run_limits' sets a budget for '{tool_id}', which no tool of this agent has",
+            )
+    return problems
+
+
 def _rename_clash_problems(spec: AgentSpec) -> list[str]:
     """Each rename onto a tool name another of the agent's capabilities offers (#2890).
 
@@ -2569,6 +2594,7 @@ class AgentRegistryService:
         for binding in spec.capabilities:
             problems.merge(await self._binding_problems(ctx, binding))
         problems.add(_rename_clash_problems(spec))
+        problems.merge(_run_limit_problems(spec.capabilities))
 
         # A model, named. There is no organization-wide default to fall back
         # on: a model an agent did not choose is one somebody else's change can
@@ -3820,6 +3846,7 @@ class AgentRegistryService:
         problems = _SpecProblems()
         for binding in specialist.capabilities:
             problems.merge(await self._binding_problems(ctx, binding))
+        problems.merge(_run_limit_problems(specialist.capabilities))
         problems.add(await self._collection_problems(ctx, specialist.collection_ids))
         problems.add(
             await self.skill_problems(ctx, specialist.skill_ids, specialist.skill_bindings)

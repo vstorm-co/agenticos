@@ -587,6 +587,7 @@ STAYS_INSIDE = frozenset(
         "memory_files",
         "planning",
         "projects",
+        "run_limits",
         "skills",
         "system_reminders",
         "text_to_speech",

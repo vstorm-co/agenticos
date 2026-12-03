@@ -58,6 +58,9 @@ TOOLLESS = {
     # Changes how other capabilities' slow tools run - in the background, the
     # model's choice per call - and adds no tool of its own.
     "background_tools",
+    # Holds a run to limits - answers at the step limit, caps a tool's calls - and
+    # adds no tool of its own.
+    "run_limits",
 }
 
 # Capabilities whose tools come from a library rather than this repository.

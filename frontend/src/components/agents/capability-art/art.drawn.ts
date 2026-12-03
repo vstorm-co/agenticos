@@ -18,6 +18,7 @@ export const DRAWN_HUE: Readonly<Record<string, number>> = {
 
   monitor: 55,
   drafts: 36,
+  run_limits: 18,
 };
 
 /** Independent topic windows with a return path to the main conversation. */
@@ -331,6 +332,16 @@ const PROJECTS =
   '<path class="igrid2" d="M92 78H151M100 86H141"/>' +
   "</svg>";
 
+/** Run limits: a gauge standing on the base, its bar nearly full, with a stop above it. */
+const RUN_LIMITS =
+  '<svg viewBox="0 0 240 135" aria-hidden="true" preserveAspectRatio="xMidYMid meet">' +
+  '<polygon class="ishb" points="120,46.5 195.7,90.2 120,133.8 44.3,90.2"/>' +
+  '<polygon class="ict" points="120,35 195,78 120,121 45,78"/>' +
+  '<rect class="inl" x="78" y="58" width="84" height="16" rx="4"/>' +
+  '<g class="breathe"><rect class="inr" x="82" y="62" width="62" height="8" rx="2"/></g>' +
+  '<path class="igrid2" d="M102 38H138M120 30V46"/>' +
+  "</svg>";
+
 export const DRAWN_ART: Readonly<Record<string, string>> = {
   external_acp: EXTERNAL_ACP,
   channel_actions: CHANNEL_ACTIONS,
@@ -344,6 +355,7 @@ export const DRAWN_ART: Readonly<Record<string, string>> = {
   computer_use: COMPUTER_USE,
   video_generation: VIDEO_GENERATION,
   follow_ups: FOLLOW_UPS,
+  run_limits: RUN_LIMITS,
   phone_calls: PHONE_CALLS,
   drafts: DRAFTS,
 };

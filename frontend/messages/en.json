@@ -14600,6 +14600,14 @@
       "example2": "Update the agreed project report without running commands",
       "needs": "Current access to the project and its files. Command execution separately needs Sandbox and an available executor.",
       "never": "Selecting context does not move the chat, mount files into the agent workspace or grant command execution. Access and approvals still apply."
+    },
+    "run_limits": {
+      "name": "Run limits",
+      "does": "Lets the agent give an answer with what it has when it reaches its step limit, tells it how many steps are left, and can cap how often it uses a tool.",
+      "example1": "A research agent that must answer within 20 steps instead of stopping with an error",
+      "example2": "A tool that sends email, limited to 3 calls per run",
+      "needs": "Nothing extra.",
+      "never": "Never raises the step limit or hides an answer; a capped tool call is refused and the agent is told."
     }
   },
   "capabilityCategories": {
@@ -15303,6 +15311,20 @@
       "platform_tools": {
         "title": "Forward platform tools",
         "description": "Allow this native runtime to call the tools already admitted to this AgenticOS run. Platform permissions, budgets, approvals and result screening still apply. Requires the initiating member's private approved computer."
+      }
+    },
+    "run_limits": {
+      "report_remaining": {
+        "title": "Tell the model what is left",
+        "description": "On every request, tell the model how many steps it has left, so it plans its work and answers before the limit"
+      },
+      "total_tool_calls": {
+        "title": "Most tool calls in total",
+        "description": "The most tool calls one run may make. A call past it is refused. Unset for no limit"
+      },
+      "per_tool": {
+        "title": "Most calls per tool",
+        "description": "The most calls one run may make to a tool, by the tool's id - for a costly tool or one that acts on the world. A call past it is refused"
       }
     }
   },

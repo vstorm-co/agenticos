@@ -14292,6 +14292,14 @@
       "example2": "Den vereinbarten Projektbericht ohne Befehle aktualisieren",
       "needs": "Aktueller Zugriff auf Projekt und Dateien. Befehle benötigen zusätzlich Sandbox und eine verfügbare Ausführungsumgebung.",
       "never": "Die Kontextwahl verschiebt keinen Chat, bindet keine Dateien in den Agentenarbeitsbereich ein und erlaubt keine Befehle. Zugriffsrechte und Genehmigungen gelten weiterhin."
+    },
+    "run_limits": {
+      "name": "Laufgrenzen",
+      "does": "Lässt den Agenten mit dem antworten, was er hat, wenn er sein Schrittlimit erreicht, sagt ihm, wie viele Schritte übrig sind, und kann begrenzen, wie oft er ein Werkzeug nutzt.",
+      "example1": "Ein Recherche-Agent, der innerhalb von 20 Schritten antworten muss, statt mit einem Fehler zu enden",
+      "example2": "Ein Werkzeug zum E-Mail-Versand, begrenzt auf 3 Aufrufe pro Lauf",
+      "needs": "Nichts Zusätzliches.",
+      "never": "Hebt nie das Schrittlimit an und verbirgt keine Antwort; ein Aufruf über der Grenze wird abgelehnt und der Agent erfährt es."
     }
   },
   "capabilityCategories": {
@@ -14995,6 +15003,20 @@
       "platform_tools": {
         "title": "AgenticOS-Werkzeuge",
         "description": "Stellt der externen Laufzeit vorbereitete Werkzeuge dieses privaten Gesprächs bereit. Berechtigungen, Freigaben und Budgets gelten weiterhin. Erfordert eine aktuelle Desktop-App."
+      }
+    },
+    "run_limits": {
+      "report_remaining": {
+        "title": "Dem Modell sagen, was übrig ist",
+        "description": "Bei jeder Anfrage dem Modell sagen, wie viele Schritte übrig sind, damit es plant und vor dem Limit antwortet"
+      },
+      "total_tool_calls": {
+        "title": "Höchstens Werkzeugaufrufe gesamt",
+        "description": "Die meisten Werkzeugaufrufe eines Laufs. Ein Aufruf darüber wird abgelehnt. Leer für kein Limit"
+      },
+      "per_tool": {
+        "title": "Höchstens Aufrufe pro Werkzeug",
+        "description": "Die meisten Aufrufe eines Werkzeugs pro Lauf, nach Werkzeug-ID - für ein teures Werkzeug oder eines, das etwas in der Welt ändert. Ein Aufruf darüber wird abgelehnt"
       }
     }
   },

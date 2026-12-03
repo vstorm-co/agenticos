@@ -58,7 +58,7 @@ from app.core.exceptions import AuthorizationError, BadRequestError, RunFailedEr
 from app.core.field_errors import field_problems
 from app.core.permissions import AuthContext, Perm
 from app.core.redaction import scrubbed
-from app.db.models.agent_run import RunStatus, RunSurface
+from app.db.models.agent_run import PartialReason, RunStatus, RunSurface
 from app.db.models.chat_file import ChatFile
 from app.db.models.organization import Organization
 from app.db.models.user import User
@@ -75,6 +75,7 @@ from app.services.agent_runner import (
     PreparedRun,
     _classify_output,
     _outcome,
+    _partial_reason,
     input_screen_for,
 )
 from app.services.attachments import AttachmentRouter
@@ -732,6 +733,7 @@ class ChatAgentRunner:
         status = RunStatus.FAILED
         error: str | None = None
         paused: PausedRunState | None = None
+        partial_reason: PartialReason | None = None
         budget_scope: BudgetScope | None = None
         budget: BudgetExceeded | None = None
         output = ""
@@ -801,6 +803,8 @@ class ChatAgentRunner:
                 else None,
                 history_provenance=prepared.history_provenance,
             )
+            if status is RunStatus.COMPLETED:
+                partial_reason = _partial_reason(result)
             if paused is not None:
                 paused.tool_identities = dict(prepared.built.deps.tool_identities)
             finished_cleanly = True
@@ -859,6 +863,7 @@ class ChatAgentRunner:
                     paused_state=paused,
                     budget_scope=budget_scope,
                     budget=budget,
+                    partial_reason=partial_reason,
                 )
                 if prepared.run.status == RunStatus.FAILED.value:
                     status = RunStatus.FAILED

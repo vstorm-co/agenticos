@@ -100,6 +100,7 @@ from pydantic_ai.workspaces import Workspace, WorkspaceUnavailableError
 from pydantic_ai_harness.ask_user import DECLINED, ask_user_result
 from pydantic_ai_harness.ask_user import TOOL_NAME as ASK_USER_TOOL
 from pydantic_ai_harness.guardrails import GuardrailResult
+from pydantic_ai_harness.wrap_up_at_limits import wrapped_up_by
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -326,6 +327,7 @@ from app.db.models.agent_run import (
     RunOrder,
     RunStatus,
     RunSurface,
+    winning_partial_reason,
 )
 from app.db.models.chat_file import ChatFile
 from app.db.models.conversation import Message, ToolCall
@@ -2460,6 +2462,23 @@ def _classify_output(
     if isinstance(result.output, dict):
         return RunStatus.COMPLETED, answer_text(result.output), result.output, None
     return RunStatus.COMPLETED, result.output, None, None
+
+
+_WRAP_UP_REASONS: Mapping[str, PartialReason] = {
+    "request_limit": PartialReason.REQUEST_LIMIT,
+    "tool_calls_limit": PartialReason.TOOL_CALLS_LIMIT,
+}
+
+
+def _partial_reason(result: AgentRunResult[AgentOutput]) -> PartialReason | None:
+    """Why a completed answer is only part of the ask, when the run wrapped up at a limit.
+
+    Read next to :func:`_classify_output` by both run surfaces, from the run's own
+    messages. The caller stores it only for a run that ends `COMPLETED`.
+    """
+    limit = wrapped_up_by(result.new_messages())
+    reason = None if limit is None else _WRAP_UP_REASONS.get(limit)
+    return winning_partial_reason(() if reason is None else {reason})
 
 
 type RunStream = Callable[[AgentIteration[AgentDeps, AgentOutput]], Awaitable[None]]
@@ -9792,6 +9811,7 @@ class AgentRunnerService:
         output = ""
         structured: dict[str, Any] | None = None
         paused: PausedRunState | None = None
+        partial_reason: PartialReason | None = None
         budget_scope: BudgetScope | None = None
         budget: BudgetExceeded | None = None
         called: list[RecordedToolCall] = []
@@ -9893,6 +9913,8 @@ class AgentRunnerService:
                 else None,
                 history_provenance=prepared.history_provenance,
             )
+            if status is RunStatus.COMPLETED:
+                partial_reason = _partial_reason(result)
             if paused is not None:
                 paused.tool_identities = {
                     call.tool_call_id: ToolIdentity(call.tool_id, call.presentation_kind)
@@ -9972,6 +9994,7 @@ class AgentRunnerService:
                         paused_state=paused,
                         budget_scope=budget_scope,
                         budget=budget,
+                        partial_reason=partial_reason,
                     )
                     if prepared.run.status == RunStatus.FAILED.value:
                         status = RunStatus.FAILED

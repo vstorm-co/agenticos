@@ -11824,6 +11824,20 @@
         "title": "Narzędzia AgenticOS",
         "description": "Udostępnia przygotowane narzędzia tej prywatnej rozmowy zewnętrznemu środowisku, z zachowaniem uprawnień, zatwierdzeń i budżetów. Wymaga aktualnej aplikacji Desktop."
       }
+    },
+    "run_limits": {
+      "report_remaining": {
+        "title": "Powiedz modelowi, ile zostało",
+        "description": "W każdym żądaniu powiedz modelowi, ile kroków mu zostało, by zaplanował pracę i odpowiedział przed limitem"
+      },
+      "total_tool_calls": {
+        "title": "Najwięcej wywołań narzędzi łącznie",
+        "description": "Najwięcej wywołań narzędzi w jednym przebiegu. Wywołanie ponad limit jest odrzucane. Puste oznacza brak limitu"
+      },
+      "per_tool": {
+        "title": "Najwięcej wywołań na narzędzie",
+        "description": "Najwięcej wywołań jednego narzędzia w przebiegu, według id narzędzia - dla kosztownego narzędzia lub takiego, które zmienia świat. Wywołanie ponad limit jest odrzucane"
+      }
     }
   },
   "apiReference": {
@@ -14790,6 +14804,14 @@
       "example2": "Zaktualizuj uzgodniony raport projektu bez uruchamiania poleceń",
       "needs": "Aktualny dostęp do projektu i jego plików. Wykonywanie poleceń wymaga osobno Sandboxa i dostępnego środowiska.",
       "never": "Wybór kontekstu nie przenosi czatu, nie montuje plików w przestrzeni agenta i nie daje prawa do wykonywania poleceń. Uprawnienia i zgody nadal obowiązują."
+    },
+    "run_limits": {
+      "name": "Limity przebiegu",
+      "does": "Pozwala agentowi odpowiedzieć tym, co ma, gdy dojdzie do limitu kroków, mówi mu, ile kroków zostało, i może ograniczyć, jak często używa narzędzia.",
+      "example1": "Agent badawczy, który ma odpowiedzieć w 20 krokach zamiast zakończyć się błędem",
+      "example2": "Narzędzie wysyłające e-mail, ograniczone do 3 wywołań na przebieg",
+      "needs": "Nic dodatkowego.",
+      "never": "Nigdy nie podnosi limitu kroków ani nie ukrywa odpowiedzi; wywołanie ponad limit jest odrzucane, a agent o tym wie."
     }
   },
   "capabilityCategories": {

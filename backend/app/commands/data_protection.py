@@ -197,6 +197,7 @@ CAPABILITIES_STAYING_INSIDE = frozenset(
         "media",
         "memory_files",
         "planning",
+        "run_limits",
         "skills",
         "subagents",
         "system_reminders",
