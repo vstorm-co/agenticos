@@ -2,11 +2,5 @@ Subject: Welcome to [[app_name]], [[name]]!
 
 Hi [[name]],
 
-Welcome to [[app_name]]! Your account is ready.
-
-Get started here:
+Your [[app_name]] account is ready. Your agents, chats and projects are one click away:
 [[login_url]]
-
-If you have any questions, reply to this email - we're happy to help.
-
-- The [[app_name]] Team

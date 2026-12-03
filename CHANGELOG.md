@@ -28,6 +28,7 @@ Two things are versioned separately from this file and worth knowing about:
 - My navigation puts Default, Simple and Everything in one choice above the list, keeps only Discard and Save in its footer and opens as a bottom sheet on phones.
 - The sign-in button says Sign in, like the page heading, and the product's built-in name is spelled AgenticOS. The desktop app offer in the sidebar is one row instead of an illustrated card, the Work in a project picker shows its search only from eight projects, and an account opened in the last day no longer gets What's new on its first screen.
 - Setup no longer ends on "Setup is complete" when the organization has no model: it says one step is left and leads to the chat, where a subscription, a key or a local model is connected. The organization stage no longer claims the essentials are in place.
+- Emails look like the console: the deployment's name as a wordmark instead of a coloured bar, a white card on a light grey page, the console's neutral text colours and one dark button in sentence case.
 
 ### Fixed
 
