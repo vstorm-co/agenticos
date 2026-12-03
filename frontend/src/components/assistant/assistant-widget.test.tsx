@@ -9,6 +9,7 @@ import type { IncomingFiles } from "@/components/chat/chat-input";
 import { useAuthStore, useOrgStore } from "@/stores";
 import { useArchitectAskStore } from "@/stores/architect-ask-store";
 import type { AssistantState } from "@/types/assistant";
+import { Perm } from "@/types/permissions";
 
 import { BUBBLE_VISIBLE_MS } from "./assistant-bubble";
 import { AssistantFace, WidgetRoot } from "./assistant-launcher";
@@ -31,14 +32,22 @@ const state = vi.hoisted(() => ({
   conversations: [] as { id: string; title?: string; created_at: string; updated_at: string }[],
   currentConversationId: null as string | null,
   phone: false,
+  /** What the reader holds; `null` for everything. */
+  held: null as string[] | null,
 }));
 
 vi.mock("@/hooks/use-permissions", () => ({
-  usePermissions: () => ({ isLoaded: true, can: () => true }),
+  usePermissions: () => ({
+    isLoaded: true,
+    can: (permission: string) => state.held === null || state.held.includes(permission),
+  }),
 }));
 vi.mock("@/hooks/use-start", () => ({
-  useStart: () => ({ data: { support_email: "owner@example.com" } }),
+  useStart: () => ({ data: { support_email: "owner@example.com", organization_name: "Acme" } }),
 }));
+
+/** A Member's own: tasks, projects, running what is shared - no publishing. */
+const MEMBER = [Perm.agentsRun, Perm.agentsEdit, Perm.tablesCreate, Perm.projectsEdit];
 
 const CONSOLE_LINK = "/agents?highlight=agents-new";
 
@@ -122,6 +131,7 @@ beforeEach(() => {
   state.pathname = "/agents";
   state.signals = { pendingApprovals: 0, noAgents: false, failedRunId: null, stuckIn: null };
   state.phone = false;
+  state.held = null;
   state.conversations = [];
   state.currentConversationId = null;
   for (const fn of [
@@ -216,11 +226,58 @@ describe("the Architect widget", () => {
   });
 
   it("walks through connecting a model when it has none", () => {
-    state.assistant = assistant({ status: "needs_model" });
+    state.assistant = assistant({ status: "needs_model", can_configure: true });
     render(<AssistantWidget />);
 
     lookAtThePage();
     expect(screen.getByText(/I'm not connected to a model yet/)).toBeInTheDocument();
+  });
+
+  it("asks nobody to connect a model they could not", () => {
+    state.assistant = assistant({ status: "needs_model", can_configure: false });
+    render(<AssistantWidget />);
+
+    lookAtThePage();
+    expect(screen.queryByText(/I'm not connected to a model yet/)).toBeNull();
+  });
+
+  it("offers to build an agent only to somebody who could publish it", () => {
+    state.held = MEMBER;
+    state.signals.noAgents = true;
+    render(<AssistantWidget />);
+
+    lookAtThePage();
+    expect(screen.queryByText(/no agents yet/)).toBeNull();
+    expect(screen.queryByText(/Want a new agent/)).toBeNull();
+  });
+
+  it("opens on what the reader can see through to the end", () => {
+    state.held = MEMBER;
+    const { unmount } = render(<AssistantWidget />);
+    fireEvent.click(screen.getByRole("button", { name: "Open Architect" }));
+
+    for (const tile of ["Plan my tasks", "Set up a routine", "Start a project"])
+      expect(screen.getByRole("button", { name: new RegExp(tile) })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Build an agent with me/ })).toBeNull();
+    expect(screen.getByText(/I set up your tasks, routines and projects/)).toBeInTheDocument();
+    unmount();
+
+    // Without a table of their own, no task board to promise.
+    state.held = [Perm.agentsRun];
+    render(<AssistantWidget />);
+    fireEvent.click(screen.getByRole("button", { name: "Open Architect" }));
+    expect(screen.queryByRole("button", { name: /Plan my tasks/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Start a project/ })).toBeNull();
+    expect(screen.getByRole("button", { name: /Set up a routine/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /What am I looking at/ })).toBeInTheDocument();
+  });
+
+  it("opens on building an agent for somebody who can publish one", () => {
+    render(<AssistantWidget />);
+    fireEvent.click(screen.getByRole("button", { name: "Open Architect" }));
+
+    expect(screen.getByRole("button", { name: /Build an agent with me/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Plan my tasks/ })).toBeNull();
   });
 
   it("speaks to the page after a moment, and a click asks it in the window", () => {
@@ -772,6 +829,6 @@ it("offers members administrator guidance in the unconfigured Architect chat", (
   expect(screen.queryByRole("link", { name: /Add an API key/ })).not.toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Contact your administrator" })).toHaveAttribute(
     "href",
-    "mailto:owner@example.com",
+    `mailto:owner@example.com?subject=${encodeURIComponent("Please connect an AI model in Acme")}`,
   );
 });

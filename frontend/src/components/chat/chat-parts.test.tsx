@@ -41,6 +41,11 @@ vi.mock("@/hooks/use-mentionables", () => ({ useMentionables: () => ({ items: []
 vi.mock("@/hooks/use-suggestions", () => ({
   usePersonalStarterQuery: () => ({ data: [], isPending: false }),
 }));
+// Read for an agent with no model; `chat-empty-state.test.tsx` covers that one.
+vi.mock("@/hooks/use-permissions", () => ({
+  usePermissions: () => ({ isLoaded: true, can: () => false }),
+}));
+vi.mock("@/hooks/use-assistant", () => ({ useAssistant: () => ({ assistant: null }) }));
 
 beforeEach(() => {
   vi.spyOn(Date.prototype, "getHours").mockReturnValue(9);
@@ -442,12 +447,13 @@ describe("the empty chat", () => {
     expect(screen.getByText("Good morning, Kacper. What’s on your mind?")).toBeInTheDocument();
   });
 
-  it("falls back to the local part of the address", () => {
+  it("does not call somebody by the part of their address before the @", () => {
     auth.user = { full_name: null, email: "kacper@example.com" };
 
     render(<ChatEmptyState onPick={vi.fn()} />);
 
-    expect(screen.getByText("Good morning, kacper. What’s on your mind?")).toBeInTheDocument();
+    expect(screen.getByText("How can I help today?")).toBeInTheDocument();
+    expect(screen.queryByText(/kacper/)).toBeNull();
   });
 
   it("greets nobody in particular when it knows no name", () => {

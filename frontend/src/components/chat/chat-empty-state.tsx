@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 import { useLocalClock } from "@/hooks/use-local-clock";
 
 import {
@@ -20,12 +22,14 @@ import { STARTER_ICONS } from "@/lib/starter-icons";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { useAgents, useAuth } from "@/hooks";
+import { useSavedChatControls } from "@/hooks/use-saved-chat-controls";
 import { usePersonalStarterQuery } from "@/hooks/use-suggestions";
 import { VISUALS_ID } from "@/lib/agent-spec";
 import { useAgentSelectionStore } from "@/stores";
 import type { Agent } from "@/types/agents";
 
 import { ChatWelcome, WelcomeIcon, type WelcomeSuggestion } from "./chat-welcome";
+import { ModelSetupCard, useConnectsModel } from "./model-setup-card";
 
 /** The starter agent also offers personalized opening messages. */
 const STARTER_SLUG = "agenticos";
@@ -104,18 +108,38 @@ export function ChatEmptyState({
   const resolvingAgent =
     isLoading || (!agent && agents.some((candidate) => candidate.status === "published"));
   const waiting = resolvingAgent || (usePersonal && personal.isPending);
+  const needsModel = useNeedsModel(agent);
   return (
     <Welcome
       agent={agent}
       starters={own.length ? own : agent?.slug === STARTER_SLUG ? (personal.data ?? []) : []}
       loading={waiting}
       suggestionsSlot={showStarters ? suggestionsSlot : null}
-      showSuggestions={showSuggestions}
+      // An opener sent now would only bring back the setup reply.
+      showSuggestions={showSuggestions && !needsModel}
       showGreeting={showGreeting}
       showDiscoveryHints={showDiscoveryHints}
+      notice={
+        agent && needsModel ? (
+          <ModelSetupCard agentId={agent.id} interactive reply={false} />
+        ) : undefined
+      }
       onPick={onPick}
     />
   );
+}
+
+/**
+ * Whether the selected agent's first answer would be the setup reply: it has
+ * no model of its own (`setup_required`), and this chat has not chosen one -
+ * which the starter, and only the starter, would publish itself on. Held back
+ * until permissions are in, so the card says the right thing the first time.
+ */
+function useNeedsModel(agent: Agent | undefined): boolean {
+  const { modelProfileId } = useSavedChatControls();
+  const known = useConnectsModel() !== null;
+  if (!known || agent?.setup_required !== true) return false;
+  return !(agent.is_starter === true && modelProfileId !== null);
 }
 
 interface WelcomeProps extends ChatEmptyStateProps {
@@ -123,6 +147,8 @@ interface WelcomeProps extends ChatEmptyStateProps {
   /** First messages to offer, as written - the card is the message, so nothing under it. */
   starters: string[];
   loading?: boolean;
+  /** What the reader must know before sending, between the greeting and the composer. */
+  notice?: ReactNode;
 }
 
 function Welcome({
@@ -134,12 +160,16 @@ function Welcome({
   showSuggestions,
   showGreeting,
   showDiscoveryHints,
+  notice,
 }: WelcomeProps) {
   const t = useTranslations("chat.empty");
   const th = useTranslations("workspaceHome");
   const { user } = useAuth();
   const hour = useLocalClock()?.getHours() ?? null;
-  const firstName = user?.full_name?.split(" ")[0] || user?.email?.split("@")[0];
+  // A name the person gave, or none: the part of an address before the @ is
+  // often not what anybody is called (`j.kowalski`, `office`), so without a
+  // name the greeting is the neutral one.
+  const firstName = user?.full_name?.trim().split(/\s+/)[0];
   const description = agent?.description?.trim();
   // The published list already carries capabilities; no second request for home hints.
   const draws = agent?.published_capabilities?.includes(VISUALS_ID) === true;
@@ -200,6 +230,7 @@ function Welcome({
         )
       }
       suggestions={suggestions}
+      notice={notice}
       onPick={onPick}
     />
   );

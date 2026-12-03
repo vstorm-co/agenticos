@@ -2906,7 +2906,10 @@
       "localHint": "Ollama, LM Studio or any server on your network",
       "notice": "Setup response · No AI model was called and no provider usage was charged.",
       "ownerHint": "Your workspace administrator can connect AI for the team. You do not need to provide your own key.",
-      "contact": "Contact your administrator"
+      "contact": "Contact your administrator",
+      "contactSubject": "Please connect an AI model in {organization}",
+      "memberTitle": "Waiting for an AI model",
+      "memberDescription": "I can't answer until an AI model is connected for this workspace."
     },
     "runFailedTitle": "Run did not finish",
     "runFailedHint": "No final answer was produced. You can review the work above.",
@@ -14152,6 +14155,7 @@
     "greeting": "Hi, I'm {assistant}. What shall we do?",
     "greetingNamed": "Hi {person}, I'm {assistant}. What shall we do?",
     "welcomeLead": "I build agents with you, find what you have and explain what went wrong - with your permissions. Anything I would change waits for your approval.",
+    "welcomeLeadMember": "I set up your tasks, routines and projects, find what you have and explain what went wrong - with your permissions. Anything I would change waits for your approval.",
     "tiles": {
       "build": {
         "label": "Build an agent with me",
@@ -14169,6 +14173,18 @@
       "recipes": {
         "label": "Ready-made recipes",
         "ask": "Show me the ready-made recipes - a FAQ bot, a website widget, a Slack bot, a weekly report - and help me pick one."
+      },
+      "tasks": {
+        "label": "Plan my tasks",
+        "ask": "Help me put my work on a task board. Ask me what I'm working on, one question at a time, and add the tasks for me."
+      },
+      "routine": {
+        "label": "Set up a routine",
+        "ask": "I'd like something done for me on a schedule. Ask me what and how often, then set up the routine."
+      },
+      "project": {
+        "label": "Start a project",
+        "ask": "Help me start a project for my files, instructions and chats. Ask me what it is for and set it up."
       }
     },
     "bubbles": {

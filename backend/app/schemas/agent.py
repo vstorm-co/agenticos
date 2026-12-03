@@ -157,7 +157,11 @@ class AgentRead(BaseSchema):
     )
     setup_required: bool = Field(
         default=False,
-        description="Listing marker for a never-published starter draft eligible for setup guidance, not execution.",
+        description=(
+            "Listing marker: a chat turn to this agent gets setup guidance rather than a run "
+            "until a model is chosen - the never-published starter or enabled Architect, or "
+            "the starter published without a model. Not a grant of draft execution."
+        ),
     )
     description: str | None = None
     status: str

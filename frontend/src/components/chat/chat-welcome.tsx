@@ -29,6 +29,8 @@ interface ChatWelcomeProps {
   onPick: (prompt: string) => void;
   /** Under the cards: hints, a note. */
   footer?: ReactNode;
+  /** Under the lead, above the composer: what the reader has to know before sending. */
+  notice?: ReactNode;
   /** A narrow window - the Architect's, the Builder's test panel: one column, tighter. */
   compact?: boolean;
   quiet?: boolean;
@@ -59,6 +61,7 @@ export function ChatWelcome({
   suggestions,
   onPick,
   footer,
+  notice,
   compact = false,
   quiet = false,
   loading = false,
@@ -230,6 +233,11 @@ export function ChatWelcome({
           {lead}
         </p>
       </div>
+      {notice && (
+        <div data-chat-welcome-notice className="mt-5">
+          {notice}
+        </div>
+      )}
 
       {suggestionsSlot === undefined
         ? hints

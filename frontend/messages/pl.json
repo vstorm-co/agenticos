@@ -1871,7 +1871,10 @@
       "localHint": "Ollama, LM Studio lub dowolny serwer w Twojej sieci",
       "notice": "Odpowiedź konfiguracyjna · Bez wywołania modelu AI i kosztu użycia dostawcy.",
       "ownerHint": "Administrator workspace może podłączyć AI dla całego zespołu. Nie musisz podawać własnego klucza.",
-      "contact": "Skontaktuj się z administratorem"
+      "contact": "Skontaktuj się z administratorem",
+      "contactSubject": "Prośba o podłączenie modelu AI w {organization}",
+      "memberTitle": "Czekam na model AI",
+      "memberDescription": "Nie mogę odpowiedzieć, dopóki ten workspace nie ma podłączonego modelu AI."
     },
     "runFailedTitle": "Uruchomienie nie zostało ukończone",
     "runFailedHint": "Nie powstała końcowa odpowiedź. Możesz przejrzeć wykonane działania powyżej.",
@@ -14342,6 +14345,7 @@
     "greeting": "Cześć, jestem {assistant}. Co robimy?",
     "greetingNamed": "Cześć {person}, jestem {assistant}. Co robimy?",
     "welcomeLead": "Buduję z tobą agentów, znajduję to, co już masz, i wyjaśniam, co poszło nie tak - z twoimi uprawnieniami. Każda zmiana, którą chcę zrobić, czeka na twoje zatwierdzenie.",
+    "welcomeLeadMember": "Układam twoje zadania, rutyny i projekty, znajduję to, co już masz, i wyjaśniam, co poszło nie tak - z twoimi uprawnieniami. Każda zmiana, którą chcę zrobić, czeka na twoje zatwierdzenie.",
     "tiles": {
       "build": {
         "label": "Zbuduj ze mną agenta",
@@ -14359,6 +14363,18 @@
       "recipes": {
         "label": "Gotowe przepisy",
         "ask": "Pokaż mi gotowe przepisy - bot FAQ, widżet na stronę, bot na Slacku, cotygodniowy raport - i pomóż mi wybrać."
+      },
+      "tasks": {
+        "label": "Zaplanuj moje zadania",
+        "ask": "Pomóż mi przenieść moją pracę do tabeli zadań. Zadawaj mi po jednym pytaniu o to, nad czym pracuję, i dodaj zadania za mnie."
+      },
+      "routine": {
+        "label": "Ustaw rutynę",
+        "ask": "Chcę, żeby coś robiło się dla mnie według harmonogramu. Zapytaj mnie, co i jak często, a potem ustaw rutynę."
+      },
+      "project": {
+        "label": "Załóż projekt",
+        "ask": "Pomóż mi założyć projekt na moje pliki, instrukcje i rozmowy. Zapytaj, do czego ma służyć, i go skonfiguruj."
       }
     },
     "bubbles": {

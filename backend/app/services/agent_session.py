@@ -55,7 +55,7 @@ from app.core.exceptions import (
     NotFoundError,
     RunExecutionError,
 )
-from app.core.permissions import AuthContext
+from app.core.permissions import AuthContext, Perm
 from app.core.redaction import scrubbed
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.db.models.chat_file import ChatFile
@@ -123,9 +123,55 @@ ROOM_RETRY_SECONDS = 5.0
 TYPING_EVERY_SECONDS = 2.0
 """The least time between two "typing" announcements from one socket; the console sends one every three."""
 
-# Frames without an agent or an eligible, explicitly requested setup path
-# cannot execute a turn. Ordinary drafts never become an execution fallback.
-_PICK_AN_AGENT = "Pick an agent to chat with. If none is listed, publish one in the Builder first."
+
+def _pick_an_agent(ctx: AuthContext) -> str:
+    """The refusal for a frame with no agent, naming what this person can do about it.
+
+    Frames without an agent or an eligible, explicitly requested setup path
+    cannot execute a turn. Ordinary drafts never become an execution fallback.
+    """
+    if ctx.has(Perm.AGENTS_PUBLISH):
+        return "Pick an agent to chat with. If none is listed, publish one under Agents first."
+    return (
+        "Pick an agent to chat with. If none is listed, ask your administrator "
+        "to share one with you."
+    )
+
+
+# The setup reply, in the person's language, by whether they can connect the
+# model themselves (the card under it then offers the ways) or an administrator
+# has to (the card then offers to contact one). Neither promises a key the
+# person cannot add.
+_SETUP_REPLY_CONNECT = {
+    "en": "Hi, I'm {name}. I'm ready to help you plan, work with documents and get things done. Before I can answer, I need an AI model. Connect one in one of the ways below, then ask me again.",
+    "pl": "Cześć, jestem {name}. Pomogę Ci planować, pracować z dokumentami i realizować zadania. Zanim odpowiem, potrzebuję modelu AI. Podłącz go w jeden ze sposobów poniżej, a potem zapytaj mnie ponownie.",
+    "de": "Hallo, ich bin {name}. Ich helfe beim Planen, bei Dokumenten und Aufgaben. Bevor ich antworten kann, brauche ich ein KI-Modell. Verbinde eines auf einem der Wege unten und frag mich dann noch einmal.",  # codespell:ignore wege
+    "fr": "Bonjour, je suis {name}. Je suis prêt à vous aider à planifier, travailler sur des documents et avancer sur vos tâches. Avant de pouvoir répondre, j'ai besoin d'un modèle d'IA. Connectez-en un de l'une des façons ci-dessous, puis reposez-moi votre question.",
+    "nl": "Hallo, ik ben {name}. Ik help je graag met plannen, werken met documenten en taken afronden. Voordat ik kan antwoorden, heb ik een AI-model nodig. Koppel er een op een van de manieren hieronder en stel je vraag daarna opnieuw.",
+    "pt": "Olá, sou {name}. Posso ajudar você a planejar, trabalhar com documentos e concluir tarefas. Antes de responder, preciso de um modelo de IA. Conecte um de uma das formas abaixo e depois pergunte de novo.",
+    "uk": (
+        "Вітаю! Я {name}. Допоможу вам із плануванням, роботою з документами та виконанням завдань. "
+        "Щоб відповісти, мені потрібна ШІ-модель. Підключіть її одним зі способів нижче, "
+        "а потім запитайте ще раз."  # noqa: RUF001 - Ukrainian Cyrillic
+    ),
+    "tr": "Merhaba, ben {name}. Planlama, belgeler ve görevlerde yardımcı olurum. Yanıt verebilmem için bir AI modeline ihtiyacım var. Aşağıdaki yollardan biriyle bir model bağla, sonra bana yeniden sor.",
+    "vi": "Chào bạn, tôi là {name}. Tôi sẵn sàng giúp bạn lên kế hoạch, làm việc với tài liệu và hoàn thành công việc. Trước khi trả lời được, tôi cần một mô hình AI. Hãy kết nối một mô hình theo một trong các cách bên dưới, rồi hỏi lại tôi.",
+}
+_SETUP_REPLY_ASK_ADMIN = {
+    "en": "Hi, I'm {name}. I'm ready to help you plan, work with documents and get things done, but I'm not connected to an AI model yet. Your workspace administrator can connect one for the team, and you don't need a key of your own. Ask me again once that's done.",
+    "pl": "Cześć, jestem {name}. Pomogę Ci planować, pracować z dokumentami i realizować zadania, ale nie mam jeszcze podłączonego modelu AI. Administrator workspace może podłączyć go dla całego zespołu i nie potrzebujesz własnego klucza. Zapytaj mnie ponownie, gdy to zrobi.",
+    "de": "Hallo, ich bin {name}. Ich helfe beim Planen, bei Dokumenten und Aufgaben, bin aber noch mit keinem KI-Modell verbunden. Die Administration deines Workspace kann eines für das ganze Team verbinden, einen eigenen Schlüssel brauchst du nicht. Frag mich noch einmal, sobald das erledigt ist.",  # codespell:ignore deines,ist
+    "fr": "Bonjour, je suis {name}. Je suis prêt à vous aider à planifier, travailler sur des documents et avancer sur vos tâches, mais je ne suis pas encore connecté à un modèle d'IA. L'administrateur de votre workspace peut en connecter un pour toute l'équipe, et vous n'avez pas besoin de votre propre clé. Reposez-moi votre question une fois que c'est fait.",
+    "nl": "Hallo, ik ben {name}. Ik help je graag met plannen, werken met documenten en taken afronden, maar ik ben nog niet gekoppeld aan een AI-model. De beheerder van je workspace kan er een koppelen voor het hele team, en je hebt geen eigen sleutel nodig. Stel je vraag opnieuw zodra dat gebeurd is.",
+    "pt": "Olá, sou {name}. Posso ajudar você a planejar, trabalhar com documentos e concluir tarefas, mas ainda não estou conectado a um modelo de IA. O administrador do seu workspace pode conectar um para a equipe, e você não precisa de uma chave própria. Pergunte de novo quando isso estiver feito.",
+    "uk": (
+        "Вітаю! Я {name}. Допоможу вам із плануванням, роботою з документами та виконанням завдань, "
+        "але мене ще не підключено до ШІ-моделі. Адміністратор вашого робочого простору може "
+        "підключити її для всієї команди, і власний ключ вам не потрібен. Запитайте ще раз, коли це буде зроблено."  # noqa: RUF001 - Ukrainian Cyrillic
+    ),
+    "tr": "Merhaba, ben {name}. Planlama, belgeler ve görevlerde yardımcı olurum ama henüz bir AI modeline bağlı değilim. Workspace yöneticin ekip için bir model bağlayabilir ve kendi anahtarına ihtiyacın yok. Bu yapıldığında bana yeniden sor.",  # codespell:ignore bu
+    "vi": "Chào bạn, tôi là {name}. Tôi sẵn sàng giúp bạn lên kế hoạch, làm việc với tài liệu và hoàn thành công việc, nhưng tôi chưa được kết nối với mô hình AI nào. Quản trị viên workspace của bạn có thể kết nối một mô hình cho cả nhóm, và bạn không cần khoá riêng. Hãy hỏi lại tôi khi việc đó hoàn tất.",
+}
 
 # Closed with the same 4001 the handshake uses for a bad credential: the client
 # treats it as a no-retry auth close rather than a dropped connection to
@@ -889,23 +935,14 @@ class AgentSession:
         # already told them through `approval_requested` or the question's park.
         await self._tell_the_absent(self._outcome)
 
-    async def _reply_with_model_setup(self, agent_id: UUID, name: str) -> None:
-        """Persist an honest setup response without opening or charging an AI run."""
-        replies = {
-            "en": "Hi, I'm {name}. I'm ready to help you plan, work with documents and get things done. Before I can answer your request, finish connecting my AI model and publish me. Add a provider key if your chosen model needs one. Let's get that ready together.",
-            "pl": "Cześć, jestem {name}. Pomogę Ci planować, pracować z dokumentami i realizować zadania. Zanim odpowiem na Twoją wiadomość, dokończ konfigurację mojego modelu AI i opublikuj agenta. Dodaj klucz dostawcy, jeśli wybrany model go wymaga. Zróbmy ten pierwszy krok razem.",
-            "de": "Hallo, ich bin {name}. Ich helfe beim Planen, bei Dokumenten und Aufgaben. Bevor ich antworten kann, richte meinen KI-Zugang ein und veröffentliche mich. Füge bei Bedarf einen Anbieterschlüssel hinzu. Gehen wir diesen ersten Schritt gemeinsam.",
-            "fr": "Bonjour, je suis {name}. Je suis prêt à vous aider à planifier, travailler sur des documents et avancer sur vos tâches. Avant que je puisse répondre, terminez la connexion de mon modèle d'IA et publiez-moi. Ajoutez une clé de fournisseur si le modèle choisi en demande une. Préparons cela ensemble.",
-            "nl": "Hallo, ik ben {name}. Ik help je graag met plannen, werken met documenten en taken afronden. Rond eerst de koppeling met mijn AI-model af en publiceer de agent. Daarna kan ik je vraag beantwoorden. Voeg zo nodig een sleutel voor je provider toe. Laten we dat samen klaarzetten.",
-            "pt": "Olá, sou {name}. Posso ajudar você a planejar, trabalhar com documentos e concluir tarefas. Primeiro, conclua a conexão com meu modelo de IA e publique o agente. Depois poderei responder à sua pergunta. Se necessário, adicione uma chave do seu provedor. Vamos configurar isso juntos.",  # codespell:ignore meu
-            "uk": (
-                "Вітаю! Я {name}. Допоможу вам із плануванням, роботою з документами та виконанням завдань. "
-                "Спочатку підключіть мою ШІ-модель і опублікуйте agent. Тоді я зможу відповісти на ваше "  # noqa: RUF001 - Ukrainian Cyrillic
-                "запитання. За потреби додайте ключ свого provider. Налаштуймо це разом."  # noqa: RUF001 - Ukrainian Cyrillic
-            ),
-            "tr": "Merhaba, ben {name}. Planlama, belgeler ve görevlerde yardımcı olurum. Yanıt verebilmem için AI modelimi yapılandır ve beni yayımla. Model gerektiriyorsa sağlayıcı anahtarı ekle. İlk adımı birlikte atalım.",
-            "vi": "Chào bạn, tôi là {name}. Tôi sẵn sàng giúp bạn lên kế hoạch, làm việc với tài liệu và hoàn thành công việc. Trước khi tôi trả lời được, hãy hoàn tất kết nối mô hình AI của tôi và phát hành tôi. Thêm khoá của provider nếu mô hình bạn chọn cần. Cùng chuẩn bị nhé.",
-        }
+    async def _reply_with_model_setup(self, agent_id: UUID, name: str, *, connects: bool) -> None:
+        """Persist an honest setup response without opening or charging an AI run.
+
+        `connects` is whether the person can connect the model themselves
+        (`ShippedAgentService.may_connect_model`); without it the reply sends
+        them to an administrator rather than to settings they cannot change.
+        """
+        replies = _SETUP_REPLY_CONNECT if connects else _SETUP_REPLY_ASK_ADMIN
         text = replies.get(self.user.locale or "en", replies["en"]).format(name=name)
         await self._emit("model_setup_required", {"agent_id": str(agent_id), "text": text})
         if self.current_conversation_id is None:
@@ -932,6 +969,22 @@ class AgentSession:
                 {"message_id": saved, "conversation_id": self.current_conversation_id},
             )
         await self._emit("complete", {"conversation_id": self.current_conversation_id})
+
+    async def _refuse_without_an_agent(self, ctx: AuthContext | None) -> None:
+        """Refuse a frame naming no agent, in words fitting what the person may do.
+
+        `ctx` is the membership the setup path already read, when it ran; a frame
+        that asked for no setup reply reads it here. Losing the membership is the
+        refusal that wins.
+        """
+        if ctx is None:
+            try:
+                async with get_db_context() as db:
+                    ctx = await self._chat_context(db)
+            except AppException as exc:
+                await self._emit("error", {"message": exc.message})
+                return
+        await self._emit("error", {"message": _pick_an_agent(ctx)})
 
     async def _redacts_question_secrets(
         self, chat: ChatAgentRunner, agent_id: UUID, data: dict[str, Any]
@@ -970,7 +1023,10 @@ class AgentSession:
         except AppException as exc:
             await self._emit("error", {"message": exc.message})
             return
+        ctx: AuthContext | None = None
         setup_agent = None
+        # Whether the setup reply may offer the person the connection choices.
+        setup_connects = False
         if data.get("allow_setup_reply") is True and not requested_testing(data).test:
             try:
                 async with get_db_context() as db:
@@ -982,13 +1038,15 @@ class AgentSession:
                             ctx, agent_id, model_profile_id
                         ):
                             setup_agent = None
+                    if setup_agent is not None:
+                        setup_connects = ShippedAgentService.may_connect_model(ctx, setup_agent)
             except AppException as exc:
                 await self._emit("error", {"message": exc.message})
                 return
         if setup_agent is not None:
             agent_id = setup_agent.id
         if agent_id is None:
-            await self._emit("error", {"message": _PICK_AN_AGENT})
+            await self._refuse_without_an_agent(ctx)
             return
         # What the person pointed at with `@`, resolved as them against what the
         # agent can reach (#2189). It never changes which agent answers.
@@ -1084,7 +1142,7 @@ class AgentSession:
                     "message_id": None if prompt.message_id is None else str(prompt.message_id),
                 },
             )
-            await self._reply_with_model_setup(agent_id, setup_agent.name)
+            await self._reply_with_model_setup(agent_id, setup_agent.name, connects=setup_connects)
             return
         collected_tool_calls: list[dict[str, Any]] = []
         # Everything the model produces, in the order it produces it - the text,

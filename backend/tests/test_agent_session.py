@@ -368,20 +368,90 @@ async def _wait(event: asyncio.Event) -> None:
         await event.wait()
 
 
+@contextmanager
+def _membership(role: str | None) -> Iterator[AsyncMock]:
+    """The socket's membership as `_chat_context` reads it; `None` is one that was removed."""
+
+    @asynccontextmanager
+    async def db_context() -> AsyncIterator[MagicMock]:
+        yield MagicMock()
+
+    member = AsyncMock(return_value=None if role is None else SimpleNamespace(role=role))
+    with (
+        patch("app.services.agent_session.get_db_context", db_context),
+        patch("app.services.agent_session.member_repo.get", member),
+    ):
+        yield member
+
+
 class TestFramesWithoutAnAgent:
-    async def test_a_frame_naming_no_agent_is_refused_before_anything_is_persisted(self):
+    @pytest.mark.parametrize(
+        "role, advice",
+        [
+            # Whoever can publish is sent to Agents - never to "the Builder", a
+            # word the console does not use for a place.
+            (OrgRoleName.OWNER, "publish one under Agents first"),
+            (OrgRoleName.BUILDER, "publish one under Agents first"),
+            # Whoever cannot is sent to somebody who can, not to a page that
+            # refuses them.
+            (OrgRoleName.MEMBER, "ask your administrator to share one with you"),
+            (OrgRoleName.OPERATOR, "ask your administrator to share one with you"),
+        ],
+    )
+    async def test_a_frame_naming_no_agent_is_refused_before_anything_is_persisted(
+        self, role, advice
+    ):
         """There is no assistant to fall back to, and a message nothing will
         answer does not belong in the transcript."""
         session = _session()
 
-        with patch("app.services.agent_session.persist_user_turn", new=AsyncMock()) as persist:
+        with (
+            _membership(role),
+            patch("app.services.agent_session.persist_user_turn", new=AsyncMock()) as persist,
+        ):
             await session.process_message({"message": "hello"})
 
         events = _sent_events(session)
         assert len(events) == 1
         event_type, data = events[0]
         assert event_type == "error"
-        assert "Pick an agent" in data["message"]
+        assert data["message"].startswith("Pick an agent to chat with.")
+        assert advice in data["message"]
+        assert "Builder" not in data["message"]
+        persist.assert_not_called()
+
+    async def test_a_removed_member_is_told_that_rather_than_which_agent_to_pick(self):
+        session = _session()
+
+        with (
+            _membership(None),
+            patch("app.services.agent_session.persist_user_turn", new=AsyncMock()) as persist,
+        ):
+            await session.process_message({"message": "hello"})
+
+        assert _sent_events(session) == [
+            ("error", {"message": "You are no longer a member of this organization"})
+        ]
+        persist.assert_not_called()
+
+    async def test_the_membership_the_setup_path_read_words_the_refusal(self):
+        """No setup candidate and no agent: the membership is not read twice."""
+        session = _session()
+
+        with (
+            _membership(OrgRoleName.MEMBER) as member,
+            patch(
+                "app.services.agent_session.ShippedAgentService.setup_candidate",
+                AsyncMock(return_value=None),
+            ),
+            patch("app.services.agent_session.persist_user_turn", new=AsyncMock()) as persist,
+        ):
+            await session.process_message({"message": "hello", "allow_setup_reply": True})
+
+        assert member.await_count == 1
+        [(event_type, data)] = _sent_events(session)
+        assert event_type == "error"
+        assert "ask your administrator" in data["message"]
         persist.assert_not_called()
 
     async def test_a_frame_naming_something_that_is_not_an_agent_id_is_refused(self):
@@ -4398,7 +4468,7 @@ class TestStarterSetupReply:
             patch("app.services.agent_session.persist_assistant_turn", AsyncMock()) as persist,
             pytest.raises(RuntimeError, match="requires a persisted conversation"),
         ):
-            await session._reply_with_model_setup(uuid4(), "Architect")
+            await session._reply_with_model_setup(uuid4(), "Architect", connects=False)
         persist.assert_not_awaited()
         assert [kind for kind, _ in _sent_events(session)] == ["model_setup_required"]
 
@@ -4436,6 +4506,7 @@ class TestStarterSetupReply:
             ("nl", "Hallo"),
             ("pt", "Olá"),
             ("uk", "Вітаю!"),
+            ("vi", "Chào bạn"),
             ("es", "Hi"),
         ],
     )
@@ -4466,7 +4537,13 @@ class TestStarterSetupReply:
             patch.object(session, "_chat_context", AsyncMock(return_value=ctx)),
             patch(
                 "app.services.agent_session.ShippedAgentService.setup_candidate",
-                AsyncMock(return_value=SimpleNamespace(id=agent_id, name="Architect")),
+                AsyncMock(
+                    return_value=SimpleNamespace(
+                        id=agent_id,
+                        name="Architect",
+                        shipped_template={"key": "general/platform-assistant"},
+                    )
+                ),
             ),
             patch(
                 "app.services.agent_session.persist_user_turn", AsyncMock(return_value=prompt)
@@ -4502,6 +4579,75 @@ class TestStarterSetupReply:
         assert "Architect" in events[2][1]["text"]
         if saved is None:
             assert events[3][1]["code"] == "message_save_failed"
+
+    @pytest.mark.parametrize(
+        "role, template, connects",
+        [
+            (OrgRoleName.OWNER, "general/agenticos", True),
+            (OrgRoleName.OWNER, "general/platform-assistant", True),
+            (OrgRoleName.BUILDER, "general/agenticos", True),
+            # The Architect's model is the organization's assistant's: a Builder
+            # cannot change it, so is sent to an administrator like a Member.
+            (OrgRoleName.BUILDER, "general/platform-assistant", False),
+            (OrgRoleName.MEMBER, "general/agenticos", False),
+            (OrgRoleName.OPERATOR, "general/agenticos", False),
+        ],
+    )
+    async def test_the_setup_reply_is_worded_by_what_the_person_can_connect(
+        self, role, template, connects
+    ):
+        """The card under the reply offers the same: the ways to connect, or the administrator."""
+        session = _session()
+        session.user.locale = "en"
+        session.organization_id = uuid4()
+        ctx = AuthContext(
+            user_id=session.user.id, organization_id=session.organization_id, role=role
+        )
+        agent = SimpleNamespace(id=uuid4(), name="AgenticOS", shipped_template={"key": template})
+        prompt = SimpleNamespace(conversation_id=str(uuid4()), newly_created=False, message_id=None)
+
+        @contextlib.asynccontextmanager
+        async def db_context():
+            yield MagicMock()
+
+        with (
+            patch("app.services.agent_session.get_db_context", db_context),
+            patch.object(session, "_chat_context", AsyncMock(return_value=ctx)),
+            patch(
+                "app.services.agent_session.ShippedAgentService.setup_candidate",
+                AsyncMock(return_value=agent),
+            ),
+            patch("app.services.agent_session.persist_user_turn", AsyncMock(return_value=prompt)),
+            patch(
+                "app.services.agent_session.persist_assistant_turn", AsyncMock(return_value="m1")
+            ) as reply,
+            patch("app.services.agent_session.ChatAgentRunner.refuse_system_agent", AsyncMock()),
+        ):
+            await session.process_message({"message": "hello", "allow_setup_reply": True})
+
+        text = reply.await_args.args[1]
+        if connects:
+            assert "Connect one in one of the ways below" in text
+            assert "administrator" not in text
+        else:
+            assert "Your workspace administrator can connect one for the team" in text
+            assert "Connect one" not in text
+        # Neither asks for a provider key or to publish, nor names the Builder.
+        for word in ("provider key", "publish", "Builder"):
+            assert word not in text
+
+    @pytest.mark.parametrize("connects", [True, False])
+    async def test_every_language_has_both_setup_replies_naming_the_agent(self, connects):
+        replies = (
+            agent_session_module._SETUP_REPLY_CONNECT
+            if connects
+            else agent_session_module._SETUP_REPLY_ASK_ADMIN
+        )
+        assert set(agent_session_module._SETUP_REPLY_CONNECT) == set(
+            agent_session_module._SETUP_REPLY_ASK_ADMIN
+        )
+        for text in replies.values():
+            assert "Ada" in text.format(name="Ada")
 
 
 @pytest.mark.security

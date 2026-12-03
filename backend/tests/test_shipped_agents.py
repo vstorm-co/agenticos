@@ -10,6 +10,7 @@ import pytest
 from app.agents.spec import AgentSpec, CapabilityBindingSpec
 from app.core.exceptions import NotFoundError
 from app.core.permissions import AuthContext, OrgRoleName
+from app.db.models.agent import Agent
 from app.schemas.agent import ShippedAgentChange, ShippedAgentUpdate
 from app.services import agent_defaults, agent_templates, shipped_agents
 from app.services.agent_defaults import (
@@ -600,3 +601,23 @@ async def test_refresh_never_republishes_a_model_independent_starter_on_a_shared
     assert AgentSpec.model_validate(agent.draft_spec).model_profile_id is None
     service.registry.save_draft.assert_not_awaited()
     service.registry.publish.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    "role, template, connects",
+    [
+        (OrgRoleName.OWNER, agent_defaults.STARTER, True),
+        (OrgRoleName.ADMIN, agent_defaults.ARCHITECT, True),
+        (OrgRoleName.BUILDER, agent_defaults.STARTER, True),
+        # The Architect is the organization's assistant, changed only with org:settings.
+        (OrgRoleName.BUILDER, agent_defaults.ARCHITECT, False),
+        (OrgRoleName.BUILDER, None, False),
+        (OrgRoleName.OPERATOR, agent_defaults.STARTER, False),
+        (OrgRoleName.MEMBER, agent_defaults.STARTER, False),
+        (OrgRoleName.VIEWER, agent_defaults.STARTER, False),
+    ],
+)
+def test_who_may_connect_a_setup_candidates_model(role, template, connects) -> None:
+    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=role)
+    agent = Agent(shipped_template=None if template is None else {"key": template})
+    assert ShippedAgentService.may_connect_model(ctx, agent) is connects

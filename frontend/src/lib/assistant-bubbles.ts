@@ -49,6 +49,11 @@ export interface BubbleSignals {
   failedRun: boolean;
   /** The organization has no agents yet - the first steps are the whole story. */
   noAgents: boolean;
+  /**
+   * The reader can build and publish an agent. The bubbles offering to build one
+   * with them are for them alone: anybody else's could never be published.
+   */
+  builds: boolean;
 }
 
 /** The page a path is, without its locale prefix. */
@@ -68,10 +73,10 @@ export function bubbleFor(path: string, signals: BubbleSignals, visit: number): 
   if (signals.stuck) return "stuck";
   if (signals.pendingApprovals > 0) return "approvals";
   if (signals.failedRun) return "failedRun";
-  if (signals.noAgents) return "firstSteps";
+  if (signals.noAgents && signals.builds) return "firstSteps";
   const page = pageOf(path);
   const own = PAGES.find(([pattern]) => pattern.test(page));
-  if (own) return own[1];
+  if (own && (own[1] !== "agents" || signals.builds)) return own[1];
   return visit % 4 === 0 ? TIPS[(visit / 4) % TIPS.length]! : null;
 }
 

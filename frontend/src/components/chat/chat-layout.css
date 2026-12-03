@@ -548,9 +548,13 @@
 .chat-layout .chat-home-timeline [data-chat-welcome-avatar] {
   animation: none;
 }
-.chat-layout .chat-home-timeline .chat-empty-state :is(h2, p) {
+/* The greeting and its lead, not a card a notice puts under them. */
+.chat-layout .chat-home-timeline .chat-empty-state :is(h2, p):not([data-chat-welcome-notice] *) {
   margin-inline: auto;
   text-align: center;
+}
+.chat-layout .chat-home-timeline [data-chat-welcome-notice] > * {
+  margin-inline: auto;
 }
 .chat-layout .chat-home-timeline .chat-empty-state h2 {
   font-weight: 500;
