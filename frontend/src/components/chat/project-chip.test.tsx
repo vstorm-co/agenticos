@@ -21,9 +21,7 @@ vi.mock("@/hooks/use-project-folder", () => ({
     scopeKey: id ? `alice:org:${id}` : null,
   }),
 }));
-const params = vi.fn(() => new URLSearchParams());
 vi.mock("next/navigation", () => ({
-  useSearchParams: () => params(),
   redirect: vi.fn(),
   permanentRedirect: vi.fn(),
 }));
@@ -31,11 +29,6 @@ vi.mock("@/lib/api-client", () => ({ apiClient: { get: vi.fn() } }));
 vi.mock("@/lib/projects-api", async (original) => ({
   ...(await original<typeof import("@/lib/projects-api")>()),
   getProject: vi.fn(),
-}));
-const setUrlParam = vi.fn();
-vi.mock("@/lib/utils", async (original) => ({
-  ...(await original<typeof import("@/lib/utils")>()),
-  setUrlParam: (...args: unknown[]) => setUrlParam(...args),
 }));
 vi.mock("@/components/projects/project-picker-dialog", () => ({
   ProjectPickerDialog: ({
@@ -72,7 +65,6 @@ beforeEach(() => {
   desktop.enabled = false;
   desktop.folder = null;
   useWorkOnStore.setState({ byConversation: {}, draft: null, draftProjectKey: null });
-  params.mockReturnValue(new URLSearchParams());
   useConversationStore.getState().setPendingProjectId(null);
   useAgentSelectionStore.getState().select(null);
   vi.mocked(getProject).mockImplementation(
@@ -87,39 +79,9 @@ beforeEach(() => {
 });
 
 describe("ProjectChip", () => {
-  it("starts a chat from a project's New chat in it, with its default agent", async () => {
-    params.mockReturnValue(new URLSearchParams("project=p-1"));
-    chip(null);
-
-    expect(await screen.findByRole("link", { name: "Launch" })).toHaveAttribute(
-      "href",
-      "/projects/p-1",
-    );
-    expect(useConversationStore.getState().pendingProjectId).toBe("p-1");
-    expect(setUrlParam).toHaveBeenCalledWith("project", null);
-    await waitFor(() => expect(useAgentSelectionStore.getState().selectedAgentId).toBe("a-1"));
-  });
-
-  it("starts a new chat rather than reopen the one that was open before", async () => {
-    useConversationStore.getState().setCurrentConversationId("c-old");
-    useConversationStore.getState().setCurrentMessages([
-      {
-        id: "m-1",
-        role: "user",
-        content: "earlier",
-        created_at: "2026-10-18T10:00:00Z",
-      } as never,
-    ]);
-    params.mockReturnValue(new URLSearchParams("project=p-1"));
-    chip(null);
-
-    await waitFor(() => expect(useConversationStore.getState().currentConversationId).toBeNull());
-    expect(useConversationStore.getState().pendingProjectId).toBe("p-1");
-  });
-
-  it("drops a project from a link that cannot be read, rather than keep it unseen", async () => {
+  it("drops a selected project that cannot be read", async () => {
     vi.mocked(getProject).mockRejectedValue(new Error("Project not found"));
-    params.mockReturnValue(new URLSearchParams("project=p-gone"));
+    useConversationStore.getState().setPendingProjectId("p-gone");
     chip(null);
 
     await waitFor(() => expect(useConversationStore.getState().pendingProjectId).toBeNull());

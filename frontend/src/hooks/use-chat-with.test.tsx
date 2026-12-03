@@ -1,30 +1,42 @@
-import { act, renderHook } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { useAgentSelectionStore, useConversationStore, useChatStore } from "@/stores";
+import type { Project } from "@/types/projects";
 import { useChatWith } from "./use-chat-with";
 
 const params = vi.hoisted(() => ({ value: new URLSearchParams() }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => params.value }));
+
+type ProjectDetails = Pick<Project, "id" | "can_use" | "default_agent_id">;
+const getProject = vi.hoisted(() => vi.fn<(id: string) => Promise<ProjectDetails>>());
+vi.mock("@/lib/projects-api", () => ({ getProject }));
 
 vi.mock("@/lib/api-client", () => ({
   apiClient: { get: vi.fn(async () => ({ items: [], total: 0 })) },
 }));
 
 function wrapper({ children }: { children: ReactNode }) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const [client] = useState(
+    () => new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+  );
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
 
 beforeEach(() => {
+  getProject.mockReset().mockImplementation(async (id) => ({
+    id,
+    can_use: true,
+    default_agent_id: "a-project",
+  }));
   useAgentSelectionStore.setState({ selectedAgentId: "a-old", defaultAgentId: null });
   useChatStore.setState({
     messages: [{ id: "m-old", role: "user", content: "old question", timestamp: new Date() }],
   });
-  useConversationStore.getState().setCurrentConversationId("c-old");
+  useConversationStore.setState({ currentConversationId: "c-old", pendingProjectId: null });
 });
 
 describe("useChatWith", () => {
@@ -82,6 +94,73 @@ describe("useChatWith", () => {
     rerender();
     expect(useConversationStore.getState().currentConversationId).toBeNull();
     expect(useChatStore.getState().messages).toEqual([]);
+  });
+
+  it("starts a fresh project chat for each sidebar click while chat stays mounted", async () => {
+    window.history.replaceState({}, "", "/chat?id=c-old");
+    params.value = new URLSearchParams(window.location.search);
+    const { rerender } = renderHook(() => useChatWith(), { wrapper });
+    expect(useConversationStore.getState().currentConversationId).toBe("c-old");
+
+    window.history.replaceState({}, "", "/chat?project=p-1&view=archived");
+    params.value = new URLSearchParams(window.location.search);
+    rerender();
+    expect(useConversationStore.getState().currentConversationId).toBeNull();
+    expect(useConversationStore.getState().pendingProjectId).toBe("p-1");
+    expect(useChatStore.getState().messages).toEqual([]);
+    expect(window.location.search).toBe("?view=archived");
+    await waitFor(() =>
+      expect(useAgentSelectionStore.getState().selectedAgentId).toBe("a-project"),
+    );
+
+    params.value = new URLSearchParams(window.location.search);
+    rerender();
+    act(() => {
+      useConversationStore.getState().setCurrentConversationId("c-project");
+      useAgentSelectionStore.getState().select("a-other");
+    });
+
+    window.history.replaceState({}, "", "/chat?project=p-1");
+    params.value = new URLSearchParams(window.location.search);
+    rerender();
+    expect(useConversationStore.getState().currentConversationId).toBeNull();
+    expect(useConversationStore.getState().pendingProjectId).toBe("p-1");
+    expect(window.location.search).toBe("");
+    await waitFor(() =>
+      expect(useAgentSelectionStore.getState().selectedAgentId).toBe("a-project"),
+    );
+  });
+
+  it("clears the pending project if its chat link cannot be read", async () => {
+    getProject.mockRejectedValueOnce(new Error("Project not found"));
+    window.history.replaceState({}, "", "/chat?project=p-gone");
+    params.value = new URLSearchParams(window.location.search);
+
+    renderHook(() => useChatWith(), { wrapper });
+
+    expect(useConversationStore.getState().pendingProjectId).toBe("p-gone");
+    await waitFor(() => expect(useConversationStore.getState().pendingProjectId).toBeNull());
+    expect(window.location.search).toBe("");
+  });
+
+  it("keeps the agent selected for a different draft when project details arrive late", async () => {
+    const project = Promise.withResolvers<ProjectDetails>();
+    getProject.mockReturnValueOnce(project.promise);
+    window.history.replaceState({}, "", "/chat?project=p-1");
+    params.value = new URLSearchParams(window.location.search);
+
+    renderHook(() => useChatWith(), { wrapper });
+    await waitFor(() => expect(getProject).toHaveBeenCalledWith("p-1"));
+
+    await act(async () => {
+      useConversationStore.getState().setPendingProjectId("p-2");
+      useAgentSelectionStore.getState().select("a-other");
+      project.resolve({ id: "p-1", can_use: true, default_agent_id: "a-project" });
+      await project.promise;
+    });
+
+    expect(useConversationStore.getState().pendingProjectId).toBe("p-2");
+    expect(useAgentSelectionStore.getState().selectedAgentId).toBe("a-other");
   });
 });
 

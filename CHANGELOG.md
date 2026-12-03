@@ -19,6 +19,11 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- Start a fresh chat in the selected project when clicking its sidebar plus,
+  including when another conversation is already open.
+
 ## [1.105.0] - 2026-12-03
 
 ### Added
