@@ -20,6 +20,7 @@ from app.repositories import ingestion_spend_repo, organization_repo
 from app.services.access import decider_context, member_context
 from app.services.api_key import ApiKeyService
 from app.services.embedding_resolution import TargetIdentity
+from app.services.rag.embedding_providers import pricing_provider
 from app.services.rag.embeddings import EmbeddingProbeError
 from app.services.spend import assert_organization_within_budget
 
@@ -91,7 +92,13 @@ async def run_probe_call(
             await assert_organization_within_budget(db, payer)
             organization = await organization_repo.get_by_id(db, payer)
             capped = organization is not None and organization.monthly_budget_usd is not None
-            if capped and price_request(RequestUsage(input_tokens=1), model, "openai") is None:
+            if (
+                capped
+                and price_request(
+                    RequestUsage(input_tokens=1), model, pricing_provider(identity.provider)
+                )
+                is None
+            ):
                 raise BadRequestError(
                     message="This Test cannot enforce the organization's dollar budget because the model's price is unknown. Choose a priced model or remove the dollar cap explicitly.",
                     details={"model": model},

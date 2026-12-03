@@ -19,6 +19,16 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Use Amazon Bedrock (Titan), Google Gemini, or Mistral to embed knowledge-base
+  documents and queries using organization Vault credentials.
+
+### Changed
+
+- Update LiteParse to 2.21.5, which improves OCR on rotated scans and fixes
+  text ordering and extraction in PDF tables.
+
 ## [1.104.0] - 2026-12-03
 
 ### Added

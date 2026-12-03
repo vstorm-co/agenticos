@@ -1,7 +1,13 @@
+import json
 import logging
 from abc import ABC, abstractmethod
+from contextlib import closing
 from typing import Annotated
 
+from boto3.session import Session
+from botocore.client import BaseClient
+from botocore.config import Config
+from botocore.exceptions import BotoCoreError, ClientError
 from openai import (
     APIConnectionError,
     APIStatusError,
@@ -23,8 +29,11 @@ from app.agents.capabilities.budget import (
     record_ambient_usage,
     require_ambient_price,
 )
+from app.core.blocking import run_blocking_settled
 from app.core.exceptions import BadRequestError as BudgetPolicyError
 from app.core.exceptions import ConfigurationError, EmbeddingBudgetError, ExternalServiceError
+from app.core.secret_kinds import AwsCredentialsSecret
+from app.services.rag import embedding_providers
 from app.services.rag.config import RAGSettings
 from app.services.rag.models import Document
 from app.services.rag.vector_limits import FLOAT32_MAX, HALFVEC_MAX_COMPONENT, HNSW_MAX_VECTOR_DIM
@@ -138,7 +147,14 @@ PROBE_TIMEOUT_SECONDS = 30.0
 
 
 async def embed_for_probe(
-    *, base_url: str, api_key: str, keyless: bool, model: str, text: str
+    *,
+    base_url: str,
+    api_key: str,
+    keyless: bool,
+    model: str,
+    text: str,
+    provider: str = "openai",
+    aws_credentials: AwsCredentialsSecret | None = None,
 ) -> list[float]:
     """Embed one text, once, for a test, and say in an outcome why it could not.
 
@@ -151,6 +167,16 @@ async def embed_for_probe(
             or any server fault; `key_refused` for a 401 or 403; `model_unknown` for
             a 400, 404 or 422, or for an answer with no vector in it.
     """
+    if provider == "bedrock":
+        if aws_credentials is None:
+            raise EmbeddingProbeError("key_refused")
+        try:
+            return await run_blocking_settled(_bedrock_probe, aws_credentials, model, text)
+        except EmbeddingProbeError:
+            raise
+        except ExternalServiceError:
+            raise EmbeddingProbeError("model_unknown") from None
+
     client = AsyncOpenAI(
         api_key=_KEYLESS_PLACEHOLDER if keyless else api_key or _KEYLESS_PLACEHOLDER,
         base_url=base_url,
@@ -170,7 +196,9 @@ async def embed_for_probe(
             record_ambient_cost(model, None)
         else:
             record_ambient_usage(
-                model, RequestUsage(input_tokens=answer.usage.prompt_tokens), provider="openai"
+                model,
+                RequestUsage(input_tokens=answer.usage.prompt_tokens),
+                provider=embedding_providers.pricing_provider(provider),
             )
         return _embedding_vectors(answer.data, expected=1)[0]
     except (AuthenticationError, PermissionDeniedError) as error:
@@ -203,6 +231,8 @@ def _chunk_texts(document: Document) -> list[str]:
 
 
 class BaseEmbeddingProvider(ABC):
+    model: str
+
     @abstractmethod
     def embed_queries(self, texts: list[str]) -> list[list[float]]:
         pass
@@ -230,6 +260,7 @@ class OpenAIEmbeddingProvider(BaseEmbeddingProvider):
         key_origin: str | None = None,
         keyless: bool = False,
         require_usage: bool = False,
+        pricing_provider: str = "openai",
     ) -> None:
         """Initialize the OpenAI embedding provider.
 
@@ -252,6 +283,7 @@ class OpenAIEmbeddingProvider(BaseEmbeddingProvider):
         self._key_origin = key_origin
         self._keyless = keyless
         self._require_usage = require_usage
+        self._pricing_provider = pricing_provider
         self._client: OpenAI | None = None
 
     @property
@@ -342,11 +374,6 @@ class OpenAIEmbeddingProvider(BaseEmbeddingProvider):
             ) from error
         # Embedding tokens are spend like any other: booked to whichever run or
         # ingestion job is metering, priced by the same lookup as chat models.
-        # This used to be dropped on the floor, which made every knowledge
-        # search and every document indexed invisible to the monthly budgets.
-        # The "openai" hint is what resolves the price - `genai-prices` cannot
-        # auto-detect embedding model names - and a model the hint does not
-        # match is retried without it rather than mispriced.
         try:
             answer = _embedding_answer(response.http_response.content)
         except ExternalServiceError:
@@ -363,7 +390,7 @@ class OpenAIEmbeddingProvider(BaseEmbeddingProvider):
             record_ambient_usage(
                 self.model,
                 RequestUsage(input_tokens=usage.prompt_tokens),
-                provider="openai",
+                provider=self._pricing_provider,
             )
         else:
             record_ambient_cost(self.model, None)
@@ -380,16 +407,134 @@ class OpenAIEmbeddingProvider(BaseEmbeddingProvider):
             return
         if (
             self._require_usage
-            and price_request(RequestUsage(input_tokens=1), self.model, "openai") is None
+            and price_request(RequestUsage(input_tokens=1), self.model, self._pricing_provider)
+            is None
         ):
             raise EmbeddingBudgetError(
-                message="The custom embedding model has no reviewed price, so the paying organization's dollar budget cannot be enforced. Choose a priced model before indexing or searching.",
+                message="The embedding model has no reviewed price, so the paying organization's dollar budget cannot be enforced. Choose a priced model before indexing or searching.",
                 details={"model": self.model},
             )
+        _require_embedding_price(self._pricing_provider, self.model)
+
+    def embed_document(self, document: Document) -> list[list[float]]:
+        return self.embed_queries(_chunk_texts(document))
+
+    def warmup(self) -> None:
+        pass
+
+
+def _require_embedding_price(provider: str, model: str) -> None:
+    try:
+        require_ambient_price(provider, model)
+    except BudgetPolicyError as error:
+        raise EmbeddingBudgetError(message=error.message, details=error.details) from None
+
+
+class _TitanAnswer(BaseModel):
+    embedding: object
+    input_tokens: Annotated[StrictInt, Field(ge=0, alias="inputTextTokenCount")]
+
+
+def _bedrock_client(credentials: AwsCredentialsSecret) -> BaseClient:
+    token = credentials.aws_session_token
+    session = Session(
+        aws_access_key_id=credentials.aws_access_key_id,
+        aws_secret_access_key=credentials.aws_secret_access_key.get_secret_value(),
+        aws_session_token=token.get_secret_value() if token else None,
+        region_name=credentials.region_name,
+    )
+    return session.client(
+        "bedrock-runtime",
+        config=Config(
+            signature_version="v4",
+            ignore_configured_endpoint_urls=True,
+            connect_timeout=3,
+            read_timeout=PROBE_TIMEOUT_SECONDS - 3,
+            retries={"total_max_attempts": 1},
+        ),
+    )
+
+
+def _titan_embedding(client: BaseClient, model: str, text: str) -> list[float]:
+    try:
+        response = client.invoke_model(
+            modelId=model,
+            contentType="application/json",
+            accept="application/json",
+            body=json.dumps({"inputText": text}).encode(),
+        )
+        with closing(response["body"]) as body:
+            answer = _TitanAnswer.model_validate_json(body.read(), strict=True)
+    except ClientError as error:
+        code = error.response["Error"].get("Code")
+        if code in {
+            "AccessDeniedException",
+            "ExpiredTokenException",
+            "UnrecognizedClientException",
+        }:
+            raise _probe_failure("key_refused", error) from None
+        if code in {"ResourceNotFoundException", "ValidationException"}:
+            raise _probe_failure("model_unknown", error) from None
+        record_ambient_cost(model, None)
+        raise _probe_failure("unreachable", error) from None
+    except (BotoCoreError, OSError) as error:
+        record_ambient_cost(model, None)
+        raise _probe_failure("unreachable", error) from None
+    except ValidationError:
+        record_ambient_cost(model, None)
+        raise ExternalServiceError(
+            message="Amazon Bedrock returned an invalid embedding or token count.", details={}
+        ) from None
+    record_ambient_usage(model, RequestUsage(input_tokens=answer.input_tokens), provider="bedrock")
+    return _embedding_vectors([{"embedding": answer.embedding}], expected=1)[0]
+
+
+def _bedrock_probe(credentials: AwsCredentialsSecret, model: str, text: str) -> list[float]:
+    try:
+        with closing(_bedrock_client(credentials)) as client:
+            return _titan_embedding(client, model, text)
+    except BotoCoreError as error:
+        raise _probe_failure("unreachable", error) from None
+
+
+class BedrockEmbeddingProvider(BaseEmbeddingProvider):
+    """Titan accepts one input per InvokeModel request and reports its token count."""
+
+    def __init__(
+        self, model: str, credentials: AwsCredentialsSecret | None, key_origin: str | None
+    ) -> None:
+        self.model = model
+        self._credentials = credentials
+        self._key_origin = key_origin
+
+    def embed_queries(self, texts: list[str]) -> list[list[float]]:
+        if not texts:
+            return []
+        if self._credentials is None:
+            raise ConfigurationError(
+                message=(
+                    f"No AWS credentials are configured for {self._key_origin or 'this call'}. "
+                    "Choose Amazon Bedrock credentials from the organization's Vault."
+                ),
+                details={"model": self.model},
+            )
+        vectors: list[list[float]] = []
         try:
-            require_ambient_price("openai", self.model)
-        except BudgetPolicyError as error:
-            raise EmbeddingBudgetError(message=error.message, details=error.details) from None
+            with closing(_bedrock_client(self._credentials)) as client:
+                for text in texts:
+                    _require_embedding_price("bedrock", self.model)
+                    vectors.append(_titan_embedding(client, self.model, text))
+        except BotoCoreError as error:
+            raise ConfigurationError(
+                message="Could not configure Amazon Bedrock. Check the region in the Vault credential.",
+                details={"model": self.model},
+            ) from error
+        except EmbeddingProbeError as error:
+            raise ExternalServiceError(
+                message=f"Amazon Bedrock could not embed '{self.model}'. {error.message}",
+                details={"model": self.model, "outcome": error.outcome},
+            ) from None
+        return vectors
 
     def embed_document(self, document: Document) -> list[list[float]]:
         return self.embed_queries(_chunk_texts(document))
@@ -408,6 +553,8 @@ class EmbeddingService:
         base_url: str | None = None,
         keyless: bool = False,
         require_usage: bool = False,
+        provider: str = "openai",
+        aws_credentials: AwsCredentialsSecret | None = None,
     ) -> None:
         """One model, one endpoint, one credential, one expected width.
 
@@ -430,6 +577,10 @@ class EmbeddingService:
         """
         config = settings.embeddings_config
         self.expected_dim = expected_dim if expected_dim is not None else config.dim
+        self.provider: BaseEmbeddingProvider
+        if provider == "bedrock":
+            self.provider = BedrockEmbeddingProvider(config.model, aws_credentials, key_origin)
+            return
         self.provider = OpenAIEmbeddingProvider(
             model=config.model,
             api_key=api_key or "",
@@ -437,6 +588,7 @@ class EmbeddingService:
             key_origin=key_origin,
             keyless=keyless,
             require_usage=require_usage,
+            pricing_provider=embedding_providers.pricing_provider(provider),
         )
 
     def embed_query(self, query: str) -> list[float]:
