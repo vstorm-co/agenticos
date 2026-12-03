@@ -2075,6 +2075,7 @@
       "removeStep": "Вилучити крок",
       "removingStep": "Вилучення кроку",
       "result": "Результат",
+      "errorResult": "Помилка",
       "runPython": "Виконати Python",
       "running": "Виконання...",
       "runningCalculations": "Виконання обчислень",

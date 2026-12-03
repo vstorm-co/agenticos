@@ -10117,6 +10117,7 @@
       "removeStep": "Adımı kaldır",
       "removingStep": "Adım kaldırılıyor",
       "result": "Sonuç",
+      "errorResult": "Hata",
       "runPython": "Run Python",
       "running": "Çalışıyor…",
       "runningCalculations": "Hesaplamalar yapılıyor",

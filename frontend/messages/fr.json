@@ -2069,6 +2069,7 @@
       "removeStep": "Retirer l’étape",
       "removingStep": "Retrait d’une étape",
       "result": "Résultat",
+      "errorResult": "Erreur",
       "runPython": "Run Python",
       "running": "Exécution…",
       "runningCalculations": "Exécution de calculs",

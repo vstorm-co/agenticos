@@ -2075,6 +2075,7 @@
       "removeStep": "Gỡ bước",
       "removingStep": "Đang gỡ một bước",
       "result": "Kết quả",
+      "errorResult": "Lỗi",
       "runPython": "Chạy Python",
       "running": "Đang chạy…",
       "runningCalculations": "Đang tính toán",

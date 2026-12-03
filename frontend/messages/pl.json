@@ -989,6 +989,7 @@
       "removeStep": "Usuń krok",
       "removingStep": "Usuwa krok",
       "result": "Wynik",
+      "errorResult": "Błąd",
       "runPython": "Uruchom Python",
       "running": "Działa…",
       "runningCalculations": "Liczy",

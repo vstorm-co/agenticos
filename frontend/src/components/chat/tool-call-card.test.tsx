@@ -200,6 +200,13 @@ describe("a tool call in the transcript", () => {
     expect(screen.queryByText("repo:northwind/checkout-web timeout")).toBeNull();
   });
 
+  it("labels a failed call's output as the error it is", async () => {
+    card({ status: "error", result: "MCP error -32001: 401 Bad credentials" });
+    await open();
+    expect(screen.getByText("Error")).toBeVisible();
+    expect(screen.queryByText("Result")).toBeNull();
+  });
+
   it("reads a workspace call as a sentence about the file", () => {
     const { unmount } = card({
       name: "write_file",
