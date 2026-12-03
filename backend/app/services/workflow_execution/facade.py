@@ -45,6 +45,7 @@ from app.repositories import workflow_approval as workflow_approval_repo
 from app.repositories import workflow_file as workflow_file_repo
 from app.repositories import workflow_log_entry as workflow_log_repo
 from app.repositories import workflow_run as workflow_run_repo
+from app.repositories.workflow_run import TaskWorkReader
 from app.schemas.reply_expectation import ReplyExpectation, ReplyExpectationEdit
 from app.schemas.workflow import StoredWorkflowSettings
 from app.schemas.workflow_log_entry import (
@@ -1125,26 +1126,30 @@ class WorkflowExecutionService:
             shared_workflow_ids=shared,
             filters=filters,
             public_only=ctx.api_key_id is not None,
-            task_reader_user_id=ctx.user_id,
-            task_project_ids=await self._viewable_project_ids(ctx),
+            task_reader=await self._task_reader(ctx),
             skip=skip,
             limit=limit,
         )
         return WorkflowRunList(items=[_read(item) for item in items], total=total)
 
-    async def _viewable_project_ids(self, ctx: AuthContext) -> Sequence[UUID]:
-        """The Projects whose App tasks' runs `ctx` reads: those it may view."""
+    async def _task_reader(self, ctx: AuthContext) -> TaskWorkReader:
+        """Which App tasks' runs `ctx` reads, as `_reads_task_work` decides one run."""
+        if ctx.has(Perm.RUNS_VIEW):
+            return TaskWorkReader(every=True)
         if ctx.user_id is None or ctx.api_key_id is not None:
-            return []
+            return TaskWorkReader()
         shared = await visible_resource_ids(
             self.db, ctx, resource_type=PROJECT, perm=Perm.PROJECTS_VIEW
         )
-        return await project_repo.visible_ids(
-            self.db,
-            organization_id=ctx.organization_id,
+        return TaskWorkReader(
             user_id=ctx.user_id,
-            see_all=shared is None,
-            shared_ids=[] if shared is None else shared,
+            project_ids=await project_repo.visible_ids(
+                self.db,
+                organization_id=ctx.organization_id,
+                user_id=ctx.user_id,
+                see_all=shared is None,
+                shared_ids=[] if shared is None else shared,
+            ),
         )
 
     async def retry(self, ctx: AuthContext, run_id: UUID) -> WorkflowRunRead:
@@ -1327,6 +1332,7 @@ class WorkflowExecutionService:
             organization_id=ctx.organization_id,
             workflow_id=workflow_id,
             filters=filters,
+            task_reader=await self._task_reader(ctx),
             public_only=ctx.api_key_id is not None,
             skip=skip,
             limit=limit,
@@ -1393,6 +1399,7 @@ class WorkflowExecutionService:
             organization_id=ctx.organization_id,
             visible_to_user_id=visible_to_user_id,
             shared_workflow_ids=shared,
+            task_reader=await self._task_reader(ctx),
             public_only=ctx.api_key_id is not None,
             skip=skip,
             limit=limit,
@@ -1525,9 +1532,10 @@ class WorkflowExecutionService:
 
         A task's run carries its inputs and answers, so reaching the workflow is not
         enough: a Project's run is read by whoever may view the Project, a personal
-        one by its principal alone. Any other run answers true.
+        one by its principal alone. A role holding `runs:view` reads it as it reads
+        every agent's run, conversations included. Any other run answers true.
         """
-        if not run.for_app_task:
+        if not run.for_app_task or ctx.has(Perm.RUNS_VIEW):
             return True
         if run.project_id is None:
             return ctx.user_id is not None and run.execution_principal_user_id == ctx.user_id

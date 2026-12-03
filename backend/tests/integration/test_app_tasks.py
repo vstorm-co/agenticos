@@ -27,8 +27,10 @@ from app.db.models.workflow import Workflow
 from app.db.models.workflow_file import WorkflowFile
 from app.db.models.workflow_run import WorkflowRun, WorkflowRunStatus
 from app.repositories import workflow_file as workflow_file_repo
+from app.repositories import workflow_log_entry as workflow_log_repo
 from app.schemas.app_task import AppTaskCreate, AppTaskDestination
 from app.schemas.artifact import ArtifactActionRunCreate
+from app.schemas.workflow_log_entry import LogFilters
 from app.services import artifact as artifacts
 from app.services import artifact_actions
 from app.services.app_task import AppTaskService
@@ -940,11 +942,54 @@ class TestATasksRunsAreReadAsTheTask:
         ):
             assert run_id not in {item.id for item in listing.items}
         assert run_id in {item.id for item in (await runs.list(world.boss)).items}
+        # A builder outside the private Project reads it through `runs:view`.
+        builder = await _viewer(world, "builder")
+        assert (await runs.get(builder, run_id)).id == run_id
+        assert run_id in {item.id for item in (await runs.list(builder)).items}
 
         project.visibility = "org"
         await db.flush()
         assert (await runs.get(world.olga, run_id)).id == run_id
         assert run_id in {item.id for item in (await runs.list(world.olga)).items}
+
+    async def test_a_tasks_quick_log_lines_are_read_as_its_run(
+        self, db: AsyncSession, storage: LocalFileStorage
+    ) -> None:
+        world, workflow, page_id, project = await _setup(db)
+        project.visibility = "private"
+        await db.flush()
+        task_id = await _task(db, world.boss, page_id, project)
+        upload = await AppTaskService(db).add_upload(
+            world.boss, task_id, field="source", filename="contract.pdf", data=PDF
+        )
+        run_id = await _submit(
+            db, world.boss, page_id, workflow, task_id, {"source": str(upload.id)}
+        )
+        await workflow_log_repo.create(
+            db,
+            organization_id=world.org.id,
+            workflow_id=workflow.id,
+            run_id=run_id,
+            node_instance_id=uuid.uuid4(),
+            step_label="Read",
+            outcome="ok",
+            status="ok",
+            message="Contract of Jan Kowalski",
+            is_test=False,
+            is_pinned=False,
+        )
+        runs = WorkflowExecutionService(db)
+
+        async def lines(ctx: AuthContext) -> tuple[set[str], set[str]]:
+            listed = await runs.workflow_logs(ctx, workflow.id, filters=LogFilters())
+            recent = await runs.recent_logs(ctx)
+            return {row.message for row in listed.items}, {row.message for row in recent.items}
+
+        # Olga views the workflow, not the private Project; a builder holds `runs:view`.
+        assert await lines(world.olga) == (set(), set())
+        line = {"Contract of Jan Kowalski"}
+        assert await lines(await _viewer(world, "builder")) == (line, line)
+        assert await lines(world.boss) == (line, line)
 
     async def test_a_personal_tasks_runs_stay_its_principals_after_the_task_goes(
         self, db: AsyncSession, storage: LocalFileStorage
@@ -969,10 +1014,13 @@ class TestATasksRunsAreReadAsTheTask:
         await service.delete(world.olga, task_id)
         await db.refresh(run)
         assert run.app_task_id is None and run.for_app_task
-        # Not even an owner who sees every Project and workflow reads them.
+        # A colleague who sees the workflow does not read them; an owner, holding
+        # `runs:view`, does, as it reads every agent's run.
+        colleague = await _viewer(world)
         for each in (run_id, retried.id):
             assert (await runs.get(world.olga, each)).id == each
+            assert (await runs.get(world.boss, each)).id == each
             with pytest.raises(WorkflowRunNotFoundError):
-                await runs.get(world.boss, each)
-        listed = {item.id for item in (await runs.list(world.boss)).items}
-        assert not listed & {run_id, retried.id}
+                await runs.get(colleague, each)
+        assert not {item.id for item in (await runs.list(colleague)).items} & {run_id, retried.id}
+        assert {run_id, retried.id} <= {item.id for item in (await runs.list(world.boss)).items}
