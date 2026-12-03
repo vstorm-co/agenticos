@@ -1,5 +1,5 @@
 ---
-source_sha: "07fe1f962d86"
+source_sha: "46dbe9c5ce36"
 ---
 
 # Workflows { #workflows }
@@ -289,7 +289,9 @@ was auf einen Blick zählt: **Aktiv** oder **Pausiert** (Active, Paused) an eine
 Auslöser, der Runs von selbst startet, sobald eine Version veröffentlicht ist; **N
 Regeln** an einem If oder Filter mit mehr als einer Regel; die Schrittzahl einer
 Schleife; und **Hinzugefügt**, **Entfernt** oder **Geändert** beim Vergleich von
-Versionen. Ein Schritt, dessen einziger Ausgang noch nirgends hinführt, endet mit einer
+Versionen.
+
+Ein Schritt, dessen einziger Ausgang noch nirgends hinführt, endet mit einer
 Zeile **Schritt hinzufügen** (Add step), die die Schrittauswahl öffnet und den
 gewählten Schritt dahinter verbindet. Verbindungen laufen rechtwinklig mit gerundeten
 Ecken und enden in einer Pfeilspitze; eine Verzweigung erkennt man an der Beschriftung

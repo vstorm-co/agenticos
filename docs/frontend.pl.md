@@ -1,5 +1,5 @@
 ---
-source_sha: "23335466c6c6"
+source_sha: "4216a2d94255"
 ---
 
 # Kod konsoli { #the-consoles-code }
@@ -32,7 +32,9 @@ Używaj `PageHeader` do zwartych tytułów i akcji. Katalogi kart korzystają z
 Przyciski używają neutralnych tokenów `action`, niezależnych od `primary`
 dla zaznaczonych kontrolek i odznak. Fokus i krawędzie pól pozostają widoczne. Fokus klawiatury to jeden obrys 2px w `--color-ring`, czyli kolorze tekstu w 65%, taki sam na każdej kontrolce i każdym linku; nigdy we własnym odcieniu. Ciemny motyw ustawia własne `--shadow-card`, `--shadow-float` i `--shadow-dialog`, bo cienie jasnego motywu prawie nie widać na niemal czarnej stronie.
 
-Kontrolki formularzy pochodzą z `components/ui`: `Input`, `Textarea`, `SelectTrigger`, `NativeSelect`, `Button`, `Checkbox` i `Switch`. Własne przyciski combobox korzystają z `control-styles.ts`. Wypełnienie pól, miękkie krawędzie 2px, fokus klawiatury oraz stany błędu i niedostępności wynikają z aktywnego stylu; arkusz strony nie powinien nadpisywać wszystkich zagnieżdżonych inputów. Standardowe pola i przyciski mają na desktopie 40px wysokości, z jawnymi wariantami zwartymi i dużymi oraz polami dotykowymi 44px. Logowanie i rejestracja respektują wybrany motyw i styl; ich pola biorą `AUTH_FIELD` z `components/auth/auth-field.ts`, czyli tło strony z jasną krawędzią, bo te strony są jedną powierzchnią, a wypełnione pole wyglądało ciężej niż formularz. Galeria komponentów w trybie developerskim pozwala porównać pięć stylów w jasnym i ciemnym motywie.
+Kontrolki formularzy pochodzą z `components/ui`: `Input`, `Textarea`, `SelectTrigger`, `NativeSelect`, `Button`, `Checkbox` i `Switch`. Własne przyciski combobox korzystają z `control-styles.ts`. Wypełnienie pól, miękkie krawędzie 2px, fokus klawiatury oraz stany błędu i niedostępności wynikają z aktywnego stylu; arkusz strony nie powinien nadpisywać wszystkich zagnieżdżonych inputów. Standardowe pola i przyciski mają na desktopie 40px wysokości, z jawnymi wariantami zwartymi i dużymi oraz polami dotykowymi 44px.
+
+Logowanie i rejestracja respektują wybrany motyw i styl; ich pola biorą `AUTH_FIELD` z `components/auth/auth-field.ts`, czyli tło strony z jasną krawędzią, bo te strony są jedną powierzchnią, a wypełnione pole wyglądało ciężej niż formularz. Galeria komponentów w trybie developerskim pozwala porównać pięć stylów w jasnym i ciemnym motywie.
 
 Osoby i organizacje korzystają z `EntityAvatar`: zdjęcia są kadrowane do koła,
 a zastępują je inicjały na stałym kolorze. Agenci zachowują generowane twarze.

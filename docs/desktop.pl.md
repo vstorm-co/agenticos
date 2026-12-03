@@ -1,5 +1,5 @@
 ---
-source_sha: "6e7b366f6083"
+source_sha: "fcbd81b66e33"
 ---
 
 # Aplikacja desktopowa { #the-desktop-app }
@@ -170,7 +170,9 @@ Szacunki na ekranach konfiguracji wynikają z opublikowanych obrazów. Lokalny s
 pobiera cztery: backend (około 580 MB po kompresji), frontend, PostgreSQL z
 pgvector i Valkey (razem około 320 MB), czyli około 1 GB do pobrania i około
 3,9 GB na dysku w magazynie obrazów containerd Dockera. 5–15 minut to to pobranie
-przy łączu 10–100 Mbit/s plus rozpakowanie i pierwsze uruchomienie. Gdy brakuje
+przy łączu 10–100 Mbit/s plus rozpakowanie i pierwsze uruchomienie.
+
+Gdy brakuje
 środowiska uruchomieniowego, jego przypięty instalator dodaje 460–600 MB do
 pobrania, zależnie od platformy, a zainstalowany Docker Desktop zajmuje około
 2,5 GB (2,4 GB zmierzone dla Docker Desktop 4.61 na macOS). Zaktualizuj te liczby,
@@ -287,7 +289,9 @@ Na macOS linki żądające nowego okna, także przez **Otwórz w nowym oknie**, 
 Na macOS pasek boczny konsoli trzyma przyciski okna i przeciąga okno, okno
 pamięta swój rozmiar i miejsce, a zamknięcie go zostawia aplikację w pasku menu.
 Pasek menu ma File, Edit, View (Toggle Sidebar `⌃⌘S` oraz Actual Size, Zoom In i Zoom Out pod `⌘0`, `⌘=` i `⌘-`), Go (`⌘1`-`⌘5`, `⌘[` i `⌘]`) i Window; menu w
-zasobniku robi to samo na Windows i Linuksie. Natywne powiadomienia mają Approve i
+zasobniku robi to samo na Windows i Linuksie.
+
+Natywne powiadomienia mają Approve i
 Reject dla czekającej akceptacji, a Dock lub pasek zadań pokazuje, ile czeka.
 **Ustawienia → Aplikacja desktopowa** uruchamia aplikację przy logowaniu, trzyma
 ją przy zamkniętym oknie i włącza lub wyłącza licznik.

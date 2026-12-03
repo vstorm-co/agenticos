@@ -1,5 +1,5 @@
 ---
-source_sha: "23335466c6c6"
+source_sha: "4216a2d94255"
 ---
 
 # Der Code der Konsole { #the-consoles-code }
@@ -37,7 +37,9 @@ eigener Farbton. Das dunkle Design setzt eigene `--shadow-card`, `--shadow-float
 `--shadow-dialog`, weil die Schatten des hellen auf einer fast schwarzen Seite kaum zu
 sehen sind.
 
-Formularfelder stammen aus `components/ui`: `Input`, `Textarea`, `SelectTrigger`, `NativeSelect`, `Button`, `Checkbox` und `Switch`. Eigene Combobox-Auslöser verwenden `control-styles.ts`. Gefüllte Flächen, weiche 2px-Ränder, Tastaturfokus sowie Fehler- und deaktivierte Zustände folgen dem aktiven Stil; Seiten-Stylesheets dürfen nicht alle untergeordneten Eingabefelder überschreiben. Standardfelder und Aktionen sind auf dem Desktop 40px hoch, mit ausdrücklich kompakten/großen Varianten und 44px-Touch-Zielen. Anmeldung und Registrierung beachten das gewählte Theme und den Stil; ihre Felder nehmen `AUTH_FIELD` aus `components/auth/auth-field.ts`, die Fläche der Seite mit heller Kante, denn diese Seiten sind eine Fläche, und ein gefülltes Feld wirkte schwerer als das Formular. Die Komponentengalerie im Entwicklungsmodus zeigt alle fünf Stile in Hell und Dunkel.
+Formularfelder stammen aus `components/ui`: `Input`, `Textarea`, `SelectTrigger`, `NativeSelect`, `Button`, `Checkbox` und `Switch`. Eigene Combobox-Auslöser verwenden `control-styles.ts`. Gefüllte Flächen, weiche 2px-Ränder, Tastaturfokus sowie Fehler- und deaktivierte Zustände folgen dem aktiven Stil; Seiten-Stylesheets dürfen nicht alle untergeordneten Eingabefelder überschreiben. Standardfelder und Aktionen sind auf dem Desktop 40px hoch, mit ausdrücklich kompakten/großen Varianten und 44px-Touch-Zielen.
+
+Anmeldung und Registrierung beachten das gewählte Theme und den Stil; ihre Felder nehmen `AUTH_FIELD` aus `components/auth/auth-field.ts`, die Fläche der Seite mit heller Kante, denn diese Seiten sind eine Fläche, und ein gefülltes Feld wirkte schwerer als das Formular. Die Komponentengalerie im Entwicklungsmodus zeigt alle fünf Stile in Hell und Dunkel.
 
 Personen und Organisationen verwenden `EntityAvatar`: Fotos werden kreisförmig
 zugeschnitten; Initialen auf einer stabilen Farbe dienen als Ersatz. Agenten

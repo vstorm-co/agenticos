@@ -165,6 +165,7 @@ pulls four: the backend (about 580 MB compressed), the frontend, PostgreSQL with
 pgvector and Valkey (about 320 MB together), so about 1 GB to download and about
 3.9 GB on disk in Docker's containerd image store. The 5–15 minutes is that
 download over a 10–100 Mbit/s connection, plus unpacking and the first start.
+
 When the runtime is missing, its pinned installer adds 460–600 MB to download,
 depending on the platform, and an installed Docker Desktop takes about 2.5 GB
 (2.4 GB measured for Docker Desktop 4.61 on macOS). Update the figures when the image list or the pinned
@@ -282,7 +283,9 @@ On macOS, links that request a new window, including **Open in a New Window**, o
 On macOS the console's sidebar holds the traffic lights and drags the window, the
 window remembers its size and place, and closing it keeps the app in the menu bar.
 The menu bar has File, Edit, View (Toggle Sidebar `⌃⌘S`, and Actual Size, Zoom In and Zoom Out on `⌘0`, `⌘=` and `⌘-`), Go (`⌘1`-`⌘5`, `⌘[` and `⌘]`) and Window; a tray
-menu does the same on Windows and Linux. Native notifications carry Approve and
+menu does the same on Windows and Linux.
+
+Native notifications carry Approve and
 Reject for a waiting approval, and the Dock or taskbar shows how many are waiting.
 **Settings → Desktop app** opens the app at login, keeps it running with the window
 closed, and turns the badge on or off.

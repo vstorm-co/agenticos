@@ -1,5 +1,5 @@
 ---
-source_sha: "6e7b366f6083"
+source_sha: "fcbd81b66e33"
 ---
 
 # Die Desktop-App { #the-desktop-app }
@@ -178,7 +178,9 @@ Images. Der lokale Stack lädt vier: das Backend (etwa 580 MB komprimiert), das
 Frontend, PostgreSQL mit pgvector und Valkey (zusammen etwa 320 MB), also etwa
 1 GB Download und etwa 3,9 GB auf der Festplatte im containerd-Image-Speicher von
 Docker. Die 5–15 Minuten sind dieser Download über eine Verbindung mit
-10–100 Mbit/s, dazu Entpacken und der erste Start. Fehlt die Laufzeitumgebung,
+10–100 Mbit/s, dazu Entpacken und der erste Start.
+
+Fehlt die Laufzeitumgebung,
 kommen mit ihrem festgelegten Installer je nach Plattform 460–600 MB Download
 hinzu, und ein installiertes Docker Desktop belegt etwa 2,5 GB (2,4 GB gemessen
 für Docker Desktop 4.61 unter macOS). Aktualisieren Sie die Zahlen, wenn sich die
@@ -298,7 +300,9 @@ Unter macOS öffnen Links, die ein neues Fenster anfordern, einschließlich **In
 Auf macOS trägt die Seitenleiste der Konsole die Fensterknöpfe und zieht das
 Fenster, das Fenster merkt sich Größe und Position, und Schließen lässt die App in
 der Menüleiste. Die Menüleiste hat File, Edit, View (Toggle Sidebar `⌃⌘S` sowie Actual Size, Zoom In und Zoom Out auf `⌘0`, `⌘=` und `⌘-`), Go (`⌘1`-`⌘5`, `⌘[` und `⌘]`)
-und Window; ein Tray-Menü tut dasselbe auf Windows und Linux. Native
+und Window; ein Tray-Menü tut dasselbe auf Windows und Linux.
+
+Native
 Benachrichtigungen tragen Approve und Reject für eine wartende Freigabe, und Dock
 oder Taskleiste zeigen, wie viele warten. **Einstellungen → Desktop-App** öffnet
 die App bei der Anmeldung, hält sie bei geschlossenem Fenster am Laufen und schaltet

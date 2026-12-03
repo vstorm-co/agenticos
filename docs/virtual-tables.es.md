@@ -1,5 +1,5 @@
 ---
-source_sha: "8fb7e57329af"
+source_sha: "654c29b9b67e"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -33,9 +33,15 @@ Los tipos de columna `user` y `agent` hacen referencia a un miembro de la organi
 
 **Plantillas de documentos** en un campo Markdown abre la biblioteca de esa columna. Guarda el documento actual, personaliza una plantilla inicial, edita o elimina plantillas con nombre y elige una predeterminada. Esta completa automáticamente los registros nuevos; editarla no reescribe los documentos existentes. Cada columna admite hasta 10 plantillas con un total de 100.000 caracteres. Las propiedades normales del registro aparecen encima del contenido de los documentos en el panel del registro.
 
-Seleccionar registros muestra una barra flotante en la parte inferior de la cuadrícula, sin desplazarla: cuántos registros hay seleccionados, un control que borra la selección y **Eliminar**. Escape también borra la selección, salvo que antes lo atienda un menú, un diálogo o un campo en el que estés escribiendo. La primera columna numera las filas; en una tabla que puedes editar, el número de una fila se convierte en su casilla al señalar la fila, y en cuanto marcas una, todas las filas muestran la suya. El botón para abrir el registro permanece junto a ella, incluso al desplazar horizontalmente la tabla, y en el escritorio aparece al pasar el puntero. Todos los paneles de registros muestran las fechas y los autores de creación y actualización, con avatares. Los paneles laterales empiezan en Preview y los documentos a página completa en Write. Cada encabezado de columna lleva el icono de su tipo, también las columnas del sistema, y el selector de vistas muestra cuántos registros contiene la vista.
+Seleccionar registros muestra una barra flotante en la parte inferior de la cuadrícula, sin desplazarla: cuántos registros hay seleccionados, un control que borra la selección y **Eliminar**. Escape también borra la selección, salvo que antes lo atienda un menú, un diálogo o un campo en el que estés escribiendo.
 
-La fila bajo los registros muestra **Calcular** en cada columna. Elige en su menú qué calcula: **Recuento**, **Vacíos** y **Rellenos** para cualquier columna, **Marcados** y **Sin marcar** para una columna sí/no, y **Suma**, **Promedio**, **Mín** y **Máx** para un número, un entero o un rollup, escritos como las celdas de la columna. La cuadrícula carga los registros por páginas a medida que te desplazas, así que una cifra abarca los registros cargados hasta ahora: hasta que se cargan todos los registros que coinciden, la cifra aparece subrayada con puntos, y su descripción emergente y su menú indican cuántos registros abarca. Las elecciones se recuerdan por tabla y vista en este navegador; no se guardan con la vista, y quienes comparten la vista eligen las suyas.
+La primera columna numera las filas; en una tabla que puedes editar, el número de una fila se convierte en su casilla al señalar la fila, y en cuanto marcas una, todas las filas muestran la suya. El botón para abrir el registro permanece junto a ella, incluso al desplazar horizontalmente la tabla, y en el escritorio aparece al pasar el puntero.
+
+Todos los paneles de registros muestran las fechas y los autores de creación y actualización, con avatares. Los paneles laterales empiezan en Preview y los documentos a página completa en Write. Cada encabezado de columna lleva el icono de su tipo, también las columnas del sistema, y el selector de vistas muestra cuántos registros contiene la vista.
+
+La fila bajo los registros muestra **Calcular** en cada columna. Elige en su menú qué calcula: **Recuento**, **Vacíos** y **Rellenos** para cualquier columna, **Marcados** y **Sin marcar** para una columna sí/no, y **Suma**, **Promedio**, **Mín** y **Máx** para un número, un entero o un rollup, escritos como las celdas de la columna.
+
+La cuadrícula carga los registros por páginas a medida que te desplazas, así que una cifra abarca los registros cargados hasta ahora: hasta que se cargan todos los registros que coinciden, la cifra aparece subrayada con puntos, y su descripción emergente y su menú indican cuántos registros abarca. Las elecciones se recuerdan por tabla y vista en este navegador; no se guardan con la vista, y quienes comparten la vista eligen las suyas.
 
 ## Clientes externos { #external-clients }
 

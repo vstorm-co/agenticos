@@ -262,6 +262,7 @@ and an agent shows its face. Pills at the end of the header say what is worth se
 a glance: **Active** or **Paused** on a trigger that starts runs by itself, once a
 version is published; **N rules** on an If or a Filter with more than one rule; a
 loop's step count; and **Added**, **Removed** or **Changed** when you compare versions.
+
 A step whose one output leads nowhere yet ends with an **Add step** row, which opens
 the step picker and wires the step you pick after it. Connections run at right angles
 with rounded corners and end in an arrowhead; a branch's wire is told apart by its

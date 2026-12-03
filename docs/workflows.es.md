@@ -1,5 +1,5 @@
 ---
-source_sha: "07fe1f962d86"
+source_sha: "46dbe9c5ce36"
 ---
 
 # Workflows { #workflows }
@@ -281,7 +281,9 @@ y un agente muestra su cara. Las píldoras al final de la cabecera dicen lo que 
 ver de un vistazo: **Active** o **Paused** en un disparador que inicia ejecuciones por sí
 solo, una vez publicada una versión; **N rules** en un If o un Filter con más de una
 regla; el número de pasos de un bucle; y **Added**, **Removed** o **Changed** al
-comparar versiones. Un paso cuya única salida aún no lleva a ninguna parte termina con
+comparar versiones.
+
+Un paso cuya única salida aún no lleva a ninguna parte termina con
 una fila **Add step**, que abre el selector de pasos y conecta detrás el paso elegido.
 Las conexiones van en ángulo recto con esquinas redondeadas y terminan en una punta de
 flecha; una rama se distingue por la etiqueta de su línea.

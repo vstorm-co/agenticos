@@ -1,5 +1,5 @@
 ---
-source_sha: "07fe1f962d86"
+source_sha: "46dbe9c5ce36"
 ---
 
 # Workflows { #workflows }
@@ -269,7 +269,9 @@ agent pokazuje swoją twarz. Plakietki na końcu nagłówka mówią to, co warto
 razu: **Aktywny** albo **Wstrzymany** (Active, Paused) na wyzwalaczu, który sam
 uruchamia runy, gdy wersja jest opublikowana; **N reguł** na If albo Filter z więcej
 niż jedną regułą; liczba kroków pętli; oraz **Dodany**, **Usunięty** albo **Zmieniony**
-przy porównywaniu wersji. Krok, którego jedyne wyjście jeszcze nigdzie nie prowadzi,
+przy porównywaniu wersji.
+
+Krok, którego jedyne wyjście jeszcze nigdzie nie prowadzi,
 kończy się wierszem **Dodaj krok** (Add step), który otwiera wybór kroku i łączy
 wybrany krok za nim. Połączenia biegną pod kątem prostym z zaokrąglonymi narożnikami i
 kończą się grotem strzałki; gałąź rozpoznasz po etykiecie na jej linii.

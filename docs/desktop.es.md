@@ -1,5 +1,5 @@
 ---
-source_sha: "6e7b366f6083"
+source_sha: "fcbd81b66e33"
 ---
 
 # La app de escritorio { #the-desktop-app }
@@ -176,7 +176,9 @@ publicadas. El stack local descarga cuatro: el backend (unos 580 MB comprimido),
 el frontend, PostgreSQL con pgvector y Valkey (unos 320 MB en total), es decir,
 alrededor de 1 GB de descarga y unos 3,9 GB en disco en el almacén de imágenes
 containerd de Docker. Los 5–15 minutos son esa descarga con una conexión de
-10–100 Mbit/s, más la descompresión y el primer arranque. Si falta el entorno de
+10–100 Mbit/s, más la descompresión y el primer arranque.
+
+Si falta el entorno de
 ejecución, su instalador fijado añade 460–600 MB de descarga según la plataforma,
 y Docker Desktop instalado ocupa unos 2,5 GB (2,4 GB medidos con Docker Desktop
 4.61 en macOS). Actualiza las cifras cuando cambie la lista de imágenes o el
@@ -301,7 +303,9 @@ En macOS, los enlaces que solicitan una ventana nueva, también mediante **Abrir
 En macOS la barra lateral de la consola lleva los botones de la ventana y la
 arrastra, la ventana recuerda su tamaño y posición, y cerrarla deja la app en la
 barra de menús. La barra de menús tiene File, Edit, View (Toggle Sidebar `⌃⌘S`, y Actual Size, Zoom In y Zoom Out en `⌘0`, `⌘=` y `⌘-`), Go (`⌘1`-`⌘5`, `⌘[` y
-`⌘]`) y Window; un menú de bandeja hace lo mismo en Windows y Linux. Las
+`⌘]`) y Window; un menú de bandeja hace lo mismo en Windows y Linux.
+
+Las
 notificaciones nativas llevan Approve y Reject para una aprobación pendiente, y el
 Dock o la barra de tareas muestra cuántas esperan. **Ajustes → App de escritorio**
 abre la app al iniciar sesión, la mantiene con la ventana cerrada y activa o

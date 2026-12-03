@@ -1,5 +1,5 @@
 ---
-source_sha: "8fb7e57329af"
+source_sha: "654c29b9b67e"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -32,9 +32,15 @@ Typy kolumn `user` i `agent` wskazują jednego członka organizacji lub dostępn
 
 **Szablony dokumentów** w polu Markdown otwierają bibliotekę tej kolumny. Zapisz bieżący dokument, dostosuj gotowy szablon, edytuj lub usuń nazwane szablony i wybierz domyślny. Domyślny szablon automatycznie uzupełnia nowe rekordy; jego edycja nie zmienia istniejących dokumentów. Każda kolumna mieści do 10 szablonów o łącznej długości do 100 000 znaków. Zwykłe właściwości rekordu są pokazywane nad treścią dokumentów w panelu rekordu.
 
-Zaznaczanie rekordów pokazuje u dołu tabeli pływający pasek, który jej nie przesuwa: liczbę zaznaczonych rekordów, przycisk czyszczący zaznaczenie i **Usuń**. Zaznaczenie czyści też Escape, chyba że wcześniej obsłuży go otwarte menu, okno dialogowe albo pole, w którym piszesz. Pierwsza kolumna numeruje wiersze; w tabeli, którą możesz edytować, numer wiersza zamienia się w jego pole zaznaczenia, gdy wskażesz wiersz, a gdy zaznaczysz choć jeden, pola widać przy wszystkich. Przycisk otwierania rekordu pozostaje przypięty obok, także po przewinięciu tabeli w poziomie, a na komputerze pojawia się po najechaniu. Każdy panel rekordu pokazuje daty i autorów utworzenia oraz ostatniej zmiany, wraz z avatarami. Panel boczny rozpoczyna w trybie Preview, a dokument na pełnej stronie w Write. Każdy nagłówek kolumny ma ikonę jej typu, także kolumny systemowe, a wybór widoku pokazuje, ile rekordów widok obejmuje.
+Zaznaczanie rekordów pokazuje u dołu tabeli pływający pasek, który jej nie przesuwa: liczbę zaznaczonych rekordów, przycisk czyszczący zaznaczenie i **Usuń**. Zaznaczenie czyści też Escape, chyba że wcześniej obsłuży go otwarte menu, okno dialogowe albo pole, w którym piszesz.
 
-Wiersz pod rekordami ma w każdej kolumnie napis **Oblicz**. Z jego menu wybierz, co ma liczyć: **Liczba**, **Puste** i **Wypełnione** dla każdej kolumny, **Zaznaczone** i **Niezaznaczone** dla kolumny tak/nie oraz **Suma**, **Średnia**, **Min** i **Maks** dla liczby, liczby całkowitej albo rollupu, zapisane tak jak komórki tej kolumny. Tabela wczytuje rekordy stronami w miarę przewijania, więc wynik obejmuje rekordy wczytane do tej pory: dopóki nie wczyta wszystkich pasujących, wynik jest podkreślony kropkami, a jego podpowiedź i menu mówią, ilu rekordów dotyczy. Wybory są zapamiętywane dla każdej tabeli i widoku w tej przeglądarce; nie zapisują się w widoku, a inne osoby korzystające z tego widoku wybierają własne.
+Pierwsza kolumna numeruje wiersze; w tabeli, którą możesz edytować, numer wiersza zamienia się w jego pole zaznaczenia, gdy wskażesz wiersz, a gdy zaznaczysz choć jeden, pola widać przy wszystkich. Przycisk otwierania rekordu pozostaje przypięty obok, także po przewinięciu tabeli w poziomie, a na komputerze pojawia się po najechaniu.
+
+Każdy panel rekordu pokazuje daty i autorów utworzenia oraz ostatniej zmiany, wraz z avatarami. Panel boczny rozpoczyna w trybie Preview, a dokument na pełnej stronie w Write. Każdy nagłówek kolumny ma ikonę jej typu, także kolumny systemowe, a wybór widoku pokazuje, ile rekordów widok obejmuje.
+
+Wiersz pod rekordami ma w każdej kolumnie napis **Oblicz**. Z jego menu wybierz, co ma liczyć: **Liczba**, **Puste** i **Wypełnione** dla każdej kolumny, **Zaznaczone** i **Niezaznaczone** dla kolumny tak/nie oraz **Suma**, **Średnia**, **Min** i **Maks** dla liczby, liczby całkowitej albo rollupu, zapisane tak jak komórki tej kolumny.
+
+Tabela wczytuje rekordy stronami w miarę przewijania, więc wynik obejmuje rekordy wczytane do tej pory: dopóki nie wczyta wszystkich pasujących, wynik jest podkreślony kropkami, a jego podpowiedź i menu mówią, ilu rekordów dotyczy. Wybory są zapamiętywane dla każdej tabeli i widoku w tej przeglądarce; nie zapisują się w widoku, a inne osoby korzystające z tego widoku wybierają własne.
 
 ## Klienci zewnętrzni { #external-clients }
 
