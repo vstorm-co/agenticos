@@ -1,5 +1,5 @@
 ---
-source_sha: "7efffb6e0adf"
+source_sha: "055ae1ddd895"
 ---
 
 # La app del móvil { #the-phone-app }
@@ -206,6 +206,14 @@ mensaje nuevo. Con la app bloqueada no se adjunta nada.
 - **Un título que sigue a la vista.** Cuando el título de una página sube por
   debajo de la barra superior, la barra lo muestra. Un interruptor da una vibración
   bajo el dedo al cambiar.
+- **Menú deslizando.** Desliza desde el borde izquierdo para abrir la
+  navegación y de vuelta para cerrarla. El lienzo de workflows y todo lo que está
+  desplazado hacia un lado conservan su propio arrastre.
+- **Botones redondos y hojas.** Los botones de la barra superior son redondos y
+  flotan sobre la página, y su borde aparece solo cuando la página pasa por
+  debajo. Una hoja tiene el botón de cerrar a la izquierda y el título centrado.
+  Toca la línea sobre una respuesta, como «Worked for 12s · 3 steps», para abrir
+  sus pasos en una hoja, sobre una línea de tiempo.
 
 El formulario de acceso y el chat se ajustan al área visible sobre el teclado,
 incluidas la barra de estado y la zona de gestos. Los controles táctiles mantienen

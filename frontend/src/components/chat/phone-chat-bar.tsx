@@ -5,11 +5,9 @@ import { useTranslations } from "next-intl";
 
 import { useConversations } from "@/hooks";
 import { useUnreadNotificationCount } from "@/hooks/use-notifications";
+import { ROUND_CHROME } from "@/components/ui/control-styles";
 import { cn } from "@/lib/utils";
 import { useChatSidebarStore, useSidebarStore } from "@/stores";
-
-const ROUND =
-  "bg-background/80 text-foreground pointer-events-auto inline-flex size-11 items-center justify-center rounded-full border border-foreground/[0.06] shadow-sm backdrop-blur-md [&_svg]:size-5";
 
 /**
  * The chat's top on a phone: no bar, a few buttons floating over the
@@ -37,7 +35,7 @@ export function PhoneChatBar() {
           type="button"
           onClick={toggleMenu}
           aria-label={t("toggleMenu")}
-          className={cn(ROUND, "relative")}
+          className={cn(ROUND_CHROME, "relative")}
         >
           <Menu aria-hidden />
           {unread.count > 0 && (
@@ -49,7 +47,7 @@ export function PhoneChatBar() {
         </button>
         <div
           className={cn(
-            ROUND,
+            ROUND_CHROME,
             "h-auto w-auto gap-1 p-1 [&>button]:inline-flex [&>button]:size-11 [&>button]:items-center [&>button]:justify-center [&>button]:rounded-full",
           )}
         >

@@ -49,6 +49,21 @@ describe("MobileHeader", () => {
     scrolled.title = null;
   });
 
+  it("draws its edge only once the page runs under it", () => {
+    pathname.current = "/agents";
+    const { container, rerender } = mount();
+    expect(container.querySelector("header")).toHaveClass("border-transparent");
+
+    scrolled.title = "Agents";
+    rerender(
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <MobileHeader />
+      </NextIntlClientProvider>,
+    );
+    expect(container.querySelector("header")).toHaveClass("border-border");
+    scrolled.title = null;
+  });
+
   it("offers no conversation list away from the chat", () => {
     pathname.current = "/agents";
     mount();

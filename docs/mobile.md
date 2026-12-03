@@ -193,6 +193,14 @@ while the app is locked.
   browser's previous, next and Done bar; drag the page to put it away.
 - **A title that stays in view.** Once a page's title scrolls up under the top
   bar, the bar shows it. A switch ticks under the finger as it flips.
+- **Swipe for the menu.** Swipe in from the left edge to open the navigation,
+  and swipe it back to close it. The workflow canvas and anything scrolled
+  sideways keep their own drag.
+- **Round buttons and sheets.** The top bar's buttons are round and float over
+  the page, and its edge shows only once the page runs under it. A sheet has its
+  close button on the left and its title centred. Tap the line above an answer,
+  such as "Worked for 12s · 3 steps", to open its steps in a sheet, on a
+  timeline.
 
 The sign-in form and chat fit the visible area above the keyboard, including
 the status bar and home indicator. Touch controls keep a full tap target even

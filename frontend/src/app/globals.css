@@ -3014,6 +3014,23 @@ body .tour-spotlight {
     border-radius: 999px;
     background: var(--color-border);
   }
+
+  /* A phone sheet's bar reads like the system's own: a round close button on
+     the leading side and the title centred, as the composer's sheet draws it. */
+  .console-dialog[data-mobile-presentation="sheet"] > [data-slot="dialog-close"] {
+    top: 0.75rem;
+    right: auto;
+    left: 0.75rem;
+    border-radius: 999px;
+    background: var(--color-muted);
+    color: var(--color-foreground);
+  }
+  .console-dialog[data-mobile-presentation="sheet"] [data-slot="dialog-header"] {
+    min-height: 2.25rem;
+    justify-content: center;
+    padding-inline: 2.75rem;
+    text-align: center;
+  }
 }
 
 /* Sonner's default palette follows its own theme; these roles also follow a

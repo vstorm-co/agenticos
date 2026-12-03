@@ -23,6 +23,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 - The iPhone app draws its status bar, keyboard and system sheets in the console's theme, so a dark console on a light phone no longer has dark text on a dark status bar. A tap on the status bar scrolls the page back to the top, the keyboard opens without the browser's previous, next and Done bar, and dragging the page puts the keyboard away.
 - On a phone, a page's title moves into the top bar once it scrolls up under it, and in the phone apps a switch ticks under the finger as it flips.
+- On a phone, a swipe in from the left edge opens the navigation and a swipe back closes it. The top bar's buttons are round and float over the page, sheets put a round close button on the left and centre their title, and the line above an answer opens its steps in a sheet, on a timeline.
 
 ### Changed
 

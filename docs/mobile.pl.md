@@ -1,5 +1,5 @@
 ---
-source_sha: "7efffb6e0adf"
+source_sha: "055ae1ddd895"
 ---
 
 # Aplikacja na telefon { #the-phone-app }
@@ -201,6 +201,14 @@ nie jest dołączane, gdy aplikacja jest zablokowana.
   schować.
 - **Tytuł zawsze widoczny.** Gdy tytuł strony zjedzie pod górny pasek, pasek go
   pokazuje. Przełącznik daje wibrację pod palcem, gdy się przestawia.
+- **Menu przesunięciem palca.** Przesuń palcem od lewej krawędzi, żeby otworzyć
+  nawigację, i z powrotem, żeby ją zamknąć. Kanwa workflow i wszystko, co jest
+  przewinięte w bok, zachowują własne przeciąganie.
+- **Okrągłe przyciski i arkusze.** Przyciski górnego paska są okrągłe i unoszą się
+  nad stroną, a krawędź paska pojawia się dopiero, gdy strona pod niego wjedzie.
+  Arkusz ma przycisk zamknięcia po lewej i tytuł na środku. Stuknij linię nad
+  odpowiedzią, np. „Worked for 12s · 3 steps”, żeby otworzyć jej kroki w arkuszu,
+  na osi czasu.
 
 Formularz logowania i czat mieszczą się nad klawiaturą, z uwzględnieniem paska
 stanu i wskaźnika gestów. Przyciski zachowują pełne pole dotyku także przy małych

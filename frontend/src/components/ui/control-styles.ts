@@ -68,3 +68,10 @@ export const TAB_TRIGGER = `${CONTROL_FOCUS} touch:min-h-10 inline-flex min-h-9 
 
 /** Primary destinations and recent projects share one navigation rhythm and selection. */
 export const SIDEBAR_NAV_LINK = `${CONTROL_FOCUS} sidebar-nav-link touch:min-h-10 relative flex h-9 shrink-0 items-center rounded-lg text-sm font-normal text-foreground/80 transition-colors duration-[var(--duration-fast)] focus-visible:-outline-offset-2 hover:bg-foreground/5 hover:text-foreground aria-[current=page]:bg-accent aria-[current=page]:font-medium aria-[current=page]:text-foreground aria-[current=page]:hover:bg-accent`;
+
+/**
+ * A phone's chrome buttons: round, frosted and floating, as a phone's own apps
+ * draw the controls over their content. A group shares one pill of them.
+ */
+export const ROUND_CHROME =
+  "bg-background/80 text-foreground pointer-events-auto inline-flex size-11 items-center justify-center rounded-full border border-foreground/[0.06] shadow-sm backdrop-blur-md [&_svg]:size-5";

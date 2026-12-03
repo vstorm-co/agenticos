@@ -40,6 +40,8 @@ interface NotificationBellProps {
   /** The sidebar row (icon, label, badge) above `md`; a bare icon below it,
    * where `MobileHeader` has no room for a labelled row. */
   variant?: "row" | "icon";
+  /** Restyles the icon variant's button, such as the phone bar's round one. */
+  className?: string;
 }
 
 /**
@@ -52,7 +54,7 @@ interface NotificationBellProps {
  * corner of a sidebar is a thing nobody sees, and this is the one control in
  * the console whose job is to be noticed without being looked at.
  */
-export function NotificationBell({ variant = "row" }: NotificationBellProps) {
+export function NotificationBell({ variant = "row", className }: NotificationBellProps) {
   const [open, setOpen] = useState(false);
   const phone = useSyncExternalStore(subscribeToViewport, isPhoneViewport, () => false);
   const t = useTranslations("nav");
@@ -88,7 +90,10 @@ export function NotificationBell({ variant = "row" }: NotificationBellProps) {
         label={label}
         size={36}
         variant="dot"
-        className="text-muted-foreground hover:text-foreground touch-hit shrink-0 rounded-lg"
+        className={cn(
+          "text-muted-foreground hover:text-foreground touch-hit shrink-0 rounded-lg",
+          className,
+        )}
       />
     );
   const panel = (

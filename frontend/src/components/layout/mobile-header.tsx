@@ -21,7 +21,7 @@ import { usePathname } from "next/navigation";
 
 import { BrandLink } from "@/components/layout/brand-link";
 import { NotificationBell } from "@/components/layout/notification-bell";
-import { Button } from "@/components/ui";
+import { ROUND_CHROME } from "@/components/ui/control-styles";
 import { useAssistant } from "@/hooks/use-assistant";
 import { useScrolledTitle } from "@/hooks/use-scrolled-title";
 import { pageOf } from "@/lib/assistant-bubbles";
@@ -45,11 +45,17 @@ export function MobileHeader() {
   if (onChat) return null;
 
   return (
-    <header className="bg-background sticky top-0 z-40 flex h-12 w-full shrink-0 items-center gap-1 border-b px-3 md:hidden">
-      <Button variant="ghost" size="sm" className="touch-hit size-9 p-0" onClick={toggle}>
-        <Menu className="h-5 w-5" />
+    <header
+      className={cn(
+        "bg-background sticky top-0 z-40 flex h-14 w-full shrink-0 items-center gap-2 border-b border-transparent px-3 transition-colors duration-[var(--duration-fast)] md:hidden",
+        // The bar's edge shows once the page runs under it, as a phone's own bars do.
+        title !== null && "border-border",
+      )}
+    >
+      <button type="button" className={cn(ROUND_CHROME, "size-10")} onClick={toggle}>
+        <Menu aria-hidden />
         <span className="sr-only">{t("toggleMenu")}</span>
-      </Button>
+      </button>
       {/* The brand gives way to the page's title once that has scrolled up
           under the bar, centred as a navigation bar's title is. */}
       <div
@@ -73,7 +79,7 @@ export function MobileHeader() {
       </p>
       <div className="ml-auto flex items-center gap-1">
         {hasArchitect && <span aria-hidden data-architect-slot className="size-11 shrink-0" />}
-        <NotificationBell variant="icon" />
+        <NotificationBell variant="icon" className={cn(ROUND_CHROME, "size-10")} />
       </div>
     </header>
   );

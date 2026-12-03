@@ -1,5 +1,5 @@
 ---
-source_sha: "7efffb6e0adf"
+source_sha: "055ae1ddd895"
 ---
 
 # Die Telefon-App { #the-phone-app }
@@ -209,6 +209,14 @@ Solange die App gesperrt ist, wird nichts angehängt.
 - **Ein Titel, der sichtbar bleibt.** Sobald der Titel einer Seite unter die obere
   Leiste scrollt, zeigt die Leiste ihn an. Ein Schalter gibt beim Umlegen ein
   haptisches Tippen.
+- **Menü per Wischen.** Wische vom linken Rand herein, um die Navigation zu
+  öffnen, und zurück, um sie zu schließen. Der Workflow-Canvas und alles, was
+  seitlich gescrollt ist, behalten ihr eigenes Ziehen.
+- **Runde Schaltflächen und Sheets.** Die Schaltflächen der oberen Leiste sind
+  rund und schweben über der Seite; ihre Kante erscheint erst, wenn die Seite
+  darunter läuft. Ein Sheet hat die Schließen-Schaltfläche links und den Titel in
+  der Mitte. Tippe auf die Zeile über einer Antwort, etwa „Worked for 12s · 3
+  steps“, um ihre Schritte in einem Sheet auf einer Zeitleiste zu öffnen.
 
 Anmeldeformular und Chat passen in den sichtbaren Bereich über der Tastatur,
 einschließlich Statusleiste und Gestenanzeige. Touch-Bedienelemente behalten auch

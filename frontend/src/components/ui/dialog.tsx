@@ -144,6 +144,7 @@ const DialogContent = React.forwardRef<
         >
           {children}
           <DialogPrimitive.Close
+            data-slot="dialog-close"
             disabled={!dismissible}
             className="text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:ring-ring pressable-icon touch-hit absolute top-2.5 right-2.5 flex size-9 touch-manipulation items-center justify-center rounded-lg transition-colors duration-150 focus:outline-none focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-50"
           >
@@ -160,6 +161,7 @@ DialogContent.displayName = DialogPrimitive.Content.displayName;
 function DialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
+      data-slot="dialog-header"
       // Clear of the close button in the corner, which a long title ran under.
       // One unprefixed class, so a caller's own padding replaces it whole.
       className={cn(
@@ -189,6 +191,7 @@ const DialogTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Title
     ref={ref}
+    data-slot="dialog-title"
     className={cn(
       "min-w-0 text-base leading-tight font-semibold tracking-tight break-words sm:text-xl",
       className,
@@ -204,6 +207,7 @@ const DialogDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Description
     ref={ref}
+    data-slot="dialog-description"
     className={cn("text-muted-foreground text-sm leading-relaxed", className)}
     {...props}
   />
