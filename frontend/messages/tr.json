@@ -9312,7 +9312,15 @@
       },
       "workflow-python-actions": {
         "title": "Python’dan araç çağırın",
-        "body": "Kullanılabilir MCP araçlarını ve iş akışı eylemlerini ad alanlarıyla doğrudan çağırmak için Eylemlerle Python seçin. Her çağrının kendi onayları ve yürütme kaydı vardır."
+        "body": "Araçları ad alanları üzerinden çağırmak için Eylemlerle Python adımını açın. Yeniden kullanılabilir çağrılar için İşlev bağla, daha büyük bir betik düzenleyicisi için Tam görünüm seçeneğini kullanın."
+      },
+      "workflow-python-bind-function": {
+        "title": "İşlev bağla",
+        "body": "Bir eylem seçin, ona bir Python adı verin ve sabit ayarlarını yapılandırın."
+      },
+      "workflow-python-full-view": {
+        "title": "Tam görünüm",
+        "body": "Aynı betiği satır numaralarıyla daha geniş bir görünümde açın."
       },
       "chat-coding-settings": {
         "body": "Yüklü kodlama agent’ından bir model ve akıl yürütme düzeyi seçin. Seçimler bu konuşmaya özeldir; boş bırakırsanız kodlama agent’ının kendi ayarları kullanılır.",

@@ -6317,7 +6317,15 @@
       },
       "workflow-python-actions": {
         "title": "Tools aus Python aufrufen",
-        "body": "Wähle Python mit Aktionen, um verfügbare MCP-Tools und Workflow-Aktionen direkt über ihren Namensraum aufzurufen. Jeder Aufruf hat eigene Freigaben und einen eigenen Ausführungseintrag."
+        "body": "Öffne einen Schritt vom Typ „Python mit Aktionen“, um Tools über ihren Namensraum aufzurufen. Mit „Funktion binden“ richtest du wiederverwendbare Aufrufe ein. „Vollansicht“ öffnet einen größeren Skripteditor."
+      },
+      "workflow-python-bind-function": {
+        "title": "Funktion binden",
+        "body": "Wähle eine Aktion, gib ihr einen Python-Namen und lege ihre festen Einstellungen fest."
+      },
+      "workflow-python-full-view": {
+        "title": "Vollansicht",
+        "body": "Öffne dasselbe Skript in einer größeren Ansicht mit Zeilennummern."
       },
       "improvement-check": {
         "title": "Prüfung",

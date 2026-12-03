@@ -6650,7 +6650,15 @@
       },
       "workflow-python-actions": {
         "title": "Chamar ferramentas a partir do Python",
-        "body": "Escolha Python com ações para chamar diretamente as ferramentas MCP e as ações do fluxo pelo espaço de nomes. Cada chamada tem as suas próprias aprovações e o seu registo de execução."
+        "body": "Abra uma etapa Python com ações para chamar ferramentas pelo espaço de nomes. Use «Associar função» para configurar chamadas reutilizáveis e «Vista completa» para abrir um editor de scripts maior."
+      },
+      "workflow-python-bind-function": {
+        "title": "Associar função",
+        "body": "Escolha uma ação, dê-lhe um nome Python e configure as suas opções fixas."
+      },
+      "workflow-python-full-view": {
+        "title": "Vista completa",
+        "body": "Abra o mesmo script numa vista maior com números de linha."
       },
       "project-resources": {
         "title": "Reunir recursos relacionados",

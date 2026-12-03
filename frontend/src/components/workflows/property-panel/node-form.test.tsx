@@ -854,8 +854,10 @@ describe("NodeForm sections", () => {
     for (const invalid of ["print", "workflow__mcp_call", "step__lookup", "mcp__search"]) {
       fireEvent.change(name, { target: { value: invalid } });
       expect(add).toBeDisabled();
+      expect(name).toHaveAccessibleDescription(/names beginning with workflow__/i);
     }
     fireEvent.change(name, { target: { value: "mcp_call" } });
+    expect(name).not.toHaveAccessibleDescription();
     name.focus();
     await userEvent.tab();
     expect(add).toHaveFocus();

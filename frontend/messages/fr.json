@@ -6534,7 +6534,15 @@
       },
       "workflow-python-actions": {
         "title": "Appeler des outils depuis Python",
-        "body": "Choisissez Python avec actions pour appeler directement les outils MCP et les actions du processus par leur espace de noms. Chaque appel a ses propres approbations et son propre historique d’exécution."
+        "body": "Ouvrez une étape Python avec actions pour appeler des outils par leur espace de noms. Utilisez « Lier une fonction » pour préparer des appels réutilisables et « Vue agrandie » pour agrandir l’éditeur de script."
+      },
+      "workflow-python-bind-function": {
+        "title": "Lier une fonction",
+        "body": "Choisissez une action, donnez-lui un nom Python et configurez ses paramètres fixes."
+      },
+      "workflow-python-full-view": {
+        "title": "Vue agrandie",
+        "body": "Ouvrez le même script dans une vue agrandie avec les numéros de ligne."
       },
       "project-resources": {
         "title": "Regrouper les ressources liées",

@@ -6438,7 +6438,15 @@
       },
       "workflow-python-actions": {
         "title": "Call tools from Python",
-        "body": "Choose Python with actions to call available MCP tools and workflow actions directly by namespace. Each call has its own approvals and execution record."
+        "body": "Open a Python with actions step to call tools by namespace. Use Bind function to set up reusable calls and Full view to open a larger script editor."
+      },
+      "workflow-python-bind-function": {
+        "title": "Bind function",
+        "body": "Choose an action, give it a Python name, and configure its fixed settings."
+      },
+      "workflow-python-full-view": {
+        "title": "Full view",
+        "body": "Open the same script in a larger view with line numbers."
       },
       "improvement-check": {
         "title": "Check",

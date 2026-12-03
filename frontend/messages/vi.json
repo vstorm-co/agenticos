@@ -6663,7 +6663,15 @@
       },
       "workflow-python-actions": {
         "title": "Gọi công cụ từ Python",
-        "body": "Chọn Python với các thao tác để gọi trực tiếp công cụ MCP và thao tác quy trình theo namespace. Mỗi lần gọi có phê duyệt và bản ghi thực thi riêng."
+        "body": "Mở bước Python với hành động để gọi công cụ theo namespace. Dùng «Liên kết hàm» để thiết lập các lệnh gọi có thể dùng lại và «Chế độ xem đầy đủ» để mở rộng trình chỉnh sửa mã."
+      },
+      "workflow-python-bind-function": {
+        "title": "Liên kết hàm",
+        "body": "Chọn một hành động, đặt tên Python và cấu hình các thiết lập cố định cho hành động đó."
+      },
+      "workflow-python-full-view": {
+        "title": "Chế độ xem đầy đủ",
+        "body": "Mở cùng một đoạn mã trong chế độ xem lớn hơn có số dòng."
       },
       "personal-subscription-accounts": {
         "title": "Tài khoản thuê bao",

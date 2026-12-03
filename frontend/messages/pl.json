@@ -8074,7 +8074,15 @@
       },
       "workflow-python-actions": {
         "title": "Wywołuj narzędzia z Pythona",
-        "body": "Wybierz Python z akcjami, aby wywoływać dostępne narzędzia MCP i akcje przepływu bezpośrednio przez przestrzeń nazw. Każde wywołanie ma własne zatwierdzenia i wpis w historii wykonania."
+        "body": "Otwórz krok „Python z akcjami”, aby wywoływać narzędzia przez ich przestrzenie nazw. Wybierz „Powiąż funkcję”, aby przygotować wywołania wielokrotnego użytku, lub „Pełny widok”, aby powiększyć edytor skryptu."
+      },
+      "workflow-python-bind-function": {
+        "title": "Powiąż funkcję",
+        "body": "Wybierz akcję, nadaj jej nazwę w Pythonie i ustaw jej stałe parametry."
+      },
+      "workflow-python-full-view": {
+        "title": "Pełny widok",
+        "body": "Otwórz ten sam skrypt w większym widoku z numerami wierszy."
       },
       "improvement-check": {
         "title": "Sprawdzenie",

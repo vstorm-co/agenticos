@@ -6650,7 +6650,15 @@
       },
       "workflow-python-actions": {
         "title": "Tools aanroepen vanuit Python",
-        "body": "Kies Python met acties om beschikbare MCP-tools en workflowacties direct via hun naamruimte aan te roepen. Elke aanroep heeft eigen goedkeuringen en een eigen uitvoeringsrecord."
+        "body": "Open een stap Python met acties om tools via hun naamruimte aan te roepen. Kies ‘Functie koppelen’ voor herbruikbare aanroepen en ‘Volledige weergave’ voor een grotere scripteditor."
+      },
+      "workflow-python-bind-function": {
+        "title": "Functie koppelen",
+        "body": "Kies een actie, geef deze een Python-naam en stel de vaste instellingen in."
+      },
+      "workflow-python-full-view": {
+        "title": "Volledige weergave",
+        "body": "Open hetzelfde script in een grotere weergave met regelnummers."
       },
       "project-resources": {
         "title": "Houd gerelateerde bronnen bij elkaar",

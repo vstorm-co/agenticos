@@ -1595,9 +1595,7 @@ function NodeFields({
     <div className="space-y-6">
       {account !== undefined && <PortalAccount account={account} />}
       {!actionAlias && definition.id === "code.python.simple" && (
-        <p className="text-muted-foreground text-xs" data-tour="workflow-python-actions">
-          {t("pythonActionsDiscover")}
-        </p>
+        <p className="text-muted-foreground text-xs">{t("pythonActionsDiscover")}</p>
       )}
       {definition.id === "flow.await_reply" && (
         <ReplyMailboxPicker

@@ -120,8 +120,35 @@ describe("pageKey", () => {
       "workflow-canvas-fullscreen",
       "workflow-step-view",
       "workflow-python-actions",
+      "workflow-python-bind-function",
+      "workflow-python-full-view",
       "workflow-input-contract",
     ]);
+  });
+
+  it("explains Python controls from the canvas and highlights them when the step editor is open", () => {
+    const steps = stepsForPage("/workflows/wf", () => true);
+    expect(steps.find((step) => step.id === "workflow-python-actions")).toMatchObject({
+      target: "workflow-add-step",
+      permission: Perm.workflowsEdit,
+      optional: true,
+    });
+    expect(steps.find((step) => step.id === "workflow-python-bind-function")).toMatchObject({
+      target: "workflow-python-bind-function",
+      permission: Perm.workflowsEdit,
+      optional: true,
+    });
+    expect(
+      stepsForPage("/workflows/wf", (permission) => permission === Perm.workflowsView),
+    ).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "workflow-python-full-view",
+          target: "workflow-python-full-view",
+          optional: true,
+        }),
+      ]),
+    );
   });
   it("collapses every concrete builder route onto the one builder identity", () => {
     expect(pageKey("/agents/abc-123")).toBe(AGENT_BUILDER);
