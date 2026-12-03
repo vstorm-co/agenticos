@@ -34,7 +34,7 @@ export function SourceManager() {
   const [editing, setEditing] = useState<EventSource | "new" | null>(null);
   const [revealed, setRevealed] = useState<EventSourceCreated | null>(null);
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-4">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
       <div data-tour="event-sources-header">
         <PageHeader
           title={t("title")}
