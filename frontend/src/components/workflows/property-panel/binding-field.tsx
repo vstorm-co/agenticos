@@ -207,7 +207,9 @@ export function BindingField({
               <span className="text-muted-foreground"> › {current.extraPath.join(".")}</span>
             )}
           </span>
-          {current !== undefined && (
+          {/* Past a free-form value the type is whatever the run holds there,
+              not the value's own, so `body › title` is not called an object. */}
+          {current !== undefined && current.extraPath.length === 0 && (
             <span className="text-muted-foreground ml-auto shrink-0 text-xs">
               {t(`dataType.${plainType(current.candidate.typeToken)}`)}
             </span>
