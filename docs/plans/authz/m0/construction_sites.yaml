@@ -5,4 +5,1884 @@ meta:
   scope: "One line that matches S-01 (an AuthContext construction or a mention)"
   completeness_search: S-01
 # Read README.md before adding an entry.
-entries: []
+entries:
+  - id: CS-001
+    location:
+      file: backend/app/api/deps.py
+      line: 1541
+      symbol: get_auth_context
+      anchor: "ctx = AuthContext("
+    area: request
+    kind: construction
+    origin: request
+    subject: caller
+    fields_set: [user_id, organization_id, role, is_app_admin]
+    role_source: fresh_member_lookup
+    membership_rechecked: "yes"
+    used_for: [decision, attribution, audit]
+    equivalent_constructor: get_auth_context
+    verdict: matches_constructor
+    rationale: "This is the canonical per-request constructor: the role comes from the membership read in this request (reused from get_active_organization or read with member_repo.get), and a non-member who is not app admin is refused."
+    evidence:
+      - ref: backend/app/api/deps.py:1533
+        shows: "The role is read from the membership that get_active_organization stored for this request, or from member_repo.get in this call."
+      - ref: backend/app/api/deps.py:1536
+        shows: "A caller with no membership who is not app admin is refused with NotFoundError."
+      - ref: backend/app/api/deps.py:701
+        shows: "get_current_user refuses a deactivated account before this dependency runs, so member_repo.get without the is_active join is enough here."
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-002
+    location:
+      file: backend/app/api/deps.py
+      line: 1594
+      symbol: get_path_org_context
+      anchor: "ctx = AuthContext("
+    area: request
+    kind: construction
+    origin: request
+    subject: caller
+    fields_set: [user_id, organization_id, role, is_app_admin]
+    role_source: fresh_member_lookup
+    membership_rechecked: "yes"
+    used_for: [decision, attribution, audit]
+    equivalent_constructor: get_auth_context
+    verdict: matches_constructor
+    rationale: "Same fields and same membership rule as get_auth_context, only for the organization named in the path; it also enforces the organization's MFA session rule."
+    evidence:
+      - ref: backend/app/api/deps.py:1587
+        shows: "The membership is read with member_repo.get for the path's org_id in this call."
+      - ref: backend/app/api/deps.py:1588
+        shows: "A non-member who is not app admin is refused with NotFoundError, as in get_auth_context."
+      - ref: backend/app/api/deps.py:1593
+        shows: "The path variant additionally checks the organization's MFA session requirement."
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-003
+    location:
+      file: backend/app/services/access.py
+      line: 347
+      symbol: member_context
+      anchor: "return AuthContext("
+    area: request
+    kind: construction
+    origin: other
+    subject: run_person
+    fields_set: [user_id, organization_id, role, is_app_admin]
+    role_source: fresh_member_lookup
+    membership_rechecked: "yes"
+    used_for: [decision, attribution, audit]
+    equivalent_constructor: member_context
+    verdict: matches_constructor
+    rationale: "The named constructor itself. Origin is other because it is called from many paths (agent tools, routines, workers) to rebuild a member's current authority."
+    evidence:
+      - ref: backend/app/services/access.py:343
+        shows: "The role is read with member_repo.get_active at the time of the call, which also refuses a deactivated account."
+      - ref: backend/app/services/access.py:345
+        shows: "No active membership or no user means no context."
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-004
+    location:
+      file: backend/app/services/access.py
+      line: 373
+      symbol: decider_context
+      anchor: "return AuthContext("
+    area: request
+    kind: construction
+    origin: continuation
+    subject: decider
+    fields_set: [user_id, organization_id, role, is_app_admin]
+    role_source: fresh_member_lookup
+    membership_rechecked: "yes"
+    used_for: [decision, attribution, audit]
+    equivalent_constructor: decider_context
+    verdict: matches_constructor
+    rationale: "The named constructor itself; it rebuilds the decider's context the way get_auth_context does (member_repo.get, app admin without membership accepted, inactive user refused)."
+    evidence:
+      - ref: backend/app/services/access.py:367
+        shows: "A missing or inactive user gets no context."
+      - ref: backend/app/services/access.py:369
+        shows: "The membership is read with member_repo.get at the time of the call."
+      - ref: backend/app/services/access.py:370
+        shows: "A non-member who is not app admin gets no context."
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-005
+    location:
+      file: backend/app/services/access.py
+      line: 445
+      symbol: publisher_context
+      anchor: "return AuthContext("
+    area: request
+    kind: construction
+    origin: public_surface
+    subject: publisher
+    fields_set: [user_id, organization_id, role, channel_identity_id, subject_is_publisher_fallback]
+    role_source: fresh_member_lookup
+    membership_rechecked: "yes"
+    used_for: [decision, attribution, data_routing]
+    equivalent_constructor: publisher_context
+    verdict: matches_constructor
+    rationale: "The named constructor itself. A publisher who left or was deactivated lends only viewer, and the fallback flag keeps per-user memory from attributing the visitor's notes to the publisher."
+    evidence:
+      - ref: backend/app/services/access.py:438
+        shows: "The role defaults to viewer when there is no publisher or no active membership."
+      - ref: backend/app/services/access.py:440
+        shows: "The publisher's role is read with member_repo.get_active at the time of the turn."
+      - ref: backend/app/services/access.py:452
+        shows: "subject_is_publisher_fallback is set, so person stores refuse to route the visitor's data to the publisher."
+    existing_tests:
+      - backend/tests/integration/test_publisher_standing.py::TestWhichRoleAnAnonymousTurnBorrows::test_a_deactivated_publisher_lends_nothing
+      - backend/tests/integration/test_publisher_standing.py::TestWhichRoleAnAnonymousTurnBorrows::test_a_publisher_who_left_lends_nothing
+      - backend/tests/integration/test_publisher_standing.py::test_a_publisher_context_is_always_flagged_a_fallback
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-006
+    location:
+      file: backend/app/services/api_key.py
+      line: 477
+      symbol: ApiKeyService._caller
+      anchor: "context=AuthContext("
+    area: request
+    kind: construction
+    origin: request
+    subject: caller
+    fields_set: [user_id, organization_id, role, is_app_admin, api_key_id, key_scopes, key_internal, source_run_id, source_conversation_id]
+    role_source: fresh_member_lookup
+    membership_rechecked: "yes"
+    used_for: [decision, attribution, audit]
+    equivalent_constructor: null
+    verdict: intentional_difference
+    rationale: "The key-authenticated request context: the issuer's current role from get_active, narrowed by the key's scopes, with app admin only when an OAuth grant explicitly carries the deployment admin scope. get_auth_context returns this context unchanged for key callers."
+    evidence:
+      - ref: backend/app/services/api_key.py:457
+        shows: "The issuer's membership is read with member_repo.get_active on every authentication."
+      - ref: backend/app/services/api_key.py:462
+        shows: "A missing membership, issuer, inactive issuer or organization refuses the key."
+      - ref: backend/app/services/api_key.py:464
+        shows: "is_app_admin is carried only for a non-internal OAuth grant that holds the deployment admin scope."
+      - ref: backend/app/core/permissions.py:601
+        shows: "The AuthContext docstring documents that a key's effective permissions are the issuer's current role intersected with its scopes."
+      - ref: backend/app/api/deps.py:1525
+        shows: "get_auth_context documents that a key-authenticated request already has its context and returns it as it is."
+    existing_tests:
+      - backend/tests/integration/test_mcp_oauth.py::test_an_app_admins_org_permission_grant_does_not_implicitly_gain_global_authority
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-007
+    location:
+      file: backend/app/services/api_key.py
+      line: 535
+      symbol: job_context
+      anchor: "return AuthContext("
+    area: request
+    kind: construction
+    origin: other
+    subject: starter
+    fields_set: [user_id, organization_id, role, subject_is_publisher_fallback]
+    role_source: fresh_member_lookup
+    membership_rechecked: "yes"
+    used_for: [decision, attribution, audit]
+    equivalent_constructor: member_context
+    verdict: suspicious
+    rationale: "Rebuilds a queued job's starter with get_active, like member_context, and sets the fallback flag on purpose (documented). But it never sets is_app_admin and returns None for an app admin who is not a member, although the request that queued the job (get_auth_context) accepted both; no comment explains that narrowing."
+    evidence:
+      - ref: backend/app/services/api_key.py:531
+        shows: "The starter's membership is read with member_repo.get_active when the job starts."
+      - ref: backend/app/services/api_key.py:533
+        shows: "No active membership returns None, so an app admin who is not a member gets no context, unlike get_auth_context."
+      - ref: backend/app/services/api_key.py:509
+        shows: "The docstring explains the fallback flag: a job is not the starter talking, so it touches none of their personal memory."
+      - ref: backend/tests/integration/test_publisher_standing.py:146
+        shows: "The grep-pin test lists api_key.py as a legitimate setter of the fallback flag for queued requester contexts."
+    finding_ids: [F-102]
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-008
+    location:
+      file: backend/app/services/api_runs.py
+      line: 290
+      symbol: ApiRunService._context
+      anchor: "return AuthContext("
+    area: request
+    kind: construction
+    origin: other
+    subject: starter
+    fields_set: [user_id, organization_id, role, is_app_admin]
+    role_source: fresh_member_lookup
+    membership_rechecked: "yes"
+    used_for: [decision, attribution, audit]
+    equivalent_constructor: member_context
+    verdict: matches_constructor
+    rationale: "A queued API run rebuilds its session-started asker exactly as member_context does: get_active, user lookup, role and is_app_admin; a key-started run goes through context_for_key instead."
+    evidence:
+      - ref: backend/app/services/api_runs.py:282
+        shows: "The asker's membership is read with member_repo.get_active when the run starts."
+      - ref: backend/app/services/api_runs.py:286
+        shows: "A missing membership or inactive user refuses the run."
+      - ref: backend/app/services/access.py:347
+        shows: "member_context builds the same four fields from the same reads."
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-009
+    location:
+      file: backend/app/services/organization.py
+      line: 283
+      symbol: OrganizationService._seed_bundled_skills
+      anchor: "ctx = AuthContext("
+    area: request
+    kind: construction
+    origin: request
+    subject: creator
+    fields_set: [user_id, organization_id, role]
+    role_source: literal
+    membership_rechecked: "no"
+    used_for: [attribution]
+    equivalent_constructor: null
+    verdict: intentional_difference
+    rationale: "Seeds bundled skills into an organization created in the same transaction, as its new owner; the literal owner role matches the membership row the caller just wrote, and the docstring explains the seeding shape."
+    evidence:
+      - ref: backend/app/services/organization.py:254
+        shows: "The caller's owner membership is created in the same transaction just before seeding."
+      - ref: backend/app/services/organization.py:277
+        shows: "The docstring says the skills are seeded as the owner with organization visibility, the same shape seed-skills writes."
+      - ref: backend/app/services/organization.py:290
+        shows: "The context is used only to install library skills owned by the new owner."
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-010
+    location:
+      file: backend/app/services/organization_secret.py
+      line: 934
+      symbol: OrganizationSecretService.native_runtime_key
+      anchor: "ctx = AuthContext(user_id=user_id, organization_id=organization_id, role=membership.role)"
+    area: request
+    kind: construction
+    origin: agent_tool
+    subject: run_person
+    fields_set: [user_id, organization_id, role]
+    role_source: fresh_member_lookup
+    membership_rechecked: "no"
+    used_for: [decision]
+    equivalent_constructor: member_context
+    verdict: suspicious
+    rationale: "Opens a vault API key for a run's person during an agent tool call. The role is read with member_repo.get, not get_active, so a member deactivated mid-run still passes this credential export boundary; member_context, built for exactly this case, would refuse."
+    evidence:
+      - ref: backend/app/services/organization_secret.py:929
+        shows: "The membership is read with member_repo.get, which does not join the user's is_active flag."
+      - ref: backend/app/agents/capabilities/external_acp/_keys.py:44
+        shows: "The caller is the external ACP capability inside an agent run, passing the run's person."
+      - ref: backend/app/repositories/member.py:72
+        shows: "The repository documents that get alone answers with the authority of a deactivated account."
+      - ref: backend/app/services/access.py:343
+        shows: "member_context reads get_active for a run acting for a member."
+    finding_ids: [F-103]
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-011
+    location:
+      file: backend/app/commands/bootstrap.py
+      line: 128
+      symbol: _bootstrap
+      anchor: "ctx = AuthContext(user_id=user.id, organization_id=org.id, role=OrgRoleName.OWNER)"
+    area: commands
+    kind: construction
+    origin: system
+    subject: owner_literal
+    fields_set: [user_id, organization_id, role]
+    role_source: literal
+    membership_rechecked: "no"
+    used_for: [decision, attribution]
+    equivalent_constructor: null
+    verdict: intentional_difference
+    rationale: "The operator's bootstrap command acts as the owner it just created or confirmed; _resolve_organization only returns an organization this account created and owns, so the literal owner role matches the stored membership. is_app_admin is not carried although the command just set it."
+    evidence:
+      - ref: backend/app/commands/bootstrap.py:127
+        shows: "The organization comes from _resolve_organization for this owner."
+      - ref: backend/app/commands/bootstrap.py:218
+        shows: "The comment says bootstrap acts as an owner and refuses a default organization the account joined only as a member."
+      - ref: backend/app/commands/bootstrap.py:231
+        shows: "Otherwise only an organization the account created and still owns is reused, or a new one is created."
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-012
+    location:
+      file: backend/app/commands/refresh_assistant.py
+      line: 73
+      symbol: _run
+      anchor: "ctx = AuthContext(user_id=owner_id, organization_id=target_id, role=OrgRoleName.OWNER)"
+    area: commands
+    kind: construction
+    origin: system
+    subject: owner_literal
+    fields_set: [user_id, organization_id, role]
+    role_source: literal
+    membership_rechecked: "no"
+    used_for: [decision, attribution]
+    equivalent_constructor: null
+    verdict: intentional_difference
+    rationale: "An operator CLI command refreshes each organization's Architect as its earliest-joined owner; first_owner_id is documented as who system-made rows are attributed to. It does not check that the owner's account is still active."
+    evidence:
+      - ref: backend/app/commands/refresh_assistant.py:65
+        shows: "The subject is member_repo.first_owner_id, chosen by code."
+      - ref: backend/app/repositories/member.py:496
+        shows: "first_owner_id is documented as the owner system-made rows are attributed to; it filters on role only, not on is_active."
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-013
+    location:
+      file: backend/app/commands/seed_skills.py
+      line: 119
+      symbol: _run
+      anchor: "ctx = AuthContext("
+    area: commands
+    kind: construction
+    origin: system
+    subject: owner_literal
+    fields_set: [user_id, organization_id, role]
+    role_source: literal
+    membership_rechecked: "no"
+    used_for: [decision, attribution]
+    equivalent_constructor: null
+    verdict: intentional_difference
+    rationale: "An operator CLI command seeds bundled skills as the organization's earliest-joined owner; the comment explains that a skill needs a real owner who may edit it."
+    evidence:
+      - ref: backend/app/commands/seed_skills.py:109
+        shows: "The comment explains seeding as the owner, because a skill's owner column is a foreign key to a real person."
+      - ref: backend/app/commands/seed_skills.py:113
+        shows: "The subject is member_repo.first_owner_id, which does not check is_active."
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-014
+    location:
+      file: backend/app/worker/tasks/project_tasks.py
+      line: 41
+      symbol: settle_project_copies
+      anchor: "ctx = AuthContext(user_id=None, organization_id=payload.organization_id, role=\"owner\")"
+    area: commands
+    kind: construction
+    origin: system
+    subject: none
+    fields_set: [user_id, organization_id, role]
+    role_source: literal
+    membership_rechecked: n/a
+    used_for: [tenant_only]
+    equivalent_constructor: null
+    verdict: suspicious
+    rationale: "A worker cleanup of unactivated project copies; the docstring says it uses teardown authority scoped to the payload tenant even if the requester left, and the teardown path reads only organization_id. But it is a subject-less context built outside AuthContext.anonymous and it carries the owner role string, which nothing explains."
+    evidence:
+      - ref: backend/app/worker/tasks/project_tasks.py:31
+        shows: "The docstring says cleanup uses teardown authority scoped to the payload tenant, even if the requesting member was removed."
+      - ref: backend/app/services/sandbox_workspace.py:2060
+        shows: "cleanup_project_copy reads only ctx.organization_id to build the workspace row."
+      - ref: backend/app/services/sandbox_connection.py:815
+        shows: "resolve_for_teardown resolves the connection by the context's organization."
+      - ref: backend/app/core/permissions.py:643
+        shows: "AuthContext.anonymous is documented as the single constructor for a subject-less context."
+    finding_ids: [F-101]
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-015
+    location:
+      file: backend/app/services/sandbox_connection.py
+      line: 484
+      symbol: SandboxConnectionService.ensure_local_connection
+      anchor: "owner = AuthContext("
+    area: sandbox
+    kind: construction
+    origin: request
+    subject: owner_literal
+    fields_set: [user_id, organization_id, role]
+    role_source: literal
+    membership_rechecked: "no"
+    used_for: [decision, attribution]
+    equivalent_constructor: null
+    verdict: intentional_difference
+    rationale: "Any path that needs the default sandbox (a member's request, bootstrap, the agent registry) sets up the local connection as the organization's earliest-joined owner, because the token goes into that owner's vault; the docstring says so. first_owner_id does not check that the owner's account is active."
+    evidence:
+      - ref: backend/app/services/sandbox_connection.py:467
+        shows: "The docstring says the setup is done as the organization's owner, whose vault the token goes into."
+      - ref: backend/app/services/sandbox_connection.py:481
+        shows: "The subject is member_repo.first_owner_id, chosen by code."
+      - ref: backend/app/services/project.py:301
+        shows: "A member's project request is one caller, so the owner context is built on behalf of any caller."
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-016
+    location:
+      file: backend/app/services/sandbox_workspace.py
+      line: 2108
+      symbol: SandboxWorkspaceService.purge_personal_coding
+      anchor: "ctx = AuthContext(user_id=None, organization_id=row.organization_id, role=\"\")"
+    area: sandbox
+    kind: construction
+    origin: system
+    subject: none
+    fields_set: [user_id, organization_id, role]
+    role_source: literal
+    membership_rechecked: n/a
+    used_for: [tenant_only]
+    equivalent_constructor: null
+    verdict: intentional_difference
+    rationale: "Teardown of personal coding workspaces inside a deletion the caller already authorized; the docstring says it is an internal lifecycle operation that grants no read access, and _purge_remote uses the context only to resolve the row's connection in its organization."
+    evidence:
+      - ref: backend/app/services/sandbox_workspace.py:2097
+        shows: "The docstring says callers have already authorized the change and this grants no read access to session files."
+      - ref: backend/app/services/sandbox_workspace.py:2157
+        shows: "_purge_remote passes the context only to resolve_for_teardown."
+      - ref: backend/app/services/sandbox_connection.py:815
+        shows: "resolve_for_teardown resolves the connection and credential by the context's organization."
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-017
+    location:
+      file: backend/app/services/sandbox_workspace.py
+      line: 3343
+      symbol: retry_pending_destroys
+      anchor: "ctx = AuthContext(user_id=None, organization_id=pending.organization_id, role=\"\")"
+    area: sandbox
+    kind: construction
+    origin: system
+    subject: none
+    fields_set: [user_id, organization_id, role]
+    role_source: literal
+    membership_rechecked: n/a
+    used_for: [tenant_only]
+    equivalent_constructor: null
+    verdict: intentional_difference
+    rationale: "A worker sweep retries destroy tombstones as the tombstone's organization with no person behind it; the docstring says resolving the connection reads that organization's vault and nothing else."
+    evidence:
+      - ref: backend/app/services/sandbox_workspace.py:3327
+        shows: "The docstring says each tombstone is retried as its organization, with no person behind it."
+      - ref: backend/app/services/sandbox_workspace.py:3345
+        shows: "The context is passed only to resolve_for_teardown."
+      - ref: backend/app/services/sandbox_connection.py:815
+        shows: "resolve_for_teardown resolves the connection and credential by the context's organization."
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-018
+    location:
+      file: backend/app/services/browser_profile.py
+      line: 305
+      symbol: _purge
+      anchor: "actor = AuthContext(user_id=None, organization_id=payload.organization_id, role=\"\")"
+    area: sandbox
+    kind: construction
+    origin: system
+    subject: none
+    fields_set: [user_id, organization_id, role]
+    role_source: literal
+    membership_rechecked: n/a
+    used_for: [tenant_only]
+    equivalent_constructor: null
+    verdict: intentional_difference
+    rationale: "Browser profile teardown refreshes an exact host's teardown credential after a sandboxd token rotation; the subject-less context only resolves the connection in the payload's organization, and the result is checked against the stored host identity."
+    evidence:
+      - ref: backend/app/services/browser_profile.py:301
+        shows: "The docstring limits this to refreshing an exact host's teardown credential."
+      - ref: backend/app/services/browser_profile.py:306
+        shows: "The context is passed only to resolve_for_teardown."
+      - ref: backend/app/services/browser_profile.py:311
+        shows: "The resolved connection must match the stored id, organization and host, or cleanup is refused."
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-019
+    location:
+      file: backend/app/services/chatgpt_plan.py
+      line: 323
+      symbol: VaultChatGPTCredentials.visible_to
+      anchor: "ctx = AuthContext("
+    area: sandbox
+    kind: construction
+    origin: agent_tool
+    subject: run_person
+    fields_set: [user_id, organization_id, role]
+    role_source: fresh_member_lookup
+    membership_rechecked: "no"
+    used_for: [decision]
+    equivalent_constructor: member_context
+    verdict: suspicious
+    rationale: "Before a run hands a ChatGPT plan sign-in to the model or coding agent, it checks the run's person may view the vault row. The role is read with member_repo.get, not get_active, so a member deactivated mid-run still passes; is_app_admin is also dropped. member_context is the documented constructor for a run acting for a member."
+    evidence:
+      - ref: backend/app/services/chatgpt_plan.py:318
+        shows: "The membership is read with member_repo.get, which does not join is_active."
+      - ref: backend/app/services/chatgpt_plan.py:326
+        shows: "The context decides SECRETS_VIEW on the vault row through resolve_access."
+      - ref: backend/app/agents/capabilities/coding_agent/_toolset.py:490
+        shows: "A caller is the coding agent tool during a run, passing the run's person."
+      - ref: backend/app/services/access.py:343
+        shows: "member_context reads get_active, which refuses a deactivated account."
+    finding_ids: [F-103]
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-020
+    location:
+      file: backend/app/services/conversation_environment_managed_browser.py
+      line: 102
+      symbol: purge_ephemeral
+      anchor: "actor = AuthContext(user_id=None, organization_id=resource.organization_id, role=\"\")"
+    area: sandbox
+    kind: construction
+    origin: system
+    subject: none
+    fields_set: [user_id, organization_id, role]
+    role_source: literal
+    membership_rechecked: n/a
+    used_for: [tenant_only]
+    equivalent_constructor: null
+    verdict: intentional_difference
+    rationale: "Ephemeral browser teardown after a sandboxd restart resolves the exact connection with a subject-less context; the comment says teardown can resolve the connection but never open it, and the result is checked against the stored host."
+    evidence:
+      - ref: backend/app/services/conversation_environment_managed_browser.py:99
+        shows: "The comment says teardown can resolve this exact connection, but never open it."
+      - ref: backend/app/services/conversation_environment_managed_browser.py:103
+        shows: "The context is passed only to resolve_for_teardown."
+      - ref: backend/app/services/conversation_environment_managed_browser.py:106
+        shows: "The resolved connection must match the stored id, organization and host."
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-021
+    location:
+      file: backend/app/services/conversation_environment_policy.py
+      line: 107
+      symbol: current_actor
+      anchor: "return AuthContext("
+    area: sandbox
+    kind: construction
+    origin: other
+    subject: owner_literal
+    fields_set: [user_id, organization_id, role, is_app_admin]
+    role_source: fresh_member_lookup
+    membership_rechecked: "yes"
+    used_for: [decision, attribution]
+    equivalent_constructor: member_context
+    verdict: matches_constructor
+    rationale: "Re-establishes a conversation environment's owner (a request, a worker task or a stream) from get_active and the user row, the same four fields and reads as member_context; it raises instead of returning None. Origin is other because both requests and workers call it; the subject is the environment row's owner."
+    evidence:
+      - ref: backend/app/services/conversation_environment_policy.py:103
+        shows: "The membership is read with member_repo.get_active at the time of the call."
+      - ref: backend/app/services/conversation_environment_policy.py:105
+        shows: "A missing membership, user or inactive user raises AuthenticationError."
+      - ref: backend/app/worker/tasks/conversation_environment_tasks.py:63
+        shows: "A worker caller passes the environment row's user_id."
+      - ref: backend/app/services/access.py:347
+        shows: "member_context builds the same four fields from the same reads."
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-022
+    location:
+      file: backend/app/services/live_browse.py
+      line: 395
+      symbol: access_for
+      anchor: "ctx = AuthContext("
+    area: sandbox
+    kind: construction
+    origin: request
+    subject: caller
+    fields_set: [user_id, organization_id, role, is_app_admin]
+    role_source: fresh_member_lookup
+    membership_rechecked: "yes"
+    used_for: [decision]
+    equivalent_constructor: get_auth_context
+    verdict: suspicious
+    rationale: "A live browse socket rebuilds the session caller's context on every check, like get_auth_context (member_repo.get after an active-user check). Unlike get_auth_context it refuses an app admin who is not a member, and nothing says why."
+    evidence:
+      - ref: backend/app/services/live_browse.py:390
+        shows: "The membership is read with member_repo.get on each evaluation."
+      - ref: backend/app/services/live_browse.py:393
+        shows: "No membership returns None even for an app admin, unlike get_auth_context."
+      - ref: backend/app/services/ws_auth.py:111
+        shows: "authenticate_socket_token refuses a deactivated account first."
+      - ref: backend/app/api/deps.py:1536
+        shows: "get_auth_context accepts an app admin without a membership."
+    finding_ids: [F-102]
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-023
+    location:
+      file: backend/app/services/openai_codex.py
+      line: 161
+      symbol: VaultCodexCredentials.visible_to
+      anchor: "ctx = AuthContext("
+    area: sandbox
+    kind: construction
+    origin: agent_tool
+    subject: run_person
+    fields_set: [user_id, organization_id, role]
+    role_source: fresh_member_lookup
+    membership_rechecked: "no"
+    used_for: [decision]
+    equivalent_constructor: member_context
+    verdict: suspicious
+    rationale: "Before the coding agent hands Codex tokens to a run, it checks the run's person may view the vault row; the role is read with member_repo.get, not get_active, so a member deactivated mid-run still passes, and is_app_admin is dropped."
+    evidence:
+      - ref: backend/app/services/openai_codex.py:151
+        shows: "The docstring says this is asked before the coding agent hands the tokens to Codex."
+      - ref: backend/app/services/openai_codex.py:156
+        shows: "The membership is read with member_repo.get, which does not join is_active."
+      - ref: backend/app/services/openai_codex.py:167
+        shows: "The context decides SECRETS_VIEW on the vault row through resolve_access."
+    finding_ids: [F-103]
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-024
+    location:
+      file: backend/app/services/personal_coding.py
+      line: 85
+      symbol: PersonalCodingSessionFactory._active_in
+      anchor: "fresh = AuthContext("
+    area: sandbox
+    kind: construction
+    origin: agent_tool
+    subject: run_person
+    fields_set: [user_id, organization_id, role]
+    role_source: fresh_member_lookup
+    membership_rechecked: "no"
+    used_for: [decision]
+    equivalent_constructor: member_context
+    verdict: suspicious
+    rationale: "A personal coding session re-checks its person's project access with a role read by member_repo.get (account_owner already refused keys and impersonation). get does not join is_active, so a member deactivated mid-run keeps project access here."
+    evidence:
+      - ref: backend/app/services/personal_coding.py:67
+        shows: "The membership is read with member_repo.get at the time of the check."
+      - ref: backend/app/services/coding_accounts.py:21
+        shows: "account_owner refuses impersonation, keys and a missing user, so the subject is ctx.user_id."
+      - ref: backend/app/services/personal_coding.py:91
+        shows: "The fresh context decides project access through project_for_workspace."
+      - ref: backend/app/repositories/member.py:72
+        shows: "The repository documents that get alone answers with the authority of a deactivated account."
+    finding_ids: [F-103]
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-025
+    location:
+      file: backend/app/services/agent.py
+      line: 201
+      symbol: _project_to_start_in
+      anchor: "ctx = AuthContext(user_id=user.id, organization_id=organization_id, role=membership.role)"
+    area: agents
+    kind: construction
+    origin: request
+    subject: caller
+    fields_set: [user_id, organization_id, role]
+    role_source: fresh_member_lookup
+    membership_rechecked: "yes"
+    used_for: [decision]
+    equivalent_constructor: get_auth_context
+    verdict: suspicious
+    rationale: "The web chat socket checks a new chat's project with a context rebuilt from member_repo.get; the socket re-authenticates each frame, so a deactivated account is refused. Unlike get_auth_context it drops is_app_admin and refuses an app admin who is not a member, and nothing says why."
+    evidence:
+      - ref: backend/app/services/agent.py:195
+        shows: "The membership is read with member_repo.get for the socket's user."
+      - ref: backend/app/services/agent.py:196
+        shows: "No membership is refused, even for an app admin."
+      - ref: backend/app/services/agent_session.py:1040
+        shows: "The caller is the web chat socket session."
+      - ref: backend/app/services/agent_session.py:528
+        shows: "The socket re-runs authenticate_socket_token on each inbound frame, which refuses a deactivated account."
+    finding_ids: [F-102]
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-026
+    location:
+      file: backend/app/services/agent_chat.py
+      line: 983
+      symbol: ChatAgentRunner._context
+      anchor: "return AuthContext("
+    area: agents
+    kind: construction
+    origin: request
+    subject: caller
+    fields_set: [user_id, organization_id, role]
+    role_source: fresh_member_lookup
+    membership_rechecked: "yes"
+    used_for: [decision, attribution, audit]
+    equivalent_constructor: get_auth_context
+    verdict: suspicious
+    rationale: "The web chat run context is rebuilt from member_repo.get for the socket's user; the docstring explains requiring a membership, but not why is_app_admin is dropped where get_auth_context carries it, nor why an app admin who is not a member is refused."
+    evidence:
+      - ref: backend/app/services/agent_chat.py:971
+        shows: "The docstring says the context is read from the membership row so the subject is the person who typed."
+      - ref: backend/app/services/agent_chat.py:976
+        shows: "The membership is read with member_repo.get on every call."
+      - ref: backend/app/services/agent_session.py:528
+        shows: "The socket re-runs authenticate_socket_token on each inbound frame, which refuses a deactivated account."
+    finding_ids: [F-102]
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-027
+    location:
+      file: backend/app/services/agent_runner.py
+      line: 4021
+      symbol: AgentRunnerService._run_owner_context
+      anchor: "return AuthContext("
+    area: agents
+    kind: construction
+    origin: continuation
+    subject: run_person
+    fields_set: [user_id, organization_id, role, subject_is_publisher_fallback, key_scopes]
+    role_source: fresh_member_lookup
+    membership_rechecked: "yes"
+    used_for: [decision, attribution, audit]
+    equivalent_constructor: member_context
+    verdict: intentional_difference
+    rationale: "When someone other than the run's person resumes a run, the platform credential is rebuilt on the run owner's current active membership, narrowed by the run's stored key scopes and keeping the publisher-fallback flag; the docstring explains each difference from member_context. is_app_admin is not carried."
+    evidence:
+      - ref: backend/app/services/agent_runner.py:3977
+        shows: "The docstring says a run resumed by somebody else is rebuilt on its owner's current membership, and on nobody's when it is gone."
+      - ref: backend/app/services/agent_runner.py:3983
+        shows: "The docstring says the key's scopes ride on the run and narrow the rebuilt context."
+      - ref: backend/app/services/agent_runner.py:4016
+        shows: "The owner's membership is read with member_repo.get_active at resume time."
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-028
+    location:
+      file: backend/app/services/agent_session.py
+      line: 679
+      symbol: AgentSession._chat_context
+      anchor: "return AuthContext("
+    area: agents
+    kind: construction
+    origin: request
+    subject: caller
+    fields_set: [user_id, organization_id, role]
+    role_source: fresh_member_lookup
+    membership_rechecked: "yes"
+    used_for: [decision]
+    equivalent_constructor: get_auth_context
+    verdict: suspicious
+    rationale: "The web chat socket refreshes the caller's membership before paid work or an answer; the socket session is re-checked each frame. Like the other socket rebuilds it drops is_app_admin and refuses an app admin who is not a member, unlike get_auth_context, with no explanation."
+    evidence:
+      - ref: backend/app/services/agent_session.py:674
+        shows: "The membership is read with member_repo.get at the time of the call."
+      - ref: backend/app/services/agent_session.py:677
+        shows: "No membership is refused."
+      - ref: backend/app/services/agent_session.py:528
+        shows: "The socket re-runs authenticate_socket_token on each inbound frame, which refuses a deactivated account."
+    finding_ids: [F-102]
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-029
+    location:
+      file: backend/app/services/assistant.py
+      line: 511
+      symbol: AssistantService._installer
+      anchor: "return AuthContext("
+    area: agents
+    kind: construction
+    origin: request
+    subject: owner_literal
+    fields_set: [user_id, organization_id, role]
+    role_source: literal
+    membership_rechecked: "no"
+    used_for: [decision, attribution]
+    equivalent_constructor: null
+    verdict: intentional_difference
+    rationale: "The Architect assistant is installed and published as the organization's earliest-joined owner, whichever member's request triggers it; the docstring says so. first_owner_id does not check the owner's account is active."
+    evidence:
+      - ref: backend/app/services/assistant.py:507
+        shows: "The docstring says the assistant is installed and published as the organization's owner."
+      - ref: backend/app/services/assistant.py:508
+        shows: "The subject is member_repo.first_owner_id, chosen by code."
+      - ref: backend/app/services/assistant.py:129
+        shows: "A caller with its own ctx uses the installer context instead of the caller's."
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-030
+    location:
+      file: backend/app/services/chat_cost_visibility.py
+      line: 126
+      symbol: ChatCostVisibilityService.visible_for_user
+      anchor: "ctx = AuthContext("
+    area: agents
+    kind: construction
+    origin: request
+    subject: caller
+    fields_set: [user_id, organization_id, role, is_app_admin]
+    role_source: fresh_member_lookup
+    membership_rechecked: "yes"
+    used_for: [decision]
+    equivalent_constructor: get_auth_context
+    verdict: matches_constructor
+    rationale: "Before disclosing spend on a chat socket, the reader's context is rebuilt like get_auth_context: active user, membership, app admin accepted without a membership, is_app_admin carried."
+    evidence:
+      - ref: backend/app/services/chat_cost_visibility.py:119
+        shows: "A missing or inactive user is refused."
+      - ref: backend/app/services/chat_cost_visibility.py:121
+        shows: "The membership is read with member_repo.get_active at the time of the call."
+      - ref: backend/app/services/chat_cost_visibility.py:124
+        shows: "A non-member who is not app admin is refused; an app admin is accepted with no role, as in get_auth_context."
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-031
+    location:
+      file: backend/app/services/conversation.py
+      line: 1017
+      symbol: ConversationService._member_ctx
+      anchor: "return AuthContext(user_id=user_id, organization_id=organization_id, role=membership.role)"
+    area: agents
+    kind: construction
+    origin: request
+    subject: caller
+    fields_set: [user_id, organization_id, role]
+    role_source: fresh_member_lookup
+    membership_rechecked: "yes"
+    used_for: [decision]
+    equivalent_constructor: get_auth_context
+    verdict: suspicious
+    rationale: "A caller without a request context (the chat socket) gets its membership's context to decide project chat access; the docstring says so. Like the other socket rebuilds it drops is_app_admin and refuses an app admin who is not a member, unlike get_auth_context."
+    evidence:
+      - ref: backend/app/services/conversation.py:1012
+        shows: "The membership is read with member_repo.get at the time of the call."
+      - ref: backend/app/services/conversation.py:1057
+        shows: "The docstring says a caller with no ctx, the chat socket, is given their membership's context."
+      - ref: backend/app/services/conversation.py:1064
+        shows: "The context decides whether the person may read or continue a project chat."
+    finding_ids: [F-102]
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-032
+    location:
+      file: backend/app/services/eval_suite.py
+      line: 2077
+      symbol: EvalSuiteService._person
+      anchor: "return AuthContext("
+    area: agents
+    kind: construction
+    origin: trigger_fire
+    subject: creator
+    fields_set: [user_id, organization_id, role, subject_is_publisher_fallback]
+    role_source: fresh_member_lookup
+    membership_rechecked: "yes"
+    used_for: [decision, attribution]
+    equivalent_constructor: member_context
+    verdict: intentional_difference
+    rationale: "A scheduled or triggered eval check runs as the suite owner's current active membership, flagged as a stand-in so it writes no personal memory; the grep-pin test documents eval_suite.py as a legitimate setter of the flag. is_app_admin is not carried."
+    evidence:
+      - ref: backend/app/services/eval_suite.py:2071
+        shows: "The owner's membership is read with member_repo.get_active at the time of the check."
+      - ref: backend/app/services/eval_suite.py:1569
+        shows: "The subject is the suite's owner_user_id."
+      - ref: backend/tests/integration/test_publisher_standing.py:146
+        shows: "The test docstring says eval_suite.py mints a suite owner's context for scheduled or triggered checks."
+    existing_tests:
+      - backend/tests/integration/test_publisher_standing.py::test_only_publisher_context_sets_the_fallback_flag
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-033
+    location:
+      file: backend/app/services/shipped_agents.py
+      line: 115
+      symbol: ShippedAgentService.canonical_starter_spec
+      anchor: "canonical_context = AuthContext("
+    area: agents
+    kind: construction
+    origin: request
+    subject: owner_literal
+    fields_set: [user_id, organization_id, role]
+    role_source: literal
+    membership_rechecked: "no"
+    used_for: [decision]
+    equivalent_constructor: null
+    verdict: intentional_difference
+    rationale: "Reads the deployment-owned starter defaults as the organization's earliest-joined owner instead of the caller, so the caller's draft edits are not borrowed; the docstring says so."
+    evidence:
+      - ref: backend/app/services/shipped_agents.py:111
+        shows: "The docstring says this reads deployment-owned defaults without borrowing draft edits."
+      - ref: backend/app/services/shipped_agents.py:112
+        shows: "The subject is member_repo.first_owner_id, chosen by code."
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-034
+    location:
+      file: backend/app/services/shipped_agents.py
+      line: 127
+      symbol: ShippedAgentService.ensure_skills
+      anchor: "AuthContext(user_id=owner, organization_id=organization_id, role=OrgRoleName.OWNER)"
+    area: agents
+    kind: construction
+    origin: request
+    subject: owner_literal
+    fields_set: [user_id, organization_id, role]
+    role_source: literal
+    membership_rechecked: "no"
+    used_for: [decision, attribution]
+    equivalent_constructor: null
+    verdict: intentional_difference
+    rationale: "Seeds deployment-owned skills as the organization's earliest-joined owner; the docstring says it does so without borrowing the current member's rights."
+    evidence:
+      - ref: backend/app/services/shipped_agents.py:121
+        shows: "The docstring says the seed does not borrow the current member's rights."
+      - ref: backend/app/services/shipped_agents.py:123
+        shows: "The subject is member_repo.first_owner_id, chosen by code."
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-035
+    location:
+      file: backend/app/services/system_agents.py
+      line: 164
+      symbol: SystemAgentService._adopt
+      anchor: "ctx = AuthContext(user_id=owner_id, organization_id=organization_id, role=OrgRoleName.OWNER)"
+    area: agents
+    kind: construction
+    origin: other
+    subject: owner_literal
+    fields_set: [user_id, organization_id, role]
+    role_source: literal
+    membership_rechecked: "no"
+    used_for: [decision, attribution, audit]
+    equivalent_constructor: null
+    verdict: intentional_difference
+    rationale: "Publishes an untouched seeded system agent as the organization's earliest-joined owner when a path is about to use it; the docstrings say an organization with no owner to act as leaves it waiting, and seeding is done as the owner."
+    evidence:
+      - ref: backend/app/services/system_agents.py:151
+        shows: "The docstring names the owner as who the publish acts as."
+      - ref: backend/app/services/system_agents.py:161
+        shows: "The subject is member_repo.first_owner_id, chosen by code."
+      - ref: backend/app/services/system_agents.py:97
+        shows: "ensure calls _adopt for an existing system agent, on any path about to use it."
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-036
+    location:
+      file: backend/app/services/system_agents.py
+      line: 193
+      symbol: SystemAgentService._create
+      anchor: "ctx = AuthContext(user_id=owner_id, organization_id=organization_id, role=OrgRoleName.OWNER)"
+    area: agents
+    kind: construction
+    origin: other
+    subject: owner_literal
+    fields_set: [user_id, organization_id, role]
+    role_source: literal
+    membership_rechecked: "no"
+    used_for: [decision, attribution, audit]
+    equivalent_constructor: null
+    verdict: intentional_difference
+    rationale: "Creates a system agent as the owner passed in: the new organization's creator from seed, or the earliest-joined owner from ensure; seed's docstring says it is seeded as the owner, the shape _seed_bundled_skills uses."
+    evidence:
+      - ref: backend/app/services/system_agents.py:70
+        shows: "The seed docstring says system agents are seeded as the owner."
+      - ref: backend/app/services/system_agents.py:101
+        shows: "ensure passes member_repo.first_owner_id as the owner."
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-037
+    location:
+      file: backend/app/services/agent_trigger.py
+      line: 3869
+      symbol: AgentTriggerService._creator_context
+      anchor: "return AuthContext("
+    area: routines
+    kind: construction
+    origin: trigger_fire
+    subject: creator
+    fields_set: [user_id, routine_id, organization_id, role, subject_is_publisher_fallback, fired_as_creator]
+    role_source: fresh_member_lookup
+    membership_rechecked: "yes"
+    used_for: [decision, attribution, audit, data_routing]
+    equivalent_constructor: _creator_context
+    verdict: matches_constructor
+    rationale: "The named constructor for a fire: the creator's current active membership on every fire, marked with the routine and, unless the trigger runs as its creator, as a stand-in that reaches no personal store."
+    evidence:
+      - ref: backend/app/services/agent_trigger.py:3853
+        shows: "The docstring explains get_active over get: a deactivated creator must not keep firing."
+      - ref: backend/app/services/agent_trigger.py:3862
+        shows: "The creator's membership is read with member_repo.get_active on every fire."
+      - ref: backend/app/services/agent_trigger.py:3878
+        shows: "The fallback flag is set unless the creator let the trigger act as them, which decides personal-store routing."
+    existing_tests:
+      - backend/tests/integration/test_publisher_standing.py::test_only_publisher_context_sets_the_fallback_flag
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-038
+    location:
+      file: backend/app/services/agent_trigger.py
+      line: 4160
+      symbol: AgentTriggerService._deliver
+      anchor: "ctx = AuthContext("
+    area: routines
+    kind: construction
+    origin: trigger_fire
+    subject: creator
+    fields_set: [user_id, organization_id, role]
+    role_source: fresh_member_lookup
+    membership_rechecked: "yes"
+    used_for: [decision]
+    equivalent_constructor: member_context
+    verdict: suspicious
+    rationale: "Delivering a fire's answer re-checks the creator's current active membership and their run access to the agent. It builds a plain member context without is_app_admin, and without the routine_id and stand-in flags that _creator_context sets for the same fire; nothing explains either difference. Today only agents.get reads it."
+    evidence:
+      - ref: backend/app/services/agent_trigger.py:4119
+        shows: "The docstring says delivery uses the creator's current access."
+      - ref: backend/app/services/agent_trigger.py:4153
+        shows: "The creator's membership is read with member_repo.get_active at delivery time."
+      - ref: backend/app/services/agent_trigger.py:4165
+        shows: "The context decides AGENTS_RUN on the agent before the answer is posted."
+      - ref: backend/app/services/agent_trigger.py:3869
+        shows: "_creator_context builds the same creator's context for the fire with routine_id and the stand-in flags."
+    finding_ids: [F-102]
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-039
+    location:
+      file: backend/app/services/follow_ups.py
+      line: 167
+      symbol: FollowUpService.write
+      anchor: "ctx = AuthContext("
+    area: routines
+    kind: construction
+    origin: other
+    subject: run_person
+    fields_set: [user_id, organization_id, role, is_app_admin, subject_is_publisher_fallback, key_scopes]
+    role_source: fresh_member_lookup
+    membership_rechecked: "yes"
+    used_for: [decision]
+    equivalent_constructor: member_context
+    verdict: intentional_difference
+    rationale: "After a completed run, follow-up suggestions are written with the run person's current context (get_active, user, is_app_admin, as member_context), narrowed by the run's stored publisher-fallback flag and key scopes, the same narrowing agent_runner documents for a resumed run. Origin is other: a post-run step, not a request or a fire."
+    evidence:
+      - ref: backend/app/services/follow_ups.py:161
+        shows: "The run person's membership is read with member_repo.get_active at the time of the call."
+      - ref: backend/app/services/follow_ups.py:165
+        shows: "A missing membership, user or inactive user writes nothing."
+      - ref: backend/app/services/follow_ups.py:172
+        shows: "The run's stored publisher-fallback flag and key scopes narrow the rebuilt context."
+      - ref: backend/app/services/agent_runner.py:3983
+        shows: "agent_runner documents that a run's stored key scopes narrow a context rebuilt for it."
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-040
+    location:
+      file: backend/app/services/routine_authority.py
+      line: 418
+      symbol: RoutineAuthority.check_in
+      anchor: "AuthContext("
+    area: routines
+    kind: construction
+    origin: trigger_fire
+    subject: creator
+    fields_set: [user_id, organization_id, role]
+    role_source: stored_value
+    membership_rechecked: "yes"
+    used_for: [decision]
+    equivalent_constructor: member_context
+    verdict: intentional_difference
+    rationale: "The per-tool routine check uses the role frozen at admission (self.role), but _actor_in has just re-read the active membership in the same call and refused when the role changed, so the stored role equals the current one. The module docstring explains the frozen role: a changed role needs a fresh run."
+    evidence:
+      - ref: backend/app/services/routine_authority.py:414
+        shows: "_actor_in runs in the same call before this context is built."
+      - ref: backend/app/services/routine_authority.py:554
+        shows: "_actor_in refuses when there is no active membership or its role differs from self.role."
+      - ref: backend/app/services/routine_authority.py:4
+        shows: "The module docstring says role changes take effect before the next tool and a changed role requires a fresh run."
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-041
+    location:
+      file: backend/app/services/routine_authority.py
+      line: 556
+      symbol: RoutineAuthority._actor_in
+      anchor: "current = AuthContext("
+    area: routines
+    kind: construction
+    origin: trigger_fire
+    subject: creator
+    fields_set: [user_id, organization_id, role]
+    role_source: fresh_member_lookup
+    membership_rechecked: "yes"
+    used_for: [decision]
+    equivalent_constructor: member_context
+    verdict: intentional_difference
+    rationale: "Before each routine tool, the actor's active membership is re-read and must still hold the admitted role; the fresh context then decides project source and root agent run access. The module docstring explains the per-tool recheck; is_app_admin is not carried."
+    evidence:
+      - ref: backend/app/services/routine_authority.py:551
+        shows: "The membership is read with member_repo.get_active at the time of the tool call."
+      - ref: backend/app/services/routine_authority.py:554
+        shows: "A missing membership or a changed role refuses the tool."
+      - ref: backend/app/services/routine_authority.py:570
+        shows: "The context decides AGENTS_RUN on the root agent through resolve_access."
+      - ref: backend/app/services/routine_authority.py:4
+        shows: "The module docstring says role changes and revoked run grants take effect before the next tool."
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-042
+    location:
+      file: backend/app/services/routine_authority.py
+      line: 791
+      symbol: RoutineAuthority._consent_in
+      anchor: "if not AuthContext("
+    area: routines
+    kind: construction
+    origin: trigger_fire
+    subject: creator
+    fields_set: [user_id, organization_id, role]
+    role_source: fresh_member_lookup
+    membership_rechecked: "yes"
+    used_for: [decision]
+    equivalent_constructor: member_context
+    verdict: intentional_difference
+    rationale: "A routine's stored action consent applies only while its creator, read fresh with get_active, still holds APPROVALS_DECIDE; the context is built only for that has() check. The module docstring explains lost consent taking effect before the next tool."
+    evidence:
+      - ref: backend/app/services/routine_authority.py:786
+        shows: "The creator's membership is read with member_repo.get_active at the time of the tool call."
+      - ref: backend/app/services/routine_authority.py:793
+        shows: "The context is used only to check APPROVALS_DECIDE."
+      - ref: backend/app/services/routine_authority.py:4
+        shows: "The module docstring says lost consent takes effect before the next tool."
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-043
+    location:
+      file: backend/app/services/virtual_tables/triggers.py
+      line: 725
+      symbol: TableTriggerConsumer._fire_context
+      anchor: "ctx = AuthContext("
+    area: routines
+    kind: construction
+    origin: trigger_fire
+    subject: other
+    fields_set: [user_id, organization_id, role, is_app_admin]
+    role_source: fresh_member_lookup
+    membership_rechecked: "yes"
+    used_for: [decision, attribution]
+    equivalent_constructor: member_context
+    verdict: matches_constructor
+    rationale: "A table trigger fire runs as the trigger's stored execution principal, rebuilt like member_context (get_active, active user, role, is_app_admin), and refuses when that member can no longer read the table or run the workflow. Subject is other: the execution principal stored on the trigger."
+    evidence:
+      - ref: backend/app/services/virtual_tables/triggers.py:715
+        shows: "The principal's membership is read with member_repo.get_active at fire time."
+      - ref: backend/app/services/virtual_tables/triggers.py:723
+        shows: "A missing or inactive user stops the fire."
+      - ref: backend/app/services/virtual_tables/triggers.py:737
+        shows: "The context decides TABLES_VIEW and WORKFLOWS_RUN through resolve_access."
+      - ref: backend/app/services/access.py:347
+        shows: "member_context builds the same four fields from the same reads."
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-044
+    location:
+      file: backend/app/services/channel_link.py
+      line: 306
+      symbol: ChannelLinkService._as_member
+      anchor: "return AuthContext(user_id=user_id, organization_id=organization_id, role=membership.role)"
+    area: channels_voice
+    kind: construction
+    origin: request
+    subject: caller
+    fields_set: [user_id, organization_id, role]
+    role_source: fresh_member_lookup
+    membership_rechecked: "yes"
+    used_for: [decision]
+    equivalent_constructor: get_auth_context
+    verdict: intentional_difference
+    rationale: "A /me request about the caller's chat links builds the caller's context in each organization they belong to rather than the header's one; the docstring explains it. The caller is signed in, so a deactivated account never reaches it; is_app_admin is not carried and a non-member gets None by design."
+    evidence:
+      - ref: backend/app/services/channel_link.py:296
+        shows: "The docstring says the context is built per organization because the endpoint is under /me."
+      - ref: backend/app/services/channel_link.py:301
+        shows: "The membership is read with member_repo.get at the time of the call."
+      - ref: backend/app/services/channel_link.py:313
+        shows: "The context decides AGENTS_VIEW on the agents a bot exposes."
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-045
+    location:
+      file: backend/app/services/channels/mentions.py
+      line: 813
+      symbol: ChannelAgentRouter._membership_context
+      anchor: "return AuthContext("
+    area: channels_voice
+    kind: construction
+    origin: public_surface
+    subject: caller
+    fields_set: [user_id, organization_id, role, channel_identity_id]
+    role_source: fresh_member_lookup
+    membership_rechecked: "yes"
+    used_for: [decision, attribution, audit]
+    equivalent_constructor: member_context
+    verdict: intentional_difference
+    rationale: "A linked chat sender who is still an active member runs as themselves, with the chat identity recorded beside them; the docstring explains get_active and why a former or deactivated member falls back to the binding. is_app_admin is not carried."
+    evidence:
+      - ref: backend/app/services/channels/mentions.py:790
+        shows: "The docstring says a linked sender who is still a member runs as themselves."
+      - ref: backend/app/services/channels/mentions.py:802
+        shows: "The docstring explains the joined get_active read refuses a deactivated account."
+      - ref: backend/app/services/channels/mentions.py:809
+        shows: "The sender's membership is read with member_repo.get_active at the time of the turn."
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-046
+    location:
+      file: backend/app/services/channels/prompts.py
+      line: 155
+      symbol: linked_member
+      anchor: "return AuthContext("
+    area: channels_voice
+    kind: construction
+    origin: public_surface
+    subject: caller
+    fields_set: [user_id, organization_id, role, channel_identity_id]
+    role_source: fresh_member_lookup
+    membership_rechecked: "yes"
+    used_for: [decision]
+    equivalent_constructor: member_context
+    verdict: intentional_difference
+    rationale: "A chat user answering a channel prompt acts as a member with their own current role only when linked and still active; the docstring says so, and it mirrors the mention router's linked-sender context. is_app_admin is not carried."
+    evidence:
+      - ref: backend/app/services/channels/prompts.py:144
+        shows: "The docstring says a linked chat user acts as a member with their own role."
+      - ref: backend/app/services/channels/prompts.py:150
+        shows: "The membership is read with member_repo.get_active at the time of the answer."
+      - ref: backend/app/services/channels/mentions.py:790
+        shows: "The mention router documents the same linked-sender rule."
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-047
+    location:
+      file: backend/app/services/channels/prompts.py
+      line: 343
+      symbol: ChannelPrompts._offer
+      anchor: "reader = AuthContext("
+    area: channels_voice
+    kind: construction
+    origin: other
+    subject: run_person
+    fields_set: [user_id, organization_id, role]
+    role_source: literal
+    membership_rechecked: "no"
+    used_for: [tenant_only]
+    equivalent_constructor: null
+    verdict: intentional_difference
+    rationale: "To post a parked run's questions into a chat, the run's person (or the nil UUID when there is none) is given a literal viewer role; the comment explains whose questions they are. parked_calls is called without for_decision, so the context decides nothing and only scopes the read to the organization."
+    evidence:
+      - ref: backend/app/services/channels/prompts.py:344
+        shows: "The comment says the questions are read back for the person the run asked."
+      - ref: backend/app/services/channels/prompts.py:347
+        shows: "user_id is the run's person or the NOBODY sentinel, a nil UUID."
+      - ref: backend/app/services/channels/prompts.py:353
+        shows: "The context is passed to parked_calls without for_decision."
+      - ref: backend/app/services/agent_runner.py:8585
+        shows: "parked_calls refuses only when for_decision is set; otherwise it reads approvals by the context's organization."
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-048
+    location:
+      file: backend/app/services/notification_delivery.py
+      line: 232
+      symbol: NotificationDeliveryService.send_and_settle
+      anchor: "ctx = AuthContext("
+    area: channels_voice
+    kind: construction
+    origin: system
+    subject: other
+    fields_set: [user_id, organization_id, role, is_app_admin]
+    role_source: fresh_member_lookup
+    membership_rechecked: "yes"
+    used_for: [decision]
+    equivalent_constructor: decider_context
+    verdict: intentional_difference
+    rationale: "Before a notification is pushed or mailed, the recipient's current standing is rebuilt (active user, member_repo.get role, app admin accepted) to re-run the content gate; the comment explains the recheck and the nil-UUID organization placeholder for deployment-wide rows. Subject is the recipient."
+    evidence:
+      - ref: backend/app/services/notification_delivery.py:190
+        shows: "A missing or inactive recipient is skipped."
+      - ref: backend/app/services/notification_delivery.py:406
+        shows: "_current_role reads the membership with member_repo.get immediately before sending."
+      - ref: backend/app/services/notification_delivery.py:223
+        shows: "The comment explains the recheck and the placeholder organization for deployment-wide notifications."
+      - ref: backend/app/services/notification_delivery.py:238
+        shows: "The context decides whether the notification is still visible through gate_for."
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-049
+    location:
+      file: backend/app/services/voice/session.py
+      line: 174
+      symbol: still_allowed
+      anchor: "ctx = AuthContext("
+    area: channels_voice
+    kind: construction
+    origin: other
+    subject: caller
+    fields_set: [user_id, organization_id, role, is_app_admin]
+    role_source: fresh_member_lookup
+    membership_rechecked: "no"
+    used_for: [decision]
+    equivalent_constructor: member_context
+    verdict: suspicious
+    rationale: "Every voice heartbeat rebuilds the caller's context from member_repo.get. On a console socket the session token re-check refuses a deactivated account, but an outbound telephone call has no auth_token, so its member is re-read with get alone and is_app_admin is copied from the stored context: a member deactivated mid-call keeps the call and its role. Origin is other: a heartbeat of a running call."
+    evidence:
+      - ref: backend/app/services/voice/session.py:155
+        shows: "The session token, which checks is_active, is re-checked only when the caller has an auth_token."
+      - ref: backend/app/services/voice/session.py:169
+        shows: "The membership is read with member_repo.get, which does not join is_active."
+      - ref: backend/app/services/telephony/runtime.py:700
+        shows: "A telephone call's VoiceCaller has a user_id and auth_token=None."
+      - ref: backend/app/services/voice/session.py:154
+        shows: "Without a token, is_app_admin comes from the stored caller context."
+    finding_ids: [F-103]
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-050
+    location:
+      file: backend/app/services/voice/session.py
+      line: 218
+      symbol: socket_caller
+      anchor: "ctx=AuthContext("
+    area: channels_voice
+    kind: construction
+    origin: request
+    subject: caller
+    fields_set: [user_id, organization_id, role, is_app_admin]
+    role_source: fresh_member_lookup
+    membership_rechecked: "yes"
+    used_for: [decision, attribution, audit]
+    equivalent_constructor: get_auth_context
+    verdict: matches_constructor
+    rationale: "A console voice socket builds the same context get_auth_context does, app-admin flag included, as the comment says; the socket handshake already requires a membership, so refusing a non-member here changes nothing."
+    evidence:
+      - ref: backend/app/services/voice/session.py:217
+        shows: "The comment says this is the same context get_auth_context builds, app-admin flag included."
+      - ref: backend/app/services/voice/session.py:213
+        shows: "The membership is read with member_repo.get at the time of the call."
+      - ref: backend/app/api/deps.py:2321
+        shows: "The socket organization dependency refuses a caller with no membership at the handshake."
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-051
+    location:
+      file: backend/app/services/workflow_execution/dispatcher.py
+      line: 371
+      symbol: _principal_context
+      anchor: "auth = AuthContext("
+    area: workflows
+    kind: construction
+    origin: workflow_dispatch
+    subject: starter
+    fields_set: [user_id, organization_id, role, is_app_admin]
+    role_source: fresh_member_lookup
+    membership_rechecked: "yes"
+    used_for: [decision, attribution, audit]
+    equivalent_constructor: _principal_context
+    verdict: matches_constructor
+    rationale: "The named constructor for a workflow step: the principal pinned at admission, re-checked on every dispatch with the active user and get_active membership, then replaced by the key's context when the run was started with a key."
+    evidence:
+      - ref: backend/app/services/workflow_execution/dispatcher.py:345
+        shows: "The docstring says it mirrors what a request by the same person would get now."
+      - ref: backend/app/services/workflow_execution/dispatcher.py:366
+        shows: "A missing or inactive user revokes the principal."
+      - ref: backend/app/services/workflow_execution/dispatcher.py:368
+        shows: "The membership is read with member_repo.get_active on every dispatch."
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-052
+    location:
+      file: backend/app/services/workflow_execution/failure.py
+      line: 81
+      symbol: start_error_workflow
+      anchor: "AuthContext("
+    area: workflows
+    kind: construction
+    origin: workflow_dispatch
+    subject: other
+    fields_set: [user_id, organization_id, role, is_app_admin]
+    role_source: fresh_member_lookup
+    membership_rechecked: "yes"
+    used_for: [decision, attribution]
+    equivalent_constructor: member_context
+    verdict: matches_constructor
+    rationale: "A failed run admits its workflow's error workflow as the member the settings name (error_workflow_run_as), rebuilt like member_context from get_active and an active user, and only if that member may run the target workflow. Subject is other: the configured run-as member."
+    evidence:
+      - ref: backend/app/services/workflow_execution/failure.py:76
+        shows: "The run-as member's membership is read with member_repo.get_active at failure time."
+      - ref: backend/app/services/workflow_execution/failure.py:87
+        shows: "No context is built unless the membership exists and the user is active."
+      - ref: backend/app/services/workflow_execution/failure.py:94
+        shows: "The context decides WORKFLOWS_RUN on the error workflow through resolve_access."
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-053
+    location:
+      file: backend/app/services/workflow_exposure.py
+      line: 1821
+      symbol: WorkflowExposureService._fire_context
+      anchor: "ctx = AuthContext("
+    area: workflows
+    kind: construction
+    origin: trigger_fire
+    subject: publisher
+    fields_set: [user_id, organization_id, role, is_app_admin]
+    role_source: fresh_member_lookup
+    membership_rechecked: "yes"
+    used_for: [decision, attribution]
+    equivalent_constructor: member_context
+    verdict: matches_constructor
+    rationale: "An exposure fire (webhook, channel listener, mailbox) is admitted as the exposure's execution principal, re-resolved on every fire like member_context; the comment says it is only used to admit the run, each step rebuilding its own context at dispatch."
+    evidence:
+      - ref: backend/app/services/workflow_exposure.py:1800
+        shows: "The docstring says the member is re-resolved on every fire with get_active."
+      - ref: backend/app/services/workflow_exposure.py:1809
+        shows: "The membership is read with member_repo.get_active at fire time."
+      - ref: backend/app/services/workflow_exposure.py:1819
+        shows: "The comment says this context only admits the run."
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-054
+    location:
+      file: backend/app/services/workflow_run_socket.py
+      line: 245
+      symbol: WorkflowRunSocket._context
+      anchor: "return AuthContext("
+    area: workflows
+    kind: construction
+    origin: request
+    subject: caller
+    fields_set: [user_id, organization_id, role, is_app_admin]
+    role_source: fresh_member_lookup
+    membership_rechecked: "yes"
+    used_for: [decision]
+    equivalent_constructor: member_context
+    verdict: matches_constructor
+    rationale: "A workflow run socket re-derives the session caller's authority on each check from the session token and get_active, carrying is_app_admin, as member_context does; a key caller gets its key context instead."
+    evidence:
+      - ref: backend/app/services/workflow_run_socket.py:235
+        shows: "The session token is re-checked, which refuses a suspended account."
+      - ref: backend/app/services/workflow_run_socket.py:240
+        shows: "The membership is read with member_repo.get_active at the time of the check."
+      - ref: backend/app/services/access.py:347
+        shows: "member_context builds the same four fields from the same reads."
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-055
+    location:
+      file: backend/app/workflows/nodes/notification_send/_handler.py
+      line: 123
+      symbol: _permitted
+      anchor: "reach = AuthContext("
+    area: workflows
+    kind: construction
+    origin: workflow_dispatch
+    subject: other
+    fields_set: [user_id, organization_id, role, is_app_admin]
+    role_source: fresh_member_lookup
+    membership_rechecked: "yes"
+    used_for: [decision]
+    equivalent_constructor: member_context
+    verdict: matches_constructor
+    rationale: "A notification node keeps only recipients who are still active members and may view the workflow; each recipient's context is built like member_context. Subject is other: each recipient."
+    evidence:
+      - ref: backend/app/workflows/nodes/notification_send/_handler.py:119
+        shows: "Each recipient's membership is read with member_repo.get_active at send time."
+      - ref: backend/app/workflows/nodes/notification_send/_handler.py:121
+        shows: "A recipient with no active membership or no user is dropped."
+      - ref: backend/app/workflows/nodes/notification_send/_handler.py:129
+        shows: "The context decides WORKFLOWS_VIEW on the workflow through resolve_access."
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-056
+    location:
+      file: backend/app/services/proactive/_nightly.py
+      line: 468
+      symbol: NightlyLook.look
+      anchor: "ctx = AuthContext(user_id=user_id, organization_id=organization_id, role=member.role)"
+    area: proactive
+    kind: construction
+    origin: other
+    subject: other
+    fields_set: [user_id, organization_id, role]
+    role_source: fresh_member_lookup
+    membership_rechecked: "yes"
+    used_for: [decision, attribution, data_routing]
+    equivalent_constructor: member_context
+    verdict: intentional_difference
+    rationale: "The scheduled nightly look reads one person's week and records proposals for them, so it runs as that person with their current active role; the docstring states that purpose. Unlike job_context it carries no stand-in flag, because reading and proposing for the person's own store is the job; is_app_admin is not carried. Origin and subject are other: scheduled proactive work about one person."
+    evidence:
+      - ref: backend/app/services/proactive/_nightly.py:329
+        shows: "The docstring says the look reads one person's week and records what to propose."
+      - ref: backend/app/services/proactive/_nightly.py:331
+        shows: "The person's membership is read with member_repo.get_active at the time of the look."
+      - ref: backend/app/services/proactive/_nightly.py:334
+        shows: "A missing user, membership or inactive user stops the look."
+      - ref: backend/app/services/proactive/_nightly.py:469
+        shows: "The context is passed to the proactive thinker's model call."
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-057
+    location:
+      file: backend/app/services/proactive/_personal.py
+      line: 238
+      symbol: PersonalLook.look
+      anchor: "ctx = AuthContext(organization_id=organization_id, user_id=user_id, role=member.role)"
+    area: proactive
+    kind: construction
+    origin: other
+    subject: other
+    fields_set: [organization_id, user_id, role]
+    role_source: fresh_member_lookup
+    membership_rechecked: "yes"
+    used_for: [decision, data_routing]
+    equivalent_constructor: member_context
+    verdict: intentional_difference
+    rationale: "The personal variant of the nightly look runs as the person it reads for, from get_active and an active, not opted-out user, like its parent NightlyLook; it is re-checked later in the same look before anything is written. is_app_admin is not carried."
+    evidence:
+      - ref: backend/app/services/proactive/_personal.py:233
+        shows: "The person's membership is read with member_repo.get_active at the start of the look."
+      - ref: backend/app/services/proactive/_personal.py:236
+        shows: "A missing, inactive or opted-out person stops the look."
+      - ref: backend/app/services/proactive/_nightly.py:329
+        shows: "The parent look's docstring says it reads one person's week to propose for them."
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-058
+    location:
+      file: backend/app/services/proactive/_personal.py
+      line: 463
+      symbol: PersonalLook.look
+      anchor: "fresh_ctx = AuthContext("
+    area: proactive
+    kind: construction
+    origin: other
+    subject: other
+    fields_set: [organization_id, user_id, role]
+    role_source: fresh_member_lookup
+    membership_rechecked: "yes"
+    used_for: [decision, data_routing]
+    equivalent_constructor: member_context
+    verdict: intentional_difference
+    rationale: "Before writing a personal proposal, the look re-reads the person's active membership in a fresh session and stops if the role changed since the look began; the fresh context re-checks which conversations are still visible. is_app_admin is not carried."
+    evidence:
+      - ref: backend/app/services/proactive/_personal.py:447
+        shows: "The membership is re-read with member_repo.get_active in a fresh session."
+      - ref: backend/app/services/proactive/_personal.py:460
+        shows: "A changed role, an inactive or opted-out user, or a disabled organization stops the write."
+      - ref: backend/app/services/proactive/_personal.py:468
+        shows: "The fresh context decides which source conversations are still visible."
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-059
+    location:
+      file: backend/app/services/proactive/_role_pack.py
+      line: 32
+      symbol: install
+      anchor: "ctx = AuthContext(user_id=user_id, organization_id=organization_id, role=member.role)"
+    area: proactive
+    kind: construction
+    origin: continuation
+    subject: decider
+    fields_set: [user_id, organization_id, role]
+    role_source: fresh_member_lookup
+    membership_rechecked: "yes"
+    used_for: [decision, attribution]
+    equivalent_constructor: member_context
+    verdict: intentional_difference
+    rationale: "A worker installs a role pack the person accepted, creating its routines as that person through AgentTriggerService.create; the docstring says they are made as the person, the way the routine dialog makes them. The role is read with get_active when the job runs; is_app_admin is not carried."
+    evidence:
+      - ref: backend/app/services/proactive/_role_pack.py:23
+        shows: "The docstring says the routines are made as the person, through AgentTriggerService.create."
+      - ref: backend/app/services/proactive/_role_pack.py:28
+        shows: "The person's membership is read with member_repo.get_active when the job runs."
+      - ref: backend/app/services/proactive/facade.py:219
+        shows: "The job installs a role pack the person accepted."
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-060
+    location:
+      file: backend/app/services/proactive/_watch.py
+      line: 223
+      symbol: WatchLook.look
+      anchor: "ctx = AuthContext("
+    area: proactive
+    kind: construction
+    origin: trigger_fire
+    subject: creator
+    fields_set: [user_id, organization_id, role, fired_as_creator, routine_id, routine_kind]
+    role_source: fresh_member_lookup
+    membership_rechecked: "yes"
+    used_for: [decision, attribution, audit, data_routing]
+    equivalent_constructor: _creator_context
+    verdict: intentional_difference
+    rationale: "A watch fire runs the person's own watch over their own MCP connection as its creator, marked with the watch as its routine and as a schedule acting as the creator; the membership is read fresh with get_active. Unlike _creator_context it always acts as the creator, which the fired_as_creator docstring describes, and the connection must belong to the same person."
+    evidence:
+      - ref: backend/app/services/proactive/_watch.py:157
+        shows: "The watch owner's membership is read with member_repo.get_active at fire time."
+      - ref: backend/app/services/proactive/_watch.py:174
+        shows: "The watched connection must belong to the watch's own person."
+      - ref: backend/app/core/permissions.py:580
+        shows: "The fired_as_creator docstring says a schedule acting as its creator may use their memory and own MCP connections."
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-061
+    location:
+      file: backend/app/services/knowledge_gaps.py
+      line: 1755
+      symbol: KnowledgeGapService.acting_as
+      anchor: "return AuthContext(user_id=user_id, organization_id=organization_id, role=membership.role)"
+    area: knowledge
+    kind: construction
+    origin: other
+    subject: starter
+    fields_set: [user_id, organization_id, role]
+    role_source: fresh_member_lookup
+    membership_rechecked: "yes"
+    used_for: [decision]
+    equivalent_constructor: job_context
+    verdict: suspicious
+    rationale: "A queued knowledge gap classification runs as the person who asked, with their current active role. Unlike job_context, which the sibling draft job in the same worker module uses, it ignores the API key the request may have used (the ClassifyGaps payload records none) and sets no stand-in flag, so a classification queued by a narrowed key runs with the issuer's whole role."
+    evidence:
+      - ref: backend/app/services/knowledge_gaps.py:1750
+        shows: "The membership is read with member_repo.get_active when the job runs."
+      - ref: backend/app/worker/tasks/knowledge_gap_tasks.py:125
+        shows: "The classify job builds its context with acting_as."
+      - ref: backend/app/worker/tasks/knowledge_gap_tasks.py:169
+        shows: "The sibling draft job in the same module builds its context with job_context and the job's api_key_id."
+      - ref: backend/app/worker/jobs.py:371
+        shows: "The ClassifyGaps payload carries user_id but no api_key_id."
+    finding_ids: [F-104]
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-062
+    location:
+      file: backend/app/services/project_workspace_transfer.py
+      line: 194
+      symbol: ProjectWorkspaceTransferService.context
+      anchor: "return AuthContext("
+    area: knowledge
+    kind: construction
+    origin: other
+    subject: starter
+    fields_set: [user_id, organization_id, role, is_app_admin]
+    role_source: fresh_member_lookup
+    membership_rechecked: "yes"
+    used_for: [decision, attribution]
+    equivalent_constructor: member_context
+    verdict: matches_constructor
+    rationale: "A queued project workspace transfer rebuilds the requester's context when it runs: the key's context when a key started it, otherwise get_active, an active user, role and is_app_admin, the same as member_context. Origin is other: a queued job."
+    evidence:
+      - ref: backend/app/services/project_workspace_transfer.py:182
+        shows: "A key-started transfer uses the key's current context."
+      - ref: backend/app/services/project_workspace_transfer.py:186
+        shows: "The requester's membership is read with member_repo.get_active when the job runs."
+      - ref: backend/app/services/project_workspace_transfer.py:190
+        shows: "A missing membership or inactive user refuses the transfer."
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-063
+    location:
+      file: backend/app/services/change_feed.py
+      line: 643
+      symbol: _subscriber
+      anchor: "return AuthContext("
+    area: other
+    kind: construction
+    origin: request
+    subject: caller
+    fields_set: [user_id, organization_id, role, is_app_admin]
+    role_source: fresh_member_lookup
+    membership_rechecked: "yes"
+    used_for: [decision]
+    equivalent_constructor: get_auth_context
+    verdict: matches_constructor
+    rationale: "The change feed socket re-derives its holder's access from the session token (which refuses a deactivated account) and member_repo.get, with the same four fields get_auth_context builds; a key holder gets its key context. Socket handshakes already require a membership, so refusing a non-member here matches."
+    evidence:
+      - ref: backend/app/services/change_feed.py:635
+        shows: "The session token is re-checked, which refuses a disabled account."
+      - ref: backend/app/services/change_feed.py:640
+        shows: "The membership is read with member_repo.get at the time of the check."
+      - ref: backend/app/services/ws_auth.py:111
+        shows: "authenticate_socket_token refuses an inactive user."
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-064
+    location:
+      file: backend/app/services/console_experience.py
+      line: 88
+      symbol: ConsoleExperienceService.sidebar_promotions
+      anchor: "ctx = AuthContext("
+    area: other
+    kind: construction
+    origin: request
+    subject: caller
+    fields_set: [user_id, organization_id, role, is_app_admin]
+    role_source: fresh_member_lookup
+    membership_rechecked: "yes"
+    used_for: [decision]
+    equivalent_constructor: get_auth_context
+    verdict: matches_constructor
+    rationale: "The sidebar promotions request builds the signed-in caller's context in the named organization from get_active, with is_app_admin, as get_auth_context does; an app admin with no membership takes the separate deployment branch instead."
+    evidence:
+      - ref: backend/app/services/console_experience.py:52
+        shows: "An inactive or impersonated actor is refused."
+      - ref: backend/app/services/console_experience.py:59
+        shows: "The membership is read with member_repo.get_active at the time of the request."
+      - ref: backend/app/services/console_experience.py:77
+        shows: "Without a membership the context is not built; an app admin gets the deployment-level branch."
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-065
+    location:
+      file: backend/app/services/onboarding.py
+      line: 366
+      symbol: OnboardingService.preview_member
+      anchor: "member_ctx = AuthContext("
+    area: other
+    kind: construction
+    origin: request
+    subject: other
+    fields_set: [user_id, organization_id, role, is_app_admin]
+    role_source: fresh_member_lookup
+    membership_rechecked: "yes"
+    used_for: [decision]
+    equivalent_constructor: member_context
+    verdict: matches_constructor
+    rationale: "A member manager previews a teammate's readiness: the teammate's context is built like member_context (get_active, user, role, is_app_admin) only to list which agents they can reach. Subject is other: the previewed teammate, not the caller."
+    evidence:
+      - ref: backend/app/services/onboarding.py:354
+        shows: "The caller must hold MEMBERS_MANAGE."
+      - ref: backend/app/services/onboarding.py:358
+        shows: "The teammate's membership is read with member_repo.get_active at the time of the request."
+      - ref: backend/app/services/onboarding.py:373
+        shows: "The teammate's context only computes the agents they can reach."
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-066
+    location:
+      file: backend/app/services/portability/transfers.py
+      line: 360
+      symbol: PortableTransferService.context
+      anchor: "ctx = AuthContext("
+    area: other
+    kind: construction
+    origin: other
+    subject: starter
+    fields_set: [user_id, organization_id, role, is_app_admin]
+    role_source: fresh_member_lookup
+    membership_rechecked: "yes"
+    used_for: [decision, attribution]
+    equivalent_constructor: member_context
+    verdict: matches_constructor
+    rationale: "A queued portability transfer rebuilds its owner's context when it runs: the key's context when a key started it, otherwise get_active, an active user, role and is_app_admin, the same as member_context. Origin is other: a queued job."
+    evidence:
+      - ref: backend/app/services/portability/transfers.py:347
+        shows: "A key-started transfer uses the key's current context and must still name the owner."
+      - ref: backend/app/services/portability/transfers.py:354
+        shows: "The owner's membership is read with member_repo.get_active when the job runs."
+      - ref: backend/app/services/portability/transfers.py:358
+        shows: "A missing membership or inactive user refuses the transfer."
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-067
+    location:
+      file: backend/app/services/retention.py
+      line: 432
+      symbol: RetentionService._purge_batch
+      anchor: "ctx = AuthContext(user_id=None, organization_id=organization_id, role=\"\")"
+    area: other
+    kind: construction
+    origin: system
+    subject: none
+    fields_set: [user_id, organization_id, role]
+    role_source: literal
+    membership_rechecked: n/a
+    used_for: [tenant_only]
+    equivalent_constructor: null
+    verdict: intentional_difference
+    rationale: "The retention sweep drops the sandboxes of expiring conversations with a subject-less context of the organization; purge_for_conversation reads only its organization_id and hands it to teardown. The module docstring describes the sweep as the organization's policy, applied with no person."
+    evidence:
+      - ref: backend/app/services/retention.py:1
+        shows: "The module docstring describes the sweep that applies the organization's retention policy."
+      - ref: backend/app/services/sandbox_workspace.py:2067
+        shows: "purge_for_conversation drops a deleted conversation's workspaces by the context's organization."
+      - ref: backend/app/services/sandbox_connection.py:815
+        shows: "Teardown resolves the connection by the context's organization."
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft
+  - id: CS-068
+    location:
+      file: backend/app/services/retention.py
+      line: 455
+      symbol: RetentionService._purge_batch
+      anchor: "ctx = AuthContext(user_id=None, organization_id=organization_id, role=\"\")"
+    area: other
+    kind: construction
+    origin: system
+    subject: none
+    fields_set: [user_id, organization_id, role]
+    role_source: literal
+    membership_rechecked: n/a
+    used_for: [tenant_only]
+    equivalent_constructor: null
+    verdict: intentional_difference
+    rationale: "The retention sweep discards expiring personal coding workspaces with a subject-less context of the organization; discard_personal_coding only compares the row's organization with it and hands it to teardown. The module docstring describes the sweep."
+    evidence:
+      - ref: backend/app/services/retention.py:1
+        shows: "The module docstring describes the sweep that applies the organization's retention policy."
+      - ref: backend/app/services/sandbox_workspace.py:2119
+        shows: "discard_personal_coding refuses a row from another organization and otherwise only tears it down."
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: draft

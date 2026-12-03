@@ -4,4 +4,1463 @@ meta:
   commit: ec18eab3cf
   scope: "One past authorization bug, found with the history searches H-01 to H-04"
 # Read README.md before adding an entry.
-entries: []
+entries:
+  - id: B-001
+    ref: "#640"
+    date: "2026-08-13"
+    title: "Two copies of \"an anonymous surface runs as its publisher\": embed_session and channels/mentions"
+    summary: >-
+      The widget/page path (EmbedSession._context) and the channel binding path
+      (ChannelAgentRouter._binding_context) each decided on their own that an anonymous
+      surface runs as its publisher, with a viewer fallback for a departed publisher.
+      No live defect yet, but a fix to one copy would not reach the other. Merged into
+      access.publisher_context.
+    root_cause: scattered_rule
+    preventable_by: M1
+    regression_test: null
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/access.py:424"
+        shows: "publisher_context's docstring records that the two copies were merged into one constructor (#640)."
+  - id: B-002
+    ref: "#788"
+    date: "2026-09-06"
+    title: "Memory capability: a stranger's note can land in the widget owner's memory"
+    summary: >-
+      While building agent memory, a publisher-fallback run (widget, unlinked channel
+      sender) had user_id set to the publisher, so a stranger's note was keyed to the
+      owner's personal store; a resumed run re-derived the audience from the approver
+      and wrote one person's notes under another. Fixed by the
+      subject_is_publisher_fallback flag and a stored audience_user_id.
+    root_cause: wrong_principal
+    preventable_by: M2
+    regression_test: null
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/core/permissions.py:566"
+        shows: "AuthContext.subject_is_publisher_fallback exists so a person store refuses a stranger's note instead of writing it to the owner (#788)."
+      - ref: "backend/app/services/agent_runner.py:1133"
+        shows: "audience_user_id is stored because a resume that re-derived it from the approver wrote one person's notes under another (#788)."
+  - id: B-003
+    ref: "#551"
+    date: "2026-08-13"
+    title: "InviteLinkCreate.role is unvalidated: an Owner can mint an owner-granting share link"
+    summary: >-
+      InvitationCreate refused the owner role and unknown roles; its sibling
+      InviteLinkCreate had no validator, so an Owner could create a shareable link
+      that grants owner (or an unknown role) to whoever accepts it.
+    root_cause: scattered_rule
+    preventable_by: M5
+    regression_test: "backend/tests/test_invite_links.py::TestRoleOffered::test_a_link_offering_an_ungrantable_role_is_refused"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/schemas/organization.py:364"
+        shows: "The shared invitable-role type now covers the invite link, which used to be a mintable owner credential (#551)."
+  - id: B-004
+    ref: "#672"
+    date: "2026-08-13"
+    title: "change_role can mint a second Owner, bypassing transfer_ownership"
+    summary: >-
+      PATCH on a member with role owner succeeded: change_role refused demoting an
+      Owner but never refused creating one, and its schema admitted owner. An Owner
+      (later anyone with roles:manage) could make a second owner with no transfer audit.
+    root_cause: scattered_rule
+    preventable_by: M5
+    regression_test: "backend/tests/test_services_members.py::TestMemberService::test_change_role_cannot_mint_an_owner"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/core/permissions.py:507"
+        shows: "assignable_roles documents that no role may assign owner, so change_role cannot mint a second owner (#672)."
+  - id: B-005
+    ref: "#696"
+    date: "2026-08-20"
+    title: "Invitation role ceiling is keyed on the literal 'admin', so only built-in Admins are capped"
+    summary: >-
+      InvitationService capped invitable roles only behind requester.role == "admin".
+      A custom role holding members:manage passed the ceiling and could invite a new
+      Admin by email or invite link.
+    root_cause: scattered_rule
+    preventable_by: M5
+    regression_test: "backend/tests/test_services_members.py::TestInvitationService::test_a_custom_role_holding_members_manage_cannot_invite_an_admin"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/invitation.py:138"
+        shows: "The invitation ceiling now uses the catalog because a custom role with members:manage could otherwise invite an Admin (#696)."
+  - id: B-006
+    ref: "#700"
+    date: "2026-08-21"
+    title: "change_role lets an Admin demote a peer Admin that remove refuses to remove"
+    summary: >-
+      MemberService.remove refused an Admin removing another Admin, but change_role
+      only checked the target for owner, so an Admin could demote a peer Admin to
+      Viewer (and then remove them). Two methods answered "may this requester act on
+      this member" differently.
+    root_cause: scattered_rule
+    preventable_by: M5
+    regression_test: "backend/tests/test_services_members.py::TestMemberService::test_change_role_admin_cannot_demote_admin"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/member.py:201"
+        shows: "change_role now refuses a target the requester does not outrank, closing the demotion one Admin could take from another (#700)."
+  - id: B-007
+    ref: "#1066"
+    date: "2026-09-11"
+    title: "MemberService.remove decides the Admin-vs-Admin rule with a literal, not the catalog"
+    summary: >-
+      After #700, change_role used assignable_roles but remove still compared the
+      literal "admin". No live defect with built-in roles, but a custom role with
+      members:manage that does not outrank Admin could remove an Admin.
+    root_cause: scattered_rule
+    preventable_by: M5
+    regression_test: "backend/tests/test_services_members.py::TestMemberService::test_a_custom_role_that_does_not_outrank_an_admin_cannot_remove_one"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/member.py:287"
+        shows: "remove now decides by the same catalog rule as change_role, closing the hole on this side (#700, #1066)."
+  - id: B-008
+    ref: "#1028"
+    date: "2026-08-20"
+    title: "The role pickers offer roles the caller cannot assign, and the service refuses them after the fact"
+    summary: >-
+      The invite dialogs and members page offered every role except owner, while the
+      backend decides with assignable_roles; an Admin was offered Admin and got a 403
+      after filling the form.
+    root_cause: ui_backend_mismatch
+    preventable_by: M5
+    regression_test: null
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/schemas/organization.py:333"
+        shows: "The backend now tells the console which roles would be accepted, instead of offering ones that 403."
+  - id: B-009
+    ref: "#1032"
+    date: "2026-08-20"
+    title: "The members page judges permissions from the active organization while acting on the one in the URL"
+    summary: >-
+      /orgs/{id}/members read permissions for the active organization (X-Organization-Id)
+      but listed and wrote members of the organization in the path, so controls were
+      shown or hidden by the wrong organization's role.
+    root_cause: ui_backend_mismatch
+    preventable_by: none
+    regression_test: null
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/api/deps.py:1571"
+        shows: "The organization in the URL is now the tenant the membership is read for (#1032); the defect was the console's choice of organization."
+  - id: B-010
+    ref: "#1015"
+    date: "2026-08-21"
+    title: "An app admin could suspend or delete their own account"
+    summary: >-
+      /admin/users and /users/{id} let an app admin suspend, demote or delete their own
+      account, unguarded at both layers; on a single-admin install this ended
+      administration.
+    root_cause: other
+    preventable_by: none
+    regression_test: null
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/user.py:1269"
+        shows: "admin_update now refuses a self-suspend by comparing the target with the acting admin."
+  - id: B-011
+    ref: "#701"
+    date: "2026-08-13"
+    title: "A room thread nobody linked an account in is writable by any member"
+    summary: >-
+      ConversationService._may_write allowed the write when a conversation had no
+      owner, so any organization member could rename, archive, delete or append to a
+      channel room thread where no speaker had linked an account.
+    root_cause: other
+    preventable_by: none
+    regression_test: "backend/tests/integration/test_channel_thread_participants.py::TestWhoTidiesAnUnownedRoomThread::test_a_member_who_never_spoke_cannot_delete_it"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/conversation.py:1137"
+        shows: "The unowned room thread is now writable only by its participants; it used to be writable by the whole organization (#701)."
+  - id: B-012
+    ref: "#706"
+    date: "2026-08-13"
+    title: "A chat turn can link another user's file to its own message"
+    summary: >-
+      file_ids from the socket were loaded and linked with no owner predicate, so a
+      user could attach another user's file to their own message, disclosing its
+      metadata and moving it off the victim's message.
+    root_cause: missing_tenant_filter
+    preventable_by: none
+    regression_test: "backend/tests/test_agent_org_scope.py::TestPersistUserTurnFileLinks::test_files_are_linked_as_the_caller"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/agent.py:240"
+        shows: "Linking now scopes files to the caller, so another user's id answers like one that does not exist (#706)."
+  - id: B-013
+    ref: "#930"
+    date: "2026-08-21"
+    title: "Sharing a conversation outside the organization is accepted and unreadable"
+    summary: >-
+      share_conversation resolved the target user deployment-wide and never checked
+      membership in the conversation's organization; the share was listed but the
+      recipient got a 404 on read.
+    root_cause: missing_tenant_filter
+    preventable_by: none
+    regression_test: "backend/tests/test_conversation_share.py::test_an_email_outside_the_organization_is_refused_as_not_found"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/conversation_share.py:180"
+        shows: "Sharing now refuses a recipient outside the conversation's organization, whose share would be unreadable (#930)."
+  - id: B-014
+    ref: "#943"
+    date: "2026-09-07"
+    title: "Impersonation mints a bearer token onto the clipboard, and nothing it does is attributable to the admin"
+    summary: >-
+      Impersonate minted an ordinary access token for the target with no actor claim,
+      so every run, row and audit entry made under it named the target; the acting
+      app admin was invisible and the impersonation could not be ended.
+    root_cause: wrong_principal
+    preventable_by: M5
+    regression_test: "backend/tests/test_security.py::TestAccessToken::test_an_impersonation_token_names_the_actor_behind_the_subject"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/core/security.py:40"
+        shows: "The impersonation token now carries the actor behind the subject, so the admin is no longer attributed only as the target (#943)."
+  - id: B-015
+    ref: "#1438"
+    date: "2026-09-10"
+    title: "Identity-binding routes are allowed while impersonating, so an admin can attach their own chat identity to somebody's account"
+    summary: >-
+      Channel-link confirmation and personal MCP OAuth completion bound the current
+      account's external identity without knowing it was impersonated, so an app admin
+      acting as B attached their own chat identity or OAuth grant to B, unaudited and
+      outliving the impersonation.
+    root_cause: scattered_rule
+    preventable_by: M5
+    regression_test: "backend/tests/test_channel_link_requests.py::TestConfirming::test_confirm_is_refused_under_an_impersonation"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/impersonation.py:102"
+        shows: "refuse_binding_while_impersonating is a helper each binding path must remember to call, not a decision input."
+  - id: B-016
+    ref: "#1490"
+    date: "2026-09-10"
+    title: "Organization MCP OAuth starts are allowed while impersonating, binding an admin grant as a member"
+    summary: >-
+      #1438 guarded the personal OAuth start only; the organization OAuth starts
+      (generic, GitHub, portal) went through other functions and were unguarded, so an
+      impersonating admin could bind their own provider grant as an org connection
+      attributed to the member.
+    root_cause: scattered_rule
+    preventable_by: M5
+    regression_test: "backend/tests/test_mcp_connections.py::TestMcpConnectionService::test_org_oauth_start_is_refused_under_an_impersonation"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/mcp_connection.py:1517"
+        shows: "The org OAuth start now refuses under an impersonation, because the admin's own grant would be bound as the member's (#1490)."
+  - id: B-017
+    ref: "#1492"
+    date: "2026-09-10"
+    title: "Manual personal MCP token entry is allowed while impersonating, storing an admin token as a member's"
+    summary: >-
+      POST/PATCH /me/mcp-connections stored a caller-supplied token as the impersonated
+      target's personal connection; an app admin could make B's agents call a server as
+      the admin's account after the impersonation ended.
+    root_cause: scattered_rule
+    preventable_by: M5
+    regression_test: "backend/tests/test_mcp_connections.py::TestMcpConnectionService::test_create_with_a_token_is_refused_under_an_impersonation"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/mcp_connection.py:937"
+        shows: "create now refuses a token under an impersonation, since it would stand recorded against the target (#1492)."
+  - id: B-018
+    ref: "#1521"
+    date: "2026-09-10"
+    title: "Manual org MCP token entry is neither refused nor fully audited while impersonating"
+    summary: >-
+      The organization MCP connection create/update paths had no impersonation guard,
+      so an impersonating admin could store their own token as the organization's
+      shared credential.
+    root_cause: scattered_rule
+    preventable_by: M5
+    regression_test: "backend/tests/test_mcp_connections.py::TestOrganizationConnections::test_creating_with_a_token_is_refused_under_an_impersonation"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/mcp_connection.py:2704"
+        shows: "The org token path now records and refuses under an impersonation (#1521)."
+  - id: B-019
+    ref: "#3590"
+    date: "2026-12-01"
+    title: "Impersonation: a pairing code turns an impersonation into an ordinary session"
+    summary: >-
+      Any signed-in session, an impersonation included, could show a pairing code;
+      redeeming it opened an ordinary session for the target with no trace of the
+      administrator, outliving the impersonation.
+    root_cause: scattered_rule
+    preventable_by: M5
+    regression_test: "backend/tests/integration/test_account_sessions.py::TestPairingADevice::test_an_impersonation_cannot_pair_issue_a_key_or_move_the_address"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/api/routes/v1/auth.py:103"
+        shows: "Showing a pairing code now needs a recent sign-in of the person's own, which an impersonation never has."
+  - id: B-020
+    ref: "#438"
+    date: "2026-08-07"
+    title: "The chat's approval panel offers a decision the caller may not make"
+    summary: >-
+      The chat rendered the tool approval dialog for anyone a parked run streamed to;
+      member and builder, who lack approvals:decide, were offered the decision and
+      refused by POST /approvals and /runs/{id}/resume. Fixed in 63f250b6b7 (#442).
+    root_cause: ui_backend_mismatch
+    preventable_by: M5
+    regression_test: null
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "frontend/src/components/chat/chat-approval-selector.tsx:43"
+        shows: "The chat now asks for approvals:decide before it offers the decision."
+  - id: B-021
+    ref: "#1203"
+    date: "2026-08-28"
+    title: "The approval alert is mailed to people who may not decide, and the page just has no queue for them"
+    summary: >-
+      The parked-call audience was the run's initiator plus administrators; a builder
+      or member initiator without approvals:decide was told to review a request the
+      platform then refused. Fixed by PR #1280, which splits the mail by the permission.
+    root_cause: scattered_rule
+    preventable_by: M5
+    regression_test: null
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/notification_catalog.py:23"
+        shows: "A reader without approvals:decide now gets the fact without the decider link, as the approval email does for a non-decider."
+  - id: B-022
+    ref: "#3311"
+    date: "2026-11-27"
+    title: "Approvals: anyone with approvals:decide can approve another person's always-asking assistant call"
+    summary: >-
+      An always-asking platform call (publish_agent, accept_improvement, invite_member)
+      parked in the org queue could be approved by any holder of approvals:decide, and
+      the resumed run then acted with the run owner's authority; an Operator could
+      publish a Builder's agent. Fixed by PR #3384 (may_approve).
+    root_cause: wrong_principal
+    preventable_by: M5
+    regression_test: "backend/tests/integration/test_platform_approval_owner.py::TestApprovingAPlatformCallThatAlwaysAsks::test_another_approver_cannot_approve_a_call_made_for_someone_else"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/approvals.py:155"
+        shows: "may_approve now reserves approving an always-asking platform call to the run's own person."
+  - id: B-023
+    ref: "#3402"
+    date: "2026-11-25"
+    title: "The run's person could not answer their own platform call"
+    summary: >-
+      After #3384 reserved approval of an always-asking platform call to the run's
+      person, the parked-calls, decide and resume routes still required
+      approvals:decide, so a Builder or Member could never answer their own Architect
+      card. A route role gate refused what the service rule allowed.
+    root_cause: scattered_rule
+    preventable_by: M5
+    regression_test: "backend/tests/integration/test_platform_approval_owner.py::TestTheRunsPersonWithoutApprovalsDecide::test_they_approve_their_own_platform_call"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/approvals.py:128"
+        shows: "answers_for lets the run's own person answer in the service, which the route-level require refused before #3402."
+  - id: B-024
+    ref: "#3330"
+    date: "2026-11-29"
+    title: "Runs: resuming a parked run that has no owner lends the resumer's platform authority to it"
+    summary: >-
+      _run_owner_context returned the resumer's context when agent_runs.user_id was
+      null (anonymous public-surface run, or deleted starter), so the approver's
+      platform key and workspace authority continued a conversation a visitor wrote.
+      Fixed by PR #3385.
+    root_cause: wrong_principal
+    preventable_by: M2
+    regression_test: "backend/tests/integration/test_ownerless_resume.py::test_a_visitors_run_resumed_by_an_admin_gets_no_platform_authority"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/agent_runner.py:3996"
+        shows: "An existing run with no person now resumes with no person's context instead of the resumer's."
+  - id: B-025
+    ref: "#2899"
+    date: "2026-11-12"
+    title: "Memory and tool approvals: unapproved org-wide corrections and broken remembered consent"
+    summary: >-
+      correct_memory rewrote organization and project facts without approval or audit;
+      a queue reader who could not see a shared fact could still approve sharing it;
+      and a version pinned by a routine or workflow enforced its own tool approvals,
+      not the current version's. Fixed by PRs #2941 and #2942.
+    root_cause: other
+    preventable_by: none
+    regression_test: "backend/tests/integration/test_approvals_queue.py::TestWhatAQueueReaderMaySeeOfAFact::test_a_reader_who_cannot_see_the_fact_may_not_approve_sharing_it"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/approvals.py:141"
+        shows: "may_decide is the approvals rule the queue-reader refusal now goes through."
+  - id: B-026
+    ref: "#1427"
+    date: "2026-09-05"
+    title: "Refuse a deactivated member's channel turn instead of running it at their old role"
+    summary: >-
+      _membership_context read a linked sender's role with member_repo.get, so a
+      deactivated account still ran channel turns at its old role (up to Owner), with
+      its budget and personal MCP, while publisher_context already used get_active.
+      Fixed by PR #1436.
+    root_cause: wrong_principal
+    preventable_by: M2
+    regression_test: "backend/tests/test_channel_mentions.py::TestAnswer::test_a_deactivated_linked_member_does_not_run_a_channel_turn_at_their_old_role"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/channels/mentions.py:809"
+        shows: "The channel principal is now built from member_repo.get_active, so a deactivated member is refused."
+  - id: B-027
+    ref: "#1456"
+    date: "2026-09-10"
+    title: "Refuse a deactivated linked sender before attachments are stored and transcribed"
+    summary: >-
+      The channel router's admission gate asked only whether an identity was linked;
+      a deactivated member's attachments were stored and voice notes transcribed with
+      the organization's credential before the run refused them.
+    root_cause: wrong_principal
+    preventable_by: M2
+    regression_test: "backend/tests/test_channel_attachments.py::TestADeactivatedLinkedSenderIsRefusedEarly::test_a_deactivated_linked_sender_costs_no_transcription"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/channels/router.py:1696"
+        shows: "The router now applies the active-member refusal that _membership_context makes at the run, before storing files (#1456)."
+  - id: B-028
+    ref: "#1469"
+    date: "2026-09-10"
+    title: "Publisher fallback with acts_for_sender lets personal MCP borrow the owner's credentials for an unrecognized guest"
+    summary: >-
+      On a publisher-fallback surface the personal-MCP user was owner_user_id or
+      ctx.user_id, so an unlinked channel guest made the agent call MCP servers with
+      the publisher's personal credentials, also on resume. Fixed by PR #1524.
+    root_cause: wrong_principal
+    preventable_by: M5
+    regression_test: "backend/tests/test_agent_runner.py::TestPrepare::test_a_publisher_fallback_guest_does_not_borrow_the_publishers_mcp"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/agent_runner.py:4941"
+        shows: "The runner now records that the run is on behalf of an anonymous guest, so the publisher's MCP is not lent (#1469)."
+  - id: B-029
+    ref: "#2235"
+    date: "2026-10-20"
+    title: "Personal-data export lists runs made under the publisher's fallback identity"
+    summary: >-
+      runs_started_by selected every run with the person's user_id, including runs
+      made for strangers under the publisher's fallback identity, so a publisher's
+      export and erasure covered other people's runs. Other run readers already
+      excluded these runs. Fixed by PR #2254.
+    root_cause: scattered_rule
+    preventable_by: none
+    regression_test: "backend/tests/integration/test_personal_data.py::TestTheExport::test_runs_made_for_somebody_else_under_their_name_are_not_theirs"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/repositories/personal_data.py:337"
+        shows: "The export now leaves out runs made under the publisher fallback, which made it an account of strangers' activity (#2235)."
+  - id: B-030
+    ref: "#1454"
+    date: "2026-09-05"
+    title: "The jwt_linked channel access mode decided nothing on its own"
+    summary: >-
+      A bot saved with access mode jwt_linked still admitted unlinked room senders
+      under the binding creator unless require_link was also set; the gate named for
+      linked accounts was inert because three functions each read a different switch.
+    root_cause: scattered_rule
+    preventable_by: none
+    regression_test: "backend/tests/test_channel_link_requests.py::TestWhoIsAskedToLinkAtAll::test_jwt_linked_mode_requires_a_link_even_without_require_link"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/channels/router.py:1732"
+        shows: "_admits_unlinked now refuses an unlinked sender whenever the mode is jwt_linked."
+  - id: B-031
+    ref: "#2931"
+    date: "2026-11-12"
+    title: "Personal memory reached chats other people read"
+    summary: >-
+      A run counted as private whenever it was not in a group chat, so project chats
+      and chats shared for editing got the person's memory profile and recall results,
+      and wrote into the person's personal store, where other members read the
+      transcripts.
+    root_cause: other
+    preventable_by: M5
+    regression_test: "backend/tests/test_agent_runner.py::TestPrepare::test_personal_memory_stays_out_of_a_chat_others_read"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/agent_runner.py:5793"
+        shows: "The runner now marks a project or edit-shared chat as a shared transcript, which has no personal store."
+  - id: B-032
+    ref: "#2421"
+    date: "2026-11-10"
+    title: "Background jobs started with an API key run with the issuer's full role, not the key's scopes"
+    summary: >-
+      Eval, authoring and case-generation workers rebuilt AuthContext from the
+      starter's membership without key_scopes, so a job started through a narrowed
+      API key would run with the issuer's full role. Latent: those routes refused API
+      keys at the time. PR #2442 added one job_context helper for every worker.
+    root_cause: wrong_principal
+    preventable_by: M2
+    regression_test: "backend/tests/integration/test_eval_runs.py::TestAnEvalStartedWithAnApiKey::test_a_key_narrowed_since_stops_the_run_before_it_spends"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/api_key.py:495"
+        shows: "job_context is now the one way a worker rebuilds the starter's context, with the key's scopes when a key started it."
+  - id: B-033
+    ref: "#3377"
+    date: "2026-11-26"
+    title: "Evals: a manual eval keeps running with its starter's authority after it is revoked"
+    summary: >-
+      A manual eval run rebuilt the starter's authority once at start; only proposal
+      checks re-checked per case, so a removed or demoted starter's run kept starting
+      agent runs as them for up to 12 hours.
+    root_cause: wrong_principal
+    preventable_by: M2
+    regression_test: null
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/eval_run_worker.py:589"
+        shows: "The worker now rebuilds the starter's context and stops the run when it may no longer run, not only for proposal checks."
+  - id: B-034
+    ref: "#3350"
+    date: "2026-11-26"
+    title: "Improve: a confirmed selection check runs and bills as the last actor, not the person who confirmed it"
+    summary: >-
+      Confirming a selection was allowed only for the session's requester but did not
+      record them as the actor, so the worker ran and billed the paid check as
+      whichever colleague took the last step.
+    root_cause: wrong_principal
+    preventable_by: M2
+    regression_test: null
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/api/routes/v1/improvements.py:161"
+        shows: "The selection route is the step whose actor was not recorded."
+  - id: B-035
+    ref: "#2239"
+    date: "2026-10-19"
+    title: "Coding agent passes its API key to callers who may not read it"
+    summary: >-
+      The coding agent put the bound API key in the harness environment, readable by
+      anything the harness runs, for any caller who may run the agent (an anonymous
+      visitor included). The ChatGPT sign-in path checks that the person may see the
+      secret; the API-key path did not. Closed with the comment "I know about it, not
+      planned". At ec18eab3cf the API key is still read at build time and handed to the
+      toolset with no check on the runner, so the behaviour looks unchanged (F-501).
+    root_cause: scattered_rule
+    preventable_by: none
+    regression_test: null
+    finding_ids: [F-501]
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/agents/capabilities/coding_agent/_toolset.py:490"
+        shows: "Only the ChatGPT sign-in path checks that the person may see the credential before handing it to the harness."
+      - ref: "backend/app/agents/capabilities/coding_agent/__init__.py:268"
+        shows: "_build reads the bound API key's value at build time and passes it on with no check of who runs the agent."
+  - id: B-036
+    ref: "#2374"
+    date: "2026-11-10"
+    title: "Require runs:view to start an eval, and check skill access on skill proposals"
+    summary: >-
+      A viewer with a use grant could start a paid eval run they could not read or
+      cancel (those needed runs:view); and skill-change proposals were read, listed and
+      discarded with only an organization check, exposing private skill bodies.
+    root_cause: scattered_rule
+    preventable_by: M4
+    regression_test: "backend/tests/integration/test_eval_runs.py::test_a_grant_on_the_dataset_is_not_enough_to_start_without_runs_view"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/eval_run.py:755"
+        shows: "Starting an eval now requires runs:view."
+      - ref: "backend/app/services/skill_proposal.py:184"
+        shows: "Skill proposals are now filtered to skills the caller may edit through accessible_ids."
+  - id: B-037
+    ref: "#2619"
+    date: "2026-11-05"
+    title: "Sharing routes tell a resource the caller cannot see apart from an id that does not exist"
+    summary: >-
+      For every type build_sharing_router mounts, a private resource the caller could
+      not view answered a generic 404 or a 403, while an unknown id answered the
+      per-type 404; the rest of the API answers the same for both. Fixed by PR #2742.
+    root_cause: scattered_rule
+    preventable_by: M3
+    regression_test: "backend/tests/test_sharing_routes.py::TestResourceLoaders::test_a_row_the_caller_cannot_view_is_reported_as_missing"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/api/routes/v1/_sharing_loaders.py:15"
+        shows: "The sharing loaders now report a resource the caller cannot view like one that does not exist (#2619)."
+  - id: B-038
+    ref: "#2752"
+    date: "2026-11-05"
+    title: "Sharing: an edit-only API key could no longer reach what it may edit"
+    summary: >-
+      After #2742, the sharing loaders reported any resource the caller could not
+      view as missing; an API key issued for edit alone still edited a skill through
+      PATCH but got 404 on every sharing write of the same skill.
+    root_cause: scattered_rule
+    preventable_by: M3
+    regression_test: "backend/tests/test_sharing_routes.py::TestResourceLoaders::test_a_caller_who_may_edit_but_not_view_is_let_through"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/api/routes/v1/_sharing_loaders.py:15"
+        shows: "The loader's rule now admits a caller who may view or edit the row."
+  - id: B-039
+    ref: "#179"
+    date: "2026-08-05"
+    title: "skill_ids is the one spec reference publish never validates, and skills carry grants nothing checks"
+    summary: >-
+      validate_spec checked every spec reference against the publisher's access with
+      resolve_access except skill_ids, and resolve_for_agent read skills by tenant
+      only, so a publisher could bind another member's private skill. Fixed by PR #187;
+      the 2026-08-01 audit filed the same gap again as #6 (AUD-006).
+    root_cause: scattered_rule
+    preventable_by: M4
+    regression_test: "backend/tests/test_agent_registry.py::TestSkillValidation::test_a_private_skill_the_publisher_cannot_reach_is_not_found"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/agent_registry.py:3258"
+        shows: "Publish now resolves each bound skill with the publisher's SKILLS_VIEW access."
+  - id: B-040
+    ref: "#186"
+    date: "2026-08-05"
+    title: "An agent published before the skill_ids check keeps loading a skill its publisher could not reach"
+    summary: >-
+      The #179 check protects only new publishes; a version published earlier keeps
+      its frozen skill_ids, and resolve_for_agent reads them by tenant only, so it kept
+      handing out another member's private skill on every run. Addressed by a sweep
+      that finds such bindings (PR #248).
+    root_cause: other
+    preventable_by: none
+    regression_test: "backend/tests/integration/test_skill_binding_audit.py::TestTheSweepFindsAnOutOfReachBinding::test_a_private_skill_bound_by_a_non_owner_is_exposed"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/commands/audit_skill_bindings.py:3"
+        shows: "The binding sweep is the residual of #179 for versions published before the check."
+  - id: B-041
+    ref: "#2896"
+    date: "2026-11-11"
+    title: "Access gates: members can resume, archive, share or retry what they should not reach"
+    summary: >-
+      An audit found six gates: a non-creator could resume a Run-as-me routine; a table
+      grant was enough to resume a trigger of another person's private workflow; any
+      member could archive the task board; an admin could rename or share another
+      member's private table view; a member who may not cancel a run could retry it;
+      the channel message trigger did not recheck channels:manage per fire. Fixed
+      across PRs #2910, #2913 and others.
+    root_cause: scattered_rule
+    preventable_by: M4
+    regression_test: "backend/tests/integration/test_table_triggers.py::test_a_table_editor_pauses_but_cannot_resume_a_private_workflows_trigger"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/virtual_tables/triggers.py:276"
+        shows: "_may_resume is a separate rule for resuming a table trigger, apart from the table grant."
+  - id: B-042
+    ref: "#2882"
+    date: "2026-11-14"
+    title: "Builders can edit and delete the platform skills the Architect runs on"
+    summary: >-
+      Platform skills were gated like any org-visible skill, so a Builder with shared
+      skills:edit could change or delete the text the Architect follows with the
+      authority of whoever opens it. Fixed with a SKILL branch inside resolve_access.
+    root_cause: other
+    preventable_by: none
+    regression_test: "backend/tests/test_platform_skill_access.py::test_platform_skill_write_requires_shipped_agent_edit_authority"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/access.py:191"
+        shows: "resolve_access now refuses skills:edit on a platform skill unless platform_skill_write_allowed."
+  - id: B-043
+    ref: "#2422"
+    date: "2026-11-05"
+    title: "Skill changes list and read proposals for skills the caller cannot edit"
+    summary: >-
+      GET /skill-changes and /skill-changes/{id} were gated only by require(skills:edit)
+      at any scope and read proposals by organization, so a Member could read proposed
+      bodies of private skills they cannot edit; apply already checked the skill.
+    root_cause: scattered_rule
+    preventable_by: M4
+    regression_test: "backend/tests/integration/test_skill_change_access.py::test_a_member_lists_and_reads_only_proposals_they_may_decide"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/api/routes/v1/skill_changes.py:10"
+        shows: "The routes now rely on resolve_access with grants and report any other proposal as missing (#2422)."
+  - id: B-044
+    ref: "#3349"
+    date: "2026-11-27"
+    title: "Improve: session reads skip runs:view and show Try again notes to Viewers and Members"
+    summary: >-
+      Improve session reads needed only read access to the agent, not runs:view as
+      documented, so Viewers and Members saw attempt progress, ids and free-text Try
+      again notes. Fixed by PR #3403.
+    root_cause: scattered_rule
+    preventable_by: M4
+    regression_test: "backend/tests/integration/test_improvement_guards.py::test_a_reader_of_the_agent_without_runs_view_reads_no_session"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/improvement_pipeline.py:355"
+        shows: "Improve session reads now require runs:view."
+  - id: B-045
+    ref: "#3358"
+    date: "2026-11-26"
+    title: "Improve: search proposal units skip the actor's agent, runs and dataset access checks"
+    summary: >-
+      Before a background search unit the worker checked only membership, key and pins;
+      a proposal unit read training questions and reference answers and sent them to
+      the helper model without re-checking agent edit, runs:view or dataset access,
+      which scoring units did re-check. Fixed by PR #3412.
+    root_cause: scattered_rule
+    preventable_by: M2
+    regression_test: null
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/improvement_pipeline.py:429"
+        shows: "The pipeline now decides on runs:view scope before work that reads run data."
+  - id: B-046
+    ref: "#3320"
+    date: "2026-11-26"
+    title: "Datasets: verdicts and rescoring on eval scores need no runs:view, yet change other people's Improve verdicts"
+    summary: >-
+      Recording a verdict needed only datasets:edit and rescoring only datasets:run,
+      while both changed Improve verdicts built on eval runs; a person without runs:view
+      could pass or fail answers blind. Fixed by PR #3394.
+    root_cause: scattered_rule
+    preventable_by: M4
+    regression_test: "backend/tests/integration/test_scoring.py::TestDecidingOnAnEvalRunsAnswer::test_a_dataset_grant_without_runs_view_neither_decides_nor_grades_again"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/scoring.py:1309"
+        shows: "Deciding on an eval answer now names runs:view and agents:view as required."
+  - id: B-047
+    ref: "#3321"
+    date: "2026-11-26"
+    title: "Datasets: the judge's knowledge passages are shown to score readers who may not see the answer or the collection"
+    summary: >-
+      _without_answer cleared the answer and reasons but kept the judge's knowledge
+      passages, which were not filtered by collection access, so any score reader saw
+      passages from collections they may not open.
+    root_cause: other
+    preventable_by: none
+    regression_test: null
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/scoring.py:1274"
+        shows: "Score reads decide what to strip by the reader's runs:view, which the passages escaped."
+  - id: B-048
+    ref: "#3347"
+    date: "2026-11-26"
+    title: "Datasets: case text is readable through Improve changes, skill session quotes and run manifests without dataset access"
+    summary: >-
+      Eval reads required dataset access, but Improve changes, skill session quotes and
+      run manifests served text written from dataset questions and reference answers
+      after checking only runs:view and agent or skill view. Fixed by PR #3435.
+    root_cause: scattered_rule
+    preventable_by: M4
+    regression_test: "backend/tests/integration/test_improvement_finished.py::test_a_sessions_changes_are_read_only_by_a_reader_of_its_dataset"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/improvement_pipeline.py:355"
+        shows: "Improve reads check runs:view; dataset access was the check three other reads skipped."
+  - id: B-049
+    ref: "#3366"
+    date: "2026-11-26"
+    title: "Datasets: masked cases leak through the duplicate-question lookup and key coverage labels"
+    summary: >-
+      Cases copied from private conversations were masked only at serialization; the
+      duplicate-question lookup and key coverage report computed over unmasked rows, so
+      a reader could confirm a guessed question or see labels of masked cases.
+    root_cause: other
+    preventable_by: none
+    regression_test: "backend/tests/integration/test_dataset_conversation_privacy.py::test_a_masked_case_is_never_a_twin_of_a_guessed_question"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/dataset.py:877"
+        shows: "The dataset service holds the conversation-privacy rules the derived features bypassed."
+  - id: B-050
+    ref: "#3369"
+    date: "2026-11-26"
+    title: "Skill checks: check reads return ids of agents, datasets and eval runs the reader may not see"
+    summary: >-
+      Skill check reads counted hidden agents and withheld hidden dataset names but
+      still returned their agent_id, dataset_id and eval_run_id, making hidden ids
+      probeable where the rest of the platform reports them as not found.
+    root_cause: other
+    preventable_by: M3
+    regression_test: null
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/skill_check.py:792"
+        shows: "Check reads split agents into visible and hidden; the ids of hidden ones were still returned."
+  - id: B-051
+    ref: "#2372"
+    date: "2026-11-10"
+    title: "Hide conversation-sourced case and review text from readers who cannot open the conversation"
+    summary: >-
+      Anyone with datasets:view read the full text of a case taken from a conversation
+      private to someone else, and the Review tab showed agents' answers and judge
+      reasoning to viewers without runs:view. Fixed in PR #2172.
+    root_cause: other
+    preventable_by: none
+    regression_test: null
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/dataset.py:877"
+        shows: "source_privacy decides whether a case's source conversation is private to someone else."
+  - id: B-052
+    ref: "#2363"
+    date: "2026-11-10"
+    title: "Protect a guarded dataset from weakening without override and let anyone tighten a guard"
+    summary: >-
+      Changing a promotion guard's threshold needed promotions:override, but anyone who
+      could edit the guard's dataset could change its cases, grading and judge and make
+      the guard pass everything. The threshold check also refused raising the minimum.
+      Fixed in PR #2172.
+    root_cause: scattered_rule
+    preventable_by: none
+    regression_test: null
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/eval_suite.py:836"
+        shows: "The suite refuses a weakening change without promotions:override."
+  - id: B-053
+    ref: "#3364"
+    date: "2026-11-26"
+    title: "Datasets: the source-privacy check reveals another organization's conversation id for a message id"
+    summary: >-
+      GET /datasets/messages/{id}/source loaded the message with no organization filter
+      and let the conversation lookup's NotFoundError, carrying conversation_id, through;
+      a message id from another organization revealed its conversation id. Fixed by
+      PR #3435.
+    root_cause: missing_tenant_filter
+    preventable_by: M3
+    regression_test: "backend/tests/integration/test_dataset_conversation_privacy.py::test_a_source_check_answers_another_tenant_or_a_hidden_thread_as_an_unknown_id"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/dataset.py:898"
+        shows: "A message in another organization or an unreadable conversation now answers like an unknown message id."
+  - id: B-054
+    ref: "#2685"
+    date: "2026-11-16"
+    title: "Agent Improve accepts a helper agent the person cannot view"
+    summary: >-
+      SystemAgentRunner._picked checked only the organization and system kind of a
+      chosen helper agent, while skill Improve checked agents:view for the same choice.
+      Fixed by PR #3062.
+    root_cause: scattered_rule
+    preventable_by: M4
+    regression_test: null
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/system_agent_runner.py:331"
+        shows: "Choosing a helper agent now resolves agents:view on it."
+  - id: B-055
+    ref: "#2546"
+    date: "2026-10-30"
+    title: "Agents: refuse publishing on a ChatGPT sign-in the publisher cannot see"
+    summary: >-
+      model_profile_problems did not check that the publisher may see the profile's
+      secret, so an admin could publish an agent on another member's ChatGPT
+      subscription; the runtime guard refused only callers who cannot see it, so the
+      owner's and admins' runs spent it.
+    root_cause: scattered_rule
+    preventable_by: M4
+    regression_test: null
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/agent_registry.py:2924"
+        shows: "Publish now applies the same secrets:view predicate that the runtime guard uses."
+  - id: B-056
+    ref: "#3290"
+    date: "2026-11-24"
+    title: "Routines: a publish or promotion stops other people's routines whose environment did not move"
+    summary: >-
+      Publishing, rolling back or promoting switched Act as creator off on every
+      unpinned routine another person created on the agent, even when the routine's
+      environment did not move, which invalidated its source consent and stopped it.
+    root_cause: other
+    preventable_by: M5
+    regression_test: "backend/tests/integration/test_creator_consent_scope.py::test_a_promotion_withdraws_from_that_environment_alone"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/agent_registry.py:4227"
+        shows: "Creator consent is now withdrawn only where the environment moved."
+  - id: B-057
+    ref: "#367"
+    date: "2026-08-07"
+    title: "POST /kb takes any collection_name, so a knowledge base can point at another organization's vectors"
+    summary: >-
+      CollectionAccessService.claim, the check that keeps a caller off another
+      organization's vector table, was called only from the /rag create route; POST /kb
+      accepted any collection_name and could point a base at another tenant's vectors.
+      Fixed by PR #431.
+    root_cause: scattered_rule
+    preventable_by: none
+    regression_test: "backend/tests/api/test_collection_name_routes.py::TestCreatingACollectionOnTheRagRoute::test_a_name_another_organization_holds_is_a_409"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/collection_access.py:316"
+        shows: "claim now has one call site every create goes through, closing the /kb path (#367)."
+  - id: B-058
+    ref: "#912"
+    date: "2026-08-19"
+    title: "rag: binding an embedding secret skips the caller's secret-view check"
+    summary: >-
+      _check_embedding_secret looked the chosen key up by organization only, so a
+      member with collections:edit could bind another member's private secret by id,
+      which secrets:view would refuse. Fixed by PR #918.
+    root_cause: scattered_rule
+    preventable_by: M4
+    regression_test: "backend/tests/test_kb_scoping.py::TestBindingAnEmbeddingSecret::test_a_private_secret_the_caller_cannot_view_is_refused"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/knowledge_base.py:1028"
+        shows: "Binding an embedding secret now resolves secrets:view on it."
+  - id: B-059
+    ref: "#913"
+    date: "2026-09-05"
+    title: "rag: per-collection resolution picks a KB by non-unique collection_name"
+    summary: >-
+      Embedding and reranker resolution took get_by_collection_name(...).first(), but
+      collection names are not unique across organizations, so a run could embed or
+      rerank with another tenant's key and settings. Fixed by PRs #1051 and #1425.
+    root_cause: missing_tenant_filter
+    preventable_by: none
+    regression_test: "backend/tests/test_embedding_resolution.py::TestOrganizationScoping::test_the_caller_organization_is_threaded_to_the_lookup"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/worker/tasks/rag_tasks.py:87"
+        shows: "Resolution now uses the right base's key rather than whichever base the database ordered first (#913)."
+  - id: B-060
+    ref: "#1684"
+    date: "2026-09-18"
+    title: "RAG ingestion replace path is unscoped by tenant: one org can overwrite and delete another's document"
+    summary: >-
+      The ingestion replace/dedup path looked a document up by collection and path
+      without a tenant predicate and deleted it, so one organization's ingest could
+      overwrite and delete another's document under a shared collection name. Fixed by
+      PR #1688.
+    root_cause: missing_tenant_filter
+    preventable_by: none
+    regression_test: "backend/tests/test_connector_sync_modes.py::TestTheLocalDirectorySync::test_it_stamps_the_rows_with_the_authorized_bases_scope"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/worker/tasks/rag_tasks.py:538"
+        shows: "Ingestion now scopes its rows to the tenant because the rows are deployment-wide (#1684)."
+  - id: B-061
+    ref: "#1362"
+    date: "2026-09-01"
+    title: "rag: deferred vector-table drop leaks across tenants via name reuse"
+    summary: >-
+      A collection delete freed the name before the deferred DROP TABLE ran; in that
+      window another organization could claim the name and read the old tenant's
+      vectors.
+    root_cause: missing_tenant_filter
+    preventable_by: none
+    regression_test: "backend/tests/integration/test_deletion_reconciliation.py::TestDeletingAnOrg::test_a_reclaim_during_the_deferred_drop_is_refused_until_it_finishes"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/worker/tasks/teardown_tasks.py:184"
+        shows: "A name stays reserved until its deferred drop finishes, so it cannot be reclaimed meanwhile (#1362)."
+  - id: B-062
+    ref: "#2560"
+    date: "2026-11-02"
+    title: "Dropping a RAG collection deletes every tenant's document rows under that name"
+    summary: >-
+      DELETE /rag/collections/{name} deleted RAGDocument rows by collection_name with
+      no organization or base predicate, so dropping one caller's collection deleted
+      other tenants' document rows under the same name.
+    root_cause: missing_tenant_filter
+    preventable_by: none
+    regression_test: "backend/tests/integration/test_deletion_reconciliation.py::TestADeletedBasesChunksOnAKeptTable::test_rag_drop_of_a_shared_name_keeps_the_other_organizations_table"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/knowledge_base.py:380"
+        shows: "Teardown now takes only the base's own rows, not every row under the name (#2560)."
+  - id: B-063
+    ref: "#2537"
+    date: "2026-10-30"
+    title: "Knowledge: keep same-named bases apart in vector search"
+    summary: >-
+      Vector search and counts filtered by vector tenant only, so two knowledge bases
+      sharing a collection name and tenant shared their chunks in search, including a
+      personal base and an organization base.
+    root_cause: missing_tenant_filter
+    preventable_by: none
+    regression_test: null
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/worker/tasks/rag_tasks.py:535"
+        shows: "Every chunk is now filed under its own base as well as its tenant (#2537)."
+  - id: B-064
+    ref: "#2747"
+    date: "2026-11-06"
+    title: "Shared collection names: a sync deletes another tenant's failed rows, and a claim adopts an operator's collection"
+    summary: >-
+      discard_failed deleted failed rows by collection name and path with no tenant
+      filter, and claim let a member adopt a name holding operator rows and vectors
+      with no base. Fixed by PR #2765.
+    root_cause: missing_tenant_filter
+    preventable_by: none
+    regression_test: "backend/tests/integration/test_deletion_reconciliation.py::TestALastHolderLeavesContentThatIsNotItsOwn::test_an_operators_ingest_outlives_the_base_it_landed_beside"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/worker/tasks/teardown_tasks.py:188"
+        shows: "Teardown now keeps a table that holds chunks no base owns (#2747)."
+  - id: B-065
+    ref: "#2745"
+    date: "2026-11-06"
+    title: "Sync source settings and run logs reach callers outside their audience"
+    summary: >-
+      /kb/{id}/sync-sources/org-integrations returned every org sync source to anyone
+      who could read one base (the /org/integrations twin needs connections:manage), a
+      reader of an app-scoped base could read other organizations' source logs, and a
+      source's settings were reachable beyond its base's audience. Fixed by PR #2766.
+    root_cause: scattered_rule
+    preventable_by: M4
+    regression_test: "backend/tests/integration/test_platform_flows.py::TestSyncSourcesStayWithTheirAudience::test_the_wizard_lists_the_organizations_integrations_only_to_their_managers"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/collection_access.py:137"
+        shows: "Sync-source reads are now limited to the caller's audience, a platform admin's being anyone's (#2745)."
+  - id: B-066
+    ref: "#2768"
+    date: "2026-11-14"
+    title: "Sync source permissions: remaining routes that skip the base or organization check"
+    summary: >-
+      DELETE and trigger on /org/integrations/{id} checked connections:manage and the
+      organization but not write access to the source's base; a Builder deleted the
+      source of an owner's personal base.
+    root_cause: scattered_rule
+    preventable_by: M4
+    regression_test: null
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/collection_access.py:633"
+        shows: "writable_sync_source now adds write access to the source's base, the check the knowledge-base routes make."
+  - id: B-067
+    ref: "#2551"
+    date: "2026-11-16"
+    title: "Knowledge: give a sync source the knowledge base it belongs to"
+    summary: >-
+      A sync source recorded only organization and collection name and resolved its
+      base by name, so an organization base lost synced content to an older personal
+      base of the same name, among other cross-base effects.
+    root_cause: missing_tenant_filter
+    preventable_by: none
+    regression_test: "backend/tests/test_commands.py::TestRagSourceAddRefusesWhatItCannotOwn::test_the_source_records_the_org_base_not_an_older_personal_one"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/worker/tasks/rag_tasks.py:216"
+        shows: "A sync now writes to the base the source records, not one resolved by name (#2551)."
+  - id: B-068
+    ref: "#3243"
+    date: "2026-11-23"
+    title: "Knowledge gaps: drafting searches a base by collection name and can read another base in the organization"
+    summary: >-
+      KnowledgeGapService._search_now searched by collection name with no vector scope,
+      so the gap drafter could be shown passages from another same-named base in the
+      organization the person may not read. Fixed by PR #3250.
+    root_cause: missing_tenant_filter
+    preventable_by: none
+    regression_test: "backend/tests/integration/test_knowledge_search_bound_scope.py::test_a_gap_draft_searches_only_its_topic_s_base"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/knowledge_gaps.py:1144"
+        shows: "The gap search now passes the base's own vector scope."
+  - id: B-069
+    ref: "#2773"
+    date: "2026-11-09"
+    title: "Record provenance on unfiled chunks so a retained table cannot reach an app-scoped base"
+    summary: >-
+      A chunk with no base, organization or tracking row could not be attributed; a
+      retained table holding one could expose it through an app-scoped base readable by
+      every organization.
+    root_cause: missing_tenant_filter
+    preventable_by: none
+    regression_test: null
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/rag/filters.py:218"
+        shows: "An unfiled chunk now reaches an app scope only with explicit operator provenance (#2773)."
+  - id: B-070
+    ref: "#971"
+    date: "2026-08-20"
+    title: "rag-source-add wrote a collection it cannot legally own"
+    summary: >-
+      The rag-source-add command wrote a caller-supplied collection name into a sync
+      source with no identifier, ownership or organization check, unlike the HTTP route
+      for the same action, so a sync could write into another tenant's collection.
+    root_cause: scattered_rule
+    preventable_by: none
+    regression_test: "backend/tests/test_commands.py::TestRagSourceAddRefusesWhatItCannotOwn::test_another_organizations_collection_is_refused"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/commands/rag.py:760"
+        shows: "The command now limits the collection to one the organization may claim."
+  - id: B-071
+    ref: "#2832"
+    date: "2026-11-09"
+    title: "Knowledge base page offered write actions by organization permission, not effective access"
+    summary: >-
+      The knowledge-base page decided write controls from the organization permission,
+      hiding them from callers with an edit grant and offering them on read-only bases.
+    root_cause: ui_backend_mismatch
+    preventable_by: M4
+    regression_test: "backend/tests/test_kb_scoping.py::test_detail_reports_effective_write_access"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/knowledge_base.py:633"
+        shows: "Base reads now return can_edit from writable_kb, the predicate the writes use."
+  - id: B-072
+    ref: "#2519"
+    date: "2026-10-27"
+    title: "rag: scope app-wide collections to their own documents"
+    summary: >-
+      An app-scoped base and an organization base could share a collection name, and
+      counts, listings, per-document access and sync sources matched the app scope by
+      name only, so every organization could reach a tenant's documents through the
+      app base.
+    root_cause: missing_tenant_filter
+    preventable_by: none
+    regression_test: "backend/tests/integration/test_collection_org_scope.py::TestAnAppCollectionKeepsApartFromASameNamedTenantBase::test_a_tenants_document_is_not_reachable_through_the_app_base"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/collection_access.py:251"
+        shows: "Reads keep an organization's runs out of an app-scoped base."
+  - id: B-073
+    ref: "#3277"
+    date: "2026-11-24"
+    title: "Agent pickers offer personal knowledge bases from another organization, which publish refuses"
+    summary: >-
+      The collection pickers listed the caller's personal bases from every organization;
+      publish resolves each collection in the active organization and refused them as
+      not found. Fixed by PR #3286.
+    root_cause: ui_backend_mismatch
+    preventable_by: M4
+    regression_test: null
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/access.py:187"
+        shows: "resolve_access refuses a resource of another organization, which the picker did not apply."
+  - id: B-074
+    ref: "#3270"
+    date: "2026-11-24"
+    title: "Agent builder offers app-scoped knowledge bases that publish refuses"
+    summary: >-
+      The agent and specialist collection pickers listed every base /kb returned,
+      including app-scoped bases, which publish refuses.
+    root_cause: ui_backend_mismatch
+    preventable_by: M4
+    regression_test: null
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/agent_registry.py:3212"
+        shows: "Publish resolves each bound collection with resolve_access and reports a refused one as not found."
+  - id: B-075
+    ref: "#1"
+    date: "2026-08-08"
+    title: "Scope the conversation message routes to the caller's organization"
+    summary: >-
+      ConversationService._resolve took an unscoped branch when organization_id was
+      None, and the GET and POST message routes did not pass the tenant, so any signed-in
+      user could read and append to another organization's conversation by id. Fixed in
+      3e3bd86f66.
+    root_cause: missing_tenant_filter
+    preventable_by: none
+    regression_test: "backend/tests/integration/test_conversation_tenant_isolation.py::TestReadingAnotherOrganizationsTranscript::test_it_is_reported_missing"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/conversation.py:831"
+        shows: "Conversation reads now refuse a conversation of another organization as not found."
+  - id: B-076
+    ref: "commit:13ee51670d"
+    date: "2026-08-02"
+    title: "Conversation message routes checked the tenant but not the reader"
+    summary: >-
+      After the tenant fix for #1, every member of an organization could still read and
+      append to every other member's conversation through /messages, while
+      GET /conversations/{id} checked owner-or-share. list_messages and add_message now
+      pass user_id into _resolve.
+    root_cause: scattered_rule
+    preventable_by: none
+    regression_test: "backend/tests/integration/test_conversation_tenant_isolation.py::TestAColleagueInTheSameOrganization::test_cannot_read_the_transcript"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/conversation.py:831"
+        shows: "The same resolve path now serves the conversation and its messages."
+  - id: B-077
+    ref: "commit:4bbaf216f0"
+    date: "2026-07-28"
+    title: "KB writes checked only read access, and the skills listing ignored scope"
+    summary: >-
+      Uploading, deleting documents and managing sync sources on a knowledge base
+      checked only read access, so a Viewer could write; the skills listing showed every
+      skill in the organization regardless of the role's scope.
+    root_cause: scattered_rule
+    preventable_by: M4
+    regression_test: "backend/tests/test_kb_scoping.py::TestKBAccessControl::test_a_viewer_who_can_read_an_org_kb_cannot_write_to_it"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/knowledge_base.py:636"
+        shows: "KB writes now go through get_for_write, which asks for collections:edit or an edit grant."
+  - id: B-078
+    ref: "#106"
+    date: "2026-08-02"
+    title: "Uploads bypass the active organization: bare fetch omits X-Organization-Id"
+    summary: >-
+      A few console calls used a bare fetch without X-Organization-Id, so the backend
+      fell back to the caller's personal organization; an upload meant for organization
+      B could be ingested into a same-named collection of organization A. Fixed in
+      1be92ba439.
+    root_cause: ui_backend_mismatch
+    preventable_by: none
+    regression_test: null
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "frontend/src/lib/api-client.ts:567"
+        shows: "Without X-Organization-Id an org-scoped endpoint falls back to another organization, which the bare fetches hit."
+  - id: B-079
+    ref: "#3538"
+    date: "2026-12-01"
+    title: "Model profiles: a stored provider key follows an endpoint chosen by whoever edits the profile"
+    summary: >-
+      Creating or editing a model profile's endpoint needed connections:manage and
+      secrets:view on the key, so a member who may not read a key's value could choose
+      the host that receives it.
+    root_cause: other
+    preventable_by: none
+    regression_test: null
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/model_profile.py:550"
+        shows: "A key is now sent only to an endpoint its secret allows (may_send)."
+  - id: B-080
+    ref: "#3542"
+    date: "2026-12-01"
+    title: "Vault keys: several settings send an organization key to an address chosen by whoever edits them"
+    summary: >-
+      Collection embedding endpoints, sandbox connections and other settings paired an
+      organization vault key with an address on their own form; seeing the key (or for a
+      sandbox test, nothing) was enough to choose the host that received it.
+    root_cause: scattered_rule
+    preventable_by: none
+    regression_test: null
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/embedding_resolution.py:535"
+        shows: "Embedding resolution now applies may_send, the same rule as model profiles."
+  - id: B-081
+    ref: "#3539"
+    date: "2026-12-01"
+    title: "MCP connections: an organization connection's token follows a URL moved to another host"
+    summary: >-
+      Changing an org MCP connection's URL cleared OAuth tokens but kept a static
+      auth_token, so anyone who may manage the connection could move it to another host
+      and send the stored token there.
+    root_cause: scattered_rule
+    preventable_by: none
+    regression_test: null
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/mcp_connection.py:150"
+        shows: "A stored token no longer follows its connection to another host unless it is sent again."
+  - id: B-082
+    ref: "#2674"
+    date: "2026-11-04"
+    title: "Directory and Discord syncs: don't end a membership the other source still grants"
+    summary: >-
+      Each membership recorded one source; when a person qualified through both a
+      directory group mapping and a Discord role mapping, the owning sync removed the
+      membership when its own grant went away although the other source still granted it.
+    root_cause: other
+    preventable_by: none
+    regression_test: null
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/member.py:29"
+        shows: "end_membership is the removal a sync triggered on its own grant alone."
+  - id: B-083
+    ref: "#2271"
+    date: "2026-11-10"
+    title: "Eval console hides publish and run controls from a caller whose grant allows them"
+    summary: >-
+      The agent page decided edit and publish controls from the role and the eval console
+      decided run controls from datasets:run, though grants widen both; grant holders saw
+      no controls and role holders saw controls that 403. Fixed by PR #2289.
+    root_cause: ui_backend_mismatch
+    preventable_by: M4
+    regression_test: "backend/tests/integration/test_eval_runs.py::test_who_may_publish_an_agent_is_read_per_agent_not_off_the_role"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/agent_registry.py:1451"
+        shows: "Agent reads now return can_publish resolved per caller."
+  - id: B-084
+    ref: "#2284"
+    date: "2026-11-10"
+    title: "Activity hides Score against a case from a caller whose grant allows it"
+    summary: >-
+      The run menu's Score against a case rendered only when the role held datasets:run,
+      while scoring checks datasets:run on the chosen dataset, which a grant widens.
+    root_cause: ui_backend_mismatch
+    preventable_by: M4
+    regression_test: null
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/scoring.py:495"
+        shows: "Scoring resolves datasets:run on the dataset, grants included."
+  - id: B-085
+    ref: "#2283"
+    date: "2026-11-10"
+    title: "Review links to eval runs and Activity for a reader without runs:view"
+    summary: >-
+      A dataset's Review tab linked every score to its eval run or Activity for every
+      reader; a Viewer without runs:view followed each link to a refusal.
+    root_cause: ui_backend_mismatch
+    preventable_by: none
+    regression_test: null
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/eval_run.py:2286"
+        shows: "Reading an eval run requires runs:view, which the links did not check."
+  - id: B-086
+    ref: "#3339"
+    date: "2026-11-26"
+    title: "Evals: \"See what changed\" is offered without edit access, and History hides the refused read"
+    summary: >-
+      For a draft candidate the eval page linked to the agent's History arm, whose spec
+      read requires edit access; a member without it got a silent 403 and History showed
+      its default comparison.
+    root_cause: ui_backend_mismatch
+    preventable_by: M4
+    regression_test: null
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "frontend/src/components/evals/verdict-header.tsx:49"
+        shows: "The header now takes canEdit to decide whether to offer the draft comparison."
+  - id: B-087
+    ref: "#419"
+    date: "2026-08-07"
+    title: "The chat's model picker offers a write the caller may not be permitted to make"
+    summary: >-
+      ChatModelPicker offered creating an organization-wide model profile to anyone who
+      could open a conversation; the route requires connections:manage. Fixed by PR #442.
+    root_cause: ui_backend_mismatch
+    preventable_by: none
+    regression_test: null
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "frontend/src/components/chat/chat-model-picker.tsx:513"
+        shows: "The picker now asks for connections:manage before offering the write."
+  - id: B-088
+    ref: "#433"
+    date: "2026-08-07"
+    title: "The inline secret form wrote vault secrets without checking secrets:edit"
+    summary: >-
+      InlineSecret offered the key field on six surfaces to anyone who could see the page
+      and got a 403 from POST /secrets after the key had been pasted.
+    root_cause: ui_backend_mismatch
+    preventable_by: none
+    regression_test: null
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "frontend/src/components/vault/inline-secret.tsx:118"
+        shows: "The component now checks secrets:edit itself before offering the write."
+  - id: B-089
+    ref: "#3198"
+    date: "2026-11-20"
+    title: "MCP: always-asks calls reused remembered approval, and routine source reviews named private resources"
+    summary: >-
+      Platform MCP calls that must always ask could reuse a session-wide or remembered
+      approval, and a routine's source review listed names of private resources to
+      readers without view access.
+    root_cause: scattered_rule
+    preventable_by: M4
+    regression_test: "backend/tests/integration/test_routine_sources.py::test_the_review_does_not_name_a_source_its_reader_may_not_view"
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/routine_sources.py:487"
+        shows: "The review keeps ids as identity and names a source only through the reader's view access."

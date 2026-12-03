@@ -4,4 +4,417 @@ meta:
   commit: ec18eab3cf
   scope: "One suspicious behaviour, to be filed as a GitHub issue and fixed in a separate PR"
 # Read README.md before adding an entry.
-entries: []
+entries:
+  - id: F-201
+    summary: >-
+      DELETE /memory/person/{user_id} lets any API key, whatever its scopes, erase
+      every memory note and claim about its own issuer in the organization: the
+      self branch of forget_person does not consult key_scopes, while erasing
+      anyone else does (through ctx.has). A leaked read-only key can destroy the
+      issuer's memory.
+    source_ids: [R-002]
+    severity: security
+    issue: pending
+    fix_policy: separate_pr
+    filled_by: agent:proactive-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/memory/facade.py:493"
+        shows: "ctx.user_id == user_id passes without any key-scope check."
+      - ref: "backend/app/api/routes/v1/memory.py:180"
+        shows: "The route takes Auth, which returns a key caller's context as is, and has no require(...)."
+  - id: F-202
+    summary: >-
+      A key-started agent run can rewrite or share memory claims into the whole
+      organization or a project with the issuer's full role: _may_write_wide
+      rebuilds the run's person through acting_member, which carries no
+      key_scopes, so a key without context:edit or projects:edit is not narrowed
+      here, while memory extraction skips key-scoped runs altogether.
+    source_ids: [R-003]
+    severity: security
+    issue: pending
+    fix_policy: separate_pr
+    filled_by: agent:proactive-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/memory/_runtime.py:167"
+        shows: "The deciding context comes from acting_member(run_person), not from the run's own (key-narrowed) context."
+      - ref: "backend/app/services/access.py:343"
+        shows: "acting_member builds the context from the membership alone, with no key_scopes."
+      - ref: "backend/app/services/memory/extraction.py:181"
+        shows: "Elsewhere, a run with key_scopes is excluded from writing memory."
+  - id: F-203
+    summary: >-
+      The sandbox workspace listing and the read by id disagree for a holder of
+      connections:manage. visible_to lists every workspace in the organization,
+      including those of colleagues' private conversations, with the conversation
+      title. _may_read sends a conversation-scoped workspace to
+      ConversationService before the connections:manage check, so that holder
+      gets NotFound for the same rows. The _may_read docstring says it applies the
+      same predicates as the listing. Either the listing shows operators private
+      conversation titles and workspaces that they cannot open, or the read by id
+      is narrower than intended.
+    source_ids: [R-010]
+    severity: consistency
+    issue: pending
+    fix_policy: separate_pr
+    filled_by: agent:sandbox-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/sandbox_workspace.py:2199"
+        shows: "The listing uses see_all=connections:manage, which includes every conversation workspace in the organization."
+      - ref: "backend/app/services/sandbox_workspace.py:2790"
+        shows: "A conversation-scoped workspace is decided by ConversationService.get_conversation and returns before the see-all check at line 2805."
+      - ref: "backend/app/services/conversation.py:970"
+        shows: "Conversation read access has no branch for connections:manage (owner, share, channel participant or trigger log only)."
+      - ref: "backend/app/services/sandbox_workspace.py:2752"
+        shows: "The docstring says that _may_read applies the same three predicates as the listing."
+  - id: F-101
+    summary: >-
+      AuthContext.anonymous is documented as the single constructor for a
+      subject-less context, but seven sites build AuthContext(user_id=None, ...)
+      directly (teardown and retention sweeps), and the project copy cleanup worker
+      gives one the literal "owner" role. Today every one of them reads only
+      organization_id, but nothing pins that, and a subject-less context with the
+      owner role would pass any role-only check a future change adds. Affects
+      reviewers relying on the documented grep.
+    source_ids: [CS-014, CS-016, CS-017, CS-018, CS-020, CS-067, CS-068]
+    severity: consistency
+    issue: pending
+    fix_policy: separate_pr
+    filled_by: agent:construction_sites-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/core/permissions.py:643"
+        shows: "The anonymous docstring says it is the single constructor for a subject-less context."
+      - ref: "backend/app/worker/tasks/project_tasks.py:41"
+        shows: "The project copy cleanup builds a subject-less context with role \"owner\"."
+  - id: F-102
+    summary: >-
+      Rebuilds of a person's context disagree on is_app_admin. get_auth_context,
+      member_context, the voice socket and the workflow sockets carry it, while
+      the web chat socket (ChatAgentRunner._context, AgentSession._chat_context,
+      _project_to_start_in, ConversationService._member_ctx), job_context and
+      routine delivery drop it; job_context and live browse also refuse an app
+      admin who is not a member, which the request that queued the work accepted.
+      An app admin gets different answers for the same action depending on the
+      surface. No comment explains the dropped flag.
+    source_ids: [CS-007, CS-022, CS-025, CS-026, CS-028, CS-031, CS-038]
+    severity: consistency
+    issue: pending
+    fix_policy: separate_pr
+    filled_by: agent:construction_sites-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/voice/session.py:217"
+        shows: "The voice socket says it builds the same context as get_auth_context, app-admin flag included."
+      - ref: "backend/app/services/agent_chat.py:983"
+        shows: "The web chat run context carries no is_app_admin."
+      - ref: "backend/app/services/api_key.py:533"
+        shows: "job_context returns None for an app admin with no membership and never sets is_app_admin."
+  - id: F-103
+    summary: >-
+      Several mid-run rechecks read the run person's role with member_repo.get
+      instead of get_active, so a member deactivated during a run keeps acting:
+      the native runtime vault key export, the Codex and ChatGPT plan credential
+      visibility checks, the personal coding project recheck, and the voice
+      heartbeat of an outbound telephone call (which has no session token to
+      re-check). member_context exists for this case and the member repository
+      documents that get alone answers for a deactivated account.
+    source_ids: [CS-010, CS-019, CS-023, CS-024, CS-049]
+    severity: security
+    issue: pending
+    fix_policy: separate_pr
+    filled_by: agent:construction_sites-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/repositories/member.py:72"
+        shows: "The repository documents that get alone answers with the authority of a deactivated account."
+      - ref: "backend/app/services/organization_secret.py:929"
+        shows: "The vault key export reads the membership with member_repo.get."
+      - ref: "backend/app/services/voice/session.py:169"
+        shows: "The voice heartbeat reads the membership with member_repo.get; a telephone caller has no token re-check."
+  - id: F-104
+    summary: >-
+      A knowledge gap classification queued by an API key runs with the issuer's
+      whole role. The ClassifyGaps payload records no api_key_id and
+      KnowledgeGapService.acting_as builds a plain member context, while the
+      draft job in the same worker module uses job_context, which keeps the key's
+      scopes and the stand-in flag.
+    source_ids: [CS-061]
+    severity: security
+    issue: pending
+    fix_policy: separate_pr
+    filled_by: agent:construction_sites-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/worker/jobs.py:371"
+        shows: "The ClassifyGaps payload carries user_id but no api_key_id."
+      - ref: "backend/app/services/knowledge_gaps.py:1755"
+        shows: "acting_as builds a context from the membership only."
+      - ref: "backend/app/worker/tasks/knowledge_gap_tasks.py:169"
+        shows: "The draft job builds its context with job_context and the job's api_key_id."
+  - id: F-105
+    summary: >-
+      The subject_is_publisher_fallback docstring says the flag is set in exactly
+      two places (publisher_context and _creator_context), but job_context and
+      EvalSuiteService._person also set it, and the grep-pin test lists four
+      legitimate setters. A reader trusting the docstring misses two stand-in
+      constructors.
+    source_ids: [CS-007, CS-032]
+    severity: consistency
+    issue: pending
+    fix_policy: separate_pr
+    filled_by: agent:construction_sites-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/core/permissions.py:568"
+        shows: "The docstring says the flag is set in exactly two places."
+      - ref: "backend/tests/integration/test_publisher_standing.py:158"
+        shows: "The test pins four setter files, api_key.py and eval_suite.py included."
+  - id: F-501
+    summary: >-
+      The coding agent capability still hands the bound API key (Anthropic or OpenAI) to
+      the harness environment for anyone who may run the agent, an anonymous visitor of
+      an exposed agent included, while the ChatGPT sign-in path refuses a runner who may
+      not see the secret. A task or repository text the harness obeys can print the key.
+      Reported as #2239 and closed with "I know about it, not planned"; the maintainer
+      should confirm it is an accepted risk or file it again.
+    source_ids: [B-035]
+    severity: security
+    issue: pending
+    fix_policy: separate_pr
+    filled_by: agent:bugs-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/agents/capabilities/coding_agent/__init__.py:268"
+        shows: "_build reads the bound API key's value at build time with no check of who runs the agent."
+      - ref: "backend/app/agents/capabilities/coding_agent/_toolset.py:490"
+        shows: "Only the sign-in path checks that the person may see the credential before handing it over."
+  - id: F-204
+    summary: >-
+      A routine's standing action consent is accepted from a deployment app admin whose
+      organization role lacks approvals:decide (member or viewer), because the console
+      check reads ctx.has, which grants an app admin every permission. At fire time the
+      consent is re-checked against a context rebuilt from member.role without
+      is_app_admin, so it is silently ignored and every consented action still parks
+      for approval, while the review keeps showing can_waive true.
+    source_ids: [R-024, R-025]
+    severity: consistency
+    issue: pending
+    fix_policy: separate_pr
+    filled_by: agent:routines-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/routine_actions.py:371"
+        shows: "Giving consent checks ctx.has(APPROVALS_DECIDE) on the request context, which includes is_app_admin."
+      - ref: "backend/app/core/permissions.py:747"
+        shows: "An app admin context holds every permission at scope ALL."
+      - ref: "backend/app/services/routine_authority.py:791"
+        shows: "Honouring the consent builds AuthContext from member.role only, with no is_app_admin."
+  - id: F-205
+    summary: >-
+      The two owner-only reviews of one routine accept different credentials: the
+      source review (RoutineSourceService._human) admits the creator's own API key or
+      MCP token issued for personal:consent through acts_in_person, while the action
+      consent review (RoutineActionService._human) refuses every API key. Nothing in
+      the code says why a personal:consent key may approve which sources a routine
+      reads but not which actions it may take without asking.
+    source_ids: [R-023, R-031]
+    severity: consistency
+    issue: pending
+    fix_policy: separate_pr
+    filled_by: agent:routines-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/routine_actions.py:270"
+        shows: "Action consent review refuses any ctx.api_key_id."
+      - ref: "backend/app/services/routine_sources.py:447"
+        shows: "Source review requires only acts_in_person."
+      - ref: "backend/app/core/permissions.py:673"
+        shows: "acts_in_person is true for an external key holding personal:consent."
+  - id: F-206
+    summary: >-
+      Automatic channel participation can be switched on by a deployment app admin whose
+      organization role lacks channels:manage, because validate_configuration reads
+      ctx.has, which grants an app admin every permission. Every later analysis rebuilds
+      the stored execution account with publisher_context, which drops is_app_admin and
+      also needs an active membership, so each analysis is refused ("can no longer
+      manage channels") while the exposure keeps showing participation as enabled.
+    source_ids: [R-034, R-035]
+    severity: consistency
+    issue: pending
+    fix_policy: separate_pr
+    filled_by: agent:channels_voice-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/channels/observation.py:84"
+        shows: "Configuration checks ctx.has(CHANNELS_MANAGE) on the request context, which includes is_app_admin."
+      - ref: "backend/app/core/permissions.py:747"
+        shows: "An app admin context holds every permission at scope ALL."
+      - ref: "backend/app/services/access.py:444"
+        shows: "publisher_context takes the role from the active membership and sets no is_app_admin."
+      - ref: "backend/app/services/channels/observation.py:245"
+        shows: "The analysis re-checks channels:manage on that rebuilt context and refuses."
+  - id: F-207
+    summary: >-
+      The notification content gate for security events (ORG_ADMIN_OR_APP_ADMIN) and the
+      deleted-collection fallback of the ingestion gate read the org role by name
+      (owner/admin) instead of a permission. An API key's scopes therefore do not narrow
+      them: an owner's or admin's key with narrow scopes reads security-event notices in
+      full through the inbox routes, while the RUNS_VIEW and DEGRADE gates beside it use
+      ctx.has and do apply the key's scopes. A role-name check also bypasses the
+      permission catalog that the rest of the code reads.
+    source_ids: [R-039, R-042]
+    severity: consistency
+    issue: pending
+    fix_policy: separate_pr
+    filled_by: agent:channels_voice-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/notification_center.py:1510"
+        shows: "Visibility is is_app_admin or ctx.role in _ESCALATION_ROLES."
+      - ref: "backend/app/services/notification_center.py:70"
+        shows: "_ESCALATION_ROLES is the literal owner and admin role names."
+      - ref: "backend/app/services/notification_center.py:1514"
+        shows: "The RUNS_VIEW gate uses ctx.has, which applies key scopes."
+      - ref: "backend/app/core/permissions.py:751"
+        shows: "Key scopes narrow ctx.has, not ctx.role."
+      - ref: "backend/app/api/routes/v1/notifications.py:43"
+        shows: "The inbox routes take Auth with no require(...), so an API key reaches them."
+  - id: F-208
+    summary: >-
+      GroupService decides from the caller's membership row instead of the request
+      context. A deployment app admin who is not a member of the organization is
+      admitted by get_path_org_context with every permission and passes the route's
+      require_in_path_org gate, but every group operation that calls _membership
+      answers "Organization not found". In delete (and in create and update through
+      _require_manage), members:manage and the role ceiling are read from the stored
+      role with role_has, so an app admin whose own role lacks members:manage is
+      refused although the route gate admitted them. decider_context and the
+      request context treat a non-member app admin as admitted.
+    source_ids: [R-064, R-065]
+    severity: consistency
+    issue: pending
+    fix_policy: separate_pr
+    filled_by: agent:request-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/group.py:73"
+        shows: "_membership raises NotFoundError when the caller has no membership row, whatever the app admin flag."
+      - ref: "backend/app/services/group.py:283"
+        shows: "delete checks members:manage on membership.role, not on ctx."
+      - ref: "backend/app/api/deps.py:1588"
+        shows: "The path context admits a non-member app admin with is_app_admin=True."
+      - ref: "backend/app/services/access.py:371"
+        shows: "decider_context accepts a non-member app admin, as a console request does."
+  - id: F-209
+    summary: >-
+      A run started with an app admin's API key that was not granted the
+      deployment-admin scope acts as an app admin in the run's project tools:
+      ProjectRunAuthority.actor re-reads the key correctly (is_app_admin false)
+      and then overwrites is_app_admin with member_context's user-row flag. Within
+      the key's scopes (e.g. projects:read) the run then reaches every project in
+      the organization at Scope.ALL instead of the issuer's role scope.
+    source_ids: [R-112]
+    severity: security
+    issue: pending
+    fix_policy: separate_pr
+    filled_by: agent:agents-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/run_project_workspace.py:88"
+        shows: "The key branch keeps the key-derived is_app_admin."
+      - ref: "backend/app/services/run_project_workspace.py:101"
+        shows: "It is replaced with member.is_app_admin."
+      - ref: "backend/app/services/access.py:351"
+        shows: "member_context takes is_app_admin from the user row."
+      - ref: "backend/app/services/api_key.py:481"
+        shows: "A key context is app admin only with the deployment-admin scope."
+  - id: F-210
+    summary: >-
+      A run started with an app admin's API key that lacks the deployment-admin
+      scope can never call a delegate discovered from the interactive catalog:
+      _catalog_delegate_access compares the run's is_app_admin (false, from the
+      key) with member_context's (true, from the user row) and refuses with
+      "Delegation authority changed" although nothing changed.
+    source_ids: [R-083]
+    severity: consistency
+    issue: pending
+    fix_policy: separate_pr
+    filled_by: agent:agents-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/agent_runner.py:3469"
+        shows: "A differing is_app_admin refuses."
+      - ref: "backend/app/services/access.py:351"
+        shows: "member_context reads the user's flag."
+      - ref: "backend/app/services/api_key.py:481"
+        shows: "The key context's flag also needs the deployment-admin scope."
+  - id: F-211
+    summary: >-
+      The edit and publish affordances disagree with the refusal for the
+      organization's assistant: AgentRegistryService.get refuses a caller without
+      org:settings any change to the assistant, but may_edit, may_publish and the
+      listing's editable/publishable sets check only the system-agent kind, so a
+      Builder with agents:edit is shown edit/publish on the assistant and then
+      refused.
+    source_ids: [R-079]
+    severity: consistency
+    issue: pending
+    fix_policy: separate_pr
+    filled_by: agent:agents-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/agent_registry.py:1403"
+        shows: "get refuses changing the assistant without org:settings."
+      - ref: "backend/app/services/agent_registry.py:1470"
+        shows: "may_edit does not look at the assistant row."
+      - ref: "backend/app/services/agent_registry.py:1719"
+        shows: "The listing's changeable set filters only by kind."
+  - id: F-239
+    summary: >-
+      The page listing and the page itself disagree on which version a role that
+      reads every table, but not every workflow, is served. served downgrades a
+      tables:view ALL caller to workflows:view ALL for a page that reads a workflow
+      log, so the page serves its last consented version; served_many, used by the
+      console listing and a run's page listing, gives every tables:view ALL caller
+      the latest version with no log check, so the listing reports the latest,
+      unconsented version's metadata. The default roles hold both scopes together,
+      so only a custom role reaches it.
+    source_ids: [R-227]
+    severity: consistency
+    issue: pending
+    fix_policy: separate_pr
+    filled_by: agent:knowledge-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/artifact_consent.py:236"
+        shows: "served requires reads_every_workflow for a log-reading page."
+      - ref: "backend/app/services/artifact_consent.py:261"
+        shows: "served_many gives the latest version on reads_every_table alone."
+      - ref: "backend/app/services/artifact.py:2656"
+        shows: "The console listing uses served_many for each page's current version."
+  - id: F-240
+    summary: >-
+      ArtifactService._may takes the owner shortcut before reading the member's
+      active membership, so a run or notification acting for a page's owner who has
+      left the organization or been deactivated still views and edits that page,
+      although the docstring says a departed or deactivated member's run keeps no
+      reach. The run's page listing reports may_edit the same way. The existing
+      departed-member test covers only a non-owner.
+    source_ids: [R-229]
+    severity: consistency
+    issue: pending
+    fix_policy: separate_pr
+    filled_by: agent:knowledge-filler
+    status: draft
+    evidence:
+      - ref: "backend/app/services/artifact.py:2035"
+        shows: "owner_user_id == user_id returns True before any membership read."
+      - ref: "backend/app/services/artifact.py:2031"
+        shows: "The docstring promises a departed or deactivated member's run keeps no reach."
+      - ref: "backend/app/services/artifact.py:1466"
+        shows: "Followers are filtered by _may, so a departed owner still passes."
+      - ref: "backend/tests/test_artifact_pages.py:370"
+        shows: "The departed-member test uses a stranger, not the owner."
