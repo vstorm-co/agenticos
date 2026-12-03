@@ -203,8 +203,6 @@ EMBEDDING_DIMENSIONS: dict[str, int] = {
     "us.twelvelabs.marengo-embed-3-0-v1:0": 512,
     "eu.twelvelabs.marengo-embed-2-7-v1:0": 1024,
     "us.twelvelabs.marengo-embed-2-7-v1:0": 1024,
-    "gemini-embedding-2": 3072,
-    "gemini-embedding-001": 3072,
     "mistral-embed": 1024,
     "codestral-embed": 1536,
     "all-MiniLM-L6-v2": 384,
