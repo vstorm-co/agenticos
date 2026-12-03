@@ -1,5 +1,5 @@
 ---
-source_sha: "783c5c307e82"
+source_sha: "eeb11941fc95"
 ---
 
 # Die Desktop-App { #the-desktop-app }
@@ -283,7 +283,7 @@ Unter macOS öffnen Links, die ein neues Fenster anfordern, einschließlich **In
 
 Auf macOS trägt die Seitenleiste der Konsole die Fensterknöpfe und zieht das
 Fenster, das Fenster merkt sich Größe und Position, und Schließen lässt die App in
-der Menüleiste. Die Menüleiste hat File, Edit, View, Go (`⌘1`-`⌘5`, `⌘[` und `⌘]`)
+der Menüleiste. Die Menüleiste hat File, Edit, View (Toggle Sidebar `⌃⌘S` sowie Actual Size, Zoom In und Zoom Out auf `⌘0`, `⌘=` und `⌘-`), Go (`⌘1`-`⌘5`, `⌘[` und `⌘]`)
 und Window; ein Tray-Menü tut dasselbe auf Windows und Linux. Native
 Benachrichtigungen tragen Approve und Reject für eine wartende Freigabe, und Dock
 oder Taskleiste zeigen, wie viele warten. **Einstellungen → Desktop-App** öffnet

@@ -1,5 +1,5 @@
 ---
-source_sha: "783c5c307e82"
+source_sha: "eeb11941fc95"
 ---
 
 # La app de escritorio { #the-desktop-app }
@@ -286,7 +286,7 @@ En macOS, los enlaces que solicitan una ventana nueva, también mediante **Abrir
 
 En macOS la barra lateral de la consola lleva los botones de la ventana y la
 arrastra, la ventana recuerda su tamaño y posición, y cerrarla deja la app en la
-barra de menús. La barra de menús tiene File, Edit, View, Go (`⌘1`-`⌘5`, `⌘[` y
+barra de menús. La barra de menús tiene File, Edit, View (Toggle Sidebar `⌃⌘S`, y Actual Size, Zoom In y Zoom Out en `⌘0`, `⌘=` y `⌘-`), Go (`⌘1`-`⌘5`, `⌘[` y
 `⌘]`) y Window; un menú de bandeja hace lo mismo en Windows y Linux. Las
 notificaciones nativas llevan Approve y Reject para una aprobación pendiente, y el
 Dock o la barra de tareas muestra cuántas esperan. **Ajustes → App de escritorio**

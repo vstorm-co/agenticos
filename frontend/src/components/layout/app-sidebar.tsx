@@ -23,6 +23,8 @@
 
 import { useConsolePresentation } from "@/components/settings/console-experience-provider";
 import { useEffect, useRef } from "react";
+
+import { useMenuSidebarToggle } from "@/hooks/use-menu-sidebar-toggle";
 import { scrollWithin } from "@/lib/scroll-within";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
@@ -302,6 +304,7 @@ export function AppSidebar() {
   const automatic = responsive?.collapseNavigation ?? false;
   const collapsed = mounted && (stored || automatic);
   const toggleCollapsed = useSidebarStore((state) => state.toggleCollapsed);
+  useMenuSidebarToggle(automatic);
   const collapseControl = (
     <button
       type="button"

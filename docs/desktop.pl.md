@@ -1,5 +1,5 @@
 ---
-source_sha: "783c5c307e82"
+source_sha: "eeb11941fc95"
 ---
 
 # Aplikacja desktopowa { #the-desktop-app }
@@ -273,7 +273,7 @@ Na macOS linki żądające nowego okna, także przez **Otwórz w nowym oknie**, 
 
 Na macOS pasek boczny konsoli trzyma przyciski okna i przeciąga okno, okno
 pamięta swój rozmiar i miejsce, a zamknięcie go zostawia aplikację w pasku menu.
-Pasek menu ma File, Edit, View, Go (`⌘1`-`⌘5`, `⌘[` i `⌘]`) i Window; menu w
+Pasek menu ma File, Edit, View (Toggle Sidebar `⌃⌘S` oraz Actual Size, Zoom In i Zoom Out pod `⌘0`, `⌘=` i `⌘-`), Go (`⌘1`-`⌘5`, `⌘[` i `⌘]`) i Window; menu w
 zasobniku robi to samo na Windows i Linuksie. Natywne powiadomienia mają Approve i
 Reject dla czekającej akceptacji, a Dock lub pasek zadań pokazuje, ile czeka.
 **Ustawienia → Aplikacja desktopowa** uruchamia aplikację przy logowaniu, trzyma

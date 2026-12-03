@@ -268,7 +268,7 @@ On macOS, links that request a new window, including **Open in a New Window**, o
 
 On macOS the console's sidebar holds the traffic lights and drags the window, the
 window remembers its size and place, and closing it keeps the app in the menu bar.
-The menu bar has File, Edit, View, Go (`⌘1`-`⌘5`, `⌘[` and `⌘]`) and Window; a tray
+The menu bar has File, Edit, View (Toggle Sidebar `⌃⌘S`, and Actual Size, Zoom In and Zoom Out on `⌘0`, `⌘=` and `⌘-`), Go (`⌘1`-`⌘5`, `⌘[` and `⌘]`) and Window; a tray
 menu does the same on Windows and Linux. Native notifications carry Approve and
 Reject for a waiting approval, and the Dock or taskbar shows how many are waiting.
 **Settings → Desktop app** opens the app at login, keeps it running with the window
