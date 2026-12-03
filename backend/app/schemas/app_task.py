@@ -111,6 +111,10 @@ class AppTaskRunRead(BaseSchema):
     created_at: datetime
     ended_at: datetime | None
     error_message: str | None
+    delivery: Literal["delivered", "failed"] | None = Field(
+        description="How saving the run's results ended; null until it has, or for no task run"
+    )
+    delivery_error: str | None = Field(description="Why saving the results failed, if it did")
 
 
 class AppTaskSummary(BaseSchema):

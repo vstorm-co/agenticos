@@ -141,6 +141,19 @@ async def delete_app_task_deliverable(
     await service.delete_deliverable(ctx, task_id, file_id)
 
 
+@router.post("/app-tasks/{task_id}/runs/{run_id}/deliver", response_model=AppTaskRead)
+async def redeliver_app_task_run(
+    task_id: UUID, run_id: UUID, service: AppTaskSvc, ctx: Auth
+) -> Any:
+    """Save a run's results again, as the caller, after saving them failed.
+
+    For whoever may continue the task. The run does not run again; a file saved
+    before the failure is not copied twice. Refused once the run's own files are
+    gone (409 when there is nothing to save again, 400 when the files are gone).
+    """
+    return await service.redeliver(ctx, task_id, run_id)
+
+
 @router.get("/app-tasks/{task_id}/files", response_model=WorkspaceListing)
 async def list_app_task_files(task_id: UUID, service: AppTaskSvc, ctx: Auth) -> Any:
     """The files the task keeps itself, as Files lists a folder: `<file id>/<name>` each."""

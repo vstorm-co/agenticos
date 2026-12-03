@@ -13,6 +13,7 @@ import {
   getAppTask,
   listAppTasks,
   listProjectTasks,
+  redeliverAppTaskRun,
   removeAppTaskInput,
   saveAppTaskState,
   uploadAppTaskInput,
@@ -150,7 +151,12 @@ export function useAppTaskActions() {
       settled(task);
     },
   });
-  return { create, saveState, upload, choose, removeInput, removeDeliverable, remove };
+  const redeliver = useMutation({
+    mutationFn: (input: { taskId: string; runId: string }) =>
+      redeliverAppTaskRun(input.taskId, input.runId),
+    onSuccess: store,
+  });
+  return { create, saveState, upload, choose, removeInput, removeDeliverable, remove, redeliver };
 }
 
 /** Read a task again after one of its runs moved. */

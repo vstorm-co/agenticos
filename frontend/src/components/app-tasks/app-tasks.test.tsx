@@ -1,13 +1,15 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { toast } from "sonner";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AppTaskBar } from "./app-task-bar";
+import { AppTaskUnsaved } from "./app-task-unsaved";
 import { NewAppTaskDialog } from "./new-app-task-dialog";
 import { ProjectWorkflowRuns } from "@/components/projects/project-workflow-runs";
 import { apiClient } from "@/lib/api-client";
-import { appTaskFileFixture, appTaskFixture } from "@/test-utils/app-task";
+import { appTaskFileFixture, appTaskFixture, appTaskRunFixture } from "@/test-utils/app-task";
 import type { AppTask } from "@/types/app-task";
 import type { Project } from "@/types/projects";
 
@@ -124,8 +126,12 @@ describe("the task bar", () => {
     // Nothing is listed until the person looks.
     expect(get).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole("button", { name: "Task" }));
-    expect(await screen.findByRole("button", { name: "Q2" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Q3" })).toHaveAttribute("aria-current", "true");
+    // Each with how it stands, beside its name.
+    const q2 = await screen.findByRole("button", { name: /^Q2/ });
+    expect(within(q2).getByText("Draft")).toBeInTheDocument();
+    const q3 = screen.getByRole("button", { name: /^Q3/ });
+    expect(q3).toHaveAttribute("aria-current", "true");
+    expect(within(q3).getByText("Completed")).toBeInTheDocument();
     expect(screen.getByText("43 more tasks. Search to find them.")).toBeInTheDocument();
     expect(get).toHaveBeenCalledWith("/apps/a1/tasks?limit=20");
 
@@ -135,7 +141,7 @@ describe("the task bar", () => {
     expect(screen.queryByRole("button", { name: "No task" })).toBeNull();
 
     await userEvent.clear(screen.getByLabelText("Find a task"));
-    await userEvent.click(await screen.findByRole("button", { name: "Q2" }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Q2/ }));
     expect(onSelect).toHaveBeenLastCalledWith("t2");
     await userEvent.click(screen.getByRole("button", { name: "Task" }));
     await userEvent.click(await screen.findByRole("button", { name: "No task" }));
@@ -157,6 +163,78 @@ describe("the task bar", () => {
     expect(
       screen.getByText("It was deleted, or you no longer have access to it."),
     ).toBeInTheDocument();
+  });
+});
+
+describe("results that could not be saved", () => {
+  const unsaved = appTaskFixture({
+    status: "completed",
+    runs: [
+      appTaskRunFixture({ id: "run1", delivery: "delivered" }),
+      appTaskRunFixture({
+        id: "run2",
+        delivery: "failed",
+        delivery_error: "The project folder is no longer yours to write",
+      }),
+    ],
+  });
+
+  it("warns on the results and says which run and why", async () => {
+    serve({ "/apps/a1/tasks": { items: [], total: 0 } });
+    wrapped(
+      <AppTaskBar
+        artifactId="a1"
+        appTitle="Contract review"
+        taskId="t1"
+        open={{ task: unsaved, projectName: "Legal" }}
+        missing={false}
+        onSelect={vi.fn()}
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Results" }));
+    expect(
+      await screen.findByText("The results of Review contract could not be saved"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("The project folder is no longer yours to write")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Save again" })).toHaveLength(1);
+  });
+
+  it("saves a run's results again as the person who asks", async () => {
+    const saved = { ...unsaved, runs: [appTaskRunFixture({ id: "run2", delivery: "delivered" })] };
+    const post = vi.spyOn(apiClient, "post").mockResolvedValue(saved);
+    wrapped(<AppTaskUnsaved task={unsaved} />);
+    await userEvent.click(screen.getByRole("button", { name: "Save again" }));
+    expect(post).toHaveBeenCalledWith("/app-tasks/t1/runs/run2/deliver");
+  });
+
+  it("shows it is saving, and says why saving again failed", async () => {
+    let fail: (reason: Error) => void = () => undefined;
+    vi.spyOn(apiClient, "post").mockReturnValue(
+      new Promise((_, reject) => {
+        fail = reject;
+      }),
+    );
+    wrapped(<AppTaskUnsaved task={unsaved} />);
+    await userEvent.click(screen.getByRole("button", { name: "Save again" }));
+    expect(await screen.findByRole("button", { name: "Saving…" })).toBeDisabled();
+    fail(new Error("The run's files are no longer kept"));
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+  });
+
+  it("offers no saving to a person who may only read the task, and names an unknown workflow", () => {
+    const readOnly = {
+      ...unsaved,
+      can_continue: false,
+      runs: [appTaskRunFixture({ workflow_name: null, delivery: "failed" })],
+    };
+    wrapped(<AppTaskUnsaved task={readOnly} />);
+    expect(screen.getByText("The results of a workflow could not be saved")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Save again" })).not.toBeInTheDocument();
+  });
+
+  it("shows nothing when every run's results were saved", () => {
+    const { container } = wrapped(<AppTaskUnsaved task={appTaskFixture()} />);
+    expect(container).toBeEmptyDOMElement();
   });
 });
 
@@ -235,21 +313,7 @@ describe("a Project's Workflow runs", () => {
     ...summary,
     inputs: [appTaskFileFixture()],
     state: { step: 2 },
-    runs: [
-      {
-        id: "run1",
-        workflow_id: "w1",
-        workflow_name: "Review contract",
-        status: "failed",
-        revision: 1,
-        started_by_user_id: "u1",
-        started_by_name: "Ada",
-        retry_of_run_id: null,
-        created_at: "2026-12-01T10:00:00Z",
-        ended_at: "2026-12-01T10:01:00Z",
-        error_message: "The PDF could not be read",
-      },
-    ],
+    runs: [appTaskRunFixture({ status: "failed", error_message: "The PDF could not be read" })],
   });
 
   it("lists the Project's tasks and opens one to its runs, inputs and results", async () => {

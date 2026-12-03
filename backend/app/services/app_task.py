@@ -32,7 +32,7 @@ import mimetypes
 import posixpath
 from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID, uuid4
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -81,7 +81,7 @@ from app.services.file_storage import delete_files_best_effort, get_file_storage
 from app.services.project import ProjectService, project_path
 from app.services.workflow_execution.staged_files import StagedFile
 from app.workflows.contracts.fields import FILE_FIELD_TYPES
-from app.workflows.contracts.io import file_refs
+from app.workflows.contracts.io import FileRef, file_refs
 from app.workflows.files import normalized_filename, sniff
 
 logger = logging.getLogger(__name__)
@@ -141,6 +141,18 @@ def task_status_of(run_status: str) -> AppTaskStatus:
 
 def _storage_path(task: AppTask, file_id: UUID) -> str:
     return f"app-tasks/{task.organization_id}/{task.id}/{file_id}"
+
+
+def _delivery_of(
+    event: AppTaskEvent | None,
+) -> tuple[Literal["delivered", "failed"] | None, str | None]:
+    """How saving a run's results stands, and why it failed if it did."""
+    if event is None:
+        return None, None
+    if event.kind == AppTaskEventKind.DELIVERED.value:
+        return "delivered", None
+    reason = event.details.get("reason")
+    return "failed", reason if isinstance(reason, str) else None
 
 
 def _clean_name(filename: str | None) -> str:
@@ -423,6 +435,14 @@ class AppTaskService:
         workflow_names = await task_repo.workflow_names(
             self.db, [run.workflow_id for run in runs], organization_id=ctx.organization_id
         )
+        # Events are oldest first, so the last delivery event of a run is how it stands.
+        last_delivery = {
+            event.workflow_run_id: event
+            for event in events
+            if event.kind
+            in {AppTaskEventKind.DELIVERED.value, AppTaskEventKind.DELIVERY_FAILED.value}
+        }
+        deliveries = {run.id: _delivery_of(last_delivery.get(run.id)) for run in runs}
         return AppTaskRead(
             **summary.model_dump(),
             state=task.state,
@@ -454,6 +474,8 @@ class AppTaskService:
                     created_at=run.created_at,
                     ended_at=run.ended_at,
                     error_message=artifact_actions.short_error((run.error or {}).get("message")),
+                    delivery=deliveries[run.id][0],
+                    delivery_error=deliveries[run.id][1],
                 )
                 for run in runs
             ],
@@ -945,12 +967,67 @@ class AppTaskService:
                 reason="The person who started this run is no longer a member",
             )
             return 0
+        return await self._deliver_run(principal, task, run, refs)
+
+    async def redeliver(self, ctx: AuthContext, task_id: UUID, run_id: UUID) -> AppTaskRead:
+        """Save a run's results again, as the caller, after their delivery failed.
+
+        For whoever may continue the task: the run need not run again, and the person
+        who started it may since have lost access or left. A file already saved before
+        the failure is found rather than copied again. The run's own files must still
+        be kept - the workflow's run retention may have removed them.
+
+        Raises:
+            NotFoundError: No such task or run of it, or not the caller's to read.
+            AuthorizationError: The caller may read the task but not continue it.
+            ConflictError: The run's results were delivered, or are not ready.
+            BadRequestError: The run's files are no longer kept.
+        """
+        task, _project = await self._task(ctx, task_id, act=True)
+        run = await workflow_run_repo.get_run(self.db, run_id, organization_id=ctx.organization_id)
+        if run is None or run.app_task_id != task.id:
+            raise NotFoundError(message="No such run of this task", details={"run_id": str(run_id)})
+        last = await task_repo.delivery_of(self.db, run.id)
+        if (
+            run.status != WorkflowRunStatus.SUCCEEDED.value
+            or last is None
+            or last.kind != AppTaskEventKind.DELIVERY_FAILED.value
+        ):
+            raise ConflictError(
+                message="Only a run whose results could not be saved is saved again",
+                details={"run_id": str(run.id)},
+            )
+        refs = list({ref.file_id: ref for ref in file_refs(run.output)}.values())
+        for ref in refs:
+            if (
+                await workflow_file_repo.get_for_run(
+                    self.db,
+                    ref.file_id,
+                    organization_id=ctx.organization_id,
+                    workflow_run_id=run.id,
+                )
+                is None
+            ):
+                raise BadRequestError(
+                    message="The run's files are no longer kept; start the run again",
+                    details={"run_id": str(run.id)},
+                )
+        await self._deliver_run(ctx, task, run, refs)
+        return await self.read(ctx, task.id)
+
+    async def _deliver_run(
+        self, principal: AuthContext, task: AppTask, run: WorkflowRun, refs: Sequence[FileRef]
+    ) -> int:
+        """Deliver `refs` as `principal` and record how it ended; answers how many were."""
         delivered = 0
         storage = get_file_storage()
         try:
             for ref in refs:
                 source = await workflow_file_repo.get_for_run(
-                    self.db, ref.file_id, organization_id=organization_id, workflow_run_id=run.id
+                    self.db,
+                    ref.file_id,
+                    organization_id=task.organization_id,
+                    workflow_run_id=run.id,
                 )
                 if source is None:
                     continue

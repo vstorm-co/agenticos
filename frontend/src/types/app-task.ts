@@ -70,6 +70,9 @@ export interface AppTaskRun {
   created_at: string;
   ended_at: string | null;
   error_message: string | null;
+  /** How saving the run's results ended; null until it has. */
+  delivery: "delivered" | "failed" | null;
+  delivery_error: string | null;
 }
 
 export interface AppTaskSummary {

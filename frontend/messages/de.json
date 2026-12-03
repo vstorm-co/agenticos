@@ -13137,7 +13137,11 @@
       "findTask": "Aufgabe suchen",
       "findingTasks": "Aufgaben werden gesucht…",
       "noTasksFound": "Keine Aufgabe hat diesen Namen",
-      "moreTasks": "{count, plural, one {# weitere Aufgabe. Suchen Sie danach.} other {# weitere Aufgaben. Suchen Sie danach.}}"
+      "moreTasks": "{count, plural, one {# weitere Aufgabe. Suchen Sie danach.} other {# weitere Aufgaben. Suchen Sie danach.}}",
+      "aWorkflow": "eines Workflows",
+      "notSaved": "Die Ergebnisse von {workflow} konnten nicht gespeichert werden",
+      "saveAgain": "Erneut speichern",
+      "savingAgain": "Wird gespeichert…"
     }
   },
   "tables": {

@@ -11,18 +11,20 @@ import {
   FolderOpen,
   Lock,
   Plus,
+  TriangleAlert,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { AppTaskResults } from "@/components/app-tasks/app-task-results";
 import { AppTaskStatusBadge } from "@/components/app-tasks/app-task-status";
+import { AppTaskUnsaved } from "@/components/app-tasks/app-task-unsaved";
 import { NewAppTaskDialog } from "@/components/app-tasks/new-app-task-dialog";
 import { Badge, Button, Input, Popover, PopoverContent, PopoverTrigger } from "@/components/ui";
 import type { OpenTask } from "@/hooks/use-artifact-actions";
 import { useAppTasks } from "@/hooks/use-app-tasks";
 import { ROUTES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
-import type { AppTask } from "@/types/app-task";
+import type { AppTask, AppTaskStatus } from "@/types/app-task";
 
 interface Props {
   artifactId: string;
@@ -143,6 +145,7 @@ function TaskPicker({
                 key={item.id}
                 selected={item.id === taskId}
                 onClick={() => choose(item.id)}
+                status={item.status}
               >
                 {item.title}
               </TaskOption>
@@ -162,10 +165,13 @@ function TaskPicker({
 function TaskOption({
   selected,
   onClick,
+  status,
   children,
 }: {
   selected: boolean;
   onClick: () => void;
+  /** How the task stands; none for "No task". */
+  status?: AppTaskStatus;
   children: React.ReactNode;
 }) {
   return (
@@ -179,7 +185,8 @@ function TaskOption({
       )}
     >
       <Check className={cn("h-3.5 w-3.5 shrink-0", !selected && "invisible")} aria-hidden />
-      <span className="truncate">{children}</span>
+      <span className="min-w-0 flex-1 truncate">{children}</span>
+      {status !== undefined && <AppTaskStatusBadge status={status} />}
     </button>
   );
 }
@@ -217,16 +224,22 @@ function TaskFacts({ open, task }: { open: OpenTask | null; task: AppTask }) {
 
 function ResultsButton({ task }: { task: AppTask }) {
   const t = useTranslations("artifacts.tasks");
+  const unsaved = task.runs.some((run) => run.delivery === "failed");
   return (
     <Popover>
       <PopoverTrigger asChild>
         <Button size="sm" variant="ghost">
-          <FileStack className="h-3.5 w-3.5" />
+          {unsaved ? (
+            <TriangleAlert className="text-destructive h-3.5 w-3.5" aria-hidden />
+          ) : (
+            <FileStack className="h-3.5 w-3.5" />
+          )}
           {t("results", { count: task.deliverables.length })}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-[min(26rem,calc(100vw-2rem))] space-y-3">
         <p className="text-sm font-medium">{t("resultsTitle")}</p>
+        <AppTaskUnsaved task={task} />
         <AppTaskResults files={task.deliverables} />
       </PopoverContent>
     </Popover>

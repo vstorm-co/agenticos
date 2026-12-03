@@ -13667,7 +13667,11 @@
       "findTask": "Znajdź zadanie",
       "findingTasks": "Szukam zadań…",
       "noTasksFound": "Żadne zadanie nie ma takiej nazwy",
-      "moreTasks": "{count, plural, one {Jeszcze # zadanie. Wyszukaj je.} few {Jeszcze # zadania. Wyszukaj je.} many {Jeszcze # zadań. Wyszukaj je.} other {Jeszcze # zadania. Wyszukaj je.}}"
+      "moreTasks": "{count, plural, one {Jeszcze # zadanie. Wyszukaj je.} few {Jeszcze # zadania. Wyszukaj je.} many {Jeszcze # zadań. Wyszukaj je.} other {Jeszcze # zadania. Wyszukaj je.}}",
+      "aWorkflow": "workflowu",
+      "notSaved": "Nie udało się zapisać wyników {workflow}",
+      "saveAgain": "Zapisz ponownie",
+      "savingAgain": "Zapisywanie…"
     }
   },
   "tables": {

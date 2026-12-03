@@ -8,6 +8,7 @@ import { toast } from "sonner";
 
 import { AppTaskResults } from "@/components/app-tasks/app-task-results";
 import { AppTaskStatusBadge } from "@/components/app-tasks/app-task-status";
+import { AppTaskUnsaved } from "@/components/app-tasks/app-task-unsaved";
 import { WorkflowRunStatusBadge } from "@/components/workflows/runs/run-status";
 import { EmptyState, ErrorState, LoadingState } from "@/components/states";
 import {
@@ -342,6 +343,7 @@ function TaskDetail({ taskId }: { taskId: string }) {
 
       <section className="space-y-1.5">
         <h4 className="font-medium">{t("results")}</h4>
+        <AppTaskUnsaved task={task} />
         <AppTaskResults files={task.deliverables} />
       </section>
 

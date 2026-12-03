@@ -13412,7 +13412,11 @@
       "findTask": "Tìm tác vụ",
       "findingTasks": "Đang tìm tác vụ…",
       "noTasksFound": "Không có tác vụ nào có tên đó",
-      "moreTasks": "{count, plural, other {Còn # tác vụ nữa. Hãy tìm để thấy.}}"
+      "moreTasks": "{count, plural, other {Còn # tác vụ nữa. Hãy tìm để thấy.}}",
+      "aWorkflow": "một quy trình",
+      "notSaved": "Không thể lưu kết quả của {workflow}",
+      "saveAgain": "Lưu lại",
+      "savingAgain": "Đang lưu…"
     }
   },
   "tables": {

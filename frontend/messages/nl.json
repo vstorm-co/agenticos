@@ -13335,7 +13335,11 @@
       "findTask": "Taak zoeken",
       "findingTasks": "Taken zoeken…",
       "noTasksFound": "Geen taak heeft die naam",
-      "moreTasks": "{count, plural, one {Nog # taak. Zoek om hem te vinden.} other {Nog # taken. Zoek om ze te vinden.}}"
+      "moreTasks": "{count, plural, one {Nog # taak. Zoek om hem te vinden.} other {Nog # taken. Zoek om ze te vinden.}}",
+      "aWorkflow": "een workflow",
+      "notSaved": "De resultaten van {workflow} konden niet worden opgeslagen",
+      "saveAgain": "Opnieuw opslaan",
+      "savingAgain": "Opslaan…"
     }
   },
   "tables": {

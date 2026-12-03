@@ -2654,7 +2654,11 @@
       "findTask": "Görev ara",
       "findingTasks": "Görevler aranıyor…",
       "noTasksFound": "Bu adda görev yok",
-      "moreTasks": "{count, plural, other {# görev daha. Bulmak için arayın.}}"
+      "moreTasks": "{count, plural, other {# görev daha. Bulmak için arayın.}}",
+      "aWorkflow": "bir iş akışı",
+      "notSaved": "{workflow} sonuçları kaydedilemedi",
+      "saveAgain": "Yeniden kaydet",
+      "savingAgain": "Kaydediliyor…"
     }
   },
   "mcpOauth": {

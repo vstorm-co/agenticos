@@ -153,8 +153,13 @@ async def test_one_tasks_routes_delegate_with_the_path_and_body(
     tasks.add_project_file = AsyncMock(return_value=_file())
     tasks.remove_input = AsyncMock()
     tasks.delete_deliverable = AsyncMock()
+    tasks.redeliver = AsyncMock(return_value=_task())
+    run_id = uuid.uuid4()
 
     assert (await _call("GET", f"/app-tasks/{task_id}")).status_code == 200
+    redelivered = await _call("POST", f"/app-tasks/{task_id}/runs/{run_id}/deliver")
+    assert redelivered.status_code == 200
+    tasks.redeliver.assert_awaited_once_with(_CTX, task_id, run_id)
     saved = await _call(
         "PUT",
         f"/app-tasks/{task_id}/state",

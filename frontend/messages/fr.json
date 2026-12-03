@@ -13098,7 +13098,11 @@
       "findTask": "Rechercher une tâche",
       "findingTasks": "Recherche des tâches…",
       "noTasksFound": "Aucune tâche ne porte ce nom",
-      "moreTasks": "{count, plural, one {# autre tâche. Recherchez-la.} other {# autres tâches. Recherchez-les.}}"
+      "moreTasks": "{count, plural, one {# autre tâche. Recherchez-la.} other {# autres tâches. Recherchez-les.}}",
+      "aWorkflow": "un workflow",
+      "notSaved": "Les résultats de {workflow} n’ont pas pu être enregistrés",
+      "saveAgain": "Enregistrer à nouveau",
+      "savingAgain": "Enregistrement…"
     }
   },
   "tables": {

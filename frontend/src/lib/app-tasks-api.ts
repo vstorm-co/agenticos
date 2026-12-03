@@ -86,6 +86,11 @@ export function deleteAppTaskDeliverable(taskId: string, fileId: string): Promis
 }
 
 /** The files a personal task keeps itself, listed as Files lists a folder. */
+/** Save a run's results again, as the caller, after saving them failed. */
+export function redeliverAppTaskRun(taskId: string, runId: string): Promise<AppTask> {
+  return apiClient.post<AppTask>(`${ROOT}/${taskId}/runs/${runId}/deliver`);
+}
+
 export function listAppTaskFiles(taskId: string): Promise<WorkspaceFiles> {
   return apiClient.get<WorkspaceFiles>(`${ROOT}/${taskId}/files`);
 }

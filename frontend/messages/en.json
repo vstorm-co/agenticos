@@ -13451,7 +13451,11 @@
       "findTask": "Find a task",
       "findingTasks": "Finding tasks…",
       "noTasksFound": "No task has that name",
-      "moreTasks": "{count, plural, one {# more task. Search to find it.} other {# more tasks. Search to find them.}}"
+      "moreTasks": "{count, plural, one {# more task. Search to find it.} other {# more tasks. Search to find them.}}",
+      "aWorkflow": "a workflow",
+      "notSaved": "The results of {workflow} could not be saved",
+      "saveAgain": "Save again",
+      "savingAgain": "Saving…"
     }
   },
   "tables": {

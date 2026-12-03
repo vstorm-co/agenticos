@@ -1,4 +1,4 @@
-import type { AppTask, AppTaskFile } from "@/types/app-task";
+import type { AppTask, AppTaskFile, AppTaskRun } from "@/types/app-task";
 
 export function appTaskFileFixture(overrides: Partial<AppTaskFile> = {}): AppTaskFile {
   return {
@@ -53,6 +53,26 @@ export function appTaskFixture(overrides: Partial<AppTask> = {}): AppTask {
     deliverables: [],
     runs: [],
     events: [],
+    ...overrides,
+  };
+}
+
+export function appTaskRunFixture(overrides: Partial<AppTaskRun> = {}): AppTaskRun {
+  return {
+    id: "run1",
+    workflow_id: "w1",
+    // i18n-exempt: test data the server would send, not copy the console shows of its own
+    workflow_name: "Review contract",
+    status: "succeeded",
+    revision: 1,
+    started_by_user_id: "u1",
+    started_by_name: "Ada",
+    retry_of_run_id: null,
+    created_at: "2026-12-01T10:00:00Z",
+    ended_at: "2026-12-01T10:01:00Z",
+    error_message: null,
+    delivery: null,
+    delivery_error: null,
     ...overrides,
   };
 }

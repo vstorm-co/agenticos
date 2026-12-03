@@ -536,6 +536,53 @@ class TestDelivery:
         artifact = await ArtifactService(db).get(world.olga, page_id)
         state = await artifact_actions.run_state(db, world.olga, artifact, run_id)
         assert state.delivering is False and state.delivery_error is not None
+        task = await service.read(world.olga, task_id)
+        assert (task.runs[0].delivery, task.runs[0].delivery_error) == (
+            "failed",
+            "The person who started this run is no longer a member",
+        )
+
+        # Whoever may continue the task saves them again, as themselves, without a new run.
+        with pytest.raises(AuthorizationError):
+            await service.redeliver(await _viewer(world, "viewer"), task_id, run_id)
+        with pytest.raises(NotFoundError):
+            await service.redeliver(world.olga, task_id, uuid.uuid4())
+        saved = await service.redeliver(world.boss, task_id, run_id)
+        assert (saved.runs[0].delivery, saved.runs[0].delivery_error) == ("delivered", None)
+        assert [file.filename for file in saved.deliverables] == ["out.txt"]
+        assert saved.events[-1].kind == "delivered"
+        assert saved.events[-1].actor_user_id == world.boss.user_id
+        state = await artifact_actions.run_state(db, world.olga, artifact, run_id)
+        assert state.delivery_error is None and [f.name for f in state.files] == ["out.txt"]
+        # Saved once: there is nothing left to save again.
+        with pytest.raises(ConflictError):
+            await service.redeliver(world.boss, task_id, run_id)
+
+    async def test_a_run_whose_files_are_gone_is_not_saved_again(
+        self, db: AsyncSession, storage: LocalFileStorage
+    ) -> None:
+        world, workflow, page_id, _project = await _setup(db)
+        service = AppTaskService(db)
+        task_id = await _task(db, world.olga, page_id, None)
+        source = await service.add_upload(
+            world.olga, task_id, field="source", filename="a.txt", data=b"plain notes"
+        )
+        run_id = await _submit(
+            db, world.olga, page_id, workflow, task_id, {"source": str(source.id)}
+        )
+        # Not ready: the run has not ended, so nothing failed to save.
+        with pytest.raises(ConflictError):
+            await service.redeliver(world.olga, task_id, run_id)
+        await _finish(db, storage, run_id, "out.txt")
+        with patch("app.services.app_task.member_context", return_value=None):
+            await service.collect(world.org.id, run_id)
+        for row in (
+            await db.execute(select(WorkflowFile).where(WorkflowFile.workflow_run_id == run_id))
+        ).scalars():
+            await db.delete(row)
+        await db.flush()
+        with pytest.raises(BadRequestError, match="no longer kept"):
+            await service.redeliver(world.olga, task_id, run_id)
 
     async def test_a_delivery_the_queue_gave_up_on_stops_the_page_waiting(
         self, db: AsyncSession, storage: LocalFileStorage
