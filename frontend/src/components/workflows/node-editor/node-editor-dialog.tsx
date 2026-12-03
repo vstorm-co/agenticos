@@ -179,6 +179,13 @@ export function NodeEditorDialog({
     // this is only where their blur is heard.
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions
     <div
+      // Read-only, the values are what a reader came for: a run's URL at half
+      // opacity read as a placeholder. Edit-only buttons stay faded.
+      data-read-only={readOnly || undefined}
+      className={cn(
+        readOnly &&
+          "[&_[role=combobox]:disabled]:bg-muted/40 [&_input:disabled]:bg-muted/40 [&_textarea:disabled]:bg-muted/40 [&_[role=combobox]:disabled]:opacity-100 [&_input:disabled]:opacity-100 [&_textarea:disabled]:opacity-100",
+      )}
       onBlur={(event) => {
         // Focus moving into a field's own list - a picker opening - has not left it.
         const into = event.relatedTarget as HTMLElement | null;
