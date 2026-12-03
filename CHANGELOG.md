@@ -19,6 +19,17 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Use Amazon Bedrock or Mistral to embed knowledge-base documents
+  and queries. Bedrock supports Titan, Cohere Embed, Nova Multimodal, and TwelveLabs
+  Marengo, including explicit geographic inference profiles.
+
+### Changed
+
+- Update LiteParse to 2.21.5, which improves OCR on rotated scans and fixes
+  text ordering and extraction in PDF tables.
+
 ## [1.104.0] - 2026-12-03
 
 ### Added
