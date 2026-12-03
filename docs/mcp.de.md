@@ -1,5 +1,5 @@
 ---
-source_sha: "9db54b534c00"
+source_sha: "245769647e2a"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -602,7 +602,9 @@ behält es.
 Agents überspringt sie, und die Trigger-Portale tun es auch — wer die
 `connection_id` eines Triggers behalten hat, kann nicht weiter Repositories
 aufzählen oder Hooks registrieren, mit Zugangsdaten, die ein Administrator
-abgeschaltet hat.
+abgeschaltet hat. Ein bereits laufender Run liest die Connection vor jedem
+Tool-Aufruf erneut: Ist sie deaktiviert oder archiviert, scheitert der nächste
+Aufruf als Tool-Fehler, und nichts wird an den Server gesendet.
 
 **Eine Connection zu löschen gibt frei, was über sie registriert wurde.** Jeder
 [Event-Trigger](triggers.md), dessen Provider-Webhook mit dem Token dieses Kontos

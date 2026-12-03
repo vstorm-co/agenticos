@@ -1,5 +1,5 @@
 ---
-source_sha: "9db54b534c00"
+source_sha: "245769647e2a"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -573,7 +573,10 @@ pustego, żeby go wyczyścić; nowa ścieżka na tym samym hoście go zachowuje.
 **Wyłączone połączenie nie wydaje tokenów nigdzie.** Ścieżka narzędzi agenta je
 pomija i portale triggerów też — wywołujący, który zachował `connection_id`
 triggera, nie będzie dalej wyliczał repozytoriów ani rejestrował hooków
-poświadczeniem, które administrator wyłączył.
+poświadczeniem, które administrator wyłączył. Run, który już trwa, czyta
+połączenie ponownie przed każdym wywołaniem narzędzia: gdy je wyłączono albo
+zarchiwizowano, następne wywołanie kończy się błędem narzędzia i nic nie trafia
+do serwera.
 
 **Usunięcie połączenia zwalnia to, co przez nie zarejestrowano.** Każdy
 [trigger zdarzeniowy](triggers.md), którego webhook u providera zarejestrowano

@@ -35,6 +35,18 @@ async def get_by_id(
     return result.scalar_one_or_none()
 
 
+async def is_usable(db: AsyncSession, connection_id: UUID) -> bool:
+    """Whether the connection exists, is enabled and is not archived, read from its columns alone."""
+    row = (
+        await db.execute(
+            select(McpConnection.is_enabled, McpConnection.archived_at).where(
+                McpConnection.id == connection_id
+            )
+        )
+    ).one_or_none()
+    return row is not None and row.is_enabled and row.archived_at is None
+
+
 async def get_by_id_for_update(db: AsyncSession, connection_id: UUID) -> McpConnection | None:
     """Fetch a connection and lock the row (`SELECT ... FOR UPDATE`).
 

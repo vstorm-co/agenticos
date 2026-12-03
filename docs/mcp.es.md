@@ -1,5 +1,5 @@
 ---
-source_sha: "9db54b534c00"
+source_sha: "245769647e2a"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -593,6 +593,9 @@ vacío para borrarlo; una ruta nueva en el mismo host lo conserva.
 herramientas del agent la salta, y los portales de triggers también — quien
 conservara el `connection_id` de un trigger no puede seguir enumerando
 repositorios ni registrando hooks con una credencial que un administrador apagó.
+Un run que ya está en curso vuelve a leer la conexión antes de cada llamada a una
+herramienta: una vez deshabilitada o archivada, la siguiente llamada falla como
+error de herramienta y no se envía nada al servidor.
 
 **Borrar una conexión libera lo que se registró a través de ella.** Cualquier
 [trigger de eventos](triggers.md) cuyo webhook en el provider se registró

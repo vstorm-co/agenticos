@@ -46,6 +46,7 @@ from app.agents.mcp import (
     McpToolInfo,
     ResilientMcpToolset,
     ToolOrigins,
+    UsableChecked,
     _answered,
     _make_toolset,
     _mcp_transport,
@@ -143,10 +144,16 @@ class _AnyIdMap(dict):
         return self._value
 
 
+def _unchecked(toolset: object) -> object:
+    """`toolset` without the per-call check that its connection is still usable."""
+    return toolset.wrapped if isinstance(toolset, UsableChecked) else toolset
+
+
 def _attached(resolved: mcp_connection_service.ResolvedMcpToolsets) -> list[object]:
-    """The toolsets attached, without the wrapper noting an org server's tools."""
+    """The toolsets attached, without the wrappers noting an org server's tools and
+    rechecking its connection."""
     return [
-        toolset.wrapped if isinstance(toolset, ToolOrigins) else toolset
+        _unchecked(toolset.wrapped if isinstance(toolset, ToolOrigins) else toolset)
         for toolset in resolved.toolsets
     ]
 
@@ -2035,7 +2042,7 @@ class TestEachPersonsOwnAccount:
         assert isinstance(organization, ToolOrigins)
         assert organization.connection_id == shared.id
         assert organization.seen is resolved.origins
-        assert personal == "notion"
+        assert _unchecked(personal) == "notion"
 
     @pytest.mark.anyio
     async def test_the_lookup_is_scoped_to_the_sender_and_the_service(self, monkeypatch):
@@ -2378,7 +2385,7 @@ class TestConnectingOneMidRun:
             PersonalMcpServerRef(account="personal", catalog_key="notion"), user_id=person
         )
 
-        assert outcome == "notion"
+        assert _unchecked(outcome) == "notion"
         assert [(spec.name, spec.url) for spec in seen] == [
             ("notion", "https://mine.example.com/mcp")
         ]
@@ -2401,8 +2408,9 @@ class TestConnectingOneMidRun:
             taken_names=taken,
         )
 
-        assert isinstance(outcome, LeftOutOnClash)
-        assert (outcome.wrapped, outcome.binding, outcome.taken) == (
+        guarded = _unchecked(outcome)
+        assert isinstance(guarded, LeftOutOnClash)
+        assert (guarded.wrapped, guarded.binding, guarded.taken) == (
             "notion",
             "each person's own notion",
             taken,
@@ -2465,7 +2473,7 @@ class TestConnectingOneMidRun:
             PersonalMcpServerRef(account="personal", catalog_key="notion"), user_id=uuid4()
         )
 
-        assert outcome == "notion"
+        assert _unchecked(outcome) == "notion"
         assert [spec.url for spec in seen] == ["https://work/mcp"]
 
     @pytest.mark.anyio
