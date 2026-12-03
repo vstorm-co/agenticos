@@ -271,6 +271,29 @@ Was einen Tenant vom anderen trennt:
   nicht einnehmen. Über der Obergrenze lehnt der Service mit `already holds 10 of 10`
   ab.
 
+### Ihre Uhr ist die der Person { #its-clock-is-the-persons }
+
+Ein Sandbox-Image hält UTC. Damit `date`, `datetime.now()` in einem Skript und die
+Änderungszeit einer Datei die Zeit der Person zeigen, für die ein Run läuft, bekommt
+jeder Befehl, den die Tools des Agents dort ausführen - die Shell, die
+Code-Ausführung, der Coding-Agent, der Desktop von Computer Use - `TZ` auf eine
+IANA-Zone gesetzt, die beim Start des Runs gewählt wird:
+
+1. die eigene `time_zone` des Agents, wenn sie eine Zone nennt statt `system` oder `user`;
+2. die Zone der Person: die, die ihr Browser für diesen Chat gemeldet hat, oder die
+   in ihrem Konto gespeicherte;
+3. die [`TIMEZONE`](configuration.md) des Deployments, `UTC`, solange ein Operator
+   sie nicht setzt.
+
+Die Zone reist mit jedem Befehl, nicht mit dem Container: `sandboxd` nimmt von einem
+Client keine Container-Einstellungen an, und eine Session kann Runs für Personen in
+verschiedenen Zonen bedienen. Ein Befehl, der `TZ` selbst setzt, behält seine eigene.
+Verwendet wird nur ein Name, wie die tz-Datenbank ihn schreibt, denn die Zonendateien
+im Container unterscheiden Groß- und Kleinschreibung, und ein unbekanntes `TZ` wird
+stillschweigend als UTC gelesen. Der eigene Computer der Person bleibt unberührt; er
+hält ihre Zeit ohnehin. Der [Webbrowser](reference/capabilities.md#browser-automation)
+meldet dieselbe Zone, wenn sein eigenes `timezone` leer ist.
+
 ## Welche Umgebungen ein Agent anfordern darf { #which-environments-an-agent-may-ask-for }
 
 **Zwei Runtimes werden ausgeliefert, und sie sind in diesem Repository definiert** —

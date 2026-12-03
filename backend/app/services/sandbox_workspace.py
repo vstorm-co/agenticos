@@ -79,6 +79,7 @@ from app.agents.capabilities.sandbox._identity import (
 )
 from app.agents.capabilities.sandbox._opensandbox import OpenSandboxWorkspace, OrgOpenSandboxBackend
 from app.agents.capabilities.sandbox._recording import RecordingWorkspace
+from app.agents.capabilities.sandbox._time_zone import zoned
 from app.agents.capabilities.tool_output_limits import OVERFLOW_PREFIX
 from app.agents.spec import AgentSpec
 from app.core.background import spawn_after_commit
@@ -937,6 +938,7 @@ class SandboxWorkspaceService:
         on_wait: SandboxWaitSink | None = None,
         local: LocalTarget | None = None,
         defer_local: bool = False,
+        time_zone: str | None = None,
     ) -> OpenWorkspace | None:
         """The workspace this run should use, or `None` when it has no sandbox.
 
@@ -954,6 +956,11 @@ class SandboxWorkspaceService:
         channel with threads in it - and one value for both was the wrong shape.
         The spec keeps the default; the binding that admitted this run may narrow
         it.
+
+        `time_zone` is the IANA zone the run's commands keep their clock in, as
+        `TZ` on each one (`prompt_variables.run_time_zone`); `None` leaves the
+        image's own, UTC. A container-backed workspace only: the person's own
+        computer already keeps their time, and a stored document runs nothing.
 
         Raises:
             BadRequestError: If the spec asks for a backend this deployment
@@ -999,6 +1006,7 @@ class SandboxWorkspaceService:
             identity=identity,
             scope=scope,
             on_wait=on_wait,
+            time_zone=time_zone,
         )
 
     async def _open_local(
@@ -1163,6 +1171,7 @@ class SandboxWorkspaceService:
         identity: WorkspaceIdentity,
         scope: SessionScope,
         on_wait: SandboxWaitSink | None = None,
+        time_zone: str | None = None,
     ) -> OpenWorkspace:
         """`open`, for a configuration already read out of a spec or a project."""
         if config.backend == "state":
@@ -1182,7 +1191,9 @@ class SandboxWorkspaceService:
         key = self._key(
             identity, scope, "service", resolved.row.id, _keyed_runtime(config, resolved)
         )
-        return await self._open_service(config, identity, key, scope, resolved, on_wait=on_wait)
+        return await self._open_service(
+            config, identity, key, scope, resolved, on_wait=on_wait, time_zone=time_zone
+        )
 
     @staticmethod
     def _key(
@@ -1240,6 +1251,7 @@ class SandboxWorkspaceService:
         resolved: ResolvedConnection,
         *,
         on_wait: SandboxWaitSink | None = None,
+        time_zone: str | None = None,
     ) -> OpenWorkspace:
         """A workspace on one of the organization's registered connections.
 
@@ -1312,7 +1324,7 @@ class SandboxWorkspaceService:
         # tool is what makes it impossible to forget for the ninth tool.
         backend = sandbox.backend(opened)
         recorder = RecordingWorkspace(
-            Workspace(backend),
+            zoned(Workspace(backend), time_zone),
             db=self.operation_db,
             organization_id=identity.organization_id,
             session_key=key,
@@ -1737,12 +1749,15 @@ class SandboxWorkspaceService:
             filesystem_binding_id=None if filesystem is None else filesystem.binding_id,
         )
 
-    async def open_project(self, ctx: AuthContext, project: Project) -> OpenWorkspace:
+    async def open_project(
+        self, ctx: AuthContext, project: Project, *, time_zone: str | None = None
+    ) -> OpenWorkspace:
         """A project's container, opened outside any run - to add or remove files.
 
         The caller has already decided the caller may work in the project. The
         same key a run in the project opens, so a file put here is the file the
-        agent finds, and `close` must follow as it does after a run.
+        agent finds, and `close` must follow as it does after a run. A run that
+        works in it passes its `time_zone`, as `open` takes it.
         """
         return await self._open_config(
             project_sandbox(project),
@@ -1755,6 +1770,7 @@ class SandboxWorkspaceService:
                 project_workspace_id=project.workspace_generation,
             ),
             scope="project",
+            time_zone=time_zone,
         )
 
     async def project_files(

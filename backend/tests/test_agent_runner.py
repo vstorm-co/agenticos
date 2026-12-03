@@ -63,7 +63,7 @@ from app.agents.capabilities.approval import (
     ApprovalMode,
     ApprovalRejected,
 )
-from app.agents.capabilities.browser_use import BROWSER_STEP_MODEL_RESOURCE
+from app.agents.capabilities.browser_use import BROWSER_STEP_MODEL_RESOURCE, RUN_TIME_ZONE_RESOURCE
 from app.agents.capabilities.budget import (
     BudgetExceeded,
     BudgetScope,
@@ -105,6 +105,7 @@ from app.agents.tool_names import taken_tool_names
 from app.agents.tool_repair import RepairTally
 from app.agents.unanswered import NobodyAnswers
 from app.core.audit import set_impersonator
+from app.core.config import settings
 from app.core.exceptions import (
     AuthorizationError,
     BadRequestError,
@@ -1698,12 +1699,18 @@ class TestPrepare:
     @pytest.mark.parametrize("project_backend", ["state", "service"])
     @pytest.mark.parametrize("explicit_project_executor", [False, True])
     async def test_a_chat_in_a_project_works_in_the_projects_container(
-        self, aside: bool, project_backend: str, explicit_project_executor: bool
+        self,
+        aside: bool,
+        project_backend: str,
+        explicit_project_executor: bool,
+        monkeypatch: pytest.MonkeyPatch,
     ):
         """Whichever agent answers, and whatever scope its own binding asks for:
-        the project's files are what the person put there for any agent to use."""
+        the project's files are what the person put there for any agent to use -
+        and each container its commands run in keeps the run's time zone."""
         from app.services.platform_mcp._projects import ProjectMcpContext
 
+        monkeypatch.setattr(settings, "TIMEZONE", "Asia/Ho_Chi_Minh")
         project_context = ProjectMcpContext()
         ctx = _ctx()
         service = AgentRunnerService(_db())
@@ -1797,6 +1804,7 @@ class TestPrepare:
                     assert args.kwargs["local"] is None
                     assert args.kwargs["defer_local"] is False
                     assert args.kwargs["scope_override"] is None
+                    assert args.kwargs["time_zone"] == "Asia/Ho_Chi_Minh"
                     identity = args.kwargs["identity"]
                     assert identity.user_id == (str(ctx.user_id) if actor is ctx else None)
 
@@ -1808,6 +1816,7 @@ class TestPrepare:
         assert opened.await_args.kwargs["scope_override"] == "project"
         # Handed to the open itself: preparing already opens the session (#2222).
         assert opened.await_args.kwargs["on_wait"] is heard
+        assert opened.await_args.kwargs["time_zone"] == "Asia/Ho_Chi_Minh"
         assert opened.await_args.kwargs["identity"].project_id == project.id
         opened_spec = opened.await_args.args[0]
         assert opened_spec.capabilities == []
@@ -1816,7 +1825,7 @@ class TestPrepare:
             assert build.call_args.args[0].capabilities == []
             assert build.call_args.kwargs["extra_toolsets"] == []
         else:
-            project_files.assert_awaited_once_with(ctx, project)
+            project_files.assert_awaited_once_with(ctx, project, time_zone="Asia/Ho_Chi_Minh")
         assert "## Project context" in opened_spec.instructions
         assert "Cite sources." not in opened_spec.instructions
         standing = build.call_args.kwargs["resources"][STANDING_TEXTS_RESOURCE]
@@ -14122,16 +14131,21 @@ async def test_shared_workspace_lends_its_personal_executor_to_the_delegate():
             AgentSpec(name="Helper"),
             agent_id=None,
             shared=[CapabilityBindingSpec(id="sandbox")],
-            parent_resources={PERSONAL_EXECUTOR: executor},
+            parent_resources={PERSONAL_EXECUTOR: executor, RUN_TIME_ZONE_RESOURCE: "Asia/Tokyo"},
             person_id=None,
         )
     assert resources[PERSONAL_EXECUTOR] is executor
+    # The delegate works for the same person, so its browser keeps their clock.
+    assert resources[RUN_TIME_ZONE_RESOURCE] == "Asia/Tokyo"
 
 
 @pytest.mark.anyio
-async def test_web_container_preparation_exposes_only_the_initiators_personal_executor():
+async def test_web_container_preparation_exposes_only_the_initiators_personal_executor(
+    monkeypatch: pytest.MonkeyPatch,
+):
     from app.agents.capabilities.coding_agent._personal import PERSONAL_EXECUTOR
 
+    monkeypatch.setattr(settings, "TIMEZONE", "Asia/Ho_Chi_Minh")
     service, ctx = AgentRunnerService(_db()), _ctx()
     agent = MagicMock(id=uuid.uuid4(), current_version_id=uuid.uuid4(), kind="agent")
     spec = AgentSpec(
@@ -14166,6 +14180,9 @@ async def test_web_container_preparation_exposes_only_the_initiators_personal_ex
         await service.prepare(ctx, agent.id, surface=RunSurface.WEB)
     executor = build.call_args.kwargs["resources"][PERSONAL_EXECUTOR]
     assert executor.ctx == ctx and executor.agent_id == agent.id
+    # Its private workspace keeps the run's clock, which the browser reports too.
+    assert executor.time_zone == "Asia/Ho_Chi_Minh"
+    assert build.call_args.kwargs["resources"][RUN_TIME_ZONE_RESOURCE] == "Asia/Ho_Chi_Minh"
 
     from contextlib import asynccontextmanager
 

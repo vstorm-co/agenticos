@@ -19,6 +19,18 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Sandboxes keep the clock of the person a run is for. Every command an
+  agent's tools run in a container - the shell, code execution, the coding
+  agent, computer use's desktop - gets `TZ` set to one IANA zone: the agent's
+  own `time_zone` when it names one, else the zone the person's browser
+  reported or their account saves, else the deployment's `TIMEZONE`. The web
+  browser reports the same zone when its own `timezone` is empty, except in
+  the person's own browser. A deployment whose people have no saved zone can
+  set `TIMEZONE` (for example `Asia/Ho_Chi_Minh`); left at `UTC`, a person
+  with no zone of their own sees the time sandboxes showed before.
+
 ## [1.132.0] - 2026-12-23
 
 ### Added

@@ -1270,7 +1270,7 @@ Live-View-Socket, ohne doppelte Kopie im Chatstream.
 | `proxy_url` | leer | bei `proxy`: `http://`, `https://` oder `socks5://` mit Host und Port; das Secret des Bindings, falls vorhanden, ist sein `username:password` und muss [für diese Adresse gespeichert](../secrets.md#where-a-key-may-be-sent) sein |
 | `hosted_url` | leer | bei `hosted`: die `wss://`-CDP-Adresse des Dienstes; das Secret des Bindings ist sein Schlüssel, Pflicht und muss [für diese Adresse gespeichert](../secrets.md#where-a-key-may-be-sent) sein |
 | `hosted_key_param` | `apiKey` | wie der gehostete Browser seinen Schlüssel in der Query der Adresse nennt |
-| `timezone` | leer | eine IANA-Zeitzone, die der Browser meldet - passend zur Region des Proxys |
+| `timezone` | leer | eine IANA-Zeitzone, die der Browser meldet - passend zur Region des Proxys; leer meldet die Zone des Runs (die der Person, sonst die `TIMEZONE` des Deployments), außer im eigenen Browser der Person |
 | `locale` | leer | ein Sprach-Tag wie `pl-PL`, gesendet als `Accept-Language` und `navigator.language` |
 
 Für `local` lokales Browsen unter **Work on** in der gekoppelten [Desktop-App](../desktop.de.md#local-browser-models-and-mcp) wählen. Kein serverseitiger CDP-Endpunkt ist erforderlich. Ein temporäres sichtbares Chromium-Profil nutzt das Netzwerk des Computers einschließlich LAN-Diensten nach nativer Zustimmung; die Seiten-Domainliste gilt weiterhin. Proxy- und Hosted-Bindings werden abgelehnt statt ignoriert. Zeitzone und Sprache lassen sich überschreiben. Die folgende Einrichtung des Deployment-Browsers gilt für die anderen Modi.

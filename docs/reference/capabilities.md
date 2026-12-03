@@ -1155,7 +1155,7 @@ duplicate copy in the chat stream.
 | `proxy_url` | empty | under `proxy`: `http://`, `https://` or `socks5://` with host and port; the binding's secret, when there is one, is its `username:password` and must be [stored for this address](../secrets.md#where-a-key-may-be-sent) |
 | `hosted_url` | empty | under `hosted`: the service's `wss://` CDP address; the binding's secret is its key, is required, and must be [stored for this address](../secrets.md#where-a-key-may-be-sent) |
 | `hosted_key_param` | `apiKey` | what the hosted browser calls its key in the address's query |
-| `timezone` | empty | an IANA time zone the browser reports - set it to the proxy's region |
+| `timezone` | empty | an IANA time zone the browser reports - set it to the proxy's region; empty reports the run's zone (the person's, else the deployment's `TIMEZONE`), except in the person's own browser |
 | `locale` | empty | a language tag such as `pl-PL`, sent as `Accept-Language` and `navigator.language` |
 
 For `local`, select local browsing under **Work on** in the paired [desktop app](../desktop.md#local-browser-models-and-mcp). No server CDP endpoint is required. It uses a temporary visible Chromium profile and the computer's network, including LAN services after native consent; the page-domain allowlist still applies. Proxy and hosted bindings are refused instead of silently ignored. Time zone and locale overrides are supported. The deployment-browser setup below applies to the other connection modes.

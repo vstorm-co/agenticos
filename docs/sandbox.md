@@ -246,6 +246,27 @@ What separates one tenant from another:
   `SANDBOXD_MAX_SESSIONS` (20) — so one organization cannot take the installation.
   Over the ceiling the service refuses with `already holds 10 of 10`.
 
+### Its clock is the person's { #its-clock-is-the-persons }
+
+A sandbox image keeps UTC. So that `date`, a script's `datetime.now()` and a file's
+modification time read the time of the person a run is for, every command the
+agent's tools run there - the shell, code execution, the coding agent, computer
+use's desktop - gets `TZ` set to one IANA zone, chosen when the run starts:
+
+1. the agent's own `time_zone`, when it names a zone rather than `system` or `user`;
+2. the person's zone: what their browser reported for this chat, or the one saved
+   on their account;
+3. the deployment's [`TIMEZONE`](configuration.md), `UTC` unless an operator sets it.
+
+The zone travels on each command, not with the container: `sandboxd` takes no
+container settings from a client, and one session can serve runs for people in
+different zones. A command that sets `TZ` itself keeps its own. Only a name spelled
+as the tz database spells it is used, since the container's zone files are
+case-sensitive and an unknown `TZ` reads as UTC without a word. The person's own
+computer is left alone; it already keeps their time. The
+[web browser](reference/capabilities.md#browser-automation) reports the same zone
+when its own `timezone` is empty.
+
 ## Which environments an agent may ask for
 
 **Two runtimes ship, and they are defined in this repository** —
