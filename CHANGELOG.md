@@ -28,6 +28,11 @@ Two things are versioned separately from this file and worth knowing about:
 - Balance backend CI shards using measured test-file runtimes, with a size-based
   estimate for new files.
 
+### Fixed
+
+- A model list that cannot be fetched now records why in the server log. The Builder still falls back to curated suggestions or a typed model ID, and the warning now carries the error, such as an endpoint certificate from a CA the deployment does not trust.
+- Document `SSL_CERT_FILE` for endpoints signed by a custom CA. The managed Postgres and Redis example now points it at a bundle that keeps the public roots, rather than at the private CA alone.
+
 ## [1.103.1] - 2026-12-03
 
 ### Fixed
