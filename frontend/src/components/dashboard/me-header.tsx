@@ -43,7 +43,7 @@ export function DashboardHeader({
   const name = firstName(user?.full_name, user?.email);
   return (
     <PageHeader
-      className="mb-4 [&>div>p]:line-clamp-2 [&>div>p]:min-h-[2lh]"
+      className="mb-4 [&>div>p]:line-clamp-2"
       descriptionMode="summary"
       title={
         <span className="flex flex-col">

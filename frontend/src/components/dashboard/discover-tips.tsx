@@ -260,13 +260,13 @@ function TipTile({ tip, lit, onDismiss }: { tip: Tip; lit: boolean; onDismiss: (
       {tip.art ? (
         <CapabilityArt id={tip.art} name={title} />
       ) : tip.key ? (
-        <div className="from-muted to-muted/40 flex aspect-video items-center justify-center bg-gradient-to-br">
+        <div className="from-muted to-muted/40 flex h-20 items-center justify-center bg-gradient-to-br sm:h-24">
           <kbd className="bg-background text-foreground grid size-14 place-items-center rounded-2xl font-mono text-2xl font-semibold shadow-sm">
             {tip.key}
           </kbd>
         </div>
       ) : (
-        <div className="from-muted to-muted/40 flex aspect-video items-center justify-center gap-3 bg-gradient-to-br">
+        <div className="from-muted to-muted/40 flex h-20 items-center justify-center gap-3 bg-gradient-to-br sm:h-24">
           {tip.brands?.map((brand) => (
             <span
               key={brand.name}
