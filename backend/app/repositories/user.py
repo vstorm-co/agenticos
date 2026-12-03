@@ -199,21 +199,6 @@ async def get_by_oauth(db: AsyncSession, provider: str, oauth_id: str) -> User |
     return result.scalar_one_or_none()
 
 
-async def get_by_oidc_username(db: AsyncSession, username: str) -> User | None:
-    """The user whose last OIDC sign-in carried `username`, or None."""
-    result = await db.execute(select(User).where(User.oidc_username == username))
-    return result.scalar_one_or_none()
-
-
-async def release_oidc_username(db: AsyncSession, username: str, *, keep: UUID) -> None:
-    """Clear `username` from every user but `keep`, so the latest sign-in takes it."""
-    await db.execute(
-        sql_update(User)
-        .where(User.oidc_username == username, User.id != keep)
-        .values(oidc_username=None)
-    )
-
-
 async def get_multi(
     db: AsyncSession,
     *,

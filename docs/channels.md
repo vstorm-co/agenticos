@@ -1582,6 +1582,7 @@ chat of the tenant. Where this deployment signs people in with Entra in the same
 tenant, an unlinked Teams account is linked to the member who signs in with the
 address Teams' roster gives it, with no link to click; anywhere else the link
 flow applies as on every platform, and `require_link` decides as it does there.
+An account its owner unlinked stays unlinked until they link it themselves.
 
 **Approvals and questions are Adaptive Cards.** A press is decided as the member
 who pressed it, and the card is replaced with what was chosen. A file the agent
@@ -1838,15 +1839,29 @@ those still joined to that room.
 homeserver's accounts come only from the identity provider AgenticOS signs in
 with - the Matrix Authentication Service with passwords and registration off,
 and the localpart imported from `preferred_username` with `action: require` -
-name it in [`MATRIX_OIDC_SERVER_NAMES`](configuration.md#single-sign-on-generic-oidc). A
-sender `@ada:example.org` is then linked to the member who last signed in to
-AgenticOS through that provider as `ada`, with no link and no direct message.
-It holds only when the bot's own account is on that server too, and only for
-accounts that sign in through the provider, never a password account; whether
-the member may use the bot is still their membership. Somebody who has not
-signed in since keeps `link` until they do. Accounts the provider did not make
-on that server - a bot issued with `mas-cli`, an appservice user - are trusted
-by their localpart too, so no provider username may equal one of them.
+map its server name to its client URL in
+[`MATRIX_OIDC_HOMESERVERS`](configuration.md#single-sign-on-generic-oidc), as in
+`{"example.org": "https://matrix.example.org"}`. A sender `@ada:example.org`
+writing to a bot whose homeserver URL is that one is then linked to the member
+whose sign-in through that provider carried the username `ada`, with no link and
+no direct message. A bot pointed at any other homeserver is not believed about
+who sends from `example.org`, whatever that homeserver says about itself. Only
+accounts that sign in through the provider are linked, never a password account,
+and whether the member may use the bot is still their membership. Usernames are
+recorded at sign-in once the setting is on, so somebody who has not signed in
+since keeps `link` until they do; the provider has to send `preferred_username`,
+in the ID token or at UserInfo.
+
+A username links one account for good. The homeserver keeps `@ada` with whoever
+registered as `ada`, even after the provider renames them or gives the name to
+somebody else, so a name that a second account presents, or that its holder
+stops using, links nobody from then on; the person behind `@ada` uses `link`.
+Unlinking - `/unlink`, the account settings, revoking everything - holds: the
+account is not linked again until its owner links it themselves. Each link made
+this way is logged as `channel_identity_vouched`. Accounts the provider did not
+make on that server - a bot issued with `mas-cli`, an appservice user, a
+bridge's puppets - are trusted by their localpart too, so no provider username
+may equal one of them.
 
 ## A bot that cannot start stops, rather than retrying
 

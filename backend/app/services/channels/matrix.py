@@ -668,21 +668,24 @@ class MatrixAdapter(ChannelAdapter):
         joined = response.json().get("joined")
         return joined if isinstance(joined, dict) else {}
 
-    async def vouched_username(self, bot_token: str, incoming: IncomingMessage) -> str | None:
-        """The sender's localpart, if their server is named in `MATRIX_OIDC_SERVER_NAMES` (#3736).
+    async def vouched_username(
+        self, incoming: IncomingMessage, *, api_base_url: str | None
+    ) -> str | None:
+        """The sender's localpart, if the bot's homeserver is the one the operator named for their server (#3736).
 
-        The bot has to be on that server too: only the homeserver that issued the
-        sender's account is believed about it, never one federating the event.
+        Every sender and every `/whoami` answer comes from the bot's homeserver
+        URL, and whoever manages the bot chooses that URL - so a homeserver
+        saying it is `example.org` proves nothing. A sender on `example.org` is
+        believed only where `MATRIX_OIDC_HOMESERVERS` maps `example.org` to this
+        bot's own homeserver URL, which only the deployment's operator sets. A
+        federated event cannot carry a local sender past that homeserver, and
+        the bot's own messages never get here (`parse_incoming` drops them).
         """
-        trusted = {name.strip().lower() for name in settings.MATRIX_OIDC_SERVER_NAMES}
         sender = split_user_id(incoming.platform_user_id)
-        if sender is None or sender[1] not in trusted:
+        if sender is None or not api_base_url:
             return None
-        account = self._accounts.get(incoming.bot_id) or await self._account(
-            await self._homeserver(incoming.bot_id), bot_token
-        )
-        own = split_user_id(account.user_id)
-        if own is None or own[1] != sender[1] or own == sender:
+        named = settings.MATRIX_OIDC_HOMESERVERS.get(sender[1])
+        if named is None or canonical_matrix_server(named) != canonical_matrix_server(api_base_url):
             return None
         return sender[0]
 

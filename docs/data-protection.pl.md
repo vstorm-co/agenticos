@@ -1,5 +1,5 @@
 ---
-source_sha: "7f0e3627eb8b"
+source_sha: "7a80303b154f"
 ---
 
 # Ochrona danych { #data-protection }
@@ -98,6 +98,7 @@ Postęp onboardingu zapisuje wyłącznie identyfikator dozwolonego kroku i czas 
 | Magazyn | Trzyma | Dane osobowe w nim | Cel |
 | --- | --- | --- | --- |
 | `users`, `sessions`, `organization_members` | Konta i logowania | E-mail, imię, awatar, zahaszowane hasło albo id konta Google, hash refresh tokenu, adres IP i user agent na sesję; to, co osoba powiedziała agentom o sobie - język konsoli, strefa czasowa, rola, czym się zajmuje, godziny pracy - oraz pierwsze wiadomości napisane dla jej pustego czatu | Uwierzytelnianie i autoryzacja; to, co każdy agent słyszy o osobie |
+| `oidc_usernames` | Nazwy użytkowników u dostawcy tożsamości, tylko gdy ustawione jest `MATRIX_OIDC_HOMESERVERS` | Każdy `preferred_username` z logowania OIDC, małymi literami, i konto, które wskazuje. Nazwa, którą przedstawiły dwa konta albo której posiadacz przestał używać, zachowuje swój wiersz bez konta; usunięcie konta zostawia nazwę tak samo, żeby nigdy nie połączyła cudzego konta Matrixa. Eksport danych osobowych zawiera nazwę, którą konto ma | Łączenie nadawcy z Matrixa z jego kontem bez `link` ([Matrix](channels.md#matrix)) |
 | `browser_sign_ins` | Zapisane logowania osoby do stron, dla przeglądarki | Strona, organizacja, kiedy ostatnio użyte, i sama sesja (ciasteczka i `localStorage` strony) zapieczętowana w vaulcie w zakresie tej osoby | Kolejne przeglądanie w jej imieniu zaczyna się już zalogowane. Eksport danych osobowych podaje strony, nigdy sesji |
 | `coding_accounts` | Osobiste konta Claude Code/Codex | Organizacja, właściciel, nazwa konta, wersja zgody i klucz API lub para tokenów ChatGPT zaszyfrowane w zakresie użytkownika | Eksport metadanych tylko dla właściciela; osobny kontener na zadanie; odłączenie usuwa zgodę w platformie, nie u dostawcy |
 | `conversations`, `messages`, `tool_calls` | Każdy czat na każdej powierzchni | Tekst, który ludzie napisali, odpowiedzi i rozumowanie modelu, argumenty i wyniki narzędzi, kroczące podsumowanie długich wątków | Podstawowa funkcja produktu; historia, do której człowiek wraca |

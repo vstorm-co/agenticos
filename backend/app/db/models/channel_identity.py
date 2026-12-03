@@ -35,6 +35,12 @@ class ChannelIdentity(Base, TimestampMixin):
         index=True,
     )
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    vouch_declined: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=text("false"), nullable=False
+    )
+    """Its owner unlinked it, so a platform's vouch does not link it again (#3736).
+
+    Cleared when they link it themselves."""
     authorization_generation: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         nullable=False,

@@ -116,12 +116,6 @@ class User(Base, TimestampMixin):
     )
     oauth_provider: Mapped[str | None] = mapped_column(String(32), nullable=True, index=True)
     oauth_id: Mapped[str | None] = mapped_column(String(255), nullable=True, index=True)
-    # `preferred_username` from the last OIDC sign-in, lower-cased; links a
-    # Matrix sender by localpart (`MATRIX_OIDC_SERVER_NAMES`). Unique: the
-    # latest sign-in takes it from any earlier holder.
-    oidc_username: Mapped[str | None] = mapped_column(
-        String(255), nullable=True, unique=True, index=True
-    )
 
     # Opt-outs for the lifecycle emails (budget alerts, approval requests,
     # usage reports). Consulted where recipients are resolved, in

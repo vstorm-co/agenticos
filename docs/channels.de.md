@@ -1,5 +1,5 @@
 ---
-source_sha: "c4f33c95bd96"
+source_sha: "aa7a2464a868"
 ---
 
 # Einen Agent dorthin bringen, wo die Menschen schon sind { #putting-an-agent-where-people-already-are }
@@ -1739,7 +1739,8 @@ dieselbe. Wo dieses Deployment Personen mit Entra im selben Mandanten anmeldet,
 wird ein nicht verknüpftes Teams-Konto mit dem Mitglied verknüpft, das sich mit der
 Adresse aus der Teams-Mitgliederliste anmeldet, ohne Link zum Klicken; überall sonst
 gilt der Verknüpfungsablauf wie auf jeder Plattform, und `require_link` entscheidet
-wie dort.
+wie dort. Ein Konto, dessen Inhaber es getrennt hat, bleibt getrennt, bis er es
+selbst wieder verknüpft.
 
 **Freigaben und Fragen sind Adaptive Cards.** Ein Druck wird als das Mitglied
 entschieden, das gedrückt hat, und die Karte wird durch das Gewählte ersetzt. Eine
@@ -2031,18 +2032,33 @@ Konsole nur Personen, die weiterhin dem Raum angehören.
 Konten des Homeservers nur vom Identitätsanbieter, mit dem sich AgenticOS
 anmeldet - der Matrix Authentication Service mit abgeschalteten Passwörtern und
 abgeschalteter Registrierung, der Localpart aus `preferred_username` mit
-`action: require` übernommen -, tragen Sie ihn in
-[`MATRIX_OIDC_SERVER_NAMES`](configuration.md#single-sign-on-generic-oidc) ein. Ein Absender
-`@ada:example.org` wird dann mit dem Mitglied verknüpft, das sich zuletzt über
-diesen Anbieter als `ada` bei AgenticOS angemeldet hat, ohne Link und ohne
-Direktnachricht. Das gilt nur, wenn auch das Konto des Bots auf diesem Server
-liegt, und nur für Konten, die sich über den Anbieter anmelden, nie für ein
-Passwortkonto; ob das Mitglied den Bot nutzen darf, entscheidet weiterhin seine
-Mitgliedschaft. Wer sich seitdem nicht angemeldet hat, behält `link`, bis er es
-tut. Konten auf diesem Server, die nicht der Anbieter angelegt hat - ein mit
-`mas-cli` ausgestellter Bot, ein Appservice-Nutzer -, werden ebenfalls über
-ihren Localpart vertraut; kein Benutzername beim Anbieter darf daher einem von
-ihnen gleichen.
+`action: require` übernommen -, ordnen Sie in
+[`MATRIX_OIDC_HOMESERVERS`](configuration.md#single-sign-on-generic-oidc) seinem
+Servernamen seine Client-URL zu, etwa
+`{"example.org": "https://matrix.example.org"}`. Ein Absender `@ada:example.org`,
+der einem Bot mit genau dieser Homeserver-URL schreibt, wird dann mit dem
+Mitglied verknüpft, dessen Anmeldung über diesen Anbieter den Benutzernamen
+`ada` trug, ohne Link und ohne Direktnachricht. Einem Bot, der auf einen anderen
+Homeserver zeigt, wird nicht geglaubt, wer von `example.org` schreibt, was
+dieser Homeserver auch über sich sagt. Verknüpft werden nur Konten, die sich
+über den Anbieter anmelden, nie ein Passwortkonto; ob das Mitglied den Bot
+nutzen darf, entscheidet weiterhin seine Mitgliedschaft. Benutzernamen werden
+bei der Anmeldung erfasst, sobald die Einstellung gesetzt ist; wer sich seitdem
+nicht angemeldet hat, behält `link`, bis er es tut. Der Anbieter muss
+`preferred_username` senden, im ID-Token oder über UserInfo.
+
+Ein Benutzername verknüpft ein Konto dauerhaft. Der Homeserver behält `@ada`
+bei dem, der sich als `ada` registriert hat, auch wenn der Anbieter ihn
+umbenennt oder den Namen jemand anderem gibt. Ein Name, den ein zweites Konto
+vorlegt oder den sein Inhaber nicht mehr verwendet, verknüpft deshalb niemanden
+mehr; die Person hinter `@ada` nutzt `link`. Eine Trennung - `/unlink`, die
+Kontoeinstellungen, alles widerrufen - hält: Das Konto wird erst wieder
+verknüpft, wenn sein Inhaber es selbst tut. Jede so hergestellte Verknüpfung
+wird als `channel_identity_vouched` protokolliert. Konten auf diesem Server, die
+nicht der Anbieter angelegt hat - ein mit `mas-cli` ausgestellter Bot, ein
+Appservice-Nutzer, die Puppets einer Bridge -, werden ebenfalls über ihren
+Localpart vertraut; kein Benutzername beim Anbieter darf daher einem von ihnen
+gleichen.
 
 ## Ein Bot, der nicht starten kann, hört auf, statt es erneut zu versuchen { #a-bot-that-cannot-start-stops-rather-than-retrying }
 

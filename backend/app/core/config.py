@@ -2,6 +2,7 @@
 # ruff: noqa: I001 - Imports structured for Jinja2 template conditionals
 
 import ipaddress
+import re
 from decimal import Decimal
 from pathlib import Path
 from typing import Literal
@@ -36,6 +37,20 @@ def _reaches_host(listed: PrivateAllowlist, host: str, *, suffix_reaches: bool) 
     if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped:
         address = address.ipv4_mapped
     return any(address in network for network in listed.networks)
+
+
+_MATRIX_SERVER_NAME = re.compile(r"(?P<host>[a-z0-9.\-]+)(?::\d{1,5})?")
+"""The server part of a Matrix user id, as `matrix_protocol.split_user_id` reads it.
+
+Spelled again here because the settings cannot import the channels package."""
+
+
+def _is_ip_literal(host: str) -> bool:
+    try:
+        ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    return True
 
 
 def find_env_file() -> Path | None:
@@ -592,11 +607,53 @@ class Settings(BaseSettings):
     # read as "in no groups", because that is what the providers that omit an
     # empty list mean by it.
     OIDC_GROUPS_CLAIM: str = ""
-    # Matrix server names (`example.org`) whose accounts are made only by this
-    # deployment's OIDC sign-in, the localpart being `preferred_username` (#3736):
-    # a sender `@alice:<server>` is linked to the member who signed in as `alice`.
-    # Empty, the default, links nobody this way.
-    MATRIX_OIDC_SERVER_NAMES: list[str] = []
+    # Matrix homeservers whose accounts are made only by this deployment's OIDC
+    # sign-in (#3736): the Matrix Authentication Service with passwords and
+    # registration off, the localpart imported from `preferred_username` with
+    # `action: require`. A JSON object from each server name to the homeserver's
+    # client URL, `{"example.org": "https://matrix.example.org"}`. A sender
+    # `@alice:example.org` reaching a bot whose homeserver URL is that one is
+    # linked to the member who signed in here as `alice`; a bot pointed anywhere
+    # else is not believed about who sends from `example.org`. Accounts on that
+    # server the provider did not make - a `mas-cli` bot, an appservice user, a
+    # bridge's puppets - are trusted by localpart too, so no provider username
+    # may equal one of them. Empty, the default, links nobody this way and does
+    # not record usernames.
+    MATRIX_OIDC_HOMESERVERS: dict[str, str] = {}
+
+    @field_validator("MATRIX_OIDC_HOMESERVERS")
+    @classmethod
+    def validate_matrix_oidc_homeservers(cls, v: dict[str, str]) -> dict[str, str]:
+        """Server names case-folded; refuse one that is not a host name, or a URL that is not HTTP(S).
+
+        A name written as a URL or a user id would otherwise never match anybody,
+        silently.
+        """
+        homeservers: dict[str, str] = {}
+        for name, url in v.items():
+            folded = name.strip().lower()
+            match = _MATRIX_SERVER_NAME.fullmatch(folded)
+            if match is None or _is_ip_literal(match["host"]):
+                raise ValueError(
+                    f"MATRIX_OIDC_HOMESERVERS names {name!r}, which is not a Matrix server "
+                    "name - a host name and an optional port, as in `example.org`"
+                )
+            parts = urlsplit(url.strip())
+            if parts.scheme not in {"http", "https"} or not parts.hostname:
+                raise ValueError(
+                    f"MATRIX_OIDC_HOMESERVERS maps {name!r} to {url!r}, which is not the "
+                    "homeserver's HTTP(S) client URL"
+                )
+            homeservers[folded] = url.strip()
+        return homeservers
+
+    @model_validator(mode="after")
+    def validate_matrix_oidc_issuer(self) -> Settings:
+        if self.MATRIX_OIDC_HOMESERVERS and not self.OIDC_ISSUER:
+            raise ValueError(
+                "MATRIX_OIDC_HOMESERVERS needs OIDC_ISSUER - usernames come from its sign-in"
+            )
+        return self
 
     # Signing in with a directory account - Active Directory, OpenLDAP, FreeIPA -
     # by binding as it (#1773). Empty `LDAP_URL` switches it off and the sign-in

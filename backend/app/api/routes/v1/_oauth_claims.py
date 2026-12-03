@@ -63,6 +63,7 @@ async def claims_for(client: Any, token: dict[str, Any]) -> dict[str, Any] | Non
         all(parsed.get(name) for name in _SUFFICIENT)
         and _says_verified(parsed)
         and _has_groups_if_read(parsed)
+        and _has_username_if_read(parsed)
     ):
         return parsed
 
@@ -106,3 +107,16 @@ def _has_groups_if_read(claims: dict[str, Any]) -> bool:
     from app.core.config import settings
 
     return not settings.OIDC_GROUPS_CLAIM or settings.OIDC_GROUPS_CLAIM in claims
+
+
+def _has_username_if_read(claims: dict[str, Any]) -> bool:
+    """Whether `preferred_username` is here, where Matrix links by it (#3736).
+
+    Keycloak can keep it at UserInfo only ("Add to ID token" off), and a token
+    without it would leave the person unlinkable however often they sign in.
+    Unlike groups, a fetch that fails costs nothing: a missing claim leaves the
+    name the account holds as it was.
+    """
+    from app.core.config import settings
+
+    return not settings.MATRIX_OIDC_HOMESERVERS or "preferred_username" in claims

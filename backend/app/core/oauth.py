@@ -259,6 +259,21 @@ def groups_claim(claims: Mapping[str, object] | None) -> frozenset[str] | None:
     return frozenset()
 
 
+def username_claim(claims: Mapping[str, object] | None) -> str | None:
+    """`preferred_username`, folded like a Matrix localpart, while Matrix links by it (#3736).
+
+    None when `MATRIX_OIDC_HOMESERVERS` is empty, so a deployment that does not
+    link by username stores none, and None when the token has no such claim - a
+    missing claim says nothing, so the name the account holds is left alone.
+    """
+    if not settings.MATRIX_OIDC_HOMESERVERS or claims is None:
+        return None
+    value = claims.get("preferred_username")
+    if not isinstance(value, str):
+        return None
+    return value.strip().lower() or None
+
+
 def identity_key(provider: str, subject: str) -> str:
     """The stored `oauth_id` for this subject, namespaced where it has to be.
 

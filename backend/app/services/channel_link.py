@@ -39,6 +39,7 @@ from app.repositories import (
     channel_session_repo,
     member_repo,
     message_rating_repo,
+    oidc_username_repo,
     user_repo,
 )
 from app.schemas.channel_bot import LinkedAgent, LinkedPlace
@@ -203,12 +204,15 @@ class ChannelLinkService:
             user_id=user_id,
             **scope,
         )
-        if identity.user_id != user_id:
+        if identity.user_id != user_id or identity.vouch_declined:
             previous = identity.user_id
+            # Linked by the person themselves, so a vouch may follow them again.
             await channel_identity_repo.update(
-                self.db, db_identity=identity, update_data={"user_id": user_id}
+                self.db,
+                db_identity=identity,
+                update_data={"user_id": user_id, "vouch_declined": False},
             )
-            if identity.platform == DISCORD_PLATFORM and previous is not None:
+            if identity.platform == DISCORD_PLATFORM and previous not in (None, user_id):
                 # Re-linked to somebody else: the account no longer says who
                 # the previous person is, so its roles stop placing them.
                 await DiscordRoleSync(self.db).release(previous)
@@ -231,12 +235,13 @@ class ChannelLinkService:
         return await self._link_to_oidc_user(identity, await user_repo.get_by_email(self.db, email))
 
     async def link_vouched_username(self, identity: ChannelIdentity, username: str) -> bool:
-        """Link a chat account to the member whose OIDC sign-in carried `username` (#3736).
+        """Link a chat account to the one member `username` names (#3736).
 
-        The same refusals as `link_vouched`.
+        The same refusals as `link_vouched`. A name that two accounts presented,
+        or that its holder stopped using, names nobody (`OidcUsername`).
         """
         return await self._link_to_oidc_user(
-            identity, await user_repo.get_by_oidc_username(self.db, username.lower())
+            identity, await oidc_username_repo.holder(self.db, username.lower())
         )
 
     async def _link_to_oidc_user(self, identity: ChannelIdentity, user: User | None) -> bool:
@@ -348,8 +353,12 @@ class ChannelLinkService:
         """
         for identity in await self.linked(user_id):
             if identity.id == identity_id:
+                # Declined too, or a platform that vouches for the account
+                # would link it again at its next message (#3736).
                 await channel_identity_repo.update(
-                    self.db, db_identity=identity, update_data={"user_id": None}
+                    self.db,
+                    db_identity=identity,
+                    update_data={"user_id": None, "vouch_declined": True},
                 )
                 if identity.platform == DISCORD_PLATFORM:
                     # The account no longer says who this is, so a role it holds

@@ -226,9 +226,7 @@ class TestTheRoundTrip:
             "authorize_access_token",
             AsyncMock(return_value={"userinfo": _CLAIMS}),
         )
-        user = SimpleNamespace(
-            id=uuid4(), is_active=True, credential_version=0, totp_secret=None, oidc_username=None
-        )
+        user = SimpleNamespace(id=uuid4(), is_active=True, credential_version=0, totp_secret=None)
         monkeypatch.setattr(user_repo, "lock_for_authentication", AsyncMock(return_value=user))
         created = AsyncMock(return_value=OAuthAccount(user, False))
         monkeypatch.setattr(UserService, "get_or_create_oauth_account", created)

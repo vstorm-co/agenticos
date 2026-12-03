@@ -21,7 +21,15 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
-- Link a Matrix sender without `link` where the homeserver signs in only through the deployment's own OIDC provider: name it in `MATRIX_OIDC_SERVER_NAMES`, and `@ada:example.org` is linked to the member who last signed in through that provider as `ada` (#3736). Each OIDC sign-in now records the provider's `preferred_username`; migration `0401_users_oidc_username` adds the column, empty until people sign in again.
+- Link a Matrix sender without `link` where the homeserver signs in only through the deployment's own OIDC provider (#3736). Map its server name to its client URL in `MATRIX_OIDC_HOMESERVERS`, and `@ada:example.org`, writing to a bot on that homeserver, is linked to the member whose sign-in carried the username `ada`. A username links one account for good: one that a second account presents, or that its holder stops using, links nobody.
+
+### Fixed
+
+- Unlinking a chat account now holds on Microsoft Teams. Where Teams vouches for a sender's address, `/unlink`, unlinking in the account settings and revoking everything used to be undone by the next message; the account now stays unlinked until its owner links it again.
+
+### Upgrading
+
+- Migration `0401_oidc_vouch` adds the `oidc_usernames` table and `channel_identities.vouch_declined`. With `MATRIX_OIDC_HOMESERVERS` set, each OIDC sign-in records the provider's `preferred_username`; the table fills as people sign in again.
 
 ## [1.105.0] - 2026-12-03
 

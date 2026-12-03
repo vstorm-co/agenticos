@@ -1957,8 +1957,10 @@ class ChannelMessageRouter:
             if not admitted:
                 return await self._invite_to_link(incoming, db)
             previous = identity.user_id
+            # Declined as well as unlinked: a platform that vouches for the
+            # sender would otherwise link them again at their next message.
             await channel_identity_repo.update(
-                db, db_identity=identity, update_data={"user_id": None}
+                db, db_identity=identity, update_data={"user_id": None, "vouch_declined": True}
             )
             if incoming.platform == DISCORD_PLATFORM and previous is not None:
                 await DiscordRoleSync(db).release(previous)
@@ -1990,7 +1992,7 @@ class ChannelMessageRouter:
             await channel_identity_repo.update(
                 db, db_identity=identity, update_data={"user_id": None}
             )
-        if identity.user_id is None:
+        if identity.user_id is None and not identity.vouch_declined:
             await self._link_vouched(incoming, bot, db, identity)
         return identity
 
@@ -2020,13 +2022,21 @@ class ChannelMessageRouter:
         By address first (#1985), then by the OIDC provider's username (#3736).
         A platform that cannot say, or a lookup that fails, leaves the identity
         unlinked - the link flow is still there, and a failed lookup must not
-        cost the person their answer.
+        cost the person their answer. Not asked for an identity its owner
+        unlinked (`vouch_declined`).
+
+        A link made here is logged rather than audited: the whole message runs
+        in one transaction through the model call, and an audit entry would
+        hold the organization's audit chain for all of it.
         """
         try:
             adapter = get_adapter(incoming.platform)
-            token = unseal_bot_token(bot)
-            email = await adapter.vouched_email(token, incoming)
-            username = None if email else await adapter.vouched_username(token, incoming)
+            email = await adapter.vouched_email(unseal_bot_token(bot), incoming)
+            username = (
+                None
+                if email
+                else await adapter.vouched_username(incoming, api_base_url=bot.api_base_url)
+            )
         except httpx.HTTPError, ChannelNotConfigured, ValueError:
             logger.warning(
                 "channel_vouch_failed",
@@ -2036,9 +2046,23 @@ class ChannelMessageRouter:
             return
         links = ChannelLinkService(db)
         if email:
-            await links.link_vouched(identity, email)
+            linked, by = await links.link_vouched(identity, email), "email"
         elif username:
-            await links.link_vouched_username(identity, username)
+            linked, by = await links.link_vouched_username(identity, username), "username"
+        else:
+            return
+        if linked:
+            logger.info(
+                "channel_identity_vouched",
+                extra={
+                    "platform": incoming.platform,
+                    "bot_id": str(bot.id),
+                    "organization_id": str(bot.organization_id),
+                    "identity_id": str(identity.id),
+                    "user_id": str(identity.user_id),
+                    "by": by,
+                },
+            )
 
     async def _resolve_session(
         self,

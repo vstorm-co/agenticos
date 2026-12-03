@@ -37,6 +37,7 @@ from app.core.oauth import (
     refusal_reason,
     required_authentication_contexts,
     sign_in_client,
+    username_claim,
     verification_claim_names,
     verified_identity,
 )
@@ -263,10 +264,13 @@ async def provider_callback(
             return RedirectResponse(url=f"{frontend}/login?{params}")
         user = await mfa.lock_sign_in(user)
         require_external_sign_in(user, verified_mfa=mfa_subject is not None)
+        # Before the group sync: that audits, taking the organization's audit
+        # chain, and nothing may lock a row for this person after it (#1763).
+        username = username_claim(claims) if provider == "oidc" else None
+        if username is not None:
+            await user_service.record_oidc_username(user, username)
         if groups is not None:
             await directory_sync.apply(user.id, groups, provider=provider)
-        if provider == "oidc":
-            await user_service.record_oidc_username(user, (claims or {}).get("preferred_username"))
 
         refresh_token = create_refresh_token(
             subject=str(user.id), credential_version=user.credential_version

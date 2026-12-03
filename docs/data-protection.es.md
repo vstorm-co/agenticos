@@ -1,5 +1,5 @@
 ---
-source_sha: "7f0e3627eb8b"
+source_sha: "7a80303b154f"
 ---
 
 # Protección de datos { #data-protection }
@@ -103,6 +103,7 @@ El progreso de incorporación guarda únicamente un identificador de paso permit
 | Almacén | Guarda | Datos personales que contiene | Finalidad |
 | --- | --- | --- | --- |
 | `users`, `sessions`, `organization_members` | Cuentas e inicios de sesión | Correo, nombre, avatar, contraseña con hash o el id de la cuenta de Google, hash del refresh token, dirección IP y user agent por sesión; lo que la persona dijo a los agents sobre sí misma - idioma de la consola, zona horaria, rol, en qué trabaja, horario laboral - y los primeros mensajes escritos para su chat vacío | Autenticación y autorización; lo que se le dice a cada agent sobre la persona |
+| `oidc_usernames` | Los nombres de usuario del proveedor de identidad, solo mientras `MATRIX_OIDC_HOMESERVERS` esté definido | Cada `preferred_username` que llevó un inicio de sesión OIDC, en minúsculas, y la cuenta que nombra. Un nombre que presentaron dos cuentas, o que su titular dejó de usar, conserva su fila sin cuenta; borrar la cuenta deja el nombre igual, para que nunca vincule la cuenta de Matrix de otra persona. La exportación de datos personales incluye el nombre que tiene la cuenta | Vincular a un remitente de Matrix con su cuenta sin `link` ([Matrix](channels.md#matrix)) |
 | `browser_sign_ins` | Los inicios de sesión que una persona guardó en sitios, para el navegador web | El sitio, la organización, cuándo se usó por última vez y la propia sesión (cookies y el `localStorage` del sitio), sellada en el vault en el ámbito de la persona | Un recorrido posterior en su nombre empieza ya con la sesión iniciada. La exportación de datos personales lista los sitios, nunca la sesión |
 | `coding_accounts` | Conexiones personales de Claude Code/Codex | Organización, propietario, nombre de cuenta, revisión de consentimiento y clave API o tokens ChatGPT sellados en el ámbito del usuario | Exportación de metadatos solo para el propietario; contenedor separado por tarea; desconectar elimina el permiso de la plataforma, no el del proveedor |
 | `conversations`, `messages`, `tool_calls` | Todos los chats en todas las superficies | El texto que la gente escribió, las respuestas y el razonamiento del modelo, argumentos y resultados de herramientas, un resumen continuo de los hilos largos | La función central del producto; el historial al que vuelve la persona |

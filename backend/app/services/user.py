@@ -51,6 +51,7 @@ from app.repositories import (
     conversation_repo,
     knowledge_base_repo,
     member_repo,
+    oidc_username_repo,
     organization_repo,
     organization_secret_repo,
     personal_data_repo,
@@ -65,6 +66,7 @@ from app.schemas.user import (
     UserUpdate,
 )
 from app.services import rate_limit
+from app.services.channels.matrix_protocol import is_localpart
 from app.services.deployment_settings import DeploymentSettingsService
 from app.services.email.service import get_email_service
 from app.services.file_storage import avatar_filename, delete_files_best_effort, get_file_storage
@@ -455,17 +457,19 @@ class UserService:
             self.db, db_user=user, update_data={"oidc_mfa_verified_at": datetime.now(UTC)}
         )
 
-    async def record_oidc_username(self, user: User, claim: object) -> None:
-        """Keep the provider's `preferred_username`, lower-cased like a Matrix localpart.
+    async def record_oidc_username(self, user: User, username: str) -> None:
+        """Bind the provider's `preferred_username` to this account, if nobody else had it (#3736).
 
-        A missing claim clears it, so a name the provider dropped stops linking.
+        `username` comes folded from `oauth.username_claim`. A name this account
+        stops presenting links nobody from then on, as does one a second account
+        presents: the homeserver keeps `@alice` with whoever registered as
+        `alice`, whatever the provider calls them later. A name that cannot be a
+        Matrix localpart is recorded as no name.
         """
-        wanted = claim.strip().lower() or None if isinstance(claim, str) else None
-        if wanted == user.oidc_username:
-            return
-        if wanted is not None:
-            await user_repo.release_oidc_username(self.db, wanted, keep=user.id)
-        await user_repo.update(self.db, db_user=user, update_data={"oidc_username": wanted})
+        keep = username if is_localpart(username) else None
+        await oidc_username_repo.retire_others(self.db, user.id, keep=keep)
+        if keep is not None:
+            await oidc_username_repo.claim(self.db, user.id, keep)
 
     async def lock_for_sign_in(self, user_id: UUID) -> User | None:
         """Read the credential version while holding the account through session creation."""
