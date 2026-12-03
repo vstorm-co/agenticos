@@ -133,6 +133,60 @@ describe("CodeEditor", () => {
     expect(editor()).toHaveValue("first\nlist_items()\nthird");
   });
 
+  it("reveals the active end of a selection on both axes when opening full view", async () => {
+    const user = userEvent.setup();
+    const prefix = "row = 0\n".repeat(90) + "long_".repeat(70);
+    let caret = new DOMRect(1000, 1800, 0, 20);
+    const range = Object.assign(document.createRange(), {
+      getBoundingClientRect: () => caret,
+    });
+    const createRange = vi.spyOn(document, "createRange").mockReturnValue(range);
+    const height = vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(200);
+    const width = vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(300);
+    try {
+      render(<Harness compact initial={`${prefix}selection`.replaceAll("\n", "\r\n")} />);
+      editor().setSelectionRange(prefix.length, prefix.length + 9, "backward");
+      await user.click(screen.getByRole("button", { name: "Full view" }));
+
+      const dialog = within(screen.getByRole("dialog"));
+      const fullEditor = dialog.getByRole<HTMLTextAreaElement>("textbox", { name: "Code" });
+      expect(fullEditor.selectionStart).toBe(prefix.length);
+      expect(fullEditor.selectionEnd).toBe(prefix.length + 9);
+      expect(fullEditor.selectionDirection).toBe("backward");
+      expect(range.startContainer.textContent?.slice(range.startOffset)).toBe("selection\n");
+      expect(fullEditor.scrollTop).toBe(1700);
+      expect(fullEditor.scrollLeft).toBe(850);
+
+      await user.click(dialog.getByRole("button", { name: "Done" }));
+      editor().setSelectionRange(0, 3, "forward");
+      caret = new DOMRect(35, 12, 0, 20);
+      await user.click(screen.getByRole("button", { name: "Full view" }));
+
+      const reopened = within(screen.getByRole("dialog")).getByRole("textbox", { name: "Code" });
+      expect(reopened.scrollTop).toBe(0);
+      expect(reopened.scrollLeft).toBe(0);
+    } finally {
+      createRange.mockRestore();
+      height.mockRestore();
+      width.mockRestore();
+    }
+  });
+
+  it("reaches the last full-view suggestion with the keyboard", async () => {
+    const user = userEvent.setup();
+    const argKeys = Array.from({ length: 36 }, (_, index) => `field_${index}`);
+    render(<Harness compact withActionCalls argKeys={argKeys} />);
+    await user.click(screen.getByRole("button", { name: "Full view" }));
+    const dialog = within(screen.getByRole("dialog"));
+
+    await user.keyboard("args[['{ArrowUp}");
+    const menu = within(dialog.getByRole("listbox"));
+    expect(menu.getByRole("option", { selected: true })).toHaveTextContent("field_35");
+    await user.keyboard("{Enter}");
+    expect(dialog.getByRole("textbox", { name: "Code" })).toHaveValue("args['field_35']");
+    expect(dialog.getByRole("combobox", { name: "Insert function call at cursor" })).toBeVisible();
+  });
+
   it("lets Escape and Tab leave the full-view textarea without closing the step editor", async () => {
     const user = userEvent.setup();
     render(

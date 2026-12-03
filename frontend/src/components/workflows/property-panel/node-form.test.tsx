@@ -856,15 +856,17 @@ describe("NodeForm sections", () => {
       expect(add).toBeDisabled();
     }
     fireEvent.change(name, { target: { value: "mcp_call" } });
-    await userEvent.click(add);
+    name.focus();
+    await userEvent.tab();
+    expect(add).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
     expect(save).toHaveBeenLastCalledWith({
       code: "answer = None",
       actions: { mcp_call: { type: "mcp.call", version: 2, config: {} } },
     });
-    expect(screen.getByRole("button", { name: /mcp_call\(arguments/ })).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
+    const newBinding = screen.getByRole("button", { name: /mcp_call\(arguments/ });
+    expect(newBinding).toHaveAttribute("aria-expanded", "true");
+    expect(newBinding).toHaveFocus();
     expect(screen.getByRole("option", { name: /^workflow__mcp_call\(/ })).toBeVisible();
     const code = screen.getByRole("textbox", { name: "Code" }) as HTMLTextAreaElement;
     code.focus();

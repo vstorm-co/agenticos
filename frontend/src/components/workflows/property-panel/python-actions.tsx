@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { ArrowDownRight, Braces, Code2, Plus, Trash2 } from "lucide-react";
 
@@ -297,6 +297,7 @@ export function PythonActions({
 }) {
   const t = useTranslations("workflows");
   const [adding, setAdding] = useState(false);
+  const pendingFocus = useRef<string | null>(null);
   const ownSelection = useState<string | null>(null);
   const [editing, setEditing] = editingAction ?? ownSelection;
   const available = catalog.items.filter(
@@ -330,6 +331,7 @@ export function PythonActions({
           schema={schema}
           bindings={value}
           onBind={(name, action) => {
+            pendingFocus.current = name;
             onChange({
               [name]: { type: action.id, version: action.version, config: {} },
               ...value,
@@ -356,6 +358,12 @@ export function PythonActions({
               <button
                 type="button"
                 data-action-header={name}
+                ref={(button) => {
+                  if (button !== null && pendingFocus.current === name) {
+                    pendingFocus.current = null;
+                    button.focus();
+                  }
+                }}
                 aria-expanded={editing === name}
                 onClick={() => setEditing(editing === name ? null : name)}
                 className="min-w-0 flex-1 text-left"

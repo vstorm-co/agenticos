@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/dialog";
 import { NativeSelect } from "@/components/ui/native-select";
 import { DIALOG_CANVAS, DIALOG_FILL } from "@/lib/dialog-sizes";
+import { scrollWithin } from "@/lib/scroll-within";
 import {
   type CodeLanguage,
   type Edit,
@@ -64,11 +65,43 @@ type CodeEditorProps = {
   argKeys: readonly string[];
 };
 
+/** The highlight mirrors the textarea, so a text range can locate its caret on both axes. */
+function revealSelection(area: HTMLTextAreaElement, highlight: HTMLPreElement) {
+  if (area.clientHeight === 0) return;
+  let offset = area.selectionDirection === "backward" ? area.selectionStart : area.selectionEnd;
+  const text = document.createTreeWalker(highlight, NodeFilter.SHOW_TEXT);
+  for (let node = text.nextNode(); node !== null; node = text.nextNode()) {
+    const length = (node as Text).length;
+    if (offset >= length) {
+      offset -= length;
+      continue;
+    }
+    const range = document.createRange();
+    range.setStart(node, offset);
+    range.collapse(true);
+    const caret = range.getBoundingClientRect();
+    const view = highlight.getBoundingClientRect();
+    const top = caret.top - view.top + highlight.scrollTop;
+    const left = caret.left - view.left + highlight.scrollLeft;
+    if (top < area.scrollTop || top + caret.height > area.scrollTop + area.clientHeight) {
+      area.scrollTop = top - area.clientHeight / 2;
+    }
+    if (left < area.scrollLeft || left >= area.scrollLeft + area.clientWidth) {
+      area.scrollLeft = left - area.clientWidth / 2;
+    }
+    return;
+  }
+}
+
 export function CodeEditor(props: CodeEditorProps) {
   const t = useTranslations("workflows");
   const inline = useRef<HTMLTextAreaElement>(null);
+  const inlineHighlight = useRef<HTMLPreElement>(null);
   const expanded = useRef<HTMLTextAreaElement>(null);
-  const { language, value } = props;
+  const expandedHighlight = useRef<HTMLPreElement>(null);
+  const { language } = props;
+  // Textarea selection offsets count each line break as a single character.
+  const value = props.value.replace(/\r\n?/g, "\n");
   const highlighted = useMemo(
     () => toReact(lowlight.highlight(language, `${value}\n`).children),
     [language, value],
@@ -83,6 +116,7 @@ export function CodeEditor(props: CodeEditorProps) {
               inline.current.setSelectionRange(
                 expanded.current.selectionStart,
                 expanded.current.selectionEnd,
+                expanded.current.selectionDirection,
               );
             }
           }}
@@ -99,12 +133,19 @@ export function CodeEditor(props: CodeEditorProps) {
             aria-describedby={undefined}
             className={cn(DIALOG_CANVAS, DIALOG_FILL)}
             onOpenAutoFocus={(event) => {
-              event.preventDefault();
-              expanded.current?.focus();
-              expanded.current?.setSelectionRange(
-                inline.current?.selectionStart ?? 0,
-                inline.current?.selectionEnd ?? 0,
-              );
+              const source = inline.current;
+              const target = expanded.current;
+              const highlight = expandedHighlight.current;
+              if (source && target && highlight) {
+                event.preventDefault();
+                target.focus({ preventScroll: true });
+                target.setSelectionRange(
+                  source.selectionStart,
+                  source.selectionEnd,
+                  source.selectionDirection,
+                );
+                revealSelection(target, highlight);
+              }
             }}
             onEscapeKeyDown={(event) => {
               // While editing, Escape releases Tab so it can reach the dialog controls.
@@ -117,7 +158,9 @@ export function CodeEditor(props: CodeEditorProps) {
             <CodeEditorField
               {...props}
               id={`${props.id}-full`}
+              value={value}
               area={expanded}
+              underlay={expandedHighlight}
               highlighted={highlighted}
               expanded
             />
@@ -129,7 +172,13 @@ export function CodeEditor(props: CodeEditorProps) {
           </DialogContent>
         </Dialog>
       )}
-      <CodeEditorField {...props} area={inline} highlighted={highlighted} />
+      <CodeEditorField
+        {...props}
+        value={value}
+        area={inline}
+        underlay={inlineHighlight}
+        highlighted={highlighted}
+      />
     </div>
   );
 }
@@ -158,16 +207,18 @@ function CodeEditorField({
   actionCalls,
   compact = false,
   area,
+  underlay,
   highlighted,
   expanded = false,
 }: CodeEditorProps & {
   area: RefObject<HTMLTextAreaElement | null>;
+  underlay: RefObject<HTMLPreElement | null>;
   highlighted: ReactNode;
   expanded?: boolean;
 }) {
   const t = useTranslations("workflows");
   const listId = useId();
-  const underlay = useRef<HTMLPreElement>(null);
+  const suggestions = useRef<HTMLUListElement>(null);
   const marks = useRef<HTMLPreElement>(null);
   const gutter = useRef<HTMLPreElement>(null);
   const pending = useRef<{ start: number; end: number } | null>(null);
@@ -222,7 +273,10 @@ function CodeEditorField({
     if (open && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
       event.preventDefault();
       const step = event.key === "ArrowDown" ? 1 : -1;
-      setActive((active + step + offered.length) % offered.length);
+      const next = (active + step + offered.length) % offered.length;
+      setActive(next);
+      const option = expanded ? suggestions.current?.children[next] : undefined;
+      if (option instanceof HTMLElement) scrollWithin(option, "nearest", "instant");
       return;
     }
     if (open && (event.key === "Enter" || event.key === "Tab")) {
@@ -267,7 +321,8 @@ function CodeEditorField({
     if (gutter.current !== null) gutter.current.style.transform = `translateY(${-scrollTop}px)`;
   };
 
-  const font = "p-3 font-mono text-xs leading-5";
+  // Match the console's 16px phone textarea on every layer.
+  const font = "p-3 font-mono text-[16px] leading-5 min-[768px]:text-xs";
   const shared = cn(font, expanded ? "whitespace-pre" : "whitespace-pre-wrap break-words");
   const layer = cn(
     "pointer-events-none absolute inset-0 m-0",
@@ -370,10 +425,15 @@ function CodeEditorField({
       </div>
       {open && (
         <ul
+          ref={suggestions}
           id={listId}
           role="listbox"
           aria-label={t("codeArgKeys")}
-          className="border-border bg-popover flex flex-wrap gap-1 rounded-md border p-1"
+          className={cn(
+            "border-border bg-popover flex flex-wrap gap-1 rounded-md border p-1",
+            expanded &&
+              "max-h-[min(6rem,25%)] shrink-0 content-start overflow-y-auto overscroll-contain",
+          )}
         >
           {offered.map(({ key, edit }, index) => (
             <li
@@ -383,6 +443,7 @@ function CodeEditorField({
               aria-selected={index === active}
               className={cn(
                 "cursor-pointer rounded px-2 py-0.5 font-mono text-xs",
+                expanded && "max-w-full break-all",
                 index === active ? "bg-accent text-accent-foreground" : "text-muted-foreground",
               )}
               // Before the textarea blurs, so the caret the key completes at is kept.
