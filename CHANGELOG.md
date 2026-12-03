@@ -44,6 +44,7 @@ Two things are versioned separately from this file and worth knowing about:
 - On a phone, a workflow's run history lists each run as a labelled block instead of a five-column table that cut the start time mid-date, and a run's page shows its steps, with their times and states, above the graph.
 - A step opened from a run or a read-only version shows its values at full contrast on a muted field, instead of at half opacity like a placeholder.
 - A step's details wrap long arguments instead of cutting them off, show their copy buttons on touch screens, and label a failed call's output Error.
+- Chat's `/` command menu gives a command's description two lines instead of cutting it off mid-word.
 - In chat, the latest answer keeps its copy, retry and rating buttons in view on every screen size; earlier answers still show theirs on hover, or behind More on a phone. A step that was only reasoning opens straight to the reasoning instead of a second "Thought about it" row. While the answer renderer loads, a reopened conversation shows the words without their Markdown syntax rather than raw `###` and `|` characters, and the renderer starts loading with the page.
 
 ### Fixed

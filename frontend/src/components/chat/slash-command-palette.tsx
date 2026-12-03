@@ -76,7 +76,7 @@ export function SlashCommandPalette({
           >
             <div className="min-w-0 flex-1">
               <p className="text-foreground font-mono text-xs">/{cmd.name}</p>
-              <p className="text-muted-foreground truncate text-xs">{cmd.description}</p>
+              <p className="text-muted-foreground line-clamp-2 text-xs">{cmd.description}</p>
             </div>
             {cmd.aliases && cmd.aliases.length > 0 && (
               <span className="text-muted-foreground hidden font-mono text-xs sm:inline">
