@@ -277,8 +277,7 @@
     "nameOptional": "Imię (opcjonalnie)",
     "namePlaceholder": "Jak Cię nazywać?",
     "noAccount": "Nie masz konta?",
-    "orSignInWith": "lub zaloguj przez",
-    "orSignUpWith": "lub załóż konto przez",
+    "or": "lub",
     "password": "Hasło",
     "passwordMismatch": "Hasła nie są takie same",
     "passwordMustBeAt": "Hasło musi mieć co najmniej 8 znaków",
@@ -3003,7 +3002,14 @@
       "requestNewLink": "Poproś o nowy link",
       "resetPassword": "Resetuj hasło",
       "tryAgain": "spróbuj ponownie",
-      "tagline": "Jedno miejsce, by <b>budować</b>, <b>uruchamiać</b> i <b>nadzorować</b> agentów AI Twojej firmy."
+      "tagline": "Jedno miejsce, by <b>budować</b>, <b>uruchamiać</b> i <b>nadzorować</b> agentów AI Twojej firmy.",
+      "panelTitle": "Agenci, którzy pracują tam, gdzie Twój zespół",
+      "panelEvents": {
+        "ticket": "#support · Nowe zgłoszenie",
+        "invoice": "Faktura zsynchronizowana",
+        "reply": "Odpowiedź przygotowana",
+        "review": "PR przejrzany"
+      }
     },
     "channelLink": {
       "connectThisAccount": "Połącz to konto",
@@ -4138,7 +4144,9 @@
         "defaultSaved": "Zapisano domyślny widok",
         "defaultHint": "Otwieraj ten widok domyślnie dla wszystkich z dostępem do tabeli. Zapisany widok będzie współdzielony.",
         "setDefault": "Ustaw jako domyślny",
-        "isDefault": "Widok domyślny"
+        "isDefault": "Widok domyślny",
+        "count": "{count, number}",
+        "countCapped": "{count, number}+"
       },
       "noDescription": "Brak opisu.",
       "readOnly": "Tylko odczyt",
@@ -12857,6 +12865,15 @@
     "noteEdit": "Edytuj notatkę",
     "noteActions": "Opcje notatki",
     "toolbarTidy": "Uporządkuj",
+    "zoomBarLabel": "Widok płótna",
+    "zoomMenu": "Powiększenie, {percent}%",
+    "zoomPercent": "{percent}%",
+    "zoomIn": "Powiększ",
+    "zoomOut": "Pomniejsz",
+    "zoomActual": "Powiększ do 100%",
+    "zoomFit": "Dopasuj do widoku",
+    "toolPan": "Rączka: przeciąganie przesuwa płótno",
+    "toolSelect": "Zaznaczanie: przeciąganie zaznacza kroki",
     "toolbarShowMinimap": "Pokaż minimapę",
     "toolbarHideMinimap": "Ukryj minimapę",
     "toolbarSimpleSteps": "Pokaż kroki w prostej wersji",

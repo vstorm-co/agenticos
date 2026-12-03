@@ -1,5 +1,5 @@
 ---
-source_sha: "5ae8539d4486"
+source_sha: "237935d80e5f"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -32,7 +32,7 @@ Typy kolumn `user` i `agent` wskazują jednego członka organizacji lub dostępn
 
 **Szablony dokumentów** w polu Markdown otwierają bibliotekę tej kolumny. Zapisz bieżący dokument, dostosuj gotowy szablon, edytuj lub usuń nazwane szablony i wybierz domyślny. Domyślny szablon automatycznie uzupełnia nowe rekordy; jego edycja nie zmienia istniejących dokumentów. Każda kolumna mieści do 10 szablonów o łącznej długości do 100 000 znaków. Zwykłe właściwości rekordu są pokazywane nad treścią dokumentów w panelu rekordu.
 
-Zaznaczanie rekordów pokazuje pływający pasek akcji bez przesuwania tabeli. Pierwsza kolumna numeruje wiersze; w tabeli, którą możesz edytować, numer wiersza zamienia się w jego pole zaznaczenia, gdy wskażesz wiersz, a gdy zaznaczysz choć jeden, pola widać przy wszystkich. Przycisk otwierania rekordu pozostaje przypięty obok, także po przewinięciu tabeli w poziomie, a na komputerze pojawia się po najechaniu. Każdy panel rekordu pokazuje daty i autorów utworzenia oraz ostatniej zmiany, wraz z avatarami. Panel boczny rozpoczyna w trybie Preview, a dokument na pełnej stronie w Write.
+Zaznaczanie rekordów pokazuje pływający pasek akcji bez przesuwania tabeli. Pierwsza kolumna numeruje wiersze; w tabeli, którą możesz edytować, numer wiersza zamienia się w jego pole zaznaczenia, gdy wskażesz wiersz, a gdy zaznaczysz choć jeden, pola widać przy wszystkich. Przycisk otwierania rekordu pozostaje przypięty obok, także po przewinięciu tabeli w poziomie, a na komputerze pojawia się po najechaniu. Każdy panel rekordu pokazuje daty i autorów utworzenia oraz ostatniej zmiany, wraz z avatarami. Panel boczny rozpoczyna w trybie Preview, a dokument na pełnej stronie w Write. Każdy nagłówek kolumny ma ikonę jej typu, także kolumny systemowe, a wybór widoku pokazuje, ile rekordów widok obejmuje.
 
 ## Klienci zewnętrzni { #external-clients }
 
@@ -334,8 +334,8 @@ Kolumna wymagana i bez wartości domyślnej jest oznaczona `*` i trzeba ją wype
 zanim rekord zostanie zapisany; każda inna pusta kolumna przyjmuje wartość domyślną.
 Kliknięcie komórki edytuje ją w miejscu: Enter lub kliknięcie obok zapisuje, Escape
 zostawia ją bez zmian, a pole tak/nie, które nie może być puste, przełącza się jednym
-kliknięciem. Strzałki przenoszą między komórkami, a przycisk rozwinięcia na końcu
-wiersza otwiera cały rekord.
+kliknięciem. Strzałki przenoszą między komórkami, a przycisk rozwinięcia na początku
+wiersza, obok jego numeru, otwiera cały rekord.
 
 Linia pod siatką dodaje rekordy podczas pisania: to, co wpiszesz, trafia do pierwszej
 kolumny tekstowej, a Enter tworzy rekord i zostawia linię gotową na następny. Tabela z

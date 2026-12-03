@@ -1,5 +1,5 @@
 ---
-source_sha: "5ae8539d4486"
+source_sha: "237935d80e5f"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -33,7 +33,7 @@ Die Spaltentypen `user` und `agent` verweisen auf ein Organisationsmitglied oder
 
 **Dokumentvorlagen** im Markdown-Feld öffnen die Bibliothek dieser Spalte. Speichern Sie das aktuelle Dokument, passen Sie eine Startvorlage an, bearbeiten oder löschen Sie benannte Vorlagen und wählen Sie einen Standard. Dieser füllt neue Datensätze automatisch; Änderungen überschreiben keine vorhandenen Dokumente. Pro Spalte sind bis zu 10 Vorlagen mit insgesamt 100.000 Zeichen möglich. Normale Datensatzeigenschaften stehen im Datensatzpanel über den Dokumentinhalten.
 
-Die Datensatzauswahl zeigt eine schwebende Aktionsleiste, ohne das Raster zu verschieben. Die erste Spalte nummeriert die Zeilen; in einer Tabelle, die du bearbeiten kannst, wird die Nummer einer Zeile zu ihrem Auswahlkästchen, sobald du auf die Zeile zeigst, und sobald eine Zeile angehakt ist, zeigt jede Zeile ihr Kästchen. Der Öffnen-Button bleibt daneben angeheftet, auch beim horizontalen Scrollen, und erscheint auf dem Desktop beim Darüberfahren. Jedes Datensatzpanel zeigt Erstellungs- und Änderungszeiten sowie Autoren mit Avataren. Seitenpanels starten in Preview, ganzseitige Dokumente in Write.
+Die Datensatzauswahl zeigt eine schwebende Aktionsleiste, ohne das Raster zu verschieben. Die erste Spalte nummeriert die Zeilen; in einer Tabelle, die du bearbeiten kannst, wird die Nummer einer Zeile zu ihrem Auswahlkästchen, sobald du auf die Zeile zeigst, und sobald eine Zeile angehakt ist, zeigt jede Zeile ihr Kästchen. Der Öffnen-Button bleibt daneben angeheftet, auch beim horizontalen Scrollen, und erscheint auf dem Desktop beim Darüberfahren. Jedes Datensatzpanel zeigt Erstellungs- und Änderungszeiten sowie Autoren mit Avataren. Seitenpanels starten in Preview, ganzseitige Dokumente in Write. Jede Spaltenüberschrift trägt das Symbol ihres Typs, auch die Systemspalten, und die Ansichtsauswahl zeigt, wie viele Datensätze die Ansicht enthält.
 
 ## Externe Clients { #external-clients }
 
@@ -357,7 +357,7 @@ ausgefüllt sein, bevor der Datensatz geschrieben wird; jede andere leere Spalte
 übernimmt ihren Standardwert. Ein Klick auf eine Zelle bearbeitet sie direkt: Enter
 oder ein Klick daneben speichert, Escape lässt sie unverändert, und ein Ja/Nein, das
 nicht leer sein darf, wechselt mit einem Klick. Die Pfeiltasten wechseln zwischen Zellen, und die Schaltfläche zum Aufklappen am
-Zeilenende öffnet den ganzen Datensatz.
+Zeilenanfang, neben der Zeilennummer, öffnet den ganzen Datensatz.
 
 Die Zeile unter dem Raster fügt Datensätze beim Tippen hinzu: Was du tippst, landet
 in der ersten Textspalte, und Enter legt den Datensatz an und lässt die Zeile für den

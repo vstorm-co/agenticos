@@ -1316,8 +1316,7 @@
     "nameOptional": "Nome (opcional)",
     "namePlaceholder": "Como devemos te chamar?",
     "noAccount": "Não tem uma conta?",
-    "orSignInWith": "ou entre com",
-    "orSignUpWith": "ou cadastre-se com",
+    "or": "ou",
     "password": "Senha",
     "passwordMismatch": "As senhas não coincidem",
     "passwordMustBeAt": "A senha deve ter pelo menos 8 caracteres",
@@ -7866,7 +7865,14 @@
       "requestNewLink": "Solicitar um novo link",
       "resetPassword": "Redefinir senha",
       "tryAgain": "tente novamente",
-      "tagline": "Um só lugar para <b>criar</b>, <b>executar</b> e <b>governar</b> os agentes de IA da sua empresa."
+      "tagline": "Um só lugar para <b>criar</b>, <b>executar</b> e <b>governar</b> os agentes de IA da sua empresa.",
+      "panelTitle": "Agentes que trabalham onde sua equipe trabalha",
+      "panelEvents": {
+        "ticket": "#support · Novo chamado",
+        "invoice": "Fatura sincronizada",
+        "reply": "Resposta redigida",
+        "review": "PR revisado"
+      }
     },
     "channelLink": {
       "connectThisAccount": "Conectar esta conta",
@@ -9230,7 +9236,9 @@
         "defaultSaved": "Visualização padrão salva",
         "defaultHint": "Abrir esta visualização por padrão para todos com acesso à tabela. A visualização salva será compartilhada.",
         "setDefault": "Definir como padrão",
-        "isDefault": "Visualização padrão"
+        "isDefault": "Visualização padrão",
+        "count": "{count, number}",
+        "countCapped": "{count, number}+"
       },
       "noDescription": "Nenhuma descrição ainda.",
       "readOnly": "Somente leitura",
@@ -12551,6 +12559,15 @@
     "noteEdit": "Editar nota",
     "noteActions": "Ações da nota",
     "toolbarTidy": "Organizar",
+    "zoomBarLabel": "Vista da tela",
+    "zoomMenu": "Zoom, {percent}%",
+    "zoomPercent": "{percent}%",
+    "zoomIn": "Aproximar",
+    "zoomOut": "Afastar",
+    "zoomActual": "Zoom a 100%",
+    "zoomFit": "Ajustar à vista",
+    "toolPan": "Mão: arrastar move a tela",
+    "toolSelect": "Selecionar: arrastar seleciona passos",
     "toolbarShowMinimap": "Mostrar o minimapa",
     "toolbarHideMinimap": "Ocultar o minimapa",
     "toolbarSimpleSteps": "Mostrar etapas de forma simples",

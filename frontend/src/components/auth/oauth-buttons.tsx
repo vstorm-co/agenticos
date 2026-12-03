@@ -164,13 +164,11 @@ export function useSignInProviders(): readonly SignInProvider[] {
 }
 
 export function OAuthBlock({
-  label,
   variant = "signin",
   returnTo,
   onDirectorySignIn,
   divider = true,
 }: {
-  label: string;
   divider?: boolean;
   variant?: Variant;
   returnTo?: string | null;
@@ -186,7 +184,7 @@ export function OAuthBlock({
   if (providers.length === 0) return null;
   return (
     <div className="space-y-4">
-      {divider && <OAuthDivider label={label} />}
+      {divider && <OAuthDivider />}
       <OAuthButtons
         providers={providers}
         variant={variant}
@@ -197,11 +195,15 @@ export function OAuthBlock({
   );
 }
 
-function OAuthDivider({ label = "or" }: { label?: string }) {
+/** A bare "or" between the form and the providers, set small and in capitals. */
+function OAuthDivider() {
+  const t = useTranslations("auth");
   return (
     <div className="flex items-center gap-3">
       <span className="bg-border h-px flex-1" />
-      <span className="text-muted-foreground text-xs font-medium">{label}</span>
+      <span className="text-muted-foreground text-[11px] font-medium tracking-wider uppercase">
+        {t("or")}
+      </span>
       <span className="bg-border h-px flex-1" />
     </div>
   );

@@ -7,7 +7,7 @@ import { markdownDocument } from "@/lib/markdown-document";
 
 import { type KeyboardEvent, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Check, PanelRightOpen, Plus, Trash2, Lock, FileText } from "lucide-react";
+import { Check, PanelRightOpen, Plus, Trash2, FileText } from "lucide-react";
 
 import { type ColumnActions, ColumnHeaderMenu } from "./column-header-menu";
 import { ColumnTypeIcon, isNumeric } from "./column-type-icon";
@@ -350,11 +350,13 @@ export function TableGridView({
         <ColumnHeaderMenu column={column} sort={sort} actions={columnActions} />
       ) : (
         <span className="inline-flex items-center gap-1.5">
-          {column.system ? (
-            <Lock className="text-muted-foreground size-3.5" />
-          ) : (
-            <ColumnTypeIcon type={column.type} />
-          )}
+          {/* A system column by what it holds - a time, or who - like any other
+              heading; that it is read-only shows where its cells take no edit. */}
+          <ColumnTypeIcon
+            type={
+              column.system ? (column.system.endsWith("_by") ? "user" : "datetime") : column.type
+            }
+          />
           {column.system
             ? tMetadata(
                 {

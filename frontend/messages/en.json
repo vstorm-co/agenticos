@@ -1316,8 +1316,7 @@
     "nameOptional": "Name (optional)",
     "namePlaceholder": "How should we call you?",
     "noAccount": "Don't have an account?",
-    "orSignInWith": "or sign in with",
-    "orSignUpWith": "or sign up with",
+    "or": "or",
     "password": "Password",
     "passwordMismatch": "Passwords do not match",
     "passwordMustBeAt": "Password must be at least 8 characters",
@@ -7982,7 +7981,14 @@
       "requestNewLink": "Request a new link",
       "resetPassword": "Reset password",
       "tryAgain": "try again",
-      "tagline": "One place to <b>build</b>, <b>run</b> and <b>govern</b> your company’s AI agents."
+      "tagline": "One place to <b>build</b>, <b>run</b> and <b>govern</b> your company’s AI agents.",
+      "panelTitle": "Agents that work where your team works",
+      "panelEvents": {
+        "ticket": "#support · New ticket",
+        "invoice": "Invoice synced",
+        "reply": "Reply drafted",
+        "review": "PR reviewed"
+      }
     },
     "channelLink": {
       "connectThisAccount": "Connect this account",
@@ -9346,7 +9352,9 @@
         "defaultSaved": "Default view saved",
         "defaultHint": "Open this view by default for everyone with access to the table. The saved view will be shared.",
         "setDefault": "Set as default",
-        "isDefault": "Default view"
+        "isDefault": "Default view",
+        "count": "{count, number}",
+        "countCapped": "{count, number}+"
       },
       "noDescription": "No description yet.",
       "readOnly": "Read only",
@@ -12667,6 +12675,15 @@
     "noteEdit": "Edit note",
     "noteActions": "Note actions",
     "toolbarTidy": "Tidy up",
+    "zoomBarLabel": "Canvas view",
+    "zoomMenu": "Zoom, {percent}%",
+    "zoomPercent": "{percent}%",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "zoomActual": "Zoom to 100%",
+    "zoomFit": "Fit to view",
+    "toolPan": "Hand: drag to move the canvas",
+    "toolSelect": "Select: drag to select steps",
     "toolbarShowMinimap": "Show the minimap",
     "toolbarHideMinimap": "Hide the minimap",
     "toolbarSimpleSteps": "Show steps plainly",

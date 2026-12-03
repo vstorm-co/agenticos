@@ -25,7 +25,7 @@ import {
 import { cn } from "@/lib/utils";
 import { DIALOG_CONFIRM } from "@/lib/dialog-sizes";
 import { NO_FAILURE, submitFailure } from "@/lib/api-error";
-import type { TableViewRead, ViewKind, ViewVisibility } from "@/types/tables";
+import type { RecordCount, TableViewRead, ViewKind, ViewVisibility } from "@/types/tables";
 
 const NAME_FORM = { fields: ["name"], identifiedBy: "name" } as const;
 
@@ -153,6 +153,7 @@ export function ViewSelect({
   onSetVisibility,
   meId,
   canCreate,
+  matching,
 }: {
   kind: ViewKind;
   views: TableViewRead[];
@@ -166,6 +167,12 @@ export function ViewSelect({
   /** The signed-in member, to tell their own views from the rest. */
   meId: string | null;
   canCreate: boolean;
+  /**
+   * How many records the screen holds now, as the service counted them - shown
+   * on the view the way a saved tab carries its count. Only the active view's
+   * is known; counting every view would be a request per view nobody asked for.
+   */
+  matching?: RecordCount | null;
 }) {
   const t = useTranslations("pages.tables.views");
   const [createOpen, setCreateOpen] = useState(false);
@@ -188,13 +195,18 @@ export function ViewSelect({
           >
             <SelectTrigger
               className={cn(
-                "h-full min-w-0 flex-1 bg-transparent text-[13px] shadow-none sm:w-40 sm:flex-none",
+                "h-full min-w-0 flex-1 bg-transparent text-[13px] shadow-none sm:w-48 sm:flex-none",
                 (canCreate || active?.can_manage || active?.can_delete) && "max-sm:rounded-r-none",
                 canCreate && "sm:rounded-r-none",
               )}
               aria-label={t("selectViewFor", { kind })}
             >
               <SelectValue placeholder={t("unsavedView")} />
+              {matching && (
+                <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
+                  {t(matching.capped ? "countCapped" : "count", { count: matching.count })}
+                </span>
+              )}
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="__default__">{t("unsavedView")}</SelectItem>

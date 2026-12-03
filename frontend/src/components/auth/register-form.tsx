@@ -17,6 +17,7 @@ import { LegalAnchor } from "@/components/legal/legal-anchor";
 import { ProviderSignIn } from "@/components/auth/provider-sign-in";
 import { AuthHeading } from "@/components/auth/auth-heading";
 import { Button, Input, Label } from "@/components/ui";
+import { AUTH_FIELD } from "@/components/auth/auth-field";
 import { useAuth } from "@/hooks";
 import { ApiError } from "@/lib/api-client";
 import { ROUTES } from "@/lib/constants";
@@ -146,7 +147,7 @@ export function RegisterForm() {
             onChange={(e) => setName(e.target.value)}
             disabled={isLoading}
             autoComplete="name"
-            className="md:h-9"
+            className={AUTH_FIELD}
           />
         </div>
 
@@ -165,7 +166,7 @@ export function RegisterForm() {
             required
             disabled={isLoading}
             autoComplete="email"
-            className="md:h-9"
+            className={AUTH_FIELD}
             aria-invalid={Boolean(emailTouched && email && !emailValid)}
           />
           {emailTouched && email && !emailValid && (
@@ -186,7 +187,7 @@ export function RegisterForm() {
             required
             disabled={isLoading}
             autoComplete="new-password"
-            className="md:h-9"
+            className={AUTH_FIELD}
             aria-invalid={Boolean(password && !passwordLongEnough)}
           />
           {password && (
@@ -234,7 +235,7 @@ export function RegisterForm() {
             required
             disabled={isLoading}
             autoComplete="new-password"
-            className="md:h-9"
+            className={AUTH_FIELD}
             aria-invalid={Boolean(confirmPassword && !passwordsMatch)}
           />
           {confirmPassword && !passwordsMatch && (
@@ -271,7 +272,7 @@ export function RegisterForm() {
       {/* The staged invitation travels with the provider too, as its httpOnly
           handle attached same-origin (#1414): an `invite_only` deployment otherwise
           refuses the button beside a form that accepts the same person. */}
-      <OAuthBlock label={t("orSignUpWith")} variant="signup" returnTo={returnTo} />
+      <OAuthBlock variant="signup" returnTo={returnTo} />
 
       {/* Fine print last, as it applies to every way of signing up above it. */}
       <p className="text-muted-foreground pt-2 text-xs leading-5">

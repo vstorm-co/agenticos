@@ -1320,8 +1320,7 @@
     "nameOptional": "Nom (facultatif)",
     "namePlaceholder": "Comment devons-nous vous appeler ?",
     "noAccount": "Vous n’avez pas de compte ?",
-    "orSignInWith": "ou connectez-vous avec",
-    "orSignUpWith": "ou inscrivez-vous avec",
+    "or": "ou",
     "password": "Mot de passe",
     "passwordMismatch": "Les mots de passe ne correspondent pas",
     "passwordMustBeAt": "Le mot de passe doit contenir au moins 8 caractères",
@@ -7685,7 +7684,14 @@
       "requestNewLink": "Demander un nouveau lien",
       "resetPassword": "Réinitialiser le mot de passe",
       "tryAgain": "réessayez",
-      "tagline": "Un seul endroit pour <b>construire</b>, <b>exécuter</b> et <b>gouverner</b> les agents IA de votre entreprise."
+      "tagline": "Un seul endroit pour <b>construire</b>, <b>exécuter</b> et <b>gouverner</b> les agents IA de votre entreprise.",
+      "panelTitle": "Des agents qui travaillent là où votre équipe travaille",
+      "panelEvents": {
+        "ticket": "#support · Nouveau ticket",
+        "invoice": "Facture synchronisée",
+        "reply": "Réponse rédigée",
+        "review": "PR relue"
+      }
     },
     "channelLink": {
       "connectThisAccount": "Connecter ce compte",
@@ -9044,7 +9050,9 @@
         "defaultSaved": "Vue par défaut enregistrée",
         "defaultHint": "Ouvrir cette vue par défaut pour toute personne ayant accès à la table. La vue enregistrée sera partagée.",
         "setDefault": "Définir par défaut",
-        "isDefault": "Vue par défaut"
+        "isDefault": "Vue par défaut",
+        "count": "{count, number}",
+        "countCapped": "{count, number}+"
       },
       "noDescription": "Aucune description pour l’instant.",
       "readOnly": "Lecture seule",
@@ -12237,6 +12245,15 @@
     "noteEdit": "Modifier la note",
     "noteActions": "Actions de la note",
     "toolbarTidy": "Ranger",
+    "zoomBarLabel": "Vue du canevas",
+    "zoomMenu": "Zoom, {percent}%",
+    "zoomPercent": "{percent}%",
+    "zoomIn": "Zoom avant",
+    "zoomOut": "Zoom arrière",
+    "zoomActual": "Zoomer à 100%",
+    "zoomFit": "Ajuster à la vue",
+    "toolPan": "Main : faire glisser déplace le canevas",
+    "toolSelect": "Sélection : faire glisser sélectionne des étapes",
     "toolbarShowMinimap": "Afficher la mini-carte",
     "toolbarHideMinimap": "Masquer la mini-carte",
     "toolbarSimpleSteps": "Afficher les étapes simplement",

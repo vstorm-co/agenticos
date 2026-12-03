@@ -48,7 +48,6 @@ export function ProviderSignIn({
         />
       ) : (
         <OAuthBlock
-          label={t("orSignInWith")}
           divider={false}
           returnTo={returnToForAttempt(search)}
           onDirectorySignIn={() => setDirectory(true)}

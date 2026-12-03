@@ -1,11 +1,9 @@
 "use client";
 
-import { BookOpen, Bot, MessagesSquare, ShieldCheck, Table2, Workflow } from "lucide-react";
-
+import { AuthPanel } from "@/components/auth/auth-panel";
 import { BrandMark } from "@/components/branding/brand-mark";
 import { useBranding } from "@/components/branding/branding-provider";
 import { useOnScreenKeyboard } from "@/hooks/use-on-screen-keyboard";
-import { useTranslations } from "next-intl";
 
 /**
  * Sign in, sign up, and the password and magic-link pages around them.
@@ -52,74 +50,5 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
 
       <AuthPanel />
     </div>
-  );
-}
-
-/** Where an agent's work reaches: the nodes drawn around the mark. */
-const NODES = [
-  { Icon: Bot, x: 50, y: 16 },
-  { Icon: BookOpen, x: 79, y: 33 },
-  { Icon: Workflow, x: 79, y: 67 },
-  { Icon: Table2, x: 50, y: 84 },
-  { Icon: MessagesSquare, x: 21, y: 67 },
-  { Icon: ShieldCheck, x: 21, y: 33 },
-] as const;
-
-/**
- * The panel beside the form: one mark joined to what an agent works with -
- * agents, knowledge, workflows, tables, channels and governance - over a soft
- * wash of the brand colour. Drawn from the theme's own tokens so it follows
- * light and dark, and an operator's brand hue, without a picture to swap.
- */
-function AuthPanel() {
-  const t = useTranslations("pages.auth");
-  return (
-    <aside aria-hidden className="hidden p-3 lg:block">
-      <div className="bg-muted/60 relative flex h-full flex-col items-center justify-center overflow-hidden rounded-3xl">
-        <div className="bg-brand/10 absolute -top-24 -left-24 size-[28rem] rounded-full blur-3xl" />
-        <div className="bg-brand/[0.07] absolute -right-32 -bottom-32 size-[32rem] rounded-full blur-3xl" />
-        <div className="bg-dots absolute inset-0" />
-
-        <div className="relative aspect-square w-[min(26rem,70%)]">
-          <svg
-            viewBox="0 0 100 100"
-            preserveAspectRatio="none"
-            className="text-foreground/15 absolute inset-0 size-full"
-          >
-            {NODES.map(({ x, y }) => (
-              <line
-                key={`${x}:${y}`}
-                x1="50"
-                y1="50"
-                x2={x}
-                y2={y}
-                stroke="currentColor"
-                strokeWidth="0.35"
-                strokeDasharray="1 1.4"
-                vectorEffect="non-scaling-stroke"
-              />
-            ))}
-          </svg>
-          <span className="bg-brand/10 absolute top-1/2 left-1/2 flex size-28 -translate-1/2 items-center justify-center rounded-[2rem]">
-            <span className="border-border bg-card shadow-card flex size-20 items-center justify-center rounded-3xl border">
-              <BrandMark size={40} />
-            </span>
-          </span>
-          {NODES.map(({ Icon, x, y }) => (
-            <span
-              key={`${x}:${y}`}
-              style={{ left: `${x}%`, top: `${y}%` }}
-              className="border-border bg-card text-foreground/70 shadow-card absolute flex size-11 -translate-1/2 items-center justify-center rounded-xl border"
-            >
-              <Icon className="size-[18px]" />
-            </span>
-          ))}
-        </div>
-
-        <p className="text-muted-foreground [&_b]:text-foreground relative mt-10 max-w-sm px-8 text-center text-sm leading-relaxed [&_b]:font-medium">
-          {t.rich("tagline", { b: (chunks) => <b>{chunks}</b> })}
-        </p>
-      </div>
-    </aside>
   );
 }

@@ -28,7 +28,7 @@ The `user` and `agent` column types reference one organization member or accessi
 
 **Document templates** in a Markdown field opens that column's reusable library. Save the current document, customize a starter, edit or delete named templates and choose a default. A selected default supplies new records automatically; editing it never rewrites existing documents. Each column holds up to 10 templates with at most 100,000 characters in total. Ordinary record properties stay above document bodies in the record panel.
 
-Selecting records shows a floating action bar without shifting the grid. The first column numbers the rows; in a table you can edit, a row's number turns into its checkbox when you point at the row, and every row shows its checkbox once one is ticked. The record opener stays pinned beside it, even in a horizontally scrolled table, and appears on hover on a desktop. Every record panel shows created and updated times and authors, with avatars. Side panels start in Preview; full-page documents start in Write.
+Selecting records shows a floating action bar without shifting the grid. The first column numbers the rows; in a table you can edit, a row's number turns into its checkbox when you point at the row, and every row shows its checkbox once one is ticked. The record opener stays pinned beside it, even in a horizontally scrolled table, and appears on hover on a desktop. Every record panel shows created and updated times and authors, with avatars. Side panels start in Preview; full-page documents start in Write. Every column heading carries its type's icon, the system columns' included, and the view picker shows how many records the view holds.
 
 ## External clients { #external-clients }
 
@@ -321,7 +321,7 @@ is required and has no default is marked `*` and must be filled before the recor
 written; any other column left empty takes its default. Clicking a cell edits it in
 place: Enter or clicking away saves it, Escape leaves it unchanged, and a yes/no that
 cannot be empty flips with one click. The arrow keys move between cells, and the
-expand button at the end of a row opens the whole record.
+expand button at the start of a row, beside its number, opens the whole record.
 
 The line under the grid adds records as you type: what you type goes into the first
 text column, and Enter creates the record and leaves the line ready for the next. A

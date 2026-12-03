@@ -1316,8 +1316,7 @@
     "nameOptional": "Naam (optioneel)",
     "namePlaceholder": "Hoe mogen we je noemen?",
     "noAccount": "Nog geen account?",
-    "orSignInWith": "of log in met",
-    "orSignUpWith": "of registreer met",
+    "or": "of",
     "password": "Wachtwoord",
     "passwordMismatch": "Wachtwoorden komen niet overeen",
     "passwordMustBeAt": "Wachtwoord moet minstens 8 tekens hebben",
@@ -7866,7 +7865,14 @@
       "requestNewLink": "Een nieuwe link aanvragen",
       "resetPassword": "Wachtwoord resetten",
       "tryAgain": "probeer het opnieuw",
-      "tagline": "Eén plek om de AI-agents van je bedrijf te <b>bouwen</b>, <b>draaien</b> en <b>beheren</b>."
+      "tagline": "Eén plek om de AI-agents van je bedrijf te <b>bouwen</b>, <b>draaien</b> en <b>beheren</b>.",
+      "panelTitle": "Agents die werken waar je team werkt",
+      "panelEvents": {
+        "ticket": "#support · Nieuw ticket",
+        "invoice": "Factuur gesynchroniseerd",
+        "reply": "Antwoord opgesteld",
+        "review": "PR beoordeeld"
+      }
     },
     "channelLink": {
       "connectThisAccount": "Dit account koppelen",
@@ -9230,7 +9236,9 @@
         "defaultSaved": "Standaardweergave opgeslagen",
         "defaultHint": "Open deze weergave standaard voor iedereen met toegang tot de tabel. De opgeslagen weergave wordt gedeeld.",
         "setDefault": "Als standaard instellen",
-        "isDefault": "Standaardweergave"
+        "isDefault": "Standaardweergave",
+        "count": "{count, number}",
+        "countCapped": "{count, number}+"
       },
       "noDescription": "Nog geen beschrijving.",
       "readOnly": "Alleen lezen",
@@ -12551,6 +12559,15 @@
     "noteEdit": "Notitie bewerken",
     "noteActions": "Acties voor notitie",
     "toolbarTidy": "Opruimen",
+    "zoomBarLabel": "Canvasweergave",
+    "zoomMenu": "Zoom, {percent}%",
+    "zoomPercent": "{percent}%",
+    "zoomIn": "Inzoomen",
+    "zoomOut": "Uitzoomen",
+    "zoomActual": "Zoomen naar 100%",
+    "zoomFit": "Passend in beeld",
+    "toolPan": "Hand: slepen verschuift het canvas",
+    "toolSelect": "Selecteren: slepen selecteert stappen",
     "toolbarShowMinimap": "De minimap tonen",
     "toolbarHideMinimap": "De minimap verbergen",
     "toolbarSimpleSteps": "Stappen eenvoudig tonen",

@@ -7,6 +7,7 @@ import { ArrowLeft } from "lucide-react";
 
 import { usePublicConfig } from "@/components/public-config/public-config-provider";
 import { Button, Input, Label } from "@/components/ui";
+import { AUTH_FIELD } from "@/components/auth/auth-field";
 import { useAuth } from "@/hooks";
 import { ApiError } from "@/lib/api-client";
 import { credentialsRejected, getErrorMessage, isTimeout } from "@/lib/api-error";
@@ -91,7 +92,7 @@ export function DirectoryLoginForm({
           autoComplete="username"
           autoCapitalize="none"
           spellCheck={false}
-          className="md:h-9"
+          className={AUTH_FIELD}
         />
       </div>
 
@@ -114,7 +115,7 @@ export function DirectoryLoginForm({
           required
           disabled={isLoading}
           autoComplete="current-password"
-          className="md:h-9"
+          className={AUTH_FIELD}
         />
       </div>
 

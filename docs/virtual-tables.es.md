@@ -1,5 +1,5 @@
 ---
-source_sha: "5ae8539d4486"
+source_sha: "237935d80e5f"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -33,7 +33,7 @@ Los tipos de columna `user` y `agent` hacen referencia a un miembro de la organi
 
 **Plantillas de documentos** en un campo Markdown abre la biblioteca de esa columna. Guarda el documento actual, personaliza una plantilla inicial, edita o elimina plantillas con nombre y elige una predeterminada. Esta completa automáticamente los registros nuevos; editarla no reescribe los documentos existentes. Cada columna admite hasta 10 plantillas con un total de 100.000 caracteres. Las propiedades normales del registro aparecen encima del contenido de los documentos en el panel del registro.
 
-Seleccionar registros muestra una barra de acciones flotante sin desplazar la cuadrícula. La primera columna numera las filas; en una tabla que puedes editar, el número de una fila se convierte en su casilla al señalar la fila, y en cuanto marcas una, todas las filas muestran la suya. El botón para abrir el registro permanece junto a ella, incluso al desplazar horizontalmente la tabla, y en el escritorio aparece al pasar el puntero. Todos los paneles de registros muestran las fechas y los autores de creación y actualización, con avatares. Los paneles laterales empiezan en Preview y los documentos a página completa en Write.
+Seleccionar registros muestra una barra de acciones flotante sin desplazar la cuadrícula. La primera columna numera las filas; en una tabla que puedes editar, el número de una fila se convierte en su casilla al señalar la fila, y en cuanto marcas una, todas las filas muestran la suya. El botón para abrir el registro permanece junto a ella, incluso al desplazar horizontalmente la tabla, y en el escritorio aparece al pasar el puntero. Todos los paneles de registros muestran las fechas y los autores de creación y actualización, con avatares. Los paneles laterales empiezan en Preview y los documentos a página completa en Write. Cada encabezado de columna lleva el icono de su tipo, también las columnas del sistema, y el selector de vistas muestra cuántos registros contiene la vista.
 
 ## Clientes externos { #external-clients }
 
@@ -334,8 +334,8 @@ columna obligatoria sin valor predeterminado lleva la marca `*` y hay que rellen
 antes de escribir el registro; cualquier otra columna vacía toma su valor
 predeterminado. Al hacer clic en una celda se edita en su sitio: Enter o hacer clic
 fuera la guarda, Escape la deja sin cambios, y un sí/no que no puede quedar vacío
-cambia con un clic. Las flechas mueven entre celdas, y el botón de expandir al final de
-una fila abre el registro entero.
+cambia con un clic. Las flechas mueven entre celdas, y el botón de expandir al principio de
+una fila, junto a su número, abre el registro entero.
 
 La línea bajo la cuadrícula añade registros mientras escribes: lo que escribes va a la
 primera columna de texto, y Enter crea el registro y deja la línea lista para el

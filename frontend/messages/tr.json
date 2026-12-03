@@ -107,8 +107,7 @@
     "nameOptional": "Ad (isteğe bağlı)",
     "namePlaceholder": "Size nasıl hitap edelim?",
     "noAccount": "Hesabınız yok mu?",
-    "orSignInWith": "veya şu hesapla giriş yapın",
-    "orSignUpWith": "veya şu hesapla kaydolun",
+    "or": "veya",
     "password": "Şifre",
     "passwordMismatch": "Şifreler eşleşmiyor",
     "passwordMustBeAt": "Şifre en az 8 karakter olmalı",
@@ -1674,6 +1673,15 @@
     "noteEdit": "Notu düzenle",
     "noteActions": "Not işlemleri",
     "toolbarTidy": "Düzeni toparla",
+    "zoomBarLabel": "Tuval görünümü",
+    "zoomMenu": "Yakınlaştırma, %{percent}",
+    "zoomPercent": "%{percent}",
+    "zoomIn": "Yakınlaştır",
+    "zoomOut": "Uzaklaştır",
+    "zoomActual": "%100'e yakınlaştır",
+    "zoomFit": "Görünüme sığdır",
+    "toolPan": "El: sürükleyerek tuvali kaydırın",
+    "toolSelect": "Seç: sürükleyerek adımları seçin",
     "toolbarShowMinimap": "Küçük haritayı göster",
     "toolbarHideMinimap": "Küçük haritayı gizle",
     "toolbarSimpleSteps": "Adımları sade göster",
@@ -2691,7 +2699,14 @@
       "requestNewLink": "Yeni bağlantı iste",
       "resetPassword": "Parolayı sıfırla",
       "tryAgain": "yeniden dene",
-      "tagline": "Şirketinizin AI agentlarını <b>oluşturun</b>, <b>çalıştırın</b> ve <b>yönetin</b>; hepsi tek yerde."
+      "tagline": "Şirketinizin AI agentlarını <b>oluşturun</b>, <b>çalıştırın</b> ve <b>yönetin</b>; hepsi tek yerde.",
+      "panelTitle": "Ekibinizin çalıştığı yerde çalışan agentlar",
+      "panelEvents": {
+        "ticket": "#support · Yeni talep",
+        "invoice": "Fatura eşitlendi",
+        "reply": "Yanıt taslağı hazır",
+        "review": "PR incelendi"
+      }
     },
     "channelLink": {
       "connectThisAccount": "Bu hesabı bağla",
@@ -3719,7 +3734,9 @@
         "defaultSaved": "Varsayılan görünüm kaydedildi",
         "defaultHint": "Tabloya erişimi olan herkes için bu görünümü varsayılan yap. Kayıtlı görünüm paylaşılacaktır.",
         "setDefault": "Varsayılan yap",
-        "isDefault": "Varsayılan görünüm"
+        "isDefault": "Varsayılan görünüm",
+        "count": "{count, number}",
+        "countCapped": "{count, number}+"
       },
       "noDescription": "Henüz açıklama yok.",
       "readOnly": "Salt okunur",

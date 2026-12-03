@@ -618,6 +618,7 @@ export default function TableDetailPage({ params }: { params: Promise<{ id: stri
                 setTab(next);
               }}
               canCreate={canEdit}
+              matching={matching}
               onCreate={async (name, visibility) => {
                 const created = await createView.mutateAsync({
                   name,

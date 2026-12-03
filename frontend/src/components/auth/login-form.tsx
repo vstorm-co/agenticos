@@ -16,6 +16,7 @@ import { ProviderSignIn } from "@/components/auth/provider-sign-in";
 import { MfaChallengeForm } from "@/components/auth/mfa-challenge-form";
 import { AuthHeading } from "@/components/auth/auth-heading";
 import { Button, Input, Label } from "@/components/ui";
+import { AUTH_FIELD } from "@/components/auth/auth-field";
 import { useAuth } from "@/hooks";
 import { ApiError } from "@/lib/api-client";
 import { credentialsRejected, getErrorMessage, isTimeout } from "@/lib/api-error";
@@ -143,7 +144,7 @@ export function LoginForm() {
               required
               disabled={isLoading}
               autoComplete="email"
-              className="md:h-9"
+              className={AUTH_FIELD}
               aria-invalid={Boolean(emailTouched && email && !emailValid)}
               aria-describedby={emailTouched && email && !emailValid ? emailErrorId : undefined}
             />
@@ -182,7 +183,7 @@ export function LoginForm() {
               required
               disabled={isLoading}
               autoComplete="current-password"
-              className="md:h-9"
+              className={AUTH_FIELD}
             />
           </div>
 
@@ -216,7 +217,6 @@ export function LoginForm() {
 
       {!directory && (
         <OAuthBlock
-          label={t("orSignInWith")}
           returnTo={returnToForAttempt(search)}
           onDirectorySignIn={() => setDirectory(true)}
         />

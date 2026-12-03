@@ -1,5 +1,5 @@
 ---
-source_sha: "d28fbee8746c"
+source_sha: "a270a6c47244"
 ---
 
 # Der Code der Konsole { #the-consoles-code }
@@ -33,7 +33,7 @@ Aktionsschaltflächen nutzen neutrale `action`-Tokens, unabhängig von den
 `primary`-Tokens für aktivierte Steuerelemente und Badges. Fokus und
 Eingabefeldränder bleiben sichtbar.
 
-Formularfelder stammen aus `components/ui`: `Input`, `Textarea`, `SelectTrigger`, `NativeSelect`, `Button`, `Checkbox` und `Switch`. Eigene Combobox-Auslöser verwenden `control-styles.ts`. Gefüllte Flächen, weiche 2px-Ränder, Tastaturfokus sowie Fehler- und deaktivierte Zustände folgen dem aktiven Stil; Seiten-Stylesheets dürfen nicht alle untergeordneten Eingabefelder überschreiben. Standardfelder und Aktionen sind auf dem Desktop 40px hoch, mit ausdrücklich kompakten/großen Varianten und 44px-Touch-Zielen. Anmeldung und Registrierung beachten das gewählte Theme und den Stil. Die Komponentengalerie im Entwicklungsmodus zeigt alle fünf Stile in Hell und Dunkel.
+Formularfelder stammen aus `components/ui`: `Input`, `Textarea`, `SelectTrigger`, `NativeSelect`, `Button`, `Checkbox` und `Switch`. Eigene Combobox-Auslöser verwenden `control-styles.ts`. Gefüllte Flächen, weiche 2px-Ränder, Tastaturfokus sowie Fehler- und deaktivierte Zustände folgen dem aktiven Stil; Seiten-Stylesheets dürfen nicht alle untergeordneten Eingabefelder überschreiben. Standardfelder und Aktionen sind auf dem Desktop 40px hoch, mit ausdrücklich kompakten/großen Varianten und 44px-Touch-Zielen. Anmeldung und Registrierung beachten das gewählte Theme und den Stil; ihre Felder nehmen `AUTH_FIELD` aus `components/auth/auth-field.ts`, die Fläche der Seite mit heller Kante, denn diese Seiten sind eine Fläche, und ein gefülltes Feld wirkte schwerer als das Formular. Die Komponentengalerie im Entwicklungsmodus zeigt alle fünf Stile in Hell und Dunkel.
 
 Personen und Organisationen verwenden `EntityAvatar`: Fotos werden kreisförmig
 zugeschnitten; Initialen auf einer stabilen Farbe dienen als Ersatz. Agenten

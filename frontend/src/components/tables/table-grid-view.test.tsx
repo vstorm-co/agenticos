@@ -95,6 +95,13 @@ describe("TableGridView", () => {
     expect(screen.getByRole("columnheader", { name: "Last updated" })).toBeVisible();
   });
 
+  it("heads every column with its type's icon, system columns included", () => {
+    renderEditable({ columns: [...columns, ...TABLE_SYSTEM_COLUMNS] });
+    // A heading per column: the gutter's has a checkbox and no icon of its own.
+    const headings = screen.getAllByRole("columnheader").slice(1);
+    for (const heading of headings) expect(heading.querySelector("svg")).not.toBeNull();
+  });
+
   it("opens a Markdown cell in the record panel instead of squeezing its editor into a row", async () => {
     const rich: ColumnDef = { ...columns[0]!, type: "rich_text", label: "Notes" };
     const props = renderEditable({ columns: [rich] });

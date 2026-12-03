@@ -1239,8 +1239,7 @@
     "nameOptional": "Tên (tuỳ chọn)",
     "namePlaceholder": "Chúng tôi nên gọi bạn là gì?",
     "noAccount": "Chưa có tài khoản?",
-    "orSignInWith": "hoặc đăng nhập bằng",
-    "orSignUpWith": "hoặc đăng ký bằng",
+    "or": "hoặc",
     "password": "Mật khẩu",
     "passwordMismatch": "Mật khẩu không khớp",
     "passwordMustBeAt": "Mật khẩu phải có ít nhất 8 ký tự",
@@ -7943,7 +7942,14 @@
       "requestNewLink": "Yêu cầu liên kết mới",
       "resetPassword": "Đặt lại mật khẩu",
       "tryAgain": "thử lại",
-      "tagline": "Một nơi để <b>xây dựng</b>, <b>vận hành</b> và <b>quản trị</b> các agent AI của công ty bạn."
+      "tagline": "Một nơi để <b>xây dựng</b>, <b>vận hành</b> và <b>quản trị</b> các agent AI của công ty bạn.",
+      "panelTitle": "Các agent làm việc ngay nơi đội của bạn làm việc",
+      "panelEvents": {
+        "ticket": "#support · Yêu cầu mới",
+        "invoice": "Đã đồng bộ hóa đơn",
+        "reply": "Đã soạn thư trả lời",
+        "review": "Đã review PR"
+      }
     },
     "channelLink": {
       "connectThisAccount": "Kết nối tài khoản này",
@@ -9307,7 +9313,9 @@
         "defaultSaved": "Đã lưu chế độ xem mặc định",
         "defaultHint": "Mở chế độ xem này theo mặc định cho mọi người có quyền truy cập bảng. Chế độ xem đã lưu sẽ được chia sẻ.",
         "setDefault": "Đặt làm mặc định",
-        "isDefault": "Chế độ xem mặc định"
+        "isDefault": "Chế độ xem mặc định",
+        "count": "{count, number}",
+        "countCapped": "{count, number}+"
       },
       "noDescription": "Chưa có mô tả.",
       "readOnly": "Chỉ đọc",
@@ -12627,6 +12635,15 @@
     "noteEdit": "Sửa ghi chú",
     "noteActions": "Thao tác ghi chú",
     "toolbarTidy": "Sắp xếp gọn",
+    "zoomBarLabel": "Chế độ xem khung vẽ",
+    "zoomMenu": "Thu phóng, {percent}%",
+    "zoomPercent": "{percent}%",
+    "zoomIn": "Phóng to",
+    "zoomOut": "Thu nhỏ",
+    "zoomActual": "Thu phóng 100%",
+    "zoomFit": "Vừa khung nhìn",
+    "toolPan": "Bàn tay: kéo để di chuyển khung vẽ",
+    "toolSelect": "Chọn: kéo để chọn các bước",
     "toolbarShowMinimap": "Hiện bản đồ thu nhỏ",
     "toolbarHideMinimap": "Ẩn bản đồ thu nhỏ",
     "toolbarSimpleSteps": "Hiện bước dạng đơn giản",
