@@ -314,6 +314,31 @@ class AuthorityChecked(WrapperToolset[Any]):
 
 
 @dataclass
+class UsableChecked(WrapperToolset[Any]):
+    """Refuse a tool call once its connection is switched off or archived.
+
+    A run builds its toolsets once, so without this a run already in progress
+    keeps the server's URL and credentials after an administrator turns the
+    connection off. `usable` is read before every call and never cached, so a
+    disable or an archive stops the next call, not the next run.
+    """
+
+    server: str
+    usable: Callable[[], Awaitable[bool]]
+
+    async def call_tool(
+        self, name: str, tool_args: dict[str, Any], ctx: RunContext[Any], tool: ToolsetTool[Any]
+    ) -> Any:
+        if not await self.usable():
+            raise ToolFailed(
+                f"The {self.server} MCP connection was switched off or archived during this "
+                "run, so this request was not sent. Its tools stay unavailable until it is "
+                "turned back on or restored. Do not retry it."
+            )
+        return await super().call_tool(name, tool_args, ctx, tool)
+
+
+@dataclass
 class SourceStamped(WrapperToolset[Any]):
     """Stamp raw tool identity before prefixing/fitting, from trusted connection state."""
 

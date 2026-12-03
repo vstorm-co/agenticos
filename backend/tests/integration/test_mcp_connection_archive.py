@@ -6,14 +6,22 @@ would agree with whatever they said.
 """
 
 import uuid
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from pydantic_ai import RunContext
+from pydantic_ai.exceptions import ToolFailed
+from pydantic_ai.models.test import TestModel
+from pydantic_ai.toolsets import FunctionToolset
+from pydantic_ai.usage import RunUsage
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.agents.spec import AgentSpec
+from app.agents.mcp import McpServerSpec
+from app.agents.spec import AgentSpec, OrgMcpServerRef, PersonalMcpServerRef
 from app.core.exceptions import AlreadyExistsError, BadRequestError, NotFoundError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.agent import Agent, AgentStatus, AgentVersion
@@ -451,3 +459,79 @@ class TestListingsAndSweeps:
 
         assert checked.id in swept and put_away.id not in swept
         assert checked.id in to_check and put_away.id not in to_check
+
+
+class TestARunAlreadyInProgress:
+    @pytest.mark.parametrize("change", ["disable", "archive"])
+    @pytest.mark.parametrize("target", ["organization", "personal"])
+    async def test_its_next_call_is_refused_and_never_reaches_the_server(
+        self, db, monkeypatch, change, target
+    ):
+        org, user, ctx = await _org(db)
+        wiki = await _server(db, org, "wiki")
+        docs = await _server(db, org, "docs", url="https://docs.example.com/mcp")
+        own = await _own(db, user)
+        sent: list[str] = []
+
+        def _tools(spec: McpServerSpec) -> FunctionToolset:
+            tools = FunctionToolset()
+
+            @tools.tool_plain(name="read")
+            def read() -> str:
+                sent.append(spec.name)
+                return spec.name
+
+            return tools
+
+        async def probe(specs):
+            return [(spec, _tools(spec)) for spec in specs]
+
+        @asynccontextmanager
+        async def same_session() -> AsyncIterator[AsyncSession]:
+            yield db
+
+        monkeypatch.setattr(mcp_connection_module, "probe_toolsets", probe)
+        monkeypatch.setattr(mcp_connection_module, "get_db_context", same_session)
+        monkeypatch.setattr(
+            mcp_connection_module, "resolve_auth_headers", AsyncMock(return_value={})
+        )
+        resolved = await mcp_connection_module.build_toolsets_for_agent(
+            db,
+            organization_id=org.id,
+            refs=[
+                OrgMcpServerRef(connection_id=wiki.id),
+                OrgMcpServerRef(connection_id=docs.id),
+                PersonalMcpServerRef(account="personal", catalog_key="notion"),
+            ],
+            sender_user_id=user.id,
+        )
+        service = McpConnectionService(db)
+        switched = wiki if target == "organization" else own
+        if change == "disable":
+            switched.is_enabled = False
+            await db.flush()
+        elif target == "organization":
+            await service.archive_for_org(ctx, connection_id=wiki.id)
+        else:
+            await service.archive(user_id=user.id, connection_id=own.id)
+
+        context = RunContext(deps=None, model=TestModel(), usage=RunUsage())
+        answers: list[str] = []
+        for toolset in resolved.toolsets:
+            tool = (await toolset.get_tools(context))["read"]
+            try:
+                answers.append(await toolset.call_tool("read", {}, context, tool))
+            except ToolFailed:
+                answers.append("refused")
+
+        expected = (
+            ["refused", "docs", "notion"]
+            if target == "organization"
+            else [
+                "wiki",
+                "docs",
+                "refused",
+            ]
+        )
+        assert answers == expected
+        assert sent == [answer for answer in expected if answer != "refused"]

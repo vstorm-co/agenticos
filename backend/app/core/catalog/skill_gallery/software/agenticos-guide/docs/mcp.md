@@ -547,7 +547,9 @@ a new path on the same host keeps it.
 **A disabled connection hands out no tokens anywhere.** The agent tool path skips
 it, and the trigger portals do too — a caller who kept a trigger's `connection_id`
 cannot keep enumerating repositories or registering hooks with a credential an
-administrator switched off.
+administrator switched off. A run already in progress reads the connection again
+before each of its tool calls: once it is disabled or archived, the next call
+fails as a tool error and nothing is sent to the server.
 
 **Deleting a connection releases what was registered through it.** Any
 [event trigger](https://vstorm-co.github.io/agenticos/triggers/) whose provider webhook was auto-registered with this

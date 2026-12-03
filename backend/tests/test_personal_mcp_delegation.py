@@ -374,6 +374,12 @@ async def test_external_runs_attach_live_account_checks_to_the_resolved_connecti
             "app.services.mcp_connection.mcp_connection_repo.get_by_id",
             new=AsyncMock(side_effect=lambda db, identifier: found.get(identifier)),
         ),
+        patch(
+            "app.services.mcp_connection.mcp_connection_repo.is_usable",
+            new=AsyncMock(
+                side_effect=lambda db, identifier: identifier in found and found[identifier].usable
+            ),
+        ),
     ):
         resolved = await build_toolsets_for_agent(
             MagicMock(),

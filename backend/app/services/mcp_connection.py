@@ -57,6 +57,7 @@ from app.agents.mcp import (
     McpSourceIdentity,
     McpToolInfo,
     ToolOrigins,
+    UsableChecked,
     fitted_tool_name,
     platform_spec,
     prefix_collisions,
@@ -3545,7 +3546,9 @@ async def build_toolsets_for_agent(
         )
     toolsets: list[Any] = []
     for spec, toolset in attached:
-        guarded = _guarded(toolset, spec, binding=bindings[id(spec)], taken=taken_names)
+        guarded = _usable_checked(
+            _guarded(toolset, spec, binding=bindings[id(spec)], taken=taken_names), spec
+        )
         if (recheck_sources or spec.recheck_source) and spec.source_connection_id is not None:
             guarded = AuthorityChecked(
                 wrapped=guarded,
@@ -3651,6 +3654,22 @@ def _delegated_source_check(
                     )
 
     return check
+
+
+def _usable_checked(toolset: Any, spec: McpServerSpec) -> Any:
+    """`toolset`, refusing each call once the connection it reaches is off or archived.
+
+    The platform's own server has no connection row and is returned as it is.
+    """
+    connection_id = spec.source_connection_id
+    if connection_id is None:
+        return toolset
+
+    async def usable() -> bool:
+        async with get_db_context() as db:
+            return await mcp_connection_repo.is_usable(db, connection_id)
+
+    return UsableChecked(wrapped=toolset, server=spec.name, usable=usable)
 
 
 def _guarded(
@@ -3948,8 +3967,9 @@ async def connect_personal_toolset(
     ((spec, toolset),) = await probe_toolsets([own[0].spec])
     if toolset is None:
         return "unreachable"
-    return _guarded(
-        toolset, spec, binding=f"each person's own {ref.catalog_key}", taken=taken_names
+    return _usable_checked(
+        _guarded(toolset, spec, binding=f"each person's own {ref.catalog_key}", taken=taken_names),
+        spec,
     )
 
 
