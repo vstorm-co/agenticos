@@ -1,5 +1,5 @@
 ---
-source_sha: "bf433d2f0c3b"
+source_sha: "97fbbc246df1"
 ---
 
 # Configuración { #configuration }
@@ -416,15 +416,11 @@ redis-py.
     Ninguno de los dos drivers consulta el almacén de confianza del contenedor, y
     la imagen se ejecuta como un usuario no root sin un entrypoint que pudiera
     reconstruirlo. asyncpg y libpq leen ambos el archivo de CA que nombra
-    `PGSSLROOTCERT`: `verify-ca` y `verify-full` fallan sin él, porque asyncpg
-    busca entonces `~/.postgresql/root.crt` y no encuentra nada. redis-py confía
-    en el bundle al que apunte OpenSSL, que `SSL_CERT_FILE` sobrescribe.
-
-    Apunta `PGSSLROOTCERT` solo a la CA, y `SSL_CERT_FILE` a un bundle que
-    contenga la CA junto a las raíces públicas. Los clientes HTTP del backend
-    también leen esa variable, y un archivo con solo tu CA deja al despliegue sin
-    acceso a todos los providers de modelos alojados; [Confiar en una CA
-    privada](#trusting-a-private-ca) explica cómo construir el bundle.
+    `PGSSLROOTCERT`; redis-py confía en el bundle al que apunte OpenSSL, que
+    `SSL_CERT_FILE` sobrescribe. Apunta `PGSSLROOTCERT` a la CA y `SSL_CERT_FILE`
+    a un bundle que contenga también las raíces públicas (consulta [CA
+    propia](#custom-ca)): `verify-ca` y `verify-full` fallan sin la primera,
+    porque asyncpg busca entonces `~/.postgresql/root.crt` y no encuentra nada.
 
 !!! note "Todo servicio que abra una conexión a un almacén necesita el cambio"
 
@@ -447,7 +443,6 @@ x-managed: &managed
     SSL_CERT_FILE: /run/tls/ca-bundle.pem
   volumes:
     - ./ca/managed-ca.crt:/run/tls/managed-ca.crt:ro
-    # The public roots plus managed-ca.crt - see "Trusting a private CA".
     - ./ca/ca-bundle.pem:/run/tls/ca-bundle.pem:ro
 
 services:
@@ -461,133 +456,15 @@ doctor` muestra a qué almacén llegó realmente cada conexión y si iba cifrada
 (`postgres: tls=on/off`, `redis: tls=on/off`, a partir de `pg_stat_ssl` y del
 esquema de la URL).
 
-## Confiar en una CA privada { #trusting-a-private-ca }
+## CA propia { #custom-ca }
 
-Un servidor de modelos, un servidor MCP, un proveedor de inicio de sesión único
-(SSO) o un relay de correo de tu propia red presenta a menudo un certificado
-emitido por la autoridad de certificación propia de tu organización. El backend
-rechaza esas conexiones hasta que confía en esa CA. En la consola se ve como una
-lista de modelos que sigue vacía, o un run que falla con `ModelConnectionError`;
-el log del servidor da el motivo, `CERTIFICATE_VERIFY_FAILED`.
-
-La mayoría de las conexiones del backend toman su confianza del único archivo que
-nombra `SSL_CERT_FILE`: los providers de modelos compatibles con las API de OpenAI
-y Anthropic y las listas de modelos del Builder, las conexiones MCP, el inicio de
-sesión con OIDC, los pasos HTTP de los workflows, Redis y SMTP. Fíjala en `app` y
-`worker`, los dos servicios que hacen esas llamadas. Las conexiones que leen un
-ajuste propio aparecen [más abajo](#connections-that-read-a-ca-setting-of-their-own).
-
-!!! warning "El archivo sustituye a las raíces públicas en vez de sumarse a ellas"
-
-    Con `SSL_CERT_FILE` fijada, esos clientes confían en lo que hay en el archivo
-    y en nada más. Un archivo con solo tu CA deja al despliegue sin acceso a todos
-    los providers de modelos alojados y a todos los servidores MCP públicos, así
-    que tiene que ser un bundle: las raíces públicas y tu CA juntas.
-
-Construye el bundle a partir de las raíces públicas de la propia imagen mientras
-el stack está en marcha, y añade después tu CA y cualquier certificado intermedio
-que tus servidores no envíen. Los comandos usan los archivos de producción de
-[Despliega en un servidor](deploy.md); usa los que uses para desplegar.
-
-```bash
-mkdir -p ca
-docker compose --env-file backend/.env -f docker-compose-prod.yml \
-  exec -T app cat /etc/ssl/certs/ca-certificates.crt > ca/ca-bundle.pem
-cat your-root-ca.pem >> ca/ca-bundle.pem
-chmod 644 ca/ca-bundle.pem
-```
-
-Los contenedores se ejecutan con el uid 1000, así que ese usuario tiene que poder
-leer el archivo. Un proxy que inspecciona TLS vuelve a firmar los sitios públicos
-con una CA propia; añade esa CA al mismo bundle.
-
-Monta el bundle y apunta `SSL_CERT_FILE` a él en un archivo de override que llegue
-a los dos servicios:
-
-```yaml
-# docker-compose.ca.yml - trust a private CA. Add it after the files you deploy with:
-# docker compose --env-file backend/.env -f docker-compose-prod.yml -f docker-compose.ca.yml up -d
-x-private-ca: &private-ca
-  environment:
-    SSL_CERT_FILE: /run/tls/ca-bundle.pem
-  volumes:
-    - ./ca/ca-bundle.pem:/run/tls/ca-bundle.pem:ro
-
-services:
-  app: *private-ca
-  worker: *private-ca
-```
-
-Deja la variable en el override y no en `backend/.env`: otros servicios cargan ese
-archivo y no reciben el montaje. En una máquina con SELinux en modo enforcing,
-añade `z` a las opciones del montaje (`:ro,z`) para que los dos contenedores
-puedan leer el archivo.
-
-!!! danger "Una ruta que no es un archivo legible rompe todas las llamadas HTTPS"
-
-    Cuando `SSL_CERT_FILE` nombra un archivo que no existe —o un directorio, que es
-    lo que crea Docker cuando falta el origen de un bind mount—, no se puede
-    construir ningún cliente HTTPS en ese contenedor, no solo los que hablan con
-    tus servidores. Comprueba el montaje con `ls -l /run/tls/ca-bundle.pem` en los
-    contenedores `app` y `worker` antes de confiar en él.
-
-Después comprueba que los dos servicios aceptan el certificado de tu servidor.
-Cualquier estado HTTP, `401` incluido, significa que el handshake ha funcionado.
-`httpx` y `httpx2` son las dos bibliotecas HTTP del backend, y las dos tienen que
-responder:
-
-```bash
-docker compose --env-file backend/.env -f docker-compose-prod.yml -f docker-compose.ca.yml \
-  exec -T app python -c '
-import httpx, httpx2
-url = "https://llm.internal.example.com/v1/models"
-for lib in (httpx, httpx2):
-    try:
-        print(lib.__name__, "HTTP", lib.get(url, timeout=10).status_code)
-    except Exception as exc:
-        print(lib.__name__, type(exc).__name__, exc)
-'
-```
-
-Vuelve a ejecutarlo con `worker` en lugar de `app`.
-
-### Comprobaciones estrictas de certificados { #strict-certificate-checks }
-
-Python 3.13 y posteriores comprueban una CA de `SSL_CERT_FILE` con las reglas
-X.509 estrictas de OpenSSL, y el Python de la imagen es uno de ellos. Una cadena
-que pasa un `openssl verify` normal puede ser rechazada igualmente; lo típico es
-un certificado de servidor sin Authority Key Identifier, o una CA cuyas basic
-constraints no están marcadas como críticas. El error nombra lo que falta, por
-ejemplo `Missing Authority Key Identifier`. Comprueba un certificado antes de
-desplegarlo, añadiendo `-untrusted` con cada intermedio:
-
-```bash
-openssl verify -x509_strict -CAfile your-root-ca.pem server.pem
-```
-
-Ningún ajuste relaja estas comprobaciones. Si el comando falla, vuelve a emitir el
-certificado con las extensiones que nombra.
-
-### Conexiones que leen su propio ajuste de CA { #connections-that-read-a-ca-setting-of-their-own }
-
-Estas conexiones no pasan por los clientes de arriba:
-
-| Conexión | Ajuste |
-|---|---|
-| Postgres con `verify-ca` o `verify-full` | `PGSSLROOTCERT`: consulta [Conexiones cifradas (TLS)](#encrypted-connections-tls) |
-| Almacenamiento de archivos y fuentes en S3 o MinIO, AWS Bedrock | `AWS_CA_BUNDLE` |
-| Fuentes de conocimiento en Git | `GIT_SSL_CAINFO` |
-| Tokens de cuentas de servicio de Google (sincronización de Drive, Vertex AI) | `REQUESTS_CA_BUNDLE` |
-| Inicio de sesión con el directorio (LDAP) | `LDAP_CA_CERT_FILE`: consulta [Inicio de sesión con el directorio (LDAP)](#directory-sign-in-ldap) |
-| Archivos del proyecto en vivo en la sandbox | `SANDBOXD_FILESYSTEM_CA_BUNDLE`, fijado en sandboxd: consulta [Proyectos](projects.md#private-skill-workbook) |
-
-Apunta `AWS_CA_BUNDLE`, `GIT_SSL_CAINFO` y `REQUESTS_CA_BUNDLE` al mismo bundle, en
-el mismo override que `SSL_CERT_FILE`. Las sesiones de sandbox y el navegador
-gestionado que usan los agents se ejecutan en contenedores propios, con sus
-propios almacenes de confianza, y ninguno de estos ajustes llega a ellos.
-
-En Kubernetes, el chart de Helm monta el bundle y fija `SSL_CERT_FILE` en cada pod
-del backend: consulta [Preparar servicios externos](kubernetes.md#prepare-external-services).
+El backend se ejecuta en contenedores que no ven el almacén de confianza del host,
+así que las conexiones a un servidor de modelos o a cualquier otro endpoint cuyo
+certificado emita tu propia CA fallan con `CERTIFICATE_VERIFY_FAILED`. Monta un
+bundle PEM en `app` y `worker` y apunta `SSL_CERT_FILE` a su ruta: los clientes HTTP
+del backend y Redis leen de ese archivo las CA en las que confían. Sustituye a la
+lista por defecto en vez de sumarse a ella, así que el bundle debe contener también
+las raíces públicas, no solo tu CA.
 
 ## Correo (SMTP) { #email-smtp }
 

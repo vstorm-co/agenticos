@@ -1,5 +1,5 @@
 ---
-source_sha: "6a12b9c099d3"
+source_sha: "f2aed7ebed0e"
 ---
 
 # Wdrożenie na serwer { #deploy-to-a-server }
@@ -530,10 +530,6 @@ konto. Wpisuj tylko usługi, które same sprawdzają swoje poświadczenie.
 `agenticos cmd doctor` pokazuje listę w wierszu `private network`. Kończy się
 błędem, gdy wpisany zakres obejmuje bazę danych albo Redis, i ostrzega przed
 zakresem szerszym niż /16 (IPv4) albo /48 (IPv6).
-
-Usługa, której certyfikat pochodzi z własnego CA Twojej organizacji — serwer
-modeli, serwer MCP, serwer Gita — wymaga też, żeby wdrożenie ufało temu CA: zobacz
-[Zaufanie do prywatnego CA](configuration.md#trusting-a-private-ca).
 
 ### Włączanie sandboksa { #turning-the-sandbox-on }
 

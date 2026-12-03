@@ -81,11 +81,6 @@ key with `trust.sslCaKey`; this sets `SSL_CERT_FILE`. Keep public roots in that
 bundle if model providers use public certificates. Other SDK CA settings, such as
 `AWS_CA_BUNDLE`, can reference the same mount through `extraEnv`.
 
-The same bundle is how the backend trusts a model server, an MCP server or any
-other endpoint signed by your own CA. [Trusting a private
-CA](configuration.md#trusting-a-private-ca) shows how to build it, the strict
-checks it is held to and the connections that read a CA setting of their own.
-
 ## Install
 
 Use the chart from the repository tag for the release you deploy. Create an

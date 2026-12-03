@@ -1,5 +1,5 @@
 ---
-source_sha: "212b457ce01d"
+source_sha: "51712be94fdc"
 ---
 
 # Desplegar en Kubernetes { #deploy-on-kubernetes }
@@ -90,12 +90,6 @@ Para una CA privada de Redis, añade un bundle de CA públicas/privadas e indica
 clave en `trust.sslCaKey`; esto establece `SSL_CERT_FILE`. Conserva las CA públicas
 necesarias para proveedores de modelos. Otros ajustes del SDK, como
 `AWS_CA_BUNDLE`, pueden referenciar el mismo montaje mediante `extraEnv`.
-
-El mismo bundle es lo que permite al backend confiar en un servidor de modelos, un
-servidor MCP o cualquier otro endpoint firmado por tu propia CA. [Confiar en una CA
-privada](configuration.md#trusting-a-private-ca) explica cómo construirlo, las
-comprobaciones estrictas a las que está sujeto y qué conexiones leen su propio
-ajuste de CA.
 
 ## Instalación { #install }
 

@@ -22,7 +22,7 @@ Two things are versioned separately from this file and worth knowing about:
 ### Fixed
 
 - A model list that cannot be fetched now records why in the server log. The Builder still falls back to curated suggestions or a typed model ID, and the warning now carries the error, such as an endpoint certificate from a CA the deployment does not trust.
-- The configuration reference explains how to trust a private CA, for model servers, MCP servers and other endpoints whose certificates your own CA issued. Its managed Postgres and Redis example now points `SSL_CERT_FILE` at a bundle that keeps the public roots: pointed at the private CA alone, it cut the deployment off from hosted model providers.
+- Document `SSL_CERT_FILE` for endpoints signed by a custom CA. The managed Postgres and Redis example now points it at a bundle that keeps the public roots, rather than at the private CA alone.
 
 ## [1.103.0] - 2026-12-02
 

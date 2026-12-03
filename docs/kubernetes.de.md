@@ -1,5 +1,5 @@
 ---
-source_sha: "212b457ce01d"
+source_sha: "51712be94fdc"
 ---
 
 # Auf Kubernetes deployen { #deploy-on-kubernetes }
@@ -91,12 +91,6 @@ privates CA-Bundle und nennen dessen Schlüssel in `trust.sslCaKey`; das setzt
 `SSL_CERT_FILE`. Behalten Sie öffentliche CAs für Modellanbieter im Bundle.
 Andere SDK-Einstellungen wie `AWS_CA_BUNDLE` können über `extraEnv` denselben
 Mount referenzieren.
-
-Über dasselbe Bundle vertraut das Backend einem Modellserver, einem MCP-Server
-oder jedem anderen Endpunkt, den Ihre eigene CA signiert hat. [Einer privaten CA
-vertrauen](configuration.md#trusting-a-private-ca) zeigt, wie Sie es bauen,
-welcher strengen Prüfung es unterliegt und welche Verbindungen eine eigene
-CA-Einstellung lesen.
 
 ## Installation { #install }
 

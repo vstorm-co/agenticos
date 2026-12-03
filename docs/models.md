@@ -571,11 +571,6 @@ profile with an endpoint: a key filed under a vendor names that vendor.
 the dropdown offers what your server actually serves. The model id stays free
 text: a server that publishes no list can still be used by typing the id.
 
-**A certificate from your own CA.** When the endpoint's certificate is issued by
-your organization's CA, the deployment refuses the connection until it trusts
-that CA: the model list stays empty and runs fail with `ModelConnectionError`.
-See [Trusting a private CA](configuration.md#trusting-a-private-ca).
-
 **Embeddings through the same gateway.** A gateway reached by a `openai_compatible` chat profile can
 embed too: register it under Knowledge → Integrations as a **service connection** with API style
 *OpenAI-compatible* and choose the same vault key (its purpose is `openai_compatible`). The collection
