@@ -29,6 +29,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
+- The collapsed navigation rail drops the console version, which ran past its edge, and shows an available update as a green arrow instead; a folded group is a single ⋯ and an open one a plain rule.
 - Generated avatars are the landing's blob in the house pastels, shaped and glancing a little differently per person or agent, on a disc that is dark in the dark theme instead of a white coin. They blink and glance on hover and move on their own while an agent works. Embedded agents and the AgenticOS starter picture use the same face.
 - Keyboard focus is one ink outline everywhere: fields and buttons drew it blue while links and the rest drew grey. In the dark theme cards, menus and dialogs cast a shadow you can see.
 - An invitation link opens sign-up for someone with no account, and sign-in only when the invited address already has one. Both pages say which organization invited them and as what role, and sign-up fills in the invited address. After signing up or in, the invitation is accepted at once and setup opens in that organization, so nobody has to open the link a second time.

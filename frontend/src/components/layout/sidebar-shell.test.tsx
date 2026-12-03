@@ -162,9 +162,12 @@ describe("SidebarShell", () => {
   });
 });
 
-it.each([false, true])("shows the running console version with collapsed=%s", (collapsed) => {
-  renderShell({ collapsed });
+it("shows the running console version in the column, and leaves it off the rail", () => {
+  const { unmount } = renderShell();
   expect(screen.getByLabelText(`Console version ${version}`)).toHaveTextContent(`v${version}`);
+  unmount();
+  renderShell({ collapsed: true });
+  expect(screen.queryByLabelText(`Console version ${version}`)).toBeNull();
 });
 
 it.each([false, true])(

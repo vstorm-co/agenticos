@@ -1,5 +1,5 @@
 ---
-source_sha: "8b63aa14cde3"
+source_sha: "825aac16b91d"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -35,6 +35,8 @@ Krok wyświetlony przed wyborem organizacji lub dołączeniem do niej nie jest z
 Inbox zachowuje tę samą ramę listy, odstępy wierszy, oznaczenia źródeł, typografię tytułów i opisów oraz responsywne położenie akcji w zakładkach Wszystkie, Pilne, Wyniki rutyn, Sugestie i Zakończone. Zakończone zachowują status decyzji i przywracanie odrzuconych wpisów; źródło i czas są widoczne także na telefonie. Formularze zgód mają zgodne zewnętrzne odstępy, zachowując wymagane pola i kontrolę uprawnień.
 
 Browser, Desktop i Files mają wspólną szerokość workspace: początkowo 55%, z regulacją od 35% do 65%. Zmiana zakładki lub pełnego ekranu zachowuje szerokość oraz ręczny wybór zwinięcia listy rozmów. Na wąskim desktopie panele mieszczą się w czacie; na telefonie zajmują cały ekran. Źródła pozostają osobnym zwartym panelem, a kliknięcie cytatu przewija tylko ich listę, zachowując pozycję konwersacji. Gdy przewiniesz o ponad pół ekranu w górę od najnowszej wiadomości, okrągła strzałka nad polem wiadomości wraca do niej i znów śledzi rozmowę.
+
+Zwinięta do paska ikon nawigacja zostawia na dole dzwonek, ustawienia i twój awatar, a wersję konsoli pokazuje tylko w pełnej kolumnie; dostępna aktualizacja nadal widać jako zieloną strzałkę. Zwinięta grupa to jedno ⋯, które ją rozwija, a rozwinięta - zwykła linia.
 
 Lista rozmów w /chat startuje zwinięta do paska, z przyciskiem rozwinięcia, nowym czatem i wyszukiwaniem na górze. Rozwinięcie jest zapamiętywane dla twojego konta w tej przeglądarce, dopóki znowu jej nie zwiniesz. Gdy okno się zwęża, najpierw zwija się lista rozmów, a potem nawigacja aplikacji. Rozwinięcie automatycznie zwiniętego paska otwiera szufladę, zachowując miejsce na czat i workspace. Poszerzenie okna przywraca układ bez zmiany zapisanych preferencji.
 

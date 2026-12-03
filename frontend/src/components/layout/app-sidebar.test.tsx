@@ -205,6 +205,12 @@ describe("SidebarNav", () => {
     renderNav();
 
     expect(screen.queryByRole("link", { name: "mcpServers" })).not.toBeInTheDocument();
+    // Folded, the group is a "⋯" button rather than a rule.
+    expect(screen.getByRole("button", { name: "connections" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    expect(screen.getByRole("button", { name: "connections" }).querySelector("svg")).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "connections" }));
     expect(sidebar.toggleGroup).toHaveBeenCalledWith("connections");
   });
@@ -282,6 +288,12 @@ describe("SidebarNav", () => {
     render(<SidebarNav collapsed />);
 
     expect(screen.queryByRole("link", { name: "mcpServers" })).not.toBeInTheDocument();
+    // Folded, the group is a "⋯" button rather than a rule.
+    expect(screen.getByRole("button", { name: "connections" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    expect(screen.getByRole("button", { name: "connections" }).querySelector("svg")).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "connections" }));
     expect(sidebar.toggleGroup).toHaveBeenCalledWith("connections");
     expect(screen.getByRole("link", { name: "Q3 launch" })).toHaveAttribute("title", "Q3 launch");

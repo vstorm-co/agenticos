@@ -29,7 +29,7 @@ import { scrollWithin } from "@/lib/scroll-within";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { ChevronRight, Loader2, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { ChevronRight, Ellipsis, Loader2, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 
 import { ProjectRows } from "@/components/layout/project-rows";
 
@@ -222,6 +222,10 @@ function NavGroupBlock({
         // control, at the height the heading has in the column.
         (collapsed ? (
           folds ? (
+            // Open, the fold is the same rule every other group draws, and a
+            // click on it folds the group; folded, the rule gives way to "⋯",
+            // the group's destinations waiting behind it. A rule with a
+            // chevron hanging off it read as a stray dash and a stray letter.
             <button
               type="button"
               onClick={() => toggleGroup(key)}
@@ -229,16 +233,16 @@ function NavGroupBlock({
               aria-expanded={open}
               aria-label={t(group.labelKey)}
               title={t(group.labelKey)}
-              className="text-muted-foreground hover:text-foreground touch-hit flex h-6 w-8 items-center justify-center gap-0.5 rounded-md disabled:cursor-default"
+              className="text-muted-foreground hover:text-foreground hover:bg-foreground/5 group/fold touch-hit flex h-6 w-8 items-center justify-center rounded-md disabled:cursor-default disabled:hover:bg-transparent"
             >
-              <span aria-hidden className="bg-border h-px w-3" />
-              <ChevronRight
-                className={cn(
-                  "size-3 transition-transform duration-[var(--duration-fast)]",
-                  open && "rotate-90",
-                )}
-                aria-hidden
-              />
+              {open ? (
+                <span
+                  aria-hidden
+                  className="bg-border group-hover/fold:bg-foreground/40 h-px w-5"
+                />
+              ) : (
+                <Ellipsis className="size-4" aria-hidden />
+              )}
             </button>
           ) : (
             <div aria-hidden className="flex h-6 items-center">
