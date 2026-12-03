@@ -1969,6 +1969,7 @@
     "startNewChat": "Starten Sie einen neuen Chat, um zu beginnen",
     "steps": {
       "awaitingApproval": "wartet auf Freigabe",
+      "interrupted": "unterbrochen",
       "done": "Erledigt",
       "earlierSteps": "{count} frühere Schritte",
       "failed": "Fehlgeschlagen",

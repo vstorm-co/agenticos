@@ -1946,6 +1946,7 @@
     "startNewChat": "Почніть новий чат",
     "steps": {
       "awaitingApproval": "очікування на схвалення",
+      "interrupted": "перервано",
       "done": "Готово",
       "earlierSteps": "{count} раніших кроків",
       "failed": "Невдача",

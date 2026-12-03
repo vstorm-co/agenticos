@@ -550,6 +550,7 @@ describe("the lazily-loaded renderers", () => {
   it("shows the streamed text until the Markdown renderer arrives, then renders it", async () => {
     render(<MarkdownContent content="# Refunds" />);
 
-    expect(await screen.findByText("Refunds")).toBeInTheDocument();
+    // The plain-text stand-in reads "Refunds" too; the renderer is what makes it a heading.
+    expect(await screen.findByRole("heading", { name: "Refunds" })).toBeInTheDocument();
   });
 });

@@ -1946,6 +1946,7 @@
     "startNewChat": "Bắt đầu cuộc trò chuyện mới để bắt đầu",
     "steps": {
       "awaitingApproval": "đang chờ phê duyệt",
+      "interrupted": "bị gián đoạn",
       "done": "Xong",
       "earlierSteps": "{count} bước trước đó",
       "failed": "Thất bại",

@@ -9990,6 +9990,7 @@
     "startNewChat": "Başlamak için yeni chat açın",
     "steps": {
       "awaitingApproval": "onay bekliyor",
+      "interrupted": "yarıda kesildi",
       "done": "Tamamlandı",
       "earlierSteps": "Önceki {count} adım",
       "failed": "Başarısız oldu",

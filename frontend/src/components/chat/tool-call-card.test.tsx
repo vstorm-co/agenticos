@@ -183,6 +183,21 @@ describe("a tool call in the transcript", () => {
     expect(screen.getByText("Knowledge Base Search")).toBeInTheDocument();
     expect(screen.queryByText("Running")).toBeNull();
     expect(screen.queryByLabelText("Failed")).toBeNull();
+    // Not a call that worked: the row says the run ended under it.
+    expect(screen.getByText("interrupted")).toBeVisible();
+  });
+
+  it("says why a call failed on its own row", () => {
+    servers.list = [{ name: "github", url: "https://api.githubcopilot.com/mcp/" }];
+    card({
+      name: "github_search_code",
+      args: { query: "repo:northwind/checkout-web timeout" },
+      status: "error",
+      result: "MCP error -32001: 401 Bad credentials\nReconnect it in Settings.",
+    });
+    servers.list = [];
+    expect(screen.getByText("401 Bad credentials")).toBeVisible();
+    expect(screen.queryByText("repo:northwind/checkout-web timeout")).toBeNull();
   });
 
   it("reads a workspace call as a sentence about the file", () => {

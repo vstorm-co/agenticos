@@ -1940,6 +1940,7 @@
     "startNewChat": "Démarrez un nouveau chat pour commencer",
     "steps": {
       "awaitingApproval": "en attente d’approbation",
+      "interrupted": "interrompu",
       "done": "Terminé",
       "earlierSteps": "{count} étapes précédentes",
       "failed": "Échec",

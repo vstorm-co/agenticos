@@ -55,7 +55,8 @@ export const ToolCallCard = memo(function ToolCallCard({
   // Its own state, not a kind of running: a parked call produces no result until
   // somebody decides, so a spinner here is a lie that never resolves.
   const isParked = toolCall.status === "awaiting_approval" || toolCall.status === "awaiting_answer";
-  const isError = toolCall.status === "error" || platformCallError(toolCall) !== null;
+  const platformError = platformCallError(toolCall);
+  const isError = toolCall.status === "error" || platformError !== null;
   // The servers are what turn `linear_create_issue` into "Linear · Create issue".
   // Nothing on a tool call says where it came from, so the prefix is matched against
   // the connections this caller has - see `useMcpToolServers`.
@@ -87,7 +88,15 @@ export const ToolCallCard = memo(function ToolCallCard({
               { name: delegate.name },
             )
       }
-      detail={delegate !== null ? null : step.detail}
+      // A failed call says why on its own line: the reason is what the reader
+      // needs, and it used to wait behind a click on a red row.
+      detail={
+        delegate !== null
+          ? null
+          : isError
+            ? (platformError ?? failureReason(toolCall.result) ?? step.detail)
+            : step.detail
+      }
       kind={step.kind}
       icon={toolIcon(step.kind === "mcp" ? toolCall.name : toolLookupName(toolCall), step.kind)}
       logoDomain={step.logoDomain}
@@ -103,7 +112,17 @@ export const ToolCallCard = memo(function ToolCallCard({
           />
         )
       }
-      state={isParked ? "parked" : isRunning ? "running" : isError ? "error" : "done"}
+      state={
+        isParked
+          ? "parked"
+          : isRunning
+            ? "running"
+            : isError
+              ? "error"
+              : toolCall.status === "unfinished"
+                ? "stopped"
+                : "done"
+      }
       parkedOn={toolCall.status === "awaiting_answer" ? "answer" : "approval"}
       expanded={expanded}
       onToggle={() => setExpanded((previous) => !previous)}
@@ -112,3 +131,19 @@ export const ToolCallCard = memo(function ToolCallCard({
     </AgentStep>
   );
 });
+
+/**
+ * The first line of a failed call's result, without the protocol's own preamble.
+ *
+ * `MCP error -32001: 401 Bad credentials` reads as *401 Bad credentials*: the code
+ * is in the result the row opens, and the line is for the reason.
+ */
+export function failureReason(result: unknown): string | null {
+  if (typeof result !== "string") return null;
+  const line = result
+    .trim()
+    .split("\n", 1)[0]!
+    .replace(/^(?:mcp\s+)?error(?:\s+-?\d+)?\s*:\s*/i, "")
+    .trim();
+  return line === "" ? null : line;
+}

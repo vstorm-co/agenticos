@@ -1973,6 +1973,7 @@
     "startNewChat": "Inicie um novo chat para começar",
     "steps": {
       "awaitingApproval": "aguardando aprovação",
+      "interrupted": "interrompido",
       "done": "Concluído",
       "earlierSteps": "{count} etapas anteriores",
       "failed": "Falhou",

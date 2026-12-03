@@ -172,7 +172,7 @@ export const MessageItem = memo(function MessageItem({
   const former = isUser && message.senderGone === true;
   // Read once per turn and handed to each step, so a public surface can render the
   // same step without a session - see `TurnParts`.
-  const mcpServers = useMcpToolServers();
+  const mcpServers = useMcpToolServers(isUser ? null : (message.agentId ?? null));
   const isGrouped = groupPosition && groupPosition !== "single";
   // The Architect's window and the Builder's test panel: a narrow column beside
   // the page, where the full chat's spacing spent most of the width on air.

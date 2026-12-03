@@ -938,6 +938,7 @@
     "startNewChat": "Zacznij nowy czat",
     "steps": {
       "awaitingApproval": "czeka na zatwierdzenie",
+      "interrupted": "przerwane",
       "done": "Gotowe",
       "earlierSteps": "Wcześniejsze kroki: {count}",
       "failed": "Błąd",

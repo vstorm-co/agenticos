@@ -1973,6 +1973,7 @@
     "startNewChat": "Start een nieuwe chat om te beginnen",
     "steps": {
       "awaitingApproval": "wacht op goedkeuring",
+      "interrupted": "onderbroken",
       "done": "Klaar",
       "earlierSteps": "{count} eerdere stappen",
       "failed": "Mislukt",
