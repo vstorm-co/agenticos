@@ -2,6 +2,9 @@ Subject: Update from [[app_name]]
 
 [[summary]]
 
+Open it in [[app_name]]:
 [[context_url]]
 
-- The [[app_name]] Team
+--
+You received this because of your notification settings in [[app_name]].
+AgenticOS is open source: https://github.com/vstorm-co/agenticos
