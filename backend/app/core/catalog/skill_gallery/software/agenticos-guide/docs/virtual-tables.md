@@ -28,7 +28,15 @@ The `user` and `agent` column types reference one organization member or accessi
 
 **Document templates** in a Markdown field opens that column's reusable library. Save the current document, customize a starter, edit or delete named templates and choose a default. A selected default supplies new records automatically; editing it never rewrites existing documents. Each column holds up to 10 templates with at most 100,000 characters in total. Ordinary record properties stay above document bodies in the record panel.
 
-Selecting records shows a floating action bar without shifting the grid. The record opener stays pinned beside the selection checkbox, even in a horizontally scrolled table. Every record panel shows created and updated times and authors, with avatars. Side panels start in Preview; full-page documents start in Write.
+Selecting records shows a floating bar at the bottom of the grid, without shifting it: how many records are selected, a control that clears the selection, and **Delete**. Escape clears the selection too, unless a menu, dialog or field being typed in takes it first.
+
+The first column numbers the rows; in a table you can edit, a row's number turns into its checkbox when you point at the row, and every row shows its checkbox once one is ticked. The record opener stays pinned beside it, even in a horizontally scrolled table, and appears on hover on a desktop.
+
+Every record panel shows created and updated times and authors, with avatars. Side panels start in Preview; full-page documents start in Write. Every column heading carries its type's icon, the system columns' included, and the view picker shows how many records the view holds.
+
+The row under the records reads **Calculate** in every column. Choose what it works out from its menu: **Count**, **Empty** and **Filled** for any column, **Checked** and **Unchecked** for a yes/no, and **Sum**, **Average**, **Min** and **Max** for a number, integer or rollup, written the way the column's cells are.
+
+The grid loads records a page at a time as you scroll, so a figure covers the records loaded so far: until every matching record is loaded, the figure is underlined with dots, and its tooltip and its menu say how many records it covers. The choices are remembered per table and view in this browser; they are not saved with the view, and other people sharing the view pick their own.
 
 ## External clients { #external-clients }
 
@@ -259,8 +267,9 @@ as a link. Saved views and triggers block only a column archive.
 An archived table's page says when it was archived. For a member who may edit the
 table, the notice carries **Restore**, which brings it back under its name; anyone
 else reads its records and is told who can restore it. The catalog lists live tables
-until **Archived included** is chosen above it, and an archived table's card says it
-is archived.
+until **Archived included** is chosen above it. An archived table's card has a dashed
+ring round its icon, where an active table's is green; a table you can only read
+shows a small pencil mark with **Read only** as its tooltip.
 
 | Action | Route | Refused with |
 |---|---|---|
@@ -321,7 +330,7 @@ is required and has no default is marked `*` and must be filled before the recor
 written; any other column left empty takes its default. Clicking a cell edits it in
 place: Enter or clicking away saves it, Escape leaves it unchanged, and a yes/no that
 cannot be empty flips with one click. The arrow keys move between cells, and the
-expand button at the end of a row opens the whole record.
+expand button at the start of a row, beside its number, opens the whole record.
 
 The line under the grid adds records as you type: what you type goes into the first
 text column, and Enter creates the record and leaves the line ready for the next. A

@@ -850,9 +850,12 @@ connection or narrow its tools.
 
 ### Health, users and calls
 
-A server's card on the MCP servers page says when one of its accounts did not
-answer its last check, and its accounts list says which and what it said;
-whoever manages MCP servers can check it again there.
+A server's card on the MCP servers page shows where it stands as a ring round
+its logo: green when its accounts answer, amber when one of them did not answer
+its last check or needs authorizing, dashed when they are all turned off, and
+none for a server nobody connected. A screen reader reads the state in words.
+**Manage** on the card opens its accounts list, which says which account and
+what it said; whoever manages MCP servers can check it again there.
 An OAuth account whose sign-in could not be renewed is shown as needing
 authorization rather than as unreachable, with **Authorize** to sign in again.
 
