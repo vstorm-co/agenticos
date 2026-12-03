@@ -385,14 +385,29 @@ it("leaves a read-only row out of the keyboard action order", () => {
 
 it("keeps an empty or failed full-height table inside its row scrollport", () => {
   const view = renderTable({ fillHeight: true, rows: [], empty: "No ratings" });
-  const scroller = view.container.querySelector(".overflow-y-auto");
-  expect(scroller).toHaveClass("min-h-0", "flex-1");
+  const scroller = view.container.querySelector('[data-slot="data-table"] > div');
+  expect(scroller).toHaveClass("md:min-h-0", "md:flex-1", "md:overflow-y-auto");
   expect(scroller).toContainElement(screen.getByText("No ratings"));
   view.unmount();
   const failed = renderTable({ fillHeight: true, error: "Read failed" });
-  expect(failed.container.querySelector(".overflow-y-auto")).toContainElement(
+  expect(failed.container.querySelector('[data-slot="data-table"] > div')).toContainElement(
     screen.getByRole("alert"),
   );
+});
+
+it("lets a phone's page scroll a full-height list, but keeps a windowed table's own scroll", () => {
+  const rows = [{ id: "one", name: "Existing row" }];
+  const plain = renderTable({ fillHeight: true, rows });
+  const scroller = () => document.querySelector('[data-slot="data-table"] > div');
+  // Below md the table is as tall as its rows: no unprefixed scroll or stretch.
+  expect(scroller()).not.toHaveClass("overflow-y-auto");
+  expect(scroller()).not.toHaveClass("flex-1");
+  expect(scroller()).toHaveClass("md:overflow-y-auto");
+  plain.unmount();
+
+  // A window of rows is measured against its own viewport at every width.
+  renderTable({ fillHeight: true, rows, rowHeight: 40 });
+  expect(scroller()).toHaveClass("min-h-0", "flex-1", "overflow-y-auto");
 });
 
 describe("DataTable client pagination", () => {
@@ -479,7 +494,7 @@ it("centers a full-height empty catalog inside the scroll body without moving it
   });
   const scroller = view.container.querySelector('[data-slot="data-table"] > div');
   const message = screen.getByText("Empty catalog").parentElement;
-  expect(scroller).toHaveClass("flex", "flex-col", "overflow-y-auto");
+  expect(scroller).toHaveClass("flex", "flex-col", "md:overflow-y-auto");
   expect(message).toHaveClass("flex-1", "flex-col", "justify-center");
   expect(scroller).not.toContainElement(screen.getByRole("button", { name: "Next page" }));
 });

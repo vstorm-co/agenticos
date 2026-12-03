@@ -11,6 +11,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
+/**
+ * `fill` stretches a list to the page's height from a tablet up, where it scrolls
+ * inside its card and keeps its header and pager in view. On a phone the list is
+ * as tall as its rows and the page scrolls: one scroll per screen, as iOS and
+ * Android draw it, instead of a short box scrolling inside a page.
+ */
+const FILL = "flex flex-col md:min-h-0 md:flex-1";
+
 /** Table lists keep a shared frame; galleries place their cards directly on the page. */
 export function ListCard({
   title,
@@ -75,11 +83,7 @@ export function ListCard({
     const gallery = layout === "grid";
     const Frame = gallery ? "div" : Card;
     return (
-      <Frame
-        data-list-layout={layout}
-        className={cn("min-w-0", fill && "flex min-h-0 flex-1 flex-col", className)}
-        {...rest}
-      >
+      <Frame data-list-layout={layout} className={cn("min-w-0", fill && FILL, className)} {...rest}>
         <CardHeader
           hidden={empty || (counted === undefined && !controls && !action)}
           data-tour={headerTour}
@@ -116,7 +120,7 @@ export function ListCard({
           className={cn(
             "list-card-content",
             layout === "grid" ? cn("p-0 pt-2", contentClassName) : contentPadding(contentClassName),
-            fill && "flex min-h-0 flex-1 flex-col",
+            fill && FILL,
           )}
         >
           {children}
@@ -125,7 +129,7 @@ export function ListCard({
     );
   }
   return (
-    <Card className={cn(fill && "flex min-h-0 flex-1 flex-col", className)} {...rest}>
+    <Card className={cn(fill && FILL, className)} {...rest}>
       {/* A column on a phone: beside a search box and three filters the title
           was squeezed to "Catalo", and it is the one thing in the header that
           says what the card is. */}
@@ -155,7 +159,7 @@ export function ListCard({
         className={cn(
           "list-card-content",
           layout === "grid" ? cn("p-4 sm:p-5", contentClassName) : contentPadding(contentClassName),
-          fill && "flex min-h-0 flex-1 flex-col",
+          fill && FILL,
         )}
       >
         {children}

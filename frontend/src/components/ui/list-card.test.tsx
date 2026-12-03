@@ -219,9 +219,11 @@ it("keeps pagination outside the table scrollport at the panel bottom", () => {
   );
   const footer = screen.getByRole("button", { name: "Next page" }).parentElement;
   expect(footer).toHaveClass("sticky", "bottom-0", "mt-auto", "shrink-0", "bg-card");
-  expect(footer?.parentElement).toHaveClass("flex", "flex-col", "min-h-0", "flex-1");
+  expect(footer?.parentElement).toHaveClass("flex", "flex-col", "md:min-h-0", "md:flex-1");
   expect(screen.getByRole("table").contains(footer)).toBe(false);
-  expect(container.firstElementChild).toHaveClass("flex-1");
+  expect(container.firstElementChild).toHaveClass("md:flex-1");
+  // A phone's list takes its rows' height, so the page is the one scroll.
+  expect(container.firstElementChild).not.toHaveClass("flex-1");
 });
 
 it("keeps a list's primary action at the header's end, and drops it for an empty list", () => {

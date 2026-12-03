@@ -42,6 +42,7 @@ Two things are versioned separately from this file and worth knowing about:
 - Personal, organization and deployment settings are one column of cards with the same header, and save through one bar at the foot of the column that appears only while something is unsaved. On a page with several forms it saves the changed ones in turn and stops at the first refusal. A list page's main action, such as Invite teammate, sits at the right of its header, and Notifications lists its optional emails as rows in one card.
 - An empty workflow list offers the template library beside New workflow.
 - On a phone, a workflow's run history lists each run as a labelled block instead of a five-column table that cut the start time mid-date, and a run's page shows its steps, with their times and states, above the graph.
+- On a phone, a list page scrolls as one page: a list is as tall as its rows instead of a box filling the screen and scrolling inside it, with blank space under a short list. Tablets and desktops keep the pinned header and pager.
 - A step opened from a run or a read-only version shows its values at full contrast on a muted field, instead of at half opacity like a placeholder.
 - A step's details wrap long arguments instead of cutting them off, show their copy buttons on touch screens, and label a failed call's output Error.
 - Chat's `/` command menu gives a command's description two lines instead of cutting it off mid-word.

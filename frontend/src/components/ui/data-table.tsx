@@ -91,7 +91,9 @@ interface DataTableProps<T> {
    * whose headers have scrolled off says nothing, and a page-level scroll takes
    * the filters and the pager with it. The header can only pin here because this
    * component owns the scroll container - the horizontal one it already had
-   * becomes the vertical one too, and `sticky` resolves against it.
+   * becomes the vertical one too, and `sticky` resolves against it. Below `md`
+   * the table takes its rows' height and the page scrolls instead, unless it
+   * draws a window of rows (`rowHeight`) or loads more (`onEndReached`).
    */
   fillHeight?: boolean;
   /** Page a complete in-memory collection after sorting. Never use with server paging or infinite loading. */
@@ -236,6 +238,9 @@ export function DataTable<T>({
   // and would otherwise be drawn as a collection with nothing in it.
   const showError = !loading && error != null;
   const showEmpty = !loading && !showError && visible && visible.length === 0;
+  // On a phone a list is as tall as its rows and the page scrolls. A window of
+  // rows or a load-more needs its own scroll container, so it keeps one there too.
+  const ownsScroll = rowHeight !== undefined || onEndReached !== undefined;
 
   return (
     <div
@@ -244,7 +249,8 @@ export function DataTable<T>({
         "border-border bg-card overflow-hidden rounded-xl border",
         stackOnNarrow &&
           "@container/table @max-md/table:[&_table]:block @max-md/table:[&_tbody]:block @max-md/table:[&_thead]:hidden @max-md/table:[&_tr]:flex @max-md/table:[&_tr]:flex-wrap",
-        fillHeight && "flex min-h-0 flex-1 flex-col",
+        fillHeight &&
+          (ownsScroll ? "flex min-h-0 flex-1 flex-col" : "flex flex-col md:min-h-0 md:flex-1"),
         className,
       )}
     >
@@ -253,7 +259,10 @@ export function DataTable<T>({
         onScroll={(event) => onScroll(event.currentTarget)}
         className={cn(
           "scrollbar-thin overflow-x-auto overscroll-x-contain",
-          fillHeight && "min-h-0 flex-1 overflow-y-auto",
+          fillHeight &&
+            (ownsScroll
+              ? "min-h-0 flex-1 overflow-y-auto"
+              : "md:min-h-0 md:flex-1 md:overflow-y-auto"),
           fillHeight && showEmpty && "flex flex-col",
         )}
       >
