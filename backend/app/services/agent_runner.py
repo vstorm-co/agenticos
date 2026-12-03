@@ -1697,6 +1697,12 @@ class _RunRendering:
         return with_person(self.variables(spec), self.person)
 
 
+_NOT_ENDED = frozenset(
+    {RunStatus.RUNNING.value, RunStatus.AWAITING_APPROVAL.value, RunStatus.AWAITING_ANSWER.value}
+)
+"""A run that may still run a call it was given: running, or parked again."""
+
+
 @dataclass(frozen=True)
 class _ResumePlan:
     """How a parked run and everything it parked inside are continued.
@@ -9056,6 +9062,8 @@ class AgentRunnerService:
                     check_model_request=check_model_request,
                     stream=frames.drive if frames is not None else None,
                 )
+                if await self._settle_unrun_approvals(run, plan.results):
+                    await self.db.commit()
                 if frames is not None and segment.message_id is not None:
                     await frames.emit(
                         "message_saved",
@@ -9073,8 +9081,12 @@ class AgentRunnerService:
             if run.status == RunStatus.RUNNING.value:
                 await self.finish(prepared, status=RunStatus.CANCELLED, paused_state=None)
                 await self.db.commit()
+            if await self._settle_unrun_approvals(run, plan.results):
+                await self.db.commit()
             raise
         except Exception as exc:
+            if await self._settle_unrun_approvals(run, plan.results):
+                await self.db.commit()
             # The continuation raised. `_run` has recorded the run terminal and
             # committed before re-raising, so this re-raise carries the failure to
             # the caller rather than swallowing it - but it also carries the
@@ -9410,6 +9422,35 @@ class AgentRunnerService:
         )
         await self._record_answers(run, results)
         return kept
+
+    async def _settle_unrun_approvals(self, run: AgentRun, results: DeferredToolResults) -> bool:
+        """Close the approved calls a continuation ended without running.
+
+        A parked call's step is written `awaiting_approval` and closed by the
+        continuation's transcript once the call runs. A continuation that failed,
+        was cancelled or stopped before reaching it left the step waiting on a
+        decision already made, on a run that can never be resumed again. Once the
+        run has ended, each such step is closed as not run. Answers whether any was.
+        """
+        if run.status in _NOT_ENDED:
+            return False
+        closed = False
+        completed_at = datetime.now(UTC)
+        for tool_call_id in results.approvals:
+            row = await conversation_repo.get_open_tool_call_in_run(
+                self.db, run_id=run.id, tool_call_id=tool_call_id
+            )
+            if row is None or row.status != RunStatus.AWAITING_APPROVAL.value:
+                continue
+            await conversation_repo.complete_tool_call(
+                self.db,
+                db_tool_call=row,
+                result=f"Not run: the run ended ({run.status}) before this approved call ran.",
+                completed_at=completed_at,
+                success=False,
+            )
+            closed = True
+        return closed
 
     async def _record_answers(self, run: AgentRun, results: Mapping[str, object]) -> None:
         """Close each answered question's stored step with the answer it was given (#3694).
