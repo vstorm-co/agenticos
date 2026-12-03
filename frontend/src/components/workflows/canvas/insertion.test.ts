@@ -215,9 +215,9 @@ describe("planInsertion", () => {
     const g = graph([node("a", STEP), node("b", STEP, RIGHT, 0)], [edge("a", "out", "b")]);
     const planned = plan(g, STEP, { from: { nodeId: "a", portId: "out" } });
     expect(planned.edge).toMatchObject({ source_node_id: "a", source_port: "out" });
-    // Clear of `b`, which already sits where it would have gone: 108 px and the Add step
+    // Clear of `b`, which already sits where it would have gone: 97 px and the Add step
     // row it closes with, since nothing leaves it yet.
-    expect(planned.node.layout).toEqual({ x: RIGHT, y: 108 + 37 + 24 });
+    expect(planned.node.layout).toEqual({ x: RIGHT, y: 97 + 37 + 24 });
   });
 
   it("places a step asked for after a node that is gone after the rightmost one, unwired", () => {

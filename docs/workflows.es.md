@@ -1,5 +1,5 @@
 ---
-source_sha: "e89c6f6a5dd8"
+source_sha: "07fe1f962d86"
 ---
 
 # Workflows { #workflows }
@@ -89,7 +89,7 @@ etiquetas, un filtro de etiquetas acota la lista a una, y el orden es la última
 el nombre o los más nuevos primero. Todo se guarda en la dirección, así que recargar o
 un enlace compartido muestran la misma lista.
 
-**More → Settings** contiene el nombre, la descripción, las etiquetas y los ajustes de ejecución; los cambios se guardan automáticamente. El editor ocupa la ventana disponible: Input a la izquierda, Parameters y Settings en el centro y Output a la derecha. Los disparadores usan dos paneles porque no reciben datos anteriores. En pantallas grandes cada panel se desplaza por separado; en móviles hay una columna. Las ejecuciones guardadas muestran sus parámetros de solo lectura junto a sus datos. Los valores del registro usan los nombres de las columnas. Las notas ofrecen Open note, tamaños y controles para redimensionar.
+**More → Settings** contiene el nombre, la descripción, las etiquetas y los ajustes de ejecución; los cambios se guardan automáticamente. El editor ocupa la ventana disponible: Input a la izquierda, Parameters y Settings en el centro y Output a la derecha. Los disparadores usan dos paneles porque no reciben datos anteriores. En pantallas grandes cada panel se desplaza por separado; en móviles hay una columna. Las ejecuciones guardadas muestran sus parámetros de solo lectura junto a sus datos. Los valores del registro usan los nombres de las columnas. Las notas ofrecen tamaños y controles para redimensionar; una nota larga se desplaza dentro de su tarjeta.
 
 El selector muestra servidores del catálogo MCP antes de conectarlos; la entrada genérica Call an MCP tool está oculta, y los que nadie ha conectado esperan bajo **apps para conectar** al final de su sección. Conecta un servicio y elige una de sus herramientas descubiertas. Se mantiene la lista de herramientas permitidas.
 
@@ -253,11 +253,13 @@ Ninguno actúa mientras escribes en un campo.
 
 ### Cómo se dibuja un paso { #how-a-step-is-drawn }
 
-Todos los pasos tienen la misma forma: una tarjeta gris con una fila de cabecera y,
-debajo, un panel blanco con las filas del paso. La cabecera dice de qué tipo es el paso
-antes de que el panel diga qué hace - **Family · Kind**, como **AI · Classify** o
-**Data · Save a record** - y el icono y la etiqueta de la cabecera se dibujan en
-la familia del paso, las mismas secciones que usa el selector de pasos:
+Todos los pasos tienen la misma forma: una tarjeta con una franja de cabecera sobre las
+filas del paso. La cabecera dice de qué tipo es el paso antes de que las filas digan qué
+hace - **Family · Kind** en versalitas, como **AI · CLASSIFY** o **DATA · SAVE A RECORD** - y
+la cabecera se tiñe con el color de la familia del paso, y la tarjeta se bordea del mismo
+color, según las mismas secciones que usa el selector de pasos. Cada salida de un paso con
+varias, como **True** y **False** de un If, es una fila propia al pie de la tarjeta, con su
+conector en el borde:
 
 | Familia | Su cabecera |
 |---|---|
@@ -269,10 +271,10 @@ la familia del paso, las mismas secciones que usa el selector de pasos:
 | **Error** | Rojo |
 
 Cada familia tiene su propio icono además de su color, así que siguen
-distinguiéndose para quien no ve bien los colores. El minimapa también dibuja cada paso con el color de su familia. El borde y el
-anillo de una tarjeta nunca son de una familia: pertenecen a la ejecución (véase más
-abajo), a un cambio, a una selección o a un paso desactivado. Un paso seleccionado se
-contornea, por encima del borde que le dan su ejecución o un cambio.
+distinguiéndose para quien no ve bien los colores. El minimapa también dibuja cada paso con el color de su familia. El anillo de
+una tarjeta nunca es de una familia, y su borde lo es solo hasta que la ejecución (véase
+más abajo), un cambio o desactivar el paso dibujan el suyo encima. Un paso seleccionado se
+contornea, por encima del borde que tenga.
 
 El icono propio del paso va pequeño y gris junto a su nombre; una app conserva su marca
 y un agente muestra su cara. Las píldoras al final de la cabecera dicen lo que conviene
@@ -305,7 +307,7 @@ spec del propio agente, que la tarjeta no puede ver.
 En el lienzo de una ejecución, un paso que espera a una persona se dibuja en rosa, con
 un reloj de arena en su etiqueta, se dibujen como se dibujen los pasos.
 
-**Simple** dibuja en gris el icono y la etiqueta de cada cabecera, y también el minimapa, como se veía el lienzo
+**Simple** dibuja cada cabecera en gris, con el icono y la etiqueta grises, el borde de la tarjeta sencillo, y también el minimapa en gris, como se veía el lienzo
 antes de que los pasos tuvieran familias. Conserva lo que no depende del color: la
 etiqueta en gris y una fila de espera neutra. Se cambia en
 **Canvas options** o en **Settings →

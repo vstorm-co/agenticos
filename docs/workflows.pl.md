@@ -1,5 +1,5 @@
 ---
-source_sha: "e89c6f6a5dd8"
+source_sha: "07fe1f962d86"
 ---
 
 # Workflows { #workflows }
@@ -82,7 +82,7 @@ zawęża listę do jednego tagu, a kolejność to ostatnia edycja, nazwa albo na
 najpierw. Wszystko zostaje w adresie, więc przeładowanie lub udostępniony link
 pokazują tę samą listę.
 
-**More → Settings** zawiera nazwę, opis, tagi i ustawienia wykonania workflow, zapisywane automatycznie. Edytor kroku wypełnia dostępne okno: Input po lewej, Parameters i Settings pośrodku, Output po prawej. Wyzwalacze mają dwa panele, bo nie odbierają danych z poprzednich kroków. Na dużym ekranie panele przewijają się osobno, a na telefonie tworzą jedną przewijaną kolumnę. Zapisane wykonanie pokazuje parametry tylko do odczytu obok danych. Wartości rekordu mają pola nazwane według kolumn tabeli. Notatki oferują Open note, gotowe rozmiary i uchwyty zmiany rozmiaru.
+**More → Settings** zawiera nazwę, opis, tagi i ustawienia wykonania workflow, zapisywane automatycznie. Edytor kroku wypełnia dostępne okno: Input po lewej, Parameters i Settings pośrodku, Output po prawej. Wyzwalacze mają dwa panele, bo nie odbierają danych z poprzednich kroków. Na dużym ekranie panele przewijają się osobno, a na telefonie tworzą jedną przewijaną kolumnę. Zapisane wykonanie pokazuje parametry tylko do odczytu obok danych. Wartości rekordu mają pola nazwane według kolumn tabeli. Notatki oferują gotowe rozmiary i uchwyty zmiany rozmiaru, a długa notatka przewija się wewnątrz karty.
 
 Picker aplikacji pokazuje serwery z katalogu MCP także przed połączeniem; ogólna pozycja Call an MCP tool jest ukryta, a te, których nikt nie połączył, czekają pod **aplikacjami do połączenia** na końcu swojej sekcji. Połącz usługę na miejscu, a następnie wybierz wykryte narzędzie. Lista dozwolonych narzędzi połączenia nadal obowiązuje.
 
@@ -242,11 +242,12 @@ gdy piszesz w polu.
 
 ### Jak rysowany jest krok { #how-a-step-is-drawn }
 
-Każdy krok ma ten sam kształt: szarą kartę z wierszem nagłówka i białym panelem pod
-nim, w którym leżą wiersze kroku. Nagłówek mówi, jakiego rodzaju jest krok, zanim panel
-powie, co robi - **Rodzina · Rodzaj**, jak w **AI · Classify** albo **Dane · Save a
-record** - a ikona i etykieta nagłówka są rysowane w barwie rodziny kroku, czyli tych samych
-sekcji, które ma wybór kroków:
+Każdy krok ma ten sam kształt: jedną kartę z paskiem nagłówka nad wierszami kroku.
+Nagłówek mówi, jakiego rodzaju jest krok, zanim wiersze powiedzą, co robi - **Rodzina ·
+Rodzaj** małymi wersalikami, jak w **AI · CLASSIFY** albo **DANE · SAVE A RECORD** - a
+nagłówek jest podbarwiony kolorem rodziny kroku, a karta obramowana tym samym kolorem,
+według tych samych sekcji, które ma wybór kroków. Każde wyjście kroku, który ma ich kilka,
+jak **True** i **False** w If, to osobny wiersz na dole karty, z uchwytem na krawędzi:
 
 | Rodzina | Jej nagłówek |
 |---|---|
@@ -258,10 +259,10 @@ sekcji, które ma wybór kroków:
 | **Błąd** (Error) | Czerwony |
 
 Każda rodzina ma własną ikonę, nie tylko kolor, więc rozróżni je też osoba
-z zaburzeniami widzenia barw. Minimapa też rysuje każdy krok w kolorze jego rodziny. Obramowanie i
-poświata karty nigdy nie należą do rodziny: należą do runu (patrz niżej), zmiany,
-zaznaczenia albo wyłączonego kroku. Zaznaczony krok dostaje obrys, nałożony na
-obramowanie, które daje mu run albo zmiana.
+z zaburzeniami widzenia barw. Minimapa też rysuje każdy krok w kolorze jego rodziny. Poświata karty nigdy nie
+należy do rodziny, a obramowanie należy do niej tylko do chwili, gdy run (patrz niżej),
+zmiana albo wyłączenie kroku narysują na nim własne. Zaznaczony krok dostaje obrys,
+nałożony na obramowanie, jakie ma.
 
 Własna ikona kroku jest mała i szara, obok nazwy; aplikacja zachowuje znak marki, a
 agent pokazuje swoją twarz. Plakietki na końcu nagłówka mówią to, co warto zobaczyć od
@@ -292,7 +293,7 @@ takiego wiersza nie ma: jego zatwierdzenia pochodzą ze spec samego agenta, a te
 Na kanwie runu krok czekający na osobę jest rysowany na różowo, z klepsydrą w
 plakietce, niezależnie od sposobu rysowania kroków.
 
-**Prosty** rysuje ikonę i etykietę każdego nagłówka na szaro, a minimapę też, tak jak kanwa
+**Prosty** rysuje każdy nagłówek na szaro, z szarą ikoną i etykietą, obramowanie karty zwykłe, a minimapę też na szaro, tak jak kanwa
 wyglądała, zanim kroki miały rodziny. Zachowuje to, co nie zależy od koloru: szarą
 etykietę i neutralny wiersz oczekiwania. Przełączysz go w **Opcjach
 kanwy** (Canvas options) albo w **Ustawienia → Profil → Wygląd (Settings →

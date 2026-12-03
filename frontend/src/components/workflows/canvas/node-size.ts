@@ -20,13 +20,12 @@ export interface Footprint {
 
 /**
  * Where a card's single input and single output sit, from its top: level with
- * the step's name (the 38 px frame above the row - the shell's border, its 36 px
- * header and the body's border - then the row's 12 px padding and half its 20 px
- * line). At the card's middle instead, a card with a summary line and one without
+ * the step's name (the 34 px above the row - the card's border, its 32 px header
+ * and the header's rule - then the row's 12 px padding and half its 20 px line). At the card's middle instead, a card with a summary line and one without
  * had their ports at different heights, and a wire between two steps in a row
  * stepped up or down on its way across.
  */
-export const PORT_Y = 60;
+export const PORT_Y = 56;
 
 /** What one extra line of text costs a card, in pixels: the name's line, the summary's. */
 const NAME_LINE = 20;
@@ -52,12 +51,12 @@ export function endsTheFlow(
 
 /**
  * How tall a step's card is before anyone resizes it, worked out from its classes.
- * The frame is 46 px: the shell's borders, its 36 px header, the body's borders
- * and the 6 px inset under it. The body's first row is its 24 px of padding around
- * the name, or the name and a summary or resource line (20 + 18) where there is
- * one. Each further row brings a 1 px rule: a waits row (32), the policy badges
- * (24 px, wrapping once there are three), the labelled output rows (16 px each), a
- * loop's "enter" row (36) and an "Add step" row (36), where the step has them.
+ * The frame is 35 px: the card's two borders, its 32 px header and the header's
+ * rule. The body's first row is its 24 px of padding around the name, or the name
+ * and a summary or resource line (20 + 18) where there is one. Each further row
+ * brings a 1 px rule: a waits row (32), the policy badges (24 px, wrapping once
+ * there are three), one row per labelled output (32 each), a loop's "enter" row
+ * (36) and an "Add step" row (36), where the step has them.
  * `hasTextLine` is whether the card draws that line; placement does not know and
  * leaves it on, a little over rather than under.
  */
@@ -68,11 +67,11 @@ export function cardHeight(
   hasTextLine = true,
   addsStep = false,
 ): number {
-  let height = 46 + 24 + (hasTextLine ? 38 : 20);
+  let height = 35 + 24 + (hasTextLine ? 38 : 20);
   if (waitsBand(instance, bindings) !== null) height += 33;
   const outputs = definition?.ports.filter((port) => port.kind === "output") ?? [];
   if (outputs.length > 1 || outputs.some((port) => port.id === ERROR_PORT)) {
-    height += 13 + outputs.length * 16 + (outputs.length - 1) * 2;
+    height += outputs.length * 33;
   }
   const policy = instance.policy;
   const badges =

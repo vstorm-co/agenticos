@@ -23,6 +23,8 @@ import { useTranslations } from "next-intl";
 import { WorkflowAppIcon } from "@/components/workflows/workflow-app-icon";
 import {
   FAMILY_ICON,
+  familyBorderClass,
+  familyHeaderClass,
   familyLabelClass,
   nodeFamily,
   nodeVisual,
@@ -518,16 +520,17 @@ function WorkflowCard({
       data-node-kind={kind}
       data-node-family={family}
       className={cn(
-        // One silhouette for every family: a grey shell holding a header and a white
-        // body. The header's label says what sort of step it is, never the shape.
-        "group bg-muted text-card-foreground relative rounded-2xl border px-1.5 pb-1.5 shadow-xs transition-shadow",
+        // One silhouette for every family: a card with a header tinted in its family's
+        // colour over a plain body, the whole card bordered in the family's line.
+        "group bg-card text-card-foreground relative flex flex-col rounded-xl border shadow-sm transition-shadow",
+        familyBorderClass(family, style),
         sizedWidth == null ? "w-[300px]" : "w-full",
         // A quick log's strip is docked to the right side: the card's corners there give way to it.
         logged !== null && "rounded-r-none",
         // Taller than it needs: the ports sit at the bottom, the text at the top. A row
         // the estimate misses (Connect to, run counts) grows the card, never spills out.
-        sizedHeight != null && "flex min-h-full flex-col",
-        !selected && "hover:shadow-sm",
+        sizedHeight != null && "min-h-full",
+        !selected && "hover:shadow-md",
         // Beside a docked strip the rings go on the overlay below, around both.
         logged === null && ring,
         runState !== null && RUN_CARD[runState.state],
@@ -557,7 +560,7 @@ function WorkflowCard({
         <span
           aria-hidden="true"
           data-testid="card-ring"
-          className={cn("pointer-events-none absolute -inset-px -right-5 rounded-2xl", ring)}
+          className={cn("pointer-events-none absolute -inset-px -right-5 rounded-xl", ring)}
         />
       )}
       {/* A step the catalog does not know has no outputs to log. */}
@@ -616,17 +619,23 @@ function WorkflowCard({
         />
       ))}
 
-      {/* Inset by the shell's own padding, so its glyph lines up with the body's icons. */}
-      <div data-slot="node-header" className="flex h-9 min-w-0 items-center gap-1.5 px-[21px]">
-        {/* 12 px to the label, as from each row's icon to its text below. */}
+      {/* Its glyph sits above the body's icon, on the same 12 px inset. */}
+      <div
+        data-slot="node-header"
+        className={cn(
+          "flex h-8 min-w-0 items-center gap-1.5 rounded-t-[11px] border-b px-3",
+          familyHeaderClass(family, style),
+          logged !== null && "rounded-tr-none",
+        )}
+      >
         <FamilyIcon
           aria-hidden="true"
-          className={cn("mr-1.5 size-4 shrink-0", familyLabelClass(family, style))}
+          className={cn("mr-0.5 size-3.5 shrink-0", familyLabelClass(family, style))}
         />
         <span
           title={definition?.description}
           className={cn(
-            "min-w-0 truncate text-[13px] leading-5 font-medium",
+            "min-w-0 flex-1 truncate text-[11px] leading-4 font-semibold tracking-[0.04em] uppercase",
             familyLabelClass(family, style),
           )}
         >
@@ -669,8 +678,8 @@ function WorkflowCard({
         )}
       </div>
 
-      <div data-slot="node-body" className="bg-card flex flex-1 flex-col rounded-xl border">
-        <div className="flex items-center gap-3 px-3.5 py-3">
+      <div data-slot="node-body" className="flex flex-1 flex-col">
+        <div className="flex items-center gap-3 px-3 py-3">
           {pin?.kind === "agent" ? (
             <AgentTile agentId={pin.id} fallback={icon} className={FACE} />
           ) : pin?.kind === "inline_agent" ? (
@@ -682,7 +691,7 @@ function WorkflowCard({
             <div className="flex items-baseline justify-between gap-2">
               <span
                 className={cn(
-                  "text-sm leading-5 font-medium",
+                  "text-sm leading-5 font-semibold",
                   // An app's action reads in full: the tool is what tells two cards apart.
                   mcpAction !== null && !instance.label ? "break-words" : NAME_LINES[lines.name],
                 )}
@@ -767,7 +776,7 @@ function WorkflowCard({
             aria-label={t("waits.label", { what: t(`waits.${band.key}`, band.values) })}
             className={cn(
               ROW,
-              "flex h-8 items-center gap-3 px-3.5 text-xs font-medium",
+              "flex h-8 items-center gap-3 px-3 text-xs font-medium",
               band.tone === "person" && style === "colour"
                 ? "bg-[var(--domain-admin-subtle)] text-[var(--domain-admin)]"
                 : "bg-muted/60 text-foreground",
@@ -779,7 +788,7 @@ function WorkflowCard({
         )}
 
         {run !== null && (run.runs > 1 || run.attempts > 1) && (
-          <p className={cn(ROW, "text-muted-foreground px-3.5 py-1.5 text-xs tabular-nums")}>
+          <p className={cn(ROW, "text-muted-foreground px-3 py-1.5 text-xs tabular-nums")}>
             {run.runs > 1
               ? t("runIterations", { done: run.succeeded, count: run.runs })
               : t("runAttempts", { count: run.attempts })}
@@ -793,7 +802,7 @@ function WorkflowCard({
             <div
               className={cn(
                 ROW,
-                "text-muted-foreground flex flex-wrap gap-1.5 px-3.5 py-2 text-xs leading-none",
+                "text-muted-foreground flex flex-wrap gap-1.5 px-3 py-2 text-xs leading-none",
               )}
             >
               {policy.timeout_seconds ? (
@@ -818,17 +827,18 @@ function WorkflowCard({
           )}
 
         {labelledOutputs && (
-          <ul className={cn(ROW, "mt-auto space-y-0.5 py-1.5")}>
+          <ul className="mt-auto">
             {outputs.map((port) => (
               <li
                 key={port.id}
                 className={cn(
-                  // Reaching past the body's inset to the card's own edge, where the handle sits;
-                  // under a quick log across the docked strip too (20px and its border), so the
-                  // handle and the "+" sit on the strip's outer edge.
-                  "relative flex items-center justify-end gap-1 pl-3 text-xs",
-                  logged === null ? "-mr-[7px] pr-[19px]" : "-mr-[28px] pr-[40px]",
-                  isErrorPort(port) ? "text-destructive" : "text-muted-foreground",
+                  // One ruled row per output, its handle on the card's edge; under a quick
+                  // log across the docked strip (20px and its border), so the handle and
+                  // the "+" sit on the strip's outer edge.
+                  ROW,
+                  "relative flex h-8 items-center justify-end gap-1 pl-3 text-xs font-medium",
+                  logged === null ? "pr-3" : "-mr-[21px] pr-[33px]",
+                  isErrorPort(port) ? "text-destructive" : "text-foreground",
                 )}
               >
                 {connectButton(port)}
@@ -863,7 +873,7 @@ function WorkflowCard({
         )}
 
         {!readOnly && connecting && connectSource.nodeId !== instance.id && inputs.length > 0 && (
-          <div className={cn(ROW, "flex flex-wrap gap-1 px-3.5 py-2")}>
+          <div className={cn(ROW, "flex flex-wrap gap-1 px-3 py-2")}>
             {inputs.map((port) => (
               <button
                 key={port.id}

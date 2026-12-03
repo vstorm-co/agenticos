@@ -79,7 +79,7 @@ filter narrows the list to one tag, and the order is the last edit, the name or 
 newest first. All of it is kept in the address, so a reload or a shared link shows
 the same list.
 
-**More → Settings** contains the workflow's name, description, tags and runtime settings, saved automatically. The step editor fills the available window: Input on the left, Parameters and Settings in the middle, Output on the right. Triggers use two panes because they have no incoming data. Each pane scrolls independently on larger screens; phones use one scrolling column. Recorded executions show the parameters read-only beside their data. Record values are fields named after table columns. Notes offer Open note, size presets and resize handles.
+**More → Settings** contains the workflow's name, description, tags and runtime settings, saved automatically. The step editor fills the available window: Input on the left, Parameters and Settings in the middle, Output on the right. Triggers use two panes because they have no incoming data. Each pane scrolls independently on larger screens; phones use one scrolling column. Recorded executions show the parameters read-only beside their data. Record values are fields named after table columns. Notes offer size presets and resize handles, and a long note scrolls inside its card.
 
 The app picker includes catalog MCP servers before they are connected; its generic Call an MCP tool entry is hidden, and those nobody has connected wait under **more apps to connect** at the end of their section. Connect a service in place, then choose one of its discovered tools. The connection's allowlist remains enforced.
 
@@ -234,11 +234,12 @@ shortcut, as **?** does; **Tab** opens the step picker. None of them fires while
 
 ### How a step is drawn { #how-a-step-is-drawn }
 
-Every step is the same shape: a grey card with a header row, and a white panel under
-it holding the step's rows. The header says what sort of step it is before the panel
-says what it does - **Family · Kind**, as in **AI · Classify** or **Data · Save a
-record** - and the header's icon and label are drawn in the step's family, the same sections
-the step picker uses:
+Every step is the same shape: one card with a header strip over the step's rows. The
+header says what sort of step it is before the rows say what it does - **Family · Kind**
+in small capitals, as in **AI · CLASSIFY** or **DATA · SAVE A RECORD** - and the header is
+tinted in the step's family, the card bordered in the same colour, by the same sections
+the step picker uses. Each output of a step with several, such as an If's **True** and
+**False**, is a row of its own at the bottom of the card, with its handle on the edge:
 
 | Family | Its header |
 |---|---|
@@ -251,10 +252,10 @@ the step picker uses:
 
 Each family has its own icon as well as its colour, so they still tell apart for
 someone who is colour blind.
-The minimap draws each step in its family's colour too. A card's border and ring are
-never a family's: they belong to the run (see below), a change, a selection or a
-step that is switched off. A selected step is outlined, over whatever border its run
-or change gives it.
+The minimap draws each step in its family's colour too. A card's ring is never a
+family's, and its border is the family's only until the run (see below), a change or
+switching the step off draws its own over it. A selected step is outlined, over whatever
+border it has.
 
 The step's own icon sits small and grey beside its name; an app keeps its brand mark
 and an agent shows its face. Pills at the end of the header say what is worth seeing at
@@ -287,7 +288,7 @@ the card cannot see.
 On a run's canvas a step waiting for a person is drawn in rose, with an hourglass in
 its pill, whichever way the steps are drawn.
 
-**Simple** draws every header's icon and label grey, and the minimap too, the way the canvas looked
+**Simple** draws every header grey, with a grey icon and label, the card's border plain, and the minimap grey too, the way the canvas looked
 before steps had families. It keeps what does not depend on colour: the label in
 grey and a neutral waiting row. Switch it under **Canvas options**
 on the canvas or under **Settings → Profile → Appearance → Workflow steps**;

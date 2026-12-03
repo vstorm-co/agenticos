@@ -37,36 +37,36 @@ function definition(
 const EMPTY = { bindings: [], edges: [] };
 
 describe("cardHeight", () => {
-  it("is 90 px for a step with no summary line, 18 more with one, known or not", () => {
-    // The 46 px frame (shell borders, header, body borders, inset) and a 44 px first row.
-    expect(cardHeight(step("x"), definition("x"), [], false)).toBe(90);
-    expect(cardHeight(step("x"), null, [], false)).toBe(90);
-    expect(cardHeight(step("x"), definition("x"), [], true)).toBe(108);
+  it("is 79 px for a step with no summary line, 18 more with one, known or not", () => {
+    // The 35 px frame (card borders, header and its rule) and a 44 px first row.
+    expect(cardHeight(step("x"), definition("x"), [], false)).toBe(79);
+    expect(cardHeight(step("x"), null, [], false)).toBe(79);
+    expect(cardHeight(step("x"), definition("x"), [], true)).toBe(97);
     // Placement does not know whether the card draws one, and leaves it in.
-    expect(cardHeight(step("x"), definition("x"), [])).toBe(108);
+    expect(cardHeight(step("x"), definition("x"), [])).toBe(97);
   });
 
   it("adds a waits row, labelled output rows, a loop's enter row and an Add step row", () => {
     // The waits row: a 1 px rule over 32 px.
-    expect(cardHeight(step("human.approval"), definition("human.approval"), [])).toBe(108 + 33);
-    // Two outputs, or an error one, are labelled rows: 13 + 16 each + 2 between.
-    expect(cardHeight(step("x"), definition("x", ["a", "b"]), [])).toBe(108 + 13 + 32 + 2);
-    expect(cardHeight(step("x"), definition("x", ["out", "error"]), [])).toBe(108 + 47);
+    expect(cardHeight(step("human.approval"), definition("human.approval"), [])).toBe(97 + 33);
+    // Two outputs, or an error one, are labelled rows: a 1 px rule over 32 px each.
+    expect(cardHeight(step("x"), definition("x", ["a", "b"]), [])).toBe(97 + 66);
+    expect(cardHeight(step("x"), definition("x", ["out", "error"]), [])).toBe(97 + 66);
     // The enter row: a 1 px rule, 8 px of padding and a 28 px button.
     const loop = definition("control.foreach", ["body"], "control");
-    expect(cardHeight(step("control.foreach"), loop, [], false)).toBe(90 + 37);
+    expect(cardHeight(step("control.foreach"), loop, [], false)).toBe(79 + 37);
     // The Add step row: a 1 px rule over a 36 px button.
-    expect(cardHeight(step("x"), definition("x"), [], true, true)).toBe(108 + 37);
+    expect(cardHeight(step("x"), definition("x"), [], true, true)).toBe(97 + 37);
   });
 
   it("adds a row of policy badges, and a second one once all three no longer fit", () => {
     const withPolicy = (policy: NodeInstance["policy"], definitionId = definition("x")) =>
       cardHeight(step("x", { policy }), definitionId, [], false);
-    expect(withPolicy({ timeout_seconds: 30 })).toBe(90 + 41);
-    expect(withPolicy({ retry: { max_attempts: 3 } } as NodeInstance["policy"])).toBe(90 + 41);
-    expect(withPolicy({ on_error: "route" })).toBe(90 + 41);
-    expect(withPolicy({ retry: { max_attempts: 1 } } as NodeInstance["policy"])).toBe(90);
-    expect(withPolicy(null)).toBe(90);
+    expect(withPolicy({ timeout_seconds: 30 })).toBe(79 + 41);
+    expect(withPolicy({ retry: { max_attempts: 3 } } as NodeInstance["policy"])).toBe(79 + 41);
+    expect(withPolicy({ on_error: "route" })).toBe(79 + 41);
+    expect(withPolicy({ retry: { max_attempts: 1 } } as NodeInstance["policy"])).toBe(79);
+    expect(withPolicy(null)).toBe(79);
     // Timeout, retry and routes-errors together wrap onto a second row.
     expect(
       withPolicy({
@@ -74,7 +74,7 @@ describe("cardHeight", () => {
         retry: { max_attempts: 3 },
         on_error: "route",
       } as NodeInstance["policy"]),
-    ).toBe(90 + 41 + 30);
+    ).toBe(79 + 41 + 30);
   });
 });
 
@@ -100,7 +100,7 @@ describe("stepFootprint", () => {
   it("is the size a step was given, else the default width and its natural height", () => {
     expect(stepFootprint(step("x"), definition("x"), EMPTY)).toEqual({
       width: NODE_WIDTH,
-      height: 108 + 37,
+      height: 97 + 37,
     });
     expect(
       stepFootprint(step("x", { id: "n" }), definition("x"), {
@@ -115,11 +115,11 @@ describe("stepFootprint", () => {
           },
         ],
       }),
-    ).toEqual({ width: NODE_WIDTH, height: 108 });
+    ).toEqual({ width: NODE_WIDTH, height: 97 });
     const sized = step("x", { layout: { x: 0, y: 0, width: 320, height: 200 } });
     expect(stepFootprint(sized, definition("x"), EMPTY)).toEqual({ width: 320, height: 200 });
     // The placement default holds a card with a summary line.
-    expect(NODE_HEIGHT).toBeGreaterThanOrEqual(108);
+    expect(NODE_HEIGHT).toBeGreaterThanOrEqual(97);
   });
 });
 

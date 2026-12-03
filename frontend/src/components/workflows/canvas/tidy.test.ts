@@ -38,14 +38,14 @@ describe("tidyLayout", () => {
     // Two in the middle column, kept in the order they stood and centred on the start.
     const [b, c] = [layouts.get("b")!, layouts.get("c")!];
     expect([b.x, c.x]).toEqual([10 + step, 10 + step]);
-    // A card with a summary line is 108 px tall, and a gap of 32 sits between rows.
-    expect(c.y - b.y).toBe(108 + 32);
+    // A card with a summary line is 97 px tall, and a gap of 32 sits between rows.
+    expect(c.y - b.y).toBe(97 + 32);
     expect((b.y + c.y) / 2).toBe(20);
   });
 
   it("stacks two-port cards, which are taller than a plain one, clear of one another", () => {
-    // 108 for a plain card, and two labelled ports add 47.
-    const TWO_PORTS = 155;
+    // 97 for a plain card, and two labelled ports add a 33 px row each.
+    const TWO_PORTS = 163;
     const twoOutputs = {
       ports: [
         { id: "in", label: "in", kind: "input" },
@@ -107,7 +107,7 @@ describe("tidyLayout", () => {
     expect(b.x).toBe(500 + 80);
     expect(layouts.get("a")).toEqual({ x: 0, y: 0 });
     expect(Object.keys(layouts.get("a")!)).toEqual(["x", "y"]);
-    expect(c.y - b.y).toBe(108 + 32);
+    expect(c.y - b.y).toBe(97 + 32);
 
     const tall: WorkflowGraph = {
       entry_node_id: "a",

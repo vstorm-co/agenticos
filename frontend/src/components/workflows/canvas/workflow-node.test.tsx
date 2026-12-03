@@ -531,7 +531,7 @@ describe("a node card by family", () => {
     expect(family(container, "n0")?.className).toBe(family(container, "n1")?.className);
   });
 
-  it("draws every family in one silhouette: a header naming it over a white body", () => {
+  it("draws every family in one shape: a header tinted in its colour over a plain body", () => {
     seed(
       FAMILIES.map(([definitionId], index) =>
         instance(`n${index}`, definitionId, { label: `Step ${index}` }),
@@ -544,25 +544,33 @@ describe("a node card by family", () => {
       const body = card.querySelector(':scope > [data-slot="node-body"]') as HTMLElement;
       return { card, header, body };
     };
+    // The family's own tint and line, taken out: what is left is the shape.
+    const shape = (element: HTMLElement) =>
+      element.className.replace(/(?:bg|border)-\[var\(--family-[a-z]+-(?:subtle|line)\)\]/g, "");
 
     const first = parts("n0");
-    expect(first.card).toHaveClass("bg-muted", "rounded-2xl");
+    expect(first.card).toHaveClass("bg-card", "rounded-xl", "border");
     expect(first.card.className).not.toContain("rounded-l-");
-    expect(first.body).toHaveClass("bg-card", "rounded-xl", "border");
+    // One card, not a shell around a second one.
+    expect(first.body.className).not.toMatch(/\b(bg-card|border|rounded-xl)\b/);
     // The header comes before the body, and the step's name lives in the body.
     expect(first.header.compareDocumentPosition(first.body)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     FAMILIES.forEach(([, , label], index) => {
       const { card, header, body } = parts(`n${index}`);
+      const name = card.dataset.nodeFamily;
       expect(header).toHaveTextContent(label);
       expect(within(body).getByText(`Step ${index}`)).toBeInTheDocument();
-      // No family shapes its card: only the header's label tells them apart.
-      expect(card.className).toBe(first.card.className);
-      expect(header.className).toBe(first.header.className);
+      // The header is tinted, and the card bordered, in the family's own colour.
+      expect(header).toHaveClass(`bg-[var(--family-${name}-subtle)]`);
+      expect(card).toHaveClass(`border-[var(--family-${name}-line)]`);
+      // Otherwise no family shapes its card.
+      expect(shape(card)).toBe(shape(first.card));
+      expect(shape(header)).toBe(shape(first.header));
       expect(body.className).toBe(first.body.className);
     });
   });
 
-  it("never lets a family set the card's border or ring", () => {
+  it("never lets a family draw a ring round its card", () => {
     seed(
       FAMILIES.map(([definitionId], index) =>
         instance(`n${index}`, definitionId, { label: `Step ${index}` }),
@@ -571,9 +579,13 @@ describe("a node card by family", () => {
     const { container } = render(<WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} />);
 
     for (let index = 0; index < FAMILIES.length; index += 1) {
-      const classes = (family(container, `n${index}`)?.className ?? "").split(/\s+/);
-      // Only the base border, the shadow and a start's cap: no colour, no ring.
-      expect(classes.filter((name) => /^(border|ring)-/.test(name))).toEqual([]);
+      const card = family(container, `n${index}`) as HTMLElement;
+      const classes = card.className.split(/\s+/);
+      // A ring is the selection's or a run's; a family has only its line.
+      expect(classes.filter((name) => /^ring-/.test(name))).toEqual([]);
+      expect(classes.filter((name) => /^border-/.test(name))).toEqual([
+        `border-[var(--family-${card.dataset.nodeFamily}-line)]`,
+      ]);
     }
   });
 
@@ -1252,20 +1264,20 @@ describe("a resizable node card", () => {
         ?.getAttribute("data-resize-min-height");
 
     // Each step drawn alone leads nowhere yet, so each closes with the 37 px Add step row.
-    it("is the card's own height once sized: 90 px with no summary line", () => {
+    it("is the card's own height once sized: 79 px with no summary line", () => {
       const plain = instance("a", "data.map", { layout: { x: 0, y: 0, height: 200 } });
-      expect(floor(draw([plain], ["a"]))).toBe(String(90 + 37));
+      expect(floor(draw([plain], ["a"]))).toBe(String(79 + 37));
     });
 
-    it("is 108 px with a summary line", () => {
-      expect(floor(draw([sized(200)], ["a"]))).toBe(String(108 + 37));
+    it("is 97 px with a summary line", () => {
+      expect(floor(draw([sized(200)], ["a"]))).toBe(String(97 + 37));
     });
 
     it("counts a loop's enter row, 37 px under its first row", () => {
-      // The frame and the row with its summary line (108) and the 37 px enter row; its one
+      // The frame and the row with its summary line (97) and the 37 px enter row; its one
       // output, Done, takes no labelled row - the body is entered by that row, not by a port.
       const loop = instance("a", "control.foreach", { layout: { x: 0, y: 0, height: 300 } });
-      expect(floor(draw([loop], ["a"]))).toBe(String(108 + 37 + 37));
+      expect(floor(draw([loop], ["a"]))).toBe(String(97 + 37 + 37));
     });
 
     it("counts the policy badges, and the row they wrap onto", () => {
@@ -1274,7 +1286,7 @@ describe("a resizable node card", () => {
         policy: { timeout_seconds: 30, retry: { max_attempts: 3 }, on_error: "route" },
       } as Partial<NodeInstance>);
       // Three badges wrap onto two rows; the error port makes the output rows labelled.
-      expect(floor(draw([badges], ["a"]))).toBe(String(90 + 41 + 30 + 13 + 32 + 2));
+      expect(floor(draw([badges], ["a"]))).toBe(String(79 + 41 + 30 + 66));
     });
 
     it("is what xyflow measured while the card is unsized, not the estimate", () => {
@@ -1296,7 +1308,7 @@ describe("a resizable node card", () => {
   });
 
   it("lets the name wrap onto more lines, then the summary, as the card grows", () => {
-    // A plain card measures 145 px (108 and its Add step row); each extra 20 px is a line for the name.
+    // A plain card measures 134 px (97 and its Add step row); each extra 20 px is a line for the name.
     const lines = (height?: number) => {
       cleanup();
       draw([sized(height)]);
@@ -1306,17 +1318,17 @@ describe("a resizable node card", () => {
       ];
     };
 
-    expect(lines(145)).toEqual(["truncate", "truncate"]);
-    expect(lines(165)).toEqual(["line-clamp-2", "truncate"]);
-    expect(lines(185)).toEqual(["line-clamp-3", "truncate"]);
+    expect(lines(134)).toEqual(["truncate", "truncate"]);
+    expect(lines(154)).toEqual(["line-clamp-2", "truncate"]);
+    expect(lines(174)).toEqual(["line-clamp-3", "truncate"]);
     // Then 18 px more for the summary's second line.
-    expect(lines(202)).toEqual(["line-clamp-3", "truncate"]);
-    expect(lines(203)).toEqual(["line-clamp-3", "line-clamp-2"]);
+    expect(lines(191)).toEqual(["line-clamp-3", "truncate"]);
+    expect(lines(192)).toEqual(["line-clamp-3", "line-clamp-2"]);
     expect(lines(400)).toEqual(["line-clamp-3", "line-clamp-2"]);
   });
 
   it("counts a taller natural height - a waits row - before it gives text more lines", () => {
-    // An Approval with no summary line needs 160 px (90, a 33 px waits row and the 37 px
+    // An Approval with no summary line needs 149 px (79, a 33 px waits row and the 37 px
     // Add step row): lines start 20 px beyond that.
     const name = (height: number) => {
       cleanup();
@@ -1324,8 +1336,8 @@ describe("a resizable node card", () => {
       return screen.getByText("Approval").className;
     };
 
-    expect(name(179)).toContain("truncate");
-    expect(name(180)).toContain("line-clamp-2");
+    expect(name(168)).toContain("truncate");
+    expect(name(169)).toContain("line-clamp-2");
   });
 });
 

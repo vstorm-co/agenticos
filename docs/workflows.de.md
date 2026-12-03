@@ -1,5 +1,5 @@
 ---
-source_sha: "e89c6f6a5dd8"
+source_sha: "07fe1f962d86"
 ---
 
 # Workflows { #workflows }
@@ -86,7 +86,7 @@ ein Tag-Filter grenzt die Liste auf einen Tag ein, und sortiert wird nach letzte
 Bearbeitung, Name oder den neuesten zuerst. Alles bleibt in der Adresse, sodass ein
 Neuladen oder ein geteilter Link dieselbe Liste zeigt.
 
-**More → Settings** enthält Name, Beschreibung, Tags und Laufzeiteinstellungen des Workflows; Änderungen werden automatisch gespeichert. Der Schritteditor nutzt das verfügbare Fenster: Input links, Parameters und Settings in der Mitte, Output rechts. Trigger haben zwei Bereiche, da sie keine eingehenden Daten haben. Auf großen Bildschirmen scrollt jeder Bereich separat, auf Telefonen gibt es eine Spalte. Gespeicherte Ausführungen zeigen ihre Parameter schreibgeschützt neben den Daten. Datensatzwerte verwenden die Spaltennamen der Tabelle. Notizen bieten Open note, Größen und Ziehgriffe.
+**More → Settings** enthält Name, Beschreibung, Tags und Laufzeiteinstellungen des Workflows; Änderungen werden automatisch gespeichert. Der Schritteditor nutzt das verfügbare Fenster: Input links, Parameters und Settings in der Mitte, Output rechts. Trigger haben zwei Bereiche, da sie keine eingehenden Daten haben. Auf großen Bildschirmen scrollt jeder Bereich separat, auf Telefonen gibt es eine Spalte. Gespeicherte Ausführungen zeigen ihre Parameter schreibgeschützt neben den Daten. Datensatzwerte verwenden die Spaltennamen der Tabelle. Notizen bieten Größen und Ziehgriffe; eine lange Notiz scrollt in ihrer Karte.
 
 Die App-Auswahl zeigt MCP-Katalogserver bereits vor dem Verbinden; der allgemeine Eintrag Call an MCP tool ist ausgeblendet, und Dienste, die niemand verbunden hat, warten unter **Apps zum Verbinden** am Ende ihres Abschnitts. Verbinde einen Dienst direkt und wähle anschließend eines seiner erkannten Werkzeuge. Die Werkzeug-Freigabeliste bleibt wirksam.
 
@@ -260,12 +260,13 @@ Schrittauswahl. Keines davon greift, während Sie in einem Feld schreiben.
 
 ### Wie ein Schritt gezeichnet wird { #how-a-step-is-drawn }
 
-Jeder Schritt hat dieselbe Form: eine graue Karte mit einer Kopfzeile und darunter ein
-weißes Panel mit den Zeilen des Schritts. Die Kopfzeile sagt, was für ein Schritt es
-ist, bevor das Panel sagt, was er tut - **Familie · Art**, wie **KI · Classify** oder
-**Daten · Save a record** -, und Symbol und Beschriftung der Kopfzeile sind in der
-Familie des Schritts gezeichnet, also in denselben Abschnitten, die die Schrittauswahl
-verwendet:
+Jeder Schritt hat dieselbe Form: eine Karte mit einem Kopfstreifen über den Zeilen des
+Schritts. Der Kopf sagt, was für ein Schritt es ist, bevor die Zeilen sagen, was er tut -
+**Familie · Art** in kleinen Großbuchstaben, wie **KI · CLASSIFY** oder **DATEN · SAVE A
+RECORD** -, und der Kopf ist in der Farbe der Familie getönt, die Karte in derselben Farbe
+umrandet, nach denselben Abschnitten, die die Schrittauswahl verwendet. Jeder Ausgang eines
+Schritts mit mehreren, etwa **True** und **False** eines If, ist eine eigene Zeile unten
+auf der Karte, mit seinem Anfasser am Rand:
 
 | Familie | Ihre Kopfzeile |
 |---|---|
@@ -278,10 +279,9 @@ verwendet:
 
 Jede Familie hat ihr eigenes Symbol, nicht nur ihre Farbe, sodass sie auch bei
 Farbfehlsichtigkeit zu unterscheiden bleiben. Auch die Minikarte zeichnet jeden Schritt
-in der Farbe seiner Familie. Rand und Ring einer Karte gehören nie einer Familie: Sie
-gehören dem Run (siehe unten), einer Änderung, einer Auswahl oder einem
-ausgeschalteten Schritt. Ein ausgewählter Schritt wird umrandet, über dem Rand, den
-ihm sein Run oder eine Änderung gibt.
+in der Farbe seiner Familie. Der Ring einer Karte gehört nie einer Familie, ihr Rand nur,
+bis der Run (siehe unten), eine Änderung oder das Ausschalten des Schritts einen eigenen
+darüber zeichnet. Ein ausgewählter Schritt wird umrandet, über dem Rand, den er hat.
 
 Das eigene Symbol des Schritts sitzt klein und grau neben seinem Namen; eine App behält
 ihr Markenzeichen, ein Agent zeigt sein Gesicht. Pillen am Ende der Kopfzeile sagen,
@@ -317,7 +317,7 @@ Auf der Canvas eines Runs wird ein Schritt, der auf eine Person wartet, in Rosa 
 einer Sanduhr in seiner Plakette gezeichnet, gleich wie die Schritte sonst gezeichnet
 werden.
 
-**Schlicht** zeichnet Symbol und Beschriftung jeder Kopfzeile grau, die Minikarte auch, so wie die Canvas
+**Schlicht** zeichnet jede Kopfzeile grau, mit grauem Symbol und grauer Beschriftung, den Rand der Karte schlicht und die Minikarte ebenfalls grau, so wie die Canvas
 aussah, bevor Schritte Familien hatten. Es behält, was nicht von der Farbe abhängt: das
 graue Etikett und eine neutrale Wartezeile. Umgeschaltet wird
 es unter **Canvas-Optionen** (Canvas options) oder unter

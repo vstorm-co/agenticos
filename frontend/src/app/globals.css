@@ -2328,11 +2328,25 @@ body .tour-spotlight {
    that differs in lightness and shape as well as hue, so it survives colour
    blindness and a canvas zoomed out past reading. The families borrow the
    section hues above. Start is ink, Flow is the neutral tile and Error the
-   destructive one - those come from the base tokens. A card's border and
-   ring belong to its run state, never to a family.
+   destructive one - those come from the base tokens. A card wears its
+   family's line as its border and its tint as its header; a run state's
+   border and ring are drawn over them.
    ========================================================================= */
 
 :root {
+  /* A step card's header tint and its border, by family. The domain tokens
+     already switch with the theme, so these need no dark block of their own. */
+  --family-start-subtle: var(--color-muted);
+  --family-start-line: var(--color-border);
+  --family-flow-subtle: var(--color-muted);
+  --family-flow-line: var(--color-border);
+  --family-ai-subtle: var(--domain-build-subtle);
+  --family-ai-line: var(--domain-build-line);
+  --family-data-subtle: var(--domain-knowledge-subtle);
+  --family-data-line: var(--domain-knowledge-line);
+  --family-apps-subtle: var(--domain-workspace-subtle);
+  --family-error-subtle: color-mix(in oklch, var(--color-destructive) 10%, var(--color-card));
+  --family-error-line: color-mix(in oklch, var(--color-destructive) 35%, var(--color-card));
   --family-ai: var(--domain-build);
   --family-ai-foreground: oklch(100% 0 0);
   --family-ai-ink: var(--domain-build);
