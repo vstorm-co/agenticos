@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Changed
+
+- Otari models now run on Pydantic AI's built-in Otari provider instead of the separate `pydantic-ai-otari` package. A `provider:model` selector keeps its vendor's model profile; a routing alias, or a model on a host that serves several vendors such as `vertexai:` or `bedrock:`, no longer borrows OpenAI's or Google's capabilities and uses the Chat Completions defaults.
+
 ## [1.103.1] - 2026-12-03
 
 ### Fixed

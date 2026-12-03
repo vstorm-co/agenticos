@@ -760,14 +760,16 @@ def _build_provider(
         )
 
     if spec.id == "otari":
-        from pydantic_ai_otari import DEFAULT_BASE_URL, OtariProvider
+        from pydantic_ai.providers.otari import OtariProvider
 
         if not isinstance(secret, ApiKeySecret):
             raise BadRequestError(message="Otari requires a vault API key")
-        return OtariProvider(
-            api_key=secret.api_key.get_secret_value(),
-            base_url=credential.base_url or DEFAULT_BASE_URL,
-        )
+        api_key = secret.api_key.get_secret_value()
+        # Never let the endpoint go unset: the provider would then read OTARI_BASE_URL
+        # from the deployment's environment instead of the profile.
+        if credential.base_url is None:
+            return OtariProvider(api_key=api_key, region="us")
+        return OtariProvider(api_key=api_key, base_url=credential.base_url)
 
     endpoint: dict[str, str] = {}
     if credential.base_url is not None and spec.base_url_param is not None:
