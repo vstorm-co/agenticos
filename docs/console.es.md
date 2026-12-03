@@ -1,5 +1,5 @@
 ---
-source_sha: "be6ce9e39215"
+source_sha: "7bd3fee8892a"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -9,7 +9,7 @@ La biblioteca de modelos del chat oculta inicialmente la búsqueda tras la lupa 
 
 La tabla de suscripciones muestra los dos primeros límites informados en una vista compacta. **Detalles** despliega todas las ventanas, las fechas de restablecimiento y la hora de observación. Las acciones de la cuenta comparten una fila; Desconectar está en el menú de acciones.
 
-El selector conserva el encabezado, las pestañas del proveedor y la búsqueda en su sitio; las listas de modelos y proveedores se desplazan por separado. Los cambios de pestaña del dashboard mantienen su transición breve. Entrar en el dashboard o restaurar el historial no anima todo el panel. El carrusel del onboarding sigue disponible junto a una foto subida, con una explicación de que el color corresponde al avatar que aparece cuando la foto no está disponible.
+El selector conserva el encabezado, las pestañas del proveedor y la búsqueda en su sitio; las listas de modelos y proveedores se desplazan por separado. Los cambios de pestaña del dashboard mantienen su transición breve. Entrar en el dashboard o restaurar el historial no anima todo el panel. El carrusel de avatares sigue disponible junto a una foto subida, con una explicación de que el color corresponde al avatar que aparece cuando la foto no está disponible.
 
 Los títulos, los controles de listas y los encabezados de tablas comparten una jerarquía compacta. Las tablas dentro de listas tienen un marco exterior y conservan la altura de sus filas al cargar. Las tarjetas abren Build incluso cuando Evals requiere atención; su indicador sigue visible. El historial permanece en Actividad, en lugar de encima del Builder. La inspección muestra el motivo registrado del fallo y conserva los eventos completos en secciones desplegables. El chat sitúa el nombre del modelo sobre su proveedor o cuenta personal. Proyectos aparece antes de Build en la navegación; Conocimiento empieza plegado y se abre para su página activa o por elección explícita.
 
@@ -23,21 +23,25 @@ Los temas predeterminados distinguen el fondo, la barra lateral, las tarjetas y 
 
 Los agregados de uso y gasto del dashboard reutilizan la misma respuesta en memoria para el mismo periodo durante un máximo de 30 minutos. No son contadores en directo: los eventos de ejecución no actualizan estos agregados después de cada ejecución. Una recarga completa del navegador parte de una caché vacía y consulta de nuevo la API. Los diseños guardados solo se solicitan en la vista de organización, donde están disponibles los controles de distribución.
 
-Si el onboarding de tu organización actual no está terminado, **Completar configuración** vuelve a su guía. Descartar el recordatorio lo pausa durante el intervalo efectivo de 1, 3 o 7 días (un día de forma predeterminada). La finalización y el aplazamiento se guardan en el servidor para tu pertenencia a la organización. Una consulta de progreso pendiente o fallida no presenta la configuración como incompleta.
+Si la configuración de tu organización actual no está terminada, una fila **Finish setup** al pie de la barra lateral vuelve a ella: a tu propio inicio, o a la etapa de despliegue u organización mientras alguna siga sin terminar, como indica su descripción emergente. Su × pospone tu propio inicio durante el intervalo efectivo de 1, 3 o 7 días (un día de forma predeterminada); las filas de despliegue y organización no tienen × y permanecen hasta que su etapa termina. Tu propia fila también desaparece en cuanto envías un mensaje en un chat de esa organización.
 
-**Ajustes → Perfil** conserva siempre un enlace manual a la configuración, también cuando los recordatorios están desactivados. El recordatorio usa una tarjeta ligeramente elevada con un acento de color sutil, una explicación breve y una acción compacta y alineada **Continuar**. No se inicia ningún recorrido automáticamente. En el mismo navegador, el enlace recuerda el último paso permitido para esta cuenta y organización sin guardar valores del formulario.
+La finalización y el aplazamiento se guardan en el servidor para tu pertenencia a la organización. Una consulta de progreso pendiente o fallida no presenta la configuración como incompleta.
 
-La configuración y la invitación a la aplicación de escritorio comparten una tarjeta lateral. El servidor devuelve juntas las tarjetas disponibles y su orden; la consola las solicita después de los datos iniciales de la página y no muestra una invitación de sustitución mientras la configuración se carga o no está disponible. Anterior y Siguiente cambian las tarjetas manualmente; un contador indica la posición. Las tarjetas no rotan automáticamente. Descartar la invitación la pausa durante catorce días para esta cuenta, en todos sus dispositivos y organizaciones.
+**Ajustes → Perfil** conserva siempre un enlace manual a la configuración, también cuando los recordatorios están desactivados. El recordatorio es una fila sencilla: un icono, su título y una flecha. No se inicia ningún recorrido automáticamente. En el mismo navegador, el enlace recuerda el último paso permitido para esta cuenta y organización sin guardar valores del formulario.
+
+Las propuestas de configuración y de la aplicación de escritorio comparten el pie de la barra lateral. El servidor devuelve juntas su disponibilidad y su orden; la consola las solicita después de los datos iniciales de la página y no muestra una invitación de sustitución mientras la configuración se carga o no está disponible.
+
+Ambas son la misma fila - un icono, un título y una flecha - y dos propuestas se apilan en una tarjeta, de modo que nada queda oculto tras un carrusel. La barra lateral contraída conserva solo la propuesta de configuración, como icono. Descartar la invitación al escritorio la pausa durante catorce días para esta cuenta, en todos sus dispositivos y organizaciones.
 
 La configuración guiada guarda el paso actual y la fecha de actualización en tu pertenencia a la organización. La tabla de miembros indica si no se ha iniciado, está en curso o se ha completado, con un nombre de paso legible. El progreso corresponde a cada pertenencia; completar una organización no completa las demás. Las finalizaciones ya registradas siguen siendo válidas, pero el contenido del perfil nunca implica progreso ni finalización.
 
-Un paso mostrado antes de elegir una organización o unirte a ella no se registra como progreso de pertenencia. El idioma y la apariencia de la cuenta se guardan por separado. En la pestaña Asistente de la organización, Architect y los demás servicios aparecen antes de la página de inicio del chat; los iconos y encabezados uniformes facilitan recorrer los servicios.
+Un paso mostrado antes de elegir una organización o unirte a ella no se registra como progreso de pertenencia. El idioma y la apariencia de la cuenta se guardan por separado. En la pestaña Asistente de la organización, Architect y los demás servicios aparecen antes de la página de inicio del chat, cada uno bajo el mismo encabezado de tarjeta que cualquier otra tarjeta de ajustes.
 
 Inbox mantiene el mismo marco de lista, espaciado de filas, marcas de origen, tipografía de títulos y detalles y alineación adaptable de acciones en Todas, Urgentes, Resultados de rutinas, Sugerencias y Terminadas. Las terminadas conservan el estado de la decisión y la acción de recuperar elementos descartados; origen y hora también se ven en el teléfono. Los formularios de aprobación mantienen el mismo margen exterior, sus campos obligatorios y controles de permisos.
 
 Browser, Desktop y Archivos comparten el ancho del workspace: inicialmente el 55%, ajustable del 35% al 65%. Cambiar de pestaña o de pantalla completa conserva el ancho y tu elección manual de la lista de conversaciones. Los paneles de escritorio estrechos quedan dentro del chat; en teléfonos llenan la pantalla. Fuentes sigue siendo un panel compacto separado. Una cita desplaza solo su lista y conserva la posición de la conversación.
 
-Al estrechar la ventana, primero se contrae la lista de conversaciones y después la navegación de la aplicación. Una barra contraída automáticamente se abre como panel superpuesto para conservar espacio para el chat y el workspace. Al ampliar la ventana se restaura la distribución sin cambiar las preferencias guardadas.
+La lista de conversaciones de /chat empieza plegada en su barra, con el control para desplegarla, el chat nuevo y la búsqueda arriba. Desplegarla se recuerda para tu cuenta en este navegador hasta que vuelvas a plegarla. Al estrechar la ventana, primero se contrae la lista de conversaciones y después la navegación de la aplicación. Una barra contraída automáticamente se abre como panel superpuesto para conservar espacio para el chat y el workspace. Al ampliar la ventana se restaura la distribución sin cambiar las preferencias guardadas.
 
 Workspace permanece desactivado hasta que la conversación contiene un mensaje; abrirlo no crea una conversación vacía. Después, el botón de carpeta abre o cierra el panel y recupera su última pestaña. Si Desktop está disponible en el chat, pulsar una captura de Computer use abre ese panel Desktop.
 
@@ -73,7 +77,9 @@ Al crear un proyecto, primero eliges nombre, espacio de trabajo y destinatarios.
 
 Organizaciones permite buscar nombres y slugs de las membresías, con el número de coincidencias en la misma barra. Borrar la búsqueda restaura la lista completa de membresías.
 
-La tarjeta AI Architect controla la disponibilidad para la organización sin otra acción del Agent Builder. El modelo, las instrucciones y el conocimiento siguen editándose en Agents. Los ajustes de organización y despliegue comparten marcos de tarjeta, espaciado y descripciones visibles; los interruptores y selectores compactos están a la derecha. En tarjetas estrechas, los selectores grandes pasan a una fila independiente alineada a la derecha.
+La tarjeta AI Architect controla la disponibilidad para la organización sin otra acción del Agent Builder. El modelo, las instrucciones y el conocimiento siguen editándose en Agents.
+
+Los ajustes personales, de organización y de despliegue son una columna de tarjetas enmarcadas con el mismo encabezado: un título, una descripción visible y una acción opcional a la derecha, sin mosaico de icono. Las filas ponen la etiqueta a la izquierda y el control a la derecha. En tarjetas estrechas, los selectores grandes pasan a una fila independiente alineada a la derecha. La acción principal de una página de lista - **Invite teammate**, **New group**, **Add mapping**, **New command**, **Create key** - está a la derecha de su encabezado.
 
 La vista Me empieza con una tarjeta de resumen del período, seguida de un Briefing compacto con títulos, fuentes y acciones. Los detalles completos siguen en Inbox.
 
@@ -171,7 +177,11 @@ Los títulos encabezan la lista de chats, con los nombres de los agentes y la ac
 
 Si queda espacio en la lista de conversaciones, se abren grupos de fechas anteriores hasta llenar el panel. Los grupos de proyectos también respetan las decisiones guardadas: un grupo contraído manualmente permanece cerrado hasta que lo abras, incluso al cambiar la conversación activa.
 
-Los campos del perfil comparten fila cuando hay espacio; **Guardar cambios** solo está disponible tras editar. Cada tarjeta de capacidad tiene una zona para abrir los ajustes y un interruptor independiente para activarla. Los ejemplos aparecen detrás del icono de información en los ajustes, sin repetir la ilustración de la galería.
+Los campos del perfil comparten fila cuando hay espacio.
+
+Las páginas de ajustes guardan mediante una sola barra fijada al pie de la columna de ajustes mientras haya algo sin guardar - **Unsaved changes**, **Discard** y **Save** - y ausente en caso contrario. En una página con varios formularios, como Perfil o IA y servicios, **Save** guarda los modificados uno tras otro y se detiene en el primero rechazado, que conserva su borrador. Los controles que se aplican al cambiarlos nunca llegan a la barra. La clave APNs, **Update password**, el editor de comandos de barra, el catálogo de la consola y los editores de roles conservan sus propios botones.
+
+Cada tarjeta de capacidad tiene una zona para abrir los ajustes y un interruptor independiente para activarla. Los ejemplos aparecen detrás del icono de información en los ajustes, sin repetir la ilustración de la galería.
 
 Los diálogos de categorías de plantillas se ajustan al contenido; elegir un sector de agentes o habilidades abre la biblioteca más amplia. En el teléfono, los estilos se muestran en filas compactas con miniaturas.
 
@@ -231,7 +241,7 @@ La administración se abre desde el menú de cuenta. Sus ajustes usan pestañas 
 
 En **Admin → Deployment → Identidad → Disponibilidad de la consola**, el operador elige la navegación y las sugerencias opcionales que pueden ofrecer las organizaciones. En **IA y servicios → Consola por rol**, la organización elige un rol integrado, prepara su navegación, revisa la vista previa y guarda. **Asistente sencillo** selecciona Chat, Inbox, Proyectos y Documentos. Es una plantilla opcional, no un nuevo valor predeterminado para las cuentas existentes.
 
-Los miembros pueden reducir esa selección en **Ajustes → Perfil → Mi navegación**. Su editor reúne **Predeterminado**, **Simple** y **Todo** en una sola elección sobre la lista, deja en el pie solo Descartar y Guardar, y se abre como hoja inferior en el teléfono.
+Los miembros pueden reducir esa selección en **Ajustes → Perfil → Mi navegación**. Su editor reúne **Predeterminado**, **Simple** y **Todo** en una sola elección sobre la lista, enumera las secciones en una columna, de arriba abajo como la barra lateral que edita, deja en el pie solo Descartar y Guardar, y se abre como hoja inferior en el teléfono.
 
 Una selección vacía oculta intencionadamente todas las entradas principales; una heredada sigue la organización y el despliegue. Los borradores de navegación requieren **Guardar** y avisan antes de salir con cambios pendientes. Los ajustes de cuenta, el cambio de organización y el acceso del administrador siguen disponibles. Ocultar una página no revoca permisos: una persona autorizada aún puede abrir su URL. La comprobación normal de permisos se aplica después del filtro de presentación.
 
@@ -370,7 +380,7 @@ a la bandeja privada. Cada pestaña tiene sus acciones de creación.
 30 solicitudes al modelo y recorta los resultados largos, así que seguir un
 workspace grande sigue siendo barato.
 
-Organización → IA y servicios muestra tarjetas individuales con interruptores y ajustes desplegables. El informe diario y las sugerencias comparten modelo, presupuesto y horario; la monitorización y los mensajes de bienvenida tienen sus propias tarjetas. Los cambios sin guardar se pueden descartar.
+Organización → IA y servicios muestra tarjetas individuales con interruptores y ajustes desplegables. El informe diario y las sugerencias comparten modelo, presupuesto y horario; la monitorización y los mensajes de bienvenida tienen sus propias tarjetas. Los cambios en cualquiera de ellas esperan a la barra de guardado de la página, que los guarda o descarta juntos.
 
 Las rutinas programadas, por eventos y de seguimiento usan el mismo marco de diálogo, con encabezado y navegación fijos y un formulario desplazable. Crear un seguimiento recorre Configuración, Mensaje y Frecuencia; Atrás conserva el borrador. El selector de agentes muestra los mismos avatares que el chat. Las opciones de ejecución y entrega del seguimiento están reunidas en un solo panel de opciones avanzadas.
 
@@ -387,7 +397,7 @@ La cronología encima del editor muestra primero las entradas prioritarias de In
 
 Antes del primer mensaje, Archivos y uso de contexto permanecen visibles pero desactivados. El menú de adjuntos muestra directamente sus acciones disponibles. Los ajustes del chat usan secciones compactas para conexiones y aprobaciones recordadas; la vista previa de Inbox muestra origen y prioridad.
 
-Los campos, las filas de menú, los selectores, las pestañas y las secciones de ajustes comparten el mismo estilo compacto en toda la consola. Al plegar un formulario opcional se conserva el borrador; un campo obligatorio no válido puede volver a abrir su sección. Los desplegables nativos comparten espaciado y se animan donde se admiten tamaños intrínsecos; en los demás navegadores se abren de forma nativa sin animación. Se mantienen el movimiento reducido y las áreas táctiles más grandes.
+Los campos, las filas de menú, los selectores, las pestañas y las secciones de ajustes comparten el mismo estilo compacto en toda la consola. Un selector abierto sin opciones muestra **Nothing to choose from yet**, y un selector de claves del Vault sin claves muestra **No keys yet**, en lugar de abrirse como un panel vacío. Al plegar un formulario opcional se conserva el borrador; un campo obligatorio no válido puede volver a abrir su sección. Los desplegables nativos comparten espaciado y se animan donde se admiten tamaños intrínsecos; en los demás navegadores se abren de forma nativa sin animación. Se mantienen el movimiento reducido y las áreas táctiles más grandes.
 
 Los chats guardados muestran directamente marcadores del historial, sin destellos de bienvenida; la barra lateral y el historial cargan de forma independiente. Los envíos manuales desplazan suavemente el mensaje hacia arriba; la cola no mueve al lector. El desplazamiento, el tacto y el teclado cancelan el movimiento. Los menús y diálogos compartidos usan transiciones pequeñas y suaves; la preferencia Motion desactiva el movimiento.
 
@@ -514,7 +524,11 @@ de cualquier agent.
 
 Un bocadillo sobre él habla de lo que te espera — aprobaciones, una organización
 sin ningún agent — o de la página en la que estás, y de vez en cuando ofrece un
-consejo. Haz clic en el bocadillo para preguntarle; × silencia esa página, y la
+consejo. Los bocadillos que ofrecen crear un agent contigo - para una organización
+sin agents y en la página Agents - solo los ven quienes pueden editar y publicar
+uno, porque el agent de cualquier otra persona nunca podría publicarse.
+
+Haz clic en el bocadillo para preguntarle; × silencia esa página, y la
 campana de su ventana apaga los bocadillos. Un bocadillo sin respuesta desaparece
 a los pocos segundos. Si nadie lo toca durante menos de un minuto, el botón se
 esconde en el borde derecho de la pantalla y deja una franja para sacarlo - con
@@ -526,8 +540,13 @@ lleva el punto en su lugar. Las aprobaciones que ya mencionó siguen mencionadas
 durante el resto de la pestaña, aunque un enlace recargue la consola.
 
 Su ventana es el propio chat de la consola, no una página dentro de la página, y
-se abre con cuatro mosaicos, para que el primer mensaje sea un clic; guarda su
-propio historial de conversaciones. En un teléfono ocupa toda la pantalla.
+se abre con hasta cuatro mosaicos, para que el primer mensaje sea un clic; guarda su
+propio historial de conversaciones. Quien puede editar y publicar agents recibe crear
+un agent, responder a partir de documentos, lo que está viendo y recetas ya
+preparadas. Los demás reciben lo que pueden terminar por sí mismos: planificar sus
+tareas (`tables:create`), una rutina (`agents:run`), un proyecto (`projects:edit`)
+y lo que están viendo, cada mosaico solo con el permiso que nombra. En un teléfono
+ocupa toda la pantalla.
 
 Cuando nombra una página, el enlace la abre en la consola detrás de la ventana y
 señala el control al que se refiere — el botón que crea un agent, la pestaña de
@@ -542,9 +561,9 @@ Además de las
 aprobaciones y de una organización vacía, su bocadillo avisa cuando un run tuyo
 acaba de fallar y cuando un formulario lleva un minuto abierto sin terminar.
 
-Antes de conectar un modelo, el Architect abre el mismo chat con una tarjeta visual de configuración que ofrece tres caminos hacia un modelo: tu propia suscripción, ofrecida a todos los miembros porque es personal, una clave de proveedor o un modelo local. Los dos últimos requieren el derecho a gestionar conexiones.
+Antes de conectar un modelo, el Architect abre el mismo chat con una tarjeta de configuración. Quien puede conectar un modelo - `connections:manage` y `agents:edit`, y para el Architect también `org:settings` - recibe tres caminos: tu propia suscripción, una clave de proveedor o un modelo local. A los demás se les dice que un administrador conecta uno para el equipo y que no necesitan una clave propia, con un enlace para escribir al propietario de la organización, y su bocadillo no les pide conectar nada.
 
-Un mensaje en el widget o en el chat con el borrador del Architect recibe una respuesta de configuración y una tarjeta guardadas, sin llamar al modelo ni registrar un run de IA. La respuesta usa el nombre del agente elegido. Las acciones respetan los permisos; los demás miembros reciben indicaciones para contactar al administrador. Tras publicarlo, el widget permanece abierto para conversar normalmente.
+Un mensaje en el widget o en el chat con el borrador del Architect recibe una respuesta de configuración y una tarjeta guardadas, sin llamar al modelo ni registrar un run de IA. La respuesta usa el nombre del agente elegido y se redacta según la misma regla. Tras publicarlo, el widget permanece abierto para conversar normalmente.
 
 El Architect es un agente como cualquier otro, así que su nombre, su modelo, su
 conocimiento y el resto de su spec se editan en el Agent Builder - lo hace quien
@@ -565,6 +584,16 @@ para configurar la plataforma. Ambos incluyen memoria. Los agentes creados en
 la consola parten de la plantilla actual de AgenticOS; después se pueden adaptar
 el prompt y las herramientas. AgenticOS puede consultar al Architect publicado
 mediante AgenticOS MCP, respetando permisos, presupuestos y aprobaciones.
+
+Una organización nueva se crea con ambos, instalados para su propietario. Siguen
+siendo borradores hasta que la organización tiene un modelo: el primer modelo
+compartido los publica la siguiente vez que alguien abre la consola, y la primera
+tarea publica AgenticOS en el modelo elegido allí. Una instalación que falla - por
+ejemplo, en el límite de agentes del despliegue - se registra y queda para la
+siguiente consulta de la consola en lugar de rechazar la organización. Una
+organización creada antes recibe ambos la primera vez que alguien abre la consola.
+Un chat nuevo empieza con AgenticOS, salvo que hayas marcado otro agente como
+predeterminado.
 
 Al abrir la consola se comprueban los valores incluidos. Las instrucciones,
 capabilities, vinculaciones MCP, skills y mensajes iniciales sin modificar reciben
@@ -734,24 +763,25 @@ tiene, una tarjeta propone activarla o pedírselo a su propietario
 
 **Guardar una petición que funcionó.** Pasa el cursor por tu propio mensaje: el
 calendario lo convierte en una rutina - el mismo prompt, semanal por defecto, en
-el agent que respondió - y el robot le pide al Architect que cree un agent que lo
-haga. Pasa el cursor por la respuesta y el marcador le pide al Architect que haga
-un [skill](skills.md) de cómo se hizo, para que cualquier agent lo haga igual la
-próxima vez; recibe tu petición y la respuesta, y se ofrece a quien puede escribir
-skills.
+el agent que respondió - y, para quien puede editar y publicar agents, el robot le
+pide al Architect que cree un agent que lo haga. Pasa el cursor por la respuesta y
+el marcador le pide al Architect que haga un [skill](skills.md) de cómo se hizo,
+para que cualquier agent lo haga igual la próxima vez; recibe tu petición y la
+respuesta, y se ofrece a quien puede escribir skills.
 
 **Enlaces que señalan.** Un enlace de la consola que un agent escribe en su
 respuesta - «aquí está el botón que conecta tu Gmail» - abre esa página sin
 recargar la consola, y un `?highlight=` en él señala el control que nombra, como
 hacen los enlaces del Architect.
 
-**El agent AgenticOS te conoce.** Mientras tu cuenta no dice nada de tu rol ni de
-tu trabajo, un saludo empieza una entrevista corta: a qué te dedicas, qué llena tu
-semana, con qué herramientas trabajas - una pregunta cada vez, cada una con
-respuestas para elegir. Lo que dices se guarda en tu perfil, así que desde
-entonces lo sabe cada agent, y la entrevista termina con hasta tres tarjetas que
-configurar - una rutina, un servicio que conectar, un agent propio - cada una con
-un clic. Sáltate una pregunta, o pide algo real, y hará el trabajo en su lugar.
+**AgenticOS responde a un saludo como un compañero.** Un simple hola recibe una o
+dos frases de vuelta, con tu nombre cuando lo conoce, y dos o tres cosas que podría
+hacer a continuación según lo que ya sabe: tu rol y tu trabajo del perfil, lo que
+recuerda de ti, el proyecto actual y la conversación hasta ahora. Para un saludo no
+llama a ninguna herramienta. Menciona una tarea, una tarjeta de Inbox o una
+aprobación solo cuando ya la tiene delante y es oportuna, y nunca informa de que ha
+comprobado algo sin encontrar nada. Un primer mensaje que ya pide algo recibe el
+trabajo en lugar de un saludo.
 
 **Asistencia personal.** Cuando la organización la activa, la plataforma combina
 conversaciones accesibles con memoria del ámbito permitido, perfil, proyectos visibles,
@@ -1182,13 +1212,15 @@ abre su asistente solo para leer, con lo decidido en su último paso; consulte e
 
 **Roles** muestra inicialmente tu rol asignado en la organización, si está disponible. Elige **Todos los roles** para comparar las columnas. En **Directorio**, busca por grupo del directorio, grupo de la organización o rol asignado. **Retención de datos** distingue los plazos heredados de una solicitud explícita de conservación indefinida y muestra al lado la política efectiva.
 
-El informe diario y las sugerencias son un servicio con una sola configuración. Su tarjeta también muestra gasto y ejecuciones recientes. El mantenimiento de memoria tiene modelo y presupuesto propios y comienza desactivado. Elige un modelo antes de activar el servicio. AI Architect conserva el interruptor de disponibilidad, sin otra acción del Builder, editor de saludo ni despliegue. Los demás servicios comparten el encabezado y la disposición de iconos; solo se despliegan cuando contienen ajustes editables.
+El informe diario y las sugerencias son un servicio con una sola configuración. Su tarjeta también muestra gasto y ejecuciones recientes. El mantenimiento de memoria tiene modelo y presupuesto propios y comienza desactivado. Elige un modelo antes de activar el servicio. AI Architect conserva el interruptor de disponibilidad, sin otra acción del Builder, editor de saludo ni despliegue. Los demás servicios comparten el mismo encabezado de tarjeta, sin mosaico de icono; solo se despliegan cuando contienen ajustes editables.
 
 **Editar espacio** abre un diálogo para nombre, avatar y color que protege los cambios sin guardar. IA y servicios comienza con servicios en segundo plano, seguido del Arquitecto de IA, sugerencias y monitorización, y Voz. Desplegar la configuración conserva los borradores. Cada control mantiene sus permisos. Los enlaces antiguos `?tab=profile` abren el diálogo del espacio; `?tab=voice` y `?tab=proactivity` abren sus ajustes en IA y servicios.
 
 Al iniciar sesión, las invitaciones dirigidas al correo de la cuenta también aparecen en la consola y el onboarding, sin abrir el enlace del mensaje. La persona elige una organización y acepta explícitamente; Más tarde mantiene disponible el acceso a Invitaciones. Solo aparecen invitaciones vigentes al correo actual, sin enlaces compartidos ni organizaciones de las que ya se es miembro. Aceptar cambia a la organización elegida y abre su bienvenida. El servidor no devuelve el token de invitación en esta bandeja.
 
-La bandeja exige demostrar el acceso al correo en la sesión actual: un nuevo acceso por OAuth con correo verificado o un enlace de acceso vinculado a esa dirección. Las sesiones con contraseña y las antiguas no muestran avisos para verificar el correo ni configurar su envío. La invitación se puede aceptar mediante su enlace original, incluso en instalaciones sin proveedor de correo. La prueba no se transfiere a otra sesión ni a una dirección cambiada. **Mostrar más invitaciones** carga otras páginas; el acceso al logotipo comprueba la invitación concreta independientemente de su página.
+La bandeja exige demostrar el acceso al correo en la sesión actual: un nuevo acceso por OAuth con correo verificado o un enlace de acceso vinculado a esa dirección. La prueba no se transfiere a otra sesión ni a una dirección cambiada. Una contraseña no demuestra quién lee el correo, así que una sesión solo con contraseña o antigua no ve ninguna lista. Cualquiera puede aceptar mediante el enlace original de la invitación, incluso en instalaciones sin proveedor de correo. **Mostrar más invitaciones** carga otras páginas; el acceso al logotipo comprueba la invitación concreta independientemente de su página.
+
+Para que la lista no quede vacía sin explicación, el onboarding muestra a esa sesión **Email me a sign-in link** en su lugar. Envía el enlace de acceso por correo habitual a la dirección de la cuenta; abrirlo demuestra el acceso al buzón y vuelve a la misma página. La propuesta aparece solo donde el despliegue permite el acceso local, que incluye los enlaces de acceso por correo; de lo contrario el servidor rechaza el enlace. El aviso de invitaciones de toda la cuenta permanece en silencio en lugar de preguntar en cada página.
 
 Los puntos ámbar señalan pestañas de organización y tarjetas de voz, sugerencias nocturnas, mantenimiento de memoria y Architect cuando falta configuración o las sugerencias están desactivadas. Al pasar el cursor o enfocar el punto aparece una explicación; pulsarlo la mantiene abierta. Los indicadores usan valores guardados, desaparecen al completar la configuración y respetan los permisos de edición. Las sugerencias desactivadas se presentan como una opción, no como un error. La tarjeta de notificaciones iPhone también señala la falta de una clave Apple. La preferencia de movimiento reducido desactiva la animación.
 
@@ -1224,12 +1256,14 @@ escritura del perfil, se bloquean los campos de identidad y contexto; un rechazo
 conserva el borrador. Los días tienen áreas táctiles mayores y el inicio y el fin
 son campos separados también en el móvil.
 
-**Settings → Notifications** busca nombres y descripciones de eventos y muestra
-seis por página. El selector de chat cambia el canal adicional sin alterar las
-demás preferencias. Los destinos privados conectados aparecen primero; otras
-plataformas están plegadas. Si falla la lectura de preferencias, destinos o
-cuentas vinculadas, se ofrece reintentar sin inventar valores predeterminados
-ni mostrar una lista de cuentas aparentemente vacía.
+**Settings → Notifications** reúne los correos opcionales sobre la actividad de los
+agentes en una tarjeta **Agent activity**, una fila con un interruptor cada uno, con
+los destinos push y de chat apilados debajo. Busca nombres y descripciones de
+eventos y muestra seis por página. El selector de chat cambia el canal adicional
+sin alterar las demás preferencias. Los destinos privados conectados aparecen
+primero; otras plataformas están plegadas. Si falla la lectura de preferencias,
+destinos o cuentas vinculadas, se ofrece reintentar sin inventar valores
+predeterminados ni mostrar una lista de cuentas aparentemente vacía.
 
 ## El siguiente paso { #the-next-step }
 
@@ -1290,11 +1324,13 @@ La configuración tiene tres ámbitos independientes, en este orden: **despliegu
 
 Cada ámbito guarda su propia fecha de finalización y la última pantalla visitada. Visitar una pantalla no demuestra que se hayan guardado ajustes. Las finalizaciones simultáneas conservan la primera fecha; las visitas posteriores no reabren el ámbito. Posponer el recordatorio personal no pospone la configuración compartida para otros administradores. Una actualización introduce etapas de despliegue y organización sin completar también para administradores existentes; conserva las finalizaciones y pausas personales. Registrar la finalización no requiere agentes, llamadas a proveedores, invitaciones ni configuración opcional.
 
-En una organización nueva se selecciona el **AgenticOS** incluido incluso antes de publicarlo, salvo que hayas elegido otro agente predeterminado. Ante el primer mensaje puede explicar la configuración del modelo y mostrar una tarjeta sin ejecutar el borrador ni llamar a un proveedor de IA. La respuesta y la tarjeta permanecen en el historial. Las personas autorizadas pueden abrir la configuración del modelo; los demás miembros ven indicaciones para contactar al administrador y el contacto de soporte de la instancia, si está configurado. Elige un modelo, añade una clave si se requiere y publica el agente antes de ejecutar respuestas normales de IA. Los borradores ordinarios y los agentes archivados siguen sin poder ejecutarse.
+En una organización nueva, un chat nuevo empieza con el **AgenticOS** incluido, salvo que hayas marcado otro agente como predeterminado. Mientras no tenga un modelo de chat, el chat vacío se abre igualmente como un chat: el saludo, las sugerencias iniciales y el editor.
 
-El recorrido Studio presenta los agentes instalados AgenticOS y Architect. Si AgenticOS sigue siendo un borrador de configuración accesible, su acción abre el chat de configuración; la publicación y la ejecución normal conservan sus controles habituales. Los usuarios autorizados pueden configurar Architect cuando necesita un modelo. Los borradores ordinarios y los agentes inaccesibles no se vuelven ejecutables mediante el onboarding.
+El primer mensaje, también una sugerencia, recibe una respuesta de configuración con una tarjeta, guardadas en el historial, sin ejecutar el borrador ni llamar a un proveedor de IA. Quien puede conectar un modelo (`connections:manage` y `agents:edit`) recibe tres caminos. Los demás leen que un administrador lo conecta para el equipo, con un enlace para escribir al propietario de la organización. Los borradores ordinarios y los agentes archivados siguen sin poder ejecutarse.
 
-Cerrar la propuesta personal inicial la pausa durante el intervalo efectivo de 1, 3 o 7 días de esta pertenencia, según la hora del servidor. Puede volver si la configuración sigue incompleta y los recordatorios están activados. Tras las preguntas, **Completar configuración y abrir la app** registra la finalización para esta pertenencia. No hacen falta campos opcionales, invitaciones, un modelo, un agente ni un run de IA. Completar el onboarding y realizar una tarea correctamente son estados separados.
+Una primera tarea nunca crea un agente propio. Prepararla publica el AgenticOS incluido en el modelo de chat compartido elegido y requiere `agents:edit` y `agents:publish`. Un modelo ya fijado en su borrador se conserva como elección de alguien, un AgenticOS ya publicado se usa tal cual y uno archivado debe restaurarse antes en **Agents**. La publicación pasa las comprobaciones habituales de modelo, presupuesto y alcances. Los borradores ordinarios y los agentes inaccesibles no se vuelven ejecutables mediante el onboarding.
+
+Cerrar la propuesta personal inicial la pausa durante el intervalo efectivo de 1, 3 o 7 días de esta pertenencia, según la hora del servidor. Puede volver si la configuración sigue incompleta y los recordatorios están activados. Salir de la última intervención de la conversación - con un ejemplo o con su botón - registra la finalización para esta pertenencia. No hacen falta campos opcionales, invitaciones, un modelo, un agente ni un run de IA. Completar el onboarding y realizar una tarea correctamente son estados separados.
 
 Abre **Get started** desde el panel, la propuesta inicial o la ayuda de una página.
 En escritorio, el aviso del chat flota como una capa translúcida sobre la consola.
@@ -1306,17 +1342,61 @@ conserva el destino y la cuenta ya creada.
 
 El inicio respeta los permisos y el trabajo que ya existe:
 
-| Persona                               | Inicio guiado                                                                                                                   |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Administrador de la aplicación        | Primero despliegue compartido, después organización y preferencias personales. |
-| Administrador de organización         | Preparar la organización y su límite de gasto, sin controles del despliegue.                                                    |
-| Cuenta nueva de miembro               | Bienvenida, perfil personal y contexto laboral opcionales, después una primera tarea.                                           |
-| Cuenta existente en otra organización | Bienvenida a la organización; usar el perfil guardado o revisarlo de forma deliberada.                                          |
+| Persona                               | Inicio guiado                                                                                                                         |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Administrador de la aplicación        | Una conversación de configuración - empresa, idioma, rol, IA, herramientas y una primera tarea - que completa las tres etapas.          |
+| Administrador de organización         | La etapa de organización y su límite de gasto, sin controles del despliegue, y después la conversación del miembro.                   |
+| Cuenta nueva de miembro               | Una conversación corta: solo las preguntas que la cuenta aún no ha respondido, y después una primera tarea.                           |
+| Cuenta existente en otra organización | La misma conversación en esa organización; un nombre y un idioma guardados no se vuelven a preguntar.                                  |
+
+El primer inicio del administrador de la aplicación, mientras la etapa de
+despliegue o de organización sigue sin terminar, es una conversación con
+AgenticOS que se lee como `/chat`. El nombre de la empresa crea esa organización y
+cambia a ella, salvo que el administrador ya haya llegado a una organización de
+empresa. El idioma fija el de la consola y el de las respuestas. El rol - usar
+agentes, crear agentes o gestionar la plataforma - define la barra lateral, hasta
+donde llegan sus permisos.
+
+IA ofrece tres caminos hacia un modelo: **My
+subscription**, **API key** o **Local model**; un modelo conectado allí hace avanzar
+la conversación. Herramientas ofrece el catálogo MCP. Cada uno de los tres últimos
+pasos se puede omitir.
+
+Abrir la última intervención registra como terminadas las etapas de despliegue,
+organización y personal. Si la etapa de despliegue seguía abierta y cualquiera
+podía registrarse, el registro pasa a ser solo por invitación. Si aún no hay ningún
+agente y existe un modelo de chat compartido, AgenticOS se publica para la primera
+tarea; sin modelo, la intervención ofrece **Connect AI**, que vuelve a la pregunta
+de IA. Quién puede unirse, la verificación en dos pasos, el presupuesto, el equipo
+y la marca conservan un valor predeterminado que funciona y esperan en la lista
+**Finish setup** del dashboard.
+
+**Finish setup** aparece en el dashboard para quien tiene `org:settings` una vez
+terminado el inicio, fuera de una organización personal. Cada elemento - conectar
+la IA, invitar al equipo, decidir quién puede unirse, exigir la verificación en dos
+pasos, el presupuesto y la marca - enlaza con el lugar donde se configura, y cuenta
+como hecho cuando su ajuste existe o en cuanto se ha abierto. Quién puede unirse y
+la marca solo se muestran a un administrador de la aplicación. La lista se puede
+ocultar; lo abierto y lo ocultado se recuerda en este navegador.
+
+El inicio de un miembro es una conversación más corta en la organización a la que
+se unió. Pregunta el nombre solo cuando la cuenta no tiene ninguno, el idioma solo
+cuando la cuenta nunca ha elegido uno y el rol solo cuando se ofrece más de uno.
+Cuando ningún agente publicado puede responderle, lo dice: a quien puede conectar
+un modelo (`connections:manage`) se le indica que puede hacerlo en el chat, y a los
+demás que lo conecta un administrador, con un enlace para escribir al propietario
+de la organización.
+
+La última intervención ofrece tareas de ejemplo cuando un agente puede responder;
+si no, lleva al chat para conectar un modelo o al dashboard. Su fila en la barra
+lateral desaparece en cuanto el miembro envía un mensaje en un chat de esa
+organización.
 
 Un acompañante AgenticOS explica cada decisión con mensajes preparados de la interfaz.
 No son respuestas de un modelo ni llamadas de IA. El perfil y el contexto acompañan
-la cuenta en sus organizaciones. Los datos opcionales se pueden omitir. **Guardar y
-continuar** avanza después de guardar correctamente; un error conserva la pregunta.
+la cuenta en sus organizaciones. Los datos opcionales se pueden omitir. Un guardado
+correcto avanza; un error recibe respuesta en el mismo lugar y conserva la pregunta
+actual.
 
 El despliegue pregunta por el registro, el destino de cuentas futuras y un anuncio
 opcional con vista previa. Solo envía campos editados. **Conservar ajustes actuales**
@@ -1331,10 +1411,12 @@ cero advierte que puede bloquear ejecuciones. Es un límite de uso registrado, n
 suscripción ni saldo de prepago. Aprobaciones, asistentes y voz avanzados quedan
 plegados y conservan sus permisos y acciones de guardado habituales.
 
-La URL conserva el paso, la pregunta de configuración y la organización tras recargar. No conserva ediciones
-sin guardar ni concede permisos ni acredita la finalización. Cambiar de organización
-o perder permisos impide restaurar un paso privilegiado. La etapa personal registra la
-finalización de la membresía incluso si se omiten datos opcionales y configuración IA.
+La URL conserva el paso, la pregunta de configuración y la organización tras
+recargar, y la conversación del miembro también guarda allí su lista de preguntas.
+No conserva ediciones sin guardar ni concede permisos ni acredita la finalización.
+Cambiar de organización o perder permisos impide restaurar un paso privilegiado. La
+etapa personal registra la finalización de la membresía incluso si se omiten datos
+opcionales y configuración IA.
 
 La finalización antigua de la cuenta se aplica a membresías que ya existían en ese
 momento. Una membresía posterior empieza por separado. Los chats propios y recorridos
@@ -1361,10 +1443,9 @@ del proveedor. Estos ejemplos no necesitan pantalla, micrófono, sandbox ni cuen
 
 La vista previa del ejemplo sigue disponible sin agente. No llama
 al modelo, no procesa las modificaciones y no cuenta como ejecución correcta.
-Un builder autorizado puede preparar un asistente de texto compartido con un modelo
-de chat compartido elegido explícitamente. Tiene un límite mensual de 5 USD dentro
-del presupuesto del espacio. La preparación no modifica borradores existentes;
-usa el Builder para cambiarlos. Los demás miembros ven el contacto del propietario.
+Un builder autorizado puede preparar el AgenticOS incluido en un modelo de chat
+compartido elegido explícitamente, como se describe arriba; no se crea ningún
+asistente ni presupuesto aparte. Los demás miembros ven el contacto del propietario.
 
 La elección del ejemplo y su descarte se guardan por pertenencia y se conservan
 en otros dispositivos. El inicio enlaza al último chat web propio completado.
@@ -1386,29 +1467,29 @@ El dashboard muestra los consejos Discover después de sus datos. Briefing utili
 
 El editor de agentes destaca Probar, Abrir en el chat y Publicar. Más acciones contiene compartir, el mapa visual, continuar la conversación y exportar. Actividad reúne período, filtros, selección de columnas y exportación en una barra. Las columnas pueden mostrar autor, superficie, modelo y tokens; coste, duración y hora de inicio permanecen en la tabla principal.
 
-En el escritorio, las pestañas identifican cada destino. En el teléfono, el menú describe cada destino antes de abrirlo. Las secciones habituales usan separadores y las acciones destructivas mantienen su marco de advertencia. En el chat, el contexto del proyecto aparece sobre el editor y el uso está en los controles del chat. La navegación conserva el diseño compartido sin desvanecer el contenido.
+En el escritorio, las pestañas identifican cada destino. En el teléfono, el menú describe cada destino antes de abrirlo. Las secciones de ajustes son tarjetas enmarcadas y las acciones destructivas mantienen su marco de advertencia. En el chat, el contexto del proyecto aparece sobre el editor y el uso está en los controles del chat. La navegación conserva el diseño compartido sin desvanecer el contenido.
 
 Los grupos de la barra lateral se expanden y contraen con suavidad. Los destinos ocultos no reciben el foco y, al contraer la barra, el destino actual sigue visible. Las animaciones respetan los ajustes de apariencia; el movimiento reducido mantiene estos controles estáticos.
 
-**API y MCP** abre las claves API desde la pestaña principal. Los enlaces de MCP siguen abriendo los clientes MCP. La configuración móvil está en **Cuenta y seguridad**. En **Administración → Usuarios**, abre un usuario para revisar sus organizaciones, sesiones y conversaciones recientes en **Resumen**. **Acciones de la cuenta** reúne el restablecimiento de contraseña y los cambios de acceso con sus consecuencias. El perfil coloca identidad y contexto de agentes en paralelo en pantallas amplias, con tarjetas de apariencia y cuentas conectadas. Las listas ocupan la altura disponible. Organizaciones y grupos se abren desde **Gestionar organizaciones** en el selector de espacio. Las páginas, listas y tablas vacías comparten ilustración. Directory espera permisos y datos antes de mostrar una única acción para crear una asignación.
+**API y MCP** abre las claves API desde la pestaña principal. Los enlaces de MCP siguen abriendo los clientes MCP. La configuración móvil está en **Cuenta y seguridad**. En **Administración → Usuarios**, abre un usuario para revisar sus organizaciones, sesiones y conversaciones recientes en **Resumen**. **Acciones de la cuenta** reúne el restablecimiento de contraseña y los cambios de acceso con sus consecuencias. El perfil es una columna de tarjetas - identidad, contexto de agentes, apariencia, inicio del chat, cuentas de chat y de programación, claves de modelo personales y olvidar tu memoria - cuyos formularios comparten una barra de guardado. Las listas ocupan la altura disponible. Organizaciones y grupos se abren desde **Gestionar organizaciones** en el selector de espacio. Las páginas, listas y tablas vacías comparten ilustración. Directory espera permisos y datos antes de mostrar una única acción para crear una asignación.
 
 Los ajustes personales ya no tienen una pestaña Assistant independiente. Los consejos de página están en **Account**; la antigua URL `/settings/assistant` redirige allí. **Inbox preferences** contiene el interruptor personal para recibir sugerencias nocturnas; el historial y la restauración permanecen en Inbox. Los modelos, presupuestos, mantenimiento de memoria y Voice de la organización permanecen en **AI & services**. Las etiquetas de formulario comparten una altura mínima, incluida la ayuda contextual. Los campos y selectores estándar tienen la misma altura, con objetivos táctiles mayores en dispositivos de puntero impreciso. Los filtros compactos conservan su tamaño. La configuración MCP utiliza su propio marco sin un segundo contenedor con borde.
 
-La selección de modelo se aplica directamente sin notificación de éxito. **Volver al modelo del agente** elimina la selección de la conversación. Las suscripciones tienen un paso propio después del contexto personal durante la configuración: cada servicio ofrece **Conectar** directamente en su tarjeta. **Settings → Subscriptions** muestra una fila por cuenta con búsqueda, paginación y ventanas de uso comunicadas por el proveedor; los límites desconocidos se indican expresamente.
+La selección de modelo se aplica directamente sin notificación de éxito. **Volver al modelo del agente** elimina la selección de la conversación. En la conversación de configuración, **My subscription** muestra cada servicio como un mosaico con una acción **Conectar** directa; la conversación del miembro no tiene paso de suscripción. **Settings → Subscriptions** muestra una fila por cuenta con búsqueda, paginación y ventanas de uso comunicadas por el proveedor; los límites desconocidos se indican expresamente.
 
-Se pueden comparar tres diseños de incorporación en `/onboarding?variant=conversation`, `?variant=studio` y `?variant=launchpad`: una columna de conversación, un estudio con navegación lateral y un launchpad amplio. Comparten formularios, permisos y guardado. El cambio de diseño conserva el paso actual y los borradores de los formularios montados. Los mensajes de guía aparecen progresivamente; el lector de pantalla recibe el mensaje completo y la preferencia de movimiento reducido muestra texto estático.
+Las etapas de despliegue y organización tienen tres diseños, que se pueden comparar en `/onboarding?variant=conversation`, `?variant=studio` y `?variant=launchpad`: una columna de conversación, un estudio con navegación lateral y un launchpad amplio. Comparten formularios, permisos y guardado. El primer inicio del administrador y el inicio de un miembro son conversaciones sea cual sea el parámetro. El cambio de diseño conserva el paso actual y los borradores de los formularios montados. Los mensajes de guía aparecen progresivamente; el lector de pantalla recibe el mensaje completo y la preferencia de movimiento reducido muestra texto estático.
 
-Estas variantes añaden un paso de selección de modelo con el catálogo habitual de proveedores, claves existentes del Vault y formularios de conexión, seguido del catálogo MCP con cuentas personales y compartidas. El modelo elegido se recuerda para los chats nuevos de la persona, sin cambiar el modelo publicado de un agente compartido. Conectar MCP no concede sus herramientas a todos los agentes.
+La conversación de configuración y estos diseños conectan un modelo con el catálogo habitual de proveedores, claves existentes del Vault y formularios de conexión, seguidos del catálogo MCP con cuentas personales y compartidas. El modelo elegido se recuerda para los chats nuevos de la persona, sin cambiar el modelo publicado de un agente compartido. Conectar MCP no concede sus herramientas a todos los agentes.
 
 Los administradores pueden revisar los ajustes del equipo y del despliegue o ir directamente a los agentes instalados AgenticOS y Architect. Abrirlos no envía solicitudes de IA; los agentes no disponibles conservan sus indicaciones de configuración.
 
-Studio es el diseño predeterminado en `/onboarding`; los otros diseños siguen disponibles mediante parámetros de vista previa. Studio utiliza una columna de formulario y una navegación compacta sin personajes decorativos repetidos. El aspecto se elige en un carrusel de los colores reales del avatar de la cuenta: explorar no guarda una selección; elegir utiliza el guardado habitual de la cuenta. El movimiento respeta las preferencias de la aplicación y del sistema.
+Studio es el diseño predeterminado de esas etapas - abierto desde un elemento de **Finish setup** o por un administrador de organización -, y los otros diseños siguen disponibles mediante parámetros de vista previa. Studio utiliza una columna de formulario y una navegación compacta sin personajes decorativos repetidos. El aspecto se elige en un carrusel de los colores reales del avatar de la cuenta: explorar no guarda una selección; elegir utiliza el guardado habitual de la cuenta. El movimiento respeta las preferencias de la aplicación y del sistema.
 
 Studio mantiene el encabezado y las acciones inferiores en su sitio al cambiar de paso. La galería de avatares centra la vista previa al arrastrar o usar las flechas; solo elegirla guarda la selección. El movimiento reducido desactiva el resorte y las transiciones entre pasos. La configuración pendiente se recuerda únicamente en la barra lateral, sin un segundo banner sobre el espacio de trabajo.
 
-Las cuentas nuevas abren `/onboarding` tras registrarse con contraseña o iniciar sesión por primera vez mediante OAuth o directorio, incluido el registro desde una invitación. El idioma y la apariencia preceden a la configuración del espacio; aquí también se pueden revisar y aceptar invitaciones. Unirse requiere una decisión explícita. El idioma se guarda en la cuenta y se entrega a los agentes mediante `{{language}}` y el contexto de la persona. Sirve como alternativa para el idioma de respuesta, no como obligación de usar el idioma de la interfaz en cada mensaje.
+Las cuentas nuevas abren `/onboarding` tras registrarse con contraseña o iniciar sesión por primera vez mediante OAuth o directorio, incluido el registro desde una invitación. Aquí también se pueden revisar y aceptar invitaciones. Unirse requiere una decisión explícita. El idioma se guarda en la cuenta y se entrega a los agentes mediante `{{language}}` y el contexto de la persona. Sirve como alternativa para el idioma de respuesta, no como obligación de usar el idioma de la interfaz en cada mensaje.
 
-Después de las suscripciones, la configuración del modelo muestra primero el proveedor, luego su conexión y modelo. Las suscripciones personales permanecen en el paso anterior. Las herramientas empiezan con servicios sugeridos; **Explorar todos los servicios** abre el catálogo MCP completo.
+**API key** muestra primero un proveedor alojado y luego su conexión y modelo; **Local model** ofrece Ollama o un proxy LiteLLM en tu red. Las herramientas empiezan con servicios sugeridos; **Browse all services** abre el catálogo MCP completo.
 
 Cuando un agente hace una pregunta, su tarjeta y el editor normal permanecen visibles juntos. El editor conserva el borrador y los adjuntos; los mensajes nuevos esperan en la cola mientras respondes mediante la tarjeta. Detener una respuesta pausa los mensajes pendientes hasta que reanudes la cola explícitamente. La finalización normal sigue procesando la cola.
 

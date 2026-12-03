@@ -1,5 +1,5 @@
 ---
-source_sha: "38e78cc23eba"
+source_sha: "752d6c376974"
 ---
 
 # Samo wdrożenie { #the-deployment-itself }
@@ -19,7 +19,7 @@ bez ponownego wdrożenia, bez zmiennej środowiskowej, bez przebudowy.
     To ta sama władza, która już administruje użytkownikami i tenantami w całej
     instalacji.
 
-Konsola dzieli ustawienia na Wygląd i nazwę, Dostęp i konta, Ogłoszenia i tryb konserwacji, Usługi i koszty oraz Aktualizacje i diagnostykę. Każda sekcja ma własny adres z parametrem `?section=`. Przejście do innej sekcji zachowuje niezapisane zmiany. Zapis obejmuje edytowane pola ze wszystkich sekcji; Odrzuć zmiany przywraca ich zapisane wartości. Wysyłanie obrazów i dane uwierzytelniające powiadomień mobilnych nadal zapisują się niezależnie.
+Konsola dzieli ustawienia na Wygląd i nazwę, Dostęp i konta, Ogłoszenia i tryb konserwacji, Usługi i koszty oraz Aktualizacje i diagnostykę. Każda sekcja ma własny adres z parametrem `?section=`. Przejście do innej sekcji zachowuje niezapisane zmiany. Dopóki coś pozostaje niezapisane, jeden pasek zapisu u dołu kolumny ustawień oferuje **Zapisz** (Save), które stosuje edytowane pola ze wszystkich sekcji, oraz **Odrzuć** (Discard), które przywraca ich zapisane wartości. Wysyłanie obrazów i dane uwierzytelniające powiadomień mobilnych nadal zapisują się niezależnie; ogłoszenia i tryb konserwacji są osobnymi kartami.
 
 Sekcja Usługi i koszty zawiera też ręczne kursy walut i domyślną preferencję waluty organizacji. Kursy oznaczają jednostki waluty za USD; USD musi wynosić dokładnie 1. Wyczyszczenie nadpisania przywraca `DEFAULT_ORG_CURRENCY` i `CURRENCY_RATES`. Ustawienia nie zmieniają znaczenia zapisanych cen ani istniejących limitów USD.
 
@@ -183,7 +183,7 @@ Istniejąca sesja bez potwierdzenia MFA daje dostęp do konfiguracji aplikacji u
 
 Lista użytkowników wdrożenia oraz lista członków widoczna dla administratorów organizacji pokazują aktywację lokalnej aplikacji i wcześniejsze potwierdzenie MFA przez OIDC. Odznaka OIDC wskazuje ostatnie potwierdzenie. Kontrola dostępu opiera się na bieżącej sesji.
 
-W kreatorze możesz skonfigurować aplikację uwierzytelniającą podczas ustawiania profilu. Jeśli MFA jest opcjonalne, możesz przejść dalej bez konfiguracji. Administrator wdrożenia ustawia wymóg w kroku dotyczącym dostępu, a administrator organizacji w kroku ustawień przestrzeni roboczej. Każdy z nich może w tym samym miejscu skonfigurować aplikację uwierzytelniającą przed zmianą wymogu.
+Rozmowa konfiguracyjna administratora i start członka nie pytają o aplikację uwierzytelniającą; zamiast tego lista **Dokończ konfigurację** (Finish setup) na dashboardzie oferuje **Wymagaj weryfikacji dwuetapowej** (Require two-step verification). Etapy konfiguracji wdrożenia i organizacji zachowują swoje kroki polityki: administrator wdrożenia ustawia wymóg w kroku dotyczącym dostępu, a administrator organizacji w kroku ustawień przestrzeni roboczej. Każdy z nich może w tym samym miejscu skonfigurować aplikację uwierzytelniającą przed zmianą wymogu.
 
 ## Kto może się zarejestrować { #who-may-register }
 
@@ -201,6 +201,19 @@ polityki, tym samym, które pokazuje formularz rejestracji.
 | `open` | Każdy może się zarejestrować. Wartość domyślna i to, czym było każde wdrożenie przed tą funkcją. |
 | `invite_only` | Tylko adres, który jakaś organizacja faktycznie zaprosiła. |
 | `closed` | Nikt się nie rejestruje, żadną drogą — zaproszenie tego nie omija. |
+
+Rozmowa konfiguracyjna administratora aplikacji zmienia `open` na `invite_only`,
+gdy otwiera się jej ostatnia tura, a etap wdrożenia nie jest jeszcze ukończony,
+więc wdrożenie skonfigurowane w ten sposób domyślnie nie przyjmuje obcych.
+**Zdecyduj, kto może dołączyć** (Decide who can join) na liście **Dokończ
+konfigurację** na dashboardzie prowadzi do **Administracja → Wdrożenie → Dostęp
+i konta**, gdzie można przywrócić poprzedni tryb. Wdrożenie, którego administrator
+ukończył wcześniej etap wdrożenia, zachowuje swój tryb.
+
+W trybie `closed` strona rejestracji mówi osobie z zaproszeniem, żeby się
+zalogowała, bo przyjąć je może tylko istniejące konto, a okno zapraszania
+ostrzega administratora, że osoba bez konta nie dołączy, dopóki rejestracja nie
+zostanie otwarta dla zaproszonych.
 
 We wszystkich trzech trybach niepusta lista `allowed_email_domains` zawęża to,
 kto w ogóle może się zarejestrować. **Zaproszenie ma pierwszeństwo przed tą
@@ -285,7 +298,14 @@ jako dany.
 Jeśli wymiana się nie uda — serwer
 nieosiągalny, limit żądań — guard zostaje przy linku z zaproszeniem i proponuje
 ponowną próbę, zamiast odejść bez niczego przygotowanego, bo ten link jest
-jedynym poświadczeniem, jakie zaproszony ma.
+jedynym poświadczeniem, jakie zaproszony ma. Link, który serwer odrzuca — wygasły,
+wycofany albo już użyty — nie dostaje ponownej próby, bo żadna nie mogłaby się
+udać: strona mówi, że linku nie można już użyć, prosi o nowy i proponuje
+logowanie komuś, kto już dołączył.
+
+Osoba już zalogowana ma link przygotowany w ten sam sposób i widzi „Dołącz do
+*organizacji*” z rolą, którą nadaje. Nic jej nie dołącza, dopóki tego nie
+potwierdzi.
 
 `flow` to losowy identyfikator, który wymiana wybija przy każdym przygotowaniu,
 i to od niego nazywane jest ciasteczko. Nie jest poświadczeniem: bez ciasteczka
@@ -302,9 +322,39 @@ nie znajduje się w URL-u ani w ciele żądania. Po zalogowaniu albo rejestracji
 strona oczekująca od razu realizuje uchwyt i przyjmuje zaproszenie, bez drugiego
 potwierdzenia, a potem otwiera konfigurację w organizacji, do której dołączono — ten sam kształt co wymiana kodu OAuth:
 nieprzezroczysty, jednorazowy, wygasający zamiennik poświadczenia, żeby samo
-poświadczenie nigdy nie jechało w URL-u. Ciasteczko jest czyszczone po wykonanej
-realizacji; 401, 429 albo awaria serwera je zostawia, bo uchwyt może być wciąż
-niewykorzystany, a ponowna próba go potrzebuje.
+poświadczenie nigdy nie jechało w URL-u.
+
+Backend wykorzystuje uchwyt dopiero wtedy, gdy przyjęcie się uda, i wtedy konsola
+czyści ciasteczko. Przy odmowie czyści je tylko tam, gdzie z tej przeglądarki nie
+da się już przyjąć niczego, co wskazuje uchwyt: martwe zaproszenie (400), uchwyt,
+którego serwer już nie ma (404), albo członkostwo, które osoba już ma (409). Złe
+konto (403), pełna organizacja (402), limit żądań (429), awaria serwera albo
+nieosiągalny backend je zostawiają, żeby mogło się zalogować inne konto, mogło
+zwolnić się miejsce albo ponowna próba mogła dokończyć ten sam przepływ.
+
+Przygotowany uchwyt żyje w Redisie 30 minut, odnawianych przy każdym odczycie:
+podglądzie, wpuszczeniu przy rejestracji, logowaniu przez dostawcę i przyjęciu.
+Strony logowania i rejestracji odczytują go co dziesięć minut, dopóki są otwarte,
+więc powolna rejestracja albo reset hasła go nie gubią, a 24-godzinny czas życia
+ciasteczka ogranicza odnowienia. Uchwyt, który wygasł, prosi zaproszonego o
+ponowne otwarcie linku z zaproszeniem.
+
+Każda odmowa przyjęcia niesie `code`, bo każda ma inną drogę dalej:
+
+| Status | `code` | Droga dalej |
+|---|---|---|
+| 400 | `INVITATION_EXPIRED`, `INVITATION_REVOKED` (wycofane albo odrzucone), `INVITATION_ALREADY_USED`, `INVITATION_USED_UP` | Poproś osobę, która cię zaprosiła, o nowy link |
+| 409 | `INVITATION_ALREADY_MEMBER`, z `organization_id` i `organization_name` | Otwórz tę organizację; ta sama odpowiedź przychodzi dla wykorzystanego zaproszenia otwartego ponownie po dołączeniu |
+| 403 | `INVITATION_WRONG_ACCOUNT`, tylko z zamaskowanym `invited_email` (`j***@acme.com`) albo `email_domain` linku | Wyloguj się i kontynuuj jako zaproszone konto |
+| 402 | brak; `seats_limit` i `current` w szczegółach | Poczekaj, aż administrator zwolni albo doda miejsce |
+
+Złe konto to 403, a nie 401: sesja jest ważna, a 401 konsola odczytuje jako
+wygasłą sesję i wylogowuje osobę.
+
+**Zapomniałeś hasła?** (Forgot password) zachowuje stronę, z której go otwarto,
+na przykład oczekujące zaproszenie, przez e-mail i formularz resetu, a późniejsze
+logowanie wraca właśnie tam. E-mail z zaproszeniem podaje rolę i termin wygaśnięcia
+zaproszenia.
 
 **Link z `max_uses` ogranicza konta, a nie tylko dołączenia.**
 

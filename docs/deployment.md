@@ -15,7 +15,7 @@ variable, no rebuild.
     It is the same authority that already administers users and tenants across the
     installation.
 
-The console groups these settings into Identity, Access & accounts, Announcements & maintenance, Services & costs, and Updates & diagnostics. Each section has a shareable `?section=` URL. Following another section link preserves unsaved edits. Save applies the edited fields across sections; Discard changes restores their saved values. Image uploads and mobile push credentials retain their own immediate save actions.
+The console groups these settings into Identity, Access & accounts, Announcements & maintenance, Services & costs, and Updates & diagnostics. Each section has a shareable `?section=` URL. Following another section link preserves unsaved edits. While anything is unsaved, one save bar at the foot of the settings column offers **Save**, which applies the edited fields across sections, and **Discard**, which restores their saved values. Image uploads and mobile push credentials retain their own immediate save actions; announcements and maintenance are separate cards.
 
 The Services & costs section also holds manual currency rates and the default organization currency preference. Rates are currency units per USD; USD must remain exactly 1. Clearing the currency override restores `DEFAULT_ORG_CURRENCY` and `CURRENCY_RATES`. These settings do not reinterpret stored prices or existing USD limits.
 
@@ -175,7 +175,7 @@ An existing session without verified MFA can still reach authenticator setup. Ac
 
 The deployment user list and the organization member list for administrators show whether a local authenticator is enabled and whether OIDC MFA has previously been verified. The OIDC badge records the latest verification. Access checks use the current session.
 
-During guided setup, you can enroll an authenticator while setting up your profile and continue without enrolling when MFA is optional. Installation administrators can set the installation policy in the access step. Organization administrators can set the organization policy in the workspace settings step. Each administrator can enroll their authenticator there before applying the policy.
+The administrator's setup conversation and a member's start do not ask for an authenticator; the dashboard's **Finish setup** list offers **Require two-step verification** instead. The deployment and organization setup stages keep their policy steps: installation administrators can set the installation policy in the access step, and organization administrators the organization policy in the workspace settings step. Each administrator can enroll their authenticator there before applying the policy.
 
 ## Who may register
 
@@ -193,6 +193,18 @@ sentence, which is the same one the registration form shows.
 | `open` | Anybody may register. The default, and what every deployment before this feature was. |
 | `invite_only` | Only an address some organization has actually invited. |
 | `closed` | Nobody registers, by any route — an invitation does not override it. |
+
+The application administrator's setup conversation changes `open` to `invite_only`
+when its last turn opens while the deployment stage is still unfinished, so a
+deployment set up that way does not take strangers by default. **Decide who can
+join** in the dashboard's **Finish setup** list leads to **Admin → Deployment →
+Access & accounts**, where the mode is changed back. A deployment whose
+administrator finished the deployment stage before keeps its mode.
+
+Under `closed`, the sign-up page tells somebody holding an invitation to sign in,
+since only an account that already exists can accept, and the invite dialog warns
+the administrator that somebody without an account cannot join until sign-up is
+opened to invited people.
 
 Across all three, a non-empty `allowed_email_domains` narrows who may register at
 all. **An invitation overrides that list** — somebody holding `members:invite`
@@ -272,7 +284,13 @@ sign-up form takes the invited address as given.
 
 If the exchange fails — the server unreachable, a rate limit — the
 guard stays on the invitation link and offers to try again rather than leaving with
-nothing staged, because the link is the only credential the invitee holds.
+nothing staged, because the link is the only credential the invitee holds. A link
+the server refuses — expired, withdrawn or already used — gets no retry, since none
+could succeed: the page says the link can no longer be used, asks for a new one and
+offers sign-in for somebody who has already joined.
+
+A visitor who is already signed in has the link staged the same way and sees "Join
+*organization*" with the role it grants. Nothing joins them until they confirm.
 
 The `flow` is a random id the exchange mints per staging, and the cookie is named
 for it. It is not a credential: without the cookie it names nothing. It is there
@@ -290,9 +308,38 @@ second confirmation, then opens setup in the organization joined — the same sh
 code exchange, an opaque single-use expiring stand-in for a credential so the
 credential never rides a URL.
 
-The cookie is cleared once the redeem has run; a 401, a
-429 or a server failure leaves it, because the handle may still be unspent and a
-retry needs it.
+The backend spends the handle only when the acceptance succeeds, and the console
+clears the cookie then. On a refusal it clears it only where nothing the handle
+names can be accepted from this browser any more: a dead invitation (400), a handle
+the server no longer holds (404), or a membership the person already has (409). A
+wrong account (403), a full organization (402), a rate limit (429), a server failure
+or an unreachable backend leaves it, so another account can sign in, a seat can
+free up, or a retry can finish the same flow.
+
+A staged handle lives in Redis for 30 minutes, renewed each time it is read: the
+preview, a registration's admission, a provider sign-in and the accept. The sign-in
+and sign-up pages read it every ten minutes while they are open, so a slow
+registration or a password reset does not lose it, and the cookie's 24-hour
+lifetime bounds the renewals. A handle that has lapsed asks the invitee to open the
+invitation link again.
+
+Every refusal of an acceptance carries a `code`, because each has a different way
+forward:
+
+| Status | `code` | Way forward |
+|---|---|---|
+| 400 | `INVITATION_EXPIRED`, `INVITATION_REVOKED` (withdrawn or declined), `INVITATION_ALREADY_USED`, `INVITATION_USED_UP` | Ask whoever invited you for a new link |
+| 409 | `INVITATION_ALREADY_MEMBER`, with `organization_id` and `organization_name` | Open that organization; also answered for a spent invitation reopened after joining |
+| 403 | `INVITATION_WRONG_ACCOUNT`, with only a masked `invited_email` (`j***@acme.com`) or the link's `email_domain` | Sign out and continue as the invited account |
+| 402 | none; `seats_limit` and `current` in the details | Wait for an administrator to free or add a seat |
+
+The wrong account is a 403, not a 401: the session is valid, and a 401 reads to the
+console as an expired session and signs the person out.
+
+**Forgot password** keeps the page it was opened from, such as a pending
+invitation, through the reset email and the reset form, and signing in afterwards
+returns there. The invitation email states the role and when the invitation
+expires.
 
 **A link with a `max_uses` bounds accounts, not only joins.**
 
