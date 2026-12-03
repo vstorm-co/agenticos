@@ -108,7 +108,8 @@ export function RegisterForm() {
         err instanceof ApiError ? getErrorMessage(err, tErrors) : t("registrationFailedPleaseTry");
       setError(message);
       toast.error(message);
-    } finally {
+      // Only a refusal re-enables the form: after success the page is navigating
+      // away, and a live Register button there reads as the attempt having failed.
       setIsLoading(false);
     }
   };

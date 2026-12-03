@@ -13,7 +13,10 @@ const env = vi.hoisted(() => ({
   preview: vi.fn(),
   search: new URLSearchParams(),
 }));
-vi.mock("@/lib/api-client", () => ({ apiClient: { get: env.preview } }));
+vi.mock("@/lib/api-client", () => ({
+  apiClient: { get: env.preview },
+  ApiError: class ApiError extends Error {},
+}));
 function render(ui: ReactElement) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return renderBare(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
@@ -48,6 +51,14 @@ it("signs in a new account and opens the shared start", async () => {
     ),
   );
   expect(env.push).not.toHaveBeenCalled();
+  // The page is leaving; a live Register button would read as a failed attempt.
+  expect(screen.getByRole("button", { name: /creating account/i })).toBeDisabled();
+});
+it("re-enables the form when registration is refused", async () => {
+  env.register.mockRejectedValue(new Error("refused"));
+  render(<RegisterForm />);
+  await submit();
+  expect(await screen.findByRole("button", { name: /^register$/i })).toBeEnabled();
 });
 it("keeps the invitation landing if the new account still needs to sign in", async () => {
   const returnTo = "/invitations/pending?flow=0123456789abcdef0123456789abcdef";
