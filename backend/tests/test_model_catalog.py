@@ -745,6 +745,44 @@ async def test_a_listing_that_cannot_be_fetched_logs_why(ask, caplog):
 
 
 @pytest.mark.anyio
+@pytest.mark.parametrize(
+    "key",
+    [
+        "sk-listing-0123456789\n",
+        " sk-listing-0123456789",
+        "sk-listing-01234\t56789",
+        "sk-listing-0123456789\x7f",
+        "sk-listing-ü-0123456789",
+    ],
+    ids=["trailing-newline", "leading-space", "tab", "delete", "non-ascii"],
+)
+async def test_a_key_a_header_cannot_carry_is_refused_before_listing_and_never_logged(key, caplog):
+    """The HTTP library's own refusal quotes the whole header value, key and all,
+    and a failed listing logs its traceback, so a stored key with a stray newline
+    reached the log in clear. It is refused before any request, without being
+    repeated."""
+    sent: list[httpx.Request] = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        sent.append(request)
+        return httpx.Response(200, json={"data": [{"id": "vendor/model"}]})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
+        with (
+            patch(f"{MODULE}._client", return_value=client),
+            caplog.at_level(logging.WARNING, logger=MODULE),
+        ):
+            answer = await models_for(
+                "anthropic_compatible", api_key=key, base_url="https://llm.internal.example"
+            )
+
+    assert answer == ([], "unlisted")
+    assert sent == []
+    assert "an HTTP header cannot carry" in caplog.text
+    assert "sk-listing" not in caplog.text
+
+
+@pytest.mark.anyio
 async def test_custom_catalog_rejects_an_unsupported_provider():
     with pytest.raises(ValueError, match=r"supported only for .*openrouter"):
         await models_for("openai", base_url="https://custom.example/v1")

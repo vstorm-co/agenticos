@@ -338,6 +338,9 @@ def _modalities(row: dict[str, Any], path: str | None) -> tuple[str, ...]:
     return tuple(entry for entry in node if isinstance(entry, str) and entry)
 
 
+_HEADER_SAFE_KEY = re.compile(r"[!-~]+")
+"""A key a header can carry as it is: printable ASCII, with no whitespace."""
+
 _listing_client: httpx.AsyncClient | None = None
 _listing_loop: asyncio.AbstractEventLoop | None = None
 
@@ -391,6 +394,11 @@ async def _fetch(
     if spec.auth_header is not None:
         if api_key is None:
             raise ValueError("This provider's listing needs a key")
+        if not _HEADER_SAFE_KEY.fullmatch(api_key):
+            # Refused before the request, without repeating it: the HTTP library's
+            # own refusal quotes the whole header value, key and all, and
+            # `models_for` logs that traceback when a listing fails.
+            raise ValueError("The stored key holds characters an HTTP header cannot carry")
         headers[spec.auth_header] = spec.auth_template.format(key=api_key)
     if custom:
         # Enforce the limit on uncompressed wire bytes too: an arbitrary gateway
