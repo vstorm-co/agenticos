@@ -19,13 +19,11 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+## [1.104.0] - 2026-12-03
+
 ### Added
 
 - Bind functions in Python with actions using the existing action settings and resource pickers, including MCP approvers. Open the code in Full view for a larger editor with line numbers.
-
-### Fixed
-
-- List Amazon Bedrock models again: the model picker refused AWS's own inference-profile metadata ("Bedrock returned invalid model availability metadata.") because `eu.*` profiles route to six regions and `global.*` profiles name a destination without a region.
 
 ### Changed
 
@@ -33,6 +31,8 @@ Two things are versioned separately from this file and worth knowing about:
   estimate for new files.
 
 ### Fixed
+
+- List Amazon Bedrock models again: the model picker refused AWS's own inference-profile metadata ("Bedrock returned invalid model availability metadata.") because `eu.*` profiles route to six regions and `global.*` profiles name a destination without a region.
 
 - A model list that cannot be fetched now records why in the server log. The Builder still falls back to curated suggestions or a typed model ID, and the warning now carries the error, such as an endpoint certificate from a CA the deployment does not trust.
 - Document `SSL_CERT_FILE` for endpoints signed by a custom CA. The managed Postgres and Redis example now points it at a bundle that keeps the public roots, rather than at the private CA alone.
@@ -23685,7 +23685,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.103.1...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.104.0...HEAD
+[1.104.0]: https://github.com/vstorm-co/agenticos/compare/v1.103.1...v1.104.0
 [1.103.1]: https://github.com/vstorm-co/agenticos/compare/v1.103.0...v1.103.1
 [1.103.0]: https://github.com/vstorm-co/agenticos/compare/v1.102.3...v1.103.0
 [1.102.3]: https://github.com/vstorm-co/agenticos/compare/v1.102.2...v1.102.3
