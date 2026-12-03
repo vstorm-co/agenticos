@@ -611,9 +611,10 @@ async function acceptAsColleague(
   try {
     const colleague = await context.newPage();
     await colleague.goto(`/invitations/${token}`);
+    // The page stages the token on arrival and accepts through the staged handle.
     const accepted = colleague.waitForResponse(
       (response) =>
-        new URL(response.url()).pathname === `/api/invitations/${token}` &&
+        new URL(response.url()).pathname === "/api/invitations/pending/accept" &&
         response.request().method() === "POST" &&
         response.status() !== 401,
     );

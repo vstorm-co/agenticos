@@ -10,7 +10,7 @@ import { ArrowRight } from "lucide-react";
 
 import { DirectoryLoginForm } from "@/components/auth/directory-login-form";
 import { OAuthBlock } from "@/components/auth/oauth-buttons";
-import { goToDestination, postSignInDestination } from "@/lib/auth-landing";
+import { goToDestination, postSignInDestination, signInPageHref } from "@/lib/auth-landing";
 import { returnToForAttempt } from "@/lib/oauth-return";
 import { useBranding } from "@/components/branding/branding-provider";
 import { ProviderSignIn } from "@/components/auth/provider-sign-in";
@@ -168,7 +168,7 @@ export function LoginForm() {
                 {t("password")}
               </Label>
               <Link
-                href={ROUTES.FORGOT_PASSWORD}
+                href={signInPageHref(ROUTES.FORGOT_PASSWORD, search.get("returnTo"))}
                 className="text-muted-foreground hover:text-foreground text-xs font-medium underline-offset-4 hover:underline"
               >
                 {t("forgotShort")}

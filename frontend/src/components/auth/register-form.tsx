@@ -119,7 +119,7 @@ export function RegisterForm() {
   if (!branding.passwordSignInEnabled) return <ProviderSignIn invitation={invitation} />;
 
   if (branding.signupMode === "closed") {
-    return <SignupClosed />;
+    return <SignupClosed invited={invited} returnTo={returnTo} />;
   }
 
   return (

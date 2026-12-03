@@ -81,7 +81,8 @@ describe("staging a token", () => {
     expect(set.name).toBe(stageCookie(body.flow));
     expect(set.value).toBe("an-opaque-handle");
     expect(set.attributes).toContain("HttpOnly");
-    expect(set.attributes).toContain("Max-Age=1800");
+    // An outer bound: the handle's own window slides with every preview (#3730).
+    expect(set.attributes).toContain("Max-Age=86400");
   });
 
   it("gives two stagings two cookies, so neither overwrites the other", async () => {
@@ -244,19 +245,56 @@ describe("accepting after sign-in", () => {
     );
   });
 
-  it("clears the spent cookie even when the accept is refused", async () => {
-    // The redeem consumed the handle server-side, so the cookie is dead either way;
-    // leaving it would only mislead the next attempt.
+  it.each([
+    ["an expired invitation", 400, "INVITATION_EXPIRED", null],
+    ["a handle the server no longer holds", 404, "NOT_FOUND", null],
+    [
+      "a membership the person already has",
+      409,
+      "INVITATION_ALREADY_MEMBER",
+      { organization_id: "org-acme", organization_name: "Acme" },
+    ],
+  ])(
+    "clears the cookie on %s, and passes the refusal through whole",
+    async (_, status, code, details) => {
+      // Nothing the cookie names can be accepted from this browser any more; leaving it
+      // would only mislead the next attempt. The code and details are what the card
+      // chooses its way forward from.
+      const envelope = { error: { code, message: "refused", details } };
+      vi.mocked(backendFetch).mockRejectedValueOnce(
+        new BackendApiError(status, "Refused", envelope),
+      );
+
+      const response = await acceptPending(request(staged, undefined, forFlow(FLOW)));
+
+      expect(response.status).toBe(status);
+      expect(await response.json()).toEqual(envelope);
+      expect(cookie(response, stageCookie(FLOW))?.value).toBe("");
+    },
+  );
+
+  it.each([
+    ["another account is signed in", 403, "INVITATION_WRONG_ACCOUNT"],
+    ["the organization has no free seat", 402, "PAYMENT_REQUIRED"],
+  ])("keeps the cookie when %s, since the same flow can still finish", async (_, status, code) => {
+    // The backend kept the handle too: signing in as the invited address, or a seat
+    // freeing up, closes the invitation through this cookie (#3730).
     vi.mocked(backendFetch).mockRejectedValueOnce(
-      new BackendApiError(400, "Bad Request", {
-        detail: "This invitation was sent to a different email address.",
-      }),
+      new BackendApiError(status, "Refused", { error: { code, message: "no", details: null } }),
     );
 
     const response = await acceptPending(request(staged, undefined, forFlow(FLOW)));
 
-    expect(response.status).toBe(400);
-    expect(cookie(response, stageCookie(FLOW))?.value).toBe("");
+    expect(response.status).toBe(status);
+    expect(response.headers.getSetCookie()).toEqual([]);
+  });
+
+  it("answers the message alone when the refusal carried no body", async () => {
+    vi.mocked(backendFetch).mockRejectedValueOnce(new BackendApiError(404, "Not Found"));
+
+    const response = await acceptPending(request(staged, undefined, forFlow(FLOW)));
+
+    expect(await response.json()).toEqual({ detail: "Backend API error: 404 Not Found" });
   });
 
   it("keeps the cookie on a 401, whose redeem never ran", async () => {

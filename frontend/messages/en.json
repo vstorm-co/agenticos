@@ -1364,6 +1364,8 @@
     "signupDomainsAllowed": "Only addresses at {domains} can register here.",
     "signupClosedHeading": "Sign-up is closed",
     "signupClosedBody": "{app} is not accepting new accounts. Ask an administrator to invite you.",
+    "signupClosedInvitedHeading": "Sign in to accept this invitation",
+    "signupClosedInvitedBody": "{app} is not creating new accounts, so only an account that already exists can accept this invitation. Sign in if you have one. If not, ask whoever invited you to have an administrator open sign-up to invited people.",
     "signupWithInvitation": "You are registering with an invitation, so this deployment's sign-up restrictions do not apply to you.",
     "directorySignIn": "Sign in with {provider}",
     "directoryUsername": "{provider} username",
@@ -4408,9 +4410,7 @@
     }
   },
   "invitations": {
-    "acceptSuccess": "Joined organization!",
     "description": "You've been invited to join an organization.",
-    "failedTitle": "Failed to accept invitation",
     "redirecting": "Redirecting to your organizations...",
     "title": "Team invitation",
     "received": {
@@ -4430,7 +4430,13 @@
         "member": "Member",
         "viewer": "Viewer"
       },
-      "more": "Show more invitations"
+      "more": "Show more invitations",
+      "proofTitle": "Invitations sent to your email",
+      "proofDescription": "Invitations addressed to {email} appear here once you confirm that address. We will email you a sign-in link; opening it confirms the address and brings you back here.",
+      "proofSend": "Email me a sign-in link",
+      "proofSending": "Sending…",
+      "proofSent": "Check {email} for a sign-in link. Opening it brings you back here with your invitations.",
+      "proofFailed": "We could not send the link. Try again in a moment."
     },
     "staged": {
       "label": "Invitation",
@@ -4438,6 +4444,30 @@
       "signUp": "You were invited as {role}. Create your account and you will be in the workspace right away.",
       "signIn": "You were invited as {role}. Sign in and you will be in the workspace right away.",
       "joining": "Joining {organization}…"
+    },
+    "failure": {
+      "wrongAccountTitle": "This invitation is for a different account",
+      "wrongAccountEmail": "It was sent to {invited}, and you are signed in as {current}.",
+      "wrongAccountDomain": "It is for @{domain} addresses, and you are signed in as {current}.",
+      "signOutAndContinue": "Sign out and continue",
+      "alreadyMemberTitle": "You are already in {organization}",
+      "alreadyMemberUnnamed": "You are already a member of this organization",
+      "alreadyMemberBody": "There is nothing to accept: your account already belongs to it.",
+      "open": "Open {organization}",
+      "openUnnamed": "Open the organization",
+      "expiredTitle": "This invitation has expired",
+      "revokedTitle": "This invitation was withdrawn",
+      "usedTitle": "This invitation has already been used",
+      "askForNewLink": "Ask whoever invited you to send a new link.",
+      "refusedTitle": "This invitation link can no longer be used",
+      "refusedBody": "It has expired, been withdrawn or already been used. Ask whoever invited you for a new link.",
+      "lapsedTitle": "Open your invitation link again",
+      "lapsedBody": "Too much time passed since you opened it. Open the invitation link again to continue; if it no longer works, ask whoever invited you for a new one.",
+      "seatLimitTitle": "No free seats",
+      "seatLimitBody": "Every seat in this organization is taken. Ask one of its administrators to free a seat or add more, then try again.",
+      "unavailableTitle": "We could not reach the server",
+      "unavailableBody": "Your invitation is still open. Try again in a moment.",
+      "failedBody": "Try again. If it keeps failing, ask whoever invited you for a new link."
     }
   },
   "kb": {
@@ -8132,7 +8162,6 @@
       "clickBelowAcceptInvitation": "Click below to accept this invitation and join the team.",
       "failedAcceptInvitation": "Failed to accept invitation",
       "joining": "Joining...",
-      "redirectingYourOrganizations": "Redirecting to your organizations...",
       "teamInvitation": "Team invitation",
       "youAposVeBeen": "You've been invited to join an organization.",
       "youJoinedOrganization": "You joined the organization!"
@@ -10420,6 +10449,7 @@
     "inviteLinkOnce": "Shown once. Nothing stores it, so copy it before you close this.",
     "inviteMember": "Invite member",
     "inviteNotEmailed": "The invitation exists, but no email reached {email} - this deployment did not send one. Pass them the link yourself.",
+    "signupClosedInviteNote": "Sign-up is closed on this deployment, so only someone who already has an account can accept. To invite somebody without one, an administrator has to open sign-up to invited people first.",
     "inviteReady": "Invitation ready",
     "inviteWithLink": "Invite with a link",
     "joinAs": "Join as",
@@ -19128,7 +19158,6 @@
     "teamHint": "Before inviting: check that a member can run the shared agent and that your server address is reachable from their computer. A localhost address works only on your computer.",
     "localTeamWarning": "This link uses a local address. Teammates on other computers cannot use it. Ask your deployment admin for a reachable server address before sharing.",
     "optionalHint": "Text tasks do not require screen access, microphone, notifications or shortcuts. You can enable these optional features when needed.",
-    "invitationFailure": "We couldn't accept this invitation. It may be expired, revoked, already accepted or belong to another email address. Check the account you signed in with and ask the sender for a new link if needed.",
     "examples": {
       "meeting": {
         "title": "Turn meeting notes into an action plan",

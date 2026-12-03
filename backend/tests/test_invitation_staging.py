@@ -57,6 +57,7 @@ class TestTheRedisExchange:
     async def test_peek_reads_the_token_without_consuming_it(self) -> None:
         redis = MagicMock()
         redis.get = AsyncMock(return_value="a-live-token")
+        redis.expire = AsyncMock(return_value=True)
         redis.getdel = AsyncMock()
 
         token = await InvitationStagingService(redis).peek("handle-1")
@@ -64,6 +65,25 @@ class TestTheRedisExchange:
         assert token == "a-live-token"
         assert redis.get.await_args.args[0] == "invitation:stage:handle-1"
         redis.getdel.assert_not_awaited()
+
+    async def test_a_peek_starts_a_live_handles_lifetime_again(self) -> None:
+        """Half an hour from the last use, not from the click: a sign-up spread over
+        a form, an email and a two-step setup is several uses, each inside it."""
+        redis = MagicMock()
+        redis.get = AsyncMock(return_value="a-live-token")
+        redis.expire = AsyncMock(return_value=True)
+
+        await InvitationStagingService(redis).peek("handle-1")
+
+        redis.expire.assert_awaited_once_with("invitation:stage:handle-1", 1800)
+
+    async def test_peeking_an_unknown_handle_brings_nothing_back(self) -> None:
+        redis = MagicMock()
+        redis.get = AsyncMock(return_value=None)
+        redis.expire = AsyncMock()
+
+        assert await InvitationStagingService(redis).peek("gone") is None
+        redis.expire.assert_not_awaited()
 
     async def test_redeem_consumes_the_handle_and_a_replay_gets_nothing(self) -> None:
         redis = MagicMock()

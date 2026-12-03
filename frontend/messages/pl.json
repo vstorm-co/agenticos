@@ -325,6 +325,8 @@
     "signupDomainsAllowed": "Zarejestrować się mogą tylko adresy w domenach {domains}.",
     "signupClosedHeading": "Rejestracja jest zamknięta",
     "signupClosedBody": "{app} nie przyjmuje nowych kont. Poproś administratora o zaproszenie.",
+    "signupClosedInvitedHeading": "Zaloguj się, aby przyjąć to zaproszenie",
+    "signupClosedInvitedBody": "{app} nie tworzy nowych kont, więc to zaproszenie może przyjąć tylko istniejące konto. Zaloguj się, jeśli je masz. Jeśli nie, poproś osobę, która Cię zaprosiła, aby administrator otworzył rejestrację dla zaproszonych osób.",
     "signupWithInvitation": "Rejestrujesz się z zaproszeniem, więc ograniczenia rejestracji tej instalacji Cię nie dotyczą.",
     "directorySignIn": "Zaloguj się przez {provider}",
     "directoryUsername": "Nazwa użytkownika {provider}",
@@ -2154,9 +2156,7 @@
   "invitations": {
     "title": "Zaproszenie do zespołu",
     "description": "Zostałeś zaproszony do organizacji.",
-    "acceptSuccess": "Dołączono do organizacji!",
     "redirecting": "Przekierowuję do Twoich organizacji...",
-    "failedTitle": "Nie udało się zaakceptować zaproszenia",
     "received": {
       "title": "Twój zespół czeka",
       "description": "Na adres e-mail Twojego konta wysłano zaproszenia do tych organizacji. Wybierz, do której chcesz dołączyć.",
@@ -2174,7 +2174,13 @@
         "member": "Członek",
         "viewer": "Obserwator"
       },
-      "more": "Pokaż kolejne zaproszenia"
+      "more": "Pokaż kolejne zaproszenia",
+      "proofTitle": "Zaproszenia wysłane na Twój adres",
+      "proofDescription": "Zaproszenia wysłane na adres {email} pojawią się tutaj, gdy potwierdzisz ten adres. Wyślemy Ci link do logowania; jego otwarcie potwierdzi adres i przeniesie Cię z powrotem tutaj.",
+      "proofSend": "Wyślij mi link do logowania",
+      "proofSending": "Wysyłanie…",
+      "proofSent": "Sprawdź skrzynkę {email} – czeka tam link do logowania. Po jego otwarciu wrócisz tutaj ze swoimi zaproszeniami.",
+      "proofFailed": "Nie udało się wysłać linku. Spróbuj ponownie za chwilę."
     },
     "staged": {
       "label": "Zaproszenie",
@@ -2182,6 +2188,30 @@
       "signUp": "Zaproszono Cię jako {role}. Załóż konto, a od razu znajdziesz się w przestrzeni roboczej.",
       "signIn": "Zaproszono Cię jako {role}. Zaloguj się, a od razu znajdziesz się w przestrzeni roboczej.",
       "joining": "Dołączanie do {organization}…"
+    },
+    "failure": {
+      "wrongAccountTitle": "To zaproszenie jest dla innego konta",
+      "wrongAccountEmail": "Wysłano je na adres {invited}, a zalogowano Cię jako {current}.",
+      "wrongAccountDomain": "Jest przeznaczone dla adresów @{domain}, a zalogowano Cię jako {current}.",
+      "signOutAndContinue": "Wyloguj się i kontynuuj",
+      "alreadyMemberTitle": "Należysz już do {organization}",
+      "alreadyMemberUnnamed": "Należysz już do tej organizacji",
+      "alreadyMemberBody": "Nie ma czego przyjmować: Twoje konto już do niej należy.",
+      "open": "Otwórz {organization}",
+      "openUnnamed": "Otwórz organizację",
+      "expiredTitle": "To zaproszenie wygasło",
+      "revokedTitle": "To zaproszenie zostało wycofane",
+      "usedTitle": "To zaproszenie zostało już wykorzystane",
+      "askForNewLink": "Poproś osobę, która Cię zaprosiła, o nowy link.",
+      "refusedTitle": "Tego linku z zaproszeniem nie można już użyć",
+      "refusedBody": "Wygasł, został wycofany albo już go wykorzystano. Poproś osobę, która Cię zaprosiła, o nowy link.",
+      "lapsedTitle": "Otwórz link z zaproszeniem jeszcze raz",
+      "lapsedBody": "Od jego otwarcia minęło zbyt dużo czasu. Otwórz link z zaproszeniem ponownie, aby kontynuować; jeśli już nie działa, poproś osobę, która Cię zaprosiła, o nowy.",
+      "seatLimitTitle": "Brak wolnych miejsc",
+      "seatLimitBody": "Wszystkie miejsca w tej organizacji są zajęte. Poproś jednego z jej administratorów o zwolnienie miejsca lub dodanie nowych, a potem spróbuj ponownie.",
+      "unavailableTitle": "Nie udało się połączyć z serwerem",
+      "unavailableBody": "Twoje zaproszenie nadal jest aktualne. Spróbuj ponownie za chwilę.",
+      "failedBody": "Spróbuj ponownie. Jeśli to się powtarza, poproś osobę, która Cię zaprosiła, o nowy link."
     }
   },
   "kb": {
@@ -3162,7 +3192,6 @@
       "clickBelowAcceptInvitation": "Kliknij poniżej, aby przyjąć zaproszenie i dołączyć do zespołu.",
       "failedAcceptInvitation": "Nie udało się przyjąć zaproszenia",
       "joining": "Dołączanie...",
-      "redirectingYourOrganizations": "Przekierowanie do Twoich organizacji...",
       "teamInvitation": "Zaproszenie do zespołu",
       "youAposVeBeen": "Zaproszono Cię do organizacji.",
       "youJoinedOrganization": "Dołączyłeś do organizacji!"
@@ -6536,6 +6565,7 @@
     "inviteLinkOnce": "Pokazywany raz. Nic go nie przechowuje, więc skopiuj go przed zamknięciem.",
     "inviteMember": "Zaproś członka",
     "inviteNotEmailed": "Zaproszenie istnieje, ale żaden e-mail nie dotarł do {email} - to wdrożenie go nie wysłało. Przekaż link samodzielnie.",
+    "signupClosedInviteNote": "Rejestracja w tym wdrożeniu jest zamknięta, więc zaproszenie może przyjąć tylko osoba, która ma już konto. Aby zaprosić kogoś bez konta, administrator musi najpierw otworzyć rejestrację dla zaproszonych osób.",
     "inviteReady": "Zaproszenie gotowe",
     "inviteWithLink": "Zaproś linkiem",
     "joinAs": "Dołącz jako",
@@ -18901,7 +18931,6 @@
     "teamHint": "Przed zaproszeniem sprawdź, czy członek może uruchomić wspólnego agenta i czy adres serwera jest osiągalny z jego komputera. Adres localhost działa tylko u Ciebie.",
     "localTeamWarning": "Ten link używa lokalnego adresu. Osoby na innych komputerach nie będą mogły go użyć. Przed udostępnieniem poproś administratora wdrożenia o osiągalny adres serwera.",
     "optionalHint": "Zadania tekstowe nie wymagają dostępu do ekranu, mikrofonu, powiadomień ani skrótów. Te opcjonalne funkcje włączysz w razie potrzeby.",
-    "invitationFailure": "Nie udało się przyjąć zaproszenia. Mogło wygasnąć, zostać wycofane, być już przyjęte albo dotyczyć innego adresu email. Sprawdź zalogowane konto i w razie potrzeby poproś nadawcę o nowy link.",
     "examples": {
       "meeting": {
         "title": "Zamień notatkę w plan działania",

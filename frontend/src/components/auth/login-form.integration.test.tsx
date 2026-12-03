@@ -262,6 +262,20 @@ describe("credential refusal feedback", () => {
   );
 });
 
+it("keeps where the visitor was headed on the forgot-password link", () => {
+  // An invitee who forgot their password used to lose the invitation at this link
+  // (#3730): the reset knew nothing of the pending landing they were signing in for.
+  const landing = `/invitations/pending?flow=${FLOW}`;
+  query.current = new URLSearchParams({ returnTo: landing });
+
+  mount();
+
+  expect(screen.getByRole("link", { name: "Forgot?" })).toHaveAttribute(
+    "href",
+    `/forgot-password?returnTo=${encodeURIComponent(landing)}`,
+  );
+});
+
 it("describes a malformed email with its field error", async () => {
   mount();
   const email = screen.getByRole("textbox", { name: "Email" });

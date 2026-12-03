@@ -16,13 +16,16 @@ that every template the email service can ask for is actually on disk.
 """
 
 import re
+from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
 from app.services.email import templates
 from app.services.email.exceptions import EmailTemplateError
-from app.services.email.service import EmailKey
+from app.services.email.providers.base import EmailMessage, SendResult
+from app.services.email.service import EmailKey, EmailService
 from app.services.email.templates import render_email
 
 
@@ -586,3 +589,50 @@ class TestApprovalMailShowsTheCall:
             assert "send_email" in part
             assert "[[" not in part
         assert "Waiting on: send_email" in text
+
+
+class TestTheInvitationSaysWhatComesNext:
+    """Who invited, to what, as which role, until when - and what clicking starts."""
+
+    @pytest.fixture
+    def sent(self) -> list[EmailMessage]:
+        return []
+
+    async def _invite(self, sent: list[EmailMessage], *, expires_at: datetime) -> EmailMessage:
+        provider = MagicMock()
+        provider.send = AsyncMock(
+            side_effect=lambda message: (
+                sent.append(message) or SendResult(provider_message_id="1", accepted=True)
+            )
+        )
+        await EmailService(provider, from_email="team@example.com").send_invitation(
+            to="new@acme.test",
+            inviter_name="Ada",
+            org_name="Acme",
+            role="member",
+            expires_at=expires_at,
+            accept_url="https://console.example/invitations/tok",
+            app_name="AgenticOS",
+        )
+        return sent[0]
+
+    @pytest.mark.anyio
+    async def test_both_parts_name_the_role_the_expiry_and_the_next_step(
+        self, sent: list[EmailMessage]
+    ) -> None:
+        message = await self._invite(sent, expires_at=datetime(2026, 12, 10, 14, 5, tzinfo=UTC))
+
+        for part in (message.html, message.text):
+            assert "Member" in part
+            assert "December 10, 2026, 14:05 UTC" in part
+            assert "create an account with this email address" in part
+            assert "[[" not in part
+
+    @pytest.mark.anyio
+    async def test_the_expiry_is_told_in_utc_whatever_zone_it_was_stored_in(
+        self, sent: list[EmailMessage]
+    ) -> None:
+        warsaw = timezone(timedelta(hours=1))
+        message = await self._invite(sent, expires_at=datetime(2026, 12, 11, 0, 30, tzinfo=warsaw))
+
+        assert "December 10, 2026, 23:30 UTC" in message.text

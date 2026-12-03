@@ -202,7 +202,7 @@ describe("the dashboard guard, refusing", () => {
     // limit - would lose it: they would sign in and find no invitation to accept.
     window.history.replaceState(null, "", "/invitations/a-live-token");
     vi.mocked(apiClient.get).mockRejectedValue(new Error("401"));
-    vi.mocked(apiClient.post).mockRejectedValue(new Error("429"));
+    vi.mocked(apiClient.post).mockRejectedValue(new ApiError(429, "Too many requests"));
 
     renderGuard();
 
@@ -212,11 +212,28 @@ describe("the dashboard guard, refusing", () => {
     expect(window.location.pathname).toBe("/invitations/a-live-token");
   });
 
+  it("says a refused link is dead and offers sign-in, never a retry that cannot work", async () => {
+    // An expired, withdrawn or used link used to land on "try again" for ever: the
+    // staging could not tell it from a server that was briefly away (#3730).
+    window.history.replaceState(null, "", "/invitations/a-dead-token");
+    vi.mocked(apiClient.get).mockRejectedValue(new Error("401"));
+    vi.mocked(apiClient.post).mockRejectedValue(new ApiError(404, "Not found"));
+
+    renderGuard();
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("This invitation link can no longer be used");
+    expect(alert).toHaveTextContent("Ask whoever invited you for a new link.");
+    expect(screen.queryByRole("button", { name: /try again/i })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(replace).toHaveBeenCalledWith(ROUTES.LOGIN);
+  });
+
   it("retries the exchange from the error state and leaves once it succeeds", async () => {
     window.history.replaceState(null, "", "/invitations/a-live-token");
     vi.mocked(apiClient.get).mockRejectedValue(new Error("401"));
     vi.mocked(apiClient.post)
-      .mockRejectedValueOnce(new Error("503"))
+      .mockRejectedValueOnce(new ApiError(503, "Unavailable"))
       .mockResolvedValueOnce({ staged: true, flow: FLOW });
 
     renderGuard();

@@ -3,7 +3,11 @@ Subject: [[inviter_name]] invited you to [[org_name]] on [[app_name]]
 [[inviter_name]] has invited you to join [[org_name]] on [[app_name]].
 
 Organization: [[org_name]]
+Your role: [[role]]
 Invited by: [[inviter_name]]
+Expires: [[expires_on]]
+
+Accepting opens [[app_name]]. Sign in, or create an account with this email address if you don't have one yet, and you join [[org_name]] straight away.
 
 Accept your invitation:
 [[accept_url]]

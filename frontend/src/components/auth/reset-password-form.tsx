@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import { useTranslations } from "next-intl";
 import { ArrowLeft, ArrowRight, Check, X } from "lucide-react";
@@ -13,6 +14,7 @@ import { ProviderSignIn } from "@/components/auth/provider-sign-in";
 import { AuthHeading } from "@/components/auth/auth-heading";
 import { Button, Input, Label } from "@/components/ui";
 import { apiClient, ApiError } from "@/lib/api-client";
+import { signInPageHref } from "@/lib/auth-landing";
 import { ROUTES } from "@/lib/constants";
 import { getPasswordStrength } from "@/lib/utils";
 
@@ -20,12 +22,19 @@ interface Props {
   token: string;
 }
 
+/**
+ * Set a new password from an emailed link, then sign in where the visitor was headed.
+ *
+ * The link carries the `returnTo` the reset was requested with - an invitation's
+ * pending landing, typically - and the sign-in page it sends on to keeps it (#3730).
+ */
 export function ResetPasswordForm({ token }: Props) {
   const branding = useBranding();
   const tErrors = useTranslations("errors");
 
   const t = useTranslations("auth.resetPassword");
   const router = useRouter();
+  const signInHref = signInPageHref(ROUTES.LOGIN, useSearchParams().get("returnTo"));
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -59,7 +68,7 @@ export function ResetPasswordForm({ token }: Props) {
         new_password: password,
       });
       toast.success(t("successToast"));
-      router.push(ROUTES.LOGIN);
+      router.push(signInHref);
     } catch (err) {
       const msg = err instanceof ApiError ? getErrorMessage(err, tErrors) : t("invalidLink");
       setError(msg);
@@ -163,7 +172,7 @@ export function ResetPasswordForm({ token }: Props) {
         </Button>
 
         <Link
-          href={ROUTES.LOGIN}
+          href={signInHref}
           className="text-muted-foreground hover:text-foreground inline-flex items-center gap-2 text-sm font-medium"
         >
           <ArrowLeft className="h-4 w-4" />

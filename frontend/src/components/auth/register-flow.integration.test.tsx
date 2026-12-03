@@ -2,8 +2,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render as renderBare, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { RegisterForm } from "./register-form";
+import { BrandingProvider } from "@/components/branding/branding-provider";
+import { BUILT_IN_BRANDING } from "@/lib/branding";
 const env = vi.hoisted(() => ({
   register: vi.fn(),
   login: vi.fn(),
@@ -131,4 +133,41 @@ it("names the organization and takes the address the invitation was sent to", as
   expect(email).toHaveValue("invitee@acme.com");
   expect(email).toHaveAttribute("readonly");
   expect(env.preview).toHaveBeenCalledWith(`/invitations/stage?flow=${flow}`);
+});
+
+describe("a deployment that has closed sign-up", () => {
+  function renderClosed() {
+    return render(
+      <BrandingProvider branding={{ ...BUILT_IN_BRANDING, signupMode: "closed" }}>
+        <RegisterForm />
+      </BrandingProvider>,
+    );
+  }
+
+  it("tells an invitee only an existing account can accept, and signs in toward the invitation", () => {
+    // Closed refuses every registration, invitations included: telling the invitee to
+    // ask for an invitation sent them for what they already held (#3730).
+    const landing = "/invitations/pending?flow=0123456789abcdef0123456789abcdef";
+    env.search = new URLSearchParams({ returnTo: landing });
+
+    renderClosed();
+
+    expect(
+      screen.getByRole("heading", { name: "Sign in to accept this invitation" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/only an account that already exists can accept/)).toBeInTheDocument();
+    expect(screen.queryByText(/Ask an administrator to invite you/)).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute(
+      "href",
+      `/login?returnTo=${encodeURIComponent(landing)}`,
+    );
+    expect(screen.queryByLabelText(/^email$/i)).not.toBeInTheDocument();
+  });
+
+  it("keeps the plain closed page for a visitor who holds no invitation", () => {
+    renderClosed();
+
+    expect(screen.getByRole("heading", { name: "Sign-up is closed" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login");
+  });
 });

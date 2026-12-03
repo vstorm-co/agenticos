@@ -36,7 +36,8 @@ export function AcceptStagedInvitation({
       presentation={presentation}
       onAccepted={onAccepted}
       automatic
-      organizationName={invitation?.organization_name}
+      flow={flow}
+      invitation={invitation}
       accept={() => acceptStagedInvitation(flow)}
     />
   );

@@ -2,9 +2,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   goToDestination,
+  honouredReturnTo,
   isSignInPage,
   postRegistrationDestination,
   postSignInDestination,
+  signInPageHref,
 } from "./auth-landing";
 import { ROUTES } from "./constants";
 
@@ -111,6 +113,35 @@ it("replaces browser history for a signed-in fragment redirect", () => {
   expect(replace).toHaveBeenCalledWith("/agents/a-1#tools");
   expect(assign).not.toHaveBeenCalled();
   expect(navigate).not.toHaveBeenCalled();
+});
+
+describe("signInPageHref", () => {
+  it("carries where the visitor was headed on to the next sign-in page", () => {
+    const landing = "/invitations/pending?flow=0123456789abcdef0123456789abcdef";
+
+    expect(signInPageHref(ROUTES.FORGOT_PASSWORD, landing)).toBe(
+      `${ROUTES.FORGOT_PASSWORD}?returnTo=${encodeURIComponent(landing)}`,
+    );
+  });
+
+  it("leaves the link plain when there is nowhere to return to", () => {
+    expect(signInPageHref(ROUTES.LOGIN, null)).toBe(ROUTES.LOGIN);
+    expect(signInPageHref(ROUTES.LOGIN, "")).toBe(ROUTES.LOGIN);
+  });
+});
+
+describe("honouredReturnTo", () => {
+  it("answers a path here that is not a sign-in page", () => {
+    expect(honouredReturnTo("/invitations/pending?flow=x")).toBe("/invitations/pending?flow=x");
+  });
+
+  it.each([
+    ["nothing", null],
+    ["another origin", "https://evil.example/agents"],
+    ["a sign-in page", "/login?returnTo=%2Fchat"],
+  ])("answers null for %s", (_, returnTo) => {
+    expect(honouredReturnTo(returnTo)).toBeNull();
+  });
 });
 
 describe("postRegistrationDestination", () => {

@@ -18,6 +18,8 @@ import { useTranslations } from "next-intl";
 
 export function AuthGuard({ children }: { children: React.ReactNode }) {
   const t = useTranslations("layout");
+  const auth = useTranslations("auth");
+  const invitationFailure = useTranslations("invitations.failure");
   const router = useRouter();
   const signupOpen = useBranding().signupMode !== "closed";
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
@@ -38,26 +40,34 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   // still carries it too: the guard does not leave the link until the exchange has
   // succeeded, because the token is the only credential the invitee holds.
   const [unstagedToken, setUnstagedToken] = useState<string | null>(null);
+  // A link the server refused - expired, withdrawn, used. Nothing on this side can
+  // stage it, so the page asks for a new one instead of offering a retry (#3730).
+  const [refusedLink, setRefusedLink] = useState(false);
 
   // Exchange the token for an httpOnly-cookie handle before the sign-in detour, so
   // it never rides `returnTo`, browser history or `sessionStorage` (#1414). The
-  // landing carries only the flow id; an invalid token is reported there, once there
-  // is a session to report to. A staging the server refused - transiently, or with a
-  // rate limit - keeps the invitee here to try again rather than sending them to sign
-  // in with nothing staged to come back to.
+  // landing carries only the flow id. A link the server refused is said to be dead
+  // here, with sign-in offered for someone who already joined; a server that did not
+  // answer - unreachable, or rate limiting - keeps the invitee here to try again
+  // rather than sending them to sign in with nothing staged to come back to.
   //
   // Most invitees have no account yet, so the form they need first is sign-up: only
   // an address the invitation names and an account already holds opens sign-in. A
   // preview that cannot be read falls back to sign-in, which links to sign-up.
   const stageAndGo = useCallback(
     async (token: string) => {
-      const flow = await stageInvitation(token);
-      if (flow) {
-        const preview = await previewStagedInvitation(flow);
+      const staging = await stageInvitation(token);
+      if (staging.status === "staged") {
+        const preview = await previewStagedInvitation(staging.flow);
         const firstForm =
           preview && preview.account_exists !== true && signupOpen ? ROUTES.REGISTER : ROUTES.LOGIN;
         setUnstagedToken(null);
-        router.replace(`${firstForm}?returnTo=${encodeURIComponent(pendingLandingFor(flow))}`);
+        router.replace(
+          `${firstForm}?returnTo=${encodeURIComponent(pendingLandingFor(staging.flow))}`,
+        );
+      } else if (staging.status === "refused") {
+        setUnstagedToken(null);
+        setRefusedLink(true);
       } else {
         setUnstagedToken(token);
       }
@@ -151,7 +161,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
 
   const hasOfflineView = offlineAccepted && user !== null;
   if (
-    (!isAuthenticated && !hasOfflineView && !unavailable && !unstagedToken) ||
+    (!isAuthenticated && !hasOfflineView && !unavailable && !unstagedToken && !refusedLink) ||
     (checking && needsProof)
   ) {
     return (
@@ -178,6 +188,19 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
               setAttempt((current) => current + 1);
             },
           }}
+        />
+      </div>
+    );
+  }
+
+  if (refusedLink && !isAuthenticated) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center p-4">
+        <ErrorState
+          className="w-full max-w-md"
+          title={invitationFailure("refusedTitle")}
+          description={invitationFailure("refusedBody")}
+          secondaryCta={{ label: auth("login"), onClick: () => router.replace(ROUTES.LOGIN) }}
         />
       </div>
     );

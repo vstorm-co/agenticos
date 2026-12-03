@@ -6,6 +6,7 @@ import time
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Literal
+from urllib.parse import urlencode
 from uuid import UUID
 
 from sqlalchemy.exc import DBAPIError, IntegrityError
@@ -1330,8 +1331,10 @@ class UserService:
         return user, token
 
     @staticmethod
-    def password_reset_url(token: str) -> str:
-        return f"{settings.FRONTEND_URL.rstrip('/')}/reset-password?token={token}"
+    def password_reset_url(token: str, *, return_to: str | None = None) -> str:
+        """The reset page for `token`, carrying on where the visitor was headed, if anywhere."""
+        query = {"token": token} | ({"returnTo": return_to} if return_to else {})
+        return f"{settings.FRONTEND_URL.rstrip('/')}/reset-password?{urlencode(query)}"
 
     async def admin_password_reset(
         self,

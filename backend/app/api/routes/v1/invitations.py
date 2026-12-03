@@ -305,17 +305,25 @@ async def accept_staged_invitation(
 
     The other half of the exchange, once the round trip is over. The handle
     arrives in a header the caller's server layer copies from the `httpOnly`
-    cookie; redeeming it is single-use, so a replayed or expired handle is a 404
-    that reveals nothing, the same as a forged one. The token it yields never
-    leaves the server - it goes straight into `accept`, which makes the same
-    membership decision a direct accept would. Rate limited per IP alongside the
-    staging endpoint it completes.
+    cookie; an unknown, expired or spent handle is a 404 that reveals nothing,
+    the same as a forged one. The token it stands for never leaves the server -
+    it goes straight into `accept`, which makes the same membership decision a
+    direct accept would. Rate limited per IP alongside the staging endpoint it
+    completes.
+
+    The handle is spent by the acceptance, not before it. A refusal that leaves
+    the invitation open - another account signed in, no free seat - keeps it, so
+    signing in as the invited address or retrying once a seat frees up still has
+    the invitation to close. Spending it first lost the invitation on exactly the
+    refusals a person can fix. A replay after success finds it gone, and two
+    acceptances racing are serialized by the row lock in `accept`.
     """
     await enforce_auth_limit(request, surface="invitation_accept_staged")
-    token = await staging.redeem(handle)
+    token = await staging.peek(handle)
     if token is None:
         raise NotFoundError(message="Invitation not found or already used")
     invite = await service.accept(token, accepting_user_id=user.id)
+    await staging.redeem(handle)
     return InvitationAccepted(organization_id=invite.organization_id)
 
 

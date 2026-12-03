@@ -17,9 +17,7 @@ import { invitationFlowFrom, pendingLandingFor } from "@/lib/invitation-links";
  * page - a role fork here quietly splits one product into two.
  */
 export function postSignInDestination(returnTo?: string | null): string {
-  return isSafeReturnPath(returnTo, window.location.origin) && !isSignInPage(returnTo)
-    ? returnTo
-    : ROUTES.CHAT;
+  return honouredReturnTo(returnTo) ?? ROUTES.CHAT;
 }
 
 /** The pages a visitor signs in or recovers an account on. */
@@ -55,6 +53,34 @@ export function isSignInPage(path: string): boolean {
     SIGN_IN_PAGES.has(bare) ||
     SIGN_IN_PAGES.has(bare.replace(/^\/[a-z]{2}(?:-[A-Za-z]{2,4})?(?=\/)/, ""))
   );
+}
+
+/**
+ * A sign-in page link that keeps where the visitor was headed.
+ *
+ * Moving between the sign-in pages - to "forgot password" and back, to sign in after
+ * a reset - used to drop the `returnTo` the first page was given, and an invitee who
+ * had forgotten their password reached the console with no invitation left to accept
+ * (#3730). The value rides along as it came, the way `registerHref` carries it: the
+ * page that finally signs somebody in decides whether to honour it, through
+ * {@link postSignInDestination}, so a second check here would be a second answer.
+ * Pure, because it builds links during a render that may run on the server.
+ */
+export function signInPageHref(page: string, returnTo: string | null | undefined): string {
+  return returnTo ? `${page}?${new URLSearchParams({ returnTo }).toString()}` : page;
+}
+
+/**
+ * The `returnTo` a fresh session would honour, or `null`.
+ *
+ * {@link postSignInDestination}'s rule, for a caller that has to send the path on
+ * rather than navigate to it - the password reset request, whose link arrives by
+ * email and is refused by the backend if it names anything but a path here.
+ */
+export function honouredReturnTo(returnTo: string | null | undefined): string | null {
+  return isSafeReturnPath(returnTo, window.location.origin) && !isSignInPage(returnTo)
+    ? returnTo
+    : null;
 }
 
 /**

@@ -11,8 +11,12 @@ import type { StagedInvitationPreview } from "@/types";
  * stores it under an opaque handle, which this route sets as an `httpOnly` cookie
  * the browser cannot read. The reply carries the flow id and nothing else, so the
  * raw token is not in a response a script sees, in the URL, or in `sessionStorage`.
- * The cookie's lifetime matches the handle's server-side, so neither outlives the
- * other.
+ * The cookie only has to outlast the handle it names, and the handle's lifetime is
+ * the backend's: thirty minutes from the last time anything read it, renewed by every
+ * preview, so a sign-up form left open keeps its invitation (#3730). The cookie is
+ * therefore an outer bound rather than a copy of that window - a copy expired after
+ * thirty minutes from staging however recently the handle was used. Past the handle's
+ * end the cookie names nothing, and the accept reports a lapsed invitation.
  *
  * The cookie is named for the flow rather than fixed, because a fixed name is one
  * slot: two invitation links opened side by side while signed out each staged into
@@ -20,7 +24,7 @@ import type { StagedInvitationPreview } from "@/types";
  * second. Each staging mints its own id, the pending landing carries it, and the
  * accept reads exactly the cookie that id names.
  */
-const STAGE_TTL_SECONDS = 1800;
+const STAGE_COOKIE_MAX_AGE_SECONDS = 24 * 60 * 60;
 
 export async function POST(request: NextRequest) {
   try {
@@ -37,7 +41,7 @@ export async function POST(request: NextRequest) {
       httpOnly: true,
       secure: secureCookies(request),
       sameSite: "lax",
-      maxAge: STAGE_TTL_SECONDS,
+      maxAge: STAGE_COOKIE_MAX_AGE_SECONDS,
       path: "/",
     });
     return response;

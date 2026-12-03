@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { ArrowLeft, ArrowRight, Mail } from "lucide-react";
 
@@ -10,12 +11,24 @@ import { ProviderSignIn } from "@/components/auth/provider-sign-in";
 import { AuthHeading } from "@/components/auth/auth-heading";
 import { Button, Input, Label } from "@/components/ui";
 import { apiClient, ApiError } from "@/lib/api-client";
+import { honouredReturnTo, signInPageHref } from "@/lib/auth-landing";
 import { ROUTES } from "@/lib/constants";
 import { EMAIL_RE } from "@/lib/utils";
 
+/**
+ * Ask for a password reset link, keeping where the visitor was headed.
+ *
+ * The `returnTo` the sign-in page was given travels in the request and comes back in
+ * the emailed link, so an invitee who forgot their password still lands on their
+ * invitation once the new one is set (#3730). Only a path a fresh session would
+ * honour is sent: the backend refuses anything else, and the email is where an open
+ * redirect would do its damage.
+ */
 export function ForgotPasswordForm() {
   const branding = useBranding();
   const t = useTranslations("auth");
+  const returnTo = useSearchParams().get("returnTo");
+  const signInHref = signInPageHref(ROUTES.LOGIN, returnTo);
   const [email, setEmail] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -31,7 +44,11 @@ export function ForgotPasswordForm() {
     setIsLoading(true);
 
     try {
-      await apiClient.post("/auth/password-reset/request", { email });
+      const destination = honouredReturnTo(returnTo);
+      await apiClient.post(
+        "/auth/password-reset/request",
+        destination ? { email, return_to: destination } : { email },
+      );
     } catch (err) {
       // Treat "not found" the same as success to avoid email enumeration.
       if (!(err instanceof ApiError) || err.status !== 404) {
@@ -65,7 +82,7 @@ export function ForgotPasswordForm() {
           </p>
         </div>
         <Link
-          href={ROUTES.LOGIN}
+          href={signInHref}
           className="text-foreground/65 hover:text-foreground inline-flex items-center gap-2 text-sm font-medium"
         >
           <ArrowLeft className="h-4 w-4" />
@@ -123,7 +140,7 @@ export function ForgotPasswordForm() {
         </Button>
 
         <Link
-          href={ROUTES.LOGIN}
+          href={signInHref}
           className="text-muted-foreground hover:text-foreground mt-2 inline-flex items-center gap-2 text-sm font-medium"
         >
           <ArrowLeft className="h-4 w-4" />
