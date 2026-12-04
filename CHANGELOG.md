@@ -33,6 +33,7 @@ Two things are versioned separately from this file and worth knowing about:
   image. It now also joins `sandbox-egress`, an outbound-only bridge of its own.
 - Start a fresh chat in the selected project when clicking its sidebar plus,
   including when another conversation is already open.
+- Show the AgenticOS icon on iPhone, iPad and the App Store.
 
 ## [1.105.0] - 2026-12-03
 
