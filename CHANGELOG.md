@@ -21,7 +21,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
-- Chat now continues without the connection when you leave a conversation or the Connect card cannot be delivered.
+- Chat continues without the requested connection or computer folder when you
+  leave the conversation or the corresponding card cannot be delivered.
 - Keep channel metadata stable during tool rounds so providers can reuse the
   prompt cache. After history compaction, the metadata stays available on the
   first request that uses the compacted history.

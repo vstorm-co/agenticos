@@ -1954,15 +1954,15 @@ class AgentSession:
         await self._follow_if_running(conversation_id)
 
     def _detach_questions_when_leaving(self, conversation_id: str | None) -> None:
-        """Skip unanswered delegate and connection cards when the writer leaves its chat."""
+        """Skip unanswered cards when the writer leaves the chat that showed them."""
         self._question_detached = conversation_id != self._live
         if self._question_detached:
             pending = self._ask_user_future
             if pending is not None and not pending.done():
                 pending.set_result([])
-            connection = self._connect_future
-            if connection is not None and not connection.done():
-                connection.set_result(False)
+            for waiting in (self._connect_future, self._computer_future):
+                if waiting is not None and not waiting.done():
+                    waiting.set_result(False)
 
     async def _follow_if_running(self, conversation_id: str) -> None:
         """Follow the turn being written in the conversation, unless this socket writes it.

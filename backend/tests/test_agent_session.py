@@ -2059,6 +2059,25 @@ class TestAskingTheUser:
 class TestAskingForTheComputer:
     """The pause `request_computer_access` puts in a run while the person picks a folder."""
 
+    async def test_leaving_a_chat_skips_an_unanswered_computer_request(self) -> None:
+        session = _session()
+        session._live = _CONVERSATION
+        asked = _next_frame(session)
+        waiting = asyncio.create_task(session._request_computer_access(self._ASK))
+
+        try:
+            await _wait(asked)
+            with patch.object(session, "_leave_room", new=AsyncMock()):
+                await session._attach(None)
+
+            assert await asyncio.wait_for(waiting, timeout=1) is False
+            assert session._computer_future is None
+        finally:
+            if not waiting.done():
+                waiting.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await waiting
+
     _ASK = ComputerAccessRequest(reason="Read the project's README")
 
     async def test_granting_releases_the_run_that_asked(self):
