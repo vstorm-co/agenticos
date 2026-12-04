@@ -156,11 +156,15 @@ export function StartQuickSetup({
     );
     if (pending) state.saveScope.mutate({ scope: chapter, data: { completed: true } });
   };
+  // The last turn's Connect AI goes back to the AI question; from there the
+  // conversation returns to the last turn, not through every question after AI.
+  const [detour, setDetour] = useState<QuickStep | null>(null);
   const go = (next: QuickStep) => {
     if (change) {
       change.onDone();
       return;
     }
+    if (next === detour) setDetour(null);
     if (quickChapterOf(next) !== quickChapterOf(step)) finishChapter(step);
     setStep(next);
     conversation.next();
@@ -216,7 +220,9 @@ export function StartQuickSetup({
       {step === "access" && <AccessStep onDone={() => go(after("access"))} />}
       {step === "mfa" && <MfaStep onDone={() => go(after("mfa"))} />}
       {step === "landing" && <LandingStep onDone={() => go(after("landing"))} />}
-      {step === "ai" && <AiStep onSent={conversation.sent} onDone={() => go(after("ai"))} />}
+      {step === "ai" && (
+        <AiStep onSent={conversation.sent} onDone={() => go(detour ?? after("ai"))} />
+      )}
       {step === "tools" && <ToolsStep onDone={() => go(after("tools"))} />}
       {step === "team" && <TeamStep onDone={() => go(after("team"))} />}
       {step === "language" && (
@@ -233,7 +239,15 @@ export function StartQuickSetup({
         />
       )}
       {step === "role" && <RoleStep roles={QUICK_ROLES} onDone={() => go(after("role"))} />}
-      {step === "task" && <TaskStep data={data} onConnect={() => go("ai")} />}
+      {step === "task" && (
+        <TaskStep
+          data={data}
+          onConnect={() => {
+            setDetour("task");
+            go("ai");
+          }}
+        />
+      )}
     </ConversationFrame>
   );
 }

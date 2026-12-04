@@ -465,6 +465,21 @@ it("opens the examples on the subscription model the person picked", async () =>
   expect(env.saveControls).toHaveBeenCalledWith({ modelProfileId: "sonnet" });
 });
 
+it("comes back to the last turn from Connect AI, not through the questions after AI", async () => {
+  env.personal = false;
+  env.search = "start-step=quick.task";
+  const user = userEvent.setup();
+  render(<StartQuickSetup data={taskData} />, { wrapper });
+  await user.click(await screen.findByRole("button", { name: "Connect AI" }));
+  await question("Now the important part: how should your agents reach a model?");
+  await user.click(screen.getByRole("button", { name: "Skip for now" }));
+  expect(await screen.findByRole("button", { name: "Connect AI" })).toBeVisible();
+  expect(screen.getByRole("progressbar")).toHaveAttribute(
+    "aria-valuetext",
+    expect.stringContaining("You · First task"),
+  );
+});
+
 it("saves who may sign up and moves on to two-step sign-in", async () => {
   env.personal = false;
   env.search = "start-step=quick.access";
