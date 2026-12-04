@@ -40,6 +40,7 @@ _HASH = "a" * 64
         ("GET", f"{_ONE}/changes", "changes", None),
         ("PUT", f"{_ONE}/changes/{_HUNK}", "edit_change", {"edited_text": "Reworded"}),
         ("PUT", f"{_ONE}/selection", "choose_changes", {"hunk_ids": [str(_HUNK)]}),
+        ("PUT", f"{_ONE}/search/choice", "choose_variant", {"variant_id": str(_HUNK)}),
         ("POST", f"{_ONE}/continue/estimate", "estimate_continuation", {"mode": "thorough"}),
         ("POST", f"{_ONE}/continue/estimate", "estimate_continuation", None),
         (
@@ -221,7 +222,7 @@ def test_the_platforms_own_tools_reach_every_skill_session_route() -> None:
         *skill_improvements.merges.routes,
     ]
 
-    assert len(routes) == 27
+    assert len(routes) == 28
     assert all(is_assistant_route(route) for route in routes)
 
 

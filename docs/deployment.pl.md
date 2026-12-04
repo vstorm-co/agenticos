@@ -1,5 +1,5 @@
 ---
-source_sha: "50e271ed8da9"
+source_sha: "5b7909f5abc7"
 ---
 
 # Samo wdrożenie { #the-deployment-itself }
@@ -163,7 +163,7 @@ wymuszenie i ponownie uruchom repliki. Sama flaga nie nadaje konta, roli ani ses
 
 ## Weryfikacja dwuetapowa dla kont lokalnych { #local-two-step-verification }
 
-Wybierz **Ustawienia → Profil → Weryfikacja dwuetapowa** i podaj obecne hasło. Zeskanuj kod QR w aplikacji uwierzytelniającej lub wpisz klucz ręcznie. Podaj pierwszy sześciocyfrowy kod i zapisz dziesięć kodów odzyskiwania w bezpiecznym miejscu. Każdy kod odzyskiwania działa raz.
+Wybierz **Ustawienia osobiste → Konto i bezpieczeństwo → Weryfikacja dwuetapowa** i podaj obecne hasło. Zeskanuj kod QR w aplikacji uwierzytelniającej lub wpisz klucz ręcznie. Podaj pierwszy sześciocyfrowy kod i zapisz dziesięć kodów odzyskiwania w bezpiecznym miejscu. Każdy kod odzyskiwania działa raz.
 
 Wybierz **Pobierz .txt**, aby zapisać je w pliku tekstowym, lub **Kopiuj wszystkie kody**, aby umieścić je w schowku. Obie czynności odbywają się lokalnie w przeglądarce, bez dodatkowego żądania API. Zapisz plik lub skopiowane kody w bezpiecznym miejscu przed wybraniem **Gotowe** — nie będzie można ich ponownie wyświetlić.
 

@@ -618,6 +618,7 @@ export interface CacheByAgentModel {
 export interface ParkedCall {
   can_remember?: boolean;
   subagent_name?: string | null;
+  subagent_agent_id?: string | null;
   id: string;
   tool_call_id: string | null;
   tool_name: string;

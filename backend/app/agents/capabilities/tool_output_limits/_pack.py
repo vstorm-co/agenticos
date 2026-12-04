@@ -108,6 +108,7 @@ def pack_frontier(messages: Sequence[ModelMessage], *, retention: timedelta) -> 
             and previous_run is not None
             and run != previous_run
             and last_response is not None
+            and last_response.run_id == previous_run
             and message.timestamp is not None
             and message.timestamp - last_response.timestamp > retention
         ):

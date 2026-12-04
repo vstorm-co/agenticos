@@ -53,6 +53,7 @@ from app.agents.capabilities.tool_output_limits._pack import (
 )
 from app.agents.factory import _after_compaction
 from app.agents.manifest import PACKED_CHARS
+from app.agents.routine_actions import RoutineToolsOff
 
 pytestmark = pytest.mark.anyio
 
@@ -122,6 +123,14 @@ class TestFrontier:
 
     def test_a_run_that_never_got_a_response_has_no_gap_to_measure(self) -> None:
         history = [_prompt("a", T0), _prompt("b", T0 + timedelta(hours=2))]
+        assert pack_frontier(history, retention=FIVE_MINUTES) == 0
+
+    def test_an_unanswered_turn_does_not_inherit_the_previous_turns_response(self) -> None:
+        history = [
+            *_turn("a", T0),
+            _prompt("b", T0 + timedelta(minutes=4)),
+            _prompt("c", T0 + timedelta(minutes=8)),
+        ]
         assert pack_frontier(history, retention=FIVE_MINUTES) == 0
 
 
@@ -363,6 +372,27 @@ class TestInARun:
         assert len(sent) == 1
         assert "Call open_result with handle" in sent[0]
         assert "read_tool_result" not in sent[0]
+
+    async def test_older_results_stay_whole_when_the_routine_hides_their_reader(self) -> None:
+        history = _turn("previous", T0)
+        sent_results: list[ToolReturnPart] = []
+
+        async def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+            assert all(tool.name != "read_tool_result" for tool in info.function_tools)
+            sent_results.extend(_returns(messages))
+            return ModelResponse(parts=[TextPart("done")])
+
+        pack = build_capability(ToolOutputLimitsConfig(action="pack"), workspace=None)
+        agent = Agent(
+            FunctionModel(respond),
+            capabilities=[
+                pack,
+                RoutineToolsOff(hidden=lambda tool: tool.name == "read_tool_result"),
+            ],
+        )
+        await agent.run("again", message_history=history)
+
+        assert [part.content for part in sent_results] == [BIG]
 
     async def test_inside_the_cache_retention_the_result_goes_out_whole(self) -> None:
         seen: list[str] = []

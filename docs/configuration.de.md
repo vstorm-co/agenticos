@@ -1,5 +1,5 @@
 ---
-source_sha: "4de24c558792"
+source_sha: "140dd5ea36df"
 ---
 
 # Konfiguration { #configuration }
@@ -224,6 +224,7 @@ werden seine MFA und sein Offboarding zweimal gelöst.
 | `OIDC_SCOPES` | `openid email profile` | Durch Leerzeichen getrennt. Den eigenen Scope des Anbieters ergänzen, wo er einen für die Claims braucht |
 | `OIDC_VERIFIED_CLAIM` | (leer) | Ein dritter Claim, der als „diese Adresse ist bestätigt“ gilt, für einen Anbieter mit eigenem Namen dafür |
 | `OIDC_GROUPS_CLAIM` | (leer) | Der Claim, der die Gruppen einer Person auflistet, meist `groups`. Gesetzt, wendet jede Anmeldung die [Zuordnungen von Verzeichnisgruppen](directory.md#directory-group-mappings) an; leer lässt Mitgliedschaften unberührt. Zusammen mit `LDAP_URL` abgewiesen |
+| `MATRIX_OIDC_HOMESERVERS` | `{}` | Ein JSON-Objekt von einem Matrix-Servernamen zur Client-URL seines Homeservers, `{"example.org": "https://matrix.example.org"}`, für Homeserver, deren Konten nur die Anmeldung dieses Anbieters sind. Ein Absender dort, der einem Bot auf dieser URL schreibt, wird ohne `link` mit dem Mitglied verknüpft, dessen Anmeldung diesen Benutzernamen trug - siehe [Matrix](channels.md#matrix). Gesetzt, erfasst jede Anmeldung `preferred_username`. Nur für einen Anbieter, der einen Benutzernamen nie neu vergibt und niemanden den eigenen ändern lässt. Braucht `OIDC_ISSUER` |
 | `OIDC_REQUIRED_ACR_VALUES` | (empty) | Durch Leerzeichen getrennte Authentifizierungskontexte, mit denen der Anbieter MFA bestätigt. AgenticOS fordert diese Werte an und prüft `acr` im verifizierten ID-Token. |
 
 Um MFA über den Identitätsanbieter zu erzwingen, wenden Sie dessen MFA-Richtlinie auf den AgenticOS-Client an. Wenn der Anbieter einen `acr`-Claim im ID-Token liefert, tragen Sie seine dokumentierten MFA-Werte in `OIDC_REQUIRED_ACR_VALUES` ein. Die Werte hängen vom Anbieter ab. Fehlende oder andere Werte verhindern die Anmeldung. Die UserInfo-Antwort liefert Profildaten und spielt bei dieser Prüfung keine Rolle.
@@ -420,9 +421,11 @@ Hostnamen an der URL selbst, statt beides den Voreinstellungen von redis-py zu
     läuft als Benutzer ohne Root-Rechte, ohne einen Entrypoint, der ihn neu bauen
     könnte. asyncpg und libpq lesen beide die CA-Datei, die `PGSSLROOTCERT`
     nennt; redis-py vertraut dem Bundle, auf das OpenSSL zeigt, und das
-    überschreibt `SSL_CERT_FILE`. Hängen Sie die CA einmal ein und setzen Sie
-    beide Variablen darauf — `verify-ca` und `verify-full` scheitern ohne die
-    erste, weil asyncpg dann nach `~/.postgresql/root.crt` sucht und nichts findet.
+    überschreibt `SSL_CERT_FILE`. Setzen Sie `PGSSLROOTCERT` auf die CA und
+    `SSL_CERT_FILE` auf ein Bundle, das auch die öffentlichen Root-Zertifikate
+    enthält (siehe [Eigene CA](#custom-ca)) — `verify-ca` und `verify-full`
+    scheitern ohne die erste, weil asyncpg dann nach `~/.postgresql/root.crt`
+    sucht und nichts findet.
 
 !!! note "Jeder Dienst, der eine Verbindung zu einem Store öffnet, braucht die Änderung"
 
@@ -442,9 +445,10 @@ x-managed: &managed
     PGSSLROOTCERT: /run/tls/managed-ca.crt
     REDIS_HOST: redis.internal.example.com
     REDIS_SSL: "true"
-    SSL_CERT_FILE: /run/tls/managed-ca.crt
+    SSL_CERT_FILE: /run/tls/ca-bundle.pem
   volumes:
     - ./ca/managed-ca.crt:/run/tls/managed-ca.crt:ro
+    - ./ca/ca-bundle.pem:/run/tls/ca-bundle.pem:ro
 
 services:
   app: *managed
@@ -456,6 +460,18 @@ Die mitgelieferten Dienste `db` und `redis` starten weiter, ungenutzt;
 `agenticos cmd doctor` zeigt, welchen Store jede Verbindung tatsächlich erreicht
 hat und ob sie verschlüsselt war (`postgres: tls=on/off`, `redis: tls=on/off`,
 aus `pg_stat_ssl` und dem URL-Schema).
+
+## Eigene CA { #custom-ca }
+
+Das Backend läuft in Containern, die den Trust Store des Hosts nicht sehen, daher
+scheitern Verbindungen zu einem Modellserver oder einem anderen Endpunkt, dessen
+Zertifikat von Ihrer eigenen CA stammt, mit `CERTIFICATE_VERIFY_FAILED`. Hängen Sie
+ein PEM-Bundle in `app` und `worker` ein und setzen Sie `SSL_CERT_FILE` auf dessen
+Pfad: Modell-Provider, MCP-Verbindungen, Redis und die meisten anderen Clients lesen
+ihre vertrauenswürdigen CAs aus dieser Datei, S3 und Bedrock dagegen
+`AWS_CA_BUNDLE` und Git-Quellen `GIT_SSL_CAINFO`. Die Datei ersetzt die
+Standardliste, statt sie zu ergänzen, daher muss das Bundle neben Ihrer CA auch
+die öffentlichen Root-Zertifikate enthalten.
 
 ## E-Mail (SMTP) { #email-smtp }
 

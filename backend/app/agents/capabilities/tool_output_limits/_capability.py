@@ -440,7 +440,8 @@ class MeteredToolOutputLimits(WrapperCapability[AgentDepsT]):
         history and would otherwise put the whole results back.
         """
         request_context = await self.wrapped.before_model_request(ctx, request_context)
-        if self.pack_threshold is None:
+        reader = ctx.tool_name_for_kind(READ_TOOL_RESULT_KIND)
+        if self.pack_threshold is None or reader is None:
             return request_context
         retention = cache_retention(request_context.model, request_context.model_settings)
         packed = pack_history(
@@ -448,7 +449,7 @@ class MeteredToolOutputLimits(WrapperCapability[AgentDepsT]):
             frontier=pack_frontier(request_context.messages, retention=retention),
             threshold=self.pack_threshold,
             render=readable_return,
-            reader=ctx.tool_name_for_kind(READ_TOOL_RESULT_KIND) or READ_TOOL_NAME,
+            reader=reader,
         )
         if not packed.handles:
             return request_context

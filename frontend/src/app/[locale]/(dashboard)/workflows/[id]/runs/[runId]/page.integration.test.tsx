@@ -26,7 +26,8 @@ const state = vi.hoisted(() => ({
   refetchCatalog: vi.fn(),
 }));
 
-vi.mock("next/navigation", () => ({
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<typeof import("next/navigation")>()),
   useRouter: () => ({ push: vi.fn() }),
   usePathname: () => "/workflows/w1/runs/r1",
 }));
@@ -62,7 +63,7 @@ const run = (patch: Partial<WorkflowRunRead>): WorkflowRunRead =>
     workflow_id: "w1",
     mode: "real",
     status: "needs_attention",
-    triggered_by: "manual",
+    triggered_by: "api",
     budget_limit: null,
     spent_cost: 0,
     cost_is_partial: false,

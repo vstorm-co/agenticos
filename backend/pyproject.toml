@@ -1,6 +1,6 @@
 [project]
 name = "agenticos"
-version = "1.102.1"
+version = "1.107.0"
 description = "OS for your agents."
 requires-python = ">=3.15"
 license = { text = "Apache-2.0" }
@@ -105,7 +105,7 @@ dependencies = [
     "python-docx>=1.1.0",
     "openpyxl>=3.1.0",
     "llama-cloud>=2.18.0",
-    "liteparse>=2.21.3",
+    "liteparse>=2.21.5",
     # `html.parse` reads markup with bs4's standard-library parser and picks
     # elements with soupsieve. Both already ship through `pydantic-ai-slim`'s
     # web-fetch extra; declared here so a release of it cannot drop them.
@@ -725,6 +725,7 @@ include = [
     # Which tables alembic owns and which the vector store makes at runtime. It is
     # two statements, and one of them decides whether `db-check` reports real drift.
     "app/db/vector_tables.py",
+    "app/db/chat_json.py",
     # Which explicit `null` on an update may reach a row. It is one function and
     # it stands between a legal request and a 500 naming a database constraint
     # (#637), which is the kind of thing a branch that never runs is exactly how
@@ -1313,6 +1314,8 @@ include = [
     "app/repositories/skill_improvement.py",
     "app/schemas/skill_improvement.py",
     "app/services/skill_improvement.py",
+    "app/services/skill_improvement_search.py",
+    "app/services/skill_search_access.py",
     "app/api/routes/v1/skill_improvements.py",
     "app/worker/tasks/skill_check_tasks.py",
     "app/db/models/context_proposal.py",
@@ -1748,6 +1751,7 @@ include = [
     # Which tables alembic owns and which the vector store makes at runtime. It is
     # two statements, and one of them decides whether `db-check` reports real drift.
     "app/db/vector_tables.py",
+    "app/db/chat_json.py",
     # Which explicit `null` on an update may reach a row. It is one function and
     # it stands between a legal request and a 500 naming a database constraint
     # (#637), which is the kind of thing a branch that never runs is exactly how
@@ -2369,6 +2373,8 @@ include = [
     "app/repositories/skill_improvement.py",
     "app/schemas/skill_improvement.py",
     "app/services/skill_improvement.py",
+    "app/services/skill_improvement_search.py",
+    "app/services/skill_search_access.py",
     "app/api/routes/v1/skill_improvements.py",
     "app/worker/tasks/skill_check_tasks.py",
     "app/db/models/context_proposal.py",

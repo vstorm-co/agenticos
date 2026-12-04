@@ -10,6 +10,8 @@ When a tool returns a structured error, use its code, execution disposition, iss
 - tool_unavailable: rediscover tools available in this context. Follow a supported invocation route only
   when the runtime or discovery result explicitly establishes it. A discovery result does not by itself
   make a tool directly callable. Do not infer missing user permission from a tool-registration error.
+- capacity_reached: the platform is at a capacity limit. Nothing ran. Tell the person plainly, including what
+  the error says to do, and do not retry or look for another tool.
 - permission_denied: stop the refused operation and explain the stated refusal. Do not try to bypass it.
 - transient_failure: retry only when the execution outcome is known and another attempt is safe.
 - execution_unknown, or execution=unknown: check execution status before retrying an action. Use an

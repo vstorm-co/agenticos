@@ -249,6 +249,12 @@ export const TOOL_CATALOG: Record<string, ToolEntry> = {
     displayNameKey: "reviseVisual",
     staysClosed: true,
   },
+  list_visuals: {
+    kind: "list",
+    render: "generic",
+    captionKey: "listingVisuals",
+    displayNameKey: "listVisuals",
+  },
   read_visual: {
     kind: "read",
     render: "generic",

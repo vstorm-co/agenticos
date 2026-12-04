@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { markRefreshed, refreshedRecently, withAuthLock } from "./auth-lock";
+import { MAX_LOCK_HOLD_MS, markRefreshed, refreshedRecently, withAuthLock } from "./auth-lock";
 
 beforeEach(() => localStorage.clear());
 
@@ -106,4 +106,114 @@ it("does not acquire a lock or start work after its caller already cancelled", a
   await expect(withAuthLock(work, controller.signal)).rejects.toBe(reason);
   expect(request).not.toHaveBeenCalled();
   expect(work).not.toHaveBeenCalled();
+});
+
+describe("a holder whose request never answers", () => {
+  // A minimal Web Locks: one holder at a time, the next waiter granted when the
+  // callback's promise settles - which is the part the bug turned on.
+  function stubLocks() {
+    let tail: Promise<unknown> = Promise.resolve();
+    const request = vi.fn((_name: string, ...rest: unknown[]) => {
+      const callback = rest[rest.length - 1] as () => Promise<unknown>;
+      const granted = tail.then(callback);
+      tail = granted.catch(() => undefined);
+      return granted;
+    });
+    vi.stubGlobal("navigator", { locks: { request } });
+  }
+
+  it.each([
+    ["across tabs", stubLocks],
+    ["within a tab without Web Locks", () => vi.stubGlobal("navigator", {})],
+  ])("releases the lock %s after the hold limit", async (_where, stub) => {
+    vi.useFakeTimers();
+    stub();
+    const order: string[] = [];
+    const hung = withAuthLock(
+      (signal) =>
+        new Promise<string>((_resolve, reject) => {
+          signal?.addEventListener("abort", () => {
+            order.push("aborted");
+            reject(signal.reason);
+          });
+        }),
+      undefined,
+      { cancelOnTimeout: true },
+    );
+    const rejected = expect(hung).rejects.toMatchObject({ name: "TimeoutError" });
+    const waiting = withAuthLock(async () => {
+      order.push("next");
+      return "next";
+    });
+
+    await vi.advanceTimersByTimeAsync(MAX_LOCK_HOLD_MS - 1);
+    expect(order).toEqual([]);
+
+    await vi.advanceTimersByTimeAsync(1);
+    await rejected;
+    await expect(waiting).resolves.toBe("next");
+    expect(order).toEqual(["aborted", "next"]);
+  });
+
+  it.each([
+    ["across tabs", stubLocks],
+    ["within a tab without Web Locks", () => vi.stubGlobal("navigator", {})],
+  ])("keeps the lock %s past the limit for a session writer", async (_where, stub) => {
+    vi.useFakeTimers();
+    stub();
+    let answer = (_value: string) => {};
+    const writer = withAuthLock(
+      () =>
+        new Promise<string>((resolve) => {
+          answer = resolve;
+        }),
+    );
+    const next = vi.fn(async () => "next");
+    const waiting = withAuthLock(next);
+
+    await vi.advanceTimersByTimeAsync(MAX_LOCK_HOLD_MS * 3);
+    expect(next).not.toHaveBeenCalled();
+
+    answer("signed in");
+    await expect(writer).resolves.toBe("signed in");
+    await expect(waiting).resolves.toBe("next");
+  });
+
+  it("keeps the lock no longer than the work when the work is quick", async () => {
+    vi.useFakeTimers();
+    stubLocks();
+    await expect(
+      withAuthLock(async () => "first", undefined, { cancelOnTimeout: true }),
+    ).resolves.toBe("first");
+    await expect(withAuthLock(async () => "second")).resolves.toBe("second");
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("rejects a caller cancelled while still queued, without running its work", async () => {
+    vi.stubGlobal("navigator", {});
+    let release = () => {};
+    const holder = withAuthLock(
+      () =>
+        new Promise<void>((resolve) => {
+          release = resolve;
+        }),
+    );
+    const controller = new AbortController();
+    const work = vi.fn(async () => "unsafe");
+    const queued = withAuthLock(work, controller.signal);
+    const reason = new DOMException("gone", "AbortError");
+
+    controller.abort(reason);
+    await expect(queued).rejects.toBe(reason);
+    release();
+    await holder;
+    expect(work).not.toHaveBeenCalled();
+  });
+});
+
+it("answers a caller that kept its signal, without Web Locks", async () => {
+  vi.stubGlobal("navigator", {});
+  const controller = new AbortController();
+
+  await expect(withAuthLock(async () => "done", controller.signal)).resolves.toBe("done");
 });

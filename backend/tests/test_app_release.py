@@ -1,9 +1,12 @@
 """Release preparation aligns embedded app versions without changing source tags."""
 
+import base64
+import gzip
 import importlib.util
 import json
 import os
 import plistlib
+import runpy
 import shlex
 import shutil
 import subprocess
@@ -141,6 +144,25 @@ def test_release_versions_include_apple_extensions(
         module.prepare(tmp_path, "v1.8.3")
 
 
+def test_ios_targets_and_shared_storage_use_the_same_app_group() -> None:
+    mobile = ROOT / "mobile/src-tauri"
+    apple = mobile / "gen/apple"
+    project = yaml.safe_load((apple / "project.yml").read_text())
+    group_key = "com.apple.security.application-groups"
+    expected_group = "group.co.vstorm.agenticos.ios"
+    target_entitlements = [
+        target["entitlements"] for target in project["targets"].values() if "entitlements" in target
+    ]
+    assert len(target_entitlements) == 3
+    for target in target_entitlements:
+        assert target["properties"][group_key] == [expected_group]
+        plist = plistlib.loads((apple / target["path"]).read_bytes())
+        assert plist[group_key] == [expected_group]
+
+    shared = (mobile / "ios/Sources/AgenticOSNative/Shared/Shared.swift").read_text()
+    assert f'public static let id = "{expected_group}"' in shared
+
+
 def test_homebrew_cask_hashes_both_architectures_and_refuses_ambiguity(tmp_path: Path) -> None:
     spec = importlib.util.spec_from_file_location(
         "homebrew_cask", ROOT / "scripts/homebrew_cask.py"
@@ -165,12 +187,12 @@ def test_homebrew_cask_hashes_both_architectures_and_refuses_ambiguity(tmp_path:
 def test_mobile_publication_is_opt_in_without_disabling_ci_builds() -> None:
     release = yaml.safe_load((ROOT / ".github/workflows/app-release.yml").read_text())
     builds = yaml.safe_load((ROOT / ".github/workflows/apps.yml").read_text())
-    mobile_gate = "vars.AGENTICOS_MOBILE_RELEASES_ENABLED == 'true'"
-    assert release["jobs"]["android"]["if"] == mobile_gate
-    assert release["jobs"]["ios"]["if"] == (
-        mobile_gate + " && vars.AGENTICOS_TESTFLIGHT_ENABLED == 'true'"
+    jobs = release["jobs"]
+    assert jobs["ios"]["if"] == "vars.AGENTICOS_TESTFLIGHT_ENABLED == 'true'"
+    assert jobs["android"]["if"] == (
+        "!inputs.ios_only && vars.AGENTICOS_MOBILE_RELEASES_ENABLED == 'true'"
     )
-    assert "AGENTICOS_MOBILE_RELEASES_ENABLED" not in str(release["jobs"]["desktop"])
+    assert "AGENTICOS_MOBILE_RELEASES_ENABLED" not in str(jobs["desktop"])
     for platform in ("android", "ios"):
         job = builds["jobs"][platform]
         assert "if" not in job
@@ -179,6 +201,123 @@ def test_mobile_publication_is_opt_in_without_disabling_ci_builds() -> None:
             assert "tauri android build --debug" in commands
         else:
             assert "--target aarch64-sim --no-sign" in commands
+
+
+def test_ios_only_dispatch_skips_other_release_jobs() -> None:
+    workflow = yaml.safe_load((ROOT / ".github/workflows/app-release.yml").read_text())
+    ios_only = workflow[True]["workflow_dispatch"]["inputs"]["ios_only"]
+    assert ios_only["type"] == "boolean"
+    assert ios_only["default"] is False
+    jobs = workflow["jobs"]
+    for name in ("desktop", "arch", "android"):
+        assert jobs[name]["if"].startswith("!inputs.ios_only")
+    for name in ("updater", "homebrew"):
+        assert "desktop" in jobs[name]["needs"]
+        assert "if" not in jobs[name]
+    assert jobs["ios"]["needs"] == "resolve"
+    assert jobs["resolve"]["steps"][0]["if"] == (
+        "inputs.ios_only && vars.AGENTICOS_TESTFLIGHT_ENABLED != 'true'"
+    )
+
+
+@pytest.mark.parametrize("compressed", [False, True])
+def test_ios_configures_manual_signing_from_plain_and_compressed_profiles(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, compressed: bool
+) -> None:
+    workflow = yaml.safe_load((ROOT / ".github/workflows/app-release.yml").read_text())
+    step = next(
+        step
+        for step in workflow["jobs"]["ios"]["steps"]
+        if step.get("name") == "Prepare distribution identity and provisioning"
+    )
+    installer = tmp_path / "install_profiles.py"
+    installer.write_text(step["run"].split("python3 - <<'PY'\n", 1)[1].split("\nPY\n", 1)[0])
+    security = tmp_path / "security"
+    security.write_text("#!/bin/sh\ncat\n")
+    security.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path}{os.pathsep}{os.environ['PATH']}")
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    monkeypatch.chdir(tmp_path)
+    config = Path("mobile/src-tauri/tauri.conf.json")
+    config.parent.mkdir(parents=True)
+    shutil.copyfile(ROOT / config, config)
+    project = config.parent / "gen/apple/agenticos-mobile.xcodeproj/project.pbxproj"
+    project.parent.mkdir(parents=True)
+    shutil.copyfile(ROOT / project, project)
+    monkeypatch.setenv("API_KEY_ID", "EXAMPLE")
+    monkeypatch.setenv("API_KEY", "example key")
+    team = "ABCD123456"
+    monkeypatch.setenv("TEAM_ID", team)
+    monkeypatch.setenv("RUNNER_TEMP", str(tmp_path))
+    monkeypatch.setenv("BUILD_NUMBER", "321")
+
+    profile_ids = {
+        f"co.vstorm.agenticos{suffix}": f"00000000-0000-0000-0000-{index:012d}"
+        for index, suffix in enumerate(("", ".widgets", ".share"), start=1)
+    }
+    signed_profiles = {
+        profile_id: plistlib.dumps(
+            {
+                "UUID": profile_id,
+                "Entitlements": {"application-identifier": f"{team}.{bundle_id}"},
+            }
+        )
+        for bundle_id, profile_id in profile_ids.items()
+    }
+    profiles = json.dumps([base64.b64encode(raw).decode() for raw in signed_profiles.values()])
+    packed = base64.b64encode(gzip.compress(profiles.encode())).decode()
+    monkeypatch.setenv("PROFILES", "" if compressed else profiles)
+    monkeypatch.setenv("PROFILES_GZIP", packed if compressed else "")
+
+    runpy.run_path(str(installer))
+
+    assert json.loads(config.read_text())["bundle"]["iOS"]["bundleVersion"] == "321"
+    destination = tmp_path / "Library/Developer/Xcode/UserData/Provisioning Profiles"
+    for profile_id, raw in signed_profiles.items():
+        assert (destination / f"{profile_id}.mobileprovision").read_bytes() == raw
+    settings = project.read_text().split("buildSettings = {\n")[1:]
+    release_settings = [
+        block.partition("\n\t\t\t};\n")[0]
+        for block in settings
+        if block.partition("\n\t\t\t};\n")[2].startswith("\t\t\tname = release;")
+    ]
+    for bundle_id, profile_id in profile_ids.items():
+        (block,) = [
+            block
+            for block in release_settings
+            if f"PRODUCT_BUNDLE_IDENTIFIER = {bundle_id};" in block
+        ]
+        assert block.count("CODE_SIGN_IDENTITY =") == 1
+        assert "CODE_SIGN_STYLE = Manual;" in block
+        assert 'CODE_SIGN_IDENTITY = "Apple Distribution";' in block
+        assert f"DEVELOPMENT_TEAM = {team};" in block
+        assert f'PROVISIONING_PROFILE_SPECIFIER = "{profile_id}";' in block
+    export = plistlib.loads((tmp_path / "ios-export-options.plist").read_bytes())
+    assert export == {
+        "method": "app-store-connect",
+        "destination": "export",
+        "signingStyle": "manual",
+        "signingCertificate": "Apple Distribution",
+        "manageAppVersionAndBuildNumber": False,
+        "teamID": team,
+        "provisioningProfiles": profile_ids,
+    }
+
+
+def test_ios_archive_and_export_use_local_signing_before_the_authenticated_upload() -> None:
+    release = yaml.safe_load((ROOT / ".github/workflows/app-release.yml").read_text())
+    steps = {step.get("name"): step for step in release["jobs"]["ios"]["steps"]}
+    build = steps["Archive and export IPA with local signing"]
+    assert not any(key.startswith("APPLE_API_") for key in build["env"])
+    assert "--archive-only --ci -- --locked" in build["run"]
+    assert "--build-number" not in build["run"]
+    assert "bunx tauri ios build --target aarch64" in build["run"]
+    assert "xcrun xcodebuild -exportArchive" in build["run"]
+    assert '-exportOptionsPlist "$RUNNER_TEMP/ios-export-options.plist"' in build["run"]
+    assert "-allowProvisioningUpdates" not in build["run"]
+    upload = steps["Submit to TestFlight processing"]["run"]
+    assert 'xcrun altool --upload-package "$IPA"' in upload
+    assert '--api-key "$API_KEY" --api-issuer "$API_ISSUER"' in upload
 
 
 def test_desktop_updater_manifest_has_only_one_writer() -> None:

@@ -1459,9 +1459,7 @@ function NodeFields({
       : objectFields(configSchema, defsOf(configSchema)).filter(
           (entry) =>
             entry.schema["x-internal"] !== true &&
-            (definition.id !== "code.python.actions" ||
-              (entry.name !== "use_workflow_tools" &&
-                (entry.name !== "actions" || Object.keys(record(node.config.actions)).length > 0))),
+            (definition.id !== "code.python.actions" || entry.name !== "use_workflow_tools"),
         );
   // An MCP tool's arguments, once its schema is known, are one field per
   // argument - each bound on its own as `arguments/<name>` - not one object.
@@ -1597,9 +1595,7 @@ function NodeFields({
     <div className="space-y-6">
       {account !== undefined && <PortalAccount account={account} />}
       {!actionAlias && definition.id === "code.python.simple" && (
-        <p className="text-muted-foreground text-xs" data-tour="workflow-python-actions">
-          {t("pythonActionsDiscover")}
-        </p>
+        <p className="text-muted-foreground text-xs">{t("pythonActionsDiscover")}</p>
       )}
       {definition.id === "flow.await_reply" && (
         <ReplyMailboxPicker
@@ -1640,6 +1636,7 @@ function NodeFields({
               <PythonActions
                 editingAction={editingAction}
                 catalog={catalog}
+                schema={entry.schema}
                 value={record(node.config.actions)}
                 disabled={disabled}
                 onChange={(actions) => updateNodeConfig(node.id, { ...node.config, actions })}

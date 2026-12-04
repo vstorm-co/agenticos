@@ -107,9 +107,10 @@ const ORG_STEPS = [
 ];
 
 describe("pageKey", () => {
-  it("offers an optional question stop on a workflow's single run", () => {
+  it("describes the run ID and offers an optional question stop on a workflow's single run", () => {
     expect(pageKey("/workflows/wf/runs/run")).toBe(WORKFLOW_RUN_DETAIL);
     expect(stepsForPage("/workflows/wf/runs/run", () => true)).toEqual([
+      expect.objectContaining({ id: "workflow-run-id", target: "workflow-run-id" }),
       expect.objectContaining({ id: "workflow-run-questions", optional: true }),
     ]);
   });
@@ -120,8 +121,35 @@ describe("pageKey", () => {
       "workflow-canvas-fullscreen",
       "workflow-step-view",
       "workflow-python-actions",
+      "workflow-python-bind-function",
+      "workflow-python-full-view",
       "workflow-input-contract",
     ]);
+  });
+
+  it("explains Python controls from the canvas and highlights them when the step editor is open", () => {
+    const steps = stepsForPage("/workflows/wf", () => true);
+    expect(steps.find((step) => step.id === "workflow-python-actions")).toMatchObject({
+      target: "workflow-add-step",
+      permission: Perm.workflowsEdit,
+      optional: true,
+    });
+    expect(steps.find((step) => step.id === "workflow-python-bind-function")).toMatchObject({
+      target: "workflow-python-bind-function",
+      permission: Perm.workflowsEdit,
+      optional: true,
+    });
+    expect(
+      stepsForPage("/workflows/wf", (permission) => permission === Perm.workflowsView),
+    ).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "workflow-python-full-view",
+          target: "workflow-python-full-view",
+          optional: true,
+        }),
+      ]),
+    );
   });
   it("collapses every concrete builder route onto the one builder identity", () => {
     expect(pageKey("/agents/abc-123")).toBe(AGENT_BUILDER);
@@ -792,6 +820,17 @@ it("describes the start of an improvement on the page that starts one", () => {
     "improvement-question-set",
     "improvement-details",
   ]);
+});
+
+it("offers the mode choice on a skill's Improve start, gated on editing skills", () => {
+  const step = TOUR_STEPS.find((s) => s.id === "skill-improvement-mode");
+
+  expect(step).toMatchObject({
+    page: SKILL_IMPROVEMENT_START,
+    target: "improvement-mode",
+    permission: Perm.skillsEdit,
+    optional: true,
+  });
 });
 
 it("describes every stage of an improvement on its own page", () => {

@@ -8,7 +8,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { resetSessionState, useAuthStore } from "@/stores";
 import { accessTokenIdentity } from "@/lib/access-token-identity";
-import { SessionChangedError } from "@/lib/api-error";
+import { isTimeout, SessionChangedError } from "@/lib/api-error";
 import { apiClient, ApiError } from "@/lib/api-client";
 import type { MfaChallenge } from "@/lib/mfa-api";
 import type { DirectoryLoginRequest, User, LoginRequest, RegisterRequest } from "@/types";
@@ -205,6 +205,7 @@ export function useReauthenticate(): () => Promise<void> {
 export function sessionUnavailable(error: unknown): boolean {
   return (
     isNetworkFailure(error) ||
+    isTimeout(error) ||
     (error instanceof ApiError && (error.status === 429 || error.status >= 500))
   );
 }

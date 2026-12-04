@@ -1,5 +1,5 @@
 ---
-source_sha: "148fc53aadfa"
+source_sha: "c979202a440c"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -76,6 +76,7 @@ que la acción haya fallado. Comprueba su estado antes de volver a intentarla.
 | --- | --- |
 | `invalid_arguments` | `correct_arguments`: corrige el campo indicado antes de volver a intentarlo. |
 | `tool_unavailable` | `rediscover_tools`: busca las herramientas y vías de invocación disponibles en este contexto. |
+| `capacity_reached` | `stop`: la plataforma ha alcanzado un límite de capacidad y no se ejecutó nada; di a la persona lo que indica el error. |
 | `permission_denied` | `stop`: explica el rechazo. |
 | `transient_failure` | `retry` si se conoce el resultado y es seguro hacer otro intento; si no, `inspect_execution_status`. |
 | `execution_unknown` | `inspect_execution_status`: determina primero el resultado de la acción existente. |
@@ -139,7 +140,7 @@ contabilidad. El modo de código mantiene esas paradas al cruzar el límite del 
 | `code_execution` | Cálculos | analysis | `run_python` | `code:execute` | — | tal cual |
 | `mirage` | Terminal virtual | analysis | `mirage_ls`, `mirage_read_file`, `mirage_glob`, `mirage_grep`, `mirage_write_file`, `mirage_edit_file`, `mirage_execute` | — | por carpeta, con el extra `mirage` | delegada |
 | `charts` | Gráficos | analysis | `create_chart` | — | — | tal cual |
-| `visuals` | Visuals | analysis | `draw`, `revise_visual`, `read_visual`, `preview_visual` | — | — | tal cual |
+| `visuals` | Visuals | analysis | `draw`, `revise_visual`, `list_visuals`, `read_visual`, `preview_visual` | — | — | tal cual |
 | `image_generation` | Generación de imágenes | analysis | `generate_image` | — | obligatoria | tal cual |
 | `text_to_speech` | Texto a voz | analysis | `generate_speech` | — | obligatoria | tal cual |
 | `video_generation` | Generación de vídeo | analysis | `generate_video` | — | obligatoria | delegada |
@@ -2029,6 +2030,7 @@ Antes de cada petición al modelo se leen las líneas nuevas, se filtran con las
 
 `draw` — _Dibuja en la conversación: un diagrama, un mapa, un flujo, una explicación, una escena 3D._
 `revise_visual` — _Cambia un visual con reemplazos exactos, sin dibujarlo de nuevo._
+`list_visuals` — _Enumera los identificadores y títulos de los visuales de esta conversación._
 `read_visual` — _Lee un visual de esta conversación tal como está, con las revisiones aplicadas._
 `preview_visual` — _Inspecciona un visual de esta conversación: captura de pantalla y diagnóstico de renderizado._
 
@@ -2082,11 +2084,14 @@ completa. Los scripts se ejecutan una vez, cuando la llamada está completa: has
 entonces el marcado se muestra sin scripts ni atributos `on*`, así que una escena a
 medio escribir nunca arranca.
 
-**Vive en la conversación.** Solo se guarda la llamada a la herramienta, que la
-transcripción ya conserva, así que una recarga y un hilo compartido lo vuelven a
-dibujar. Un turno anterior llega al modelo solo como texto, por eso la capability
-nombra en sus instrucciones los visuales anteriores de la conversación, por id y
-título, y `read_visual` recupera uno antes de una revisión.
+**Vive en la conversación.** La transcripción conserva la llamada a la herramienta
+para volver a renderizar el dibujo al recargar o compartir el hilo. Las
+instrucciones iniciales mencionan hasta 20 visuales recientes. `list_visuals`
+devuelve los identificadores y títulos de todos los dibujos y revisiones de la
+conversación, incluidos los que se completaron en la ejecución actual antes de
+compactar el contexto. Usa `read_visual` para recuperar el código fuente antes de
+editarlo. Si el identificador es desconocido, la herramienta devuelve una
+indicación sin consumir un reintento.
 
 **El modelo sabe cómo se renderizó.** Mientras alguien mira en el chat web, la consola
 informa de los errores de script, las cargas fallidas y las peticiones rechazadas de
@@ -3362,10 +3367,14 @@ revisa: una censura no se puede escribir en un enlace sin romperlo, así que una
 coincidencia en él bloquea. Como los bytes ya no deciden, la revisión previa a
 la escritura prevé un turno con imagen igual que cualquier otro.
 
-**El filtrado de los resultados de herramienta es la razón de que este borde sea el que
-más importa.** Es la única guarda sobre el contenido no confiable que entra en el
-bucle — una página descargada, un archivo, la respuesta de un servidor MCP — donde si
-no una carga de inyección de prompt llegaría al modelo sin leerse.
+**El filtrado de los resultados de herramienta censura y bloquea; no detecta
+instrucciones.** Quita secretos y datos personales de lo que devolvió una herramienta
+y bloquea con las palabras indicadas. No reconoce una instrucción plantada en una
+página descargada, un archivo o la respuesta de un servidor MCP. Lo que impide que
+esa instrucción actúe es la [puerta de aprobación](../governance.md) de las
+herramientas que cambian algo. Lo que llega al modelo desde fuera - un fragmento de
+documento, un resultado de búsqueda web, la respuesta de un servidor MCP externo, un
+archivo adjunto - va cercado y marcado como datos, no como instrucciones.
 
 Una cosa queda deliberadamente fuera de alcance: el
 veredicto `approve` de herramienta del harness no se ha portado: las

@@ -1092,6 +1092,7 @@ class TestATurnThatFinished:
                         "tool_call_id": "call-1",
                         "tool_name": "send_email",
                         "subagent_name": None,
+                        "subagent_agent_id": None,
                         "can_remember": True,
                         "args": {"to": "ops@example.com"},
                         # The tool's stable id, which the card words the call by.
@@ -1110,6 +1111,29 @@ class TestATurnThatFinished:
                 "review_configs": [{"tool_name": "send_email", "allow_edit": False}],
             },
         )
+
+    async def test_a_delegates_parked_call_names_the_delegate_and_its_agent(self):
+        """The card says who asks, and a published delegate is linked by its id, sent
+        as a string like every other id in the frame."""
+        session = _session()
+        delegate_id = uuid4()
+        parked = (
+            ParkedApproval(
+                approval_id=uuid4(),
+                tool_call_id="call-1",
+                tool_name="web_fetch",
+                tool_args={},
+                subagent="researcher",
+                subagent_agent_id=delegate_id,
+            ),
+        )
+
+        with _chat(AsyncMock(return_value=_finished_turn(parked=parked))):
+            await session.process_message(_message())
+
+        (request,) = _sent_events(session)[2][1]["action_requests"]
+        assert request["subagent_name"] == "researcher"
+        assert request["subagent_agent_id"] == str(delegate_id)
 
     async def test_the_person_answers_their_own_platform_call_whatever_their_role(self):
         """A platform call that always asks runs as the person whose run it is, so
