@@ -606,6 +606,16 @@
 .chat-home-timeline .chat-home-inbox {
   margin-block-end: clamp(1.75rem, 4dvh, 2.75rem);
 }
+/* A phone's new chat keeps its composer at the bottom from the start, where
+   the first message leaves it, rather than under the greeting. */
+@media (max-width: 767px) {
+  .chat-layout .chat-home-column.chat-home-timeline {
+    padding-block-end: 0;
+  }
+  .chat-home-timeline > [data-chat-scroller] {
+    flex: 1 0 auto;
+  }
+}
 
 @container browser-layout (min-width: 680px) {
   .chat-layout .chat-home-timeline {

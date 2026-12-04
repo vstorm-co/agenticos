@@ -1936,6 +1936,14 @@ function ChatUIContent({
                     className="chat-home-starters chat-composer-suggestions mb-4 empty:hidden"
                   />
                 )}
+                {/* On a phone the composer starts where it stays, at the bottom,
+                    so the starters sit over it rather than under it. */}
+                {showDailyBriefing && phoneLayout && (
+                  <div
+                    ref={setHomeHintsSlot}
+                    className="chat-home-starters chat-home-hints chat-composer-width mb-3 empty:hidden"
+                  />
+                )}
                 <PlanStrip plan={plan} live={isProcessing} />
                 {/* Right over the box the reply is written in, where a messenger says it. */}
                 <TypingIndicator people={typing} />
@@ -2243,7 +2251,7 @@ function ChatUIContent({
                     <ComposerStatus isConnected={isConnected} />
                   </div>
                 )}
-                {showDailyBriefing && (
+                {showDailyBriefing && !phoneLayout && (
                   <div
                     ref={setHomeHintsSlot}
                     className="chat-home-starters chat-home-hints chat-composer-width mt-3 empty:hidden"
