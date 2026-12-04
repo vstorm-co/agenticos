@@ -223,7 +223,11 @@ export default function OrgMembersPage({ params }: PageProps) {
 
   return (
     <div className="flex flex-1 flex-col space-y-4">
-      <section hidden={tab !== "members"} aria-label={t("members")} className="min-w-0 space-y-4">
+      <section
+        hidden={tab !== "members"}
+        aria-label={t("members")}
+        className="flex min-h-0 min-w-0 flex-1 flex-col gap-4"
+      >
         {/* The table draws its own skeleton from the same column definitions, so
           the header and every column width are already right while it loads -
           a stand-in list could only approximate them. The shared list card

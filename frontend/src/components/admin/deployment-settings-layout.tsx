@@ -113,8 +113,7 @@ export function DeploymentSettingsLayout({
           ))}
         </TabsList>
         {!guided && <p className="text-muted-foreground text-sm">{t("hint")}</p>}
-        {/* The tabs take the page's width; the cards keep the settings column. */}
-        <div className={cn("min-w-0", !guided && "max-w-4xl")}>
+        <div className="min-w-0">
           {SECTIONS.map(({ id }) => (
             <TabsContent key={id} value={id} forceMount hidden={active !== id} className="mt-0">
               <div

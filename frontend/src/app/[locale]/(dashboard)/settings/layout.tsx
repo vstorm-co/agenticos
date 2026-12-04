@@ -29,10 +29,7 @@ export default function SettingsLayout({ children }: { children: ReactNode }) {
         <div data-tour="settings-tabs">
           <PageTabs tabs={SETTINGS_TABS} overflow="compact" ariaLabel={t("settings")} />
         </div>
-        {/* One column of section cards, on the page title's left edge: a card
-            stretched across a wide screen put its switch a hand's width from
-            the words that say what it does. */}
-        <div className="flex min-h-0 w-full max-w-4xl min-w-0 flex-1 flex-col">{children}</div>
+        <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col">{children}</div>
       </div>
     </div>
   );
