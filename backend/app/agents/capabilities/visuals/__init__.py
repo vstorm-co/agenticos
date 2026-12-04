@@ -50,6 +50,11 @@ class VisualsConfig(BaseModel):
             description="Change a visual by exact replacements, without drawing it again.",
         ),
         CapabilityToolInfo(
+            id="list_visuals",
+            description="List the IDs and titles of visuals drawn in this conversation.",
+            read_only=True,
+        ),
+        CapabilityToolInfo(
             id="read_visual",
             description="Read a visual in this conversation as it now is, revisions applied.",
         ),

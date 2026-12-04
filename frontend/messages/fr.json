@@ -2177,6 +2177,8 @@
       "drawVisual": "A dessiné un visuel",
       "revisingVisual": "Révision d’un visuel",
       "reviseVisual": "A révisé un visuel",
+      "listingVisuals": "Liste des visuels en cours",
+      "listVisuals": "Lister les visuels",
       "readingVisual": "Lecture d’un visuel",
       "readVisual": "A lu un visuel",
       "workingInText": "Travail en texte",
@@ -6046,7 +6048,7 @@
       },
       "workflows-runs": {
         "title": "Les runs de chaque workflow",
-        "body": "Ce qui s’est exécuté, pour tous les workflows que vous pouvez voir, du plus récent au plus ancien. Réduisez-les aux runs en échec, aux runs de test de brouillons ou à ce qu’un déclencheur a lancé. Ouvrez un run pour voir les données de chaque étape, le relancer depuis l’étape en échec, ou reprendre ses données dans l’éditeur."
+        "body": "Ce qui s’est exécuté, pour tous les workflows que vous pouvez voir, du plus récent au plus ancien. Réduisez-les aux runs en échec, aux runs de test de brouillons ou à ce qu’un déclencheur a lancé. Ouvrez un run pour voir les données de chaque étape, le relancer depuis l’étape en échec, ou reprendre ses données dans l’éditeur. Utilisez l’ID pour ouvrir le run ou en copier l’ID complet. La colonne Démarré par contient un lien vers le run d’origine si vous y avez accès."
       },
       "workflow-stats": {
         "title": "Comment ça se passe",
@@ -6054,7 +6056,7 @@
       },
       "workflow-run-history": {
         "title": "Ses runs",
-        "body": "Chaque run de ce workflow, du plus récent au plus ancien. Réduisez-les aux runs en échec ou aux runs de test, et ouvrez-en un pour voir les données de chaque étape ou le relancer depuis l’étape en échec."
+        "body": "Chaque run de ce workflow, du plus récent au plus ancien. Réduisez-les aux runs en échec ou aux runs de test, et ouvrez-en un pour voir les données de chaque étape ou le relancer depuis l’étape en échec. Utilisez l’ID pour ouvrir le run ou en copier l’ID complet. La colonne Démarré par contient un lien vers le run d’origine si vous y avez accès."
       },
       "workflow-logs": {
         "title": "Son journal",
@@ -6452,6 +6454,10 @@
         "title": "Choisir votre organisation",
         "body": "Le nom affiché ici est l’organisation dans laquelle vous travaillez. Ouvrez le menu pour changer d’organisation, les gérer ou en créer une autre. Les agents, les connaissances et l’activité suivent votre sélection."
       },
+      "workflow-run-id": {
+        "title": "Identifier ce run",
+        "body": "Copiez l’ID complet du run pour le retrouver dans les logs ou le communiquer à votre équipe."
+      },
       "workflow-run-questions": {
         "title": "Répondre à l’agent",
         "body": "Un agent de ce workflow peut demander des précisions. Répondez ici pour poursuivre sa conversation enregistrée et laisser le workflow continuer."
@@ -6567,6 +6573,10 @@
       "chat-environments": {
         "title": "Ouvrir un environnement",
         "body": "Choisissez Navigateur ou Bureau dans le menu workspace, puis ouvrez l’environnement. Vous pouvez l’utiliser avant de solliciter l’agent. Fermer le panneau conserve la session ; terminer l’environnement la libère."
+      },
+      "skill-improvement-mode": {
+        "title": "Étape par étape ou recherche",
+        "body": "Étape par étape propose des modifications une fois par tentative. La recherche de variantes écrit de nombreuses versions du texte du skill, les note sur les questions d'entraînement d'un agent et amène la meilleure dans Modifications."
       }
     },
     "chooseLanguage": "Langue",
@@ -6713,6 +6723,7 @@
       },
       "cancel": "Annuler",
       "runColumns": {
+        "id": "ID du run",
         "status": "Statut",
         "mode": "Version",
         "trigger": "Démarré par",
@@ -7035,7 +7046,9 @@
       "stepFailRun": "Faire échouer le run",
       "stepResolved": "Étape résolue",
       "runStepFinishedLate": "Terminée après l’arrêt du run.",
-      "runRetryOf": "Nouvelle tentative de",
+      "runRetryOf": "Nouvelle tentative de <run>{id}</run>",
+      "runCopyId": "Copier l’ID complet du run {id}",
+      "runStartedBy": "Démarré par {trigger}",
       "runDebug": "Déboguer dans l’éditeur",
       "runSeeInLogs": "Voir dans les Journaux",
       "runDebugPinned": "{count, plural, =0 {Rien à épingler depuis ce run} one {Données de # étape du run épinglées} other {Données de # étapes du run épinglées}}",
@@ -7080,11 +7093,10 @@
         "30d": "30 derniers jours"
       },
       "runCausedBy": {
-        "workflow_call": "Appelé par",
-        "workflow_failed": "Démarré par l’échec de",
-        "other": "Démarré par"
+        "workflow_call": "Appelé par <run>{name}</run>",
+        "workflow_failed": "Démarré par l’échec de <run>{name}</run>",
+        "other": "{trigger} · <run>{name}</run>"
       },
-      "runCausedByHidden": "un run que vous ne pouvez pas ouvrir",
       "runOpenCalled": "Ouvrir le run {id}",
       "liveRunStale": "Le graphe a changé depuis le dernier run de test.",
       "moreActions": "Plus",
@@ -18916,7 +18928,23 @@
       "reads": "{runs, plural, =1 {Elle lit 1 réponse qui a chargé cette ligne et a été mal notée ou a échoué.} other {Elle lit # réponses qui ont chargé cette ligne et ont été mal notées ou ont échoué.}} {agents, plural, =1 {La ligne sert 1 agent.} other {La ligne sert # agents.}}",
       "usageUnknown": "{count, plural, =1 {1 réponse date d’avant l’enregistrement des chargements de skill et n’est pas lue.} other {# réponses datent d’avant l’enregistrement des chargements de skill et ne sont pas lues.}}",
       "checkNamedLater": "Avant la vérification des modifications, chaque agent sur lequel elles s’exécutent est nommé, ainsi que ceux sur lesquels elles ne le peuvent pas, avec la raison.",
-      "noEvidence": "Aucune réponse qui a chargé cette ligne n’a encore été mal notée ou n’a échoué, il n’y a donc rien à en tirer. Notez mal une réponse dans le chat où un agent a utilisé ce skill, puis recommencez."
+      "noEvidence": "Aucune réponse qui a chargé cette ligne n’a encore été mal notée ou n’a échoué, il n’y a donc rien à en tirer. Notez mal une réponse dans le chat où un agent a utilisé ce skill, puis recommencez.",
+      "search": {
+        "hint": "L'assistant écrit de nombreuses versions du texte du skill et note chacune sur les questions d'entraînement d'un agent. La meilleure arrive dans Modifications, puis est vérifiée sur chaque agent de la ligne.",
+        "agent": "Agent qui répond",
+        "agentHint": "Sa version publiée répond aux questions d'entraînement de chaque variante, comme la vérification l'exécute. Par défaut, l'agent qui a le plus utilisé le skill.",
+        "noAgents": "Vous ne voyez aucun agent de cette ligne, donc aucune recherche ne peut répondre.",
+        "option": "{name} · {uses, plural, =1 {1 utilisation} other {# utilisations}} · {questions, plural, =1 {1 question d'entraînement} other {# questions d'entraînement}}",
+        "unavailable": "{name} — {reason}",
+        "reason": {
+          "too_few_questions": "Moins de dix questions d'entraînement dans le dataset utilisé par sa vérification.",
+          "no_run_access": "Vous ne pouvez pas exécuter cet agent.",
+          "no_dataset": "Aucun dataset ne teste cet agent.",
+          "no_dataset_access": "Vous ne pouvez pas exécuter le dataset utilisé par sa vérification."
+        },
+        "needsBudget": "Définissez un budget de recherche pour voir quels agents de cette ligne peuvent répondre.",
+        "pricing": "Recherche des agents qui peuvent répondre…"
+      }
     },
     "understand": {
       "title": "Comprendre",
@@ -19089,7 +19117,16 @@
       "hint": "Un skill est partagé. Vérifiez chaque agent ci-dessous : appliquer un changement ne signifie pas qu’il a aidé chaque agent.",
       "agents": "Impact sur les agents",
       "skillText": "Skill vérifié dans cette session"
-    }
+    },
+    "search": {
+      "scores": "Texte actuel du skill : {seed} des vérifications obligatoires réussies · meilleure variante : {best}.",
+      "notVerdict": "Ces scores viennent uniquement des questions d'entraînement d'un agent. Le verdict vient de la vérification sur chaque agent de la ligne.",
+      "agent": "Noté avec la version publiée {version} de {agent}.",
+      "agentPending": "Répond : {agent}, dans sa version publiée.",
+      "agentHidden": "Noté avec un agent que vous ne voyez pas."
+    },
+    "searchWorking": "Recherche d'un meilleur texte du skill. Vous pouvez fermer cette page — nous vous préviendrons quand la meilleure variante sera prête à être examinée.",
+    "textHidden": "Une recherche a écrit ce texte à partir des questions d'un agent et d'un dataset que vous ne pouvez pas exécuter : il n'est pas affiché ici, et vous ne pouvez ni le vérifier ni l'appliquer."
   },
   "resourceAppearance": {
     "title": "Icône",

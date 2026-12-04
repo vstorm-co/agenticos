@@ -1,16 +1,15 @@
-"""The drawing, revision, reading and preview tools, and their model instructions.
+"""The drawing, revision, discovery, reading and preview tools.
 
 A visual's content is the `content` argument of the `draw` call that carried it,
 streamed to the console while the model writes it and stored with the call in the
-transcript. Nothing else holds it. So rebuilding one - to revise it, to read it
-back - finds the call: in this run's own messages first, then in the
-conversation's earlier turns, and applies any revisions in the order they were
-made. Nothing the model passes reaches past the run's conversation.
+transcript. The run retains completed calls until it ends so rebuilding a visual
+can find them even after compaction. Earlier turns are read from the run's own
+conversation transcript and revisions are applied in the order they were made.
 """
 
 import re
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Literal
 from urllib.parse import urlsplit
 from uuid import UUID
@@ -18,7 +17,7 @@ from uuid import UUID
 import httpx2
 from pydantic import BaseModel, Field
 from pydantic_ai._ssrf import safe_download
-from pydantic_ai.messages import BinaryContent, ModelResponse, ToolCallPart
+from pydantic_ai.messages import BinaryContent
 from pydantic_ai.tools import RunContext, ToolReturn
 from pydantic_ai.toolsets import FunctionToolset
 from pydantic_ai.workspaces import WorkspaceError
@@ -26,10 +25,9 @@ from pydantic_ai.workspaces import WorkspaceError
 from app.agents.capabilities._failures import steer
 from app.agents.capabilities.artifacts._toolset import ArtifactEdit, apply_edits
 from app.agents.capabilities.visuals._reach import WebReach
-from app.agents.deps import AgentDeps
+from app.agents.deps import AgentDeps, CompletedVisualCall
 from app.core.config import settings
 from app.core.exceptions import ConfigurationError, ExternalServiceError
-from app.core.tool_identity import ToolIdentity
 from app.repositories.conversation import ToolCallArgs
 from app.services import visual as visuals
 from app.services.visual import (
@@ -39,9 +37,9 @@ from app.services.visual import (
     IMAGE_TOKEN,
     MAX_IMAGES,
     REVISE,
-    VISUAL_TOOLS,
     VisualError,
     VisualKind,
+    VisualNotFound,
 )
 
 READ_LIMIT = 100_000
@@ -87,6 +85,12 @@ class VisualImage(BaseModel):
         description="Where it comes from: the file name of an image attached to this "
         "conversation, a path in your workspace, or an `https://` address"
     )
+
+
+@dataclass(frozen=True)
+class VisualListEntry:
+    id: str
+    title: str
 
 
 _NO_CONVERSATION = (
@@ -170,13 +174,11 @@ class VisualsToolset:
     only on a host one of them admits - see `_reach.py`."""
     screenshot: bool = True
 
-    drawn: set[str] = field(default_factory=set)
-    """Ids of this run's calls that produced a visual, so a steered call is not one."""
-
     def build(self) -> FunctionToolset[AgentDeps]:
         toolset: FunctionToolset[AgentDeps] = FunctionToolset()
         toolset.add_function(self.draw, name=DRAW, takes_ctx=True)
         toolset.add_function(self.revise_visual, name=REVISE, takes_ctx=True)
+        toolset.add_function(self.list_visuals, name="list_visuals", takes_ctx=True)
         toolset.add_function(self.read_visual, name="read_visual", takes_ctx=True)
         toolset.add_function(self.preview_visual, name="preview_visual", takes_ctx=True)
         return toolset
@@ -299,12 +301,26 @@ class VisualsToolset:
             await self._keep_images(ctx, visual_id, images or [])
         except VisualError as refused:
             return steer(ctx, str(refused))
-        self.drawn.add(visual_id)
+        title = title.strip()
         checked = await _checked(ctx, visual_id)
         # Indexed once the call has an answer: a run stopped while the browser was
         # still reporting leaves no row for a visual the transcript never finished.
-        await _index(ctx, visual_id, title=title.strip(), kind=found, revision_of=None)
-        return f"Drew {title.strip()!r} as visual `{visual_id}`. {checked}"
+        await _index(ctx, visual_id, title=title, kind=found, revision_of=None)
+        ctx.deps.visual_calls[visual_id] = CompletedVisualCall(
+            ToolCallArgs(
+                visual_id,
+                DRAW,
+                {
+                    "title": title,
+                    "kind": found,
+                    "height": height,
+                    "content": content,
+                    "images": [image.model_dump() for image in images or []],
+                },
+            ),
+            title=title,
+        )
+        return f"Drew {title!r} as visual `{visual_id}`. {checked}"
 
     async def revise_visual(
         self,
@@ -341,6 +357,8 @@ class VisualsToolset:
             return steer(ctx, "`edits` is empty. Pass at least one replacement.")
         try:
             base = await self._resolve(ctx, visual_id)
+        except VisualNotFound:
+            return await self._missing_visual(ctx, visual_id)
         except VisualError as missing:
             return steer(ctx, str(missing))
         try:
@@ -360,11 +378,51 @@ class VisualsToolset:
             await self._keep_images(ctx, revision_id, added)
         except VisualError as refused:
             return steer(ctx, str(refused))
-        self.drawn.add(revision_id)
         shown = (title or "").strip() or base.title
         checked = await _checked(ctx, revision_id)
         await _index(ctx, revision_id, title=shown, kind=base.kind, revision_of=base.id)
+        ctx.deps.visual_calls[revision_id] = CompletedVisualCall(
+            ToolCallArgs(
+                revision_id,
+                REVISE,
+                {
+                    "visual_id": base.id,
+                    "title": shown,
+                    "edits": [edit.model_dump() for edit in edits],
+                    "images": [image.model_dump() for image in added],
+                },
+            ),
+            title=shown,
+        )
         return f"Revised {shown!r} as visual `{revision_id}` (a revision of `{base.id}`). {checked}"
+
+    async def list_visuals(self, ctx: RunContext[AgentDeps]) -> list[VisualListEntry]:
+        """List the IDs and titles of visuals drawn in this conversation.
+
+        Use when you need a visual's ID for `read_visual`, `revise_visual`, or
+        `preview_visual`. Revisions have their own IDs and may share a title.
+
+        Returns:
+            A list of records with `id` and `title` for each completed drawing or
+            revision, including ones made in this run. Outside a conversation, only visuals from
+            this run are listed. An empty list means no visuals are available.
+        """
+        conversation_id = await _conversation(ctx.deps)
+        earlier = (
+            await visuals.earlier_visuals(conversation_id=conversation_id, limit=None)
+            if conversation_id is not None
+            else []
+        )
+        titles = {item.id: item.title for item in earlier}
+        titles.update(
+            (call_id, completed.title) for call_id, completed in ctx.deps.visual_calls.items()
+        )
+        return [VisualListEntry(id=call_id, title=title) for call_id, title in titles.items()]
+
+    async def _missing_visual(self, ctx: RunContext[AgentDeps], visual_id: str) -> str:
+        if not await self.list_visuals(ctx):
+            return "There are no visuals in this chat. Continue without reading one."
+        return f"Visual `{visual_id.strip()}` was not found in this chat. Call `list_visuals` to find its ID."
 
     async def read_visual(self, ctx: RunContext[AgentDeps], visual_id: str) -> str:
         """Read a visual in this conversation as it now is, revisions applied.
@@ -382,6 +440,8 @@ class VisualsToolset:
         """
         try:
             found = await self._resolve(ctx, visual_id)
+        except VisualNotFound:
+            return await self._missing_visual(ctx, visual_id)
         except VisualError as missing:
             return steer(ctx, str(missing))
         shown = found.content[:READ_LIMIT]
@@ -429,6 +489,8 @@ class VisualsToolset:
             return steer(ctx, "`appearance` must be `light` or `dark`.")
         try:
             visual = await self._resolve(ctx, visual_id)
+        except VisualNotFound:
+            return await self._missing_visual(ctx, visual_id)
         except VisualError as missing:
             return steer(ctx, str(missing))
         content = visual.content
@@ -571,12 +633,11 @@ class VisualsToolset:
         Raises:
             VisualError: See :func:`visuals.rebuild`.
         """
-        in_run = self._calls_in_run(ctx)
         conversation: list[UUID | None] = []
 
         async def lookup(call_id: str) -> ToolCallArgs | None:
-            if call_id in in_run:
-                return in_run[call_id]
+            if (completed := ctx.deps.visual_calls.get(call_id)) is not None:
+                return completed.call
             if not conversation:
                 conversation.append(await _conversation(ctx.deps))
             if conversation[0] is None:
@@ -584,29 +645,6 @@ class VisualsToolset:
             return await visuals.stored_call(conversation_id=conversation[0], tool_call_id=call_id)
 
         return await visuals.rebuild(visual_id, lookup)
-
-    def _calls_in_run(self, ctx: RunContext[AgentDeps]) -> dict[str, ToolCallArgs]:
-        """This run's visual calls that produced one, by id."""
-        calls: dict[str, ToolCallArgs] = {}
-        for message in ctx.messages:
-            if not isinstance(message, ModelResponse):
-                continue
-            for part in message.parts:
-                if not isinstance(part, ToolCallPart):
-                    continue
-                identity = ctx.deps.tool_identities.get(part.tool_call_id, ToolIdentity())
-                name = identity.tool_id or part.tool_name
-                if (
-                    identity.presentation_kind != "generic"
-                    and name in VISUAL_TOOLS
-                    and part.tool_call_id in self.drawn
-                ):
-                    calls[part.tool_call_id] = ToolCallArgs(
-                        tool_call_id=part.tool_call_id,
-                        tool_name=name,
-                        args=part.args_as_dict(),
-                    )
-        return calls
 
 
 async def _checked(ctx: RunContext[AgentDeps], call_id: str) -> str:
