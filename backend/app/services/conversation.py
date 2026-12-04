@@ -103,6 +103,10 @@ API_HISTORY_MESSAGES = 200
 sends, with the same summary taking over beyond it."""
 
 
+# Fields whose change files a chat rather than happening in it: writing only these
+# leaves the chat's last activity, and so its place in the list, where it was.
+_NOT_ACTIVITY = frozenset({"work_status"})
+
 _UNFINISHED_RUN = frozenset(
     {RunStatus.RUNNING, RunStatus.AWAITING_APPROVAL, RunStatus.AWAITING_ANSWER}
 )
@@ -2068,7 +2072,11 @@ class ConversationService:
         )
         update_data = writable(data, over=Conversation)
         return await conversation_repo.update_conversation(
-            self.db, db_conversation=conversation, update_data=update_data
+            self.db,
+            db_conversation=conversation,
+            update_data=update_data,
+            # Marking a chat To do or Done files it; nobody did anything in it.
+            keep_activity=bool(update_data) and update_data.keys() <= _NOT_ACTIVITY,
         )
 
     async def archive_conversation(

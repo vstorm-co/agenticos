@@ -6,6 +6,7 @@ status and cannot change it, and the column refuses anything but the three.
 """
 
 import uuid
+from datetime import UTC, datetime
 
 import pytest
 from pydantic import ValidationError
@@ -112,3 +113,23 @@ async def test_only_the_three_statuses_are_accepted(db: AsyncSession) -> None:
     chat.work_status = "blocked"
     with pytest.raises(IntegrityError):
         await db.flush()
+
+
+async def test_a_status_change_keeps_the_chats_last_activity(db: AsyncSession) -> None:
+    """Marking a chat Done files it; the list must not date it "just now" and lift it."""
+    chat, owner, _editor, _reader = await _shared_chat(db)
+    service = ConversationService(db)
+    scope = {"organization_id": chat.organization_id, "user_id": owner.id}
+    chat.updated_at = datetime(2026, 12, 1, 9, 30, tzinfo=UTC)
+    await db.flush()
+
+    filed = await service.update_conversation(
+        chat.id, ConversationUpdate(work_status="done"), **scope
+    )
+    assert filed.work_status == "done"
+    assert filed.updated_at == datetime(2026, 12, 1, 9, 30, tzinfo=UTC)
+
+    renamed = await service.update_conversation(
+        chat.id, ConversationUpdate(title="Letter"), **scope
+    )
+    assert renamed.updated_at != datetime(2026, 12, 1, 9, 30, tzinfo=UTC)

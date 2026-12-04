@@ -1784,10 +1784,20 @@ async def update_conversation(
     *,
     db_conversation: Conversation,
     update_data: dict[str, Any],
+    keep_activity: bool = False,
 ) -> Conversation:
-    """Update a conversation."""
+    """Update a conversation.
+
+    `keep_activity` leaves `updated_at` - the chat's last activity, which the list
+    sorts and dates by - where it was. Without it the column's `onupdate` stamps
+    the write as activity; an explicit value in the same UPDATE wins over it.
+    """
     for field, value in update_data.items():
         setattr(db_conversation, field, value)
+    if keep_activity:
+        # The column itself, so the UPDATE writes back the stored value whether or
+        # not this instance has it loaded.
+        db_conversation.updated_at = Conversation.updated_at
 
     db.add(db_conversation)
     await db.flush()

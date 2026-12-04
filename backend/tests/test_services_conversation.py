@@ -18,6 +18,7 @@ from app.db.models.conversation import ToolCall
 from app.repositories import conversation_repo, conversation_share_repo
 from app.repositories.conversation import RunOutcome
 from app.schemas.conversation import (
+    ConversationUpdate,
     HistoryCheckpointFrontier,
     ToolCallCreate,
 )
@@ -1181,6 +1182,33 @@ class TestConversationServiceUpdate:
 
             assert result.title == "Updated Title"
             mock_repo.update_conversation.assert_called_once()
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize(
+        ("update", "keeps"),
+        [
+            (ConversationUpdate(work_status="done"), True),
+            (ConversationUpdate.model_validate({"work_status": None}), True),
+            (ConversationUpdate(title="Letter"), False),
+            (ConversationUpdate(title="Letter", work_status="done"), False),
+            (ConversationUpdate(), False),
+        ],
+    )
+    async def test_a_status_change_alone_is_not_activity(
+        self, service: ConversationService, update: ConversationUpdate, keeps: bool
+    ):
+        """Filing a chat as To do or Done keeps its last activity and its place in the list."""
+        conv = MockConversation(id=uuid4())
+
+        with patch("app.services.conversation.conversation_repo") as mock_repo:
+            mock_repo.get_conversation_by_id = AsyncMock(return_value=conv)
+            mock_repo.update_conversation = AsyncMock(return_value=conv)
+
+            await service.update_conversation(conv.id, update, organization_id=TEST_ORG_ID)
+
+        call = mock_repo.update_conversation.await_args
+        assert call is not None
+        assert call.kwargs["keep_activity"] is keeps
 
     @pytest.mark.anyio
     async def test_update_nonexistent_conversation_raises(self, service: ConversationService):
