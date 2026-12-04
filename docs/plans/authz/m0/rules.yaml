@@ -374,7 +374,7 @@ entries:
       request lacks that browser's nonce; no role or app admin flag completes
       someone else's consent.
     on_refusal: returns_false
-    target_milestone: M4
+    target_milestone: M5
     description: >-
       Completing an OAuth consent for a connected account needs the initiating user
       in the initiating browser (nonce digest); for an organization-scoped account
@@ -386,12 +386,13 @@ entries:
       - backend/tests/test_connected_accounts.py::test_account_consent_requires_the_starting_browser_and_identity
       - backend/tests/test_connected_accounts.py::test_org_consent_rechecks_current_authority_before_exchanging_a_code
     filled_by: agent:sandbox-filler
-    status: draft
+    status: verified
+    verified_by: agent:sandbox-verifier
     disagreements:
       - by: agent:sandbox-verifier
         field: target_milestone
         note: "M5. The rule decides who may complete a consent (the initiator relation at backend/app/services/mcp_connection.py:2318 plus a fresh mcp:manage at :2329); it reads no owner_user_id, visibility or grant of the connection row (no resolve_access/accessible_ids in this branch), and the README lists consent under M5."
-        resolved: false
+        resolved: true
       - by: agent:sandbox-verifier
         field: on_refusal
         note: "Not authorization_error. The refusal is OAuthError (backend/app/agents/mcp_oauth.py:89, a plain Exception subclass, not AuthorizationError), and backend/app/api/routes/v1/me_mcp_connections.py:139 (`return McpOAuthCallbackResult(ok=False, error=str(exc))`) turns it into an HTTP 200 body with ok=false, as the entry's own description says. Closest enum value: returns_false (the caller sees a false result, not an error); otherwise the enum lacks a value for this."
@@ -3104,11 +3105,7 @@ entries:
     monotonic: true
     on_refusal: filtered_out
     target_milestone: M5
-    description: >-
-      When a new version reaches an environment, every trigger there loses its
-      "run as me" consent except the publisher's own, and only if the publisher
-      acts in person (a session, or a key or MCP token they issued) and is not
-      impersonated; an impersonating admin or a run credential keeps nobody's.
+    description: "When a new version reaches an environment, every trigger there loses its \"run as me\" consent except the publisher's own, and only when the publisher acts in person and nobody impersonates: a signed-in session, an external key or MCP token carrying personal:consent, or the run credential of the publisher's own private chat. Routine, creator-fired and publisher-fallback contexts, and other run credentials, keep nobody's."
     finding_ids: []
     existing_tests: []
     filled_by: agent:agents-filler
@@ -3125,8 +3122,9 @@ entries:
           credential keeps nobody's" is too broad. Routine, creator-fired and
           publisher-fallback contexts keep nobody's
           (backend/app/core/permissions.py:663).
-        resolved: false
-    status: draft
+        resolved: true
+    status: verified
+    verified_by: agent:agents-verifier
     evidence:
       - ref: "backend/app/services/agent_registry.py:4235"
         shows: "in_person needs acts_in_person and no impersonator."
@@ -6498,10 +6496,11 @@ entries:
       The personal Inbox counts pending tool and workflow approvals only for a holder of
       approvals:decide; anyone else gets no count, even for their own person-only
       platform calls that the approval queue would show them.
-    finding_ids: []
+    finding_ids: [F-851]
     existing_tests: []
     filled_by: agent:other-filler
-    status: draft
+    status: verified
+    verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/outcome.py:286"
         shows: "The count is computed only with approvals:decide."
@@ -6519,7 +6518,7 @@ entries:
           (backend/app/services/outcome.py:257) says it counts "approvals they may see".
           No comment, test or doc says why the Inbox omits them. Proposed as F-851
           (consistency).
-        resolved: false
+        resolved: true
   - id: R-333
     name: ParkedRunService.resume
     location:

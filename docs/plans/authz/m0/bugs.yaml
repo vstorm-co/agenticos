@@ -257,15 +257,16 @@ entries:
       so every run, row and audit entry made under it named the target; the acting
       app admin was invisible and the impersonation could not be ended.
     root_cause: wrong_principal
-    preventable_by: M5
+    preventable_by: none
     regression_test: "backend/tests/test_security.py::TestAccessToken::test_an_impersonation_token_names_the_actor_behind_the_subject"
     filled_by: agent:bugs-filler
-    status: draft
+    status: verified
+    verified_by: agent:bugs-verifier
     disagreements:
       - by: agent:bugs-verifier
         field: preventable_by
         note: "none. The defect was that the minted JWT carried no actor claim (issue #943: payload {exp, sub, type}); the fix (PR #1043) added the claim, backend/app/core/security.py:40. M5 makes the impersonator an explicit decision input, which presupposes the token already names the actor; no milestone M1-M5 changes what the impersonation route mints or how audit attribution reads it."
-        resolved: false
+        resolved: true
     evidence:
       - ref: "backend/app/core/security.py:40"
         shows: "The impersonation token now carries the actor behind the subject, so the admin is no longer attributed only as the target (#943)."
@@ -611,10 +612,11 @@ entries:
       record them as the actor, so the worker ran and billed the paid check as
       whichever colleague took the last step.
     root_cause: wrong_principal
-    preventable_by: M2
+    preventable_by: none
     regression_test: null
     filled_by: agent:bugs-filler
-    status: draft
+    status: verified
+    verified_by: agent:bugs-verifier
     disagreements:
       - by: agent:bugs-verifier
         field: evidence
@@ -623,7 +625,7 @@ entries:
       - by: agent:bugs-verifier
         field: preventable_by
         note: "none. The worker rebuilt the principal correctly from the stored actor (job_context with run.actor_user_id, as in backend/app/services/improvement_search.py:622-628); the stored actor was stale because check_selection did not update it. A principal service (M1/M2) would read the same stale column; the fix is a data write in the service, improvement_pipeline.py:4368."
-        resolved: false
+        resolved: true
     evidence:
       - ref: "backend/app/api/routes/v1/improvements.py:240"
         shows: "POST /rounds/{number}/selection is the paid check the issue names."
@@ -827,10 +829,11 @@ entries:
       the helper model without re-checking agent edit, runs:view or dataset access,
       which scoring units did re-check. Fixed by PR #3412.
     root_cause: scattered_rule
-    preventable_by: M2
+    preventable_by: none
     regression_test: null
     filled_by: agent:bugs-filler
-    status: draft
+    status: verified
+    verified_by: agent:bugs-verifier
     disagreements:
       - by: agent:bugs-verifier
         field: evidence
@@ -839,7 +842,7 @@ entries:
       - by: agent:bugs-verifier
         field: preventable_by
         note: "none. The principal was already rebuilt from current state before each unit (job_context at backend/app/services/improvement_search.py:622, and issue #3358 says removal from the organization was already caught). What was missing were resource checks (agent edit, runs:view, dataset run) in the worker, added as _may_go_on at :1185. M2 migrates principal construction and would not add those calls."
-        resolved: false
+        resolved: true
     evidence:
       - ref: "backend/app/services/improvement_search.py:637"
         shows: "Each unit re-checks agent edit, runs:view and dataset run through _may_go_on before reading training questions."
@@ -932,15 +935,16 @@ entries:
       still returned their agent_id, dataset_id and eval_run_id, making hidden ids
       probeable where the rest of the platform reports them as not found.
     root_cause: other
-    preventable_by: M3
+    preventable_by: none
     regression_test: null
     filled_by: agent:bugs-filler
-    status: draft
+    status: verified
+    verified_by: agent:bugs-verifier
     disagreements:
       - by: agent:bugs-verifier
         field: preventable_by
         note: "none. The leak was ids left in a read model after the access decision had been made (agent_id, dataset_id, eval_run_id on a visible check); the fix blanks them in the serializer, backend/app/services/skill_check.py:1679 (agent_id=check.agent_id if check.agent_id in shown_agents else None) and :1849 (dataset_id only if readable). M3's Decision and hide_existence decide how a refusal is reported, not which fields of an allowed response are masked."
-        resolved: false
+        resolved: true
       - by: agent:bugs-verifier
         field: evidence
         note: "backend/app/services/skill_check.py:792 is in the estimate path and shows the split, not the fixed fields. Use backend/app/services/skill_check.py:1679 and :1849."
@@ -995,15 +999,16 @@ entries:
       a message id from another organization revealed its conversation id. Fixed by
       PR #3435.
     root_cause: missing_tenant_filter
-    preventable_by: M3
+    preventable_by: none
     regression_test: "backend/tests/integration/test_dataset_conversation_privacy.py::test_a_source_check_answers_another_tenant_or_a_hidden_thread_as_an_unknown_id"
     filled_by: agent:bugs-filler
-    status: draft
+    status: verified
+    verified_by: agent:bugs-verifier
     disagreements:
       - by: agent:bugs-verifier
         field: preventable_by
         note: "none. Issue #3364 locates the defect in a repository read with no organization filter (get_message_by_id in source_privacy) and an uncaught NotFoundError carrying conversation_id; the fix maps it to one answer at backend/app/services/dataset.py:898. No authorize() call stood on that path for M3 to change, and the other missing_tenant_filter entries in this file (B-012, B-013, B-059 to B-068) are judged none for the same reason."
-        resolved: false
+        resolved: true
     evidence:
       - ref: "backend/app/services/dataset.py:898"
         shows: "A message in another organization or an unreadable conversation now answers like an unknown message id."
@@ -1056,15 +1061,16 @@ entries:
       unpinned routine another person created on the agent, even when the routine's
       environment did not move, which invalidated its source consent and stopped it.
     root_cause: other
-    preventable_by: M5
+    preventable_by: none
     regression_test: "backend/tests/integration/test_creator_consent_scope.py::test_a_promotion_withdraws_from_that_environment_alone"
     filled_by: agent:bugs-filler
-    status: draft
+    status: verified
+    verified_by: agent:bugs-verifier
     disagreements:
       - by: agent:bugs-verifier
         field: preventable_by
         note: "none. The withdrawal rule itself was right (issue #3290: 'The withdrawal itself is right ... It is too broad'); the defect was which triggers publish selected, every unpinned trigger instead of those whose environment moved. The fix narrows the selection to environment_ids, backend/app/services/agent_registry.py:4225-4227. A named consent policy (M5) decides whether a person may consent, not which rows a publish touches."
-        resolved: false
+        resolved: true
     evidence:
       - ref: "backend/app/services/agent_registry.py:4227"
         shows: "Creator consent is now withdrawn only where the environment moved."
@@ -1530,27 +1536,6 @@ entries:
     evidence:
       - ref: "backend/app/services/mcp_connection.py:150"
         shows: "A stored token no longer follows its connection to another host unless it is sent again."
-  - id: B-082
-    ref: "#2674"
-    date: "2026-11-04"
-    title: "Directory and Discord syncs: don't end a membership the other source still grants"
-    summary: >-
-      Each membership recorded one source; when a person qualified through both a
-      directory group mapping and a Discord role mapping, the owning sync removed the
-      membership when its own grant went away although the other source still granted it.
-    root_cause: other
-    preventable_by: none
-    regression_test: null
-    filled_by: agent:bugs-filler
-    status: draft
-    disagreements:
-      - by: agent:bugs-verifier
-        field: summary
-        note: "This entry should be removed. Issue #2674 says the behaviour was 'Introduced by PR #2663, which is not merged yet', and the issue was closed by that same PR (merge a379c96148), so it never reached main. It is also not an authorization decision: it is about a membership sync removing a membership another sync still grants (end_membership at backend/app/services/member.py:29). The README says a bug that is not about authorization gets no entry."
-        resolved: false
-    evidence:
-      - ref: "backend/app/services/member.py:29"
-        shows: "end_membership is the removal a sync triggered on its own grant alone."
   - id: B-083
     ref: "#2271"
     date: "2026-11-10"

@@ -99,7 +99,7 @@ entries:
       admin who is not a member, which the request that queued the work accepted.
       An app admin gets different answers for the same action depending on the
       surface. No comment explains the dropped flag.
-    source_ids: [CS-007, CS-022, CS-025, CS-026, CS-028, CS-031, CS-038]
+    source_ids: [CS-007, CS-022, CS-025, CS-026, CS-028, CS-031]
     severity: consistency
     issue: pending
     fix_policy: separate_pr
@@ -117,11 +117,12 @@ entries:
       Several mid-run rechecks read the run person's role with member_repo.get
       instead of get_active, so a member deactivated during a run keeps acting:
       the native runtime vault key export, the Codex and ChatGPT plan credential
-      visibility checks, the personal coding project recheck, and the voice
-      heartbeat of an outbound telephone call (which has no session token to
-      re-check). member_context exists for this case and the member repository
-      documents that get alone answers for a deactivated account.
-    source_ids: [CS-010, CS-019, CS-023, CS-024, CS-049]
+      visibility checks, and the personal coding project recheck. member_context
+      exists for this case and the member repository documents that get alone
+      answers for a deactivated account. (The voice heartbeat of a telephone
+      call was dropped from this finding: it rechecks the membership through
+      live_contact; its stale app admin flag is F-631.)
+    source_ids: [CS-010, CS-019, CS-023, CS-024]
     severity: security
     issue: pending
     fix_policy: separate_pr
@@ -132,8 +133,6 @@ entries:
         shows: "The repository documents that get alone answers with the authority of a deactivated account."
       - ref: "backend/app/services/organization_secret.py:929"
         shows: "The vault key export reads the membership with member_repo.get."
-      - ref: "backend/app/services/voice/session.py:169"
-        shows: "The voice heartbeat reads the membership with member_repo.get; a telephone caller has no token re-check."
   - id: F-104
     summary: >-
       A knowledge gap classification queued by an API key runs with the issuer's
@@ -463,14 +462,14 @@ entries:
         shows: "A telephone call's VoiceCaller has auth_token=None."
   - id: F-646
     summary: >-
-      Two proactive background paths rebuild a member's context like
-      member_context but drop is_app_admin, with nothing saying why: the nightly
-      look and the role pack install. The role pack docstring says routines are
-      made the way the routine dialog makes them, but that dialog's request
-      context carries is_app_admin. It only narrows authority for an app admin
-      who is also a member. The same class as F-102, on sites that finding does
-      not list; the maintainer may merge the two.
-    source_ids: [CS-056, CS-059]
+      Seven sites rebuild a member's context like member_context but do not
+      carry is_app_admin, and no comment says why: resuming a run as its owner,
+      a scheduled eval check, the /me chat-link listing, a linked chat sender, a
+      chat approval button, the proactive nightly look and the role pack
+      install. Maintainer decision (2026-12-04): not carrying the flag is
+      correct on these paths; the fix is a comment at each site saying so, not
+      the flag. It only narrows authority for an app admin who is also a member.
+    source_ids: [CS-027, CS-032, CS-044, CS-045, CS-046, CS-056, CS-059]
     severity: consistency
     issue: pending
     fix_policy: separate_pr
