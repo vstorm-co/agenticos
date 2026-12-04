@@ -108,7 +108,8 @@ entries:
       - backend/tests/integration/test_memory_runtime.py::test_somebody_who_may_not_edit_the_project_cannot_share_into_it
       - backend/tests/integration/test_memory_runtime.py::test_an_owner_shares_to_the_project_and_the_organization
     filled_by: agent:proactive-filler
-    status: draft
+    status: verified
+    verified_by: agent:proactive-verifier
     evidence:
       - ref: "backend/app/services/memory/_runtime.py:167"
         shows: "The deciding context is acting_member(run_person): a fresh active-member read, None refuses."
@@ -118,7 +119,7 @@ entries:
         shows: "The organization scope needs context:edit at Scope.ALL, not merely held."
       - ref: "backend/app/services/memory/_runtime.py:177"
         shows: "The project scope is decided by resolve_access for projects:edit, so a project grant can widen it."
-      - ref: "backend/app/agents/capabilities/memory_files/_toolset.py:519"
+      - ref: "backend/app/agents/capabilities/memory_files/_toolset.py:527"
         shows: "share_memory turns ShareRefused into a tool message, so the caller sees a tool error."
       - ref: "backend/app/services/memory/extraction.py:181"
         shows: "Background memory extraction skips key-scoped runs, while this path does not consider the run's key scopes."
@@ -145,7 +146,7 @@ entries:
           backend/app/agents/capabilities/memory_files/_toolset.py:527
           (except ShareRefused as refused: return f"Not shared: {refused}"), and line 480
           for correct. Re-point the evidence ref.
-        resolved: false
+        resolved: true
   - id: R-004
     name: personal_connection_owner
     location:
@@ -213,16 +214,19 @@ entries:
       - backend/tests/test_audit_skill_bindings.py::TestClassify::test_a_grant_to_the_publisher_makes_it_reachable
       - backend/tests/test_audit_skill_bindings.py::TestClassify::test_a_private_skill_owned_by_someone_else_with_no_grant_is_exposed
     filled_by: agent:commands-filler
-    status: draft
+    status: verified
+    verified_by: agent:commands-verifier
     evidence:
+      - ref: "backend/app/commands/audit_skill_bindings.py:180"
+        shows: "Any grant level clears the binding, mirroring the minimum grant for skills:view."
       - ref: "backend/app/commands/audit_skill_bindings.py:160"
         shows: "An org-visible skill is fine whoever published it (the SHARED scope's visibility half)."
       - ref: "backend/app/commands/audit_skill_bindings.py:165"
         shows: "A non-org skill with no publisher row is reported UNKNOWN rather than decided."
       - ref: "backend/app/commands/audit_skill_bindings.py:167"
         shows: "Ownership by the publisher makes the binding fine (the SHARED scope's owner half)."
-      - ref: "backend/app/commands/audit_skill_bindings.py:174"
-        shows: "Any grant level for the publisher on the skill makes it fine, mirroring _PERM_MIN_GRANT[SKILLS_VIEW] = READ."
+      - ref: "backend/app/commands/audit_skill_bindings.py:173"
+        shows: "The publisher's grant level on the skill is read with get_level."
       - ref: "backend/app/services/access.py:140"
         shows: "The core's SHARED scope is owner or Visibility.ORG, which _classify copies by hand instead of calling resolve_access."
       - ref: "backend/app/commands/audit_skill_bindings.py:28"
@@ -244,7 +248,7 @@ entries:
           at :176) and backend/app/commands/audit_skill_bindings.py:180
           (`if level is not None: return None`). My value: replace :174 with
           :173 and :180.
-        resolved: false
+        resolved: true
   - id: R-006
     name: live_browse.access_for
     location:
@@ -310,7 +314,7 @@ entries:
     kind: composite
     resource: mcp_app_approval
     action: consume
-    inputs: [other_relation, role_perm, resource_state]
+    inputs: [other_relation, role_perm, resource_state, app_admin]
     monotonic: false
     forbid_condition: >-
       The caller is not the member recorded as the approval's requester
@@ -330,13 +334,16 @@ entries:
       - backend/tests/test_mcp_app_approval.py::test_additional_approval_boundaries
       - backend/tests/test_mcp_app_approval.py::test_an_approved_action_is_claimed_before_returning
     filled_by: agent:sandbox-filler
-    status: draft
+    status: verified
+    verified_by: agent:sandbox-verifier
     disagreements:
       - by: agent:sandbox-verifier
         field: inputs
         note: "[other_relation, role_perm, resource_state, app_admin]. The decider check reads the approver's app admin flag as a separate path: backend/app/services/access.py:371 (`if membership is None and not user.is_app_admin:`) accepts an app admin who is not a member of the organization, and backend/app/core/permissions.py:747 (`if self.is_app_admin:`) then gives that context approvals:decide, so an action approved by a non-member app admin passes backend/app/services/mcp_app_approval.py:137."
-        resolved: false
+        resolved: true
     evidence:
+      - ref: "backend/app/services/access.py:371"
+        shows: "decider_context accepts an app admin who is not a member."
       - ref: "backend/app/services/mcp_app_approval.py:76"
         shows: "A context without a user is refused."
       - ref: "backend/app/services/mcp_app_approval.py:118"
@@ -360,7 +367,7 @@ entries:
     kind: composite
     resource: mcp_connection
     action: complete_account_consent
-    inputs: [other_relation, credential_type, role_perm]
+    inputs: [other_relation, credential_type, role_perm, app_admin]
     monotonic: false
     forbid_condition: >-
       The signed-in caller is not the user who started the account consent, or the
@@ -392,8 +399,10 @@ entries:
       - by: agent:sandbox-verifier
         field: inputs
         note: "[other_relation, credential_type, role_perm, app_admin]. The authority is rebuilt with decider_context at backend/app/services/mcp_connection.py:2324, which accepts a non-member app admin (backend/app/services/access.py:371) and gives that context mcp:manage (backend/app/core/permissions.py:747), so an app admin initiator passes :2329 without membership."
-        resolved: false
+        resolved: true
     evidence:
+      - ref: "backend/app/services/access.py:371"
+        shows: "decider_context accepts an app admin who is not a member."
       - ref: "backend/app/services/mcp_connection.py:2318"
         shows: "The acting user must equal the consent's initiator, after the browser nonce digest matched."
       - ref: "backend/app/services/mcp_connection.py:2324"
@@ -781,7 +790,7 @@ entries:
     kind: composite
     resource: task_board
     action: view_or_edit
-    inputs: [credential_type, role_perm, ownership, other_relation, grant, scope]
+    inputs: [credential_type, role_perm, ownership, other_relation, grant, scope, app_admin]
     monotonic: false
     forbid_condition: >-
       The board is another person's private board, or a group board whose group the
@@ -802,8 +811,11 @@ entries:
       - backend/tests/test_task_access.py::test_grant_only_editors_still_need_a_live_board_and_edit_level
       - backend/tests/test_task_access.py::test_table_audience_partitions_allowed_and_denied_managed_tables
     filled_by: agent:routines-filler
-    status: draft
+    status: verified
+    verified_by: agent:routines-verifier
     evidence:
+      - ref: "backend/app/core/permissions.py:747"
+        shows: "An app admin holds every permission at ALL."
       - ref: "backend/app/services/task_access.py:16"
         shows: "Subject-less contexts and publisher fallbacks are refused before any scope is considered."
       - ref: "backend/app/services/task_access.py:18"
@@ -827,7 +839,7 @@ entries:
           organization board and _may_edit_table on the role layer; the
           forbid_condition itself names the app-admin flag. R-024, R-026 and R-027 list
           app_admin for the same ctx.has read.
-        resolved: false
+        resolved: true
   - id: R-020
     name: task_access.board_manages
     location:
@@ -839,7 +851,7 @@ entries:
     kind: composite
     resource: task_board
     action: manage
-    inputs: [role_perm, scope, ownership, other_relation, grant]
+    inputs: [role_perm, scope, ownership, other_relation, grant, app_admin, credential_type]
     monotonic: false
     forbid_condition: >-
       Inherited from scope_allows (R-019): another person's private board, or a group
@@ -859,8 +871,11 @@ entries:
       - backend/tests/test_task_access.py::test_a_project_board_is_its_owners_to_change
       - backend/tests/test_task_access.py::test_agent_board_management_requires_a_live_agent_and_current_edit_access
     filled_by: agent:routines-filler
-    status: draft
+    status: verified
+    verified_by: agent:routines-verifier
     evidence:
+      - ref: "backend/app/core/permissions.py:747"
+        shows: "An app admin holds every permission at ALL."
       - ref: "backend/app/services/task_access.py:99"
         shows: "Board edit access through board_allows/scope_allows is required first."
       - ref: "backend/app/services/task_access.py:101"
@@ -879,7 +894,7 @@ entries:
           and the board_allows gate at task_access.py:99 reads the credential through
           scope_allows (key_allows at task_access.py:18, publisher fallback at :16),
           which R-019 lists as credential_type.
-        resolved: false
+        resolved: true
   - id: R-021
     name: _guard_shared_mailbox
     location:
@@ -891,7 +906,7 @@ entries:
     kind: perm_check
     resource: agent_trigger
     action: choose_shared_mailbox
-    inputs: [role_perm, resource_state]
+    inputs: [role_perm, app_admin, credential_type, resource_state]
     monotonic: true
     on_refusal: authorization_error
     target_milestone: M5
@@ -906,8 +921,13 @@ entries:
       - backend/tests/test_agent_triggers.py::TestASharedMailbox::test_the_connected_accounts_own_mailbox_needs_nothing_more
       - backend/tests/test_agent_triggers.py::TestASharedMailbox::test_an_operator_cannot_move_a_trigger_to_another_shared_mailbox
     filled_by: agent:routines-filler
-    status: draft
+    status: verified
+    verified_by: agent:routines-verifier
     evidence:
+      - ref: "backend/app/core/permissions.py:747"
+        shows: "An app admin holds every permission at ALL."
+      - ref: "backend/app/core/permissions.py:752"
+        shows: "A key context drops every permission the key was not issued for."
       - ref: "backend/app/services/agent_trigger.py:417"
         shows: "A changed SharePoint site without mcp:manage raises AuthorizationError."
       - ref: "backend/app/services/agent_trigger.py:428"
@@ -927,7 +947,7 @@ entries:
           app admin everything (backend/app/core/permissions.py:747) and drops every
           permission a key was not issued for (backend/app/core/permissions.py:752), so a
           key-scoped caller without mcp:manage in its scopes is refused whatever its role.
-        resolved: false
+        resolved: true
   - id: R-022
     name: _acts_as_themselves
     location:
@@ -1093,7 +1113,7 @@ entries:
     kind: perm_check
     resource: task
     action: create_for_finding
-    inputs: [role_perm, app_admin]
+    inputs: [role_perm, app_admin, other_relation]
     monotonic: true
     on_refusal: filtered_out
     target_milestone: M5
@@ -1104,8 +1124,11 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:routines-filler
-    status: draft
+    status: verified
+    verified_by: agent:routines-verifier
     evidence:
+      - ref: "backend/app/services/routine_delivery.py:253"
+        shows: "The routine's person is rebuilt with member_context, None without an active membership."
       - ref: "backend/app/services/routine_delivery.py:253"
         shows: "The person is rebuilt with member_context, a fresh get_active read that returns None for a departed member."
       - ref: "backend/app/services/routine_delivery.py:254"
@@ -1122,7 +1145,7 @@ entries:
           None without an active membership (backend/app/services/access.py:343,
           :345), and routine_delivery.py:254 then skips the task. The description
           says so; R-025 lists the same active-person read as other_relation.
-        resolved: false
+        resolved: true
   - id: R-027
     name: TableOperations.create_table
     location:
@@ -1146,13 +1169,14 @@ entries:
     existing_tests:
       - backend/tests/test_python_workflow_action_bindings.py::test_a_computed_table_name_does_not_hide_create_permission_or_fixed_columns
     filled_by: agent:routines-filler
-    status: draft
+    status: verified
+    verified_by: agent:routines-verifier
     evidence:
       - ref: "backend/app/services/virtual_tables/tables.py:112"
         shows: "Without tables:create the service raises AuthorizationError."
       - ref: "backend/app/api/routes/v1/virtual_tables.py:196"
         shows: "POST /tables carries require(Perm.TABLES_CREATE), so for HTTP callers the check repeats the gate."
-      - ref: "backend/app/workflows/nodes/table_create/_handler.py:53"
+      - ref: "backend/app/workflows/nodes/table_create/_handler.py:64"
         shows: "A workflow step reaches table creation outside the HTTP route."
     disagreements:
       - by: agent:routines-verifier
@@ -1165,7 +1189,7 @@ entries:
           backend/app/workflows/nodes/table_create/_handler.py:64
           (`table = await service.create_table(`), as the rule hit for
           virtual_tables/tables.py:112 cites.
-        resolved: false
+        resolved: true
   - id: R-028
     name: table_views._may_manage
     location:
@@ -1294,7 +1318,8 @@ entries:
     existing_tests:
       - backend/tests/integration/test_routine_sources.py::test_only_console_owner_can_review
     filled_by: agent:routines-filler
-    status: draft
+    status: verified
+    verified_by: agent:routines-verifier
     evidence:
       - ref: "backend/app/services/routine_sources.py:446"
         shows: "The caller must be the trigger's creator."
@@ -1302,7 +1327,7 @@ entries:
         shows: "acts_in_person admits a session, a personal:consent key or the person's private chat."
       - ref: "backend/app/services/routine_sources.py:448"
         shows: "Impersonation is refused."
-      - ref: "backend/app/core/permissions.py:671"
+      - ref: "backend/app/core/permissions.py:676"
         shows: "A key passes acts_in_person when it is external and holds personal:consent."
     disagreements:
       - by: agent:routines-verifier
@@ -1313,7 +1338,7 @@ entries:
           personal:consent condition is backend/app/core/permissions.py:674-676
           (`not self.key_internal`, `self.key_scopes is not None`,
           `self.has(Perm.PERSONAL_CONSENT)`); the ref should point at :676.
-        resolved: false
+        resolved: true
   - id: R-032
     name: "ChannelBotService._refuse_unless_mappings_removable"
     location:
@@ -1963,10 +1988,13 @@ entries:
       hang up, list transfer options for or transfer a live telephone call.
     finding_ids: []
     existing_tests:
-      - backend/tests/test_phone_authority.py::test_only_the_current_voice_run_can_hang_up_its_call
+      - backend/tests/integration/test_telephony.py::test_operator_can_read_another_members_receipt_but_cannot_control_it
     filled_by: agent:channels_voice-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_voice-verifier
     evidence:
+      - ref: "backend/app/services/telephony/calls.py:317"
+        shows: "A call is not controllable through an API key."
       - ref: "backend/app/services/telephony/calls.py:318"
         shows: "An impersonated request is refused."
       - ref: "backend/app/services/telephony/calls.py:319"
@@ -1986,7 +2014,7 @@ entries:
           owner's API key and an impersonated owner. The rule's judgment fields are
           otherwise correct; also the API-key refusal (calls.py:317, ctx.api_key_id is
           not None) has no evidence ref of its own.
-        resolved: false
+        resolved: true
   - id: R-051
     name: "telephony.policy._human"
     location:
@@ -2811,7 +2839,7 @@ entries:
     kind: auth_fact_check
     resource: organization
     action: change_public_live_data
-    inputs: [impersonation, role_perm, credential_type]
+    inputs: [impersonation, role_perm, credential_type, resource_state]
     monotonic: true
     on_refusal: authorization_error
     target_milestone: M5
@@ -2822,7 +2850,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:request-filler
-    status: draft
+    status: verified
+    verified_by: agent:request-verifier
     disagreements:
       - by: agent:request-verifier
         field: inputs
@@ -2831,8 +2860,10 @@ entries:
           impersonation refusal applies only when the submitted value differs from the
           stored one (backend/app/services/organization.py:541, data.public_live_data !=
           org.public_live_data), so the decision reads the organization row's state.
-        resolved: false
+        resolved: true
     evidence:
+      - ref: "backend/app/services/organization.py:541"
+        shows: "The refusal applies only when the value differs from the stored one."
       - ref: "backend/app/services/organization.py:535"
         shows: "public_live_data needs org:settings through holds()."
       - ref: "backend/app/services/organization.py:542"
@@ -2850,7 +2881,7 @@ entries:
     kind: auth_fact_check
     resource: organization
     action: change_mfa_policy
-    inputs: [credential_type, impersonation, other_relation]
+    inputs: [credential_type, impersonation, role_perm, resource_state]
     monotonic: true
     on_refusal: authorization_error
     target_milestone: M5
@@ -2861,7 +2892,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:request-filler
-    status: draft
+    status: verified
+    verified_by: agent:request-verifier
     disagreements:
       - by: agent:request-verifier
         field: inputs
@@ -2873,8 +2905,12 @@ entries:
           through holds() (backend/app/services/organization.py:526), and the editor check
           runs only when the value differs from the stored one
           (backend/app/services/organization.py:551, data.require_mfa != org.require_mfa).
-        resolved: false
+        resolved: true
     evidence:
+      - ref: "backend/app/services/organization.py:526"
+        shows: "Changing require_mfa also needs org:settings."
+      - ref: "backend/app/services/organization.py:551"
+        shows: "The editor check runs only when the value differs from the stored one."
       - ref: "backend/app/services/organization.py:553"
         shows: "The editor must be MFA-verified, keyless and not impersonated."
       - ref: "backend/app/services/mfa.py:168"

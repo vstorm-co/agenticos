@@ -17,14 +17,15 @@ entries:
       access.publisher_context.
     root_cause: scattered_rule
     preventable_by: M1
-    regression_test: null
+    regression_test: "backend/tests/test_resource_access.py::TestWhatAnAnonymousSurfaceRunsAs::test_a_publisher_who_left_drops_the_turn_to_viewer"
     filled_by: agent:bugs-filler
-    status: draft
+    status: verified
+    verified_by: agent:bugs-verifier
     disagreements:
       - by: agent:bugs-verifier
         field: regression_test
         note: "backend/tests/test_resource_access.py::TestWhatAnAnonymousSurfaceRunsAs::test_a_publisher_who_left_drops_the_turn_to_viewer. The class docstring at backend/tests/test_resource_access.py:585 says the rule was written twice before #640 and that this class owns the merged rule; its tests pin the departed-publisher viewer fallback the issue asks to keep."
-        resolved: false
+        resolved: true
     evidence:
       - ref: "backend/app/services/access.py:424"
         shows: "publisher_context's docstring records that the two copies were merged into one constructor (#640)."
@@ -40,14 +41,15 @@ entries:
       subject_is_publisher_fallback flag and a stored audience_user_id.
     root_cause: wrong_principal
     preventable_by: M2
-    regression_test: null
+    regression_test: "backend/tests/test_agent_runner.py::TestResume::test_the_audience_is_the_runs_own_not_the_approvers"
     filled_by: agent:bugs-filler
-    status: draft
+    status: verified
+    verified_by: agent:bugs-verifier
     disagreements:
       - by: agent:bugs-verifier
         field: regression_test
         note: "backend/tests/test_agent_runner.py::TestResume::test_the_audience_is_the_runs_own_not_the_approvers. Its docstring at backend/tests/test_agent_runner.py:5387 names exactly this defect: a resume re-derived the memory identity off the approver and wrote the member's notes under the approver's account (#788)."
-        resolved: false
+        resolved: true
     evidence:
       - ref: "backend/app/core/permissions.py:566"
         shows: "AuthContext.subject_is_publisher_fallback exists so a person store refuses a stranger's note instead of writing it to the owner (#788)."
@@ -151,15 +153,16 @@ entries:
     preventable_by: M5
     regression_test: null
     filled_by: agent:bugs-filler
-    status: draft
+    status: verified
+    verified_by: agent:bugs-verifier
     disagreements:
       - by: agent:bugs-verifier
         field: evidence
         note: "The cited line is the can_change_role field docstring, which cites #700 and is about whose role may be changed, not which roles a picker offers. The #1028 fix (PRs #1031, #1033) computes the offer in the console from the catalog: frontend/src/lib/assignable-roles.ts:46 records that the pickers offered every role bar owner and an Admin got a 403 after typing the address (#1028). Values agreed; replace the ref."
-        resolved: false
+        resolved: true
     evidence:
-      - ref: "backend/app/schemas/organization.py:333"
-        shows: "The backend now tells the console which roles would be accepted, instead of offering ones that 403."
+      - ref: "frontend/src/lib/assignable-roles.ts:46"
+        shows: "The console now offers only the roles the catalog lets the caller assign; before, an Admin got a 403 (#1028)."
   - id: B-009
     ref: "#1032"
     date: "2026-08-20"
@@ -616,14 +619,16 @@ entries:
       - by: agent:bugs-verifier
         field: evidence
         note: "backend/app/api/routes/v1/improvements.py:161 is PUT /{run_id}/selection (choose_improvement_changes), not the route #3350 names. The paid check is POST /{run_id}/rounds/{number}/selection at backend/app/api/routes/v1/improvements.py:240 (check_selection), and the fix is backend/app/services/improvement_pipeline.py:4368 (await self._take_over(ctx, run)), which records the confirming person as the actor."
-        resolved: false
+        resolved: true
       - by: agent:bugs-verifier
         field: preventable_by
         note: "none. The worker rebuilt the principal correctly from the stored actor (job_context with run.actor_user_id, as in backend/app/services/improvement_search.py:622-628); the stored actor was stale because check_selection did not update it. A principal service (M1/M2) would read the same stale column; the fix is a data write in the service, improvement_pipeline.py:4368."
         resolved: false
     evidence:
-      - ref: "backend/app/api/routes/v1/improvements.py:161"
-        shows: "The selection route is the step whose actor was not recorded."
+      - ref: "backend/app/api/routes/v1/improvements.py:240"
+        shows: "POST /rounds/{number}/selection is the paid check the issue names."
+      - ref: "backend/app/services/improvement_pipeline.py:4369"
+        shows: "check_selection now records the confirming person as the actor before the paid check."
   - id: B-035
     ref: "#2239"
     date: "2026-10-19"
@@ -802,15 +807,16 @@ entries:
     preventable_by: M4
     regression_test: "backend/tests/integration/test_improvement_guards.py::test_a_reader_of_the_agent_without_runs_view_reads_no_session"
     filled_by: agent:bugs-filler
-    status: draft
+    status: verified
+    verified_by: agent:bugs-verifier
     disagreements:
       - by: agent:bugs-verifier
         field: evidence
         note: "backend/app/services/improvement_pipeline.py:355 is inside _inputs (line 352), the start path, whose runs:view refusal predates the fix (issue #3349 cites it as the existing start check at :354-361). The read path the fix gated is backend/app/services/improvement_pipeline.py:1097 (read: self._require_runs(ctx)), also :1107, :1119 and :1262 (list_for_agent). Values agreed; replace the ref."
-        resolved: false
+        resolved: true
     evidence:
-      - ref: "backend/app/services/improvement_pipeline.py:355"
-        shows: "Improve session reads now require runs:view."
+      - ref: "backend/app/services/improvement_pipeline.py:1097"
+        shows: "Reading an improve session now requires runs:view."
   - id: B-045
     ref: "#3358"
     date: "2026-11-26"
@@ -829,14 +835,14 @@ entries:
       - by: agent:bugs-verifier
         field: evidence
         note: "backend/app/services/improvement_pipeline.py:429 is in _knowledge_sources (line 421) and decides which knowledge sources a session sees; it is not the per-unit re-check #3358 asks for. The fix is backend/app/services/improvement_search.py:637 (or not await _may_go_on(db, ctx, run) in _claim), with _may_go_on at :1185 re-checking agent edit, runs:view and dataset run before a unit reads training questions."
-        resolved: false
+        resolved: true
       - by: agent:bugs-verifier
         field: preventable_by
         note: "none. The principal was already rebuilt from current state before each unit (job_context at backend/app/services/improvement_search.py:622, and issue #3358 says removal from the organization was already caught). What was missing were resource checks (agent edit, runs:view, dataset run) in the worker, added as _may_go_on at :1185. M2 migrates principal construction and would not add those calls."
         resolved: false
     evidence:
-      - ref: "backend/app/services/improvement_pipeline.py:429"
-        shows: "The pipeline now decides on runs:view scope before work that reads run data."
+      - ref: "backend/app/services/improvement_search.py:637"
+        shows: "Each unit re-checks agent edit, runs:view and dataset run through _may_go_on before reading training questions."
   - id: B-046
     ref: "#3320"
     date: "2026-11-26"
@@ -883,15 +889,16 @@ entries:
     preventable_by: M4
     regression_test: "backend/tests/integration/test_improvement_finished.py::test_a_sessions_changes_are_read_only_by_a_reader_of_its_dataset"
     filled_by: agent:bugs-filler
-    status: draft
+    status: verified
+    verified_by: agent:bugs-verifier
     disagreements:
       - by: agent:bugs-verifier
         field: evidence
         note: "backend/app/services/improvement_pipeline.py:355 is the runs:view check in _inputs (the start path) and shows nothing about dataset access. The dataset check the fix added to Changes is backend/app/services/improvement_pipeline.py:1230 (await self.authoring.require_session_datasets(ctx, [run.id]) in changes, whose docstring at :1225 says it refuses a caller who may not view the session's dataset). Values agreed; replace the ref."
-        resolved: false
+        resolved: true
     evidence:
-      - ref: "backend/app/services/improvement_pipeline.py:355"
-        shows: "Improve reads check runs:view; dataset access was the check three other reads skipped."
+      - ref: "backend/app/services/improvement_pipeline.py:1230"
+        shows: "Changes now refuses a caller who may not view the session's dataset."
   - id: B-049
     ref: "#3366"
     date: "2026-11-26"
@@ -904,15 +911,18 @@ entries:
     preventable_by: none
     regression_test: "backend/tests/integration/test_dataset_conversation_privacy.py::test_a_masked_case_is_never_a_twin_of_a_guessed_question"
     filled_by: agent:bugs-filler
-    status: draft
+    status: verified
+    verified_by: agent:bugs-verifier
     disagreements:
       - by: agent:bugs-verifier
         field: evidence
         note: "backend/app/services/dataset.py:877 is source_privacy, the Add to dataset warning, which neither feature in #3366 uses. The fixes are backend/app/services/dataset.py:820 (masked = await self.masked_case_ids(ctx, matches) on the same_input twins lookup) and backend/app/services/key_coverage.py:424 (labels taken only from cases not in masked_case_ids). Values agreed; replace the ref."
-        resolved: false
+        resolved: true
     evidence:
-      - ref: "backend/app/services/dataset.py:877"
-        shows: "The dataset service holds the conversation-privacy rules the derived features bypassed."
+      - ref: "backend/app/services/key_coverage.py:424"
+        shows: "Key coverage takes labels only from cases the caller may see."
+      - ref: "backend/app/services/dataset.py:820"
+        shows: "The same-input twins lookup masks cases the caller may not see."
   - id: B-050
     ref: "#3369"
     date: "2026-11-26"
@@ -934,10 +944,12 @@ entries:
       - by: agent:bugs-verifier
         field: evidence
         note: "backend/app/services/skill_check.py:792 is in the estimate path and shows the split, not the fixed fields. Use backend/app/services/skill_check.py:1679 and :1849."
-        resolved: false
+        resolved: true
     evidence:
-      - ref: "backend/app/services/skill_check.py:792"
-        shows: "Check reads split agents into visible and hidden; the ids of hidden ones were still returned."
+      - ref: "backend/app/services/skill_check.py:1849"
+        shows: "An unreadable dataset's id is blanked in the stage read."
+      - ref: "backend/app/services/skill_check.py:1679"
+        shows: "A hidden agent's id is blanked in the check read."
   - id: B-051
     ref: "#2372"
     date: "2026-11-10"
@@ -1023,14 +1035,15 @@ entries:
       owner's and admins' runs spent it.
     root_cause: scattered_rule
     preventable_by: M4
-    regression_test: null
+    regression_test: "backend/tests/test_publish_sign_ins.py::TestTheAgentsOwnModel::test_a_sign_in_the_publisher_cannot_see_is_refused_on_the_field"
     filled_by: agent:bugs-filler
-    status: draft
+    status: verified
+    verified_by: agent:bugs-verifier
     disagreements:
       - by: agent:bugs-verifier
         field: regression_test
         note: "backend/tests/test_publish_sign_ins.py::TestTheAgentsOwnModel::test_a_sign_in_the_publisher_cannot_see_is_refused_on_the_field. The module docstring at backend/tests/test_publish_sign_ins.py:1 reads 'Publishing on a ChatGPT sign-in the publisher cannot use is refused (#2546)'; backend/tests/integration/test_publish_sign_in_access.py:1 is the real-rows counterpart."
-        resolved: false
+        resolved: true
     evidence:
       - ref: "backend/app/services/agent_registry.py:2924"
         shows: "Publish now applies the same secrets:view predicate that the runtime guard uses."
@@ -1118,14 +1131,15 @@ entries:
       PR #1688.
     root_cause: missing_tenant_filter
     preventable_by: none
-    regression_test: "backend/tests/test_connector_sync_modes.py::TestTheLocalDirectorySync::test_it_stamps_the_rows_with_the_authorized_bases_scope"
+    regression_test: "backend/tests/integration/test_rag_ingest_tenant_scope.py::test_org_a_cannot_delete_org_bs_document"
     filled_by: agent:bugs-filler
-    status: draft
+    status: verified
+    verified_by: agent:bugs-verifier
     disagreements:
       - by: agent:bugs-verifier
         field: regression_test
         note: "backend/tests/integration/test_rag_ingest_tenant_scope.py::test_org_a_cannot_delete_org_bs_document (line 152). That file was added by the fix itself (PR #1688, commit 114bbe8849) and tests the replace/delete across tenants that #1684 describes. The cited test_it_stamps_the_rows_with_the_authorized_bases_scope was given its current name in commit 43022c91b0 (2026-10-30) and tests row stamping, not the cross-tenant delete."
-        resolved: false
+        resolved: true
     evidence:
       - ref: "backend/app/worker/tasks/rag_tasks.py:538"
         shows: "Ingestion now scopes its rows to the tenant because the rows are deployment-wide (#1684)."
@@ -1173,14 +1187,15 @@ entries:
       personal base and an organization base.
     root_cause: missing_tenant_filter
     preventable_by: none
-    regression_test: null
+    regression_test: "backend/tests/test_rag_ingest_tenant_scope.py::TestKnowledgeBaseVectorTenant::test_a_personal_base_in_an_organization_names_itself"
     filled_by: agent:bugs-filler
-    status: draft
+    status: verified
+    verified_by: agent:bugs-verifier
     disagreements:
       - by: agent:bugs-verifier
         field: regression_test
         note: "backend/tests/test_rag_ingest_tenant_scope.py::TestKnowledgeBaseVectorTenant::test_a_personal_base_in_an_organization_names_itself. Its docstring at backend/tests/test_rag_ingest_tenant_scope.py:287 says only the base id keeps an organization's search from returning a member's personal chunks (#2537), the case-2 leak of the issue."
-        resolved: false
+        resolved: true
     evidence:
       - ref: "backend/app/worker/tasks/rag_tasks.py:535"
         shows: "Every chunk is now filed under its own base as well as its tenant (#2537)."
@@ -1280,14 +1295,15 @@ entries:
       every organization.
     root_cause: missing_tenant_filter
     preventable_by: none
-    regression_test: null
+    regression_test: "backend/tests/integration/test_unfiled_chunk_provenance.py::test_claiming_a_deleted_personal_name_does_not_publish_its_rowless_legacy_chunk"
     filled_by: agent:bugs-filler
-    status: draft
+    status: verified
+    verified_by: agent:bugs-verifier
     disagreements:
       - by: agent:bugs-verifier
         field: regression_test
         note: "backend/tests/integration/test_unfiled_chunk_provenance.py::test_claiming_a_deleted_personal_name_does_not_publish_its_rowless_legacy_chunk. The module docstring at backend/tests/integration/test_unfiled_chunk_provenance.py:1 reads 'A retained legacy table must not publish a former personal base's chunks (#2773)', the exact sequence in the issue."
-        resolved: false
+        resolved: true
     evidence:
       - ref: "backend/app/services/rag/filters.py:218"
         shows: "An unfiled chunk now reaches an app scope only with explicit operator provenance (#2773)."
@@ -1337,15 +1353,18 @@ entries:
     preventable_by: none
     regression_test: "backend/tests/integration/test_collection_org_scope.py::TestAnAppCollectionKeepsApartFromASameNamedTenantBase::test_a_tenants_document_is_not_reachable_through_the_app_base"
     filled_by: agent:bugs-filler
-    status: draft
+    status: verified
+    verified_by: agent:bugs-verifier
     disagreements:
       - by: agent:bugs-verifier
         field: evidence
         note: "backend/app/services/collection_access.py:251 is about sync run logs and cites #2745, a later issue. The #2519 fix (issue #2486) is the per-base document scope: backend/app/repositories/rag_document.py:83 records that on (name, organization) alone the app base, readable by every organization, held the person's documents (#2486), and :124 that listing, counts and per-document checks now share one definition. Values agreed; replace the ref."
-        resolved: false
+        resolved: true
     evidence:
-      - ref: "backend/app/services/collection_access.py:251"
-        shows: "Reads keep an organization's runs out of an app-scoped base."
+      - ref: "backend/app/repositories/rag_document.py:124"
+        shows: "Listing, counts and per-document checks share one definition."
+      - ref: "backend/app/repositories/rag_document.py:83"
+        shows: "Documents are scoped per base, because on name and organization alone the app base held a person's documents (#2486)."
   - id: B-073
     ref: "#3277"
     date: "2026-11-24"
@@ -1460,14 +1479,15 @@ entries:
       the host that receives it.
     root_cause: other
     preventable_by: none
-    regression_test: null
+    regression_test: "backend/tests/test_secret_endpoints.py::TestTheRule::test_another_tenant_scheme_port_or_host_is_not_the_stored_base"
     filled_by: agent:bugs-filler
-    status: draft
+    status: verified
+    verified_by: agent:bugs-verifier
     disagreements:
       - by: agent:bugs-verifier
         field: regression_test
         note: "backend/tests/test_secret_endpoints.py::TestTheRule::test_another_tenant_scheme_port_or_host_is_not_the_stored_base. Issue #3538 lists tests/test_secret_endpoints.py::TestTheRule under Verification; the class is at backend/tests/test_secret_endpoints.py:88."
-        resolved: false
+        resolved: true
     evidence:
       - ref: "backend/app/services/model_profile.py:550"
         shows: "A key is now sent only to an endpoint its secret allows (may_send)."
@@ -1498,14 +1518,15 @@ entries:
       and send the stored token there.
     root_cause: scattered_rule
     preventable_by: none
-    regression_test: null
+    regression_test: "backend/tests/test_mcp_connections.py::TestOrganizationConnections::test_an_organizations_token_does_not_follow_its_connection_to_another_host"
     filled_by: agent:bugs-filler
-    status: draft
+    status: verified
+    verified_by: agent:bugs-verifier
     disagreements:
       - by: agent:bugs-verifier
         field: regression_test
         note: "backend/tests/test_mcp_connections.py::TestOrganizationConnections::test_an_organizations_token_does_not_follow_its_connection_to_another_host. Issue #3539 names this test under Verification; it is at backend/tests/test_mcp_connections.py:4894."
-        resolved: false
+        resolved: true
     evidence:
       - ref: "backend/app/services/mcp_connection.py:150"
         shows: "A stored token no longer follows its connection to another host unless it is sent again."
