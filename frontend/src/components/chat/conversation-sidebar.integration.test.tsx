@@ -1555,6 +1555,17 @@ describe("a chat's work status", () => {
 
     await userEvent.click(band);
     expect(within(list()).getByText("Old invoice")).toBeInTheDocument();
+    // Open, the band keeps its count, and its rows carry no check of their own.
+    expect(band).toHaveTextContent("1");
+    expect(within(list()).queryByRole("img", { name: "Status: Done" })).toBeNull();
+  });
+
+  it("leaves a To do row unmarked, where a hollow circle read as a radio button", async () => {
+    serve([chat("c-1", "Offer letter", "todo")]);
+    mount();
+
+    await within(list()).findByText("Offer letter");
+    expect(within(list()).queryByRole("img", { name: "Status: To do" })).toBeNull();
   });
 
   it("sets the status from the row's menu", async () => {

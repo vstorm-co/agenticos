@@ -376,7 +376,9 @@ function ConversationItem({
               <GitBranch className="h-3 w-3" aria-hidden />
             </span>
           )}
-          {conversation.work_status && (
+          {/* Only work under way is marked: To do drawn as a hollow circle read as
+              a radio button, and the Done band already says what its rows are. */}
+          {conversation.work_status === "in_progress" && (
             <span
               role="img"
               aria-label={t("workStatus.mark", {
@@ -1063,7 +1065,9 @@ function ConversationList({
                     {icon === "done" && <WorkStatusIcon status="done" className="size-3.5" />}
                     {icon === "project" && <ProjectAvatar name={heading} />}
                     <span>{heading}</span>
-                    {isFolded(key) && (
+                    {/* Done keeps its count open too: it is the band people
+                        open to check how much they finished. */}
+                    {(isFolded(key) || icon === "done") && (
                       <span className="text-muted-foreground/70 tabular-nums">{rows.length}</span>
                     )}
                     <ChevronDown
