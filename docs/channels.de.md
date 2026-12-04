@@ -1,5 +1,5 @@
 ---
-source_sha: "9d787bc2926c"
+source_sha: "a9778464b74a"
 ---
 
 # Einen Agent dorthin bringen, wo die Menschen schon sind { #putting-an-agent-where-people-already-are }
@@ -1740,7 +1740,8 @@ wird ein nicht verknüpftes Teams-Konto mit dem Mitglied verknüpft, das sich mi
 Adresse aus der Teams-Mitgliederliste anmeldet, ohne Link zum Klicken; überall sonst
 gilt der Verknüpfungsablauf wie auf jeder Plattform, und `require_link` entscheidet
 wie dort. Ein Konto, dessen Inhaber es getrennt hat, bleibt getrennt, bis er es
-selbst wieder verknüpft.
+selbst wieder verknüpft, und ein Mitglied mit eigenem zweiten Faktor oder auf
+einer Bereitstellung, die einen verlangt, verknüpft über den Link-Ablauf.
 
 **Freigaben und Fragen sind Adaptive Cards.** Ein Druck wird als das Mitglied
 entschieden, das gedrückt hat, und die Karte wird durch das Gewählte ersetzt. Eine
@@ -2031,8 +2032,8 @@ Konsole nur Personen, die weiterhin dem Raum angehören.
 **Ohne `link` verknüpft, wo der Homeserver Ihre Anmeldung ist.** Stammen die
 Konten des Homeservers nur vom Identitätsanbieter, mit dem sich AgenticOS
 anmeldet - der Matrix Authentication Service mit abgeschalteten Passwörtern und
-abgeschalteter Registrierung, der Localpart aus `preferred_username` mit
-`action: require` übernommen -, ordnen Sie in
+abgeschalteter Registrierung, der Localpart unverändert aus `preferred_username`
+übernommen, ohne Filter in der Vorlage und mit `action: require` -, ordnen Sie in
 [`MATRIX_OIDC_HOMESERVERS`](configuration.md#single-sign-on-generic-oidc) seinem
 Servernamen seine Client-URL zu, etwa
 `{"example.org": "https://matrix.example.org"}`. Ein Absender `@ada:example.org`,
@@ -2040,23 +2041,42 @@ der einem Bot mit genau dieser Homeserver-URL schreibt, wird dann mit dem
 Mitglied verknüpft, dessen Anmeldung über diesen Anbieter den Benutzernamen
 `ada` trug, ohne Link und ohne Direktnachricht. Einem Bot, der auf einen anderen
 Homeserver zeigt, wird nicht geglaubt, wer von `example.org` schreibt, was
-dieser Homeserver auch über sich sagt. Verknüpft werden nur Konten, die sich
-über den Anbieter anmelden, nie ein Passwortkonto; ob das Mitglied den Bot
-nutzen darf, entscheidet weiterhin seine Mitgliedschaft. Benutzernamen werden
-bei der Anmeldung erfasst, sobald die Einstellung gesetzt ist; wer sich seitdem
-nicht angemeldet hat, behält `link`, bis er es tut. Der Anbieter muss
-`preferred_username` senden, im ID-Token oder über UserInfo.
+dieser Homeserver auch über sich sagt.
 
-Ein Benutzername verknüpft ein Konto dauerhaft. Der Homeserver behält `@ada`
-bei dem, der sich als `ada` registriert hat, auch wenn der Anbieter ihn
-umbenennt oder den Namen jemand anderem gibt. Ein Name, den ein zweites Konto
-vorlegt oder den sein Inhaber nicht mehr verwendet, verknüpft deshalb niemanden
-mehr; die Person hinter `@ada` nutzt `link`.
+Verknüpft werden nur Konten, die sich über den Anbieter anmelden, nie ein
+Passwortkonto; ob das Mitglied den Bot nutzen darf, entscheidet weiterhin seine
+Mitgliedschaft. Benutzernamen werden bei der Anmeldung erfasst, sobald die
+Einstellung gesetzt ist; wer sich seitdem nicht angemeldet hat, behält `link`,
+bis er es tut. Der Anbieter muss `preferred_username` senden, im ID-Token oder
+über UserInfo. Ein Benutzername, der so, wie er gesendet wird, kein gültiger
+Localpart ist - `Ada`, ` ada` -, wird als kein Name erfasst. Ein Mitglied mit
+eigenem zweiten Faktor und jedes Mitglied einer Bereitstellung, die einen
+verlangt, behält `link`: Die Anmeldung am Homeserver hat AgenticOS diesen Faktor
+nie gezeigt.
 
-Eine Trennung - `/unlink`, die
-Kontoeinstellungen, alles widerrufen - hält: Das Konto wird erst wieder
-verknüpft, wenn sein Inhaber es selbst tut. Jede so hergestellte Verknüpfung
-wird als `channel_identity_vouched` protokolliert. Konten auf diesem Server, die
+!!! warning "Nur einschalten, wo Benutzernamen dauerhaft sind"
+
+    Ein Benutzername gehört dem ersten Konto, das ihn hier vorlegt, und die
+    Verknüpfung nimmt an, dass das die Person ist, der der Homeserver denselben
+    Localpart gab. Das gilt nur, solange der Anbieter einen Benutzernamen nie an
+    eine zweite Person vergibt, niemanden den eigenen ändern lässt und dem Matrix
+    Authentication Service denselben `preferred_username` sendet wie AgenticOS.
+    Ein Name, den der Anbieter umbenannt oder neu vergeben hat, bevor die
+    Einstellung gesetzt war oder bevor sein erster Inhaber sich hier wieder
+    anmeldet, kann `@ada` mit dem falschen Mitglied verknüpfen.
+
+    Legt ein zweites Konto einen Namen vor oder verwendet sein Inhaber ihn nicht
+    mehr, verknüpft der Name niemanden mehr, und jede Verknüpfung, die er
+    hergestellt hat, wird aufgehoben; die Person hinter `@ada` nutzt `link`. Die
+    Administratoren des Homeservers können jedes Konto darauf anlegen oder sich
+    als es anmelden und so als jedes Mitglied mit erfasstem Benutzernamen
+    handeln, nicht nur als die, die Matrix verknüpft haben.
+
+Eine Trennung - `/unlink`, die Kontoeinstellungen, alles widerrufen - hält: Das
+Konto wird erst wieder verknüpft, wenn sein Inhaber es selbst tut, auch über
+einen Bot, der auf eine andere Homeserver-URL umgezogen ist. Jede so
+hergestellte Verknüpfung wird als `channel_identity_vouched` protokolliert, jede
+aufgehobene als `channel_identity_vouch_revoked`. Konten auf diesem Server, die
 nicht der Anbieter angelegt hat - ein mit `mas-cli` ausgestellter Bot, ein
 Appservice-Nutzer, die Puppets einer Bridge -, werden ebenfalls über ihren
 Localpart vertraut; kein Benutzername beim Anbieter darf daher einem von ihnen

@@ -336,10 +336,11 @@ class TestLinkingWhoTheDirectoryVouchesFor:
     @pytest.mark.parametrize(
         ("user", "linked"),
         [
-            (MagicMock(is_active=True, oauth_provider="oidc"), True),
-            (MagicMock(is_active=True, oauth_provider=None), False),
-            (MagicMock(is_active=True, oauth_provider="google"), False),
-            (MagicMock(is_active=False, oauth_provider="oidc"), False),
+            (MagicMock(is_active=True, oauth_provider="oidc", totp_secret=None), True),
+            (MagicMock(is_active=True, oauth_provider=None, totp_secret=None), False),
+            (MagicMock(is_active=True, oauth_provider="google", totp_secret=None), False),
+            (MagicMock(is_active=False, oauth_provider="oidc", totp_secret=None), False),
+            (MagicMock(is_active=True, oauth_provider="oidc", totp_secret="sealed"), False),
             (None, False),
         ],
     )
@@ -352,8 +353,13 @@ class TestLinkingWhoTheDirectoryVouchesFor:
                 "app.services.channel_link.user_repo.get_by_email", new=AsyncMock(return_value=user)
             ),
             patch(
-                "app.services.channel_link.channel_identity_repo.update", new=AsyncMock()
+                "app.services.channel_link.channel_identity_repo.link_vouched",
+                new=AsyncMock(return_value=True),
             ) as update,
+            patch(
+                "app.services.channel_link.deployment_requires_mfa",
+                new=AsyncMock(return_value=False),
+            ),
             patch(
                 "app.services.channel_link.message_rating_repo.adopt_channel_ratings",
                 new=AsyncMock(),
@@ -371,6 +377,10 @@ class TestLinkingWhoTheDirectoryVouchesFor:
         with (
             patch("app.services.channels.router.get_adapter", return_value=adapter),
             patch("app.services.channels.router.unseal_bot_token", return_value="token"),
+            patch(
+                "app.services.channels.router.channel_identity_repo.declined_anywhere",
+                new=AsyncMock(return_value=False),
+            ),
             patch.object(ChannelLinkService, "link_vouched", new=AsyncMock()) as link,
         ):
             await ChannelMessageRouter()._link_vouched(

@@ -1,5 +1,5 @@
 ---
-source_sha: "19d487cedb45"
+source_sha: "5ba966604620"
 ---
 
 # Seguridad { #security }
@@ -142,6 +142,7 @@ agent del que depende el equipo.
 | `agent_workspaces` (`scope = user`) | **Purgado explícitamente** | No | `owner_ref` es texto por la misma razón que `owner_key`, así que ninguna cascada lo sigue, y un workspace respaldado por estado guarda los propios ficheros |
 | `organization_members` | Cascada | A qué organizaciones pertenece, como qué y desde cuándo | Una fila que la nombra directamente y que un administrador ya ve |
 | `channel_identities` | **Purgado explícitamente** | Sí | `SET NULL` dejaba la fila con un id de Slack, un nombre de usuario y un nombre visible de alguien que ya no está, vinculada a nadie |
+| `oidc_usernames` | `SET NULL` — el nombre de usuario se conserva, sin cuenta | El nombre de usuario que tiene la cuenta | Un homeserver mantiene `@ada` con quien se registró como `ada`, así que un nombre liberado por un borrado vincularía a esa cuenta de Matrix la siguiente cuenta que el proveedor llame `ada`. Solo se registra mientras `MATRIX_OIDC_HOMESERVERS` esté definido |
 | `agent_runs` | `SET NULL` — se conservan | Runs que iniciaron y lo que costó cada uno | El gasto es el registro de la organización; un run anónimo sigue contando para el mes |
 | `agents`, `knowledge_bases`, `skills`, `contexts`, `agent_triggers`, `agent_environments`, `agent_exposures`, `service_connections` | `SET NULL` — se conservan | No | Creados *para la organización*. Quitarlos se llevaría el trabajo del equipo con la persona |
 | `organization_secrets` | `SET NULL`, y un secreto privado asciende a la organización | No | Una credencial sobre la que corre la organización. El ascenso es lo que impide que un secreto sin dueño bloquee el borrado |
@@ -153,6 +154,11 @@ agent del que depende el equipo.
 !!! warning "Lo que el borrado no alcanza — y lo dice la documentación, no el despliegue al descubrirlo"
 
     **Recuerdos en una integración de mem0 eliminada.** Un despliegue que usaba mem0 (eliminado en #2090) puede conservar esos recuerdos en el servicio externo. La actualización se detiene si quedan vínculos antiguos y conserva endpoints y asignaciones de credenciales hasta que el operador verifique el borrado externo y retire explícitamente los vínculos. No borra credenciales del vault ni borra/importa datos remotos. Olvidar a una persona o vaciar un agente aquí ya no alcanza ese servicio. Revisa claves del vault sin uso, revoca las credenciales retiradas del proveedor y trata los recuerdos externos por separado. Consulta la [lista de actualización](deploy.md#native-memory-upgrade).
+
+    **Los nombres de usuario del proveedor de identidad.** Con
+    `MATRIX_OIDC_HOMESERVERS` definido, el nombre de usuario de una persona
+    borrada queda en `oidc_usernames`, sin cuenta, para que nunca vincule a otra
+    persona con su cuenta de Matrix.
 
     **Las copias de seguridad.** Un borrado quita filas de la base de datos viva.
     El calendario de copias que ejecute un despliegue las conserva hasta su

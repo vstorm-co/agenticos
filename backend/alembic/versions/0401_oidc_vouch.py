@@ -9,9 +9,15 @@ name links nobody again. `ON DELETE SET NULL` for the same reason: a deleted
 account's Matrix account still exists.
 
 `channel_identities.vouch_declined` marks an account its owner unlinked, so the
-next message does not link it again behind their back.
+next message does not link it again behind their back. Backfilled for every
+identity unlinked before this migration: one with no account and an
+`updated_at` was linked once - every update of an identity sets `user_id` - and
+an unlink made then must hold too. One never linked has no `updated_at`.
 
-No backfill: names arrive as people sign in. Downgrade drops both.
+`channel_identities.vouched_username` names the username a vouch linked an
+identity by, so the link can be undone when that name comes to name nobody.
+
+Names are not backfilled: they arrive as people sign in. Downgrade drops all three.
 """
 
 from collections.abc import Sequence
@@ -46,8 +52,24 @@ def upgrade() -> None:
         "channel_identities",
         sa.Column("vouch_declined", sa.Boolean(), server_default=sa.false(), nullable=False),
     )
+    op.execute(
+        "UPDATE channel_identities SET vouch_declined = true "
+        "WHERE user_id IS NULL AND updated_at IS NOT NULL"
+    )
+    op.add_column(
+        "channel_identities",
+        sa.Column("vouched_username", sa.String(length=255), nullable=True),
+    )
+    op.create_index(
+        op.f("channel_identities_vouched_username_idx"),
+        "channel_identities",
+        ["vouched_username"],
+        unique=False,
+    )
 
 
 def downgrade() -> None:
+    op.drop_index(op.f("channel_identities_vouched_username_idx"), table_name="channel_identities")
+    op.drop_column("channel_identities", "vouched_username")
     op.drop_column("channel_identities", "vouch_declined")
     op.drop_table("oidc_usernames")

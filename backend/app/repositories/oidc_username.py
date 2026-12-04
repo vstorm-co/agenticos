@@ -15,7 +15,7 @@ from app.db.models.oidc_username import OidcUsername
 from app.db.models.user import User
 
 
-async def holder(db: AsyncSession, username: str) -> User | None:
+async def holder(db: AsyncSession, *, username: str) -> User | None:
     """The one account `username` names, or None where it names nobody."""
     result = await db.execute(
         select(User)
@@ -25,13 +25,13 @@ async def holder(db: AsyncSession, username: str) -> User | None:
     return result.scalar_one_or_none()
 
 
-async def current_of(db: AsyncSession, user_id: UUID) -> str | None:
+async def current_of(db: AsyncSession, *, user_id: UUID) -> str | None:
     """The username this account holds now, or None."""
     result = await db.execute(select(OidcUsername.username).where(OidcUsername.user_id == user_id))
     return result.scalar_one_or_none()
 
 
-async def retire_others(db: AsyncSession, user_id: UUID, *, keep: str | None) -> None:
+async def retire_others(db: AsyncSession, *, user_id: UUID, keep: str | None) -> None:
     """Empty every row this account holds except `keep`: a name it stopped using links nobody."""
     stmt = update(OidcUsername).where(OidcUsername.user_id == user_id)
     if keep is not None:
@@ -39,17 +39,23 @@ async def retire_others(db: AsyncSession, user_id: UUID, *, keep: str | None) ->
     await db.execute(stmt.values(user_id=None, updated_at=func.now()))
 
 
-async def claim(db: AsyncSession, user_id: UUID, username: str) -> None:
+async def claim(db: AsyncSession, *, user_id: UUID, username: str) -> bool:
     """Bind a name nobody had to this account; empty it where somebody else had it.
 
     A row that already names this account is left alone, and an emptied row
     stays empty - a name that ever named two accounts never links again.
+
+    Returns:
+        Whether this account holds the name afterwards.
     """
     stmt = pg_insert(OidcUsername).values(username=username, user_id=user_id)
-    await db.execute(
+    result = await db.execute(
         stmt.on_conflict_do_update(
             index_elements=[OidcUsername.username],
             set_={"user_id": None, "updated_at": func.now()},
             where=OidcUsername.user_id.is_distinct_from(stmt.excluded.user_id),
-        )
+        ).returning(OidcUsername.user_id)
     )
+    # No row back: the conflict's `WHERE` was false, so the row already named this account.
+    row = result.first()
+    return row is None or row.user_id == user_id

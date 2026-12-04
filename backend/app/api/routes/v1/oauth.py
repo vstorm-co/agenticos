@@ -212,7 +212,7 @@ async def provider_callback(
         mfa_subject = verify_authentication_context(
             token, required_authentication_contexts(provider)
         )
-        claims = await claims_for(client, token)
+        claims = await claims_for(client, token, provider=provider)
         identity = verified_identity(claims)
 
         if identity is None:

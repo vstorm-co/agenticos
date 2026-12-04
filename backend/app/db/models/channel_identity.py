@@ -41,6 +41,11 @@ class ChannelIdentity(Base, TimestampMixin):
     """Its owner unlinked it, so a platform's vouch does not link it again (#3736).
 
     Cleared when they link it themselves."""
+    vouched_username: Mapped[str | None] = mapped_column(String(255), nullable=True, index=True)
+    """The provider username a vouch linked it by, while that link stands (#3736).
+
+    Gone with any other change of `user_id`. When the name comes to name nobody,
+    the links made by it are undone (`channel_identity.unlink_vouched_by`)."""
     authorization_generation: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         nullable=False,

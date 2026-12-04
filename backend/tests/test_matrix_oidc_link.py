@@ -27,6 +27,7 @@ from app.api.deps import get_redis
 from app.api.routes.v1._oauth_claims import claims_for
 from app.core import oauth as oauth_module
 from app.core.config import Settings, settings
+from app.core.matrix_ids import is_localpart, split_user_id
 from app.core.oauth import sign_in_client, username_claim
 from app.main import app
 from app.repositories import oidc_username_repo
@@ -37,7 +38,6 @@ from app.services.channels import router as router_module
 from app.services.channels.base import IncomingMessage
 from app.services.channels.exceptions import ChannelNotConfigured
 from app.services.channels.matrix import MatrixAdapter
-from app.services.channels.matrix_protocol import is_localpart, split_user_id
 from app.services.channels.router import ChannelMessageRouter
 from app.services.directory import DirectorySyncService
 from app.services.user import OAuthAccount, UserService
@@ -114,9 +114,9 @@ class TestTheSetting:
     ) -> Settings:
         return Settings(MATRIX_OIDC_HOMESERVERS=homeservers, OIDC_ISSUER=issuer)
 
-    def test_server_names_are_case_folded(self) -> None:
-        loaded = self._settings({" Example.ORG ": " https://matrix.example.org/ "})
-        assert loaded.MATRIX_OIDC_HOMESERVERS == {"example.org": "https://matrix.example.org/"}
+    def test_server_names_are_case_folded_and_urls_canonical(self) -> None:
+        loaded = self._settings({" Example.ORG ": " https://Matrix.example.org/ "})
+        assert loaded.MATRIX_OIDC_HOMESERVERS == {"example.org": "https://matrix.example.org"}
 
     @pytest.mark.parametrize(
         "homeservers",
@@ -126,11 +126,16 @@ class TestTheSetting:
             {"192.0.2.1": HOMESERVER},
             {"example.org": "matrix.example.org"},
             {"example.org": "ftp://matrix.example.org"},
+            {"example.org": "https://user:secret@matrix.example.org"},
+            {"example.org": "https://matrix.example.org/?x=1"},
+            {"example.org": "https://matrix.example.org/#f"},
         ],
     )
     def test_a_name_or_url_that_could_never_match_is_refused(
         self, homeservers: dict[str, str]
     ) -> None:
+        """Refused at start-up with the rules the vouch reads the URL by, rather
+        than failing every message from that server once it runs."""
         with pytest.raises(ValidationError, match="MATRIX_OIDC_HOMESERVERS"):
             self._settings(homeservers)
 
@@ -208,14 +213,15 @@ class TestTheUsernameClaim:
     @pytest.mark.parametrize(
         ("claims", "username"),
         [
-            ({"preferred_username": " Ada "}, "ada"),
-            ({"preferred_username": "  "}, None),
+            ({"preferred_username": "ada"}, "ada"),
+            ({"preferred_username": " Ada "}, " Ada "),
+            ({"preferred_username": ""}, None),
             ({"preferred_username": 7}, None),
             ({}, None),
             (None, None),
         ],
     )
-    def test_the_claim_is_folded_and_a_missing_one_says_nothing(
+    def test_the_claim_is_taken_as_sent_and_a_missing_one_says_nothing(
         self, maps_example: None, claims: dict[str, Any] | None, username: str | None
     ) -> None:
         assert username_claim(claims) == username
@@ -231,44 +237,121 @@ class TestTheClaimsSource:
         self, maps_example: None
     ) -> None:
         client = MagicMock(userinfo=AsyncMock(return_value={"preferred_username": "ada"}))
-        claims = await claims_for(client, {"userinfo": dict(self._ID_TOKEN)})
+        claims = await claims_for(client, {"userinfo": dict(self._ID_TOKEN)}, provider="oidc")
         assert claims is not None and claims["preferred_username"] == "ada"
+
+    @pytest.mark.parametrize("groups_claim", ["", "groups"])
+    async def test_a_google_sign_in_never_asks_userinfo_for_what_only_oidc_is_read_for(
+        self, maps_example: None, monkeypatch: pytest.MonkeyPatch, groups_claim: str
+    ) -> None:
+        """Google names no homeserver account and no directory group, so neither
+        claim is worth a round trip there - nor a failed one worth a refusal."""
+        monkeypatch.setattr(settings, "OIDC_GROUPS_CLAIM", groups_claim)
+        client = MagicMock(userinfo=AsyncMock(side_effect=httpx.ConnectError("down")))
+        claims = await claims_for(client, {"userinfo": dict(self._ID_TOKEN)}, provider="google")
+        assert claims == self._ID_TOKEN
+        client.userinfo.assert_not_awaited()
 
     async def test_userinfo_is_not_asked_for_a_username_nobody_reads(self) -> None:
         client = MagicMock(userinfo=AsyncMock())
-        assert await claims_for(client, {"userinfo": dict(self._ID_TOKEN)}) == self._ID_TOKEN
+        assert (
+            await claims_for(client, {"userinfo": dict(self._ID_TOKEN)}, provider="oidc")
+            == self._ID_TOKEN
+        )
         client.userinfo.assert_not_awaited()
 
 
 class TestLinkingByUsername:
+    def _links(
+        self, monkeypatch: pytest.MonkeyPatch, user: Any, *, mfa_required: bool = False
+    ) -> tuple[AsyncMock, AsyncMock, AsyncMock]:
+        lookup = AsyncMock(return_value=user)
+        link, adopted = AsyncMock(return_value=True), AsyncMock()
+        monkeypatch.setattr(channel_link.oidc_username_repo, "holder", lookup)
+        monkeypatch.setattr(channel_link.channel_identity_repo, "link_vouched", link)
+        monkeypatch.setattr(channel_link.message_rating_repo, "adopt_channel_ratings", adopted)
+        monkeypatch.setattr(
+            channel_link, "deployment_requires_mfa", AsyncMock(return_value=mfa_required)
+        )
+        return lookup, link, adopted
+
     @pytest.mark.security
     @pytest.mark.parametrize(
         ("user", "linked"),
         [
-            (MagicMock(is_active=True, oauth_provider="oidc"), True),
-            (MagicMock(is_active=True, oauth_provider=None), False),
-            (MagicMock(is_active=True, oauth_provider="google"), False),
-            (MagicMock(is_active=False, oauth_provider="oidc"), False),
+            (
+                SimpleNamespace(
+                    id=uuid4(), is_active=True, oauth_provider="oidc", totp_secret=None
+                ),
+                True,
+            ),
+            (
+                SimpleNamespace(id=uuid4(), is_active=True, oauth_provider=None, totp_secret=None),
+                False,
+            ),
+            (
+                SimpleNamespace(
+                    id=uuid4(), is_active=True, oauth_provider="google", totp_secret=None
+                ),
+                False,
+            ),
+            (
+                SimpleNamespace(
+                    id=uuid4(), is_active=False, oauth_provider="oidc", totp_secret=None
+                ),
+                False,
+            ),
             (None, False),
         ],
     )
     async def test_only_an_active_account_that_signs_in_through_the_provider_is_linked(
-        self, monkeypatch: pytest.MonkeyPatch, user: MagicMock | None, linked: bool
+        self, monkeypatch: pytest.MonkeyPatch, user: SimpleNamespace | None, linked: bool
     ) -> None:
-        lookup = AsyncMock(return_value=user)
-        update, adopted = AsyncMock(), AsyncMock()
-        monkeypatch.setattr(channel_link.oidc_username_repo, "holder", lookup)
-        monkeypatch.setattr(channel_link.channel_identity_repo, "update", update)
-        monkeypatch.setattr(channel_link.message_rating_repo, "adopt_channel_ratings", adopted)
+        lookup, link, adopted = self._links(monkeypatch, user)
 
         identity = MagicMock(user_id=None)
         assert (
-            await ChannelLinkService(MagicMock()).link_vouched_username(identity, "Alice") is linked
+            await ChannelLinkService(MagicMock()).link_vouched_username(identity, "alice") is linked
         )
-        assert lookup.await_args.args[1] == "alice"
-        assert update.await_count == adopted.await_count == int(linked)
+        assert lookup.await_args.kwargs == {"username": "alice"}
+        assert link.await_count == adopted.await_count == int(linked)
         if linked:
-            assert update.await_args.kwargs["update_data"] == {"user_id": user.id}
+            assert link.await_args.kwargs == {
+                "identity": identity,
+                "user_id": user.id,
+                "vouched_username": "alice",
+            }
+
+    @pytest.mark.security
+    @pytest.mark.parametrize(("totp_secret", "mfa_required"), [("sealed", False), (None, True)])
+    async def test_an_account_with_a_second_factor_to_prove_is_left_to_the_link_flow(
+        self, monkeypatch: pytest.MonkeyPatch, totp_secret: str | None, mfa_required: bool
+    ) -> None:
+        """The manual link is confirmed from a session that passed the factor; the
+        homeserver's sign-in never showed it to AgenticOS."""
+        user = SimpleNamespace(
+            id=uuid4(), is_active=True, oauth_provider="oidc", totp_secret=totp_secret
+        )
+        _, link, _ = self._links(monkeypatch, user, mfa_required=mfa_required)
+
+        identity = MagicMock(user_id=None)
+        assert (
+            await ChannelLinkService(MagicMock()).link_vouched_username(identity, "alice") is False
+        )
+        link.assert_not_awaited()
+
+    async def test_a_sender_another_message_linked_first_is_not_linked_again(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        user = SimpleNamespace(id=uuid4(), is_active=True, oauth_provider="oidc", totp_secret=None)
+        _, link, adopted = self._links(monkeypatch, user)
+        link.return_value = False
+
+        identity = MagicMock(user_id=None)
+        assert (
+            await ChannelLinkService(MagicMock()).link_vouched_username(identity, "alice") is False
+        )
+        adopted.assert_not_awaited()
 
     @pytest.mark.security
     async def test_unlinking_declines_the_vouch(self, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -282,9 +365,16 @@ class TestLinkingByUsername:
 
 
 class TestTheRouter:
-    def _route(self, monkeypatch: pytest.MonkeyPatch, adapter: Any) -> tuple[AsyncMock, AsyncMock]:
+    def _route(
+        self, monkeypatch: pytest.MonkeyPatch, adapter: Any, *, declined_elsewhere: bool = False
+    ) -> tuple[AsyncMock, AsyncMock]:
         by_email = AsyncMock(return_value=True)
         by_username = AsyncMock(return_value=True)
+        monkeypatch.setattr(
+            router_module.channel_identity_repo,
+            "declined_anywhere",
+            AsyncMock(return_value=declined_elsewhere),
+        )
         monkeypatch.setattr(router_module, "get_adapter", lambda _platform: adapter)
         monkeypatch.setattr(router_module, "unseal_bot_token", lambda _bot: "tok")
         monkeypatch.setattr(ChannelLinkService, "link_vouched", by_email)
@@ -341,6 +431,21 @@ class TestTheRouter:
         assert record.by == "username"
         assert {"bot_id", "organization_id", "identity_id", "user_id"} <= vars(record).keys()
 
+    @pytest.mark.security
+    async def test_an_account_unlinked_under_another_homeserver_url_is_not_vouched(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """A bot moved to a new homeserver URL starts a fresh identity row; the
+        owner's unlink made under the old one still holds."""
+        adapter = MagicMock(
+            vouched_email=AsyncMock(return_value=None),
+            vouched_username=AsyncMock(return_value="alice"),
+        )
+        by_email, by_username = self._route(monkeypatch, adapter, declined_elsewhere=True)
+        await self._link()
+        by_email.assert_not_awaited()
+        by_username.assert_not_awaited()
+
     @pytest.mark.parametrize(
         "answer",
         [None, httpx.ConnectError("down"), ChannelNotConfigured(message="no homeserver")],
@@ -382,31 +487,20 @@ class TestTheRouter:
 
 
 class TestRecordingTheUsername:
-    async def test_a_name_is_claimed_and_any_other_this_account_held_retired(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        retire, claim = AsyncMock(), AsyncMock()
-        monkeypatch.setattr(oidc_username_repo, "retire_others", retire)
-        monkeypatch.setattr(oidc_username_repo, "claim", claim)
-        user = SimpleNamespace(id=uuid4())
-
-        await UserService(MagicMock()).record_oidc_username(user, "alice")
-
-        assert retire.await_args.args[1] == user.id
-        assert retire.await_args.kwargs == {"keep": "alice"}
-        assert claim.await_args.args[1:] == (user.id, "alice")
-
     @pytest.mark.security
-    async def test_a_name_that_cannot_be_a_localpart_is_no_name(
-        self, monkeypatch: pytest.MonkeyPatch
+    @pytest.mark.parametrize("sent", ["a" * 256, "Ada", " ada", "ada\n", "\u212aate"])
+    async def test_a_name_that_is_not_a_localpart_as_sent_is_no_name(
+        self, monkeypatch: pytest.MonkeyPatch, sent: str
     ) -> None:
+        """Not folded into one: the homeserver refuses `Ada` rather than making
+        it `@ada`, and the Kelvin sign lower-cases to an ASCII `k`."""
         retire, claim = AsyncMock(), AsyncMock()
         monkeypatch.setattr(oidc_username_repo, "retire_others", retire)
         monkeypatch.setattr(oidc_username_repo, "claim", claim)
 
-        await UserService(MagicMock()).record_oidc_username(SimpleNamespace(id=uuid4()), "a" * 256)
+        await UserService(MagicMock()).record_oidc_username(SimpleNamespace(id=uuid4()), sent)
 
-        assert retire.await_args.kwargs == {"keep": None}
+        assert retire.await_args.kwargs["keep"] is None
         claim.assert_not_awaited()
 
 
@@ -479,7 +573,7 @@ class TestTheSignIn:
         response, record, user, order = await self._sign_in(client, monkeypatch, "oidc")
 
         assert "code" in parse_qs(urlparse(response.headers["location"]).query)
-        assert record.await_args.args == (user, "ada")
+        assert record.await_args.args == (user, "Ada")
         assert order == ["username", "groups"]
 
     async def test_nothing_is_recorded_while_matrix_does_not_link_by_username(

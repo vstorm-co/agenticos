@@ -16,9 +16,11 @@ from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
+from app.db.models.channel_identity import ChannelIdentity
 from app.db.models.oidc_username import OidcUsername
 from app.db.models.user import User
-from app.repositories import oidc_username_repo
+from app.repositories import channel_identity_repo, oidc_username_repo
+from app.services.channel_link import ChannelLinkService
 from app.services.user import UserService
 
 pytestmark = pytest.mark.anyio
@@ -38,8 +40,19 @@ async def _user(db: AsyncSession) -> User:
 
 
 async def _holder(db: AsyncSession, name: str) -> uuid.UUID | None:
-    user = await oidc_username_repo.holder(db, name)
+    user = await oidc_username_repo.holder(db, username=name)
     return user.id if user is not None else None
+
+
+async def _matrix_identity(
+    db: AsyncSession, localpart: str = "ada", *, server_url: str = "https://matrix.example.org"
+) -> ChannelIdentity:
+    identity = ChannelIdentity(
+        platform="matrix", platform_user_id=f"@{localpart}:example.org", server_url=server_url
+    )
+    db.add(identity)
+    await db.flush()
+    return identity
 
 
 async def test_the_first_account_to_present_a_name_holds_it(db: AsyncSession) -> None:
@@ -49,7 +62,7 @@ async def test_the_first_account_to_present_a_name_holds_it(db: AsyncSession) ->
     await UserService(db).record_oidc_username(ada, "ada")
 
     assert await _holder(db, "ada") == ada.id
-    assert await oidc_username_repo.current_of(db, ada.id) == "ada"
+    assert await oidc_username_repo.current_of(db, user_id=ada.id) == "ada"
 
 
 @pytest.mark.security
@@ -95,13 +108,14 @@ async def test_a_deleted_holder_does_not_free_the_name(db: AsyncSession) -> None
     assert row is not None and row.user_id is None
 
 
+@pytest.mark.security
 async def test_a_name_that_cannot_be_a_localpart_is_recorded_as_none(db: AsyncSession) -> None:
     ada = await _user(db)
     await UserService(db).record_oidc_username(ada, "ada")
 
     await UserService(db).record_oidc_username(ada, "ada lovelace")
 
-    assert await oidc_username_repo.current_of(db, ada.id) is None
+    assert await oidc_username_repo.current_of(db, user_id=ada.id) is None
     assert await _holder(db, "ada") is None
 
 
@@ -115,6 +129,7 @@ async def test_one_account_cannot_hold_two_names(db: AsyncSession) -> None:
         await db.flush()
 
 
+@pytest.mark.security
 async def test_two_sign_ins_racing_for_one_name_both_succeed_and_neither_holds_it(
     engine: AsyncEngine,
 ) -> None:
@@ -136,3 +151,104 @@ async def test_two_sign_ins_racing_for_one_name_both_succeed_and_neither_holds_i
 
     async with sessions() as check:
         assert await _holder(check, "ada") is None
+
+
+@pytest.mark.security
+async def test_a_name_that_comes_to_name_nobody_undoes_the_links_made_by_it(
+    db: AsyncSession,
+) -> None:
+    """The first account to present `ada` here need not be the person the
+    homeserver gave `@ada`. When a second account presents it, the link the
+    vouch made through it goes too: the sender uses `link` like anybody."""
+    first, second = await _user(db), await _user(db)
+    await UserService(db).record_oidc_username(first, "ada")
+    identity = await _matrix_identity(db)
+    assert await ChannelLinkService(db).link_vouched_username(identity, "ada") is True
+    assert identity.user_id == first.id and identity.vouched_username == "ada"
+    linked_generation = identity.authorization_generation
+
+    await UserService(db).record_oidc_username(second, "ada")
+
+    await db.refresh(identity)
+    assert identity.user_id is None and identity.vouched_username is None
+    assert identity.authorization_generation != linked_generation
+    assert identity.vouch_declined is False
+
+
+async def test_a_renamed_holder_keeps_the_link_its_old_name_made(db: AsyncSession) -> None:
+    """The homeserver kept `@ada` with them, so the link still names the right
+    person; the old name only stops linking anybody new."""
+    renamed = await _user(db)
+    await UserService(db).record_oidc_username(renamed, "ada")
+    identity = await _matrix_identity(db)
+    await ChannelLinkService(db).link_vouched_username(identity, "ada")
+
+    await UserService(db).record_oidc_username(renamed, "ada.lovelace")
+
+    await db.refresh(identity)
+    assert identity.user_id == renamed.id
+
+
+async def test_a_link_its_owner_made_is_not_undone_with_the_name(db: AsyncSession) -> None:
+    """Linked by the person themselves, the identity no longer rests on the name."""
+    first, second = await _user(db), await _user(db)
+    await UserService(db).record_oidc_username(first, "ada")
+    identity = await _matrix_identity(db)
+    await ChannelLinkService(db).link_vouched_username(identity, "ada")
+    await channel_identity_repo.update(db, db_identity=identity, update_data={"user_id": first.id})
+    assert identity.vouched_username is None
+
+    await UserService(db).record_oidc_username(second, "ada")
+
+    await db.refresh(identity)
+    assert identity.user_id == first.id
+
+
+async def test_a_vouch_does_not_link_an_identity_already_linked(db: AsyncSession) -> None:
+    """Two first messages in two chats both read the sender unlinked; the second
+    must not link again and void what the first one issued."""
+    ada, other = await _user(db), await _user(db)
+    identity = await _matrix_identity(db)
+    assert await channel_identity_repo.link_vouched(
+        db, identity=identity, user_id=ada.id, vouched_username="ada"
+    )
+    generation = identity.authorization_generation
+
+    again = await channel_identity_repo.link_vouched(
+        db, identity=identity, user_id=other.id, vouched_username="ada"
+    )
+
+    assert again is False
+    assert identity.user_id == ada.id
+    assert identity.authorization_generation == generation
+
+
+@pytest.mark.security
+async def test_a_vouch_does_not_link_an_identity_its_owner_unlinked(db: AsyncSession) -> None:
+    ada = await _user(db)
+    identity = await _matrix_identity(db)
+    identity.vouch_declined = True
+    await db.flush()
+
+    assert not await channel_identity_repo.link_vouched(
+        db, identity=identity, user_id=ada.id, vouched_username="ada"
+    )
+    assert identity.user_id is None
+
+
+@pytest.mark.security
+async def test_an_unlink_holds_under_every_homeserver_url_of_the_account(
+    db: AsyncSession,
+) -> None:
+    """A bot moved to a new homeserver URL starts a fresh row for the sender."""
+    old = await _matrix_identity(db, server_url="https://old.example.org")
+    old.vouch_declined = True
+    await _matrix_identity(db, server_url="https://matrix.example.org")
+    await db.flush()
+
+    assert await channel_identity_repo.declined_anywhere(
+        db, platform="matrix", platform_user_id="@ada:example.org"
+    )
+    assert not await channel_identity_repo.declined_anywhere(
+        db, platform="matrix", platform_user_id="@bob:example.org"
+    )

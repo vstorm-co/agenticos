@@ -55,6 +55,7 @@ from app.agents.capabilities.channel_tools import (
 )
 from app.clients.redis import RedisClient
 from app.core.config import settings
+from app.core.matrix_ids import split_user_id
 from app.services.channels import connection_state, sms_prompts
 from app.services.channels.base import (
     REACTION_EMOJI,
@@ -97,7 +98,6 @@ from app.services.channels.matrix_protocol import (
     room_key,
     room_of,
     server_fingerprint,
-    split_user_id,
     text_content,
     with_latest_edit,
     without_mention,
@@ -685,7 +685,7 @@ class MatrixAdapter(ChannelAdapter):
         if sender is None or not api_base_url:
             return None
         named = settings.MATRIX_OIDC_HOMESERVERS.get(sender[1])
-        if named is None or canonical_matrix_server(named) != canonical_matrix_server(api_base_url):
+        if named is None or named != canonical_matrix_server(api_base_url):
             return None
         return sender[0]
 

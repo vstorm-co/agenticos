@@ -129,6 +129,7 @@ colleague's account must not delete the agent the team depends on.
 | `agent_workspaces` (`scope = user`) | **Purged explicitly** | No | `owner_ref` is a string for the same reason `owner_key` is, so no cascade follows it, and a state-backed workspace holds the files themselves |
 | `organization_members` | Cascade | Which organizations, as what, since when | A row naming them directly, already visible to an administrator |
 | `channel_identities` | **Purged explicitly** | Yes | `SET NULL` left the row holding a Slack id, a username and a display name about somebody who is gone, linked to nobody |
+| `oidc_usernames` | `SET NULL` — the username is retained, naming no account | The username the account holds | A homeserver keeps `@ada` with whoever registered as `ada`, so a name freed by a deletion would link the next account the provider calls `ada` to that Matrix account. Recorded only while `MATRIX_OIDC_HOMESERVERS` is set |
 | `agent_runs` | `SET NULL` — retained | Runs they started, and what each cost | Spend is the organization's record; an anonymous run still counts against the month |
 | `agents`, `knowledge_bases`, `skills`, `contexts`, `agent_triggers`, `agent_environments`, `agent_exposures`, `service_connections` | `SET NULL` — retained | No | Created *for the organization*. Removing them would take the team's work with the person |
 | `organization_secrets` | `SET NULL`, with a private secret promoted to the organization | No | A credential the organization runs on. The promotion is what keeps an ownerless private secret from blocking the deletion |
@@ -140,6 +141,10 @@ colleague's account must not delete the agent the team depends on.
 !!! warning "What erasure does not reach, and the docs say so rather than the deployment finding out"
 
     **Memories in a removed mem0 integration.** A deployment that used mem0 (removed in #2090) may retain those memories in the external service. The upgrade now refuses while legacy bindings remain, preserving endpoint and credential mappings until an operator verifies external erasure and explicitly removes the bindings. It neither deletes vault credentials nor erases/imports remote data. Forgetting a person or clearing an agent here no longer reaches that service. Review unused vault keys, revoke retired provider credentials and handle the external memories separately. See the [upgrade checklist](deploy.md#native-memory-upgrade).
+
+    **Identity provider usernames.** With `MATRIX_OIDC_HOMESERVERS` set, a
+    deleted person's provider username stays in `oidc_usernames`, naming no
+    account, so that it never links somebody else to their Matrix account.
 
     **Backups.** A deletion removes rows from the live database. Whatever backup
     schedule a deployment runs keeps them until it rolls over, and no

@@ -1,5 +1,5 @@
 ---
-source_sha: "9d787bc2926c"
+source_sha: "a9778464b74a"
 ---
 
 # Postawić agenta tam, gdzie ludzie już są { #putting-an-agent-where-people-already-are }
@@ -1623,7 +1623,9 @@ dzierżawy. Tam, gdzie to wdrożenie loguje ludzi przez Entra w tej samej dzier�
 niepołączone konto Teams zostaje połączone z członkiem, który loguje się adresem
 podanym przez listę członków Teams, bez klikania w link; wszędzie indziej działa
 przepływ łączenia jak na każdej platformie, a `require_link` decyduje tak jak tam.
-Konto odłączone przez właściciela pozostaje odłączone, dopóki sam go nie połączy.
+Konto odłączone przez właściciela pozostaje odłączone, dopóki sam go nie połączy,
+a członek z własnym drugim składnikiem albo we wdrożeniu, które go wymaga,
+łączy się przez przepływ linku.
 
 **Zatwierdzenia i pytania to karty Adaptive Card.** Naciśnięcie jest rozstrzygane
 jako członek, który nacisnął, a karta zostaje zastąpiona tym, co wybrano. Plik
@@ -1892,34 +1894,53 @@ Rozmowę z pokoju widzą w konsoli osoby, które nadal do niego należą.
 **Połączone bez `link`, gdy homeserver jest Twoim logowaniem.** Jeśli konta na
 homeserverze pochodzą wyłącznie od dostawcy tożsamości, przez którego loguje
 się AgenticOS - Matrix Authentication Service z wyłączonymi hasłami i
-rejestracją, z localpartem pobieranym z `preferred_username` przy
-`action: require` - przypisz jego nazwie serwera jego adres URL klienta w
+rejestracją, z localpartem pobieranym z `preferred_username` bez zmian, bez
+filtra w szablonie i przy `action: require` - przypisz jego nazwie serwera jego
+adres URL klienta w
 [`MATRIX_OIDC_HOMESERVERS`](configuration.md#single-sign-on-generic-oidc), np.
 `{"example.org": "https://matrix.example.org"}`. Nadawca `@ada:example.org`
 piszący do bota, którego adres homeservera jest właśnie tym, zostaje wtedy
 połączony z członkiem, którego logowanie przez tego dostawcę niosło nazwę
 użytkownika `ada`, bez linku i bez wiadomości prywatnej. Botowi wskazującemu
 inny homeserver nie wierzy się, kto pisze z `example.org`, cokolwiek ten
-homeserver mówi o sobie. Łączone są tylko konta logujące się przez dostawcę,
-nigdy konto z hasłem; o tym, czy członek może używać bota, nadal decyduje jego
-członkostwo. Nazwy użytkowników są zapisywane przy logowaniu od chwili
-włączenia ustawienia, więc kto nie logował się od tego czasu, zachowuje `link`,
-dopóki tego nie zrobi. Dostawca musi wysyłać `preferred_username`, w tokenie ID
-albo w UserInfo.
+homeserver mówi o sobie.
 
-Nazwa użytkownika łączy jedno konto na stałe. Homeserver zostawia `@ada` temu,
-kto zarejestrował się jako `ada`, nawet gdy dostawca zmieni mu nazwę albo da ją
-komuś innemu, więc nazwa, którą przedstawi drugie konto albo której jej
-posiadacz przestał używać, nie łączy już nikogo; osoba stojąca za `@ada` używa
-`link`.
+Łączone są tylko konta logujące się przez dostawcę, nigdy konto z hasłem; o tym,
+czy członek może używać bota, nadal decyduje jego członkostwo. Nazwy
+użytkowników są zapisywane przy logowaniu od chwili włączenia ustawienia, więc
+kto nie logował się od tego czasu, zachowuje `link`, dopóki tego nie zrobi.
+Dostawca musi wysyłać `preferred_username`, w tokenie ID albo w UserInfo. Nazwa
+użytkownika, która w wysłanej postaci nie jest poprawnym localpartem - `Ada`,
+` ada` - jest zapisywana jako brak nazwy. Członek z własnym drugim składnikiem i
+każdy członek wdrożenia, które go wymaga, zachowuje `link`: logowanie na
+homeserverze nigdy nie pokazało AgenticOS tego składnika.
 
-Odłączenie - `/unlink`, ustawienia konta, odwołanie wszystkiego - jest
-trwałe: konto nie zostanie ponownie połączone, dopóki właściciel sam tego nie
-zrobi. Każde takie połączenie jest zapisywane w logu jako
-`channel_identity_vouched`. Konta na tym serwerze, których nie utworzył
-dostawca - bot wydany przez `mas-cli`, użytkownik appservice, puppety mostka -
-też są uznawane po localparcie, więc żadna nazwa użytkownika u dostawcy nie
-może być taka sama jak jedno z nich.
+!!! warning "Włączaj tylko tam, gdzie nazwy użytkowników są stałe"
+
+    Nazwa użytkownika należy do pierwszego konta, które ją tu przedstawi, a
+    połączenie zakłada, że to osoba, której homeserver dał ten sam localpart. To
+    prawda tylko wtedy, gdy dostawca nigdy nie daje nazwy drugiej osobie, nie
+    pozwala nikomu zmienić własnej i wysyła do Matrix Authentication Service ten
+    sam `preferred_username` co do AgenticOS. Nazwa, którą dostawca zmienił lub
+    przydzielił ponownie przed włączeniem ustawienia albo zanim jej pierwszy
+    posiadacz znów się tu zaloguje, może połączyć `@ada` z niewłaściwym
+    członkiem.
+
+    Gdy nazwę przedstawi drugie konto albo jej posiadacz przestanie jej używać,
+    nazwa nie łączy już nikogo, a każde połączenie, które utworzyła, zostaje
+    cofnięte; osoba stojąca za `@ada` używa `link`. Administratorzy homeservera
+    mogą utworzyć na nim dowolne konto albo zalogować się jako ono, więc mogą
+    działać jako każdy członek z zapisaną nazwą użytkownika, nie tylko jako ci,
+    którzy połączyli Matrix.
+
+Odłączenie - `/unlink`, ustawienia konta, odwołanie wszystkiego - jest trwałe:
+konto nie zostanie ponownie połączone, dopóki właściciel sam tego nie zrobi,
+także przez bota przeniesionego na inny adres homeservera. Każde takie
+połączenie jest zapisywane w logu jako `channel_identity_vouched`, a każde
+cofnięte jako `channel_identity_vouch_revoked`. Konta na tym serwerze, których
+nie utworzył dostawca - bot wydany przez `mas-cli`, użytkownik appservice,
+puppety mostka - też są uznawane po localparcie, więc żadna nazwa użytkownika u
+dostawcy nie może być taka sama jak jedno z nich.
 
 ## Bot, który nie może wystartować, zatrzymuje się, zamiast ponawiać { #a-bot-that-cannot-start-stops-rather-than-retrying }
 

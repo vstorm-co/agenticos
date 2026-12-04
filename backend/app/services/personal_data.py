@@ -369,7 +369,7 @@ class PersonalDataService:
         profile["id"] = str(user.id)
         # The identity provider's username, which links their Matrix account
         # (#3736): held about them, so theirs to see.
-        profile["oidc_username"] = await oidc_username_repo.current_of(self.db, user_id)
+        profile["oidc_username"] = await oidc_username_repo.current_of(self.db, user_id=user_id)
         ratings = await personal_data_repo.ratings_of(self.db, user_id)
         if content_mfa.required:
             provenance = await personal_data_repo.organizations_for_messages(

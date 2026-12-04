@@ -2,7 +2,6 @@
 # ruff: noqa: I001 - Imports structured for Jinja2 template conditionals
 
 import ipaddress
-import re
 from decimal import Decimal
 from pathlib import Path
 from typing import Literal
@@ -13,6 +12,7 @@ from pydantic import Field, computed_field, field_validator, model_validator, Va
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.core.currency import CurrencyCode, CurrencySettings
+from app.core.matrix_ids import canonical_matrix_server, server_name
 from app.core.map_tiles import MapTiles, resolve as resolve_map_tiles
 from app.core.sanitize import (
     PrivateAllowlist,
@@ -37,20 +37,6 @@ def _reaches_host(listed: PrivateAllowlist, host: str, *, suffix_reaches: bool) 
     if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped:
         address = address.ipv4_mapped
     return any(address in network for network in listed.networks)
-
-
-_MATRIX_SERVER_NAME = re.compile(r"(?P<host>[a-z0-9.\-]+)(?::\d{1,5})?")
-"""The server part of a Matrix user id, as `matrix_protocol.split_user_id` reads it.
-
-Spelled again here because the settings cannot import the channels package."""
-
-
-def _is_ip_literal(host: str) -> bool:
-    try:
-        ipaddress.ip_address(host)
-    except ValueError:
-        return False
-    return True
 
 
 def find_env_file() -> Path | None:
@@ -609,12 +595,14 @@ class Settings(BaseSettings):
     OIDC_GROUPS_CLAIM: str = ""
     # Matrix homeservers whose accounts are made only by this deployment's OIDC
     # sign-in (#3736): the Matrix Authentication Service with passwords and
-    # registration off, the localpart imported from `preferred_username` with
-    # `action: require`. A JSON object from each server name to the homeserver's
-    # client URL, `{"example.org": "https://matrix.example.org"}`. A sender
+    # registration off, the localpart imported from `preferred_username` as sent,
+    # with `action: require`. A JSON object from each server name to the
+    # homeserver's client URL, `{"example.org": "https://matrix.example.org"}`. A sender
     # `@alice:example.org` reaching a bot whose homeserver URL is that one is
     # linked to the member who signed in here as `alice`; a bot pointed anywhere
-    # else is not believed about who sends from `example.org`. Accounts on that
+    # else is not believed about who sends from `example.org`. A username belongs
+    # to the first account presenting it here, so only for a provider that never
+    # reuses a username or lets people change their own. Accounts on that
     # server the provider did not make - a `mas-cli` bot, an appservice user, a
     # bridge's puppets - are trusted by localpart too, so no provider username
     # may equal one of them. Empty, the default, links nobody this way and does
@@ -624,27 +612,27 @@ class Settings(BaseSettings):
     @field_validator("MATRIX_OIDC_HOMESERVERS")
     @classmethod
     def validate_matrix_oidc_homeservers(cls, v: dict[str, str]) -> dict[str, str]:
-        """Server names case-folded; refuse one that is not a host name, or a URL that is not HTTP(S).
+        """Server names case-folded and URLs canonical; refuse a name or URL the vouch cannot use.
 
-        A name written as a URL or a user id would otherwise never match anybody,
-        silently.
+        Read with the same rules the vouch applies (`app.core.matrix_ids`): a
+        name written as a URL or a user id, or a URL with credentials, a query
+        or a fragment, would otherwise start fine and match nobody, silently.
         """
         homeservers: dict[str, str] = {}
         for name, url in v.items():
-            folded = name.strip().lower()
-            match = _MATRIX_SERVER_NAME.fullmatch(folded)
-            if match is None or _is_ip_literal(match["host"]):
+            folded = server_name(name.strip())
+            if folded is None:
                 raise ValueError(
                     f"MATRIX_OIDC_HOMESERVERS names {name!r}, which is not a Matrix server "
                     "name - a host name and an optional port, as in `example.org`"
                 )
-            parts = urlsplit(url.strip())
-            if parts.scheme not in {"http", "https"} or not parts.hostname:
+            try:
+                homeservers[folded] = canonical_matrix_server(url.strip())
+            except ValueError as exc:
                 raise ValueError(
                     f"MATRIX_OIDC_HOMESERVERS maps {name!r} to {url!r}, which is not the "
-                    "homeserver's HTTP(S) client URL"
-                )
-            homeservers[folded] = url.strip()
+                    f"homeserver's client URL: {exc}"
+                ) from None
         return homeservers
 
     @model_validator(mode="after")

@@ -12,7 +12,6 @@ version 12 on have ids without a server part; older rooms are still everywhere.
 """
 
 import hashlib
-import ipaddress
 import json
 import re
 from dataclasses import dataclass
@@ -22,9 +21,9 @@ from urllib.parse import quote, unquote
 import httpx
 from markdown_it import MarkdownIt
 
+from app.core.matrix_ids import canonical_matrix_server
 from app.services.channels.attachments import routed_type
 from app.services.channels.base import IncomingAttachment, mentionable_text
-from app.services.channels.identity_scope import canonical_matrix_server
 
 CLIENT_API = "/_matrix/client/v3"
 RELATIONS_API = "/_matrix/client/v1"
@@ -67,12 +66,6 @@ NO_MENTIONS: dict[str, Any] = {}
 nothing in it may notify anybody (MSC3952)."""
 
 _MXC = re.compile(r"^mxc://(?P<server>[A-Za-z0-9.\-:\[\]]+)/(?P<media>[A-Za-z0-9_\-]+)$")
-_LOCALPART = r"[a-z0-9._=\-/+]+"
-_SERVER_NAME = r"(?P<host>[A-Za-z0-9.\-]+)(?::(?P<port>\d{1,5}))?"
-_USER_ID = re.compile(rf"@(?P<localpart>{_LOCALPART}):(?P<server>{_SERVER_NAME})")
-"""A user id in the spec's current grammar; `split_user_id` also refuses an IPv4
-server, so historical localparts and IP literals never vouch."""
-_LOCALPART_ONLY = re.compile(_LOCALPART)
 _PILL = 'href="https://matrix.to/#/{}"'
 
 _MARKDOWN = (
@@ -107,31 +100,6 @@ def _identifier(value: str, sigil: str) -> bool:
         return len(value.encode()) <= 255
     except UnicodeEncodeError:
         return False
-
-
-def split_user_id(user_id: str) -> tuple[str, str] | None:
-    """`@alice:example.org` as `("alice", "example.org")`, the server case-folded; else None.
-
-    Only the current grammar and a host name server: a historical localpart, an
-    IP literal or anything around the id (a trailing newline) is None.
-    """
-    match = _USER_ID.fullmatch(user_id)
-    if match is None or len(user_id.encode()) > 255 or _is_ip(match["host"]):
-        return None
-    return match["localpart"], match["server"].lower()
-
-
-def is_localpart(value: str) -> bool:
-    """Whether `value` could be the localpart of a current-grammar user id."""
-    return len(value) <= 255 and _LOCALPART_ONLY.fullmatch(value) is not None
-
-
-def _is_ip(host: str) -> bool:
-    try:
-        ipaddress.ip_address(host)
-    except ValueError:
-        return False
-    return True
 
 
 def server_fingerprint(server_url: str) -> str:

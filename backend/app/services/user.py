@@ -27,6 +27,7 @@ from app.core.exceptions import (
     RateLimitError,
 )
 from app.core.field_errors import refused_field
+from app.core.matrix_ids import is_localpart
 from app.core.security import (
     create_email_change_cancel_token,
     create_email_change_token,
@@ -48,6 +49,7 @@ from app.db.models.organization import Organization
 from app.db.models.user import User
 from app.db.updates import writable
 from app.repositories import (
+    channel_identity_repo,
     conversation_repo,
     knowledge_base_repo,
     member_repo,
@@ -66,7 +68,6 @@ from app.schemas.user import (
     UserUpdate,
 )
 from app.services import rate_limit
-from app.services.channels.matrix_protocol import is_localpart
 from app.services.deployment_settings import DeploymentSettingsService
 from app.services.email.service import get_email_service
 from app.services.file_storage import avatar_filename, delete_files_best_effort, get_file_storage
@@ -460,16 +461,26 @@ class UserService:
     async def record_oidc_username(self, user: User, username: str) -> None:
         """Bind the provider's `preferred_username` to this account, if nobody else had it (#3736).
 
-        `username` comes folded from `oauth.username_claim`. A name this account
-        stops presenting links nobody from then on, as does one a second account
-        presents: the homeserver keeps `@alice` with whoever registered as
-        `alice`, whatever the provider calls them later. A name that cannot be a
-        Matrix localpart is recorded as no name.
+        A name this account stops presenting links nobody from then on, as does
+        one a second account presents (`OidcUsername`). A name that comes to name
+        nobody that way also undoes the links a vouch made by it: the account it
+        linked was the first to present the name here, which need not be the
+        person the homeserver gave that localpart. A name that cannot be a Matrix
+        localpart exactly as sent is recorded as no name.
         """
         keep = username if is_localpart(username) else None
-        await oidc_username_repo.retire_others(self.db, user.id, keep=keep)
-        if keep is not None:
-            await oidc_username_repo.claim(self.db, user.id, keep)
+        await oidc_username_repo.retire_others(self.db, user_id=user.id, keep=keep)
+        if keep is None or await oidc_username_repo.claim(self.db, user_id=user.id, username=keep):
+            return
+        unlinked = await channel_identity_repo.unlink_vouched_by(self.db, username=keep)
+        if unlinked:
+            logger.warning(
+                "channel_identity_vouch_revoked",
+                extra={
+                    "user_id": str(user.id),
+                    "identity_ids": [str(identity_id) for identity_id in unlinked],
+                },
+            )
 
     async def lock_for_sign_in(self, user_id: UUID) -> User | None:
         """Read the credential version while holding the account through session creation."""

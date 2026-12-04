@@ -49,6 +49,7 @@ from app.services.channels.discord_roles import PLATFORM as DISCORD_PLATFORM
 from app.services.channels.discord_roles import DiscordRoleSync
 from app.services.channels.identity_scope import IdentityScope, identity_scope
 from app.services.impersonation import refuse_binding_while_impersonating
+from app.services.mfa import deployment_requires_mfa
 
 REQUEST_TTL = timedelta(minutes=15)
 """How long a link URL lives.
@@ -232,24 +233,38 @@ class ChannelLinkService:
         flow (#1985). Whether the member may then use the bot is the router's
         membership check, as for any link.
         """
-        return await self._link_to_oidc_user(identity, await user_repo.get_by_email(self.db, email))
+        return await self._link_to_oidc_user(
+            identity, await user_repo.get_by_email(self.db, email), username=None
+        )
 
     async def link_vouched_username(self, identity: ChannelIdentity, username: str) -> bool:
         """Link a chat account to the one member `username` names (#3736).
 
         The same refusals as `link_vouched`. A name that two accounts presented,
-        or that its holder stopped using, names nobody (`OidcUsername`).
+        or that its holder stopped using, names nobody (`OidcUsername`), and the
+        link records the name so that it is undone when that happens.
         """
-        return await self._link_to_oidc_user(
-            identity, await oidc_username_repo.holder(self.db, username.lower())
-        )
+        holder = await oidc_username_repo.holder(self.db, username=username)
+        return await self._link_to_oidc_user(identity, holder, username=username)
 
-    async def _link_to_oidc_user(self, identity: ChannelIdentity, user: User | None) -> bool:
+    async def _link_to_oidc_user(
+        self, identity: ChannelIdentity, user: User | None, *, username: str | None
+    ) -> bool:
+        """Link to `user` if a vouch may: an active OIDC account with no second factor to prove.
+
+        An account with a second factor of its own, or any account on a
+        deployment that requires one, is left to the link flow: that link is
+        confirmed from a session that passed the factor, and the platform that
+        vouched never showed it to AgenticOS.
+        """
         if user is None or not user.is_active or user.oauth_provider != "oidc":
             return False
-        await channel_identity_repo.update(
-            self.db, db_identity=identity, update_data={"user_id": user.id}
-        )
+        if user.totp_secret is not None or await deployment_requires_mfa(self.db):
+            return False
+        if not await channel_identity_repo.link_vouched(
+            self.db, identity=identity, user_id=user.id, vouched_username=username
+        ):
+            return False
         await message_rating_repo.adopt_channel_ratings(
             self.db, identity_id=identity.id, user_id=user.id
         )

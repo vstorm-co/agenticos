@@ -2023,11 +2023,12 @@ class ChannelMessageRouter:
         A platform that cannot say, or a lookup that fails, leaves the identity
         unlinked - the link flow is still there, and a failed lookup must not
         cost the person their answer. Not asked for an identity its owner
-        unlinked (`vouch_declined`).
+        unlinked (`vouch_declined`), nor for one whose account they unlinked
+        under another homeserver URL of its bots.
 
-        A link made here is logged rather than audited: the whole message runs
-        in one transaction through the model call, and an audit entry would
-        hold the organization's audit chain for all of it.
+        A link made here is logged rather than audited: an audit entry takes the
+        organization's audit chain, which has to be a transaction's last lock
+        (#1763), and this one goes on to write the session and conversation.
         """
         try:
             adapter = get_adapter(incoming.platform)
@@ -2043,6 +2044,10 @@ class ChannelMessageRouter:
                 extra={"platform": incoming.platform, "bot_id": incoming.bot_id},
                 exc_info=True,
             )
+            return
+        if (email or username) and await channel_identity_repo.declined_anywhere(
+            db, platform=incoming.platform, platform_user_id=incoming.platform_user_id
+        ):
             return
         links = ChannelLinkService(db)
         if email:
