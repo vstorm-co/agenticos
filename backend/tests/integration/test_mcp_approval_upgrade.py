@@ -448,7 +448,7 @@ async def test_an_archived_agent_is_named_and_left_alone(db: AsyncSession, world
     assert agent.draft_spec["mcp_servers"][0]["approval"] == "none"
 
 
-@pytest.mark.parametrize("meanwhile", ["edited", "moved", "archived"])
+@pytest.mark.parametrize("meanwhile", ["edited", "moved", "archived", "malformed"])
 async def test_an_agent_changed_while_the_run_was_planning_is_read_again_under_its_lock(
     db: AsyncSession, world: World, monkeypatch: pytest.MonkeyPatch, meanwhile: str
 ) -> None:
@@ -465,6 +465,8 @@ async def test_an_agent_changed_while_the_run_was_planning_is_read_again_under_i
         await AgentRegistryService(db).save_draft(world.owner, target.id, draft)
         if meanwhile == "archived":
             target.status = AgentStatus.ARCHIVED.value
+        if meanwhile == "malformed":
+            target.draft_spec = {**target.draft_spec, "mcp_servers": "invalid"}
         await db.flush()
         return await acting(self, target, **kwargs)
 
@@ -480,6 +482,9 @@ async def test_an_agent_changed_while_the_run_was_planning_is_read_again_under_i
         assert agent.draft_spec["mcp_servers"][0]["approval"] == "writes"
     elif meanwhile == "moved":
         assert change.skipped == "it changed meanwhile and has nothing left to move"
+    elif meanwhile == "malformed":
+        assert change.skipped == "invalid stored spec"
+        assert agent.draft_spec["mcp_servers"] == "invalid"
     else:
         assert change.skipped == ARCHIVED
 
