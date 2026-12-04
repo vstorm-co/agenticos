@@ -7783,7 +7783,7 @@
       "visualMap": "Mapa visual",
       "whatAgentCanDo": "O que este agente pode fazer e onde ele guarda o que produz. Nada aguarda uma pessoa até que você defina Sempre perguntar nele.",
       "youAreSupportCopilot": "Você é o Support Copilot. Responda com base na wiki do produto e cite o documento que usou. Se a wiki não cobrir o assunto, diga isso em vez de adivinhar.",
-      "avatarColour": "Cor de reserva",
+      "avatarColour": "Cor",
       "knowledge": "Base de conhecimento",
       "skills": "Habilidades",
       "categoriesHint": "Grupos amplos, como suporte, finanças e interno. O catálogo filtra por eles.",
@@ -8192,7 +8192,6 @@
       "retention": "Retenção",
       "active": "Ativo",
       "all": "todos",
-      "avatarColour": "Cor de fallback",
       "avatarTooLargeMaximum": "Avatar muito grande. Máximo de 2 MB.",
       "awaitingSignup": "{count, plural, =1 {1 registrado, ainda não entrou} other {# registrados, ainda não entraram}}",
       "changeWorkspaceAvatar": "Alterar avatar da organização",
@@ -8781,7 +8780,6 @@
       "signOutFromAll": "Sair de todos os dispositivos?",
       "signedOutFromAll": "Você saiu de todos os dispositivos",
       "slashCommands": "Comandos de barra",
-      "squareImagesLookBest": "Sua foto será recortada em formato circular.",
       "updatePassword": "Atualizar senha",
       "uploadAvatar3": "Enviar avatar",
       "uploadAvatar4": "Enviar avatar",
@@ -8791,8 +8789,6 @@
       "whatNotSent": "O que não é enviado",
       "yesDeleteMyAccount": "Sim, excluir minha conta",
       "yourConversationsKnowledgeBase": "Suas conversas, o conteúdo da base de conhecimento, as chaves de API e todos os dados pessoais serão excluídos permanentemente. As assinaturas ativas serão canceladas. Isso não pode ser desfeito.",
-      "avatarColour": "Cor de reserva",
-      "avatarColourHint": "Exibida como seu avatar até você enviar uma imagem.",
       "prefArtifactVersionPublished": "App atualizado",
       "prefArtifactVersionPublishedTrigger": "Um app que você acompanha recebe uma nova versão - republicada pelo seu agente ou restaurada por uma pessoa.",
       "prefResourceShared": "Compartilhado com você ou com seu grupo",
@@ -10769,17 +10765,10 @@
     "forgottenToast": "{count, plural, =0 {Não havia nada para esquecer} =1 {1 item esquecido} other {# itens esquecidos}}"
   },
   "avatarColor": {
-    "photoLookHint": "Sua foto continua visível. Escolha uma cor para quando ela não estiver disponível.",
     "auto": "Cor automática",
     "label": "Cor do avatar",
     "option": "Cor {n}",
-    "carouselRole": "carrossel",
-    "slideRole": "visual",
-    "chooseLook": "Escolha seu visual",
-    "lookHint": "Deslize para explorar. Escolha um para torná-lo seu.",
-    "previousLook": "Visual anterior",
-    "nextLook": "Próximo visual",
-    "lookPosition": "Visual {current} de {total}"
+    "lookHint": "Deslize para explorar. Escolha um para torná-lo seu."
   },
   "triggers": {
     "setupReviewTitle": "Revisar acesso da rotina",

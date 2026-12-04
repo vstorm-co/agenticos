@@ -3,7 +3,7 @@
 import { NativeDisclosure } from "@/components/ui/native-disclosure";
 
 import { useId, useLayoutEffect, useRef, useState } from "react";
-import { Check, ChevronRight, KeyRound, RefreshCw, Trash2 } from "lucide-react";
+import { Check, KeyRound, RefreshCw, Trash2 } from "lucide-react";
 
 import { AddModel } from "@/components/agents/add-model";
 import { CONTROL_FOCUS, MENU_ROW } from "@/components/ui/control-styles";
@@ -392,7 +392,6 @@ export function ModelProfilePicker({
       {offered.length > 0 && (
         <NativeDisclosure className="group">
           <summary className="text-muted-foreground hover:text-foreground flex cursor-pointer items-center gap-1.5 text-xs">
-            <ChevronRight className="h-3 w-3 transition-transform group-open:rotate-90" />
             {t("useSavedModelCount", {
               count: offered.filter((profile) => usable(profile) || profile.id === value).length,
             })}

@@ -34,6 +34,9 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
+- Every expandable section opens the same way: a chevron right after its label turns over as it opens, where sections used the browser's triangle in front or one of four hand-drawn arrows. Searchable lists use the same down arrow as other selects.
+- Text fields grow with what is typed instead of showing a drag handle, focus draws on the field's own edge instead of a second glowing frame, an unavailable primary button is a quiet neutral control instead of a muddy grey one, a switched-on switch has a white dot, and dialog buttons line up with the fields above them.
+- The profile shows your photo or initials, like everywhere else, and no longer has a Fallback colour section; onboarding offers the colour swatches only to somebody without a photo. The agent menu's colour row is called Colour.
 - A member's initials take the colour picked in their profile in member lists, groups and version history. An agent's face blinks when you point anywhere on its card or row, not only at the picture.
 - Pointing at a card names its ring's state in a word under the picture; cards lift a little when pointed at and press in when clicked. The bell shows how many notifications are unread instead of a dot, and the docked assistant launcher peeks out far enough to show one eye.
 - The page-not-found screen follows your light or dark mode instead of always being light.

@@ -4,7 +4,7 @@ import { NativeDisclosure } from "@/components/ui/native-disclosure";
 
 import { useRef, useState } from "react";
 import Image from "next/image";
-import { ChevronRight, Cloud, Container, Eye, EyeOff, Globe, Laptop, Network } from "lucide-react";
+import { Cloud, Container, Eye, EyeOff, Globe, Laptop, Network } from "lucide-react";
 
 import {
   Checkbox,
@@ -206,7 +206,6 @@ function AdvancedFields({ open, children }: { open: boolean; children: React.Rea
   return (
     <NativeDisclosure className="group" open={open}>
       <summary className="text-muted-foreground hover:text-foreground flex cursor-pointer items-center gap-1.5 text-xs">
-        <ChevronRight className="h-3 w-3 transition-transform group-open:rotate-90" />
         {t("advancedSettings")}
       </summary>
       <div className="mt-3 space-y-4">{children}</div>

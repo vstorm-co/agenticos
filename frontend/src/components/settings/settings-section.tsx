@@ -242,14 +242,14 @@ export function SettingsSection({
                   data-press-feedback="quiet"
                   className={DISCLOSURE_TRIGGER}
                 >
+                  {title}
                   <ChevronDown
                     aria-hidden
                     className={cn(
-                      "size-4 shrink-0 transition-transform motion-reduce:transition-none",
-                      !open && "-rotate-90",
+                      "text-muted-foreground size-3.5 shrink-0 transition-transform motion-reduce:transition-none",
+                      open && "rotate-180",
                     )}
                   />
-                  {title}
                 </button>
               ) : (
                 title

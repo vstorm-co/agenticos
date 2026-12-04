@@ -7102,7 +7102,7 @@
       "visualMap": "Visuelle Karte",
       "whatAgentCanDo": "Was dieser Agent tun kann und wo er aufbewahrt, was er hervorbringt. Nichts wartet auf eine Person, bis Sie dafür Immer fragen wählen.",
       "youAreSupportCopilot": "Du bist Support-Copilot. Antworte aus dem Produkt-Wiki und nenne das Dokument, das du verwendet hast. Deckt das Wiki es nicht ab, sage das, statt zu raten.",
-      "avatarColour": "Ersatzfarbe",
+      "avatarColour": "Farbe",
       "knowledge": "Wissen",
       "skills": "Skills",
       "evals": "Evals",
@@ -7512,7 +7512,6 @@
       "retention": "Aufbewahrung",
       "active": "Aktiv",
       "all": "alle",
-      "avatarColour": "Ersatzfarbe",
       "avatarTooLargeMaximum": "Avatar zu groß. Höchstens 2 MB.",
       "awaitingSignup": "{count, plural, =1 {1 registriert, noch nicht beigetreten} other {# registriert, noch nicht beigetreten}}",
       "changeWorkspaceAvatar": "Organisations-Avatar ändern",
@@ -8101,7 +8100,6 @@
       "signOutFromAll": "Von allen Geräten abmelden?",
       "signedOutFromAll": "Von allen Geräten abgemeldet",
       "slashCommands": "Slash-Befehle",
-      "squareImagesLookBest": "Dein Foto wird kreisförmig zugeschnitten.",
       "updatePassword": "Passwort aktualisieren",
       "uploadAvatar3": "Avatar hochladen",
       "uploadAvatar4": "Avatar hochladen",
@@ -8111,8 +8109,6 @@
       "whatNotSent": "Was nicht gesendet wird",
       "yesDeleteMyAccount": "Ja, mein Konto löschen",
       "yourConversationsKnowledgeBase": "Ihre Unterhaltungen, die Inhalte der Wissensdatenbank, API-Schlüssel und alle persönlichen Daten werden endgültig gelöscht. Aktive Abonnements werden gekündigt. Das lässt sich nicht rückgängig machen.",
-      "avatarColour": "Ersatzfarbe",
-      "avatarColourHint": "Wird als Ihr Avatar angezeigt, bis Sie ein Bild hochladen.",
       "prefArtifactVersionPublished": "App aktualisiert",
       "prefArtifactVersionPublishedTrigger": "Eine App, der Sie folgen, erhält eine neue Version - vom Agent neu veröffentlicht oder von einer Person wiederhergestellt.",
       "prefResourceShared": "Mit Ihnen oder Ihrer Gruppe geteilt",
@@ -10688,17 +10684,10 @@
     "forgottenToast": "{count, plural, =0 {Es gab nichts zu vergessen} =1 {1 Eintrag vergessen} other {# Einträge vergessen}}"
   },
   "avatarColor": {
-    "photoLookHint": "Ihr Foto bleibt sichtbar. Wählen Sie eine Farbe für den Fall, dass es nicht verfügbar ist.",
     "auto": "Automatische Farbe",
     "label": "Avatar-Farbe",
     "option": "Farbe {n}",
-    "carouselRole": "Karussell",
-    "slideRole": "Aussehen",
-    "chooseLook": "Wählen Sie Ihren Look",
-    "lookHint": "Wischen, entdecken und einen Look auswählen.",
-    "previousLook": "Vorheriger Look",
-    "nextLook": "Nächster Look",
-    "lookPosition": "Look {current} von {total}"
+    "lookHint": "Wischen, entdecken und einen Look auswählen."
   },
   "triggers": {
     "setupReviewTitle": "Zugriff der Routine prüfen",

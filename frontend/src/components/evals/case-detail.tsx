@@ -9,7 +9,7 @@ import { NativeDisclosure } from "@/components/ui/native-disclosure";
 import { MarkdownContent } from "@/components/chat/markdown-content";
 
 import Link from "next/link";
-import { AlertTriangle, ChevronRight } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { KnowledgeFindings } from "@/components/datasets/score-knowledge";
@@ -150,10 +150,6 @@ function Attempt({ attempt }: { attempt: EvalAttempt }) {
                           {percent(result.score, locale)}
                         </span>
                       )}
-                      <ChevronRight
-                        className="h-4 w-4 shrink-0 transition-transform group-open:rotate-90"
-                        aria-hidden
-                      />
                     </summary>
                     <div className="text-muted-foreground space-y-1 px-3 pb-3 text-xs">
                       <p className="whitespace-pre-wrap">

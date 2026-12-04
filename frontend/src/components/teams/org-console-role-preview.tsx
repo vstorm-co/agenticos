@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Eye } from "lucide-react";
+import { Eye } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   Button,
@@ -73,10 +73,6 @@ export function OrganizationConsoleRolePreview({
             <details className="bg-muted/30 group min-w-0 rounded-xl border px-3 @min-[45rem]:hidden">
               <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-2 text-sm font-medium">
                 {preview("navigation")}
-                <ChevronDown
-                  className="size-4 shrink-0 transition-transform group-open:rotate-180"
-                  aria-hidden
-                />
               </summary>
               {navigation}
             </details>

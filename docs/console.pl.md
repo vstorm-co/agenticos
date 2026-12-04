@@ -1,5 +1,5 @@
 ---
-source_sha: "07f2ce5a4bec"
+source_sha: "ec38f8785f1f"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -133,7 +133,7 @@ budżetu pokazują avatary agentów.
 
 Przycisk narysowany samą ikoną podpisuje się w podpowiedzi, gdy go wskażesz albo dojdziesz do niego klawiaturą. Ikona ⓘ obok tytułu strony otwiera się, gdy zatrzymasz na niej kursor, i zostaje otwarta po kliknięciu; Przegląd, Ustawienia i Administracja mówią w niej, do czego służy strona.
 
-Generowane portrety to blob z landingu: jedno miękkie ciało z połyskiem i dwoje kapsułkowych oczu, u każdej osoby i każdego agenta trochę inaczej spłaszczone, wydłużone i spoglądające, w jednym z sześciu pasteli dusk (albo w kolorze wybranym w **Kolor zastępczy** / Fallback colour), na krążku zabarwionym tym kolorem - jasnym w jasnym motywie, ciemnym w ciemnym. Twarz mruga i się rozgląda, gdy wskażesz dowolne miejsce jej karty lub wiersza, a pracujący agenci ruszają się sami i patrzą w górę, gdy myślą. Osoby i organizacje bez zdjęcia pokazują inicjały, u osoby w kolorze wybranym w jej profilu.
+Generowane portrety to blob z landingu: jedno miękkie ciało z połyskiem i dwoje kapsułkowych oczu, u każdej osoby i każdego agenta trochę inaczej spłaszczone, wydłużone i spoglądające, w jednym z sześciu pasteli dusk (albo w kolorze wybranym w menu agenta), na krążku zabarwionym tym kolorem - jasnym w jasnym motywie, ciemnym w ciemnym. Twarz mruga i się rozgląda, gdy wskażesz dowolne miejsce jej karty lub wiersza, a pracujący agenci ruszają się sami i patrzą w górę, gdy myślą. Osoby i organizacje bez zdjęcia pokazują inicjały, u osoby w kolorze wybranym w jej profilu.
 
 Twarz w pustym czacie i na stronie „nie znaleziono” wodzi oczami za kursorem i podskakuje po kliknięciu. Zadokowany przy krawędzi launcher asystenta wystaje na tyle, by było widać jedno oko. Nic z tego się nie rusza, gdy ruch jest ograniczony.
 
@@ -1213,8 +1213,8 @@ nigdy nie powtarzasz ich w czacie; „w każdy poniedziałek o 9” to twoja 9. 
 czasowa jest brana z przeglądarki przy pierwszym logowaniu, dopóki nie wybierzesz
 własnej.
 
-Ustawienia profilu łączą avatar, nazwę i e-mail w jednym formularzu, z kolorami
-zastępczymi pod rozwinięciem. Zapis jest pod polami, a Enter wysyła formularz
+Ustawienia profilu łączą zdjęcie lub inicjały, nazwę i e-mail w jednym
+formularzu. Zapis jest pod polami, a Enter wysyła formularz
 nazwy lub roli. Podczas zapisu profilu pola danych i kontekstu są zablokowane;
 odmowa zachowuje formularz. Dni pracy mają większe pola dotyku, a godziny
 początku i końca są osobnymi polami także na telefonie.

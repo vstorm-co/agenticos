@@ -130,7 +130,7 @@ Organization, agent builder and project tabs carry matching icons. Budget headro
 
 A button drawn as an icon alone names itself in a tooltip when you point at it or reach it with the keyboard. The ⓘ beside a page title opens when you rest the pointer on it and stays open when clicked; Overview, Settings and Administration say there what the page is for.
 
-Generated portraits are the landing's blob: one soft body with a sheen and two capsule eyes, squashed, stretched and glancing a little differently per person or agent, in one of six dusk pastels (or the colour chosen in **Fallback colour**), on a disc tinted from that colour - pale in the light theme, dark in the dark one. Idle faces blink and glance when you point anywhere on their card or row, while working agents move on their own and look up as they think. People and organizations without a photo show their initials, in the colour picked in the person's profile.
+Generated portraits are the landing's blob: one soft body with a sheen and two capsule eyes, squashed, stretched and glancing a little differently per person or agent, in one of six dusk pastels (or the colour chosen in the agent's menu), on a disc tinted from that colour - pale in the light theme, dark in the dark one. Idle faces blink and glance when you point anywhere on their card or row, while working agents move on their own and look up as they think. People and organizations without a photo show their initials, in the colour picked in the person's profile.
 
 The face on an empty chat and on the page-not-found screen follows the pointer with its eyes and hops when clicked. Docked at the edge, the assistant's launcher peeks out far enough to show one eye. None of it moves when Motion is reduced.
 
@@ -1192,8 +1192,8 @@ reads them at the start of a run, so you never repeat them in a chat; "every Mon
 at 9" is your 9. The time zone is taken from your browser the first time you sign
 in, until you choose one.
 
-Profile settings keep your portrait, display name and email in one form, with
-fallback colours under an expandable control. Save sits below the fields and
+Profile settings keep your photo or initials, display name and email in one
+form. Save sits below the fields and
 Enter submits the identity or role form. While any profile write is pending,
 both identity and context fields stay locked; a refusal retains the draft.
 Working days use larger targets, with separate start and end fields on phones.

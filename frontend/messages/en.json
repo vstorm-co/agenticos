@@ -7899,7 +7899,7 @@
       "visualMap": "Visual map",
       "whatAgentCanDo": "What this agent can do, and where it keeps what it produces. Nothing waits for a person until you set Always ask on it.",
       "youAreSupportCopilot": "You are Support Copilot. Answer from the product wiki and cite the document you used. If the wiki does not cover it, say so rather than guessing.",
-      "avatarColour": "Fallback colour",
+      "avatarColour": "Colour",
       "knowledge": "Knowledge",
       "skills": "Skills",
       "categoriesHint": "Broad groups - support, finance, internal. The catalog filters by these.",
@@ -8308,7 +8308,6 @@
       "retention": "Retention",
       "active": "Active",
       "all": "all",
-      "avatarColour": "Fallback colour",
       "avatarTooLargeMaximum": "Avatar too large. Maximum 2MB.",
       "awaitingSignup": "{count, plural, =1 {1 registered, not joined yet} other {# registered, not joined yet}}",
       "changeWorkspaceAvatar": "Change organization avatar",
@@ -8897,7 +8896,6 @@
       "signOutFromAll": "Sign out from all devices?",
       "signedOutFromAll": "Signed out from all devices",
       "slashCommands": "Slash commands",
-      "squareImagesLookBest": "Your photo is cropped to a circle.",
       "updatePassword": "Update password",
       "uploadAvatar3": "Upload avatar",
       "uploadAvatar4": "Upload avatar",
@@ -8907,8 +8905,6 @@
       "whatNotSent": "What is not sent",
       "yesDeleteMyAccount": "Yes, delete my account",
       "yourConversationsKnowledgeBase": "Your conversations, knowledge base contents, API keys, and all personal data will be permanently deleted. Active subscriptions will be canceled. This cannot be undone.",
-      "avatarColour": "Fallback colour",
-      "avatarColourHint": "Shown as your avatar until you upload a picture.",
       "prefArtifactVersionPublished": "App updated",
       "prefArtifactVersionPublishedTrigger": "An app you follow gets a new version - republished by its agent or restored by a person.",
       "prefResourceShared": "Shared with you or your group",
@@ -10885,17 +10881,10 @@
     "forgottenToast": "{count, plural, =0 {There was nothing to forget} =1 {1 item forgotten} other {# items forgotten}}"
   },
   "avatarColor": {
-    "photoLookHint": "Your photo stays visible. Choose a colour for when it isn’t available.",
     "auto": "Automatic colour",
     "label": "Avatar colour",
     "option": "Colour {n}",
-    "carouselRole": "carousel",
-    "slideRole": "look",
-    "chooseLook": "Choose your look",
-    "lookHint": "Swipe to explore. Pick one to make it yours.",
-    "previousLook": "Previous look",
-    "nextLook": "Next look",
-    "lookPosition": "Look {current} of {total}"
+    "lookHint": "Swipe to explore. Pick one to make it yours."
   },
   "triggers": {
     "setupReviewTitle": "Review routine access",

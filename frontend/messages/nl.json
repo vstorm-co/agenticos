@@ -7783,7 +7783,7 @@
       "visualMap": "Visuele kaart",
       "whatAgentCanDo": "Wat deze agent kan doen, en waar hij bewaart wat hij maakt. Niets wacht op een persoon tot je er Altijd vragen op instelt.",
       "youAreSupportCopilot": "Je bent Support Copilot. Antwoord vanuit de productwiki en vermeld het document dat je gebruikte. Als de wiki het niet behandelt, zeg dat dan in plaats van te gokken.",
-      "avatarColour": "Reservekleur",
+      "avatarColour": "Kleur",
       "knowledge": "Kennis",
       "skills": "Skills",
       "categoriesHint": "Brede groepen - support, financiën, intern. De catalogus filtert hierop.",
@@ -8192,7 +8192,6 @@
       "retention": "Bewaring",
       "active": "Actief",
       "all": "alle",
-      "avatarColour": "Reservekleur",
       "avatarTooLargeMaximum": "Avatar te groot. Maximaal 2 MB.",
       "awaitingSignup": "{count, plural, =1 {1 geregistreerd, nog geen lid} other {# geregistreerd, nog geen lid}}",
       "changeWorkspaceAvatar": "Avatar van de organisatie wijzigen",
@@ -8781,7 +8780,6 @@
       "signOutFromAll": "Uitloggen op alle apparaten?",
       "signedOutFromAll": "Uitgelogd op alle apparaten",
       "slashCommands": "Slash-commando's",
-      "squareImagesLookBest": "Je foto wordt bijgesneden tot een cirkel.",
       "updatePassword": "Wachtwoord bijwerken",
       "uploadAvatar3": "Avatar uploaden",
       "uploadAvatar4": "Avatar uploaden",
@@ -8791,8 +8789,6 @@
       "whatNotSent": "Wat niet wordt verstuurd",
       "yesDeleteMyAccount": "Ja, verwijder mijn account",
       "yourConversationsKnowledgeBase": "Je gesprekken, inhoud van kennisbanken, API-sleutels en alle persoonlijke gegevens worden definitief verwijderd. Actieve abonnementen worden opgezegd. Dit kan niet ongedaan worden gemaakt.",
-      "avatarColour": "Reservekleur",
-      "avatarColourHint": "Getoond als je avatar tot je een afbeelding uploadt.",
       "prefArtifactVersionPublished": "App bijgewerkt",
       "prefArtifactVersionPublishedTrigger": "Een app die je volgt, krijgt een nieuwe versie - opnieuw gepubliceerd door zijn agent of hersteld door een persoon.",
       "prefResourceShared": "Gedeeld met jou of je groep",
@@ -10769,17 +10765,10 @@
     "forgottenToast": "{count, plural, =0 {Er viel niets te vergeten} =1 {1 item vergeten} other {# items vergeten}}"
   },
   "avatarColor": {
-    "photoLookHint": "Je foto blijft zichtbaar. Kies een kleur voor wanneer die niet beschikbaar is.",
     "auto": "Automatische kleur",
     "label": "Avatarkleur",
     "option": "Kleur {n}",
-    "carouselRole": "carrousel",
-    "slideRole": "look",
-    "chooseLook": "Kies je look",
-    "lookHint": "Veeg om te verkennen. Kies er een om hem de jouwe te maken.",
-    "previousLook": "Vorige look",
-    "nextLook": "Volgende look",
-    "lookPosition": "Look {current} van {total}"
+    "lookHint": "Veeg om te verkennen. Kies er een om hem de jouwe te maken."
   },
   "triggers": {
     "setupReviewTitle": "Toegang van de routine controleren",

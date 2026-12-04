@@ -7,7 +7,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronsDownUp,
-  ChevronsUpDown,
+  ChevronDown,
   Trash2,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -294,7 +294,7 @@ export function WidgetEditCard({
             aria-label={t("edit.taller", { title })}
             onClick={() => onResize(entry.span, stepRows(rows, 1))}
           >
-            <ChevronsUpDown className="size-3.5" aria-hidden />
+            <ChevronDown className="text-foreground/60 size-3.5 shrink-0 stroke-2" aria-hidden />
           </Button>
         </div>
 

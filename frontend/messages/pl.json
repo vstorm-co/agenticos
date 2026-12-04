@@ -2950,7 +2950,7 @@
       "visualMap": "Mapa",
       "whatAgentCanDo": "Co ten agent potrafi i gdzie trzyma to, co wytwarza. Nic nie czeka na człowieka, dopóki nie ustawisz przy tym Zawsze pytaj.",
       "youAreSupportCopilot": "Jesteś Support Copilot. Odpowiadaj na podstawie wiki produktu i cytuj dokument, którego użyłeś. Jeśli wiki tego nie obejmuje, powiedz to zamiast zgadywać.",
-      "avatarColour": "Kolor zastępczy",
+      "avatarColour": "Kolor",
       "knowledge": "Wiedza",
       "skills": "Skille",
       "categoriesHint": "Szerokie grupy - wsparcie, finanse, wewnętrzne. Katalog filtruje według nich.",
@@ -3349,7 +3349,6 @@
       "retention": "Retencja",
       "active": "Aktywna",
       "all": "wszystko",
-      "avatarColour": "Kolor zastępczy",
       "avatarTooLargeMaximum": "Awatar jest za duży. Maksymalnie 2 MB.",
       "awaitingSignup": "{count, plural, one {1 zarejestrowana osoba, jeszcze nie dołączyła} few {# zarejestrowane osoby, jeszcze nie dołączyły} many {# zarejestrowanych osób, jeszcze nie dołączyło} other {# zarejestrowanej osoby, jeszcze nie dołączyło}}",
       "changeWorkspaceAvatar": "Zmień awatar organizacji",
@@ -3939,7 +3938,6 @@
       "signOutFromAll": "Wylogować ze wszystkich urządzeń?",
       "signedOutFromAll": "Wylogowano ze wszystkich urządzeń",
       "slashCommands": "Komendy slash",
-      "squareImagesLookBest": "Twoje zdjęcie jest przycinane do koła.",
       "updatePassword": "Zmień hasło",
       "uploadAvatar3": "Wgraj awatar",
       "uploadAvatar4": "Wgraj awatar",
@@ -3949,8 +3947,6 @@
       "whatNotSent": "Czego się nie wysyła",
       "yesDeleteMyAccount": "Tak, usuń moje konto",
       "yourConversationsKnowledgeBase": "Twoje rozmowy, zawartość baz wiedzy, klucze API i wszystkie dane osobowe zostaną trwale usunięte. Aktywne subskrypcje zostaną anulowane. Tego nie da się cofnąć.",
-      "avatarColour": "Kolor zastępczy",
-      "avatarColourHint": "Pokazywany jako Twój awatar, dopóki nie wgrasz zdjęcia.",
       "prefArtifactVersionPublished": "Aplikacja zaktualizowana",
       "prefArtifactVersionPublishedTrigger": "Aplikacja, którą obserwujesz, dostaje nową wersję - opublikowaną ponownie przez agenta albo przywróconą przez człowieka.",
       "prefResourceShared": "Udostępnione Tobie lub Twojej grupie",
@@ -9524,17 +9520,10 @@
     "forgottenToast": "{count, plural, =0 {Nie było nic do zapomnienia} one {Zapomniano 1 wpis} few {Zapomniano # wpisy} many {Zapomniano # wpisów} other {Zapomniano # wpisu}}"
   },
   "avatarColor": {
-    "photoLookHint": "Twoje zdjęcie pozostaje widoczne. Wybierz kolor na wypadek, gdyby nie było dostępne.",
     "auto": "Kolor automatyczny",
     "label": "Kolor awatara",
     "option": "Kolor {n}",
-    "carouselRole": "karuzela",
-    "slideRole": "wygląd",
-    "chooseLook": "Wybierz swój wygląd",
-    "lookHint": "Przesuń, obejrzyj i wybierz coś dla siebie.",
-    "previousLook": "Poprzedni wygląd",
-    "nextLook": "Następny wygląd",
-    "lookPosition": "Wygląd {current} z {total}"
+    "lookHint": "Przesuń, obejrzyj i wybierz coś dla siebie."
   },
   "triggers": {
     "setupReviewTitle": "Sprawdź dostęp rutyny",

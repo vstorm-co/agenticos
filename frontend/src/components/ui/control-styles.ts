@@ -2,6 +2,14 @@
 export const CONTROL_FOCUS =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
+/**
+ * A field shows focus on its own edge: a text field is focus-visible on every
+ * click, and the offset ring buttons use drew a second, glowing frame around
+ * it. The outline still carries the state in forced-colour mode.
+ */
+export const FIELD_FOCUS =
+  "focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-foreground/70 focus-visible:border-foreground/70";
+
 export const CONTROL_DISABLED = "disabled:cursor-not-allowed disabled:opacity-50";
 
 /** Search chrome keeps its focus marker inside the clipped overlay edge. */
@@ -12,7 +20,7 @@ export const CONTROL_INVALID =
   "aria-invalid:border-destructive aria-invalid:focus-visible:border-destructive aria-invalid:focus-visible:outline-destructive";
 
 /** Shared surface and states for text fields, selects and multiline fields. */
-export const FORM_CONTROL = `${CONTROL_FOCUS} ${CONTROL_DISABLED} ${CONTROL_INVALID} border-field-border bg-field text-foreground placeholder:text-muted-foreground enabled:hover:border-foreground/50 enabled:hover:bg-control focus-visible:border-foreground/50 w-full min-w-0 rounded-xl border transition-[background-color,border-color,box-shadow,color] duration-[var(--duration-fast)]`;
+export const FORM_CONTROL = `${FIELD_FOCUS} ${CONTROL_DISABLED} ${CONTROL_INVALID} border-field-border bg-field text-foreground placeholder:text-muted-foreground/70 enabled:hover:border-foreground/50 enabled:hover:bg-control w-full min-w-0 rounded-xl border transition-[background-color,border-color,box-shadow,color] duration-[var(--duration-fast)]`;
 
 /** A visible secondary action surface on both the page and a card. */
 export const SECONDARY_CONTROL =

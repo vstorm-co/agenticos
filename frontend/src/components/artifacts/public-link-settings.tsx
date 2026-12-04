@@ -3,7 +3,7 @@
 import { NativeDisclosure } from "@/components/ui/native-disclosure";
 
 import { useState } from "react";
-import { ChevronRight, KeyRound } from "lucide-react";
+import { KeyRound } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -157,10 +157,6 @@ export function PublicLinkSettings({
             if (saving) event.preventDefault();
           }}
         >
-          <ChevronRight
-            className="size-4 shrink-0 transition-transform group-open/link-options:rotate-90"
-            aria-hidden
-          />
           {t("linkSettings")}
         </summary>
         <fieldset disabled={saving} className="mt-3 min-w-0 space-y-4">

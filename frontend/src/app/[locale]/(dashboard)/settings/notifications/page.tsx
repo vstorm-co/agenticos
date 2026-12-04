@@ -3,7 +3,6 @@
 import { NativeDisclosure } from "@/components/ui/native-disclosure";
 
 import { useState } from "react";
-import { ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 
 import { getErrorMessage } from "@/lib/api-error";
@@ -117,10 +116,6 @@ export default function NotificationsSettingsPage() {
           >
             <NativeDisclosure className="group/audience text-muted-foreground text-[13px]">
               <summary className="hover:text-foreground touch:min-h-10 flex min-h-6 w-fit cursor-pointer list-none items-center gap-1 py-1 [&::-webkit-details-marker]:hidden">
-                <ChevronRight
-                  className="h-3 w-3 transition-transform group-open/audience:rotate-90 motion-reduce:transition-none"
-                  aria-hidden
-                />
                 {t("whoReceivesThis")}
               </summary>
               <p className="max-w-2xl pt-1 leading-5">{t(`${email.words}Audience`)}</p>

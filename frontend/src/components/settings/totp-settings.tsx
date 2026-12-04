@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
-import { ArrowRight, ChevronDown, ShieldCheck } from "lucide-react";
+import { ArrowRight, ShieldCheck } from "lucide-react";
 import { MfaCodeField } from "@/components/auth/mfa-code-field";
 import { useBranding } from "@/components/branding/branding-provider";
 import { QrCode } from "@/components/mobile/qr-code";
@@ -217,7 +217,6 @@ export function TotpSettings({
                 </p>
                 <NativeDisclosure className="group text-sm">
                   <summary className="text-muted-foreground hover:text-foreground flex cursor-pointer items-start gap-1.5 font-medium">
-                    <ChevronDown className="size-4 shrink-0 group-open:rotate-180" aria-hidden />
                     {t("manualKey")}
                   </summary>
                   <code className="bg-card mt-2 block rounded-lg border p-2.5 text-xs break-all">

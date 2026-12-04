@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import { Command } from "cmdk";
-import { Check, ChevronsUpDown, RefreshCw } from "lucide-react";
+import { Check, ChevronDown, RefreshCw } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { ModelIcon } from "@/components/icons/model-icon";
@@ -69,7 +69,7 @@ export function PipelineProfileSelect({
             <span className={cn("min-w-0 flex-1 truncate", !selected && "text-muted-foreground")}>
               {selected?.label ?? t("pipelineModelPlaceholder")}
             </span>
-            <ChevronsUpDown className="text-muted-foreground size-4 shrink-0" aria-hidden />
+            <ChevronDown className="text-foreground/60 size-4 shrink-0 stroke-2" aria-hidden />
           </button>
         </PopoverTrigger>
         <PopoverContent

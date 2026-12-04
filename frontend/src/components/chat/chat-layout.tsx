@@ -283,7 +283,7 @@ export function ChatComposerControls({
                   (capability) => capability === "sandbox" || capability === "projects",
                 )) && (
                 <NativeDisclosure className="chat-settings-section" open>
-                  <summary>
+                  <summary data-plain>
                     <SquareTerminal className="size-4" aria-hidden />
                     <span>{t("toolsTab")}</span>
                     <ChevronDown className="chat-settings-chevron size-3.5" aria-hidden />
@@ -296,7 +296,7 @@ export function ChatComposerControls({
               <YourConnections />
               {harnesses.length > 0 && (
                 <NativeDisclosure className="chat-settings-section">
-                  <summary>
+                  <summary data-plain>
                     <SquareTerminal className="size-4" aria-hidden />
                     <span>{coding("title")}</span>
                     <ChevronDown className="chat-settings-chevron size-3.5" aria-hidden />
@@ -312,7 +312,7 @@ export function ChatComposerControls({
               <ConversationNotifications />
               {can(Perm.approvalsDecide) && (
                 <NativeDisclosure className="chat-settings-section">
-                  <summary>
+                  <summary data-plain>
                     <ShieldCheck className="size-4" aria-hidden />
                     <span>{chat("approvalRememberedTitle")}</span>
                     <ChevronDown className="chat-settings-chevron size-3.5" aria-hidden />

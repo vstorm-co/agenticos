@@ -489,6 +489,9 @@
     --color-accent: #34343c;
     --color-accent-foreground: oklch(95% 0 0);
     --color-border: #393941;
+    --shadow-card: 0 1px 2px 0 oklch(0% 0 0 / 0.3), 0 1px 3px 0 oklch(0% 0 0 / 0.2);
+    --shadow-float: 0 2px 4px oklch(0% 0 0 / 0.25), 0 12px 32px -8px oklch(0% 0 0 / 0.55);
+    --shadow-dialog: 0 2px 8px oklch(0% 0 0 / 0.3), 0 24px 64px -16px oklch(0% 0 0 / 0.65);
     --color-destructive-ink: #ffb4b4;
     --color-warning-ink: #f0cc84;
     --color-success-ink: #99d5b1;
@@ -627,6 +630,9 @@
   --color-muted: #29292f;
   --color-muted-foreground: #b0b0ba;
   --color-border: #393941;
+  --shadow-card: 0 1px 2px 0 oklch(0% 0 0 / 0.3), 0 1px 3px 0 oklch(0% 0 0 / 0.2);
+  --shadow-float: 0 2px 4px oklch(0% 0 0 / 0.25), 0 12px 32px -8px oklch(0% 0 0 / 0.55);
+  --shadow-dialog: 0 2px 8px oklch(0% 0 0 / 0.3), 0 24px 64px -16px oklch(0% 0 0 / 0.65);
   --color-primary: oklch(96% 0.003 250);
   --color-primary-foreground: oklch(16% 0.01 250);
   --color-primary-hover: oklch(88% 0.004 250);
@@ -3323,9 +3329,34 @@ body .tour-spotlight {
   cursor: pointer;
   font-weight: 500;
 }
-:where(.native-disclosure > summary)::marker {
-  color: var(--color-muted-foreground);
-  font-size: 0.625rem;
+/* Every disclosure says it opens the same way: a chevron right after its label,
+   turning over when open - not the browser's triangle in front, and not one of
+   four hand-drawn variants. A summary that draws its own control opts out with
+   data-plain. */
+:where(details > summary) {
+  list-style: none;
+}
+:where(details > summary)::-webkit-details-marker {
+  display: none;
+}
+:where(details > summary:not([data-plain]))::after {
+  content: "";
+  display: inline-block;
+  flex: none;
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+  margin-inline-start: 0.375rem;
+  vertical-align: -0.125em;
+  background-color: var(--color-muted-foreground);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  transition: rotate var(--duration-fast) var(--ease-out);
+}
+:where(details[open] > summary:not([data-plain]))::after {
+  rotate: 180deg;
+}
+:root[data-motion="reduce"] :where(details > summary)::after {
+  transition: none;
 }
 :where(.native-disclosure > summary):focus-visible {
   outline: 2px solid var(--color-foreground);
@@ -3453,7 +3484,11 @@ button[data-press-feedback="surface"]:active {
     opacity var(--duration-fast) ease-out,
     translate var(--duration-fast) ease-out;
 }
-:is([data-slot="resource-card"]:hover, [data-slot="resource-card"]:focus-within, [data-status-ring]:hover)
+:is(
+    [data-slot="resource-card"]:hover,
+    [data-slot="resource-card"]:focus-within,
+    [data-status-ring]:hover
+  )
   .status-ring-word {
   translate: -50% 0;
   opacity: 1;

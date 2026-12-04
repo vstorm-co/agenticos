@@ -1,5 +1,5 @@
 ---
-source_sha: "07f2ce5a4bec"
+source_sha: "ec38f8785f1f"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -141,7 +141,7 @@ presupuesto muestran retratos de agentes.
 
 Un botón dibujado solo con un icono dice su nombre en una información emergente al señalarlo o al llegar a él con el teclado. El ⓘ junto al título de una página se abre al dejar el puntero encima y sigue abierto al hacer clic; Resumen, Ajustes y Administración explican ahí para qué sirve la página.
 
-Los retratos generados son el blob de la landing: un cuerpo suave con un brillo y dos ojos en cápsula, algo distinto en cada persona y cada agente - más achatado, más alto o mirando hacia otro lado -, en uno de seis pasteles de atardecer (o el color elegido en **Color de reserva** / Fallback colour), sobre un disco teñido de ese color: claro en el tema claro y oscuro en el oscuro.
+Los retratos generados son el blob de la landing: un cuerpo suave con un brillo y dos ojos en cápsula, algo distinto en cada persona y cada agente - más achatado, más alto o mirando hacia otro lado -, en uno de seis pasteles de atardecer (o el color elegido en el menú del agente), sobre un disco teñido de ese color: claro en el tema claro y oscuro en el oscuro.
 
 Las caras inactivas parpadean y miran alrededor al señalar cualquier punto de su tarjeta o fila, y los agentes que trabajan se mueven solos y miran hacia arriba al pensar. Las personas y organizaciones sin foto muestran sus iniciales; una persona, en el color elegido en su perfil.
 
@@ -1265,8 +1265,8 @@ Cada agent los lee al empezar un run, así que nunca los repites en un chat; «c
 lunes a las 9» son tus 9. La zona horaria se toma de tu navegador la primera vez
 que inicias sesión, hasta que eliges una.
 
-Los ajustes de perfil reúnen el retrato, el nombre y el correo en un formulario,
-con los colores alternativos bajo una opción desplegable. Guardar está debajo
+Los ajustes de perfil reúnen la foto o las iniciales, el nombre y el correo en
+un formulario. Guardar está debajo
 de los campos; Intro envía el formulario del nombre o del rol. Durante una
 escritura del perfil, se bloquean los campos de identidad y contexto; un rechazo
 conserva el borrador. Los días tienen áreas táctiles mayores y el inicio y el fin
