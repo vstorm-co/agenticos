@@ -164,6 +164,27 @@ def room_of(key: str) -> str:
     return room_id
 
 
+def is_room_key(key: str) -> bool:
+    """Whether a tool argument is a room key as `room_key` writes it.
+
+    No raw colon: a destination is `key:thread`, so a room id whose colon was
+    not encoded would be cut in two and post to a thread that does not exist.
+    """
+    if ":" in key or len(key) > 512:
+        return False
+    try:
+        room_of(key)
+        audience_of(key)
+    except ValueError:
+        return False
+    return True
+
+
+def is_event_id(value: str) -> bool:
+    """Whether a tool argument is a Matrix event id."""
+    return _identifier(value, "$")
+
+
 def chunks(text: str, limit: int = MESSAGE_LIMIT) -> list[str]:
     """`text` cut into messages of at most `limit` characters, at a line or word.
 

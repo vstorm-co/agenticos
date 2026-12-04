@@ -19,6 +19,18 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Matrix bots offer the **From any run** actions. An agent can find the
+  unencrypted group rooms its bot has joined, read them and post into them, so
+  a routine can deliver its report to a Matrix room. Existing Matrix bindings
+  keep their selection; tick the actions to grant them.
+
+### Fixed
+
+- **React with emoji** on Matrix accepts real Matrix event IDs. Before, every
+  reaction was refused as a malformed message ID.
+
 ## [1.107.0] - 2026-12-04
 
 ### Added

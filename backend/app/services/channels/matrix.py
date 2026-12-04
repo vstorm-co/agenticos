@@ -52,6 +52,12 @@ from app.agents.capabilities.channel_tools import (
     ChannelDirectoryUnsupported,
     ChannelMember,
     ChannelPost,
+    ChannelSummary,
+)
+from app.agents.capabilities.channel_tools._directory import (
+    ChannelListPage,
+    HistoryPage,
+    HistoryQuery,
 )
 from app.clients.redis import RedisClient
 from app.core.config import settings
@@ -90,6 +96,7 @@ from app.services.channels.matrix_protocol import (
     encrypted_invitation,
     error_code,
     file_content,
+    is_room_key,
     names,
     reaction_content,
     read_message,
@@ -175,6 +182,25 @@ def _reply_key(base_url: str, token: str, event_id: str) -> str:
 
 def _posted_at(timestamp: int | None) -> datetime | None:
     return None if timestamp is None else datetime.fromtimestamp(timestamp / 1000, UTC)
+
+
+def _posts(events: list[dict[str, Any]]) -> list[ChannelPost]:
+    """The messages among `events`, in their order, each as its latest edit says."""
+    posts: list[ChannelPost] = []
+    for event in events:
+        message = read_message(with_latest_edit(event), include_bot_output=True)
+        if message is None:
+            continue
+        posts.append(
+            ChannelPost(
+                author=message.sender,
+                text=message.text or (message.attachment[0] if message.attachment else ""),
+                posted_at=_posted_at(message.origin_server_ts),
+                post_id=message.event_id,
+                author_id=message.sender,
+            )
+        )
+    return posts
 
 
 def _rejected(response: httpx.Response) -> bool:
@@ -860,21 +886,190 @@ class MatrixAdapter(ChannelAdapter):
                 raise ChannelDirectoryUnsupported("This bot is not in that Matrix room")
             response.raise_for_status()
             events = list(reversed(response.json().get("chunk") or []))[-limit:]
-        posts: list[ChannelPost] = []
-        for event in events:
-            message = read_message(with_latest_edit(event), include_bot_output=True)
-            if message is None:
-                continue
-            posts.append(
-                ChannelPost(
-                    author=message.sender,
-                    text=message.text or (message.attachment[0] if message.attachment else ""),
-                    posted_at=_posted_at(message.origin_server_ts),
-                    post_id=message.event_id,
-                    author_id=message.sender,
-                )
+        return _posts(events)
+
+    async def channel_history_page(
+        self,
+        bot_token: str,
+        channel_id: str,
+        *,
+        api_base_url: str | None,
+        limit: int,
+        thread_id: str | None,
+        filters: HistoryQuery,
+    ) -> HistoryPage:
+        """One page of a room's or a thread's history, read backwards, oldest first.
+
+        The homeserver's own pagination token is the cursor. A bot has no
+        server-side search, so the literal filters apply to the page read here,
+        and a page with no match can still continue. A thread's root comes with
+        its last page, as `channel_history` puts it first.
+        """
+        base_url = self._directory_base(api_base_url)
+        self._audience(base_url, channel_id)
+        room = _segment(self._room(channel_id))
+        params: dict[str, str | int] = {"dir": "b", "limit": limit}
+        if filters.cursor is not None:
+            params["from"] = filters.cursor
+        if thread_id:
+            url = f"{base_url}{RELATIONS_API}/rooms/{room}/relations/{_segment(thread_id)}/m.thread"
+            following = "next_batch"
+        else:
+            url = f"{base_url}{CLIENT_API}/rooms/{room}/messages"
+            params["filter"] = '{"types":["m.room.message"]}'
+            following = "end"
+        response = await self._call("GET", url, bot_token, params=params)
+        if response.status_code == 403:
+            raise ChannelDirectoryUnsupported("This bot is not in that Matrix room")
+        response.raise_for_status()
+        body = response.json()
+        events: list[dict[str, Any]] = [
+            event for event in body.get("chunk") or [] if isinstance(event, dict)
+        ]
+        token = body.get(following)
+        cursor = token if isinstance(token, str) and token and events else None
+        if thread_id and cursor is None:
+            root = await self._call(
+                "GET", f"{base_url}{CLIENT_API}/rooms/{room}/event/{_segment(thread_id)}", bot_token
             )
-        return posts
+            if root.is_success and isinstance(found := root.json(), dict):
+                events.append(found)
+            elif not root.is_success and root.status_code != 404:
+                root.raise_for_status()
+        oldest = events[-1].get("origin_server_ts") if events else None
+        if (
+            filters.after is not None
+            and isinstance(oldest, int)
+            and oldest <= filters.after.timestamp() * 1000
+        ):
+            cursor = None
+        return HistoryPage(
+            posts=tuple(post for post in reversed(_posts(events)) if filters.includes(post)),
+            scanned=len(events),
+            cursor=cursor,
+        )
+
+    async def joined_channels(
+        self,
+        bot_token: str,
+        *,
+        api_base_url: str | None,
+        query: str,
+        limit: int,
+        cursor: str | None,
+    ) -> ChannelListPage:
+        """The group rooms this bot has joined, matched on name and topic, paged here.
+
+        Matrix lists a member's rooms without paging or names, so each room's
+        state is read and the page cut locally, as Mattermost does. Left out:
+        direct chats - two members, the reading `_is_direct` gives them - and
+        encrypted rooms, which this bot can neither read nor post in.
+        """
+        if cursor is not None and (not cursor.isdecimal() or len(cursor) > 8):
+            raise ChannelDirectoryUnsupported("Use the channel-list cursor returned by this bot")
+        base_url = self._directory_base(api_base_url)
+        response = await self._call("GET", f"{base_url}{CLIENT_API}/joined_rooms", bot_token)
+        response.raise_for_status()
+        joined = response.json().get("joined_rooms")
+        rooms = sorted(r for r in joined if isinstance(r, str)) if isinstance(joined, list) else []
+        needle = query.casefold()
+        found: list[ChannelSummary] = []
+        for room_id in rooms:
+            summary = await self._room_summary(base_url, bot_token, room_id)
+            if summary is not None and (
+                needle in summary.name.casefold() or needle in (summary.purpose or "").casefold()
+            ):
+                found.append(summary)
+        start = int(cursor or "0")
+        return ChannelListPage(
+            tuple(found[start : start + limit]),
+            str(start + limit) if start + limit < len(found) else None,
+        )
+
+    async def _room_summary(self, base_url: str, token: str, room_id: str) -> ChannelSummary | None:
+        """A joined group room as the list names it, or `None` for one it leaves out."""
+        key = room_key(room_id, server_url=base_url)
+        if not is_room_key(key):
+            return None
+        response = await self._call(
+            "GET", f"{base_url}{CLIENT_API}/rooms/{_segment(room_id)}/state", token
+        )
+        if response.status_code in {403, 404}:
+            # Left between the two calls.
+            return None
+        response.raise_for_status()
+        events = response.json()
+        if not isinstance(events, list):
+            return None
+        state: dict[str, dict[str, Any]] = {}
+        members = 0
+        for event in events:
+            if not isinstance(event, dict):
+                continue
+            kind, content = event.get("type"), event.get("content")
+            if kind == "m.room.encryption":
+                # Presence alone, as in `_encrypted`.
+                return None
+            if not isinstance(content, dict):
+                continue
+            if kind == "m.room.member":
+                if content.get("membership") == "join":
+                    members += 1
+            elif isinstance(kind, str) and event.get("state_key") == "":
+                state[kind] = content
+        if members == 2:
+            return None
+        name = state.get("m.room.name", {}).get("name") or state.get(
+            "m.room.canonical_alias", {}
+        ).get("alias")
+        topic = state.get("m.room.topic", {}).get("topic")
+        return ChannelSummary(
+            channel_id=key,
+            name=name if isinstance(name, str) and name else room_id,
+            purpose=topic if isinstance(topic, str) and topic else None,
+            is_private=state.get("m.room.join_rules", {}).get("join_rule") != "public",
+        )
+
+    async def require_joined_channel(
+        self, bot_token: str, channel_id: str, *, api_base_url: str | None
+    ) -> None:
+        """The bot is in the room now and the room takes plain text."""
+        base_url = self._directory_base(api_base_url)
+        self._audience(base_url, channel_id)
+        room_id = self._room(channel_id)
+        own = await self._account(base_url, bot_token)
+        if own.user_id not in await self._joined(base_url, bot_token, room_id):
+            raise ChannelDirectoryUnsupported("This bot is not in that Matrix room")
+        if await self._encrypted(base_url, bot_token, room_id):
+            raise ChannelDirectoryUnsupported(_ENCRYPTED_DECLINED)
+
+    async def require_channel_thread(
+        self, bot_token: str, channel_id: str, thread_id: str, *, api_base_url: str | None
+    ) -> None:
+        """The thread is a message in this room that is not itself a reply in a thread."""
+        base_url = self._directory_base(api_base_url)
+        self._audience(base_url, channel_id)
+        room_id = self._room(channel_id)
+        response = await self._call(
+            "GET",
+            f"{base_url}{CLIENT_API}/rooms/{_segment(room_id)}/event/{_segment(thread_id)}",
+            bot_token,
+        )
+        refusal = ChannelDirectoryUnsupported("Choose a root message in the selected room")
+        if response.status_code in {403, 404}:
+            raise refusal
+        response.raise_for_status()
+        event = response.json()
+        content = event.get("content") if isinstance(event, dict) else None
+        relation = content.get("m.relates_to") if isinstance(content, dict) else None
+        if (
+            not isinstance(event, dict)
+            or event.get("room_id") != room_id
+            or event.get("event_id") != thread_id
+            or event.get("type") != "m.room.message"
+            or (isinstance(relation, dict) and relation.get("rel_type") == "m.thread")
+        ):
+            raise refusal
 
     async def thread_attachments(
         self,
