@@ -1881,25 +1881,41 @@ def _succeeded(result_prefixes: Collection[str]) -> ColumnElement[bool]:
     return or_(*(ToolCall.result.startswith(prefix, autoescape=True) for prefix in result_prefixes))
 
 
-async def tool_calls_named(
+class VisualCallSummary(NamedTuple):
+    tool_call_id: str
+    tool_name: str
+    title: str
+    kind: str
+    visual_id: str
+    characters: int
+
+
+def _text_tool_arg(name: str) -> ColumnElement[str]:
+    value = ToolCall.args[name]
+    return case((func.jsonb_typeof(value) == "string", value.astext), else_="")
+
+
+async def visual_call_summaries(
     db: AsyncSession,
     *,
     conversation_id: UUID,
     names: Collection[str],
     result_prefixes: Collection[str],
-    limit: int,
-) -> list[ToolCallArgs]:
-    """The conversation's latest calls of these tools that succeeded, oldest first.
+    limit: int | None,
+) -> list[VisualCallSummary]:
+    """Summaries of succeeded visual calls in one conversation, oldest first.
 
     A call succeeded when it completed with a result opening on one of
     `result_prefixes` - see `_succeeded`.
     """
-    newest = (
+    result = await db.execute(
         select(
             ToolCall.tool_call_id,
-            func.coalesce(ToolCall.tool_id, ToolCall.tool_name).label("tool_name"),
-            ToolCall.args,
-            ToolCall.started_at,
+            func.coalesce(ToolCall.tool_id, ToolCall.tool_name),
+            _text_tool_arg("title"),
+            _text_tool_arg("kind"),
+            _text_tool_arg("visual_id"),
+            func.char_length(_text_tool_arg("content")),
         )
         .join(Message, Message.id == ToolCall.message_id)
         .where(
@@ -1908,16 +1924,10 @@ async def tool_calls_named(
             ToolCall.status == "completed",
             _succeeded(result_prefixes),
         )
-        .order_by(ToolCall.started_at.desc())
+        .order_by(ToolCall.started_at.desc(), ToolCall.id.desc())
         .limit(limit)
-        .subquery()
     )
-    result = await db.execute(
-        select(newest.c.tool_call_id, newest.c.tool_name, newest.c.args).order_by(
-            newest.c.started_at.asc()
-        )
-    )
-    return [ToolCallArgs(*row) for row in result.all()]
+    return [VisualCallSummary(*row) for row in reversed(result.all())]
 
 
 async def tool_call_in_conversation(
@@ -1930,7 +1940,7 @@ async def tool_call_in_conversation(
 ) -> ToolCallArgs | None:
     """One succeeded call of these tools, by the provider's id, within one conversation.
 
-    Succeeded as `tool_calls_named` means it.
+    A call must have completed with one of the given result prefixes.
 
     The conversation is the boundary: the id is the model's to name, and a call in
     any other conversation is not one it may reach.
@@ -2670,6 +2680,13 @@ async def create_message(
 ) -> Message:
     """Create a new message."""
     await _lock_message_order(db, conversation_id)
+    if role == "assistant":
+        # PostgreSQL text cannot store NULs an assistant echoes from tool output.
+        content = content.replace("\x00", "")
+        if model_content is not None:
+            model_content = model_content.replace("\x00", "")
+        if thinking is not None:
+            thinking = thinking.replace("\x00", "")
     message = Message(
         conversation_id=conversation_id,
         role=role,
@@ -2739,6 +2756,7 @@ async def save_workflow_message(
     row is inserted. An identical redelivery keeps its ordinal, so a terminal
     answer already compacted into a summary is not replayed a second time.
     """
+    content = content.replace("\x00", "")
     await _lock_message_order(db, conversation_id)
     statement = pg_insert(Message).values(
         id=uuid5(workflow_run_id, "workflow-chat-message"),
@@ -2796,6 +2814,8 @@ async def create_voice_turn(
     retried write after a timeout must not leave the turn twice. Like
     :func:`create_message`, a written turn moves the conversation up the list.
     """
+    if role == "assistant":
+        content = content.replace("\x00", "")
     await _lock_message_order(db, conversation_id)
     statement = (
         pg_insert(Message)
@@ -3114,7 +3134,7 @@ async def complete_tool_call(
     script_calls: ScriptCalls | None = None,
 ) -> ToolCall:
     """Mark a tool call as completed, with what its script called when it is `run_code`."""
-    db_tool_call.result = result
+    db_tool_call.result = result.replace("\x00", "")
     if mcp_app is not None:
         db_tool_call.mcp_app = dict(mcp_app)
     db_tool_call.completed_at = completed_at

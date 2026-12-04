@@ -1,4 +1,3 @@
-vi.mock("@/components/vault/integration-providers", () => ({ IntegrationProviders: () => null }));
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,6 +7,7 @@ import type { Secret } from "@/types/secrets";
 import { TooltipProvider } from "@radix-ui/react-tooltip";
 import VaultPage from "./page";
 
+vi.mock("@/components/vault/integration-providers", () => ({ IntegrationProviders: () => null }));
 const state = vi.hoisted(() => ({
   permissions: new Set<Permission>(),
   loading: false,

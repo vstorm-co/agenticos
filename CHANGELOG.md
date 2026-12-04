@@ -21,6 +21,11 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
+- Open workflow runs by short ID from either run history, copy the full UUID
+  from history or run detail, and follow links to the source run when you have
+  access.
+- Search many variants of a skill's body in its Improve session, as an agent's session can search its instructions. One agent of the line answers: the person's pick, by default the agent that used the skill most. Its published version answers the stored training questions of the dataset its skill check uses, so the held-out questions and the skill's test set stay unseen. The best variant comes to Changes and goes through the unchanged skill check across every agent of the line. The search's own cost is kept apart from the check's.
+
 - Inspect BlueBubbles authentication and bot callback configuration from the
   terminal without sending messages, exposing passwords or reading conversations.
 
@@ -109,10 +114,14 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
+- `read_run_transcript`, `read_run_tool_call`, `read_conversation` and `read_conversation_tool_call` return a message's or a call's text under `untrusted.content` instead of `content`.
+
 - A renamed file in a synced folder shows its new name in the knowledge base.
 - The sync modes are renamed to say what they do: **New and changed** (the new default in the source wizard) adds new files and re-indexes changed ones, **Changed only** re-indexes changed files already in the knowledge base, and **Full** still re-indexes everything every run.
 
 ### Fixed
+
+- Chat now saves the assistant’s reply and tool calls when a tool returns text containing a NUL character. Parked runs containing that text can be resumed.
 
 - Show the destination, message preview and optional thread when approving a
   native Slack message, rather than its internal account identifier. Include
@@ -140,9 +149,21 @@ Two things are versioned separately from this file and worth knowing about:
   the internal `data` network only, so its BuildKit build could not fetch a
   registry token and every session failed on a host without a built runtime
   image. It now also joins `sandbox-egress`, an outbound-only bridge of its own.
+- Recover drawing IDs after chat context compaction with `list_visuals`. An unknown
+  drawing ID now returns guidance without spending a tool retry. (#3743)
+- Start a fresh chat in the selected project when clicking its sidebar plus,
+  including when another conversation is already open.
+- Show the AgenticOS icon on iPhone, iPad and the App Store.
+
+### Security
+
+- Fence what reaches the model from outside and name it as data, not instructions: knowledge passages, web search results, an outside MCP server's responses and attached files. A knowledge result's file name stays inside the same fence as its passage.
+- Describe tool-result screening as what it is: it redacts and blocks, and does not detect instructions planted in a tool's result.
 
 ### Upgrading
 
+- Migration `backend/alembic/versions/0408_skill_improvement_search.py` adds `skill_improvement_runs.mode` (existing sessions read `steps`), the `searching` stage for skill sessions, `skill_improvement_iterations.search` and `search_cost_usd`, and `skill_checks.evidence_run_ids`, `evidence_input_hashes` and `search_source`. Rows of `improvement_search_variants` may now belong to a skill attempt (`skill_iteration_id`) instead of an agent attempt. Its downgrade deletes skill searches' variants, reads a searching skill session as `proposing` and adds each attempt's search cost to its `cost_usd`, so an open session's spend still counts what its search spent.
+- Clients reading the run and conversation transcript tools read the text from `untrusted.content`.
 - Migration `backend/alembic/versions/0393_sync_source_cred_refused.py` adds
   `sync_sources.credential_refused_at`.
 

@@ -1,6 +1,3 @@
-vi.mock("@/components/settings/personal-integration-accounts", () => ({
-  PersonalIntegrationAccounts: () => <div>Personal integration accounts</div>,
-}));
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
@@ -11,6 +8,9 @@ import type { User } from "@/types";
 import { ProfileIdentitySettings } from "@/components/settings/profile-identity-settings";
 import ProfileSettingsPage from "./page";
 
+vi.mock("@/components/settings/personal-integration-accounts", () => ({
+  PersonalIntegrationAccounts: () => <div>Personal integration accounts</div>,
+}));
 vi.mock("@/hooks", () => ({ useAuth: () => ({ user: useAuthStore((state) => state.user) }) }));
 vi.mock("@/lib/api-client", () => ({ apiClient: { patch: vi.fn() } }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));

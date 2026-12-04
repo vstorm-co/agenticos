@@ -733,6 +733,7 @@ include = [
     # Which tables alembic owns and which the vector store makes at runtime. It is
     # two statements, and one of them decides whether `db-check` reports real drift.
     "app/db/vector_tables.py",
+    "app/db/chat_json.py",
     # Which explicit `null` on an update may reach a row. It is one function and
     # it stands between a legal request and a 500 naming a database constraint
     # (#637), which is the kind of thing a branch that never runs is exactly how
@@ -1340,6 +1341,8 @@ include = [
     "app/repositories/skill_improvement.py",
     "app/schemas/skill_improvement.py",
     "app/services/skill_improvement.py",
+    "app/services/skill_improvement_search.py",
+    "app/services/skill_search_access.py",
     "app/api/routes/v1/skill_improvements.py",
     "app/worker/tasks/skill_check_tasks.py",
     "app/db/models/context_proposal.py",
@@ -1780,6 +1783,7 @@ include = [
     # Which tables alembic owns and which the vector store makes at runtime. It is
     # two statements, and one of them decides whether `db-check` reports real drift.
     "app/db/vector_tables.py",
+    "app/db/chat_json.py",
     # Which explicit `null` on an update may reach a row. It is one function and
     # it stands between a legal request and a 500 naming a database constraint
     # (#637), which is the kind of thing a branch that never runs is exactly how
@@ -2420,6 +2424,8 @@ include = [
     "app/repositories/skill_improvement.py",
     "app/schemas/skill_improvement.py",
     "app/services/skill_improvement.py",
+    "app/services/skill_improvement_search.py",
+    "app/services/skill_search_access.py",
     "app/api/routes/v1/skill_improvements.py",
     "app/worker/tasks/skill_check_tasks.py",
     "app/db/models/context_proposal.py",

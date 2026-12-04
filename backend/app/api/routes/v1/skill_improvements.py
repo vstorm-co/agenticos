@@ -10,7 +10,12 @@ from app.api.public_api import ASSISTANT
 from app.core.permissions import Perm
 from app.db.models.skill_improvement import SkillImprovementPurpose
 from app.schemas.authoring import HunkRead
-from app.schemas.improvement import ChangeEdit, ImprovementDiscard, ImprovementSelection
+from app.schemas.improvement import (
+    ChangeEdit,
+    ImprovementDiscard,
+    ImprovementSelection,
+    SearchChoice,
+)
 from app.schemas.skill_improvement import (
     SkillContinuationConsent,
     SkillContinuationEstimate,
@@ -182,6 +187,21 @@ async def choose_skill_improvement_changes(
 ) -> Any:
     """Choose which of the attempt's edits its check measures."""
     return await service.choose_changes(ctx, skill_id, run_id, data)
+
+
+@router.put("/{run_id}/search/choice", response_model=SkillImprovementRead)
+async def choose_skill_improvement_variant(
+    skill_id: UUID,
+    run_id: UUID,
+    data: SearchChoice,
+    service: SkillImprovementSvc,
+    ctx: Auth,
+) -> Any:
+    """Bring another of the search's three best variants to Changes, in place of the one it
+    chose, while the session waits there and before the check. Needs edit access to the
+    skill, `runs:view`, and run access to the agent and the dataset the search answered
+    from; 400 outside Changes or after the check, 404 for a variant not among the best."""
+    return await service.choose_variant(ctx, skill_id, run_id, data)
 
 
 @router.post("/{run_id}/continue/estimate", response_model=SkillContinuationEstimate)

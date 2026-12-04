@@ -324,6 +324,13 @@ class SearchImprovement(Payload):
     organization_id: UUID
 
 
+class SearchSkillImprovement(Payload):
+    """One unit of a search over a skill's body: a round of proposals, or scoring one variant."""
+
+    run_id: UUID
+    organization_id: UUID
+
+
 class AdvanceSkillImprovement(Payload):
     """One short, restartable step of a session on a skill line; paid work runs in a child."""
 
@@ -956,6 +963,15 @@ SEARCH_IMPROVEMENT = Task(
     timeout=timedelta(minutes=15),
     priority=Priority.BULK,
 )
+# As an agent's search: one attempt, and one unit per organization across both.
+SEARCH_SKILL_IMPROVEMENT = Task(
+    kind="search-skill-improvement",
+    payload_type=SearchSkillImprovement,
+    pool=Pool.EVAL,
+    max_attempts=1,
+    timeout=timedelta(minutes=15),
+    priority=Priority.BULK,
+)
 ADVANCE_SKILL_IMPROVEMENT = Task(
     kind="advance-skill-improvement",
     payload_type=AdvanceSkillImprovement,
@@ -1233,6 +1249,7 @@ TASKS: dict[str, TaskKind] = {
         ADVANCE_IMPROVEMENT,
         SWEEP_IMPROVEMENTS,
         SEARCH_IMPROVEMENT,
+        SEARCH_SKILL_IMPROVEMENT,
         ADVANCE_SKILL_IMPROVEMENT,
         SWEEP_SKILL_IMPROVEMENTS,
         ADVANCE_SKILL_CHECK,
