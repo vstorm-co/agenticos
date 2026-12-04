@@ -1497,6 +1497,26 @@ async def test_a_native_trigger_account_requires_current_credentials_and_product
         )
 
 
+@pytest.mark.parametrize("owner", ["organization", "personal", "foreign", "missing"])
+async def test_org_account_reference_rejects_other_owners(
+    ctx: AuthContext, native_repo: MagicMock, owner: str
+) -> None:
+    account = McpConnection(
+        id=uuid4(),
+        scope="user" if owner == "personal" else "org",
+        organization_id=uuid4() if owner == "foreign" else ctx.organization_id,
+        purpose="account",
+        name="work",
+    )
+    native_repo.get_account = AsyncMock(return_value=None if owner == "missing" else account)
+    service = McpConnectionService(MagicMock())
+    if owner == "organization":
+        assert await service.get_org_account(ctx, account.id) is account
+    else:
+        with pytest.raises(NotFoundError, match="Connected account not found"):
+            await service.get_org_account(ctx, account.id)
+
+
 @pytest.mark.parametrize("write", [False, True])
 @pytest.mark.parametrize("role", ["Files.ReadWrite.All", "Sites.Selected"])
 async def test_entra_actual_roles_do_not_override_the_local_read_only_choice(

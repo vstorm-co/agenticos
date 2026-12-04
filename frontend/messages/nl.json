@@ -4186,7 +4186,7 @@
         },
         "channels": {
           "title": "Ontmoet je team waar het chat",
-          "body": "Zet een agent in Slack, Telegram of Mattermost, en mensen vragen het hem meteen in de thread waarin ze al zitten.",
+          "body": "Zet een agent in Slack, Teams, Telegram, Mattermost, Discord, Matrix of WhatsApp, zodat mensen hem meteen iets kunnen vragen in hun eigen gesprek.",
           "cta": "Een chat-app toevoegen"
         },
         "browser": {

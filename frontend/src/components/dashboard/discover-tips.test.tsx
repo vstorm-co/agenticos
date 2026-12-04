@@ -68,11 +68,11 @@ describe("the dashboard's discover tips", () => {
   it("draws a mark for every chat platform the channels tip names", () => {
     render(<DiscoverTips />);
 
-    // Slack, Telegram, Mattermost, Teams, Discord and WhatsApp.
+    // Slack, Telegram, Mattermost, Teams, Discord, Matrix and WhatsApp.
     const marks = tile("Meet your team where it chats").querySelectorAll("span[style] svg");
-    expect(marks).toHaveLength(6);
+    expect(marks).toHaveLength(7);
     expect(
-      screen.getByText(/Slack, Teams, Telegram, Mattermost, Discord or WhatsApp/),
+      screen.getByText(/Slack, Teams, Telegram, Mattermost, Discord, Matrix or WhatsApp/),
     ).toBeInTheDocument();
   });
 

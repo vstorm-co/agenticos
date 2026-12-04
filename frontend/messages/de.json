@@ -4186,7 +4186,7 @@
         },
         "channels": {
           "title": "Dort sein, wo das Team schreibt",
-          "body": "Bringen Sie einen Agent in Slack, Teams, Telegram, Mattermost, Discord oder WhatsApp, und Ihr Team fragt ihn direkt im Thread.",
+          "body": "Bringen Sie einen Agent in Slack, Teams, Telegram, Mattermost, Discord, Matrix oder WhatsApp, und Ihr Team fragt ihn direkt im Thread.",
           "cta": "Chat-App hinzufügen"
         },
         "browser": {

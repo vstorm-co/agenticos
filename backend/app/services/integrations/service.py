@@ -96,12 +96,14 @@ class AccountSelection(BaseModel):
         default=None,
         title="Organization account",
         description="The organization account to use when account owner is organization.",
+        json_schema_extra={"x-resource": "connected_account"},
     )
     connection_ids: list[UUID] = Field(
         default_factory=list,
         max_length=20,
         title="Organization accounts",
         description="The organization accounts this capability may use. With several accounts, the agent asks which one to use when the request is ambiguous.",
+        json_schema_extra={"x-resource": "connected_account"},
     )
     channels: list[str] = Field(
         default_factory=list,

@@ -4186,7 +4186,7 @@
         },
         "channels": {
           "title": "Encontre sua equipe onde ela conversa",
-          "body": "Coloque um agente no Slack, no Telegram ou no Mattermost, e as pessoas pedem ajuda a ele dentro da conversa em que já estão.",
+          "body": "Coloque um agente no Slack, Teams, Telegram, Mattermost, Discord, Matrix ou WhatsApp para que as pessoas o possam consultar na conversa em que já estão.",
           "cta": "Adicionar um app de chat"
         },
         "browser": {

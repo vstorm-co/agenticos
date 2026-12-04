@@ -4097,7 +4097,7 @@
         },
         "channels": {
           "title": "Rejoindre votre équipe là où elle discute",
-          "body": "Placez un agent dans Slack, Telegram ou Mattermost, et les gens le sollicitent directement dans le fil où ils se trouvent déjà.",
+          "body": "Ajoutez un agent à Slack, Teams, Telegram, Mattermost, Discord, Matrix ou WhatsApp pour que les gens puissent l’interroger directement dans leur fil de discussion.",
           "cta": "Ajouter une app de chat"
         },
         "browser": {

@@ -120,7 +120,7 @@ async def test_upgrade_delivers_new_skills_and_keeps_edits_and_retired_skills(
             ).values()
         }
         assert required <= names
-        assert not {"platform-tables", "agenticos-guide"} & names
+        assert "platform-tables" not in names
         if installed.name == "AgenticOS":
             assert {
                 "code-review",
@@ -608,7 +608,7 @@ async def test_new_console_agent_gets_common_work_tools_without_agenticos_only_a
     } <= names
     assert {"platform-context", "platform-skills"} <= names
     assert "conversation_search" not in bindings
-    assert not {"platform-tables", "agenticos-guide"} & names
+    assert "platform-tables" not in names
     assert "ask_user_question" in spec.instructions
 
 

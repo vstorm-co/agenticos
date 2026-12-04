@@ -1,5 +1,5 @@
 ---
-source_sha: "1f0e98eb43b1"
+source_sha: "408b7d589223"
 ---
 
 # Integraciones incorporadas { #built-in-integrations }
@@ -23,6 +23,7 @@ El operador gestiona el acceso exclusivamente mediante CLI. Cada clave está vin
 
 Revocarla bloquea los siguientes inicios, callbacks, intercambios y renovaciones, pero no retira tokens ya emitidos por el proveedor ni detiene una operación en curso. Ante una posible intrusión, revoque también la autorización en el proveedor. Una clave de sustitución requiere volver a conectar las cuentas gestionadas. Los operadores de bridges propios emiten sus claves. Antes de conectar, lea la política de privacidad y las condiciones del bridge y de su instancia; el bridge es una parte de confianza porque procesa tokens en memoria.
 
+Al exportar un paquete de agente, las cuentas de la organización vinculadas se guardan como referencias. Al importar, elija una cuenta existente de la organización del mismo proveedor. El paquete no contiene credenciales de OAuth.
 
 ## Configurar una cuenta { #set-up-an-account }
 

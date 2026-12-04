@@ -14,6 +14,7 @@ from app.core.config import settings
 from app.core.exceptions import AuthenticationError, NotFoundError
 from app.core.oauth import identity_key, redirect_uri_for, sign_in_client
 from app.db.models.user import User
+from app.repositories import user_repo
 from app.services.sign_in_identity import github_claims
 from app.services.user import OAuthAccount, UserService
 
@@ -28,6 +29,13 @@ def configured(monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(settings, f"{provider}_CLIENT_SECRET", SecretStr("signin-secret"))
     monkeypatch.setattr(settings, "MICROSOFT_TENANT_ID", _TENANT)
     monkeypatch.setattr(oauth_module, "_branded_clients", {})
+
+
+@pytest.fixture
+def oauth_account(monkeypatch: pytest.MonkeyPatch) -> OAuthAccount:
+    user = User(id=uuid4(), email="primary@example.com", is_active=True, credential_version=0)
+    monkeypatch.setattr(user_repo, "lock_for_authentication", AsyncMock(return_value=user))
+    return OAuthAccount(user=user, is_new_user=False)
 
 
 def _github_http(
@@ -175,7 +183,11 @@ async def test_github_provider_failures_are_explicit(
 
 @pytest.mark.parametrize("provider", ["microsoft", "github"])
 async def test_callback_issues_only_a_local_exchange_code(
-    provider: str, configured: None, client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
+    provider: str,
+    configured: None,
+    oauth_account: OAuthAccount,
+    client: httpx.AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(
         sign_in_client(provider),
@@ -198,12 +210,7 @@ async def test_callback_issues_only_a_local_exchange_code(
             )
 
         _github_http(monkeypatch, handler)
-    created = AsyncMock(
-        return_value=OAuthAccount(
-            user=User(id=uuid4(), email="primary@example.com", is_active=True),
-            is_new_user=False,
-        )
-    )
+    created = AsyncMock(return_value=oauth_account)
     monkeypatch.setattr(UserService, "get_or_create_oauth_account", created)
     response = await client.get(f"{settings.API_V1_STR}/oauth/{provider}/callback")
     query = parse_qs(urlparse(response.headers["location"]).query)
@@ -250,7 +257,10 @@ async def test_unverified_microsoft_email_never_reaches_account_creation(
 
 
 async def test_microsoft_does_not_read_the_generic_oidc_directory_groups(
-    configured: None, client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
+    configured: None,
+    oauth_account: OAuthAccount,
+    client: httpx.AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(settings, "OIDC_GROUPS_CLAIM", "groups")
     provider = sign_in_client("microsoft")
@@ -266,14 +276,7 @@ async def test_microsoft_does_not_read_the_generic_oidc_directory_groups(
     userinfo = AsyncMock(side_effect=RuntimeError("must not fetch directory groups"))
     monkeypatch.setattr(provider, "userinfo", userinfo)
     monkeypatch.setattr(
-        UserService,
-        "get_or_create_oauth_account",
-        AsyncMock(
-            return_value=OAuthAccount(
-                user=User(id=uuid4(), email="primary@example.com", is_active=True),
-                is_new_user=False,
-            )
-        ),
+        UserService, "get_or_create_oauth_account", AsyncMock(return_value=oauth_account)
     )
     response = await client.get(f"{settings.API_V1_STR}/oauth/microsoft/callback")
     assert "code=" in response.headers["location"]

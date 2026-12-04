@@ -103,7 +103,13 @@ class TestARunAsTheAgent:
         db.add(knowledge)
         await db.flush()
         agent, ctx = await _agent_under(
-            db, tenant, spec=AgentSpec(name="Support", collection_ids=[knowledge.id])
+            db,
+            tenant,
+            spec=AgentSpec(
+                name="Support",
+                capabilities=[CapabilityBindingSpec(id="knowledge")],
+                collection_ids=[knowledge.id],
+            ),
         )
 
         service = AgentRunnerService(db)
@@ -112,6 +118,7 @@ class TestARunAsTheAgent:
         )
 
         assert prepared.deps.kb_collection_names == [name]
+        assert prepared.deps.kb_vector_scopes == {name: knowledge.vector_scope}
         assert prepared.deps.user_id is None
         assert prepared.deps.run_person is None
         assert await _answer(prepared) == "thirty days"

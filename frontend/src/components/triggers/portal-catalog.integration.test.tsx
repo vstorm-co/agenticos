@@ -727,9 +727,10 @@ describe("Odoo native account setup", () => {
       event_source: "odoo",
       oauth_app_kind: null,
     };
-    vi.mocked(apiClient.get).mockImplementation(async (path: string) =>
-      path === "/trigger-portals" ? { items: [entry], total: 1 } : { items: [], total: 0 },
-    );
+    vi.mocked(apiClient.get).mockImplementation(async (path: string) => {
+      if (path === "/me/permissions") return PERMISSIONS;
+      return path === "/trigger-portals" ? { items: [entry], total: 1 } : { items: [], total: 0 };
+    });
     render(<PortalCatalog canRun canManageConnections={false} />, { wrapper });
     const card = within(await screen.findByRole("group", { name: "Odoo Projects" }));
     await userEvent.click(card.getByRole("button", { name: "Connect account" }));

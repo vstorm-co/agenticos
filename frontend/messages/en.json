@@ -4186,7 +4186,7 @@
         },
         "channels": {
           "title": "Meet your team where it chats",
-          "body": "Put an agent in Slack, Teams, Telegram, Mattermost, Discord or WhatsApp, and people ask it right in the thread they are already in.",
+          "body": "Put an agent in Slack, Teams, Telegram, Mattermost, Discord, Matrix or WhatsApp, and people ask it right in the thread they are already in.",
           "cta": "Add a chat app"
         },
         "browser": {

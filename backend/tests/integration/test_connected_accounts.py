@@ -103,6 +103,12 @@ async def test_each_owner_reads_only_their_own_consented_accounts(db: AsyncSessi
         )
     ] == [acmes.id]
     assert await mcp_connection_repo.list_accounts(db, provider="microsoft", user_id=ana.id) == []
+    assert [
+        row.id
+        for row in await mcp_connection_repo.list_accounts(
+            db, provider=None, organization_id=acme.id
+        )
+    ] == [acmes.id]
 
     assert (await mcp_connection_repo.get_account(db, anas.id)) is not None
     server = McpConnection(

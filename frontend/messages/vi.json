@@ -4147,7 +4147,7 @@
         },
         "channels": {
           "title": "Gặp nhóm của bạn ở nơi họ trò chuyện",
-          "body": "Thêm agent vào Slack, Teams, Telegram, Mattermost, Discord hoặc WhatsApp để mọi người có thể hỏi ngay trong luồng trò chuyện đang dùng.",
+          "body": "Thêm agent vào Slack, Teams, Telegram, Mattermost, Discord, Matrix hoặc WhatsApp để mọi người có thể hỏi ngay trong luồng trò chuyện đang dùng.",
           "cta": "Thêm một ứng dụng chat"
         },
         "browser": {

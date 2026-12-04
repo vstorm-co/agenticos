@@ -4159,7 +4159,7 @@
         },
         "channels": {
           "title": "Зустрічати вашу команду, де вона балакає",
-          "body": "Додайте агента до Slack, Telegram або Mattermost, щоб люди могли звертатися до нього просто в поточній гілці обговорення.",
+          "body": "Додайте агента до Slack, Teams, Telegram, Mattermost, Discord, Matrix або WhatsApp, щоб учасники могли звертатися до нього в поточній гілці обговорення.",
           "cta": "Додати програму чату"
         },
         "browser": {
@@ -8120,9 +8120,9 @@
       "syncSourcesFailedDescription": "Спроба надсилання запиту на джерела синхронізації цієї бази зазнала невдачі, отже невідомо, чи є у неї якісь джерела.",
       "syncSourcesFailedTitle": "Не вдалося завантажити джерела синхронізації",
       "sourcePaused": "Це джерело призупинено. Задіяти його для синхронізації.",
-      "credentialRefused": "Облікові дані ··{hint} відхилено {date}. Виправте їх у Vault.",
-      "credentialRefusedNoHint": "Облікові дані відхилено {date}. Виправте їх у Vault.",
-      "credentialRefusedVault": "Відкрити Vault",
+      "credentialRefused": "Облікові дані ··{hint} відхилено {date}. Виправте їх у сховищі секретів.",
+      "credentialRefusedNoHint": "Облікові дані відхилено {date}. Виправте їх у сховищі секретів.",
+      "credentialRefusedVault": "Відкрити сховище секретів",
       "triggerSyncNow": "Тепер увімкнути синхронізацію",
       "triggerSyncNow2": "Тепер увімкнути синхронізацію",
       "typeSize": "Тип / розмір",

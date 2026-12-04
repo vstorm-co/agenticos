@@ -19,6 +19,7 @@ Bridge access is managed exclusively through the operator's CLI. Keys are bound 
 
 Revocation blocks subsequent starts, callbacks, token exchanges and refreshes, but cannot retract provider access tokens already issued or stop an in-flight provider operation. Revoke the provider grant as well after a suspected compromise. A replacement key requires reconnecting managed accounts. Self-hosted bridge operators issue their own deployment keys. Review the bridge privacy policy, terms and your deployment's policies before connecting; the bridge remains trusted because it handles tokens in memory.
 
+When exporting an agent bundle, organization account bindings become references. Select an existing organization account for the same provider when importing; the bundle carries no OAuth credentials.
 
 ## Set up an account
 

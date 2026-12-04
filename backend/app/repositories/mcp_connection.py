@@ -639,7 +639,7 @@ async def portal_grants_for_account(
 async def list_accounts(
     db: AsyncSession,
     *,
-    provider: str,
+    provider: str | None,
     user_id: UUID | None = None,
     organization_id: UUID | None = None,
 ) -> list[McpConnection]:
@@ -648,24 +648,26 @@ async def list_accounts(
     Exactly one of `user_id` and `organization_id`; the two are different owners
     and a read across both would show a person the organization's grants as theirs.
     Only accounts whose consent completed - a row still waiting at the consent
-    screen has no grant to mount.
+    screen has no grant to mount. With no provider filter, list all of that owner's accounts.
     """
     owner = (
         McpConnection.user_id == user_id
         if user_id is not None
         else (McpConnection.scope == "org") & (McpConnection.organization_id == organization_id)
     )
-    result = await db.execute(
+    query = (
         select(McpConnection)
         .execution_options(populate_existing=True)
         .where(
             owner,
             McpConnection.purpose == "account",
-            McpConnection.catalog_key == provider,
             or_(McpConnection.oauth_payload.is_not(None), McpConnection.auth_token.is_not(None)),
         )
         .order_by(McpConnection.created_at)
     )
+    if provider is not None:
+        query = query.where(McpConnection.catalog_key == provider)
+    result = await db.execute(query)
     return list(result.scalars().all())
 
 

@@ -2971,7 +2971,7 @@ class McpConnectionService:
         return earlier
 
     async def list_accounts(
-        self, ctx: AuthContext, *, for_organization: bool, provider: str = "google"
+        self, ctx: AuthContext, *, for_organization: bool, provider: str | None = "google"
     ) -> list[McpConnection]:
         """The caller's own connected accounts, or the organization's."""
         accounts = await mcp_connection_repo.list_accounts(
@@ -2990,6 +2990,17 @@ class McpConnectionService:
                 if account_source_organization(account) in (None, ctx.organization_id)
             ]
         )
+
+    async def get_org_account(self, ctx: AuthContext, account_id: UUID) -> McpConnection:
+        """Resolve an organization account without opening its credentials."""
+        account = await mcp_connection_repo.get_account(self.db, account_id)
+        if (
+            account is None
+            or account.scope != "org"
+            or account.organization_id != ctx.organization_id
+        ):
+            raise NotFoundError(message="Connected account not found")
+        return account
 
     async def delete_account(
         self, ctx: AuthContext, account_id: UUID, *, for_organization: bool

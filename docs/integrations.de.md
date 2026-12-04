@@ -1,5 +1,5 @@
 ---
-source_sha: "1f0e98eb43b1"
+source_sha: "408b7d589223"
 ---
 
 # Integrierte Integrationen { #built-in-integrations }
@@ -23,6 +23,7 @@ Der Betreiber verwaltet Zugänge ausschließlich über die CLI. Schlüssel sind 
 
 Ein Widerruf sperrt folgende Starts, Rückrufe, Codeaustausche und Erneuerungen, zieht aber bereits ausgestellte Anbietertokens nicht zurück und stoppt keine laufende Anbieteroperation. Widerrufen Sie bei einem Verdacht auch die Anbieterfreigabe. Ein Ersatzschlüssel erfordert eine erneute Kontoverbindung. Betreiber eigener Bridges stellen eigene Schlüssel aus. Lesen Sie vor der Verbindung die Datenschutz- und Nutzungsbedingungen der Bridge sowie die Regeln Ihrer Instanz; die Bridge bleibt vertrauenswürdig zu behandeln, da sie Tokens im Arbeitsspeicher verarbeitet.
 
+Beim Export eines Agent-Bundles werden die gebundenen Organisationskonten als Referenzen erfasst. Wählen Sie beim Import ein vorhandenes Organisationskonto desselben Anbieters. Das Bundle enthält keine OAuth-Zugangsdaten.
 
 ## Ein Konto einrichten { #set-up-an-account }
 

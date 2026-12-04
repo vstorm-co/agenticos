@@ -1,5 +1,5 @@
 ---
-source_sha: "1f0e98eb43b1"
+source_sha: "408b7d589223"
 ---
 
 # Wbudowane integracje { #built-in-integrations }
@@ -23,6 +23,7 @@ Dostępem zarządza się wyłącznie przez CLI operatora bridge’a. Klucz jest 
 
 Unieważnienie blokuje kolejne rozpoczęcia, callbacki, wymiany kodu i odświeżenia, ale nie cofa już wydanych tokenów dostawcy ani trwającej operacji u dostawcy. Przy podejrzeniu włamania cofnij również zgodę u dostawcy. Nowy klucz wymaga ponownego podłączenia kont zarządzanych. Operator własnego bridge’a wydaje własne klucze. Przed połączeniem zapoznaj się z polityką prywatności i regulaminem bridge’a oraz zasadami swojej instancji; bridge pozostaje zaufaną stroną, bo obsługuje tokeny w pamięci.
 
+Przy eksporcie paczki agenta powiązania z kontami organizacji zapisują się jako odwołania. Podczas importu wybierz istniejące konto organizacji u tego samego dostawcy. Paczka nie zawiera poświadczeń OAuth.
 
 ## Konfiguracja konta { #set-up-an-account }
 

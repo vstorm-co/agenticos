@@ -8421,7 +8421,7 @@
         },
         "channels": {
           "title": "Ekibinizin sohbet ettiği yerde buluşun",
-          "body": "Slack, Telegram veya Mattermost’a agent ekleyin; ekip üyeleri zaten kullandıkları konuşma dizisinde ona soru sorabilsin.",
+          "body": "Slack, Teams, Telegram, Mattermost, Discord, Matrix veya WhatsApp’a bir agent ekleyin. Ekip üyeleri, konuşmayı sürdürdükleri yerde ona soru sorabilir.",
           "cta": "Sohbet uygulaması ekle"
         },
         "browser": {
