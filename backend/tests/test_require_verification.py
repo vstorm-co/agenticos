@@ -753,7 +753,7 @@ class TestAttemptsAcrossAResume:
 
 class TestPublishing:
     @staticmethod
-    async def _problems(*bindings: CapabilityBindingSpec) -> list[str]:
+    async def _problems(*bindings: CapabilityBindingSpec, field_paths: bool = False) -> list[str]:
         with (
             patch(f"{OVER}.credential_repo.get_profile", new=AsyncMock(return_value=MagicMock())),
             patch(f"{OVER}.credential_repo.get_profiles_by_ids", new=AsyncMock(return_value={})),
@@ -766,6 +766,8 @@ class TestPublishing:
                 )
             except BadRequestError as refused:
                 assert refused.details is not None
+                if field_paths:
+                    return [problem["field"] for problem in refused.details["fields"]]
                 return [
                     problem
                     for problem in refused.details["problems"]
@@ -800,6 +802,15 @@ class TestPublishing:
 
     async def test_it_is_accepted_with_a_sandbox_and_its_shell(self) -> None:
         assert await self._problems(self._sandbox(include_execute=True), self._verification()) == []
+
+    async def test_an_invalid_sandbox_reports_its_own_field_only(self) -> None:
+        problems = await self._problems(
+            self._sandbox(include_execute="invalid"),
+            self._verification(),
+            field_paths=True,
+        )
+
+        assert problems == ["capabilities.sandbox.config.include_execute"]
 
     async def test_a_switched_off_capability_checks_nothing(self) -> None:
         off = CapabilityBindingSpec(id=REQUIRE_VERIFICATION_CAPABILITY_ID, enabled=False)

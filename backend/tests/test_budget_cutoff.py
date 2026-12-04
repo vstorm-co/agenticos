@@ -125,6 +125,22 @@ async def test_a_stream_cancelled_after_its_first_chunk_books_one_entry() -> Non
     assert len(guard.ledger.entries) == 1
 
 
+async def test_a_stream_that_fails_after_opening_remains_marked_as_sent() -> None:
+    guard = BudgetGuard(ledger=SpendLedger())
+
+    async def chunks(*_: object) -> AsyncIterator[str]:
+        yield "hi"
+        raise ModelHTTPError(502, "gpt-4.1", {})
+
+    model = guard.get_wrapper_model(FunctionModel(stream_function=chunks))
+    with pytest.raises(ModelHTTPError):
+        async with model.request_stream([], None, ModelRequestParameters()) as response:
+            async for _ in response:
+                pass
+
+    assert guard.attempt_sent is True
+
+
 @pytest.mark.security
 async def test_a_plain_run_books_one_entry() -> None:
     guard = BudgetGuard(ledger=SpendLedger())
