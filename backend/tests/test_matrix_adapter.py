@@ -1646,6 +1646,7 @@ class TestCrossChannelActions:
 
     OTHER = "!other:example.org"
     SECRET = "!secret:example.org"
+    QUIET = "!quiet:example.org"
 
     @staticmethod
     def _state(*events: tuple[str, str, dict[str, Any]]) -> httpx.Response:
@@ -1661,7 +1662,9 @@ class TestCrossChannelActions:
         server.answer(
             "GET",
             f"{API}/joined_rooms",
-            httpx.Response(200, json={"joined_rooms": [self.OTHER, ROOM, DM, self.SECRET, 7]}),
+            httpx.Response(
+                200, json={"joined_rooms": [self.OTHER, ROOM, DM, self.SECRET, self.QUIET, 7]}
+            ),
         )
         members = [("m.room.member", who, {"membership": "join"}) for who in (OWN, USER)]
         server.answer(
@@ -1682,10 +1685,16 @@ class TestCrossChannelActions:
             self._state(
                 ("m.room.canonical_alias", "", {"alias": "#lobby:example.org"}),
                 ("m.room.join_rules", "", {"join_rule": "public"}),
-                ("m.room.member", OWN, {"membership": "join"}),
+                *members,
+                ("m.room.member", "@bob:example.org", {"membership": "join"}),
             ),
         )
         server.answer("GET", _room_path(DM, "state"), self._state(*members))
+        server.answer(
+            "GET",
+            _room_path(self.QUIET, "state"),
+            self._state(("m.room.member", OWN, {"membership": "join"})),
+        )
         server.answer(
             "GET",
             _room_path(self.SECRET, "state"),
@@ -1753,7 +1762,7 @@ class TestCrossChannelActions:
         server.answer(
             "GET",
             _room_path(ROOM, "joined_members"),
-            httpx.Response(200, json={"joined": {OWN: {}}}),
+            httpx.Response(200, json={"joined": {OWN: {}, USER: {}, "@bob:example.org": {}}}),
         )
         await adapter.require_joined_channel("tok", key, api_base_url=BASE)
         server.answer(
@@ -1773,14 +1782,15 @@ class TestCrossChannelActions:
                 "tok", room_key(ROOM, server_url="https://elsewhere.example"), api_base_url=BASE
             )
 
-    async def test_a_direct_room_is_not_a_cross_channel_destination(
-        self, adapter: MatrixAdapter, server: _Homeserver
+    @pytest.mark.parametrize("members", [(OWN,), (OWN, USER)])
+    async def test_cross_channel_destinations_require_a_group(
+        self, adapter: MatrixAdapter, server: _Homeserver, members: tuple[str, ...]
     ) -> None:
         server.answer("GET", f"{API}/account/whoami", httpx.Response(200, json={"user_id": OWN}))
         server.answer(
             "GET",
             _room_path(DM, "joined_members"),
-            httpx.Response(200, json={"joined": {OWN: {}, USER: {}}}),
+            httpx.Response(200, json={"joined": {member: {} for member in members}}),
         )
         with pytest.raises(ChannelDirectoryUnsupported, match="group room"):
             await adapter.require_joined_channel(
@@ -1990,6 +2000,12 @@ class TestCrossChannelActions:
                     {"type": "m.room.name", "state_key": "", "content": "Wrong"},
                     {"type": "m.space.child", "state_key": "!child:x", "content": {"via": []}},
                     {"type": "m.room.member", "state_key": OWN, "content": {"membership": "join"}},
+                    {"type": "m.room.member", "state_key": USER, "content": {"membership": "join"}},
+                    {
+                        "type": "m.room.member",
+                        "state_key": "@bob:example.org",
+                        "content": {"membership": "join"},
+                    },
                 ],
             ),
         )

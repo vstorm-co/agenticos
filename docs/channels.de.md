@@ -1,5 +1,5 @@
 ---
-source_sha: "25d13450c6b0"
+source_sha: "2f447b6a25dc"
 ---
 
 # Einen Agent dorthin bringen, wo die Menschen schon sind { #putting-an-agent-where-people-already-are }
@@ -2029,8 +2029,8 @@ seine Mitglieder auflisten und seinen Verlauf lesen.
 **Aus einer Routine posten.** Sind die Aktionen
 [Aus jedem Lauf](#connected-messaging-actions) gewährt, kann jeder Lauf des Agenten,
 auch der einer Routine, die Gruppenräume finden, denen der Bot beigetreten ist,
-sie lesen und in sie posten. Direktchats (zwei Mitglieder) und verschlüsselte
-Räume stehen für diese Aktionen nicht zur Verfügung.
+sie lesen und in sie posten. Diese Aktionen erfordern einen unverschlüsselten
+Raum mit mindestens drei beigetretenen Mitgliedern, einschließlich des Bots.
 
 **Wer spricht**, bestimmen die Matrix-Benutzer-ID (`@ada:example.org`) und die
 konfigurierte Client-URL des Homeservers gemeinsam. `/link` bestätigt dieses

@@ -1,5 +1,5 @@
 ---
-source_sha: "25d13450c6b0"
+source_sha: "2f447b6a25dc"
 ---
 
 # Postawić agenta tam, gdzie ludzie już są { #putting-an-agent-where-people-already-are }
@@ -1891,8 +1891,8 @@ członków i czytać jego historię.
 **Publikowanie z rutyny.** Gdy przyznano akcje
 [Z dowolnego uruchomienia](#connected-messaging-actions), każde uruchomienie agenta,
 także rutyny, może znaleźć pokoje grupowe, do których dołączył bot, czytać je i
-w nich publikować. Te akcje pomijają czaty bezpośrednie (dwóch członków)
-i pokoje szyfrowane oraz odrzucają ich użycie jako celu.
+w nich publikować. Te akcje wymagają nieszyfrowanego pokoju z co najmniej
+trzema uczestnikami, którzy do niego dołączyli, wliczając bota.
 
 **Kto mówi**, określa identyfikator Matrixa (`@ada:example.org`) razem z adresem
 klienta skonfigurowanego homeservera. `/link` potwierdza tę parę; inny serwer

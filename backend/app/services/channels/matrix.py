@@ -128,6 +128,8 @@ _ACCESS_SECONDS = 60.0
 _SINCE_TTL_SECONDS = 30 * 24 * 60 * 60
 """How long a quiet bot's place in its sync stream is kept."""
 
+_MIN_DIRECTORY_MEMBERS = 3
+
 _ENCRYPTED_DECLINED = (
     "This bot cannot read end-to-end encrypted rooms yet. Invite it to a room without encryption."
 )
@@ -962,9 +964,9 @@ class MatrixAdapter(ChannelAdapter):
         """The group rooms this bot has joined, matched on name and topic, paged here.
 
         Matrix lists a member's rooms without paging or names, so each room's
-        state is read and the page cut locally, as Mattermost does. Left out:
-        direct chats - two members, the reading `_is_direct` gives them - and
-        encrypted rooms, which this bot can neither read nor post in.
+        state is read and the page cut locally, as Mattermost does. A room
+        needs at least three joined members, including the bot, and encryption
+        makes it unavailable to the directory.
         """
         if cursor is not None and (not cursor.isdecimal() or len(cursor) > 8):
             raise ChannelDirectoryUnsupported("Use the channel-list cursor returned by this bot")
@@ -1003,7 +1005,7 @@ class MatrixAdapter(ChannelAdapter):
         if not isinstance(events, list):
             return None
         state: dict[str, dict[str, Any]] = {}
-        members = 0
+        members: set[str] = set()
         for event in events:
             if not isinstance(event, dict):
                 continue
@@ -1013,12 +1015,13 @@ class MatrixAdapter(ChannelAdapter):
                 return None
             if not isinstance(content, dict):
                 continue
+            state_key = event.get("state_key")
             if kind == "m.room.member":
-                if content.get("membership") == "join":
-                    members += 1
-            elif isinstance(kind, str) and event.get("state_key") == "":
+                if content.get("membership") == "join" and isinstance(state_key, str) and state_key:
+                    members.add(state_key)
+            elif isinstance(kind, str) and state_key == "":
                 state[kind] = content
-        if members == 2:
+        if len(members) < _MIN_DIRECTORY_MEMBERS:
             return None
         name = state.get("m.room.name", {}).get("name") or state.get(
             "m.room.canonical_alias", {}
@@ -1042,7 +1045,7 @@ class MatrixAdapter(ChannelAdapter):
         joined = await self._joined(base_url, bot_token, room_id)
         if own.user_id not in joined:
             raise ChannelDirectoryUnsupported("This bot is not in that Matrix room")
-        if recipient is not None or len(joined) == 2:
+        if recipient is not None or len(joined) < _MIN_DIRECTORY_MEMBERS:
             raise ChannelDirectoryUnsupported("Choose a Matrix group room")
         if await self._encrypted(base_url, bot_token, room_id):
             raise ChannelDirectoryUnsupported(_ENCRYPTED_DECLINED)
