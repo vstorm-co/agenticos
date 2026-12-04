@@ -123,3 +123,25 @@ it("names a row's control by its label and describes it with the row's descripti
   expect(rows).toHaveLength(2);
   expect(rows[1]).toHaveClass("not-first:border-t");
 });
+
+it("puts a header's action under a full-width title on a phone, beside it from sm up", () => {
+  render(
+    <>
+      <SectionCard
+        framed
+        title="Chat accounts"
+        description="Sign in once."
+        action={<button>Add</button>}
+      />
+      <SettingsSection title="Directory" action={<button>Sync</button>}>
+        <p>body</p>
+      </SettingsSection>
+    </>,
+  );
+  for (const name of ["Add", "Sync"]) {
+    const slot = screen.getByRole("button", { name }).parentElement;
+    expect(slot).toHaveClass("max-sm:self-start");
+    expect(slot?.parentElement).toHaveClass("max-sm:flex-col");
+    expect(slot?.parentElement).not.toHaveClass("flex-wrap");
+  }
+});

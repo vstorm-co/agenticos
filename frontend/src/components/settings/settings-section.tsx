@@ -13,6 +13,15 @@ import type { LucideIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
+/**
+ * A card header with an action on its right: one row from `sm` up, and on a
+ * phone the title and description take the full width with the action on its
+ * own line under them, at its natural size. Side by side at 390px the title
+ * was squeezed to 150px and wrapped word by word beside a button.
+ */
+const HEADER_WITH_ACTION = "flex justify-between gap-3 max-sm:flex-col sm:gap-x-4";
+const HEADER_ACTION = "flex shrink-0 flex-wrap items-center gap-2 max-sm:self-start";
+
 interface SectionCardProps {
   title: string;
   description?: ReactNode;
@@ -61,7 +70,8 @@ export function SectionCard({
         <header
           data-tour={tour}
           className={cn(
-            "flex flex-wrap items-start justify-between gap-x-4 gap-y-3 px-(--card-pad) pt-(--card-pad)",
+            HEADER_WITH_ACTION,
+            "px-(--card-pad) pt-(--card-pad) sm:items-start",
             children ? "pb-4" : "pb-(--card-pad)",
           )}
         >
@@ -71,7 +81,7 @@ export function SectionCard({
             status={status}
             tone={danger ? "danger" : "default"}
           />
-          {action && <div className="flex shrink-0 flex-wrap items-center gap-2">{action}</div>}
+          {action && <div className={HEADER_ACTION}>{action}</div>}
         </header>
         {children && (
           <div className={cn("px-(--card-pad) pb-(--card-pad)", contentClassName)}>{children}</div>
@@ -81,7 +91,7 @@ export function SectionCard({
   }
   return (
     <section className={cn("border-border min-w-0 border-b", className)}>
-      <header data-tour={tour} className="flex flex-wrap items-center justify-between gap-3 py-4">
+      <header data-tour={tour} className={cn(HEADER_WITH_ACTION, "py-4 sm:items-center")}>
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
           {Icon && (
             <span className="text-muted-foreground grid size-5 shrink-0 place-items-center">
@@ -96,7 +106,7 @@ export function SectionCard({
             </div>
           </div>
         </div>
-        {action && <div className="shrink-0">{action}</div>}
+        {action && <div className={HEADER_ACTION}>{action}</div>}
       </header>
       {children && <div className={cn("py-5", contentClassName)}>{children}</div>}
     </section>
@@ -219,7 +229,8 @@ export function SettingsSection({
     >
       <header
         className={cn(
-          "flex flex-wrap items-center justify-between gap-3",
+          HEADER_WITH_ACTION,
+          "sm:items-center",
           children && (!collapsible || open) ? "mb-4" : "",
         )}
       >
@@ -264,7 +275,7 @@ export function SettingsSection({
             </p>
           )}
         </div>
-        {action && <div className="shrink-0">{action}</div>}
+        {action && <div className={HEADER_ACTION}>{action}</div>}
       </header>
       {collapsible ? (
         <DisclosureContent
