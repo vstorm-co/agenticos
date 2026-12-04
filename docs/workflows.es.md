@@ -1,5 +1,5 @@
 ---
-source_sha: "1f3fa4266e65"
+source_sha: "08fb1e8238ca"
 ---
 
 # Workflows { #workflows }
@@ -752,6 +752,10 @@ cuando va lento o falla. Mover un paso y los datos de prueba fijados no son camb
 
 **Settings** agrupa tiempos y errores, historial y retención, y límites en secciones desplegables. Las secciones con valores modificados empiezan abiertas. La página de ejecuciones comienza por el historial; **Live performance** despliega estadísticas de ejecuciones publicadas. Runs y Logs reúnen los controles secundarios en **Filters**. Un filtro de ejecución rechazado desde un enlace abre automáticamente su campo y su error.
 
+Tanto el historial de todos los workflows como el de uno solo muestran un ID
+corto para cada run. Selecciónalo para abrir el run. Usa el botón de copia de
+la fila del historial o del encabezado de detalles del run para copiar el UUID completo.
+
 Los resultados inline retenidos comparten límites: `WORKFLOW_RUN_MAX_INLINE_RESULT_BYTES` (64 MiB por ejecución) y `WORKFLOW_ORG_MAX_INLINE_RESULT_BYTES` (1 GiB entre ejecuciones retenidas). Las reservas cuentan resultados compactos, incluidas salidas sintéticas de bucles y posibles copias de resultado, webhook y error. No miden el almacenamiento físico de PostgreSQL ni sustituyen la política global del despliegue. Pequeños registros terminales pueden superar una cuota llena para cerrar la ejecución. `WORKFLOW_INLINE_RESULT_LIMIT` no admite desvíos por rutas de error; conserva costes y no repite efectos automáticamente. El handler puede haber actuado antes del rechazo. Usa referencias de archivos o retención del historial para liberar reservas.
 
 Un agente reanudado conserva el límite más estricto: su techo guardado al pausarse o lo gastado más el presupuesto actual restante del workflow. El gasto de ramas paralelas durante una aprobación no restaura el margen anterior. Cada caso eval consume una unidad de ejecución, también dentro de un lote; los casos sin cuota se registran como rechazados. La primera reserva HTTP se acredita al primer caso.
@@ -1343,14 +1347,16 @@ campos como **Manual**, y el paso **Run a workflow** de otro workflow, que solo 
 workflows publicados así, lo inicia con la entrada que vincula, comprobada antes contra
 esos campos.
 
-El paso espera a la ejecución llamada y entrega su `output`, o sigue
-enseguida con **Wait for it to finish** desactivado. La ejecución llamada queda
-vinculada a la que llama en ambos sentidos - su página dice **Called by** esa ejecución,
-y la línea del paso en la página de quien llama abre la ejecución que inició - y aparece
-en las páginas de ejecuciones como cualquier otra. Una ejecución iniciada por un
-workflow de errores dice qué ejecución fallida la inició.
-Una llamada de vuelta a un workflow que ya se ejecuta en la cadena, o con más de cinco
-niveles, se rechaza.
+El paso espera al run que llamó y entrega su `output`, o continúa de inmediato si
+**Wait for it to finish** está desactivado. Desde el paso de la página del run que
+hizo la llamada puedes abrir el run que inició. En el historial y en los detalles
+del run, **Called by** enlaza al run que hizo la llamada directa y muestra el
+nombre del workflow y el ID corto del run. Un run activado por un fallo enlaza al
+run fallido. Estos enlaces aparecen si puedes abrir el run de origen. Un reintento
+enlaza por separado al run que vuelve a intentar.
+
+Se rechaza una llamada si el workflow ya se ejecuta en la cadena o si la cadena
+supera los cinco niveles.
 
 Los workflows llamados heredan el presupuesto restante del llamador y el plazo más
 cercano. Su gasto cuenta en el total del llamador; `own_cost` muestra solo los cargos

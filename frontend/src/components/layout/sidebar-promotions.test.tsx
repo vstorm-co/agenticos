@@ -41,20 +41,57 @@ it("renders no early desktop while the one server decision is unresolved", () =>
   env.data = response();
   view.rerender(<SidebarPromotions />);
   expect(screen.getByRole("link", { name: "Set up the deployment" })).toBeVisible();
-  expect(screen.getByText("1 of 2")).toBeVisible();
-  expect(screen.getByRole("button", { name: "Next card" })).toBeVisible();
+  expect(screen.getByRole("status")).toHaveTextContent("1 of 2");
+  expect(screen.getByRole("button", { name: "Set up the deployment" })).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
+  expect(screen.getByRole("button", { name: "AgenticOS on your desktop" })).toBeVisible();
   expect(screen.queryByRole("button", { name: "Remind me in 14 days" })).toBeNull();
 });
-it("uses exactly the server's order and changes it only through manual navigation", () => {
+it("uses the server's order and selects the named card by its marker", () => {
   const value = response();
   env.data = { ...value, items: [...value.items].reverse() };
   render(<SidebarPromotions />);
+  const first = screen.getByRole("button", { name: "AgenticOS on your desktop" });
+  const second = screen.getByRole("button", { name: "Set up the deployment" });
+  expect(first).toHaveAttribute("aria-current", "true");
   expect(screen.getByRole("link", { name: "Get the desktop app" })).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: "Next card" }));
+  fireEvent.click(second);
+  expect(second).toHaveAttribute("aria-current", "true");
+  expect(first).not.toHaveAttribute("aria-current");
+  expect(screen.getByRole("status")).toHaveTextContent("2 of 2");
+  expect(document.getElementById(first.getAttribute("aria-controls")!)).toHaveAttribute("inert");
   expect(screen.getByRole("link", { name: "Set up the deployment" })).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: "Previous card" }));
+  fireEvent.click(first);
   fireEvent.click(screen.getByRole("button", { name: "Remind me in 14 days" }));
   expect(env.dismissDesktop).toHaveBeenCalledOnce();
+});
+it("updates the active card when the track is swiped", () => {
+  render(<SidebarPromotions />);
+  const active = screen.getByRole("group", { name: "1 of 2" });
+  const track = active.parentElement!;
+  fireEvent.scroll(track, { target: { scrollLeft: 216 } });
+  expect(screen.getByRole("status")).toHaveTextContent("1 of 2");
+
+  Object.defineProperty(track, "clientWidth", { value: 216 });
+  fireEvent.scroll(track, { target: { scrollLeft: 216 } });
+  expect(screen.getByRole("button", { name: "AgenticOS on your desktop" })).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
+  expect(screen.getByRole("link", { name: "Get the desktop app" })).toBeVisible();
+});
+it("names the marker for personal setup", () => {
+  env.data = {
+    ...response(),
+    items: [{ kind: "onboarding", scope: "personal", snooze_days: 1 }, { kind: "desktop" }],
+  };
+  render(<SidebarPromotions />);
+  expect(screen.getByRole("button", { name: "Make this workspace yours" })).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
 });
 it("does not resurrect a server-dismissed card or invent a fallback", () => {
   env.data = { ...response(), items: [] };
@@ -63,7 +100,8 @@ it("does not resurrect a server-dismissed card or invent a fallback", () => {
   env.data = { ...response(), items: [{ kind: "desktop" }] };
   view.rerender(<SidebarPromotions />);
   expect(screen.getByRole("link", { name: "Get the desktop app" })).toBeVisible();
-  expect(screen.queryByRole("button", { name: "Next card" })).toBeNull();
+  expect(screen.queryByRole("status")).toBeNull();
+  expect(screen.getAllByRole("button")).toHaveLength(1);
 });
 it("keeps only the server-provided onboarding shortcut on the collapsed rail", () => {
   const navigate = vi.fn();

@@ -1,5 +1,5 @@
 ---
-source_sha: "7f5b36a32e11"
+source_sha: "26e26ab7c787"
 ---
 
 # Aplikacja na telefon { #the-phone-app }
@@ -52,10 +52,10 @@ Przy uruchomieniu wpisz adres swojego wdrożenia. Musi być osiągalny z telefon
 korzystać z [wersji przeglądarkowej dodanej do ekranu głównego](#installing-the-console-instead)
 bez budowania natywnej aplikacji.
 
-Publiczna dystrybucja mobilna jest domyślnie wyłączona w workflow wydawniczym.
-Późniejsze włączenie wymaga `AGENTICOS_MOBILE_RELEASES_ENABLED=true`; iOS dodatkowo
-wymaga `AGENTICOS_TESTFLIGHT_ENABLED=true` i konfiguracji podpisywania opisanej
-w [wydaniach aplikacji](desktop.md#installers-and-updates). Zwykłe buildy CI pozostają aktywne.
+Workflow wydawniczy włącza dystrybucję osobno dla każdej platformy. Android używa
+`AGENTICOS_MOBILE_RELEASES_ENABLED=true`. iOS używa `AGENTICOS_TESTFLIGHT_ENABLED=true`
+i konfiguracji podpisywania opisanej w [wydaniach aplikacji](desktop.md#installers-and-updates).
+Zwykłe buildy CI pozostają aktywne.
 
 ## Logowanie { #signing-in }
 
@@ -70,7 +70,7 @@ serwera i zalogowanie się też działa. Sesja przetrwa restarty, a aplikacja
 blokuje się za Face ID, Touch ID albo odciskiem palca po pięciu minutach
 nieobecności.
 
-**Aktywne sesje** w Ustawienia → Profil wymieniają każde zalogowane urządzenie:
+**Aktywne sesje** w Ustawienia → Konto i bezpieczeństwo wymieniają każde zalogowane urządzenie:
 „AgenticOS for iOS 0.2.0” dla aplikacji, w innym razie przeglądarkę, oraz które z
 nich dostają push. Unieważnienie jednej z nich od razu wylogowuje tę aplikację.
 
@@ -186,7 +186,8 @@ nie jest dołączane, gdy aplikacja jest zablokowana.
 - **Czat jak komunikator.** `+` w polu wiadomości otwiera Aparat, Zdjęcia i Pliki,
   potem wprowadzanie głosowe i polecenia, rozmowę, model i akceptacje. Otwarcie
   czatu proponuje zdjęcie zrobione przed chwilą; do wiadomości trafiają tylko
-  zdjęcia, które stukniesz.
+  zdjęcia, które stukniesz. Stuknij załączone zdjęcie w polu wiadomości, żeby
+  zobaczyć jego podgląd przed wysłaniem.
 - **Gesty.** Przesuń czekającą akceptację w prawo, żeby ją zatwierdzić, albo w
   lewo, żeby odrzucić, i pociągnij stronę w dół, żeby odczytać ją ponownie, z
   wibracją, gdy puszczenie zadziała.

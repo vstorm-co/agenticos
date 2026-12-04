@@ -79,7 +79,7 @@ async def test_it_reports_each_organization_and_passes_the_options(one, dry_run,
         "dry_run": dry_run,
         "published_before": since,
         "skip_agents": skip,
-        "only_agents": None,
+        "confirmed": None,
     }
     output = capsys.readouterr().out
     assert "Acme" in output and "Support" in output
@@ -185,9 +185,9 @@ def test_agreeing_at_the_prompt_writes_only_what_the_preview_named():
 
     assert result.exit_code == 0, result.output
     assert [call.kwargs["dry_run"] for call in run.await_args_list] == [True, False]
-    assert [call.kwargs["only_agents"] for call in run.await_args_list] == [
+    assert [call.kwargs["confirmed"] for call in run.await_args_list] == [
         None,
-        frozenset(change.agent_id for change in preview.changes),
+        {change.agent_id: change for change in preview.changes if change.skipped is None},
     ]
 
 

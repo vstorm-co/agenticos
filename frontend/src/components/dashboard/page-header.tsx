@@ -50,13 +50,12 @@ export function PageHeader({
   const t = useTranslations("dashboard");
   const [secondaryOpen, setSecondaryOpen] = useState(false);
   const secondaryId = useId();
-  const header = useRef<HTMLDivElement>(null);
+  const inside = useRef(new WeakSet<PointerEvent>());
   const secondaryButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!secondaryOpen) return;
     const outside = (event: PointerEvent) => {
-      if (event.target instanceof Node && !header.current?.contains(event.target))
-        setSecondaryOpen(false);
+      if (!inside.current.has(event)) setSecondaryOpen(false);
     };
     const escape = (event: KeyboardEvent) => {
       if (event.key === "Escape" && !event.defaultPrevented) {
@@ -72,7 +71,14 @@ export function PageHeader({
     };
   }, [secondaryOpen]);
   return (
-    <div ref={header} className={cn("shrink-0", className)}>
+    <div
+      className={cn("shrink-0", className)}
+      onPointerDownCapture={(event) => {
+        // A menu portalled out of the header still belongs to it. Keep its anchor
+        // visible until the tap finishes, when the menu can handle the selection.
+        if (secondaryOpen) inside.current.add(event.nativeEvent);
+      }}
+    >
       {breadcrumbs && breadcrumbs.length > 0 && (
         <nav aria-label={t("breadcrumb")} className="mb-1 sm:mb-3">
           <ol className="text-muted-foreground flex flex-wrap items-center gap-1.5 text-xs">

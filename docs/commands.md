@@ -727,7 +727,8 @@ Nothing changes until it runs, and `--dry-run` writes nothing. Without `--dry-ru
 first shows what it would change, then asks, naming how many agents and versions
 change, which routines start waiting for approval, and that this is not undone
 automatically. `--yes` skips the question, for a script. Omit `--org` to process every
-organization.
+organization. Agents whose version, draft or affected routines change after the
+preview are skipped. Run the command again to review them.
 
 A binding moves when it is set to `none` and one of its allowed tools would then ask:
 a tool the server does not mark read-only and that has no approval of its own. A

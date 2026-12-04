@@ -1,4 +1,5 @@
 import Foundation
+import ImageIO
 import Photos
 import PhotosUI
 import Tauri
@@ -64,7 +65,7 @@ class AttachPlugin: Plugin, PHPickerViewControllerDelegate, UIImagePickerControl
         var configuration = PHPickerConfiguration()
         configuration.selectionLimit = maxPicked
         configuration.filter = .any(of: [.images, .videos])
-        // HEIC and HEVC come as JPEG and H.264: what the server and the model read.
+        // Prefer compatible representations. A provider can still return the original.
         configuration.preferredAssetRepresentationMode = .compatible
         let picker = PHPickerViewController(configuration: configuration)
         picker.delegate = self
@@ -89,23 +90,71 @@ class AttachPlugin: Plugin, PHPickerViewControllerDelegate, UIImagePickerControl
     picker.dismiss(animated: true)
     let group = DispatchGroup()
     let lock = NSLock()
-    var picked = SharedContent()
+    var picked = Array(repeating: SharedContent(), count: results.count)
     for (index, result) in results.enumerated() {
       let provider = result.itemProvider
-      let type: UTType = provider.hasItemConformingToTypeIdentifier(UTType.movie.identifier)
-        ? .movie : .jpeg
+      let isMovie = provider.hasItemConformingToTypeIdentifier(UTType.movie.identifier)
+      let type = isMovie ? UTType.movie : UTType.image
+      let suggestedName = provider.suggestedName
       group.enter()
       provider.loadFileRepresentation(forTypeIdentifier: type.identifier) { url, _ in
         defer { group.leave() }
-        let base = provider.suggestedName ?? "photo-\(index + 1)"
-        let name = "\(base).\(url?.pathExtension ?? type.preferredFilenameExtension ?? "jpg")"
+        var item = SharedContent()
+        let name = suggestedName ?? "photo-\(index + 1)"
+        // The temporary file is gone when the provider's callback returns.
+        if let url, isMovie {
+          let suffix = url.pathExtension
+          let filename = suffix.isEmpty || name.lowercased().hasSuffix(".\(suffix.lowercased())")
+            ? name : "\(name).\(suffix)"
+          item.add(url, name: filename)
+        } else if let url {
+          Self.addPhoto(url, suggestedName: name, to: &item)
+        } else {
+          item.refused.append(name)
+        }
         lock.lock()
         defer { lock.unlock() }
-        // The file is gone when this returns, so it is read now.
-        if let url { picked.add(url, name: name) } else { picked.refused.append(name) }
+        picked[index] = item
       }
     }
-    group.notify(queue: .main) { self.answer(picked) }
+    group.notify(queue: .main) {
+      self.answer(SharedContent(files: picked.flatMap(\.files), refused: picked.flatMap(\.refused)))
+    }
+  }
+
+  private static func addPhoto(
+    _ url: URL, suggestedName: String, to content: inout SharedContent // codespell:ignore inout
+  ) {
+    let name = suggestedName as NSString
+    let stem = UTType(filenameExtension: name.pathExtension)?.conforms(to: .image) == true
+      ? name.deletingPathExtension : suggestedName
+    guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+      let format = CGImageSourceGetType(source),
+      let type = UTType(format as String)
+    else {
+      content.refused.append(suggestedName)
+      return
+    }
+
+    // Keep originals for the console's inline formats and use JPEG for HEIC
+    // and other Photos formats that the console or the model cannot display.
+    if [.jpeg, .png, .gif, .webP].contains(type) {
+      let suffix = type.preferredFilenameExtension ?? url.pathExtension
+      content.add(url, name: "\(stem).\(suffix)", type: type)
+      return
+    }
+    let options: [CFString: Any] = [
+      kCGImageSourceCreateThumbnailFromImageAlways: true,
+      kCGImageSourceCreateThumbnailWithTransform: true,
+      kCGImageSourceThumbnailMaxPixelSize: 4096,
+    ]
+    guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary),
+      let jpeg = UIImage(cgImage: image).jpegData(compressionQuality: 0.9)
+    else {
+      content.refused.append(suggestedName)
+      return
+    }
+    content.add(jpeg, name: "\(stem).jpg", type: .jpeg)
   }
 
   // MARK: The camera

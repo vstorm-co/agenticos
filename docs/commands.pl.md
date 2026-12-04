@@ -1,5 +1,5 @@
 ---
-source_sha: "3ac06d3d526c"
+source_sha: "afcd6f47f8d5"
 ---
 
 # Polecenia { #commands }
@@ -744,7 +744,9 @@ Nic się nie zmienia, dopóki komenda nie zostanie uruchomiona, a `--dry-run` ni
 nie zapisuje. Bez `--dry-run` komenda najpierw pokazuje, co by zmieniła, a potem pyta,
 podając, ile agentów i wersji się zmieni, które rutyny zaczną czekać na akceptację i że
 zmiany nie cofa się automatycznie. `--yes` pomija pytanie, na potrzeby skryptu. Bez
-`--org` komenda obejmuje wszystkie organizacje.
+`--org` komenda obejmuje wszystkie organizacje. Jeśli po podglądzie zmieni się
+wersja agenta, jego szkic albo związane z nim rutyny, komenda go pominie. Uruchom
+ją ponownie, żeby sprawdzić nowy plan.
 
 Powiązanie zostaje przełączone, gdy ma ustawione `none`, a jedno z jego dozwolonych
 narzędzi pytałoby wtedy o zgodę: narzędzie, którego serwer nie oznacza jako tylko do

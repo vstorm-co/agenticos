@@ -184,23 +184,26 @@ describe("checking the session without a network (#2097)", () => {
     device.keepsCopy = false;
   });
 
-  it("keeps the app signed in as it was, and checks again when the network returns", async () => {
-    device.keepsCopy = true;
-    useAuthStore.setState({ user: user(), isAuthenticated: true, isLoading: true });
-    vi.mocked(apiClient.get).mockRejectedValueOnce(new TypeError("Failed to fetch"));
+  it.each([new TypeError("Failed to fetch"), new DOMException(undefined, "TimeoutError")])(
+    "keeps the app signed in after %s and checks again when the network returns",
+    async (failure) => {
+      device.keepsCopy = true;
+      useAuthStore.setState({ user: user(), isAuthenticated: true, isLoading: true });
+      vi.mocked(apiClient.get).mockRejectedValueOnce(failure);
 
-    renderHook(() => useAuth(), { wrapper });
+      renderHook(() => useAuth(), { wrapper });
 
-    await waitFor(() => expect(useAuthStore.getState().isLoading).toBe(false));
-    expect(useAuthStore.getState().isAuthenticated).toBe(true);
-    expect(useAuthStore.getState().user?.id).toBe("u-1");
+      await waitFor(() => expect(useAuthStore.getState().isLoading).toBe(false));
+      expect(useAuthStore.getState().isAuthenticated).toBe(true);
+      expect(useAuthStore.getState().user?.id).toBe("u-1");
 
-    vi.mocked(apiClient.get).mockRejectedValueOnce(new ApiError(401, "Token expired"));
-    act(() => {
-      window.dispatchEvent(new Event("online"));
-    });
-    await waitFor(() => expect(useAuthStore.getState().isAuthenticated).toBe(false));
-  });
+      vi.mocked(apiClient.get).mockRejectedValueOnce(new ApiError(401, "Token expired"));
+      act(() => {
+        window.dispatchEvent(new Event("online"));
+      });
+      await waitFor(() => expect(useAuthStore.getState().isAuthenticated).toBe(false));
+    },
+  );
 
   it.each([429, 500, 502, 503])(
     "keeps the desktop account after a %i and restores it on focus",

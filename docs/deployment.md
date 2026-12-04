@@ -155,7 +155,7 @@ replicas. The flag grants no account, role or session on its own.
 
 ## Two-step verification for local accounts { #local-two-step-verification }
 
-Go to **Settings → Profile → Two-step verification** and enter your current password. Scan the QR code with an authenticator or enter the setup key manually. Enter the first six-digit code and save the ten recovery codes somewhere safe. Each recovery code works once.
+Go to **Personal settings → Account & security → Two-step verification** and enter your current password. Scan the QR code with an authenticator or enter the setup key manually. Enter the first six-digit code and save the ten recovery codes somewhere safe. Each recovery code works once.
 
 Use **Download .txt** to save them as a plain-text file, or **Copy all codes** to put them on your clipboard. Both actions happen locally in your browser without another API request. Keep the file or copied codes somewhere safe before choosing **Done**; they cannot be displayed again.
 

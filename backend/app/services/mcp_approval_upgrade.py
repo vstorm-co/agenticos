@@ -19,10 +19,13 @@ only.
 
 import logging
 from collections import Counter
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import TYPE_CHECKING
 from uuid import UUID
+
+from pydantic import ValidationError
 
 from app.agents.mcp import approval_needed
 from app.agents.spec import AgentSpec, McpServerRef, OrgMcpServerRef, PersonalMcpServerRef
@@ -38,6 +41,7 @@ from app.repositories import (
     mcp_connection_repo,
     member_repo,
 )
+from app.schemas.agent import agent_draft_revision
 from app.services.access import AGENT, resolve_access
 from app.services.agent_registry import AgentRegistryService
 
@@ -59,6 +63,10 @@ _PLANNED = (
     "routines",
     "reviews",
     "pinned",
+    "version_id",
+    "draft_revision",
+    "affected_trigger_reviews",
+    "pinned_environment_ids",
 )
 """What a fresh plan under the agent's lock replaces in a change planned before it."""
 
@@ -99,6 +107,10 @@ class AgentChange:
     reviews: list[str] = field(default_factory=list)
     pinned: list[str] = field(default_factory=list)
     skipped: str | None = None
+    version_id: UUID | None = None
+    draft_revision: str | None = None
+    affected_trigger_reviews: dict[UUID, bool] = field(default_factory=dict)
+    pinned_environment_ids: set[UUID] = field(default_factory=set)
 
 
 @dataclass
@@ -173,33 +185,35 @@ class McpApprovalUpgradeService:
         dry_run: bool,
         published_before: datetime | None = None,
         skip_agents: frozenset[UUID] = frozenset(),
-        only_agents: frozenset[UUID] | None = None,
+        confirmed: Mapping[UUID, AgentChange] | None = None,
     ) -> UpgradeReport:
         """Move every qualifying binding of one organization, or say what would move.
 
         Each agent is changed inside its own savepoint, so a spec that publish refuses
         is reported as skipped and the others still move. `published_before` leaves a
         version published at or after it, and a draft saved at or after it, as they
-        are; `skip_agents` leaves those agents alone. `only_agents` limits a run to the
-        agents an earlier preview named, so a confirmed write changes nothing it did not show.
+        are; `skip_agents` leaves those agents alone. `confirmed` limits a write to
+        the previewed agents and skips any whose effective change has since moved.
         """
         report = UpgradeReport(organization_id=organization_id, dry_run=dry_run)
         self._published_before = published_before
         owner_id = await member_repo.first_owner_id(self.db, organization_id=organization_id)
         for agent in await agent_repo.list_archived(self.db, organization_id=organization_id):
-            if agent.id in skip_agents or (only_agents is not None and agent.id not in only_agents):
+            if agent.id in skip_agents or (confirmed is not None and agent.id not in confirmed):
                 continue
             change = await self._plan(agent, published_before=published_before)
             if change is not None:
                 change.skipped = ARCHIVED
                 report.changes.append(change)
         for agent in await agent_repo.list_live(self.db, organization_id=organization_id):
-            if agent.id in skip_agents or (only_agents is not None and agent.id not in only_agents):
+            if agent.id in skip_agents or (confirmed is not None and agent.id not in confirmed):
                 continue
             change = await self._plan(agent, published_before=published_before)
             if change is None:
                 continue
             report.changes.append(change)
+            if change.skipped is not None:
+                continue
             perm = Perm.AGENTS_PUBLISH if change.published else Perm.AGENTS_EDIT
             ctx = await self._acting(agent, owner_id=owner_id, perm=perm)
             if ctx is None:
@@ -209,7 +223,12 @@ class McpApprovalUpgradeService:
                 agent.visibility == Visibility.PRIVATE and agent.owner_user_id != ctx.user_id
             )
             if not dry_run:
-                await self._apply(agent, change, ctx=ctx)
+                await self._apply(
+                    agent,
+                    change,
+                    ctx=ctx,
+                    confirmed=confirmed.get(agent.id) if confirmed is not None else None,
+                )
         if not dry_run:
             await record_audit(
                 self.db,
@@ -225,16 +244,21 @@ class McpApprovalUpgradeService:
     async def _plan(self, agent: Agent, *, published_before: datetime | None) -> AgentChange | None:
         version = await self._published(agent)
         org = agent.organization_id
-        moving = (
-            await self._qualifying(AgentSpec.model_validate(version.spec), org)
-            if version is not None and _before(version.created_at, published_before)
-            else []
-        )
-        in_draft = (
-            await self._qualifying(AgentSpec.model_validate(agent.draft_spec), org)
-            if _before(agent.updated_at, published_before)
-            else []
-        )
+        try:
+            published = (
+                AgentSpec.model_validate(version.spec)
+                if version is not None and _before(version.created_at, published_before)
+                else None
+            )
+            draft = (
+                AgentSpec.model_validate(agent.draft_spec)
+                if _before(agent.updated_at, published_before)
+                else None
+            )
+        except ValidationError:
+            return AgentChange(agent_id=agent.id, name=agent.name, skipped="invalid stored spec")
+        moving = [] if published is None else await self._qualifying(published, org)
+        in_draft = [] if draft is None else await self._qualifying(draft, org)
         if not moving and not in_draft:
             return None
         version_labels = Counter(_label(binding) for _, binding in moving)
@@ -246,12 +270,17 @@ class McpApprovalUpgradeService:
             version_positions=[position for position, _ in moving],
             draft_positions=[position for position, _ in in_draft],
             published=bool(moving),
+            version_id=agent.current_version_id,
+            draft_revision=None if draft is None else agent_draft_revision(draft),
         )
         if moving:
             environments = await agent_environment_repo.list_for_agent(
                 self.db, agent_id=agent.id, organization_id=org
             )
-            change.pinned = [env.name for env in environments if not env.tracks_latest]
+            change.pinned = sorted(env.name for env in environments if not env.tracks_latest)
+            change.pinned_environment_ids = {
+                env.id for env in environments if not env.tracks_latest
+            }
             following = {env.id for env in environments if env.tracks_latest}
             default = next((env.id for env in environments if env.is_default), None)
             for trigger in await agent_trigger_repo.list_for_agent(
@@ -264,9 +293,14 @@ class McpApprovalUpgradeService:
                     continue
                 named = trigger.name or str(trigger.id)
                 (change.reviews if trigger.approved_sources else change.routines).append(named)
+                change.affected_trigger_reviews[trigger.id] = bool(trigger.approved_sources)
+            change.reviews.sort()
+            change.routines.sort()
         return change
 
-    async def _apply(self, agent: Agent, change: AgentChange, *, ctx: AuthContext) -> None:
+    async def _apply(
+        self, agent: Agent, change: AgentChange, *, ctx: AuthContext, confirmed: AgentChange | None
+    ) -> None:
         """Change one agent from its current row, locked, so a concurrent edit is kept."""
         registry = AgentRegistryService(self.db)
         try:
@@ -284,6 +318,14 @@ class McpApprovalUpgradeService:
                     return
                 if locked.status == AgentStatus.ARCHIVED.value:
                     change.skipped = ARCHIVED
+                    return
+                if current.skipped is not None:
+                    change.skipped = current.skipped
+                    return
+                if confirmed is not None and any(
+                    getattr(current, name) != getattr(confirmed, name) for name in _PLANNED
+                ):
+                    change.skipped = "it changed after preview; run the command again to review it"
                     return
                 for name in _PLANNED:
                     setattr(change, name, getattr(current, name))

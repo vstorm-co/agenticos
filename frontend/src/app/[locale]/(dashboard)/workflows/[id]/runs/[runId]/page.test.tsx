@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { Suspense } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -11,6 +12,8 @@ import type {
 import { useWorkflowEditorStore } from "@/stores/workflow-editor-store";
 
 import WorkflowRunPage from "./page";
+
+const RUN_ID = "12345678-1234-4321-afed-123456789abc";
 
 /**
  * The run page's `watched` latch: a run seen while it went keeps moving once it
@@ -31,12 +34,16 @@ const state = vi.hoisted(() => ({
   canEdit: false,
   runEndedAt: null as string | null,
   stepEndedAt: null as string | null,
+  runSource: {} as Partial<WorkflowRunRead>,
+  legacyCause: null as Pick<WorkflowRunRead, "id" | "workflow_id"> | null,
+  readCause: vi.fn(),
   resolve: vi.fn(),
 }));
 
-vi.mock("next/navigation", () => ({
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<typeof import("next/navigation")>()),
   useRouter: () => ({ push: vi.fn() }),
-  usePathname: () => "/workflows/w1/runs/r1",
+  usePathname: () => `/workflows/w1/runs/${RUN_ID}`,
 }));
 
 const GRAPH: WorkflowGraph = {
@@ -52,13 +59,17 @@ vi.mock("@/hooks", async (original) => ({
   useWorkflow: () => ({ workflow: { id: "w1", name: "Flow", can_edit: state.canEdit } }),
   useNodeCatalog: () => ({ nodes: state.catalog, isLoading: false }),
   usePermissions: () => ({ can: () => state.can }),
-  useCausingRun: () => ({ causing: null, refused: false }),
+  useCausingRun: (runId: string | null) => {
+    state.readCause(runId);
+    return { causing: runId === null ? null : state.legacyCause, refused: false };
+  },
   useWorkflowRun: () => ({
     run: {
-      id: "r1",
+      id: RUN_ID,
+      workflow_id: "w1",
       mode: state.mode,
       status: state.status as WorkflowRunStatus,
-      triggered_by: "manual",
+      triggered_by: "api",
       budget_limit: null,
       spent_cost: 0,
       cost_is_partial: false,
@@ -69,6 +80,7 @@ vi.mock("@/hooks", async (original) => ({
       started_at: null,
       ended_at: state.runEndedAt,
       can_cancel: state.can,
+      ...state.runSource,
     } as Partial<WorkflowRunRead>,
     isLoading: false,
     nodes: (state.twice ? ["n1", "n2"] : ["n1"]).map(
@@ -124,10 +136,13 @@ afterEach(() => {
   state.canEdit = false;
   state.runEndedAt = null;
   state.stepEndedAt = null;
+  state.runSource = {};
+  state.legacyCause = null;
+  state.readCause.mockReset();
   state.resolve.mockReset();
 });
 
-const params = Promise.resolve({ id: "w1", runId: "r1" });
+const params = Promise.resolve({ id: "w1", runId: RUN_ID });
 const page = () => (
   <Suspense fallback={null}>
     <WorkflowRunPage params={params} />
@@ -143,11 +158,59 @@ async function renderPage() {
 }
 
 describe("a run's page", () => {
+  it("shows the short run ID and copies the full UUID from the header", async () => {
+    const user = userEvent.setup();
+    await renderPage();
+
+    expect(screen.getByText("12345678")).toHaveAttribute("title", RUN_ID);
+    await user.click(screen.getByRole("button", { name: "Copy full ID for run 12345678" }));
+    expect(await navigator.clipboard.readText()).toBe(RUN_ID);
+  });
+
+  it("links to an authorized caller separately from the run being retried", async () => {
+    state.runSource = {
+      triggered_by: "workflow_call",
+      causation_run_id: "caller-run",
+      causing_run: { run_id: "caller-run", workflow_id: "caller", workflow_name: "Contact intake" },
+      retry_of_run_id: "original",
+    };
+    await renderPage();
+
+    expect(screen.getByRole("link", { name: "Contact intake · caller-r" })).toHaveAttribute(
+      "href",
+      "/workflows/caller/runs/caller-run",
+    );
+    expect(screen.getByRole("link", { name: "Run original" })).toHaveAttribute(
+      "href",
+      "/workflows/w1/runs/original",
+    );
+    expect(state.readCause).toHaveBeenLastCalledWith(null);
+  });
+
+  it("looks up an originating run only on older responses without the source field", async () => {
+    state.runSource = { triggered_by: "workflow_failed", causation_run_id: "caller-run" };
+    state.legacyCause = { id: "caller-run", workflow_id: "caller" };
+    const { rerender } = await renderPage();
+
+    expect(state.readCause).toHaveBeenLastCalledWith("caller-run");
+    expect(screen.getByRole("link", { name: "Run caller-r" })).toHaveAttribute(
+      "href",
+      "/workflows/caller/runs/caller-run",
+    );
+
+    state.runSource.causing_run = null;
+    rerender(page());
+
+    expect(state.readCause).toHaveBeenLastCalledWith(null);
+    expect(screen.queryByRole("link", { name: "Run caller-r" })).not.toBeInTheDocument();
+    expect(screen.getByText("Started by A failed run")).toBeInTheDocument();
+  });
+
   it("links to the Logs page filtered to this run, showing test lines for a test run", async () => {
     await renderPage();
     expect(screen.getByRole("link", { name: "See in Logs" })).toHaveAttribute(
       "href",
-      "/workflows/w1/logs?run=r1&test=1",
+      `/workflows/w1/logs?run=${RUN_ID}&test=1`,
     );
   });
 
@@ -156,7 +219,7 @@ describe("a run's page", () => {
     await renderPage();
     expect(screen.getByRole("link", { name: "See in Logs" })).toHaveAttribute(
       "href",
-      "/workflows/w1/logs?run=r1",
+      `/workflows/w1/logs?run=${RUN_ID}`,
     );
   });
 

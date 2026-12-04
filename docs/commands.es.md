@@ -1,5 +1,5 @@
 ---
-source_sha: "3ac06d3d526c"
+source_sha: "afcd6f47f8d5"
 ---
 
 # Comandos { #commands }
@@ -753,7 +753,9 @@ Nada cambia hasta que se ejecuta, y `--dry-run` no escribe nada. Sin `--dry-run`
 primero muestra lo que cambiaría y luego pregunta, indicando cuántos agents y
 versiones cambian, qué rutinas empezarán a esperar una aprobación y que esto no se
 deshace automáticamente. `--yes` omite la pregunta, para un script. Sin `--org`, se
-procesan todas las organizaciones.
+procesan todas las organizaciones. Se omiten los agents cuya versión, borrador
+o rutinas afectadas cambien después de la vista previa. Vuelve a ejecutar el
+comando para revisarlos.
 
 Una vinculación cambia cuando está en `none` y una de sus herramientas permitidas
 preguntaría entonces: una herramienta que el servidor no marca como de solo lectura y

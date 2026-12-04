@@ -78,6 +78,7 @@ the action failed. Check its execution status before retrying.
 |---|---|
 | `invalid_arguments` | `correct_arguments`: fix the named field before trying again. |
 | `tool_unavailable` | `rediscover_tools`: find the tools and invocation routes available in this context. |
+| `capacity_reached` | `stop`: the platform is at a capacity limit and nothing ran; tell the person what the error says to do. |
 | `permission_denied` | `stop`: explain the refusal. |
 | `transient_failure` | `retry` when the outcome is known and another attempt is safe; otherwise `inspect_execution_status`. |
 | `execution_unknown` | `inspect_execution_status`: establish the existing action's outcome first. |
@@ -129,7 +130,7 @@ across the sandbox boundary.
 | `code_execution` | Calculations | analysis | `run_python` | `code:execute` | — | as-is |
 | `mirage` | Virtual terminal | analysis | `mirage_ls`, `mirage_read_file`, `mirage_glob`, `mirage_grep`, `mirage_write_file`, `mirage_edit_file`, `mirage_execute` | — | per folder, via the `mirage` extra | handed off |
 | `charts` | Charts | analysis | `create_chart` | — | — | as-is |
-| `visuals` | Visuals | analysis | `draw`, `revise_visual`, `read_visual`, `preview_visual` | — | — | as-is |
+| `visuals` | Visuals | analysis | `draw`, `revise_visual`, `list_visuals`, `read_visual`, `preview_visual` | — | — | as-is |
 | `image_generation` | Image generation | analysis | `generate_image` | — | required | as-is |
 | `text_to_speech` | Text to speech | analysis | `generate_speech` | — | required | as-is |
 | `video_generation` | Video generation | analysis | `generate_video` | — | required | handed off |
@@ -1912,6 +1913,7 @@ Lets an agent start a command that runs for a long time - a test watcher, a log 
 `draw` — *Draw a picture in the conversation: a diagram, a map, a flow, an
 explainer, a 3D scene.*
 `revise_visual` — *Change a visual by exact replacements, without drawing it again.*
+`list_visuals` — *List the IDs and titles of visuals drawn in this conversation.*
 `read_visual` — *Read a visual in this conversation as it now is, revisions applied.*
 `preview_visual` — *Inspect a visual in this conversation: a screenshot and rendering diagnostics.*
 
@@ -1963,11 +1965,12 @@ and Mermaid redraws at each complete line. Scripts run once, when the call is
 complete: until then the markup is shown with every script and `on*` handler
 removed, so a half-written scene never starts.
 
-**It lives in the conversation.** Nothing is stored but the tool call, which the
-transcript already keeps, so a reload and a shared thread draw it again. An
-earlier turn reaches the model as its text alone, so the capability names the
-conversation's earlier visuals in its instructions, by id and title, and
-`read_visual` brings one back before a revision.
+**It lives in the conversation.** The transcript keeps the drawing's tool call
+so reloading or sharing the thread renders it again. The startup instructions name
+up to 20 recent visuals. Call `list_visuals` for the IDs and titles of all drawings
+and revisions in the conversation, including ones completed in the current run
+before context compaction. Use `read_visual` to retrieve the source before editing.
+An unknown ID returns guidance without using a tool retry.
 
 **The model hears how it rendered.** While somebody watches in the web chat, the
 console reports each drawing's script errors, failed loads and refused requests,
@@ -3111,9 +3114,13 @@ into a link without breaking it, so a match there blocks. Because the bytes
 no longer decide, the check before the write predicts a turn with a picture as it
 does any other.
 
-**Tool-result screening is the reason this edge matters most.** It is the only guard
-on untrusted content entering the loop — a fetched page, a file, an MCP server's
-response — where a prompt-injection payload would otherwise reach the model unread.
+**Tool-result screening redacts and blocks; it does not detect instructions.** It
+scrubs secrets and personal data from what a tool returned and blocks on listed words.
+It does not recognise an instruction planted in a fetched page, a file or an MCP
+server's response. What stops such an instruction from acting is the
+[approval gate](../governance.md) on tools that change something. What reaches the
+model from outside - a document passage, a web search result, an outside MCP server's
+response, an attached file - is fenced and labelled as data, not instructions.
 
 One thing is deliberately out of scope: the harness's tool
 `approve` verdict is not ported: [approvals](../governance.md) already park a run per

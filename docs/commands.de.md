@@ -1,5 +1,5 @@
 ---
-source_sha: "3ac06d3d526c"
+source_sha: "afcd6f47f8d5"
 ---
 
 # Befehle { #commands }
@@ -756,6 +756,9 @@ zeigt er zuerst, was er ändern würde, und fragt dann nach. Die Frage nennt, wi
 Agenten und Versionen sich ändern, welche Routinen anfangen, auf eine Freigabe zu
 warten, und dass dies nicht automatisch rückgängig gemacht wird. `--yes` überspringt
 die Frage, für ein Skript. Ohne `--org` werden alle Organisationen verarbeitet.
+Agenten mit einer nach der Vorschau geänderten Version, einem bearbeiteten
+Entwurf oder geänderten betroffenen Routinen werden übersprungen. Führen Sie den
+Befehl erneut aus, um sie zu prüfen.
 
 Ein Binding wird umgestellt, wenn es auf `none` steht und eines seiner erlaubten Tools
 danach fragen würde: ein Tool, das der Server nicht als nur lesend kennzeichnet und

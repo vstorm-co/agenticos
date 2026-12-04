@@ -176,6 +176,7 @@ test("phone organization forms save identity, budget, voice and retention", asyn
   const org = await nowMatching(page.request, "/api/orgs", (row) => row.name === name, name);
   await switchOrg(page, name);
   const path = `/orgs/${org.id}/members`;
+  const sections = page.getByRole("navigation", { name: "Organizations", exact: true });
   await page.goto(`${path}?tab=profile`);
   const field = page.getByRole("textbox", { name: "Organization name", exact: true });
   const edited = `${name} edited`;
@@ -218,7 +219,7 @@ test("phone organization forms save identity, budget, voice and retention", asyn
   await page.goto(`${path}?tab=governance`);
   const budget = page.getByRole("textbox", { name: "Limit (USD)", exact: true });
   await budget.fill("75.5");
-  await page.getByRole("tab", { name: "AI & services", exact: true }).click();
+  await sections.getByRole("link", { name: "AI & services", exact: true }).click();
   await page.getByRole("button", { name: "Speech to text", exact: true }).click();
   const length = page.getByRole("textbox", { name: "Max recording length", exact: true });
   await length.fill("8");
@@ -231,19 +232,15 @@ test("phone organization forms save identity, budget, voice and retention", asyn
     .getByRole("dialog", { name: "Edit workspace", exact: true })
     .getByRole("button", { name: "Close", exact: true })
     .click();
-  await page.getByRole("tab", { name: "AI & services", exact: true }).click();
+  await sections.getByRole("link", { name: "AI & services", exact: true }).click();
   await page.getByRole("button", { name: "Speech to text", exact: true }).click();
   await expect(length).toHaveValue("8");
-  await page.getByRole("tab", { name: "Budget and approvals", exact: true }).click();
+  await sections.getByRole("link", { name: "Budget and approvals", exact: true }).click();
   await expect(budget).toHaveValue("75.5");
   await page.goto(`/orgs/${org.id}/retention`);
   const runs = page.getByRole("spinbutton", { name: "Runs and their manifests", exact: true });
   await runs.fill("30");
-  const back = () =>
-    page
-      .getByRole("navigation", { name: "Breadcrumb" })
-      .getByRole("link", { name: "Members", exact: true })
-      .click();
+  const back = () => sections.getByRole("link", { name: "Members", exact: true }).click();
   await back();
   await guard.getByRole("button", { name: "Stay", exact: true }).click();
   await expect(runs).toHaveValue("30");
@@ -296,12 +293,19 @@ test("phone member actions stay in view and removal waits for confirmation", asy
   await page.goto(path);
   const row = page.getByRole("row").filter({ hasText: "colleague@example.com" });
   await expect(row).toBeVisible();
-  const remove = row.getByRole("button", { name: "Remove Colleague", exact: true });
-  const forget = row.getByRole("button", {
+  const details = row.getByRole("button", { name: "Details for Colleague", exact: true });
+  await details.click();
+  const member = page.getByRole("dialog", { name: "Colleague", exact: true });
+  await expect(member).toContainText("colleague@example.com");
+  const remove = member.getByRole("button", { name: "Remove Colleague", exact: true });
+  const forget = member.getByRole("button", {
     name: "Forget what agents know about Colleague",
     exact: true,
   });
-  const role = row.getByRole("combobox", { name: "Role for colleague@example.com", exact: true });
+  const role = member.getByRole("combobox", {
+    name: "Role for colleague@example.com",
+    exact: true,
+  });
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 740 });
     for (const control of [remove, forget, role]) {
@@ -311,26 +315,29 @@ test("phone member actions stay in view and removal waits for confirmation", asy
     }
   }
   await forget.click();
-  await expect(page.getByRole("dialog")).toContainText("Colleague");
-  await page.getByRole("dialog").getByRole("button", { name: "Cancel", exact: true }).click();
+  const forgetDialog = page.getByRole("dialog", {
+    name: "Forget what agents know about Colleague",
+    exact: true,
+  });
+  await expect(forgetDialog).toBeVisible();
+  await forgetDialog.getByRole("button", { name: "Cancel", exact: true }).click();
   let removals = 0;
   await page.route(`**/api${path}/${colleague.user_id}`, (route) => {
     if (route.request().method() !== "DELETE") return route.continue();
     removals += 1;
     return route.fulfill({ status: 403, json: { detail: "Controlled member removal refusal" } });
   });
+  const removalDialog = page.getByRole("dialog", { name: "Remove Colleague?", exact: true });
   await remove.click();
-  await expect(page.getByRole("dialog", { name: "Remove Colleague?", exact: true })).toBeVisible();
+  await expect(removalDialog).toBeVisible();
   expect(removals).toBe(0);
-  await page.getByRole("dialog").getByRole("button", { name: "Cancel", exact: true }).click();
+  await removalDialog.getByRole("button", { name: "Cancel", exact: true }).click();
   expect(removals).toBe(0);
   await remove.click();
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "Remove Colleague", exact: true })
-    .click();
+  await removalDialog.getByRole("button", { name: "Remove Colleague", exact: true }).click();
   await expect.poll(() => removals).toBe(1);
-  await expect(page.getByRole("dialog", { name: "Remove Colleague?", exact: true })).toBeVisible();
-  await page.getByRole("dialog").getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(removalDialog).toBeVisible();
+  await removalDialog.getByRole("button", { name: "Cancel", exact: true }).click();
+  await member.getByRole("button", { name: "Close", exact: true }).click();
   await expect(row).toBeVisible();
 });

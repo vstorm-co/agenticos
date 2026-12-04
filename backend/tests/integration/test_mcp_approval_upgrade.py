@@ -289,13 +289,51 @@ async def test_a_confirmed_run_changes_only_the_agents_its_preview_named(
     db: AsyncSession, world: World
 ) -> None:
     previewed = await _agent(db, world, [_freely(world)], publish=False)
+    preview = await _run(db, world, dry_run=True)
     arrived = await _agent(db, world, [_freely(world)], publish=False)
 
-    report = await _run(db, world, only_agents=frozenset({previewed.id}))
+    report = await _run(db, world, confirmed={previewed.id: preview.changes[0]})
 
     assert [change.agent_id for change in report.changes] == [previewed.id]
     await db.refresh(arrived)
     assert arrived.draft_spec["mcp_servers"][0]["approval"] == "none"
+
+
+async def test_a_confirmed_run_skips_an_agent_with_an_edited_draft(
+    db: AsyncSession, world: World
+) -> None:
+    agent = await _agent(db, world, [_freely(world)], publish=False)
+    preview = await _run(db, world, dry_run=True)
+    spec = AgentSpec.model_validate(agent.draft_spec)
+    await AgentRegistryService(db).save_draft(
+        world.owner, agent.id, spec.model_copy(update={"instructions": "Finish this edit"})
+    )
+
+    report = await _run(db, world, confirmed={agent.id: preview.changes[0]})
+
+    assert (
+        report.changes[0].skipped == "it changed after preview; run the command again to review it"
+    )
+    await db.refresh(agent)
+    assert agent.draft_spec["mcp_servers"][0]["approval"] == "none"
+
+
+async def test_an_invalid_stored_draft_is_reported_without_stopping_the_org(
+    db: AsyncSession, world: World
+) -> None:
+    malformed = await _agent(db, world, [_freely(world)], publish=False)
+    other = await _agent(db, world, [_freely(world)], publish=False)
+    malformed.draft_spec = {**malformed.draft_spec, "mcp_servers": "invalid"}
+    await db.flush()
+
+    report = await _run(db, world)
+
+    assert {change.agent_id: change.skipped for change in report.changes} == {
+        malformed.id: "invalid stored spec",
+        other.id: None,
+    }
+    await db.refresh(other)
+    assert other.draft_spec["mcp_servers"][0]["approval"] == "writes"
 
 
 async def test_one_server_bound_twice_moves_only_the_binding_that_qualifies(
