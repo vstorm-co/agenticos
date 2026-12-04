@@ -788,3 +788,6 @@
     margin-block-end: 8px;
   }
 }
+.chat-settings-sheet-group > :first-child {
+  border-block-start: 0;
+}

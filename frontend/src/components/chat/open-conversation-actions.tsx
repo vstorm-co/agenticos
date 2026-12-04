@@ -146,7 +146,7 @@ export function OpenConversationActions({
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button type="button" className={rowClass(phone)}>
-            <WorkStatusIcon status={status} />
+            <WorkStatusIcon status={status} className={phone ? "size-5" : undefined} />
             <span className="min-w-0 flex-1">{t("workStatus.label")}</span>
             <ChevronRight aria-hidden className="text-muted-foreground size-4 shrink-0" />
           </button>
