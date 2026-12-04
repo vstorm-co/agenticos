@@ -46,8 +46,10 @@ export function DesktopInstallButton({
       >
         <p className="text-sm font-medium">{t("title")}</p>
         <p className="text-muted-foreground mt-1 text-xs leading-relaxed">{t("description")}</p>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <Button asChild size="sm">
+        {/* Stacked at the panel's full width: side by side they did not fit,
+            and wrapped into two buttons of different widths. */}
+        <div className="mt-3 grid gap-1.5">
+          <Button asChild size="sm" className="w-full">
             <a href={RELEASES} target="_blank" rel="noopener noreferrer">
               {t("download")}
               <ArrowUpRight className="size-3.5" aria-hidden />
@@ -57,6 +59,7 @@ export function DesktopInstallButton({
             type="button"
             variant="ghost"
             size="sm"
+            className="text-muted-foreground hover:text-foreground w-full"
             disabled={dismissing}
             onClick={() => {
               dismiss();
