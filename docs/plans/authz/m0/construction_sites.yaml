@@ -77,17 +77,23 @@ entries:
     membership_rechecked: "yes"
     used_for: [decision, attribution, audit]
     equivalent_constructor: member_context
-    verdict: matches_constructor
-    rationale: "The named constructor itself. Origin is other because it is called from many paths (agent tools, routines, workers) to rebuild a member's current authority."
+    verdict: suspicious
+    rationale: "The named constructor itself. Origin is other because it is called from many paths (agent tools, routines, workers) to rebuild a member's current authority. Maintainer decision (2026-12-04): work that runs with no person acting at that moment uses the member role, never the app admin bypass; this site carries is_app_admin on such a path (F-107)."
     evidence:
       - ref: backend/app/services/access.py:343
         shows: "The role is read with member_repo.get_active at the time of the call, which also refuses a deactivated account."
       - ref: backend/app/services/access.py:345
         shows: "No active membership or no user means no context."
+    finding_ids: [F-107]
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: verified
     verified_by: agent:construction_sites-verifier
+    disagreements:
+      - by: agent:coordinator
+        field: verdict
+        note: "matches_constructor -> suspicious. Maintainer decision (2026-12-04): work that runs with no person acting at that moment uses the member role, never the app admin bypass; this site carries is_app_admin on such a path (F-107)."
+        resolved: true
   - id: CS-004
     location:
       file: backend/app/services/access.py
@@ -231,8 +237,8 @@ entries:
     membership_rechecked: "yes"
     used_for: [decision, attribution, audit]
     equivalent_constructor: member_context
-    verdict: matches_constructor
-    rationale: "A queued API run rebuilds its session-started asker exactly as member_context does: get_active, user lookup, role and is_app_admin; a key-started run goes through context_for_key instead."
+    verdict: suspicious
+    rationale: "A queued API run rebuilds its session-started asker exactly as member_context does: get_active, user lookup, role and is_app_admin; a key-started run goes through context_for_key instead. Maintainer decision (2026-12-04): work that runs with no person acting at that moment uses the member role, never the app admin bypass; this site carries is_app_admin on such a path (F-107)."
     evidence:
       - ref: backend/app/services/api_runs.py:282
         shows: "The asker's membership is read with member_repo.get_active when the run starts."
@@ -240,10 +246,16 @@ entries:
         shows: "A missing membership or inactive user refuses the run."
       - ref: backend/app/services/access.py:347
         shows: "member_context builds the same four fields from the same reads."
+    finding_ids: [F-107]
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: verified
     verified_by: agent:construction_sites-verifier
+    disagreements:
+      - by: agent:coordinator
+        field: verdict
+        note: "matches_constructor -> suspicious. Maintainer decision (2026-12-04): work that runs with no person acting at that moment uses the member role, never the app admin bypass; this site carries is_app_admin on such a path (F-107)."
+        resolved: true
   - id: CS-009
     location:
       file: backend/app/services/organization.py
@@ -625,8 +637,8 @@ entries:
     membership_rechecked: "yes"
     used_for: [decision, attribution]
     equivalent_constructor: member_context
-    verdict: matches_constructor
-    rationale: "Re-establishes a conversation environment's owner (a request, a worker task or a stream) from get_active and the user row, the same four fields and reads as member_context; it raises instead of returning None. Origin is other because both requests and workers call it; the subject is the environment row's owner."
+    verdict: suspicious
+    rationale: "Re-establishes a conversation environment's owner (a request, a worker task or a stream) from get_active and the user row, the same four fields and reads as member_context; it raises instead of returning None. Origin is other because both requests and workers call it; the subject is the environment row's owner. Maintainer decision (2026-12-04): work that runs with no person acting at that moment uses the member role, never the app admin bypass; this site carries is_app_admin on such a path (F-107)."
     evidence:
       - ref: backend/app/services/conversation_environment_policy.py:103
         shows: "The membership is read with member_repo.get_active at the time of the call."
@@ -636,6 +648,7 @@ entries:
         shows: "A worker caller passes the environment row's user_id."
       - ref: backend/app/services/access.py:347
         shows: "member_context builds the same four fields from the same reads."
+    finding_ids: [F-107]
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: verified
@@ -644,6 +657,10 @@ entries:
       - by: agent:construction_sites-verifier
         field: subject
         note: "other (the environment row's owner, or the caller): owner_literal is for an owner chosen by code such as the first owner, but here the subject is the conversation environment's own user - backend/app/worker/tasks/conversation_environment_tasks.py:63 passes row.user_id, and backend/app/services/conversation_environment_policy.py:130 passes the request caller's ctx.user_id."
+        resolved: true
+      - by: agent:coordinator
+        field: verdict
+        note: "matches_constructor -> suspicious. Maintainer decision (2026-12-04): work that runs with no person acting at that moment uses the member role, never the app admin bypass; this site carries is_app_admin on such a path (F-107)."
         resolved: true
   - id: CS-022
     location:
@@ -661,7 +678,7 @@ entries:
     used_for: [decision]
     equivalent_constructor: get_auth_context
     verdict: suspicious
-    rationale: "A live browse socket rebuilds the session caller's context on every check, like get_auth_context (member_repo.get after an active-user check). Unlike get_auth_context it refuses an app admin who is not a member, and nothing says why. Maintainer decision (2026-12-04): rebuilds, sockets included, do not carry is_app_admin; this one copies it, so it should drop it with a comment (F-106). Its refusal of a non-member app admin is F-102: the live browse socket checks membership itself, not at an ActiveOrgWS handshake."
+    rationale: "A live browse socket rebuilds the session caller's context on every check, like get_auth_context (member_repo.get after an active-user check). Unlike get_auth_context it refuses an app admin who is not a member, and nothing says why. Copying is_app_admin is correct for a live socket. Its refusal of a non-member app admin is F-102: the live browse socket checks membership itself, not at an ActiveOrgWS handshake."
     evidence:
       - ref: backend/app/services/live_browse.py:390
         shows: "The membership is read with member_repo.get on each evaluation."
@@ -671,7 +688,7 @@ entries:
         shows: "authenticate_socket_token refuses a deactivated account first."
       - ref: backend/app/api/deps.py:1536
         shows: "get_auth_context accepts an app admin without a membership."
-    finding_ids: [F-102, F-106]
+    finding_ids: [F-102]
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: verified
@@ -752,7 +769,7 @@ entries:
     used_for: [decision]
     equivalent_constructor: get_auth_context
     verdict: suspicious
-    rationale: "The web chat socket checks a new chat's project with a context rebuilt from member_repo.get; the socket re-authenticates each frame, so a deactivated account is refused. Unlike get_auth_context it drops is_app_admin and refuses an app admin who is not a member, and nothing says why. Its refusal of an app admin who is not a member changes nothing: the socket handshake already requires a membership (deps.py:2321). Maintainer decision (2026-12-04): rebuilds do not carry is_app_admin, which is correct; the fix is a comment here saying so (F-646)."
+    rationale: "The web chat socket checks a new chat's project with a context rebuilt from member_repo.get; the socket re-authenticates each frame, so a deactivated account is refused. Unlike get_auth_context it drops is_app_admin and refuses an app admin who is not a member, and nothing says why. Its refusal of an app admin who is not a member changes nothing: the socket handshake already requires a membership (deps.py:2321). Maintainer decision (2026-12-04): a live socket carries what the authenticated principal holds, is_app_admin included, as get_auth_context does; this rebuild leaves it out where every other socket keeps it (F-106)."
     evidence:
       - ref: backend/app/services/agent.py:195
         shows: "The membership is read with member_repo.get for the socket's user."
@@ -762,7 +779,7 @@ entries:
         shows: "The caller is the web chat socket session."
       - ref: backend/app/services/agent_session.py:528
         shows: "The socket re-runs authenticate_socket_token on each inbound frame, which refuses a deactivated account."
-    finding_ids: [F-646]
+    finding_ids: [F-106]
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: verified
@@ -783,7 +800,7 @@ entries:
     used_for: [decision, attribution, audit]
     equivalent_constructor: get_auth_context
     verdict: suspicious
-    rationale: "The web chat run context is rebuilt from member_repo.get for the socket's user; the docstring explains requiring a membership, but not why is_app_admin is dropped where get_auth_context carries it, nor why an app admin who is not a member is refused. Its refusal of an app admin who is not a member changes nothing: the socket handshake already requires a membership (deps.py:2321). Maintainer decision (2026-12-04): rebuilds do not carry is_app_admin, which is correct; the fix is a comment here saying so (F-646)."
+    rationale: "The web chat run context is rebuilt from member_repo.get for the socket's user; the docstring explains requiring a membership, but not why is_app_admin is dropped where get_auth_context carries it, nor why an app admin who is not a member is refused. Its refusal of an app admin who is not a member changes nothing: the socket handshake already requires a membership (deps.py:2321). Maintainer decision (2026-12-04): a live socket carries what the authenticated principal holds, is_app_admin included, as get_auth_context does; this rebuild leaves it out where every other socket keeps it (F-106)."
     evidence:
       - ref: backend/app/services/agent_chat.py:971
         shows: "The docstring says the context is read from the membership row so the subject is the person who typed."
@@ -791,7 +808,7 @@ entries:
         shows: "The membership is read with member_repo.get on every call."
       - ref: backend/app/services/agent_session.py:528
         shows: "The socket re-runs authenticate_socket_token on each inbound frame, which refuses a deactivated account."
-    finding_ids: [F-646]
+    finding_ids: [F-106]
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: verified
@@ -848,7 +865,7 @@ entries:
     used_for: [decision, attribution]
     equivalent_constructor: get_auth_context
     verdict: suspicious
-    rationale: "The web chat socket refreshes the caller's membership before paid work or an answer; the socket session is re-checked each frame. Like the other socket rebuilds it drops is_app_admin and refuses an app admin who is not a member, unlike get_auth_context, with no explanation. Its refusal of an app admin who is not a member changes nothing: the socket handshake already requires a membership (deps.py:2321). Maintainer decision (2026-12-04): rebuilds do not carry is_app_admin, which is correct; the fix is a comment here saying so (F-646)."
+    rationale: "The web chat socket refreshes the caller's membership before paid work or an answer; the socket session is re-checked each frame. Like the other socket rebuilds it drops is_app_admin and refuses an app admin who is not a member, unlike get_auth_context, with no explanation. Its refusal of an app admin who is not a member changes nothing: the socket handshake already requires a membership (deps.py:2321). Maintainer decision (2026-12-04): a live socket carries what the authenticated principal holds, is_app_admin included, as get_auth_context does; this rebuild leaves it out where every other socket keeps it (F-106)."
     evidence:
       - ref: "backend/app/services/agent_runner.py:4003"
         shows: "The resumed run uses this context as its own when the answerer is the run's person."
@@ -858,7 +875,7 @@ entries:
         shows: "No membership is refused."
       - ref: backend/app/services/agent_session.py:528
         shows: "The socket re-runs authenticate_socket_token on each inbound frame, which refuses a deactivated account."
-    finding_ids: [F-646]
+    finding_ids: [F-106]
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: verified
@@ -911,8 +928,8 @@ entries:
     membership_rechecked: "yes"
     used_for: [decision]
     equivalent_constructor: get_auth_context
-    verdict: suspicious
-    rationale: "Before disclosing spend on a chat socket, the reader's context is rebuilt like get_auth_context: active user, membership, app admin accepted without a membership, is_app_admin carried. Maintainer decision (2026-12-04): rebuilds, sockets included, do not carry is_app_admin; this one copies it, so it should drop it with a comment (F-106)."
+    verdict: matches_constructor
+    rationale: "Before disclosing spend on a chat socket, the reader's context is rebuilt like get_auth_context: active user, membership, app admin accepted without a membership, is_app_admin carried."
     evidence:
       - ref: backend/app/services/chat_cost_visibility.py:119
         shows: "A missing or inactive user is refused."
@@ -920,7 +937,6 @@ entries:
         shows: "The membership is read with member_repo.get_active at the time of the call."
       - ref: backend/app/services/chat_cost_visibility.py:124
         shows: "A non-member who is not app admin is refused; an app admin is accepted with no role, as in get_auth_context."
-    finding_ids: [F-106]
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: verified
@@ -928,7 +944,7 @@ entries:
     disagreements:
       - by: agent:coordinator
         field: verdict
-        note: "matches_constructor -> suspicious. Maintainer decision (2026-12-04): rebuilds, sockets included, do not carry is_app_admin; this one copies it, so it should drop it with a comment (F-106)."
+        note: "Verdict stays matches_constructor. Maintainer decision (2026-12-04): a live socket carries what the authenticated principal holds, is_app_admin included, as get_auth_context does, so copying the flag here is correct."
         resolved: true
   - id: CS-031
     location:
@@ -946,7 +962,7 @@ entries:
     used_for: [decision]
     equivalent_constructor: get_auth_context
     verdict: suspicious
-    rationale: "Builds a member's context from member_repo.get to decide project chat access, for the chat socket and, with no reader, for the conversation_search tool during a run (conversation_search.py:92). get does not check that the account is still active and nothing re-authenticates on the tool path, so a member deactivated mid-run still has their project chats searched (F-616). Like the other socket rebuilds it drops is_app_admin, which is correct but needs a comment (F-646). Origin is other: requests and agent tools both reach it."
+    rationale: "Builds a member's context from member_repo.get to decide project chat access, for the chat socket and, with no reader, for the conversation_search tool during a run (conversation_search.py:92). get does not check that the account is still active and nothing re-authenticates on the tool path, so a member deactivated mid-run still has their project chats searched (F-616). Like the other web chat socket rebuilds it drops is_app_admin, which the signed-in caller holds and every other socket keeps (F-106). Origin is other: requests and agent tools both reach it."
     evidence:
       - ref: "backend/app/services/conversation_search.py:92"
         shows: "The conversation_search tool reaches visible_project_ids with no reader during a run."
@@ -958,7 +974,7 @@ entries:
         shows: "The docstring says a caller with no ctx, the chat socket, is given their membership's context."
       - ref: backend/app/services/conversation.py:1064
         shows: "The context decides whether the person may read or continue a project chat."
-    finding_ids: [F-646, F-616]
+    finding_ids: [F-106, F-616]
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: verified
@@ -1217,8 +1233,8 @@ entries:
     membership_rechecked: "yes"
     used_for: [decision, attribution]
     equivalent_constructor: member_context
-    verdict: intentional_difference
-    rationale: "After a completed run, follow-up suggestions are written with the run person's current context (get_active, user, is_app_admin, as member_context), narrowed by the run's stored publisher-fallback flag and key scopes, the same narrowing agent_runner documents for a resumed run. Origin is other: a post-run step, not a request or a fire."
+    verdict: suspicious
+    rationale: "After a completed run, follow-up suggestions are written with the run person's current context (get_active, user, is_app_admin, as member_context), narrowed by the run's stored publisher-fallback flag and key scopes, the same narrowing agent_runner documents for a resumed run. Origin is other: a post-run step, not a request or a fire. Maintainer decision (2026-12-04): work that runs with no person acting at that moment uses the member role, never the app admin bypass; this site carries is_app_admin on such a path (F-107)."
     evidence:
       - ref: "backend/app/services/agent_runner.py:5204"
         shows: "The follow-ups run is created with user_id=ctx.user_id."
@@ -1230,6 +1246,7 @@ entries:
         shows: "The run's stored publisher-fallback flag and key scopes narrow the rebuilt context."
       - ref: backend/app/services/agent_runner.py:3983
         shows: "agent_runner documents that a run's stored key scopes narrow a context rebuilt for it."
+    finding_ids: [F-107]
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: verified
@@ -1238,6 +1255,10 @@ entries:
       - by: agent:construction_sites-verifier
         field: used_for
         note: "[decision, attribution]; backend/app/services/follow_ups.py:199 passes ctx to runner.prepare, which creates the auxiliary follow-ups run with user_id=ctx.user_id (backend/app/services/agent_runner.py:5204), so the context also names whom the run is attributed to."
+        resolved: true
+      - by: agent:coordinator
+        field: verdict
+        note: "intentional_difference -> suspicious. Maintainer decision (2026-12-04): work that runs with no person acting at that moment uses the member role, never the app admin bypass; this site carries is_app_admin on such a path (F-107)."
         resolved: true
   - id: CS-040
     location:
@@ -1340,8 +1361,8 @@ entries:
     membership_rechecked: "yes"
     used_for: [decision, attribution]
     equivalent_constructor: member_context
-    verdict: matches_constructor
-    rationale: "A table trigger fire runs as the trigger's stored execution principal, rebuilt like member_context (get_active, active user, role, is_app_admin), and refuses when that member can no longer read the table or run the workflow. Subject is publisher: the stored principal is the subject of the request that published the version (virtual_tables/triggers.py:206)."
+    verdict: suspicious
+    rationale: "A table trigger fire runs as the trigger's stored execution principal, rebuilt like member_context (get_active, active user, role, is_app_admin), and refuses when that member can no longer read the table or run the workflow. Subject is publisher: the stored principal is the subject of the request that published the version (virtual_tables/triggers.py:206). Maintainer decision (2026-12-04): work that runs with no person acting at that moment uses the member role, never the app admin bypass; this site carries is_app_admin on such a path (F-107)."
     evidence:
       - ref: backend/app/services/virtual_tables/triggers.py:715
         shows: "The principal's membership is read with member_repo.get_active at fire time."
@@ -1351,6 +1372,7 @@ entries:
         shows: "The context decides TABLES_VIEW and WORKFLOWS_RUN through resolve_access."
       - ref: backend/app/services/access.py:347
         shows: "member_context builds the same four fields from the same reads."
+    finding_ids: [F-107]
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: verified
@@ -1359,6 +1381,10 @@ entries:
       - by: agent:construction_sites-verifier
         field: subject
         note: "publisher; backend/app/services/virtual_tables/triggers.py:164 (switch_on docstring) says the trigger subscribes a version just published 'as its publisher', and :206 stores execution_principal_user_id=ctx.subject_id of that publishing request."
+        resolved: true
+      - by: agent:coordinator
+        field: verdict
+        note: "matches_constructor -> suspicious. Maintainer decision (2026-12-04): work that runs with no person acting at that moment uses the member role, never the app admin bypass; this site carries is_app_admin on such a path (F-107)."
         resolved: true
   - id: CS-044
     location:
@@ -1557,7 +1583,7 @@ entries:
     used_for: [decision]
     equivalent_constructor: member_context
     verdict: suspicious
-    rationale: "Every voice heartbeat rebuilds the caller's context. On a console socket the session token re-check refuses a deactivated account; an outbound telephone call has no token, but its heartbeat first calls live_contact, which rebuilds the member with acting_member (get_active) and refuses one who is no longer active (telephony/runtime.py:63). What survives is is_app_admin, copied from the stored context when there is no token, so an app admin revoked mid-call keeps the flag until hang-up, against the comment at voice/session.py:152 (F-631). Origin is other: a heartbeat of a running call."
+    rationale: "Every voice heartbeat rebuilds the caller's context. On a console socket the session token re-check refuses a deactivated account; an outbound telephone call has no token, but its heartbeat first calls live_contact, which rebuilds the member with acting_member (get_active) and refuses one who is no longer active (telephony/runtime.py:63). What survives is is_app_admin, copied from the stored context when there is no token, so an app admin revoked mid-call keeps the flag until hang-up, against the comment at voice/session.py:152 (F-631). Origin is other: a heartbeat of a running call. Maintainer decision (2026-12-04): on a telephone call no person is acting, so under that rule the flag should not be carried at all, stale or fresh (F-107)."
     evidence:
       - ref: "backend/app/services/telephony/runtime.py:63"
         shows: "live_contact rebuilds the member with acting_member and refuses one who is no longer active."
@@ -1569,7 +1595,7 @@ entries:
         shows: "A telephone call's VoiceCaller has a user_id and auth_token=None."
       - ref: backend/app/services/voice/session.py:154
         shows: "Without a token, is_app_admin comes from the stored caller context."
-    finding_ids: [F-631]
+    finding_ids: [F-631, F-107]
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: verified
@@ -1598,8 +1624,8 @@ entries:
     membership_rechecked: "yes"
     used_for: [decision, attribution, audit]
     equivalent_constructor: get_auth_context
-    verdict: suspicious
-    rationale: "A console voice socket builds the same context get_auth_context does, app-admin flag included, as the comment says; the socket handshake already requires a membership, so refusing a non-member here changes nothing. Maintainer decision (2026-12-04): rebuilds, sockets included, do not carry is_app_admin; this one copies it, so it should drop it with a comment (F-106)."
+    verdict: matches_constructor
+    rationale: "A console voice socket builds the same context get_auth_context does, app-admin flag included, as the comment says; the socket handshake already requires a membership, so refusing a non-member here changes nothing."
     evidence:
       - ref: backend/app/services/voice/session.py:217
         shows: "The comment says this is the same context get_auth_context builds, app-admin flag included."
@@ -1607,7 +1633,6 @@ entries:
         shows: "The membership is read with member_repo.get at the time of the call."
       - ref: backend/app/api/deps.py:2321
         shows: "The socket organization dependency refuses a caller with no membership at the handshake."
-    finding_ids: [F-106]
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: verified
@@ -1615,7 +1640,7 @@ entries:
     disagreements:
       - by: agent:coordinator
         field: verdict
-        note: "matches_constructor -> suspicious. Maintainer decision (2026-12-04): rebuilds, sockets included, do not carry is_app_admin; this one copies it, so it should drop it with a comment (F-106)."
+        note: "Verdict stays matches_constructor. Maintainer decision (2026-12-04): a live socket carries what the authenticated principal holds, is_app_admin included, as get_auth_context does, so copying the flag here is correct."
         resolved: true
   - id: CS-051
     location:
@@ -1632,8 +1657,8 @@ entries:
     membership_rechecked: "yes"
     used_for: [decision, attribution, audit]
     equivalent_constructor: _principal_context
-    verdict: matches_constructor
-    rationale: "The named constructor for a workflow step: the principal pinned at admission, re-checked on every dispatch with the active user and get_active membership, then replaced by the key's context when the run was started with a key."
+    verdict: suspicious
+    rationale: "The named constructor for a workflow step: the principal pinned at admission, re-checked on every dispatch with the active user and get_active membership, then replaced by the key's context when the run was started with a key. Maintainer decision (2026-12-04): work that runs with no person acting at that moment uses the member role, never the app admin bypass; this site carries is_app_admin on such a path (F-107)."
     evidence:
       - ref: backend/app/services/workflow_execution/dispatcher.py:345
         shows: "The docstring says it mirrors what a request by the same person would get now."
@@ -1641,10 +1666,16 @@ entries:
         shows: "A missing or inactive user revokes the principal."
       - ref: backend/app/services/workflow_execution/dispatcher.py:368
         shows: "The membership is read with member_repo.get_active on every dispatch."
+    finding_ids: [F-107]
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: verified
     verified_by: agent:construction_sites-verifier
+    disagreements:
+      - by: agent:coordinator
+        field: verdict
+        note: "matches_constructor -> suspicious. Maintainer decision (2026-12-04): work that runs with no person acting at that moment uses the member role, never the app admin bypass; this site carries is_app_admin on such a path (F-107)."
+        resolved: true
   - id: CS-052
     location:
       file: backend/app/services/workflow_execution/failure.py
@@ -1660,8 +1691,8 @@ entries:
     membership_rechecked: "yes"
     used_for: [decision, attribution]
     equivalent_constructor: member_context
-    verdict: matches_constructor
-    rationale: "A failed run admits its workflow's error workflow as the member the settings name (error_workflow_run_as), rebuilt like member_context from get_active and an active user, and only if that member may run the target workflow. Subject is other: the configured run-as member."
+    verdict: suspicious
+    rationale: "A failed run admits its workflow's error workflow as the member the settings name (error_workflow_run_as), rebuilt like member_context from get_active and an active user, and only if that member may run the target workflow. Subject is other: the configured run-as member. Maintainer decision (2026-12-04): work that runs with no person acting at that moment uses the member role, never the app admin bypass; this site carries is_app_admin on such a path (F-107)."
     evidence:
       - ref: backend/app/services/workflow_execution/failure.py:76
         shows: "The run-as member's membership is read with member_repo.get_active at failure time."
@@ -1669,10 +1700,16 @@ entries:
         shows: "No context is built unless the membership exists and the user is active."
       - ref: backend/app/services/workflow_execution/failure.py:94
         shows: "The context decides WORKFLOWS_RUN on the error workflow through resolve_access."
+    finding_ids: [F-107]
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: verified
     verified_by: agent:construction_sites-verifier
+    disagreements:
+      - by: agent:coordinator
+        field: verdict
+        note: "matches_constructor -> suspicious. Maintainer decision (2026-12-04): work that runs with no person acting at that moment uses the member role, never the app admin bypass; this site carries is_app_admin on such a path (F-107)."
+        resolved: true
   - id: CS-053
     location:
       file: backend/app/services/workflow_exposure.py
@@ -1688,8 +1725,8 @@ entries:
     membership_rechecked: "yes"
     used_for: [decision, attribution]
     equivalent_constructor: member_context
-    verdict: matches_constructor
-    rationale: "An exposure fire (webhook, channel listener, mailbox) is admitted as the exposure's execution principal, re-resolved on every fire like member_context; the comment says it is only used to admit the run, each step rebuilding its own context at dispatch."
+    verdict: suspicious
+    rationale: "An exposure fire (webhook, channel listener, mailbox) is admitted as the exposure's execution principal, re-resolved on every fire like member_context; the comment says it is only used to admit the run, each step rebuilding its own context at dispatch. Maintainer decision (2026-12-04): work that runs with no person acting at that moment uses the member role, never the app admin bypass; this site carries is_app_admin on such a path (F-107)."
     evidence:
       - ref: backend/app/services/workflow_exposure.py:1800
         shows: "The docstring says the member is re-resolved on every fire with get_active."
@@ -1697,10 +1734,16 @@ entries:
         shows: "The membership is read with member_repo.get_active at fire time."
       - ref: backend/app/services/workflow_exposure.py:1819
         shows: "The comment says this context only admits the run."
+    finding_ids: [F-107]
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: verified
     verified_by: agent:construction_sites-verifier
+    disagreements:
+      - by: agent:coordinator
+        field: verdict
+        note: "matches_constructor -> suspicious. Maintainer decision (2026-12-04): work that runs with no person acting at that moment uses the member role, never the app admin bypass; this site carries is_app_admin on such a path (F-107)."
+        resolved: true
   - id: CS-054
     location:
       file: backend/app/services/workflow_run_socket.py
@@ -1716,8 +1759,8 @@ entries:
     membership_rechecked: "yes"
     used_for: [decision]
     equivalent_constructor: member_context
-    verdict: suspicious
-    rationale: "A workflow run socket re-derives the session caller's authority on each check from the session token and get_active, carrying is_app_admin, as member_context does; a key caller gets its key context instead. Maintainer decision (2026-12-04): rebuilds, sockets included, do not carry is_app_admin; this one copies it, so it should drop it with a comment (F-106)."
+    verdict: matches_constructor
+    rationale: "A workflow run socket re-derives the session caller's authority on each check from the session token and get_active, carrying is_app_admin, as member_context does; a key caller gets its key context instead."
     evidence:
       - ref: backend/app/services/workflow_run_socket.py:235
         shows: "The session token is re-checked, which refuses a suspended account."
@@ -1725,7 +1768,6 @@ entries:
         shows: "The membership is read with member_repo.get_active at the time of the check."
       - ref: backend/app/services/access.py:347
         shows: "member_context builds the same four fields from the same reads."
-    finding_ids: [F-106]
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: verified
@@ -1733,7 +1775,7 @@ entries:
     disagreements:
       - by: agent:coordinator
         field: verdict
-        note: "matches_constructor -> suspicious. Maintainer decision (2026-12-04): rebuilds, sockets included, do not carry is_app_admin; this one copies it, so it should drop it with a comment (F-106)."
+        note: "Verdict stays matches_constructor. Maintainer decision (2026-12-04): a live socket carries what the authenticated principal holds, is_app_admin included, as get_auth_context does, so copying the flag here is correct."
         resolved: true
   - id: CS-055
     location:
@@ -2004,8 +2046,8 @@ entries:
     membership_rechecked: "yes"
     used_for: [decision, attribution]
     equivalent_constructor: member_context
-    verdict: matches_constructor
-    rationale: "A queued project workspace transfer rebuilds the requester's context when it runs: the key's context when a key started it, otherwise get_active, an active user, role and is_app_admin, the same as member_context. Origin is other: a queued job."
+    verdict: suspicious
+    rationale: "A queued project workspace transfer rebuilds the requester's context when it runs: the key's context when a key started it, otherwise get_active, an active user, role and is_app_admin, the same as member_context. Origin is other: a queued job. Maintainer decision (2026-12-04): work that runs with no person acting at that moment uses the member role, never the app admin bypass; this site carries is_app_admin on such a path (F-107)."
     evidence:
       - ref: backend/app/services/project_workspace_transfer.py:182
         shows: "A key-started transfer uses the key's current context."
@@ -2013,10 +2055,16 @@ entries:
         shows: "The requester's membership is read with member_repo.get_active when the job runs."
       - ref: backend/app/services/project_workspace_transfer.py:190
         shows: "A missing membership or inactive user refuses the transfer."
+    finding_ids: [F-107]
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: verified
     verified_by: agent:construction_sites-verifier
+    disagreements:
+      - by: agent:coordinator
+        field: verdict
+        note: "matches_constructor -> suspicious. Maintainer decision (2026-12-04): work that runs with no person acting at that moment uses the member role, never the app admin bypass; this site carries is_app_admin on such a path (F-107)."
+        resolved: true
   - id: CS-063
     location:
       file: backend/app/services/change_feed.py
@@ -2032,8 +2080,8 @@ entries:
     membership_rechecked: "yes"
     used_for: [decision]
     equivalent_constructor: get_auth_context
-    verdict: suspicious
-    rationale: "The change feed socket re-derives its holder's access from the session token (which refuses a deactivated account) and member_repo.get, with the same four fields get_auth_context builds; a key holder gets its key context. Socket handshakes already require a membership, so refusing a non-member here matches. Maintainer decision (2026-12-04): rebuilds, sockets included, do not carry is_app_admin; this one copies it, so it should drop it with a comment (F-106)."
+    verdict: matches_constructor
+    rationale: "The change feed socket re-derives its holder's access from the session token (which refuses a deactivated account) and member_repo.get, with the same four fields get_auth_context builds; a key holder gets its key context. Socket handshakes already require a membership, so refusing a non-member here matches."
     evidence:
       - ref: "backend/app/api/deps.py:2321"
         shows: "The socket handshake closes with 4003 for a caller with no membership."
@@ -2043,7 +2091,6 @@ entries:
         shows: "The membership is read with member_repo.get at the time of the check."
       - ref: backend/app/services/ws_auth.py:111
         shows: "authenticate_socket_token refuses an inactive user."
-    finding_ids: [F-106]
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: verified
@@ -2055,7 +2102,7 @@ entries:
         resolved: true
       - by: agent:coordinator
         field: verdict
-        note: "matches_constructor -> suspicious. Maintainer decision (2026-12-04): rebuilds, sockets included, do not carry is_app_admin; this one copies it, so it should drop it with a comment (F-106)."
+        note: "Verdict stays matches_constructor. Maintainer decision (2026-12-04): a live socket carries what the authenticated principal holds, is_app_admin included, as get_auth_context does, so copying the flag here is correct."
         resolved: true
   - id: CS-064
     location:
@@ -2137,8 +2184,8 @@ entries:
     membership_rechecked: "yes"
     used_for: [decision, attribution]
     equivalent_constructor: member_context
-    verdict: matches_constructor
-    rationale: "A queued portability transfer rebuilds its owner's context when it runs: the key's context when a key started it, otherwise get_active, an active user, role and is_app_admin, the same as member_context. Origin is other: a queued job."
+    verdict: suspicious
+    rationale: "A queued portability transfer rebuilds its owner's context when it runs: the key's context when a key started it, otherwise get_active, an active user, role and is_app_admin, the same as member_context. Origin is other: a queued job. Maintainer decision (2026-12-04): work that runs with no person acting at that moment uses the member role, never the app admin bypass; this site carries is_app_admin on such a path (F-107)."
     evidence:
       - ref: backend/app/services/portability/transfers.py:347
         shows: "A key-started transfer uses the key's current context and must still name the owner."
@@ -2146,10 +2193,16 @@ entries:
         shows: "The owner's membership is read with member_repo.get_active when the job runs."
       - ref: backend/app/services/portability/transfers.py:358
         shows: "A missing membership or inactive user refuses the transfer."
+    finding_ids: [F-107]
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: verified
     verified_by: agent:construction_sites-verifier
+    disagreements:
+      - by: agent:coordinator
+        field: verdict
+        note: "matches_constructor -> suspicious. Maintainer decision (2026-12-04): work that runs with no person acting at that moment uses the member role, never the app admin bypass; this site carries is_app_admin on such a path (F-107)."
+        resolved: true
   - id: CS-067
     location:
       file: backend/app/services/retention.py

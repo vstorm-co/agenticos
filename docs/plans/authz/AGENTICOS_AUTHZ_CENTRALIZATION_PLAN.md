@@ -348,6 +348,18 @@ that prevents regression.
 - Add a grep guard test with an **allowlist** of files allowed to call `AuthContext(`.
   The allowlist shrinks with every PR. Precedent: `test_publisher_standing.py` already
   pins `subject_is_publisher_fallback` assignment sites by grep.
+- Sites take their principal, they do not assemble it (maintainer decision, 2026-12-04):
+  - A live surface (an HTTP request, or a socket re-checking on each message) re-resolves
+    the authenticated principal from its own credential and carries what it holds,
+    `is_app_admin` included, exactly as `get_auth_context` does.
+  - Work with no person acting at that moment (jobs, trigger and exposure fires,
+    workflow steps, resumed runs, scheduled checks, telephone calls) re-reads the stored
+    person's current membership and runs with their member role, never the app admin
+    bypass. A request that would queue such work for a non-member app admin refuses
+    at once rather than failing later.
+  - M0 records the sites that break either rule: F-106 (a live socket without the
+    flag), F-107 (deferred work with it), F-646 (deferred work without it and no
+    comment) and F-102 (accepted, then refused).
 - **Done when:** only `principals.py` (plus explicitly justified exceptions) constructs
   `AuthContext`, and M0 is green.
 
@@ -439,10 +451,8 @@ go.
 4. Should denial decisions be audited, and at what volume?
 5. Does tenant isolation (≈2200 `organization_id` uses) belong in scope? For example, a
    repository-level guard or Postgres row-level security as a later milestone.
-6. Should the deployment admin bypass stay a bool on `AuthContext`, or become a named,
-   audited policy in the decision engine? Today every constructor decides whether to
-   copy `is_app_admin`, and `held()` turns the flag into every permission. M0 found
-   rebuilds that copy it and rebuilds that drop it (F-646, F-106), and work accepted for a
-   non-member app admin that is refused once it starts (F-102). As a policy, the engine
-   would decide where the bypass applies (personal data, organizations the admin is not a
-   member of) and `Decision.reason` would show when it was used.
+6. Should the app admin bypass, where it still applies (live surfaces, under the M2 rule),
+   stay a flag that `held()` turns into every permission, or become a named, audited
+   policy in the decision engine? As a policy, the engine would decide where it applies
+   (personal data, organizations the admin is not a member of) and `Decision.reason`
+   would show when it was used.

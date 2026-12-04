@@ -96,9 +96,11 @@ entries:
       job_context returns None for them, so a job they queue is refused with
       AuthorizationError when it starts (coding_tasks.py:62), and the live
       browse socket, which checks membership itself, refuses them on a run they
-      may have started. Nothing says why. Structural fix: M1, where the
-      principal service decides per origin whether a non-member app admin is
-      admitted. The dropped is_app_admin flag on rebuilds is F-646, not this.
+      may have started. Nothing says why. Maintainer decision (2026-12-04): work
+      with no person acting never carries the app admin bypass, so a non-member
+      app admin has no standing for background work and the request should
+      refuse at queue time. Structural fix: M2. The dropped is_app_admin flag on
+      rebuilds is F-646 and F-106, not this.
     source_ids: [CS-007, CS-022]
     severity: consistency
     issue: pending
@@ -173,26 +175,61 @@ entries:
         shows: "The test pins four setter files, api_key.py and eval_suite.py included."
   - id: F-106
     summary: >-
-      Five socket rebuilds of a signed-in caller copy is_app_admin, against the
-      maintainer decision (2026-12-04) that rebuilds do not carry it: the voice
-      socket, the workflow run socket, the change feed, live browse and the chat
-      cost check, which runs on the same web chat socket whose other rebuilds
-      drop the flag. An app admin who is a Viewer can do on these sockets what
-      the web chat socket refuses them. The fix is to drop the flag here with a
-      comment, so every rebuild agrees. Structural fix: M1.
-    source_ids: [CS-022, CS-030, CS-050, CS-054, CS-063]
+      Four rebuilds on the web chat socket leave out is_app_admin, which the
+      signed-in caller holds: the run context, the session refresh before paid
+      work, the new chat's project check and project chat access.
+      get_auth_context and every other socket (voice, workflow run, change feed,
+      live browse, and the chat cost check on the same socket) carry it, so an
+      app admin who is a Viewer is refused in web chat what those surfaces
+      allow. The User row is in hand at three of the four; nothing says why the
+      flag is left out. Maintainer decision (2026-12-04): a live surface carries
+      what the authenticated principal holds. Stopgap: carry the flag.
+      Structural fix: M2, where these sites re-resolve the principal from the
+      socket's credential through the M1 principal service instead of building
+      AuthContext.
+    source_ids: [CS-025, CS-026, CS-028, CS-031]
     severity: consistency
     issue: pending
     fix_policy: separate_pr
     filled_by: agent:coordinator
     status: draft
     evidence:
-      - ref: "backend/app/services/voice/session.py:217"
-        shows: "The voice socket copies the flag on purpose, to match get_auth_context."
-      - ref: "backend/app/services/chat_cost_visibility.py:126"
-        shows: "The chat cost check on the web chat socket carries is_app_admin."
       - ref: "backend/app/services/agent_chat.py:983"
-        shows: "The run context on the same socket does not."
+        shows: "The web chat run context carries no is_app_admin."
+      - ref: "backend/app/services/agent_session.py:679"
+        shows: "The session refresh before paid work carries no is_app_admin."
+      - ref: "backend/app/services/chat_cost_visibility.py:126"
+        shows: "The chat cost check on the same socket carries is_app_admin."
+      - ref: "backend/app/services/voice/session.py:217"
+        shows: "The voice socket carries it on purpose, to match get_auth_context."
+      - ref: "backend/app/core/permissions.py:747"
+        shows: "The flag replaces the role with every permission."
+  - id: F-107
+    summary: >-
+      Eleven sites carry is_app_admin into work that runs with no person acting
+      at that moment, against the maintainer decision (2026-12-04) that such
+      work uses the member role and never the bypass: member_context itself, a
+      queued API run, a conversation environment's owner on its worker path,
+      post-run follow-ups, a table trigger fire, every workflow step dispatch,
+      an error workflow, an exposure fire, two queued transfers and a telephone
+      call's heartbeat. An app admin's scheduled or triggered work runs with
+      every permission in the organization, while job_context, trigger fires
+      through _creator_context and the sites in F-646 drop it. Fix: stop
+      carrying the flag on these paths. Structural fix: M2, through the M1
+      principal service's deferred-origin methods.
+    source_ids: [CS-003, CS-008, CS-021, CS-039, CS-043, CS-049, CS-051, CS-052, CS-053, CS-062, CS-066]
+    severity: consistency
+    issue: pending
+    fix_policy: separate_pr
+    filled_by: agent:coordinator
+    status: draft
+    evidence:
+      - ref: "backend/app/services/access.py:347"
+        shows: "member_context carries is_app_admin, and agent tools, routines and workers call it."
+      - ref: "backend/app/services/workflow_execution/dispatcher.py:371"
+        shows: "Every workflow step is dispatched with the starter's is_app_admin."
+      - ref: "backend/app/services/api_key.py:535"
+        shows: "job_context, for the same kind of queued work, carries no is_app_admin."
       - ref: "backend/app/core/permissions.py:747"
         shows: "The flag replaces the role with every permission."
   - id: F-501
@@ -486,26 +523,22 @@ entries:
         shows: "A telephone call's VoiceCaller has auth_token=None."
   - id: F-646
     summary: >-
-      Twelve sites rebuild a person's context but do not carry is_app_admin, and
-      no comment says why: resuming a run as its owner, a scheduled eval check,
-      the /me chat-link listing, a linked chat sender, a chat approval button,
-      the proactive nightly look, the role pack install, job_context, and the
-      web chat socket (the run context, the session refresh, the new chat's
-      project and project chat access). Maintainer decision (2026-12-04): not
-      carrying the flag on rebuilds is correct; the fix is a comment at each
-      site saying so, not the flag. It only narrows authority for an app admin
-      who is also a member. Structural fix: M1, where the principal service
-      decides once per origin whether superadmin authority is carried. Rebuilds
-      that do copy the flag are F-106.
-    source_ids: [CS-007, CS-025, CS-026, CS-027, CS-028, CS-031, CS-032, CS-044, CS-045, CS-046, CS-056, CS-059]
+      Eight sites that rebuild a person's context with no person acting at that
+      moment do not carry is_app_admin, and no comment says why: resuming a run
+      as its owner, a scheduled eval check, the /me chat-link listing, a linked
+      chat sender, a chat approval button, the proactive nightly look, the role
+      pack install and job_context. Maintainer decision (2026-12-04): work with
+      no person acting uses the member role and never the app admin bypass, so
+      leaving the flag out is correct. Stopgap: a comment at each site.
+      Structural fix: M2, where each deferred origin is one documented method of
+      the M1 principal service. Deferred sites that do carry the flag are F-107.
+    source_ids: [CS-007, CS-027, CS-032, CS-044, CS-045, CS-046, CS-056, CS-059]
     severity: consistency
     issue: pending
     fix_policy: separate_pr
     filled_by: agent:construction_sites-verifier
     status: draft
     evidence:
-      - ref: "backend/app/services/agent_chat.py:983"
-        shows: "The web chat run context carries no is_app_admin."
       - ref: "backend/app/services/proactive/_nightly.py:468"
         shows: "The nightly look builds the person's context without is_app_admin."
       - ref: "backend/app/services/proactive/_role_pack.py:32"
