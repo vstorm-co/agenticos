@@ -955,7 +955,7 @@ it("applies a catalog model with the explicitly selected provider key", async ()
       onChange={onChange}
     />,
   );
-  await userEvent.click(screen.getByRole("tab", { name: "Key" }));
+  await userEvent.click(screen.getByRole("tab", { name: "Advanced" }));
   await userEvent.click(screen.getByRole("combobox", { name: "Key" }));
   await userEvent.click(screen.getByRole("option", { name: /Team key/ }));
   await userEvent.click(screen.getByRole("tab", { name: "Models" }));

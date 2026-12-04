@@ -1815,7 +1815,8 @@
       "catalogEu": "Європейський союз",
       "catalogCustom": "Нетипова кінцева точка",
       "catalogRegionHint": "Доступність моделі відрізняється за областю. Ваш вибір зберігає цю область.",
-      "searchCount": "Шукати серед {count, plural, one {# моделі} few {# моделей} many {# моделей} other {# моделі}}"
+      "searchCount": "Шукати серед {count, plural, one {# моделі} few {# моделей} many {# моделей} other {# моделі}}",
+      "advanced": "Додатково"
     },
     "newChat": "Новий чат",
     "newConversation": "Нова розмова",

@@ -9873,7 +9873,8 @@
       "thisChat": "Yalnızca bu chat",
       "changeModel": "Modeli değiştir",
       "profilesUnavailable": "Model ayarları okunamadı. Başka model seçmeden önce yeniden deneyin.",
-      "searchCount": "{count, plural, one {# model} other {# model}} içinde ara"
+      "searchCount": "{count, plural, one {# model} other {# model}} içinde ara",
+      "advanced": "Gelişmiş"
     },
     "newChat": "Yeni chat",
     "newConversation": "Yeni konuşma",

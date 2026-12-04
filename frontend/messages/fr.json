@@ -1809,7 +1809,8 @@
       "thisChat": "Uniquement ce chat",
       "changeModel": "Changer de modèle",
       "profilesUnavailable": "Les paramètres du modèle n’ont pas pu être lus. Réessayez avant de choisir un autre modèle.",
-      "searchCount": "Rechercher parmi {count, plural, one {# modèle} other {# modèles}}"
+      "searchCount": "Rechercher parmi {count, plural, one {# modèle} other {# modèles}}",
+      "advanced": "Avancé"
     },
     "newChat": "Nouveau chat",
     "newConversation": "Nouvelle conversation",

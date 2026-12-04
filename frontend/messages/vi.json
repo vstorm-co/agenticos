@@ -1815,7 +1815,8 @@
       "catalogEu": "Liên minh châu Âu",
       "catalogCustom": "Điểm cuối tùy chỉnh",
       "catalogRegionHint": "Mô hình khả dụng khác nhau theo khu vực. Lựa chọn của bạn giữ nguyên khu vực này.",
-      "searchCount": "Tìm trong {count, plural, other {# mô hình}}"
+      "searchCount": "Tìm trong {count, plural, other {# mô hình}}",
+      "advanced": "Nâng cao"
     },
     "newChat": "Cuộc trò chuyện mới",
     "newConversation": "Hội thoại mới",

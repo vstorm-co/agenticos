@@ -1842,7 +1842,8 @@
       "catalogEu": "Europese Unie",
       "catalogCustom": "Eigen endpoint",
       "catalogRegionHint": "De beschikbaarheid van modellen verschilt per regio. Je selectie houdt deze regio.",
-      "searchCount": "Zoek in {count, plural, one {# model} other {# modellen}}"
+      "searchCount": "Zoek in {count, plural, one {# model} other {# modellen}}",
+      "advanced": "Geavanceerd"
     },
     "newChat": "Nieuwe chat",
     "newConversation": "Nieuw gesprek",

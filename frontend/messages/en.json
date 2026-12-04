@@ -1842,7 +1842,8 @@
       "catalogEu": "European Union",
       "catalogCustom": "Custom endpoint",
       "catalogRegionHint": "Model availability differs by region. Your selection keeps this region.",
-      "searchCount": "Search {count, plural, one {# model} other {# models}}"
+      "searchCount": "Search {count, plural, one {# model} other {# models}}",
+      "advanced": "Advanced"
     },
     "newChat": "New chat",
     "newConversation": "New conversation",

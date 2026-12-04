@@ -185,7 +185,6 @@ export type ChatModelPaneProps = Omit<
 /** The same searchable model list is used for API keys and subscription accounts. */
 export function ChatModelPane(props: ChatModelPaneProps) {
   const t = useTranslations("chat.modelPicker");
-  const vault = useTranslations("vault");
   const [query, setQuery] = useState("");
   const [searchExpanded, setSearchExpanded] = useState(false);
   const searchButton = useRef<HTMLButtonElement>(null);
@@ -193,8 +192,12 @@ export function ChatModelPane(props: ChatModelPaneProps) {
   const searchId = useId();
   const infoId = useId();
   const [tab, setTab] = useState("catalog");
-  const hasCredentials = Boolean(props.credentialPicker || props.credentialForm);
-  const activeTab = tab === "key" && !hasCredentials ? "catalog" : tab;
+  // Keys and the catalog's region: what a provider needs set once, kept out
+  // of the way of picking a model.
+  const hasAdvanced = Boolean(
+    props.credentialPicker || props.credentialForm || props.catalogConnection,
+  );
+  const activeTab = tab === "advanced" && !hasAdvanced ? "catalog" : tab;
   useLayoutEffect(() => {
     if (searchExpanded && activeTab === "catalog") searchInput.current?.focus();
   }, [searchExpanded, activeTab]);
@@ -281,9 +284,9 @@ export function ChatModelPane(props: ChatModelPaneProps) {
               <TabsTrigger value="catalog" aria-describedby={infoId}>
                 {t("allModels")}
               </TabsTrigger>
-              {hasCredentials && (
-                <TabsTrigger value="key" title={props.connectionLabel}>
-                  {props.credentialTabLabel ?? vault("key")}
+              {hasAdvanced && (
+                <TabsTrigger value="advanced" title={props.connectionLabel}>
+                  {props.credentialTabLabel ?? t("advanced")}
                 </TabsTrigger>
               )}
             </TabsList>
@@ -340,9 +343,10 @@ export function ChatModelPane(props: ChatModelPaneProps) {
               {t("catalogFailed")}
             </p>
           )}
-          <TabsContent value="key" className="mt-0 flex min-h-0 flex-1 flex-col">
+          <TabsContent value="advanced" className="mt-0 flex min-h-0 flex-1 flex-col">
             <div className="min-h-0 flex-1 scrollbar-thin space-y-3 overflow-y-auto overscroll-contain p-3">
               {props.credentialPicker}
+              {props.catalogConnection}
               {props.credentialForm}
             </div>
           </TabsContent>
@@ -357,11 +361,6 @@ export function ChatModelPane(props: ChatModelPaneProps) {
               </div>
             ) : (
               <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-                {activeTab === "catalog" && props.catalogConnection && (
-                  <div className="border-border shrink-0 border-b px-3 py-3">
-                    {props.catalogConnection}
-                  </div>
-                )}
                 <Command
                   label={t("searchModels")}
                   shouldFilter={false}
