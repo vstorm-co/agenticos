@@ -1,5 +1,5 @@
 ---
-source_sha: "ec38f8785f1f"
+source_sha: "9b649bea0015"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1481,7 +1481,7 @@ La búsqueda se abre con la lupa junto al control para contraer la barra lateral
 
 El dashboard muestra los consejos Discover después de sus datos. Briefing utiliza filas con acciones junto al texto cuando hay espacio. Las explicaciones de widgets vacíos se despliegan desde su resumen; los errores y los controles para reintentar permanecen visibles.
 
-El editor de agentes destaca Probar, Abrir en el chat y Publicar. Más acciones contiene compartir, el mapa visual, continuar la conversación y exportar. Actividad reúne período, filtros, selección de columnas y exportación en una barra. Las columnas pueden mostrar autor, superficie, modelo y tokens; coste, duración y hora de inicio permanecen en la tabla principal.
+El editor de agentes destaca Probar, Abrir en el chat y Publicar; Abrir en el chat y continuar la conversación aparecen cuando el agente está publicado. Más acciones contiene compartir, el mapa visual, continuar la conversación y exportar. Actividad reúne período, filtros, selección de columnas y exportación en una barra. Las columnas pueden mostrar autor, superficie, modelo y tokens; coste, duración y hora de inicio permanecen en la tabla principal.
 
 En el escritorio, las pestañas identifican cada destino. En el teléfono, el menú describe cada destino antes de abrirlo. Las secciones de ajustes son tarjetas enmarcadas y las acciones destructivas mantienen su marco de advertencia. En el chat, el contexto del proyecto aparece sobre el editor y el uso está en los controles del chat. La navegación conserva el diseño compartido sin desvanecer el contenido.
 

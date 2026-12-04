@@ -1394,7 +1394,7 @@ Search is the magnifying-glass button beside the sidebar collapse control; the k
 
 The dashboard puts Discover tips after its data. Briefing uses rows with actions beside the text when space allows. Empty widget explanations expand from their summary; failures and retry controls stay visible.
 
-The agent builder keeps Test, Open in chat and Publish prominent. More actions contains sharing, the visual map, continuing your conversation and export. Activity combines period, filters, column selection and export in one toolbar. Columns can show the author, surface, model and token count; cost, duration and start time stay in the main table.
+The agent builder keeps Test, Open in chat and Publish prominent; Open in chat and continuing your conversation appear once the agent is published. More actions contains sharing, the visual map, continuing your conversation and export. Activity combines period, filters, column selection and export in one toolbar. Columns can show the author, surface, model and token count; cost, duration and start time stay in the main table.
 
 On desktop, tabs label each destination. On phones, the section menu describes each destination before you open it. Settings sections are framed cards, while destructive actions retain their warning frame. In chat, project context appears above the composer and usage is available inside Chat controls. Page navigation preserves the shared layout without fading its contents.
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "ec38f8785f1f"
+source_sha: "9b649bea0015"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1415,7 +1415,7 @@ Wyszukiwanie otwiera przycisk lupy obok zwijania paska bocznego; skrót klawiatu
 
 Dashboard pokazuje wskazówki Discover pod danymi. Briefing używa wierszy z akcjami obok tekstu, gdy pozwala na to szerokość. Wyjaśnienie pustego widżetu rozwija się z jego podsumowania; błędy i przyciski ponowienia pozostają widoczne.
 
-Edytor agenta wyróżnia Test, Otwórz w czacie i Publikuj. Więcej akcji zawiera udostępnianie, mapę, wznowienie rozmowy i eksport. Aktywność łączy okres, filtry, wybór kolumn i eksport w jednym pasku. Kolumny mogą pokazywać autora, źródło, model i tokeny; koszt, czas trwania i data pozostają w głównej tabeli.
+Edytor agenta wyróżnia Test, Otwórz w czacie i Publikuj; Otwórz w czacie i wznowienie rozmowy pojawiają się po opublikowaniu agenta. Więcej akcji zawiera udostępnianie, mapę, wznowienie rozmowy i eksport. Aktywność łączy okres, filtry, wybór kolumn i eksport w jednym pasku. Kolumny mogą pokazywać autora, źródło, model i tokeny; koszt, czas trwania i data pozostają w głównej tabeli.
 
 Na komputerze zakładki nazywają poszczególne widoki. Na telefonie menu sekcji opisuje każdy widok przed jego otwarciem. Sekcje ustawień są kartami w ramkach, a działania nieodwracalne zachowują ramę ostrzeżenia. W czacie kontekst projektu znajduje się nad polem wiadomości, a zużycie w Ustawieniach czatu. Nawigacja zachowuje wspólny układ bez wygaszania treści.
 
