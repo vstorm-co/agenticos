@@ -384,6 +384,7 @@ Standard providers use Pydantic AI's model and provider inference. The platform 
 | Heroku AI | `heroku` | API key | ✓ |
 | LLMTR | `llmtr` | API key | |
 | MartLLM | `martllm` | API key | ✓ |
+| Requesty | `requesty` | API key | ✓ |
 | Mistral | `mistral` | API key | |
 | MiniMax | `minimax` | API key | ✓ |
 | Kimi Code (plan) | `kimi_code` | API key | ✓ |
@@ -429,7 +430,7 @@ A plan key is not interchangeable with the vendor's metered API key. Some vendor
 
 OpenCode Go is intended for typical coding-agent traffic. These routing headers do not change the subscription's permitted use; configuring a Go profile does not make it unrestricted general-purpose inference.
 
-**More OpenAI-compatible accounts.** Nous Portal, Inception, Cline, MartLLM, Chutes and Synthetic take the key from that service's own console. An empty Endpoint uses its default below, and the model list comes from the key's catalog. Nous Portal, Chutes and Synthetic subscriptions are treated as unpriced; Cline credits, Inception usage are priced only where AgenticOS knows the model's price.
+**More OpenAI-compatible accounts.** Nous Portal, Inception, Cline, MartLLM, Requesty, Chutes and Synthetic take the key from that service's own console. An empty Endpoint uses its default below, and the model list comes from the key's catalog. Nous Portal, Chutes and Synthetic subscriptions are unpriced. AgenticOS prices Cline credits and Inception usage where it knows the model's price.
 
 | Provider | Default endpoint |
 |---|---|
@@ -437,8 +438,13 @@ OpenCode Go is intended for typical coding-agent traffic. These routing headers 
 | Inception | `https://api.inceptionlabs.ai/v1` |
 | Cline | `https://api.cline.bot/api/v1` |
 | MartLLM | `https://api.martllm.com/v1` |
+| Requesty | `https://router.requesty.ai/v1` |
 | Chutes | `https://llm.chutes.ai/v1` |
 | Synthetic | `https://api.synthetic.new/openai/v1` |
+
+**Requesty in the EU.** Set the Endpoint to `https://router.eu.requesty.ai/v1` to keep Requesty's processing in the EU; inference stays there only with an EU model id (ending in `@eu`).
+
+**Requesty pricing.** Requesty can charge a markup over its upstream provider. Set custom token prices on the profile to use it with a dollar limit. Without those prices, uncapped runs remain available and their Requesty costs are unpriced. See [Requesty pricing](https://www.requesty.ai/pricing).
 
 **MartLLM pricing.** Marketplace rates vary by route. AgenticOS does not infer a bill from a model maker’s snapshot or the catalog’s rolling average. Set custom token prices on the profile for runs with a dollar ceiling; without them, uncapped runs remain available and costs stay unpriced. Custom rates are your accounting policy, not a verified marketplace charge. See [MartLLM billing and price limits](https://martllm.com/docs/pricing).
 
@@ -723,7 +729,7 @@ Live catalog endpoints provide the current model lists for these providers:
 `cohere`, `deepseek`, `xai`, `sambanova`, `vercel`, `ovhcloud`, `huggingface`,
 `cerebras`, `fireworks`, `nebius`, `moonshotai`, `zai`, `alibaba`,
 `kimi_code`, `alibaba_coding_plan`, `opencode_go`, `ollama_cloud`, `cliproxyapi`, `nous_portal`,
-`inception`, `cline`, `martllm`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
+`inception`, `cline`, `martllm`, `requesty`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
 
 The response shapes disagree — the array sits at `data`, at `models` or at the
 document root; the id is `id`, `name` or `model`; Gemini prefixes it with

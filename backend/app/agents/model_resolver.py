@@ -479,6 +479,7 @@ COMPATIBLE_ENDPOINTS: dict[str, str] = {
     "inception": "https://api.inceptionlabs.ai/v1",
     "cline": "https://api.cline.bot/api/v1",
     "martllm": "https://api.martllm.com/v1",
+    "requesty": "https://router.requesty.ai/v1",
     "chutes": "https://llm.chutes.ai/v1",
     "synthetic": "https://api.synthetic.new/openai/v1",
     # Required in the profile. Loopback is never reachable from the server, so the
@@ -560,6 +561,7 @@ PROVIDERS: dict[str, ProviderSpec] = {
         _api_key("inception", "Inception", base_url_param="base_url", model_prefix="openai-chat"),
         _api_key("cline", "Cline", base_url_param="base_url", model_prefix="openai-chat"),
         _api_key("martllm", "MartLLM", base_url_param="base_url", model_prefix="openai-chat"),
+        _api_key("requesty", "Requesty", base_url_param="base_url", model_prefix="openai-chat"),
         _api_key("chutes", "Chutes", base_url_param="base_url", model_prefix="openai-chat"),
         _api_key("synthetic", "Synthetic", base_url_param="base_url", model_prefix="openai-chat"),
         # A CLIProxyAPI gateway the operator or person runs: it holds account
@@ -1038,11 +1040,16 @@ def build_model(credential: ResolvedCredential, model: str, session: str | None 
         BadRequestError: If the provider has no catalog entry.
     """
     model_client = _build_model(credential, model, session)
-    if credential.provider in {"llmtr", "martllm"} and credential.custom_pricing is None:
+    if (
+        credential.provider in {"llmtr", "martllm", "requesty"}
+        and credential.custom_pricing is None
+    ):
         from app.agents.profile_pricing import PriceRequiredModel
 
         return PriceRequiredModel(
-            model_client, credential.provider, unpriced=credential.provider == "martllm"
+            model_client,
+            credential.provider,
+            unpriced=credential.provider in {"martllm", "requesty"},
         )
     if credential.provider == "stav":
         from app.agents.stav_cost import StavCostModel
