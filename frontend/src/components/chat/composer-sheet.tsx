@@ -1,14 +1,6 @@
 "use client";
 
-import {
-  Camera,
-  FileUp,
-  Image as ImageIcon,
-  Mic,
-  Paperclip,
-  Plus,
-  SquareSlash,
-} from "lucide-react";
+import { Camera, FileUp, Image as ImageIcon, Mic, Paperclip, PhoneCall, Plus } from "lucide-react";
 import { ProjectIcon as FolderKanban } from "@/components/icons/product-icons";
 import { useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
@@ -35,12 +27,15 @@ export type { AttachSource };
 
 interface ComposerSheetProps {
   onAttach: (source: AttachSource) => void;
-  /** Starts dictating; absent where the organization's engine offers no microphone. */
+  /**
+   * Starts dictating into a draft, where Send has taken the microphone's place;
+   * absent while the microphone itself is on the row.
+   */
   onVoice?: () => void;
-  /** Starts a slash command; absent where the composer offers none. */
-  onCommand?: () => void;
   /** Picks the project a new chat starts in; absent once the chat exists. */
   onProject?: () => void;
+  /** A voice call with the agent, as one more row; absent where none is offered. */
+  call?: ComposerCall;
   /**
    * More rows for the phone's sheet: the controls that sit beside the composer
    * at a desk - the call, the model and approvals, the context used - which a
@@ -50,11 +45,24 @@ interface ComposerSheetProps {
   disabled?: boolean;
 }
 
+/**
+ * The call row. `off` is why the agent takes no call, for somebody who can turn
+ * calls on: the row is drawn muted with it, and opens where calls are set up.
+ */
+export interface ComposerCall {
+  label: string;
+  run: () => void;
+  off?: string;
+  disabled?: boolean;
+}
+
 interface Action {
   key: string;
-  icon: typeof Mic;
+  icon: typeof Paperclip;
   label: string;
-  description: string;
+  description?: string;
+  muted?: boolean;
+  disabled?: boolean;
   run: () => void;
 }
 
@@ -70,8 +78,8 @@ interface Action {
 export function ComposerSheet({
   onAttach,
   onVoice,
-  onCommand,
   onProject,
+  call,
   phoneRows,
   disabled,
 }: ComposerSheetProps) {
@@ -93,19 +101,7 @@ export function ComposerSheet({
             key: "voice",
             icon: Mic,
             label: t("voiceInput"),
-            description: t("voiceInputHint"),
             run: onVoice,
-          },
-        ]
-      : []),
-    ...(onCommand
-      ? [
-          {
-            key: "command",
-            icon: SquareSlash,
-            label: t("commands"),
-            description: t("commandsHint"),
-            run: onCommand,
           },
         ]
       : []),
@@ -117,6 +113,19 @@ export function ComposerSheet({
             label: t("project"),
             description: t("projectHint"),
             run: onProject,
+          },
+        ]
+      : []),
+    ...(call
+      ? [
+          {
+            key: "call",
+            icon: PhoneCall,
+            label: call.label,
+            description: call.off,
+            muted: call.off !== undefined,
+            disabled: call.disabled,
+            run: call.run,
           },
         ]
       : []),
@@ -171,14 +180,17 @@ export function ComposerSheet({
             <DropdownMenuItem
               key={action.key}
               onSelect={action.run}
+              disabled={action.disabled}
               className="items-start gap-3 rounded-lg px-2.5 py-2"
             >
               <action.icon className="text-muted-foreground mt-0.5 size-4 shrink-0" aria-hidden />
               <span className="min-w-0">
                 <span className="block text-sm font-medium">{action.label}</span>
-                <span className="text-muted-foreground block text-xs leading-snug">
-                  {action.description}
-                </span>
+                {action.description && (
+                  <span className="text-muted-foreground block text-xs leading-snug">
+                    {action.description}
+                  </span>
+                )}
               </span>
             </DropdownMenuItem>
           ))}
@@ -221,6 +233,9 @@ export function ComposerSheet({
                     key={action.key}
                     icon={action.icon}
                     label={action.label}
+                    hint={action.muted ? action.description : undefined}
+                    muted={action.muted}
+                    disabled={action.disabled}
                     onClick={() => {
                       setSheetOpen(false);
                       action.run();

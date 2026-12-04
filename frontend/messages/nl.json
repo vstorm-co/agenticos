@@ -1790,9 +1790,7 @@
       "voiceUnsupported": "Spraakinvoer werkt alleen in Chrome. Gebruik Chrome voor spraak-naar-tekst.",
       "addToMessage": "Toevoegen aan bericht",
       "attachFileHint": "Afbeeldingen, pdf's, spreadsheets en documenten",
-      "voiceInputHint": "Spreek in plaats van te typen",
       "commands": "Commando's",
-      "commandsHint": "Kies er een uit een lijst - hetzelfde als / typen",
       "project": "Werken in een project",
       "projectHint": "Start deze chat in een project: de bestanden en instructies ervan",
       "closeSheet": "Sluiten",
@@ -1804,7 +1802,8 @@
       "callAgent": "{agent} bellen",
       "modelAndApprovals": "Model en goedkeuringen",
       "contextUsed": "Gebruikte context",
-      "reconnecting": "Opnieuw verbinden…"
+      "reconnecting": "Opnieuw verbinden…",
+      "callOff": "Zet gesprekken aan op de Voice-kaart"
     },
     "knowledgeBase": "Kennisbank",
     "link": "Link",

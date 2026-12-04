@@ -475,16 +475,19 @@ describe("ChatInput attachments", () => {
     window.matchMedia = desk;
   });
 
-  it("starts a command from the `+`, the same as typing a slash", async () => {
+  it("offers no Commands row, and Voice input only where Send holds the microphone's place", async () => {
     const context = { clearChat: vi.fn(), regenerateLast: vi.fn(), openSettings: vi.fn() };
     render(<ChatInput onSend={vi.fn()} slashContext={context} />);
 
     await userEvent.click(screen.getAllByRole("button", { name: "Add to message" })[0]!);
-    await userEvent.click(await screen.findByRole("menuitem", { name: /Commands/ }));
+    expect(await screen.findByRole("menuitem", { name: /Attach file/ })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: /Commands/ })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: /Voice input/ })).toBeNull();
+    await userEvent.keyboard("{Escape}");
 
-    const box = screen.getByRole("textbox");
-    expect(messageOf(box)).toBe("/");
-    expect(box).toHaveFocus();
+    await userEvent.type(screen.getByRole("textbox"), "draft");
+    await userEvent.click(screen.getAllByRole("button", { name: "Add to message" })[0]!);
+    expect(await screen.findByRole("menuitem", { name: /Voice input/ })).toBeInTheDocument();
   });
 });
 
@@ -531,8 +534,16 @@ function moved(dictation: ComposerDictation, state: Partial<DictationState>): Co
   return { ...dictation, state: { ...dictation.state, ...state } };
 }
 
-/** Open the `+` and pick Voice input, which is where dictation starts now. */
+/**
+ * Start dictating the way a person would: the microphone on an empty box, or -
+ * once Send has taken its place - Voice input in the `+`.
+ */
 async function pressDictate(): Promise<void> {
+  const mic = screen.queryByRole("button", { name: "Voice input" });
+  if (mic) {
+    await userEvent.click(mic);
+    return;
+  }
   await userEvent.click(screen.getAllByRole("button", { name: "Add to message" })[0]!);
   await userEvent.click(await screen.findByRole("menuitem", { name: /Voice input/ }));
 }
@@ -569,7 +580,7 @@ describe("ChatInput dictation engines", () => {
     );
   });
 
-  it("starts recording on the server engine from the `+`", async () => {
+  it("starts recording on the server engine from the microphone", async () => {
     const dictation = serverDictation();
     render(<ChatInput onSend={vi.fn()} dictation={dictation} />);
 

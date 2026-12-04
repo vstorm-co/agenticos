@@ -1,9 +1,10 @@
 "use client";
 
-import { ChevronRight, X, type LucideIcon } from "lucide-react";
+import { X, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { cn } from "@/lib/utils";
 
 /**
  * A phone's action sheet header: the title centred, a round close button on
@@ -45,15 +46,23 @@ export function ActionSheetGroup({ children }: { children: ReactNode }) {
   );
 }
 
-/** One full-width row of an action sheet group that does something when tapped. */
+/**
+ * One full-width row of an action sheet group that does something when tapped.
+ * No chevron: the row acts, it does not lead somewhere. A muted row is one that
+ * cannot do its thing yet, with `hint` saying why.
+ */
 export function ActionSheetButton({
   icon: Icon,
   label,
+  hint,
+  muted = false,
   onClick,
   disabled,
 }: {
   icon: LucideIcon;
   label: string;
+  hint?: string;
+  muted?: boolean;
   onClick: () => void;
   disabled?: boolean;
 }) {
@@ -62,11 +71,16 @@ export function ActionSheetButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="active:bg-foreground/[0.04] flex min-h-14 w-full items-center gap-3 px-4 text-left disabled:opacity-50"
+      className={cn(
+        "active:bg-foreground/[0.04] flex min-h-14 w-full items-center gap-3 px-4 text-left disabled:opacity-50",
+        muted && "text-muted-foreground py-2",
+      )}
     >
       <Icon className="text-muted-foreground size-5 shrink-0" aria-hidden />
-      <span className="min-w-0 flex-1 text-base">{label}</span>
-      <ChevronRight className="text-muted-foreground size-4 shrink-0" aria-hidden />
+      <span className="min-w-0 flex-1">
+        <span className="block text-base">{label}</span>
+        {hint && <span className="block text-sm">{hint}</span>}
+      </span>
     </button>
   );
 }

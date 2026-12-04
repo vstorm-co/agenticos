@@ -1790,9 +1790,7 @@
       "voiceUnsupported": "A entrada de voz só é compatível com o Chrome. Use o Chrome para converter fala em texto.",
       "addToMessage": "Adicionar à mensagem",
       "attachFileHint": "Imagens, PDFs, planilhas e documentos",
-      "voiceInputHint": "Fale em vez de digitar",
       "commands": "Comandos",
-      "commandsHint": "Escolha um da lista - o mesmo que digitar /",
       "project": "Trabalhar em um projeto",
       "projectHint": "Inicie este chat em um projeto: seus arquivos e instruções",
       "closeSheet": "Fechar",
@@ -1804,7 +1802,8 @@
       "callAgent": "Chamar {agent}",
       "modelAndApprovals": "Modelo e aprovações",
       "contextUsed": "Contexto usado",
-      "reconnecting": "Reconectando…"
+      "reconnecting": "Reconectando…",
+      "callOff": "Ative as chamadas no cartão Voice"
     },
     "knowledgeBase": "Base de conhecimento",
     "link": "Link",

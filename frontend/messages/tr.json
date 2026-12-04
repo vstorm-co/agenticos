@@ -9831,9 +9831,7 @@
       "voiceUnsupported": "Sesli giriş yalnızca Chrome'da desteklenir. Speech-to-text için Chrome kullanın.",
       "addToMessage": "Mesaja ekle",
       "attachFileHint": "Görseller, PDF'ler, elektronik tablolar ve belgeler",
-      "voiceInputHint": "Yazmak yerine konuşun",
       "commands": "Komutlar",
-      "commandsHint": "Listeden seçin - / yazmakla aynı işlevi görür",
       "project": "Bir project'te çalış",
       "projectHint": "Bu chat'i dosyaları ve talimatları olan bir project'te başlat",
       "closeSheet": "Kapat",
@@ -9845,7 +9843,8 @@
       "callAgent": "{agent} ile konuş",
       "modelAndApprovals": "Model ve onaylar",
       "contextUsed": "Kullanılan context",
-      "reconnecting": "Yeniden bağlanıyor…"
+      "reconnecting": "Yeniden bağlanıyor…",
+      "callOff": "Aramaları Voice kartından açın"
     },
     "knowledgeBase": "Bilgi tabanı",
     "link": "Bağlantı",

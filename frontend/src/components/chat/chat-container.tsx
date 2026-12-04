@@ -55,6 +55,8 @@ import { useWorkOnStore } from "@/stores/work-on-store";
 import type { WorkspaceEnvironment } from "./chat-workspace-context";
 import type { EnvironmentExecutionTarget } from "@/lib/conversation-environments-api";
 import { SourcesPanel } from "./sources-panel";
+import type { ComposerCall } from "./composer-sheet";
+import { useConsoleRouter } from "@/hooks/use-console-router";
 import { MessageList, coalesceActivity } from "./message-list";
 import { TurnRail } from "./turn-rail";
 import { DelegationPanels } from "./delegation-panel";
@@ -1431,6 +1433,7 @@ function ChatUIContent({
   const delegatingAgentId = useAgentSelectionStore((state) => state.selectedAgentId);
   const { user: authUser } = useAuthStore();
   const callAgent = knownAgents.find((agent) => agent.id === selectedAgentId);
+  const router = useConsoleRouter();
   // A spoken turn's time until its saved message brings its own. Captions
   // arrive only once the call is live, which is when it has a start.
   const callStartedAt = useMemo(() => new Date(voice.call.startedAt ?? 0), [voice.call.startedAt]);
@@ -1525,6 +1528,22 @@ function ChatUIContent({
   const [filesSlot, setFilesSlot] = useState<HTMLSpanElement | null>(null);
   const callReady = offerCall && readiness?.available === true;
   const callShown = offerCall && (readiness !== null || readinessFailed);
+  // The main chat's `+` menu offers the call as a row: a call, or - for somebody
+  // who can turn calls on - a muted row saying how, which opens the Voice card.
+  // Nobody else is shown a call they cannot make.
+  const callLabel = t("input.callAgent", { agent: callAgent?.name ?? t("rail.agent") });
+  const menuCall: ComposerCall | undefined =
+    !mainChat || onCall
+      ? undefined
+      : callReady
+        ? { label: callLabel, run: startCall, disabled: isProcessing || readOnly }
+        : readiness?.unavailable && agentCallsHref
+          ? {
+              label: callLabel,
+              off: t("input.callOff"),
+              run: () => router.push(agentCallsHref),
+            }
+          : undefined;
   // Hidden, not unmounted, during a call: the pill holds its controls, and focus
   // comes back here when it ends.
   const callButton = (
@@ -2064,8 +2083,9 @@ function ChatUIContent({
                               }
                               // A phone's row keeps +, the agent, the microphone and
                               // send; these move into its `+` sheet as rows.
+                              call={menuCall}
                               phoneRows={
-                                mainChat && (!offerCall || onCall) ? undefined : (
+                                mainChat ? undefined : (
                                   <>
                                     {!agentFixed && !mainChat && (
                                       <ActionSheetRow icon={Bot} label={t("rail.agent")}>

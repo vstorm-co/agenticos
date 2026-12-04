@@ -1790,9 +1790,7 @@
       "voiceUnsupported": "Voice input is only supported in Chrome. Use Chrome for speech-to-text.",
       "addToMessage": "Add to message",
       "attachFileHint": "Images, PDFs, spreadsheets and documents",
-      "voiceInputHint": "Speak instead of typing",
       "commands": "Commands",
-      "commandsHint": "Pick one from a list - the same as typing /",
       "project": "Work in a project",
       "projectHint": "Start this chat in a project: its files and instructions",
       "closeSheet": "Close",
@@ -1804,7 +1802,8 @@
       "callAgent": "Call {agent}",
       "modelAndApprovals": "Model and approvals",
       "contextUsed": "Context used",
-      "reconnecting": "Reconnecting…"
+      "reconnecting": "Reconnecting…",
+      "callOff": "Turn on calls on its Voice card"
     },
     "knowledgeBase": "Knowledge base",
     "link": "Link",

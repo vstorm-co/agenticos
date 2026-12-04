@@ -1767,9 +1767,7 @@
       "voiceUnsupported": "La saisie vocale n’est prise en charge que dans Chrome. Utilisez Chrome pour la reconnaissance vocale.",
       "addToMessage": "Ajouter au message",
       "attachFileHint": "Images, PDF, tableurs et documents",
-      "voiceInputHint": "Parler au lieu d’écrire",
       "commands": "Commandes",
-      "commandsHint": "En choisir une dans une liste - comme en tapant /",
       "project": "Travailler dans un projet",
       "projectHint": "Démarrer ce chat dans un projet : ses fichiers et ses instructions",
       "closeSheet": "Fermer",
@@ -1781,7 +1779,8 @@
       "callAgent": "Appeler {agent}",
       "modelAndApprovals": "Modèle et approbations",
       "contextUsed": "Contexte utilisé",
-      "reconnecting": "Reconnexion…"
+      "reconnecting": "Reconnexion…",
+      "callOff": "Activez les appels sur sa carte Voice"
     },
     "knowledgeBase": "Base de connaissances",
     "link": "Lien",

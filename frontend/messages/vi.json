@@ -1763,9 +1763,7 @@
       "voiceUnsupported": "Nhập liệu bằng giọng nói chỉ được hỗ trợ trên Chrome. Hãy dùng Chrome để chuyển giọng nói thành văn bản.",
       "addToMessage": "Thêm vào tin nhắn",
       "attachFileHint": "Hình ảnh, PDF, bảng tính và tài liệu",
-      "voiceInputHint": "Nói thay vì gõ",
       "commands": "Lệnh",
-      "commandsHint": "Chọn một mục trong danh sách - giống như gõ /",
       "project": "Làm việc trong dự án",
       "projectHint": "Bắt đầu cuộc trò chuyện này trong một dự án: tệp và hướng dẫn của dự án",
       "closeSheet": "Đóng",
@@ -1777,7 +1775,8 @@
       "callAgent": "Gọi {agent}",
       "modelAndApprovals": "Mô hình và phê duyệt",
       "contextUsed": "Ngữ cảnh đã dùng",
-      "reconnecting": "Đang kết nối lại…"
+      "reconnecting": "Đang kết nối lại…",
+      "callOff": "Bật cuộc gọi trên thẻ Voice của agent"
     },
     "knowledgeBase": "Kho tri thức",
     "link": "Liên kết",

@@ -28,7 +28,7 @@ import { browserSpeechFailure } from "./browser-speech-failure";
 import { useChatStore } from "@/stores";
 import { useMinimalComposer } from "./main-chat-context";
 import "./composer-action.css";
-import { ComposerSheet, type AttachSource } from "./composer-sheet";
+import { ComposerSheet, type AttachSource, type ComposerCall } from "./composer-sheet";
 
 /** Keep upload state here while the owning surface places its attachment tray. */
 function into(slot: HTMLElement | null | undefined, row: React.ReactNode): React.ReactNode {
@@ -199,6 +199,8 @@ interface ChatInputProps {
    * row has no room for them (#2066). The caller hides `actionsSlot` there.
    */
   phoneRows?: ReactNode;
+  /** The voice call, as a row of the `+` menu. */
+  call?: ComposerCall;
   /** Drawn round the primary button: how full the conversation's context is. */
   primaryRing?: ReactNode;
   /**
@@ -289,6 +291,7 @@ export function ChatInput({
   onProject,
   actionsSlot,
   phoneRows,
+  call,
   primaryRing,
   idleSlot,
   offline = false,
@@ -1121,18 +1124,11 @@ export function ChatInput({
         />
         <ComposerSheet
           onAttach={attach}
-          // The agent's engine: the browser's recogniser, or a recording sent
-          // to its provider.
-          onVoice={server ? startDictation : toggleMic}
-          onCommand={
-            slashContext
-              ? () => {
-                  setMessage("/");
-                  editorRef.current?.focus({ preventScroll: true });
-                }
-              : undefined
-          }
+          // The microphone's place is Send's once there is a draft; dictating
+          // into one - at the caret - starts here instead.
+          onVoice={primary === "mic" ? undefined : toggleDictation}
           onProject={onProject}
+          call={call}
           phoneRows={phoneRows}
           disabled={disabled || isUploading}
         />

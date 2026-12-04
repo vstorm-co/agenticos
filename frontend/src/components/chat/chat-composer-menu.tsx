@@ -19,6 +19,10 @@ interface ComposerAction {
   key: string;
   icon: LucideIcon;
   label: string;
+  /** A line under a muted row saying why it is muted. */
+  description?: string;
+  muted?: boolean;
+  disabled?: boolean;
   run: () => void;
 }
 
@@ -71,6 +75,9 @@ export function ChatComposerMenu({
                       key={action.key}
                       icon={action.icon}
                       label={action.label}
+                      hint={action.muted ? action.description : undefined}
+                      muted={action.muted}
+                      disabled={action.disabled}
                       onClick={() => {
                         setOpen(false);
                         action.run();
@@ -119,11 +126,13 @@ export function ChatComposerMenu({
           <button
             type="button"
             key={action.key}
+            disabled={action.disabled}
             className={cn(
               MENU_ITEM_FOCUS,
               MENU_BUTTON_HOVER,
               MENU_ROW,
-              "focus-visible:ring-ring hover:bg-foreground/[0.09] min-h-10 w-full gap-3 px-3 text-left text-sm focus-visible:ring-2 focus-visible:ring-inset",
+              "focus-visible:ring-ring hover:bg-foreground/[0.09] min-h-10 w-full gap-3 px-3 text-left text-sm focus-visible:ring-2 focus-visible:ring-inset disabled:opacity-50",
+              action.muted && "text-muted-foreground py-2",
             )}
             onClick={() => {
               setOpen(false);
@@ -131,7 +140,14 @@ export function ChatComposerMenu({
             }}
           >
             <action.icon className="text-muted-foreground size-4 shrink-0" aria-hidden />
-            {action.label}
+            {action.muted && action.description ? (
+              <span className="min-w-0">
+                <span className="block">{action.label}</span>
+                <span className="block text-xs">{action.description}</span>
+              </span>
+            ) : (
+              action.label
+            )}
           </button>
         ))}
         {children && <div className="border-border mt-1 border-t pt-1">{children}</div>}
