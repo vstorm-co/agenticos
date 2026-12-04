@@ -107,6 +107,16 @@ Two things are versioned separately from this file and worth knowing about:
 - Every screen says less: hints that restated a field moved behind an ⓘ or went, empty states and dialog lines are one short sentence in every language, and boxes drawn inside cards became dividers. Forgot and reset password share the sign-in layout, the agent editor's Limits, Availability and Build sections, knowledge bases, skills, settings, organization, admin, tables, MCP and sandbox pages were trimmed the same way, and the New skill dialog is a normal size.
 - On a phone, fewer buttons sit on rows of their own: a page's actions stay beside its title, New chat, Export, Routines, a member count and Invite link join a row or the ⋯ menu, the conversation list and the assistant keep four icons each, and Spend's facets are one control.
 - A table shows its pager only once its rows run past one page, instead of "1 / 1" and "0–0 of 0" under a short or empty list. Open in chat and Continue my conversation appear in an agent's menu once it is published, instead of greyed out on a draft. A shared conversation draws the agent's answers with a face instead of a robot icon.
+- Lists tell an empty list, a filtered one and one that failed to load apart: a failed list says so and offers **Try again**. Page headers keep their less frequent actions in one flat **More actions** menu, which a phone lists as full-height rows.
+- Money reads the same everywhere: $0.00 for nothing, four decimals only below a cent and thousands grouped. Counts and record dates follow one format, and a chart of a period with nothing in it draws a single zero line.
+- In chat, the folded rail shows only the chats waiting on you, the ⋯ menu holds the open chat's actions in one list with the action tiles back above it, and the `+` menu keeps only what nothing else offers. On a phone one pill at the top opens the chat list and the menu, a new chat keeps its composer at the bottom, and the chat board fits the screen.
+- The model library's key tab is called **Advanced** and holds the region; the tab bar no longer counts models, and the picker opens on lists it kept or read in advance. The `@` menu lists people and agents first, slash commands are shorter and show an alias only when it is typed, chat search sits near the top with agent faces, and search, filters and `@` say chats rather than conversations.
+- The Architect's widget uses the chat's composer and a shorter start, and uses the model saved for /chat instead of a model of its own. Its nudge is one row, shown once, only on pages that show runs.
+- Sharing a chat on send picks **View** or **Edit** with two buttons, and the bar naming who is in a chat no longer offers Invite to people already in it.
+- The dashboard header has two controls, with the layouts inside **Customize**, and edit mode keeps its controls visible and off the card titles. The Me tab shows one agents card, most used first, lists only the setup steps that are left, offers to turn the Briefing on, and leaves Recent visuals off until something is drawn. Failed runs are named beside the finished share, and the deployment's four figures sit in one row.
+- Projects have a **Tasks** tab with the project's tasks, and the Instructions tab is now **Settings**. Spend shows one summary card with the period in its toolbar, Inbox and Background work use the standard page tabs, and an empty approvals queue says so once.
+- Notifications fold repeats into one row marked ×N and say who changed which settings; the Organization dashboard no longer repeats them in a card. The search palette lists recent chats first, with agent faces, and a missing page opens inside the console with a way back to Overview.
+- Navigation presets that show the same pages are merged into one, and **Cancel** appears only once something has changed. Settings cards take the page's full width and height, and the roles page puts its filter in one row with the search.
 
 ### Fixed
 
@@ -140,6 +150,9 @@ Two things are versioned separately from this file and worth knowing about:
 - A sign-out that stopped waiting for a slow session change now fences that change in every tab of the browser, and also after it cleared the tab's own session: a two-step confirmation finishing late no longer signs the person back in.
 - An invited member's first task opens on an agent that can answer. AgenticOS published without a model no longer comes first and answers with a request for a model while another agent could run the task.
 - Accepting an invitation while signed in to another organization drops that organization's cached agents, models and chat state, instead of showing them under the new one for a few minutes.
+- Changing a chat's status no longer moves it to the top of the list as if it had new activity.
+- A question whose run failed before answering says so instead of waiting without an answer.
+- A chat switches to the key picked for its model, and the run panel hides the tokens figure for a run that used none.
 
 ### Upgrading
 
