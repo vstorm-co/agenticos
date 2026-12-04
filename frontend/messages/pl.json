@@ -597,7 +597,9 @@
           "new_conversation_required": "Po włączeniu montowania rozpocznij nową rozmowę. Starsza rozmowa i jej prywatne pliki pozostają zachowane.",
           "unavailable": "Nie udało się sprawdzić gotowości. Nadal możesz rozmawiać i używać dozwolonych narzędzi plików projektu."
         }
-      }
+      },
+      "browseModels": "Przeglądaj wszystkie modele…",
+      "allModels": "Wszystkie modele"
     },
     "conversationArchived": "Ta rozmowa jest zarchiwizowana",
     "conversationDeleted": "Rozmowa usunięta",

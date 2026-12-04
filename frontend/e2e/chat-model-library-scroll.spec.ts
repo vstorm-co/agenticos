@@ -37,7 +37,9 @@ for (const width of [1440, 390, 320]) {
       page.getByRole("button", { name: `Agent: ${SEEDED_AGENT_NAME}`, exact: true }),
     ).toBeVisible();
     await model.click();
-    const picker = page.locator("[data-chat-popover]");
+    // The button opens a short list; the library is one step further, in a dialog.
+    await page.getByRole("button", { name: "Browse all models…", exact: true }).click();
+    const picker = page.locator("[data-chat-model-dialog]");
     if (width < 768) await expectSafeEdges(picker);
     const providers = picker.getByRole("group", { name: "Provider", exact: true });
     const providerSelector = picker.getByRole("combobox", { name: "Provider", exact: true });

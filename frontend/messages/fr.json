@@ -1595,7 +1595,9 @@
           "new_conversation_required": "Démarrez une nouvelle conversation après activation des montages. Cette ancienne conversation et ses fichiers privés sont conservés.",
           "unavailable": "La disponibilité n’a pas pu être vérifiée. Le chat et les outils de fichiers du projet autorisés restent disponibles."
         }
-      }
+      },
+      "browseModels": "Parcourir tous les modèles…",
+      "allModels": "Tous les modèles"
     },
     "conversationArchived": "Cette conversation est archivée",
     "conversationDeleted": "Conversation supprimée",

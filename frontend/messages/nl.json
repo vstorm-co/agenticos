@@ -1618,7 +1618,9 @@
           "new_conversation_required": "Start een nieuw gesprek nadat mounts zijn ingeschakeld. Dit oudere gesprek en de privébestanden blijven behouden.",
           "unavailable": "De gereedheid kon niet worden gecontroleerd. Chatten en toegestane projectbestandstools blijven beschikbaar."
         }
-      }
+      },
+      "browseModels": "Alle modellen bekijken…",
+      "allModels": "Alle modellen"
     },
     "conversationArchived": "Dit gesprek is gearchiveerd",
     "conversationDeleted": "Gesprek verwijderd",

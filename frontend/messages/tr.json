@@ -9663,7 +9663,9 @@
           "new_conversation_required": "Bağlamalar etkinleştirildikten sonra yeni bir konuşma başlatın. Bu eski konuşma ve özel dosyaları korunur.",
           "unavailable": "Hazır olma durumu denetlenemedi. Sohbet ve yetkili proje dosyası araçları kullanılabilir."
         }
-      }
+      },
+      "browseModels": "Tüm modellere göz at…",
+      "allModels": "Tüm modeller"
     },
     "conversationArchived": "Bu konuşma arşivlendi",
     "conversationDeleted": "Konuşma silindi",
