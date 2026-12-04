@@ -65,7 +65,7 @@ it("lists every default an application administrator may revisit, with where to 
   expect(item(/Invite your team/)).toHaveAttribute("href", "/orgs/o1/members");
   expect(item(/Decide who can join/)).toHaveAttribute("href", "/admin/settings?section=access");
   expect(item(/Add your branding/)).toHaveAttribute("href", "/admin/settings?section=identity");
-  expect(screen.getByText("6 of 6 left. Each one already has a working default.")).toBeVisible();
+  expect(screen.getByText("6 of 6 left")).toBeVisible();
 });
 
 it("leaves the deployment's own settings out for an organization's administrator", () => {
