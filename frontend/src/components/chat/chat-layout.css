@@ -316,18 +316,34 @@
 .chat-settings-body > :first-child {
   border-block-start: 0;
 }
+/* A section opens like a row of the action list above it: the same height,
+   type, icon column and dividing line, with its chevron. */
 .chat-settings-section > summary {
   display: flex;
   align-items: center;
-  gap: 0.625rem;
-  min-block-size: 2.75rem;
-  padding: 0.625rem;
-  border-radius: 0.625rem;
+  gap: 0.5rem;
+  min-block-size: 2.25rem;
+  padding: 0.5rem 0.625rem;
+  border-radius: 0.75rem;
   color: var(--color-foreground);
   font-size: 0.8125rem;
-  font-weight: 500;
+  font-weight: 400;
   cursor: pointer;
   list-style: none;
+}
+.chat-settings-panel
+  :is(.chat-settings-section, [data-tour="chat-your-connections"], .chat-settings-usage) {
+  border-block-start: 0;
+  background: linear-gradient(var(--color-border), var(--color-border)) no-repeat 0.625rem 0 /
+    calc(100% - 1.25rem) 1px;
+}
+.chat-settings-panel .chat-settings-section {
+  margin-block-start: 0.25rem;
+  padding-block-start: 0.25rem;
+}
+.chat-settings-panel .chat-settings-body > :first-child {
+  margin-block-start: 0;
+  background: none;
 }
 .chat-settings-section > summary > svg {
   flex-shrink: 0;
@@ -790,4 +806,22 @@
 }
 .chat-settings-sheet-group > :first-child {
   border-block-start: 0;
+}
+/* On a phone the same, as the action sheet's rows draw them. */
+.chat-settings-sheet-group {
+  padding: 0;
+}
+.chat-settings-sheet-group > * {
+  border-color: color-mix(in oklab, var(--color-border) 60%, transparent);
+}
+.chat-settings-sheet-group .chat-settings-section > summary {
+  gap: 0.75rem;
+  min-block-size: 3.5rem;
+  padding: 0 1rem;
+  border-radius: 0;
+  font-size: 1rem;
+}
+.chat-settings-sheet-group .chat-settings-section > summary > svg:first-child {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
 }

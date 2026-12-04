@@ -2,7 +2,7 @@
 
 import { NativeDisclosure } from "@/components/ui/native-disclosure";
 
-import { useId, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import "./chat-layout.css";
 import {
   ChevronDown,
@@ -266,6 +266,7 @@ export function ChatComposerControls({
   const phone = usePhoneLayout();
   const inProject = useChatInProject();
   const [open, setOpen] = useState(false);
+  const panel = useRef<HTMLDivElement>(null);
   const close = () => setOpen(false);
   const title = conversation?.title ?? t("label");
   const settings = (
@@ -353,7 +354,7 @@ export function ChatComposerControls({
       <>
         {trigger}
         <Sheet open={open} onOpenChange={setOpen}>
-          <SheetContent side="bottom" className="bg-background rounded-t-3xl">
+          <SheetContent side="bottom" focusContent className="bg-background rounded-t-3xl">
             <div data-chat-settings-panel className="contents">
               <ActionSheetHeader title={title} closeLabel={common("close")} onClose={close} />
               <div className="flex flex-col gap-3 px-4 pt-2 pb-4">
@@ -381,11 +382,19 @@ export function ChatComposerControls({
             event.preventDefault();
         }}
         data-chat-settings-panel
+        ref={panel}
+        tabIndex={-1}
+        // The panel itself takes focus, so its close button shows no focus ring
+        // on a pointer's open; Tab reaches the first row from here.
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          panel.current?.focus({ preventScroll: true });
+        }}
         collisionPadding={12}
         aria-label={t("label")}
         side={floating ? "bottom" : "top"}
         align={floating ? "start" : "end"}
-        className="chat-settings-panel w-[min(360px,calc(100vw-1.5rem))] rounded-2xl p-0"
+        className="chat-settings-panel w-[min(360px,calc(100vw-1.5rem))] rounded-2xl p-0 outline-none"
       >
         <div className="chat-settings-heading">
           <h2 className="chat-settings-title">
