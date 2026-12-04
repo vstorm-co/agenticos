@@ -102,7 +102,7 @@ export function PageMenuDropdown({
               );
             case "content":
               return (
-                <div key={entry.id} className="px-2 pb-1.5">
+                <div key={entry.id} data-menu-content className="px-2 pb-1.5">
                   {entry.content}
                 </div>
               );
@@ -162,7 +162,7 @@ export function PageMenuRows({
             );
           case "content":
             return (
-              <div key={entry.id} className="px-2 pb-1.5">
+              <div key={entry.id} data-menu-content className="px-2 pb-1.5">
                 {entry.content}
               </div>
             );

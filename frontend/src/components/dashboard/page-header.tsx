@@ -22,6 +22,27 @@ import { useTranslations } from "next-intl";
 /** The phone menu keeps this far from the screen's start. */
 const SCREEN_EDGE = 8;
 
+/**
+ * Every action in the phone menu is one row: the same height and padding, its
+ * icon in the same column, whether it came in as a page's button or as a menu
+ * entry. Inline content (a colour picker) keeps its own controls.
+ */
+const PHONE_MENU_ROWS = [
+  "max-md:[&_:is(button,a):not([data-menu-content]_*)]:w-full",
+  "max-md:[&_:is(button,a):not([data-menu-content]_*)]:h-auto",
+  "max-md:[&_:is(button,a):not([data-menu-content]_*)]:min-h-10",
+  "max-md:[&_:is(button,a):not([data-menu-content]_*)]:justify-start",
+  "max-md:[&_:is(button,a):not([data-menu-content]_*)]:gap-2",
+  "max-md:[&_:is(button,a):not([data-menu-content]_*)]:rounded-xl",
+  "max-md:[&_:is(button,a):not([data-menu-content]_*)]:px-2.5",
+  "max-md:[&_:is(button,a):not([data-menu-content]_*)]:py-2",
+  "max-md:[&_:is(button,a):not([data-menu-content]_*)]:text-left",
+  "max-md:[&_:is(button,a):not([data-menu-content]_*)]:text-[13px]",
+  "max-md:[&_:is(button,a):not([data-menu-content]_*)]:border-transparent",
+  "max-md:[&_:is(button,a):not([data-menu-content]_*)]:bg-transparent",
+  "max-md:[&_:is(button,a):not([data-menu-content]_*)]:shadow-none",
+].join(" ");
+
 export interface Crumb {
   label: string;
   href?: string;
@@ -256,7 +277,7 @@ export function PageHeader({
                   "max-md:bg-popover max-md:border-border max-md:absolute max-md:top-full max-md:right-0 max-md:z-30 max-md:mt-1.5 max-md:flex max-md:max-h-[70dvh] max-md:w-60 max-md:flex-col max-md:gap-0.5 max-md:overflow-y-auto max-md:rounded-2xl max-md:border max-md:p-1 max-md:shadow-[var(--shadow-dialog)]",
                   // Rows keep their height in a menu taller than the screen, which scrolls.
                   "max-md:[&>*]:shrink-0",
-                  "max-md:[&_:is(button,a)]:w-full max-md:[&_:is(button,a)]:justify-start max-md:[&_:is(button,a)]:border-transparent max-md:[&_:is(button,a)]:bg-transparent max-md:[&_:is(button,a)]:text-left max-md:[&_:is(button,a)]:shadow-none",
+                  PHONE_MENU_ROWS,
                   !secondaryOpen && "max-md:hidden",
                 )}
               >
