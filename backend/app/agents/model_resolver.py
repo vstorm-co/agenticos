@@ -767,7 +767,7 @@ def _build_provider(
         api_key = secret.api_key.get_secret_value()
         # Never let the endpoint go unset: the provider would then read OTARI_BASE_URL
         # from the deployment's environment instead of the profile.
-        if credential.base_url is None:
+        if not credential.base_url:
             return OtariProvider(api_key=api_key, region="us")
         return OtariProvider(api_key=api_key, base_url=credential.base_url)
 

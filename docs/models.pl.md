@@ -1,5 +1,5 @@
 ---
-source_sha: "82223fb11566"
+source_sha: "d16f9b52819c"
 ---
 
 # Modele i providery { #models-and-providers }
@@ -349,7 +349,7 @@ Po wybraniu endpointu i klucza kliknij **Pobierz modele**. Zmiana któregokolwie
 
 Podpowiedzi modeli pochodzą z uwierzytelnionego endpointu `/models` tej bramki i używają wybranego klucza. Własny endpoint wymaga `connections:manage` i dostępu do tego klucza. Cache katalogu jest rozdzielony według endpointu i poświadczeń; awaria własnego katalogu nie zastępuje go katalogiem hostowanym. Pole modelu przyjmuje też selektor, np. `anthropic:claude-sonnet-4-6`, lub alias/politykę routingu skonfigurowaną w Otari.
 
-Integracja używa wbudowanego w Pydantic AI `OtariProvider` z jego modelem Chat Completions. Selektor `provider:model`, np. `anthropic:claude-sonnet-4-6`, dostaje profil rodziny modelu tego dostawcy. Alias routingu albo model u hosta, który obsługuje wielu dostawców (np. `vertexai:` lub `bedrock:`), nie dostaje profilu rodziny i używa domyślnych ustawień Chat Completions.
+Integracja używa wbudowanego w Pydantic AI `OtariProvider` z jego modelem Chat Completions. Selektor `provider:model`, np. `anthropic:claude-sonnet-4-6`, dostaje profil rodziny modelu tego dostawcy. Alias routingu lub selektor, który wskazuje hosta obsługującego wielu dostawców bez określenia rodziny modelu, używa domyślnych ustawień Chat Completions. Brama nadal otrzymuje ten sam identyfikator modelu. Po aktualizacji takiego profilu sprawdź opcje zaawansowane, np. intensywność rozumowania.
 
 Żądania zawsze używają Chat Completions; formularz nie oferuje Responses ani kontroli regionu Stav. Klucz i endpoint pochodzą jawnie z profilu, bez pobierania zastępczych wartości ze zmiennych `OTARI_*` lub `OPENAI_API_KEY`. Budżety i routing bramki Otari są dodatkową warstwą; AgenticOS nadal stosuje własne budżety i zatwierdzenia.
 
@@ -357,7 +357,7 @@ Bezpośrednie selektory `provider:model` korzystają w budżetach AgenticOS z ka
 
 ## Providery { #providers }
 
-Providery czatu obsługiwane przez Pydantic AI, w tym Stav z routingiem regionalnym, oraz Otari przez jego pakiet integracyjny i MiniMax przez zgodne API.
+Providery czatu obsługiwane przez Pydantic AI, w tym Stav z routingiem regionalnym, oraz Otari przez wbudowanego dostawcę i MiniMax przez zgodne API.
 
 Standardowe providery korzystają z wnioskowania modeli i providerów w Pydantic AI. Platforma opisuje kształt poświadczeń i w razie potrzeby integruje pakiety providerów.
 

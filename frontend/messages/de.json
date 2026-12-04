@@ -2206,6 +2206,8 @@
       "drawVisual": "Hat ein Visual gezeichnet",
       "revisingVisual": "Überarbeitet ein Visual",
       "reviseVisual": "Hat ein Visual überarbeitet",
+      "listingVisuals": "Listet Visuals auf",
+      "listVisuals": "Visuals auflisten",
       "readingVisual": "Liest ein Visual",
       "readVisual": "Hat ein Visual gelesen",
       "previewingVisual": "Visualisierung wird geprüft",
@@ -6153,7 +6155,7 @@
       },
       "workflows-runs": {
         "title": "Die Läufe aller Workflows",
-        "body": "Was gelaufen ist, über alle Workflows, die Sie sehen, der neueste zuerst. Grenzen Sie auf fehlgeschlagene Läufe, auf Testläufe von Entwürfen oder auf das ein, was ein Auslöser gestartet hat. Öffnen Sie einen Lauf, um die Daten jedes Schritts zu sehen, ihn ab dem fehlgeschlagenen Schritt zu wiederholen oder seine Daten in den Editor zu holen."
+        "body": "Was gelaufen ist, über alle Workflows, die Sie sehen, der neueste zuerst. Grenzen Sie auf fehlgeschlagene Läufe, auf Testläufe von Entwürfen oder auf das ein, was ein Auslöser gestartet hat. Öffnen Sie einen Lauf, um die Daten jedes Schritts zu sehen, ihn ab dem fehlgeschlagenen Schritt zu wiederholen oder seine Daten in den Editor zu holen. Öffne den Run über seine ID oder kopiere die vollständige ID. Unter Gestartet von findest du einen Link zum auslösenden Run, wenn du Zugriff darauf hast."
       },
       "workflow-stats": {
         "title": "Wie es läuft",
@@ -6161,7 +6163,7 @@
       },
       "workflow-run-history": {
         "title": "Seine Runs",
-        "body": "Jeder Run dieses Workflows, die neuesten zuerst. Grenzen Sie auf fehlgeschlagene oder Test-Runs ein und öffnen Sie einen, um die Daten jedes Schritts zu sehen oder ihn ab dem fehlgeschlagenen Schritt erneut zu starten."
+        "body": "Jeder Run dieses Workflows, die neuesten zuerst. Grenzen Sie auf fehlgeschlagene oder Test-Runs ein und öffnen Sie einen, um die Daten jedes Schritts zu sehen oder ihn ab dem fehlgeschlagenen Schritt erneut zu starten. Öffne den Run über seine ID oder kopiere die vollständige ID. Unter Gestartet von findest du einen Link zum auslösenden Run, wenn du Zugriff darauf hast."
       },
       "workflow-logs": {
         "title": "Sein Log",
@@ -6317,7 +6319,15 @@
       },
       "workflow-python-actions": {
         "title": "Tools aus Python aufrufen",
-        "body": "Wähle Python mit Aktionen, um verfügbare MCP-Tools und Workflow-Aktionen direkt über ihren Namensraum aufzurufen. Jeder Aufruf hat eigene Freigaben und einen eigenen Ausführungseintrag."
+        "body": "Öffne einen Schritt vom Typ „Python mit Aktionen“, um Tools über ihren Namensraum aufzurufen. Mit „Funktion binden“ richtest du wiederverwendbare Aufrufe ein. „Vollansicht“ öffnet einen größeren Skripteditor."
+      },
+      "workflow-python-bind-function": {
+        "title": "Funktion binden",
+        "body": "Wähle eine Aktion, gib ihr einen Python-Namen und lege ihre festen Einstellungen fest."
+      },
+      "workflow-python-full-view": {
+        "title": "Vollansicht",
+        "body": "Öffne dasselbe Skript in einer größeren Ansicht mit Zeilennummern."
       },
       "improvement-check": {
         "title": "Prüfung",
@@ -6567,6 +6577,10 @@
         "title": "Wählen Sie Ihre Organisation",
         "body": "Der Name zeigt die Organisation, in der Sie arbeiten. Öffnen Sie das Menü, um die Organisation zu wechseln, Organisationen zu verwalten oder eine neue anzulegen. Agents, Wissen und Aktivität folgen Ihrer Auswahl."
       },
+      "workflow-run-id": {
+        "title": "Diesen Run identifizieren",
+        "body": "Kopiere die vollständige Run-ID, um den Run in Logs zu finden oder im Team zu teilen."
+      },
       "workflow-run-questions": {
         "title": "Dem Agent antworten",
         "body": "Ein Agent in diesem Workflow kann Rückfragen stellen. Antworte hier, um die gespeicherte Unterhaltung und den Workflow fortzusetzen."
@@ -6670,6 +6684,10 @@
       "chat-environments": {
         "title": "Live-Umgebung öffnen",
         "body": "Browser oder Desktop im Workspace-Menü auswählen und die Umgebung öffnen. Du kannst sie vor einer Anfrage an den Agent nutzen. Das Schließen des Panels behält die Sitzung; Umgebung beenden gibt sie frei."
+      },
+      "skill-improvement-mode": {
+        "title": "Schritt für Schritt oder Suche",
+        "body": "Schritt für Schritt schlägt pro Versuch einmal Änderungen vor. Die Variantensuche schreibt viele Versionen des Skill-Texts, bewertet sie an den Trainingsfragen eines Agents und bringt die beste zu den Änderungen."
       }
     },
     "chooseLanguage": "Sprache",
@@ -8704,6 +8722,7 @@
       },
       "cancel": "Abbrechen",
       "runColumns": {
+        "id": "Run-ID",
         "cost": "Kosten",
         "duration": "Dauer",
         "mode": "Version",
@@ -9055,7 +9074,9 @@
       "stepFailRun": "Lauf fehlschlagen lassen",
       "stepResolved": "Schritt geklärt",
       "runStepFinishedLate": "Nach dem Ende des Laufs abgeschlossen.",
-      "runRetryOf": "Wiederholt",
+      "runRetryOf": "Wiederholung von <run>{id}</run>",
+      "runCopyId": "Vollständige ID für Run {id} kopieren",
+      "runStartedBy": "Gestartet von {trigger}",
       "runDebug": "Im Editor debuggen",
       "runSeeInLogs": "In den Logs ansehen",
       "runDebugPinned": "{count, plural, =0 {Aus diesem Lauf gibt es nichts anzuheften} one {Daten von # Schritt aus dem Lauf angeheftet} other {Daten von # Schritten aus dem Lauf angeheftet}}",
@@ -9100,11 +9121,10 @@
         "30d": "Letzte 30 Tage"
       },
       "runCausedBy": {
-        "workflow_call": "Aufgerufen von",
-        "workflow_failed": "Gestartet nach dem Fehlschlag von",
-        "other": "Gestartet von"
+        "workflow_call": "Aufgerufen von <run>{name}</run>",
+        "workflow_failed": "Gestartet nach dem Fehlschlag von <run>{name}</run>",
+        "other": "{trigger} · <run>{name}</run>"
       },
-      "runCausedByHidden": "einem Run, den du nicht öffnen kannst",
       "runOpenCalled": "Run {id} öffnen",
       "liveRunStale": "Der Graph hat sich seit dem letzten Testlauf geändert.",
       "moreActions": "Mehr",
@@ -12430,6 +12450,12 @@
       "unclosedQuote": "Ein Anführungszeichen im Befehl wird nie geschlossen."
     },
     "pythonActions": "Gespeicherte Funktionsbindungen",
+    "pythonBindFunction": "Funktion binden",
+    "pythonActionToBind": "Zu bindende Aktion",
+    "pythonSelectAction": "Aktion auswählen",
+    "pythonFunctionName": "Python-Funktionsname",
+    "pythonInvalidName": "Wähle einen eindeutigen Python-Namen. Namen, die mit workflow__, mcp__ oder step__ beginnen, sind reserviert.",
+    "pythonAddBinding": "Bindung hinzufügen",
     "pythonWorkflowToolsHint": "Rufe verfügbare Tools über ihren Namensraum auf, etwa mcp__github__search_issues(query=...). Beim Veröffentlichen werden die verfügbaren Namen gespeichert.",
     "pythonInputGuide": "Eingabe · Lies zugeordnete Werte aus args: {keys}",
     "pythonInputUnbound": "noch keine Eingabefelder zugeordnet",
@@ -12447,6 +12473,7 @@
     "pythonOverrideFields": "Optionale Überschreibungen: {fields}. Ohne diese Argumente gelten die konfigurierten Werte.",
     "pythonResultFields": "Ergebnisfelder: {fields}",
     "codeArgKeys": "Schlüssel von args",
+    "codeFullView": "Vollansicht",
     "codeKeysHint": "Tab rückt ein, Shift+Tab rückt aus. Drücke Esc und dann Tab, um den Editor zu verlassen.",
     "validationConfigNotSet": "Erforderlich.",
     "versionCompare": "Mit Entwurf vergleichen",
@@ -19160,7 +19187,23 @@
       "reads": "{runs, plural, =1 {Es liest 1 Antwort, die diese Linie geladen hat und negativ bewertet wurde oder fehlschlug.} other {Es liest # Antworten, die diese Linie geladen haben und negativ bewertet wurden oder fehlschlugen.}} {agents, plural, =1 {Die Linie bedient 1 Agent.} other {Die Linie bedient # Agents.}}",
       "usageUnknown": "{count, plural, =1 {1 Antwort stammt aus der Zeit vor der Aufzeichnung von Skill-Ladevorgängen und wird nicht gelesen.} other {# Antworten stammen aus der Zeit vor der Aufzeichnung von Skill-Ladevorgängen und werden nicht gelesen.}}",
       "checkNamedLater": "Bevor die Änderungen geprüft werden, wird jeder Agent genannt, auf dem sie laufen, und die, auf denen sie nicht laufen können, mit Grund.",
-      "noEvidence": "Noch keine Antwort, die diese Linie geladen hat, wurde negativ bewertet oder schlug fehl, also gibt es nichts zu lernen. Bewerte im Chat eine Antwort negativ, in der ein Agent diesen Skill verwendet hat, und starte dann erneut."
+      "noEvidence": "Noch keine Antwort, die diese Linie geladen hat, wurde negativ bewertet oder schlug fehl, also gibt es nichts zu lernen. Bewerte im Chat eine Antwort negativ, in der ein Agent diesen Skill verwendet hat, und starte dann erneut.",
+      "search": {
+        "hint": "Der Helfer schreibt viele Versionen des Skill-Texts und bewertet jede an den Trainingsfragen eines Agents. Die beste kommt zu den Änderungen und wird dann an jedem Agent der Linie geprüft.",
+        "agent": "Antwortender Agent",
+        "agentHint": "Seine veröffentlichte Version beantwortet die Trainingsfragen jeder Variante, so wie die Prüfung sie ausführt. Standardmäßig der Agent, der den Skill am häufigsten genutzt hat.",
+        "noAgents": "Du siehst keinen Agent dieser Linie, daher kann keine Suche antworten.",
+        "option": "{name} · {uses, plural, =1 {1 Nutzung} other {# Nutzungen}} · {questions, plural, =1 {1 Trainingsfrage} other {# Trainingsfragen}}",
+        "unavailable": "{name} — {reason}",
+        "reason": {
+          "too_few_questions": "Weniger als zehn Trainingsfragen im Dataset, das seine Prüfung verwendet.",
+          "no_run_access": "Du kannst diesen Agent nicht ausführen.",
+          "no_dataset": "Kein Dataset testet diesen Agent.",
+          "no_dataset_access": "Du kannst das Dataset, das seine Prüfung verwendet, nicht ausführen."
+        },
+        "needsBudget": "Lege ein Budget für die Suche fest, um zu sehen, welche Agents dieser Linie antworten können.",
+        "pricing": "Agents, die antworten können, werden gesucht…"
+      }
     },
     "understand": {
       "title": "Verstehen",
@@ -19333,7 +19376,16 @@
       "hint": "Ein Skill wird gemeinsam genutzt. Prüfen Sie jeden Agenten: Eine angewandte Änderung hilft nicht automatisch allen.",
       "agents": "Auswirkungen auf Agenten",
       "skillText": "In dieser Sitzung geprüfter Skill"
-    }
+    },
+    "search": {
+      "scores": "Aktueller Skill-Text: {seed} der Pflichtkriterien erfüllt · beste Variante: {best}.",
+      "notVerdict": "Diese Werte stammen nur aus den Trainingsfragen eines Agents. Das Urteil kommt aus der Prüfung an jedem Agent der Linie.",
+      "agent": "Bewertet mit der veröffentlichten Version {version} von {agent}.",
+      "agentPending": "Es antwortet {agent} in der veröffentlichten Version.",
+      "agentHidden": "Bewertet mit einem Agent, den du nicht siehst."
+    },
+    "searchWorking": "Wir suchen nach einem besseren Skill-Text. Du kannst diese Seite schließen — wir melden uns, wenn die beste Variante zur Prüfung bereitsteht.",
+    "textHidden": "Eine Suche hat diesen Text aus Fragen eines Agents und eines Datasets geschrieben, die du nicht ausführen kannst. Er wird hier nicht gezeigt, und du kannst ihn weder prüfen noch anwenden."
   },
   "resourceAppearance": {
     "title": "Symbol",

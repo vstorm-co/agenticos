@@ -78,12 +78,14 @@ async def test_channel_metadata_keeps_parallel_results_first_after_each_resume(
             model=model, messages=messages, model_settings=None, model_request_parameters=parameters
         )
 
+        reference = ChannelReference("Name: Sales", has_current_prompt=False)
+        ctx = MagicMock()
+
         async def send(request: ModelRequestContext) -> ModelResponse:
+            request = await reference.prepare_model_request(ctx, request)
             return await model.request(
                 request.messages, {"max_tokens": 10}, request.model_request_parameters
             )
 
-        await ChannelReference("Name: Sales", has_current_prompt=False).wrap_model_request(
-            MagicMock(), request_context=context, handler=send
-        )
+        await reference.wrap_model_request(ctx, request_context=context, handler=send)
     assert messages[-1].parts == original_parts

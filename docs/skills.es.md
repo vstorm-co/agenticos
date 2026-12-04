@@ -1,5 +1,5 @@
 ---
-source_sha: "6dc0fb368481"
+source_sha: "c92eb3a635a5"
 ---
 
 # Skills { #skills }
@@ -1018,6 +1018,50 @@ un precio que se muestra primero. Descartar sigue
 disponible; seguir mejorando exige comprobar de nuevo los cambios primero. Si la línea cambia mientras la sesión espera en Changes, se vuelve a
 calcular el precio: el siguiente paso comprueba los cambios en la versión más
 reciente.
+
+#### Buscar variantes de un skill { #searching-variants-of-a-skill }
+
+Una sesión puede buscar entre muchas versiones del contenido del skill en lugar de
+una propuesta por intento, como [puede hacerlo la sesión de un
+agente](authoring.md#searching-many-variants). Elija **Search variants** al
+iniciar, o envíe `mode: "search"`, los ajustes de `search` y un
+`search_agent_id` opcional a la estimación y al inicio. La búsqueda solo cambia
+el contenido: la descripción y los archivos se quedan como están, así que basta
+una comprobación rápida.
+
+Las preguntas de prueba propias de un skill se reservan enteras para su
+comprobación, así que la búsqueda aprende de un agente de la línea: el que usted
+elija, por defecto el que más usó el skill. Su versión publicada, la misma que
+ejecuta la comprobación, responde a cada variante en las preguntas de
+entrenamiento del dataset que usa su comprobación. Las preguntas reservadas de ese
+dataset, las preguntas de todos los demás agentes y el conjunto de prueba del
+skill siguen sin verse hasta la comprobación.
+
+El inicio lista cada agente que usted ve con sus usos y sus preguntas de
+entrenamiento. Uno con menos de diez, que usted no puede ejecutar o cuyo dataset no
+puede ejecutar, aparece con el motivo y no se puede elegir; con muy pocas preguntas
+la API responde `422` en `mode`. Un contenido de más de 60.000 caracteres no se puede
+buscar, porque cada variante lo reescribe entero; la API responde `400` en `mode`.
+
+La búsqueda se ejecuta después de **Understand**, así que la sesión sigue
+necesitando respuestas valoradas negativamente o fallidas para empezar. Su budget,
+sus límites, cómo termina y **Bring to Changes instead** funcionan como para un
+agente, y su ganadora llega a **Changes** como cambios del contenido, comprobados en
+cada agente de la línea.
+
+Lo que gasta la búsqueda - sus respuestas, su calificación y las propuestas del
+asistente - se guarda en el intento aparte del coste de la comprobación y cuenta
+para el límite de la sesión. Una respuesta cuyo coste no se puede leer cuenta por lo
+máximo que se le permitía. Un intento posterior vuelve a buscar con el mismo agente
+y se valora al budget de la búsqueda.
+
+La búsqueda se detiene como obsoleta cuando su agente publica otra versión o deja
+la línea, o cuando cambia la calificación del dataset. Cuando quien dio el paso ya no
+puede ejecutar el agente o su dataset, se detiene por falta de acceso, y el mismo paso
+vuelve a ejecutarse cuando el acceso regresa. Solo quien podría iniciarla
+- con acceso de edición al skill, `runs:view` y derecho a ejecutar el agente y su
+dataset - lee el texto de las variantes; los demás ven los recuentos, y un agente
+que no ven no se nombra.
 
 El [Architect](console.md#the-assistant) lee los agents, las versiones y las
 sesiones de un skill, y los agents fijados y los forks que main ha dejado atrás.

@@ -26,7 +26,7 @@ def credential(endpoint: str | None = None) -> ResolvedCredential:
 
 
 @pytest.mark.parametrize(
-    "endpoint", [None, "https://eu.api.otari.ai/api/v1", "http://otari.test/api/v1"]
+    "endpoint", [None, "", "https://eu.api.otari.ai/api/v1", "http://otari.test/api/v1"]
 )
 def test_otari_uses_only_the_profiles_key_and_endpoint(endpoint: str | None, monkeypatch) -> None:
     monkeypatch.setenv("OTARI_API_KEY", "wrong-ambient-otari")

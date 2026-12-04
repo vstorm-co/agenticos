@@ -336,7 +336,7 @@ Click **Load models** after choosing the endpoint and key. Editing either requir
 
 Model suggestions come from that gateway's authenticated `/models` endpoint using the selected key. A custom endpoint requires `connections:manage` and access to that key. Catalog caches are separated by endpoint and credential; a failed custom listing never substitutes the hosted catalog. The model field also accepts a model selector such as `anthropic:claude-sonnet-4-6`, or an alias/routing policy configured in Otari.
 
-The integration uses Pydantic AI's built-in `OtariProvider` with its Chat Completions model. A `provider:model` selector such as `anthropic:claude-sonnet-4-6` gets that vendor's model-family profile. A routing alias, or a model on a host that serves several vendors (such as `vertexai:` or `bedrock:`), gets no family profile and uses the Chat Completions defaults.
+The integration uses Pydantic AI's built-in `OtariProvider` with its Chat Completions model. A `provider:model` selector such as `anthropic:claude-sonnet-4-6` gets that vendor's model-family profile. A routing alias or a selector that names a multi-vendor host without identifying the model family uses the Chat Completions defaults. The gateway still receives the same model ID. Check advanced options such as reasoning effort when you upgrade a profile with one of these selectors.
 
 Requests always use Chat Completions; the form does not offer Responses or Stav's region controls. Keys and endpoints are passed explicitly from the profile, without an `OTARI_*` or `OPENAI_API_KEY` environment fallback. Otari's gateway budgets and routing are additional controls; AgenticOS still applies its own budgets and approvals.
 
@@ -344,7 +344,7 @@ Direct `provider:model` selectors use the upstream model's bundled catalog price
 
 ## Providers
 
-Chat providers supported by Pydantic AI, Stav with its regional routing among them, plus Otari through its integration package and MiniMax through its compatible API.
+Chat providers supported by Pydantic AI, Stav with its regional routing among them, plus Otari through its built-in provider and MiniMax through its compatible API.
 
 Standard providers use Pydantic AI's model and provider inference. The platform records credential shapes and integrates provider packages where needed.
 

@@ -61,6 +61,18 @@ export const SEEDED_KB_NAME = "E2E Handbook";
 export const SEEDED_PROJECT_NAME = "E2E Workspace";
 export const SEEDED_CONTEXT_NAME = "e2e-company-guide.md";
 
+export const PYTHON_EDITOR_WORKFLOW = "E2E Python editor";
+export const PYTHON_EDITOR_STEP = "Python editor fixture";
+export const PYTHON_EDITOR_ARGS = Array.from(
+  { length: 60 },
+  (_, index) => `field_${String(index).padStart(2, "0")}_for_the_python_editor`,
+);
+export const PYTHON_EDITOR_CODE = [
+  `# ${"0123456789 ".repeat(12).trimEnd()}`,
+  ...Array.from({ length: 45 }, (_, index) => `# Line ${index + 2}`),
+  'result = args["field_"]',
+].join("\n");
+
 /**
  * The judge every organization is created with: a system agent, seeded by the
  * backend rather than by this suite, and found by its key, which no rename moves.

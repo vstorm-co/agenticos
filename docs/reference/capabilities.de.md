@@ -1,5 +1,5 @@
 ---
-source_sha: "3dd5cfd1b0ea"
+source_sha: "d770e06983ee"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -140,7 +140,7 @@ Der Code-Modus erhält diese Stopps über die Sandbox-Grenze hinweg.
 | `code_execution` | Berechnungen | analysis | `run_python` | `code:execute` | — | unverändert |
 | `mirage` | Virtuelles Terminal | analysis | `mirage_ls`, `mirage_read_file`, `mirage_glob`, `mirage_grep`, `mirage_write_file`, `mirage_edit_file`, `mirage_execute` | — | pro Ordner, über das Extra `mirage` | übergeben |
 | `charts` | Diagramme | analysis | `create_chart` | — | — | unverändert |
-| `visuals` | Visuals | analysis | `draw`, `revise_visual`, `read_visual`, `preview_visual` | — | — | unverändert |
+| `visuals` | Visuals | analysis | `draw`, `revise_visual`, `list_visuals`, `read_visual`, `preview_visual` | — | — | unverändert |
 | `image_generation` | Bilderzeugung | analysis | `generate_image` | — | erforderlich | unverändert |
 | `text_to_speech` | Sprachausgabe | analysis | `generate_speech` | — | erforderlich | unverändert |
 | `video_generation` | Videoerzeugung | analysis | `generate_video` | — | erforderlich | übergeben |
@@ -2105,6 +2105,7 @@ Lässt einen Agenten einen lange laufenden Befehl starten - einen Test-Watcher, 
 
 `draw` — _Zeichnet im Gespräch: ein Diagramm, eine Karte, einen Ablauf, eine Erklärung, eine 3D-Szene._
 `revise_visual` — _Ändert ein Visual durch exakte Ersetzungen, ohne es neu zu zeichnen._
+`list_visuals` — _Listet die IDs und Titel der Visuals dieses Gesprächs auf._
 `read_visual` — _Liest ein Visual dieses Gesprächs, wie es jetzt ist, mit angewendeten Überarbeitungen._
 `preview_visual` — _Prüft ein Visual dieses Gesprächs: Screenshot und Renderdiagnose._
 
@@ -2159,11 +2160,14 @@ und Mermaid bei jeder vollständigen Zeile neu zeichnet. Skripte laufen einmal, 
 Aufruf vollständig ist: bis dahin wird das Markup ohne Skripte und `on*`-Attribute
 gezeigt, sodass eine halb geschriebene Szene nie startet.
 
-**Es lebt im Gespräch.** Gespeichert wird nur der Tool-Aufruf, den das Transkript
-ohnehin hält, sodass ein Neuladen und ein geteilter Thread es wieder zeichnen. Ein
-früherer Turn erreicht das Modell nur als Text, deshalb nennt die Capability die
-früheren Visuals des Gesprächs in ihren Anweisungen, mit ID und Titel, und
-`read_visual` holt eines vor einer Überarbeitung zurück.
+**Es lebt im Gespräch.** Das Transkript speichert den Tool-Aufruf der Zeichnung,
+damit sie beim Neuladen oder Teilen des Gesprächs erneut gerendert wird. Die
+Startanweisungen nennen bis zu 20 der neuesten Visuals. `list_visuals` liefert
+die IDs und Titel aller Zeichnungen und Überarbeitungen im Gespräch. Dazu gehören
+auch Aufrufe, die im aktuellen Lauf vor der Kontextkomprimierung abgeschlossen
+wurden. Mit `read_visual` lässt sich der Quelltext vor dem Bearbeiten abrufen.
+Bei einer unbekannten ID gibt das Tool einen Hinweis und verbraucht keinen
+Wiederholungsversuch.
 
 **Das Modell erfährt, wie es gerendert wurde.** Während jemand im Web-Chat zusieht,
 meldet die Konsole die Skriptfehler, fehlgeschlagenen Ladevorgänge und abgelehnten
@@ -3471,11 +3475,15 @@ schreiben, ohne ihn zu zerstören, also blockiert ein Treffer dort. Weil
 die Bytes nicht mehr entscheiden, sagt die Prüfung vor dem Schreiben einen Zug mit
 Bild so voraus wie jeden anderen.
 
-**Die Prüfung von Tool-Ergebnissen ist der Grund, warum diese Kante am meisten
-zählt.** Sie ist die einzige Absicherung gegen nicht vertrauenswürdige Inhalte, die
-in die Schleife gelangen — eine abgerufene Seite, eine Datei, die Antwort eines
-MCP-Servers —, wo eine Prompt-Injection-Nutzlast das Modell sonst ungelesen
-erreichen würde.
+**Die Prüfung von Tool-Ergebnissen schwärzt und blockiert; sie erkennt keine
+Anweisungen.** Sie entfernt Geheimnisse und personenbezogene Daten aus dem, was ein
+Tool zurückgegeben hat, und blockiert bei aufgeführten Wörtern. Eine Anweisung, die in
+einer abgerufenen Seite, einer Datei oder der Antwort eines MCP-Servers versteckt ist,
+erkennt sie nicht. Was eine solche Anweisung am Wirken hindert, ist die
+[Freigabeschranke](../governance.md) für Tools, die etwas verändern. Was von außen
+zum Modell gelangt - ein Dokumentabschnitt, ein Websuchergebnis, die Antwort eines
+externen MCP-Servers, eine angehängte Datei -, ist eingezäunt und als Daten, nicht als
+Anweisungen gekennzeichnet.
 
 Eine Sache steht bewusst außerhalb des Umfangs: Das
 `approve`-Urteil des Harness für ein Tool ist nicht portiert:
