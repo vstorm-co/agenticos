@@ -4118,7 +4118,8 @@
         "suites": "{count, plural, =1 {1 suíte com falha} other {# suítes com falha}}",
         "suggestions": "{count, plural, one {# sugestão no Inbox} other {# sugestões no Inbox}}"
       },
-      "summary": "Seus agentes executaram <b>{runs, plural, =0 {nenhuma vez} =1 {uma vez} other {# vezes}}</b> neste período. {waiting, plural, =0 {Nada está esperando por você.} =1 {<b>Uma chamada</b> está esperando por você.} other {<b># chamadas</b> estão esperando por você.}}"
+      "summary": "Seus agentes executaram <b>{runs, plural, =0 {nenhuma vez} =1 {uma vez} other {# vezes}}</b> neste período. {waiting, plural, =0 {Nada está esperando por você.} =1 {<b>Uma chamada</b> está esperando por você.} other {<b># chamadas</b> estão esperando por você.}}",
+      "help": "O seu dia num relance: o que os seus agentes fizeram, o que espera por si e o que falta configurar. Os separadores alternam entre o seu trabalho, a organização e a implantação."
     },
     "discover": {
       "title": "Descubra o AgenticOS",
@@ -7643,7 +7644,8 @@
       "passwordSignInTitle": "Métodos de acesso",
       "passwordSignInHint": "O acesso local inclui senhas, cadastro, recuperação de senha e links de acesso por e-mail. Configure um provedor de identidade antes de desativá-lo.",
       "passwordSignInEnabled": "Permitir acesso local",
-      "passwordSignInForced": "A configuração de recuperação do operador está habilitando o acesso local."
+      "passwordSignInForced": "A configuração de recuperação do operador está habilitando o acesso local.",
+      "help": "Toda a implantação, em todas as organizações: contas, organizações, estado do sistema, tarefas em segundo plano e as definições que se aplicam a tudo. Só os administradores da implantação veem isto."
     },
     "agentDetail": {
       "perMonth": "${amount} por mês"
@@ -8892,7 +8894,8 @@
       "notificationClearSearch": "Limpar busca",
       "notificationEventCount": "{count, plural, =1 {1 evento} other {# eventos}}",
       "mobileAccountHint": "Use o AgenticOS no seu celular com a mesma conta.",
-      "openMobileApp": "Configurar aplicativo móvel"
+      "openMobileApp": "Configurar aplicativo móvel",
+      "help": "Definições que são só suas: o seu perfil e início de sessão, subscrições, memória, notificações, chaves de API e o comportamento da consola e das aplicações para si. Mais ninguém na organização as vê."
     },
     "skills": {
       "allCategories": "Todas as categorias",

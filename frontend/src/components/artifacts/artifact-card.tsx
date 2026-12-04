@@ -1,5 +1,6 @@
 "use client";
 
+import { IconTooltip } from "@/components/ui/tooltip";
 import Link from "next/link";
 import { Archive, ArchiveRestore, Globe, MoreHorizontal, Trash2, Users } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
@@ -136,15 +137,17 @@ export function ArtifactCard({
           </span>
           {actions && (
             <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button
-                  type="button"
-                  aria-label={ta("moreActionsFor", { name: artifact.title })}
-                  className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring pointer-events-auto -my-1.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-colors outline-none focus-visible:ring-2"
-                >
-                  <MoreHorizontal className="h-4 w-4" />
-                </button>
-              </DropdownMenuTrigger>
+              <IconTooltip label={ta("moreActionsFor", { name: artifact.title })}>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label={ta("moreActionsFor", { name: artifact.title })}
+                    className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring pointer-events-auto -my-1.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-colors outline-none focus-visible:ring-2"
+                  >
+                    <MoreHorizontal className="h-4 w-4" />
+                  </button>
+                </DropdownMenuTrigger>
+              </IconTooltip>
               <DropdownMenuContent align="end">
                 {archived ? (
                   <DropdownMenuItem onSelect={actions.onRestore}>

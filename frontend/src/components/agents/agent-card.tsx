@@ -1,5 +1,6 @@
 "use client";
 
+import { IconTooltip } from "@/components/ui/tooltip";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import {
@@ -200,15 +201,17 @@ export function AgentCard({
               )}
               {actions && (
                 <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <button
-                      type="button"
-                      aria-label={t("moreActionsFor", { name: agent.name })}
-                      className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring touch-hit inline-flex h-8 w-8 touch-manipulation items-center justify-center rounded-md transition-colors outline-none focus-visible:ring-2"
-                    >
-                      <MoreHorizontal className="h-4 w-4" />
-                    </button>
-                  </DropdownMenuTrigger>
+                  <IconTooltip label={t("moreActionsFor", { name: agent.name })}>
+                    <DropdownMenuTrigger asChild>
+                      <button
+                        type="button"
+                        aria-label={t("moreActionsFor", { name: agent.name })}
+                        className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring touch-hit inline-flex h-8 w-8 touch-manipulation items-center justify-center rounded-md transition-colors outline-none focus-visible:ring-2"
+                      >
+                        <MoreHorizontal className="h-4 w-4" />
+                      </button>
+                    </DropdownMenuTrigger>
+                  </IconTooltip>
                   <DropdownMenuContent align="end" className="w-64">
                     {canDuplicate && (
                       <DropdownMenuItem className={DESCRIBED_ITEM} onSelect={actions.onDuplicate}>

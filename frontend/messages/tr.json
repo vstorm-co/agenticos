@@ -3363,7 +3363,8 @@
       "passwordSignInTitle": "Oturum açma yöntemleri",
       "passwordSignInHint": "Yerel oturum açma; parolaları, hesap kaydını, parola kurtarmayı ve e-posta bağlantılarını kapsar. Kapatmadan önce bir kimlik sağlayıcısı yapılandırın.",
       "passwordSignInEnabled": "Yerel oturum açmaya izin ver",
-      "passwordSignInForced": "Operatörün kurtarma ayarı şu anda yerel oturum açmayı etkinleştiriyor."
+      "passwordSignInForced": "Operatörün kurtarma ayarı şu anda yerel oturum açmayı etkinleştiriyor.",
+      "help": "Üzerindeki tüm kuruluşlarla birlikte dağıtımın tamamı: hesaplar, kuruluşlar, sistem durumu, arka plan işleri ve her yerde geçerli ayarlar. Bunu yalnızca dağıtım yöneticileri görür."
     },
     "channels": {
       "respondToBroadcasts": "Grup etiketlemelerine yanıt ver",
@@ -4039,7 +4040,8 @@
       "notificationClearSearch": "Aramayı temizle",
       "notificationEventCount": "{count, plural, =1 {1 olay} other {# olay}}",
       "mobileAccountHint": "AgenticOS’u aynı hesapla telefonunuzda kullanın.",
-      "openMobileApp": "Mobil uygulamayı kur"
+      "openMobileApp": "Mobil uygulamayı kur",
+      "help": "Yalnızca size ait ayarlar: profiliniz ve oturum açma, abonelikler, bellek, bildirimler, API anahtarları ve konsolun ile uygulamaların sizin için nasıl davrandığı. Kuruluştaki başka kimse bunları görmez."
     },
     "rag": {
       "active": "Etkin",
@@ -7637,7 +7639,8 @@
       "summary": "Agentlarınız bu dönemde <b>{runs, plural, =0 {hiç çalışmadı} =1 {1 kez çalıştı} other {# kez çalıştı}}</b>. {waiting, plural, =0 {Sizden yanıt bekleyen yok.} =1 {Sizden yanıt bekleyen <b>1 çağrı</b> var.} other {Sizden yanıt bekleyen <b># çağrı</b> var.}}",
       "ran": "Agentlarınız bu dönemde <b>{runs, plural, =0 {hiç çalışmadı} =1 {1 kez çalıştı} other {# kez çalıştı}}</b>.",
       "nothingWaiting": "Sizden yanıt bekleyen bir şey yok.",
-      "waitingOn": "<b>{items}</b> var."
+      "waitingOn": "<b>{items}</b> var.",
+      "help": "Gününüze tek bakışta: ajanlarınızın yaptıkları, sizi bekleyenler ve kurulması kalanlar. Sekmeler kendi işiniz, kuruluş ve dağıtım arasında geçiş yapar."
     },
     "discover": {
       "title": "AgenticOS’u keşfedin",

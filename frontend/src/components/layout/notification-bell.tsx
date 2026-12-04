@@ -1,5 +1,6 @@
 "use client";
 
+import { IconTooltip } from "@/components/ui/tooltip";
 import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { X } from "lucide-react";
@@ -89,7 +90,9 @@ export function NotificationBell({ variant = "row", className }: NotificationBel
         count={unread}
         label={label}
         size={36}
-        variant="dot"
+        // The number, not a dot: "something is waiting" is not enough to
+        // decide whether to look now.
+        variant="count"
         className={cn(
           "text-muted-foreground hover:text-foreground touch-hit shrink-0 rounded-lg",
           className,
@@ -123,7 +126,13 @@ export function NotificationBell({ variant = "row", className }: NotificationBel
   }
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>{trigger}</PopoverTrigger>
+      {variant === "icon" ? (
+        <IconTooltip label={label}>
+          <PopoverTrigger asChild>{trigger}</PopoverTrigger>
+        </IconTooltip>
+      ) : (
+        <PopoverTrigger asChild>{trigger}</PopoverTrigger>
+      )}
       <PopoverContent
         side={variant === "row" ? "right" : "bottom"}
         align="start"

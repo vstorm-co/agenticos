@@ -47,6 +47,7 @@ export function DashboardHeader({
       className="mb-4 [&>div>p]:line-clamp-2"
       compactTitle={salutation}
       descriptionMode="summary"
+      help={t("help")}
       title={
         <span className="flex flex-col">
           <span className="text-muted-foreground text-sm font-normal">

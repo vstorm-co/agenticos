@@ -26,6 +26,11 @@ interface PageHeaderProps {
   description?: ReactNode;
   /** Live summaries remain visible; explanatory introductions live in contextual help. */
   descriptionMode?: "help" | "summary";
+  /**
+   * What the page is for, in its info mark, where `description` is not that:
+   * a live summary, or a layout's pages that have no description of their own.
+   */
+  help?: ReactNode;
   /** Breadcrumb trail (last item is the current page; omit href on it). */
   breadcrumbs?: Crumb[];
   /** Right-aligned actions (buttons, etc.). */
@@ -47,6 +52,7 @@ export function PageHeader({
   icon,
   description,
   descriptionMode = "help",
+  help,
   breadcrumbs,
   actions,
   secondaryActions,
@@ -127,7 +133,7 @@ export function PageHeader({
             >
               {title}
             </h1>
-            <PageHelp description={descriptionMode === "help" ? description : undefined} />
+            <PageHelp description={descriptionMode === "help" ? (description ?? help) : help} />
           </div>
           {/* Status belongs to the thing named, so it sits under the name - it
               used to float above the action buttons, reading as a caption for

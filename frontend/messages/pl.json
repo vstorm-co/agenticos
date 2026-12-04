@@ -2801,7 +2801,8 @@
       "passwordSignInTitle": "Metody logowania",
       "passwordSignInHint": "Logowanie lokalne obejmuje hasła, rejestrację kont, odzyskiwanie hasła i linki logowania przez e-mail. Przed wyłączeniem skonfiguruj dostawcę tożsamości.",
       "passwordSignInEnabled": "Zezwalaj na logowanie lokalne",
-      "passwordSignInForced": "Awaryjne ustawienie operatora obecnie włącza logowanie lokalne."
+      "passwordSignInForced": "Awaryjne ustawienie operatora obecnie włącza logowanie lokalne.",
+      "help": "Całe wdrożenie, ze wszystkimi organizacjami: konta, organizacje, stan systemu, zadania w tle i ustawienia obowiązujące wszędzie. Widzą to tylko administratorzy wdrożenia."
     },
     "agentDetail": {
       "perMonth": "${amount} miesięcznie"
@@ -4049,7 +4050,8 @@
       "notificationClearSearch": "Wyczyść wyszukiwanie",
       "notificationEventCount": "{count, plural, one {# zdarzenie} few {# zdarzenia} many {# zdarzeń} other {# zdarzenia}}",
       "mobileAccountHint": "Korzystaj z AgenticOS na telefonie z tym samym kontem.",
-      "openMobileApp": "Skonfiguruj aplikację mobilną"
+      "openMobileApp": "Skonfiguruj aplikację mobilną",
+      "help": "Ustawienia, które należą tylko do Ciebie: profil i logowanie, subskrypcje, pamięć, powiadomienia, klucze API oraz to, jak konsola i aplikacje zachowują się u Ciebie. Nikt inny w organizacji ich nie widzi."
     },
     "tables": {
       "title": "Tabele",
@@ -6308,7 +6310,8 @@
         "suites": "{count, plural, one {1 oblana suita} few {# oblane suity} many {# oblanych suit} other {# oblanej suity}}",
         "suggestions": "{count, plural, one {# sugestię w Inbox} few {# sugestie w Inbox} other {# sugestii w Inbox}}"
       },
-      "summary": "Twoje agenty uruchomiono <b>{runs, plural, =0 {ani razu} =1 {raz} few {# razy} many {# razy} other {# razy}}</b> w tym okresie. {waiting, plural, =0 {Nic nie czeka na Ciebie.} =1 {<b>Jedno wywołanie</b> czeka na Ciebie.} few {<b># wywołania</b> czekają na Ciebie.} many {<b># wywołań</b> czeka na Ciebie.} other {<b># wywołań</b> czeka na Ciebie.}}"
+      "summary": "Twoje agenty uruchomiono <b>{runs, plural, =0 {ani razu} =1 {raz} few {# razy} many {# razy} other {# razy}}</b> w tym okresie. {waiting, plural, =0 {Nic nie czeka na Ciebie.} =1 {<b>Jedno wywołanie</b> czeka na Ciebie.} few {<b># wywołania</b> czekają na Ciebie.} many {<b># wywołań</b> czeka na Ciebie.} other {<b># wywołań</b> czeka na Ciebie.}}",
+      "help": "Twój dzień w skrócie: co zrobili Twoi agenci, co czeka na Ciebie i co zostało do skonfigurowania. Karty przełączają między Twoją pracą, organizacją i wdrożeniem."
     },
     "discover": {
       "title": "Odkryj AgenticOS",

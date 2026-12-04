@@ -2,6 +2,7 @@ import * as React from "react";
 import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
 import { Spinner } from "./spinner";
+import { IconTooltip } from "./tooltip";
 import { CONTROL_DISABLED, CONTROL_FOCUS, SECONDARY_CONTROL } from "./control-styles";
 import { cn } from "@/lib/utils";
 
@@ -51,7 +52,15 @@ export interface ButtonProps
   asChild?: boolean;
   /** Keep the action label and dimensions while preventing repeated submissions. */
   loading?: boolean;
+  /**
+   * What an icon-only button's tooltip says: its `title`, else its
+   * `aria-label`, unless given here. False for a button whose name is already
+   * visible beside it.
+   */
+  tooltip?: string | false;
 }
+
+const ICON_SIZES = new Set(["icon", "icon-sm", "icon-lg"]);
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   (
@@ -64,15 +73,22 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       disabled,
       children,
       onClick,
+      tooltip,
+      title,
       ...props
     },
     ref,
   ) => {
     const Comp = asChild ? Slot : "button";
     const unavailable = disabled || loading;
-    return (
+    // An icon-only button shows its name in a tooltip rather than the
+    // browser's slow, unstyled title.
+    const iconOnly = size != null && ICON_SIZES.has(size);
+    const label = iconOnly && tooltip !== false ? (tooltip ?? title ?? props["aria-label"]) : null;
+    const button = (
       <Comp
         {...props}
+        title={label ? undefined : title}
         className={cn(buttonVariants({ variant, size, className }), loading && "relative")}
         ref={ref}
         disabled={asChild ? undefined : unavailable}
@@ -101,6 +117,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         )}
       </Comp>
     );
+    return label ? <IconTooltip label={label}>{button}</IconTooltip> : button;
   },
 );
 Button.displayName = "Button";

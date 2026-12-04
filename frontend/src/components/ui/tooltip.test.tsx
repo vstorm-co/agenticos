@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./tooltip";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { Button } from "./button";
+import { IconTooltip, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./tooltip";
 
 afterEach(() => vi.useRealTimers());
 
@@ -24,4 +25,85 @@ it("delays the first hint and opens the next hint immediately within the same gr
   fireEvent.pointerDown(screen.getByRole("button", { name: "First" }), { pointerType: "mouse" });
   fireEvent.pointerMove(screen.getByRole("button", { name: "Second" }), { pointerType: "mouse" });
   expect(screen.getByRole("tooltip")).toHaveTextContent("Second hint");
+});
+
+describe("icon buttons", () => {
+  const hover = (element: HTMLElement) => {
+    fireEvent.pointerEnter(element, { pointerType: "mouse" });
+    fireEvent.pointerMove(element, { pointerType: "mouse" });
+    act(() => vi.advanceTimersByTime(400));
+  };
+
+  it("names an icon-only button in a tooltip from its label", () => {
+    vi.useFakeTimers();
+    render(
+      <TooltipProvider>
+        <Button size="icon" aria-label="Archive">
+          <svg aria-hidden />
+        </Button>
+      </TooltipProvider>,
+    );
+    hover(screen.getByRole("button", { name: "Archive" }));
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Archive");
+  });
+
+  it("prefers a title, and never also leaves the browser's own title", () => {
+    vi.useFakeTimers();
+    render(
+      <Button size="icon" aria-label="Copy" title="Copy the link">
+        <svg aria-hidden />
+      </Button>,
+    );
+    const button = screen.getByRole("button", { name: "Copy" });
+    expect(button).not.toHaveAttribute("title");
+    hover(button);
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Copy the link");
+  });
+
+  it("leaves a button with words, an opted-out one and an already labelled one alone", () => {
+    vi.useFakeTimers();
+    render(
+      <TooltipProvider>
+        <Button aria-label="Save draft">Save</Button>
+        <Button size="icon" aria-label="Close" tooltip={false}>
+          <svg aria-hidden />
+        </Button>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button size="icon" aria-label="Pin">
+              <svg aria-hidden />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>Pin to the top</TooltipContent>
+        </Tooltip>
+      </TooltipProvider>,
+    );
+    hover(screen.getByRole("button", { name: "Save draft" }));
+    hover(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    hover(screen.getByRole("button", { name: "Pin" }));
+    expect(screen.getAllByRole("tooltip")).toHaveLength(1);
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Pin to the top");
+  });
+
+  it("opens for keyboard focus, not for focus a script moved there", () => {
+    vi.useFakeTimers();
+    render(
+      <TooltipProvider>
+        <IconTooltip label="Next tip">
+          <button type="button" aria-label="Next tip" />
+        </IconTooltip>
+      </TooltipProvider>,
+    );
+    const button = screen.getByRole("button", { name: "Next tip" });
+    fireEvent.pointerDown(document.body);
+    act(() => button.focus());
+    act(() => vi.advanceTimersByTime(400));
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    act(() => button.blur());
+    fireEvent.keyDown(document.body, { key: "Tab" });
+    act(() => button.focus());
+    act(() => vi.advanceTimersByTime(400));
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Next tip");
+  });
 });

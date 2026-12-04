@@ -4036,7 +4036,8 @@
         "suites": "{count, plural, =1 {1 suite en échec} other {# suites en échec}}",
         "suggestions": "{count, plural, one {# suggestion dans la boîte de réception} other {# suggestions dans la boîte de réception}}"
       },
-      "summary": "Vos agents se sont exécutés <b>{runs, plural, =0 {aucune fois} =1 {une fois} other {# fois}}</b> sur cette période. {waiting, plural, =0 {Rien ne vous attend.} =1 {<b>Un appel</b> vous attend.} other {<b># appels</b> vous attendent.}}"
+      "summary": "Vos agents se sont exécutés <b>{runs, plural, =0 {aucune fois} =1 {une fois} other {# fois}}</b> sur cette période. {waiting, plural, =0 {Rien ne vous attend.} =1 {<b>Un appel</b> vous attend.} other {<b># appels</b> vous attendent.}}",
+      "help": "Votre journée en un coup d'œil : ce qu'ont fait vos agents, ce qui vous attend et ce qui reste à configurer. Les onglets passent de votre travail à l'organisation et au déploiement."
     },
     "discover": {
       "title": "Découvrir AgenticOS",
@@ -7460,7 +7461,8 @@
       "passwordSignInTitle": "Méthodes de connexion",
       "passwordSignInHint": "La connexion locale comprend les mots de passe, l’inscription, la récupération du mot de passe et les liens de connexion par e-mail. Configurez un fournisseur d’identité avant de la désactiver.",
       "passwordSignInEnabled": "Autoriser la connexion locale",
-      "passwordSignInForced": "Le paramètre de récupération de l’opérateur active actuellement la connexion locale."
+      "passwordSignInForced": "Le paramètre de récupération de l’opérateur active actuellement la connexion locale.",
+      "help": "Tout le déploiement, toutes organisations confondues : les comptes, les organisations, l'état du système, les tâches en arrière-plan et les réglages qui s'appliquent partout. Seuls les administrateurs du déploiement le voient."
     },
     "agentDetail": {
       "perMonth": "${amount} par mois"
@@ -8708,7 +8710,8 @@
       "notificationClearSearch": "Effacer la recherche",
       "notificationEventCount": "{count, plural, =1 {1 événement} other {# événements}}",
       "mobileAccountHint": "Utilisez AgenticOS sur votre téléphone avec le même compte.",
-      "openMobileApp": "Configurer l’application mobile"
+      "openMobileApp": "Configurer l’application mobile",
+      "help": "Les réglages qui n'appartiennent qu'à vous : votre profil et votre connexion, vos abonnements, la mémoire, les notifications, les clés API et le comportement de la console et des applications pour vous. Personne d'autre dans l'organisation ne les voit."
     },
     "skills": {
       "allCategories": "Toutes les catégories",

@@ -1,5 +1,6 @@
 "use client";
 
+import { IconTooltip } from "@/components/ui/tooltip";
 import { useRef, useState, type ReactNode } from "react";
 import { Plus, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -88,7 +89,9 @@ export function ChatComposerMenu({
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>{trigger}</PopoverTrigger>
+      <IconTooltip label={input("addToMessage")}>
+        <PopoverTrigger asChild>{trigger}</PopoverTrigger>
+      </IconTooltip>
       <PopoverContent
         ref={panel}
         tabIndex={-1}

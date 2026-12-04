@@ -4118,7 +4118,8 @@
         "suites": "{count, plural, =1 {1 failing suite} other {# failing suites}}",
         "suggestions": "{count, plural, one {# suggestion in Inbox} other {# suggestions in Inbox}}"
       },
-      "summary": "Your agents ran <b>{runs, plural, =0 {nothing} =1 {once} other {# times}}</b> in this period. {waiting, plural, =0 {Nothing is waiting on you.} =1 {<b>One call</b> is waiting on you.} other {<b># calls</b> are waiting on you.}}"
+      "summary": "Your agents ran <b>{runs, plural, =0 {nothing} =1 {once} other {# times}}</b> in this period. {waiting, plural, =0 {Nothing is waiting on you.} =1 {<b>One call</b> is waiting on you.} other {<b># calls</b> are waiting on you.}}",
+      "help": "Your day at a glance: what your agents did, what is waiting on you and what is left to set up. The tabs switch between your own work, the organization and the deployment."
     },
     "discover": {
       "title": "Discover AgenticOS",
@@ -7759,7 +7760,8 @@
       "passwordSignInTitle": "Sign-in methods",
       "passwordSignInHint": "Local sign-in includes passwords, account registration, password recovery and email sign-in links. Configure an identity provider before turning it off.",
       "passwordSignInEnabled": "Allow local sign-in",
-      "passwordSignInForced": "The operator recovery override currently enables local sign-in."
+      "passwordSignInForced": "The operator recovery override currently enables local sign-in.",
+      "help": "The whole deployment, across every organization on it: its accounts, its organizations, system health, background jobs and the settings that apply everywhere. Only deployment administrators see this."
     },
     "agentDetail": {
       "perMonth": "${amount} per month"
@@ -9008,7 +9010,8 @@
       "notificationClearSearch": "Clear search",
       "notificationEventCount": "{count, plural, =1 {1 event} other {# events}}",
       "mobileAccountHint": "Use AgenticOS on your phone with the same account.",
-      "openMobileApp": "Set up mobile app"
+      "openMobileApp": "Set up mobile app",
+      "help": "Settings that belong to you alone: your profile and sign-in, subscriptions, memory, notifications, API keys and how the console and apps behave for you. Nobody else in the organization sees them."
     },
     "skills": {
       "allCategories": "All categories",

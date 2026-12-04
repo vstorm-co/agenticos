@@ -52,7 +52,7 @@ export { EntityAvatar, type EntityAvatarProps } from "./entity-avatar";
 export { AvatarColorPicker, type AvatarColorPickerProps } from "./avatar-color-picker";
 export { Skeleton } from "./skeleton";
 export { Separator } from "./separator";
-export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "./tooltip";
+export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider, IconTooltip } from "./tooltip";
 export { ActionTooltip } from "./action-tooltip";
 export { Tabs, TabsList, TabsTrigger, TabsContent } from "./tabs";
 export {

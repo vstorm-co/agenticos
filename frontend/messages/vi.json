@@ -4079,7 +4079,8 @@
         "suites": "{count, plural, =1 {1 bộ không đạt} other {# bộ không đạt}}",
         "suggestions": "{count, plural, other {# đề xuất trong Hộp thư}}"
       },
-      "summary": "Các agent của bạn đã chạy <b>{runs, plural, =0 {0 lần} =1 {1 lần} other {# lần}}</b> trong kỳ này. {waiting, plural, =0 {Không có gì đang chờ bạn.} =1 {<b>Một lệnh gọi</b> đang chờ bạn.} other {<b># lệnh gọi</b> đang chờ bạn.}}"
+      "summary": "Các agent của bạn đã chạy <b>{runs, plural, =0 {0 lần} =1 {1 lần} other {# lần}}</b> trong kỳ này. {waiting, plural, =0 {Không có gì đang chờ bạn.} =1 {<b>Một lệnh gọi</b> đang chờ bạn.} other {<b># lệnh gọi</b> đang chờ bạn.}}",
+      "help": "Ngày của bạn trong nháy mắt: các agent đã làm gì, việc gì đang chờ bạn và còn gì cần thiết lập. Các thẻ chuyển giữa công việc của bạn, tổ chức và bản triển khai."
     },
     "discover": {
       "title": "Khám phá AgenticOS",
@@ -7720,7 +7721,8 @@
       "passwordSignInTitle": "Phương thức đăng nhập",
       "passwordSignInHint": "Đăng nhập cục bộ bao gồm mật khẩu, đăng ký tài khoản, khôi phục mật khẩu và liên kết đăng nhập qua email. Cấu hình nhà cung cấp danh tính trước khi tắt.",
       "passwordSignInEnabled": "Cho phép đăng nhập cục bộ",
-      "passwordSignInForced": "Cơ chế khôi phục của người vận hành hiện đang bật đăng nhập cục bộ."
+      "passwordSignInForced": "Cơ chế khôi phục của người vận hành hiện đang bật đăng nhập cục bộ.",
+      "help": "Toàn bộ bản triển khai, trên mọi tổ chức: tài khoản, tổ chức, tình trạng hệ thống, tác vụ nền và các cài đặt áp dụng ở mọi nơi. Chỉ quản trị viên bản triển khai thấy phần này."
     },
     "agentDetail": {
       "perMonth": "${amount} mỗi tháng"
@@ -8969,7 +8971,8 @@
       "notificationClearSearch": "Xoá tìm kiếm",
       "notificationEventCount": "{count, plural, =1 {1 sự kiện} other {# sự kiện}}",
       "mobileAccountHint": "Dùng AgenticOS trên điện thoại với cùng tài khoản.",
-      "openMobileApp": "Thiết lập ứng dụng di động"
+      "openMobileApp": "Thiết lập ứng dụng di động",
+      "help": "Các cài đặt chỉ thuộc về bạn: hồ sơ và đăng nhập, gói đăng ký, bộ nhớ, thông báo, khóa API và cách bảng điều khiển cùng ứng dụng hoạt động với bạn. Không ai khác trong tổ chức thấy chúng."
     },
     "skills": {
       "allCategories": "Tất cả danh mục",

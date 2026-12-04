@@ -4118,7 +4118,8 @@
         "suites": "{count, plural, =1 {1 falende suite} other {# falende suites}}",
         "suggestions": "{count, plural, one {# suggestie in Inbox} other {# suggesties in Inbox}}"
       },
-      "summary": "Je agents draaiden <b>{runs, plural, =0 {geen enkele keer} =1 {één keer} other {# keer}}</b> in deze periode. {waiting, plural, =0 {Er wacht niets op jou.} =1 {<b>Eén beslissing</b> wacht op jou.} other {<b># beslissingen</b> wachten op jou.}}"
+      "summary": "Je agents draaiden <b>{runs, plural, =0 {geen enkele keer} =1 {één keer} other {# keer}}</b> in deze periode. {waiting, plural, =0 {Er wacht niets op jou.} =1 {<b>Eén beslissing</b> wacht op jou.} other {<b># beslissingen</b> wachten op jou.}}",
+      "help": "Je dag in één oogopslag: wat je agents deden, wat op je wacht en wat nog ingesteld moet worden. De tabbladen wisselen tussen je eigen werk, de organisatie en de deployment."
     },
     "discover": {
       "title": "Ontdek AgenticOS",
@@ -7643,7 +7644,8 @@
       "passwordSignInTitle": "Aanmeldmethoden",
       "passwordSignInHint": "Lokale aanmelding omvat wachtwoorden, registratie, wachtwoordherstel en aanmeldlinks per e-mail. Configureer een identiteitsprovider voordat u dit uitschakelt.",
       "passwordSignInEnabled": "Lokale aanmelding toestaan",
-      "passwordSignInForced": "De herstelinstelling van de beheerder schakelt lokale aanmelding momenteel in."
+      "passwordSignInForced": "De herstelinstelling van de beheerder schakelt lokale aanmelding momenteel in.",
+      "help": "De hele deployment, over alle organisaties erop: accounts, organisaties, systeemstatus, achtergrondtaken en de instellingen die overal gelden. Alleen deployment-beheerders zien dit."
     },
     "agentDetail": {
       "perMonth": "${amount} per maand"
@@ -8892,7 +8894,8 @@
       "notificationClearSearch": "Zoekopdracht wissen",
       "notificationEventCount": "{count, plural, =1 {1 gebeurtenis} other {# gebeurtenissen}}",
       "mobileAccountHint": "Gebruik AgenticOS op je telefoon met hetzelfde account.",
-      "openMobileApp": "Mobiele app instellen"
+      "openMobileApp": "Mobiele app instellen",
+      "help": "Instellingen die alleen van jou zijn: je profiel en inloggen, abonnementen, geheugen, meldingen, API-sleutels en hoe de console en apps zich voor jou gedragen. Niemand anders in de organisatie ziet ze."
     },
     "skills": {
       "allCategories": "Alle categorieën",

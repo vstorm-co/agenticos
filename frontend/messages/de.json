@@ -4104,7 +4104,8 @@
         "suites": "{count, plural, =1 {1 durchgefallene Suite} other {# durchgefallene Suites}}",
         "suggestions": "{count, plural, one {# Vorschlag im Posteingang} other {# Vorschläge im Posteingang}}"
       },
-      "summary": "Ihre Agents liefen in diesem Zeitraum <b>{runs, plural, =0 {gar nicht} =1 {einmal} other {#-mal}}</b>. {waiting, plural, =0 {Nichts wartet auf Sie.} =1 {<b>Ein Aufruf</b> wartet auf Sie.} other {<b># Aufrufe</b> warten auf Sie.}}"
+      "summary": "Ihre Agents liefen in diesem Zeitraum <b>{runs, plural, =0 {gar nicht} =1 {einmal} other {#-mal}}</b>. {waiting, plural, =0 {Nichts wartet auf Sie.} =1 {<b>Ein Aufruf</b> wartet auf Sie.} other {<b># Aufrufe</b> warten auf Sie.}}",
+      "help": "Dein Tag auf einen Blick: was deine Agenten getan haben, was auf dich wartet und was noch einzurichten ist. Die Tabs wechseln zwischen deiner eigenen Arbeit, der Organisation und dem Deployment."
     },
     "discover": {
       "title": "AgenticOS entdecken",
@@ -6962,7 +6963,8 @@
       "passwordSignInTitle": "Anmeldemethoden",
       "passwordSignInHint": "Die lokale Anmeldung umfasst Passwörter, Registrierung, Passwortwiederherstellung und Anmeldelinks per E-Mail. Konfigurieren Sie vor dem Deaktivieren einen Identitätsanbieter.",
       "passwordSignInEnabled": "Lokale Anmeldung erlauben",
-      "passwordSignInForced": "Die Wiederherstellungsoption des Betreibers aktiviert derzeit die lokale Anmeldung."
+      "passwordSignInForced": "Die Wiederherstellungsoption des Betreibers aktiviert derzeit die lokale Anmeldung.",
+      "help": "Das ganze Deployment, über alle Organisationen darauf: Konten, Organisationen, Systemzustand, Hintergrundjobs und die Einstellungen, die überall gelten. Nur Deployment-Administratoren sehen das."
     },
     "agentDetail": {
       "perMonth": "${amount} pro Monat"
@@ -8212,7 +8214,8 @@
       "notificationClearSearch": "Suche zurücksetzen",
       "notificationEventCount": "{count, plural, =1 {1 Ereignis} other {# Ereignisse}}",
       "mobileAccountHint": "AgenticOS auf dem Handy mit demselben Konto nutzen.",
-      "openMobileApp": "Mobile App einrichten"
+      "openMobileApp": "Mobile App einrichten",
+      "help": "Einstellungen, die nur dir gehören: dein Profil und deine Anmeldung, Abos, Gedächtnis, Benachrichtigungen, API-Schlüssel und wie sich Konsole und Apps für dich verhalten. Niemand sonst in der Organisation sieht sie."
     },
     "skills": {
       "allCategories": "Alle Kategorien",
