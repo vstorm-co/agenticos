@@ -1,5 +1,5 @@
 ---
-source_sha: "a832932c22ec"
+source_sha: "acf78fd5965a"
 ---
 
 # Einen Agent dorthin bringen, wo die Menschen schon sind { #putting-an-agent-where-people-already-are }
@@ -1983,6 +1983,12 @@ Geschrieben wird nur Text, den die Guardrails schon geprüft haben. Nichts, was
 der Bot postet, kann jemanden benachrichtigen: Jede Nachricht trägt ein leeres
 `m.mentions`. Antworten werden als zu HTML gerendertes Markdown gesendet, und
 HTML in der Ausgabe des Modells wird escaped, nie als Markup gesendet.
+
+Bot-Antworten und Bearbeitungen verwenden den Matrix-Nachrichtentyp
+`m.notice`, damit andere Bots sie ignorieren können. Bilder und Dateien
+behalten ihre gewohnte Darstellung im Matrix-Client. Eine Kennzeichnung
+sorgt dafür, dass andere AgenticOS-Bots diese Anhänge in laufenden Threads
+ignorieren. Im Verlauf bleiben Hinweise und Bot-Anhänge sichtbar.
 
 **Freigaben und Fragen sind nummeriert.** Matrix hat keine Schaltflächen, und
 Umfragen stehen nicht in der Spezifikation, also listet eine Anfrage ihre

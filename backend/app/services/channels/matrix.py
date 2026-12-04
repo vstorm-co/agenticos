@@ -841,7 +841,7 @@ class MatrixAdapter(ChannelAdapter):
             events = list(reversed(response.json().get("chunk") or []))[-limit:]
         posts: list[ChannelPost] = []
         for event in events:
-            message = read_message(with_latest_edit(event))
+            message = read_message(with_latest_edit(event), include_bot_output=True)
             if message is None:
                 continue
             posts.append(
@@ -876,7 +876,7 @@ class MatrixAdapter(ChannelAdapter):
         for event in await self._thread_events(
             base_url, bot_token, self._room(channel_id), thread_id, limit
         ):
-            message = read_message(event)
+            message = read_message(event, include_bot_output=True)
             if message is None or message.sender == own.user_id:
                 continue
             attachment = attachment_of(message, base_url)

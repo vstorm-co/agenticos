@@ -24,7 +24,6 @@ Two things are versioned separately from this file and worth knowing about:
 - Rename a knowledge base or change its description from its page: **More
   actions → Edit details**. The header, the breadcrumb and the knowledge base
   list update at once.
-
 - Choose another ID of a catalog embedding model, such as a regional Bedrock
   inference profile, without rebuilding the knowledge base.
 - Describe placed PDF images and supported drawings in their reading order.
@@ -37,6 +36,9 @@ Two things are versioned separately from this file and worth knowing about:
   letters and fenced code indentation during ingestion.
 - Ignore image resources that are absent from a PDF page and keep numbered page
   furniture from hiding the section lines that accompany it.
+
+- Stop Matrix bots from replying to bot notices and files sent by other
+  AgenticOS bots. Bot replies and attachments remain part of the thread history.
 
 ### Upgrading
 
