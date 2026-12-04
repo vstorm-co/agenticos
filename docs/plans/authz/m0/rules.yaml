@@ -159,7 +159,12 @@ entries:
     resource: personal_model_key
     action: manage
     inputs: [credential_type, impersonation]
-    monotonic: true
+    monotonic: false
+    forbid_condition: >-
+      The caller is an API key or key-scoped context, an impersonated request or
+      run, a publisher fallback, a channel identity or has no subject; no role
+      or app admin flag opens personal model connections outside the person's
+      own signed-in web session.
     on_refusal: authorization_error
     target_milestone: M5
     description: >-
@@ -184,6 +189,11 @@ entries:
         shows: "The refusal is an AuthorizationError."
       - ref: "backend/app/services/personal_model_key.py:72"
         shows: "The returned user_id is the owner the key rows are read for, so the rule also fixes whose data is reached."
+    disagreements:
+      - by: agent:coordinator
+        field: monotonic
+        note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/services/personal_model_key.py:40."
+        resolved: true
   - id: R-005
     name: _classify
     location:
@@ -1352,7 +1362,12 @@ entries:
     resource: channel_bot
     action: delete_or_replace_token
     inputs: [role_perm, app_admin, credential_type, resource_state]
-    monotonic: true
+    monotonic: false
+    forbid_condition: >-
+      A bot mapping that admits with a role is refused unless the caller's own
+      organization role strictly outranks that role; the app admin flag does not
+      widen assignable_roles, so an app admin with a low role or no membership
+      is refused.
     on_refusal: authorization_error
     target_milestone: M5
     description: >-
@@ -1382,6 +1397,11 @@ entries:
         shows: "DELETE /bots/{bot_id} is gated only by require(channels:manage)."
       - ref: "backend/app/services/discord_role_mapping.py:88"
         shows: "Deleting one mapping applies the same role ceiling."
+    disagreements:
+      - by: agent:coordinator
+        field: monotonic
+        note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/services/channel_bot.py:1093."
+        resolved: true
   - id: R-033
     name: "channels.continuation._refusal"
     location:
@@ -2404,7 +2424,11 @@ entries:
     resource: membership
     action: read_mfa_status
     inputs: [role_perm, credential_type, app_admin]
-    monotonic: true
+    monotonic: false
+    forbid_condition: >-
+      The request uses an API key: members' MFA status is left out of the list
+      whatever the key's scopes or the issuer's role, org:settings held by an
+      owner or app admin included.
     on_refusal: filtered_out
     target_milestone: M5
     description: >-
@@ -2421,6 +2445,11 @@ entries:
         shows: "include_mfa needs no key scopes and org:settings in the context."
       - ref: "backend/app/api/routes/v1/members.py:31"
         shows: "The route gate is members:view, so org:settings is an extra rule, not a duplicate."
+    disagreements:
+      - by: agent:coordinator
+        field: monotonic
+        note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/api/routes/v1/members.py:46."
+        resolved: true
   - id: R-063
     name: list_provider_models (custom endpoint)
     location:
@@ -2629,7 +2658,10 @@ entries:
     resource: api_key
     action: create_personal_mcp
     inputs: [impersonation, role_perm]
-    monotonic: true
+    monotonic: false
+    forbid_condition: >-
+      An impersonation is active: no role or app admin flag may issue a key
+      carrying mcp:personal_use.
     on_refusal: authorization_error
     target_milestone: M5
     description: >-
@@ -2645,6 +2677,11 @@ entries:
         shows: "An active impersonation with mcp:personal_use in the scopes raises AuthorizationError."
       - ref: "backend/app/services/api_key.py:178"
         shows: "Every scope must also be one the caller can grant."
+    disagreements:
+      - by: agent:coordinator
+        field: monotonic
+        note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/services/api_key.py:184."
+        resolved: true
   - id: R-069
     name: ApiKeyService.issue_for_run (private chat hint)
     location:
@@ -2657,7 +2694,11 @@ entries:
     resource: run_credential
     action: carry_private_chat
     inputs: [credential_type, impersonation, resource_state]
-    monotonic: true
+    monotonic: false
+    forbid_condition: >-
+      The request uses an API key or key scopes, is a routine or creator-fired
+      context, or is impersonated: the run credential never carries the source
+      conversation, whatever the caller's role.
     on_refusal: filtered_out
     target_milestone: M5
     description: >-
@@ -2676,6 +2717,11 @@ entries:
         shows: "An impersonated request gets no hint."
       - ref: "backend/app/core/permissions.py:669"
         shows: "A context with source_conversation_id acts in person."
+    disagreements:
+      - by: agent:coordinator
+        field: monotonic
+        note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/services/api_key.py:333."
+        resolved: true
   - id: R-070
     name: ApiKeyService.list_keys
     location:
@@ -2746,7 +2792,12 @@ entries:
     resource: deployment
     action: administer_via_key
     inputs: [app_admin, credential_type]
-    monotonic: true
+    monotonic: false
+    forbid_condition: >-
+      The key is not an external OAuth (MCP) grant carrying deployment:admin: it
+      never holds the app admin flag whatever its issuer's flag, and a key whose
+      issuer is not an active member is refused even when the issuer is an app
+      admin.
     on_refusal: returns_false
     target_milestone: M5
     description: >-
@@ -2766,6 +2817,11 @@ entries:
         shows: "The context's is_app_admin is the issuer's current flag AND that grant."
       - ref: "backend/app/services/api_key.py:457"
         shows: "The issuer's active membership is read at the time of the call."
+    disagreements:
+      - by: agent:coordinator
+        field: monotonic
+        note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/services/api_key.py:464."
+        resolved: true
   - id: R-073
     name: _require_app_admin (CurrentAppAdmin)
     location:
@@ -2808,7 +2864,11 @@ entries:
     resource: deployment
     action: administer_via_key
     inputs: [app_admin, credential_type]
-    monotonic: true
+    monotonic: false
+    forbid_condition: >-
+      A key caller that is not an MCP OAuth grant carrying deployment:admin is
+      refused on deployment assistant routes, even when its issuer is an app
+      admin.
     on_refusal: authorization_error
     target_milestone: none
     description: >-
@@ -2829,6 +2889,11 @@ entries:
         shows: "A key that is not an MCP grant, or whose context lacks the app admin flag, is refused."
       - ref: "backend/app/api/routes/v1/admin_stats.py:16"
         shows: "The admin stats router applies it to every route."
+    disagreements:
+      - by: agent:coordinator
+        field: monotonic
+        note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/api/deps.py:2165."
+        resolved: true
   - id: R-075
     name: OrganizationService.update (public_live_data under impersonation)
     location:
@@ -2841,7 +2906,10 @@ entries:
     resource: organization
     action: change_public_live_data
     inputs: [impersonation, role_perm, credential_type, resource_state]
-    monotonic: true
+    monotonic: false
+    forbid_condition: >-
+      An impersonation is active: no role or app admin flag may change the
+      organization's public_live_data setting.
     on_refusal: authorization_error
     target_milestone: M5
     description: >-
@@ -2861,6 +2929,10 @@ entries:
           impersonation refusal applies only when the submitted value differs from the
           stored one (backend/app/services/organization.py:541, data.public_live_data !=
           org.public_live_data), so the decision reads the organization row's state.
+        resolved: true
+      - by: agent:coordinator
+        field: monotonic
+        note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/services/organization.py:542."
         resolved: true
     evidence:
       - ref: "backend/app/services/organization.py:541"
@@ -2883,7 +2955,11 @@ entries:
     resource: organization
     action: change_mfa_policy
     inputs: [credential_type, impersonation, role_perm, resource_state]
-    monotonic: true
+    monotonic: false
+    forbid_condition: >-
+      The request uses an API key, is impersonated, or comes from a session that
+      has not passed two-step verification: no role or app admin flag may change
+      require_mfa.
     on_refusal: authorization_error
     target_milestone: M5
     description: >-
@@ -2906,6 +2982,10 @@ entries:
           through holds() (backend/app/services/organization.py:526), and the editor check
           runs only when the value differs from the stored one
           (backend/app/services/organization.py:551, data.require_mfa != org.require_mfa).
+        resolved: true
+      - by: agent:coordinator
+        field: monotonic
+        note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/services/organization.py:553."
         resolved: true
     evidence:
       - ref: "backend/app/services/organization.py:526"
@@ -3102,7 +3182,12 @@ entries:
     resource: agent_trigger
     action: keep_creator_consent
     inputs: [credential_type, impersonation, ownership]
-    monotonic: true
+    monotonic: false
+    forbid_condition: >-
+      The publisher does not act in person (a routine, creator-fired,
+      publisher-fallback or run-credential context, or a key without
+      personal:consent), or an impersonation is active: even the publisher's own
+      trigger consent is withdrawn, whatever their role.
     on_refusal: filtered_out
     target_milestone: M5
     description: "When a new version reaches an environment, every trigger there loses its \"run as me\" consent except the publisher's own, and only when the publisher acts in person and nobody impersonates: a signed-in session, an external key or MCP token carrying personal:consent, or the run credential of the publisher's own private chat. Routine, creator-fired and publisher-fallback contexts, and other run credentials, keep nobody's."
@@ -3122,6 +3207,10 @@ entries:
           credential keeps nobody's" is too broad. Routine, creator-fired and
           publisher-fallback contexts keep nobody's
           (backend/app/core/permissions.py:663).
+        resolved: true
+      - by: agent:coordinator
+        field: monotonic
+        note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/services/agent_registry.py:4235."
         resolved: true
     status: verified
     verified_by: agent:agents-verifier
@@ -3225,7 +3314,10 @@ entries:
     resource: agent_run
     action: waive_approvals
     inputs: [role_perm, resource_state, credential_type]
-    monotonic: true
+    monotonic: false
+    forbid_condition: >-
+      The run's surface is not the web chat (API, schedule, webhook, channel):
+      approve_all is refused whatever the caller's role or app admin flag.
     on_refusal: authorization_error
     target_milestone: M5
     description: >-
@@ -3244,6 +3336,11 @@ entries:
         shows: "Without approvals:decide the waiver is refused."
       - ref: "backend/app/services/agent_runner.py:4465"
         shows: "The organization must allow waiving."
+    disagreements:
+      - by: agent:coordinator
+        field: monotonic
+        note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/services/agent_runner.py:4454."
+        resolved: true
   - id: R-086
     name: AgentRunnerService.parked_calls (for_decision)
     location:
@@ -3287,7 +3384,10 @@ entries:
     resource: agent_run
     action: stop_parked
     inputs: [other_relation, role_perm, credential_type, resource_state]
-    monotonic: true
+    monotonic: false
+    forbid_condition: >-
+      The caller uses an API key: no role or app admin flag may stop a parked
+      run with a key.
     on_refusal: authorization_error
     target_milestone: M5
     description: >-
@@ -3308,6 +3408,11 @@ entries:
         shows: "Anyone else but run.user_id is refused."
       - ref: "backend/app/services/agent_runner.py:9104"
         shows: "can_stop_parked mirrors it, returning false."
+    disagreements:
+      - by: agent:coordinator
+        field: monotonic
+        note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/services/agent_runner.py:9117."
+        resolved: true
   - id: R-088
     name: run review reads (transcript, attachment, manifest)
     location:
@@ -3387,7 +3492,11 @@ entries:
     resource: personal_mcp_connection
     action: use_in_run
     inputs: [credential_type, impersonation, scope, other_relation]
-    monotonic: true
+    monotonic: false
+    forbid_condition: >-
+      The run is not on the API surface, has no named person, stands in for a
+      publisher, or an impersonation is active: no role or app admin flag lets
+      it use delegated personal MCP connections.
     on_refusal: authorization_error
     target_milestone: M5
     description: >-
@@ -3408,6 +3517,11 @@ entries:
         shows: "A new run needs the key to allow mcp:personal_use."
       - ref: "backend/app/services/agent_runner.py:3444"
         shows: "Each tool call re-reads the key's context and needs agents:run on the root agent."
+    disagreements:
+      - by: agent:coordinator
+        field: monotonic
+        note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/services/agent_runner.py:4980."
+        resolved: true
   - id: R-091
     name: _routine_source
     location:
@@ -3420,7 +3534,11 @@ entries:
     resource: conversation
     action: lend_as_routine_source
     inputs: [credential_type, impersonation, other_relation]
-    monotonic: true
+    monotonic: false
+    forbid_condition: >-
+      The run is impersonated, is a key, key-scoped, routine, creator-fired or
+      publisher-fallback run, or is not a private web or channel interaction of
+      its own person: it gets no routine source, whatever the caller's role.
     on_refusal: returns_false
     target_milestone: M5
     description: >-
@@ -3440,6 +3558,11 @@ entries:
         shows: "A key context gets none either."
       - ref: "backend/app/services/agent_runner.py:5051"
         shows: "The caller passes the run's stored flag or a live impersonation."
+    disagreements:
+      - by: agent:coordinator
+        field: monotonic
+        note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/services/agent_runner.py:2714."
+        resolved: true
   - id: R-092
     name: conversation environment admission
     location:
@@ -3452,7 +3575,11 @@ entries:
     resource: conversation_environment
     action: attach
     inputs: [credential_type, impersonation, other_relation]
-    monotonic: true
+    monotonic: false
+    forbid_condition: >-
+      The caller is an API key, a publisher fallback or not the conversation's
+      own person, or an impersonation is active: the run gets no conversation
+      browser or desktop, whatever the caller's role.
     on_refusal: filtered_out
     target_milestone: M5
     description: >-
@@ -3471,6 +3598,11 @@ entries:
         shows: "A live impersonation excludes the environment."
       - ref: "backend/app/services/agent_runner.py:6003"
         shows: "A key context excludes it."
+    disagreements:
+      - by: agent:coordinator
+        field: monotonic
+        note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/services/agent_runner.py:6003."
+        resolved: true
   - id: R-201
     name: writable_kb
     location:
@@ -4446,7 +4578,11 @@ entries:
     resource: deployment_settings
     action: onboarding_progress
     inputs: [app_admin, credential_type, resource_state]
-    monotonic: true
+    monotonic: false
+    forbid_condition: >-
+      The caller is an API key, a key-scoped or publisher-fallback context, or
+      not an active member of the organization: deployment setup progress is
+      refused even to an app admin.
     on_refusal: authorization_error
     target_milestone: M5
     description: >-
@@ -4478,6 +4614,11 @@ entries:
         shows: "The authority is checked again on the identity read under the lock."
       - ref: "backend/app/services/console_experience.py:78"
         shows: "The deployment promotion is offered only to an app admin."
+    disagreements:
+      - by: agent:coordinator
+        field: monotonic
+        note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/services/onboarding.py:276."
+        resolved: true
   - id: R-093
     name: AgentTestSetService datasets:edit floor
     location:
@@ -4771,7 +4912,10 @@ entries:
     resource: chat_cost
     action: read
     inputs: [role_perm, app_admin, resource_state, credential_type]
-    monotonic: true
+    monotonic: false
+    forbid_condition: >-
+      The context is a publisher fallback or has no subject: chat costs are
+      never shown, whatever the role or app admin flag behind it.
     on_refusal: filtered_out
     target_milestone: M5
     description: >-
@@ -4786,6 +4930,8 @@ entries:
     status: verified
     verified_by: agent:agents-verifier
     evidence:
+      - ref: "backend/app/services/chat_cost_visibility.py:145"
+        shows: "The refusing condition: The context is a publisher fallback or has no subject: chat costs are never shown, whatever the role or app admin flag behind it."
       - ref: "backend/app/services/chat_cost_visibility.py:146"
         shows: "eligible needs a member or an app admin."
       - ref: "backend/app/services/chat_cost_visibility.py:148"
@@ -4796,6 +4942,11 @@ entries:
         shows: "A socket reader who is neither an active member nor an app admin sees no costs."
       - ref: "backend/app/services/chat_cost_visibility.py:130"
         shows: "The socket reader's context carries the fresh is_app_admin flag, which makes has() true for every permission."
+    disagreements:
+      - by: agent:coordinator
+        field: monotonic
+        note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/services/chat_cost_visibility.py:145."
+        resolved: true
   - id: R-103
     name: ConversationService.readable
     location:
@@ -5015,7 +5166,10 @@ entries:
     resource: eval_suite
     action: configure
     inputs: [credential_type, impersonation, role_perm, grant, resource_state]
-    monotonic: true
+    monotonic: false
+    forbid_condition: >-
+      The caller has no subject, uses an API key, or is impersonated: no role,
+      grant or app admin flag may save an eval suite.
     on_refusal: authorization_error
     target_milestone: M5
     description: >-
@@ -5034,6 +5188,11 @@ entries:
         shows: "runs:view is required."
       - ref: "backend/app/services/eval_suite.py:627"
         shows: "A system agent is refused."
+    disagreements:
+      - by: agent:coordinator
+        field: monotonic
+        note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/services/eval_suite.py:617."
+        resolved: true
   - id: R-111
     name: runtime_tool_approvals._decider
     location:
@@ -5046,7 +5205,10 @@ entries:
     resource: approval
     action: decide_live
     inputs: [role_perm, other_relation, credential_type, impersonation]
-    monotonic: true
+    monotonic: false
+    forbid_condition: >-
+      The member deciding is not an active member of the organization now
+      (member_context returns None): refused even when they are an app admin.
     on_refusal: authorization_error
     target_milestone: M5
     description: >-
@@ -5066,6 +5228,11 @@ entries:
         shows: "Otherwise only the run's person passes through answers_for."
       - ref: "backend/app/services/runtime_tool_approvals.py:59"
         shows: "Everyone else is refused."
+    disagreements:
+      - by: agent:coordinator
+        field: monotonic
+        note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/services/runtime_tool_approvals.py:49."
+        resolved: true
   - id: R-112
     name: ProjectRunAuthority.actor
     location:
@@ -5078,7 +5245,12 @@ entries:
     resource: project
     action: run_project_access
     inputs: [credential_type, role_perm, app_admin, scope]
-    monotonic: true
+    monotonic: false
+    forbid_condition: >-
+      The run's actor has no subject or is a publisher fallback, the run
+      credential no longer belongs to its issuer, or the actor is not an active
+      member now: project workspace access is refused whatever role or app admin
+      flag.
     on_refusal: authorization_error
     target_milestone: M4
     description: >-
@@ -5094,6 +5266,8 @@ entries:
     status: verified
     verified_by: agent:agents-verifier
     evidence:
+      - ref: "backend/app/services/run_project_workspace.py:74"
+        shows: "The refusing condition: The run's actor has no subject or is a publisher fallback, the run credential no longer belongs to its issuer, or the actor is not an active member now: project workspace access is refused whatever role or app admin flag."
       - ref: "backend/app/services/run_project_workspace.py:88"
         shows: "The key branch sets is_app_admin from the re-read key context."
       - ref: "backend/app/services/run_project_workspace.py:101"
@@ -5104,6 +5278,11 @@ entries:
         shows: "A key context is app admin only with the deployment-admin scope."
       - ref: "backend/app/core/permissions.py:747"
         shows: "An app admin context holds every permission at Scope.ALL, still filtered by key_scopes."
+    disagreements:
+      - by: agent:coordinator
+        field: monotonic
+        note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/services/run_project_workspace.py:74."
+        resolved: true
   - id: R-113
     name: RunExportService._own_floor
     location:
@@ -5182,6 +5361,23 @@ entries:
         shows: "GET /users/me/credentials lists them for the signed-in person's own id."
       - ref: "backend/app/api/routes/v1/users.py:146"
         shows: "POST /users/me/credentials/revoke refuses an impersonated session."
+    disagreements:
+      - by: agent:authz-verifier
+        field: target_milestone
+        note: >-
+          M4. The rule is a manual ownership check on a shareable resource, which
+          the README assigns to M4 ("it has owner_user_id/visibility/grants") and
+          the plan's M4 names ("migrate manual ownership checks"): event_source is
+          a ResourceType with visibilities (backend/app/services/access.py:76) and
+          the row has owner_user_id and visibility
+          (backend/app/db/models/event_source.py:49, :56). The impersonation half
+          (backend/app/api/routes/v1/users.py:146) is M5 material, so composite
+          could split; no evidence is cited for M5. All other fields match my own
+          reading: kind composite, inputs [ownership, impersonation], monotonic
+          false with that forbid_condition, on_refusal filtered_out at the
+          location (the impersonation half raises AuthorizationError at
+          users.py:147), and every evidence ref shows what it says.
+        resolved: false
   - id: R-309
     name: ConsoleCatalogService.policies
     location:
@@ -5660,7 +5856,10 @@ entries:
     resource: embedding_probe
     action: run
     inputs: [credential_type, app_admin, role_perm, resource_state]
-    monotonic: true
+    monotonic: false
+    forbid_condition: >-
+      The admitted context has no subject or is a publisher fallback: an
+      embedding probe is refused whatever its role or app admin flag.
     on_refusal: authorization_error
     target_milestone: M5
     description: >-
@@ -5689,6 +5888,11 @@ entries:
         shows: "A missing current membership refuses the Test."
       - ref: "backend/app/services/embedding_probe_call.py:67"
         shows: "The refreshed role replaces the admitted one and app admin is the conjunction."
+    disagreements:
+      - by: agent:coordinator
+        field: monotonic
+        note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/services/embedding_probe_call.py:34."
+        resolved: true
   - id: R-215
     name: project tracking console only
     location:
@@ -6007,7 +6211,11 @@ entries:
     resource: onboarding_progress
     action: update_shared
     inputs: [role_perm, app_admin, credential_type, resource_state]
-    monotonic: true
+    monotonic: false
+    forbid_condition: >-
+      The caller is an API key, a key-scoped or publisher-fallback context, or
+      not an active member of the organization: organization setup progress is
+      refused whatever role or app admin flag.
     on_refusal: authorization_error
     target_milestone: M5
     description: >-
@@ -6031,6 +6239,11 @@ entries:
         shows: "Without org:settings the organization write raises AuthorizationError."
       - ref: "backend/app/services/onboarding.py:319"
         shows: "After locking, authority is read again and a change is refused."
+    disagreements:
+      - by: agent:coordinator
+        field: monotonic
+        note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/services/onboarding.py:276."
+        resolved: true
   - id: R-331
     name: OnboardingService.preview_member
     location:

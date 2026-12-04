@@ -204,6 +204,32 @@ entries:
         shows: "The voice socket carries it on purpose, to match get_auth_context."
       - ref: "backend/app/core/permissions.py:747"
         shows: "The flag replaces the role with every permission."
+    disagreements:
+      - by: agent:authz-verifier
+        field: summary
+        note: >-
+          CS-031 is not only a web chat socket rebuild. ConversationService._member_ctx
+          is reached with no reader from the conversation_search tool during any run
+          (backend/app/services/conversation_search.py:92, via
+          ConversationService.visible_project_ids at
+          backend/app/services/conversation.py:1034), which includes trigger-fired
+          and other runs with no person acting; CS-031's own entry records origin
+          other for this reason. The stopgap "carry the flag" at CS-031 would put
+          the app admin bypass on that tool path, against the second maintainer
+          rule. The summary should scope CS-031 to the socket caller
+          (_project_allows with ctx None, backend/app/services/conversation.py:1064)
+          or say the tool path must not get the flag. The other facts check out:
+          CS-025/026/028 drop the flag with the User row in hand (agent.py:201,
+          agent_chat.py:983, agent_session.py:679), CS-031 has only user_id
+          (conversation.py:1017), and voice (voice/session.py:222), workflow run
+          socket (workflow_run_socket.py:249), change feed (change_feed.py:647),
+          live browse (live_browse.py:399) and the chat cost check
+          (chat_cost_visibility.py:130, called from agent_session.py:1894) carry it.
+          No other socket rebuild dropping the flag was found. Aside, outside this
+          finding's socket scope: CS-044 (backend/app/services/channel_link.py:306)
+          is a live HTTP /me request that drops the flag, which F-646 records as
+          correct; under the first maintainer rule it looks like a live surface.
+        resolved: false
   - id: F-107
     summary: >-
       Eleven sites carry is_app_admin into work that runs with no person acting
@@ -232,6 +258,46 @@ entries:
         shows: "job_context, for the same kind of queued work, carries no is_app_admin."
       - ref: "backend/app/core/permissions.py:747"
         shows: "The flag replaces the role with every permission."
+    disagreements:
+      - by: agent:authz-verifier
+        field: source_ids
+        note: >-
+          Missing CS-004 (decider_context, backend/app/services/access.py:373, flag
+          at :377). It rebuilds the context a resumed run continues under: the
+          approval request queues continue_in_chat with spawn_after_commit
+          (backend/app/services/parked_runs.py:138), and the channel continuation
+          resumes the parked run as decider_context(...) (backend/app/services/channels/continuation.py:136).
+          Resumed runs are named in the second maintainer rule, and F-646 already
+          counts CS-027 (resuming a run as its owner, without the flag) as such
+          work. CS-004 also serves live callers (e.g. backend/app/services/mcp_app.py:176),
+          like CS-003. Not included and not excluded in the summary either: CS-055
+          (backend/app/workflows/nodes/notification_send/_handler.py:127), a
+          workflow step that carries each recipient's flag, and CS-048
+          (backend/app/services/notification_delivery.py:236), a delivery job that
+          carries the recipient's flag; both decide what a recipient may see, not
+          the authority the work runs with, so the summary should say whether the
+          rule covers them.
+        resolved: false
+      - by: agent:authz-verifier
+        field: summary
+        note: >-
+          The summary lists "member_context itself" as a site that carries the flag
+          into work with no person acting, without saying that it is also called on
+          live request paths, e.g. ApprovalService._may_remember for a person
+          deciding an approval (backend/app/services/approvals.py:645) and artifact
+          readers (backend/app/services/artifact.py:1441). "Stop carrying the flag
+          on these paths" at CS-003 itself would also drop it from those live
+          callers, against the first maintainer rule; the summary should say the
+          fix is per deferred caller (as it does for CS-021 "on its worker path"
+          and CS-049 "a telephone call's heartbeat"). All eleven sites do carry the
+          flag (access.py:351, api_runs.py:294, conversation_environment_policy.py:111,
+          follow_ups.py:171, virtual_tables/triggers.py:729, voice/session.py:178,
+          dispatcher.py:375, failure.py:85, workflow_exposure.py:1825,
+          project_workspace_transfer.py:198, portability/transfers.py:364), and the
+          deferred paths are real (api_runs.py:196 worker, conversation_environment_tasks.py:63,
+          follow_ups.py:60 spawn_after_commit, telephony/runtime.py:700 token-less
+          caller); the evidence refs show what they say.
+        resolved: false
   - id: F-501
     summary: >-
       The coding agent capability still hands the bound API key (Anthropic or OpenAI) to
