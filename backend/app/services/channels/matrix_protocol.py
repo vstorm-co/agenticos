@@ -60,6 +60,9 @@ SYNC_FILTER = json.dumps(
 
 ATTACHMENT_TYPES = frozenset({"m.image", "m.file", "m.audio", "m.video"})
 TEXT_TYPES = frozenset({"m.text", "m.emote"})
+NOTICE = "m.notice"
+"""What the bot posts its words as: the type a bot must never answer (spec, `m.notice`),
+so two bots in one thread - ours or anybody's - do not answer each other for ever."""
 
 NO_MENTIONS: dict[str, Any] = {}
 """`m.mentions` on everything the bot posts: what it posts is model output, and
@@ -204,7 +207,7 @@ def _thread(root: str) -> dict[str, Any]:
 def text_content(text: str, *, root: str | None) -> dict[str, Any]:
     """A message, in the thread rooted at `root` when there is one."""
     content: dict[str, Any] = {
-        "msgtype": "m.text",
+        "msgtype": NOTICE,
         "body": text,
         "format": "org.matrix.custom.html",
         "formatted_body": html(text),
@@ -223,10 +226,10 @@ def edit_content(text: str, *, target: str) -> dict[str, Any]:
     takes no thread relation of its own - it belongs to its target's thread.
     """
     return {
-        "msgtype": "m.text",
+        "msgtype": NOTICE,
         "body": f"* {text}",
         "m.new_content": {
-            "msgtype": "m.text",
+            "msgtype": NOTICE,
             "body": text,
             "format": "org.matrix.custom.html",
             "formatted_body": html(text),
@@ -291,13 +294,16 @@ class Message:
     origin_server_ts: int | None
 
 
-def read_message(event: dict[str, Any]) -> Message | None:
+def read_message(event: dict[str, Any], *, notices: bool = False) -> Message | None:
     """The message an event carries, or `None` for one the bot never answers.
 
     Not answered: an edit (the original was already read), a notice - the
     message type bots post, so two bots do not answer each other for ever - a
     redacted message, and an encrypted file, which needs the keys of the second
     stage (#2081).
+
+    `notices` reads a notice too, for history: a thread read back without the
+    bots' answers is half a conversation. Never for a message that may start a turn.
     """
     if event.get("type") != "m.room.message":
         return None
@@ -320,7 +326,7 @@ def read_message(event: dict[str, Any]) -> Message | None:
     if (
         not _valid_text(body)
         or not isinstance(msgtype, str)
-        or msgtype not in TEXT_TYPES | ATTACHMENT_TYPES
+        or msgtype not in TEXT_TYPES | ATTACHMENT_TYPES | ({NOTICE} if notices else set())
     ):
         return None
     attachment = None
