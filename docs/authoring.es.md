@@ -1,5 +1,5 @@
 ---
-source_sha: "d5f5be95ac2f"
+source_sha: "81b218dbe224"
 title: "Asistente de autoría"
 description: "El asistente de autoría lee lo que la gente valoró negativamente y cómo acabaron los runs, y sugiere cambios a las instrucciones, las herramientas, la configuración, los skills y los archivos de contexto de un agent. Una persona decide cada uno."
 ---
@@ -643,11 +643,14 @@ sin avances durante una hora falla como `stalled` y se puede reintentar.
 Por defecto, el juez del dataset califica las variantes con su propio modelo;
 `grading_model_profile_id` las califica en su lugar con un modelo más barato o
 local. La comprobación después de **Changes** siempre la califica el juez del
-dataset. Las respuestas
-de una variante no son ejecuciones de eval: no aparecen en la pestaña **Evals** ni
-en las comparaciones, y la sesión muestra lo que costaron. Los trabajos de la
-búsqueda se ejecutan de uno en uno por organización, sin ocupar los huecos de las
-ejecuciones de eval. Buscar en el contenido de un skill aún no está disponible.
+dataset. Las respuestas de una variante no son ejecuciones de eval: no aparecen en
+la pestaña **Evals** ni en las comparaciones, y la sesión muestra lo que costaron.
+
+Los trabajos de la búsqueda se ejecutan de uno en uno por organización, sin ocupar
+los huecos de las ejecuciones de eval, y la búsqueda de un skill comparte ese mismo
+hueco. El contenido de un skill se busca igual, con un agente de su línea
+respondiendo: vea [Buscar variantes de un
+skill](skills.md#searching-variants-of-a-skill).
 
 ### Proponer un skill nuevo { #proposing-a-new-skill }
 

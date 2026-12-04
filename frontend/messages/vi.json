@@ -6766,6 +6766,10 @@
       "chat-environments": {
         "title": "Mở môi trường trực tiếp",
         "body": "Mở Trình duyệt hoặc Máy tính từ menu workspace rồi chọn Mở môi trường. Bạn có thể sử dụng trước khi yêu cầu agent. Đóng bảng vẫn giữ phiên; Kết thúc môi trường sẽ giải phóng phiên."
+      },
+      "skill-improvement-mode": {
+        "title": "Từng bước hoặc tìm kiếm",
+        "body": "Từng bước đề xuất thay đổi một lần cho mỗi lần thử. Tìm kiếm biến thể viết nhiều phiên bản nội dung skill, chấm điểm chúng bằng câu hỏi huấn luyện của một agent và đưa bản tốt nhất vào Thay đổi."
       }
     },
     "chooseLanguage": "Ngôn ngữ",
@@ -19410,7 +19414,23 @@
       "reads": "{runs, plural, =1 {Đọc 1 câu trả lời đã nạp nhánh này và bị đánh giá thấp hoặc thất bại.} other {Đọc # câu trả lời đã nạp nhánh này và bị đánh giá thấp hoặc thất bại.}} {agents, plural, =1 {Nhánh này phục vụ 1 agent.} other {Nhánh này phục vụ # agent.}}",
       "usageUnknown": "{count, plural, =1 {1 câu trả lời có từ trước khi việc nạp skill được ghi lại và không được đọc.} other {# câu trả lời có từ trước khi việc nạp skill được ghi lại và không được đọc.}}",
       "checkNamedLater": "Trước khi kiểm tra các thay đổi, từng agent mà chúng chạy trên đó sẽ được nêu tên, cùng với những agent chúng không chạy được và lý do.",
-      "noEvidence": "Chưa có câu trả lời nào đã nạp nhánh này bị đánh giá thấp hoặc thất bại, nên không có gì để học. Hãy đánh giá thấp một câu trả lời trong hội thoại nơi agent dùng skill này, rồi bắt đầu lại."
+      "noEvidence": "Chưa có câu trả lời nào đã nạp nhánh này bị đánh giá thấp hoặc thất bại, nên không có gì để học. Hãy đánh giá thấp một câu trả lời trong hội thoại nơi agent dùng skill này, rồi bắt đầu lại.",
+      "search": {
+        "hint": "Trợ lý viết nhiều phiên bản nội dung skill và chấm điểm từng bản bằng câu hỏi huấn luyện của một agent. Bản tốt nhất được đưa vào Thay đổi, rồi được kiểm tra trên mọi agent của nhánh.",
+        "agent": "Agent trả lời",
+        "agentHint": "Phiên bản đã xuất bản của agent này trả lời câu hỏi huấn luyện cho từng biến thể, giống cách kiểm tra chạy nó. Mặc định là agent dùng skill nhiều nhất.",
+        "noAgents": "Bạn không thấy agent nào mà nhánh này phục vụ, nên không có tìm kiếm nào trả lời được.",
+        "option": "{name} · {uses, plural, =1 {1 lượt dùng} other {# lượt dùng}} · {questions, plural, =1 {1 câu hỏi huấn luyện} other {# câu hỏi huấn luyện}}",
+        "unavailable": "{name} — {reason}",
+        "reason": {
+          "too_few_questions": "Dataset mà kiểm tra của agent này dùng có ít hơn mười câu hỏi huấn luyện.",
+          "no_run_access": "Bạn không thể chạy agent này.",
+          "no_dataset": "Không có dataset nào kiểm thử agent này.",
+          "no_dataset_access": "Bạn không thể chạy dataset mà kiểm tra của agent này dùng."
+        },
+        "needsBudget": "Đặt budget tìm kiếm để xem agent nào của nhánh này có thể trả lời.",
+        "pricing": "Đang tìm các agent có thể trả lời…"
+      }
     },
     "understand": {
       "title": "Tìm hiểu",
@@ -19583,7 +19603,16 @@
       "hint": "Skill được dùng chung. Kiểm tra từng agent bên dưới: áp dụng thay đổi không có nghĩa là giúp ích cho mọi agent.",
       "agents": "Tác động lên agent",
       "skillText": "Skill đã kiểm tra trong phiên này"
-    }
+    },
+    "search": {
+      "scores": "Nội dung skill hiện tại: đạt {seed} kiểm tra bắt buộc · biến thể tốt nhất: {best}.",
+      "notVerdict": "Điểm này chỉ đến từ câu hỏi huấn luyện của một agent. Kết luận đến từ kiểm tra trên mọi agent của nhánh.",
+      "agent": "Chấm điểm bằng phiên bản {version} của {agent}, như đã xuất bản.",
+      "agentPending": "Do {agent} trả lời, như đã xuất bản.",
+      "agentHidden": "Chấm điểm bằng một agent mà bạn không thấy."
+    },
+    "searchWorking": "Đang tìm nội dung skill tốt hơn. Bạn có thể đóng trang — chúng tôi sẽ thông báo khi biến thể tốt nhất sẵn sàng xem xét.",
+    "textHidden": "Một tìm kiếm đã viết nội dung này từ câu hỏi của một agent và một dataset mà bạn không thể chạy, nên nội dung không hiển thị ở đây và bạn không thể kiểm tra hay áp dụng nó."
   },
   "resourceAppearance": {
     "title": "Biểu tượng",

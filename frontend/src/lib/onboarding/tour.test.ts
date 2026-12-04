@@ -822,6 +822,17 @@ it("describes the start of an improvement on the page that starts one", () => {
   ]);
 });
 
+it("offers the mode choice on a skill's Improve start, gated on editing skills", () => {
+  const step = TOUR_STEPS.find((s) => s.id === "skill-improvement-mode");
+
+  expect(step).toMatchObject({
+    page: SKILL_IMPROVEMENT_START,
+    target: "improvement-mode",
+    permission: Perm.skillsEdit,
+    optional: true,
+  });
+});
+
 it("describes every stage of an improvement on its own page", () => {
   expect(TOUR_STEPS.filter((step) => step.page === IMPROVEMENT).map((step) => step.target)).toEqual(
     [

@@ -379,6 +379,7 @@ def _why_stale(
 
 _NEXT_STEPS = {
     "propose": {"after": "Understand", "next_step": "propose changes"},
+    "search": {"after": "Understand", "next_step": "search variants"},
     "check": {"after": "Changes", "next_step": "test the changes"},
 }
 """Where a waiting session stopped and what pressing Next step runs, by its `next_step`."""

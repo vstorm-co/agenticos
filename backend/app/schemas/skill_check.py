@@ -250,6 +250,11 @@ class SkillCheckRead(SkillCheckEstimate):
     candidate: CandidateText = Field(
         description="The text checked, so a person can go back to editing it"
     )
+    text_hidden: bool = Field(
+        default=False,
+        description="The check measures a text a search wrote from questions of an agent and "
+        "a dataset the caller may not run, so `candidate` comes without its body",
+    )
     status: CheckStatus
     verdict: CheckVerdict | None = None
     warnings: list[Literal["within_noise"]] = Field(default_factory=list)

@@ -6689,6 +6689,10 @@
       "chat-environments": {
         "title": "Liveomgeving openen",
         "body": "Kies Browser of Desktop in het workspace-menu en open de omgeving. Je kunt haar gebruiken voordat je de agent iets vraagt. Het paneel sluiten bewaart de sessie; de omgeving beëindigen geeft haar vrij."
+      },
+      "skill-improvement-mode": {
+        "title": "Stap voor stap of zoeken",
+        "body": "Stap voor stap stelt per poging één keer wijzigingen voor. Zoeken naar varianten schrijft veel versies van de skilltekst, beoordeelt ze op de trainingsvragen van één agent en brengt de beste naar Wijzigingen."
       }
     },
     "chooseLanguage": "Taal",
@@ -19375,7 +19379,23 @@
       "reads": "{runs, plural, =1 {De sessie leest 1 antwoord dat deze lijn laadde en negatief werd beoordeeld of mislukte.} other {De sessie leest # antwoorden die deze lijn laadden en negatief werden beoordeeld of mislukten.}} {agents, plural, =1 {De lijn bedient 1 agent.} other {De lijn bedient # agents.}}",
       "usageUnknown": "{count, plural, =1 {1 antwoord dateert van voordat het laden van skills werd vastgelegd en wordt niet gelezen.} other {# antwoorden dateren van voordat het laden van skills werd vastgelegd en worden niet gelezen.}}",
       "checkNamedLater": "Voordat de wijzigingen worden gecontroleerd, wordt elke agent waarop ze draaien genoemd, en de agents waarop ze niet kunnen draaien, met de reden.",
-      "noEvidence": "Nog geen antwoord dat deze lijn laadde, werd negatief beoordeeld of mislukte, dus er is niets om van te leren. Beoordeel in de chat een antwoord negatief waarin een agent deze skill gebruikte, en start dan opnieuw."
+      "noEvidence": "Nog geen antwoord dat deze lijn laadde, werd negatief beoordeeld of mislukte, dus er is niets om van te leren. Beoordeel in de chat een antwoord negatief waarin een agent deze skill gebruikte, en start dan opnieuw.",
+      "search": {
+        "hint": "De helper schrijft veel versies van de skilltekst en beoordeelt elke versie op de trainingsvragen van één agent. De beste komt bij Wijzigingen en wordt daarna gecontroleerd op elke agent van de lijn.",
+        "agent": "Agent die antwoordt",
+        "agentHint": "De gepubliceerde versie beantwoordt de trainingsvragen van elke variant, zoals de controle die uitvoert. Standaard de agent die de skill het vaakst gebruikte.",
+        "noAgents": "Je ziet geen enkele agent van deze lijn, dus geen zoekopdracht kan antwoorden.",
+        "option": "{name} · {uses, plural, =1 {1 keer gebruikt} other {# keer gebruikt}} · {questions, plural, =1 {1 trainingsvraag} other {# trainingsvragen}}",
+        "unavailable": "{name} — {reason}",
+        "reason": {
+          "too_few_questions": "Minder dan tien trainingsvragen in de dataset die de controle gebruikt.",
+          "no_run_access": "Je kunt deze agent niet uitvoeren.",
+          "no_dataset": "Geen dataset test deze agent.",
+          "no_dataset_access": "Je kunt de dataset die de controle gebruikt niet uitvoeren."
+        },
+        "needsBudget": "Stel een zoekbudget in om te zien welke agents van deze lijn kunnen antwoorden.",
+        "pricing": "Agents zoeken die kunnen antwoorden…"
+      }
     },
     "understand": {
       "title": "Begrijpen",
@@ -19548,7 +19568,16 @@
       "hint": "Een skill wordt gedeeld. Controleer elke agent hieronder: een wijziging toepassen betekent niet dat ze elke agent heeft geholpen.",
       "agents": "Impact op agents",
       "skillText": "Skill die in deze sessie is gecontroleerd"
-    }
+    },
+    "search": {
+      "scores": "Huidige skilltekst: {seed} van de vereiste controles geslaagd · beste variant: {best}.",
+      "notVerdict": "Deze scores komen alleen van de trainingsvragen van één agent. Het oordeel komt van de controle op elke agent van de lijn.",
+      "agent": "Beoordeeld met de gepubliceerde versie {version} van {agent}.",
+      "agentPending": "{agent} antwoordt, in de gepubliceerde versie.",
+      "agentHidden": "Beoordeeld met een agent die je niet ziet."
+    },
+    "searchWorking": "We zoeken naar een betere skilltekst. Je kunt deze pagina sluiten — we laten het weten zodra de beste variant klaar is om te bekijken.",
+    "textHidden": "Een zoekopdracht schreef deze tekst uit vragen van een agent en een dataset die je niet kunt uitvoeren. Daarom wordt hij hier niet getoond en kun je hem niet controleren of toepassen."
   },
   "resourceAppearance": {
     "title": "Pictogram",

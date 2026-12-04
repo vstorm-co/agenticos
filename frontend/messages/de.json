@@ -6684,6 +6684,10 @@
       "chat-environments": {
         "title": "Live-Umgebung öffnen",
         "body": "Browser oder Desktop im Workspace-Menü auswählen und die Umgebung öffnen. Du kannst sie vor einer Anfrage an den Agent nutzen. Das Schließen des Panels behält die Sitzung; Umgebung beenden gibt sie frei."
+      },
+      "skill-improvement-mode": {
+        "title": "Schritt für Schritt oder Suche",
+        "body": "Schritt für Schritt schlägt pro Versuch einmal Änderungen vor. Die Variantensuche schreibt viele Versionen des Skill-Texts, bewertet sie an den Trainingsfragen eines Agents und bringt die beste zu den Änderungen."
       }
     },
     "chooseLanguage": "Sprache",
@@ -19183,7 +19187,23 @@
       "reads": "{runs, plural, =1 {Es liest 1 Antwort, die diese Linie geladen hat und negativ bewertet wurde oder fehlschlug.} other {Es liest # Antworten, die diese Linie geladen haben und negativ bewertet wurden oder fehlschlugen.}} {agents, plural, =1 {Die Linie bedient 1 Agent.} other {Die Linie bedient # Agents.}}",
       "usageUnknown": "{count, plural, =1 {1 Antwort stammt aus der Zeit vor der Aufzeichnung von Skill-Ladevorgängen und wird nicht gelesen.} other {# Antworten stammen aus der Zeit vor der Aufzeichnung von Skill-Ladevorgängen und werden nicht gelesen.}}",
       "checkNamedLater": "Bevor die Änderungen geprüft werden, wird jeder Agent genannt, auf dem sie laufen, und die, auf denen sie nicht laufen können, mit Grund.",
-      "noEvidence": "Noch keine Antwort, die diese Linie geladen hat, wurde negativ bewertet oder schlug fehl, also gibt es nichts zu lernen. Bewerte im Chat eine Antwort negativ, in der ein Agent diesen Skill verwendet hat, und starte dann erneut."
+      "noEvidence": "Noch keine Antwort, die diese Linie geladen hat, wurde negativ bewertet oder schlug fehl, also gibt es nichts zu lernen. Bewerte im Chat eine Antwort negativ, in der ein Agent diesen Skill verwendet hat, und starte dann erneut.",
+      "search": {
+        "hint": "Der Helfer schreibt viele Versionen des Skill-Texts und bewertet jede an den Trainingsfragen eines Agents. Die beste kommt zu den Änderungen und wird dann an jedem Agent der Linie geprüft.",
+        "agent": "Antwortender Agent",
+        "agentHint": "Seine veröffentlichte Version beantwortet die Trainingsfragen jeder Variante, so wie die Prüfung sie ausführt. Standardmäßig der Agent, der den Skill am häufigsten genutzt hat.",
+        "noAgents": "Du siehst keinen Agent dieser Linie, daher kann keine Suche antworten.",
+        "option": "{name} · {uses, plural, =1 {1 Nutzung} other {# Nutzungen}} · {questions, plural, =1 {1 Trainingsfrage} other {# Trainingsfragen}}",
+        "unavailable": "{name} — {reason}",
+        "reason": {
+          "too_few_questions": "Weniger als zehn Trainingsfragen im Dataset, das seine Prüfung verwendet.",
+          "no_run_access": "Du kannst diesen Agent nicht ausführen.",
+          "no_dataset": "Kein Dataset testet diesen Agent.",
+          "no_dataset_access": "Du kannst das Dataset, das seine Prüfung verwendet, nicht ausführen."
+        },
+        "needsBudget": "Lege ein Budget für die Suche fest, um zu sehen, welche Agents dieser Linie antworten können.",
+        "pricing": "Agents, die antworten können, werden gesucht…"
+      }
     },
     "understand": {
       "title": "Verstehen",
@@ -19356,7 +19376,16 @@
       "hint": "Ein Skill wird gemeinsam genutzt. Prüfen Sie jeden Agenten: Eine angewandte Änderung hilft nicht automatisch allen.",
       "agents": "Auswirkungen auf Agenten",
       "skillText": "In dieser Sitzung geprüfter Skill"
-    }
+    },
+    "search": {
+      "scores": "Aktueller Skill-Text: {seed} der Pflichtkriterien erfüllt · beste Variante: {best}.",
+      "notVerdict": "Diese Werte stammen nur aus den Trainingsfragen eines Agents. Das Urteil kommt aus der Prüfung an jedem Agent der Linie.",
+      "agent": "Bewertet mit der veröffentlichten Version {version} von {agent}.",
+      "agentPending": "Es antwortet {agent} in der veröffentlichten Version.",
+      "agentHidden": "Bewertet mit einem Agent, den du nicht siehst."
+    },
+    "searchWorking": "Wir suchen nach einem besseren Skill-Text. Du kannst diese Seite schließen — wir melden uns, wenn die beste Variante zur Prüfung bereitsteht.",
+    "textHidden": "Eine Suche hat diesen Text aus Fragen eines Agents und eines Datasets geschrieben, die du nicht ausführen kannst. Er wird hier nicht gezeigt, und du kannst ihn weder prüfen noch anwenden."
   },
   "resourceAppearance": {
     "title": "Symbol",
