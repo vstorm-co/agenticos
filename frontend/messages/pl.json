@@ -2856,6 +2856,8 @@
       "loopGuardHint": "Run, który wciąż wykonuje te same wywołania, dostaje polecenie zmiany podejścia, a jeśli nie przestanie, jest zatrzymywany - z podaniem powodu, zanim skończą się kroki albo budżet.",
       "loopRepeats": "Identyczne wywołania z rzędu",
       "loopCycles": "Powtórzenia cyklu",
+      "loopWithinResponse": "Wykrywaj też pętle w obrębie jednej odpowiedzi",
+      "loopWithinResponseHint": "Wychwytuje to samo wywołanie wykonane wiele razy naraz albo powtarzający się fragment. Pierwsza pętla to ostrzeżenie, kolejna zatrzymuje run.",
       "mcpServers": "Serwery MCP",
       "mcpServersDescription": "Zewnętrzne narzędzia, które ten agent może wywoływać, z <servers>katalogu</servers>. Powiąż serwer z kontem organizacji, które odpowiada za wszystkich, albo z własnym kontem każdej osoby, które ta osoba podłącza sama. Połączenie członka nigdy nie jest wiązane bezpośrednio - agent, którego wszyscy uruchamiają, nie może zależeć od tego, czyje poświadczenie za nim stoi.",
       "model": "Model",
@@ -3530,6 +3532,8 @@
       "personFilter": "Filtruj według osoby",
       "previousRun": "Poprzedni run",
       "problemsOnly": "Problemy",
+      "partialOnly": "Odpowiedzi częściowe",
+      "wholeOnly": "Zakończone w całości",
       "providerColumn": "Provider",
       "queueCouldNotBeRead": "Nie udało się odczytać kolejki zatwierdzeń",
       "ratedDown": "Łapka w dół",
@@ -5470,6 +5474,7 @@
         "attention": "1 na {n} uruchomień wymagało uwagi w tym okresie",
         "status": {
           "completed": "Ukończone",
+          "partial": "Odpowiedź częściowa",
           "failed": "Nieudane",
           "budget_exceeded": "Przekroczony budżet",
           "awaiting_approval": "Czeka na zatwierdzenie",
@@ -5509,6 +5514,7 @@
         "unknownAgent": "Nieznany agent",
         "budgetExceeded": "budżet przekroczony w trakcie",
         "failed": "nieudane",
+        "partial": "odpowiedź częściowa",
         "open": "Otwórz runy",
         "empty": {
           "title": "Brak niepowodzeń",
@@ -5705,6 +5711,7 @@
         "fired": "odpalona",
         "succeeded": "ok",
         "ratedDown": "oceniona negatywnie",
+        "partial": "odpowiedź częściowa",
         "status": {
           "failed": "niepowodzenie",
           "budget_exceeded": "przekroczony budżet",
@@ -10481,6 +10488,23 @@
     "runFailed": "Nieudany",
     "runGuardrailBlocked": "Zablokowany przez zabezpieczenie",
     "runLoopStopped": "Zatrzymany: pętla",
+    "runPartial": "Częściowy",
+    "partialReason": {
+      "request_limit": "Osiągnął limit zapytań i podsumował to, co miał.",
+      "tool_calls_limit": "Wyczerpał budżet wywołań narzędzi i podsumował to, co miał.",
+      "goal_unmet": "Jego cel nie został osiągnięty.",
+      "unverified": "Wymagane sprawdzenie nie zostało uruchomione."
+    },
+    "toolBudgets": {
+      "empty": "Żadne narzędzie nie ma własnego limitu.",
+      "tool": "Narzędzie",
+      "choose": "Wybierz narzędzie",
+      "calls": "Maks. wywołań",
+      "callsFor": "Maks. wywołań: {tool}",
+      "add": "Dodaj limit",
+      "remove": "Usuń limit: {tool}",
+      "invalid": "Wpisz liczbę całkowitą co najmniej 1. Poprzedni limit nadal obowiązuje."
+    },
     "runRunning": "W trakcie",
     "runningThemOneAt": "Uruchamianie ich pojedynczo sprawia, że rozmowę łatwiej śledzić i łatwiej zatwierdzać.",
     "runs": "Runy",
@@ -11836,6 +11860,48 @@
         "title": "Narzędzia AgenticOS",
         "description": "Udostępnia przygotowane narzędzia tej prywatnej rozmowy zewnętrznemu środowisku, z zachowaniem uprawnień, zatwierdzeń i budżetów. Wymaga aktualnej aplikacji Desktop."
       }
+    },
+    "run_limits": {
+      "report_remaining": {
+        "title": "Powiedz modelowi, ile zostało",
+        "description": "W każdym żądaniu powiedz modelowi, ile kroków mu zostało, by zaplanował pracę i odpowiedział przed limitem"
+      },
+      "total_tool_calls": {
+        "title": "Najwięcej wywołań narzędzi łącznie",
+        "description": "Najwięcej wywołań narzędzi w jednym przebiegu. Wywołanie ponad limit jest odrzucane. Puste oznacza brak limitu"
+      },
+      "per_tool": {
+        "title": "Najwięcej wywołań na narzędzie",
+        "description": "Najwięcej wywołań jednego narzędzia w przebiegu, według id narzędzia - dla kosztownego narzędzia lub takiego, które zmienia świat. Wywołanie ponad limit jest odrzucane"
+      }
+    },
+    "require_verification": {
+      "max_attempts": {
+        "title": "Ile razy odesłać",
+        "description": "Ile razy jeden przebieg jest odsyłany do przetestowania zmian, zanim może zakończyć"
+      }
+    },
+    "completion_check": {
+      "criteria": {
+        "title": "Kryteria ukończenia",
+        "description": "Co musi zawierać każda gotowa odpowiedź, np. sumę z walutą albo źródło każdego twierdzenia. Model oceniający czyta też samą prośbę. Wymagane do publikacji, gdy sprawdzanie jest włączone"
+      },
+      "refine_rounds": {
+        "title": "Rundy przeglądu",
+        "description": "Ile razy agent przegląda i poprawia odpowiedź, zanim zakończy. 0 oznacza brak"
+      },
+      "goal": {
+        "title": "Sprawdzaj względem kryteriów",
+        "description": "Model oceniający sprawdza odpowiedź względem kryteriów i odsyła agenta z tym, czego brakuje, aż przejdzie albo skończą się ponowienia"
+      },
+      "model_profile_id": {
+        "title": "Model oceniający",
+        "description": "Model, który ocenia odpowiedź. Wymagany do publikacji, gdy kontrola jest włączona. Jego wywołania są mierzone jak wywołania agenta"
+      },
+      "effort": {
+        "title": "Wysiłek oceniającego",
+        "description": "Jak intensywnie model oceniający rozumuje. Wymagany do publikacji, gdy kontrola jest włączona: przy niskim wysiłku odrzuca poprawne odpowiedzi"
+      }
     }
   },
   "apiReference": {
@@ -12309,6 +12375,7 @@
         "run_failed": "Run nie zakończył się powodzeniem. Przejrzyj Aktywność przed ponowieniem.",
         "run_budget": "Run zatrzymał się na limicie wydatków. Przejrzyj jej budget i Aktywność.",
         "run_guardrail": "Zabezpieczenie zatrzymało run. Przejrzyj Aktywność i jej zasady.",
+        "run_partial": "Run zakończył się częściową odpowiedzią: {reason, select, request_limit {osiągnął limit kroków} tool_calls_limit {osiągnął limit wywołań narzędzi} goal_unmet {nie osiągnął celu} unverified {jego praca nie została zweryfikowana} other {powód znajdziesz w Aktywności}}.",
         "trigger_auto_stopped": "Wstrzymano automatycznie po {failures, plural, one {# nieudanym wykonaniu} other {# nieudanych wykonaniach}}. Przejrzyj Aktywność i wznów, gdy będzie gotowa.",
         "computer_start_failed": "Trzy próby uruchomienia na jej komputerze nie powiodły się przed dopuszczeniem modelu. Przejrzyj błąd przed wznowieniem.",
         "review_sources": "Przejrzyj źródła tej rutyny w jej ustawieniach, zanim uruchomisz ją ponownie.",
@@ -14802,6 +14869,30 @@
       "example2": "Zaktualizuj uzgodniony raport projektu bez uruchamiania poleceń",
       "needs": "Aktualny dostęp do projektu i jego plików. Wykonywanie poleceń wymaga osobno Sandboxa i dostępnego środowiska.",
       "never": "Wybór kontekstu nie przenosi czatu, nie montuje plików w przestrzeni agenta i nie daje prawa do wykonywania poleceń. Uprawnienia i zgody nadal obowiązują."
+    },
+    "run_limits": {
+      "name": "Limity przebiegu",
+      "does": "Pozwala agentowi odpowiedzieć tym, co ma, gdy dojdzie do limitu kroków, mówi mu, ile kroków zostało, i może ograniczyć, jak często używa narzędzia.",
+      "example1": "Agent badawczy, który ma odpowiedzieć w 20 krokach zamiast zakończyć się błędem",
+      "example2": "Narzędzie wysyłające e-mail, ograniczone do 3 wywołań na przebieg",
+      "needs": "Nic dodatkowego.",
+      "never": "Nigdy nie podnosi limitu kroków ani nie ukrywa odpowiedzi; wywołanie ponad limit jest odrzucane, a agent o tym wie."
+    },
+    "require_verification": {
+      "name": "Wymagana weryfikacja",
+      "does": "Odsyła agenta, który zmienił kod w swojej piaskownicy, do uruchomienia testów, zanim zakończy, i oznacza przebieg jako niezweryfikowany, gdy żadna kontrola nie przeszła.",
+      "example1": "Agent programistyczny, który po każdej poprawce musi uruchomić testy",
+      "example2": "Agent utrzymaniowy, któremu ufamy dopiero po przejściu buildu",
+      "needs": "Możliwość Piaskownica na połączeniu z dozwolonymi poleceniami powłoki.",
+      "never": "Sam nie uruchamia poleceń i nie ukrywa nieudanego przebiegu; zmian zewnętrznego narzędzia kodującego nie widzi."
+    },
+    "completion_check": {
+      "name": "Kontrola ukończenia",
+      "does": "Sprawdza odpowiedź nienadzorowanego przebiegu względem Twoich kryteriów, zanim się zakończy, i odsyła agenta z tym, czego brakuje.",
+      "example1": "Nocny agent raportowy, którego odpowiedź musi wymieniać każdego klienta i podawać sumy w euro",
+      "example2": "Rutyna przyjmowania zgłoszeń, która nie może skończyć bez źródła dla każdego twierdzenia",
+      "needs": "Do kontroli model oceniający i jego wysiłek rozumowania. Działa w przebiegach z API, harmonogramu i przepływów pracy, nie w czacie.",
+      "never": "Nigdy nie blokuje przebiegu: gdy model oceniający nie odpowie, odpowiedź zostaje bez zmian i jest oznaczona jako niezweryfikowana. Model o niskim wysiłku odrzuca poprawne odpowiedzi."
     }
   },
   "capabilityCategories": {

@@ -50,6 +50,28 @@ function row() {
   return within(screen.getByRole("table")).getAllByRole("row")[1] as HTMLElement;
 }
 
+describe("a completed run that wrapped up partway", () => {
+  it("is marked Partial beside its status, with the reason on hover", () => {
+    render(<RunTable runs={[run({ partial_reason: "request_limit" })]} />);
+
+    const badge = within(row()).getByText("Partial");
+    expect(badge.closest("[title]")).toHaveAttribute("title", expect.stringContaining("request"));
+    expect(within(row()).getByText("Completed")).toBeVisible();
+  });
+
+  it("carries no mark when the answer is whole", () => {
+    render(<RunTable runs={[run({ partial_reason: null })]} />);
+
+    expect(within(row()).queryByText("Partial")).toBeNull();
+  });
+
+  it("carries no mark on a run that did not complete", () => {
+    render(<RunTable runs={[run({ status: "failed", partial_reason: "goal_unmet" })]} />);
+
+    expect(within(row()).queryByText("Partial")).toBeNull();
+  });
+});
+
 describe("a run history row", () => {
   it("keeps essential columns while allowing metadata to be revealed", () => {
     const view = render(<RunTable runs={[run()]} detailColumns={["surface"]} />);

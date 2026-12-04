@@ -990,6 +990,7 @@ class TestStoppingToolLoops:
     def test_a_spec_written_before_it_existed_loads_with_it_on(self):
         spec = AgentSpec.from_yaml("name: Clerk\ninstructions: Answer briefly.\n")
         assert spec.loop_guard == LoopGuardSpec(enabled=True, repeats=4, cycles=3)
+        assert spec.loop_guard.within_response is False
         assert AgentSpec.from_yaml(spec.to_yaml()) == spec
 
     def test_the_factory_attaches_it_with_the_agents_thresholds_and_not_when_off(self):
@@ -1000,7 +1001,7 @@ class TestStoppingToolLoops:
             return [one for one in attached if isinstance(one, LoopGuard)]
 
         (guard,) = guards(AgentSpec(name="Clerk", loop_guard=LoopGuardSpec(repeats=6, cycles=2)))
-        assert (guard.repeats, guard.cycles) == (6, 2)
+        assert (guard.repeated_result_threshold, guard.alternating_calls_threshold) == (6, 2)
         assert guards(AgentSpec(name="Clerk", loop_guard=LoopGuardSpec(enabled=False))) == []
 
     @pytest.mark.parametrize("field", [{"repeats": 1}, {"cycles": 11}, {"other": 1}])

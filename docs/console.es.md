@@ -1,5 +1,5 @@
 ---
-source_sha: "768e0c8fc116"
+source_sha: "10ff3abe3433"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1113,6 +1113,15 @@ sesión de Improve, el eval run, el tema de la carencia o el dataset.
 El filtro **Source** reduce la lista a **Conversations**, **Improve and evals**
 o **System agents**. Empieza en todas las fuentes, así que un enlace desde un
 borrador o una sesión a su run llega a una fila que la lista muestra.
+
+### Respuestas parciales { #partial-answers }
+
+Un run que se completó con una respuesta que no es todo lo que se pidió lleva una
+insignia **Partial**: en el historial de runs, en el run enfocado, en los runs de un
+trigger y bajo una respuesta del chat. Pasa el cursor para ver el motivo (consulta
+los [estados del run](concepts.md#run)). En el dashboard, **Outcomes** tiene una fila
+Partial para ellos; las cuotas de completados en las tarjetas Summary y Activity
+cuentan solo los completados limpios.
 
 ## Para qué sirve cada área { #what-each-area-is-for }
 

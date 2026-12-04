@@ -13,6 +13,7 @@ trace in Logfire already holds.
 
 import enum
 import uuid
+from collections.abc import Collection
 from datetime import datetime
 from decimal import Decimal
 from typing import Any
@@ -207,6 +208,32 @@ class RunSource(enum.StrEnum):
     CONVERSATION = "conversation"
     EVALUATION = "evaluation"
     SYSTEM = "system"
+
+
+class PartialReason(enum.StrEnum):
+    """Why a `COMPLETED` run's answer is only part of what was asked for.
+
+    Declared in precedence order: when several apply, the first wins. The cause
+    comes before its consequences - a run that wrapped up at the step limit also
+    skipped verification, and "stopped at the limit" is the reason worth showing.
+    """
+
+    REQUEST_LIMIT = "request_limit"
+    TOOL_CALLS_LIMIT = "tool_calls_limit"
+    GOAL_UNMET = "goal_unmet"
+    UNVERIFIED = "unverified"
+
+
+def winning_partial_reason(reasons: Collection[PartialReason]) -> PartialReason | None:
+    """Pick the reason to store from every one that applies, by precedence.
+
+    Returns `None` for an empty set. Run events keep the full set; the column
+    holds this one.
+    """
+    for reason in PartialReason:
+        if reason in reasons:
+            return reason
+    return None
 
 
 class AgentRun(Base, TimestampMixin):
@@ -431,6 +458,8 @@ class AgentRun(Base, TimestampMixin):
     cost_usd: Mapped[Decimal] = mapped_column(Numeric(38, 6), nullable=False, default=Decimal(0))
     # True when some model in the run had no price - the cost is then a floor.
     cost_is_partial: Mapped[bool] = mapped_column(nullable=False, default=False)
+    # Set only on a COMPLETED run whose answer is incomplete; null otherwise.
+    partial_reason: Mapped[str | None] = mapped_column(String, nullable=True)
     # Tool calls whose arguments arrived as malformed JSON and were repaired
     # before validation (#2105) - how often a model needed it.
     tool_args_repaired: Mapped[int] = mapped_column(
@@ -521,6 +550,11 @@ class AgentRun(Base, TimestampMixin):
             "provider",
         ),
         CheckConstraint("modality IN ('text', 'voice')", name="ck_agent_runs_modality"),
+        CheckConstraint(
+            "partial_reason IS NULL OR partial_reason IN "
+            "('request_limit', 'tool_calls_limit', 'goal_unmet', 'unverified')",
+            name="ck_agent_runs_partial_reason",
+        ),
     )
 
     def __repr__(self) -> str:

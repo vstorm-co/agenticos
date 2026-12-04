@@ -90,6 +90,17 @@ describe("the recent failures widget", () => {
     expect(screen.getByText(messages.dashboard.widgets["recent-failures"].failed)).toBeVisible();
   });
 
+  it("names a partial answer as one, not as a failure", () => {
+    renderWidget({
+      failures: [
+        failure("r-1", { status: "completed", error: null, partial_reason: "request_limit" }),
+      ],
+    });
+
+    expect(screen.getByText(messages.dashboard.widgets["recent-failures"].partial)).toBeVisible();
+    expect(screen.queryByText(messages.dashboard.widgets["recent-failures"].failed)).toBeNull();
+  });
+
   it("asks again when the list did not load", async () => {
     const refetch = vi.fn();
     renderWidget({ error: new Error("boom"), refetch });

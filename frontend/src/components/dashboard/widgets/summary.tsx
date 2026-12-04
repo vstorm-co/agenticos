@@ -6,7 +6,12 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { AnimatedAmount, AnimatedTally, DeltaChip, Figure } from "@/components/ui";
 
-import { completedShare, formatCompletedShare, statusTally } from "@/lib/run-outcomes";
+import {
+  completedSeries,
+  completedShare,
+  formatCompletedShare,
+  statusTally,
+} from "@/lib/run-outcomes";
 import { timelineOf } from "@/lib/dashboard/timeline";
 import { deltaPercent } from "../format";
 import { WidgetFrame } from "../widget-frame";
@@ -72,9 +77,11 @@ export function SummaryWidget({ title, hint, period, seeAll, options }: Dashboar
               <Figure
                 tone="teal"
                 label={t("completed")}
-                value={formatCompletedShare(completedShare(statusTally(usage.by_status ?? [])))}
+                value={formatCompletedShare(
+                  completedShare(statusTally(usage.by_status ?? [], usage.partial_runs)),
+                )}
                 caption={t("completedOf", { total: runs })}
-                spark={days.map((day) => day.completed)}
+                spark={completedSeries(days)}
               />
               <Figure
                 tone="violet"

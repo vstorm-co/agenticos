@@ -2392,6 +2392,8 @@ class ConversationService:
             cache_write_tokens=data.cache_write_tokens,
             cost_usd=data.cost_usd,
             cost_is_partial=data.cost_is_partial,
+            # The runner's to say, like the model: a person's own turn carries none.
+            partial_reason=data.partial_reason if user_id is None else None,
             context_used_tokens=data.context_used_tokens,
             agent_id=data.agent_id,
             agent_version_id=data.agent_version_id,
