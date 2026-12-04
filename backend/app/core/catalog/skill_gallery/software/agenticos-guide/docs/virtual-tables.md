@@ -85,7 +85,7 @@ you leave out; a cell you send as `null` stays empty.
 | `rich_text` | Markdown source up to 100,000 characters | the same as `text` |
 | `email` | An address with one `@` and a dot in its domain, up to 254 characters | the same as `text` |
 | `url` | An `http` or `https` address with a host, up to 2,048 characters | the same as `text` |
-| `phone` | Digits, spaces and `+ ( ) - . /`, at least five digits | the same as `text` |
+| `phone` | Digits, spaces and `+ ( ) - . /`, at least five digits, and an extension such as `x12` or `ext. 12` at the end. A pasted non-breaking space, typographic dash or `tel:` prefix is stored as a space, a hyphen and nothing | the same as `text` |
 | `number` | A finite number | `eq` `ne` `lt` `lte` `gt` `gte` `in` `is_null` |
 | `integer` | A whole number, at most 2^53 - 1 | the same as `number` |
 | `rating` | A whole number from 1 to 5 | the same as `number` |
@@ -102,6 +102,11 @@ Text is stored exactly as sent. Leading and trailing spaces, line breaks and
 whitespace-only values are the user's data, so they are not trimmed. Only a length
 limit applies, and the NUL character is refused, in cells and equally in names, labels,
 descriptions and external ids, because PostgreSQL cannot store it.
+
+A refused value names its column by its label in the refusal's message, and
+`details.fields` keeps the `values.<column id>` path. In the console a refused
+value stays in its cell, or its field in the record panel, with the reason under
+it.
 
 Comparisons match only cells that hold a value. Use `is_null` to find the empty ones.
 `contains` and `starts_with` take a piece of a value, so `@example.com` finds the
@@ -323,6 +328,12 @@ reach it and when it last changed. On a table's page, each header shows its colu
 type by an icon, numbers sit right-aligned, and dates read as your locale writes
 them. The record panel is titled by the record's first column and says when it was
 added and last changed.
+
+Clicking a table's name at the top of its page renames it, as does **Rename** under
+**More actions**: Enter or clicking away saves, Escape leaves the name as it was, and a
+name another live table already has is refused under the field, with the attempt kept.
+Only a caller the table's `can_manage` allows sees either; on a task board that is an
+owner or admin, or the leader of the board's scope.
 
 A member who can edit the table adds, changes and deletes records from its page.
 **Add record** asks for a value per live column, typed as the column is. A column that
