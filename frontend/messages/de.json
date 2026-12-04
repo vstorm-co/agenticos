@@ -1414,12 +1414,12 @@
     "close": "Schließen",
     "closeSourcesPanel": "Quellenbereich schließen",
     "commands": {
-      "clearDescription": "Den aktuellen Chat leeren (löscht die Unterhaltung nicht).",
-      "explainDescription": "Den Agent bitten, seine letzte Antwort einfacher zu erklären.",
+      "clearDescription": "Bildschirm leeren",
+      "explainDescription": "Letzte Antwort einfacher erklären",
       "explainPrompt": "Erkläre deine letzte Antwort noch einmal, in einfacheren Worten – geh davon aus, dass ich keinen technischen Hintergrund habe.",
-      "regenDescription": "Die letzte Assistenzantwort neu erzeugen.",
-      "settingsDescription": "Chat-Einstellungen öffnen (das Modell für diese Unterhaltung).",
-      "summarizeDescription": "Den Agent bitten, die bisherige Unterhaltung zusammenzufassen.",
+      "regenDescription": "Neu antworten",
+      "settingsDescription": "Chat-Einstellungen",
+      "summarizeDescription": "Diesen Chat zusammenfassen",
       "summarizePrompt": "Bitte gib mir eine knappe Zusammenfassung unserer bisherigen Unterhaltung – zentrale Themen, Entscheidungen und offene Fragen."
     },
     "compacting": "Die bisherige Unterhaltung wird zusammengefasst, um im Limit des Modells zu bleiben …",

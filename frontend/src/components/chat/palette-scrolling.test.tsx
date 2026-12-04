@@ -30,6 +30,7 @@ it.each(["mentions", "commands"] as const)(
         />
       ) : (
         <SlashCommandPalette
+          query="/"
           commands={[
             {
               name: "clear",
@@ -61,7 +62,13 @@ it("offers an empty command search and keeps command picking in the composer", (
   const pick = vi.fn(),
     select = vi.fn();
   const view = render(
-    <SlashCommandPalette commands={[]} selectedIndex={0} onSelectIndex={select} onPick={pick} />,
+    <SlashCommandPalette
+      query="/"
+      commands={[]}
+      selectedIndex={0}
+      onSelectIndex={select}
+      onPick={pick}
+    />,
   );
   expect(screen.getByText(/No matching/)).toBeVisible();
   const command = {
@@ -72,6 +79,7 @@ it("offers an empty command search and keeps command picking in the composer", (
   };
   view.rerender(
     <SlashCommandPalette
+      query="/"
       commands={[command]}
       selectedIndex={0}
       onSelectIndex={select}

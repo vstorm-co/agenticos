@@ -1040,6 +1040,7 @@ export function ChatInput({
       {showPalette && (
         <SlashCommandPalette
           commands={filteredCommands}
+          query={message}
           selectedIndex={paletteIndex}
           onSelectIndex={setPaletteIndex}
           onPick={runSlashCommand}

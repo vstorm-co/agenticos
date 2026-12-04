@@ -1418,12 +1418,12 @@
     "close": "Fechar",
     "closeSourcesPanel": "Fechar painel de fontes",
     "commands": {
-      "clearDescription": "Limpa o chat atual (não exclui a conversa).",
-      "explainDescription": "Peça ao agente para explicar sua última resposta em termos mais simples.",
+      "clearDescription": "Limpar a tela",
+      "explainDescription": "Explicar a última resposta de forma simples",
       "explainPrompt": "Explique novamente sua última resposta, em termos mais simples - considere que eu não tenho formação técnica.",
-      "regenDescription": "Gera novamente a última resposta do assistente.",
-      "settingsDescription": "Abre as configurações do chat (o modelo desta conversa).",
-      "summarizeDescription": "Peça ao agente para resumir a conversa até agora.",
+      "regenDescription": "Responder de novo",
+      "settingsDescription": "Configurações do chat",
+      "summarizeDescription": "Resumir este chat",
       "summarizePrompt": "Por favor, faça um resumo conciso da nossa conversa até agora - principais tópicos, decisões e questões em aberto."
     },
     "compacting": "Resumindo a conversa até agora, para mantê-la dentro do limite do modelo…",

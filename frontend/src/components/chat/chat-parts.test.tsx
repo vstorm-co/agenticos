@@ -313,6 +313,7 @@ describe("the slash command palette", () => {
   it("lists each command by name and description", () => {
     render(
       <SlashCommandPalette
+        query="/"
         commands={commands}
         selectedIndex={0}
         onSelectIndex={vi.fn()}
@@ -324,9 +325,24 @@ describe("the slash command palette", () => {
     expect(screen.getByText(commands[0]!.description)).toBeInTheDocument();
   });
 
-  it("shows the first alias, which is the other word people type", () => {
+  it("leaves aliases out until one is typed", () => {
     render(
       <SlashCommandPalette
+        query="/"
+        commands={commands}
+        selectedIndex={0}
+        onSelectIndex={vi.fn()}
+        onPick={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByText("/reset")).toBeNull();
+  });
+
+  it("shows the alias that was typed, so the row says why it matched", () => {
+    render(
+      <SlashCommandPalette
+        query="/res"
         commands={commands}
         selectedIndex={0}
         onSelectIndex={vi.fn()}
@@ -340,6 +356,7 @@ describe("the slash command palette", () => {
   it("marks which row is about to run", () => {
     const { container } = render(
       <SlashCommandPalette
+        query="/"
         commands={commands}
         selectedIndex={1}
         onSelectIndex={vi.fn()}
@@ -357,6 +374,7 @@ describe("the slash command palette", () => {
     const onSelectIndex = vi.fn();
     render(
       <SlashCommandPalette
+        query="/"
         commands={commands}
         selectedIndex={0}
         onSelectIndex={onSelectIndex}
@@ -375,6 +393,7 @@ describe("the slash command palette", () => {
     const onPick = vi.fn();
     render(
       <SlashCommandPalette
+        query="/"
         commands={commands}
         selectedIndex={0}
         onSelectIndex={vi.fn()}
@@ -392,6 +411,7 @@ describe("the slash command palette", () => {
   it("says nothing matched rather than showing an unfiltered list", () => {
     render(
       <SlashCommandPalette
+        query="/"
         commands={[]}
         selectedIndex={0}
         onSelectIndex={vi.fn()}
@@ -415,6 +435,7 @@ describe("the slash command palette", () => {
     try {
       const draw = (selectedIndex: number) => (
         <SlashCommandPalette
+          query="/"
           commands={commands}
           selectedIndex={selectedIndex}
           onSelectIndex={vi.fn()}

@@ -1391,12 +1391,12 @@
     "close": "Đóng",
     "closeSourcesPanel": "Đóng bảng nguồn",
     "commands": {
-      "clearDescription": "Xoá chat hiện tại (không xoá hội thoại).",
-      "explainDescription": "Yêu cầu agent giải thích lại phản hồi gần nhất bằng cách đơn giản hơn.",
+      "clearDescription": "Xóa màn hình",
+      "explainDescription": "Giải thích câu trả lời cuối đơn giản hơn",
       "explainPrompt": "Hãy giải thích lại phản hồi gần nhất của bạn bằng cách đơn giản hơn - giả sử tôi không có nền tảng kỹ thuật.",
-      "regenDescription": "Tạo lại phản hồi gần nhất của trợ lý.",
-      "settingsDescription": "Mở cài đặt chat (mô hình cho hội thoại này).",
-      "summarizeDescription": "Yêu cầu agent tóm tắt hội thoại đến hiện tại.",
+      "regenDescription": "Trả lời lại",
+      "settingsDescription": "Cài đặt cuộc trò chuyện",
+      "summarizeDescription": "Tóm tắt cuộc trò chuyện này",
       "summarizePrompt": "Hãy tóm tắt ngắn gọn cuộc trò chuyện của chúng ta đến giờ - các chủ đề chính, quyết định và những câu hỏi còn bỏ ngỏ."
     },
     "compacting": "Đang tóm tắt hội thoại đến hiện tại để giữ trong giới hạn của mô hình…",

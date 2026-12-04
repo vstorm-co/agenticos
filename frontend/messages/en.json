@@ -1418,12 +1418,12 @@
     "close": "Close",
     "closeSourcesPanel": "Close sources panel",
     "commands": {
-      "clearDescription": "Clear the current chat (does not delete the conversation).",
-      "explainDescription": "Ask the agent to explain its last response in simpler terms.",
+      "clearDescription": "Clear the screen",
+      "explainDescription": "Explain the last answer simply",
       "explainPrompt": "Explain your last response again, in simpler terms - assume I don't have technical background.",
-      "regenDescription": "Regenerate the last assistant response.",
-      "settingsDescription": "Open chat settings (the model for this conversation).",
-      "summarizeDescription": "Ask the agent to summarize the conversation so far.",
+      "regenDescription": "Answer again",
+      "settingsDescription": "Chat settings",
+      "summarizeDescription": "Summarize this chat",
       "summarizePrompt": "Please give me a concise summary of our conversation so far - key topics, decisions, and any open questions."
     },
     "compacting": "Summarising the conversation so far, to keep it inside the model's limit…",

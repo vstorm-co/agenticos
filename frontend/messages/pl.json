@@ -397,12 +397,12 @@
     "close": "Zamknij",
     "closeSourcesPanel": "Zamknij panel źródeł",
     "commands": {
-      "clearDescription": "Wyczyść bieżący czat (nie usuwa rozmowy).",
-      "explainDescription": "Poproś agenta o prostsze wyjaśnienie ostatniej odpowiedzi.",
+      "clearDescription": "Wyczyść ekran",
+      "explainDescription": "Wyjaśnij prościej ostatnią odpowiedź",
       "explainPrompt": "Wyjaśnij jeszcze raz swoją ostatnią odpowiedź, prościej - załóż, że nie mam wiedzy technicznej.",
-      "regenDescription": "Wygeneruj ponownie ostatnią odpowiedź asystenta.",
-      "settingsDescription": "Otwórz ustawienia czatu (model tej rozmowy).",
-      "summarizeDescription": "Poproś agenta o podsumowanie dotychczasowej rozmowy.",
+      "regenDescription": "Odpowiedz jeszcze raz",
+      "settingsDescription": "Ustawienia czatu",
+      "summarizeDescription": "Podsumuj ten czat",
       "summarizePrompt": "Daj mi zwięzłe podsumowanie naszej dotychczasowej rozmowy - główne tematy, decyzje i otwarte pytania."
     },
     "compacting": "Podsumowuję dotychczasową rozmowę, żeby zmieściła się w limicie modelu…",

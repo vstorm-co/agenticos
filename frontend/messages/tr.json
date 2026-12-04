@@ -9463,12 +9463,12 @@
     "close": "Kapat",
     "closeSourcesPanel": "Kaynaklar panelini kapat",
     "commands": {
-      "clearDescription": "Geçerli chat'i temizle (konuşmayı silmez).",
-      "explainDescription": "Agent'tan son yanıtını daha basit ifadelerle açıklamasını iste.",
+      "clearDescription": "Ekranı temizle",
+      "explainDescription": "Son yanıtı daha basit açıkla",
       "explainPrompt": "Son yanıtını teknik geçmişim olmadığını varsayarak daha basit şekilde yeniden açıkla.",
-      "regenDescription": "Son asistan yanıtını yeniden oluştur.",
-      "settingsDescription": "Chat ayarlarını aç (bu konuşmanın modeli).",
-      "summarizeDescription": "Agent'tan şu ana kadarki konuşmayı özetlemesini iste.",
+      "regenDescription": "Yeniden yanıtla",
+      "settingsDescription": "Sohbet ayarları",
+      "summarizeDescription": "Bu sohbeti özetle",
       "summarizePrompt": "Lütfen şu ana kadarki konuşmamızı ana konular, kararlar ve açık sorularla birlikte kısa biçimde özetle."
     },
     "compacting": "Modelin sınırını aşmamak için şu ana kadarki konuşma özetleniyor…",

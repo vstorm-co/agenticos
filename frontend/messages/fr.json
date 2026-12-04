@@ -1421,12 +1421,12 @@
     "close": "Fermer",
     "closeSourcesPanel": "Fermer le panneau des sources",
     "commands": {
-      "clearDescription": "Effacer le chat en cours (ne supprime pas la conversation).",
-      "explainDescription": "Demander à l’agent d’expliquer sa dernière réponse en termes plus simples.",
+      "clearDescription": "Effacer l'écran",
+      "explainDescription": "Expliquer plus simplement la dernière réponse",
       "explainPrompt": "Expliquez à nouveau votre dernière réponse, en termes plus simples - supposez que je n’ai aucune formation technique.",
-      "regenDescription": "Régénérer la dernière réponse de l’assistant.",
-      "settingsDescription": "Ouvrir les paramètres du chat (le modèle de cette conversation).",
-      "summarizeDescription": "Demander à l’agent de résumer la conversation jusqu’ici.",
+      "regenDescription": "Répondre à nouveau",
+      "settingsDescription": "Paramètres du chat",
+      "summarizeDescription": "Résumer ce chat",
       "summarizePrompt": "Veuillez me donner un résumé concis de notre conversation jusqu’ici - sujets clés, décisions et questions encore ouvertes."
     },
     "compacting": "Résumé de la conversation jusqu’ici, pour la maintenir dans la limite du modèle…",

@@ -1418,12 +1418,12 @@
     "close": "Sluiten",
     "closeSourcesPanel": "Bronnenpaneel sluiten",
     "commands": {
-      "clearDescription": "De huidige chat leegmaken (verwijdert het gesprek niet).",
-      "explainDescription": "Vraag de agent zijn laatste antwoord eenvoudiger uit te leggen.",
+      "clearDescription": "Scherm leegmaken",
+      "explainDescription": "Laatste antwoord eenvoudiger uitleggen",
       "explainPrompt": "Leg je laatste antwoord nog eens uit, in eenvoudiger bewoordingen - ga ervan uit dat ik geen technische achtergrond heb.",
-      "regenDescription": "Het laatste antwoord van de assistent opnieuw genereren.",
-      "settingsDescription": "Chatinstellingen openen (het model voor dit gesprek).",
-      "summarizeDescription": "Vraag de agent het gesprek tot nu toe samen te vatten.",
+      "regenDescription": "Opnieuw antwoorden",
+      "settingsDescription": "Chatinstellingen",
+      "summarizeDescription": "Deze chat samenvatten",
       "summarizePrompt": "Geef me een beknopte samenvatting van ons gesprek tot nu toe - belangrijkste onderwerpen, beslissingen en openstaande vragen."
     },
     "compacting": "Het gesprek tot nu toe wordt samengevat, om binnen de limiet van het model te blijven…",
