@@ -3428,3 +3428,33 @@ button[data-press-feedback="surface"]:active {
     border-bottom: 1px solid CanvasText;
   }
 }
+
+/* A status ring's word (`StatusRing`): hidden until the pointer is on the card
+   or the ring, then set on the ring's lower edge, so the colour is learnt
+   without a legend. */
+.status-ring-word {
+  position: absolute;
+  left: 50%;
+  bottom: -0.6rem;
+  z-index: 1;
+  translate: -50% 2px;
+  opacity: 0;
+  pointer-events: none;
+  white-space: nowrap;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  background: var(--color-background);
+  padding: 0 0.4rem;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1rem;
+  color: var(--color-foreground);
+  transition:
+    opacity var(--duration-fast) ease-out,
+    translate var(--duration-fast) ease-out;
+}
+:is([data-slot="resource-card"]:hover, [data-slot="resource-card"]:focus-within, [data-status-ring]:hover)
+  .status-ring-word {
+  translate: -50% 0;
+  opacity: 1;
+}

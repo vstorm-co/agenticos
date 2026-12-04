@@ -5,7 +5,7 @@ import type { ApprovalMode } from "@/stores/chat-controls-store";
 import { useSavedChatControls } from "@/hooks/use-saved-chat-controls";
 import { useId, useMemo, useRef, useState, useEffect, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { Check, Cpu, HelpCircle, Settings2, SlidersHorizontal, Wrench, X } from "lucide-react";
+import { Check, Cpu, CircleHelp, Settings2, SlidersHorizontal, Wrench, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -426,7 +426,7 @@ export function ChatControls({
                     }}
                     className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-xs transition-colors"
                   >
-                    <HelpCircle className="h-3.5 w-3.5" aria-hidden />
+                    <CircleHelp className="h-3.5 w-3.5" aria-hidden />
                     {tOnboarding("pageHelp")}
                   </button>
                 </div>

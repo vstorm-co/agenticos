@@ -62,7 +62,7 @@ describe("TableCard", () => {
     const ring = container.querySelector('[data-status-ring="live"]');
     expect(ring).not.toBeNull();
     expect(ring?.querySelector("[data-resource-icon]")).not.toBeNull();
-    expect(screen.getByText("Active")).toHaveClass("sr-only");
+    expect(screen.getByText("Active")).toHaveClass("status-ring-word");
   });
 
   it("says an archived table is archived with a dashed ring, rather than read only", () => {
@@ -70,7 +70,7 @@ describe("TableCard", () => {
       <TableCard table={{ ...TABLE, archived_at: "2026-10-01T09:00:00Z" }} />,
     );
     expect(container.querySelector('[data-status-ring="off"]')).not.toBeNull();
-    expect(screen.getByText("Archived")).toHaveClass("sr-only");
+    expect(screen.getByText("Archived")).toHaveClass("status-ring-word");
     expect(screen.queryByRole("img", { name: "Read only" })).toBeNull();
   });
 });

@@ -98,7 +98,7 @@ describe("DatasetCard", () => {
       );
       const ring = container.querySelector(`[data-status-ring="${tone}"]`);
       expect(ring).not.toBeNull();
-      expect(screen.getByText(label)).toHaveClass("sr-only");
+      expect(screen.getByText(label)).toHaveClass("status-ring-word");
       expect(ring?.contains(screen.getByText(label))).toBe(true);
     },
   );

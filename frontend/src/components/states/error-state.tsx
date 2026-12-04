@@ -1,4 +1,4 @@
-import { AlertCircle } from "lucide-react";
+import { CircleAlert } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -23,7 +23,7 @@ export function ErrorState({ title, description, cta, secondaryCta, className }:
       )}
     >
       <div className="bg-destructive/10 text-destructive mb-4 flex h-10 w-11 items-center justify-center rounded-full">
-        <AlertCircle className="h-5 w-5" aria-hidden />
+        <CircleAlert className="h-5 w-5" aria-hidden />
       </div>
       <h3 className="text-foreground text-base font-semibold">
         {title ?? t("somethingWentWrong")}

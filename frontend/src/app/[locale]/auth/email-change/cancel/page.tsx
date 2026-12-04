@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
+import { CircleAlert, CheckCircle2, Loader2 } from "lucide-react";
 
 import { AuthHeading } from "@/components/auth/auth-heading";
 import { Button } from "@/components/ui";
@@ -73,7 +73,7 @@ export default function EmailChangeCancelPage() {
         )}
         {state === "error" && (
           <>
-            <AlertCircle className="text-destructive mx-auto h-10 w-10" />
+            <CircleAlert className="text-destructive mx-auto h-10 w-10" />
             <AuthHeading>{t("errorHeading")}</AuthHeading>
             <p className="text-muted-foreground text-sm">{error}</p>
           </>

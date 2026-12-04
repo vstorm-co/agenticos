@@ -1033,7 +1033,7 @@ describe("the list card", () => {
     const ring = container.querySelector('[data-status-ring="live"]');
     expect(ring).not.toBeNull();
     expect(ring?.querySelector(".peek-paper")).not.toBeNull();
-    expect(screen.getByText("Published")).toHaveClass("sr-only");
+    expect(screen.getByText("Published")).toHaveClass("status-ring-word");
   });
 
   it("marks an archived page and draws no thumbnail of a page that would not load", () => {
@@ -1043,7 +1043,7 @@ describe("the list card", () => {
     );
     // A dashed ring round the page, not a badge beside it.
     expect(container.querySelector('[data-status-ring="off"]')).not.toBeNull();
-    expect(screen.getByText("Archived")).toHaveClass("sr-only");
+    expect(screen.getByText("Archived")).toHaveClass("status-ring-word");
     // Archived serves nothing, so it is not live, whatever its bindings.
     expect(screen.queryByText("Live")).toBeNull();
     expect(useArtifactViewMock).not.toHaveBeenCalled();

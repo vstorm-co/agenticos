@@ -36,7 +36,7 @@ it("shows where the server stands as a ring round its logo, read out in words", 
   );
   const ring = container.querySelector('[data-status-ring="draft"]');
   expect(ring).not.toBeNull();
-  expect(screen.getByText("Needs authorization")).toHaveClass("sr-only");
+  expect(screen.getByText("Needs authorization")).toHaveClass("status-ring-word");
   expect(ring?.contains(screen.getByText("Needs authorization"))).toBe(true);
 });
 

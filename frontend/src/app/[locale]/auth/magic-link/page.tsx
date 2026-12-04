@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import { useTranslations } from "next-intl";
-import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
+import { CircleAlert, CheckCircle2, Loader2 } from "lucide-react";
 
 import { MfaChallengeForm } from "@/components/auth/mfa-challenge-form";
 import { AuthHeading } from "@/components/auth/auth-heading";
@@ -122,7 +122,7 @@ export default function MagicLinkVerifyPage() {
           )}
           {state === "error" && (
             <>
-              <AlertCircle className="text-destructive mx-auto h-10 w-10" />
+              <CircleAlert className="text-destructive mx-auto h-10 w-10" />
               <AuthHeading>{t("errorHeading")}</AuthHeading>
               <p className="text-muted-foreground text-sm">{error}</p>
               <div className="flex flex-wrap items-center justify-center gap-2 pt-2">

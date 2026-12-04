@@ -517,7 +517,7 @@ describe("McpServerList", () => {
     // Where it stands is the ring round the logo, not a line at the foot.
     const ring = githubRow().querySelector('[data-status-ring="live"]');
     expect(ring).not.toBeNull();
-    expect(within(ring as HTMLElement).getByText("Connected")).toHaveClass("sr-only");
+    expect(within(ring as HTMLElement).getByText("Connected")).toHaveClass("status-ring-word");
     expect(row.queryByText("The organization's account")).toBeNull();
   });
 
@@ -529,7 +529,9 @@ describe("McpServerList", () => {
 
     const ring = githubRow().querySelector('[data-status-ring="draft"]');
     expect(ring).not.toBeNull();
-    expect(within(ring as HTMLElement).getByText("Needs authorization")).toHaveClass("sr-only");
+    expect(within(ring as HTMLElement).getByText("Needs authorization")).toHaveClass(
+      "status-ring-word",
+    );
   });
 
   it("rings a server whose only account is switched off as put away", async () => {
@@ -537,7 +539,7 @@ describe("McpServerList", () => {
 
     const ring = githubRow().querySelector('[data-status-ring="off"]');
     expect(ring).not.toBeNull();
-    expect(within(ring as HTMLElement).getByText("Disabled")).toHaveClass("sr-only");
+    expect(within(ring as HTMLElement).getByText("Disabled")).toHaveClass("status-ring-word");
   });
 
   it("separates the two owners in the modal, because that is the difference", async () => {

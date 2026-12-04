@@ -154,7 +154,7 @@ export function ProjectSandboxSummary({ project }: { project: Project }) {
       <CardContent className="space-y-4">
         <div className="flex items-start gap-3">
           <span className="bg-muted text-muted-foreground grid h-10 w-10 shrink-0 place-items-center rounded-xl">
-            <Icon className="h-5 w-5" strokeWidth={1.6} aria-hidden />
+            <Icon className="h-5 w-5" strokeWidth={1.5} aria-hidden />
           </span>
           <div className="min-w-0 space-y-1">
             <p className="truncate text-sm font-medium">

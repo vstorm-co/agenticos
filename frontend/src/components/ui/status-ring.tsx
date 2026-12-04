@@ -19,6 +19,11 @@ const TONE: Record<RingTone, string> = {
  * colour of the ring gives at a glance - green in use, amber a draft, dashed
  * put away. The word stays for a screen reader, and the page's status filter
  * shows the same colours as its legend.
+ *
+ * The colour alone has to be learnt, so the word also shows, on the ring's
+ * lower edge, while the pointer is on the card or the ring (`.status-ring-word`
+ * in `globals.css`). Not a tooltip: a gallery card is covered by its own link,
+ * and a tooltip trigger above it would take the card's click.
  */
 export function StatusRing({
   tone,
@@ -46,7 +51,9 @@ export function StatusRing({
       )}
     >
       {children}
-      <span className="sr-only">{label}</span>
+      {/* One element for both: what a screen reader reads, and the word
+          that shows under the pointer. Transparent is not hidden. */}
+      <span className="status-ring-word">{label}</span>
     </span>
   );
 }

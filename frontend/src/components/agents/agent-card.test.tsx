@@ -114,7 +114,7 @@ describe("AgentCard", () => {
       const ring = document.querySelector(`[data-status-ring="${tone}"]`);
       expect(ring).not.toBeNull();
       expect(ring?.querySelector("[data-agent-avatar]")).not.toBeNull();
-      expect(screen.getByText(status)).toHaveClass("sr-only");
+      expect(screen.getByText(status)).toHaveClass("status-ring-word");
     },
   );
 
