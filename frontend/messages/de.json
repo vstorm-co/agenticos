@@ -547,6 +547,23 @@
     "runFailed": "Fehlgeschlagen",
     "runGuardrailBlocked": "Vom Guardrail gestoppt",
     "runLoopStopped": "Gestoppt: Schleife",
+    "runPartial": "Teilweise",
+    "partialReason": {
+      "request_limit": "Das Anfragelimit wurde erreicht, der Run hat mit dem Vorhandenen abgeschlossen.",
+      "tool_calls_limit": "Das Tool-Aufruf-Budget wurde erreicht, der Run hat mit dem Vorhandenen abgeschlossen.",
+      "goal_unmet": "Das Ziel wurde nicht erreicht.",
+      "unverified": "Eine erforderliche Prüfung wurde nicht ausgeführt."
+    },
+    "toolBudgets": {
+      "empty": "Kein Tool hat ein eigenes Limit.",
+      "tool": "Tool",
+      "choose": "Tool wählen",
+      "calls": "Max. Aufrufe",
+      "callsFor": "Max. Aufrufe für {tool}",
+      "add": "Limit hinzufügen",
+      "remove": "Limit für {tool} entfernen",
+      "invalid": "Gib eine ganze Zahl ab 1 ein. Das bisherige Limit gilt weiter."
+    },
     "runRunning": "Läuft",
     "runningThemOneAt": "Sie nacheinander laufen zu lassen macht eine Unterhaltung leichter nachvollziehbar und leichter freizugeben.",
     "runs": "Runs",
@@ -3345,6 +3362,7 @@
           "awaiting_approval": "Wartet auf Freigabe",
           "budget_exceeded": "Budget überschritten",
           "completed": "Abgeschlossen",
+          "partial": "Teilweise Antwort",
           "failed": "Fehlgeschlagen",
           "other": "Läuft oder abgebrochen"
         },
@@ -3381,6 +3399,7 @@
           "title": "Keine Fehlschläge"
         },
         "failed": "fehlgeschlagen",
+        "partial": "teilweise Antwort",
         "open": "Runs öffnen",
         "title": "Letzte Fehlschläge",
         "unknownAgent": "Unbekannter Agent",
@@ -3576,6 +3595,7 @@
         "fired": "ausgelöst",
         "succeeded": "ok",
         "ratedDown": "negativ bewertet",
+        "partial": "teilweise Antwort",
         "status": {
           "failed": "fehlgeschlagen",
           "budget_exceeded": "über Budget",
@@ -7112,6 +7132,8 @@
       "loopGuardHint": "Ein Run, der immer wieder dieselben Aufrufe macht, wird aufgefordert, anders vorzugehen, und gestoppt, wenn er weitermacht - mit Begründung, bevor die Schritte oder das Budget ausgehen.",
       "loopRepeats": "Identische Aufrufe in Folge",
       "loopCycles": "Zyklus-Wiederholungen",
+      "loopWithinResponse": "Auch Schleifen innerhalb einer Antwort erkennen",
+      "loopWithinResponseHint": "Erkennt denselben Aufruf, der viele Male auf einmal erfolgt, oder eine wiederholte Passage. Die erste Schleife ist eine Warnung, die nächste stoppt den Run.",
       "mcpServers": "MCP-Server",
       "mcpServersDescription": "Externe Tools, die dieser Agent aufrufen darf, aus <servers>dem Katalog</servers>. Binden Sie einen Server an das Konto der Organisation, das für alle antwortet, oder an das eigene Konto jeder Person, das sie selbst verbindet. Die Verbindung eines Mitglieds wird nie direkt gebunden – ein Agent, den alle ausführen, kann nicht davon abhängen, wessen Credential dahintersteht.",
       "model": "Modell",
@@ -7796,6 +7818,8 @@
       "personFilter": "Nach Person filtern",
       "previousRun": "Vorheriger Run",
       "problemsOnly": "Probleme",
+      "partialOnly": "Teilantworten",
+      "wholeOnly": "Vollständig abgeschlossen",
       "providerColumn": "Provider",
       "queueCouldNotBeRead": "Die Freigabe-Warteschlange konnte nicht gelesen werden",
       "ratedDown": "Negativ bewertet",
@@ -11828,6 +11852,7 @@
         "run_failed": "Der Run wurde nicht erfolgreich beendet. Prüfen Sie die Aktivität, bevor Sie es erneut versuchen.",
         "run_budget": "Der Run hat an einem Ausgabenlimit angehalten. Prüfen Sie ihr Budget und die Aktivität.",
         "run_guardrail": "Eine Schutzregel hat den Run angehalten. Prüfen Sie die Aktivität und ihre Richtlinie.",
+        "run_partial": "Der Run endete mit einer Teilantwort: {reason, select, request_limit {er hat sein Schrittlimit erreicht} tool_calls_limit {er hat sein Limit für Tool-Aufrufe erreicht} goal_unmet {er hat sein Ziel nicht erreicht} unverified {seine Arbeit wurde nicht überprüft} other {Details stehen in der Aktivität}}.",
         "trigger_auto_stopped": "Nach {failures, plural, one {# erfolglosen Ausführung} other {# erfolglosen Ausführungen}} automatisch pausiert. Prüfen Sie die Aktivität und setzen Sie sie fort, wenn sie bereit ist.",
         "computer_start_failed": "Drei Startversuche auf ihrem Computer sind vor der Modellzulassung fehlgeschlagen. Prüfen Sie den Fehler, bevor Sie fortsetzen.",
         "review_sources": "Prüfen Sie die Quellen dieser Routine in ihren Einstellungen, bevor Sie sie erneut ausführen.",
@@ -14322,6 +14347,30 @@
       "example2": "Den vereinbarten Projektbericht ohne Befehle aktualisieren",
       "needs": "Aktueller Zugriff auf Projekt und Dateien. Befehle benötigen zusätzlich Sandbox und eine verfügbare Ausführungsumgebung.",
       "never": "Die Kontextwahl verschiebt keinen Chat, bindet keine Dateien in den Agentenarbeitsbereich ein und erlaubt keine Befehle. Zugriffsrechte und Genehmigungen gelten weiterhin."
+    },
+    "run_limits": {
+      "name": "Laufgrenzen",
+      "does": "Lässt den Agenten mit dem antworten, was er hat, wenn er sein Schrittlimit erreicht, sagt ihm, wie viele Schritte übrig sind, und kann begrenzen, wie oft er ein Werkzeug nutzt.",
+      "example1": "Ein Recherche-Agent, der innerhalb von 20 Schritten antworten muss, statt mit einem Fehler zu enden",
+      "example2": "Ein Werkzeug zum E-Mail-Versand, begrenzt auf 3 Aufrufe pro Lauf",
+      "needs": "Nichts Zusätzliches.",
+      "never": "Hebt nie das Schrittlimit an und verbirgt keine Antwort; ein Aufruf über der Grenze wird abgelehnt und der Agent erfährt es."
+    },
+    "require_verification": {
+      "name": "Verifikation verlangen",
+      "does": "Schickt einen Agenten, der Code in seiner Sandbox geändert hat, zum Testen zurück, bevor er enden darf, und markiert den Lauf als ungeprüft, wenn keine Prüfung bestanden wurde.",
+      "example1": "Ein Coding-Agent, der nach jeder Korrektur die Tests ausführen muss",
+      "example2": "Ein Wartungsagent, dessen Antwort erst nach bestandenem Build gilt",
+      "needs": "Die Sandbox-Fähigkeit auf einer Verbindung mit erlaubten Shell-Befehlen.",
+      "never": "Führt nie selbst Befehle aus und verbirgt keinen fehlgeschlagenen Lauf; Änderungen eines externen Coding-Harness sieht sie nicht."
+    },
+    "completion_check": {
+      "name": "Abschlussprüfung",
+      "does": "Prüft die Antwort eines unbeaufsichtigten Laufs gegen Ihre Kriterien, bevor er enden darf, und schickt den Agenten mit dem Fehlenden zurück.",
+      "example1": "Ein nächtlicher Berichtsagent, dessen Antwort jeden Kunden nennen und Summen in Euro angeben muss",
+      "example2": "Eine Erfassungsroutine, die nicht ohne Quelle für jede Aussage enden darf",
+      "needs": "Für die Prüfung ein Prüfmodell und dessen Denkaufwand. Gilt für API-, Zeitplan- und Workflow-Läufe, nicht im Chat.",
+      "never": "Blockiert nie einen Lauf: Kann das Prüfmodell nicht antworten, bleibt die Antwort wie sie ist und wird als ungeprüft markiert. Ein Prüfmodell mit geringem Aufwand lehnt richtige Antworten ab."
     }
   },
   "capabilityCategories": {
@@ -15025,6 +15074,48 @@
       "platform_tools": {
         "title": "AgenticOS-Werkzeuge",
         "description": "Stellt der externen Laufzeit vorbereitete Werkzeuge dieses privaten Gesprächs bereit. Berechtigungen, Freigaben und Budgets gelten weiterhin. Erfordert eine aktuelle Desktop-App."
+      }
+    },
+    "run_limits": {
+      "report_remaining": {
+        "title": "Dem Modell sagen, was übrig ist",
+        "description": "Bei jeder Anfrage dem Modell sagen, wie viele Schritte übrig sind, damit es plant und vor dem Limit antwortet"
+      },
+      "total_tool_calls": {
+        "title": "Höchstens Werkzeugaufrufe gesamt",
+        "description": "Die meisten Werkzeugaufrufe eines Laufs. Ein Aufruf darüber wird abgelehnt. Leer für kein Limit"
+      },
+      "per_tool": {
+        "title": "Höchstens Aufrufe pro Werkzeug",
+        "description": "Die meisten Aufrufe eines Werkzeugs pro Lauf, nach Werkzeug-ID - für ein teures Werkzeug oder eines, das etwas in der Welt ändert. Ein Aufruf darüber wird abgelehnt"
+      }
+    },
+    "require_verification": {
+      "max_attempts": {
+        "title": "Wie oft zurückschicken",
+        "description": "Wie oft ein Lauf zum Testen seiner Änderungen zurückgeschickt wird, bevor er enden darf"
+      }
+    },
+    "completion_check": {
+      "criteria": {
+        "title": "Abschlusskriterien",
+        "description": "Was jede fertige Antwort enthalten muss, etwa eine Summe mit Währung oder eine Quelle je Aussage. Das Prüfmodell liest auch die Anfrage selbst. Zum Veröffentlichen erforderlich, wenn die Prüfung an ist"
+      },
+      "refine_rounds": {
+        "title": "Überprüfungsrunden",
+        "description": "Wie oft der Agent seine Antwort prüft und überarbeitet, bevor er endet. 0 für keine"
+      },
+      "goal": {
+        "title": "Gegen die Kriterien prüfen",
+        "description": "Ein Prüfmodell prüft die Antwort gegen die Kriterien und schickt den Agenten mit dem Fehlenden zurück, bis sie besteht oder die Wiederholungen aufgebraucht sind"
+      },
+      "model_profile_id": {
+        "title": "Prüfmodell",
+        "description": "Das Modell, das die Antwort beurteilt. Zum Veröffentlichen erforderlich, wenn die Prüfung aktiv ist. Seine Aufrufe werden wie die des Agenten erfasst"
+      },
+      "effort": {
+        "title": "Prüfaufwand",
+        "description": "Wie intensiv das Prüfmodell nachdenkt. Zum Veröffentlichen erforderlich, wenn die Prüfung aktiv ist: Bei geringem Aufwand lehnt es richtige Antworten ab"
       }
     }
   },

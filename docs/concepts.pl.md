@@ -1,5 +1,5 @@
 ---
-source_sha: "54da4f204aeb"
+source_sha: "635845a5ed85"
 ---
 
 # Koncepcje { #concepts }
@@ -383,6 +383,19 @@ działającą platformę:
 | `loop_stopped`      | powtarzał te same wywołania narzędzi po ostrzeżeniu i został [zatrzymany](governance.md#step-limits)                                                          |
 | `cancelled`         | został zatrzymany: przyciskiem stop w kompozytorze, przez zerwany socket, przez delegację anulowaną z góry. Na każdej powierzchni, nie tylko na strumieniowej |
 | `awaiting_approval` | zaparkował na zatwierdzeniu i jest **wznawialny** — jego historia wiadomości jest zapisana, więc decyzja dotyczy rozmowy, do której należy                    |
+
+Run ze statusem `completed` może mimo to nieść **powód częściowości**: jego
+odpowiedź nie jest tym, o co prosiono. Powody, w kolejności pierwszeństwa:
+
+| Powód | Run ukończył się, ale |
+|---|---|
+| `request_limit` | osiągnął limit kroków i odpowiedział tym, co miał |
+| `tool_calls_limit` | osiągnął budżet wywołań narzędzi i odpowiedział tym, co miał |
+| `goal_unmet` | [kontrola ukończenia](reference/capabilities.md#completion-check) nigdy nie przyjęła odpowiedzi |
+| `unverified` | odpowiedź jest niesprawdzona: edycje nie zostały przetestowane albo sędzia nie mógł działać |
+
+Konsola pokazuje to jako plakietkę **Partial**. To oznaczenie ukończonego runa,
+nie osobny status.
 
 Run, który parkuje _wewnątrz delegacji_, zapisuje po jednym poziomie na agenta,
 każdy z własną rozmową, więc zatwierdzenie kontynuuje delegata, który się

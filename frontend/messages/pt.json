@@ -544,6 +544,23 @@
     "runFailed": "Falhou",
     "runGuardrailBlocked": "Bloqueado por guardrail",
     "runLoopStopped": "Interrompido: em loop",
+    "runPartial": "Parcial",
+    "partialReason": {
+      "request_limit": "Atingiu o limite de requisições e concluiu com o que tinha.",
+      "tool_calls_limit": "Atingiu o orçamento de chamadas de ferramentas e concluiu com o que tinha.",
+      "goal_unmet": "O objetivo não foi alcançado.",
+      "unverified": "Uma verificação obrigatória não foi executada."
+    },
+    "toolBudgets": {
+      "empty": "Nenhuma ferramenta tem limite próprio.",
+      "tool": "Ferramenta",
+      "choose": "Escolha uma ferramenta",
+      "calls": "Máximo de chamadas",
+      "callsFor": "Máximo de chamadas para {tool}",
+      "add": "Adicionar limite",
+      "remove": "Remover limite de {tool}",
+      "invalid": "Introduza um número inteiro igual ou superior a 1. O limite anterior continua em vigor."
+    },
     "runRunning": "Em execução",
     "runningThemOneAt": "Executá-los um de cada vez torna uma conversa mais fácil de acompanhar e mais fácil de aprovar.",
     "runs": "Execuções",
@@ -3345,6 +3362,7 @@
           "awaiting_approval": "Aguardando aprovação",
           "budget_exceeded": "Orçamento excedido",
           "completed": "Concluída",
+          "partial": "Resposta parcial",
           "failed": "Falhou",
           "other": "Em execução ou cancelada"
         },
@@ -3381,6 +3399,7 @@
           "title": "Nenhuma falha"
         },
         "failed": "falhou",
+        "partial": "resposta parcial",
         "open": "Abrir execuções",
         "title": "Falhas recentes",
         "unknownAgent": "Agente desconhecido",
@@ -3569,6 +3588,7 @@
         "fired": "disparada",
         "succeeded": "ok",
         "ratedDown": "avaliada negativamente",
+        "partial": "resposta parcial",
         "status": {
           "failed": "falhou",
           "budget_exceeded": "orçamento excedido",
@@ -7728,6 +7748,8 @@
       "loopGuardHint": "Uma execução que continua fazendo as mesmas chamadas é instruída a mudar de abordagem e, se persistir, é interrompida - com o motivo, antes que as etapas ou o orçamento se esgotem.",
       "loopRepeats": "Chamadas idênticas seguidas",
       "loopCycles": "Repetições de ciclo",
+      "loopWithinResponse": "Detectar também loops dentro de uma única resposta",
+      "loopWithinResponseHint": "Detecta a mesma chamada feita várias vezes ao mesmo tempo, ou uma passagem repetida. A primeira vez é um aviso; o próximo loop interrompe a execução.",
       "mcpServers": "Servidores MCP",
       "mcpServersDescription": "Ferramentas externas que este agente pode chamar, do <servers>catálogo</servers>. Vincule um servidor à conta da organização, que responde por todos, ou à conta de cada pessoa, que ela mesma conecta. A conexão de um membro nunca é vinculada diretamente - um agente que todos executam não pode depender de quem está por trás da credencial.",
       "model": "Modelo",
@@ -8412,6 +8434,8 @@
       "personFilter": "Filtrar por pessoa",
       "previousRun": "Execução anterior",
       "problemsOnly": "Problemas",
+      "partialOnly": "Respostas parciais",
+      "wholeOnly": "Concluídas por completo",
       "providerColumn": "Provedor",
       "queueCouldNotBeRead": "Não foi possível ler a fila de aprovações",
       "ratedDown": "Avaliada negativamente",
@@ -12020,6 +12044,7 @@
         "run_failed": "A execução não foi concluída com sucesso. Revise a Atividade antes de tentar novamente.",
         "run_budget": "A execução parou ao atingir um limite de gastos. Revise o orçamento dela e a Atividade.",
         "run_guardrail": "Uma barreira de proteção interrompeu a execução. Revise a Atividade e a política dela.",
+        "run_partial": "A execução terminou com uma resposta parcial: {reason, select, request_limit {atingiu o limite de etapas} tool_calls_limit {atingiu o limite de chamadas de ferramentas} goal_unmet {não cumpriu o objetivo} unverified {o trabalho não foi verificado} other {veja o motivo em Atividade}}.",
         "trigger_auto_stopped": "Pausada automaticamente após {failures, plural, one {# execução sem sucesso} other {# execuções sem sucesso}}. Revise a Atividade e retome quando estiver pronto.",
         "computer_start_failed": "Três tentativas de iniciar no computador dela falharam antes da admissão do modelo. Revise a falha antes de retomar.",
         "review_sources": "Revise as fontes desta rotina nas configurações dela antes de executá-la novamente.",
@@ -14514,6 +14539,30 @@
       "example2": "Atualize o relatório combinado sem executar comandos",
       "needs": "Acesso atual ao projeto e aos arquivos. Comandos precisam separadamente de Sandbox e de um ambiente disponível.",
       "never": "Selecionar contexto não move o chat, não monta arquivos na área do agente nem permite comandos. Permissões e aprovações continuam valendo."
+    },
+    "run_limits": {
+      "name": "Limites de execução",
+      "does": "Permite que o agente dê uma resposta com o que tem ao atingir o limite de etapas, informa quantas etapas restam e pode limitar a frequência de uso de uma ferramenta.",
+      "example1": "Um agente de pesquisa que deve responder em até 20 etapas em vez de parar com um erro",
+      "example2": "Uma ferramenta que envia e-mail, limitada a 3 chamadas por execução",
+      "needs": "Nada extra.",
+      "never": "Nunca aumenta o limite de etapas nem oculta uma resposta; uma chamada de ferramenta limitada é recusada e o agente é informado."
+    },
+    "require_verification": {
+      "name": "Exigir verificação",
+      "does": "Manda um agente que editou código em seu sandbox rodar os testes antes de poder terminar e registra a execução como não verificada quando nenhuma verificação passou.",
+      "example1": "Um agente de código que deve rodar a suíte de testes após cada correção",
+      "example2": "Um agente de manutenção cuja resposta só é confiável depois que o build passa",
+      "needs": "A capability Sandbox em uma conexão com comandos de shell permitidos.",
+      "never": "Nunca executa um comando por conta própria e nunca oculta uma execução com falha; edições feitas por um harness de código externo não são vistas."
+    },
+    "completion_check": {
+      "name": "Verificação de conclusão",
+      "does": "Confere a resposta de uma execução sem supervisão com os seus critérios antes que ela possa terminar e devolve ao agente o que falta.",
+      "example1": "Um agente de relatório noturno cuja resposta deve citar todos os clientes e informar totais em euros",
+      "example2": "Uma rotina de triagem que não pode terminar sem uma fonte para cada afirmação",
+      "needs": "Para a verificação, um modelo avaliador e o seu esforço de raciocínio. Usada em execuções por API, agendamento e workflow, não no chat.",
+      "never": "Nunca bloqueia uma execução: um avaliador que não consegue responder deixa a resposta como está, marcada como não verificada. Um avaliador com esforço baixo recusa respostas corretas."
     }
   },
   "capabilityCategories": {
@@ -15211,6 +15260,48 @@
       "platform_tools": {
         "title": "Encaminhar ferramentas da plataforma",
         "description": "Permite que este runtime nativo chame as ferramentas já admitidas nesta execução do AgenticOS. Permissões da plataforma, orçamentos, aprovações e a triagem de resultados continuam valendo. Exige o computador privado e aprovado do membro que inicia a tarefa."
+      }
+    },
+    "run_limits": {
+      "report_remaining": {
+        "title": "Informar ao modelo o que resta",
+        "description": "A cada requisição, informa ao modelo quantas etapas ainda tem, para que planeje o trabalho e responda antes do limite"
+      },
+      "total_tool_calls": {
+        "title": "Máximo de chamadas de ferramentas no total",
+        "description": "O máximo de chamadas de ferramentas que uma execução pode fazer. Uma chamada além disso é recusada. Deixe vazio para não ter limite"
+      },
+      "per_tool": {
+        "title": "Máximo de chamadas por ferramenta",
+        "description": "O máximo de chamadas que uma execução pode fazer a uma ferramenta, pelo id da ferramenta - para uma ferramenta cara ou que age sobre o mundo. Uma chamada além disso é recusada"
+      }
+    },
+    "require_verification": {
+      "max_attempts": {
+        "title": "Vezes que é devolvido",
+        "description": "Quantas vezes uma execução é devolvida para testar suas edições antes de poder terminar"
+      }
+    },
+    "completion_check": {
+      "criteria": {
+        "title": "Critérios de conclusão",
+        "description": "O que toda resposta final deve ter, como um total com a moeda ou uma fonte para cada afirmação. O avaliador também lê a própria requisição. Obrigatório para publicar quando a verificação está ativa"
+      },
+      "refine_rounds": {
+        "title": "Rodadas de revisão",
+        "description": "Quantas vezes o agente revisa e corrige sua resposta antes de terminar. 0 para nenhuma"
+      },
+      "goal": {
+        "title": "Verificar com base nos critérios",
+        "description": "Faz um modelo avaliador conferir a resposta com os critérios e devolver ao agente o que falta, até passar ou as tentativas acabarem"
+      },
+      "model_profile_id": {
+        "title": "Modelo avaliador",
+        "description": "O modelo que avalia a resposta. Obrigatório para publicar quando a verificação está ativa. Suas chamadas são medidas como as do próprio agente"
+      },
+      "effort": {
+        "title": "Esforço do avaliador",
+        "description": "Quanto o avaliador raciocina. Obrigatório para publicar quando a verificação está ativa: um avaliador com esforço baixo recusa respostas corretas"
       }
     },
     "visuals": {

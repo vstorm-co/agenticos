@@ -168,6 +168,7 @@ def _run_yielding(agent_run: AsyncMock) -> Iterator[tuple[dict[str, PreparedRun]
                 agent_id=agent_id,
                 agent_version_id=uuid.uuid4(),
                 conversation_id=conversation_id,
+                partial_reason=None,
             ),
             agent=MagicMock(),
             spec=MagicMock(),

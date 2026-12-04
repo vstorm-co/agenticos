@@ -547,6 +547,23 @@
     "runFailed": "Failed",
     "runGuardrailBlocked": "Blocked by guardrail",
     "runLoopStopped": "Stopped: looping",
+    "runPartial": "Partial",
+    "partialReason": {
+      "request_limit": "It reached its request limit and wrapped up with what it had.",
+      "tool_calls_limit": "It reached its tool-call budget and wrapped up with what it had.",
+      "goal_unmet": "Its goal was not reached.",
+      "unverified": "A required check did not run."
+    },
+    "toolBudgets": {
+      "empty": "No tool has its own limit.",
+      "tool": "Tool",
+      "choose": "Choose a tool",
+      "calls": "Most calls",
+      "callsFor": "Most calls for {tool}",
+      "add": "Add limit",
+      "remove": "Remove limit for {tool}",
+      "invalid": "Enter a whole number of at least 1. The previous limit still applies."
+    },
     "runRunning": "Running",
     "runningThemOneAt": "Running them one at a time makes a conversation easier to follow, and easier to approve.",
     "runs": "Runs",
@@ -3345,6 +3362,7 @@
           "awaiting_approval": "Awaiting approval",
           "budget_exceeded": "Budget exceeded",
           "completed": "Completed",
+          "partial": "Partial answer",
           "failed": "Failed",
           "other": "Running or cancelled"
         },
@@ -3381,6 +3399,7 @@
           "title": "No failures"
         },
         "failed": "failed",
+        "partial": "partial answer",
         "open": "Open runs",
         "title": "Recent failures",
         "unknownAgent": "Unknown agent",
@@ -3576,6 +3595,7 @@
         "fired": "fired",
         "succeeded": "ok",
         "ratedDown": "rated down",
+        "partial": "partial answer",
         "status": {
           "failed": "failed",
           "budget_exceeded": "over budget",
@@ -7844,6 +7864,8 @@
       "loopGuardHint": "A run that keeps making the same calls is told to change approach, and stopped if it goes on - with the reason, before the steps or the budget run out.",
       "loopRepeats": "Identical calls in a row",
       "loopCycles": "Cycle repeats",
+      "loopWithinResponse": "Also catch loops inside one response",
+      "loopWithinResponseHint": "Catches the same call made many times at once, or a repeated passage. The first one is a warning; the next loop stops the run.",
       "mcpServers": "MCP servers",
       "mcpServersDescription": "External tools this agent may call, from <servers>the catalog</servers>. Bind a server to the organization's account, which answers for everybody, or to each person's own account, which they connect themselves. A member's connection is never bound directly - an agent everyone runs cannot depend on whose credential is behind it.",
       "model": "Model",
@@ -8528,6 +8550,8 @@
       "personFilter": "Filter by person",
       "previousRun": "Previous run",
       "problemsOnly": "Problems",
+      "partialOnly": "Partial answers",
+      "wholeOnly": "Completed in full",
       "providerColumn": "Provider",
       "queueCouldNotBeRead": "The approvals queue could not be read",
       "ratedDown": "Rated down",
@@ -12136,6 +12160,7 @@
         "run_failed": "The run did not finish successfully. Review Activity before retrying.",
         "run_budget": "The run stopped on a spending limit. Review its budget and Activity.",
         "run_guardrail": "A guardrail stopped the run. Review Activity and its policy.",
+        "run_partial": "The run finished with a partial answer: {reason, select, request_limit {it reached its step limit} tool_calls_limit {it reached its tool-call limit} goal_unmet {it did not meet its goal} unverified {its work was not verified} other {see Activity for why}}.",
         "trigger_auto_stopped": "Paused automatically after {failures, plural, one {# unsuccessful execution} other {# unsuccessful executions}}. Review Activity and resume when ready.",
         "computer_start_failed": "Three attempts to start on its computer failed before model admission. Review the failure before resuming.",
         "review_sources": "Review this routine's sources in its settings before running it again.",
@@ -14630,6 +14655,30 @@
       "example2": "Update the agreed project report without running commands",
       "needs": "Current access to the project and its files. Command execution separately needs Sandbox and an available executor.",
       "never": "Selecting context does not move the chat, mount files into the agent workspace or grant command execution. Access and approvals still apply."
+    },
+    "run_limits": {
+      "name": "Run limits",
+      "does": "Lets the agent give an answer with what it has when it reaches its step limit, tells it how many steps are left, and can cap how often it uses a tool.",
+      "example1": "A research agent that must answer within 20 steps instead of stopping with an error",
+      "example2": "A tool that sends email, limited to 3 calls per run",
+      "needs": "Nothing extra.",
+      "never": "Never raises the step limit or hides an answer; a capped tool call is refused and the agent is told."
+    },
+    "require_verification": {
+      "name": "Require verification",
+      "does": "Sends an agent that edited code in its sandbox back to run the tests before it may end, and records the run as unverified when no check passed.",
+      "example1": "A coding agent that must run the test suite after every fix",
+      "example2": "A maintenance agent whose answer is only trusted once the build passes",
+      "needs": "The Sandbox capability on a connection with shell commands allowed.",
+      "never": "Never runs a command itself and never hides a failing run; edits an external coding harness makes are not seen."
+    },
+    "completion_check": {
+      "name": "Completion check",
+      "does": "Checks an unattended run's answer against your criteria before it may end, and sends the agent back with what is missing.",
+      "example1": "A nightly report agent whose answer must name every customer and quote totals in euros",
+      "example2": "An intake routine that must not finish without a source for each claim",
+      "needs": "For the check, a judge model and its reasoning effort. Used on API, schedule and workflow runs, not in chat.",
+      "never": "Never blocks a run: a judge that cannot answer leaves the answer as it is, marked unverified. A judge at low effort refuses correct answers."
     }
   },
   "capabilityCategories": {
@@ -15333,6 +15382,48 @@
       "platform_tools": {
         "title": "Forward platform tools",
         "description": "Allow this native runtime to call the tools already admitted to this AgenticOS run. Platform permissions, budgets, approvals and result screening still apply. Requires the initiating member's private approved computer."
+      }
+    },
+    "run_limits": {
+      "report_remaining": {
+        "title": "Tell the model what is left",
+        "description": "On every request, tell the model how many steps it has left, so it plans its work and answers before the limit"
+      },
+      "total_tool_calls": {
+        "title": "Most tool calls in total",
+        "description": "The most tool calls one run may make. A call past it is refused. Unset for no limit"
+      },
+      "per_tool": {
+        "title": "Most calls per tool",
+        "description": "The most calls one run may make to a tool, by the tool's id - for a costly tool or one that acts on the world. A call past it is refused"
+      }
+    },
+    "require_verification": {
+      "max_attempts": {
+        "title": "Times to send it back",
+        "description": "How many times one run is sent back to test its edits before it may end"
+      }
+    },
+    "completion_check": {
+      "criteria": {
+        "title": "Completion criteria",
+        "description": "What every finished answer must have, such as a total with its currency or a source for each claim. The judge also reads the request itself. Required to publish when the check is on"
+      },
+      "refine_rounds": {
+        "title": "Review rounds",
+        "description": "How many times the agent reviews and revises its answer before it ends. 0 for none"
+      },
+      "goal": {
+        "title": "Check against the criteria",
+        "description": "Have a judge model check the answer against the criteria, and send the agent back with what remains until it passes or the retries run out"
+      },
+      "model_profile_id": {
+        "title": "Judge model",
+        "description": "The model that judges the answer. Required to publish when the check is on. Its calls are metered like the agent's own"
+      },
+      "effort": {
+        "title": "Judge effort",
+        "description": "How hard the judge reasons. Required to publish when the check is on: a judge at low effort refuses correct answers"
       }
     }
   },

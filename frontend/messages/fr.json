@@ -547,6 +547,23 @@
     "runFailed": "Échec",
     "runGuardrailBlocked": "Bloqué par un garde-fou",
     "runLoopStopped": "Arrêté : boucle",
+    "runPartial": "Partiel",
+    "partialReason": {
+      "request_limit": "Il a atteint sa limite de requêtes et a conclu avec ce qu’il avait.",
+      "tool_calls_limit": "Il a atteint son budget d’appels d’outils et a conclu avec ce qu’il avait.",
+      "goal_unmet": "Son objectif n’a pas été atteint.",
+      "unverified": "Une vérification requise n’a pas été exécutée."
+    },
+    "toolBudgets": {
+      "empty": "Aucun outil n’a sa propre limite.",
+      "tool": "Outil",
+      "choose": "Choisir un outil",
+      "calls": "Nombre maximal d’appels",
+      "callsFor": "Nombre maximal d’appels pour {tool}",
+      "add": "Ajouter une limite",
+      "remove": "Supprimer la limite pour {tool}",
+      "invalid": "Saisissez un nombre entier supérieur ou égal à 1. La limite précédente reste applicable."
+    },
     "runRunning": "En cours",
     "runningThemOneAt": "Les exécuter un par un rend une conversation plus facile à suivre, et plus facile à approuver.",
     "runs": "Runs",
@@ -3296,6 +3313,7 @@
           "awaiting_approval": "En attente d’approbation",
           "budget_exceeded": "Budget dépassé",
           "completed": "Terminé",
+          "partial": "Réponse partielle",
           "failed": "Échec",
           "other": "En cours ou annulé"
         },
@@ -3332,6 +3350,7 @@
           "title": "Aucun échec"
         },
         "failed": "échec",
+        "partial": "réponse partielle",
         "open": "Ouvrir les runs",
         "title": "Échecs récents",
         "unknownAgent": "Agent inconnu",
@@ -3520,6 +3539,7 @@
         "fired": "déclenchée",
         "succeeded": "ok",
         "ratedDown": "mal notée",
+        "partial": "réponse partielle",
         "status": {
           "failed": "échec",
           "budget_exceeded": "hors budget",
@@ -7612,6 +7632,8 @@
       "loopGuardHint": "Un run qui répète les mêmes appels est invité à changer d’approche, puis arrêté s’il continue - avec la raison, avant que les étapes ou le budget soient épuisés.",
       "loopRepeats": "Appels identiques d’affilée",
       "loopCycles": "Répétitions de cycle",
+      "loopWithinResponse": "Détecter aussi les boucles au sein d’une même réponse",
+      "loopWithinResponseHint": "Détecte le même appel effectué de nombreuses fois à la fois, ou un passage répété. Le premier est un avertissement ; la boucle suivante arrête le run.",
       "mcpServers": "Serveurs MCP",
       "mcpServersDescription": "Outils externes que cet agent peut appeler, depuis <servers>le catalogue</servers>. Associez un serveur au compte de l’organisation, qui répond pour tout le monde, ou au compte propre de chaque personne, qu’elle connecte elle-même. La connexion d’un membre n’est jamais associée directement - un agent exécuté par tous ne peut pas dépendre de l’identifiant qui se trouve derrière.",
       "model": "Modèle",
@@ -8296,6 +8318,8 @@
       "personFilter": "Filtrer par personne",
       "previousRun": "Run précédent",
       "problemsOnly": "Problèmes",
+      "partialOnly": "Réponses partielles",
+      "wholeOnly": "Terminées en entier",
       "providerColumn": "Provider",
       "queueCouldNotBeRead": "La file d’approbations n’a pas pu être lue",
       "ratedDown": "Mal noté",
@@ -11783,6 +11807,7 @@
         "run_failed": "Le run ne s’est pas terminé avec succès. Consultez Activité avant de réessayer.",
         "run_budget": "Le run s’est arrêté sur une limite de dépense. Examinez son budget et Activité.",
         "run_guardrail": "Un garde-fou a arrêté le run. Consultez Activité et sa politique.",
+        "run_partial": "Le run s'est terminé avec une réponse partielle : {reason, select, request_limit {il a atteint sa limite d'étapes} tool_calls_limit {il a atteint sa limite d'appels d'outils} goal_unmet {il n'a pas atteint son objectif} unverified {son travail n'a pas été vérifié} other {voir Activité pour la raison}}.",
         "trigger_auto_stopped": "Mise en pause automatique après {failures, plural, one {# exécution échouée} other {# exécutions échouées}}. Consultez Activité et reprenez quand vous êtes prêt.",
         "computer_start_failed": "Trois tentatives de démarrage sur son ordinateur ont échoué avant l’admission du modèle. Examinez l’échec avant de reprendre.",
         "review_sources": "Examinez les sources de cette routine dans ses paramètres avant de la relancer.",
@@ -14269,6 +14294,30 @@
       "example2": "Mettre à jour le rapport convenu sans exécuter de commandes",
       "needs": "Un accès actuel au projet et à ses fichiers. Les commandes nécessitent séparément Sandbox et un environnement disponible.",
       "never": "Sélectionner un contexte ne déplace pas le chat, ne monte pas de fichiers dans l’espace de l’agent et n’autorise pas de commandes. Accès et approbations restent applicables."
+    },
+    "run_limits": {
+      "name": "Limites d’exécution",
+      "does": "Permet à l’agent de donner une réponse avec ce qu’il a quand il atteint sa limite d’étapes, lui indique combien d’étapes restent et peut plafonner la fréquence d’utilisation d’un outil.",
+      "example1": "Un agent de recherche qui doit répondre en 20 étapes au lieu de s’arrêter sur une erreur",
+      "example2": "Un outil qui envoie des e-mails, limité à 3 appels par run",
+      "needs": "Rien de plus.",
+      "never": "Ne relève jamais la limite d’étapes et ne masque jamais une réponse ; un appel d’outil plafonné est refusé et l’agent en est informé."
+    },
+    "require_verification": {
+      "name": "Exiger une vérification",
+      "does": "Renvoie un agent qui a modifié du code dans son sandbox lancer les tests avant de pouvoir terminer, et enregistre le run comme non vérifié quand aucune vérification n’a réussi.",
+      "example1": "Un agent de code qui doit lancer la suite de tests après chaque correction",
+      "example2": "Un agent de maintenance dont la réponse n’est fiable qu’une fois le build réussi",
+      "needs": "La capability Sandbox sur une connexion où les commandes shell sont autorisées.",
+      "never": "Ne lance jamais de commande lui-même et ne masque jamais un run en échec ; les modifications d’un harness de code externe ne sont pas vues."
+    },
+    "completion_check": {
+      "name": "Contrôle d’achèvement",
+      "does": "Vérifie la réponse d’un run sans surveillance par rapport à vos critères avant qu’il puisse terminer, et renvoie l’agent avec ce qui manque.",
+      "example1": "Un agent de rapport nocturne dont la réponse doit nommer chaque client et citer les totaux en euros",
+      "example2": "Une routine d’admission qui ne doit pas se terminer sans source pour chaque affirmation",
+      "needs": "Pour le contrôle, un modèle juge et son effort de raisonnement. Utilisé pour les runs par API, planifiés et de workflow, pas dans le chat.",
+      "never": "Ne bloque jamais un run : un juge qui ne peut pas répondre laisse la réponse telle quelle, marquée comme non vérifiée. Un juge à faible effort refuse des réponses correctes."
     }
   },
   "capabilityCategories": {
@@ -14942,6 +14991,48 @@
       "preview_screenshot": {
         "title": "Afficher l’image d’un visuel au modèle",
         "description": "Renvoie une capture d’écran lorsque l’agent prévisualise un visuel. Désactivez cette option pour un modèle qui ne lit pas les images ; le diagnostic de rendu reste disponible."
+      }
+    },
+    "run_limits": {
+      "report_remaining": {
+        "title": "Indiquer au modèle ce qui reste",
+        "description": "À chaque requête, indique au modèle combien d’étapes il lui reste, pour qu’il planifie son travail et réponde avant la limite"
+      },
+      "total_tool_calls": {
+        "title": "Nombre maximal d’appels d’outils au total",
+        "description": "Le nombre maximal d’appels d’outils qu’un run peut effectuer. Un appel au-delà est refusé. Laisser vide pour aucune limite"
+      },
+      "per_tool": {
+        "title": "Nombre maximal d’appels par outil",
+        "description": "Le nombre maximal d’appels qu’un run peut faire à un outil, selon l’identifiant de l’outil - pour un outil coûteux ou qui agit sur le monde. Un appel au-delà est refusé"
+      }
+    },
+    "require_verification": {
+      "max_attempts": {
+        "title": "Nombre de renvois",
+        "description": "Combien de fois un run est renvoyé tester ses modifications avant de pouvoir terminer"
+      }
+    },
+    "completion_check": {
+      "criteria": {
+        "title": "Critères d’achèvement",
+        "description": "Ce que toute réponse finale doit contenir, comme un total avec sa devise ou une source pour chaque affirmation. Le juge lit aussi la demande elle-même. Requis pour publier lorsque la vérification est activée"
+      },
+      "refine_rounds": {
+        "title": "Tours de relecture",
+        "description": "Combien de fois l’agent relit et révise sa réponse avant de terminer. 0 pour aucun"
+      },
+      "goal": {
+        "title": "Vérifier par rapport aux critères",
+        "description": "Faire vérifier la réponse par un modèle juge par rapport aux critères, et renvoyer l’agent avec ce qui reste jusqu’à ce qu’elle passe ou que les tentatives soient épuisées"
+      },
+      "model_profile_id": {
+        "title": "Modèle juge",
+        "description": "Le modèle qui juge la réponse. Requis pour publier quand le contrôle est activé. Ses appels sont mesurés comme ceux de l’agent"
+      },
+      "effort": {
+        "title": "Effort du juge",
+        "description": "Le degré de raisonnement du juge. Requis pour publier quand le contrôle est activé : un juge à faible effort refuse des réponses correctes"
       }
     }
   },
