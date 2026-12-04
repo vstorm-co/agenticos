@@ -24,6 +24,7 @@ function mount(props: Partial<Parameters<typeof ConversationFilters>[0]> = {}) {
   const onSortChange = vi.fn();
   const onHideApiChange = vi.fn();
   const onViewChange = vi.fn();
+  const onGroupedChange = vi.fn();
   render(
     <ConversationFilters
       view="active"
@@ -34,10 +35,12 @@ function mount(props: Partial<Parameters<typeof ConversationFilters>[0]> = {}) {
       onSortChange={onSortChange}
       hideApi={false}
       onHideApiChange={onHideApiChange}
+      grouped
+      onGroupedChange={onGroupedChange}
       {...props}
     />,
   );
-  return { onAgentChange, onSortChange, onHideApiChange, onViewChange };
+  return { onAgentChange, onSortChange, onHideApiChange, onViewChange, onGroupedChange };
 }
 
 /** Everything but the search sits behind one button. */
@@ -198,4 +201,13 @@ it("moves between active and archived with one keyboard radio-group stop", async
   await userEvent.keyboard("{ArrowRight}");
   expect(onViewChange).toHaveBeenCalledWith("archived");
   expect(screen.getByRole("radio", { name: "Archived" })).toHaveFocus();
+});
+
+describe("the list's layout", () => {
+  it("switches between project bands and one recency list from the same popover", async () => {
+    const { onGroupedChange } = mount();
+    await openFilters();
+    await userEvent.click(screen.getByRole("switch", { name: "Group chats by project" }));
+    expect(onGroupedChange).toHaveBeenCalledWith(false);
+  });
 });

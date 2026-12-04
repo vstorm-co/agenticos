@@ -125,6 +125,22 @@ function lookAtThePage() {
 
 const chat = () => screen.getByTestId("chat");
 
+/** The window's ⋯ menu, opened as a press opens it. */
+function openMore() {
+  fireEvent.pointerDown(screen.getByRole("button", { name: "More" }), {
+    button: 0,
+    ctrlKey: false,
+  });
+}
+
+/** A browser with screen capture, which phone browsers lack. */
+function withScreenCapture() {
+  Object.defineProperty(navigator, "mediaDevices", {
+    configurable: true,
+    value: { getDisplayMedia: vi.fn() },
+  });
+}
+
 beforeEach(() => {
   vi.useFakeTimers();
   state.assistant = assistant();
@@ -154,6 +170,7 @@ beforeEach(() => {
 
 afterEach(() => {
   delete window.__AGENTICOS_SHELL__;
+  Reflect.deleteProperty(navigator, "mediaDevices");
   vi.useRealTimers();
   vi.restoreAllMocks();
   localStorage.clear();
@@ -405,13 +422,10 @@ describe("the Architect widget", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Conversations" }));
     expect(screen.getByText("No conversations yet.")).toBeInTheDocument();
-    // The list's own button, then the header's.
-    fireEvent.click(screen.getAllByRole("button", { name: "New conversation" })[1]!);
+    // One New conversation, in the window's header, also over the list.
+    fireEvent.click(screen.getByRole("button", { name: "New conversation" }));
     expect(state.startNewChat).toHaveBeenCalledTimes(1);
     expect(screen.queryByText("No conversations yet.")).toBeNull();
-
-    fireEvent.click(screen.getByRole("button", { name: "New conversation" }));
-    expect(state.startNewChat).toHaveBeenCalledTimes(2);
   });
 
   it("goes back to the conversation last open after a page load, until a new one is started", () => {
@@ -678,14 +692,17 @@ describe("the Architect widget", () => {
     const file = new File(["png"], "shot.png", { type: "image/png" });
     let hiddenWhileTaken = false;
     state.capture.mockImplementation(async () => {
-      hiddenWhileTaken = screen.getByRole("dialog").classList.contains("hidden");
+      // The menu still hides the rest of the page from the accessibility tree here.
+      hiddenWhileTaken = screen.getByRole("dialog", { hidden: true }).classList.contains("hidden");
       return file;
     });
+    withScreenCapture();
     render(<AssistantWidget />);
     fireEvent.click(screen.getByRole("button", { name: "Open Architect" }));
 
+    openMore();
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Show it this page" }));
+      fireEvent.click(screen.getByRole("menuitem", { name: "Show it this page" }));
     });
 
     expect(hiddenWhileTaken).toBe(true);
@@ -694,20 +711,34 @@ describe("the Architect widget", () => {
   });
 
   it("sends nothing when the person declines to share the page, and says so when it breaks", async () => {
+    withScreenCapture();
     render(<AssistantWidget />);
     fireEvent.click(screen.getByRole("button", { name: "Open Architect" }));
 
     state.capture.mockResolvedValueOnce(null);
+    openMore();
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Show it this page" }));
+      fireEvent.click(screen.getByRole("menuitem", { name: "Show it this page" }));
     });
     expect(chat()).toHaveAttribute("data-files", "0");
 
     state.capture.mockRejectedValueOnce(new Error("no"));
+    openMore();
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Show it this page" }));
+      fireEvent.click(screen.getByRole("menuitem", { name: "Show it this page" }));
     });
     expect(toast.error).toHaveBeenCalled();
+  });
+
+  it("offers no screenshot where the browser cannot capture the screen, as on a phone", () => {
+    Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: undefined });
+    render(<AssistantWidget />);
+    fireEvent.click(screen.getByRole("button", { name: "Open Architect" }));
+
+    openMore();
+
+    expect(screen.getByRole("menuitem", { name: "Turn tips off" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Show it this page" })).toBeNull();
   });
 
   it("keeps its presses from reaching an open dialog, which would close on them", () => {
@@ -751,20 +782,22 @@ describe("the Architect widget", () => {
     render(<AssistantWidget />);
     fireEvent.click(screen.getByRole("button", { name: "Open Architect" }));
 
-    fireEvent.click(screen.getByRole("button", { name: "Turn tips off" }));
-    expect(screen.getByRole("button", { name: "Turn tips back on" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    // Said, so the bell is not a button that seems to do nothing.
+    openMore();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Turn tips off" }));
+    openMore();
+    expect(screen.getByRole("menuitem", { name: "Turn tips back on" })).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    // Said, so the menu item is not one that seems to do nothing.
     expect(toast).toHaveBeenCalledWith(expect.stringMatching(/Tips are off/));
     fireEvent.click(screen.getByRole("button", { name: "Close", expanded: true }));
     lookAtThePage();
     expect(screen.queryByText(/Want a new agent/)).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Open Architect" }));
-    fireEvent.click(screen.getByRole("button", { name: "Turn tips back on" }));
-    expect(screen.getByRole("button", { name: "Turn tips off" })).toBeInTheDocument();
+    openMore();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Turn tips back on" }));
+    openMore();
+    expect(screen.getByRole("menuitem", { name: "Turn tips off" })).toBeInTheDocument();
   });
 
   it("steps its button aside while the window is open, which takes its corner", () => {

@@ -235,7 +235,9 @@ export function WorkFold({
             <div
               data-chat-work-steps
               data-work-timeline
-              className="before:bg-border relative min-h-0 space-y-1.5 overflow-y-auto overscroll-contain px-4 pb-[calc(1rem+var(--safe-bottom,0px))] pl-9 before:absolute before:top-3 before:bottom-6 before:left-[1.4rem] before:w-px"
+              // The steps draw their own rail between their icons; a second line
+              // down the sheet's edge read as a border around nothing.
+              className="relative min-h-0 space-y-1.5 overflow-y-auto overscroll-contain px-4 pb-[calc(1rem+var(--safe-bottom,0px))]"
             >
               {children}
             </div>

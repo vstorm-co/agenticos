@@ -550,7 +550,10 @@ export const MessageItem = memo(function MessageItem({
                 })}
                 {!isUser && footerUsage && (
                   <>
-                    <span aria-hidden>·</span>
+                    {/* Gone with the figure when the cost has nothing to say. */}
+                    <span aria-hidden className="last:hidden">
+                      ·
+                    </span>
                     <RoundedCost usage={footerUsage} />
                   </>
                 )}

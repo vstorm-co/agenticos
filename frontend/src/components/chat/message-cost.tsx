@@ -78,6 +78,9 @@ export function RoundedCost({ usage }: MessageCostProps) {
   const locale = useLocale();
   if (!visible || usage.cost_usd == null) return null;
   const exact = money.amount(usage.cost_usd);
+  // A partial figure of nothing - a model with no price, a local one - says only
+  // that the cost is unknown, and "≥ $0.00" under the answer says it as a number.
+  if (usage.cost_is_partial && exact === 0) return null;
   const precise = money.format(usage.cost_usd, locale, 4);
   const rounded =
     exact !== null && exact > 0 && exact < CENT

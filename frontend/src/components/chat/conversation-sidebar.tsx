@@ -67,8 +67,6 @@ import {
   ChevronDown,
   ChevronRight,
   GitBranch,
-  List,
-  Folders,
   LogOut,
   Users,
   Loader2,
@@ -423,7 +421,7 @@ function ConversationItem({
             className={cn(
               // Reserve the action slot so revealing it never reflows the title,
               // and stack it over the row's own button.
-              "relative h-7 w-7 shrink-0 p-0 opacity-0 transition-opacity duration-[var(--duration-fast)]",
+              "text-muted-foreground hover:text-foreground relative h-7 w-7 shrink-0 p-0 opacity-0 transition-opacity duration-[var(--duration-fast)]",
               "touch:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100",
               "data-[state=open]:opacity-100",
             )}
@@ -1083,6 +1081,7 @@ interface ConversationSidebarProps {
 
 export function ConversationSidebar({ className }: ConversationSidebarProps) {
   const ts = useTranslations("chat.sidebar");
+  const tc = useTranslations("common");
   const automatic = useResponsiveChatShell()?.collapseConversations ?? false;
   const userId = useAuthStore((state) => state.user?.id);
   const grouped = useChatListPreferencesStore((state) =>
@@ -1262,21 +1261,25 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
       onHideApiChange={changeHideApi}
       view={view}
       onViewChange={changeView}
+      grouped={grouped}
+      onGroupedChange={userId ? (next) => setGrouped(userId, next) : undefined}
       compact
       beside={beside}
     />
   );
+  // Only a failure is said: the shared threads join the list when they arrive,
+  // and a line saying they were on their way sat over every first load.
   const sharedNotice = sharedState.failed ? (
-    <div role="alert" className="text-muted-foreground space-y-1 px-4 py-2 text-xs">
-      <p>{ts("sharedFailed")}</p>
-      <Button variant="ghost" size="sm" onClick={sharedState.retry}>
-        {ts("retryShared")}
-      </Button>
-    </div>
-  ) : sharedState.isLoading ? (
-    <p role="status" className="text-muted-foreground flex items-center gap-2 px-4 py-2 text-xs">
-      <Loader2 className="size-3 animate-spin motion-reduce:animate-none" aria-hidden />
-      {ts("sharedLoading")}
+    <p role="alert" className="text-muted-foreground px-4 py-2 text-xs">
+      {ts("sharedFailed")}{" "}
+      <button
+        type="button"
+        onClick={sharedState.retry}
+        aria-label={ts("retryShared")}
+        className="text-foreground underline-offset-2 hover:underline"
+      >
+        {tc("retry")}
+      </button>
     </p>
   ) : null;
   const toolbar = (afterNewChat?: () => void, column = false) => (
@@ -1291,19 +1294,6 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
         <Search />
       </IconButton>
       {filters(column)}
-      <IconButton
-        size="icon"
-        aria-label={grouped ? ts("flatView") : ts("groupedView")}
-        title={grouped ? ts("flatView") : ts("groupedView")}
-        aria-pressed={!grouped}
-        disabled={!userId}
-        onClick={() => {
-          if (userId) setGrouped(userId, !grouped);
-        }}
-        className={HEADER_ICON}
-      >
-        {grouped ? <List /> : <Folders />}
-      </IconButton>
       {column && sharedState.failed && (
         <IconButton
           size="icon"

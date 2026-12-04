@@ -96,6 +96,13 @@ describe("RoundedCost", () => {
   });
 });
 
+it("leaves out a partial cost of nothing, which says only that the price is unknown", () => {
+  const { container } = render(
+    <RoundedCost usage={usage({ cost_usd: "0", cost_is_partial: true })} />,
+  );
+  expect(container).toBeEmptyDOMElement();
+});
+
 describe("RoundedCost and the cache", () => {
   it("carries the cache split in its title too", () => {
     render(<RoundedCost usage={usage({ cache_read_tokens: 500, cache_write_tokens: 0 })} />);

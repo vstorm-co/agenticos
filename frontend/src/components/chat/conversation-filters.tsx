@@ -60,6 +60,10 @@ interface ConversationFiltersProps {
   /** The active threads or the archive. */
   view: "active" | "archived";
   onViewChange: (view: "active" | "archived") => void;
+  /** Favourites, unread and projects as bands, or one list by recency. */
+  grouped: boolean;
+  /** Absent while there is nobody signed in to keep the choice for. */
+  onGroupedChange?: (grouped: boolean) => void;
   /** Open beside the button rather than under it - from the collapsed rail. */
   beside?: boolean;
   /** Icon trigger in a toolbar, independently of where its panel opens. */
@@ -95,6 +99,8 @@ export function ConversationFilters({
   onHideApiChange,
   view,
   onViewChange,
+  grouped,
+  onGroupedChange,
   beside = false,
   compact = false,
 }: ConversationFiltersProps) {
@@ -102,7 +108,8 @@ export function ConversationFilters({
   const iconOnly = compact || beside;
   const t = useTranslations("chat.sidebar");
   const { agents } = useAgents({ includeArchived: true });
-  const narrowed = agentId !== null || !hideApi || sort !== DEFAULT_SORT || view === "archived";
+  const narrowed =
+    agentId !== null || !hideApi || sort !== DEFAULT_SORT || view === "archived" || !grouped;
 
   return (
     <Popover>
@@ -215,12 +222,25 @@ export function ConversationFilters({
             </SelectContent>
           </Select>
         </div>
-        {/* A script's threads beside a person's: shown, labelled, and one
+        <div className="space-y-3 border-t pt-3 text-[13px]">
+          {/* How the list is laid out, beside what narrows it: a header icon of
+              its own made five controls over one column of titles. */}
+          <label className="flex items-center justify-between gap-4">
+            {t("groupedView")}
+            <Switch
+              checked={grouped}
+              disabled={onGroupedChange === undefined}
+              onCheckedChange={(next) => onGroupedChange?.(next)}
+              aria-label={t("groupedView")}
+            />
+          </label>
+          {/* A script's threads beside a person's: shown, labelled, and one
               switch from out of the way (#2122). */}
-        <label className="flex items-center justify-between gap-4 border-t pt-3 text-[13px]">
-          {t("apiFilterLabel")}
-          <Switch checked={hideApi} onCheckedChange={onHideApiChange} aria-label={t("hideApi")} />
-        </label>
+          <label className="flex items-center justify-between gap-4">
+            {t("apiFilterLabel")}
+            <Switch checked={hideApi} onCheckedChange={onHideApiChange} aria-label={t("hideApi")} />
+          </label>
+        </div>
       </PopoverContent>
     </Popover>
   );

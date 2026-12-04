@@ -1476,9 +1476,9 @@ describe("a user-scoped flat recent list", () => {
       { ...conversation("middle", "Middle chat"), updated_at: "2026-07-02T12:00:00Z" },
     ]);
     const mounted = mount();
-    await userEvent.click(
-      within(list()).getByRole("button", { name: "Most recent first (flat list)" }),
-    );
+    await userEvent.click(within(list()).getByRole("button", { name: "Filter and sort" }));
+    expect(screen.getByRole("switch", { name: "Group chats by project" })).toBeChecked();
+    await userEvent.click(screen.getByRole("switch", { name: "Group chats by project" }));
     await waitFor(() =>
       expect(
         listRequests().some(
@@ -1493,17 +1493,12 @@ describe("a user-scoped flat recent list", () => {
     );
     expect(order).toEqual(["Recent project", "Middle chat", "Old starred"]);
     expect(within(list()).queryByText("Favourites")).not.toBeInTheDocument();
-    expect(within(list()).getByRole("button", { name: "Group chats by project" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(screen.getByRole("switch", { name: "Group chats by project" })).not.toBeChecked();
     mounted.unmount();
     mount();
-    expect(within(list()).getByRole("button", { name: "Group chats by project" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    await userEvent.click(within(list()).getByRole("button", { name: "Group chats by project" }));
+    await userEvent.click(within(list()).getByRole("button", { name: "Filter and sort" }));
+    expect(screen.getByRole("switch", { name: "Group chats by project" })).not.toBeChecked();
+    await userEvent.click(screen.getByRole("switch", { name: "Group chats by project" }));
     expect(useChatListPreferencesStore.getState().groupedByUser.reader).toBe(true);
   });
 });
