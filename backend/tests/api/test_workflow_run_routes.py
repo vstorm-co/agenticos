@@ -541,9 +541,10 @@ class TestStartWithFilesRoute:
         [
             ("not json", ["contract"]),
             ('{"mode": "real"}', ["contract"]),
-            (f'{{"workflow_id": "{uuid.uuid4()}"}}', ["contract", "annexes"]),
-            (f'{{"workflow_id": "{uuid.uuid4()}"}}', ["Not A Field"]),
+            ('{"workflow_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7"}', ["contract", "annexes"]),
+            ('{"workflow_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7"}', ["Not A Field"]),
         ],
+        ids=["not-json", "no-workflow", "more-fields-than-files", "a-field-name-it-refuses"],
     )
     async def test_a_start_that_does_not_parse_or_match_its_files_is_refused(
         self, owner_client: OpenClient, start: str, fields: list[str]

@@ -25,6 +25,7 @@ from app.db.models.workflow_run import (
     WorkflowRunTrigger,
 )
 from app.repositories import workflow_run as workflow_run_repo
+from app.repositories.workflow_run import TaskWorkReader
 from app.schemas.workflow_run import WorkflowRunFilters
 from app.services.workflow_execution import WorkflowExecutionService
 from app.services.workflow_execution.exceptions import (
@@ -252,7 +253,10 @@ class TestRetryingARun:
                 await WorkflowExecutionService(db).retry(member, seeded.run.id)
             assert "cancelled" in refused.value.message
             runs, _total = await workflow_run_repo.list_runs(
-                db, organization_id=seeded.org.id, workflow_id=seeded.run.workflow_id
+                db,
+                organization_id=seeded.org.id,
+                workflow_id=seeded.run.workflow_id,
+                task_reader=TaskWorkReader(every=True),
             )
         assert [run.id for run in runs] == [seeded.run.id]
 

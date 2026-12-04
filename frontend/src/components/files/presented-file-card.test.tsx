@@ -10,6 +10,14 @@ import { listedEntry, parsePresentedFile, type PresentedFile } from "@/lib/prese
 import { PresentedFileCard } from "./presented-file-card";
 
 vi.mock("@/lib/api-client", () => ({ apiClient: { get: vi.fn(), raw: vi.fn() } }));
+// The viewer has its own tests; here only the card's opening and closing of it.
+vi.mock("./file-viewer", () => ({
+  FileViewer: ({ file, onClose }: { file: { name: string }; onClose: () => void }) => (
+    <div role="dialog" aria-label={file.name}>
+      <button onClick={onClose}>Close viewer</button>
+    </div>
+  ),
+}));
 
 const projectFile: PresentedFile = {
   origin: { kind: "project", project_id: "p-1" },
@@ -134,7 +142,7 @@ it("opens the file in the console's viewer, and closes it", async () => {
   vi.mocked(apiClient.raw).mockResolvedValue(new Response("x"));
   show();
   await userEvent.click(await screen.findByRole("button", { name: "Open" }));
-  expect(await screen.findByRole("dialog", { name: /proposal\.xlsx/ })).toBeInTheDocument();
-  await userEvent.keyboard("{Escape}");
+  expect(await screen.findByRole("dialog", { name: "proposal.xlsx" })).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Close viewer" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 });
