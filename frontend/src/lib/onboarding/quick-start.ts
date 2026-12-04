@@ -17,6 +17,52 @@ export function quickStepFrom(value: string | null): QuickStep | null {
   return QUICK_STEPS.find((step) => `quick.${step}` === value) ?? null;
 }
 
+const CARRIED_ANSWERS = "agenticos:quick-start-answers";
+
+/**
+ * Keep an answer for the page that loads next. Creating the company switches
+ * the organization, and a language reloads the page: the conversation loads
+ * again from nothing, and its loading view shows the answer as it was sent
+ * instead of a grey bar where it stood. Kept for the tab only.
+ */
+export function carryQuickAnswer(step: QuickStep, answer: string): void {
+  try {
+    sessionStorage.setItem(
+      CARRIED_ANSWERS,
+      JSON.stringify({ ...carriedQuickAnswers(), [step]: answer }),
+    );
+  } catch {
+    // Storage refused: the loading view shows the bar instead, as before.
+  }
+}
+
+/** The carried answers as stored, or null where there is no storage (the server). */
+export function carriedQuickAnswersRaw(): string | null {
+  try {
+    return sessionStorage.getItem(CARRIED_ANSWERS);
+  } catch {
+    return null;
+  }
+}
+
+/** The answers carried across a reload, by step. */
+export function carriedQuickAnswers(
+  raw: string | null = carriedQuickAnswersRaw(),
+): Partial<Record<QuickStep, string>> {
+  try {
+    const parsed: unknown = JSON.parse(raw ?? "{}");
+    if (typeof parsed !== "object" || parsed === null) return {};
+    return Object.fromEntries(
+      Object.entries(parsed).filter(
+        (entry): entry is [QuickStep, string] =>
+          (QUICK_STEPS as readonly string[]).includes(entry[0]) && typeof entry[1] === "string",
+      ),
+    );
+  } catch {
+    return {};
+  }
+}
+
 export const QUICK_ROLES = ["use", "build", "administer"] as const;
 export type QuickRole = (typeof QUICK_ROLES)[number];
 

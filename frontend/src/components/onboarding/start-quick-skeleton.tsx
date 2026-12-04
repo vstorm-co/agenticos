@@ -1,14 +1,25 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { ArrowUpRight } from "lucide-react";
 import { BrandMark } from "@/components/branding/brand-mark";
 import { useBranding } from "@/components/branding/branding-provider";
 import { Skeleton } from "@/components/ui/skeleton";
 import { memberPlanFrom, memberStepFrom } from "@/lib/onboarding/member-start";
-import { QUICK_STEPS, quickStepFrom } from "@/lib/onboarding/quick-start";
-import { PersonTurn, ThinkingTurn } from "./start-quick-chat";
+import {
+  QUICK_STEPS,
+  carriedQuickAnswers,
+  carriedQuickAnswersRaw,
+  quickStepFrom,
+} from "@/lib/onboarding/quick-start";
+import { AnsweredTurn, PersonTurn, ThinkingTurn } from "./start-quick-chat";
+import { AskedQuestion } from "./start-quick-question";
 import styles from "./start-quick-setup.module.css";
+
+/** The carried answers change only before the page goes; nothing to listen to. */
+const subscribeToNothing = () => () => {};
 
 /** A member's questions when the address does not carry them: name, role, first task. */
 const MEMBER_SEGMENTS = 3;
@@ -37,6 +48,15 @@ export function StartQuickSkeleton({ conversation }: { conversation: "quick" | "
   const t = useTranslations("states");
   const { appName } = useBranding();
   const { total, index } = useShape(conversation);
+  const quick = useTranslations("start.quick");
+  const search = useSearchParams();
+  const quickStep =
+    conversation === "quick" ? (quickStepFrom(search.get("start-step")) ?? QUICK_STEPS[0]) : null;
+  // Storage only in the browser: the server's render, and the hydration that
+  // matches it, draw the answers' bars, and the browser then fills them in.
+  const carried = carriedQuickAnswers(
+    useSyncExternalStore(subscribeToNothing, carriedQuickAnswersRaw, () => null),
+  );
   return (
     <div
       role="status"
@@ -51,21 +71,58 @@ export function StartQuickSkeleton({ conversation }: { conversation: "quick" | "
           <span>{appName}</span>
         </div>
         <div className={styles.progress}>
-          <Skeleton className="h-3.5 w-24" />
+          {/* The owner's steps are known from the address, so the bar names
+              them as the conversation will; a member's plan is not. */}
+          {quickStep !== null ? (
+            <span className={styles.progressLabel}>
+              {quick(`steps.${quickStep}`)}
+              <span>
+                {index + 1}/{total}
+              </span>
+            </span>
+          ) : (
+            <Skeleton className="h-3.5 w-24" />
+          )}
           <span className={styles.segments}>
             {Array.from({ length: total }, (_, position) => (
-              <span key={position} data-state={position < index ? "done" : undefined} />
+              <span
+                key={position}
+                data-state={
+                  position < index
+                    ? "done"
+                    : position === index && quickStep !== null
+                      ? "current"
+                      : undefined
+                }
+              />
             ))}
           </span>
         </div>
-        <Skeleton className="h-3.5 w-24 justify-self-end" />
+        {quickStep !== null ? (
+          <span className={styles.openApp}>
+            <span>{quick("openApp")}</span>
+            <ArrowUpRight className="size-4" aria-hidden />
+          </span>
+        ) : (
+          <Skeleton className="h-3.5 w-24 justify-self-end" />
+        )}
       </div>
       <div className={styles.scroller} aria-hidden>
-        {index > 0 ? (
+        {index > 0 && conversation === "quick" ? (
           // Between two turns - after the company is created, after a language
-          // change - the conversation stands where it will resume: the last
-          // answer at the top and the agent typing under it, with nothing in
-          // the dock yet. The same turns, still, so the swap does not show.
+          // change - the conversation stands as it will resume, and as it
+          // stood before: the questions answered so far with their hints, the
+          // answers carried across the reload, and the agent typing under them.
+          // The same turns, still, so neither swap shows.
+          <div className={styles.thread} data-still>
+            {QUICK_STEPS.slice(0, index).map((step) => (
+              <AnsweredTurn key={step} answer={carried[step]} fresh={false}>
+                <AskedQuestion step={step} />
+              </AnsweredTurn>
+            ))}
+            <ThinkingTurn />
+          </div>
+        ) : index > 0 ? (
           <div className={styles.thread} data-still data-resumed>
             <PersonTurn answer={undefined} fresh={false} />
             <ThinkingTurn />

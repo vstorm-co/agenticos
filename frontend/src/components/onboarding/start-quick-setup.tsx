@@ -36,6 +36,7 @@ import {
   COMPANY_MAX,
   QUICK_ROLES,
   QUICK_STEPS,
+  carryQuickAnswer,
   quickStepFrom,
   roleFromNavigation,
   type QuickStep,
@@ -67,6 +68,7 @@ import {
   type SubscriptionProvider,
 } from "@/lib/subscription-accounts-api";
 import { StartTypedMessage } from "./start-typed-message";
+import { AskedQuestion } from "./start-quick-question";
 import styles from "./start-quick-setup.module.css";
 
 type AiWay = "subscription" | "key" | "local";
@@ -153,6 +155,7 @@ export function StartQuickSetup({ data, notice }: { data: Onboarding; notice?: R
       {step === "language" && (
         <LanguageStep
           onLeave={(answer) => {
+            carryQuickAnswer("language", answer);
             conversation.leave(answer);
             setUrlParam("start-step", "quick.role");
           }}
@@ -169,10 +172,9 @@ export function StartQuickSetup({ data, notice }: { data: Onboarding; notice?: R
 
 /** A question already answered, and the person's answer to it. */
 function Exchange({ step, fresh }: { step: QuickStep; fresh: boolean }) {
-  const t = useTranslations("start.quick");
   return (
     <AnsweredTurn answer={useAnswer(step)} fresh={fresh}>
-      <p>{t(`chat.${step}`)}</p>
+      <AskedQuestion step={step} />
     </AnsweredTurn>
   );
 }
@@ -248,6 +250,7 @@ function CompanyStep({ onSent, onDone }: { onSent: () => void; onDone: () => voi
       }}
       save={async (name) => {
         const org = await createOrg({ name }, { announce: false });
+        carryQuickAnswer("company", org.name);
         // The organization's own start loads after the switch and carries on
         // from the step in the address.
         setUrlParam("start-step", "quick.language");

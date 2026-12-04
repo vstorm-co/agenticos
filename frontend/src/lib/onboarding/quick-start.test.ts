@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  carriedQuickAnswers,
+  carryQuickAnswer,
   checkCompanyName,
   checkPersonName,
   COMPANY_MAX,
@@ -129,5 +131,17 @@ describe("roleFromNavigation", () => {
   it("reads using agents when the organization offers nothing more than that", () => {
     const narrow = ["dashboard", "chat", "inbox"];
     expect(roleFromNavigation(roleNavigation("use", narrow), narrow)).toBe("use");
+  });
+});
+
+describe("carried answers", () => {
+  it("keeps each answer for the next page, by step, and ignores anything else stored", () => {
+    sessionStorage.clear();
+    carryQuickAnswer("company", "Northwind");
+    carryQuickAnswer("language", "🇵🇱 Polski");
+    expect(carriedQuickAnswers()).toEqual({ company: "Northwind", language: "🇵🇱 Polski" });
+    expect(carriedQuickAnswers('{"company":"A","bogus":"B","role":3}')).toEqual({ company: "A" });
+    expect(carriedQuickAnswers("not json")).toEqual({});
+    sessionStorage.clear();
   });
 });

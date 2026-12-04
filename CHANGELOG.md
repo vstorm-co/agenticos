@@ -90,6 +90,7 @@ Two things are versioned separately from this file and worth knowing about:
 ### Fixed
 
 - Refreshing the setup conversation shows the question you were on at once, with its answers, instead of the agent thinking and typing it out again while the answers grow in under it.
+- After you name the company or pick another language, the setup conversation no longer jumps while it loads again: the loading view shows the questions with their hints, your answers and the step's name, exactly where the conversation stands before and after.
 - An agent with an uploaded picture no longer shows a generated face in another colour while the picture loads; its slot stays empty until the picture arrives, and the face appears only if the picture cannot be loaded.
 - Sign-in, sign-up, reset and directory sign-in forms always post, so submitting before the page has finished loading no longer puts the password in the address bar.
 - A failed sign-in redirect and a malformed email-change or magic link say what went wrong in a sentence, instead of showing a raw code such as `missing_code` or "Backend API error: 422".
