@@ -51,9 +51,11 @@ vi.mock("@/components/language-switcher", () => ({
 }));
 vi.mock("@/components/theme", () => ({ ThemeToggle: () => <button>the theme toggle</button> }));
 
-function renderShell(props: { collapsed?: boolean; onNavigate?: () => void } = {}) {
+function renderShell(
+  props: { collapsed?: boolean; onNavigate?: () => void; drawer?: boolean } = {},
+) {
   return render(
-    <SidebarShell collapsed={props.collapsed} onNavigate={props.onNavigate}>
+    <SidebarShell collapsed={props.collapsed} onNavigate={props.onNavigate} drawer={props.drawer}>
       <nav aria-label="Primary">the destinations</nav>
     </SidebarShell>,
   );
@@ -133,6 +135,11 @@ describe("SidebarShell", () => {
       expect(screen.queryByRole("button", { name: "the theme toggle" })).not.toBeInTheDocument();
       view.unmount();
     }
+  });
+
+  it("leaves the bell to the phone's top bar in the drawer", () => {
+    renderShell({ drawer: true });
+    expect(screen.queryByRole("button", { name: "the bell" })).not.toBeInTheDocument();
   });
 
   it("hands the account its compact shape on the rail", () => {

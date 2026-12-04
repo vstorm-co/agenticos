@@ -40,7 +40,7 @@ export function Sidebar() {
           <SidebarSearch />
           <SheetClose onClick={close} />
         </SheetHeader>
-        <SidebarShell onNavigate={close}>
+        <SidebarShell onNavigate={close} drawer>
           <SidebarNav onNavigate={close} />
         </SidebarShell>
       </SheetContent>

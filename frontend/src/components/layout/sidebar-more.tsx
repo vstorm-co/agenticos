@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { LayoutGrid } from "lucide-react";
+import { Ellipsis } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { useConsolePresentation } from "@/components/settings/console-experience-provider";
@@ -67,7 +67,7 @@ export function SidebarMore({
             collapsed ? "touch:min-w-10 w-9 justify-center" : "gap-2.5 px-2.5 text-left",
           )}
         >
-          <LayoutGrid className="h-[18px] w-[18px] shrink-0" strokeWidth={1.75} aria-hidden />
+          <Ellipsis className="h-[18px] w-[18px] shrink-0" strokeWidth={1.75} aria-hidden />
           {collapsed ? null : <span className="truncate">{label}</span>}
         </button>
       </DropdownMenuTrigger>

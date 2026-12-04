@@ -176,7 +176,12 @@ export function SidebarNav({
     <nav
       ref={nav}
       aria-label={t("primary")}
-      className={cn("flex flex-col gap-3 py-3", collapsed ? "items-center px-2" : "px-3")}
+      // On a touch screen a folded heading is already a 40px row; the gap on
+      // top of it spaced headings 54px apart against 42px links.
+      className={cn(
+        "touch:gap-0 flex flex-col gap-3 py-3",
+        collapsed ? "items-center px-2" : "px-3",
+      )}
     >
       {groups.map((group) => (
         <NavGroupBlock
