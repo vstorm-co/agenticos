@@ -128,20 +128,6 @@ vi.mock("./chat-model-picker", () => ({
   ),
 }));
 
-// The short list is tested on its own; here it only needs to lead to the library.
-vi.mock("./composer-model-list", () => ({
-  ComposerModelList: ({ onBrowse }: { onBrowse?: () => void }) => (
-    <>
-      <p>Model short list</p>
-      {onBrowse && (
-        <button type="button" onClick={onBrowse}>
-          Browse all models…
-        </button>
-      )}
-    </>
-  ),
-}));
-
 function open(props: Partial<Parameters<typeof ChatControls>[0]> = {}) {
   const handlers = { onModelProfileChange: vi.fn(), ...props };
   render(<ChatControls {...handlers} />);
@@ -530,10 +516,6 @@ describe("main chat composition", () => {
   afterEach(() => vi.unstubAllEnvs());
 
   const openModel = () => userEvent.click(screen.getByRole("button", { name: "Model" }));
-  const browse = async () => {
-    await openModel();
-    await userEvent.click(screen.getByRole("button", { name: "Browse all models…" }));
-  };
 
   it("names the active model and provider without repeating the saved profile label", async () => {
     state.publishedModel = {
@@ -639,14 +621,14 @@ describe("main chat composition", () => {
         <ComposerModel />
       </ChatLayout>,
     );
-    await browse();
+    await openModel();
     expect(screen.getByRole("button", { name: /pick a model/ })).toHaveAttribute(
       "data-presentation",
       "library",
     );
   });
 
-  it("offers only the short list to a member who may not add a model", async () => {
+  it("keeps model inspection reachable while the picker owns permission checks", async () => {
     vi.stubEnv("NODE_ENV", "development");
     state.mayDecide = false;
     render(
@@ -655,11 +637,13 @@ describe("main chat composition", () => {
       </ChatLayout>,
     );
     await openModel();
-    expect(screen.getByText("Model short list")).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Browse all models…" })).toBeNull();
+    expect(screen.getByRole("button", { name: /pick a model/ })).toHaveAttribute(
+      "data-presentation",
+      "library",
+    );
   });
 
-  it("keeps the library's dialog while the initial permissions load", async () => {
+  it("keeps the library's panel while the initial permissions load", async () => {
     state.permissionsLoading = true;
     state.mayDecide = false;
     const chat = (
@@ -668,9 +652,11 @@ describe("main chat composition", () => {
       </ChatLayout>
     );
     const { rerender } = render(chat);
-    await browse();
-    const library = screen.getByRole("dialog", { name: "All models" });
-    expect(library.querySelector('[aria-busy="true"]')).not.toBeNull();
+    await openModel();
+    const panel = screen.getByRole("dialog", { name: "Model" });
+    const size = "h-[min(29rem,var(--radix-popover-content-available-height,29rem))]";
+    expect(panel).toHaveClass(size);
+    expect(panel.querySelector('[aria-busy="true"]')).not.toBeNull();
     expect(screen.queryByRole("button", { name: /pick a model/ })).toBeNull();
 
     state.permissionsLoading = false;
@@ -680,7 +666,8 @@ describe("main chat composition", () => {
         <ComposerModel />
       </ChatLayout>,
     );
-    expect(screen.getByRole("dialog", { name: "All models" })).toBe(library);
+    expect(screen.getByRole("dialog", { name: "Model" })).toBe(panel);
+    expect(panel).toHaveClass(size);
     expect(screen.getByRole("button", { name: /pick a model/ })).toBeVisible();
   });
 
@@ -692,10 +679,10 @@ describe("main chat composition", () => {
         <ComposerModel onModelProfileChange={changed} />
       </ChatLayout>,
     );
-    await browse();
+    await openModel();
     await userEvent.click(screen.getByRole("button", { name: /pick a model/ }));
     expect(changed).toHaveBeenCalledWith("p-1");
-    expect(screen.queryByRole("dialog", { name: "All models" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Model" })).not.toBeInTheDocument();
   });
 
   it("keeps personal model connections separate from organization overrides", async () => {

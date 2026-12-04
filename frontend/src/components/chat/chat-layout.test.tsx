@@ -63,27 +63,6 @@ vi.mock("./chat-model-picker", () => ({
     </>
   ),
 }));
-vi.mock("./composer-model-list", () => ({
-  ComposerModelList: ({
-    onPick,
-    onBrowse,
-  }: {
-    onPick: (id: string | null) => void;
-    onBrowse?: () => void;
-  }) => (
-    <>
-      <p>Model short list</p>
-      <button type="button" onClick={() => onPick("other")}>
-        Pick fixture model
-      </button>
-      {onBrowse && (
-        <button type="button" onClick={onBrowse}>
-          Browse all models…
-        </button>
-      )}
-    </>
-  ),
-}));
 vi.mock("@/components/icons/model-icon", () => ({ ModelIcon: () => null }));
 vi.mock("./work-on", () => ({
   WorkOn: () => <p>Project workspace summary</p>,
@@ -107,40 +86,15 @@ beforeEach(() => {
 
 const openModel = () => userEvent.click(screen.getByRole("button", { name: "Model" }));
 
-const browse = async () => {
-  await openModel();
-  await userEvent.click(screen.getByRole("button", { name: "Browse all models…" }));
-};
-
-it("names the model and its provider on the button that opens its short list", async () => {
+it("names the model and its provider on the button that opens the library", async () => {
   render(<ComposerModel />);
   const button = screen.getByRole("button", { name: "Model" });
   expect(button).toHaveAccessibleDescription("gpt-test OpenAI");
   expect(button).toHaveAttribute("title", "gpt-test · OpenAI");
   await openModel();
-  const list = screen.getByRole("dialog", { name: "Model" });
-  expect(list).toHaveTextContent("Model short list");
-  // The library is a step further, not what the button opens on.
-  expect(list).not.toHaveTextContent("Model catalog");
+  expect(screen.getByRole("dialog", { name: "Model" })).toHaveTextContent("Model catalog");
   expect(button).not.toHaveAttribute("title");
   expect(state.subscriptions).toHaveBeenCalledWith({ enabled: false });
-});
-
-it("saves a model picked from the short list and closes it", async () => {
-  const onChange = vi.fn();
-  render(<ComposerModel onModelProfileChange={onChange} />);
-  await openModel();
-  await userEvent.click(screen.getByRole("button", { name: "Pick fixture model" }));
-  expect(state.update).toHaveBeenCalledWith({ modelProfileId: "other" });
-  expect(onChange).toHaveBeenCalledWith("other");
-  expect(screen.queryByRole("dialog", { name: "Model" })).not.toBeInTheDocument();
-});
-
-it("opens the whole library in a dialog of its own", async () => {
-  render(<ComposerModel />);
-  await browse();
-  expect(screen.queryByRole("dialog", { name: "Model" })).not.toBeInTheDocument();
-  expect(screen.getByRole("dialog", { name: "All models" })).toHaveTextContent("Model catalog");
 });
 
 it("restores the agent model, persists the cleared override and closes the panel", async () => {
@@ -149,7 +103,7 @@ it("restores the agent model, persists the cleared override and closes the panel
   await openModel();
   const restore = screen.getByRole("button", { name: "Back to the agent's own model" });
   expect(
-    restore.compareDocumentPosition(screen.getByText("Model short list")) &
+    restore.compareDocumentPosition(screen.getByText("Model catalog")) &
       Node.DOCUMENT_POSITION_FOLLOWING,
   ).toBeTruthy();
   expect(restore).toHaveAttribute("title", "Back to the agent's own model");
@@ -159,16 +113,15 @@ it("restores the agent model, persists the cleared override and closes the panel
   expect(screen.queryByRole("dialog", { name: "Model" })).not.toBeInTheDocument();
 });
 
-it("closes the library without changing the model, and keeps the search's Escape to itself", async () => {
+it("closes without changing the model, and keeps the search's Escape to itself", async () => {
   render(<ComposerModel />);
-  await browse();
+  await openModel();
   screen.getByRole("textbox", { name: "Fixture model search" }).focus();
   await userEvent.keyboard("{Escape}");
   expect(screen.getByText("Model catalog")).toBeVisible();
   await userEvent.click(screen.getByRole("button", { name: "Close" }));
   expect(screen.queryByText("Model catalog")).not.toBeInTheDocument();
   expect(state.update).not.toHaveBeenCalled();
-  expect(screen.getByRole("button", { name: "Model" })).toHaveFocus();
 });
 
 it.each(["no override", "no agent model"])(

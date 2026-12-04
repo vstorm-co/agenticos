@@ -1614,9 +1614,7 @@
           "new_conversation_required": "Starte nach Aktivierung der Mounts eine neue Unterhaltung. Diese ältere Unterhaltung und ihre privaten Dateien bleiben erhalten.",
           "unavailable": "Die Bereitschaft konnte nicht geprüft werden. Chat und autorisierte Projektdateiwerkzeuge bleiben verfügbar."
         }
-      },
-      "browseModels": "Alle Modelle durchsuchen…",
-      "allModels": "Alle Modelle"
+      }
     },
     "conversationArchived": "Diese Unterhaltung ist archiviert",
     "conversationDeleted": "Unterhaltung gelöscht",

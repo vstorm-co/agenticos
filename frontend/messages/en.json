@@ -1618,9 +1618,7 @@
           "new_conversation_required": "Start a new conversation after mounts are enabled. This older conversation and its private files are preserved.",
           "unavailable": "Readiness could not be checked. You can still chat and use authorized project file tools."
         }
-      },
-      "browseModels": "Browse all models…",
-      "allModels": "All models"
+      }
     },
     "conversationArchived": "This conversation is archived",
     "conversationDeleted": "Conversation deleted",

@@ -1618,9 +1618,7 @@
           "new_conversation_required": "Inicie uma nova conversa após ativar as montagens. Esta conversa anterior e os seus ficheiros privados são preservados.",
           "unavailable": "Não foi possível verificar a disponibilidade. Pode continuar a conversar e usar ferramentas de ficheiros do projeto autorizadas."
         }
-      },
-      "browseModels": "Ver todos os modelos…",
-      "allModels": "Todos os modelos"
+      }
     },
     "conversationArchived": "Esta conversa está arquivada",
     "conversationDeleted": "Conversa excluída",

@@ -1591,9 +1591,7 @@
           "new_conversation_required": "Hãy bắt đầu cuộc trò chuyện mới sau khi bật các điểm gắn. Cuộc trò chuyện cũ này và các tệp riêng được giữ nguyên.",
           "unavailable": "Không thể kiểm tra mức độ sẵn sàng. Bạn vẫn có thể trò chuyện và sử dụng các công cụ tệp dự án được cấp quyền."
         }
-      },
-      "browseModels": "Xem tất cả mô hình…",
-      "allModels": "Tất cả mô hình"
+      }
     },
     "conversationArchived": "Hội thoại này đã được lưu trữ",
     "conversationDeleted": "Đã xoá hội thoại",
