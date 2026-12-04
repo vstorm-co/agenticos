@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Changed
+
+- Otari models now run on Pydantic AI's built-in Otari provider instead of the separate `pydantic-ai-otari` package. Selectors that identify the model family keep that family’s profile. Bare routing aliases and selectors that identify only a multi-vendor host use Chat Completions defaults. Check advanced settings such as reasoning effort on those profiles after upgrading.
+
 ## [1.107.0] - 2026-12-04
 
 ### Added

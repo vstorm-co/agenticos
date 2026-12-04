@@ -58,7 +58,7 @@ dependencies = [
     # whatever is current, which is fine as long as the lock resolves to at least
     # as new: this group's bump once locked 2.30.0 while `main` already held
     # 2.31.0, and the image installs the lock verbatim (`uv sync --frozen`).
-    "pydantic-ai-slim[typesafe,openrouter,anthropic,google,duckduckgo,web-fetch,groq,mistral,cohere,huggingface,xai,openai-realtime,google-realtime,xai-realtime,elevenlabs-realtime]>=2.76.0",
+    "pydantic-ai-slim[openai,typesafe,openrouter,anthropic,google,duckduckgo,web-fetch,groq,mistral,cohere,huggingface,xai,openai-realtime,google-realtime,xai-realtime,elevenlabs-realtime]>=2.76.0",
     "genai-prices>=0.2.5",
     "pydantic-ai-slim[mcp]>=2.76.0",
     # The MCP SDK. Uncapped since #1820 moved the one path where our code and
@@ -232,7 +232,6 @@ dependencies = [
     # (RFC 8291) and the VAPID signature (RFC 8292) every push service demands.
     # MPL-2.0, reviewed in licenses/policy.toml.
     "pywebpush>=2",
-    "pydantic-ai-otari>=0.1.0,<0.2",
     "pyotp>=2.9,<3",
 ]
 
