@@ -747,7 +747,9 @@ export function IngestionSettings({
         />
 
         {value.describe_images && (
-          <div className="border-border space-y-6 rounded-lg border p-4">
+          // Indented under the switch it depends on, not boxed: the dialog is
+          // already the frame.
+          <div className="border-border ml-1 space-y-6 border-l pl-4">
             <ImageModelField
               value={value.image_description.model_profile_id}
               disabled={disabled}

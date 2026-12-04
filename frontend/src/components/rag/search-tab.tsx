@@ -216,9 +216,9 @@ export function SearchTab({ kbs, onCreate, loading = false }: SearchTabProps) {
       )}
 
       {status === "searching" && (
-        <div className="space-y-3" role="status" aria-label={t("searching")}>
+        <div className="divide-y" role="status" aria-label={t("searching")}>
           {[0, 1, 2].map((index) => (
-            <div key={index} className="space-y-3 rounded-xl border p-4">
+            <div key={index} className="space-y-3 py-4 first:pt-0">
               <Skeleton className="h-4 w-40 max-w-full" />
               <Skeleton className="h-3 w-full" />
               <Skeleton className="h-3 w-3/4" />
@@ -253,11 +253,13 @@ export function SearchTab({ kbs, onCreate, loading = false }: SearchTabProps) {
       )}
 
       {status === "done" && results.length > 0 && (
-        <div className="space-y-2">
+        // Rows divided by rules rather than boxed: the tab is already a card,
+        // and a card per result inside it was a box in a box.
+        <div className="divide-y">
           {results.map((result, i) => {
             const source = baseFor(result.metadata?.collection);
             return (
-              <div key={i} className="border-border bg-card rounded-xl border p-4">
+              <div key={i} className="py-4 first:pt-0">
                 <div className="mb-2 flex flex-wrap items-center gap-2">
                   {source && typeof result.metadata?.filename === "string" ? (
                     <button

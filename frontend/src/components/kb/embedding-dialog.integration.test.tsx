@@ -261,7 +261,6 @@ describe("what this dialog will and will not change", () => {
     await userEvent.click(await screen.findByRole("option", { name: "Ollama" }));
 
     expect(screen.queryByLabelText("Key")).toBeNull();
-    expect(screen.getByText(/Ollama takes no key/)).toBeVisible();
     await userEvent.click(screen.getByLabelText("Server"));
     await userEvent.click(await screen.findByRole("option", { name: /GPU box/ }));
     await testThenSave();

@@ -175,26 +175,31 @@ describe("deleting a collection from its own page", () => {
 
   it("offers a Viewer without a grant no way to delete it at all", async () => {
     // Not rendered, rather than rendered and then refused by the server. The
-    // menu that holds it is the only route to the action, so its absence is the
-    // whole assertion - querying for the item inside a menu nobody opened would
-    // pass for a caller who does hold the permission too.
+    // menu also holds Refresh, so it is opened: querying for the item inside a
+    // menu nobody opened would pass for a caller who does hold the permission too.
     held = [Perm.collectionsView];
     await mount();
 
-    expect(screen.queryByRole("button", { name: "More actions" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
+    expect(await screen.findByRole("menuitem", { name: "Refresh" })).toBeVisible();
+    expect(screen.queryByRole("menuitem", { name: "Delete knowledge base" })).toBeNull();
+    await userEvent.keyboard("{Escape}");
     // Upload goes with it, which is the difference between this and the
     // default-collection case below - there, only the menu is withheld.
     expect(screen.queryByRole("button", { name: "Upload" })).toBeNull();
   });
 
   it("offers no delete for the default collection, which the server refuses", async () => {
-    // `KnowledgeBaseService.delete` answers 400 for it, so the menu holding the
-    // only item would open onto an action that cannot work. Upload stays: the
-    // caller may still write to it.
+    // `KnowledgeBaseService.delete` answers 400 for it, so the menu does not
+    // offer an action that cannot work. Upload stays: the caller may still
+    // write to it.
     serve({ isDefault: true });
     await mount();
 
-    expect(screen.queryByRole("button", { name: "More actions" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
+    expect(await screen.findByRole("menuitem", { name: "Refresh" })).toBeVisible();
+    expect(screen.queryByRole("menuitem", { name: "Delete knowledge base" })).toBeNull();
+    await userEvent.keyboard("{Escape}");
     expect(screen.getByRole("button", { name: "Upload" })).toBeVisible();
   });
 

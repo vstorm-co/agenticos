@@ -1,6 +1,7 @@
 "use client";
 
 import { ContextHelp } from "@/components/ui/context-help";
+import { DISCLOSURE_TRIGGER } from "@/components/ui/control-styles";
 
 import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
 import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
@@ -215,23 +216,27 @@ export function CreateContextDialog({
               </div>
             </div>
 
-            <Button
+            {/* On a phone the description and the audience fold under one quiet
+                line, so the editor is in view; a full-width outlined button here
+                read as the dialog's main action. */}
+            <button
               type="button"
-              variant="outline"
-              size="sm"
-              className="w-full justify-between md:hidden"
+              className={cn(DISCLOSURE_TRIGGER, "-ml-2 md:hidden")}
               aria-expanded={metadataOpen}
               aria-controls={metadataId}
               onClick={() => setMetadataOpen(!metadataOpen)}
             >
-              <span>
+              <span className="truncate">
                 {tc("details")} · {audienceWords}
               </span>
               <ChevronDown
                 aria-hidden
-                className={cn("size-4 shrink-0", metadataOpen && "rotate-180")}
+                className={cn(
+                  "text-muted-foreground size-3.5 shrink-0 transition-transform motion-reduce:transition-none",
+                  metadataOpen && "rotate-180",
+                )}
               />
-            </Button>
+            </button>
             <div id={metadataId} className={cn("space-y-4", !metadataOpen && "max-md:hidden")}>
               <div className="space-y-1.5">
                 <Label htmlFor="new-context-description">{t("description")}</Label>

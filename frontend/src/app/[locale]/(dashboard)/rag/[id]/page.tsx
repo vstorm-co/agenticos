@@ -1,6 +1,6 @@
 "use client";
 
-import { ListChecks, RefreshCw } from "lucide-react";
+import { ListChecks, RefreshCw, SearchX } from "lucide-react";
 import { DocumentIcon as Files } from "@/components/icons/product-icons";
 
 import { use, useEffect, useRef, useState } from "react";
@@ -237,7 +237,6 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
           isLoading={isLoading}
           isUploading={isUploading}
           onRefresh={() => refresh()}
-          onEditSettings={() => setIngestionOpen(true)}
           onUploadWithSettings={() => setOverrideOpen(true)}
           onChooseFiles={() => fileInputRef.current?.click()}
           onDelete={() => setDeletingCollection(true)}
@@ -346,6 +345,7 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
           </TabsTrigger>
           {maySeeGaps && (
             <TabsTrigger value="gaps" data-tour="kb-tab-gaps">
+              <SearchX className="size-4 shrink-0" aria-hidden />
               {tGaps("tab")}
             </TabsTrigger>
           )}

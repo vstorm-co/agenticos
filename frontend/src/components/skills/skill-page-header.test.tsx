@@ -124,7 +124,7 @@ describe("SkillPageHeader", () => {
     expect(screen.queryByRole("menuitem", { name: "Move “returns” to main" })).toBeNull();
   });
 
-  it("offers deleting the skill beside Edit to an editor", async () => {
+  it("offers deleting the skill under More to an editor", async () => {
     const onDelete = vi.fn();
     render(
       <SkillPageHeader
@@ -136,7 +136,9 @@ describe("SkillPageHeader", () => {
         onDelete={onDelete}
       />,
     );
-    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+    expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
+    await more();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
     expect(onDelete).toHaveBeenCalled();
   });
 

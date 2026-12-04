@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 
 import { Alert, AlertDescription, Button, DialogFooter, Input, Label } from "@/components/ui";
+import { ContextHelp } from "@/components/ui/context-help";
 import { FileEditor } from "@/components/files";
 import { ResourceActions } from "@/components/sharing/resource-actions";
 import { ShareResourceButton } from "@/components/sharing/share-resource-button";
@@ -172,23 +173,30 @@ export function SkillWorkbench({
       <div
         id={metadataId}
         className={cn(
-          "flex shrink-0 flex-wrap items-start gap-4 rounded-md border p-3 max-md:max-h-[35dvh] max-md:overflow-y-auto",
+          "flex shrink-0 flex-wrap items-start gap-4 max-md:max-h-[35dvh] max-md:overflow-y-auto",
           !metadataOpen && "max-md:hidden",
         )}
       >
         <div className="min-w-0 flex-1 basis-72 space-y-1.5">
-          <Label htmlFor="skill-description">{t("description3")}</Label>
+          <div className="flex min-h-6 items-center gap-1">
+            <Label htmlFor="skill-description">{t("description3")}</Label>
+            <ContextHelp>
+              <p>{t("onlyPartModelReads2")}</p>
+              <p className="mt-2">{t("markdownLoadedOnlyAfter")}</p>
+            </ContextHelp>
+          </div>
           <Input
             id="skill-description"
             value={description}
             onChange={(event) => setDescription(event.target.value)}
             readOnly={!canEdit}
           />
-          <p className="text-muted-foreground text-xs">{t("onlyPartModelReads2")}</p>
-          <p className="text-muted-foreground text-xs">{t("markdownLoadedOnlyAfter")}</p>
         </div>
         <div className="w-full shrink-0 space-y-1.5 md:w-56">
-          <Label htmlFor="skill-category">{t("category2")}</Label>
+          <div className="flex min-h-6 items-center gap-1">
+            <Label htmlFor="skill-category">{t("category2")}</Label>
+            <ContextHelp>{t("groupsListingNeverReaches")}</ContextHelp>
+          </div>
           <CategoryInput
             id="skill-category"
             value={category}
@@ -197,7 +205,6 @@ export function SkillWorkbench({
             maxLength={64}
             readOnly={!canEdit || fork}
           />
-          <p className="text-muted-foreground text-xs">{t("groupsListingNeverReaches")}</p>
         </div>
       </div>
 

@@ -221,7 +221,8 @@ export function DocumentsTable({
       data-tour="kb-documents"
       title={t("documents")}
       counted={
-        isLoading && documents.length === 0
+        // Nothing to count yet, or nothing at all: the empty state says so.
+        (isLoading && documents.length === 0) || documentsTotal === 0
           ? null
           : t("showingOfTotal", { loaded: documents.length, total: documentsTotal })
       }

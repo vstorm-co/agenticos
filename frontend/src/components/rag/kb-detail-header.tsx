@@ -39,7 +39,6 @@ export function KBDetailHeader({
   isLoading,
   isUploading,
   onRefresh,
-  onEditSettings,
   onUploadWithSettings,
   onChooseFiles,
   onDelete,
@@ -49,8 +48,6 @@ export function KBDetailHeader({
   isLoading: boolean;
   isUploading: boolean;
   onRefresh: () => void;
-  /** Opens the collection's own settings - how every later document is read. */
-  onEditSettings: () => void;
   /** Opens the departures for the next uploads only; the collection is unchanged. */
   onUploadWithSettings: () => void;
   onChooseFiles: () => void;
@@ -75,46 +72,36 @@ export function KBDetailHeader({
             name={kb.name}
             canManage={mayEdit}
           />
-          <Button variant="outline" onClick={onRefresh} disabled={isLoading}>
-            <RefreshCw className={cn("h-4 w-4", isLoading && "animate-spin")} />
-            {t("refresh")}
-          </Button>
-          {mayEdit && (
-            <>
-              <Button variant="outline" onClick={onEditSettings}>
-                <SlidersHorizontal className="h-4 w-4" />
-                {t("settings")}
+          {/* One menu for the rare actions. Settings is not here: the "How
+              documents are read" tab edits the same thing, beside what it shows. */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="icon" aria-label={t("moreActions")}>
+                <MoreHorizontal className="h-4 w-4" />
+                {/* Named in the phone's action list, where an icon alone is a
+                    blank row; beside the other buttons the icon says it. */}
+                <span className="md:sr-only">{t("moreActions")}</span>
               </Button>
-
-              {/* Behind a menu, not beside Refresh: destroying the collection
-                  and everything in it is not a same-weight sibling of
-                  re-reading it. It lives here rather than on the card in the
-                  list because this is the page that says what is inside.
-
-                  Not drawn at all for the default collection, which
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={onRefresh} disabled={isLoading}>
+                <RefreshCw className={cn("h-4 w-4", isLoading && "animate-spin")} />
+                {t("refresh")}
+              </DropdownMenuItem>
+              {/* Not drawn for the default collection, which
                   `KnowledgeBaseService.delete` refuses outright - offering it
-                  would be offering an action that can only answer 400. The
-                  card in the list hid it for the same reason. */}
-              {!kb.is_default && (
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="outline" size="icon" aria-label={t("moreActions")}>
-                      <MoreHorizontal className="h-4 w-4" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem
-                      className="text-destructive focus:text-destructive"
-                      onSelect={onDelete}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                      {t("deleteKnowledgeBase")}
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                  would be offering an action that can only answer 400. */}
+              {mayEdit && !kb.is_default && (
+                <DropdownMenuItem
+                  className="text-destructive focus:text-destructive"
+                  onSelect={onDelete}
+                >
+                  <Trash2 className="h-4 w-4" />
+                  {t("deleteKnowledgeBase")}
+                </DropdownMenuItem>
               )}
-            </>
-          )}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </>
       }
       actions={

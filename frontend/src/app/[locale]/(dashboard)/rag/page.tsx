@@ -4,17 +4,7 @@ import { UsedBy } from "@/components/agents/used-by";
 import { AudienceChip } from "@/components/sharing/audience-chip";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import {
-  ArrowUpRight,
-  Database,
-  Plus,
-  Sparkles,
-  UserRound,
-  Users,
-  Search,
-  Plug,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { ArrowUpRight, Database, Plus, Sparkles, Search, Plug } from "lucide-react";
 
 import { CreateKBDialog, KnowledgeIntegrations } from "@/components/kb";
 import { SearchTab } from "@/components/rag/search-tab";
@@ -40,23 +30,9 @@ import { GroupFilter, NothingSharedWithGroup } from "@/components/groups/group-f
 import { useGroups, useKnowledgeBases, usePermissions, useUrlState } from "@/hooks";
 import { useOrgStore } from "@/stores";
 import { ROUTES } from "@/lib/constants";
-import type { KBScope, KnowledgeBase } from "@/types";
+import type { KnowledgeBase } from "@/types";
 import { Perm } from "@/types/permissions";
 import { useTranslations } from "next-intl";
-
-/**
- * How each scope is drawn: an icon, and the key to the word for it.
- *
- * A key rather than the word, because a table at module scope has no
- * translator to call - `KBCard` reads `t(labelKey)` at the point of use.
- */
-const SCOPE_META: Record<KBScope, { labelKey: string; icon: LucideIcon }> = {
-  // A person, not a lock: the lock is the audience chip's "Private", and one
-  // mark for two different facts read as the same fact twice.
-  personal: { labelKey: "scopePersonal", icon: UserRound },
-  org: { labelKey: "scopeOrg", icon: Users },
-  app: { labelKey: "scopeApp", icon: Sparkles },
-};
 
 type RagTab = "bases" | "search" | "integrations";
 
@@ -273,7 +249,6 @@ function KBCard({ kb }: { kb: KnowledgeBase }) {
   const t = useTranslations("pages.kb");
   const { can } = usePermissions();
   const canAdd = can(Perm.agentsEdit);
-  const meta = SCOPE_META[kb.scope];
 
   // The class list below is a class list, not a message. It was in
   // `messages/en.json` as `groupBorderBorderBg2`, read through
@@ -314,10 +289,14 @@ function KBCard({ kb }: { kb: KnowledgeBase }) {
               {t("default")}
             </Badge>
           )}
-          <span className="inline-flex items-center gap-1.5 truncate">
-            <meta.icon className="h-3.5 w-3.5 shrink-0" />
-            <span className="truncate">{t(meta.labelKey)}</span>
-          </span>
+          {/* The audience chip above already says personal or organization; only
+              a deployment-wide collection has something to add. */}
+          {kb.scope === "app" && (
+            <span className="inline-flex items-center gap-1.5 truncate">
+              <Sparkles className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">{t("scopeApp")}</span>
+            </span>
+          )}
           {/* Above the card's link, and in the arrow's place for whoever may give
               it to an agent - the next step after filling a base (#2075). */}
           {canAdd ? (

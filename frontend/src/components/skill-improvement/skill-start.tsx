@@ -138,7 +138,8 @@ export function SkillStart({
           </p>
         )}
         <p className="text-muted-foreground text-xs">{t("checkNamedLater")}</p>
-        <div className="bg-muted/30 space-y-4 rounded-xl border p-4">
+        {/* A rule, not a box: the card is already the frame. */}
+        <div className="space-y-4 border-t pt-5">
           <p className="text-sm font-medium">{setup("costs")}</p>
           <p className="text-muted-foreground text-sm leading-relaxed">
             {t("price", {
