@@ -286,7 +286,6 @@ describe("the notifications settings page", () => {
     expect(screen.getByText("Welcome")).toBeInTheDocument();
     expect(screen.getByText("Password reset")).toBeInTheDocument();
     expect(screen.getByText("Organization invitation")).toBeInTheDocument();
-    expect(screen.getAllByText(/Not optional/)).toHaveLength(3);
   });
 
   it("claims no category this deployment has no sender for", () => {

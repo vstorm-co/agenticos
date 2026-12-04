@@ -307,8 +307,9 @@ export function ProfileIdentitySettings({
                   description={
                     user.pending_email
                       ? t("emailChangePending", { email: user.pending_email })
-                      : t("changingEmailMayRequire")
+                      : undefined
                   }
+                  help={t("changingEmailMayRequire")}
                 >
                   <Input
                     id="profile-email"

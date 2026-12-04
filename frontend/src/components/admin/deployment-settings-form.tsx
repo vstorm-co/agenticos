@@ -303,16 +303,13 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
                   set("chat_home_available", { ...edits.chat_home_available, [field]: value })
                 }
               />
-            </SectionCard>
-            <SectionCard
-              framed
-              title={experience("costs.title")}
-              description={experience("costs.deploymentHint")}
-            >
+              {/* One switch each: rows of the chat-home card, not cards of their own. */}
               <SettingsRow
+                className="mt-4"
                 tour="deployment-chat-costs"
                 htmlFor="deployment-chat-costs"
                 label={experience("costs.available")}
+                description={experience("costs.deploymentHint")}
                 control={
                   <Switch
                     id="deployment-chat-costs"
@@ -322,15 +319,10 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
                   />
                 }
               />
-            </SectionCard>
-            <SectionCard
-              framed
-              title={experience("remindersTitle")}
-              description={experience("remindersDeploymentHint")}
-            >
               <SettingsRow
                 htmlFor="deployment-reminders"
                 label={experience("remindersEnabled")}
+                description={experience("remindersDeploymentHint")}
                 control={
                   <Switch
                     id="deployment-reminders"

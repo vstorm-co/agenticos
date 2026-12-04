@@ -20,13 +20,14 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
   Button,
+  FormField,
   Input,
 } from "@/components/ui";
 import { getErrorMessage } from "@/lib/api-error";
 import { ActiveSessions } from "@/components/dashboard/active-sessions";
 import { ActingCredentialsSection } from "@/components/settings/acting-credentials";
 import { TotpSettings } from "@/components/settings/totp-settings";
-import { SectionCard, SettingsRow } from "@/components/settings/settings-section";
+import { SectionCard } from "@/components/settings/settings-section";
 import { useAuth } from "@/hooks";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { useTranslations } from "next-intl";
@@ -100,10 +101,8 @@ export default function AccountSettingsPage() {
             void handleChangePassword();
           }}
         >
-          <SettingsRow
-            label={t("currentPassword")}
-            htmlFor="current-pw"
-            control={
+          <div className="grid max-w-2xl items-start gap-4 sm:grid-cols-2">
+            <FormField label={t("currentPassword")} htmlFor="current-pw">
               <Input
                 id="current-pw"
                 disabled={saving}
@@ -111,14 +110,9 @@ export default function AccountSettingsPage() {
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
                 autoComplete="current-password"
-                className="w-64 max-w-full"
               />
-            }
-          />
-          <SettingsRow
-            label={t("newPassword")}
-            htmlFor="new-pw"
-            control={
+            </FormField>
+            <FormField label={t("newPassword")} htmlFor="new-pw" className="sm:col-start-1">
               <Input
                 id="new-pw"
                 disabled={saving}
@@ -126,14 +120,9 @@ export default function AccountSettingsPage() {
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 autoComplete="new-password"
-                className="w-64 max-w-full"
               />
-            }
-          />
-          <SettingsRow
-            label={t("confirmNewPassword")}
-            htmlFor="confirm-pw"
-            control={
+            </FormField>
+            <FormField label={t("confirmNewPassword")} htmlFor="confirm-pw">
               <Input
                 id="confirm-pw"
                 disabled={saving}
@@ -141,19 +130,17 @@ export default function AccountSettingsPage() {
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 autoComplete="new-password"
-                className="w-64 max-w-full"
               />
-            }
-          />
-          <SettingsRow>
-            <Button
-              type="submit"
-              loading={saving}
-              disabled={saving || !currentPassword || !newPassword || !confirmPassword}
-            >
-              {t("updatePassword")}
-            </Button>
-          </SettingsRow>
+            </FormField>
+          </div>
+          <Button
+            type="submit"
+            className="mt-5"
+            loading={saving}
+            disabled={saving || !currentPassword || !newPassword || !confirmPassword}
+          >
+            {t("updatePassword")}
+          </Button>
         </form>
       </SectionCard>
       {user && !user.impersonation && <TotpSettings key={user.id} userId={user.id} />}
@@ -243,12 +230,7 @@ export default function AccountSettingsPage() {
             </AlertDialogContent>
           </AlertDialog>
         }
-      >
-        <p className="text-muted-foreground max-w-2xl text-[13px] leading-5">
-          <span className="text-foreground font-medium">{t("irreversible")}</span>{" "}
-          {t("allConversationsKnowledgeBase")}
-        </p>
-      </SectionCard>
+      />
     </div>
   );
 }

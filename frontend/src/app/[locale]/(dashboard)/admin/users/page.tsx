@@ -120,8 +120,9 @@ export default function AdminUsersPage() {
               <p title={u.email} className="text-muted-foreground truncate text-xs">
                 {u.email}
               </p>
+              {/* Active is every ordinary row, so only the exception is marked. */}
               {!u.is_active && (
-                <Badge variant="warning" className="mt-1 font-normal sm:hidden">
+                <Badge variant="warning" className="mt-1 font-normal">
                   {t("suspended")}
                 </Badge>
               )}
@@ -137,24 +138,6 @@ export default function AdminUsersPage() {
         sortable: true,
         // The count the list query has always paid a join for and nothing read.
         cell: (u) => <span className="tabular-nums">{u.conversation_count}</span>,
-      },
-      {
-        key: "is_active",
-        hideBelow: "sm",
-        header: t("status"),
-        cell: (u) =>
-          u.is_active ? (
-            <Badge
-              variant="outline"
-              className="border-border bg-foreground/5 text-foreground font-normal"
-            >
-              {t("active")}
-            </Badge>
-          ) : (
-            <Badge variant="warning" className="font-normal">
-              {t("suspended")}
-            </Badge>
-          ),
       },
       {
         key: "mfa",

@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useDashboardLayout } from "@/hooks/use-dashboard-layout";
 import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
 import { Button } from "@/components/ui";
+import { ContextHelp } from "@/components/ui/context-help";
 import { ErrorState, LoadingState } from "@/components/states";
 import { sanitizeEntries, toStored, type StoredEntry } from "@/lib/dashboard/preference";
 import type { WidgetDef } from "@/lib/dashboard/registry";
@@ -42,8 +43,10 @@ export function OrganizationConsoleDashboard({
   );
   return (
     <section className="space-y-3 border-t pt-4" aria-label={t("title")}>
-      <h3 className="text-sm font-medium">{t("title")}</h3>
-      <p className="text-muted-foreground text-xs leading-5">{t("hint")}</p>
+      <h3 className="flex items-center gap-1 text-sm font-medium">
+        {t("title")}
+        <ContextHelp>{t("hint")}</ContextHelp>
+      </h3>
       <Link
         href="/dashboard?view=org"
         className="text-primary text-sm underline underline-offset-4"

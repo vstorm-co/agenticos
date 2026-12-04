@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Activity, RefreshCw } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ServiceCard } from "@/components/settings/service-card";
-
+import { ContextHelp } from "@/components/ui/context-help";
 import { Button } from "@/components/ui";
 import { apiClient } from "@/lib/api-client";
 import { diagnosticsStatusSchema } from "@/lib/diagnostics";
@@ -19,7 +19,12 @@ export function DiagnosticsCard() {
     refetchInterval: 60_000,
   });
   return (
-    <ServiceCard title={t("title")} description={t("hint")} action={null}>
+    <ServiceCard
+      title={t("title")}
+      description={t("hint")}
+      action={null}
+      status={<ContextHelp>{t("scope")}</ContextHelp>}
+    >
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-3">
           <span className="flex items-center gap-2 font-medium">
@@ -62,7 +67,6 @@ export function DiagnosticsCard() {
             ) : null}
           </dl>
         ) : null}
-        <p className="text-muted-foreground text-sm">{t("scope")}</p>
         <p className="text-sm">
           {t("disable")}
           {/* i18n-exempt: literal environment setting, identical in every locale */}

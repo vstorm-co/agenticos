@@ -7,6 +7,7 @@ import { BrandIcon } from "@/components/icons/brand-icon";
 import { Badge, Button } from "@/components/ui";
 import { ErrorState } from "@/components/states";
 import { SectionCard } from "@/components/settings/settings-section";
+import { ContextHelp } from "@/components/ui/context-help";
 import { ExternalAgentSettings } from "@/components/desktop/external-agent-settings";
 import { LocalAgentSettings } from "@/components/desktop/local-agent-settings";
 import { useCodingAccounts } from "@/hooks/use-coding-accounts";
@@ -29,12 +30,16 @@ export function CodingAccounts() {
         title={t("title")}
         description={t("description")}
         tour="personal-coding-accounts"
+        status={
+          <ContextHelp>
+            <div className="space-y-2">
+              <p>{t("localHelp")}</p>
+              <p>{t("disconnectHelp")}</p>
+            </div>
+          </ContextHelp>
+        }
       >
         <CodingAccountList harnesses={HARNESSES} />
-        <div className="text-muted-foreground mt-4 space-y-2 text-[13px] leading-5">
-          <p>{t("localHelp")}</p>
-          <p>{t("disconnectHelp")}</p>
-        </div>
       </SectionCard>
       {isDesktopShell(shell) && (
         // Desktop-only sections the device page also shows unframed; here they

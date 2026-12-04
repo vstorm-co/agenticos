@@ -204,7 +204,7 @@ export default function SystemHealthPage() {
           cta={{ label: tc("retry"), onClick: load }}
         />
       ) : (
-        <ListCard title={t("services")} counted={t("eachRowSaysWhat")} contentClassName="p-0">
+        <ListCard title={t("services")} contentClassName="p-0">
           <ul className="divide-border divide-y">
             {loading &&
               !health &&
@@ -265,8 +265,6 @@ export default function SystemHealthPage() {
           </ul>
         </ListCard>
       )}
-
-      <p className="text-muted-foreground text-xs">{t("everyStatusHereComes")}</p>
     </div>
   );
 }

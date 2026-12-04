@@ -28,11 +28,13 @@ import { SubscriptionAccountUsage } from "@/components/agents/subscription-accou
 import { SectionCard } from "@/components/settings/settings-section";
 import { ProviderRow } from "@/components/vault/provider-row";
 import { SearchInput } from "@/components/ui/list-controls";
+import { ContextHelp } from "@/components/ui/context-help";
 import {
   useSubscriptionAccounts,
   useSubscriptionSignInStatus,
 } from "@/hooks/use-subscription-accounts";
 import { getErrorMessage } from "@/lib/api-error";
+import { cn } from "@/lib/utils";
 import {
   SUBSCRIPTION_PROVIDERS,
   SUBSCRIPTION_MARK,
@@ -103,8 +105,14 @@ export function SubscriptionAccounts() {
       sortValue: (row) => row.name,
       className: "w-[22%] max-w-64 @max-md/table:w-full @max-md/table:max-w-none",
       cell: (row) => (
-        <span className="block text-xs [overflow-wrap:anywhere]" title={row.name}>
-          {row.account ? row.name : t("noAccount")}
+        <span
+          className={cn(
+            "block text-xs [overflow-wrap:anywhere]",
+            !row.account && "text-muted-foreground",
+          )}
+          title={row.name}
+        >
+          {row.account ? row.name : t("notConnected")}
         </span>
       ),
     },
@@ -112,19 +120,17 @@ export function SubscriptionAccounts() {
       key: "status",
       header: t("tableStatus"),
       className: "w-28",
-      cell: (row) => (
-        <Badge
-          variant={
-            row.account && !row.account.disabled && !row.account.unavailable ? "success" : "outline"
-          }
-        >
-          {row.account
-            ? row.account.disabled || row.account.unavailable
+      // A row without an account already says so in the account column.
+      cell: (row) =>
+        row.account && (
+          <Badge
+            variant={!row.account.disabled && !row.account.unavailable ? "success" : "outline"}
+          >
+            {row.account.disabled || row.account.unavailable
               ? t("unavailable")
-              : models("connected")
-            : t("notConnected")}
-        </Badge>
-      ),
+              : models("connected")}
+          </Badge>
+        ),
     },
     {
       key: "usage",
@@ -182,6 +188,7 @@ export function SubscriptionAccounts() {
       framed
       title={t("title")}
       description={t("description")}
+      status={<ContextHelp>{t("risk")}</ContextHelp>}
       tour="personal-subscription-accounts"
       className="flex min-h-0 flex-1 flex-col"
       contentClassName="flex min-h-0 flex-1 flex-col gap-3"
@@ -204,12 +211,13 @@ export function SubscriptionAccounts() {
             fillHeight
             stackOnNarrow
             columns={columns}
-            rows={filtered}
+            rows={actions.accounts.error ? [] : filtered}
             getRowKey={(row) => row.id}
             loading={actions.accounts.isLoading}
             error={
               actions.accounts.error ? (
                 <ErrorState
+                  className="border-0 bg-transparent"
                   title={t("loadFailed")}
                   cta={{ label: t("retry"), onClick: () => void actions.accounts.refetch() }}
                 />
@@ -218,9 +226,6 @@ export function SubscriptionAccounts() {
             empty={<p className="text-muted-foreground p-5 text-sm">{t("noMatches")}</p>}
             className="rounded-none border-0 bg-transparent"
           />
-          <p role="note" className="text-muted-foreground text-[13px] leading-5">
-            {t("risk")}
-          </p>
         </>
       )}
       {connecting && (
@@ -341,19 +346,20 @@ export function SubscriptionSignInDialog({
               </a>
             </Button>
             {!device && (
-              <div className="space-y-2">
-                <p className="text-muted-foreground text-xs">{t("localReturnHelp")}</p>
-                <FormField htmlFor={`${formId}-redirect`} label={t("redirectLabel")}>
-                  <Input
-                    id={`${formId}-redirect`}
-                    value={redirectUrl}
-                    onChange={(event) => setRedirectUrl(event.target.value)}
-                    placeholder="http://localhost:…"
-                    autoComplete="off"
-                    spellCheck={false}
-                  />
-                </FormField>
-              </div>
+              <FormField
+                htmlFor={`${formId}-redirect`}
+                label={t("redirectLabel")}
+                help={t("localReturnHelp")}
+              >
+                <Input
+                  id={`${formId}-redirect`}
+                  value={redirectUrl}
+                  onChange={(event) => setRedirectUrl(event.target.value)}
+                  placeholder="http://localhost:…"
+                  autoComplete="off"
+                  spellCheck={false}
+                />
+              </FormField>
             )}
             <p
               className={

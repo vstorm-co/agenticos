@@ -18,6 +18,7 @@ import type { PermissionScope } from "@/types/permissions";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { CardHeading } from "@/components/ui/card-heading";
+import { ContextHelp } from "@/components/ui/context-help";
 
 const SCOPE_VARIANT: Record<PermissionScope, "default" | "secondary" | "outline"> = {
   none: "outline",
@@ -121,6 +122,11 @@ export default function RolesPage() {
           <CardHeading
             titleId={matrixId}
             title={t("permissionMatrix2")}
+            status={
+              <ContextHelp>
+                {t.rich("scopeDescription", { strong: (chunks) => <strong>{chunks}</strong> })}
+              </ContextHelp>
+            }
             description={
               myRole ? (
                 <>
@@ -137,14 +143,6 @@ export default function RolesPage() {
               ) : undefined
             }
           />
-          <details className="text-muted-foreground text-[13px] leading-5">
-            <summary className="focus-visible:outline-ring text-foreground w-fit cursor-pointer rounded-sm underline-offset-2 hover:underline focus-visible:outline-2">
-              {t("roleAccessHelp")}
-            </summary>
-            <p className="mt-2 max-w-3xl">
-              {t.rich("scopeDescription", { strong: (chunks) => <strong>{chunks}</strong> })}
-            </p>
-          </details>
         </CardHeader>
         {toolbar}
         <CardContent className="flex min-h-0 flex-1 flex-col p-0">

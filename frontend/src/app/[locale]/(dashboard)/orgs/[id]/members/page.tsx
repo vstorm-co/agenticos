@@ -3,7 +3,7 @@
 import { OnboardingStatusCell } from "@/components/onboarding/onboarding-status-cell";
 
 import { use, useEffect, useMemo, useState } from "react";
-import { ChevronRight, Link2, MailPlus, UserPlus, Users } from "lucide-react";
+import { ChevronRight, Link2, MailPlus, MoreHorizontal, UserPlus, Users } from "lucide-react";
 
 import { getErrorMessage } from "@/lib/api-error";
 import { ErrorState } from "@/components/states";
@@ -26,6 +26,10 @@ import {
   Button,
   DataTable,
   ConfirmDialog,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
   EntityAvatar,
   ListCard,
   SearchInput,
@@ -232,14 +236,38 @@ export default function OrgMembersPage({ params }: PageProps) {
           action={
             canManage && (
               <>
-                <Button variant="outline" onClick={() => setLinkOpen(true)}>
+                {/* One primary action on a phone: the link folds into the menu beside it. */}
+                <Button
+                  variant="outline"
+                  className="max-sm:hidden"
+                  onClick={() => setLinkOpen(true)}
+                >
                   <Link2 aria-hidden />
                   {t("inviteLink")}
                 </Button>
-                <Button onClick={() => setInviteOpen(true)}>
+                <Button className="max-sm:flex-1" onClick={() => setInviteOpen(true)}>
                   <UserPlus aria-hidden />
                   {t("inviteTeammate")}
                 </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="outline"
+                      className="sm:hidden"
+                      aria-label={tc("showMore")}
+                    >
+                      <MoreHorizontal aria-hidden />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onSelect={() => setLinkOpen(true)}>
+                      <Link2 aria-hidden />
+                      {t("inviteLink")}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </>
             )
           }

@@ -65,12 +65,12 @@ export function McpConnect() {
         title={t("title")}
         description={
           <>
-            <p>{t("why")}</p>
+            {t("why")}{" "}
             <a
               href={DOCS.MCP_SERVER}
               target="_blank"
               rel="noreferrer"
-              className="hover:text-foreground mt-1 inline-flex items-center gap-1 underline underline-offset-2"
+              className="hover:text-foreground inline-flex items-center gap-1 underline underline-offset-2"
             >
               <BookOpen className="h-3.5 w-3.5" aria-hidden />
               {t("docs")}
@@ -109,9 +109,9 @@ export function McpConnect() {
                 </button>
               ))}
             </div>
-            <p className="text-muted-foreground text-[13px] leading-5">
-              {t(auth === "browser" ? "browserHint" : "keyHint")}
-            </p>
+            {auth === "key" && (
+              <p className="text-muted-foreground text-[13px] leading-5">{t("keyHint")}</p>
+            )}
           </div>
         </div>
         <Tabs value={client} onValueChange={chooseClient}>

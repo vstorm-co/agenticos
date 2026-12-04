@@ -108,28 +108,25 @@ export function ChatHomePreferences() {
         ) : experience.error || !experience.data ? (
           <ErrorState cta={{ label: tc("retry"), onClick: () => void experience.refetch() }} />
         ) : (
-          <ChatHomeControls
-            mode="inheritance"
-            value={experience.data.preferences}
-            defaults={defaults}
-            availability={experience.data.availability}
-            disabled={experience.save.isPending}
-            onChange={(field, value) => experience.save.mutate({ preferences: { [field]: value } })}
-          />
-        )}
-      </SectionCard>
-      <SectionCard
-        framed
-        title={t("costs.title")}
-        description={t("costs.personalHint")}
-        tour="personal-chat-costs"
-      >
-        {experience.data?.costs && (
-          <PersonalChatCostControl
-            policy={experience.data.costs}
-            disabled={experience.save.isPending}
-            onChange={(chat_costs) => experience.save.mutate({ chat_costs })}
-          />
+          <>
+            <ChatHomeControls
+              mode="inheritance"
+              value={experience.data.preferences}
+              defaults={defaults}
+              availability={experience.data.availability}
+              disabled={experience.save.isPending}
+              onChange={(field, value) =>
+                experience.save.mutate({ preferences: { [field]: value } })
+              }
+            />
+            {experience.data.costs && (
+              <PersonalChatCostControl
+                policy={experience.data.costs}
+                disabled={experience.save.isPending}
+                onChange={(chat_costs) => experience.save.mutate({ chat_costs })}
+              />
+            )}
+          </>
         )}
       </SectionCard>
       <SectionCard framed title={t("remindersTitle")} description={t("remindersPersonalHint")}>

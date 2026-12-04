@@ -34,7 +34,6 @@ import { SectionCard } from "@/components/settings/settings-section";
 interface CommandRow {
   name: string;
   description: string;
-  local: boolean;
   record: UserSlashCommandRecord | null;
 }
 
@@ -186,13 +185,11 @@ export function SlashCommandsManager() {
     ...BUILTIN_COMMAND_LIST.map((command) => ({
       name: command.name,
       description: tCommands(command.descriptionKey),
-      local: command.action.kind === "client",
       record: null,
     })),
     ...customs.map((record) => ({
       name: record.name,
       description: record.prompt ?? "",
-      local: false,
       record,
     })),
   ];
@@ -214,7 +211,7 @@ export function SlashCommandsManager() {
       header: t("commandKind"),
       cell: (row) => (
         <span className="text-muted-foreground text-xs">
-          {row.record ? t("customKind") : row.local ? t("local") : t("builtCommands")}
+          {row.record ? t("customKind") : t("builtCommands")}
         </span>
       ),
     },

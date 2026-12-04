@@ -188,7 +188,7 @@ export function AgentContextSettings({
               className="sm:col-span-2"
               label={t("workingHours")}
               htmlFor="agent-context-hours"
-              description={t("workingHoursHint")}
+              help={t("workingHoursHint")}
             >
               <WorkingHoursField value={hours} onChange={setHours} disabled={saving || disabled} />
             </FormField>

@@ -10,7 +10,6 @@ import { ChannelPlatformIcon } from "@/components/channels/channel-platform-icon
 import { ErrorState } from "@/components/states";
 import {
   ListCardEmpty,
-  Label,
   Pager,
   SearchInput,
   Select,
@@ -24,6 +23,7 @@ import {
 import { useNotificationPreferences } from "@/hooks";
 import { glideOrJump } from "@/lib/motion";
 import { getErrorMessage } from "@/lib/api-error";
+import { cn } from "@/lib/utils";
 import {
   CHAT_NOTIFICATION_CHANNELS,
   type ChatNotificationChannel,
@@ -33,6 +33,14 @@ import { CHANNEL_LABEL, PREFERENCE_EVENTS } from "./notification-event-catalog";
 import { SectionCard } from "./settings-section";
 
 const events = [...PREFERENCE_EVENTS];
+/** The channels every event offers a column for; the fourth is the chat platform picked in its header. */
+const FIXED_CHANNELS = [
+  "in_app",
+  "email",
+  "push",
+] as const satisfies readonly NotificationChannel[];
+/** One column per channel, shared by the header and every row so the switches line up under it. */
+const MATRIX = "grid w-[18.5rem] shrink-0 grid-cols-[repeat(3,3.5rem)_8rem] gap-0";
 
 export function NotificationEventPreferences() {
   const t = useTranslations("pages.settings");
@@ -75,20 +83,19 @@ export function NotificationEventPreferences() {
         <ErrorState description={error} cta={{ label: tc("retry"), onClick: retry }} />
       ) : (
         <div className="flex flex-col gap-3">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
             <SearchInput
               value={list.query}
               onChange={list.setQuery}
               placeholder={t("notificationSearch")}
-              className="w-full min-w-0 sm:w-auto sm:flex-1"
+              className="w-full min-w-0 sm:flex-1"
             />
-            <div className="flex flex-col gap-1 sm:w-56 sm:shrink-0 lg:w-auto lg:flex-row lg:items-center lg:gap-2">
-              <Label
-                htmlFor={channelId}
-                className="text-muted-foreground touch:min-h-0 min-h-0 text-[13px]"
-              >
-                {t("chatChannelPreferences")}
-              </Label>
+            <div className={cn(MATRIX, "items-center self-end text-center text-xs sm:self-auto")}>
+              {FIXED_CHANNELS.map((channel) => (
+                <span key={channel} className="text-muted-foreground">
+                  {t(CHANNEL_LABEL[channel])}
+                </span>
+              ))}
               <Select
                 value={chatChannel}
                 onValueChange={(value) => {
@@ -96,7 +103,11 @@ export function NotificationEventPreferences() {
                   if (channel) setChatChannel(channel);
                 }}
               >
-                <SelectTrigger id={channelId} className="w-full lg:w-44">
+                <SelectTrigger
+                  id={channelId}
+                  aria-label={t("chatChannelPreferences")}
+                  className="h-8 min-w-0 px-2 text-xs"
+                >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -130,7 +141,7 @@ export function NotificationEventPreferences() {
                   <li
                     key={event.eventType}
                     aria-label={t(event.words)}
-                    className="flex min-w-0 flex-col gap-3 py-3 lg:flex-row lg:items-center"
+                    className="flex min-w-0 flex-col gap-2 py-3 sm:flex-row sm:items-center sm:gap-4"
                   >
                     <div className="min-w-0 flex-1 space-y-0.5">
                       <h3 className="text-sm font-medium [overflow-wrap:anywhere]">
@@ -140,25 +151,23 @@ export function NotificationEventPreferences() {
                         {t(`${event.words}Trigger`)}
                       </p>
                     </div>
-                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:w-80 lg:shrink-0">
-                      {[...event.channels, chatChannel].map((channel) => (
-                        <label
-                          key={channel}
-                          className="bg-muted/40 flex min-w-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg px-2 py-1.5"
-                        >
-                          <span className="text-muted-foreground text-center text-xs [overflow-wrap:anywhere]">
-                            {t(CHANNEL_LABEL[channel])}
+                    <div className={cn(MATRIX, "self-end sm:self-auto")}>
+                      {[...FIXED_CHANNELS, chatChannel].map((channel) =>
+                        channel === chatChannel || event.channels.includes(channel) ? (
+                          <span key={channel} className="flex justify-center">
+                            <Switch
+                              aria-label={`${t(event.words)} - ${t(CHANNEL_LABEL[channel])}`}
+                              checked={isEnabled(event.eventType, channel)}
+                              disabled={isLoading || pending.has(`${event.eventType}:${channel}`)}
+                              onCheckedChange={(enabled) =>
+                                void toggle(event.eventType, channel, enabled)
+                              }
+                            />
                           </span>
-                          <Switch
-                            aria-label={`${t(event.words)} - ${t(CHANNEL_LABEL[channel])}`}
-                            checked={isEnabled(event.eventType, channel)}
-                            disabled={isLoading || pending.has(`${event.eventType}:${channel}`)}
-                            onCheckedChange={(enabled) =>
-                              void toggle(event.eventType, channel, enabled)
-                            }
-                          />
-                        </label>
-                      ))}
+                        ) : (
+                          <span key={channel} aria-hidden />
+                        ),
+                      )}
                     </div>
                   </li>
                 ))}

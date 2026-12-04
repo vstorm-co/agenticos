@@ -4,7 +4,6 @@ import { use, useState } from "react";
 import { Network } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { ServiceCard } from "@/components/settings/service-card";
 import { DirectoryMappingDialog } from "@/components/orgs/directory-mapping-dialog";
 import { DirectoryMappingList } from "@/components/orgs/directory-mapping-list";
 import { EmptyState, ErrorState } from "@/components/states";
@@ -71,14 +70,6 @@ export default function DirectoryPage({ params }: PageProps) {
         onAdd={() => setAdding(true)}
         onDelete={setDeleting}
       />
-
-      <ServiceCard title={t("howSyncWorks")} action={null} collapsible>
-        <div className="text-muted-foreground space-y-2 text-sm leading-relaxed">
-          <p>{t("howItWorks")}</p>
-          <p>{t("precedence")}</p>
-          <p>{t("removal")}</p>
-        </div>
-      </ServiceCard>
 
       {adding && <DirectoryMappingDialog orgId={orgId} onClose={() => setAdding(false)} />}
       {deleting !== null && (

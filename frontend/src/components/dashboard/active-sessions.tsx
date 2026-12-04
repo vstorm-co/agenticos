@@ -15,6 +15,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
+  Badge,
   Button,
   PaginationBar,
 } from "@/components/ui";
@@ -183,20 +184,13 @@ export function ActiveSessions({ framed = false }: { framed?: boolean }) {
             // every input method (#944).
             inert={isPlaceholderData}
             className={cn(
-              // One bordered list with rules between rows, not a bordered box
-              // per device inside the section's own box.
-              "divide-border divide-y overflow-hidden rounded-xl border transition-opacity",
+              // Rules between rows, not a bordered box inside the card's own.
+              "divide-border border-border divide-y border-y transition-opacity",
               isPlaceholderData && "opacity-50",
             )}
           >
             {sessions.map((session) => (
-              <li
-                key={session.id}
-                className={cn(
-                  "flex items-center justify-between gap-3 px-4 py-3",
-                  session.is_current ? "bg-muted/60" : "hover:bg-accent/60",
-                )}
-              >
+              <li key={session.id} className="flex items-center justify-between gap-3 py-3">
                 <div className="flex min-w-0 items-center gap-3">
                   <span className="bg-muted text-muted-foreground inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg">
                     <DeviceIcon type={session.device_type} app={session.app_platform} />
@@ -212,9 +206,9 @@ export function ActiveSessions({ framed = false }: { framed?: boolean }) {
                           : session.device_name || t("unknownDevice")}
                       </span>
                       {session.is_current && (
-                        <span className="bg-card border-border text-muted-foreground inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium tracking-wide uppercase">
+                        <Badge variant="secondary" className="shrink-0">
                           {t("current")}
-                        </span>
+                        </Badge>
                       )}
                       {session.push && (
                         <span

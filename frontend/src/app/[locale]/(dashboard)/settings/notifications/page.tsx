@@ -1,6 +1,6 @@
 "use client";
 
-import { NativeDisclosure } from "@/components/ui/native-disclosure";
+import { ContextHelp } from "@/components/ui/context-help";
 
 import { useState } from "react";
 import { toast } from "sonner";
@@ -34,7 +34,7 @@ import { useTranslations } from "next-intl";
  *
  * The transactional emails are listed without switches on purpose: each one
  * carries access to an account or an organization, so the honest control is
- * no control, with the reason stated. `security_event`/`configuration_changed`
+ * no control. `security_event`/`configuration_changed`
  * are the same shape, one layer up (#1598, Decision 4) - mandatory, and so
  * never offered a toggle by `GET /notifications/preferences` either.
  */
@@ -55,8 +55,7 @@ const OPTIONAL_EMAILS: readonly OptionalEmail[] = [
 
 interface SentEmail {
   key: string;
-  /** Catalog key: the name, plus `Trigger` and `Reason`. Every entry needs a reason;
-   * that is the point of the section. */
+  /** Catalog key: the name, plus `Trigger`. */
   words: string;
 }
 
@@ -99,8 +98,12 @@ export default function NotificationsSettingsPage() {
         {OPTIONAL_EMAILS.map((email) => (
           <SettingsRow
             key={email.key}
-            label={t(email.words)}
-            htmlFor={`notify-${email.key}`}
+            label={
+              <span className="inline-flex items-center gap-1">
+                {t(email.words)}
+                <ContextHelp>{t(`${email.words}Audience`)}</ContextHelp>
+              </span>
+            }
             description={t(`${email.words}Trigger`)}
             descriptionId={`notify-${email.key}-trigger`}
             control={
@@ -113,14 +116,7 @@ export default function NotificationsSettingsPage() {
                 onCheckedChange={(enabled) => handleToggle(email.key, enabled)}
               />
             }
-          >
-            <NativeDisclosure className="group/audience text-muted-foreground text-[13px]">
-              <summary className="hover:text-foreground touch:min-h-10 flex min-h-6 w-fit cursor-pointer list-none items-center gap-1 py-1 [&::-webkit-details-marker]:hidden">
-                {t("whoReceivesThis")}
-              </summary>
-              <p className="max-w-2xl pt-1 leading-5">{t(`${email.words}Audience`)}</p>
-            </NativeDisclosure>
-          </SettingsRow>
+          />
         ))}
       </SectionCard>
 
@@ -139,25 +135,8 @@ export default function NotificationsSettingsPage() {
               <p className="text-muted-foreground text-[13px] leading-5">
                 {t(`${email.words}Trigger`)}
               </p>
-              <p className="text-muted-foreground text-[13px] leading-5">
-                <span className="text-foreground/70 font-medium">{t("notOptional")}</span>
-                {t(`${email.words}Reason`)}
-              </p>
             </li>
           ))}
-        </ul>
-      </ServiceCard>
-
-      <ServiceCard collapsible action={null} title={t("whatNotSent")}>
-        <ul className="text-muted-foreground space-y-2 text-[13px] leading-5">
-          <li>
-            <span className="text-foreground/70 font-medium">{t("noMarketingEmail")}</span>
-            {t("selfHostedDeploymentThere")}
-          </li>
-          <li>
-            <span className="text-foreground/70 font-medium">{t("noBillingEmail")}</span>
-            {t("nothingHereChargesYou")}
-          </li>
         </ul>
       </ServiceCard>
     </div>

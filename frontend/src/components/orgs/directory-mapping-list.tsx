@@ -14,6 +14,7 @@ import {
   SearchInput,
   type Column,
 } from "@/components/ui";
+import { ContextHelp } from "@/components/ui/context-help";
 import { getErrorMessage } from "@/lib/api-error";
 import type { DirectoryMapping } from "@/types/directory";
 
@@ -127,14 +128,23 @@ export function DirectoryMappingList({
       }
       controls={
         !error && (isLoading || mappings.length > 0) ? (
-          <search className="w-full sm:max-w-sm">
-            <SearchInput
-              value={query}
-              onChange={setQuery}
-              placeholder={t("searchMappings")}
-              className="w-full"
-            />
-          </search>
+          <>
+            <search className="min-w-0 flex-1 sm:max-w-sm">
+              <SearchInput
+                value={query}
+                onChange={setQuery}
+                placeholder={t("searchMappings")}
+                className="w-full"
+              />
+            </search>
+            <ContextHelp>
+              <div className="space-y-2">
+                <p>{t("howItWorks")}</p>
+                <p>{t("precedence")}</p>
+                <p>{t("removal")}</p>
+              </div>
+            </ContextHelp>
+          </>
         ) : null
       }
     >
