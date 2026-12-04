@@ -231,8 +231,8 @@ describe("ListCardEmpty", () => {
     expect(onRetry).toHaveBeenCalledOnce();
   });
 
-  it("is as tall as its text, and stops a filling card from stretching", () => {
-    const { container } = render(
+  it("fills a full-height card and centres in it, unless it is a filtered result", () => {
+    const { container, rerender } = render(
       <ListCard fill namedByPage empty title="Skills">
         <ListCardEmpty icon={BookOpen} title="No skills yet" />
       </ListCard>,
@@ -240,9 +240,10 @@ describe("ListCardEmpty", () => {
 
     const empty = screen.getByText("No skills yet").parentElement;
     expect(empty).toHaveAttribute("data-slot", "list-empty");
-    expect(empty).not.toHaveClass("flex-1");
-    expect(empty?.className).not.toMatch(/min-h-/);
-    expect(container.firstElementChild).toHaveClass("md:has-[[data-slot=list-empty]]:flex-none");
+    expect(empty).toHaveClass("flex-1", "justify-center");
+    expect(container.firstElementChild).toHaveClass("md:flex-1");
+    rerender(<ListCardEmpty error={new Error("down")} onRetry={vi.fn()} />);
+    expect(screen.getByRole("alert")).toHaveClass("flex-1");
   });
 });
 

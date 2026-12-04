@@ -14,13 +14,6 @@ import { cn } from "@/lib/utils";
  */
 const FILL = "flex flex-col md:min-h-0 md:flex-1";
 
-/**
- * A `fill` card stops stretching while it holds a `ListCardEmpty`: an empty
- * list is a short card under the header, not a screen-tall slab with one
- * sentence in it.
- */
-const FILL_UNLESS_EMPTY = cn(FILL, "md:has-[[data-slot=list-empty]]:flex-none");
-
 export {
   ListCardEmpty,
   type ListCardEmptyAction,
@@ -92,11 +85,7 @@ export function ListCard({
     const gallery = layout === "grid";
     const Frame = gallery ? "div" : Card;
     return (
-      <Frame
-        data-list-layout={layout}
-        className={cn("min-w-0", fill && FILL_UNLESS_EMPTY, className)}
-        {...rest}
-      >
+      <Frame data-list-layout={layout} className={cn("min-w-0", fill && FILL, className)} {...rest}>
         <CardHeader
           hidden={empty || (counted === undefined && !controls && !action)}
           data-tour={headerTour}
@@ -142,7 +131,7 @@ export function ListCard({
     );
   }
   return (
-    <Card className={cn(fill && FILL_UNLESS_EMPTY, className)} {...rest}>
+    <Card className={cn(fill && FILL, className)} {...rest}>
       {/* A column on a phone: beside a search box and three filters the title
           was squeezed to "Catalo", and it is the one thing in the header that
           says what the card is. */}

@@ -56,8 +56,9 @@ interface LoadFailed {
 export type ListCardEmptyProps = NothingYet | LoadFailed;
 
 /**
- * The one empty state of a list, drawn *inside* its `ListCard`: as tall as its
- * text, one sentence, at most one button.
+ * The one empty state of a list, drawn *inside* its `ListCard`: one sentence,
+ * at most one button, centred in whatever height the card has (a `fill` card
+ * keeps the page's height).
  *
  * Three states, never confused with each other - a failed request drawn as
  * "No agents yet" told a reader their work was gone:
@@ -65,9 +66,6 @@ export type ListCardEmptyProps = NothingYet | LoadFailed;
  *   header has no create action;
  * - nothing matches: add `onClearFilters`;
  * - could not load: `error` and `onRetry`.
- *
- * A `fill` card holding one of these stops stretching to the page's height, so
- * an empty list is a short card rather than a screen-tall slab.
  */
 export function ListCardEmpty(props: ListCardEmptyProps) {
   const t = useTranslations("ui");
@@ -76,7 +74,7 @@ export function ListCardEmpty(props: ListCardEmptyProps) {
     return (
       <Frame
         role="alert"
-        className={props.className}
+        className={cn("flex-1", props.className)}
         icon={CircleAlert}
         title={props.title ?? t("couldNotLoad")}
         description={getErrorMessage(props.error, tErrors)}
@@ -87,7 +85,8 @@ export function ListCardEmpty(props: ListCardEmptyProps) {
   const filtered = props.onClearFilters;
   return (
     <Frame
-      className={props.className}
+      // A filtered list stays near the toolbar that filtered it.
+      className={cn(!filtered && "flex-1", props.className)}
       icon={filtered ? Search : props.icon}
       title={props.title}
       description={props.description}
@@ -116,7 +115,7 @@ function Frame({
       data-slot="list-empty"
       role={role}
       className={cn(
-        "flex shrink-0 flex-col items-center justify-center px-5 py-8 text-center",
+        "flex min-h-56 shrink-0 flex-col items-center justify-center px-5 py-8 text-center",
         className,
       )}
     >
