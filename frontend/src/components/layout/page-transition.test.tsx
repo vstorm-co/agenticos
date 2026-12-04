@@ -82,11 +82,6 @@ describe("the page transition wrapper", () => {
     expect(PAGE_CLEARANCE).toContain("var(--safe-bottom)");
   });
 
-  it("keeps a page's last row clear of the Architect button from md up", () => {
-    // A pager or a table's last column sat under the round launcher.
-    expect(PAGE_CLEARANCE).toContain("md:pb-[5.5rem]");
-  });
-
   it("leaves the chat without it, so the composer sits on the bottom edge", () => {
     // Room under a fixed control is a gap under it.
     expect(rootClasses("/en/chat")).not.toContain("pb-");

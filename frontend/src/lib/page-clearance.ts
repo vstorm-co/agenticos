@@ -11,17 +11,11 @@
  * content margin and the safe-area inset:
  * `viewportFit: "cover"` makes it 34px on a modern iPhone.
  *
- * From `md` up the Architect is a round button in the bottom-right corner, and
- * a page's last row - a pager, a Delete button, a table's footer - sat under
- * it. The room there is the button's footprint: `bottom-6` plus its `size-14`
- * face, `p-1` ring and border (`assistant-launcher.tsx`), less the frame's own
- * `my-2` margin, plus a gap - 5.5rem. Change one, change the other.
- *
  * Two places use it: `PageTransition`, for every page that scrolls in `main`,
  * and the maintenance screen, which `DeploymentGate` returns *instead of*
  * rendering that wrapper.
  */
-export const PAGE_CLEARANCE = "pb-[calc(1rem+var(--safe-bottom))] md:pb-[5.5rem]";
+export const PAGE_CLEARANCE = "pb-[calc(1rem+var(--safe-bottom))]";
 
 /**
  * The room a page drawing its own bottom edge owes a phone's home indicator.
