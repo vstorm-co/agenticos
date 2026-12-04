@@ -9,8 +9,12 @@ import {
   Card,
   CardContent,
   CardHeader,
-  NativeSelect,
   SearchInput,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   ListCardEmpty,
 } from "@/components/ui";
 import { usePermissions, useRoleCatalog } from "@/hooks";
@@ -32,7 +36,6 @@ export default function RolesPage() {
   const t = useTranslations("pages.orgs");
   const tc = useTranslations("common");
   const matrixId = useId();
-  const roleFilterId = useId();
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<string | null>(null);
   const { catalog, isLoading } = useRoleCatalog();
@@ -42,35 +45,26 @@ export default function RolesPage() {
   const visibleRoles = focusedRole ? [focusedRole] : (catalogRoles ?? []);
 
   const toolbar = (
-    <search className="flex flex-wrap items-end gap-3 border-b px-4 py-3 sm:px-5">
-      <div className="min-w-0 flex-1 basis-44 sm:max-w-sm">
-        <SearchInput
-          value={query}
-          onChange={setQuery}
-          placeholder={t("searchPermissions")}
-          className="w-full"
-        />
-      </div>
-      <div className="min-w-0 flex-1 basis-36 space-y-1 sm:max-w-52">
-        <label htmlFor={roleFilterId} className="text-muted-foreground block text-xs font-medium">
-          {t("filterRole")}
-        </label>
-        <NativeSelect
-          id={roleFilterId}
-          name="role"
-          value={focusedRole?.name ?? "all"}
-          onChange={(event) => setRoleFilter(event.target.value)}
-          disabled={isLoading}
-          className="w-full capitalize"
-        >
-          <option value="all">{t("allRoles")}</option>
+    <search className="flex flex-wrap items-center gap-2 border-b px-4 py-3 sm:px-5">
+      <SearchInput
+        value={query}
+        onChange={setQuery}
+        placeholder={t("searchPermissions")}
+        className="w-full sm:w-64"
+      />
+      <Select value={focusedRole?.name ?? "all"} onValueChange={setRoleFilter} disabled={isLoading}>
+        <SelectTrigger className="w-auto min-w-36 capitalize" aria-label={t("filterRole")}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="all">{t("allRoles")}</SelectItem>
           {catalogRoles?.map((role) => (
-            <option key={role.name} value={role.name} className="capitalize">
+            <SelectItem key={role.name} value={role.name} className="capitalize">
               {role.name}
-            </option>
+            </SelectItem>
           ))}
-        </NativeSelect>
-      </div>
+        </SelectContent>
+      </Select>
     </search>
   );
 
