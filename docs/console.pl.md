@@ -1,5 +1,5 @@
 ---
-source_sha: "6b086f0ee649"
+source_sha: "1e04c48dddc8"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -62,7 +62,7 @@ Apps ustala dostępne cele przewodnika przed pierwszym krokiem, więc licznik ni
 
 Galeria agentów pokazuje publikację obwódką wokół awatara. Potrzeba uwagi ma mały bursztynowy wskaźnik z powodem dostępnym po najechaniu, fokusie klawiatury lub dotknięciu. Karty workflow skupiają się na nazwie, opisie, dostępie, publikacji i dotychczasowych akcjach; triggery, węzły, tagi i statystyki wykonań pozostają w edytorze, filtrach lub historii. Wprowadzanie tagów używa jednego pola, zachowując obsługę klawiatury i duplikatów.
 
-Katalogi zasobów mają spokojne odstępy, neutralne metadane i spójne akcje. Projekty, bazy wiedzy, tabele i datasety zachowują dostęp, rozmiar i istotne powiązania bez dat na kartach. Karty agentów, workflow, serwerów MCP, aplikacji, tabel i datasetów pokazują stan obwódką wokół awatara lub ikony zamiast plakietki: zieloną, gdy zasób jest w użyciu, bursztynową dla szkicu albo czegoś, co wymaga uwagi, i przerywaną, gdy jest zarchiwizowany lub wyłączony; czytnik ekranu nadal odczytuje stan słowami.
+Katalogi zasobów mają spokojne odstępy, neutralne metadane i spójne akcje. Projekty, bazy wiedzy, tabele i datasety zachowują dostęp, rozmiar i istotne powiązania bez dat na kartach. Karty agentów, workflow, serwerów MCP, aplikacji, tabel i datasetów pokazują stan obwódką wokół awatara lub ikony zamiast plakietki: zieloną, gdy zasób jest w użyciu, bursztynową dla szkicu albo czegoś, co wymaga uwagi, i przerywaną, gdy jest zarchiwizowany lub wyłączony. Wskazanie karty pokazuje stan jednym słowem pod obrazkiem, a czytnik ekranu odczytuje to samo słowo. Karty lekko się unoszą po wskazaniu i wciskają po kliknięciu.
 
 W Build Instrukcje mają osobny obszar pisania; Model i opcjonalne Zmienne, Głos oraz Pierwsze wiadomości są w jednym panelu z separatorami. Główny model pozostaje widoczny. Thinking i Answer format są częścią ustawień modelu; brak wymaganej konfiguracji i błędy walidacji pozostają dostępne.
 
@@ -131,7 +131,11 @@ kryjące powierzchnie do czytania.
 Zakładki organizacji, kreatora agentów i projektów mają odpowiednie ikony. Wiersze
 budżetu pokazują avatary agentów.
 
-Generowane portrety to blob z landingu: jedno miękkie ciało z połyskiem i dwoje kapsułkowych oczu, u każdej osoby i każdego agenta trochę inaczej spłaszczone, wydłużone i spoglądające, w jednym z sześciu pasteli dusk (albo w kolorze wybranym w **Kolor zastępczy** / Fallback colour), na krążku zabarwionym tym kolorem - jasnym w jasnym motywie, ciemnym w ciemnym. Po najechaniu twarz mruga i się rozgląda, a pracujący agenci ruszają się sami i patrzą w górę, gdy myślą.
+Przycisk narysowany samą ikoną podpisuje się w podpowiedzi, gdy go wskażesz albo dojdziesz do niego klawiaturą. Ikona ⓘ obok tytułu strony otwiera się, gdy zatrzymasz na niej kursor, i zostaje otwarta po kliknięciu; Przegląd, Ustawienia i Administracja mówią w niej, do czego służy strona.
+
+Generowane portrety to blob z landingu: jedno miękkie ciało z połyskiem i dwoje kapsułkowych oczu, u każdej osoby i każdego agenta trochę inaczej spłaszczone, wydłużone i spoglądające, w jednym z sześciu pasteli dusk (albo w kolorze wybranym w **Kolor zastępczy** / Fallback colour), na krążku zabarwionym tym kolorem - jasnym w jasnym motywie, ciemnym w ciemnym. Twarz mruga i się rozgląda, gdy wskażesz dowolne miejsce jej karty lub wiersza, a pracujący agenci ruszają się sami i patrzą w górę, gdy myślą. Osoba bez zdjęcia to jej blob w wybranym przez nią kolorze; organizacje zachowują inicjały.
+
+Twarz w pustym czacie i na stronie „nie znaleziono” wodzi oczami za kursorem i podskakuje po kliknięciu. Zadokowany przy krawędzi launcher asystenta wystaje na tyle, by było widać jedno oko. Nic z tego się nie rusza, gdy ruch jest ograniczony.
 
 Osadzeni agenci mają tę samą twarz. Wgrane zdjęcia pozostają bez zmian. Nowe zdjęcia agentów startowych należą do tej samej rodziny; istniejące zapisane obrazy nie są automatycznie zastępowane.
 

@@ -32,9 +32,13 @@ Form controls come from `components/ui`: `Input`, `Textarea`, `SelectTrigger`, `
 
 Sign-in and registration respect the selected theme and look; their fields take `AUTH_FIELD` from `components/auth/auth-field.ts`, the page's own surface with a light edge, since those pages are one surface and a filled well read heavier than the form. Use the development component gallery to compare all five looks in light and dark.
 
-People and organizations use `EntityAvatar`: uploaded photos are cropped into
-circles, with stable colours and initials as the fallback. Agents retain their
-generated faces. Gallery descriptions reserve two lines; opening an item shows
+People and organizations use `EntityAvatar` with a `kind`: uploaded photos are
+cropped into circles; without one, a person is their generated face in their
+picked colour and an organization is its initials. Agents use `AgentAvatar`;
+`alive` makes a face follow the pointer and hop when clicked, for a single
+prominent face only. An icon-only `Button` shows its `tooltip`, `title` or
+`aria-label` in a tooltip, unless a `TooltipTrigger` already labels it;
+`IconTooltip` does the same for other icon controls. Gallery descriptions reserve two lines; opening an item shows
 the full description.
 
 Async actions use `Button loading` to preserve their label and footprint while preventing repeat submissions. Keep that state active until every step, including uploads, finishes. Link-backed buttons retain a single child and block activation while unavailable. Controls share keyboard focus treatment and compact desktop sizing, with 44px touch targets where space permits. Overlays animate from their anchor; tooltips wrap within the viewport. Calendar headings follow the console language, and progress exposes its actual value and maximum to assistive technology. Motion follows the person's Motion preference.

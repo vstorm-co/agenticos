@@ -1,5 +1,5 @@
 ---
-source_sha: "6b086f0ee649"
+source_sha: "1e04c48dddc8"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -67,7 +67,7 @@ Apps resuelve los destinos disponibles del recorrido antes del primer paso; el c
 
 Las galerías de agentes muestran la publicación mediante un anillo alrededor del avatar. Un indicador ámbar pequeño señala lo que requiere atención y permite consultar el motivo al pasar el cursor, enfocar con el teclado o tocar. Las tarjetas de workflow se centran en nombre, descripción, acceso, publicación y acciones existentes; los disparadores, nodos, etiquetas y estadísticas siguen en el editor, los filtros o el historial. Las etiquetas se introducen en un solo campo, conservando el teclado y la prevención de duplicados.
 
-Los catálogos usan espaciado discreto, metadatos neutros y acciones coherentes. Proyectos, bases de conocimiento, tablas y datasets conservan acceso, tamaño y vínculos relevantes sin fechas en las tarjetas. Las tarjetas de agentes, workflows, servidores MCP, aplicaciones, tablas y datasets muestran su estado con un anillo alrededor del avatar o del icono en lugar de una insignia: verde en uso, ámbar si es un borrador o necesita atención, discontinuo si está archivado o desactivado; los lectores de pantalla siguen leyendo el estado en palabras.
+Los catálogos usan espaciado discreto, metadatos neutros y acciones coherentes. Proyectos, bases de conocimiento, tablas y datasets conservan acceso, tamaño y vínculos relevantes sin fechas en las tarjetas. Las tarjetas de agentes, workflows, servidores MCP, aplicaciones, tablas y datasets muestran su estado con un anillo alrededor del avatar o del icono en lugar de una insignia: verde en uso, ámbar si es un borrador o necesita atención, discontinuo si está archivado o desactivado. Al señalar una tarjeta, el estado aparece en una palabra bajo la imagen, y los lectores de pantalla leen la misma palabra. Las tarjetas se elevan un poco al señalarlas y se hunden al hacer clic.
 
 En Build, Instrucciones tiene su propia superficie de escritura; Modelo y las opciones Variables, Voz y Primeros mensajes comparten un panel con separadores. El modelo principal permanece visible. Thinking y Answer format siguen en los ajustes del modelo; la configuración obligatoria pendiente y los errores de validación siguen accesibles.
 
@@ -139,7 +139,13 @@ y los menús usan superficies más opacas para leer.
 Las pestañas de organización, agentes y proyectos tienen iconos. Las filas de
 presupuesto muestran retratos de agentes.
 
-Los retratos generados son el blob de la landing: un cuerpo suave con un brillo y dos ojos en cápsula, algo distinto en cada persona y cada agente - más achatado, más alto o mirando hacia otro lado -, en uno de seis pasteles de atardecer (o el color elegido en **Color de reserva** / Fallback colour), sobre un disco teñido de ese color: claro en el tema claro y oscuro en el oscuro. Las caras inactivas parpadean y miran alrededor al pasar el cursor, y los agentes que trabajan se mueven solos y miran hacia arriba al pensar.
+Un botón dibujado solo con un icono dice su nombre en una información emergente al señalarlo o al llegar a él con el teclado. El ⓘ junto al título de una página se abre al dejar el puntero encima y sigue abierto al hacer clic; Resumen, Ajustes y Administración explican ahí para qué sirve la página.
+
+Los retratos generados son el blob de la landing: un cuerpo suave con un brillo y dos ojos en cápsula, algo distinto en cada persona y cada agente - más achatado, más alto o mirando hacia otro lado -, en uno de seis pasteles de atardecer (o el color elegido en **Color de reserva** / Fallback colour), sobre un disco teñido de ese color: claro en el tema claro y oscuro en el oscuro.
+
+Las caras inactivas parpadean y miran alrededor al señalar cualquier punto de su tarjeta o fila, y los agentes que trabajan se mueven solos y miran hacia arriba al pensar. Una persona sin foto es su blob en el color que eligió; las organizaciones conservan sus iniciales.
+
+La cara de un chat vacío y de la página «no encontrada» sigue el puntero con los ojos y da un salto al hacer clic. Acoplado al borde, el lanzador del asistente asoma lo justo para enseñar un ojo. Nada de esto se mueve con el movimiento reducido.
 
 Los agentes incrustados llevan la misma cara. Las imágenes subidas se conservan. Los nuevos agentes iniciales usan la misma familia visual; las imágenes almacenadas existentes no se sustituyen automáticamente.
 

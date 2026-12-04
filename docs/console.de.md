@@ -1,5 +1,5 @@
 ---
-source_sha: "6b086f0ee649"
+source_sha: "1e04c48dddc8"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -65,7 +65,7 @@ Apps ermittelt vor dem ersten Rundgangschritt die tatsächlich vorhandenen Ziele
 
 Agent-Galerien zeigen den Veröffentlichungsstatus als Ring um den Avatar. Ein kleiner bernsteinfarbener Hinweis zeigt erforderliche Aufmerksamkeit an; sein Grund ist per Hover, Tastaturfokus oder Tippen erreichbar. Workflow-Karten konzentrieren sich auf Name, Beschreibung, Zugriff, Veröffentlichung und bestehende Aktionen. Auslöser, Knoten, Tags und Ausführungsstatistiken bleiben im Editor, in Filtern oder im Verlauf. Tags werden in einem Feld eingegeben; Tastatur- und Duplikatbehandlung bleiben erhalten.
 
-Ressourcenkataloge verwenden zurückhaltende Abstände, neutrale Metadaten und einheitliche Aktionen. Projekte, Wissensbasen, Tabellen und Datensätze behalten Zugriff, Größe und wichtige Verknüpfungen ohne Zeitstempel auf den Karten. Karten für Agenten, Workflows, MCP-Server, Apps, Tabellen und Datensätze zeigen ihren Zustand als Ring um Avatar oder Symbol statt als Statusabzeichen: grün in Gebrauch, bernsteinfarben bei einem Entwurf oder wenn etwas Aufmerksamkeit braucht, gestrichelt archiviert oder ausgeschaltet; Screenreader lesen den Zustand weiterhin in Worten vor.
+Ressourcenkataloge verwenden zurückhaltende Abstände, neutrale Metadaten und einheitliche Aktionen. Projekte, Wissensbasen, Tabellen und Datensätze behalten Zugriff, Größe und wichtige Verknüpfungen ohne Zeitstempel auf den Karten. Karten für Agenten, Workflows, MCP-Server, Apps, Tabellen und Datensätze zeigen ihren Zustand als Ring um Avatar oder Symbol statt als Statusabzeichen: grün in Gebrauch, bernsteinfarben bei einem Entwurf oder wenn etwas Aufmerksamkeit braucht, gestrichelt archiviert oder ausgeschaltet. Zeigt man auf eine Karte, steht der Zustand als ein Wort unter dem Bild, und Screenreader lesen dasselbe Wort vor. Karten heben sich beim Zeigen leicht an und geben beim Klicken nach.
 
 In Build haben Anweisungen eine eigene Schreibfläche; Modell und die optionalen Variablen, Sprache und ersten Nachrichten teilen ein Panel mit Trennlinien. Das Hauptmodell bleibt sichtbar. Thinking und Answer format bleiben in den Modelleinstellungen; fehlende Pflichtkonfiguration und Validierungsfehler bleiben erreichbar.
 
@@ -135,7 +135,11 @@ Leseflächen.
 Organisations-, Agenten- und Projektregister haben passende Symbole. Budgetzeilen
 zeigen Agentenporträts.
 
-Generierte Porträts sind der Blob der Landingpage: ein weicher Körper mit Glanzlicht und zwei kapselförmigen Augen, für jede Person und jeden Agenten etwas anders gestaucht, gestreckt und blickend, in einem von sechs Dämmerungspastellen (oder der unter **Ersatzfarbe** / Fallback colour gewählten Farbe), auf einer Scheibe in dieser Farbe - hell im hellen Design, dunkel im dunklen. Ruhende Gesichter blinzeln und schauen sich beim Darüberfahren um, arbeitende Agenten bewegen sich von selbst und blicken beim Nachdenken nach oben.
+Eine Schaltfläche, die nur aus einem Symbol besteht, nennt sich in einem Tooltip, wenn der Zeiger darauf liegt oder die Tastatur sie erreicht. Das ⓘ neben einem Seitentitel öffnet sich, wenn der Zeiger darauf ruht, und bleibt nach einem Klick offen; Übersicht, Einstellungen und Administration erklären dort, wofür die Seite da ist.
+
+Generierte Porträts sind der Blob der Landingpage: ein weicher Körper mit Glanzlicht und zwei kapselförmigen Augen, für jede Person und jeden Agenten etwas anders gestaucht, gestreckt und blickend, in einem von sechs Dämmerungspastellen (oder der unter **Ersatzfarbe** / Fallback colour gewählten Farbe), auf einer Scheibe in dieser Farbe - hell im hellen Design, dunkel im dunklen. Ruhende Gesichter blinzeln und schauen sich um, sobald der Zeiger irgendwo auf ihrer Karte oder Zeile liegt, arbeitende Agenten bewegen sich von selbst und blicken beim Nachdenken nach oben. Eine Person ohne Foto ist ihr Blob in der von ihr gewählten Farbe; Organisationen behalten ihre Initialen.
+
+Das Gesicht im leeren Chat und auf der Seite „nicht gefunden“ folgt dem Zeiger mit den Augen und hüpft beim Klicken. Am Rand angedockt, schaut der Starter des Assistenten so weit hervor, dass ein Auge zu sehen ist. Bei reduzierter Bewegung bewegt sich nichts davon.
 
 Eingebettete Agenten bekommen dasselbe Gesicht. Hochgeladene Bilder bleiben erhalten. Neue Starteragentenbilder gehören zur gleichen Familie; vorhandene gespeicherte Bilder werden nicht automatisch ersetzt.
 

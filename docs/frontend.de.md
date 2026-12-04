@@ -1,5 +1,5 @@
 ---
-source_sha: "4216a2d94255"
+source_sha: "d0fdf3bf5646"
 ---
 
 # Der Code der Konsole { #the-consoles-code }
@@ -41,9 +41,14 @@ Formularfelder stammen aus `components/ui`: `Input`, `Textarea`, `SelectTrigger`
 
 Anmeldung und Registrierung beachten das gewählte Theme und den Stil; ihre Felder nehmen `AUTH_FIELD` aus `components/auth/auth-field.ts`, die Fläche der Seite mit heller Kante, denn diese Seiten sind eine Fläche, und ein gefülltes Feld wirkte schwerer als das Formular. Die Komponentengalerie im Entwicklungsmodus zeigt alle fünf Stile in Hell und Dunkel.
 
-Personen und Organisationen verwenden `EntityAvatar`: Fotos werden kreisförmig
-zugeschnitten; Initialen auf einer stabilen Farbe dienen als Ersatz. Agenten
-behalten ihre generierten Gesichter. Katalogbeschreibungen belegen zwei Zeilen;
+Personen und Organisationen verwenden `EntityAvatar` mit `kind`: hochgeladene
+Fotos werden kreisförmig zugeschnitten; ohne Foto ist eine Person ihr generiertes
+Gesicht in der gewählten Farbe und eine Organisation ihre Initialen. Agenten
+verwenden `AgentAvatar`; `alive` lässt ein Gesicht dem Zeiger mit den Augen folgen
+und beim Klicken hüpfen, nur für ein einzelnes, prominentes Gesicht. Ein `Button`
+nur mit Symbol zeigt `tooltip`, `title` oder `aria-label` als Tooltip, außer ein
+`TooltipTrigger` beschriftet ihn bereits; `IconTooltip` leistet dasselbe für
+andere Symbol-Steuerelemente. Katalogbeschreibungen belegen zwei Zeilen;
 beim Öffnen eines Eintrags erscheint die vollständige Beschreibung.
 
 Asynchrone Aktionen verwenden `Button loading`, damit Beschriftung und Abmessungen erhalten bleiben und wiederholtes Absenden verhindert wird. Dieser Zustand endet erst nach allen Schritten, einschließlich Uploads. Linkbasierte Schaltflächen behalten ein einzelnes Kind und blockieren die Aktivierung, solange sie nicht verfügbar sind. Steuerelemente teilen einen einheitlichen Tastaturfokus und kompakte Desktop-Größen; bei ausreichend Platz sind Touch-Ziele 44px groß. Overlays animieren von ihrem Anker aus; Tooltips umbrechen innerhalb des Fensters. Kalenderüberschriften folgen der Konsolensprache, und Fortschrittsanzeigen melden tatsächlichen Wert und Höchstwert an assistive Technologien. Animationen beachten die Motion-Einstellung der Person.

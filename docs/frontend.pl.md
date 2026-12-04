@@ -1,5 +1,5 @@
 ---
-source_sha: "4216a2d94255"
+source_sha: "d0fdf3bf5646"
 ---
 
 # Kod konsoli { #the-consoles-code }
@@ -36,8 +36,13 @@ Kontrolki formularzy pochodzą z `components/ui`: `Input`, `Textarea`, `SelectTr
 
 Logowanie i rejestracja respektują wybrany motyw i styl; ich pola biorą `AUTH_FIELD` z `components/auth/auth-field.ts`, czyli tło strony z jasną krawędzią, bo te strony są jedną powierzchnią, a wypełnione pole wyglądało ciężej niż formularz. Galeria komponentów w trybie developerskim pozwala porównać pięć stylów w jasnym i ciemnym motywie.
 
-Osoby i organizacje korzystają z `EntityAvatar`: zdjęcia są kadrowane do koła,
-a zastępują je inicjały na stałym kolorze. Agenci zachowują generowane twarze.
+Osoby i organizacje korzystają z `EntityAvatar` z `kind`: wgrane zdjęcia są
+kadrowane do koła; bez zdjęcia osoba to jej generowana twarz w wybranym kolorze,
+a organizacja to jej inicjały. Agenci używają `AgentAvatar`; `alive` sprawia, że
+twarz wodzi oczami za kursorem i podskakuje po kliknięciu - tylko dla jednej,
+wyeksponowanej twarzy. `Button` z samą ikoną pokazuje swój `tooltip`, `title`
+albo `aria-label` w podpowiedzi, chyba że podpisuje go już `TooltipTrigger`;
+`IconTooltip` robi to samo dla innych kontrolek z ikoną.
 Opisy w katalogach zajmują dwa wiersze; otwarcie elementu pokazuje pełny opis.
 
 Akcje asynchroniczne korzystają z `Button loading`, aby zachować etykietę i wymiary oraz blokować ponowne wysłanie. Stan oczekiwania trwa do końca wszystkich kroków, także przesyłania plików. Przyciski oparte na linkach zachowują jedno dziecko i blokują aktywację, gdy są niedostępne. Kontrolki mają spójny fokus klawiatury, zwarte rozmiary na desktopie i pola dotykowe 44px tam, gdzie jest miejsce. Nakładki animują się od swojego punktu zaczepienia; podpowiedzi zawijają tekst w granicach okna. Kalendarz używa języka konsoli, a postęp udostępnia rzeczywistą wartość i maksimum technologiom asystującym. Animacje respektują ustawienie Motion użytkownika.
