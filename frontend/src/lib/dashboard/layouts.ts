@@ -320,9 +320,10 @@ const ME_SECTIONS: SectionDef[] = [
     entries: [
       { widget: "my-summary", span: "s12", rows: "r3" },
       { widget: "conversations", span: "s12", rows: "r3" },
+      // One agents card: "Agents you use most" beside "Your agents" listed the
+      // same agents twice, so the one left is sorted by runs.
       { widget: "projects", span: "s6", rows: "r3" },
-      { widget: "my-top-agents", span: "s6", rows: "r3" },
-      { widget: "my-agents", span: "s12", rows: "r3" },
+      { widget: "my-agents", span: "s6", rows: "r3" },
       { widget: "recent-visuals", span: "s12", rows: "r6" },
     ],
   },

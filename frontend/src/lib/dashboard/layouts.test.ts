@@ -52,14 +52,7 @@ describe("the layouts", () => {
         viewLayout("me", audience).flatMap((section) =>
           section.entries.map((entry) => entry.widget),
         ),
-      ).toEqual([
-        "my-summary",
-        "conversations",
-        "projects",
-        "my-top-agents",
-        "my-agents",
-        "recent-visuals",
-      ]);
+      ).toEqual(["my-summary", "conversations", "projects", "my-agents", "recent-visuals"]);
     }
   });
   it("every entry names a widget the registry has, with a span the grid knows", () => {

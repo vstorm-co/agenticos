@@ -5466,7 +5466,6 @@
       "my-agents": {
         "title": "Twoi agenci",
         "sharedTitle": "Agenci udostępnieni Tobie",
-        "yours": "twój",
         "shared": "udostępniony",
         "runs": "{count} uruchomień",
         "openChat": "Otwórz czat",
