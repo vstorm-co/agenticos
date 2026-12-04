@@ -129,7 +129,7 @@
   gap: 1.5rem;
   max-inline-size: 48rem;
   margin-inline: auto;
-  padding: 2rem 1.25rem 1.5rem;
+  padding: 2rem 1.25rem calc(1.5rem + var(--follow-room, 0px));
 }
 /* A grid item is as wide as its longest word by default; a pasted string with
    no spaces must wrap inside the column instead of widening it. */

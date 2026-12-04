@@ -34,6 +34,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
+- The onboarding conversation shows one exchange at a time, as the chat does: your latest answer rises to the top of the screen with the next question under it, and the earlier questions scroll away above, where you can still scroll back to them. The question and its controls get the whole screen.
 - Onboarding's model catalog puts the model you pick in a card above the list, with its context window and its price per million tokens when the provider publishes them, and saves it only when you press **Use this model**: a click in the list no longer creates the model straight away. Search is always open and counts the catalog, the region sits beside it, and each row shows the model's context window.
 - **My navigation** lists the sections as checkboxes alone; the preview of the sidebar above them is gone.
 - The sidebar's Finish setup card counts the steps behind you (such as 2 of 6) and fills a thin bar to match, from a new `steps_done` and `steps_total` on the sidebar promotion; Get the desktop app is an icon beside the bell instead of a second row in the card.

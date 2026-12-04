@@ -497,14 +497,17 @@ const ANCHOR_GAP_PX = 16;
 const FOLLOW_SLACK_PX = 24;
 
 /**
- * Keep the conversation's end in view, as a chat does.
+ * One exchange at a time, as the chat does.
  *
- * The thread grows from the top: while it fits nothing moves at all, and once it
- * does not, the view follows its end - but never past the person's latest answer
- * (`[data-anchor]`), so a tall reply such as the tool catalog opens at its start
- * instead of at its foot. Each `turn` moves the view once (smoothly after the
- * first); after that it keeps following as the reply is typed and the dock
- * changes height, until the reader scrolls away, and again once they come back.
+ * Before anything is sent the thread grows from the top and nothing moves. Once
+ * the person answers, their latest answer (`[data-anchor]`) rises to the top of
+ * the view and the turns before it scroll away above: the thread gets room at
+ * its foot (`--follow-room`) so the answer can reach the top even when the
+ * reply under it is short, and the whole screen is left to the question and
+ * what answers it. A reply taller than the screen, such as the model catalog,
+ * opens at its start. Each `turn` moves the view once (smoothly after the
+ * first); after that it holds as the reply is typed and the dock changes
+ * height, until the reader scrolls away, and again once they come back.
  * Returns the refs for the scrolling element and the thread.
  */
 export function useFollowingScroll(turn: number, smooth: boolean) {
@@ -515,17 +518,30 @@ export function useFollowingScroll(turn: number, smooth: boolean) {
     const scrolling = scroller.current;
     const content = thread.current;
     if (!scrolling || !content) return;
+    // Carried over from the last turn: the room the thread already has.
+    let room = Number.parseFloat(content.style.getPropertyValue("--follow-room")) || 0;
     const rest = () => {
-      const end = Math.max(0, scrolling.scrollHeight - scrolling.clientHeight);
       const anchors = content.querySelectorAll("[data-anchor]");
       const anchor = anchors.item(anchors.length - 1);
-      if (!anchor) return end;
+      if (!anchor) return Math.max(0, scrolling.scrollHeight - scrolling.clientHeight);
+      const from = anchor.getBoundingClientRect().top;
+      // What the thread holds from the answer down, without the room added
+      // last time; the room makes up the rest of the screen under it.
+      const below = content.getBoundingClientRect().bottom - room - from;
+      const needed = Math.max(0, Math.ceil(scrolling.clientHeight - ANCHOR_GAP_PX - below));
+      if (needed !== room) {
+        room = needed;
+        content.style.setProperty("--follow-room", `${room}px`);
+      }
       const top =
         anchor.getBoundingClientRect().top -
         scrolling.getBoundingClientRect().top +
         scrolling.scrollTop -
         ANCHOR_GAP_PX;
-      return Math.min(end, Math.max(0, top));
+      return Math.min(
+        Math.max(0, scrolling.scrollHeight - scrolling.clientHeight),
+        Math.max(0, top),
+      );
     };
     const settle = (behavior: ScrollBehavior) => {
       const top = rest();

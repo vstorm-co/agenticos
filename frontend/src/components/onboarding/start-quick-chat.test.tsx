@@ -7,6 +7,7 @@ import {
   ConversationFrame,
   Dock,
   useConversation,
+  useFollowingScroll,
 } from "./start-quick-chat";
 import { StartTypedMessage } from "./start-typed-message";
 
@@ -103,5 +104,61 @@ describe("ConversationFrame", () => {
         { timeout: 4000 },
       );
     });
+  });
+});
+
+describe("the anchored scroll", () => {
+  function Thread({ reply }: { reply: number }) {
+    const { scroller, thread } = useFollowingScroll(1, false);
+    return (
+      <div ref={scroller} data-testid="scroller">
+        <div ref={thread} data-testid="thread" data-reply={reply}>
+          <p>An earlier exchange</p>
+          <div data-anchor>The latest answer</div>
+          <p>The question</p>
+        </div>
+      </div>
+    );
+  }
+  /** A 600px view whose thread holds the answer at 900px and `reply` under it. */
+  function lay() {
+    const scrollTo = vi.fn();
+    Element.prototype.scrollTo = scrollTo;
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.dataset.testid === "scroller" ? 600 : 0;
+    });
+    vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.dataset.testid === "scroller" ? 4000 : 0;
+    });
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      const room = Number.parseFloat(this.style.getPropertyValue("--follow-room")) || 0;
+      const top = "anchor" in this.dataset ? 900 : 0;
+      const bottom =
+        this.dataset.testid === "thread" ? 900 + Number(this.dataset.reply) + room : top;
+      return { top, bottom } as DOMRect;
+    });
+    return scrollTo;
+  }
+  afterEach(() => vi.restoreAllMocks());
+
+  it("lifts the latest answer to the top, with room under a short reply to fill the view", () => {
+    const scrollTo = lay();
+    render(<Thread reply={100} />);
+    // 600 of view, 16 of gap above the answer, 100 of reply: 484 of room.
+    expect(screen.getByTestId("thread").style.getPropertyValue("--follow-room")).toBe("484px");
+    expect(scrollTo).toHaveBeenCalledWith({ top: 884, behavior: "auto" });
+  });
+
+  it("adds no room under a reply taller than the view, and opens it at its start", () => {
+    const scrollTo = lay();
+    render(<Thread reply={1200} />);
+    expect(screen.getByTestId("thread").style.getPropertyValue("--follow-room")).toBe("");
+    expect(scrollTo).toHaveBeenCalledWith({ top: 884, behavior: "auto" });
   });
 });

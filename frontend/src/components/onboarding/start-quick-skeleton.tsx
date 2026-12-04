@@ -14,8 +14,7 @@ import {
   carriedQuickAnswersRaw,
   quickStepFrom,
 } from "@/lib/onboarding/quick-start";
-import { AnsweredTurn, PersonTurn, ThinkingTurn } from "./start-quick-chat";
-import { AskedQuestion } from "./start-quick-question";
+import { PersonTurn, ThinkingTurn } from "./start-quick-chat";
 import styles from "./start-quick-setup.module.css";
 
 /** The carried answers change only before the page goes; nothing to listen to. */
@@ -110,16 +109,12 @@ export function StartQuickSkeleton({ conversation }: { conversation: "quick" | "
       <div className={styles.scroller} aria-hidden>
         {index > 0 && conversation === "quick" ? (
           // Between two turns - after the company is created, after a language
-          // change - the conversation stands as it will resume, and as it
-          // stood before: the questions answered so far with their hints, the
-          // answers carried across the reload, and the agent typing under them.
-          // The same turns, still, so neither swap shows.
-          <div className={styles.thread} data-still>
-            {QUICK_STEPS.slice(0, index).map((step) => (
-              <AnsweredTurn key={step} answer={carried[step]} fresh={false}>
-                <AskedQuestion step={step} />
-              </AnsweredTurn>
-            ))}
+          // change - the conversation stands as it will resume: the last answer,
+          // carried across the reload, at the top where the anchored scroll
+          // puts it, and the agent typing under it. The same turns, still, so
+          // neither swap shows.
+          <div className={styles.thread} data-still data-resumed>
+            <PersonTurn answer={carried[QUICK_STEPS[index - 1]]} fresh={false} />
             <ThinkingTurn />
           </div>
         ) : index > 0 ? (

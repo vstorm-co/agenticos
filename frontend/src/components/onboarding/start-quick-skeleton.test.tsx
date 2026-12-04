@@ -13,20 +13,16 @@ vi.mock("@/components/branding/branding-provider", () => ({
 
 afterEach(() => sessionStorage.clear());
 
-it("stands between two turns as the conversation stood: the question, its hint and the answer sent", () => {
+it("stands between two turns as the conversation resumes: the answer sent at the top, the agent typing", () => {
   // Creating the company switches the organization and the conversation loads
-  // again; a bare bar where the answer stood, and the question without its
-  // hint, moved everything under the reader twice.
+  // again, with the last answer anchored at the top of the view; a bare bar
+  // where the answer stood moved everything under the reader twice.
   carryQuickAnswer("company", "Probe Labs");
   render(<StartQuickSkeleton conversation="quick" />);
 
-  expect(
-    screen.getByText(
-      "Hi! I'll set this up with you in a few quick questions. First: what is your company called?",
-    ),
-  ).toBeInTheDocument();
-  expect(screen.getByText(/It names the workspace your team joins/)).toBeInTheDocument();
-  expect(screen.getByText("Probe Labs")).toBeInTheDocument();
+  const answer = screen.getByText("Probe Labs");
+  expect(answer.closest("[data-resumed]")).not.toBeNull();
+  expect(screen.queryByText(/what is your company called/)).not.toBeInTheDocument();
   // The bar names the step it loads, as the conversation will.
   expect(screen.getByText("Language")).toBeInTheDocument();
   expect(screen.getByText("2/6")).toBeInTheDocument();
