@@ -27,7 +27,7 @@ organization’s AgenticOS deployment. See [mobile availability](mobile.md#avail
 | Skills and collections | Done, backend and UI |
 | MCP | Catalog, per-user **and** org-scoped connections, agent bindings resolved at run time |
 | Surfaces | Web chat, Playground, API, an embeddable widget, a raw WebSocket, a hosted page, Slack, Teams, Telegram and Mattermost — one run path, one set of books |
-| Ingestion | Per-collection parser, chunking, OCR and image-description model; overridable per upload. Embedding model fixed at creation |
+| Ingestion | Per-collection parser, chunking, OCR and image-description model; overridable per upload. Embedding model fixed at creation, apart from another ID of the same model |
 | Frontend | Agents, Builder, Skills, Sharing, Providers, MCP catalog, Activity, Roles, ingestion settings |
 | Tests | Four layers plus Playwright. The platform layer is at **100%, enforced in CI**; the frontend gate is 100% lines/statements/functions and 97.5% branches |
 | CI | Lint, types, tests, migrations forwards and back, frontend, E2E, security |

@@ -1,5 +1,5 @@
 ---
-source_sha: "cba6e5c400ac"
+source_sha: "ef673e35d842"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -757,9 +757,28 @@ przez `app/services/embedding_resolution.py` w oparciu o katalog w
 
 | | |
 |---|---|
-| **Model i szerokość** | Zapisywane na bazie wiedzy przy tworzeniu (`embedding_model`, `embedding_dim`) i nigdy potem niezmieniane — `PgVectorStore` zapisuje `embedding vector(N)` raz, więc drugi model albo nie da się zapisać, albo jest po cichu porównywany z wektorami z innej przestrzeni. Nowa kolekcja wybiera jeden z modeli, które serwuje jej provider; nie ma wartości domyślnej wdrożenia. |
+| **Model i szerokość** | Zapisywane na bazie wiedzy przy tworzeniu (`embedding_model`, `embedding_dim`). Szerokość nigdy się nie zmienia — `PgVectorStore` zapisuje `embedding vector(N)` raz, więc drugi model albo nie da się zapisać, albo jest po cichu porównywany z wektorami z innej przestrzeni. Nowa kolekcja wybiera jeden z modeli, które serwuje jej provider; nie ma wartości domyślnej wdrożenia. Jedyna zmiana modelu, która zachowuje zapisane wektory, to **inny ID tego samego modelu**: Bedrock serwuje Cohere Embed v4 jako `cohere.embed-v4:0` oraz jako regionalne profile inferencji `eu.`, `us.` i `global.`, które odpowiadają tymi samymi wektorami. `GET /rag/embedding-models` podaje każdemu modelowi `family`, takie samo dla każdego ID jednego modelu, a dialog **Embeddings** oferuje pozostałe ID modelu kolekcji ([niżej](#moving-to-another-id-of-the-same-model)). |
 | **Provider** | Który dostawca obsługuje ten model (`embedding_provider`). **Zmienialny**, inaczej niż model: ten sam model o tej samej szerokości produkuje wektory w tej samej przestrzeni niezależnie od tego, skąd jest serwowany, więc `PATCH /kb/{id}` przenosi kolekcję między providerami i zostawia wszystko, co już zaindeksowane, ważne. |
 | **Poświadczenie** | Klucz z vault wybrany na kolekcji (`embedding_secret_id`), czyli to, za co organizacja jest rozliczana i co musi być kluczem **dla tego providera**. Nie ma klucza embeddingowego na poziomie wdrożenia: nowa kolekcja osobista albo organizacyjna musi wskazać klucz, a kolekcja bez używalnego klucza odmawia indeksowania i wyszukiwania, dopóki go nie dostanie. Provider `ollama` jest **bezkluczowy** — to Ollama w sieci samego wdrożenia — więc kolekcja u niego nie wskazuje żadnego klucza i zostaje odrzucona, jeśli spróbuje; zamiast tego wskazuje **połączenie usługi** (`embedding_endpoint_id`), wiersz w Knowledge → Integrations, który niesie adres, własny organizacji albo ogólnowdrożeniowy, zarejestrowany przez administratora aplikacji. Własny provider `openai_compatible` osiąga się tak samo, a jego klucz mieszka na połączeniu ([niżej](#a-custom-openai-compatible-endpoint-and-the-test)). Kolekcja **app-scoped** nie należy do żadnej organizacji, więc nie ma vaultu, z którego mogłaby wskazać klucz; może embedować wyłącznie przez providera bezkluczowego na połączeniu ogólnowdrożeniowym, a wybór providera z kluczem jest dla niej odrzucany tam, gdzie provider był wybierany. |
+
+#### Przeniesienie na inny ID tego samego modelu { #moving-to-another-id-of-the-same-model }
+
+Wdrożenie, które musi trzymać ruch embeddingowy w jednym regionie, przenosi swoje
+kolekcje na przykład z `global.cohere.embed-v4:0` na `us.cohere.embed-v4:0`. Otwórz bazę
+wiedzy, potem **How documents are read → Embeddings → Change provider**. Gdy provider
+kolekcji udostępnia jej model pod kilkoma ID przy zapisanej szerokości, dialog pokazuje
+wybór **Model** z tymi ID i nic poza tym. Model bez innego ID pozostaje stały.
+
+Nic nie jest ponownie ingestowane. **Test** ponownie embeduje zapisane chunki przez
+wybrany ID, jak przy każdym innym przeniesieniu, a **Save** go zapisuje. Ponieważ ID to
+jeden model, przeniesienie można też zapisać bez testu. Tematy luk w wiedzy i potwierdzone
+kontrole wiedzy zapisane pod starym ID zostają przeniesione: oba porównują modele według
+rodziny (family).
+
+Bazy wiedzy współdzielące jedną kolekcję muszą mieć ten sam ID modelu, bo żądania
+kolekcji idą przez ustawienia jej najstarszej bazy wiedzy. Przeniesienie jednej z nich na
+inny ID bez testu albo utworzenie bazy wiedzy na tej kolekcji z innym ID jest odrzucane na
+`embedding_model`.
 
 #### Własny endpoint zgodny z OpenAI i Test { #a-custom-openai-compatible-endpoint-and-the-test }
 
@@ -821,7 +840,11 @@ audycie jako `knowledge_base.embedding_changed_unverified` albo
 są sekretne. Nie ma cofnięcia i nic poza wpisem audytu nie jest przechowywane. Przeniesienie
 bazy wiedzy po zaliczonym Teście jest dozwolone, nawet gdy jej kolekcja jest współdzielona
 z innymi bazami wiedzy; przeniesienie niesprawdzone jest odrzucane, gdy kolekcja jest
-współdzielona, a jej ustawienia różniłyby się od ustawień pozostałych.
+współdzielona, a jej ustawienia różniłyby się od ustawień pozostałych. Zapis niesprawdzony
+nigdy nie przenosi bazy wiedzy na inny model: jest odrzucany na `embedding_model`, chyba że
+nowy model to inny ID tego samego. Model własnego endpointu to cokolwiek endpoint serwuje pod
+tą nazwą, więc jego zmiana zawsze wymaga zaliczonego Testu, a dialog ukrywa **Save without testing**,
+gdy model zostanie zmieniony.
 
 Płatne embeddingi w runie z limitem oraz własne endpointy z kluczem opłacane przez organizację
 z limitem USD wymagają modelu z ceną w katalogu i poprawnego raportowania zużycia. Jeśli endpoint

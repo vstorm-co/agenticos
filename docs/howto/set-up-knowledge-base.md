@@ -10,7 +10,9 @@ recipe.
 
 **Knowledge → New**. Give it a name a person would recognise — it is what
 somebody picks from a list later — and a scope, which decides whether it is
-yours or the organization's.
+yours or the organization's. You can rename it or change its description later
+from its page: **More actions → Edit details**. A rename changes nothing that is
+indexed.
 
 !!! danger "The embedding model is frozen at creation"
 
@@ -20,7 +22,9 @@ yours or the organization's.
     do not mean the same thing.
 
     Changing your mind later means creating a new collection and re-ingesting
-    everything. The form offers the models the chosen provider serves and
+    everything. The one exception is another ID of the same model, such as a
+    Bedrock regional inference profile: the **Embeddings** dialog offers those,
+    and moving between them keeps every stored vector. The form offers the models the chosen provider serves and
     preselects the first; take it unless you have a reason not to, and if you
     have one, see [Choosing a model](../choosing-models.md#embeddings-are-a-separate-permanent-choice).
 
@@ -147,8 +151,8 @@ Work down this list; it is roughly in order of how often each is the cause.
 
 ## Recap
 
-- The **embedding model is frozen at creation**. It is the only irreversible
-  choice here.
+- The **embedding model is frozen at creation**, apart from moving to another
+  ID of the same model. It is the only irreversible choice here.
 - **`pymupdf` first**, `liteparse` for table-heavy documents, `llamaparse` when
   the pages may leave and the others cannot cope.
 - **Start `default_top_k` at three** and raise it only if answers are actually

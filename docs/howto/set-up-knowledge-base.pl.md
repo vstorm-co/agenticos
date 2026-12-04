@@ -1,5 +1,5 @@
 ---
-source_sha: "c07aa10da6a0"
+source_sha: "479355c44982"
 ---
 
 # Zbuduj bazę wiedzy { #set-up-a-knowledge-base }
@@ -15,7 +15,9 @@ przepis.
 
 **Knowledge → New**. Nadaj jej nazwę, którą człowiek rozpozna — to ją ktoś
 wybiera później z listy — oraz scope, który decyduje o tym, czy należy do ciebie,
-czy do organizacji.
+czy do organizacji. Później możesz zmienić jej nazwę albo opis na jej stronie:
+**More actions → Edit details**. Zmiana nazwy nie zmienia niczego, co jest
+zaindeksowane.
 
 !!! danger "Model embeddingowy jest zamrażany przy tworzeniu"
 
@@ -25,7 +27,9 @@ czy do organizacji.
     porównywałoby więc wektory, które nie znaczą tego samego.
 
     Zmiana zdania później oznacza utworzenie nowej kolekcji i zaingestowanie
-    wszystkiego od nowa. Formularz oferuje modele, które serwuje wybrany
+    wszystkiego od nowa. Jedynym wyjątkiem jest inny ID tego samego modelu, na
+    przykład regionalny profil inferencji Bedrock: dialog **Embeddings** je oferuje,
+    a przejście między nimi zachowuje każdy zapisany wektor. Formularz oferuje modele, które serwuje wybrany
     provider, i preselekcjonuje pierwszy z nich; zostaw go, chyba że masz powód,
     by tego nie robić, a jeśli go masz, zobacz
     [Wybór modelu](../choosing-models.md#embeddings-are-a-separate-permanent-choice).
@@ -160,8 +164,8 @@ każdy punkt bywa przyczyną.
 
 ## Podsumowanie { #recap }
 
-- **Model embeddingowy jest zamrażany przy tworzeniu.** To jedyny nieodwracalny
-  wybór w tym miejscu.
+- **Model embeddingowy jest zamrażany przy tworzeniu**, poza przejściem na inny
+  ID tego samego modelu. To jedyny nieodwracalny wybór w tym miejscu.
 - **Najpierw `pymupdf`**, `liteparse` do dokumentów naszpikowanych tabelami,
   `llamaparse`, gdy strony mogą opuścić wdrożenie, a tamte dwa sobie nie radzą.
 - **Zacznij `default_top_k` od trzech** i podnoś je tylko wtedy, gdy odpowiedziom

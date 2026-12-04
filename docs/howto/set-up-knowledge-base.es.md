@@ -1,5 +1,5 @@
 ---
-source_sha: "c07aa10da6a0"
+source_sha: "479355c44982"
 ---
 
 # Monta una base de conocimiento { #set-up-a-knowledge-base }
@@ -15,7 +15,9 @@ la receta.
 
 **Knowledge → New**. Ponle un nombre que una persona reconozca — es lo que
 alguien elegirá de una lista más adelante — y un alcance, que decide si es tuya
-o de la organización.
+o de la organización. Más adelante puedes cambiarle el nombre o la descripción
+desde su página: **More actions → Edit details**. Renombrarla no cambia nada de
+lo que está indexado.
 
 !!! danger "El modelo de embeddings queda congelado al crearla"
 
@@ -25,7 +27,10 @@ o de la organización.
     seguiría comparando vectores que no significan lo mismo.
 
     Cambiar de idea más adelante significa crear una colección nueva y volver a
-    ingerirlo todo. El formulario ofrece los modelos que sirve el provider
+    ingerirlo todo. La única excepción es otro ID del mismo modelo, como un
+    perfil de inferencia regional de Bedrock: el diálogo **Embeddings** los
+    ofrece, y pasar de uno a otro conserva todos los vectores almacenados.
+    El formulario ofrece los modelos que sirve el provider
     elegido y preselecciona el primero; déjalo así salvo que tengas un motivo
     para no hacerlo, y si lo tienes, consulta
     [Elegir un modelo](../choosing-models.md#embeddings-are-a-separate-permanent-choice).
@@ -161,8 +166,8 @@ cada punto es la causa.
 
 ## Resumen { #recap }
 
-- El **modelo de embeddings queda congelado al crear la colección**. Es la única
-  elección irreversible de aquí.
+- El **modelo de embeddings queda congelado al crear la colección**, salvo el paso a
+  otro ID del mismo modelo. Es la única elección irreversible de aquí.
 - **`pymupdf` primero**, `liteparse` para documentos cargados de tablas,
   `llamaparse` cuando las páginas puedan salir de casa y los otros no den abasto.
 - **Empieza `default_top_k` en tres** y súbelo solo si a las respuestas les falta
