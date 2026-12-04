@@ -1747,7 +1747,7 @@
       "dropMaxSize": "Bis zu {max} MB pro Datei",
       "fileTooLarge": "{file}: Datei zu groß. Höchstens {max} MB.",
       "pastedLabel": "Eingefügt",
-      "placeholder": "Nachricht eingeben …",
+      "placeholder": "{agent, select, none {Nachricht an deinen Agent} other {Nachricht an {agent}}}",
       "removeAttachment": "{name} entfernen",
       "scrollAttachmentsLeft": "Frühere Anhänge",
       "scrollAttachmentsRight": "Spätere Anhänge",
@@ -2464,9 +2464,6 @@
         "withoutSharing": "Ohne Teilen senden",
         "shareAndSend": "Teilen und senden"
       }
-    },
-    "hints": {
-      "shortcuts": "Schreibe deinem Agenten. <key>/</key> Befehle · <key>@</key> Ressourcen"
     },
     "workspace": {
       "title": "Arbeitsbereich",

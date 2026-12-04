@@ -1751,7 +1751,7 @@
       "dropMaxSize": "Up to {max}MB per file",
       "fileTooLarge": "{file}: File too large. Maximum {max}MB.",
       "pastedLabel": "Pasted",
-      "placeholder": "Type a message...",
+      "placeholder": "{agent, select, none {Message your agent} other {Message {agent}}}",
       "removeAttachment": "Remove {name}",
       "scrollAttachmentsLeft": "Earlier attachments",
       "scrollAttachmentsRight": "Later attachments",
@@ -2468,9 +2468,6 @@
         "withoutSharing": "Send without sharing",
         "shareAndSend": "Share and send"
       }
-    },
-    "hints": {
-      "shortcuts": "Message your agent. <key>/</key> commands · <key>@</key> resources"
     },
     "workspace": {
       "title": "Workspace",

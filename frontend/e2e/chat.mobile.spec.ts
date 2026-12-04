@@ -18,7 +18,7 @@ test.describe("Chat on a phone", () => {
   test("has a composer that does not zoom, scroll sideways or send on Enter", async ({ page }) => {
     await page.goto("/chat");
     await expect(page.getByText("Live")).toBeVisible();
-    const input = page.getByRole("textbox", { name: "Type a message..." });
+    const input = page.getByRole("textbox", { name: /^Message / });
     await expect(input).toBeEnabled();
 
     const size = await input.evaluate((element) => parseFloat(getComputedStyle(element).fontSize));
@@ -32,7 +32,6 @@ test.describe("Chat on a phone", () => {
     await expect(briefing).toBeVisible();
     await expect(briefing).not.toHaveAttribute("aria-busy", "true");
     await input.tap();
-    await expect(page.getByTestId("composer-hints")).toBeVisible();
     const composer = page.locator(".composer-box");
     const before = await composer.boundingBox();
     if (!before) throw new Error("Expected the live composer on screen");

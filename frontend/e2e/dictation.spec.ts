@@ -101,7 +101,7 @@ async function readyComposer(page: Page) {
   await expect(page.getByText("Live", { exact: true })).toBeAttached();
   await engine;
 
-  const input = page.getByRole("textbox", { name: "Type a message..." });
+  const input = page.getByRole("textbox", { name: /^Message / });
   await expect(page.getByRole("button", { name: "Voice input" })).toBeEnabled();
   return input;
 }

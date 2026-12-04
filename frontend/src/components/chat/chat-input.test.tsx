@@ -1224,3 +1224,15 @@ it("does not move focus from a reader's control when a reply finishes", () => {
   );
   expect(control).toHaveFocus();
 });
+
+describe("the empty box", () => {
+  it("names who answers, the same on every screen", () => {
+    render(<ChatInput onSend={vi.fn()} agentName="AgenticOS" />);
+    expect(screen.getByRole("textbox", { name: "Message AgenticOS" })).toBeInTheDocument();
+  });
+
+  it("says who in general before the agent is known", () => {
+    render(<ChatInput onSend={vi.fn()} />);
+    expect(screen.getByRole("textbox", { name: "Message your agent" })).toBeInTheDocument();
+  });
+});

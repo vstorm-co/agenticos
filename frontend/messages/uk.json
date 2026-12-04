@@ -1724,7 +1724,7 @@
       "dropMaxSize": "До {max} МБ на файл",
       "fileTooLarge": "Файл {file} завеликий. Максимальний розмір — {max} МБ.",
       "pastedLabel": "Вставлено",
-      "placeholder": "Введіть повідомлення…",
+      "placeholder": "{agent, select, none {Напишіть своєму агенту} other {Напишіть агенту {agent}}}",
       "removeAttachment": "Видалити {name}",
       "scrollAttachmentsLeft": "Попередні вкладення",
       "scrollAttachmentsRight": "Наступні вкладення",
@@ -2441,9 +2441,6 @@
         "withoutSharing": "Надіслати без доступу",
         "shareAndSend": "Поділитися й надіслати"
       }
-    },
-    "hints": {
-      "shortcuts": "Напишіть агенту. <key>/</key> команди · <key>@</key> ресурси"
     },
     "visuals": {
       "drawing": "Малювання...",

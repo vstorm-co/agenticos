@@ -36,7 +36,7 @@ async function readyComposer(page: Page) {
   await page.goto("/chat");
   await expect(page.getByText("Live")).toBeVisible();
 
-  const input = page.getByRole("textbox", { name: "Type a message..." });
+  const input = page.getByRole("textbox", { name: /^Message / });
   await expect(input).toBeEnabled();
   return input;
 }
@@ -51,10 +51,7 @@ test.describe("Chat", () => {
     const briefing = page.locator(".chat-home-inbox");
     await expect(briefing).toBeVisible();
     await expect(briefing).not.toHaveAttribute("aria-busy", "true");
-    const hint = page.getByTestId("composer-hints");
-    await expect(hint).toBeVisible();
     await input.focus();
-    await expect(hint).toBeVisible();
     const composer = page.locator(".composer-box");
     const before = await composer.boundingBox();
     if (!before) throw new Error("Expected the live composer on screen");
@@ -66,12 +63,10 @@ test.describe("Chat", () => {
     await input.fill("Hello, AI assistant!");
     await expect(input).toHaveText("Hello, AI assistant!");
     await expect(page.getByRole("button", { name: "Send message" })).toBeEnabled();
-    await expect(hint).toHaveCount(0);
     await expect(page.locator("[data-chat-welcome-hints]")).toBeHidden();
     expect((await composer.boundingBox())?.y).toBeCloseTo(before.y, 0);
     await input.press("ControlOrMeta+A");
     await input.press("Backspace");
-    await expect(hint).toBeVisible();
     await expect(page.locator("[data-chat-welcome-hints]")).toBeVisible();
     expect((await composer.boundingBox())?.y).toBeCloseTo(before.y, 0);
   });

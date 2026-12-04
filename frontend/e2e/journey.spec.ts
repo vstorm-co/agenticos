@@ -254,7 +254,7 @@ test("an agent goes from a stored key to a run with a cost", async ({ page, brow
   // Disabled until the websocket is up; "Live" is the proof it reached the
   // backend rather than merely rendered.
   await expect(page.getByText("Live")).toBeVisible({ timeout: 30_000 });
-  const composer = page.getByRole("textbox", { name: "Type a message..." });
+  const composer = page.getByRole("textbox", { name: /^Message / });
   await expect(composer).toBeEnabled();
   await composer.fill("Say the word.");
   await page.getByRole("button", { name: "Send message" }).click();

@@ -2004,7 +2004,7 @@ function ChatUIContent({
                               // scope's own selection holds it.
                               agentId={delegatingAgentId}
                               mentionsFromDraft={testingDraft}
-                              hints={messages.length === 0 && homeOptions.feature_hints}
+                              agentName={callAgent?.name}
                               disabled={
                                 isStopping ||
                                 isLoadingConversation ||

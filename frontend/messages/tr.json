@@ -9792,7 +9792,7 @@
       "dropMaxSize": "Dosya başına en fazla {max} MB",
       "fileTooLarge": "{file}: Dosya çok büyük. En fazla {max} MB olabilir.",
       "pastedLabel": "Yapıştırıldı",
-      "placeholder": "Bir mesaj yazın...",
+      "placeholder": "{agent, select, none {Agent'ınıza mesaj yazın} other {{agent} adlı agent'a mesaj yazın}}",
       "removeAttachment": "{name} ekini kaldır",
       "scrollAttachmentsLeft": "Önceki ekler",
       "scrollAttachmentsRight": "Sonraki ekler",
@@ -10477,9 +10477,6 @@
         "withoutSharing": "Paylaşmadan gönder",
         "shareAndSend": "Paylaş ve gönder"
       }
-    },
-    "hints": {
-      "shortcuts": "Ajanına yaz. <key>/</key> komutlar · <key>@</key> kaynaklar"
     },
     "workspace": {
       "title": "Çalışma alanı",

@@ -1728,7 +1728,7 @@
       "dropMaxSize": "Jusqu’à {max} Mo par fichier",
       "fileTooLarge": "{file} : fichier trop volumineux. Maximum {max} Mo.",
       "pastedLabel": "Collé",
-      "placeholder": "Saisissez un message...",
+      "placeholder": "{agent, select, none {Écrire à votre agent} other {Écrire à {agent}}}",
       "removeAttachment": "Retirer {name}",
       "scrollAttachmentsLeft": "Pièces jointes précédentes",
       "scrollAttachmentsRight": "Pièces jointes suivantes",
@@ -2431,9 +2431,6 @@
         "withoutSharing": "Envoyer sans partager",
         "shareAndSend": "Partager et envoyer"
       }
-    },
-    "hints": {
-      "shortcuts": "Écrivez à votre agent. <key>/</key> commandes · <key>@</key> ressources"
     },
     "visuals": {
       "drawing": "Dessin…",

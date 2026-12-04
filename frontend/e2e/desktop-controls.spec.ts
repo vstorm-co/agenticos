@@ -320,7 +320,7 @@ test.describe("desktop pointer controls", () => {
         }),
       );
       await page.goto(`/chat?id=${encodeURIComponent(id)}&sidebar=workspace`);
-      const composer = page.getByRole("textbox", { name: "Type a message...", exact: true });
+      const composer = page.getByRole("textbox", { name: /^Message / });
       await expect(composer).toBeVisible();
       const expandConversations = page.getByRole("button", {
         name: "Expand conversations sidebar",

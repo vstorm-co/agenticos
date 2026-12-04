@@ -1724,7 +1724,7 @@
       "dropMaxSize": "Tối đa {max}MB mỗi tệp",
       "fileTooLarge": "{file}: Tệp quá lớn. Tối đa {max}MB.",
       "pastedLabel": "Đã dán",
-      "placeholder": "Nhập tin nhắn...",
+      "placeholder": "{agent, select, none {Nhắn cho agent của bạn} other {Nhắn cho {agent}}}",
       "removeAttachment": "Gỡ {name}",
       "scrollAttachmentsLeft": "Tệp đính kèm trước đó",
       "scrollAttachmentsRight": "Tệp đính kèm sau đó",
@@ -2440,9 +2440,6 @@
         "withoutSharing": "Gửi mà không chia sẻ",
         "shareAndSend": "Chia sẻ và gửi"
       }
-    },
-    "hints": {
-      "shortcuts": "Nhắn tin cho agent của bạn. Lệnh <key>/</key> · tài nguyên <key>@</key>"
     },
     "visuals": {
       "drawing": "Đang vẽ…",

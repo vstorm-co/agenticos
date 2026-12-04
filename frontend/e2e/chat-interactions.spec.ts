@@ -482,7 +482,7 @@ for (const theme of ["light", "dark"] as const) {
       .poll(async () => (await composer.boundingBox())?.y)
       .toBeCloseTo(populated?.y ?? -1, 0);
     const before = await composer.boundingBox();
-    await page.getByRole("textbox", { name: "Type a message..." }).fill("An editable draft");
+    await page.getByRole("textbox", { name: /^Message / }).fill("An editable draft");
     expect((await composer.boundingBox())?.y).toBeCloseTo(before?.y ?? -1, 0);
     expect(
       await page.evaluate(

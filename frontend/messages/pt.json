@@ -1751,7 +1751,7 @@
       "dropMaxSize": "Até {max} MB por arquivo",
       "fileTooLarge": "{file}: arquivo grande demais. Máximo de {max} MB.",
       "pastedLabel": "Colado",
-      "placeholder": "Digite uma mensagem...",
+      "placeholder": "{agent, select, none {Mensagem para o seu agente} other {Mensagem para {agent}}}",
       "removeAttachment": "Remover {name}",
       "scrollAttachmentsLeft": "Anexos anteriores",
       "scrollAttachmentsRight": "Próximos anexos",
@@ -2468,9 +2468,6 @@
         "withoutSharing": "Enviar sem partilhar",
         "shareAndSend": "Partilhar e enviar"
       }
-    },
-    "hints": {
-      "shortcuts": "Envie uma mensagem ao seu agente. <key>/</key> comandos · <key>@</key> recursos"
     },
     "visuals": {
       "drawing": "Desenhando…",

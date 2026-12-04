@@ -28,7 +28,7 @@ test("sidebars yield in order before a workspace can cover the conversation", as
     });
     expect(message.ok()).toBe(true);
     await page.goto(`/chat?id=${id}`);
-    await expect(page.getByRole("textbox", { name: "Type a message..." })).toBeVisible();
+    await expect(page.getByRole("textbox", { name: /^Message / })).toBeVisible();
     await page.locator("[data-chat-files] button").click();
     const panel = page.locator("[data-workspace-panel]:visible");
     await expect(panel).toBeVisible();
@@ -65,7 +65,7 @@ test("sidebars yield in order before a workspace can cover the conversation", as
     await expect(list).toHaveCount(0);
     await expect(panel).toBeVisible();
     await panel.getByRole("button", { name: "Close workspace", exact: true }).click();
-    await expect(page.getByRole("textbox", { name: "Type a message..." })).toBeVisible();
+    await expect(page.getByRole("textbox", { name: /^Message / })).toBeVisible();
   } finally {
     const deleted = await page.request.delete(`/api/conversations/${id}`);
     expect(deleted.ok()).toBe(true);

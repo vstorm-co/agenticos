@@ -1751,7 +1751,7 @@
       "dropMaxSize": "Tot {max}MB per bestand",
       "fileTooLarge": "{file}: Bestand te groot. Maximaal {max}MB.",
       "pastedLabel": "Geplakt",
-      "placeholder": "Typ een bericht...",
+      "placeholder": "{agent, select, none {Bericht aan je agent} other {Bericht aan {agent}}}",
       "removeAttachment": "{name} verwijderen",
       "scrollAttachmentsLeft": "Eerdere bijlagen",
       "scrollAttachmentsRight": "Latere bijlagen",
@@ -2468,9 +2468,6 @@
         "withoutSharing": "Versturen zonder delen",
         "shareAndSend": "Delen en versturen"
       }
-    },
-    "hints": {
-      "shortcuts": "Stuur je agent een bericht. <key>/</key> commando's · <key>@</key> bronnen"
     },
     "visuals": {
       "drawing": "Tekenen…",

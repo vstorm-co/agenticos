@@ -163,7 +163,7 @@ for (const theme of ["light", "dark"] as const) {
     await page.setViewportSize({ width: 390, height: 420 });
     await readAppearanceAs(page, theme);
     await page.goto("/chat");
-    await expect(page.getByRole("textbox", { name: "Type a message..." })).toBeEnabled();
+    await expect(page.getByRole("textbox", { name: /^Message / })).toBeEnabled();
     const beforeUrl = page.url();
     await page.keyboard.press("Control+k");
     const dialog = page.getByRole("dialog", { name: "Command palette" });

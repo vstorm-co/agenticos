@@ -230,7 +230,7 @@ test("a call shows captions, an approval with the exact arguments, a warning and
   await expect(page.getByRole("button", { name: "Start a new call" })).toBeVisible();
   // The composer is back, and the peer connection is gone.
   await expect(bar).toHaveCount(0);
-  await expect(page.getByRole("textbox", { name: "Type a message..." })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: /^Message / })).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as Probe).__closed)).toBe(true);
 });
 

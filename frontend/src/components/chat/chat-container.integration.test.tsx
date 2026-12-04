@@ -332,7 +332,7 @@ it.each(composerLayouts)(
   async ({ mainChat }) => {
     const user = userEvent.setup();
     mount(undefined, mainChat);
-    const editor = await screen.findByRole("textbox", { name: "Type a message..." });
+    const editor = await screen.findByRole("textbox", { name: /^Message / });
     await user.type(editor, "First prompt");
     const send = screen.getByRole("button", { name: "Send message" });
     act(() => send.focus());
@@ -349,7 +349,7 @@ it.each(composerLayouts)(
   async ({ mainChat }) => {
     const user = userEvent.setup();
     mount(undefined, mainChat);
-    const editor = await screen.findByRole("textbox", { name: "Type a message..." });
+    const editor = await screen.findByRole("textbox", { name: /^Message / });
     await user.type(editor, "First prompt{Enter}");
     expect(editor).toHaveFocus();
     receive("model_request_start", {});
@@ -383,7 +383,7 @@ describe("the chat container - answering a durable question", () => {
       timestamp: new Date(),
     });
     mount(undefined, true);
-    const editor = await screen.findByRole("textbox", { name: "Type a message..." });
+    const editor = await screen.findByRole("textbox", { name: /^Message / });
     await userEvent.type(editor, "My unsent draft");
     receive("model_request_start", {});
     receive("thinking_delta", { content: "Choosing a format" });
@@ -410,7 +410,7 @@ describe("the chat container - answering a durable question", () => {
 
   it("keeps the question disabled offline and resumes on the connected socket", async () => {
     mount();
-    const editor = await screen.findByRole("textbox", { name: "Type a message..." });
+    const editor = await screen.findByRole("textbox", { name: /^Message / });
     await userEvent.type(editor, "Keep this draft while I answer");
     receive("model_request_start", {});
     receive("tool_call", { tool_name: "ask_user_question", tool_call_id: "ask-1", args: {} });
@@ -464,7 +464,7 @@ describe("the chat container - answering a durable question", () => {
     );
     expect(screen.queryByText("How formal?")).not.toBeInTheDocument();
     expect(await screen.findByText("Your answer was received.")).toBeInTheDocument();
-    expect(await screen.findByRole("textbox", { name: "Type a message..." })).toBe(editor);
+    expect(await screen.findByRole("textbox", { name: /^Message / })).toBe(editor);
     expect(messageOf(editor)).toBe("Keep this draft while I answer");
     expect(screen.queryByRole("button", { name: "Stop generating" })).toBeNull();
   });
@@ -472,7 +472,7 @@ describe("the chat container - answering a durable question", () => {
   it("cancels a durable question over HTTP even while the chat socket is offline", async () => {
     vi.mocked(apiClient.post).mockResolvedValue("Not performed: the run was stopped.");
     mount();
-    const editor = await screen.findByRole("textbox", { name: "Type a message..." });
+    const editor = await screen.findByRole("textbox", { name: /^Message / });
     await userEvent.type(editor, "Draft after cancellation");
     receive("model_request_start", {});
     receive("tool_call", { tool_name: "ask_user_question", tool_call_id: "ask-cancel", args: {} });
@@ -1846,7 +1846,7 @@ describe("routine answers arriving in the open source conversation", () => {
 
 it("keeps the draft focused when tapping dock buttons while leaving keyboard focus available", async () => {
   mount();
-  const editor = await screen.findByRole("textbox", { name: "Type a message..." });
+  const editor = await screen.findByRole("textbox", { name: /^Message / });
   await userEvent.type(editor, "An unsent phone draft");
   const send = screen.getByRole("button", { name: "Send message" });
   expect(editor).toHaveFocus();
@@ -2461,7 +2461,7 @@ it("opens only the rendered chat settings entry point from the slash command", a
     vi.spyOn(visible, "getClientRects").mockReturnValue(
       Object.assign([rect], { item: (index: number) => (index === 0 ? rect : null) }),
     );
-    const editor = screen.getByRole("textbox", { name: "Type a message..." });
+    const editor = screen.getByRole("textbox", { name: /^Message / });
     await userEvent.type(editor, "/settings");
     await userEvent.keyboard("{Enter}");
     expect(visible).toHaveAttribute("data-state", "open");

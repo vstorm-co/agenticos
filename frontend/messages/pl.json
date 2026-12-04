@@ -730,7 +730,7 @@
       "dropMaxSize": "Do {max} MB na plik",
       "fileTooLarge": "{file}: plik za duży. Maksymalnie {max} MB.",
       "pastedLabel": "Wklejone",
-      "placeholder": "Napisz wiadomość...",
+      "placeholder": "{agent, select, none {Napisz do agenta} other {Napisz do: {agent}}}",
       "removeAttachment": "Usuń {name}",
       "scrollAttachmentsLeft": "Wcześniejsze załączniki",
       "scrollAttachmentsRight": "Późniejsze załączniki",
@@ -1446,9 +1446,6 @@
         "withoutSharing": "Wyślij bez udostępniania",
         "shareAndSend": "Udostępnij i wyślij"
       }
-    },
-    "hints": {
-      "shortcuts": "Napisz do agenta. <key>/</key> komendy · <key>@</key> zasoby"
     },
     "workspace": {
       "title": "Obszar roboczy",

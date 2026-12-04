@@ -43,7 +43,6 @@ import {
 } from "./slash-commands";
 import { SlashCommandPalette } from "./slash-command-palette";
 import { ComposerEditor, type ComposerEditorHandle } from "./composer-editor";
-import { ComposerHints } from "./composer-hints";
 import { LocalAgentChip } from "./local-agent-chip";
 import { MentionPalette } from "./mention-palette";
 import { useMentionables } from "@/hooks/use-mentionables";
@@ -152,8 +151,8 @@ interface ChatInputProps {
   agentId?: string | null;
   /** Offer what the Builder's draft reaches - its test panel runs the draft. */
   mentionsFromDraft?: boolean;
-  /** Suggest what can be asked while the box is empty - a conversation with nothing in it yet. */
-  hints?: boolean;
+  /** Who answers, named in the empty box: "Message AgenticOS". */
+  agentName?: string;
   disabled?: boolean;
   isProcessing?: boolean;
   /** A live or parked run can be stopped even while the composer is disabled. */
@@ -300,7 +299,7 @@ export function ChatInput({
   incoming = null,
   agentId = null,
   mentionsFromDraft = false,
-  hints = false,
+  agentName,
   onTyping,
   onDraftChange,
   composerDraft,
@@ -1095,8 +1094,9 @@ export function ChatInput({
           onChange={typed}
           onKeyDown={handleKeyDown}
           onPaste={handlePaste}
-          placeholder={offline ? t("reconnecting") : t("placeholder")}
-          idle={hints && !disabled ? <ComposerHints /> : undefined}
+          placeholder={
+            offline ? t("reconnecting") : t("placeholder", { agent: agentName ?? "none" })
+          }
           disabled={disabled}
           readOnly={dictating}
           // What a phone's keyboard offers: a return key that reads as a line

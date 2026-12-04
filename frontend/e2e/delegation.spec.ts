@@ -162,7 +162,7 @@ test("an agent delegates to another, and both runs are recorded", async ({ page 
 
   // "Live" is the websocket being up rather than the page having rendered.
   await expect(page.getByText("Live")).toBeVisible({ timeout: 30_000 });
-  const composer = page.getByRole("textbox", { name: "Type a message..." });
+  const composer = page.getByRole("textbox", { name: /^Message / });
   await expect(composer).toBeEnabled();
   await composer.fill("Do the thing that needs the specialist.");
   await page.getByRole("button", { name: "Send message" }).click();
