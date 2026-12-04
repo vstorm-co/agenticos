@@ -1,5 +1,5 @@
 ---
-source_sha: "479355c44982"
+source_sha: "c57f1845adb8"
 ---
 
 # Eine Knowledge Base einrichten { #set-up-a-knowledge-base }
@@ -27,9 +27,7 @@ Edit details**. Eine Umbenennung ändert nichts an dem, was indexiert ist.
     würde also weiterhin Vektoren vergleichen, die nicht dasselbe bedeuten.
 
     Es sich später anders zu überlegen heißt, eine neue Collection anzulegen und
-    alles neu aufzunehmen. Die einzige Ausnahme ist eine andere ID desselben Models, etwa
-    ein regionales Bedrock-Inference-Profil: Der Dialog **Embeddings** bietet sie an, und
-    der Wechsel zwischen ihnen behält jeden gespeicherten Vektor. Das Formular bietet die Models an, die der gewählte
+    alles neu aufzunehmen. Das Formular bietet die Models an, die der gewählte
     Provider bereitstellt, und wählt das erste vor; belassen Sie es dabei, sofern
     Sie keinen Grund dagegen haben, und wenn Sie einen haben, siehe
     [Ein Model wählen](../choosing-models.md#embeddings-are-a-separate-permanent-choice).
@@ -171,8 +169,7 @@ Punkt die Ursache ist.
 
 ## Zusammenfassung { #recap }
 
-- Das **Embedding-Model ist bei der Erstellung eingefroren**, abgesehen vom Wechsel zu
-  einer anderen ID desselben Models. Es ist die einzige
+- Das **Embedding-Model ist bei der Erstellung eingefroren**. Es ist die einzige
   unumkehrbare Wahl hier.
 - **Zuerst `pymupdf`**, `liteparse` für tabellenlastige Dokumente, `llamaparse`,
   wenn die Seiten das Haus verlassen dürfen und die anderen nicht zurechtkommen.

@@ -724,27 +724,9 @@ All three are decided **per collection**, not per deployment, by
 
 | | |
 |---|---|
-| **Model and width** | Recorded on the knowledge base at creation (`embedding_model`, `embedding_dim`). The width never changes — `PgVectorStore` writes `embedding vector(N)` once, so a second model either cannot be written or is silently compared against vectors from another space. A new collection chooses one of the models its provider serves; there is no deployment default. The one model change that keeps the stored vectors is **another ID of the same model**: Bedrock serves Cohere Embed v4 as `cohere.embed-v4:0` and as the regional inference profiles `eu.`, `us.` and `global.`, which answer with the same vectors. `GET /rag/embedding-models` gives each model a `family`, the same for every ID of one model, and the **Embeddings** dialog offers the other IDs of the collection's model ([below](#moving-to-another-id-of-the-same-model)). |
+| **Model and width** | Recorded on the knowledge base at creation (`embedding_model`, `embedding_dim`) and never changed afterwards — `PgVectorStore` writes `embedding vector(N)` once, so a second model either cannot be written or is silently compared against vectors from another space. A new collection chooses one of the models its provider serves; there is no deployment default. |
 | **Provider** | Which provider serves that model (`embedding_provider`). **Changeable**, unlike the model: the same model at the same width produces vectors in the same space wherever it is served from, so `PATCH /kb/{id}` moves a collection between providers and leaves everything already indexed valid. |
 | **Credential** | The vault key chosen on the collection (`embedding_secret_id`), which is what the organization is billed for, and which must be a key **for that provider**. There is no deployment-wide embedding key: a new personal or organization collection has to name one, and a collection without a usable key refuses to index or search until it has one. The `ollama` provider is **keyless** - an Ollama on the deployment's own network - so a collection on it names no key and is refused if it tries to; it names a **service connection** instead (`embedding_endpoint_id`), a row under Knowledge → Integrations that carries the address, the organization's own or a deployment-wide one the app admin registered. The custom `openai_compatible` provider is reached the same way, and its key lives on the connection ([below](#a-custom-openai-compatible-endpoint-and-the-test)). An **app-scoped** collection belongs to no organization and so has no vault to name a key from; it may embed only through a keyless provider at a deployment-wide connection, and choosing a keyed one for it is refused where the provider was chosen. |
-
-#### Moving to another ID of the same model { #moving-to-another-id-of-the-same-model }
-
-A deployment that has to keep embedding traffic in one region moves its collections from,
-for example, `global.cohere.embed-v4:0` to `us.cohere.embed-v4:0`. Open the knowledge base,
-then **How documents are read → Embeddings → Change provider**. When the collection's
-provider lists its model under several IDs at the recorded width, the dialog shows a
-**Model** select with those IDs and nothing else. A model with no other ID stays fixed.
-
-Nothing is re-ingested. **Test** re-embeds stored chunks through the chosen ID, like any
-other move, and **Save** stores it. Because the IDs are one model, the move may also be
-saved without a test. Knowledge-gap topics and confirmed knowledge checks recorded under
-the old ID carry over: both compare models by family.
-
-Knowledge bases that share one collection must keep the same model ID, because a
-collection's requests go through the settings of its oldest knowledge base. Moving one of
-them to another ID without a test, or creating a knowledge base on that collection with
-another ID, is refused on `embedding_model`.
 
 #### A custom OpenAI-compatible endpoint, and the Test { #a-custom-openai-compatible-endpoint-and-the-test }
 
@@ -800,11 +782,7 @@ What a Test does:
 with the previous and new settings that are not secret. There is no revert and nothing is
 stored beyond the audit entry. A tested move of a knowledge base is allowed even when its
 collection is shared with other knowledge bases; an unverified move is refused when the
-collection is shared and its settings would differ from the others'. An unverified save
-never moves a knowledge base to another model: it is refused on `embedding_model` unless
-the new model is another ID of the same one. A custom endpoint's model is whatever the
-endpoint serves under that name, so changing it always needs a passing Test, and the
-dialog withholds **Save without testing** once the model is edited.
+collection is shared and its settings would differ from the others'.
 
 Paid embeddings under a run cap, and keyed custom endpoints paid by an organization with a dollar cap,
 require a catalog-priced model and valid usage reporting. If an endpoint later omits or corrupts usage,

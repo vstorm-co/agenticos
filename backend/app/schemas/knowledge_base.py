@@ -134,9 +134,7 @@ class KnowledgeBaseUpdate(BaseSchema):
         description=(
             "Move the collection to another model, at the width its vectors already "
             "have. Tested like any embedding change: a model of the same width is "
-            "still another space unless it answers with the same vectors. Another ID "
-            "of the same model - the `family` of `GET /rag/embedding-models`, such as "
-            "a Bedrock inference profile - is the one model change `unverified` accepts."
+            "still another space unless it answers with the same vectors."
         ),
     )
     embedding_secret_id: UUID | None = Field(
@@ -174,9 +172,8 @@ class KnowledgeBaseUpdate(BaseSchema):
         default=False,
         description=(
             "Save an embedding change without a passing test. Audited, with the "
-            "previous and new settings. Refused on `embedding_model` for a move to "
-            "another model, unless it is another ID of the same one, and when another "
-            "knowledge base shares the collection and would be left on different settings."
+            "previous and new settings. Refused when another knowledge base shares the "
+            "collection and would be left on different settings."
         ),
     )
 
@@ -197,12 +194,11 @@ class KnowledgeBaseRead(BaseSchema, TimestampSchema):
     is_default: bool = False
     visibility: VisibilityLiteral = "private"
     ingestion_config: IngestionConfig
-    # The vector column was created at this model's width and every stored vector
-    # is in its space: the width never changes, and the model only after a passing
-    # test or to another ID of the same model - see `KnowledgeBaseUpdate`.
+    # Read-only after creation: the vector column was created at this model's
+    # width, so the choice is frozen with the collection.
     embedding_model: str
     embedding_dim: int
-    # Editable - see `KnowledgeBaseUpdate`.
+    # Editable, unlike the two above - see `KnowledgeBaseUpdate`.
     embedding_provider: str
     embedding_secret_id: UUID | None = None
     embedding_base_url: str | None = None

@@ -307,28 +307,3 @@ def test_missing_bedrock_token_header_stops_a_capped_organization():
     ):
         _bedrock_service(model, require_usage=True).embed_query("query")
     assert ledger.has_unpriced_models
-
-
-def test_an_embedder_on_one_inference_profile_embeds_like_another():
-    """A knowledge check confirmed on `global.` still holds after a move to `us.`:
-    both call Cohere Embed v4 and answer with the same vectors."""
-    embedder = _bedrock_service("us.cohere.embed-v4:0")
-
-    assert embedder.calls_same_model("global.cohere.embed-v4:0")
-    assert embedder.calls_same_model("us.cohere.embed-v4:0")
-    assert not embedder.calls_same_model("cohere.embed-english-v3")
-
-
-def test_an_embedder_off_bedrock_matches_only_its_own_model_id():
-    from app.services.rag.config import EmbeddingsConfig, RAGSettings
-    from app.services.rag.embeddings import EmbeddingService
-
-    embedder = EmbeddingService(
-        settings=RAGSettings(embeddings_config=EmbeddingsConfig(model="eu.cohere.embed-v4:0")),
-        api_key="key",
-        expected_dim=1536,
-        provider="openai_compatible",
-    )
-
-    assert embedder.calls_same_model("eu.cohere.embed-v4:0")
-    assert not embedder.calls_same_model("us.cohere.embed-v4:0")

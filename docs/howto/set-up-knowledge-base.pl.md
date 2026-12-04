@@ -1,5 +1,5 @@
 ---
-source_sha: "479355c44982"
+source_sha: "c57f1845adb8"
 ---
 
 # Zbuduj bazę wiedzy { #set-up-a-knowledge-base }
@@ -27,9 +27,7 @@ zaindeksowane.
     porównywałoby więc wektory, które nie znaczą tego samego.
 
     Zmiana zdania później oznacza utworzenie nowej kolekcji i zaingestowanie
-    wszystkiego od nowa. Jedynym wyjątkiem jest inny ID tego samego modelu, na
-    przykład regionalny profil inferencji Bedrock: dialog **Embeddings** je oferuje,
-    a przejście między nimi zachowuje każdy zapisany wektor. Formularz oferuje modele, które serwuje wybrany
+    wszystkiego od nowa. Formularz oferuje modele, które serwuje wybrany
     provider, i preselekcjonuje pierwszy z nich; zostaw go, chyba że masz powód,
     by tego nie robić, a jeśli go masz, zobacz
     [Wybór modelu](../choosing-models.md#embeddings-are-a-separate-permanent-choice).
@@ -164,8 +162,8 @@ każdy punkt bywa przyczyną.
 
 ## Podsumowanie { #recap }
 
-- **Model embeddingowy jest zamrażany przy tworzeniu**, poza przejściem na inny
-  ID tego samego modelu. To jedyny nieodwracalny wybór w tym miejscu.
+- **Model embeddingowy jest zamrażany przy tworzeniu.** To jedyny nieodwracalny
+  wybór w tym miejscu.
 - **Najpierw `pymupdf`**, `liteparse` do dokumentów naszpikowanych tabelami,
   `llamaparse`, gdy strony mogą opuścić wdrożenie, a tamte dwa sobie nie radzą.
 - **Zacznij `default_top_k` od trzech** i podnoś je tylko wtedy, gdy odpowiedziom

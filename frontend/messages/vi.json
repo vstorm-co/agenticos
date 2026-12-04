@@ -4378,7 +4378,7 @@
     "cancel": "Huỷ",
     "cancel2": "Huỷ",
     "cancel3": "Huỷ",
-    "changeProvider": "Chỉnh sửa embedding",
+    "changeProvider": "Đổi provider",
     "characterCount": "{count, plural, =1 {1 ký tự} other {# ký tự}}",
     "characters": "Ký tự",
     "charactersEachPieceRepeats": "Số ký tự mỗi phần lặp lại từ phần trước, để một câu bị tách qua ranh giới vẫn tìm thấy được.",
@@ -4426,7 +4426,7 @@
     "howLongLiteparseMay": "LiteParse được dùng tối đa bao lâu cho một tài liệu trước khi bị bỏ.",
     "howVariedEachDescription": "Mức độ đa dạng của mỗi mô tả. Nếu để nguyên, tham số này hoàn toàn không được gửi đi, điều này khác với việc gửi số không - các mô hình suy luận sẽ từ chối thẳng.",
     "images": "Hình ảnh",
-    "ingestionRecordedNote": "Bạn có thể kiểm tra nhà cung cấp hoặc ID mô hình khác với các vectơ đã lập chỉ mục. Số chiều giữ nguyên.",
+    "ingestionRecordedNote": "Những gì bộ sưu tập này đã được lập chỉ mục, ghi lại khi nó được tạo. Không thể thay đổi - vector do hai mô hình khác nhau tạo ra không so sánh được, nên bộ sưu tập cần mô hình khác thì phải là một bộ sưu tập mới.",
     "ingestionSettings": "Cài đặt nạp dữ liệu",
     "ingestionSettingsDescription": "Cách các tài liệu thêm vào <mono>{name}</mono> được đọc từ giờ trở đi. Những gì đã lập chỉ mục sẽ không bị phân tích lại.",
     "integrationAddedTo": "Đã thêm vào {name}",
@@ -4641,9 +4641,7 @@
     "deploymentWideCollection": "Mọi tổ chức (toàn bộ triển khai)",
     "deploymentWideCollectionHint": "Thuộc về bản triển khai, không thuộc riêng tổ chức nào: mọi tổ chức đều có thể tìm kiếm. Chỉ được dùng các kết nối cấp triển khai, provider không cần khóa và không dùng khóa từ vault.",
     "editDetails": "Sửa chi tiết",
-    "editDetailsBody": "Đổi tên kho tri thức hoặc thay đổi mô tả của nó. Những gì đã được lập chỉ mục không thay đổi.",
-    "modelOtherIds": "Các vector đã lưu cố định mô hình. Một ID khác của cùng mô hình, như hồ sơ suy luận của vùng khác, vẫn giữ chúng hợp lệ. Việc chuyển được kiểm tra với chúng.",
-    "blockedAnotherModelNeedsTest": "Mô hình khác cần một bài kiểm tra đạt; không thể lưu nếu không có."
+    "editDetailsBody": "Đổi tên kho tri thức hoặc thay đổi mô tả của nó. Những gì đã được lập chỉ mục không thay đổi."
   },
   "knowledgeBases": {
     "active": "Đang hoạt động",

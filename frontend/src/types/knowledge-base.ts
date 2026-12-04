@@ -131,13 +131,26 @@ export interface KnowledgeBase {
   is_default: boolean;
   ingestion_config: IngestionConfig;
   /**
-   * The model ID used for this collection's vectors. The index width is fixed.
-   * Another ID of the same provider's model can be saved directly. Other model
-   * changes need a passing comparison against the collection's stored vectors.
+   * What this collection's vectors were built with, recorded once at creation.
+   *
+   * Read-only, and not an oversight: the store writes `embedding vector(N)` when
+   * the collection is made, and two models of equal width write into different
+   * spaces that search would go on comparing. It is on no create or update
+   * schema, and sending it is silently ignored - so it is stated as fact here,
+   * never offered as a control.
    */
   embedding_model: string;
   embedding_dim: number;
-  /** The provider serving the model, from `GET /rag/embedding-models`. */
+  /**
+   * Whose endpoint serves that model - a provider id from
+   * `GET /rag/embedding-models`.
+   *
+   * Editable, unlike the model above, and the difference is the point: the same
+   * model at the same width produces vectors in the same space wherever it is
+   * served from, so moving a collection to another provider (a rotated key, an
+   * organization's own account) leaves everything already indexed valid, while
+   * moving it to another *model* would not.
+   */
   embedding_provider: string;
   embedding_secret_id: string | null;
   /**
@@ -222,10 +235,7 @@ export interface EmbeddingProviderInput {
   embedding_secret_id?: string;
   embedding_endpoint_id?: string;
   embedding_base_url?: string | null;
-  /**
-   * Another model, at the stored width: a model a custom provider names, or
-   * another ID of the same model. Only the latter may be saved untested.
-   */
+  /** Only a custom provider may change the model. */
   embedding_model?: string;
   /** From a passing test of exactly these values. */
   probe_token?: string;
@@ -237,8 +247,7 @@ export interface EmbeddingProviderInput {
 export interface EmbeddingProvider {
   provider: string;
   name: string;
-  /** `family` is the same for every ID of one model, such as Bedrock's inference profiles. */
-  models: { model: string; dim: number; family: string }[];
+  models: { model: string; dim: number }[];
   /**
    * An endpoint on the deployment's own network that takes no key - an Ollama.
    * The picker asks for no key, and it is the only kind of provider an

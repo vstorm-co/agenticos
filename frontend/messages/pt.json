@@ -4417,7 +4417,7 @@
     "cancel": "Cancelar",
     "cancel2": "Cancelar",
     "cancel3": "Cancelar",
-    "changeProvider": "Editar embeddings",
+    "changeProvider": "Trocar provedor",
     "characterCount": "{count, plural, =1 {1 caractere} other {# caracteres}}",
     "characters": "Caracteres",
     "charactersEachPieceRepeats": "Caracteres que cada trecho repete do anterior, para que uma frase dividida entre dois trechos ainda seja encontrada.",
@@ -4465,7 +4465,7 @@
     "howLongLiteparseMay": "Quanto tempo o LiteParse pode gastar em um documento antes de desistir dele.",
     "howVariedEachDescription": "Quão variada é cada descrição. Se não for alterado, o parâmetro não é enviado, o que não é o mesmo que enviar zero - modelos de raciocínio o rejeitam diretamente.",
     "images": "Imagens",
-    "ingestionRecordedNote": "Você pode testar outro provedor ou ID de modelo com os vetores já indexados. O número de dimensões permanece fixo.",
+    "ingestionRecordedNote": "Com o que esta coleção foi indexada, registrado na criação. Não pode ser alterado - vetores gerados por dois modelos diferentes não são comparáveis, então uma coleção que precise de outro modelo é uma nova coleção.",
     "ingestionSettings": "Configurações de ingestão",
     "ingestionSettingsDescription": "Como os documentos adicionados a <mono>{name}</mono> são lidos a partir daqui. Nada já indexado é analisado novamente.",
     "integrationAddedTo": "Adicionada a {name}",
@@ -4680,9 +4680,7 @@
     "deploymentWideCollection": "Todas as organizações (todo o deployment)",
     "deploymentWideCollectionHint": "Pertence ao deployment, não a uma organização: todas as organizações podem pesquisá-la. Só pode usar conexões de todo o deployment e providers sem chave, sem chaves do vault.",
     "editDetails": "Editar detalhes",
-    "editDetailsBody": "Mude o nome da base de conhecimento ou a sua descrição. Nada do que já está indexado é alterado.",
-    "modelOtherIds": "Os vetores guardados fixam o modelo. Outro ID do mesmo modelo, como o perfil de inferência de outra região, mantém-nos válidos. A mudança é testada com eles.",
-    "blockedAnotherModelNeedsTest": "Outro modelo exige um teste aprovado; não pode ser guardado sem ele."
+    "editDetailsBody": "Mude o nome da base de conhecimento ou a sua descrição. Nada do que já está indexado é alterado."
   },
   "knowledgeBases": {
     "active": "Ativa",

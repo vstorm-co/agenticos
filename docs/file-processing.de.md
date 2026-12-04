@@ -1,5 +1,5 @@
 ---
-source_sha: "ef673e35d842"
+source_sha: "cba6e5c400ac"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -800,29 +800,9 @@ Alle drei werden **pro Collection** entschieden, nicht pro Deployment, von
 
 | | |
 |---|---|
-| **Modell und Breite** | Bei der Erstellung auf der Wissensdatenbank festgehalten (`embedding_model`, `embedding_dim`). Die Breite ändert sich nie — `PgVectorStore` schreibt `embedding vector(N)` ein einziges Mal, ein zweites Modell lässt sich also entweder nicht schreiben oder wird still gegen Vektoren aus einem anderen Raum verglichen. Eine neue Collection wählt eines der Models, die ihr Provider bereitstellt; einen Deployment-Standard gibt es nicht. Die eine Model-Änderung, die die gespeicherten Vektoren behält, ist **eine andere ID desselben Models**: Bedrock stellt Cohere Embed v4 als `cohere.embed-v4:0` und als regionale Inference-Profile `eu.`, `us.` und `global.` bereit, die mit denselben Vektoren antworten. `GET /rag/embedding-models` gibt jedem Model eine `family`, die für alle IDs eines Models gleich ist, und der Dialog **Embeddings** bietet die anderen IDs des Models der Collection an ([unten](#moving-to-another-id-of-the-same-model)). |
+| **Modell und Breite** | Bei der Erstellung auf der Wissensdatenbank festgehalten (`embedding_model`, `embedding_dim`) und danach nie geändert — `PgVectorStore` schreibt `embedding vector(N)` ein einziges Mal, ein zweites Modell lässt sich also entweder nicht schreiben oder wird still gegen Vektoren aus einem anderen Raum verglichen. Eine neue Collection wählt eines der Models, die ihr Provider bereitstellt; einen Deployment-Standard gibt es nicht. |
 | **Provider** | Welcher Anbieter dieses Modell bereitstellt (`embedding_provider`). **Änderbar**, anders als das Modell: dasselbe Modell in derselben Breite erzeugt Vektoren im selben Raum, von wo aus es auch bedient wird, `PATCH /kb/{id}` verschiebt eine Collection also zwischen Providern und lässt alles bereits Indexierte gültig. |
 | **Zugangsdaten** | Der auf der Collection gewählte Vault-Schlüssel (`embedding_secret_id`), der der Organisation in Rechnung gestellt wird und der ein Schlüssel **für diesen Provider** sein muss. Einen deploymentweiten Embedding-Schlüssel gibt es nicht: Eine neue persönliche oder Organisations-Collection muss einen benennen, und eine Collection ohne brauchbaren Schlüssel verweigert Indexierung und Suche, bis sie einen hat. Der Provider `ollama` ist **schlüssellos** — ein Ollama im Netz des Deployments selbst — eine Collection auf ihm benennt also keinen Schlüssel und wird abgelehnt, wenn sie es versucht; sie benennt stattdessen eine **Dienstverbindung** (`embedding_endpoint_id`), eine Zeile unter Knowledge → Integrations, die die Adresse trägt, die eigene der Organisation oder eine deploymentweite, die der App-Administrator registriert hat. Der eigene Provider `openai_compatible` wird genauso erreicht, und sein Schlüssel liegt an der Verbindung ([unten](#a-custom-openai-compatible-endpoint-and-the-test)). Eine **app-scoped** Collection gehört zu keiner Organisation und hat damit keinen Vault, aus dem sie einen Schlüssel benennen könnte; sie darf nur über einen schlüssellosen Provider an einer deploymentweiten Verbindung einbetten, und die Wahl eines Providers mit Schlüssel wird für sie dort abgelehnt, wo der Provider gewählt wurde. |
-
-#### Zu einer anderen ID desselben Models wechseln { #moving-to-another-id-of-the-same-model }
-
-Ein Deployment, das Embedding-Traffic in einer Region halten muss, verschiebt seine
-Collections zum Beispiel von `global.cohere.embed-v4:0` auf `us.cohere.embed-v4:0`. Öffnen
-Sie die Wissensbasis und dann **How documents are read → Embeddings → Change
-provider**. Führt der Provider der Collection ihr Model in der erfassten Breite unter
-mehreren IDs, zeigt der Dialog eine Auswahl **Model** mit diesen IDs und nichts sonst. Ein
-Model ohne weitere ID bleibt fest.
-
-Es wird nichts neu aufgenommen. **Test** bettet gespeicherte Chunks wie bei jeder anderen
-Verschiebung über die gewählte ID neu ein, und **Save** speichert sie. Weil die IDs ein
-und dasselbe Model sind, darf der Wechsel auch ohne Test gespeichert werden.
-Wissenslücken-Themen und bestätigte Wissensprüfungen, die unter der alten ID erfasst
-wurden, bleiben erhalten: Beide vergleichen Models nach Familie.
-
-Wissensbasen, die sich eine Collection teilen, müssen dieselbe Model-ID behalten, weil die
-Anfragen einer Collection über die Einstellungen ihrer ältesten Wissensbasis laufen. Eine
-von ihnen ohne Test auf eine andere ID zu verschieben oder auf dieser Collection eine
-Wissensbasis mit einer anderen ID anzulegen, wird bei `embedding_model` abgelehnt.
 
 #### Ein eigener OpenAI-kompatibler Endpunkt und der Test { #a-custom-openai-compatible-endpoint-and-the-test }
 
@@ -889,12 +869,7 @@ auditiert, mit den vorherigen und neuen Einstellungen, die nicht geheim sind. Es
 kein Zurücksetzen, und außer dem Audit-Eintrag wird nichts gespeichert. Eine getestete
 Verschiebung einer Wissensbasis ist auch dann erlaubt, wenn ihre Collection mit anderen
 Wissensbasen geteilt wird; eine ungeprüfte Verschiebung wird abgelehnt, wenn die
-Collection geteilt wird und ihre Einstellungen von denen der anderen abwichen. Ein
-ungeprüftes Speichern verschiebt eine Wissensbasis nie auf ein anderes Model: Es wird bei
-`embedding_model` abgelehnt, außer das neue Model ist eine andere ID desselben Models. Das
-Model eines eigenen Endpunkts ist, was der Endpunkt unter diesem Namen bereitstellt; eine
-Änderung braucht also immer einen bestandenen Test, und der Dialog blendet **Save without
-testing** aus, sobald das Model bearbeitet wird.
+Collection geteilt wird und ihre Einstellungen von denen der anderen abwichen.
 
 Bezahlte Embeddings unter einem Run-Limit sowie eigene Endpunkte mit Schlüssel, deren Organisation
 ein Dollar-Limit hat, benötigen ein Modell mit Katalogpreis und gültige Nutzungsangaben. Fehlen diese

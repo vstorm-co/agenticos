@@ -4417,7 +4417,7 @@
     "cancel": "Cancel",
     "cancel2": "Cancel",
     "cancel3": "Cancel",
-    "changeProvider": "Edit embeddings",
+    "changeProvider": "Change provider",
     "characterCount": "{count, plural, =1 {1 character} other {# characters}}",
     "characters": "Characters",
     "charactersEachPieceRepeats": "Characters each piece repeats from the one before it, so a sentence split across a boundary is still findable.",
@@ -4465,7 +4465,7 @@
     "howLongLiteparseMay": "How long LiteParse may spend on one document before it is abandoned.",
     "howVariedEachDescription": "How varied each description is. Left alone the parameter is not sent at all, which is not the same as sending zero - reasoning models reject it outright.",
     "images": "Images",
-    "ingestionRecordedNote": "You can test a different provider or model ID against the vectors already indexed. The number of dimensions stays fixed.",
+    "ingestionRecordedNote": "What this collection was indexed with, recorded when it was created. It cannot be changed - vectors written by two different models are not comparable, so a collection that needs another one is a new collection.",
     "ingestionSettings": "Ingestion settings",
     "ingestionSettingsDescription": "How documents added to <mono>{name}</mono> are read from here on. Nothing already indexed is re-parsed.",
     "integrationAddedTo": "Added to {name}",
@@ -4680,9 +4680,7 @@
     "deploymentWideCollection": "Every organization (deployment-wide)",
     "deploymentWideCollectionHint": "Belongs to the deployment, not to an organization: every organization can search it. It can only use deployment-wide connections and keyless providers, and no Vault keys.",
     "editDetails": "Edit details",
-    "editDetailsBody": "Rename the knowledge base or change its description. Nothing already indexed changes.",
-    "modelOtherIds": "The stored vectors fix the model. Another ID of the same model, such as another region's inference profile, keeps them valid. The move is tested against them.",
-    "blockedAnotherModelNeedsTest": "Another model needs a passing test; it cannot be saved without one."
+    "editDetailsBody": "Rename the knowledge base or change its description. Nothing already indexed changes."
   },
   "knowledgeBases": {
     "active": "Active",

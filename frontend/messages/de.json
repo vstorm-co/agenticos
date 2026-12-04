@@ -4417,7 +4417,7 @@
     "cancel": "Abbrechen",
     "cancel2": "Abbrechen",
     "cancel3": "Abbrechen",
-    "changeProvider": "Einbettungen bearbeiten",
+    "changeProvider": "Provider wechseln",
     "characterCount": "{count, plural, =1 {1 Zeichen} other {# Zeichen}}",
     "characters": "Zeichen",
     "charactersEachPieceRepeats": "Zeichen, die jedes Stück vom vorherigen wiederholt, damit ein über eine Grenze geteilter Satz auffindbar bleibt.",
@@ -4465,7 +4465,7 @@
     "howLongLiteparseMay": "Wie lange LiteParse an einem Dokument arbeiten darf, bevor es aufgegeben wird.",
     "howVariedEachDescription": "Wie unterschiedlich jede Beschreibung ausfällt. Bleibt das Feld unberührt, wird der Parameter gar nicht gesendet, und das ist nicht dasselbe wie eine gesendete Null – Reasoning-Modelle weisen ihn rundheraus zurück.",
     "images": "Bilder",
-    "ingestionRecordedNote": "Sie können einen anderen Anbieter oder eine andere Modell-ID anhand der vorhandenen Vektoren testen. Die Anzahl der Dimensionen bleibt gleich.",
+    "ingestionRecordedNote": "Womit diese Collection indexiert wurde, festgehalten bei ihrer Erstellung. Es lässt sich nicht ändern – Vektoren, die zwei verschiedene Modelle geschrieben haben, sind nicht vergleichbar, eine Collection, die ein anderes braucht, ist also eine neue Collection.",
     "ingestionSettings": "Ingestion-Einstellungen",
     "ingestionSettingsDescription": "Wie Dokumente, die <mono>{name}</mono> hinzugefügt werden, von jetzt an gelesen werden. Nichts bereits Indexiertes wird neu geparst.",
     "integrationAddedTo": "Zu {name} hinzugefügt",
@@ -4680,9 +4680,7 @@
     "deploymentWideCollection": "Jede Organisation (deploymentweit)",
     "deploymentWideCollectionHint": "Gehört dem Deployment, nicht einer Organisation: Jede Organisation kann sie durchsuchen. Sie kann nur deploymentweite Verbindungen und Provider ohne Schlüssel nutzen, keine Vault-Schlüssel.",
     "editDetails": "Details bearbeiten",
-    "editDetailsBody": "Benennen Sie die Wissensdatenbank um oder ändern Sie ihre Beschreibung. Bereits Indexiertes bleibt unverändert.",
-    "modelOtherIds": "Die gespeicherten Vektoren legen das Modell fest. Eine andere ID desselben Modells, etwa das Inferenzprofil einer anderen Region, lässt sie gültig. Der Wechsel wird dagegen getestet.",
-    "blockedAnotherModelNeedsTest": "Ein anderes Modell braucht einen bestandenen Test; ohne ihn lässt es sich nicht speichern."
+    "editDetailsBody": "Benennen Sie die Wissensdatenbank um oder ändern Sie ihre Beschreibung. Bereits Indexiertes bleibt unverändert."
   },
   "knowledgeBases": {
     "active": "Aktiv",

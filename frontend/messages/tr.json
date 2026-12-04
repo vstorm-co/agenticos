@@ -11304,7 +11304,7 @@
     "cancel": "İptal",
     "cancel2": "İptal",
     "cancel3": "İptal",
-    "changeProvider": "Embeddingleri düzenle",
+    "changeProvider": "Providerı değiştir",
     "characterCount": "{count, plural, =1 {1 karakter} other {# karakter}}",
     "characters": "Karakter",
     "charactersEachPieceRepeats": "Her parçanın önceki parçayla ortak tuttuğu karakter sayısı. Böylece sınırda bölünen bir cümle aramada yine bulunabilir.",
@@ -11352,7 +11352,7 @@
     "howLongLiteparseMay": "Vazgeçilmeden önce LiteParse’ın tek belge üzerinde harcayabileceği süre.",
     "howVariedEachDescription": "Her açıklamanın ne kadar çeşitli olacağı. Değiştirilmezse parametre hiç gönderilmez; sıfır göndermekle aynı değildir. Akıl yürütme modelleri bu parametreyi reddeder.",
     "images": "Görseller",
-    "ingestionRecordedNote": "Başka bir sağlayıcıyı veya model kimliğini dizine eklenmiş vektörlerle test edebilirsiniz. Boyut sayısı sabit kalır.",
+    "ingestionRecordedNote": "Bu koleksiyon oluşturulurken hangi ayarlarla dizinlendiği kaydedilir. Değiştirilemez: farklı modellerin ürettiği vektörler karşılaştırılamaz; başka model gerekiyorsa yeni koleksiyon oluşturun.",
     "ingestionSettings": "İçeri aktarma ayarları",
     "ingestionSettingsDescription": "Bundan sonra <mono>{name}</mono> koleksiyonuna eklenen belgelerin nasıl okunacağı. Dizine eklenmiş içerik yeniden ayrıştırılmaz.",
     "integrationAddedTo": "{name} içine eklendi",
@@ -11567,9 +11567,7 @@
     "deploymentWideCollection": "Her kuruluş (tüm dağıtım)",
     "deploymentWideCollectionHint": "Bir kuruluşa değil, dağıtıma aittir: her kuruluş içinde arama yapabilir. Yalnızca dağıtım genelindeki bağlantıları ve anahtarsız provider'ları kullanabilir, vault anahtarı kullanamaz.",
     "editDetails": "Ayrıntıları düzenle",
-    "editDetailsBody": "Bilgi tabanını yeniden adlandırın veya açıklamasını değiştirin. Zaten dizine eklenmiş hiçbir şey değişmez.",
-    "modelOtherIds": "Saklanan vektörler modeli belirler. Aynı modelin başka bir kimliği, örneğin başka bir bölgenin çıkarım profili, onları geçerli tutar. Geçiş bunlara karşı test edilir.",
-    "blockedAnotherModelNeedsTest": "Başka bir model başarılı bir test gerektirir; test olmadan kaydedilemez."
+    "editDetailsBody": "Bilgi tabanını yeniden adlandırın veya açıklamasını değiştirin. Zaten dizine eklenmiş hiçbir şey değişmez."
   },
   "rag": {
     "addSyncSource": "Eşitleme kaynağı ekle",

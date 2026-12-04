@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { SlidersHorizontal } from "lucide-react";
+import { Lock, SlidersHorizontal } from "lucide-react";
 
 import { Button } from "@/components/ui";
 import {
@@ -17,7 +17,7 @@ interface IngestionPanelProps {
   kb: KnowledgeBase;
   /** Absent when the caller may not write - the panel is then facts only. */
   onEdit?: () => void;
-  /** Opens the embedding settings dialog. Absent for the same reason as `onEdit`. */
+  /** Opens the provider dialog. Absent for the same reason as `onEdit`. */
   onEditEmbeddings?: () => void;
 }
 
@@ -29,8 +29,10 @@ interface IngestionPanelProps {
  * the documents behind them, and that question is asked far more often than the
  * settings are changed. The one control is the way to the form.
  *
- * The embedding settings have their own dialog because changes are checked
- * against the vectors already stored.
+ * The embedding model is the exception that proves the rule - it is here as a
+ * fact and nowhere as a control, because it cannot be changed at all. Which
+ * provider serves it can be, and is its own control: the line reads as one fact
+ * and is two, one frozen by the vectors already stored and one not.
  */
 export function IngestionPanel({ kb, onEdit, onEditEmbeddings }: IngestionPanelProps) {
   const t = useTranslations("kb");
@@ -89,6 +91,7 @@ export function IngestionPanel({ kb, onEdit, onEditEmbeddings }: IngestionPanelP
         <Fact term={t("embeddings")} note={t("ingestionRecordedNote")}>
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="inline-flex items-center gap-1.5">
+              <Lock className="text-muted-foreground h-3 w-3 shrink-0" aria-hidden />
               <span className="font-mono text-xs">{kb.embedding_model}</span>
               <span className="text-muted-foreground">
                 {t("embeddingDimensions", { count: kb.embedding_dim })}

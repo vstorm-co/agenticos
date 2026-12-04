@@ -138,7 +138,6 @@ def _kb(*, organization_id: uuid.UUID = ORG) -> MagicMock:
         id=KB,
         organization_id=organization_id,
         collection_name="handbook",
-        embedding_provider="openrouter",
         embedding_model="text-embedding-3-small",
     )
 
@@ -191,40 +190,6 @@ class TestGroupPending:
         assert len(created) == 2
         assert {c["embedding_model"] for c in created} == {"text-embedding-3-small"}
         assert len(add.await_args.args[1]) == 3
-
-    async def test_the_topics_of_every_id_of_the_collections_model_are_one_space(self):
-        """A move between Bedrock inference profiles keeps the vectors, so it keeps the topics."""
-        kb = _kb()
-        kb.embedding_provider, kb.embedding_model = "bedrock", "us.cohere.embed-v4:0"
-        embedder = MagicMock(embed_queries=MagicMock(return_value=[[1.0, 0.0]]))
-
-        with (
-            patch(
-                f"{_SERVICE}.knowledge_gap_repo.ungrouped_misses",
-                new=AsyncMock(return_value=[_search("parking")]),
-            ),
-            patch(f"{_SERVICE}.knowledge_base_repo.get_by_id", new=AsyncMock(return_value=kb)),
-            patch(f"{_SERVICE}.embeddings_for_collection", new=AsyncMock(return_value=MagicMock())),
-            patch(f"{_SERVICE}.embedder_for", return_value=embedder),
-            patch(
-                f"{_SERVICE}.knowledge_gap_repo.topics_in_space", new=AsyncMock(return_value=[])
-            ) as stored,
-            patch(
-                f"{_SERVICE}.knowledge_gap_repo.create_topic",
-                new=AsyncMock(return_value=MagicMock(id=uuid.uuid4())),
-            ),
-            patch(f"{_SERVICE}.knowledge_gap_repo.add_members", new=AsyncMock()),
-        ):
-            await KnowledgeGapService(AsyncMock()).group_pending(
-                organization_id=ORG, knowledge_base_id=KB
-            )
-
-        assert set(stored.await_args.kwargs["embedding_models"]) == {
-            "cohere.embed-v4:0",
-            "eu.cohere.embed-v4:0",
-            "us.cohere.embed-v4:0",
-            "global.cohere.embed-v4:0",
-        }
 
     async def test_a_stored_topic_that_takes_a_miss_has_its_centroid_written(self):
         topic = MagicMock(id=uuid.uuid4(), centroid=[1.0, 0.0])

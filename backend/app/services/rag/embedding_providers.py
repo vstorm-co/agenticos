@@ -3,9 +3,7 @@
 A collection's embedding *model* is frozen at creation and has to be: the vector
 column is created at that model's width, so a second model's vectors either cannot
 be written or are compared against the first model's as though they meant the same
-thing. Nothing here changes that. What may change is the *ID* the model is called
-by, where the catalog lists one model under several - Bedrock's regional inference
-profiles - which `model_family` names.
+thing. Nothing here changes that.
 
 What was frozen by accident is **whose endpoint answers**. Every embedding request
 went to `https://openrouter.ai/api/v1`, hardcoded in `EmbeddingService`, and the
@@ -40,9 +38,7 @@ connection's test measured. It is reached through a service connection that may 
 the key the endpoint wants.
 """
 
-from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import TypedDict
 
 from pydantic import TypeAdapter
 
@@ -50,7 +46,6 @@ from app.core import catalog
 from app.core.field_errors import refused_field
 from app.core.secret_kinds import SecretKind
 from app.services import model_catalog
-from app.services.rag.bedrock_embedding_models import foundation_model
 
 MAX_MEASURED_DIM = 4000
 """The widest vector the vector store can index: HNSW over `halfvec` stops there."""
@@ -143,51 +138,6 @@ def require(provider: str, *, model: str, dim: int) -> EmbeddingProviderEntry:
             dim=dim,
         )
     return entry
-
-
-def model_family(provider: str, model: str) -> str:
-    """The model an ID calls, the same for every ID of one model.
-
-    Bedrock serves a foundation model under its own ID and under regional
-    inference profiles (`eu.`, `us.`, `global.`) that answer with the same
-    vectors, so a collection can move between them without re-embedding. Every
-    other provider's ID is its own family: a gateway that names a model
-    `eu.something` has said nothing about what it serves.
-    """
-    return foundation_model(model) if provider == "bedrock" else model
-
-
-class ListedModel(TypedDict):
-    """One model as `GET /rag/embedding-models` and its per-endpoint form list it."""
-
-    model: str
-    dim: int
-    family: str
-
-
-def listed(provider: str, models: Iterable[EmbeddingModelEntry]) -> list[ListedModel]:
-    """`models` of `provider` as the listings answer them, each with its family."""
-    return [
-        {"model": item.model, "dim": item.dim, "family": model_family(provider, item.model)}
-        for item in models
-    ]
-
-
-def family_ids(provider: str, model: str) -> tuple[str, ...]:
-    """Every catalog ID of `provider` that calls the same model as `model`, itself included.
-
-    The stored rows recorded under any of these IDs are in one embedding space.
-    """
-    family = model_family(provider, model)
-    entry = get(provider)
-    ids = (
-        ()
-        if entry is None
-        else tuple(
-            item.model for item in entry.models if model_family(provider, item.model) == family
-        )
-    )
-    return ids if model in ids else (model, *ids)
 
 
 async def models_at(

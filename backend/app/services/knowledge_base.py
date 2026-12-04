@@ -140,38 +140,6 @@ def _serves_any_model(provider: str | None) -> bool:
     return entry is not None and entry.any_model
 
 
-def _one_model(a: EmbeddingSettings, b: EmbeddingSettings) -> bool:
-    """Whether two settings call the same model: the same ID, or two IDs one provider
-    lists for one model.
-
-    The alias is a fact about one provider's catalog, so two different IDs count
-    only on the same provider: a gateway's `cohere.embed-v4:0` is whatever that
-    gateway serves under the name, not Bedrock's model.
-    """
-    return a.model == b.model or (
-        a.provider == b.provider
-        and embedding_providers.model_family(a.provider, a.model)
-        == embedding_providers.model_family(b.provider, b.model)
-    )
-
-
-def _refuse_untested_model_change(before: EmbeddingSettings, after: EmbeddingSettings) -> None:
-    """Refuse an untested move onto another model, allowing another ID of the same one.
-
-    A provider move that keeps the ID is not a model change: the same ID at the
-    same width is the same space wherever it is served from, as before.
-
-    Two IDs of one model answer with the same vectors, which the catalog knows for
-    Bedrock's inference profiles; anything else is only proven by a test.
-    """
-    if not _one_model(before, after):
-        raise refused_field(
-            "embedding_model",
-            f"Moving from '{before.model}' to '{after.model}' needs a passing test: only "
-            "another ID of the same model can be saved without one.",
-        )
-
-
 _EMBEDDING_FIELDS = (
     ("embedding_provider", "provider"),
     ("embedding_endpoint_id", "endpoint_id"),
@@ -1091,14 +1059,12 @@ class KnowledgeBaseService:
         A change to where or how it embeds could strand the vectors already stored,
         so it is proven before it is saved: by the `probe_token` a passing test of
         exactly these settings returned, or by `unverified`, which skips the proof
-        and is audited with the settings before and after. `unverified` never moves
-        a base to another model, only to another ID of the same one. A rename or an
-        ingestion change needs neither.
+        and is audited with the settings before and after. A rename or an ingestion
+        change needs neither.
 
         Raises:
             BadRequestError: On `probe_token` when a change comes with no valid
-                proof; on `embedding_model` for an untested move to another model;
-                on the field whose value is wrong for any other refusal.
+                proof; on the field whose value is wrong for any other refusal.
         """
         kb = await self.get_for_write(kb_id, ctx=ctx)
         await self._check_system_agents(
@@ -1120,17 +1086,15 @@ class KnowledgeBaseService:
             )
         )
         before = EmbeddingSettings.of(kb)
-        # A rename, a description or an ingestion change names no embedding
-        # setting, so nothing about them is re-checked: a base whose model has
-        # since left the catalog can still be renamed.
+        # A rename still needs to work after the stored model leaves the catalog.
+        fields = data.model_fields_set
         target = (
-            await self.plan_embedding(kb, data, ctx=ctx)
-            if data.model_fields_set & {field for field, _ in _EMBEDDING_FIELDS}
-            else before
+            before
+            if fields and fields <= {"name", "description"}
+            else await self.plan_embedding(kb, data, ctx=ctx)
         )
         moved = target != before
         if moved and data.unverified:
-            _refuse_untested_model_change(before, target)
             await self._check_siblings_agree(kb, target)
         elif moved:
             await self._require_tested(
@@ -1180,10 +1144,9 @@ class KnowledgeBaseService:
         # The provider the collection will be on when this update lands, which is
         # what the key has to match: moving to OpenAI and choosing an OpenAI key
         # in one request must be accepted, and either half alone must be checked
-        # against the other half as it already stands. The width is the
-        # collection's own and the model is its own unless the request names
-        # another - `require` refuses a provider that cannot serve them, and
-        # `update` proves a model change before saving it.
+        # against the other half as it already stands. The model and the width are
+        # the collection's own - `require` refuses a provider that cannot serve
+        # them, because the vectors already stored are in that model's space.
         model = data.embedding_model or kb.embedding_model
         provider = embedding_providers.require(
             data.embedding_provider or kb.embedding_provider,

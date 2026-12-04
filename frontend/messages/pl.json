@@ -2183,7 +2183,7 @@
     "cancel": "Anuluj",
     "cancel2": "Anuluj",
     "cancel3": "Anuluj",
-    "changeProvider": "Edytuj embeddingi",
+    "changeProvider": "Zmień providera",
     "characterCount": "{count, plural, one {1 znak} few {# znaki} many {# znaków} other {# znaku}}",
     "characters": "Znaki",
     "charactersEachPieceRepeats": "Znaki, które każdy fragment powtarza z poprzedniego, żeby zdanie rozcięte na granicy dało się nadal znaleźć.",
@@ -2231,7 +2231,7 @@
     "howLongLiteparseMay": "Ile czasu LiteParse może poświęcić na jeden dokument, zanim go porzuci.",
     "howVariedEachDescription": "Jak zróżnicowany jest każdy opis. Pozostawiony bez zmian parametr w ogóle nie jest wysyłany, co nie jest tym samym co wysłanie zera - modele rozumujące odrzucają go od razu.",
     "images": "Obrazy",
-    "ingestionRecordedNote": "Możesz porównać wektory innego dostawcy lub identyfikatora modelu z zapisanymi wektorami. Liczba wymiarów pozostaje stała.",
+    "ingestionRecordedNote": "Czym ta kolekcja była indeksowana, zapisane przy jej tworzeniu. Nie da się tego zmienić - wektory dwóch różnych modeli nie są porównywalne, więc kolekcja, która potrzebuje innego, to nowa kolekcja.",
     "ingestionSettings": "Ustawienia ingestii",
     "ingestionSettingsDescription": "Jak od teraz czytane są dokumenty dodawane do <mono>{name}</mono>. Nic już zaindeksowanego nie jest parsowane ponownie.",
     "integrationAddedTo": "Dodano do {name}",
@@ -2446,9 +2446,7 @@
     "deploymentWideCollection": "Każda organizacja (całe wdrożenie)",
     "deploymentWideCollectionHint": "Należy do wdrożenia, nie do organizacji: każda organizacja może ją przeszukiwać. Może używać tylko połączeń całego wdrożenia i providerów bez klucza, bez kluczy z Vaulta.",
     "editDetails": "Edytuj szczegóły",
-    "editDetailsBody": "Zmień nazwę bazy wiedzy lub jej opis. Nic, co już zaindeksowano, się nie zmienia.",
-    "modelOtherIds": "Model jest ustalony przez zapisane wektory. Inny identyfikator tego samego modelu, np. profil wnioskowania innego regionu, zachowuje ich ważność. Zmiana jest testowana względem nich.",
-    "blockedAnotherModelNeedsTest": "Inny model wymaga udanego testu; nie można go zapisać bez niego."
+    "editDetailsBody": "Zmień nazwę bazy wiedzy lub jej opis. Nic, co już zaindeksowano, się nie zmienia."
   },
   "legal": {
     "eyebrow": "Dokumenty",

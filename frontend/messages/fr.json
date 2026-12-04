@@ -4324,7 +4324,7 @@
     "cancel": "Annuler",
     "cancel2": "Annuler",
     "cancel3": "Annuler",
-    "changeProvider": "Modifier les embeddings",
+    "changeProvider": "Changer de provider",
     "characterCount": "{count, plural, =1 {1 caractère} other {# caractères}}",
     "characters": "Caractères",
     "charactersEachPieceRepeats": "Caractères que chaque morceau reprend du précédent, afin qu’une phrase coupée à une frontière reste retrouvable.",
@@ -4372,7 +4372,7 @@
     "howLongLiteparseMay": "Durée pendant laquelle LiteParse peut travailler sur un document avant d’être abandonné.",
     "howVariedEachDescription": "Degré de variété de chaque description. Laissé tel quel, le paramètre n’est pas envoyé du tout, ce qui n’équivaut pas à envoyer zéro : les modèles de raisonnement le rejettent catégoriquement.",
     "images": "Images",
-    "ingestionRecordedNote": "Vous pouvez tester un autre fournisseur ou identifiant de modèle à partir des vecteurs déjà indexés. Le nombre de dimensions reste fixe.",
+    "ingestionRecordedNote": "Ce avec quoi cette collection a été indexée, enregistré à sa création. Cela ne peut pas être modifié : les vecteurs écrits par deux modèles différents ne sont pas comparables, donc une collection qui en nécessite un autre est une nouvelle collection.",
     "ingestionSettings": "Paramètres d’ingestion",
     "ingestionSettingsDescription": "Comment les documents ajoutés à <mono>{name}</mono> sont lus à partir de maintenant. Rien de ce qui est déjà indexé n’est ré-analysé.",
     "integrationAddedTo": "Ajoutée à {name}",
@@ -4587,9 +4587,7 @@
     "deploymentWideCollection": "Toutes les organisations (tout le déploiement)",
     "deploymentWideCollectionHint": "Appartient au déploiement, pas à une organisation : toutes les organisations peuvent y chercher. Elle ne peut utiliser que des connexions de tout le déploiement et des providers sans clé, sans clés du vault.",
     "editDetails": "Modifier les détails",
-    "editDetailsBody": "Renommez la base de connaissances ou modifiez sa description. Rien de ce qui est déjà indexé ne change.",
-    "modelOtherIds": "Les vecteurs stockés fixent le modèle. Un autre identifiant du même modèle, comme le profil d'inférence d'une autre région, les garde valides. Le changement est testé sur eux.",
-    "blockedAnotherModelNeedsTest": "Un autre modèle exige un test réussi ; il ne peut pas être enregistré sans."
+    "editDetailsBody": "Renommez la base de connaissances ou modifiez sa description. Rien de ce qui est déjà indexé ne change."
   },
   "knowledgeBases": {
     "active": "Active",

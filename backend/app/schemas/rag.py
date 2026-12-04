@@ -311,13 +311,6 @@ class SupportedFormatsResponse(BaseSchema):
 class EmbeddingModelEntry(BaseSchema):
     model: str
     dim: int
-    family: str = Field(
-        description=(
-            "The same for every ID of one model, such as Bedrock's regional inference "
-            "profiles. A collection may move to another ID of its family; any other "
-            "model is another embedding space."
-        )
-    )
 
 
 class EmbeddingProviderEntry(BaseSchema):

@@ -1,7 +1,5 @@
 """Real pgvector ranking and filters with drafts held only in the current run."""
 
-from dataclasses import replace
-from functools import partial
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
 
@@ -11,7 +9,6 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.agents.capabilities.knowledge._search import search_knowledge_base
 from app.services.rag.config import RAGSettings
-from app.services.rag.embeddings import EmbeddingService
 from app.services.rag.filters import RetrievalFilters, RetrievalQuery, TenantScope
 from app.services.rag.overlay import KnowledgeOverlay, OverlayDocument, with_overlay
 from app.services.rag.retrieval import RetrievalService
@@ -65,39 +62,6 @@ async def test_an_empty_collection_needs_no_persistent_table_to_check_a_draft(en
         ]
     assert not await store._collection_exists(collection)
     assert await store.search(collection, "returns", scope) == []
-
-
-async def _on_bedrock(store, model: str) -> None:
-    """Put the store's embedder on a Bedrock model, matched by the real rule."""
-    embedder, _ = await store._for_collection("unused")
-    embedder.provider_name = "bedrock"
-    embedder.provider.model = model
-    embedder.calls_same_model = partial(EmbeddingService.calls_same_model, embedder)
-
-
-async def test_a_draft_checked_on_another_id_of_the_model_still_counts(engine):
-    """A check confirmed on `global.` is in the same space after a move to `us.`."""
-    store, collection, org, doc = await _world(engine)
-    await _on_bedrock(store, "us.cohere.embed-v4:0")
-    overlay = KnowledgeOverlay((replace(doc, embedding_model="global.cohere.embed-v4:0"),))
-    scope = RetrievalQuery(scope=TenantScope(organization_id=org))
-
-    with with_overlay(overlay):
-        hits = await store.search(collection, "returns", scope)
-
-    assert [hit.content for hit in hits] == [doc.content]
-    assert not overlay.failed
-
-
-async def test_a_draft_checked_on_another_model_is_refused(engine):
-    store, collection, org, doc = await _world(engine)
-    await _on_bedrock(store, "us.cohere.embed-v4:0")
-    overlay = KnowledgeOverlay((replace(doc, embedding_model="cohere.embed-english-v3"),))
-    scope = RetrievalQuery(scope=TenantScope(organization_id=org))
-
-    with with_overlay(overlay), pytest.raises(ValueError, match="embedding model changed"):
-        await store.search(collection, "returns", scope)
-    assert overlay.failed
 
 
 @pytest.mark.security

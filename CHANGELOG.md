@@ -21,27 +21,13 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
+- Rename a knowledge base or change its description from its page: **More
+  actions → Edit details**. The header, the breadcrumb and the knowledge base
+  list update at once.
 - Open workflow runs by short ID from either run history, copy the full UUID
   from history or run detail, and follow links to the source run when you have
   access.
 - Search many variants of a skill's body in its Improve session, as an agent's session can search its instructions. One agent of the line answers: the person's pick, by default the agent that used the skill most. Its published version answers the stored training questions of the dataset its skill check uses, so the held-out questions and the skill's test set stay unseen. The best variant comes to Changes and goes through the unchanged skill check across every agent of the line. The search's own cost is kept apart from the check's.
-- Rename a knowledge base or change its description from its page: **More
-  actions → Edit details**. The header, the breadcrumb and the knowledge base
-  list update at once.
-- Move a knowledge base to another ID of the same embedding model, such as from
-  Bedrock's `global.cohere.embed-v4:0` to `us.cohere.embed-v4:0` to keep
-  embedding traffic in one region. The Embeddings dialog offers the model's other
-  IDs; nothing is re-ingested, and existing knowledge-gap topics and confirmed
-  knowledge checks carry over. `GET /rag/embedding-models` reports a `family`
-  per model to say which IDs are one model.
-
-### Changed
-
-- `PATCH /kb/{id}` with `unverified: true` no longer saves a change to another
-  embedding model; it answers 400 on `embedding_model`. Another ID of the same
-  model is still accepted. A script that changed a custom endpoint's model
-  this way runs the Test first (`POST /kb/{id}/embedding-probe`) and saves
-  with its `probe_token`.
 
 ### Fixed
 
@@ -55,9 +41,6 @@ Two things are versioned separately from this file and worth knowing about:
 - Start a fresh chat in the selected project when clicking its sidebar plus,
   including when another conversation is already open.
 - Show the AgenticOS icon on iPhone, iPad and the App Store.
-- A knowledge base whose embedding model is no longer in the catalog can be
-  renamed again: a change that names no embedding setting no longer re-checks
-  them.
 
 ### Upgrading
 

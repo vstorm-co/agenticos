@@ -111,7 +111,7 @@ async def list_embedding_models() -> Any:
             {
                 "provider": entry.provider,
                 "name": entry.name,
-                "models": embedding_providers.listed(entry.provider, entry.models),
+                "models": [{"model": model.model, "dim": model.dim} for model in entry.models],
                 "keyless": entry.keyless,
                 "any_model": entry.any_model,
                 "secret_kind": None if entry.via_connection else entry.secret_kind,
@@ -148,7 +148,7 @@ async def list_embedding_models_at(provider: str, base_url: str) -> Any:
     models = entry.models if served is None else served
     return {
         "provider": entry.provider,
-        "models": embedding_providers.listed(entry.provider, models),
+        "models": [{"model": model.model, "dim": model.dim} for model in models],
         "source": "curated" if served is None else "live",
     }
 

@@ -4417,7 +4417,7 @@
     "cancel": "Annuleren",
     "cancel2": "Annuleren",
     "cancel3": "Annuleren",
-    "changeProvider": "Embeddings bewerken",
+    "changeProvider": "Provider wijzigen",
     "characterCount": "{count, plural, =1 {1 teken} other {# tekens}}",
     "characters": "Tekens",
     "charactersEachPieceRepeats": "Aantal tekens dat elke chunk overneemt uit de vorige, zodat je ook een zin kunt vinden die over twee chunks is verdeeld.",
@@ -4465,7 +4465,7 @@
     "howLongLiteparseMay": "Hoe lang LiteParse aan één document mag besteden voordat het wordt opgegeven.",
     "howVariedEachDescription": "Hoe gevarieerd elke beschrijving is. Als je dit niet instelt, wordt de parameter helemaal niet verstuurd, en dat is niet hetzelfde als nul versturen - redeneermodellen weigeren hem meteen.",
     "images": "Afbeeldingen",
-    "ingestionRecordedNote": "Je kunt een andere provider of model-ID testen met de al geïndexeerde vectoren. Het aantal dimensies blijft vast.",
+    "ingestionRecordedNote": "Waarmee deze collectie is geïndexeerd, vastgelegd bij het aanmaken. Het kan niet worden gewijzigd - vectoren van twee verschillende modellen zijn niet vergelijkbaar, dus een collectie die een ander model nodig heeft, is een nieuwe collectie.",
     "ingestionSettings": "Instellingen voor inlezen",
     "ingestionSettingsDescription": "Hoe documenten die aan <mono>{name}</mono> worden toegevoegd, vanaf nu worden gelezen. Wat al is geïndexeerd, wordt niet opnieuw geparst.",
     "integrationAddedTo": "Toegevoegd aan {name}",
@@ -4680,9 +4680,7 @@
     "deploymentWideCollection": "Elke organisatie (hele deployment)",
     "deploymentWideCollectionHint": "Hoort bij de deployment, niet bij een organisatie: elke organisatie kan erin zoeken. Ze kan alleen deploymentbrede verbindingen en providers zonder sleutel gebruiken, geen vault-sleutels.",
     "editDetails": "Details bewerken",
-    "editDetailsBody": "Wijzig de naam of de beschrijving van de kennisbank. Wat al geïndexeerd is, blijft ongewijzigd.",
-    "modelOtherIds": "De opgeslagen vectoren leggen het model vast. Een andere ID van hetzelfde model, zoals het inferentieprofiel van een andere regio, houdt ze geldig. De verhuizing wordt ertegen getest.",
-    "blockedAnotherModelNeedsTest": "Een ander model vereist een geslaagde test; zonder test kan het niet worden opgeslagen."
+    "editDetailsBody": "Wijzig de naam of de beschrijving van de kennisbank. Wat al geïndexeerd is, blijft ongewijzigd."
   },
   "knowledgeBases": {
     "active": "Actief",
