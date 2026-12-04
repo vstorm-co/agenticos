@@ -274,7 +274,7 @@ function NavGroupBlock({
             />
           </button>
         ) : (
-          <div className="text-muted-foreground flex h-7 items-center px-2.5 text-xs font-medium">
+          <div className="text-muted-foreground touch:min-h-10 flex h-7 items-center px-2.5 text-xs font-medium">
             {t(group.labelKey)}
           </div>
         ))}
