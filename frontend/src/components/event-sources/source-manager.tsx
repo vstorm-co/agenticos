@@ -65,7 +65,13 @@ export function SourceManager() {
             />
           ) : null
         }
-        empty={<ListCardEmpty icon={Webhook} title={t(canView ? "empty" : "noView")} />}
+        empty={
+          <ListCardEmpty
+            icon={Webhook}
+            title={t(canView ? "empty" : "noView")}
+            description={canView ? t("emptyDescription") : undefined}
+          />
+        }
       />
       {editing && (
         <SourceForm

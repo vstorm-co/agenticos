@@ -12,6 +12,7 @@ import {
   Badge,
   Button,
   DataTable,
+  PAGE_SIZE,
   TooltipProvider,
   type Column,
 } from "@/components/ui";
@@ -272,7 +273,9 @@ export function ChannelBotsTable({
         <ChannelDiagnosticsDialog bot={diagnosticBot} onClose={() => setDiagnosticBot(null)} />
       )}
       <DataTable
-        clientPagination
+        // Paged only past one page: the card's header already counts the bots,
+        // and a "0-0 of 0 · 1/1" bar under an empty list said nothing.
+        clientPagination={rows.length > PAGE_SIZE}
         empty={empty}
         fillHeight
         columns={columns}

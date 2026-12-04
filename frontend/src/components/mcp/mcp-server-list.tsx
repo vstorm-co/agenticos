@@ -717,7 +717,12 @@ export function McpServerList({
           featured ? undefined : (
             <>
               {" "}
-              <SearchInput value={query} onChange={ask} placeholder={t("searchServers")} />{" "}
+              <SearchInput
+                className="min-w-0 flex-1 sm:flex-none"
+                value={query}
+                onChange={ask}
+                placeholder={t("searchServers")}
+              />{" "}
               <div data-tour="mcp-filter" className="flex flex-wrap items-center gap-2">
                 <ListFilters
                   compact
@@ -783,14 +788,18 @@ export function McpServerList({
                   </div>
                 </ListFilters>
                 {canManageOrganization && (
+                  // Beside Filters on a phone, as a mark: spelled out, it wrapped
+                  // to a row of its own under the search.
                   <Button
                     size="sm"
                     variant="outline"
                     data-tour="mcp-add"
+                    className="max-sm:size-9 max-sm:px-0"
+                    title={t("addCustomServer")}
                     onClick={() => openCustom("organization")}
                   >
-                    <Plus className="mr-1 h-3.5 w-3.5" />
-                    {t("addCustomServer")}
+                    <Plus className="h-3.5 w-3.5" aria-hidden />
+                    <span className="max-sm:sr-only">{t("addCustomServer")}</span>
                   </Button>
                 )}
               </div>

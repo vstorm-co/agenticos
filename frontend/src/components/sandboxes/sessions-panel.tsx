@@ -30,6 +30,7 @@ import {
   Switch,
   Skeleton,
   type Column,
+  PAGE_SIZE,
 } from "@/components/ui";
 import { useAgents, useSandboxPolicy, useSandboxSessions } from "@/hooks";
 import { primaryConnection } from "@/lib/dashboard/sandbox";
@@ -374,7 +375,8 @@ export function SessionsPanel({ connections, loadingConnections = false }: Sessi
           )}
         </ListCardControlsRow>
         <DataTable<SandboxSession>
-          clientPagination
+          // Paged only past one page: a "1-3 of 3 · 1/1" bar repeated the count.
+          clientPagination={visible.length > PAGE_SIZE}
           fillHeight
           columns={columns}
           rows={visible}

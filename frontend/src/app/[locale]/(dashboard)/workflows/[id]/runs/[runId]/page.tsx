@@ -336,10 +336,7 @@ export default function WorkflowRunPage({ params }: PageProps) {
       />
 
       {run.mode === "test" && (
-        <p
-          className="bg-muted/40 text-muted-foreground shrink-0 rounded-lg border px-4 py-3 text-sm"
-          role="note"
-        >
+        <p className="text-muted-foreground shrink-0 text-sm" role="note">
           {t(
             run.status === "succeeded" &&
               graph !== null &&

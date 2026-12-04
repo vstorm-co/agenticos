@@ -4,7 +4,6 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { FileUp, Plus, Trash2 } from "lucide-react";
 
-import { ColumnDefaultField } from "./column-default-field";
 import { OptionColorPicker } from "./option-color-picker";
 import { DocumentTemplateField } from "./document-template-field";
 import { ColumnTypeIcon } from "./column-type-icon";
@@ -33,6 +32,7 @@ import {
   Textarea,
 } from "@/components/ui";
 import { DIALOG_BODY, DIALOG_COLUMN, DIALOG_FORM } from "@/lib/dialog-sizes";
+import { cn } from "@/lib/utils";
 import { NO_FAILURE, submitFailure } from "@/lib/api-error";
 import { COLUMN_TYPES, REFERENCE_TYPES } from "@/types/tables";
 import type { AudiencePayload } from "@/types/sharing";
@@ -53,7 +53,6 @@ interface DraftColumn {
   label: string;
   type: ColumnTypeName;
   template?: string;
-  default?: import("@/types/tables").CellValue;
   optionText?: string;
   optionColors?: Record<string, import("@/types/tables").OptionColor | null>;
   /** The file column it was read from, for a table started from a CSV file. */
@@ -214,9 +213,6 @@ export function CreateTableDialog({
           ...(column.type === "single_select" || column.type === "multi_select"
             ? { options: draftOptions(column) }
             : {}),
-          ...(column.type !== "rich_text" && column.default != null
-            ? { default: column.default }
-            : {}),
           ...(column.type === "rich_text"
             ? { default: column.template ?? tm("templates.note.body") }
             : {}),
@@ -285,9 +281,7 @@ export function CreateTableDialog({
                 }}
               />
             </label>
-            <p className="text-muted-foreground text-xs">
-              {csv === null ? t("fromCsvHint") : t("fromCsvTypes")}
-            </p>
+            {csv !== null && <p className="text-muted-foreground text-xs">{t("fromCsvTypes")}</p>}
             {csvError !== null && <p className="text-destructive text-xs">{csvError}</p>}
           </div>
           <div className="space-y-2" data-tour="table-dialog-columns">
@@ -296,10 +290,14 @@ export function CreateTableDialog({
               <div key={column.key} className="space-y-3">
                 <div
                   key={column.key}
-                  className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_10rem_auto]"
+                  className={
+                    columns.length > 1
+                      ? "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_10rem_auto]"
+                      : "grid grid-cols-1 items-center gap-2 sm:grid-cols-[minmax(0,1fr)_10rem]"
+                  }
                 >
                   <Input
-                    className="col-span-2 min-w-0 sm:col-span-1"
+                    className={cn("min-w-0", columns.length > 1 && "col-span-2 sm:col-span-1")}
                     maxLength={MAX_LABEL}
                     value={column.label}
                     placeholder={t("columnPlaceholder")}
@@ -317,9 +315,7 @@ export function CreateTableDialog({
                     onValueChange={(value) =>
                       setColumns((current) =>
                         current.map((c) =>
-                          c.key === column.key
-                            ? { ...c, type: value as ColumnTypeName, default: null }
-                            : c,
+                          c.key === column.key ? { ...c, type: value as ColumnTypeName } : c,
                         ),
                       )
                     }
@@ -338,17 +334,19 @@ export function CreateTableDialog({
                       ))}
                     </SelectContent>
                   </Select>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    aria-label={t("removeColumn")}
-                    onClick={() =>
-                      setColumns((current) => current.filter((c) => c.key !== column.key))
-                    }
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
+                  {columns.length > 1 && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label={t("removeColumn")}
+                      onClick={() =>
+                        setColumns((current) => current.filter((c) => c.key !== column.key))
+                      }
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  )}
                 </div>
                 {(column.type === "single_select" || column.type === "multi_select") && (
                   <div className="space-y-2">
@@ -361,7 +359,7 @@ export function CreateTableDialog({
                         setColumns((current) =>
                           current.map((entry) =>
                             entry.key === column.key
-                              ? { ...entry, optionText: event.target.value, default: null }
+                              ? { ...entry, optionText: event.target.value }
                               : entry,
                           ),
                         )
@@ -393,28 +391,6 @@ export function CreateTableDialog({
                     ))}
                   </div>
                 )}
-                {column.type !== "rich_text" &&
-                  !REFERENCE_TYPES.has(column.type) &&
-                  column.type !== "formula" && (
-                    <MoreOptions label={t("defaultValue")}>
-                      <ColumnDefaultField
-                        id={column.key}
-                        column={{
-                          label: column.label,
-                          type: column.type,
-                          default: column.default,
-                          options: draftOptions(column),
-                        }}
-                        onChange={(value) =>
-                          setColumns((current) =>
-                            current.map((entry) =>
-                              entry.key === column.key ? { ...entry, default: value } : entry,
-                            ),
-                          )
-                        }
-                      />
-                    </MoreOptions>
-                  )}
                 {column.type === "rich_text" && (
                   <DocumentTemplateField
                     id={`${column.key}-template`}

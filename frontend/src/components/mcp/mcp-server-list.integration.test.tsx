@@ -855,7 +855,7 @@ describe("McpServerList", () => {
     await userEvent.click(screen.getByRole("button", { name: "More options" }));
 
     expect(screen.getByRole("radio", { name: "OAuth" })).toBeChecked();
-    expect(screen.getByText(/use an account the organization controls/)).toBeInTheDocument();
+    expect(screen.getByText(/account the organization controls/)).toBeInTheDocument();
   });
 
   it("goes straight to the provider when a catalog server signs in", async () => {

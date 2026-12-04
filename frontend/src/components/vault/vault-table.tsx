@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { RotateCw, Trash2, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ProviderIcon } from "./provider-icon";
-import { Badge, Button, DataTable, EntityAvatar, type Column } from "@/components/ui";
+import { Badge, Button, DataTable, EntityAvatar, PAGE_SIZE, type Column } from "@/components/ui";
 import type { Secret, SecretPurpose } from "@/types/secrets";
 import type { ConnectedAccount } from "@/types/mirage";
 
@@ -282,7 +282,8 @@ export function VaultTable({
   ];
   return (
     <DataTable
-      clientPagination
+      // Paged only past one page: a "1-3 of 3 · 1/1" bar repeated the count.
+      clientPagination={rows.length > PAGE_SIZE}
       fillHeight
       columns={columns}
       rows={rows}

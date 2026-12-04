@@ -18,6 +18,7 @@ import {
   Switch,
   Textarea,
 } from "@/components/ui";
+import { ContextHelp } from "@/components/ui/context-help";
 import { cn } from "@/lib/utils";
 import { needsGoogleOAuthClient } from "@/lib/mcp-oauth";
 
@@ -199,7 +200,9 @@ function ConnectionForm({
   const identity = (
     <div className="grid gap-4 sm:grid-cols-2">
       <div>
-        <Label htmlFor="mcp-label">{t("displayName")}</Label>
+        <Label htmlFor="mcp-label" className="flex h-5 items-center">
+          {t("displayName")}
+        </Label>
         <Input
           id="mcp-label"
           value={label}
@@ -213,21 +216,26 @@ function ConnectionForm({
           required={needsLabel}
           aria-required={needsLabel}
           aria-invalid={labelMissing}
-          aria-describedby="mcp-label-hint"
+          aria-describedby={needsLabel ? "mcp-label-hint" : undefined}
           className="mt-1.5"
         />
-        <p
-          id="mcp-label-hint"
-          className={cn(
-            "mt-1 text-xs",
-            labelMissing ? "text-destructive" : "text-muted-foreground",
-          )}
-        >
-          {needsLabel ? t("secondAccountNeedsLabel") : t("displayNameHint")}
-        </p>
+        {needsLabel && (
+          <p
+            id="mcp-label-hint"
+            className={cn(
+              "mt-1 text-xs",
+              labelMissing ? "text-destructive" : "text-muted-foreground",
+            )}
+          >
+            {t("secondAccountNeedsLabel")}
+          </p>
+        )}
       </div>
       <div>
-        <Label htmlFor="mcp-name">{t("name")}</Label>
+        <div className="flex h-5 items-center gap-1">
+          <Label htmlFor="mcp-name">{t("name")}</Label>
+          <ContextHelp>{t("namePrefixesToolNames", { scope })}</ContextHelp>
+        </div>
         <Input
           id="mcp-name"
           value={name}
@@ -239,14 +247,10 @@ function ConnectionForm({
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
-          aria-describedby="mcp-name-hint"
           placeholder={t("prefixPlaceholder")}
           maxLength={32}
           className="mt-1.5"
         />
-        <p id="mcp-name-hint" className="text-muted-foreground mt-1 text-xs">
-          {t("namePrefixesToolNames", { scope })}
-        </p>
       </div>
     </div>
   );
@@ -318,15 +322,17 @@ function ConnectionForm({
           </button>
         ))}
       </div>
-      <p className="text-muted-foreground mt-1.5 text-xs">{hint === undefined ? null : t(hint)}</p>
-      {auth === "oauth" && scope === "organization" && (
-        // Said once, where the choice is made. The grant is the
-        // consenting person's at the provider, so revoking their access
-        // there stops the organization's server working until somebody
-        // authorizes it again - which is why a shared service account is
-        // the right thing to consent with.
-        <p className="text-muted-foreground mt-1.5 text-xs">{t("whoeverSignsGrantsIf")}</p>
-      )}
+      {/* The grant is the consenting person's at the provider, so revoking their
+          access there stops the organization's server until somebody signs in
+          again - why a shared service account is the one to consent with. It
+          replaces the sign-in hint rather than stacking a second line under it. */}
+      <p className="text-muted-foreground mt-1.5 text-xs">
+        {auth === "oauth" && scope === "organization"
+          ? t("whoeverSignsGrantsIf")
+          : hint === undefined
+            ? null
+            : t(hint)}
+      </p>
     </div>
   );
 
@@ -427,7 +433,7 @@ function ConnectionForm({
         )}
 
         {googleClient && (
-          <div className="bg-muted/50 space-y-4 rounded-xl p-4">
+          <div className="space-y-4">
             <p className="text-sm">{t("googleOAuthClientRequired")}</p>
             {draft.row.entry?.docs_url && (
               <a
@@ -473,11 +479,7 @@ function ConnectionForm({
             maxLength={4096}
             className="mt-1.5 font-mono text-base md:text-sm"
           />
-          <p className="text-muted-foreground mt-1 text-xs">
-            {scope === "organization"
-              ? t("useServiceCredentialNot")
-              : t("storedEncryptedNeverShown")}
-          </p>
+          <p className="text-muted-foreground mt-1 text-xs">{t("storedEncryptedNeverShown")}</p>
           {draft.existing?.has_auth_token && !token && (
             <div className="mt-2 flex items-center gap-2">
               <Switch id="mcp-clear-token" checked={clearToken} onCheckedChange={setClearToken} />
@@ -499,13 +501,11 @@ function ConnectionForm({
               onCheckedChange={setIncludeInstructions}
               className="mt-0.5"
             />
-            <div className="min-w-0">
+            <div className="flex min-w-0 items-start gap-1">
               <Label htmlFor="mcp-instructions" className="leading-snug font-normal">
                 {t("includeServerInstructions")}
               </Label>
-              <p className="text-muted-foreground mt-0.5 text-xs">
-                {t("includeServerInstructionsHint")}
-              </p>
+              <ContextHelp>{t("includeServerInstructionsHint")}</ContextHelp>
             </div>
           </div>
         )}
@@ -517,11 +517,11 @@ function ConnectionForm({
               onCheckedChange={setMcpApps}
               className="mt-0.5"
             />
-            <div className="min-w-0">
+            <div className="flex min-w-0 items-start gap-1">
               <Label htmlFor="mcp-apps" className="leading-snug font-normal">
                 {t("showServerPages")}
               </Label>
-              <p className="text-muted-foreground mt-0.5 text-xs">{t("showServerPagesHint")}</p>
+              <ContextHelp>{t("showServerPagesHint")}</ContextHelp>
             </div>
           </div>
         )}

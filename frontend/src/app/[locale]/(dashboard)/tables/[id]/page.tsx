@@ -2,7 +2,7 @@
 
 import { TABLE_SYSTEM_COLUMNS } from "@/lib/table-system-columns";
 
-import { use, useState } from "react";
+import { Fragment, use, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { useAuthStore } from "@/stores/auth-store";
@@ -388,6 +388,44 @@ export default function TableDetailPage({ params }: { params: Promise<{ id: stri
       .finally(() => setExporting(false));
   };
 
+  // Share, import, export and archive: the desktop's "…" menu, and plain rows of
+  // the header's own menu on a phone.
+  const moreActions: {
+    key: string;
+    icon: typeof Share2;
+    label: string;
+    onSelect: () => void;
+    disabled?: boolean;
+  }[] = [
+    ...(!taskBoard
+      ? [{ key: "share", icon: Share2, label: t("share"), onSelect: () => setShareOpen(true) }]
+      : []),
+    ...(canEdit
+      ? [{ key: "import", icon: Upload, label: t("import"), onSelect: () => setImporting(true) }]
+      : []),
+    {
+      key: "export",
+      icon: Download,
+      label: t("export"),
+      onSelect: exportShown,
+      disabled: exporting,
+    },
+    ...(canManage
+      ? [
+          {
+            key: "archive",
+            icon: Archive,
+            label: tp("archive.action"),
+            onSelect: () => {
+              // The last attempt's refusal is not about this one.
+              archive.reset();
+              setArchivingTable(true);
+            },
+          },
+        ]
+      : []),
+  ];
+
   /** Show or hide one column on this screen; showing every live one again is `null`. */
   const setShown = (columnId: string, shown: boolean) => {
     const current = visible ?? liveColumns.map((column) => column.id);
@@ -466,7 +504,7 @@ export default function TableDetailPage({ params }: { params: Promise<{ id: stri
           </span>
         }
         secondaryActions={
-          <div className="flex flex-wrap items-center gap-2">
+          <>
             {canManage && (
               <Button
                 variant="outline"
@@ -489,44 +527,44 @@ export default function TableDetailPage({ params }: { params: Promise<{ id: stri
             >
               <Zap className="h-4 w-4" /> {tTriggers("button")}
             </Button>
+            {/* On a phone the header already folds these under its own "…", so
+                they are rows of that menu rather than a second menu inside it. */}
+            {moreActions.map(({ key, icon: Icon, label, onSelect, disabled }) => (
+              <Button
+                key={key}
+                variant="outline"
+                size="sm"
+                className="md:hidden"
+                disabled={disabled}
+                onClick={onSelect}
+              >
+                <Icon className="h-4 w-4" /> {label}
+              </Button>
+            ))}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" aria-label={t("more")} title={t("more")}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="max-md:hidden"
+                  aria-label={t("more")}
+                  title={t("more")}
+                >
                   <MoreHorizontal className="h-4 w-4" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                {!taskBoard && (
-                  <DropdownMenuItem onClick={() => setShareOpen(true)}>
-                    <Share2 className="h-4 w-4" /> {t("share")}
-                  </DropdownMenuItem>
-                )}
-
-                {canEdit && (
-                  <DropdownMenuItem onSelect={() => setImporting(true)}>
-                    <Upload className="h-4 w-4" /> {t("import")}
-                  </DropdownMenuItem>
-                )}
-                <DropdownMenuItem disabled={exporting} onSelect={exportShown}>
-                  <Download className="h-4 w-4" /> {t("export")}
-                </DropdownMenuItem>
-                {canManage && (
-                  <>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                      onSelect={() => {
-                        // The last attempt's refusal is not about this one.
-                        archive.reset();
-                        setArchivingTable(true);
-                      }}
-                    >
-                      <Archive className="h-4 w-4" /> {tp("archive.action")}
+                {moreActions.map(({ key, icon: Icon, label, onSelect, disabled }) => (
+                  <Fragment key={key}>
+                    {key === "archive" && <DropdownMenuSeparator />}
+                    <DropdownMenuItem disabled={disabled} onSelect={onSelect}>
+                      <Icon className="h-4 w-4" /> {label}
                     </DropdownMenuItem>
-                  </>
-                )}
+                  </Fragment>
+                ))}
               </DropdownMenuContent>
             </DropdownMenu>
-          </div>
+          </>
         }
         actions={
           canEdit && (
