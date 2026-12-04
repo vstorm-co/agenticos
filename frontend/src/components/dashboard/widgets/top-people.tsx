@@ -66,10 +66,10 @@ export function TopPeopleWidget({ title, hint, period, seeAll, options }: Dashbo
               <thead>
                 <tr className="text-muted-foreground border-foreground/8 border-b text-xs">
                   <th className="py-1.5 text-left font-medium">{t("columns.person")}</th>
-                  <th className="py-1.5 text-right font-medium">{t("columns.runs")}</th>
-                  <th className="py-1.5 text-right font-medium">{t("columns.cost")}</th>
+                  <th className="py-1.5 pl-3 text-right font-medium">{t("columns.runs")}</th>
+                  <th className="py-1.5 pl-3 text-right font-medium">{t("columns.cost")}</th>
                   {/* Not on a phone, where four columns cut the name to "ow…". */}
-                  <th className="py-1.5 text-right font-medium max-sm:hidden">
+                  <th className="py-1.5 pl-3 text-right font-medium max-sm:hidden">
                     {t("columns.lastRun")}
                   </th>
                 </tr>
@@ -97,13 +97,13 @@ export function TopPeopleWidget({ title, hint, period, seeAll, options }: Dashbo
                         <MemberIdentity member={person} />
                       </Link>
                     </td>
-                    <td className="text-foreground py-1.5 text-right tabular-nums">
+                    <td className="text-foreground py-1.5 pl-3 text-right tabular-nums">
                       {person.runs}
                     </td>
-                    <td className="text-foreground py-1.5 text-right tabular-nums">
+                    <td className="text-foreground py-1.5 pl-3 text-right tabular-nums">
                       {formatMoney(Number(person.cost_usd), locale)}
                     </td>
-                    <td className="text-muted-foreground py-1.5 text-right max-sm:hidden">
+                    <td className="text-muted-foreground py-1.5 pl-3 text-right max-sm:hidden">
                       {timeAgo(person.last_run_at, tTime, locale)}
                     </td>
                   </tr>
