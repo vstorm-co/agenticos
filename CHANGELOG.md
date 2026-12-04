@@ -19,6 +19,12 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Open workflow runs by short ID from either run history, copy the full UUID
+  from history or run detail, and follow links to the source run when you have
+  access.
+
 ## [1.105.0] - 2026-12-03
 
 ### Added
