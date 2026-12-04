@@ -27,6 +27,7 @@ from httpx import ASGITransport, AsyncClient
 from app.api import deps
 from app.core.permissions import AuthContext
 from app.main import app
+from app.repositories.agent_run import RunFilters
 
 pytestmark = pytest.mark.anyio
 
@@ -139,3 +140,55 @@ async def test_a_routine_filter_reaches_the_repository_without_a_conversation(
     assert response.status_code == 200
     assert list_runs.call_args.kwargs["filters"].trigger_id == trigger_id
     assert list_runs.call_args.kwargs["filters"].conversation_id is None
+
+
+@pytest.mark.parametrize(
+    ("params", "expected"),
+    [({}, None), ({"partial": "true"}, True), ({"partial": "false"}, False)],
+)
+async def test_the_partial_switch_reaches_the_repository(monkeypatch, params, expected):
+    list_runs = AsyncMock(return_value=([], 0))
+    monkeypatch.setattr("app.services.agent_runner.agent_run_repo.list_runs", list_runs)
+
+    async with _client() as client:
+        resp = await client.get("/api/v1/runs", params={"status": "failed", **params})
+
+    assert resp.status_code == 200
+    assert list_runs.call_args.kwargs["filters"].partial is expected
+
+
+def _where(filters: RunFilters) -> str:
+    from sqlalchemy.dialects import postgresql
+
+    return " AND ".join(
+        str(clause.compile(dialect=postgresql.dialect())) for clause in filters.conditions()
+    )
+
+
+def test_partial_alone_selects_completed_runs_that_carry_a_reason():
+    sql = _where(RunFilters(partial=True))
+    assert "agent_runs.partial_reason IS NOT NULL" in sql
+    assert "agent_runs.status = " in sql
+
+
+def test_partial_beside_statuses_adds_to_them_rather_than_narrowing():
+    sql = _where(RunFilters(statuses=["failed"], partial=True))
+    assert " OR " in sql
+    assert "agent_runs.partial_reason IS NOT NULL" in sql
+
+
+def test_partial_off_leaves_a_completed_status_without_the_partial_answers():
+    sql = _where(RunFilters(statuses=["completed"], partial=False))
+    assert "agent_runs.status IN" in sql
+    assert "NOT (agent_runs.status = " in sql
+    assert "agent_runs.partial_reason IS NOT NULL" in sql
+
+
+def test_partial_off_alone_lists_every_run_but_the_partial_answers():
+    sql = _where(RunFilters(partial=False))
+    assert "NOT (agent_runs.status = " in sql
+    assert "agent_runs.status IN" not in sql
+
+
+def test_without_the_switch_a_partial_run_is_not_selected():
+    assert "partial_reason" not in _where(RunFilters(statuses=["failed"]))

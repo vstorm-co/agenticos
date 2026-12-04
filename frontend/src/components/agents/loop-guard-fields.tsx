@@ -45,6 +45,23 @@ export function LoopGuardFields({
         />
       </div>
       {guard.enabled && (
+        <div className="flex items-start gap-3">
+          <div className="min-w-0 flex-1">
+            <Label htmlFor="loop-within-response">{t("loopWithinResponse")}</Label>
+            <p id="loop-within-response-hint" className="text-muted-foreground mt-1 text-xs">
+              {t("loopWithinResponseHint")}
+            </p>
+          </div>
+          <Switch
+            id="loop-within-response"
+            checked={guard.within_response ?? false}
+            disabled={disabled}
+            aria-describedby="loop-within-response-hint"
+            onCheckedChange={(within_response) => onChange({ ...guard, within_response })}
+          />
+        </div>
+      )}
+      {guard.enabled && (
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1.5">
             <Label htmlFor="loop-repeats">{t("loopRepeats")}</Label>

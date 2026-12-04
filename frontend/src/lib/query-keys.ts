@@ -460,6 +460,7 @@ export const qk = {
         descending?: boolean;
         rated?: string;
         statuses?: string[];
+        partial?: boolean;
         surface?: string;
         source?: string;
         modality?: string;
@@ -482,6 +483,7 @@ export const qk = {
         opts.descending ?? true,
         opts.rated ?? "any-rating",
         opts.statuses?.join(",") ?? "any-status",
+        opts.partial ?? "any-answer",
         opts.surface ?? "any-surface",
         opts.modality ?? "any-modality",
         opts.modelLabel ?? "any-model",
