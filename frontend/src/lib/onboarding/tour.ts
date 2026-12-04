@@ -1137,6 +1137,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
   // who reached the page may see a workflow, which is all both stops need.
   { id: "workflow-stats", page: WORKFLOW_RUNS_DETAIL, target: "workflow-stats" },
   { id: "workflow-run-history", page: WORKFLOW_RUNS_DETAIL, target: "workflow-run-history" },
+  { id: "workflow-run-id", page: WORKFLOW_RUN_DETAIL, target: "workflow-run-id" },
   {
     id: "workflow-run-questions",
     page: WORKFLOW_RUN_DETAIL,

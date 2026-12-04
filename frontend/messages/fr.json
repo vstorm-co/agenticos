@@ -6046,7 +6046,7 @@
       },
       "workflows-runs": {
         "title": "Les runs de chaque workflow",
-        "body": "Ce qui s’est exécuté, pour tous les workflows que vous pouvez voir, du plus récent au plus ancien. Réduisez-les aux runs en échec, aux runs de test de brouillons ou à ce qu’un déclencheur a lancé. Ouvrez un run pour voir les données de chaque étape, le relancer depuis l’étape en échec, ou reprendre ses données dans l’éditeur."
+        "body": "Ce qui s’est exécuté, pour tous les workflows que vous pouvez voir, du plus récent au plus ancien. Réduisez-les aux runs en échec, aux runs de test de brouillons ou à ce qu’un déclencheur a lancé. Ouvrez un run pour voir les données de chaque étape, le relancer depuis l’étape en échec, ou reprendre ses données dans l’éditeur. Utilisez l’ID pour ouvrir le run ou en copier l’ID complet. La colonne Démarré par contient un lien vers le run d’origine si vous y avez accès."
       },
       "workflow-stats": {
         "title": "Comment ça se passe",
@@ -6054,7 +6054,7 @@
       },
       "workflow-run-history": {
         "title": "Ses runs",
-        "body": "Chaque run de ce workflow, du plus récent au plus ancien. Réduisez-les aux runs en échec ou aux runs de test, et ouvrez-en un pour voir les données de chaque étape ou le relancer depuis l’étape en échec."
+        "body": "Chaque run de ce workflow, du plus récent au plus ancien. Réduisez-les aux runs en échec ou aux runs de test, et ouvrez-en un pour voir les données de chaque étape ou le relancer depuis l’étape en échec. Utilisez l’ID pour ouvrir le run ou en copier l’ID complet. La colonne Démarré par contient un lien vers le run d’origine si vous y avez accès."
       },
       "workflow-logs": {
         "title": "Son journal",
@@ -6452,6 +6452,10 @@
         "title": "Choisir votre organisation",
         "body": "Le nom affiché ici est l’organisation dans laquelle vous travaillez. Ouvrez le menu pour changer d’organisation, les gérer ou en créer une autre. Les agents, les connaissances et l’activité suivent votre sélection."
       },
+      "workflow-run-id": {
+        "title": "Identifier ce run",
+        "body": "Copiez l’ID complet du run pour le retrouver dans les logs ou le communiquer à votre équipe."
+      },
       "workflow-run-questions": {
         "title": "Répondre à l’agent",
         "body": "Un agent de ce workflow peut demander des précisions. Répondez ici pour poursuivre sa conversation enregistrée et laisser le workflow continuer."
@@ -6717,6 +6721,7 @@
       },
       "cancel": "Annuler",
       "runColumns": {
+        "id": "ID du run",
         "status": "Statut",
         "mode": "Version",
         "trigger": "Démarré par",
@@ -7039,7 +7044,9 @@
       "stepFailRun": "Faire échouer le run",
       "stepResolved": "Étape résolue",
       "runStepFinishedLate": "Terminée après l’arrêt du run.",
-      "runRetryOf": "Nouvelle tentative de",
+      "runRetryOf": "Nouvelle tentative de <run>{id}</run>",
+      "runCopyId": "Copier l’ID complet du run {id}",
+      "runStartedBy": "Démarré par {trigger}",
       "runDebug": "Déboguer dans l’éditeur",
       "runSeeInLogs": "Voir dans les Journaux",
       "runDebugPinned": "{count, plural, =0 {Rien à épingler depuis ce run} one {Données de # étape du run épinglées} other {Données de # étapes du run épinglées}}",
@@ -7084,11 +7091,10 @@
         "30d": "30 derniers jours"
       },
       "runCausedBy": {
-        "workflow_call": "Appelé par",
-        "workflow_failed": "Démarré par l’échec de",
-        "other": "Démarré par"
+        "workflow_call": "Appelé par <run>{name}</run>",
+        "workflow_failed": "Démarré par l’échec de <run>{name}</run>",
+        "other": "{trigger} · <run>{name}</run>"
       },
-      "runCausedByHidden": "un run que vous ne pouvez pas ouvrir",
       "runOpenCalled": "Ouvrir le run {id}",
       "liveRunStale": "Le graphe a changé depuis le dernier run de test.",
       "moreActions": "Plus",

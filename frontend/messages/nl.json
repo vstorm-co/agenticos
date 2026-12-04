@@ -6146,7 +6146,7 @@
       },
       "workflows-runs": {
         "title": "De runs van elke workflow",
-        "body": "Wat er draaide, over elke workflow die je kunt zien, nieuwste eerst. Beperk het tot mislukte runs, tot testruns van concepten of tot wat één trigger startte. Open een run om de gegevens van elke stap te zien, probeer hem opnieuw vanaf de mislukte stap, of haal de gegevens ervan naar de editor."
+        "body": "Wat er draaide, over elke workflow die je kunt zien, nieuwste eerst. Beperk het tot mislukte runs, tot testruns van concepten of tot wat één trigger startte. Open een run om de gegevens van elke stap te zien, probeer hem opnieuw vanaf de mislukte stap, of haal de gegevens ervan naar de editor. Gebruik de run-ID om de run te openen of de volledige ID te kopiëren. De kolom Gestart door bevat een link naar de oorspronkelijke run als je daar toegang toe hebt."
       },
       "workflow-stats": {
         "title": "Hoe het gaat",
@@ -6154,7 +6154,7 @@
       },
       "workflow-run-history": {
         "title": "De runs ervan",
-        "body": "Elke run van deze workflow, nieuwste eerst. Beperk het tot mislukte runs of testruns, en open er een om de gegevens van elke stap te zien of hem opnieuw te proberen vanaf de mislukte stap."
+        "body": "Elke run van deze workflow, nieuwste eerst. Beperk het tot mislukte runs of testruns, en open er een om de gegevens van elke stap te zien of hem opnieuw te proberen vanaf de mislukte stap. Gebruik de run-ID om de run te openen of de volledige ID te kopiëren. De kolom Gestart door bevat een link naar de oorspronkelijke run als je daar toegang toe hebt."
       },
       "workflow-logs": {
         "title": "Het log ervan",
@@ -6556,6 +6556,10 @@
         "title": "Kies je organisatie",
         "body": "De naam hier is de organisatie waarin je werkt. Open het menu om van organisatie te wisselen, ze te beheren of er nog een aan te maken. Agents, kennis en activiteit volgen je keuze."
       },
+      "workflow-run-id": {
+        "title": "Deze run identificeren",
+        "body": "Kopieer de volledige run-ID om deze run in de logs terug te vinden of met je team te delen."
+      },
       "workflow-run-questions": {
         "title": "Antwoord de agent",
         "body": "Een agent in deze workflow kan om verduidelijking vragen. Antwoord hier om zijn opgeslagen gesprek voort te zetten en de workflow verder te laten gaan."
@@ -6833,6 +6837,7 @@
       },
       "cancel": "Annuleren",
       "runColumns": {
+        "id": "Run-ID",
         "status": "Status",
         "mode": "Versie",
         "trigger": "Gestart door",
@@ -7155,7 +7160,9 @@
       "stepFailRun": "De run laten mislukken",
       "stepResolved": "Stap afgehandeld",
       "runStepFinishedLate": "Klaar nadat de run stopte.",
-      "runRetryOf": "Nieuwe poging van",
+      "runRetryOf": "Nieuwe poging van <run>{id}</run>",
+      "runCopyId": "Volledige ID van run {id} kopiëren",
+      "runStartedBy": "Gestart door {trigger}",
       "runDebug": "Debuggen in de editor",
       "runSeeInLogs": "Bekijken in Logs",
       "runDebugPinned": "{count, plural, =0 {Geen testgegevens om uit deze run over te nemen} one {Gegevens van # stap uit de run als testgegevens bewaard} other {Gegevens van # stappen uit de run als testgegevens bewaard}}",
@@ -7200,11 +7207,10 @@
         "30d": "Afgelopen 30 dagen"
       },
       "runCausedBy": {
-        "workflow_call": "Aangeroepen door",
-        "workflow_failed": "Gestart door het mislukken van",
-        "other": "Gestart door"
+        "workflow_call": "Aangeroepen door <run>{name}</run>",
+        "workflow_failed": "Gestart doordat <run>{name}</run> mislukte",
+        "other": "{trigger} · <run>{name}</run>"
       },
-      "runCausedByHidden": "een run die je niet kunt openen",
       "runOpenCalled": "Run {id} openen",
       "liveRunStale": "De workflow is gewijzigd sinds de laatste testrun.",
       "moreActions": "Meer",

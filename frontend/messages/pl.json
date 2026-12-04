@@ -4241,6 +4241,7 @@
       },
       "cancel": "Anuluj",
       "runColumns": {
+        "id": "ID runu",
         "cost": "Koszt",
         "duration": "Czas",
         "mode": "Wersja",
@@ -4592,7 +4593,9 @@
       "stepFailRun": "Zakończ run błędem",
       "stepResolved": "Krok rozstrzygnięty",
       "runStepFinishedLate": "Zakończył się po zatrzymaniu runa.",
-      "runRetryOf": "Ponawia",
+      "runRetryOf": "Ponowienie <run>{id}</run>",
+      "runCopyId": "Skopiuj pełne ID runu {id}",
+      "runStartedBy": "Uruchomione przez {trigger}",
       "runDebug": "Debuguj w edytorze",
       "runSeeInLogs": "Zobacz w logach",
       "runDebugPinned": "{count, plural, =0 {Z tego runa nie ma czego przypiąć} one {Przypięto dane # kroku z runa} few {Przypięto dane # kroków z runa} many {Przypięto dane # kroków z runa} other {Przypięto dane # kroku z runa}}",
@@ -4637,11 +4640,10 @@
         "30d": "Ostatnie 30 dni"
       },
       "runCausedBy": {
-        "workflow_call": "Wywołane przez",
-        "workflow_failed": "Uruchomione po niepowodzeniu",
-        "other": "Uruchomione przez"
+        "workflow_call": "Wywołane przez <run>{name}</run>",
+        "workflow_failed": "Uruchomione po niepowodzeniu <run>{name}</run>",
+        "other": "{trigger} · <run>{name}</run>"
       },
-      "runCausedByHidden": "run, którego nie możesz otworzyć",
       "runOpenCalled": "Otwórz run {id}",
       "liveRunStale": "Graf zmienił się od ostatniego runa testowego.",
       "moreActions": "Więcej",
@@ -7910,7 +7912,7 @@
       },
       "workflows-runs": {
         "title": "Runy wszystkich workflow",
-        "body": "Co się uruchomiło we wszystkich workflow, które widzisz, od najnowszego. Zawęź do nieudanych runów, runów testowych wersji roboczych albo tego, co uruchomił jeden wyzwalacz. Otwórz run, żeby zobaczyć dane każdego kroku, ponowić go od nieudanego kroku albo przenieść jego dane do edytora."
+        "body": "Co się uruchomiło we wszystkich workflow, które widzisz, od najnowszego. Zawęź do nieudanych runów, runów testowych wersji roboczych albo tego, co uruchomił jeden wyzwalacz. Otwórz run, żeby zobaczyć dane każdego kroku, ponowić go od nieudanego kroku albo przenieść jego dane do edytora. Otwórz run za pomocą jego ID lub skopiuj pełne ID. Kolumna Uruchomione przez zawiera link do runu źródłowego, jeśli masz do niego dostęp."
       },
       "workflow-stats": {
         "title": "Jak to idzie",
@@ -7918,7 +7920,7 @@
       },
       "workflow-run-history": {
         "title": "Jego runy",
-        "body": "Każdy run tego workflow, od najnowszego. Zawęź listę do nieudanych lub testowych runów i otwórz jeden, by zobaczyć dane każdego kroku albo ponowić go od kroku, który zawiódł."
+        "body": "Każdy run tego workflow, od najnowszego. Zawęź listę do nieudanych lub testowych runów i otwórz jeden, by zobaczyć dane każdego kroku albo ponowić go od kroku, który zawiódł. Otwórz run za pomocą jego ID lub skopiuj pełne ID. Kolumna Uruchomione przez zawiera link do runu źródłowego, jeśli masz do niego dostęp."
       },
       "workflow-logs": {
         "title": "Jego log",
@@ -8331,6 +8333,10 @@
       "organization-switcher": {
         "title": "Wybierz swoją organizację",
         "body": "Ta nazwa wskazuje organizację, w której pracujesz. Otwórz menu, aby zmienić organizację, zarządzać organizacjami lub utworzyć nową. Agenty, wiedza i aktywność zmieniają się wraz z wyborem."
+      },
+      "workflow-run-id": {
+        "title": "Identyfikacja runu",
+        "body": "Skopiuj pełne ID runu, aby znaleźć go w logach lub udostępnić zespołowi."
       },
       "workflow-run-questions": {
         "title": "Odpowiedz agentowi",

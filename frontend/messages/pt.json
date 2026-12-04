@@ -6146,7 +6146,7 @@
       },
       "workflows-runs": {
         "title": "Execuções de todos os fluxos de trabalho",
-        "body": "O que foi executado, em todos os fluxos de trabalho que você pode ver, da mais recente para a mais antiga. Filtre para execuções com falha, execuções de teste de rascunhos ou o que um gatilho iniciou. Abra uma execução para ver os dados de cada etapa, tentar novamente a partir da etapa que falhou ou levar os dados dela para o editor."
+        "body": "O que foi executado, em todos os fluxos de trabalho que você pode ver, da mais recente para a mais antiga. Filtre para execuções com falha, execuções de teste de rascunhos ou o que um gatilho iniciou. Abra uma execução para ver os dados de cada etapa, tentar novamente a partir da etapa que falhou ou levar os dados dela para o editor. Use o ID para abrir a execução ou copiar seu ID completo. A coluna Iniciada por inclui um link para a execução de origem se você tiver acesso a ela."
       },
       "workflow-stats": {
         "title": "Como tem sido o desempenho",
@@ -6154,7 +6154,7 @@
       },
       "workflow-run-history": {
         "title": "Suas execuções",
-        "body": "Cada execução deste fluxo de trabalho, da mais recente para a mais antiga. Filtre para execuções com falha ou de teste, e abra uma para ver os dados de cada etapa ou tentá-la novamente a partir da etapa que falhou."
+        "body": "Cada execução deste fluxo de trabalho, da mais recente para a mais antiga. Filtre para execuções com falha ou de teste, e abra uma para ver os dados de cada etapa ou tentá-la novamente a partir da etapa que falhou. Use o ID para abrir a execução ou copiar seu ID completo. A coluna Iniciada por inclui um link para a execução de origem se você tiver acesso a ela."
       },
       "workflow-logs": {
         "title": "Seu log",
@@ -6556,6 +6556,10 @@
         "title": "Escolha sua organização",
         "body": "O nome aqui é a organização em que você está trabalhando. Abra o menu para trocar de organização, gerenciá-las ou criar outra. Agentes, base de conhecimento e atividade seguem a sua seleção."
       },
+      "workflow-run-id": {
+        "title": "Identificar esta execução",
+        "body": "Copie o ID completo da execução para encontrá-la nos registros ou compartilhá-la com sua equipe."
+      },
       "workflow-run-questions": {
         "title": "Responda ao agente",
         "body": "Um agente neste workflow pode pedir esclarecimentos. Responda aqui para continuar a conversa salva dele e deixar o workflow avançar."
@@ -6833,6 +6837,7 @@
       },
       "cancel": "Cancelar",
       "runColumns": {
+        "id": "ID da execução",
         "status": "Status",
         "mode": "Versão",
         "trigger": "Iniciado por",
@@ -7155,7 +7160,9 @@
       "stepFailRun": "Falhar a execução",
       "stepResolved": "Etapa resolvida",
       "runStepFinishedLate": "Terminou depois que a execução parou.",
-      "runRetryOf": "Novas tentativas",
+      "runRetryOf": "Nova tentativa de <run>{id}</run>",
+      "runCopyId": "Copiar o ID completo da execução {id}",
+      "runStartedBy": "Iniciada por {trigger}",
       "runDebug": "Depurar no editor",
       "runSeeInLogs": "Ver nos logs",
       "runDebugPinned": "{count, plural, =0 {Nada para fixar desta execução} one {Dados de # etapa da execução fixados} other {Dados de # etapas da execução fixados}}",
@@ -7200,11 +7207,10 @@
         "30d": "Últimos 30 dias"
       },
       "runCausedBy": {
-        "workflow_call": "Chamada por",
-        "workflow_failed": "Iniciada pela falha de",
-        "other": "Iniciada por"
+        "workflow_call": "Chamada por <run>{name}</run>",
+        "workflow_failed": "Iniciada pela falha de <run>{name}</run>",
+        "other": "{trigger} · <run>{name}</run>"
       },
-      "runCausedByHidden": "uma execução que você não pode abrir",
       "runOpenCalled": "Abrir execução {id}",
       "liveRunStale": "O grafo mudou desde o último teste.",
       "moreActions": "Mais",

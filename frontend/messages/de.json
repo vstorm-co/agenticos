@@ -6153,7 +6153,7 @@
       },
       "workflows-runs": {
         "title": "Die Läufe aller Workflows",
-        "body": "Was gelaufen ist, über alle Workflows, die Sie sehen, der neueste zuerst. Grenzen Sie auf fehlgeschlagene Läufe, auf Testläufe von Entwürfen oder auf das ein, was ein Auslöser gestartet hat. Öffnen Sie einen Lauf, um die Daten jedes Schritts zu sehen, ihn ab dem fehlgeschlagenen Schritt zu wiederholen oder seine Daten in den Editor zu holen."
+        "body": "Was gelaufen ist, über alle Workflows, die Sie sehen, der neueste zuerst. Grenzen Sie auf fehlgeschlagene Läufe, auf Testläufe von Entwürfen oder auf das ein, was ein Auslöser gestartet hat. Öffnen Sie einen Lauf, um die Daten jedes Schritts zu sehen, ihn ab dem fehlgeschlagenen Schritt zu wiederholen oder seine Daten in den Editor zu holen. Öffne den Run über seine ID oder kopiere die vollständige ID. Unter Gestartet von findest du einen Link zum auslösenden Run, wenn du Zugriff darauf hast."
       },
       "workflow-stats": {
         "title": "Wie es läuft",
@@ -6161,7 +6161,7 @@
       },
       "workflow-run-history": {
         "title": "Seine Runs",
-        "body": "Jeder Run dieses Workflows, die neuesten zuerst. Grenzen Sie auf fehlgeschlagene oder Test-Runs ein und öffnen Sie einen, um die Daten jedes Schritts zu sehen oder ihn ab dem fehlgeschlagenen Schritt erneut zu starten."
+        "body": "Jeder Run dieses Workflows, die neuesten zuerst. Grenzen Sie auf fehlgeschlagene oder Test-Runs ein und öffnen Sie einen, um die Daten jedes Schritts zu sehen oder ihn ab dem fehlgeschlagenen Schritt erneut zu starten. Öffne den Run über seine ID oder kopiere die vollständige ID. Unter Gestartet von findest du einen Link zum auslösenden Run, wenn du Zugriff darauf hast."
       },
       "workflow-logs": {
         "title": "Sein Log",
@@ -6574,6 +6574,10 @@
       "organization-switcher": {
         "title": "Wählen Sie Ihre Organisation",
         "body": "Der Name zeigt die Organisation, in der Sie arbeiten. Öffnen Sie das Menü, um die Organisation zu wechseln, Organisationen zu verwalten oder eine neue anzulegen. Agents, Wissen und Aktivität folgen Ihrer Auswahl."
+      },
+      "workflow-run-id": {
+        "title": "Diesen Run identifizieren",
+        "body": "Kopiere die vollständige Run-ID, um den Run in Logs zu finden oder im Team zu teilen."
       },
       "workflow-run-questions": {
         "title": "Dem Agent antworten",
@@ -8716,6 +8720,7 @@
       },
       "cancel": "Abbrechen",
       "runColumns": {
+        "id": "Run-ID",
         "cost": "Kosten",
         "duration": "Dauer",
         "mode": "Version",
@@ -9067,7 +9072,9 @@
       "stepFailRun": "Lauf fehlschlagen lassen",
       "stepResolved": "Schritt geklärt",
       "runStepFinishedLate": "Nach dem Ende des Laufs abgeschlossen.",
-      "runRetryOf": "Wiederholt",
+      "runRetryOf": "Wiederholung von <run>{id}</run>",
+      "runCopyId": "Vollständige ID für Run {id} kopieren",
+      "runStartedBy": "Gestartet von {trigger}",
       "runDebug": "Im Editor debuggen",
       "runSeeInLogs": "In den Logs ansehen",
       "runDebugPinned": "{count, plural, =0 {Aus diesem Lauf gibt es nichts anzuheften} one {Daten von # Schritt aus dem Lauf angeheftet} other {Daten von # Schritten aus dem Lauf angeheftet}}",
@@ -9112,11 +9119,10 @@
         "30d": "Letzte 30 Tage"
       },
       "runCausedBy": {
-        "workflow_call": "Aufgerufen von",
-        "workflow_failed": "Gestartet nach dem Fehlschlag von",
-        "other": "Gestartet von"
+        "workflow_call": "Aufgerufen von <run>{name}</run>",
+        "workflow_failed": "Gestartet nach dem Fehlschlag von <run>{name}</run>",
+        "other": "{trigger} · <run>{name}</run>"
       },
-      "runCausedByHidden": "einem Run, den du nicht öffnen kannst",
       "runOpenCalled": "Run {id} öffnen",
       "liveRunStale": "Der Graph hat sich seit dem letzten Testlauf geändert.",
       "moreActions": "Mehr",

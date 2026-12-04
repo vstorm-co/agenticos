@@ -21,6 +21,9 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
+- Open workflow runs by short ID from either run history, copy the full UUID
+  from history or run detail, and follow links to the source run when you have
+  access.
 - Search many variants of a skill's body in its Improve session, as an agent's session can search its instructions. One agent of the line answers: the person's pick, by default the agent that used the skill most. Its published version answers the stored training questions of the dataset its skill check uses, so the held-out questions and the skill's test set stay unseen. The best variant comes to Changes and goes through the unchanged skill check across every agent of the line. The search's own cost is kept apart from the check's.
 
 ### Fixed
@@ -29,6 +32,8 @@ Two things are versioned separately from this file and worth knowing about:
   the internal `data` network only, so its BuildKit build could not fetch a
   registry token and every session failed on a host without a built runtime
   image. It now also joins `sandbox-egress`, an outbound-only bridge of its own.
+- Start a fresh chat in the selected project when clicking its sidebar plus,
+  including when another conversation is already open.
 
 ### Upgrading
 

@@ -6274,7 +6274,7 @@
       },
       "workflows-runs": {
         "title": "Every workflow's runs",
-        "body": "What ran, across every workflow you can see, newest first. Narrow it to failed runs, to test runs of drafts or to what one trigger started. Open a run to see each step's data, retry it from the step that failed, or bring its data into the editor."
+        "body": "Newest runs across the workflows you can see. Filter by status, version, or trigger. Open or copy a run ID, or follow the originating run in Started by."
       },
       "workflow-stats": {
         "title": "How it has been going",
@@ -6282,7 +6282,7 @@
       },
       "workflow-run-history": {
         "title": "Its runs",
-        "body": "Every run of this workflow, newest first. Narrow it to failed runs or to test runs, and open one to see each step's data or retry it from the step that failed."
+        "body": "Every run of this workflow, newest first. Open or copy a run ID, or follow the originating run in Started by. Open a run to inspect its steps or retry from the step that failed."
       },
       "workflow-logs": {
         "title": "Its log",
@@ -6696,6 +6696,10 @@
         "title": "Choose your organization",
         "body": "The name here is the organization you're working in. Open the menu to switch organizations, manage them or create another. Agents, knowledge and activity follow your selection."
       },
+      "workflow-run-id": {
+        "title": "Identify this run",
+        "body": "Copy the full run ID to look up this run in logs or share it with someone on your team."
+      },
       "workflow-run-questions": {
         "title": "Answer the agent",
         "body": "An agent in this workflow can ask for clarification. Answer here to continue its saved conversation and let the workflow proceed."
@@ -6949,6 +6953,7 @@
       },
       "cancel": "Cancel",
       "runColumns": {
+        "id": "Run ID",
         "status": "Status",
         "mode": "Version",
         "trigger": "Started by",
@@ -7273,7 +7278,9 @@
       "stepFailRun": "Fail the run",
       "stepResolved": "Step resolved",
       "runStepFinishedLate": "Finished after the run stopped.",
-      "runRetryOf": "Retries",
+      "runRetryOf": "Retry of <run>{id}</run>",
+      "runCopyId": "Copy full ID for run {id}",
+      "runStartedBy": "Started by {trigger}",
       "runDebug": "Debug in editor",
       "runSeeInLogs": "See in Logs",
       "runDebugPinned": "{count, plural, =0 {Nothing to pin from this run} one {Pinned # step's data from the run} other {Pinned # steps' data from the run}}",
@@ -7318,11 +7325,10 @@
         "30d": "Last 30 days"
       },
       "runCausedBy": {
-        "workflow_call": "Called by",
-        "workflow_failed": "Started by the failure of",
-        "other": "Started by"
+        "workflow_call": "Called by <run>{name}</run>",
+        "workflow_failed": "Started by the failure of <run>{name}</run>",
+        "other": "{trigger} · <run>{name}</run>"
       },
-      "runCausedByHidden": "a run you cannot open",
       "runOpenCalled": "Open run {id}",
       "liveRunStale": "The graph changed since the last test run.",
       "moreActions": "More",
