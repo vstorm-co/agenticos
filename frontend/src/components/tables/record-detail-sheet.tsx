@@ -15,7 +15,12 @@ import {
   SheetTitle,
 } from "@/components/ui";
 import { useDeferredDelete } from "@/hooks/use-deferred-delete";
-import { isRecordGone, isRevisionConflict, useRecordMutation } from "@/hooks/use-record-mutation";
+import {
+  cellProblem,
+  isRecordGone,
+  isRevisionConflict,
+  useRecordMutation,
+} from "@/hooks/use-record-mutation";
 import { getErrorMessage } from "@/lib/api-error";
 import { useTableViewStore } from "@/stores";
 import type { RecordConflict } from "@/stores/table-view-store";
@@ -67,6 +72,17 @@ export function RecordDetailSheet({
   const { commit, fetchRecord, readForComparison } = useRecordMutation(tableId);
   const deleteLater = useDeferredDelete(tableId);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  // Why the server refused a field's last value, by `record:column`, shown under it.
+  const [refused, setRefused] = useState<Record<string, string>>({});
+  const refuse = (key: string, problem: string | null) =>
+    setRefused((current) => {
+      if (problem === null) {
+        if (!(key in current)) return current;
+        const { [key]: _gone, ...rest } = current;
+        return rest;
+      }
+      return { ...current, [key]: problem };
+    });
   const conflicts = useTableViewStore((state) => state.conflicts);
   const setConflict = useTableViewStore((state) => state.setConflict);
   const clearConflict = useTableViewStore((state) => state.clearConflict);
@@ -90,13 +106,20 @@ export function RecordDetailSheet({
   }, [onOpenChange]);
 
   function commitField(targetRecord: RecordRead, columnId: string, value: CellValue) {
-    commit(targetRecord, { [columnId]: value }).then(
+    const key = `${targetRecord.id}:${columnId}`;
+    commit(targetRecord, { [columnId]: value }, { inline: true }).then(
       (updated) => {
         clearConflict(targetRecord.id, columnId);
+        refuse(key, null);
         onRecordUpdated(updated);
       },
       (error: unknown) => {
-        // Anything but a conflict was already toasted by `useRecordMutation`.
+        const problem = cellProblem(error, columnId);
+        if (problem !== null) {
+          refuse(key, problem);
+          return;
+        }
+        // Anything else but a conflict was already toasted by `useRecordMutation`.
         if (isRevisionConflict(error)) {
           setConflict({
             recordId: targetRecord.id,
@@ -252,6 +275,7 @@ export function RecordDetailSheet({
                       value={value}
                       links={record.links?.[column.id]}
                       disabled={!canEdit}
+                      error={refused[`${record.id}:${column.id}`]}
                       onChange={(next) => commitField(record, column.id, next)}
                     />
                     {isConflicted && (

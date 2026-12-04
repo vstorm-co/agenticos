@@ -22,11 +22,14 @@ export function InlineCell({
   column,
   value,
   links,
+  error,
   onCommit,
   onDone,
 }: {
   column: ColumnDef;
   value: CellValue;
+  /** Why the server refused the value the cell reopened with. */
+  error?: string;
   /** A link column's records, named as the record was read. */
   links?: LinkedRecord[];
   onCommit: (value: CellValue) => void;
@@ -93,7 +96,13 @@ export function InlineCell({
       onKeyDown={keyDown}
       onBlur={focusOut}
     >
-      <RecordCellEditor column={column} value={value} links={links} onChange={change} />
+      <RecordCellEditor
+        column={column}
+        value={value}
+        links={links}
+        error={error}
+        onChange={change}
+      />
     </div>
   );
 }

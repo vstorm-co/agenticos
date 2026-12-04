@@ -27,7 +27,7 @@ import {
 } from "@/components/ui";
 import { EmptyState } from "@/components/states";
 import { useDeferredDelete } from "@/hooks/use-deferred-delete";
-import { isRevisionConflict, useRecordMutation } from "@/hooks/use-record-mutation";
+import { cellProblem, isRevisionConflict, useRecordMutation } from "@/hooks/use-record-mutation";
 import { recordCellText } from "@/lib/format-cell-value";
 import { cn } from "@/lib/utils";
 import { useTableViewStore } from "@/stores";
@@ -63,6 +63,8 @@ const SYSTEM_HEADING: Record<SystemColumnKey, string> = {
 interface EditingCell {
   recordId: string;
   columnId: string;
+  /** A value the server refused, kept in the reopened cell with its reason. */
+  refused?: { value: CellValue; problem: string };
 }
 
 /** A yes/no as a checkbox reads in a sheet: ticked or empty, its word for a screen reader. */
@@ -223,8 +225,15 @@ export function TableGridView({
   };
 
   const writeCell = (record: RecordRead, columnId: string, value: CellValue) => {
-    commit(record, { [columnId]: value }).catch((error: unknown) => {
-      // Anything but a conflict was already toasted by `useRecordMutation`.
+    commit(record, { [columnId]: value }, { inline: true }).catch((error: unknown) => {
+      // A value the column refused opens the cell again with what was typed and
+      // why, instead of a toast naming the column by its id.
+      const problem = cellProblem(error, columnId);
+      if (problem !== null) {
+        setEditing({ recordId: record.id, columnId, refused: { value, problem } });
+        return;
+      }
+      // Anything else but a conflict was already toasted by `useRecordMutation`.
       if (!isRevisionConflict(error)) return;
       setConflict({ recordId: record.id, pendingValues: { [columnId]: value }, fieldId: columnId });
       onOpenRecord(record);
@@ -332,7 +341,8 @@ export function TableGridView({
       return (
         <InlineCell
           column={column}
-          value={value}
+          value={editing.refused ? editing.refused.value : value}
+          error={editing.refused?.problem}
           links={record.links?.[column.id]}
           onCommit={(next) => writeCell(record, column.id, next)}
           onDone={() => setEditing(null)}

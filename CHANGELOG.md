@@ -97,6 +97,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- A Virtual Tables phone cell takes a number as pasted: a non-breaking space, a typographic dash or a `tel:` prefix is stored as a plain space, a hyphen or nothing, and an extension such as `x12` or `ext. 12` is kept. A refusal names the character to fix and the column by its name, not its id, and in the console it stays in the cell, or the record panel's field, with the reason under it instead of a toast. (#3755)
 - Refreshing the setup conversation shows the question you were on at once, with its answers, instead of the agent thinking and typing it out again while the answers grow in under it.
 - After you name the company or pick another language, the setup conversation no longer jumps while it loads again: the loading view shows the questions with their hints, your answers and the step's name, exactly where the conversation stands before and after.
 - An agent with an uploaded picture no longer shows a generated face in another colour while the picture loads; its slot stays empty until the picture arrives, and the face appears only if the picture cannot be loaded.

@@ -347,6 +347,28 @@ describe("TableGridView", () => {
       expect(props.onOpenRecord).not.toHaveBeenCalled();
     });
 
+    it("reopens a refused value in its cell with the server's reason, not a toast", async () => {
+      vi.mocked(apiClient.patch).mockRejectedValueOnce(
+        new ApiError(422, "Name: refused", {
+          error: {
+            code: "INVALID_RECORD",
+            message: "Name: refused",
+            details: { fields: [{ field: "values.c1", message: 'A name cannot contain "#"' }] },
+          },
+        }),
+      );
+      renderEditable();
+
+      fireEvent.click(screen.getAllByRole("button", { name: "Edit Name" })[0] as HTMLElement);
+      fireEvent.change(screen.getByRole("textbox"), { target: { value: "Gr#ce" } });
+      fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter" });
+
+      const reopened = await screen.findByRole("textbox");
+      expect(reopened).toHaveValue("Gr#ce");
+      expect(reopened).toHaveAccessibleDescription('A name cannot contain "#"');
+      expect(toast.error).not.toHaveBeenCalled();
+    });
+
     it("Escape leaves a cell without writing what was typed", () => {
       renderEditable();
 

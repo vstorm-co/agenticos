@@ -179,6 +179,31 @@ describe("RecordDetailSheet", () => {
     );
   });
 
+  it("shows a refused value's reason under its field, and clears it once a value is saved", async () => {
+    vi.mocked(apiClient.patch).mockRejectedValueOnce(
+      new ApiError(422, "Name: refused", {
+        error: {
+          code: "INVALID_RECORD",
+          message: "Name: refused",
+          details: { fields: [{ field: "values.c1", message: 'A name cannot contain "#"' }] },
+        },
+      }),
+    );
+    renderSheet();
+    const input = screen.getByRole("textbox");
+    fireEvent.change(input, { target: { value: "#" } });
+    fireEvent.blur(input);
+
+    expect(await screen.findByText('A name cannot contain "#"')).toBeVisible();
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(toast.error).not.toHaveBeenCalled();
+
+    vi.mocked(apiClient.patch).mockResolvedValueOnce({ ...record, revision: 2 });
+    fireEvent.change(input, { target: { value: "Grace" } });
+    fireEvent.blur(input);
+    await waitFor(() => expect(screen.queryByText('A name cannot contain "#"')).toBeNull());
+  });
+
   it("reports the server's updated record after a successful commit", async () => {
     vi.mocked(apiClient.patch).mockResolvedValue({ ...record, values: { c1: "x" }, revision: 2 });
     const onRecordUpdated = vi.fn();

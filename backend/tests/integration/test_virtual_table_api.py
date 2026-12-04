@@ -159,6 +159,8 @@ async def test_a_rejected_write_leaves_nothing_behind(http):
     )
 
     assert invalid.status_code == 422 and invalid.json()["error"]["code"] == "INVALID_RECORD"
+    # The sentence names the column a person knows, not its id.
+    assert invalid.json()["error"]["message"].startswith("Quantity: ")
     async with factory() as check:
         assert await check.scalar(select(func.count()).select_from(VirtualTableRecord)) == 0
 

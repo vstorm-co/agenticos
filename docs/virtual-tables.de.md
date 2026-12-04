@@ -1,5 +1,5 @@
 ---
-source_sha: "654c29b9b67e"
+source_sha: "4912e03dc35e"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -92,7 +92,7 @@ die Sie als `null` senden, bleibt leer.
 | `rich_text` | Markdown-Quelltext mit bis zu 100.000 Zeichen | wie `text` |
 | `email` | Eine Adresse mit einem `@` und einem Punkt in der Domain, bis 254 Zeichen | wie `text` |
 | `url` | Eine `http`- oder `https`-Adresse mit Host, bis 2.048 Zeichen | wie `text` |
-| `phone` | Ziffern, Leerzeichen und `+ ( ) - . /`, mindestens fünf Ziffern | wie `text` |
+| `phone` | Ziffern, Leerzeichen und `+ ( ) - . /`, mindestens fünf Ziffern, und am Ende eine Durchwahl wie `x12` oder `ext. 12`. Ein eingefügtes geschütztes Leerzeichen, ein typografischer Strich oder ein `tel:`-Präfix wird als Leerzeichen, Bindestrich bzw. gar nicht gespeichert | wie `text` |
 | `number` | Eine endliche Zahl | `eq` `ne` `lt` `lte` `gt` `gte` `in` `is_null` |
 | `integer` | Eine ganze Zahl, höchstens 2^53 - 1 | wie `number` |
 | `rating` | Eine ganze Zahl von 1 bis 5 | wie `number` |
@@ -110,6 +110,11 @@ Leerzeichen, Zeilenumbrüche und Werte, die nur aus Leerzeichen bestehen, sind D
 Benutzers und werden deshalb nicht beschnitten. Es gilt nur eine Längenbegrenzung, und
 das NUL-Zeichen wird abgelehnt, in Zellen ebenso wie in Namen, Bezeichnungen,
 Beschreibungen und external ids, weil PostgreSQL es nicht speichern kann.
+
+Ein abgelehnter Wert nennt seine Spalte in der Meldung der Ablehnung mit ihrer
+Bezeichnung, und `details.fields` behält den Pfad `values.<column id>`. In der
+Konsole bleibt ein abgelehnter Wert in seiner Zelle oder seinem Feld im
+Datensatzbereich, mit dem Grund darunter.
 
 Vergleiche treffen nur Zellen, die einen Wert enthalten. Mit `is_null` finden Sie die
 leeren. `contains` und `starts_with` nehmen ein Stück eines Werts, sodass

@@ -1,5 +1,5 @@
 ---
-source_sha: "654c29b9b67e"
+source_sha: "4912e03dc35e"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -91,7 +91,7 @@ columna rellena solo las celdas que omites; una celda que envías como `null` qu
 | `rich_text` | Fuente Markdown de hasta 100.000 caracteres | igual que `text` |
 | `email` | Una dirección con una `@` y un punto en el dominio, de hasta 254 caracteres | igual que `text` |
 | `url` | Una dirección `http` o `https` con host, de hasta 2.048 caracteres | igual que `text` |
-| `phone` | Dígitos, espacios y `+ ( ) - . /`, al menos cinco dígitos | igual que `text` |
+| `phone` | Dígitos, espacios y `+ ( ) - . /`, al menos cinco dígitos, y una extensión como `x12` o `ext. 12` al final. Un espacio de no separación, un guion tipográfico o un prefijo `tel:` pegados se guardan como un espacio, un guion y nada | igual que `text` |
 | `number` | Un número finito | `eq` `ne` `lt` `lte` `gt` `gte` `in` `is_null` |
 | `integer` | Un número entero, como máximo 2^53 - 1 | igual que `number` |
 | `rating` | Un número entero de 1 a 5 | igual que `number` |
@@ -108,6 +108,11 @@ El texto se guarda exactamente como se envía. Los espacios al principio y al fi
 saltos de línea y los valores formados solo por espacios son datos del usuario, así que
 no se recortan. Solo se aplica un límite de longitud, y el carácter NUL se rechaza, en las celdas y también en nombres, etiquetas,
 descripciones y external ids, porque PostgreSQL no puede almacenarlo.
+
+Un valor rechazado nombra su columna por su etiqueta en el mensaje del rechazo, y
+`details.fields` conserva la ruta `values.<column id>`. En la consola, un valor
+rechazado se queda en su celda, o en su campo del panel del registro, con el motivo
+debajo.
 
 Las comparaciones solo coinciden con celdas que tienen valor. Usa `is_null` para
 encontrar las vacías. `contains` y `starts_with` toman un trozo de un valor, así que

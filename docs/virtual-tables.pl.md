@@ -1,5 +1,5 @@
 ---
-source_sha: "654c29b9b67e"
+source_sha: "4912e03dc35e"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -90,7 +90,7 @@ pusta.
 | `rich_text` | Źródło Markdown do 100 000 znaków | tak samo jak `text` |
 | `email` | Adres z jednym `@` i kropką w domenie, do 254 znaków | tak samo jak `text` |
 | `url` | Adres `http` lub `https` z hostem, do 2048 znaków | tak samo jak `text` |
-| `phone` | Cyfry, spacje i `+ ( ) - . /`, co najmniej pięć cyfr | tak samo jak `text` |
+| `phone` | Cyfry, spacje i `+ ( ) - . /`, co najmniej pięć cyfr, oraz numer wewnętrzny, np. `x12` albo `ext. 12`, na końcu. Wklejona twarda spacja, myślnik typograficzny albo prefiks `tel:` zapisują się jako spacja, łącznik i nic | tak samo jak `text` |
 | `number` | Skończona liczba | `eq` `ne` `lt` `lte` `gt` `gte` `in` `is_null` |
 | `integer` | Liczba całkowita, co najwyżej 2^53 - 1 | tak samo jak `number` |
 | `rating` | Liczba całkowita od 1 do 5 | tak samo jak `number` |
@@ -107,6 +107,10 @@ Tekst jest zapisywany dokładnie tak, jak został wysłany. Spacje na początku 
 końcu, podziały wierszy i wartości złożone z samych spacji to dane użytkownika, więc
 nie są przycinane. Obowiązuje tylko limit długości, a znak NUL jest odrzucany, w komórkach i tak samo w nazwach, etykietach, opisach i
 external id, bo PostgreSQL nie potrafi go zapisać.
+
+Odrzucona wartość nazywa swoją kolumnę jej etykietą w komunikacie odmowy, a
+`details.fields` zachowuje ścieżkę `values.<column id>`. W konsoli odrzucona
+wartość zostaje w swojej komórce albo w polu panelu rekordu, z powodem pod spodem.
 
 Porównania pasują tylko do komórek, które mają wartość. Puste znajdziesz przez `is_null`.
 `contains` i `starts_with` przyjmują fragment wartości, więc `@example.com` znajdzie
