@@ -1615,7 +1615,7 @@
       "copyQuote": "Copier la citation"
     },
     "copyLink": "Lien copié dans le presse-papiers",
-    "copyShareLink": "Copier le lien de partage",
+    "copyShareLink": "Copier le lien",
     "decidingNeedsPermission": "Approuver ou refuser cela nécessite une permission que vous n’avez pas. Le run attend qu’une personne pouvant décider des approbations le fasse.",
     "delegation": {
       "awaiting": "en attente d’approbation",
@@ -1718,7 +1718,6 @@
       "loading": "Chargement des fichiers…",
       "retry": "Réessayer"
     },
-    "generateShareLink": "Générer un lien de partage",
     "helpful": "Utile",
     "input": {
       "analyzeFiles": "Analyser le ou les fichiers joints",
@@ -1855,7 +1854,6 @@
     "saveConversationToRate": "Enregistrez d’abord la conversation pour l’évaluer",
     "share": "Partager",
     "shareConversationTitle": "Partager la conversation",
-    "shareDescription": "Partagez cette conversation avec d’autres utilisateurs ou générez un lien public.",
     "shareDialog": {
       "copyLink": "Copier le lien de partage",
       "edit": "Modifier",
@@ -2365,7 +2363,6 @@
       "steersWaiting": "Envoyé dans la tâche - elle le lit à sa prochaine étape"
     },
     "restricted": "Restreint",
-    "restrictedHint": "Seules les personnes ci-dessus peuvent l’ouvrir.",
     "anyoneWithLink": "Toute personne disposant du lien peut voir",
     "days": {
       "today": "Aujourd’hui",

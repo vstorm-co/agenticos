@@ -1611,7 +1611,7 @@
       "copyQuote": "Sao chép trích dẫn"
     },
     "copyLink": "Đã sao chép liên kết vào clipboard",
-    "copyShareLink": "Sao chép liên kết chia sẻ",
+    "copyShareLink": "Sao chép liên kết",
     "decidingNeedsPermission": "Để phê duyệt hoặc từ chối mục này, bạn cần một quyền mà bạn chưa có. Run sẽ chờ cho đến khi có người đủ quyền quyết định phê duyệt.",
     "delegation": {
       "awaiting": "đang chờ phê duyệt",
@@ -1714,7 +1714,6 @@
       "loading": "Đang tải tệp…",
       "retry": "Thử lại"
     },
-    "generateShareLink": "Tạo liên kết chia sẻ",
     "helpful": "Hữu ích",
     "input": {
       "analyzeFiles": "Phân tích tệp đính kèm",
@@ -1861,7 +1860,6 @@
     "saveConversationToRate": "Hãy lưu hội thoại trước để đánh giá",
     "share": "Chia sẻ",
     "shareConversationTitle": "Chia sẻ hội thoại",
-    "shareDescription": "Chia sẻ hội thoại này với người dùng khác hoặc tạo liên kết công khai.",
     "shareDialog": {
       "copyLink": "Sao chép liên kết chia sẻ",
       "edit": "Chỉnh sửa",
@@ -2375,7 +2373,6 @@
       "steersWaiting": "Đã gửi vào tác vụ - nó sẽ đọc ở bước tiếp theo"
     },
     "restricted": "Hạn chế",
-    "restrictedHint": "Chỉ những người ở trên mới mở được.",
     "anyoneWithLink": "Bất kỳ ai có liên kết đều có thể xem",
     "days": {
       "today": "Hôm nay",

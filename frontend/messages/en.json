@@ -1638,7 +1638,7 @@
       "copyQuote": "Copy quote"
     },
     "copyLink": "Link copied to clipboard",
-    "copyShareLink": "Copy share link",
+    "copyShareLink": "Copy link",
     "decidingNeedsPermission": "Approving or refusing this needs a permission you do not hold. The run waits until somebody who can decide approvals does.",
     "delegation": {
       "awaiting": "waiting for approval",
@@ -1741,7 +1741,6 @@
       "loading": "Loading files…",
       "retry": "Retry"
     },
-    "generateShareLink": "Generate share link",
     "helpful": "Helpful",
     "input": {
       "analyzeFiles": "Analyze the attached file(s)",
@@ -1888,7 +1887,6 @@
     "saveConversationToRate": "Save conversation first to rate",
     "share": "Share",
     "shareConversationTitle": "Share conversation",
-    "shareDescription": "Share this conversation with other users or generate a public link.",
     "shareDialog": {
       "copyLink": "Copy share link",
       "edit": "Edit",
@@ -2402,7 +2400,6 @@
       "steersWaiting": "Sent into the task - it reads it at its next step"
     },
     "restricted": "Restricted",
-    "restrictedHint": "Only the people above can open it.",
     "anyoneWithLink": "Anyone with the link can view",
     "days": {
       "today": "Today",

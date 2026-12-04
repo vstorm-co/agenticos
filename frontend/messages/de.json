@@ -1634,7 +1634,7 @@
       "copyQuote": "Zitat kopieren"
     },
     "copyLink": "Link in die Zwischenablage kopiert",
-    "copyShareLink": "Freigabelink kopieren",
+    "copyShareLink": "Link kopieren",
     "decidingNeedsPermission": "Dies freizugeben oder abzulehnen braucht eine Berechtigung, die Sie nicht haben. Der Run wartet, bis jemand entscheidet, der über Freigaben entscheiden darf.",
     "delegation": {
       "awaiting": "wartet auf Freigabe",
@@ -1737,7 +1737,6 @@
       "loading": "Dateien werden geladen…",
       "retry": "Erneut versuchen"
     },
-    "generateShareLink": "Freigabelink erzeugen",
     "helpful": "Hilfreich",
     "input": {
       "analyzeFiles": "Die angehängte(n) Datei(en) analysieren",
@@ -1884,7 +1883,6 @@
     "saveConversationToRate": "Zum Bewerten die Unterhaltung erst speichern",
     "share": "Teilen",
     "shareConversationTitle": "Unterhaltung teilen",
-    "shareDescription": "Teilen Sie diese Unterhaltung mit anderen Benutzern oder erzeugen Sie einen öffentlichen Link.",
     "shareDialog": {
       "copyLink": "Freigabelink kopieren",
       "edit": "Bearbeiten",
@@ -2398,7 +2396,6 @@
       "steersWaiting": "In die Aufgabe gesendet - sie liest es beim nächsten Schritt"
     },
     "restricted": "Eingeschränkt",
-    "restrictedHint": "Nur die Personen oben können sie öffnen.",
     "anyoneWithLink": "Alle mit dem Link können sie ansehen",
     "days": {
       "today": "Heute",

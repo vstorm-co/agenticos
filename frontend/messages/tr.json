@@ -9683,7 +9683,7 @@
       "copyQuote": "Alıntıyı kopyala"
     },
     "copyLink": "Bağlantı panoya kopyalandı",
-    "copyShareLink": "Paylaşım bağlantısını kopyala",
+    "copyShareLink": "Bağlantıyı kopyala",
     "decidingNeedsPermission": "Bunu onaylamak veya reddetmek için sizde olmayan bir izin gerekir. Run, onay kararı verebilen biri yanıtlayana kadar bekler.",
     "delegation": {
       "awaiting": "onay bekliyor",
@@ -9782,7 +9782,6 @@
       "loading": "Dosyalar yükleniyor…",
       "retry": "Yeniden dene"
     },
-    "generateShareLink": "Paylaşım bağlantısı oluştur",
     "helpful": "Yararlı",
     "input": {
       "analyzeFiles": "Ekli dosyaları incele",
@@ -9919,7 +9918,6 @@
     "saveConversationToRate": "Değerlendirmeden önce konuşmayı kaydedin",
     "share": "Paylaş",
     "shareConversationTitle": "Konuşmayı paylaş",
-    "shareDescription": "Bu konuşmayı diğer kullanıcılarla paylaşın veya herkese açık bağlantı oluşturun.",
     "shareDialog": {
       "copyLink": "Paylaşım bağlantısını kopyala",
       "edit": "Düzenle",
@@ -10411,7 +10409,6 @@
       "steersWaiting": "Göreve gönderildi - sonraki adımda okunacak"
     },
     "restricted": "Kısıtlı",
-    "restrictedHint": "Yalnızca yukarıdaki kişiler açabilir.",
     "anyoneWithLink": "Bağlantıya sahip herkes görüntüleyebilir",
     "days": {
       "today": "Bugün",

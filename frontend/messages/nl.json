@@ -1638,7 +1638,7 @@
       "copyQuote": "Citaat kopiëren"
     },
     "copyLink": "Link gekopieerd naar klembord",
-    "copyShareLink": "Deellink kopiëren",
+    "copyShareLink": "Link kopiëren",
     "decidingNeedsPermission": "Dit goedkeuren of weigeren vereist een recht dat je niet hebt. De run wacht tot iemand die over goedkeuringen mag beslissen, dat doet.",
     "delegation": {
       "awaiting": "wacht op goedkeuring",
@@ -1741,7 +1741,6 @@
       "loading": "Bestanden laden…",
       "retry": "Opnieuw proberen"
     },
-    "generateShareLink": "Deellink aanmaken",
     "helpful": "Nuttig",
     "input": {
       "analyzeFiles": "Analyseer de bijgevoegde bestand(en)",
@@ -1888,7 +1887,6 @@
     "saveConversationToRate": "Sla het gesprek eerst op om te beoordelen",
     "share": "Delen",
     "shareConversationTitle": "Gesprek delen",
-    "shareDescription": "Deel dit gesprek met andere gebruikers of maak een openbare link aan.",
     "shareDialog": {
       "copyLink": "Deellink kopiëren",
       "edit": "Bewerken",
@@ -2402,7 +2400,6 @@
       "steersWaiting": "In de taak gestuurd - hij leest het bij de volgende stap"
     },
     "restricted": "Beperkt",
-    "restrictedHint": "Alleen de personen hierboven kunnen het openen.",
     "anyoneWithLink": "Iedereen met de link kan het bekijken",
     "days": {
       "today": "Vandaag",

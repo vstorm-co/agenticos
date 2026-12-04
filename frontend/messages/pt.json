@@ -1638,7 +1638,7 @@
       "copyQuote": "Copiar citação"
     },
     "copyLink": "Link copiado para a área de transferência",
-    "copyShareLink": "Copiar link de compartilhamento",
+    "copyShareLink": "Copiar link",
     "decidingNeedsPermission": "Aprovar ou recusar isso exige uma permissão que você não tem. A execução aguarda até que alguém que possa decidir aprovações o faça.",
     "delegation": {
       "awaiting": "aguardando aprovação",
@@ -1741,7 +1741,6 @@
       "loading": "A carregar ficheiros…",
       "retry": "Tentar novamente"
     },
-    "generateShareLink": "Gerar link de compartilhamento",
     "helpful": "Útil",
     "input": {
       "analyzeFiles": "Analisar o(s) arquivo(s) anexado(s)",
@@ -1888,7 +1887,6 @@
     "saveConversationToRate": "Salve a conversa primeiro para avaliar",
     "share": "Compartilhar",
     "shareConversationTitle": "Compartilhar conversa",
-    "shareDescription": "Compartilhe esta conversa com outros usuários ou gere um link público.",
     "shareDialog": {
       "copyLink": "Copiar link de compartilhamento",
       "edit": "Editar",
@@ -2402,7 +2400,6 @@
       "steersWaiting": "Enviado para a tarefa - ela lê na próxima etapa"
     },
     "restricted": "Restrito",
-    "restrictedHint": "Somente as pessoas acima podem abri-lo.",
     "anyoneWithLink": "Qualquer pessoa com o link pode visualizar",
     "days": {
       "today": "Hoje",
