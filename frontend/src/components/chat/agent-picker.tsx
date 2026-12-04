@@ -293,19 +293,12 @@ function AgentOption({
           colorSlot={agent.avatar_color}
           size="sm"
         />
-        <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-1.5">
-            <span className="truncate text-[13px] font-medium">{agent.name}</span>
-            {isDefault && (
-              <span className="text-muted-foreground shrink-0 text-xs">{t("default")}</span>
-            )}
-          </span>
-          {/* One line, truncated. Wrapped to two, a description made every row a
-              different height and the list stopped scanning as a list. */}
-          {agent.description && (
-            <span className="text-muted-foreground block truncate text-xs">
-              {agent.description}
-            </span>
+        {/* Names only: in a popover this narrow a description was cut mid-word,
+            and the face and name already say who answers. */}
+        <span className="flex min-w-0 flex-1 items-center gap-1.5">
+          <span className="truncate text-[13px] font-medium">{agent.name}</span>
+          {isDefault && (
+            <span className="text-muted-foreground shrink-0 text-xs">{t("default")}</span>
           )}
         </span>
         {selected && <Check className="text-foreground h-3.5 w-3.5 shrink-0" aria-hidden />}
@@ -364,14 +357,7 @@ function WorkflowOption({
       )}
     >
       <WorkflowMark />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-[13px] font-medium">{workflow.name}</span>
-        {workflow.description && (
-          <span className="text-muted-foreground block truncate text-[11px]">
-            {workflow.description}
-          </span>
-        )}
-      </span>
+      <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{workflow.name}</span>
       {selected && <Check className="text-foreground h-3.5 w-3.5 shrink-0" aria-hidden />}
     </button>
   );

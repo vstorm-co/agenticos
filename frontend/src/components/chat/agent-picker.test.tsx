@@ -124,6 +124,12 @@ describe("the chat's agent picker", () => {
     expect(options[1]).toHaveAccessibleName(/Sales/);
   });
 
+  it("lists agents by face and name, without a description cut mid-word", async () => {
+    await open();
+
+    expect(screen.queryByText("Answers customer questions.")).not.toBeInTheDocument();
+  });
+
   it("resolves an empty selection to the first published agent", async () => {
     // The store starts at null (or points at an agent that was unpublished);
     // the composer must never send into a void, so the picker claims the
@@ -309,7 +315,8 @@ describe("workflows in the chat's picker", () => {
     await open();
     const group = screen.getByRole("radiogroup", { name: "Workflows" });
     expect(group.textContent).toContain("Lead triage");
-    expect(group.textContent).toContain("Scores new leads.");
+    // Names only: a description was cut mid-word in a popover this narrow.
+    expect(group.textContent).not.toContain("Scores new leads.");
     expect(group.textContent).not.toContain("Drafted");
     expect(group.textContent).not.toContain("Retired");
     expect(group.textContent).not.toContain("Inbound");
