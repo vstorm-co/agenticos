@@ -179,9 +179,11 @@ class TaskService:
         if board is not None:
             return board
         scope_name = await self._scope_name(ctx, data.scope, scope_id)
-        table_name = f"Tasks · {(scope_name or data.scope)[:32]} · {scope_id.hex[:12]}"
-        if data.scope == "private":
-            table_name = await self._private_board_name(ctx, scope_name)
+        # "Q3 launch Tasks", not "Tasks · Q3 launch · 9c408d92a1cb": the board is
+        # read by people, and a name already taken gets a number instead of an id.
+        table_name = await self._board_name(
+            ctx, scope_name, "My" if data.scope == "private" else data.scope.capitalize()
+        )
         table = await self.tables.create_table(
             ctx,
             TableCreate(
@@ -339,10 +341,10 @@ class TaskService:
             }
         )
 
-    async def _private_board_name(self, ctx: AuthContext, scope_name: str | None) -> str:
-        person = (scope_name or "").strip() or "My"
+    async def _board_name(self, ctx: AuthContext, scope_name: str | None, fallback: str) -> str:
+        subject = (scope_name or "").strip() or fallback
         ending = " Tasks"
-        name = f"{person[: MAX_LABEL - len(ending)].rstrip()}{ending}"
+        name = f"{subject[: MAX_LABEL - len(ending)].rstrip()}{ending}"
         # Serialize suffix selection with ordinary table creates and renames.
         await hold_subject(self.db, LockScope.VIRTUAL_TABLE_NAMES_PER_ORG, ctx.organization_id)
         suffix = 2
@@ -350,7 +352,7 @@ class TaskService:
             self.db, name, organization_id=ctx.organization_id
         ):
             ending = f" Tasks ({suffix})"
-            name = f"{person[: MAX_LABEL - len(ending)].rstrip()}{ending}"
+            name = f"{subject[: MAX_LABEL - len(ending)].rstrip()}{ending}"
             suffix += 1
         return name
 

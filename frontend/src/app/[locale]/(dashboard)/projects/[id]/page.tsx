@@ -4,11 +4,10 @@ import { ProjectAvatar } from "@/components/projects/project-avatar";
 
 import { use, useId } from "react";
 import Link from "next/link";
-import { Plus, AppWindow, FileText, Layers } from "lucide-react";
+import { Plus, AppWindow, FileText, Layers, ListTodo } from "lucide-react";
 import { DocumentIcon as Files, ChatIcon as MessageSquare } from "@/components/icons/product-icons";
 import { useTranslations } from "next-intl";
 
-import { TaskBoardButton } from "@/components/tasks/task-board-button";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { ProjectTrackingControl } from "@/components/projects/project-tracking-control";
 import { ProjectResources } from "@/components/projects/project-resources";
@@ -17,6 +16,7 @@ import { ProjectChats } from "@/components/projects/project-chats";
 import { FileExplorer } from "@/components/sandboxes/workspace-explorer";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ProjectFiles } from "@/components/projects/project-files";
+import { ProjectTasks } from "@/components/projects/project-tasks";
 import { ProjectSettings } from "@/components/projects/project-settings";
 import { ShareResourceButton } from "@/components/sharing/share-resource-button";
 import { AudienceChip } from "@/components/sharing/audience-chip";
@@ -29,11 +29,11 @@ import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
 import { ApiError, getErrorMessage } from "@/lib/api-error";
 import { ROUTES } from "@/lib/constants";
 
-const TABS = ["chats", "resources", "files", "apps", "instructions"] as const;
+const TABS = ["chats", "tasks", "resources", "files", "apps", "instructions"] as const;
 type Tab = (typeof TABS)[number];
 
 /**
- * One project: its chats, the files every agent in it shares, and the
+ * One project: its chats, its tasks, the files every agent in it shares, and the
  * instructions they all read. The tab is in the address, so "look at the files
  * in Launch" is a link.
  */
@@ -43,6 +43,7 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
   const t = useTranslations("projects");
   const tErrors = useTranslations("errors");
   const tNav = useTranslations("nav");
+  const tTasks = useTranslations("durableTasks");
   const { project, isLoading, error } = useProject(id);
   const chatCount = useProjectChatCount(id) ?? project?.chat_count;
   const [tabParam, setTabParam] = useUrlState("tab");
@@ -107,10 +108,7 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
             <>
               {project.can_use &&
                 !["queued", "running"].includes(project.workspace_move?.status ?? "") && (
-                  <ProjectTrackingControl
-                    project={project}
-                    primaryAction={<TaskBoardButton scope="project" scopeId={project.id} />}
-                  />
+                  <ProjectTrackingControl project={project} />
                 )}
               {project.can_use &&
                 !["queued", "running"].includes(project.workspace_move?.status ?? "") && (
@@ -161,6 +159,10 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
               </>
             )}
           </TabsTrigger>
+          <TabsTrigger disabled={isLoading} value="tasks">
+            <ListTodo className="size-4 shrink-0" aria-hidden />
+            {tTasks("tasks")}
+          </TabsTrigger>
           <TabsTrigger disabled={isLoading} value="resources" data-tour="project-tab-resources">
             <Layers className="size-4 shrink-0" aria-hidden />
             {t("resources.title")}
@@ -178,6 +180,13 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
             {t("instructions")}
           </TabsTrigger>
         </TabsList>
+        <TabsContent value="tasks" className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          {project ? (
+            <ProjectTasks project={project} />
+          ) : (
+            <LoadingState variant="skeleton-list" rows={4} />
+          )}
+        </TabsContent>
         <TabsContent value="resources" className="flex min-h-0 flex-1 flex-col overflow-hidden">
           {project && <ProjectResources project={project} />}
         </TabsContent>

@@ -6497,11 +6497,11 @@
       },
       "project-tracking": {
         "title": "Giữ dự án đúng tiến độ",
-        "body": "Xem xét một agent nguồn đã xuất bản và các tài khoản của nó, rồi xuất bản rõ ràng một trình theo dõi riêng tư với bảng tác vụ và một tác vụ định kỳ dự án thông thường."
+        "body": "Chọn Theo dõi dự án tự động. Xem xét một agent nguồn đã xuất bản và các tài khoản của nó trước khi xuất bản rõ ràng một trình theo dõi riêng tư cập nhật bảng công việc của dự án theo lịch."
       },
       "flow-project-tracker-create": {
         "title": "Thiết lập một trình theo dõi dự án?",
-        "body": "Xem xét một agent đã xuất bản có thể chỉnh sửa và các tài khoản của nó, sau đó xuất bản rõ ràng một trình theo dõi riêng tư kèm bảng công việc và các lần kiểm tra theo lịch."
+        "body": "Chọn Theo dõi dự án tự động. Xem xét một agent đã xuất bản có thể chỉnh sửa và các tài khoản của nó, sau đó xuất bản rõ ràng một trình theo dõi riêng tư kiểm tra bảng công việc của dự án này theo lịch."
       },
       "channels-phone": {
         "title": "Thiết lập định tuyến điện thoại",
@@ -15662,8 +15662,7 @@
       "retry": "Thử lại",
       "loadFailed": "Thử lại trình theo dõi dự án",
       "scopeHint": "Dự án tái sử dụng một bảng tác vụ. Quyền truy cập đi theo dự án; con người và agent là các bản ghi được liên kết, và trường bước tiếp theo điều khiển việc bàn giao.",
-      "openTracker": "Agent theo dõi",
-      "options": "Tùy chọn bảng tác vụ"
+      "openTracker": "Agent theo dõi"
     },
     "initialSetup": "Hướng dẫn và mặc định",
     "newChatIn": "Cuộc trò chuyện mới trong {name}",
@@ -18832,7 +18831,8 @@
       "user": "Bước tiếp theo: con người",
       "agent": "Bước tiếp theo: agent"
     },
-    "taskTable": "Bảng tác vụ"
+    "taskTable": "Bảng tác vụ",
+    "startBoard": "Tạo bảng công việc"
   },
   "setupHints": {
     "title": "Có thể thiết lập",

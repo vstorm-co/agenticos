@@ -6568,11 +6568,11 @@
       },
       "project-tracking": {
         "title": "Keep project on track",
-        "body": "Open Task table options beside Task table, then choose Automate task updates. Review a published source agent and its accounts before explicitly publishing a private tracker that updates the same task table on a schedule."
+        "body": "Choose Automate task updates. Review a published source agent and its accounts before explicitly publishing a private tracker that updates the project’s task table on a schedule."
       },
       "flow-project-tracker-create": {
         "title": "Set up a project tracker?",
-        "body": "Open Task table options, then choose Automate task updates. Review an editable published agent and its accounts, then explicitly publish a private tracker with scheduled checks of this project’s task table."
+        "body": "Choose Automate task updates. Review an editable published agent and its accounts, then explicitly publish a private tracker with scheduled checks of this project’s task table."
       },
       "channels-phone": {
         "title": "Set up telephone routing",
@@ -15679,7 +15679,6 @@
       "sharedWorkspace": "Shared project workspace"
     },
     "tracking": {
-      "options": "Task table options",
       "title": "Automate task updates",
       "description": "Create an agent and a scheduled routine that check progress using sources you approve and update this project’s shared task table. You can also edit the same table yourself.",
       "audience": "The routine acts as you and writes its reports in this project’s shared conversation. The source agent remains unchanged.",
@@ -18871,7 +18870,8 @@
       "user": "Next step: person",
       "agent": "Next step: agent"
     },
-    "taskTable": "Task table"
+    "taskTable": "Task table",
+    "startBoard": "Start a task table"
   },
   "setupHints": {
     "title": "Setup available",

@@ -8203,11 +8203,11 @@
       },
       "project-tracking": {
         "title": "Pilnuj projektu",
-        "body": "Otwórz Opcje tabeli zadań obok Tabela zadań i wybierz Automatyzuj aktualizację zadań. Przejrzyj opublikowanego agenta źródłowego i jego konta, zanim jawnie opublikujesz prywatnego opiekuna, który będzie cyklicznie aktualizował tę samą tabelę."
+        "body": "Wybierz Automatyzuj aktualizację zadań. Przejrzyj opublikowanego agenta źródłowego i jego konta, zanim jawnie opublikujesz prywatnego opiekuna, który będzie cyklicznie aktualizował tabelę zadań projektu."
       },
       "flow-project-tracker-create": {
         "title": "Skonfigurować opiekuna projektu?",
-        "body": "Otwórz Opcje tabeli zadań i wybierz Automatyzuj aktualizację zadań. Przejrzyj opublikowanego agenta, którego możesz edytować, oraz jego konta. Następnie jawnie opublikuj prywatnego opiekuna z cyklicznymi sprawdzeniami tabeli projektu."
+        "body": "Wybierz Automatyzuj aktualizację zadań. Przejrzyj opublikowanego agenta, którego możesz edytować, oraz jego konta. Następnie jawnie opublikuj prywatnego opiekuna z cyklicznymi sprawdzeniami tabeli zadań projektu."
       },
       "channels-phone": {
         "title": "Skonfiguruj telefonię",
@@ -12150,7 +12150,6 @@
       "sharedWorkspace": "Wspólne środowisko projektu"
     },
     "tracking": {
-      "options": "Opcje tabeli zadań",
       "title": "Automatyzuj aktualizację zadań",
       "description": "Utwórz agenta i zaplanowaną rutynę, które sprawdzają postęp na podstawie zatwierdzonych przez Ciebie źródeł i aktualizują wspólną tabelę zadań projektu. Tę samą tabelę możesz też edytować ręcznie.",
       "audience": "Rutyna działa w Twoim imieniu i zapisuje raporty we wspólnej rozmowie projektu. Agent źródłowy pozostaje bez zmian.",
@@ -18645,7 +18644,8 @@
       "user": "Następny krok: osoba",
       "agent": "Następny krok: agent"
     },
-    "taskTable": "Tabela zadań"
+    "taskTable": "Tabela zadań",
+    "startBoard": "Utwórz tabelę zadań"
   },
   "setupHints": {
     "title": "Konfiguracja do uzupełnienia",

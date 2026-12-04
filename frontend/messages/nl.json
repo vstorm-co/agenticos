@@ -6432,11 +6432,11 @@
       },
       "project-tracking": {
         "title": "Houd je project op koers",
-        "body": "Open Opties voor de takentabel naast Takentabel en kies Taken automatisch bijwerken. Bekijk een gepubliceerde bronagent en de accounts voordat je bewust een privétracker publiceert die dezelfde tabel volgens een schema bijwerkt."
+        "body": "Kies Taken automatisch bijwerken. Bekijk een gepubliceerde bronagent en de accounts voordat je bewust een privétracker publiceert die de takentabel van het project volgens een schema bijwerkt."
       },
       "flow-project-tracker-create": {
         "title": "Een projecttracker instellen?",
-        "body": "Open Opties voor de takentabel en kies Taken automatisch bijwerken. Bekijk een bewerkbare gepubliceerde agent en de accounts en publiceer dan bewust een privétracker met geplande controles van de projecttabel."
+        "body": "Kies Taken automatisch bijwerken. Bekijk een bewerkbare gepubliceerde agent en de accounts en publiceer dan bewust een privétracker met geplande controles van de takentabel van dit project."
       },
       "channels-phone": {
         "title": "Telefoonroutering instellen",
@@ -15563,7 +15563,6 @@
       "sharedWorkspace": "Gedeelde projectworkspace"
     },
     "tracking": {
-      "options": "Opties voor de takentabel",
       "title": "Taken automatisch bijwerken",
       "description": "Maak een agent en een geplande routine die de voortgang via goedgekeurde bronnen controleren en de gedeelde takentabel van dit project bijwerken. Je kunt dezelfde tabel ook zelf bewerken.",
       "audience": "De routine handelt namens jou en schrijft haar rapporten in het gedeelde gesprek van dit project. De bronagent blijft ongewijzigd.",
@@ -18755,7 +18754,8 @@
       "user": "Volgende stap: persoon",
       "agent": "Volgende stap: agent"
     },
-    "taskTable": "Takentabel"
+    "taskTable": "Takentabel",
+    "startBoard": "Takentabel aanmaken"
   },
   "setupHints": {
     "title": "Nog in te stellen",

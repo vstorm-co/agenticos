@@ -6268,11 +6268,11 @@
       },
       "project-tracking": {
         "title": "Garder le projet sur la bonne voie",
-        "body": "Ouvrez Options du tableau des tâches à côté de Table des tâches, puis choisissez Automatiser la mise à jour des tâches. Examinez un agent source publié et ses comptes avant de publier explicitement un suivi privé qui met à jour le même tableau selon un calendrier."
+        "body": "Choisissez Automatiser la mise à jour des tâches. Examinez un agent source publié et ses comptes avant de publier explicitement un suivi privé qui met à jour le tableau des tâches du projet selon un calendrier."
       },
       "flow-project-tracker-create": {
         "title": "Configurer un suivi de projet ?",
-        "body": "Ouvrez Options du tableau des tâches, puis choisissez Automatiser la mise à jour des tâches. Examinez un agent publié modifiable et ses comptes, puis publiez explicitement un suivi privé avec des vérifications planifiées du tableau du projet."
+        "body": "Choisissez Automatiser la mise à jour des tâches. Examinez un agent publié modifiable et ses comptes, puis publiez explicitement un suivi privé avec des vérifications planifiées du tableau des tâches de ce projet."
       },
       "channels-phone": {
         "title": "Configurer le routage téléphonique",
@@ -15209,7 +15209,6 @@
       "sharedWorkspace": "Workspace partagé du projet"
     },
     "tracking": {
-      "options": "Options du tableau des tâches",
       "title": "Automatiser la mise à jour des tâches",
       "description": "Créez un agent et une routine planifiée qui vérifient la progression à partir des sources approuvées et mettent à jour le tableau de tâches partagé du projet. Vous pouvez aussi modifier ce même tableau vous-même.",
       "audience": "La routine agit en votre nom et écrit ses rapports dans la conversation partagée de ce projet. L’agent source reste inchangé.",
@@ -18327,7 +18326,8 @@
       "user": "Prochaine étape : une personne",
       "agent": "Prochaine étape : un agent"
     },
-    "taskTable": "Table des tâches"
+    "taskTable": "Table des tâches",
+    "startBoard": "Créer un tableau de tâches"
   },
   "setupHints": {
     "title": "Configuration disponible",

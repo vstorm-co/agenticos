@@ -6432,11 +6432,11 @@
       },
       "project-tracking": {
         "title": "Mantenha o projeto em dia",
-        "body": "Abra Opções da tabela de tarefas junto de Tabela de tarefas e escolha Automatizar a atualização de tarefas. Reveja um agente de origem publicado e as suas contas antes de publicar explicitamente um acompanhador privado que atualiza a mesma tabela de forma programada."
+        "body": "Escolha Automatizar a atualização de tarefas. Reveja um agente de origem publicado e as suas contas antes de publicar explicitamente um acompanhador privado que atualiza a tabela de tarefas do projeto de forma programada."
       },
       "flow-project-tracker-create": {
         "title": "Configurar um acompanhador de projeto?",
-        "body": "Abra Opções da tabela de tarefas e escolha Automatizar a atualização de tarefas. Reveja um agente publicado editável e as suas contas e publique explicitamente um acompanhador privado com verificações programadas da tabela do projeto."
+        "body": "Escolha Automatizar a atualização de tarefas. Reveja um agente publicado editável e as suas contas e publique explicitamente um acompanhador privado com verificações programadas da tabela de tarefas deste projeto."
       },
       "channels-phone": {
         "title": "Configure o roteamento de telefone",
@@ -15563,7 +15563,6 @@
       "sharedWorkspace": "Workspace compartilhado do projeto"
     },
     "tracking": {
-      "options": "Opções da tabela de tarefas",
       "title": "Automatizar a atualização de tarefas",
       "description": "Crie um agente e uma rotina agendada que verificam o progresso nas fontes aprovadas e atualizam a tabela de tarefas partilhada deste projeto. Também pode editar a mesma tabela manualmente.",
       "audience": "A rotina age em seu nome e grava seus relatórios na conversa compartilhada deste projeto. O agente de origem permanece inalterado.",
@@ -18755,7 +18754,8 @@
       "user": "Próximo passo: pessoa",
       "agent": "Próximo passo: agente"
     },
-    "taskTable": "Tabela de tarefas"
+    "taskTable": "Tabela de tarefas",
+    "startBoard": "Criar uma tabela de tarefas"
   },
   "setupHints": {
     "title": "Configuração disponível",

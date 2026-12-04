@@ -9420,11 +9420,11 @@
       },
       "project-tracking": {
         "title": "Projeyi takip edin",
-        "body": "Görev tablosu yanındaki Görev tablosu seçenekleri menüsünü açın ve Görev güncellemelerini otomatikleştir seçeneğini seçin. Aynı tabloyu zamanlanmış olarak güncelleyen özel takip ajanını açıkça yayımlamadan önce yayımlanmış kaynak ajanı ve hesaplarını inceleyin."
+        "body": "Görev güncellemelerini otomatikleştir seçeneğini seçin. Projenin görev tablosunu zamanlanmış olarak güncelleyen özel takip ajanını açıkça yayımlamadan önce yayımlanmış kaynak ajanı ve hesaplarını inceleyin."
       },
       "flow-project-tracker-create": {
         "title": "Proje takibini yapılandırın",
-        "body": "Görev tablosu seçenekleri menüsünü açın ve Görev güncellemelerini otomatikleştir seçeneğini seçin. Düzenleyebildiğiniz yayımlanmış ajanı ve hesaplarını inceleyin, ardından proje tablosunu zamanlanmış olarak denetleyen özel takip ajanını açıkça yayımlayın."
+        "body": "Görev güncellemelerini otomatikleştir seçeneğini seçin. Düzenleyebildiğiniz yayımlanmış ajanı ve hesaplarını inceleyin, ardından bu projenin görev tablosunu zamanlanmış olarak denetleyen özel takip ajanını açıkça yayımlayın."
       },
       "skill-improvement-mode": {
         "title": "Adım adım veya arama",
@@ -13235,7 +13235,6 @@
     },
     "tracking": {
       "description": "Onayladığınız kaynaklardan ilerlemeyi kontrol edip bu projenin paylaşılan görev tablosunu güncelleyen bir agent ve zamanlanmış rutin oluşturun. Aynı tabloyu kendiniz de düzenleyebilirsiniz.",
-      "options": "Görev tablosu seçenekleri",
       "title": "Görev güncellemelerini otomatikleştir",
       "openTracker": "Takip agentı"
     },
@@ -14476,7 +14475,8 @@
       "user": "Sonraki adım: kişi",
       "agent": "Sonraki adım: ajan"
     },
-    "taskTable": "Görev tablosu"
+    "taskTable": "Görev tablosu",
+    "startBoard": "Görev tablosu oluştur"
   },
   "setupHints": {
     "title": "Yapılandırma mevcut",
