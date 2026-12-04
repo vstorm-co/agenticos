@@ -125,6 +125,7 @@ async def test_a_stream_cancelled_after_its_first_chunk_books_one_entry() -> Non
     assert len(guard.ledger.entries) == 1
 
 
+@pytest.mark.security
 async def test_a_stream_that_fails_after_opening_remains_marked_as_sent() -> None:
     guard = BudgetGuard(ledger=SpendLedger())
 
