@@ -104,7 +104,7 @@ it("keeps requirements and validation visible when optional help is provided", (
 
 it("keeps a label beside its own field on touch, leaving the touch minimum to the control", () => {
   render(
-    <FormField label="Email" help="Where sign-in links go.">
+    <FormField htmlFor="email" label="Email" help="Where sign-in links go.">
       <Input />
     </FormField>,
   );
