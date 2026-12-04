@@ -1837,8 +1837,7 @@ can describe the room, list its members and read its history.
 **Posting from a routine.** With the [From any run](#connected-messaging-actions)
 actions granted, any run of the agent, a routine's included, can find the group
 rooms the bot has joined, read them and post into them. Direct chats (two
-members) and encrypted rooms are not listed, and a post to an encrypted room is
-refused.
+members) and encrypted rooms are unavailable to these actions.
 
 **Who is speaking** is the Matrix user ID (`@ada:example.org`) together with the
 configured homeserver client URL. `/link` confirms that pair; another homeserver

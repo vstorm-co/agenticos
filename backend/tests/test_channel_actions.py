@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.capabilities.channel_actions._contract import CROSS_CHANNEL_PLATFORMS, TOOLS
 from app.agents.capabilities.channel_actions._toolset import build_channel_actions
 from app.agents.capabilities.channel_tools._directory import (
+    ChannelDestination,
     ChannelListPage,
     ChannelPost,
     ChannelSummary,
@@ -33,6 +34,7 @@ from app.services.channel_actions import (
     granted_connections,
     with_actions,
 )
+from app.services.channels.matrix_protocol import room_key
 
 pytestmark = pytest.mark.anyio
 
@@ -682,6 +684,34 @@ async def test_a_matrix_binding_grants_every_action_on_its_native_ids(matrix):
     )
     assert receipt["applied"] == ["heart"]
     assert adapter.require_joined_channel.await_count == 3
+
+
+async def test_matrix_checks_every_emoji_before_starting_the_batch(matrix) -> None:
+    _, ctx, agent_id, bot, adapter = matrix
+    with pytest.raises(BadRequestError, match="standard emoji"):
+        await ChannelActionService(ctx, agent_id).react(
+            bot.id, MATRIX_ROOM, "$message", ["heart", "wave"], reaction_only=False
+        )
+    adapter.react_to_message.assert_not_awaited()
+
+
+async def test_matrix_can_react_to_the_verified_current_private_message(matrix) -> None:
+    _, ctx, agent_id, bot, adapter = matrix
+    channel = room_key(
+        "!dm:example.org",
+        server_url="https://matrix.example.org",
+        private_recipient="@ada:example.org",
+    )
+    destination = ChannelDestination(
+        bot_id=bot.id, platform_chat_id=channel, message_id="$message", private_chat=True
+    )
+    receipt = json.loads(
+        await ChannelActionService(ctx, agent_id, destination=destination).react(
+            bot.id, channel, "$message", ["heart"], reaction_only=False
+        )
+    )
+    assert receipt["applied"] == ["heart"]
+    adapter.require_joined_channel.assert_not_awaited()
 
 
 @pytest.mark.security

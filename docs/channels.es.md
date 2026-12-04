@@ -1,5 +1,5 @@
 ---
-source_sha: "0736d366c6ac"
+source_sha: "25d13450c6b0"
 ---
 
 # Poner un agent donde la gente ya está { #putting-an-agent-where-people-already-are }
@@ -1932,8 +1932,7 @@ sus miembros y leer su historial.
 [Desde cualquier ejecución](#connected-messaging-actions) concedidas, cualquier
 ejecución del agente, también la de una rutina, puede encontrar las salas de
 grupo a las que se unió el bot, leerlas y publicar en ellas. Los chats directos
-(dos miembros) y las salas cifradas no se listan, y una publicación en una sala
-cifrada se rechaza.
+(dos miembros) y las salas cifradas quedan fuera de estas acciones.
 
 **Quién habla** lo determinan conjuntamente el ID de Matrix (`@ada:example.org`)
 y la URL de cliente del homeserver configurado. `/link` confirma esa pareja;

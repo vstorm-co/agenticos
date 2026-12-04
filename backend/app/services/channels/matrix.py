@@ -927,7 +927,8 @@ class MatrixAdapter(ChannelAdapter):
             event for event in body.get("chunk") or [] if isinstance(event, dict)
         ]
         token = body.get(following)
-        cursor = token if isinstance(token, str) and token and events else None
+        # A filtered page can be empty before the timeline ends.
+        cursor = token if isinstance(token, str) and token and token != filters.cursor else None
         if thread_id and cursor is None:
             root = await self._call(
                 "GET", f"{base_url}{CLIENT_API}/rooms/{room}/event/{_segment(thread_id)}", bot_token
@@ -1033,13 +1034,16 @@ class MatrixAdapter(ChannelAdapter):
     async def require_joined_channel(
         self, bot_token: str, channel_id: str, *, api_base_url: str | None
     ) -> None:
-        """The bot is in the room now and the room takes plain text."""
+        """The bot is in a group room that takes plain text."""
         base_url = self._directory_base(api_base_url)
-        self._audience(base_url, channel_id)
+        recipient = self._audience(base_url, channel_id)
         room_id = self._room(channel_id)
         own = await self._account(base_url, bot_token)
-        if own.user_id not in await self._joined(base_url, bot_token, room_id):
+        joined = await self._joined(base_url, bot_token, room_id)
+        if own.user_id not in joined:
             raise ChannelDirectoryUnsupported("This bot is not in that Matrix room")
+        if recipient is not None or len(joined) == 2:
+            raise ChannelDirectoryUnsupported("Choose a Matrix group room")
         if await self._encrypted(base_url, bot_token, room_id):
             raise ChannelDirectoryUnsupported(_ENCRYPTED_DECLINED)
 

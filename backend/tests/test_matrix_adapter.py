@@ -1773,6 +1773,20 @@ class TestCrossChannelActions:
                 "tok", room_key(ROOM, server_url="https://elsewhere.example"), api_base_url=BASE
             )
 
+    async def test_a_direct_room_is_not_a_cross_channel_destination(
+        self, adapter: MatrixAdapter, server: _Homeserver
+    ) -> None:
+        server.answer("GET", f"{API}/account/whoami", httpx.Response(200, json={"user_id": OWN}))
+        server.answer(
+            "GET",
+            _room_path(DM, "joined_members"),
+            httpx.Response(200, json={"joined": {OWN: {}, USER: {}}}),
+        )
+        with pytest.raises(ChannelDirectoryUnsupported, match="group room"):
+            await adapter.require_joined_channel(
+                "tok", room_key(DM, server_url=BASE), api_base_url=BASE
+            )
+
     @pytest.mark.parametrize(
         "status,event,accepted",
         [
@@ -1856,7 +1870,7 @@ class TestCrossChannelActions:
         assert [p.post_id for p in filtered.posts] == ["$b"]
         assert "from" not in server.params[_room_path(ROOM, "messages")]
 
-    async def test_a_room_page_stops_at_the_start_or_before_the_window(
+    async def test_a_room_page_keeps_an_advancing_cursor_or_stops_outside_the_window(
         self, adapter: MatrixAdapter, server: _Homeserver
     ) -> None:
         event = {**_event("old"), "origin_server_ts": 1_000}
@@ -1873,7 +1887,16 @@ class TestCrossChannelActions:
             thread_id=None,
             filters=HistoryQuery(),
         )
-        assert (empty.posts, empty.scanned, empty.cursor) == ((), 0, None)
+        assert (empty.posts, empty.scanned, empty.cursor) == ((), 0, "t9")
+        repeated = await adapter.channel_history_page(
+            "tok",
+            room_key(ROOM),
+            api_base_url=BASE,
+            limit=5,
+            thread_id=None,
+            filters=HistoryQuery(cursor="t9"),
+        )
+        assert (repeated.posts, repeated.scanned, repeated.cursor) == ((), 0, None)
         server.answer(
             "GET",
             _room_path(ROOM, "messages"),
