@@ -3571,7 +3571,7 @@
       "openTheTraceInLogfire": "Otwórz trace w Logfire",
       "othersRanAgents": "{count, plural, one {Jeszcze 1 osoba uruchomiła co najmniej jednego agenta} few {Jeszcze # osoby uruchomiły co najmniej jednego agenta} many {Jeszcze # osób uruchomiło co najmniej jednego agenta} other {Jeszcze # osoby uruchomiło co najmniej jednego agenta}}",
       "overRunsInWindow": "Z {count, plural, =0 {zera runów} one {1 runu} few {# runów} many {# runów} other {# runu}} w tym oknie.",
-      "perPersonDisclosure": "Widzi to każdy z runs:view - builderzy i operatorzy, a także właściciele i admini.",
+      "perPersonDisclosure": "Tę listę widzą też builderzy i operatorzy, nie tylko właściciele i admini.",
       "perRun": "Koszt na run",
       "perVersionCompleted": "ukończone",
       "perVersionCostPerRun": "na run",
@@ -5707,8 +5707,7 @@
           "title": "Nikt nic nie uruchomił",
           "description": "Pierwszy run pierwszej osoby wpisze tu nazwisko."
         },
-        "description": "Osoby korzystające najczęściej, według runów, z kosztem obok.",
-        "disclosure": "Widzi to każdy z runs:view - builderzy i operatorzy tak samo jak właściciele i admini."
+        "description": "Osoby korzystające najczęściej, według runów, z kosztem obok. Tę listę widzą też builderzy i operatorzy, nie tylko właściciele i admini."
       },
       "version-compare": {
         "title": "Wersja do wersji",

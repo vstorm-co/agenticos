@@ -419,7 +419,7 @@ describe("the steward's dashboard", () => {
     expect((await screen.findAllByText("Support triage")).length).toBeGreaterThan(0);
   });
 
-  it("names the people who used it, and says how far the list reaches", async () => {
+  it("names the people who used it", async () => {
     render(<DashboardPage />, { wrapper });
     await waitFor(() =>
       expect(document.querySelector('[role="status"][aria-busy="true"]')).toBeNull(),
@@ -432,8 +432,6 @@ describe("the steward's dashboard", () => {
     // (#931). The whole product identifies a person this way; this card used to
     // print a name and nothing else, which cannot tell two Bobs apart.
     expect(screen.getByText("j.wisniewski@example.com")).toBeInTheDocument();
-    // The one card that answers with names carries its own audience note.
-    expect(screen.getByText("dashboard.widgets.top-people.disclosure")).toBeInTheDocument();
 
     const [, options] = callsTo("/stats/usage").find(
       ([, opts]) => (opts as { params: Record<string, string> }).params.group_by === "user",

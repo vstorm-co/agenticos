@@ -4853,7 +4853,7 @@
       "openTheTraceInLogfire": "Logfire içindeki trace kaydını aç",
       "othersRanAgents": "{count, plural, =1 {En az bir agent çalıştıran 1 kişi daha} other {En az bir agent çalıştıran # kişi daha}}",
       "overRunsInWindow": "Bu aralıkta {count, plural, =0 {hiç run yok} =1 {1 run} other {# run}}.",
-      "perPersonDisclosure": "Bunu runs:view iznine sahip herkes (builderlar ve operatörler dahil) görebilir; yalnızca sahipler ve yöneticiler değil.",
+      "perPersonDisclosure": "Bu listeyi yalnızca sahipler ve yöneticiler değil, builderlar ve operatörler de görür.",
       "perRun": "Run başına maliyet",
       "perVersionCompleted": "tamamlandı",
       "perVersionCostPerRun": "run başına",
@@ -8094,8 +8094,7 @@
         },
         "others": "{count, plural, =1 {En az bir agent çalıştıran 1 kişi daha} other {En az bir agent çalıştıran # kişi daha}}",
         "title": "Kimler kullanıyor",
-        "description": "En fazla run çalıştıran kişiler ve maliyetleri.",
-        "disclosure": "Bunu runs:view iznine sahip herkes (builderlar ve operatörler dahil) görebilir; yalnızca sahipler ve yöneticiler değil."
+        "description": "En fazla run çalıştıran kişiler ve maliyetleri. Bu listeyi yalnızca sahipler ve yöneticiler değil, builderlar ve operatörler de görür."
       },
       "version-compare": {
         "empty": {

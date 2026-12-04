@@ -3503,8 +3503,7 @@
         },
         "others": "{count, plural, =1 {1 người nữa đã chạy ít nhất một agent} other {# người nữa đã chạy ít nhất một agent}}",
         "title": "Ai đang dùng",
-        "description": "Những người dùng nhiều nhất, theo số run, kèm chi phí.",
-        "disclosure": "Mọi người có runs:view đều thấy mục này - người xây dựng và người vận hành cũng như chủ sở hữu và quản trị viên."
+        "description": "Những người dùng nhiều nhất, theo số run, kèm chi phí. Người xây dựng và người vận hành cũng thấy danh sách này, không chỉ chủ sở hữu và quản trị viên."
       },
       "version-compare": {
         "empty": {
@@ -8484,7 +8483,7 @@
       "openTheTraceInLogfire": "Mở trace trong Logfire",
       "othersRanAgents": "{count, plural, =1 {1 người nữa đã chạy ít nhất một agent} other {# người nữa đã chạy ít nhất một agent}}",
       "overRunsInWindow": "Trên {count, plural, =0 {0 run} =1 {1 run} other {# run}} trong khoảng này.",
-      "perPersonDisclosure": "Mọi người có runs:view đều thấy mục này - người xây dựng và người vận hành cũng như chủ sở hữu và quản trị viên.",
+      "perPersonDisclosure": "Người xây dựng và người vận hành cũng thấy danh sách này, không chỉ chủ sở hữu và quản trị viên.",
       "perRun": "Chi phí mỗi run",
       "perVersionCompleted": "đã hoàn tất",
       "perVersionCostPerRun": "mỗi run",

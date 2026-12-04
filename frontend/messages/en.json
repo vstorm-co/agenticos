@@ -3542,8 +3542,7 @@
         },
         "others": "{count, plural, =1 {1 more person ran at least one agent} other {# more people ran at least one agent}}",
         "title": "Who is using it",
-        "description": "The people using it most, by runs, with cost alongside.",
-        "disclosure": "Everyone holding runs:view sees this - builders and operators as well as owners and admins."
+        "description": "The people using it most, by runs, with cost alongside. Builders and operators see this list too, not only owners and admins."
       },
       "version-compare": {
         "empty": {
@@ -8526,7 +8525,7 @@
       "openTheTraceInLogfire": "Open the trace in Logfire",
       "othersRanAgents": "{count, plural, =1 {1 more person ran at least one agent} other {# more people ran at least one agent}}",
       "overRunsInWindow": "Over {count, plural, =0 {no runs} =1 {1 run} other {# runs}} in this window.",
-      "perPersonDisclosure": "Everyone holding runs:view sees this - builders and operators as well as owners and admins.",
+      "perPersonDisclosure": "Builders and operators see this list too, not only owners and admins.",
       "perRun": "Cost per run",
       "perVersionCompleted": "completed",
       "perVersionCostPerRun": "per run",

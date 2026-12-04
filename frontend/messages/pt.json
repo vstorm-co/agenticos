@@ -3542,8 +3542,7 @@
         },
         "others": "{count, plural, =1 {1 pessoa a mais executou pelo menos um agente} other {# pessoas a mais executaram pelo menos um agente}}",
         "title": "Quem está usando",
-        "description": "As pessoas que mais usam, por execuções, com o custo ao lado.",
-        "disclosure": "Todos com a permissão runs:view veem isto: criadores e operadores, além de proprietários e administradores."
+        "description": "As pessoas que mais usam, por execuções, com o custo ao lado. Criadores e operadores também veem esta lista, não só proprietários e administradores."
       },
       "version-compare": {
         "empty": {
@@ -8410,7 +8409,7 @@
       "openTheTraceInLogfire": "Abrir o trace no Logfire",
       "othersRanAgents": "{count, plural, =1 {Mais 1 pessoa executou pelo menos um agente} other {Mais # pessoas executaram pelo menos um agente}}",
       "overRunsInWindow": "Mais de {count, plural, =0 {nenhuma execução} =1 {1 execução} other {# execuções}} neste período.",
-      "perPersonDisclosure": "Todos com a permissão runs:view veem isto - construtores e operadores, assim como proprietários e administradores.",
+      "perPersonDisclosure": "Criadores e operadores também veem esta lista, não só proprietários e administradores.",
       "perRun": "Custo por execução",
       "perVersionCompleted": "concluídas",
       "perVersionCostPerRun": "por execução",

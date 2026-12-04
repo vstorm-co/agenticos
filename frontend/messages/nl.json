@@ -3542,8 +3542,7 @@
         },
         "others": "{count, plural, =1 {Nog 1 persoon voerde minstens één agent uit} other {Nog # personen voerden minstens één agent uit}}",
         "title": "Wie het gebruikt",
-        "description": "De personen die het het meest gebruiken, naar aantal runs, met de kosten erbij.",
-        "disclosure": "Iedereen met runs:view ziet dit - builders en operators, en ook eigenaren en beheerders."
+        "description": "De personen die het het meest gebruiken, naar aantal runs, met de kosten erbij. Ook builders en operators zien deze lijst, niet alleen eigenaren en beheerders."
       },
       "version-compare": {
         "empty": {
@@ -8410,7 +8409,7 @@
       "openTheTraceInLogfire": "De trace openen in Logfire",
       "othersRanAgents": "{count, plural, =1 {Nog 1 persoon voerde minstens één agent uit} other {Nog # personen voerden minstens één agent uit}}",
       "overRunsInWindow": "Op basis van {count, plural, =0 {geen runs} =1 {1 run} other {# runs}} in deze periode.",
-      "perPersonDisclosure": "Iedereen met runs:view ziet dit - builders en operators, en ook eigenaren en beheerders.",
+      "perPersonDisclosure": "Ook builders en operators zien deze lijst, niet alleen eigenaren en beheerders.",
       "perRun": "Kosten per run",
       "perVersionCompleted": "voltooid",
       "perVersionCostPerRun": "per run",
