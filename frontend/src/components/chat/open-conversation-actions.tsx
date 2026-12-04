@@ -1,10 +1,9 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
   Archive,
   ArchiveRestore,
-  ChevronRight,
   Pencil,
   Share2,
   Star,
@@ -24,8 +23,6 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui";
-import { ActionSheetGroup } from "@/components/ui/action-sheet";
-import { MENU_BUTTON_HOVER, MENU_ROW } from "@/components/ui/control-styles";
 import { useConversations } from "@/hooks";
 import { BOARD_COLUMNS, useSetWorkStatus } from "@/hooks/use-conversation-board";
 import { cn } from "@/lib/utils";
@@ -99,10 +96,12 @@ export function useOpenConversationDialogs(conversation: Conversation | null): {
 }
 
 /**
- * What can be done to the open conversation, from the chat itself: the same
- * list, in the same order, as the menu on its row in the chat list - so the
- * two never teach different things. On a phone the rows are an action sheet's
- * groups, Delete in a group of its own.
+ * What can be done to the open conversation, from the chat itself, as tiles -
+ * an icon over its name, the way a phone's share sheet lays them out: Rename,
+ * Share, Status, Favourite, Archive and Delete, the row menu's actions in its
+ * order. At a desk they make one row when every name fits on one line, and
+ * two even rows of three when one does not; on a phone, two rows of large
+ * tiles.
  *
  * The reader's own conversations only; a shared one is left from the list.
  */
@@ -126,32 +125,58 @@ export function OpenConversationActions({
   const favourite = conversation.is_favourite === true;
   const setStatus = useSetWorkStatus();
   const status = conversation.work_status ?? null;
+  const grid = useRef<HTMLDivElement>(null);
+  const [wide, setWide] = useState(!phone);
+  // One row only while no name has to break; measured, because the names are
+  // translated and a fixed breakpoint would be right for one language.
+  useLayoutEffect(() => {
+    const element = grid.current;
+    if (phone || !element) return;
+    // Always measured as one row of unbroken names, whatever is drawn now.
+    const measure = () => {
+      const drawn = element.dataset.columns;
+      element.dataset.columns = "6";
+      element.dataset.measuring = "true";
+      const labels = element.querySelectorAll<HTMLElement>("[data-tile-label]");
+      const fits = Array.from(labels).every((label) => label.scrollWidth <= label.clientWidth);
+      if (drawn !== undefined) element.dataset.columns = drawn;
+      delete element.dataset.measuring;
+      setWide(fits);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [phone, status, conversation.is_archived, conversation.project_id]);
+
   const act = (run: () => void) => () => {
     onDone?.();
     run();
   };
-  const row = (icon: ReactNode, label: string, onClick: () => void, destructive = false) => (
-    <Row phone={phone} icon={icon} label={label} onClick={onClick} destructive={destructive} />
-  );
-  const glyph = (Glyph: LucideIcon, className?: string) => (
-    <Glyph aria-hidden className={cn(phone ? "size-5" : "size-4", "shrink-0", className)} />
-  );
+  const statusName = status ? t(`workStatus.${status}`) : t("workStatus.label");
 
-  const actions = (
-    <>
-      {row(glyph(Pencil, "text-muted-foreground"), t("rename"), act(onRename))}
+  return (
+    <div
+      ref={grid}
+      data-open-conversation-actions
+      data-columns={wide ? 6 : 3}
+      className={cn("chat-conversation-actions", phone && "chat-conversation-actions-sheet")}
+    >
+      <Tile icon={Pencil} label={t("rename")} onClick={act(onRename)} />
       {/* Not for a project's chat: who reads it is the project's to say. */}
-      {!conversation.project_id &&
-        row(glyph(Share2, "text-muted-foreground"), t("share"), act(onShare))}
+      {!conversation.project_id && <Tile icon={Share2} label={t("share")} onClick={act(onShare)} />}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button type="button" className={rowClass(phone)}>
-            <WorkStatusIcon status={status} className={phone ? "size-5" : undefined} />
-            <span className="min-w-0 flex-1">{t("workStatus.label")}</span>
-            <ChevronRight aria-hidden className="text-muted-foreground size-4 shrink-0" />
+          <button
+            type="button"
+            aria-label={status ? t("workStatus.mark", { status: statusName }) : statusName}
+            className="chat-conversation-action"
+          >
+            <WorkStatusIcon status={status} className="chat-conversation-action-icon" />
+            <span data-tile-label>{statusName}</span>
           </button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent side={phone ? "bottom" : "right"} align="start">
+        <DropdownMenuContent align="center">
           <DropdownMenuRadioGroup
             value={status ?? "none"}
             onValueChange={(next) => {
@@ -171,78 +196,60 @@ export function OpenConversationActions({
           </DropdownMenuRadioGroup>
         </DropdownMenuContent>
       </DropdownMenu>
-      {row(
-        glyph(Star, favourite ? "text-warning fill-current" : "text-muted-foreground"),
-        favourite ? t("unfavourite") : t("favourite"),
-        act(() => void setFavourite(conversation.id, !favourite)),
+      <Tile
+        icon={Star}
+        iconClassName={favourite ? "text-warning fill-current" : undefined}
+        label={t("favourite")}
+        pressed={favourite}
+        onClick={act(() => void setFavourite(conversation.id, !favourite))}
+      />
+      {conversation.is_archived ? (
+        <Tile
+          icon={ArchiveRestore}
+          label={t("restore")}
+          onClick={act(() => void unarchiveConversation(conversation.id))}
+        />
+      ) : (
+        <Tile
+          icon={Archive}
+          label={t("archive")}
+          onClick={act(() => void archiveConversation(conversation.id))}
+        />
       )}
-      {conversation.is_archived
-        ? row(
-            glyph(ArchiveRestore, "text-muted-foreground"),
-            t("restore"),
-            act(() => void unarchiveConversation(conversation.id)),
-          )
-        : row(
-            glyph(Archive, "text-muted-foreground"),
-            t("archive"),
-            act(() => void archiveConversation(conversation.id)),
-          )}
-    </>
-  );
-  const remove = row(
-    glyph(Trash2),
-    t("delete"),
-    act(() => void deleteConversation(conversation.id)),
-    true,
-  );
-
-  if (phone)
-    return (
-      <div data-open-conversation-actions className="flex flex-col gap-3">
-        <ActionSheetGroup>{actions}</ActionSheetGroup>
-        <ActionSheetGroup>{remove}</ActionSheetGroup>
-      </div>
-    );
-  return (
-    <div data-open-conversation-actions className="chat-conversation-actions">
-      {actions}
-      <div role="separator" className="chat-conversation-separator" />
-      {remove}
+      <Tile
+        icon={Trash2}
+        label={t("delete")}
+        destructive
+        onClick={act(() => void deleteConversation(conversation.id))}
+      />
     </div>
   );
 }
 
-function rowClass(phone: boolean): string {
-  return phone
-    ? "active:bg-foreground/[0.04] flex min-h-14 w-full items-center gap-3 px-4 text-left text-base outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-    : cn(
-        MENU_ROW,
-        MENU_BUTTON_HOVER,
-        "focus-visible:ring-ring data-[state=open]:bg-foreground/[0.09] w-full text-left focus-visible:ring-2 focus-visible:ring-inset",
-      );
-}
-
-function Row({
-  phone,
-  icon,
+function Tile({
+  icon: Icon,
+  iconClassName,
   label,
   onClick,
-  destructive,
+  pressed,
+  destructive = false,
 }: {
-  phone: boolean;
-  icon: ReactNode;
+  icon: LucideIcon;
+  iconClassName?: string;
   label: string;
   onClick: () => void;
-  destructive: boolean;
+  pressed?: boolean;
+  destructive?: boolean;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className={cn(rowClass(phone), destructive && "text-destructive-ink")}
+      aria-pressed={pressed}
+      className={cn("chat-conversation-action", destructive && "text-destructive-ink")}
     >
-      {icon}
-      <span className="min-w-0 flex-1">{label}</span>
+      <Icon aria-hidden className={cn("chat-conversation-action-icon", iconClassName)} />
+      <span data-tile-label>{label}</span>
     </button>
   );
 }
