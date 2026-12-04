@@ -14968,6 +14968,10 @@
         "title": "Groottelimiet",
         "description": "Grootte vanaf waar een resultaat wordt verkleind. Standaard in tekens; in geschatte tokens wanneer 'over tokens' is ingesteld, met dan standaard 15.000"
       },
+      "pack_threshold": {
+        "title": "Inpakken boven",
+        "description": "Voor 'pack': aantal tekens waarboven een resultaat uit een eerdere beurt wordt verstuurd als fragment met een handle waarmee het model het kan teruglezen, zodra de cache van de provider is verlopen. Onder de groottelimiet"
+      },
       "over_tokens": {
         "title": "Meten in tokens",
         "description": "De drempel meten in geschatte tokens in plaats van tekens"

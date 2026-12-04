@@ -14782,6 +14782,10 @@
         "title": "Größengrenze",
         "description": "Größe, ab der ein Ergebnis reduziert wird. Standardmäßig in Zeichen; in geschätzten Tokens, wenn „in Tokens messen“ gesetzt ist, dann standardmäßig 15.000"
       },
+      "pack_threshold": {
+        "title": "Packen ab",
+        "description": "Für „pack“: Zeichenzahl, ab der ein Ergebnis aus einer früheren Runde als Auszug mit einem Handle gesendet wird, über das das Modell es nachlesen kann, sobald der Cache des Anbieters abgelaufen ist. Unter der Größengrenze"
+      },
       "over_tokens": {
         "title": "In Tokens messen",
         "description": "Den Schwellenwert in geschätzten Tokens statt in Zeichen messen"

@@ -14968,6 +14968,10 @@
         "title": "Limite de tamanho",
         "description": "Tamanho a partir do qual um retorno é reduzido. Caracteres por padrão; tokens estimados quando 'mais de tokens' está ativado, caso em que o padrão é 15.000"
       },
+      "pack_threshold": {
+        "title": "Empacotar acima de",
+        "description": "Para 'pack': número de caracteres acima do qual um resultado de um turno anterior é enviado como um trecho, com um identificador que o modelo pode usar para lê-lo de volta, depois que o cache do provedor expirar. Abaixo do limite de tamanho"
+      },
       "over_tokens": {
         "title": "Medir em tokens",
         "description": "Medir o limite em tokens estimados, e não em caracteres"

@@ -1,5 +1,5 @@
 ---
-source_sha: "1dcd4bdc97f4"
+source_sha: "9d50bb8af0d4"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -3105,8 +3105,9 @@ reducción en sí es el `ToolOutputLimits` de
 
 | Configuración | Valor por defecto |  |
 | --- | --- | --- |
-| `action` | `spill` | `spill`, `truncate`, `summarize` |
+| `action` | `spill` | `spill`, `truncate`, `summarize`, `pack` |
 | `threshold` | 60000 | tamaño a partir del cual se reduce un retorno; 15000 cuando `over_tokens` está activado |
+| `pack_threshold` | 10000 | para `pack`: caracteres por encima de los cuales un resultado de un turno anterior se envía como extracto; por debajo del límite de tamaño |
 | `over_tokens` | `false` | mide el umbral en tokens estimados, no en caracteres |
 | `max_chars` | 20000 | caracteres que se conservan cuando se trunca un retorno, o cuando un volcado recae en un truncado; sin fijar, nunca más que el umbral |
 | `truncation_strategy` | `head_tail` | `head`, `tail`, `head_tail`: qué extremo o extremos conservar |
@@ -3156,6 +3157,45 @@ pasa por un `Agent` que el harness construye él mismo, fuera del guardián de b
 así que sus tokens se anotan en el libro del run por la misma vía de uso ambiental;
 consulta [cómo se cuenta el coste de un run](../governance.md). `spill` y `truncate`
 no llaman a ningún modelo y no cuestan nada.
+
+**`pack` envía los resultados grandes de turnos anteriores como extractos.** Una
+conversación guarda en su historial cada resultado de herramienta, así que cada
+petición de cada turno posterior vuelve a enviar uno grande. `pack` hace el volcado en
+`threshold` exactamente como `spill`, y además sustituye los resultados de más de
+`pack_threshold` de _turnos anteriores_ por un marcador: un handle, el tamaño y líneas
+completas de ambos extremos. El modelo lee el resto con `read_tool_result`, como lee un
+volcado. Solo cambia la copia que lleva cada petición; el historial del run, la
+transcripción y la conversación guardada conservan el resultado entero.
+
+Solo empaqueta cuando la caché del prompt del proveedor ha caducado. Sustituir un
+resultado mueve el prefijo en caché, así que la siguiente petición vuelve a escribir
+todo lo que va detrás. Con los precios de Anthropic, una lectura de caché cuesta 0,1
+y una escritura 1,25 veces el precio de entrada. Empaquetar un resultado de 2.500
+tokens (unos 10.000 caracteres) en un marcador de 350 tokens ahorra
+0,1 × 2.150 ≈ 215 precios de token en cada petición posterior.
+
+Mientras la caché está caliente, la petición que empaqueta el resultado también vuelve
+a escribir los tokens que van detrás en vez de leerlos, lo que cuesta unas 1,15 veces
+su número más. Con 10.000 tokens de historial detrás del resultado son unos 11.500,
+que solo se recuperan tras más de 50 peticiones posteriores. Cuando la caché ya ha
+caducado, esa petición escribe su prefijo de todos modos, así que empaquetar solo
+ahorra. Un umbral más alto no cambia esto; el momento sí.
+
+Así que un resultado se empaqueta solo cuando queda antes de la última pausa entre dos
+runs más larga que la retención de la caché: la que piden los ajustes del modelo, si
+no la que documenta el proveedor, y si no una hora. La falta de un id de run o de una
+marca de tiempo, como en un historial reconstruido desde la transcripción, cuenta como
+una pausa que la caché sobrevivió. Un run nunca empaqueta sus propios resultados, así
+que un delegado, que empieza con el historial vacío, no empaqueta nada; uno reanudado
+tras una aprobación más larga que la retención empaqueta lo anterior.
+
+Los resultados fallidos, los que llevan un fichero, los de forma tipada y los leídos
+con `read_tool_result` siempre van enteros. Un handle nombra el resultado, no un
+fichero: solo se resuelve en el run que lo empaquetó, y no se escribe nada en el
+backend del agente. El manifiesto del run registra en cada petición cuántos tokens
+quitó el empaquetado (`packed_tokens`), y
+[`agenticos cmd tool-output-report`](../commands.md) valora las dos reglas de
+empaquetado con runs reales antes de que lo actives.
 
 El harness compone reducciones a partir de una lista ordenada de _bandas_ de tamaño;
 aquí un autor elige una `action` en un `threshold`, porque el formulario del Builder

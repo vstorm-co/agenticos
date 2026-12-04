@@ -5705,6 +5705,10 @@
         "title": "Boyut sınırı",
         "description": "Üstüne çıkıldığında sonucun kısaltılacağı boyut. Varsayılan olarak karakter sayısıdır; 'token sınırı' açılırsa tahmini token sayısına göre ölçülür ve varsayılanı 15.000'dir"
       },
+      "pack_threshold": {
+        "title": "Şunun üzerinde paketle",
+        "description": "'pack' için: sağlayıcının önbelleğinin süresi dolduğunda, önceki bir turdan gelen sonucun, modelin geri okuyabileceği bir tanıtıcıyla birlikte alıntı olarak gönderileceği karakter sayısı. Boyut sınırından küçük olmalıdır"
+      },
       "over_tokens": {
         "title": "Token cinsinden ölç",
         "description": "Sınırı karakter yerine tahmini token sayısıyla ölç"

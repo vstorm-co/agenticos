@@ -1,5 +1,5 @@
 ---
-source_sha: "afcd6f47f8d5"
+source_sha: "416796ddf3b9"
 ---
 
 # Polecenia { #commands }
@@ -462,7 +462,14 @@ Wynik narzędzia zostaje w historii runu, więc każdy kolejny request do modelu
 
 Liczby są szacunkiem i raport to mówi. Tokeny to znaki podzielone przez cztery, a gdy jedno narzędzie działało w runie kilka razy, pozycje jego wyników są uśredniane. Run jest pominięty w szacunku, gdy nie ma manifestu, nie ma rozmowy, w której zapisałby wyniki narzędzi, albo czekał na zatwierdzenie lub odpowiedź na pytanie.
 
-Kolejny run w rozmowie może nieść wyniki wcześniejszych runów i raport pokazuje je osobno, jako górne oszacowanie. Delegat nigdy nie jest doliczany do rodzica, a praca platformy nie jest liczona agentowi, który ją uruchomił. Raport nie pokazuje, jak zastąpienie wyników zmieniłoby cache promptu, i oznacza agentów z dowolną compaction, bo ich liczba jest zawyżona.
+Kolejny run w rozmowie może nieść wyniki wcześniejszych runów i raport pokazuje je osobno, jako górne oszacowanie. Delegat nigdy nie jest doliczany do rodzica, a praca platformy nie jest liczona agentowi, który ją uruchomił. Oznacza agentów z dowolną compaction, bo ich liczba jest zawyżona.
+
+Raport wycenia też prognozę z uwzględnieniem cache promptu, na podstawie odczytów i zapisów cache zapisanych przy każdym requeście oraz cennika modelu, który odpowiedział. Porównuje dwie reguły, każdą przy 10 000 i przy 30 000 znaków:
+
+- `in_run` pakuje wynik w obrębie runu po dwóch pełnych wysyłkach. Request, który pakuje go jako pierwszy, zapisuje cache od nowa od miejsca wyniku.
+- `cold_turns` pakuje wyniki z wcześniejszych tur rozmowy, i tylko te sprzed przerwy między turami dłuższej niż godzina, czyli retencji cache, którą `pack` przyjmuje, gdy dostawca żadnej nie podaje. Runy nie zapisują dostawcy, więc dla takiego, który trzyma cache krócej, jak Anthropic przez pięć minut, więcej przerw byłoby zimnych i ta prognoza jest dolnym oszacowaniem. Zawyża ją tylko dla modelu, którego ustawienia proszą o retencję dłuższą niż godzina.
+
+Ujemna oszczędność oznacza, że pakowanie kosztowałoby więcej, niż oszczędza. Raport nie wycenia odpowiedzi modelu ani dodatkowych wywołań `read_tool_result`, które model może wykonać po spakowaniu.
 
 ### Uruchomienie wdrożenia { #getting-a-deployment-up }
 

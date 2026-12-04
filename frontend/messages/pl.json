@@ -11584,6 +11584,10 @@
         "title": "Limit rozmiaru",
         "description": "Rozmiar, od którego wynik jest skracany. Domyślnie w znakach; w szacowanych tokenach, gdy włączone jest „mierz w tokenach” - wtedy domyślnie 15 000"
       },
+      "pack_threshold": {
+        "title": "Pakuj powyżej",
+        "description": "Dla „pack”: liczba znaków, powyżej której wynik z wcześniejszej tury jest wysyłany jako fragment z uchwytem, przez który model może go odczytać, gdy cache dostawcy już wygasł. Mniej niż limit rozmiaru"
+      },
       "over_tokens": {
         "title": "Mierz w tokenach",
         "description": "Mierz próg w szacowanych tokenach zamiast w znakach"

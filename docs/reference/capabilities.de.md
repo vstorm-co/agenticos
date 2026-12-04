@@ -1,5 +1,5 @@
 ---
-source_sha: "1dcd4bdc97f4"
+source_sha: "9d50bb8af0d4"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -3251,8 +3251,9 @@ bestehen. Die Verkleinerung selbst ist `ToolOutputLimits` aus
 
 | Konfiguration | Standard |  |
 | --- | --- | --- |
-| `action` | `spill` | `spill`, `truncate`, `summarize` |
+| `action` | `spill` | `spill`, `truncate`, `summarize`, `pack` |
 | `threshold` | 60000 | Größe, ab der eine Rückgabe verkleinert wird; 15000, wenn `over_tokens` gesetzt ist |
+| `pack_threshold` | 10000 | für `pack`: Zeichenzahl, ab der ein Ergebnis aus einer früheren Runde als Auszug gesendet wird; unter der Größengrenze |
 | `over_tokens` | `false` | die Schwelle in geschätzten Tokens messen, nicht in Zeichen |
 | `max_chars` | 20000 | Zeichen, die beim Abschneiden einer Rückgabe erhalten bleiben, oder wenn ein Spill darauf zurückfällt; nicht gesetzt, nie mehr als der Schwellenwert |
 | `truncation_strategy` | `head_tail` | `head`, `tail`, `head_tail` — welches Ende bzw. welche Enden behalten werden |
@@ -3306,6 +3307,46 @@ des Budget-Guards, deshalb werden seine Tokens über denselben Pfad für
 Umgebungsverbrauch auf das Konto des Runs gebucht — siehe
 [wie die Kosten eines Runs gezählt werden](../governance.md). `spill` und
 `truncate` rufen kein Modell auf und kosten nichts.
+
+**`pack` sendet große Ergebnisse früherer Runden als Auszüge.** Eine Unterhaltung
+behält jedes Tool-Ergebnis im Verlauf, also sendet jeder Request jeder späteren Runde
+ein großes erneut. `pack` macht bei `threshold` genau wie `spill` einen Spill und
+ersetzt außerdem Ergebnisse über `pack_threshold` aus _früheren Runden_ durch einen
+Platzhalter: ein Handle, die Größe und ganze Zeilen von beiden Enden. Den Rest liest
+das Modell über `read_tool_result`, wie einen Spill. Nur die Kopie, die ein Request
+mitführt, ändert sich; der Verlauf des Runs, das Transkript und die gespeicherte
+Unterhaltung behalten das ganze Ergebnis.
+
+Es packt erst, wenn der Prompt-Cache des Anbieters abgelaufen ist. Ein ersetztes
+Ergebnis verschiebt das gecachte Präfix, also schreibt der nächste Request alles
+danach neu. Zu den Preisen von Anthropic kostet ein Cache-Lesevorgang das 0,1-Fache
+und ein Cache-Schreibvorgang das 1,25-Fache des Input-Preises. Ein Ergebnis von
+2.500 Tokens (etwa 10.000 Zeichen) in einen Platzhalter von 350 Tokens zu packen,
+spart 0,1 × 2.150 ≈ 215 Tokenpreise bei jedem späteren Request.
+
+Solange der Cache warm ist, schreibt der Request, der das Ergebnis packt, auch die
+Tokens dahinter neu, statt sie zu lesen, was etwa das 1,15-Fache ihrer Anzahl mehr
+kostet. Bei 10.000 Tokens Verlauf hinter dem Ergebnis sind das rund 11.500, die sich
+erst nach mehr als 50 späteren Requests auszahlen. Ist der Cache abgelaufen, schreibt
+dieser Request sein Präfix ohnehin, also spart das Packen nur. Ein höherer
+Schwellenwert ändert daran nichts; der Zeitpunkt schon.
+
+Ein Ergebnis wird also erst gepackt, wenn es vor der letzten Pause zwischen zwei Runs
+liegt, die länger als die Cache-Aufbewahrung war: die, die die Einstellungen des
+Modells verlangen, sonst die, die der Anbieter dokumentiert, sonst eine Stunde. Eine
+fehlende Run-ID oder ein fehlender Zeitstempel, wie in einem aus dem Transkript
+wiederhergestellten Verlauf, gilt als Pause, die der Cache überstanden hat. Ein Run
+packt nie seine eigenen Ergebnisse, also packt ein Delegat, der mit leerem Verlauf
+startet, nichts; einer, der nach einer Freigabe länger als die Aufbewahrung
+fortgesetzt wird, packt, was davor lag.
+
+Fehlgeschlagene Ergebnisse, solche mit einer Datei, mit typisierter Form oder die mit
+`read_tool_result` zurückgelesen wurden, gehen immer ganz hinaus. Ein Handle benennt
+das Ergebnis, keine Datei: Es gilt nur in dem Run, der es gepackt hat, und nichts wird
+in das Backend des Agents geschrieben. Das Manifest des Runs zeichnet pro Request auf,
+wie viele Tokens das Packen entfernt hat (`packed_tokens`), und
+[`agenticos cmd tool-output-report`](../commands.md) bepreist beide Packregeln an
+echten Runs, bevor Sie es einschalten.
 
 Der Harness setzt Verkleinerungen aus einer geordneten Liste von Größen-_Bändern_
 zusammen; hier wählt ein Autor eine `action` bei einer `threshold`, denn das

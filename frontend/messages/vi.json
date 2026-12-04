@@ -15045,6 +15045,10 @@
         "title": "Giới hạn kích thước",
         "description": "Kích thước từ mức này trở lên thì kết quả trả về bị rút gọn. Mặc định tính theo ký tự; tính theo token ước lượng khi bật 'over tokens', khi đó mặc định là 15.000"
       },
+      "pack_threshold": {
+        "title": "Đóng gói khi vượt quá",
+        "description": "Với 'pack': số ký tự mà khi vượt quá, kết quả từ lượt trước được gửi dưới dạng đoạn trích kèm một handle để model đọc lại, sau khi cache của provider đã hết hạn. Phải nhỏ hơn giới hạn kích thước"
+      },
       "over_tokens": {
         "title": "Đo bằng token",
         "description": "Đo ngưỡng bằng token ước lượng thay vì ký tự"

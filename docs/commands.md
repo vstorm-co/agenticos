@@ -448,7 +448,14 @@ A tool result stays in a run's history, so every later model request sends it ag
 
 The figures are an estimate, and the report says so. Tokens are characters divided by four, and where one tool ran several times in a run its results' positions are averaged. A run is left out of the estimate when it has no manifest, has no conversation to record tool results in, or waited on an approval or a question.
 
-A follow-up run can carry earlier runs' results from the same conversation, and the report shows them apart, as an upper bound. A delegate never adds to its parent, and platform work is not counted under the agent that started it. The report cannot say how replacing results would change prompt caching, and it marks agents with any compaction, because their figure is overstated.
+A follow-up run can carry earlier runs' results from the same conversation, and the report shows them apart, as an upper bound. A delegate never adds to its parent, and platform work is not counted under the agent that started it. It marks agents with any compaction, because their figure is overstated.
+
+The report also prices the projection with prompt caching, from the cache reads and writes each request recorded and the catalog price of the model that answered. It compares two rules, each at 10,000 and at 30,000 characters:
+
+- `in_run` packs a result within its run after two full sends. The request that first packs it writes the cache again from the result onwards.
+- `cold_turns` packs results from earlier turns of the conversation, and only those before a gap between turns longer than an hour, the cache retention `pack` assumes when a provider documents none. Runs do not record their provider, so for one that keeps its cache for less, such as Anthropic's five minutes, more gaps would be cold and this projection is a lower bound. It overstates only for a model whose settings ask for a retention longer than an hour.
+
+A negative saving means packing would have cost more than it saved. Output, and the extra `read_tool_result` calls a model may make after packing, are not priced.
 
 ### Getting a deployment up
 

@@ -15090,6 +15090,10 @@
         "title": "Size limit",
         "description": "Size at or above which a return is reduced. Characters by default; estimated tokens when 'over tokens' is set, where it defaults to 15,000"
       },
+      "pack_threshold": {
+        "title": "Pack above",
+        "description": "For 'pack': characters above which a result from an earlier turn is sent as an excerpt and a handle the model can read it back with, once the provider's cache has expired. Below the size limit"
+      },
       "over_tokens": {
         "title": "Measure in tokens",
         "description": "Measure the threshold in estimated tokens rather than characters"

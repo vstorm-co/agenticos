@@ -14719,6 +14719,10 @@
         "title": "Limite de taille",
         "description": "Taille à partir de laquelle un retour est réduit. En caractères par défaut ; en tokens estimés quand « over tokens » est activé, auquel cas la valeur par défaut est 15 000"
       },
+      "pack_threshold": {
+        "title": "Empaqueter au-delà de",
+        "description": "Pour « pack » : nombre de caractères au-delà duquel un résultat d'un tour précédent est envoyé sous forme d'extrait, avec un identifiant qui permet au modèle de le relire, une fois le cache du fournisseur expiré. Inférieur à la limite de taille"
+      },
       "over_tokens": {
         "title": "Mesurer en tokens",
         "description": "Mesurer le seuil en tokens estimés plutôt qu’en caractères"
