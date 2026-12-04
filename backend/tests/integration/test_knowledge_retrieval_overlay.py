@@ -67,7 +67,6 @@ async def test_an_empty_collection_needs_no_persistent_table_to_check_a_draft(en
     assert await store.search(collection, "returns", scope) == []
 
 
-@pytest.mark.security
 async def _on_bedrock(store, model: str) -> None:
     """Put the store's embedder on a Bedrock model, matched by the real rule."""
     embedder, _ = await store._for_collection("unused")
@@ -101,6 +100,7 @@ async def test_a_draft_checked_on_another_model_is_refused(engine):
     assert overlay.failed
 
 
+@pytest.mark.security
 async def test_tenant_business_and_document_filters_still_deny_the_overlay(engine):
     store, collection, org, doc = await _world(engine)
     overlay = KnowledgeOverlay((doc,))

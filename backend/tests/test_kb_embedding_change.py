@@ -570,6 +570,30 @@ class TestAnUntestedMoveKeepsItsModel:
         assert _field(refused) == "embedding_model"
         updated.assert_not_awaited()
 
+    @pytest.mark.security
+    async def test_a_bare_gateway_id_is_not_taken_for_a_bedrock_profile(
+        self, service, monkeypatch, updated, identified
+    ) -> None:
+        """Both IDs reduce to `cohere.embed-v4:0`, but only Bedrock's IDs are known
+        aliases: the gateway's model is whatever it serves under that name."""
+        kb = _custom(embedding_model="cohere.embed-v4:0", embedding_dim=1536)
+        _hold(monkeypatch, service, kb)
+
+        with pytest.raises(BadRequestError) as refused:
+            await service.update(
+                kb.id,
+                KnowledgeBaseUpdate(
+                    embedding_provider="bedrock",
+                    embedding_secret_id=OTHER_SECRET,
+                    embedding_model="us.cohere.embed-v4:0",
+                    unverified=True,
+                ),
+                ctx=_ctx(),
+            )
+
+        assert _field(refused) == "embedding_model"
+        updated.assert_not_awaited()
+
     async def test_a_provider_move_that_keeps_the_model_id_is_still_saved(
         self, service, monkeypatch, updated, identified
     ) -> None:

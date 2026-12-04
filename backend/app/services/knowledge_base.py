@@ -141,10 +141,18 @@ def _serves_any_model(provider: str | None) -> bool:
 
 
 def _one_model(a: EmbeddingSettings, b: EmbeddingSettings) -> bool:
-    """Whether two settings call the same model, each ID read by its own provider's rule."""
-    return a.model == b.model or embedding_providers.model_family(
-        a.provider, a.model
-    ) == embedding_providers.model_family(b.provider, b.model)
+    """Whether two settings call the same model: the same ID, or two IDs one provider
+    lists for one model.
+
+    The alias is a fact about one provider's catalog, so two different IDs count
+    only on the same provider: a gateway's `cohere.embed-v4:0` is whatever that
+    gateway serves under the name, not Bedrock's model.
+    """
+    return a.model == b.model or (
+        a.provider == b.provider
+        and embedding_providers.model_family(a.provider, a.model)
+        == embedding_providers.model_family(b.provider, b.model)
+    )
 
 
 def _refuse_untested_model_change(before: EmbeddingSettings, after: EmbeddingSettings) -> None:
@@ -154,9 +162,7 @@ def _refuse_untested_model_change(before: EmbeddingSettings, after: EmbeddingSet
     same width is the same space wherever it is served from, as before.
 
     Two IDs of one model answer with the same vectors, which the catalog knows for
-    Bedrock's inference profiles; anything else is only proven by a test. Each
-    side is read by its own provider's rule, because a gateway's model named like
-    a Bedrock profile is whatever that gateway serves.
+    Bedrock's inference profiles; anything else is only proven by a test.
     """
     if not _one_model(before, after):
         raise refused_field(
