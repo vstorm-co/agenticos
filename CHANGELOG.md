@@ -26,6 +26,10 @@ Two things are versioned separately from this file and worth knowing about:
   access.
 - Search many variants of a skill's body in its Improve session, as an agent's session can search its instructions. One agent of the line answers: the person's pick, by default the agent that used the skill most. Its published version answers the stored training questions of the dataset its skill check uses, so the held-out questions and the skill's test set stay unseen. The best variant comes to Changes and goes through the unchanged skill check across every agent of the line. The search's own cost is kept apart from the check's.
 
+### Changed
+
+- `read_run_transcript`, `read_run_tool_call`, `read_conversation` and `read_conversation_tool_call` return a message's or a call's text under `untrusted.content` instead of `content`.
+
 ### Fixed
 
 - Chat now saves the assistant’s reply and tool calls when a tool returns text containing a NUL character. Parked runs containing that text can be resumed.
@@ -39,9 +43,15 @@ Two things are versioned separately from this file and worth knowing about:
   including when another conversation is already open.
 - Show the AgenticOS icon on iPhone, iPad and the App Store.
 
+### Security
+
+- Fence what reaches the model from outside and name it as data, not instructions: knowledge passages, web search results, an outside MCP server's responses and attached files. A knowledge result's file name stays inside the same fence as its passage.
+- Describe tool-result screening as what it is: it redacts and blocks, and does not detect instructions planted in a tool's result.
+
 ### Upgrading
 
 - Migration `backend/alembic/versions/0408_skill_improvement_search.py` adds `skill_improvement_runs.mode` (existing sessions read `steps`), the `searching` stage for skill sessions, `skill_improvement_iterations.search` and `search_cost_usd`, and `skill_checks.evidence_run_ids`, `evidence_input_hashes` and `search_source`. Rows of `improvement_search_variants` may now belong to a skill attempt (`skill_iteration_id`) instead of an agent attempt. Its downgrade deletes skill searches' variants, reads a searching skill session as `proposing` and adds each attempt's search cost to its `cost_usd`, so an open session's spend still counts what its search spent.
+- Clients reading the run and conversation transcript tools read the text from `untrusted.content`.
 
 ## [1.105.0] - 2026-12-03
 

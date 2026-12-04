@@ -1,5 +1,5 @@
 ---
-source_sha: "8aa93a5eba32"
+source_sha: "d770e06983ee"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -3327,10 +3327,14 @@ revisa: una censura no se puede escribir en un enlace sin romperlo, así que una
 coincidencia en él bloquea. Como los bytes ya no deciden, la revisión previa a
 la escritura prevé un turno con imagen igual que cualquier otro.
 
-**El filtrado de los resultados de herramienta es la razón de que este borde sea el que
-más importa.** Es la única guarda sobre el contenido no confiable que entra en el
-bucle — una página descargada, un archivo, la respuesta de un servidor MCP — donde si
-no una carga de inyección de prompt llegaría al modelo sin leerse.
+**El filtrado de los resultados de herramienta censura y bloquea; no detecta
+instrucciones.** Quita secretos y datos personales de lo que devolvió una herramienta
+y bloquea con las palabras indicadas. No reconoce una instrucción plantada en una
+página descargada, un archivo o la respuesta de un servidor MCP. Lo que impide que
+esa instrucción actúe es la [puerta de aprobación](../governance.md) de las
+herramientas que cambian algo. Lo que llega al modelo desde fuera - un fragmento de
+documento, un resultado de búsqueda web, la respuesta de un servidor MCP externo, un
+archivo adjunto - va cercado y marcado como datos, no como instrucciones.
 
 Una cosa queda deliberadamente fuera de alcance: el
 veredicto `approve` de herramienta del harness no se ha portado: las
