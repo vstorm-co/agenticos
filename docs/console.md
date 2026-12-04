@@ -1454,7 +1454,7 @@ Delegates keep their own browser and desktop activity views. A delegate using th
 
 ## Narrow chat and page controls { #narrow-chat-controls }
 
-In the main chat, the agent chip names the agent and its model; its **Model** row opens the model library. A ring round Send fills with the conversation's context use and turns amber or red near a limit.
+In the main chat, the agent chip chooses the agent. The **Model** button beside the shield names the model and opens the model library; in a narrow chat it shows the model's logo alone. A ring round Send fills with the conversation's context use and turns amber or red near a limit.
 
 **Chat controls** (⋯) starts with the open conversation's own actions (share, rename, favourite, archive, delete), then local tools, notifications and usage. On phones it floats above the transcript beside Files, so none of these needs the conversation list. The composer keeps attachments, agent, permission mode and Send in one row. The model library puts its provider selector above the model list on phones, leaving the full width for model names.
 

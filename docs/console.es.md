@@ -1,5 +1,5 @@
 ---
-source_sha: "0bbdace736ec"
+source_sha: "70ce71cf1b03"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1541,7 +1541,7 @@ Los delegados conservan sus propias vistas de actividad del navegador y escritor
 
 ## Controles en chats estrechos y teléfonos { #narrow-chat-controls }
 
-En el chat principal, el chip del agente nombra al agente y su modelo; su fila **Model** abre la biblioteca de modelos. Un anillo alrededor de Enviar se llena con el uso del contexto de la conversación y se vuelve ámbar o rojo cerca de un límite.
+En el chat principal, el chip del agente elige el agente. El botón **Model** junto al escudo nombra el modelo y abre la biblioteca de modelos; en un chat estrecho muestra solo el logotipo del modelo. Un anillo alrededor de Enviar se llena con el uso del contexto de la conversación y se vuelve ámbar o rojo cerca de un límite.
 
 **Chat controls** (⋯) empieza por las acciones de la conversación abierta (compartir, renombrar, favorita, archivar, eliminar) y sigue con herramientas locales, notificaciones y uso. En teléfonos flota sobre la conversación junto a Files, así que ninguna de estas acciones necesita la lista de conversaciones. El editor conserva adjuntos, agente, modo de aprobación y Enviar en una fila. En teléfonos, la biblioteca coloca el selector de proveedor encima de la lista de modelos para dejar toda la anchura a sus nombres.
 

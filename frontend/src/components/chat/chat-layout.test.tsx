@@ -1,9 +1,8 @@
 import { render, screen, within } from "@testing-library/react";
-import type { ReactNode } from "react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { SubscriptionAccount } from "@/lib/subscription-accounts-api";
-import { ChatComposerControls, ComposerAnswerer } from "./chat-layout";
+import { ChatComposerControls, ComposerModel } from "./chat-layout";
 
 const state = vi.hoisted(() => ({
   override: "chosen" as string | null,
@@ -45,39 +44,6 @@ vi.mock("@/stores", () => ({
   useAgentSelectionStore: (select: (value: { selectedAgentId: string }) => unknown) =>
     select({ selectedAgentId: "agent" }),
 }));
-// The picker's own list and popover are covered in agent-picker.test.tsx; here
-// it only has to show what the composer hands it.
-vi.mock("./agent-picker", () => ({
-  AgentPicker: ({
-    detail,
-    footer,
-    view,
-    open,
-    onOpenChange,
-  }: {
-    detail?: string;
-    footer?: ReactNode;
-    view?: ReactNode;
-    open?: boolean;
-    onOpenChange?: (open: boolean) => void;
-  }) => (
-    <>
-      <button type="button" onClick={() => onOpenChange?.(!open)}>
-        Fixture answerer{detail ? ` · ${detail}` : ""}
-      </button>
-      {open && (
-        <div role="dialog" aria-label="Answerer">
-          {view ?? (
-            <>
-              <p>Fixture agents</p>
-              {footer}
-            </>
-          )}
-        </div>
-      )}
-    </>
-  ),
-}));
 vi.mock("./chat-model-picker", () => ({
   ChatModelPicker: () => (
     <>
@@ -107,26 +73,23 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-const openModelStep = async () => {
-  await userEvent.click(screen.getByRole("button", { name: /Fixture answerer/ }));
-  await userEvent.click(screen.getByRole("button", { name: "Model: gpt-test" }));
-};
+const openModel = () => userEvent.click(screen.getByRole("button", { name: "Model" }));
 
-it("names the model beside the agent, and its provider under it in the panel", async () => {
-  render(<ComposerAnswerer />);
-  expect(screen.getByRole("button", { name: "Fixture answerer · gpt-test" })).toBeVisible();
-  await userEvent.click(screen.getByRole("button", { name: /Fixture answerer/ }));
-  expect(screen.getByText("Fixture agents")).toBeVisible();
-  expect(screen.getByRole("button", { name: "Model: gpt-test" })).toHaveAccessibleDescription(
-    "OpenAI",
-  );
+it("names the model and its provider on the button that opens the library", async () => {
+  render(<ComposerModel />);
+  const button = screen.getByRole("button", { name: "Model" });
+  expect(button).toHaveAccessibleDescription("gpt-test OpenAI");
+  expect(button).toHaveAttribute("title", "gpt-test · OpenAI");
+  await openModel();
+  expect(screen.getByRole("dialog", { name: "Model" })).toHaveTextContent("Model catalog");
+  expect(button).not.toHaveAttribute("title");
   expect(state.subscriptions).toHaveBeenCalledWith({ enabled: false });
 });
 
 it("restores the agent model, persists the cleared override and closes the panel", async () => {
   const onChange = vi.fn();
-  render(<ComposerAnswerer onModelProfileChange={onChange} />);
-  await openModelStep();
+  render(<ComposerModel onModelProfileChange={onChange} />);
+  await openModel();
   const restore = screen.getByRole("button", { name: "Back to the agent's own model" });
   expect(
     restore.compareDocumentPosition(screen.getByText("Model catalog")) &
@@ -136,19 +99,17 @@ it("restores the agent model, persists the cleared override and closes the panel
   await userEvent.click(restore);
   expect(state.update).toHaveBeenCalledWith({ modelProfileId: null });
   expect(onChange).toHaveBeenCalledWith(null);
-  expect(screen.queryByRole("dialog", { name: "Answerer" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("dialog", { name: "Model" })).not.toBeInTheDocument();
 });
 
-it("steps back to the agents, and opens on them again after closing from the model", async () => {
-  render(<ComposerAnswerer />);
-  await openModelStep();
-  await userEvent.click(screen.getByRole("button", { name: "Back" }));
-  expect(screen.getByText("Fixture agents")).toBeVisible();
-  await userEvent.click(screen.getByRole("button", { name: "Model: gpt-test" }));
+it("closes without changing the model, and keeps the search's Escape to itself", async () => {
+  render(<ComposerModel />);
+  await openModel();
+  screen.getByRole("textbox", { name: "Fixture model search" }).focus();
+  await userEvent.keyboard("{Escape}");
+  expect(screen.getByText("Model catalog")).toBeVisible();
   await userEvent.click(screen.getByRole("button", { name: "Close" }));
   expect(screen.queryByText("Model catalog")).not.toBeInTheDocument();
-  await userEvent.click(screen.getByRole("button", { name: /Fixture answerer/ }));
-  expect(screen.getByText("Fixture agents")).toBeVisible();
   expect(state.update).not.toHaveBeenCalled();
 });
 
@@ -157,9 +118,8 @@ it.each(["no override", "no agent model"])(
   async (reason) => {
     if (reason === "no override") state.override = null;
     else state.hasDefault = false;
-    render(<ComposerAnswerer />);
-    await userEvent.click(screen.getByRole("button", { name: /Fixture answerer/ }));
-    await userEvent.click(screen.getByRole("button", { name: /^Model/ }));
+    render(<ComposerModel />);
+    await openModel();
     expect(
       screen.queryByRole("button", { name: "Back to the agent's own model" }),
     ).not.toBeInTheDocument();
@@ -191,23 +151,20 @@ it("identifies the selected subscription account without exposing its routing id
       unavailable: false,
     },
   ];
-  render(<ComposerAnswerer />);
-  const chip = screen.getByRole("button", { name: "Fixture answerer · claude-sonnet-test" });
-  expect(chip).not.toHaveTextContent("account-");
-  await userEvent.click(chip);
-  const row = screen.getByRole("button", { name: "Model: claude-sonnet-test" });
-  expect(row).toHaveAccessibleDescription("selected@example.com");
-  expect(row).not.toHaveTextContent("other@example.com");
+  render(<ComposerModel />);
+  const button = screen.getByRole("button", { name: "Model" });
+  expect(button).toHaveAccessibleDescription("claude-sonnet-test selected@example.com");
+  expect(button).not.toHaveTextContent("account-");
+  expect(button).not.toHaveTextContent("other@example.com");
   expect(state.update).not.toHaveBeenCalled();
 });
 
-it("uses a readable subscription description while account details are unavailable", async () => {
+it("uses a readable subscription description while account details are unavailable", () => {
   state.provider = "subscription_accounts";
   state.model = "account-0123456789abcdef01234567/gpt-test";
-  render(<ComposerAnswerer />);
-  await userEvent.click(screen.getByRole("button", { name: /Fixture answerer/ }));
-  expect(screen.getByRole("button", { name: "Model: gpt-test" })).toHaveAccessibleDescription(
-    "Your subscriptions",
+  render(<ComposerModel />);
+  expect(screen.getByRole("button", { name: "Model" })).toHaveAccessibleDescription(
+    "gpt-test Your subscriptions",
   );
 });
 

@@ -489,8 +489,8 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: "chat-model-picker",
     page: ROUTES.CHAT,
     target: "chat-model-picker",
-    // The model is a step inside the agent's chip: open the chip, then its model row.
-    activate: ["chat-agent-picker", "chat-settings-model"],
+    // The model button beside the shield opens the library.
+    activate: ["chat-model-open"],
   },
   // The call button sits in the composer whenever an agent is selected - offered
   // or crossed out - but readiness loads after the page, so the stop is optional:

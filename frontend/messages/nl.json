@@ -5594,7 +5594,7 @@
       },
       "flow-chat-controls": {
         "title": "Kies het model",
-        "body": "Open de naam van de agent en kies Model om deze chat op een ander model te laten draaien - alleen dit gesprek, de agent blijft zoals hij is. Kies Volgende."
+        "body": "Kies hier het model waarop deze chat draait - alleen dit gesprek, de agent blijft zoals hij is. Kies Volgende."
       },
       "flow-chat-needs-agent": {
         "title": "Nog geen gepubliceerde agent om mee te chatten",

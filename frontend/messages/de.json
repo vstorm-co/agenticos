@@ -5522,7 +5522,7 @@
       },
       "flow-chat-controls": {
         "title": "Modell wählen",
-        "body": "Öffnen Sie den Namen des Agenten und wählen Sie Modell, um diesen Chat mit einem anderen Modell zu führen - nur dieses Gespräch, der Agent bleibt unverändert. Wählen Sie Weiter."
+        "body": "Wählen Sie hier das Modell, mit dem dieser Chat läuft - nur dieses Gespräch, der Agent bleibt unverändert. Wählen Sie Weiter."
       },
       "flow-chat-needs-agent": {
         "title": "Noch kein veröffentlichter Agent zum Chatten",

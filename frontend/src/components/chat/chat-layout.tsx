@@ -6,8 +6,6 @@ import { useId, useState, type ReactNode } from "react";
 import "./chat-layout.css";
 import {
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   Cpu,
   Ellipsis,
   ShieldCheck,
@@ -29,7 +27,6 @@ import { PersonalCodingAccount } from "@/components/settings/coding-accounts";
 import { Perm } from "@/types/permissions";
 import { catalogModelName } from "@/lib/model-profiles";
 import { cn } from "@/lib/utils";
-import { AgentPicker } from "./agent-picker";
 import { ChatModelPicker } from "./chat-model-picker";
 import { PersonalModelConnection } from "./personal-model-connection";
 import { ConversationNotifications, WorkOn } from "./work-on";
@@ -95,10 +92,11 @@ function useComposerModel() {
 }
 
 /**
- * Who answers and on which model, as one chip: the agent's face, its name and
- * the model's. One panel picks either - the agents first, the model a step in.
+ * The model the next message runs on, at the right of the composer's row: its
+ * logo and name on a desktop, the logo alone on a phone, where the row has room
+ * for little else. The library opens above it.
  */
-export function ComposerAnswerer({
+export function ComposerModel({
   onModelProfileChange,
 }: {
   onModelProfileChange?: (id: string | null) => void;
@@ -106,123 +104,113 @@ export function ComposerAnswerer({
   const t = useTranslations("chat.controls");
   const common = useTranslations("common");
   const current = useComposerModel();
-  const identityId = useId();
+  const captionId = useId();
   const [open, setOpen] = useState(false);
-  const [step, setStep] = useState<"answerer" | "model">("answerer");
-  const openChange = (next: boolean) => {
-    setOpen(next);
-    if (!next) setStep("answerer");
-  };
   const change = (id: string | null) => {
     current.save(id);
     onModelProfileChange?.(id);
   };
-
-  const modelStep = (
-    <>
-      <div className="border-border bg-popover sticky top-0 z-10 flex shrink-0 items-center gap-1 border-b px-2 py-1.5 text-xs font-medium">
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
         <button
           type="button"
-          aria-label={common("back")}
-          onClick={() => setStep("answerer")}
-          className="hover:bg-muted touch-hit grid size-8 shrink-0 place-items-center rounded-md"
+          aria-label={t("modelSection")}
+          aria-describedby={current.model ? captionId : undefined}
+          data-chat-model
+          data-tour="chat-model-open"
+          title={open ? undefined : [current.caption, current.identity].filter(Boolean).join(" · ")}
+          className="group/model focus-visible:ring-ring hover:bg-muted inline-flex min-h-10 min-w-0 items-center gap-2 rounded-lg px-2.5 text-sm outline-none focus-visible:ring-2"
         >
-          <ChevronLeft className="size-4" aria-hidden />
-        </button>
-        {t("modelSection")}
-        <div className="ml-auto flex min-w-0 items-center gap-1">
-          {current.modelProfileId !== null && current.agent?.published_model && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="touch-hit min-w-0 px-2 text-xs"
-              aria-label={t("backAgentAposS")}
-              title={t("backAgentAposS")}
-              onClick={() => {
-                change(null);
-                openChange(false);
-              }}
-            >
-              <RotateCcw aria-hidden className="size-3.5 shrink-0" />
-              <span className="hidden truncate sm:inline">{t("backAgentAposS")}</span>
-            </Button>
+          {current.model ? (
+            <ModelIcon model={current.model.model} provider={current.model.provider} />
+          ) : (
+            <Cpu className="text-muted-foreground size-4 shrink-0" aria-hidden />
           )}
-          <button
-            type="button"
-            aria-label={common("close")}
-            onClick={() => openChange(false)}
-            className="hover:bg-muted touch-hit grid size-8 shrink-0 place-items-center rounded-md"
-          >
-            <X className="size-3.5" aria-hidden />
-          </button>
+          <span id={captionId} className="chat-model-caption">
+            <span className="chat-model-name">{current.caption}</span>{" "}
+            {current.identity && <span className="chat-model-identity">{current.identity}</span>}
+          </span>
+          <ChevronDown
+            className="chat-model-chevron text-muted-foreground size-3 shrink-0 transition-transform duration-150 group-data-[state=open]/model:rotate-180 motion-reduce:transition-none"
+            aria-hidden
+          />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent
+        data-chat-popover
+        collisionPadding={12}
+        // The library searches, and opens a dialog to add a model: neither
+        // closes the panel it was opened from.
+        onEscapeKeyDown={(event) => {
+          if (event.target instanceof Element && event.target.closest("[data-model-search]"))
+            event.preventDefault();
+        }}
+        onInteractOutside={(event) => {
+          if (event.target instanceof Element && event.target.closest('[role="dialog"]'))
+            event.preventDefault();
+        }}
+        aria-label={t("modelSection")}
+        side="top"
+        align="end"
+        className={cn(
+          "max-h-[min(600px,var(--radix-popover-content-available-height))] w-[min(640px,calc(100vw-1.5rem))] overflow-y-auto rounded-2xl p-0",
+          // Keep the anchor stable while permissions and the catalog settle.
+          current.library &&
+            "flex h-[min(29rem,var(--radix-popover-content-available-height,29rem))] min-h-0 flex-col overflow-clip",
+        )}
+      >
+        <div className="border-border bg-popover sticky top-0 z-10 flex shrink-0 items-center justify-between gap-2 border-b px-4 py-2 text-xs font-medium">
+          {t("modelSection")}
+          <div className="ml-auto flex min-w-0 items-center gap-1">
+            {current.modelProfileId !== null && current.agent?.published_model && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="touch-hit min-w-0 px-2 text-xs"
+                aria-label={t("backAgentAposS")}
+                title={t("backAgentAposS")}
+                onClick={() => {
+                  change(null);
+                  setOpen(false);
+                }}
+              >
+                <RotateCcw aria-hidden className="size-3.5 shrink-0" />
+                <span className="hidden truncate sm:inline">{t("backAgentAposS")}</span>
+              </Button>
+            )}
+            <button
+              type="button"
+              aria-label={common("close")}
+              onClick={() => setOpen(false)}
+              className="hover:bg-muted touch-hit grid size-8 shrink-0 place-items-center rounded-md"
+            >
+              <X className="size-3.5" aria-hidden />
+            </button>
+          </div>
         </div>
-      </div>
-      {current.agent?.personal_model_key ? (
-        <PersonalModelConnection agentId={current.selectedAgentId} manage />
-      ) : current.permissionsLoading ? (
-        <div aria-busy="true" className="grid gap-3 p-4">
-          <Skeleton className="h-8 w-1/3" />
-          <Skeleton className="h-36 w-full" />
-        </div>
-      ) : (
-        <ChatModelPicker
-          compact
-          presentation="library"
-          value={current.modelProfileId}
-          agentModel={current.agent?.published_model ?? null}
-          onChange={(id) => {
-            change(id);
-            openChange(false);
-          }}
-        />
-      )}
-    </>
-  );
-
-  return (
-    <AgentPicker
-      open={open}
-      onOpenChange={openChange}
-      detail={current.model ? current.caption : undefined}
-      footer={
-        <div className="border-foreground/8 mt-1 border-t pt-1">
-          <button
-            type="button"
-            data-chat-model
-            data-tour="chat-settings-model"
-            aria-label={t("modelTitle", { model: current.caption })}
-            aria-describedby={current.identity ? identityId : undefined}
-            onClick={() => setStep("model")}
-            className="hover:bg-accent/60 focus-visible:ring-ring flex w-full min-w-0 items-center gap-2.5 rounded-lg px-2 py-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset"
-          >
-            <span className="grid size-6 shrink-0 place-items-center">
-              {current.model ? (
-                <ModelIcon model={current.model.model} provider={current.model.provider} />
-              ) : (
-                <Cpu className="text-muted-foreground size-4" aria-hidden />
-              )}
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-[13px] font-medium">{current.caption}</span>
-              {current.identity && (
-                <span id={identityId} className="text-muted-foreground block truncate text-xs">
-                  {current.identity}
-                </span>
-              )}
-            </span>
-            <ChevronRight className="text-muted-foreground size-3.5 shrink-0" aria-hidden />
-          </button>
-        </div>
-      }
-      view={step === "model" ? modelStep : undefined}
-      viewClassName={cn(
-        "max-h-[min(600px,var(--radix-popover-content-available-height))] w-[min(640px,calc(100vw-1.5rem))] overflow-y-auto rounded-2xl p-0",
-        // Keep the anchor stable while permissions and the catalog settle.
-        current.library &&
-          "flex h-[min(29rem,var(--radix-popover-content-available-height,29rem))] min-h-0 flex-col overflow-clip",
-      )}
-    />
+        {current.agent?.personal_model_key ? (
+          <PersonalModelConnection agentId={current.selectedAgentId} manage />
+        ) : current.permissionsLoading ? (
+          <div aria-busy="true" className="grid gap-3 p-4">
+            <Skeleton className="h-8 w-1/3" />
+            <Skeleton className="h-36 w-full" />
+          </div>
+        ) : (
+          <ChatModelPicker
+            compact
+            presentation="library"
+            value={current.modelProfileId}
+            agentModel={current.agent?.published_model ?? null}
+            onChange={(id) => {
+              change(id);
+              setOpen(false);
+            }}
+          />
+        )}
+      </PopoverContent>
+    </Popover>
   );
 }
 

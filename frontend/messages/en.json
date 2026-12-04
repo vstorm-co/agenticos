@@ -5710,7 +5710,7 @@
       },
       "flow-chat-controls": {
         "title": "Pick the model",
-        "body": "Open the agent's name and choose Model to run this chat on another model - only this conversation, the agent stays as it is. Choose Next."
+        "body": "Choose the model here to run this chat on another one - only this conversation, the agent stays as it is. Choose Next."
       },
       "flow-chat-needs-agent": {
         "title": "No published agent to chat with yet",

@@ -511,6 +511,7 @@ for (const columnWidth of [481, 640]) {
       composer.getByRole("button", { name: "Chat controls", exact: true }),
     ).toBeVisible();
     await expect(composer.getByRole("button", { name: /^Permission mode:/ })).toBeVisible();
+    await expect(composer.locator("[data-chat-model]")).toBeVisible();
     await expect(workspace).toBeVisible();
     await expect(workspace).toBeDisabled();
     await expect(floating.getByRole("button", { name: "Chat controls", exact: true })).toBeHidden();
@@ -556,6 +557,7 @@ for (const columnWidth of [300, 400]) {
     expect(settingsBox!.x - (filesBox!.x + filesBox!.width)).toBeGreaterThanOrEqual(4);
     await expect(composer.locator("[data-chat-actions]")).toBeHidden();
     await expect(composer.getByRole("button", { name: /^Permission mode:/ })).toBeVisible();
+    await expect(composer.getByRole("button", { name: "Model", exact: true })).toBeVisible();
     await expect
       .poll(() => composer.evaluate((element) => element.getBoundingClientRect().width))
       .toBeLessThanOrEqual(columnWidth);

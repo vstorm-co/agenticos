@@ -7342,7 +7342,7 @@
       },
       "flow-chat-controls": {
         "title": "Wybierz model",
-        "body": "Otwórz nazwę agenta i wybierz Model, aby ta rozmowa działała na innym modelu - tylko ta rozmowa, agent zostaje bez zmian. Wybierz Dalej."
+        "body": "Tutaj wybierzesz model, na którym działa ta rozmowa - tylko ta rozmowa, agent zostaje bez zmian. Wybierz Dalej."
       },
       "flow-chat-needs-agent": {
         "title": "Nie ma jeszcze opublikowanego agenta do rozmowy",

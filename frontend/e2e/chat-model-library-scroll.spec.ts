@@ -31,10 +31,12 @@ for (const width of [1440, 390, 320]) {
       route.fulfill({ json: { items, total: items.length, source: "live" } }),
     );
     await page.goto("/chat?answerer=agenticos");
-    // The model is a step inside the agent's chip, at every width.
-    const chip = page.getByRole("button", { name: `Agent: ${SEEDED_AGENT_NAME}`, exact: true });
-    await chip.click();
-    await page.locator("[data-chat-model]").click();
+    // The model has its own button in the composer's row, at every width.
+    const model = page.locator("[data-chat-model]");
+    await expect(
+      page.getByRole("button", { name: `Agent: ${SEEDED_AGENT_NAME}`, exact: true }),
+    ).toBeVisible();
+    await model.click();
     const picker = page.locator("[data-chat-popover]");
     if (width < 768) await expectSafeEdges(picker);
     const providers = picker.getByRole("group", { name: "Provider", exact: true });
@@ -91,6 +93,6 @@ for (const width of [1440, 390, 320]) {
     ).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(picker).toHaveCount(0);
-    await expect(chip).toBeFocused();
+    await expect(model).toBeFocused();
   });
 }

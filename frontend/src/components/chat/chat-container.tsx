@@ -38,7 +38,7 @@ import { ComposerStatus } from "./composer-status";
 import { OutcomeCards } from "./outcome-cards";
 import { ProjectChip } from "./project-chip";
 import { UsageMeter, UsageReadings, UsageRing, useUsageReadings } from "./usage-meter";
-import { ComposerAnswerer } from "./chat-layout";
+import { ComposerModel } from "./chat-layout";
 import { OpenConversationActions } from "./open-conversation-actions";
 import { WorkspaceFiles } from "./workspace-files";
 import { FilePreviewDialog } from "./file-preview-dialog";
@@ -2039,11 +2039,7 @@ function ChatUIContent({
                               // consequential choice in the composer.
                               controlsSlot={
                                 <>
-                                  {mainChat ? (
-                                    <ComposerAnswerer onModelProfileChange={onModelProfileChange} />
-                                  ) : (
-                                    !agentFixed && <AgentPicker />
-                                  )}
+                                  {(mainChat || !agentFixed) && <AgentPicker />}
                                   {!mainChat && (
                                     <ChatApprovalSelector
                                       onChange={onApprovalModeChange}
@@ -2116,6 +2112,7 @@ function ChatUIContent({
                                     {/* Always in sight, a phone's row included: how much
                                     the agent asks before it acts is the one setting a
                                     person should never have to look for. */}
+                                    <ComposerModel onModelProfileChange={onModelProfileChange} />
                                     <div className="contents" data-chat-approval>
                                       <ChatApprovalSelector
                                         iconOnly

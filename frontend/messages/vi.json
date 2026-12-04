@@ -5667,7 +5667,7 @@
       },
       "flow-chat-controls": {
         "title": "Chọn mô hình",
-        "body": "Mở tên tác tử và chọn Mô hình để chạy cuộc trò chuyện này trên mô hình khác - chỉ cuộc trò chuyện này, tác tử giữ nguyên. Chọn Tiếp theo."
+        "body": "Chọn mô hình cho cuộc trò chuyện này tại đây - chỉ cuộc trò chuyện này, tác tử giữ nguyên. Chọn Tiếp theo."
       },
       "flow-chat-needs-agent": {
         "title": "Chưa có agent đã xuất bản để trò chuyện",

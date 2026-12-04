@@ -8775,7 +8775,7 @@
       },
       "flow-chat-controls": {
         "title": "Modeli seçin",
-        "body": "Bu sohbeti başka bir modelle çalıştırmak için ajanın adını açın ve Model’i seçin - yalnızca bu konuşma, ajan olduğu gibi kalır. İleri’yi seçin."
+        "body": "Bu sohbetin çalıştığı modeli buradan seçin - yalnızca bu konuşma, ajan olduğu gibi kalır. İleri’yi seçin."
       },
       "flow-chat-needs-agent": {
         "title": "Henüz sohbet edebileceğiniz yayımlanmış agent yok",

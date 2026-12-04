@@ -5594,7 +5594,7 @@
       },
       "flow-chat-controls": {
         "title": "Escolha o modelo",
-        "body": "Abra o nome do agente e escolha Modelo para executar este chat noutro modelo - só esta conversa, o agente fica como está. Escolha Próximo."
+        "body": "Escolha aqui o modelo em que este chat corre - só esta conversa, o agente fica como está. Escolha Próximo."
       },
       "flow-chat-needs-agent": {
         "title": "Ainda não há agente publicado para conversar",

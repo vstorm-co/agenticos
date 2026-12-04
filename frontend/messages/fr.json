@@ -5427,7 +5427,7 @@
       },
       "flow-chat-controls": {
         "title": "Choisir le modèle",
-        "body": "Ouvrez le nom de l'agent et choisissez Modèle pour faire tourner ce chat sur un autre modèle - seulement cette conversation, l'agent reste tel quel. Choisissez Suivant."
+        "body": "Choisissez ici le modèle sur lequel tourne ce chat - seulement cette conversation, l'agent reste tel quel. Choisissez Suivant."
       },
       "flow-chat-needs-agent": {
         "title": "Pas encore d’agent publié avec qui discuter",

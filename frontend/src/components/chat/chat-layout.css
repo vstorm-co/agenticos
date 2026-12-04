@@ -173,6 +173,43 @@
   align-items: center;
   gap: 0.125rem;
 }
+.chat-layout [data-chat-model] {
+  max-inline-size: 17rem;
+  font-size: 0.8125rem;
+  border-radius: 0.625rem;
+}
+.chat-model-caption {
+  display: grid;
+  min-inline-size: 0;
+  gap: 0.125rem;
+  text-align: start;
+  line-height: 1.2;
+}
+.chat-model-name,
+.chat-model-identity {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-model-name {
+  font-weight: 500;
+}
+.chat-model-identity {
+  color: var(--color-muted-foreground);
+  font-size: 0.6875rem;
+}
+/* A narrower chat keeps the model's logo alone, a square beside the shield. */
+@container chat (max-width: 820px) {
+  .chat-layout [data-chat-model] {
+    justify-content: center;
+    min-inline-size: 44px;
+    max-inline-size: 44px;
+    padding-inline: 6px;
+  }
+  .chat-layout [data-chat-model] :is(.chat-model-caption, .chat-model-chevron) {
+    display: none;
+  }
+}
 .chat-layout [data-chat-permission-mode][data-icon-only="true"] {
   display: inline-flex;
 }
@@ -445,8 +482,7 @@
     block-size: 1.25rem;
   }
   .chat-layout [data-chat-actions],
-  .chat-layout .chat-input-send > span.contents,
-  .chat-layout [data-chat-answerer-detail] {
+  .chat-layout .chat-input-send > span.contents {
     display: none;
   }
   .chat-layout .chat-input-form[data-editing] {
