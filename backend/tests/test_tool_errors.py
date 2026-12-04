@@ -23,6 +23,7 @@ from app.agents.tool_errors import (
     ToolErrors,
     _expected_type,
     _field_schema,
+    controlled_tool_error,
 )
 from app.agents.voice import AnswerUnknownTools
 from app.core.exceptions import AuthorizationError, EnvironmentCapacityError, RateLimitError
@@ -192,7 +193,7 @@ async def test_environment_capacity_refusal_is_a_known_unstarted_action(tool_nam
     agent.tool_plain(refused, name=tool_name)
     result = await agent.run("use the environment", deps=AgentDeps())
     (envelope,) = _errors(result.all_messages())
-    assert envelope.error.code == "tool_unavailable"
+    assert envelope.error.code == "capacity_reached"
     assert envelope.error.execution == "not_started"
     assert envelope.error.recovery == "stop"
     assert EnvironmentCapacityError.message in envelope.error.message
@@ -437,3 +438,26 @@ async def test_invalid_mcp_arguments_consume_the_native_tool_retry_budget() -> N
     with pytest.raises(UnexpectedModelBehavior, match="remote"):
         await agent.run("read", deps=AgentDeps())
     assert tools.executed == []
+
+
+async def test_a_stored_capacity_envelope_is_still_a_controlled_error() -> None:
+    agent = Agent[AgentDeps, str](
+        _model(ToolCallPart("browse_web", {}, "call")), capabilities=[ToolErrors()]
+    )
+
+    def refused() -> str:
+        raise EnvironmentCapacityError()
+
+    agent.tool_plain(refused, name="browse_web")
+    result = await agent.run("use the environment", deps=AgentDeps())
+    (part,) = [p for m in result.all_messages() for p in m.parts if isinstance(p, ToolReturnPart)]
+    stored = ToolReturnPart(
+        tool_name=part.tool_name,
+        tool_call_id=part.tool_call_id,
+        content=str(part.content),
+        metadata={TOOL_ERROR_METADATA: True},
+    )
+    envelope = controlled_tool_error(stored)
+    assert envelope is not None
+    assert envelope.error.code == "capacity_reached"
+    assert envelope.error.recovery == "stop"

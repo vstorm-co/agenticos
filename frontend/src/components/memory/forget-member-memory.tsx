@@ -36,14 +36,13 @@ export function ForgetMemberMemory({ userId, name }: ForgetMemberMemoryProps) {
   return (
     <>
       <Button
-        variant="ghost"
-        size="sm"
-        className="text-muted-foreground hover:text-destructive"
+        variant="outline"
         disabled={forget.isPending}
         onClick={() => setOpen(true)}
         aria-label={t("forgetNamed", { name })}
       >
-        <Eraser className="h-4 w-4" />
+        <Eraser aria-hidden />
+        {t("forgetAction")}
       </Button>
       <ConfirmDialog
         open={open}

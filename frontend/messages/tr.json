@@ -288,6 +288,15 @@
     "releaseCheckUnavailable": "Yeni sürüm kontrol edilemedi. Daha sonra tekrar deneyin."
   },
   "nav": {
+    "members": "Üyeler",
+    "roles": "Roller",
+    "directory": "Dizin",
+    "budgetAndApprovals": "Budget ve onaylar",
+    "security": "Güvenlik",
+    "dataRetention": "Veri saklama",
+    "aiAndServices": "Yapay zekâ ve hizmetler",
+    "accountSecurity": "Hesap ve güvenlik",
+    "browserSignIns": "Tarayıcı oturumları",
     "searchUnavailable": "Bazı arama sonuçları yüklenemedi.",
     "monitoring": "İzleme",
     "memory": "Hafıza",
@@ -357,7 +366,6 @@
     "connections": "Bağlantılar",
     "organization": "Organizasyon",
     "documents": "Belgeler",
-    "signIns": "Girişler",
     "projects": "Projeler",
     "allProjects": "Tüm projeler",
     "backgroundJobs": "Arka plan işleri",
@@ -426,9 +434,7 @@
       "title": "Başlangıç",
       "carousel": "karusel",
       "slide": "slayt",
-      "position": "{current} / {total}",
-      "previous": "Önceki kart",
-      "next": "Sonraki kart"
+      "position": "{current} / {total}"
     }
   },
   "ui": {
@@ -1351,6 +1357,12 @@
       "unclosedQuote": "Komutta açılan bir tırnak kapatılmamış."
     },
     "pythonActions": "Kaydedilmiş işlev bağlantıları",
+    "pythonBindFunction": "İşlev bağla",
+    "pythonActionToBind": "Bağlanacak eylem",
+    "pythonSelectAction": "Eylem seçin",
+    "pythonFunctionName": "Python işlev adı",
+    "pythonInvalidName": "Benzersiz bir Python adı seçin. workflow__, mcp__ veya step__ ile başlayan adlar ayrılmıştır.",
+    "pythonAddBinding": "Bağlantı ekle",
     "pythonWorkflowToolsHint": "Kullanılabilir araçları ad alanıyla çağırın, örneğin mcp__github__search_issues(query=...). Kullanılabilir adlar yayımladığınızda kaydedilir.",
     "pythonInputGuide": "Girdi · Eşlenen değerleri args içinden okuyun: {keys}",
     "pythonInputUnbound": "henüz girdi alanı eşlenmedi",
@@ -1368,6 +1380,7 @@
     "pythonOverrideFields": "İsteğe bağlı geçersiz kılmalar: {fields}. Yapılandırılan değerleri kullanmak için bu argümanları atlayın.",
     "pythonResultFields": "Sonuç alanları: {fields}",
     "codeArgKeys": "args anahtarları",
+    "codeFullView": "Tam görünüm",
     "codeKeysHint": "Tab girinti ekler, Shift+Tab girintiyi azaltır. Düzenleyiciden çıkmak için Esc, ardından Tab tuşuna basın.",
     "created": "Workflow oluşturuldu",
     "duplicated": "Workflow çoğaltıldı",
@@ -2618,8 +2631,6 @@
   },
   "pages": {
     "retention": {
-      "title": "Veri saklama",
-      "description": "Bu kuruluşun her veri türünü ne kadar süreyle sakladığı ve dağıtımın izin verdiği süreler.",
       "organizations": "Kuruluşlar",
       "members": "Üyeler",
       "notYours": "Saklama süresi bir yönetici ayarıdır",
@@ -2628,6 +2639,8 @@
       "dataClass": "Veri",
       "keepForDays": "Saklama süresi (gün)",
       "whatSweeps": "Temizleme işleminin etkisi",
+      "deploymentPeriod": "Dağıtım varsayılanı",
+      "emptyPeriodHint": "Değiştirilmemiş boş alan dağıtımın varsayılanını kullanır. Ayarlanmış bir süreyi silmek, süresiz saklama isteği gönderir. Geçerli süre, dağıtımın uygulayacağı kuralı gösterir.",
       "forEver": "süresiz",
       "keptForEver": "Birisi silene kadar saklanır",
       "afterDays": "{days} gün sonra silinir",
@@ -2651,8 +2664,6 @@
     "memory": {
       "showing": "{total} kayıttan {from}–{to} arası gösteriliyor",
       "older": "Daha eski",
-      "title": "Belleğiniz",
-      "description": "Buradaki agentların sizin hakkınızda not ettikleri ve bu notlarla ilgili yapabilecekleriniz.",
       "externalStores": "Bu agentlar ayrıca bu sayfanın okuyamadığı bir dış hizmette bellek tutuyor: {agents}.",
       "writtenBy": "{agent} tarafından yazıldı · {when}",
       "anAgent": "bir agent",
@@ -2806,6 +2817,9 @@
       "title": "Tarayıcı oturumları"
     },
     "backgroundJobs": {
+      "workersAndSchedules": "İşleyiciler ve zamanlamalar",
+      "pausedKinds": "Duraklatılan iş türleri",
+      "noPausedKinds": "Duraklatılmış iş türü yok.",
       "noSchedules": "Zamanlama yok.",
       "status": {
         "queued": "Sırada",
@@ -3049,6 +3063,7 @@
       "retryDocumentHint": "Güncel bilgi tabanı ayarları ve bekleyen yükleme değişiklikleriyle yeniden dener. Sağlayıcı maliyetleri oluşabilir."
     },
     "orgs": {
+      "memberDetails": "{name} kişisinin ayrıntıları",
       "searchOrganizations": "Organizasyonlarda ara…",
       "searchPermissions": "İzinlerde ara…",
       "noPermissionsMatch": "Aramanızla eşleşen izin yok",
@@ -3073,10 +3088,7 @@
       "member": "Üye",
       "memberCount": "{count, plural, =1 {1 üye} other {# üye}}",
       "members": "Üyeler",
-      "members2": "Üyeler",
-      "members3": "Üyeler",
       "membersCard": "Üyeler",
-      "membersDescription": "Bu kuruluşa {count, plural, =1 {1 kişinin} other {# kişinin}} erişimi var. Sahipler ve yöneticiler ekip arkadaşlarını davet edip rolleri düzenleyebilir.",
       "nameAvatarShownAcross": "Bu kuruluştaki herkese uygulama genelinde gösterilen ad ve avatar.",
       "newOrganization": "Yeni kuruluş",
       "noMembersYet": "Henüz üye yok",
@@ -3097,6 +3109,8 @@
       "roleFor": "{email} için rol",
       "roles": "Roller",
       "rolesUnavailable": "Rol listesi yüklenemedi; burada roller değiştirilemiyor. Sayfayı yenileyip yeniden deneyin.",
+      "roleAccessHelp": "Erişim nasıl çalışır?",
+      "team": "ekip",
       "scopeDescription": "Kaynak izinleri bir kapsama sahiptir: <strong>own</strong> oluşturduğunuz kaynakları, <strong>shared</strong> sizinle paylaşılanları da, <strong>all</strong> ise tüm kuruluşu kapsar. Tek bir kaynağı paylaşmak, role göre erişimi genişletebilir; hiçbir zaman daraltamaz.",
       "scoped": "(kapsamlı)",
       "serverDidNotReturn": "Sunucu rol kataloğunu döndürmedi. Sayfayı yenilemeyi deneyin.",
@@ -3107,17 +3121,13 @@
       "switchBetweenWorkspacesManage": "Kuruluşlar arasında geçiş yapın, üyeleri yönetin ve ekibinizle birlikte çalışmak için yenilerini oluşturun.",
       "uploadFailed": "Yükleme başarısız",
       "usedOfMax": "{max} üzerinden {used} kullanıldı",
-      "usersRoles": "Kullanıcılar ve Roller",
       "waitingOnResponse": "{count, plural, =1 {1 yanıt bekleniyor} other {# yanıt bekleniyor}}",
-      "whatEachRoleMay": "Her rolün yapabilecekleri. İzinler kodda tanımlanır ve rollere eklenir; bir rol, platformun tanımlamadığı bir izni hiçbir zaman içeremez.",
       "workspaceAvatarUpdated": "Kuruluş avatarı güncellendi",
       "workspaceName": "Kuruluş adı",
       "workspaceProfile": "Kuruluş profili",
       "workspaces": "Kuruluşlar",
       "you": "(siz)",
       "yourRoleHere": "Buradaki rolünüz: <badge>{role}</badge>",
-      "tabSecurity": "Güvenlik",
-      "tabGovernance": "Budget ve onaylar",
       "tabAssistant": "Yapay zekâ ve hizmetler",
       "editWorkspace": "Çalışma alanını düzenle",
       "workspaceAppearanceHint": "Bu çalışma alanının adı, avatarı ve rengi.",
@@ -3129,9 +3139,7 @@
       "lastActionHint": "Bu çalışma alanındaki denetim kayıtları. Ziyaretler ve başka kullanıcı adına yapılan işlemler dahil değildir.",
       "noRecordedAction": "Kayıtlı işlem yok",
       "assistantServices": "Asistan ve konuşmalar",
-      "assistantServicesHint": "Kullanıcı yardımı, güncellemeler ve sesli konuşmaları ayarlayın.",
       "backgroundServices": "Arka plan hizmetleri",
-      "backgroundServicesHint": "Platformun dahili işleri için modeller ve bütçeler.",
       "deploymentAdminHint": "Atanan rol ne olursa olsun bu kuruluştaki tüm izinlere sahiptir."
     },
     "admin": {
@@ -3167,7 +3175,7 @@
       "everyStatusHereComes": "Bu dağıtımdan canlı kontroller. Otomatik yenileme açıkken sonuçlar her 30 saniyede yenilenir.",
       "failedFetchHealth": "Sistem durumu alınamadı",
       "failingServices": "Hata verenler: {names}",
-      "inspect": "İncele",
+      "inspect": "{name} için ayrıntıları aç",
       "joined": "Katıldı",
       "json": "JSON",
       "latencyMs": "{ms} ms",
@@ -3209,9 +3217,8 @@
       "totalCount": "Toplam {count, number}",
       "tryAgain": "Yeniden dene",
       "user": "Kullanıcı",
-      "usersConversationsOrgsSystem": "Kullanıcılar, konuşmalar, kuruluşlar ve sistem durumu.",
       "view": "Görüntüle",
-      "workspaceAdministration": "Yönetim",
+      "workspaceAdministration": "Dağıtım yönetimi",
       "usersCard": "Kullanıcılar",
       "organizationsCouldNotBeRead": "Kuruluşlar okunamadı.",
       "settingsSaved": "Dağıtım ayarları kaydedildi.",
@@ -3253,8 +3260,6 @@
       "domainsPlaceholder": "acme.com",
       "domainsAdd": "Ekle",
       "domainsRemove": "{domain} alan adını kaldır",
-      "noticesTitle": "Duyurular ve bakım",
-      "noticesHint": "Bu dağıtımı kullananlara gösterilenler ve dağıtımın erişime açık olup olmadığı.",
       "noticeAnnouncement": "Duyuru",
       "noticeAnnouncementHint": "Oturum açmış kullanıcılara kapatana kadar her sayfanın üstünde gösterilir. Kaldırmak için boş bırakın.",
       "noticeLevel": "Duyuru biçimi",
@@ -3783,7 +3788,6 @@
       }
     },
     "settings": {
-      "absencesWorthStatingBecause": "Nelerin yapılmadığını belirtmek gerekir; çünkü ayarlar sayfası aksi izlenimi verebilir.",
       "accountDeleted": "Hesap silindi",
       "admin": "Dağıtım yöneticisi · ",
       "agentActivity": "Agent etkinliği",
@@ -3823,7 +3827,6 @@
       "howShouldWeCall": "Size nasıl hitap edelim?",
       "inAppChannel": "Uygulama içi",
       "irreversible": "Bu işlem geri alınamaz",
-      "manageYourAccountIntegrations": "Hesabınızı, entegrasyonları, bildirimleri ve slash commandları yönetin.",
       "memberSince": "Üyelik başlangıcı: {date}",
       "newPassword": "Yeni parola",
       "newPasswordMustBe": "Yeni parola en az 8 karakter olmalı",
@@ -3884,14 +3887,13 @@
       "sentWelcome": "Hoş geldiniz",
       "sentWelcomeReason": "Tercihin kaydedilebileceği bir yer oluşmadan, hesap oluşturulurken gönderilir; giriş bağlantısı hesabınıza erişmenizi sağlar.",
       "sentWelcomeTrigger": "Hesap oluşturulurken bir kez ve istediğiniz her giriş bağlantısı için yeniden.",
-      "settings": "Ayarlar",
+      "settings": "Kişisel ayarlar",
       "signOutEverywhere": "Her yerde oturumu kapat",
       "signOutEverywhere2": "Her yerde oturumu kapat",
       "signOutFromAll": "Tüm cihazlarda oturum kapatılsın mı?",
       "signedOutFromAll": "Tüm cihazlarda oturum kapatıldı",
       "slashCommands": "Slash commandlar",
       "squareImagesLookBest": "Fotoğrafınız daire biçiminde kırpılır.",
-      "transactionalEmailsWhatTriggers": "İşlemsel e-postalar, her birini neyin tetiklediği ve hiçbirinin neden isteğe bağlı olmadığı.",
       "updatePassword": "Parolayı güncelle",
       "uploadAvatar3": "Avatar yükle",
       "uploadAvatar4": "Avatar yükle",
@@ -4246,6 +4248,7 @@
       },
       "cancel": "İptal",
       "runColumns": {
+        "id": "Run kimliği",
         "status": "Durum",
         "mode": "Sürüm",
         "trigger": "Başlatan",
@@ -4583,7 +4586,9 @@
       "stepFailRun": "Runı başarısız olarak bitir",
       "stepResolved": "Adım çözümlendi",
       "runStepFinishedLate": "Run durduktan sonra tamamlandı.",
-      "runRetryOf": "Yeniden denemeler",
+      "runRetryOf": "<run>{id}</run> yeniden denendi",
+      "runCopyId": "{id} runının tam kimliğini kopyala",
+      "runStartedBy": "Başlatan {trigger}",
       "runDebug": "Editörde hata ayıkla",
       "runSeeInLogs": "Loglarda gör",
       "runDebugPinned": "{count, plural, =0 {Bu runa sabitlenecek veri yok} one {Run verisinden # adım sabitlendi} other {Run verisinden # adım sabitlendi}}",
@@ -4628,11 +4633,10 @@
         "30d": "Son 30 gün"
       },
       "runCausedBy": {
-        "workflow_call": "Çağıran workflow",
-        "workflow_failed": "Başarısızlığı başlatan workflow",
-        "other": "Başlatan"
+        "workflow_call": "Çağıran <run>{name}</run>",
+        "workflow_failed": "<run>{name}</run> başarısız olunca başladı",
+        "other": "{trigger} · <run>{name}</run>"
       },
-      "runCausedByHidden": "açamayacağınız bir run",
       "runOpenCalled": "{id} runını aç",
       "liveRunStale": "Son test runından bu yana grafik değişti.",
       "moreActions": "Diğer işlemler",
@@ -5044,15 +5048,10 @@
       "unsaved": "Kaydedilmemiş değişiklikleriniz var.",
       "discard": "Değişiklikleri iptal et",
       "identity": "Kimlik",
-      "identityHint": "Konsolda gösterilen ad, görünüm ve yasal bağlantılar.",
       "access": "Erişim ve hesaplar",
-      "accessHint": "Katılımı, başlangıç kuruluşunu ve kullanım sınırlarını yönetin.",
       "notices": "Duyurular ve bakım modu",
-      "noticesHint": "Bir duyuru paylaşın veya bakım ekranını yapılandırın.",
       "services": "Hizmetler ve maliyetler",
-      "servicesHint": "Ses kaydı tercihleri ve mobil uygulama anlık bildirimleri.",
-      "operations": "Güncellemeler ve tanılama",
-      "operationsHint": "Uygulama güncellemeleri ve dağıtım tanılaması."
+      "operations": "Güncellemeler ve tanılama"
     }
   },
   "mcp": {
@@ -6931,6 +6930,10 @@
     "shareWithDelegatesDetail": "Delegate kendi spec'iyle çalışır. Yalnızca bu Agent'ın bağlı olduğu öğeler paylaşılabilir; delegation, kimsenin vermediği bir capability'ye giden gizli bir yol değildir.",
     "sharedWithCount": "{count} kişiyle paylaşıldı",
     "shellCommands": "Shell komutları",
+    "skipAttachmentText": "Belgelerden çıkarılan metin dosyalarını atla",
+    "skipAttachmentTextHint": "Ajan özgün belgeleri kendi araçlarıyla okuyabiliyorsa etkinleştirin. Özgün ek ve kısa önizleme kullanılabilir kalır.",
+    "filesAttachmentTextHint": "Dosyalar modunda metin kopyaları, ajanın belge içeriğini okumasını sağlar.",
+    "filesSkipAttachmentTextHint": "Bu ajan metin kopyalarını atlıyor. Ayarı burada değiştirmek için Container veya Bilgisayar seçin.",
     "showNamed": "{name} öğesini göster",
     "signedUsersOnly": "Yalnızca oturum açmış kullanıcılar",
     "signingSecret": "İmzalama gizli bilgisi",
@@ -9240,15 +9243,19 @@
       },
       "workflows-runs": {
         "title": "Tüm workflow run’ları",
-        "body": "Görebildiğiniz workflow’larda nelerin çalıştığı, en yeniden başlayarak listelenir. Başarısız run’lara, taslakların test run’larına veya belirli bir trigger’ın başlattıklarına göre daraltın. Her adımın verilerini görmek, başarısız adımdan yeniden denemek veya verileri düzenleyiciye taşımak için run’ı açın."
+        "body": "Görebildiğiniz workflow’larda nelerin çalıştığı, en yeniden başlayarak listelenir. Başarısız run’lara, taslakların test run’larına veya belirli bir trigger’ın başlattıklarına göre daraltın. Her adımın verilerini görmek, başarısız adımdan yeniden denemek veya verileri düzenleyiciye taşımak için run’ı açın. Runı açmak veya tam kimliğini kopyalamak için run kimliğini kullan. Başlatan sütunu, erişebildiğin kaynak runa bağlantı verir."
       },
       "workflow-stats": {
         "title": "Nasıl gidiyor?",
         "body": "Bu workflow’un son hafta, ay veya çeyrekteki gerçek run’ları: kaçının başarılı olduğu, ne kadar sürdüğü, aylık budget’a göre maliyeti ve maliyet ya da hataların hangi adımlardan kaynaklandığı."
       },
+      "workflow-run-id": {
+        "title": "Bu runı tanımla",
+        "body": "Runı günlüğünde bulmak veya ekibinle paylaşmak için tam kimliğini kopyala."
+      },
       "workflow-run-history": {
         "title": "Run’ları",
-        "body": "Bu workflow’un tüm run’ları, en yeniden başlayarak listelenir. Başarısız veya test run’larına göre daraltın; adım verilerini görmek ya da başarısız adımdan yeniden denemek için birini açın."
+        "body": "Bu workflow’un tüm run’ları, en yeniden başlayarak listelenir. Başarısız veya test run’larına göre daraltın; adım verilerini görmek ya da başarısız adımdan yeniden denemek için birini açın. Runı açmak veya tam kimliğini kopyalamak için run kimliğini kullan. Başlatan sütunu, erişebildiğin kaynak runa bağlantı verir."
       },
       "workflow-logs": {
         "title": "Log’u",
@@ -9312,7 +9319,15 @@
       },
       "workflow-python-actions": {
         "title": "Python’dan araç çağırın",
-        "body": "Kullanılabilir MCP araçlarını ve iş akışı eylemlerini ad alanlarıyla doğrudan çağırmak için Eylemlerle Python seçin. Her çağrının kendi onayları ve yürütme kaydı vardır."
+        "body": "Araçları ad alanları üzerinden çağırmak için Eylemlerle Python adımını açın. Yeniden kullanılabilir çağrılar için İşlev bağla, daha büyük bir betik düzenleyicisi için Tam görünüm seçeneğini kullanın."
+      },
+      "workflow-python-bind-function": {
+        "title": "İşlev bağla",
+        "body": "Bir eylem seçin, ona bir Python adı verin ve sabit ayarlarını yapılandırın."
+      },
+      "workflow-python-full-view": {
+        "title": "Tam görünüm",
+        "body": "Aynı betiği satır numaralarıyla daha geniş bir görünümde açın."
       },
       "chat-coding-settings": {
         "body": "Yüklü kodlama agent’ından bir model ve akıl yürütme düzeyi seçin. Seçimler bu konuşmaya özeldir; boş bırakırsanız kodlama agent’ının kendi ayarları kullanılır.",
@@ -9437,6 +9452,10 @@
       "routine-access": {
         "title": "Rutin erişimi",
         "body": "Hangi araçların serbestçe çalışacağını, önce soracağını veya kapalı kalacağını seçmek ve eriştiği kaynakları incelemek için rutininizdeki kalkanı kullanın."
+      },
+      "skill-improvement-mode": {
+        "title": "Adım adım veya arama",
+        "body": "Adım adım, her denemede bir kez değişiklik önerir. Varyant arama, skill metninin birçok sürümünü yazar, bunları tek bir agent'ın eğitim sorularında puanlar ve en iyisini Değişiklikler'e getirir."
       }
     }
   },
@@ -10233,6 +10252,8 @@
       "drawVisual": "Görsel çizildi",
       "revisingVisual": "Görsel düzenleniyor",
       "reviseVisual": "Görsel düzenlendi",
+      "listingVisuals": "Görseller listeleniyor",
+      "listVisuals": "Görselleri listele",
       "readingVisual": "Görsel okunuyor",
       "readVisual": "Görsel okundu",
       "previewingVisual": "Görsel önizleniyor",
@@ -10997,6 +11018,9 @@
     }
   },
   "admin": {
+    "accountActions": "Hesap işlemleri",
+    "impersonateHint": "Sorunu incelemek için bu kullanıcı olarak bir oturum başlatın.",
+    "reactivateHint": "Bu kullanıcının tekrar oturum açmasına izin verin.",
     "actions": "Eylemler",
     "active": "Etkin",
     "all": "Tümü",
@@ -11013,7 +11037,7 @@
     "delete": "Sil",
     "deleteUser": "Kullanıcıyı sil",
     "deleteUserNamed": "{email} silinsin mi?",
-    "demote": "Yetkisini düşür",
+    "demote": "Dağıtım yöneticiliğini kaldır",
     "dislikes": "Beğenmedi",
     "displayName": "Görünen ad",
     "email": "E-posta",
@@ -11021,7 +11045,7 @@
     "failedImpersonateUser": "Kullanıcı adına işlem yapılamadı",
     "failedLoadUsers": "Kullanıcılar yüklenemedi",
     "failedUpdateUser": "Kullanıcı güncellenemedi",
-    "impersonate": "Kullanıcı adına işlem yap",
+    "impersonate": "Kullanıcı olarak aç",
     "nowActingAs": "Şu anda {email} adına işlem yapıyorsunuz",
     "joined": "Katıldı",
     "likes": "Beğendi",
@@ -11033,7 +11057,7 @@
     "noConversationsFound": "Konuşma yok.",
     "owner": "Sahip",
     "permanentlyRemovesUserTheir": "Kullanıcıyı, konuşmalarını ve kredi bakiyesini kalıcı olarak siler. Bu işlem geri alınamaz.",
-    "promoteAdmin": "Yönetici yap",
+    "promoteAdmin": "Dağıtım yöneticiliği ver",
     "reactivate": "Yeniden etkinleştir",
     "recentConversations": "Son konuşmalar",
     "search": "Ara…",
@@ -12199,7 +12223,6 @@
   },
   "groups": {
     "title": "Gruplar",
-    "description": "Kuruluştaki üyelerin adlandırılmış kümeleri; her biriyle paylaşım yapabilirsiniz.",
     "organizations": "Kuruluşlar",
     "members": "Üyeler",
     "intro": "Grup, tek adımda agent’ları, skill’leri, koleksiyonları ve vault secret’larını paylaşabileceğiniz bir üye kümesidir. Gruptaki herkes paylaşımın verdiği erişimi alır; rollerinde değişiklik olmaz. Dizin eşlemeleri de oturum açan kişileri gruba ekleyebilir.",
@@ -12686,8 +12709,6 @@
       "aboutTheApp": "Desktop app hakkında",
       "unreadable": "Desktop app ayarlarını bildirmedi. Yeniden başlatın veya bu console'dan eskiyse güncelleyin.",
       "blobby": {
-        "heading": "Blobby",
-        "headingHint": "Masaüstünüzde duran ve Agent'larınızı gözeten yaratık.",
         "title": "Masaüstünüzde",
         "description": "İstediğiniz yere sürükleyin. El sallaması için tıklayın, console'u açmak için çift tıklayın, menüsü için sağ tıklayın.",
         "shown": "Blobby'yi göster",
@@ -12719,8 +12740,6 @@
         "sizeHint": "Masaüstünde parmaklarınızla büyütüp küçültebilir veya ⌘ basılıyken üzerinde kaydırabilirsiniz."
       },
       "window": {
-        "heading": "Desktop app",
-        "headingHint": "AgenticOS'un bu bilgisayarda uygulama olarak nasıl davranacağı.",
         "title": "Pencere",
         "description": "Console'un stilini ve temasını Profil, Görünüm bölümünden ayarlayın.",
         "launch_at_login": {
@@ -12737,7 +12756,6 @@
         }
       },
       "shortcuts": {
-        "heading": "Kısayollar",
         "headingHint": "Genel kısayollar: öndeki uygulama hangisi olursa olsun çalışır.",
         "title": "Genel kısayollar",
         "description": "Bir alana tıklayın, ardından değiştirici tuşları basılı tutup bir tuşa basın. Esc iptal eder; kombinasyonda en az bir değiştirici tuş bulunmalıdır.",
@@ -13527,9 +13545,9 @@
     }
   },
   "directory": {
-    "navLabel": "Dizin",
-    "title": "Dizin eşlemeleri",
-    "description": "Bu kuruluşta dizin gruplarının üyelerin rollerini nasıl belirlediği.",
+    "searchMappings": "Eşlemelerde ara…",
+    "noMatchingMappings": "Aramanızla eşleşen eşleme yok",
+    "howSyncWorks": "Dizin eşitlemesi nasıl çalışır?",
     "organizations": "Kuruluşlar",
     "members": "Üyeler",
     "badge": "Dizin",
@@ -13601,8 +13619,7 @@
   },
   "mobile": {
     "settings": {
-      "heading": "Mobil app",
-      "headingHint": "Telefonunuzdaki AgenticOS: onaylar ve Agent'larınızın soruları, nerede olursanız olun."
+      "heading": "Mobil app"
     },
     "addPhone": {
       "title": "Telefon ekle",
@@ -14562,7 +14579,6 @@
       "manualHint": "Hatırlatıcılar kapalıyken bile istediğiniz zaman kuruluma dönebilirsiniz.",
       "manualAction": "Kurulumu aç",
       "snoozeDays": "{days, plural, one {Yarın hatırlat} other {# gün sonra hatırlat}}",
-      "deploymentHint": "Bu kurulumu bir kez yapılandırın.",
       "organizationHint": "Ekibiniz için ortak varsayılanları belirleyin."
     },
     "administration": {
@@ -20001,7 +20017,23 @@
       "reads": "{runs, plural, =1 {Bu sürüm hattını yükleyen ve olumsuz değerlendirilen ya da başarısız olan 1 yanıtı okur.} other {Bu sürüm hattını yükleyen ve olumsuz değerlendirilen ya da başarısız olan # yanıtı okur.}} {agents, plural, =1 {Sürüm hattı 1 agent'a hizmet ediyor.} other {Sürüm hattı # agent'a hizmet ediyor.}}",
       "usageUnknown": "{count, plural, =1 {1 yanıt, skill yüklemelerinin kaydedilmeye başlanmasından önceye ait ve okunmaz.} other {# yanıt, skill yüklemelerinin kaydedilmeye başlanmasından önceye ait ve okunmaz.}}",
       "checkNamedLater": "Değişiklikler kontrol edilmeden önce, üzerinde çalışacakları her agent ve çalışamayacakları agent'lar nedenleriyle birlikte belirtilir.",
-      "noEvidence": "Bu sürüm hattını yükleyen hiçbir yanıt henüz olumsuz değerlendirilmedi veya başarısız olmadı, bu yüzden öğrenilecek bir şey yok. Bir agent'ın bu skill'i kullandığı bir sohbette bir yanıtı olumsuz değerlendirin, ardından yeniden başlatın."
+      "noEvidence": "Bu sürüm hattını yükleyen hiçbir yanıt henüz olumsuz değerlendirilmedi veya başarısız olmadı, bu yüzden öğrenilecek bir şey yok. Bir agent'ın bu skill'i kullandığı bir sohbette bir yanıtı olumsuz değerlendirin, ardından yeniden başlatın.",
+      "search": {
+        "hint": "Yardımcı, skill metninin birçok sürümünü yazar ve her birini tek bir agent'ın eğitim sorularında puanlar. En iyisi Değişiklikler'e gelir ve ardından hattın her agent'ında kontrol edilir.",
+        "agent": "Yanıt veren agent",
+        "agentHint": "Yayımlanmış sürümü, her varyantın eğitim sorularını kontrolün çalıştırdığı şekilde yanıtlar. Varsayılan olarak skill'i en çok kullanan agent.",
+        "noAgents": "Bu hattın hiçbir agent'ını göremiyorsunuz, bu yüzden hiçbir arama yanıt veremez.",
+        "option": "{name} · {uses, plural, =1 {1 kullanım} other {# kullanım}} · {questions, plural, =1 {1 eğitim sorusu} other {# eğitim sorusu}}",
+        "unavailable": "{name} — {reason}",
+        "reason": {
+          "too_few_questions": "Kontrolünün kullandığı dataset'te ondan az eğitim sorusu var.",
+          "no_run_access": "Bu agent'ı çalıştıramazsınız.",
+          "no_dataset": "Bu agent'ı test eden bir dataset yok.",
+          "no_dataset_access": "Kontrolünün kullandığı dataset'i çalıştıramazsınız."
+        },
+        "needsBudget": "Bu hattın hangi agent'larının yanıt verebileceğini görmek için bir arama budget'ı belirleyin.",
+        "pricing": "Yanıt verebilecek agent'lar aranıyor…"
+      }
     },
     "understand": {
       "title": "Anlama",
@@ -20174,7 +20206,16 @@
       "hint": "Bir skill paylaşılır. Aşağıda her agent'ı kontrol edin: bir değişikliğin uygulanması, her agent'a yardımcı olduğu anlamına gelmez.",
       "agents": "Agent'lar üzerindeki etki",
       "skillText": "Bu oturumda kontrol edilen skill"
-    }
+    },
+    "search": {
+      "scores": "Mevcut skill metni: zorunlu kontrollerin {seed} kadarı geçti · en iyi varyant: {best}.",
+      "notVerdict": "Bu puanlar yalnızca tek bir agent'ın eğitim sorularından gelir. Karar, hattın her agent'ındaki kontrolden gelir.",
+      "agent": "{agent} agent'ının yayımlanmış {version}. sürümüyle puanlandı.",
+      "agentPending": "{agent} yayımlanmış sürümüyle yanıtlar.",
+      "agentHidden": "Göremediğiniz bir agent ile puanlandı."
+    },
+    "searchWorking": "Daha iyi bir skill metni aranıyor. Bu sayfayı kapatabilirsiniz — en iyi varyant incelemeye hazır olduğunda size haber vereceğiz.",
+    "textHidden": "Bu metni, çalıştıramadığınız bir agent ve dataset'in sorularından bir arama yazdı; bu yüzden burada gösterilmez ve onu kontrol edemez veya uygulayamazsınız."
   },
   "portability": {
     "exportTitle": "Ajanı dışa aktar",

@@ -1456,6 +1456,18 @@ class ApprovalChannel:
     run_id: UUID
     decided: dict[str, ApprovalDecision] = field(default_factory=dict)
     parked: dict[str, str] = field(default_factory=dict)
+    continuing: dict[str, str | None] = field(default_factory=dict)
+    """The `task` calls of delegations this resume continues, each with its owner.
+
+    The owner is the task id of the delegation whose history holds the call, or
+    `None` for the run's own agent: the level that has to be the one asking.
+
+    Each already passed its gate - its delegate ran, and parked inside it - so the
+    replay that reaches it again is the same call carrying on, not a new act. Its
+    approval belonged to an earlier park and is not in `decided`, which holds only
+    this park's verdicts; asking again would park the run on the delegation, drop
+    the delegate's place, and start it over to ask its own question again - for as
+    long as somebody keeps approving. Consumed on use, like `decided`."""
 
     standing_consent_by: UUID | None = None
     """Who granted every gated call on this run in advance, or `None`.
@@ -1495,10 +1507,39 @@ class ApprovalChannel:
 
         return await decide_live(self, request, user_id=user_id, questions=questions)
 
+    def _continues(self, request: ApprovalRequest) -> bool:
+        """Whether `request` is the replayed delegation a resume was told to continue.
+
+        A call id alone is not enough: ids come from the model or provider, so a
+        different gated call - or a delegate's own, whose conversation numbers its
+        calls separately - can carry one. It has to be the delegation tool, which is
+        matched by its stable id because a binding can rename the tool, and asked
+        by the level that made the call.
+        """
+        if request.tool_call_id not in self.continuing:
+            return False
+        owner = self.continuing[request.tool_call_id]
+        delegate = acting_delegate()
+        return (
+            request.capability_id == "subagents"
+            and request.capability_tool_id == "task"
+            and (
+                delegate is None
+                if owner is None
+                else delegate is not None and delegate.task_id == owner
+            )
+        )
+
     async def __call__(self, request: ApprovalRequest) -> ApprovalDecision:
         decision = self.decided.pop(request.tool_call_id, None)
         if decision is not None:
             return decision
+        if self._continues(request):
+            self.continuing.pop(request.tool_call_id)
+            # The replayed call's own arguments: the history it is replayed from
+            # holds the call exactly as it was approved and ran. Not compared with
+            # the request's: repair may legitimately change them on replay.
+            return ApprovalGranted(request.tool_args)
         # Described only now that a row will be written - parked, or recorded under
         # standing consent - and never for a call the resume already decided.
         context = None if request.describe is None else await request.describe()
@@ -1690,6 +1731,15 @@ class _ResumePlan:
     the resume that settled it.
     """
 
+    continuing: dict[str, str | None]
+    """Each delegation in the tree, by its `task` call, with the level that made it.
+
+    The owner is `DelegationFrame.parent_task_id`: `None` for the run's own agent,
+    otherwise the task id of the delegation whose history holds the call. Filled for
+    exactly the frames `started` is, and read only by the approval channel, which
+    grants a replayed `task` call to the level that made it and to nothing else.
+    """
+
     specialists: dict[str, list[RegisteredSpecialist]]
     """The specialists each *continued* delegate kept, on the same `task`-call key.
 
@@ -1748,6 +1798,7 @@ def _resume_plan(state: PausedRunState, decided_args: Mapping[str, dict[str, Any
     resuming: dict[str, ResumedDelegation] = {}
     spent: dict[str, DelegationSpend] = {}
     started: dict[str, datetime | None] = {}
+    continuing: dict[str, str | None] = {}
     specialists: dict[str, list[RegisteredSpecialist]] = {}
 
     def level(frames: list[DelegationFrame], own: list[str]) -> DeferredToolResults:
@@ -1783,6 +1834,7 @@ def _resume_plan(state: PausedRunState, decided_args: Mapping[str, dict[str, Any
                 billed_has_unpriced_models=frame.billed_cost_is_partial,
             )
             started[frame.tool_call_id] = frame.started_at
+            continuing[frame.tool_call_id] = frame.parent_task_id
             if not frame.messages:
                 # The delegate's place was not kept, so there is nothing to
                 # continue. The `task` call is still answered above - a parked call
@@ -1814,6 +1866,7 @@ def _resume_plan(state: PausedRunState, decided_args: Mapping[str, dict[str, Any
         delegations=resuming,
         spent=spent,
         started=started,
+        continuing=continuing,
         specialists=specialists,
     )
 
@@ -4310,6 +4363,7 @@ class AgentRunnerService:
             resuming={},
             already_spent={},
             already_started={},
+            already_continuing={},
             version_id=version_id,
             environment_id=effective_environment_id,
             approval_mode=await self._allowed_approval_mode(ctx, approval_mode, surface=surface),
@@ -4459,6 +4513,7 @@ class AgentRunnerService:
         resuming: dict[str, ResumedDelegation],
         already_spent: dict[str, DelegationSpend],
         already_started: dict[str, datetime | None],
+        already_continuing: dict[str, str | None],
         approval_mode: ApprovalMode = ApprovalMode.FOLLOW_AGENT,
         local: LocalTarget | None = None,
         project_execution_target: ProjectExecutionTarget | None = None,
@@ -5446,6 +5501,9 @@ class AgentRunnerService:
         started_with: set[str] | None = None
         earlier: EarlierAttachments | None = None
         checked_earlier = False
+        can_parse_documents = spec.skip_document_text_companions or (
+            workspace is not None and workspace.parses_documents
+        )
         if workspace is not None:
             resources[WORKSPACE_RESOURCE] = workspace.workspace
             resources[WORKSPACE_SHARED_RESOURCE] = await self._workspace_shared(
@@ -5519,7 +5577,7 @@ class AgentRunnerService:
                     organization_id=ctx.organization_id,
                     user_id=ctx.user_id,
                     agent_id=agent.id,
-                    can_parse=workspace.parses_documents,
+                    can_parse=can_parse_documents,
                     # A file the input edge would refuse is never put back
                     # (#2481): its turn may have stopped before the edge ran.
                     screen=input_screen_for(spec),
@@ -5541,7 +5599,7 @@ class AgentRunnerService:
                         spec = _with_skills_briefing(spec)
                 if earlier is not None:
                     await restore_earlier_attachments(
-                        workspace.workspace, earlier, can_parse=workspace.parses_documents
+                        workspace.workspace, earlier, can_parse=can_parse_documents
                     )
                 # After the skills are written, so materialising them does not read as
                 # the turn's own output.
@@ -5629,6 +5687,8 @@ class AgentRunnerService:
             agent_id=agent.id,
             run_id=run.id,
             decided=decided,
+            # One entry per delegation the run parked inside, nested ones included.
+            continuing=dict(already_continuing),
             tool_consent=(
                 tool_consent
                 if approval_mode is ApprovalMode.FOLLOW_AGENT
@@ -6160,7 +6220,7 @@ class AgentRunnerService:
                 resources["skills"],
                 resources[SKILL_BODIES_RESOURCE],
                 earlier=earlier,
-                can_parse=workspace.parses_documents,
+                can_parse=can_parse_documents,
                 checked_earlier=checked_earlier,
                 include_skills=not independent_agent_workspace,
             )
@@ -8435,10 +8495,8 @@ class AgentRunnerService:
         if attachments:
             router = AttachmentRouter(
                 prepared.workspace.workspace if prepared.workspace is not None else None,
-                # Whether the workspace can read a PDF itself. Known, not inferred
-                # from the briefing: a briefing is a best effort and this decides
-                # whether the extracted text is written at all.
-                can_parse=prepared.workspace is not None and prepared.workspace.parses_documents,
+                can_parse=prepared.spec.skip_document_text_companions
+                or (prepared.workspace is not None and prepared.workspace.parses_documents),
                 # Screened before a file is written, not only once the run starts
                 # (#2559): a refused file must not outlive its turn.
                 screen=input_edge,
@@ -8553,6 +8611,7 @@ class AgentRunnerService:
                     tool_call_id=by_approval.get(str(approval.id)),
                     tool_name=approval.tool_id,
                     subagent_name=approval.subagent_name,
+                    subagent_agent_id=approval.subagent_agent_id,
                     can_remember=ApprovalService.can_remember_in_run(ctx, run)
                     and approval.subagent_name is None
                     and not approval.always_asks,
@@ -8870,6 +8929,7 @@ class AgentRunnerService:
             mirage_authorities=state.mirage_authorities,
             already_spent=plan.spent,
             already_started=plan.started,
+            already_continuing=plan.continuing,
             # The specialists each level kept before it parked, rebuilt into that
             # level's fresh registry before the replay so `task` reaches them again.
             # `None` is the run's own agent, off the flat state list; a nested

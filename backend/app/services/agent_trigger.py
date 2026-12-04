@@ -1560,6 +1560,19 @@ class AgentTriggerService:
                 now=datetime.now(UTC),
                 time_zone=changes.get("time_zone", trigger.time_zone),
             )
+        previous_review = trigger.approved_sources
+        if (
+            previous_review
+            and previous_review.get("mode") in ("reviewed", "trust_agent")
+            and previous_review.get("intent_hash") is None
+            and any(
+                field in changes and changes[field] != getattr(trigger, field)
+                for field in _WHAT_IT_DOES
+            )
+        ):
+            # A migrated review has no saved intent to compare to on the next run.
+            changes["is_active"] = False
+            changes["approved_sources"] = pending_review(previous_review)
         if changes.get("is_active") is False or any(
             field in changes for field in (*_WHAT_IT_DOES, "local_target", "runs_as_creator")
         ):

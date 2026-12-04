@@ -924,6 +924,14 @@ export const TOUR_STEPS: readonly TourStep[] = [
     permission: Perm.skillsEdit,
     optional: true,
   },
+  // Shown only once the start is priced; a line with nothing to learn from has no choice.
+  {
+    id: "skill-improvement-mode",
+    page: SKILL_IMPROVEMENT_START,
+    target: "improvement-mode",
+    permission: Perm.skillsEdit,
+    optional: true,
+  },
   // Drawn in place of the start above when the address merges a fork with main.
   {
     id: "skill-merge-start",
@@ -1092,8 +1100,22 @@ export const TOUR_STEPS: readonly TourStep[] = [
   {
     id: "workflow-python-actions",
     page: WORKFLOW_DETAIL,
-    target: "workflow-python-actions",
+    target: "workflow-add-step",
     permission: Perm.workflowsEdit,
+    optional: true,
+  },
+  {
+    id: "workflow-python-bind-function",
+    page: WORKFLOW_DETAIL,
+    target: "workflow-python-bind-function",
+    permission: Perm.workflowsEdit,
+    optional: true,
+  },
+  {
+    id: "workflow-python-full-view",
+    page: WORKFLOW_DETAIL,
+    target: "workflow-python-full-view",
+    permission: Perm.workflowsView,
     optional: true,
   },
   {
@@ -1115,6 +1137,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
   // who reached the page may see a workflow, which is all both stops need.
   { id: "workflow-stats", page: WORKFLOW_RUNS_DETAIL, target: "workflow-stats" },
   { id: "workflow-run-history", page: WORKFLOW_RUNS_DETAIL, target: "workflow-run-history" },
+  { id: "workflow-run-id", page: WORKFLOW_RUN_DETAIL, target: "workflow-run-id" },
   {
     id: "workflow-run-questions",
     page: WORKFLOW_RUN_DETAIL,

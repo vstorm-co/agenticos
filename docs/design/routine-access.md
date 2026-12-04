@@ -203,8 +203,9 @@ fewer restrictions. An unreadable consent is dropped: it could only release a
 tool.
 
 `grandfathered` is cleared the next time the creator saves the review. From
-then the permission rules apply. Reviews migrated without an `intent_hash` do
-not detect prompt changes until they are saved again.
+then the permission rules apply. Editing what a migrated routine does pauses it
+until its creator reviews the new intent. Its existing `ask` and `off` decisions
+are preserved.
 
 Parked runs (`awaiting_approval`, `awaiting_answer`) have their
 `routine_policy` snapshots converted the same way. A resumed run compares its
@@ -212,10 +213,10 @@ captured decisions with the current trigger review before every tool; changed
 restrictions stop the old run even when migration preserved its review id.
 
 `downgrade()` restores the columns. Reviews map back to `restricted` or
-`follow_agent`, and grandfathered and trusting ones to `action_mode = agent`. Other
-`allow` entries are lost, so `per_tool` routines ask again; a pending review
-also returns as `per_tool`. `ask` and `off`
-settings return to `tool_settings`, preserving the creator's narrowing.
+`follow_agent`. Grandfathered reviews keep `action_mode = agent`. Other reviews,
+including trusting ones and reviews pending a creator's decision, ask as
+`per_tool`. The conversion also applies to parked runs' snapshots. `ask` and
+`off` return to `tool_settings`, preserving the creator's narrowing.
 
 ## Console
 

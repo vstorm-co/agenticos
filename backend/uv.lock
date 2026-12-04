@@ -11,7 +11,7 @@ overrides = [
 
 [[package]]
 name = "agenticos"
-version = "1.102.3"
+version = "1.107.0"
 source = { editable = "." }
 dependencies = [
     { name = "aiogram" },
@@ -149,7 +149,7 @@ requires-dist = [
     { name = "jmespath", specifier = ">=1.1.0" },
     { name = "jsonschema", specifier = ">=4.26.0" },
     { name = "ldap3", specifier = ">=2.9.1" },
-    { name = "liteparse", specifier = ">=2.21.3" },
+    { name = "liteparse", specifier = ">=2.21.5" },
     { name = "llama-cloud", specifier = ">=2.18.0" },
     { name = "logfire", extras = ["fastapi", "asyncpg", "redis", "httpx"], specifier = ">=6.0.1" },
     { name = "markdown-it-py", specifier = ">=4.3.0" },
@@ -2198,17 +2198,17 @@ wheels = [
 
 [[package]]
 name = "liteparse"
-version = "2.21.3"
+version = "2.21.5"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/2c/b2/3e84f06e73f217c96da254b550d768d6d9e2dca4edbd1019e9a4d0a35ac3/liteparse-2.21.3.tar.gz", hash = "sha256:57957b1b35d75d7cfe787a90b5f5b883e7922bd57b276ba5682cd08eb070b532", size = 884937, upload-time = "2026-11-26T17:47:53.312Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/d2/34/b7629271e68be9f19ac69566d1b3d6218d26531f0e404e79d95231f0b910/liteparse-2.21.5.tar.gz", hash = "sha256:6f49be2518ce4bf1993f283ba0d62bec11b559fdcec5a20994b1ccd5ff909487", size = 924973, upload-time = "2026-12-01T02:04:03.143Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/85/4e/e61310d8bc52b2774fadc4dc7acde206ec65ce725df8db2bed203ee0d280/liteparse-2.21.3-cp310-abi3-macosx_10_12_x86_64.whl", hash = "sha256:6f3c6e4358882e6b52ec9cb0db9734b51449611ebdad631ea98d50e8c8f02c01", size = 12986009, upload-time = "2026-11-26T17:47:36.156Z" },
-    { url = "https://files.pythonhosted.org/packages/f1/af/5ed24f7b95a359fefb8e3d9d8d72437c5bec0fc19f38520cd4d620e0a5fc/liteparse-2.21.3-cp310-abi3-macosx_11_0_arm64.whl", hash = "sha256:dd4f4cdfb6fcb67d2e831a949e8cebcf2599cb941554c200ab4adb50870004af", size = 12325416, upload-time = "2026-11-26T17:47:38.957Z" },
-    { url = "https://files.pythonhosted.org/packages/59/d0/705d57ea94837b46dc853c357855feeb9574898ac8cec3940166b727d697/liteparse-2.21.3-cp310-abi3-manylinux_2_28_aarch64.whl", hash = "sha256:e2b463b6c1107600d4d0766cb8bf724c0b11b3eaf7214c41d708212a6abd16fe", size = 13977044, upload-time = "2026-11-26T17:47:41.897Z" },
-    { url = "https://files.pythonhosted.org/packages/d6/ae/8acb516939bf2d3ec645eb45f501a91b5ec8b69d9c2e8773a84a2b2fed93/liteparse-2.21.3-cp310-abi3-manylinux_2_28_x86_64.whl", hash = "sha256:2375c2c06e4679fcd631a980a4a9843429c0aa5307eda39bd54b613e2f451668", size = 14350463, upload-time = "2026-11-26T17:47:44.128Z" },
-    { url = "https://files.pythonhosted.org/packages/73/bd/ba95beb3a3b641397259f3b4252246095dac038da80374da660a49f5b46b/liteparse-2.21.3-cp310-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:88e838445c55d40b8177432ef63ac78b20d5e1fe1ac0fdc24ab9236bb5d33100", size = 17444353, upload-time = "2026-11-26T17:47:46.515Z" },
-    { url = "https://files.pythonhosted.org/packages/94/9d/2a56b14d68bedc6f836d25f1f76f742fe4d79b4d9905230ae39fd779086f/liteparse-2.21.3-cp310-abi3-win_amd64.whl", hash = "sha256:9a0ddb6fc9221f21cafb2ba239e696ad5339515175228110acc15fd4497cb5a7", size = 12426071, upload-time = "2026-11-26T17:47:49.118Z" },
-    { url = "https://files.pythonhosted.org/packages/6d/2f/f82da334f1453121817157141f25342f1f8833ee6af5935ee082b5b9962c/liteparse-2.21.3-cp310-abi3-win_arm64.whl", hash = "sha256:a34b4bdd470c1fb727f616730a440a4d289c1752b50a1408be2f0c57af3a3845", size = 11691141, upload-time = "2026-11-26T17:47:51.357Z" },
+    { url = "https://files.pythonhosted.org/packages/0d/d3/e7ab841656228231d6b8bb1e64d8842f55e42cb1e993a8942e663b542389/liteparse-2.21.5-cp310-abi3-macosx_10_12_x86_64.whl", hash = "sha256:de6d8e23c721ff1179dfc74d6a98a750bea280226b7081272fadaf078669f2da", size = 13354668, upload-time = "2026-12-01T02:03:44.651Z" },
+    { url = "https://files.pythonhosted.org/packages/da/26/69ba2aa4e12f416cd343cf67c809a9cc5830eecbeb7eeb90edbb294ea69b/liteparse-2.21.5-cp310-abi3-macosx_11_0_arm64.whl", hash = "sha256:919418055c302b93db6392b81a4dc11f87d511cf656892840a91038cf2f158ba", size = 12652431, upload-time = "2026-12-01T02:03:48.063Z" },
+    { url = "https://files.pythonhosted.org/packages/66/a2/345a8903551050c458329c818e32262dbf033af361c7745cae68fb1ffdc1/liteparse-2.21.5-cp310-abi3-manylinux_2_28_aarch64.whl", hash = "sha256:26fe8f5e70877b7f1a3c2645da3a3bf27e5e7ac50013bdf0c921358198cf2cbb", size = 14017265, upload-time = "2026-12-01T02:03:50.698Z" },
+    { url = "https://files.pythonhosted.org/packages/56/4d/7545501ba537ec62d67a719c33cf03cb519a54e6d9d28ab23d35f996f81f/liteparse-2.21.5-cp310-abi3-manylinux_2_28_x86_64.whl", hash = "sha256:41e676c484995b8d5773b85fa5507f41e05e90ad9a156c24776d8090687c90e0", size = 14361682, upload-time = "2026-12-01T02:03:53.215Z" },
+    { url = "https://files.pythonhosted.org/packages/9f/9f/04716e3d23dab4ebbb0c9453597dbb302b53894ef7cbc4fc8371cb2746a2/liteparse-2.21.5-cp310-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:bd63574265bc2f5fae8c8a15e6d79c2482d34d19cdd7e21298a2ae4cfad4b717", size = 17519967, upload-time = "2026-12-01T02:03:55.583Z" },
+    { url = "https://files.pythonhosted.org/packages/b7/f2/13cff99fc7c846c67e4365d457aa59292fbe497e78a3d9cfaf24976190be/liteparse-2.21.5-cp310-abi3-win_amd64.whl", hash = "sha256:413f52a5bd28f4f0361e7e9cd6e7dee76f4e81b616464a52f1a9b3f955d582d9", size = 12766070, upload-time = "2026-12-01T02:03:58.39Z" },
+    { url = "https://files.pythonhosted.org/packages/1a/4a/35724e1c1aa69a11bcb28930d81983f0bb3f8b37fffa98d44eff4b20c9ea/liteparse-2.21.5-cp310-abi3-win_arm64.whl", hash = "sha256:4f59ccd56828c76c60b7bb2ca552efc00ec7a1b8b0814de1ca445c43c4febc59", size = 12009154, upload-time = "2026-12-01T02:04:00.753Z" },
 ]
 
 [[package]]

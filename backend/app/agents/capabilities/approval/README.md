@@ -33,6 +33,21 @@ the submodule still initialises the package, whose `__init__` pulls in the gate.
 Module layout has to follow the direction of dependency, not the shape of the
 folder.
 
+## What a person approves
+
+The arguments on the card are the validated ones: after repair, with schema
+defaults filled. They are stored as JSON and replayed as `override_args` on
+resume.
+
+The stored form is deliberately not pydantic-ai's
+`DeferredToolRequests.validated_args` encoding (base64 bytes, `serialize_unknown`).
+That form cannot make the round trip, and a `bytes` argument would reach the tool
+as base64 text.
+
+A call whose arguments cannot be shown is refused, not parked. Approved arguments
+that differ from the replayed ones are validated by the tool before they run, and
+refused if invalid.
+
 ## Why it wraps execution instead of living in the tool
 
 Enforcement a tool has to remember to call is enforcement the next tool forgets.

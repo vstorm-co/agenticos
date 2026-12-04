@@ -31,22 +31,22 @@ detected until they are saved again. Parked runs' snapshots convert the same
 way so they can resume. `organizations.routines_may_trust_agent` is new and off.
 
 `downgrade()` restores the columns and keeps `ask` / `off` tool settings.
-Grandfathered and trusting reviews return to `action_mode = agent`, every
-other one to `per_tool` without consents, so those routines ask again; parked
-runs' snapshots are left as they are.
+Grandfathered reviews return to `action_mode = agent`. Other reviews and their
+parked snapshots return to `per_tool` without consents, so those routines ask.
 """
 
 import json
 from collections.abc import Sequence
 from typing import Any
+from uuid import UUID
 
 import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
 
 from alembic import op
 
-revision: str = "0400_routine_access_review"
-down_revision: str | None = "0399_account_sessions"
+revision: str = "0411_routine_access_review"
+down_revision: str | None = "0401_oidc_vouch"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
@@ -151,11 +151,7 @@ def _legacy(policy: dict[str, Any] | None) -> tuple[dict[str, Any] | None, str]:
         # version, the routine asks before what changes something.
         pending = {key: item for key, item in policy.items() if key != "tools"}
         return {**pending, "mode": "restricted"}, "per_tool"
-    action_mode = (
-        "agent"
-        if policy.get("grandfathered") or policy.get("mode") == "trust_agent"
-        else "per_tool"
-    )
+    action_mode = "agent" if policy.get("grandfathered") else "per_tool"
 
     def sources(value: dict[str, Any]) -> dict[str, Any]:
         kept = {
@@ -191,6 +187,33 @@ def _legacy(policy: dict[str, Any] | None) -> tuple[dict[str, Any] | None, str]:
     return legacy, action_mode
 
 
+def _legacy_settings(policy: object) -> list[dict[str, Any]]:
+    if not isinstance(policy, dict) or not isinstance(policy.get("tools"), list):
+        return []
+    return list(_restrictions(policy["tools"])[0].values())
+
+
+def _run_snapshots(bind: sa.Connection) -> list[sa.Row[Any]]:
+    return list(
+        bind.execute(
+            sa.text(
+                "SELECT id, routine_policy FROM agent_runs WHERE routine_kind = 'trigger' "
+                "AND routine_policy ? 'approved_sources' AND status IN :unfinished"
+            ).bindparams(sa.bindparam("unfinished", expanding=True)),
+            {"unfinished": list(_UNFINISHED)},
+        )
+    )
+
+
+def _write_snapshot(bind: sa.Connection, run_id: UUID, snapshot: dict[str, Any]) -> None:
+    bind.execute(
+        sa.text("UPDATE agent_runs SET routine_policy = :snapshot WHERE id = :id").bindparams(
+            sa.bindparam("snapshot", type_=postgresql.JSONB)
+        ),
+        {"snapshot": snapshot, "id": run_id},
+    )
+
+
 def upgrade() -> None:
     bind = op.get_bind()
     rows = bind.execute(
@@ -213,14 +236,7 @@ def upgrade() -> None:
             ).bindparams(sa.bindparam("review", type_=postgresql.JSONB)),
             {"review": review, "paused": paused, "id": row.id},
         )
-    runs = bind.execute(
-        sa.text(
-            "SELECT id, routine_policy FROM agent_runs WHERE routine_kind = 'trigger' "
-            "AND routine_policy ? 'approved_sources' AND status IN :unfinished"
-        ).bindparams(sa.bindparam("unfinished", expanding=True)),
-        {"unfinished": list(_UNFINISHED)},
-    ).all()
-    for run in runs:
+    for run in _run_snapshots(bind):
         snapshot = dict(run.routine_policy)
         settings = snapshot.pop("tool_settings", None)
         consents = snapshot.pop("action_consents", None)
@@ -232,12 +248,7 @@ def upgrade() -> None:
                 consents,
                 [] if settings is None else settings,
             )
-        bind.execute(
-            sa.text("UPDATE agent_runs SET routine_policy = :snapshot WHERE id = :id").bindparams(
-                sa.bindparam("snapshot", type_=postgresql.JSONB)
-            ),
-            {"snapshot": snapshot, "id": run.id},
-        )
+        _write_snapshot(bind, run.id, snapshot)
     # `delivery_conversation_id` is a deferred foreign key: an upgrade that ran an
     # earlier revision rewriting these rows in the same transaction leaves its
     # checks pending, and Postgres refuses to alter a table that has any.
@@ -289,13 +300,7 @@ def downgrade() -> None:
     ).all()
     for row in rows:
         legacy, action_mode = _legacy(row.approved_sources)
-        settings = []
-        if isinstance(row.approved_sources, dict):
-            for entry in row.approved_sources.get("tools", []):
-                if isinstance(entry, dict) and entry.get("setting") in ("ask", "off"):
-                    key = _key(entry)
-                    if key is not None:
-                        settings.append({**key, "setting": entry["setting"]})
+        settings = _legacy_settings(row.approved_sources)
         bind.execute(
             sa.text(
                 "UPDATE agent_triggers SET approved_sources = :legacy, action_mode = :mode, "
@@ -306,3 +311,14 @@ def downgrade() -> None:
             ),
             {"legacy": legacy, "mode": action_mode, "settings": settings, "id": row.id},
         )
+    for run in _run_snapshots(bind):
+        snapshot = dict(run.routine_policy)
+        policy = snapshot["approved_sources"]
+        legacy, action_mode = _legacy(policy)
+        snapshot.update(
+            approved_sources=legacy,
+            action_mode=action_mode,
+            action_consents=[],
+            tool_settings=_legacy_settings(policy),
+        )
+        _write_snapshot(bind, run.id, snapshot)

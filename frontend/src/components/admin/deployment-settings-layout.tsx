@@ -66,13 +66,17 @@ export function DeploymentSettingsLayout({
         data-slot="deployment-settings-header"
         className={cn(
           "bg-background border-border sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b py-3",
-          !guided && "top-[calc(-1*var(--page-inset-top,0px))] -mx-3 px-3 sm:-mx-6 sm:px-6",
+          !guided &&
+            "top-[calc(-1*var(--page-inset-top,0px))] -mx-3 px-3 sm:-mx-(--page-gutter) sm:px-(--page-gutter)",
         )}
       >
-        <div className="min-w-0 flex-1 basis-full sm:basis-auto">
-          <h2 className="text-base font-semibold tracking-tight">{t("title")}</h2>
+        <div className={cn("min-w-0 flex-1", guided && "basis-full sm:basis-auto")}>
+          {guided && <h2 className="text-base font-semibold tracking-tight">{t("title")}</h2>}
           <p
-            className="text-muted-foreground mt-1 text-xs leading-5 max-sm:sr-only"
+            className={cn(
+              "text-muted-foreground text-xs leading-5 max-sm:sr-only",
+              guided && "mt-1",
+            )}
             role="status"
             aria-live="polite"
           >
@@ -113,18 +117,14 @@ export function DeploymentSettingsLayout({
             </TabsTrigger>
           ))}
         </TabsList>
-        <div className="min-w-0">
+        <div className="@container/deployment min-w-0">
           {SECTIONS.map(({ id }) => (
             <TabsContent key={id} value={id} forceMount hidden={active !== id} className="mt-0">
-              <p className="text-muted-foreground mb-4 max-w-2xl text-sm leading-6">
-                {t(`${id}Hint`)}
-              </p>
               <div
                 className={cn(
-                  "gap-4",
-                  guided && (id === "access" || id === "identity")
-                    ? "grid md:grid-cols-2 [&>*]:min-w-0"
-                    : "space-y-4",
+                  "grid gap-4 [&>*]:min-w-0",
+                  guided && (id === "access" || id === "identity") && "md:grid-cols-2",
+                  !guided && id !== "notices" && "@min-[46rem]/deployment:grid-cols-2",
                 )}
               >
                 {content[id]}

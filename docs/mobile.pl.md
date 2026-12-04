@@ -1,5 +1,5 @@
 ---
-source_sha: "ce063e9af839"
+source_sha: "26e26ab7c787"
 ---
 
 # Aplikacja na telefon { #the-phone-app }
@@ -70,7 +70,7 @@ serwera i zalogowanie się też działa. Sesja przetrwa restarty, a aplikacja
 blokuje się za Face ID, Touch ID albo odciskiem palca po pięciu minutach
 nieobecności.
 
-**Aktywne sesje** w Ustawienia → Profil wymieniają każde zalogowane urządzenie:
+**Aktywne sesje** w Ustawienia → Konto i bezpieczeństwo wymieniają każde zalogowane urządzenie:
 „AgenticOS for iOS 0.2.0” dla aplikacji, w innym razie przeglądarkę, oraz które z
 nich dostają push. Unieważnienie jednej z nich od razu wylogowuje tę aplikację.
 
@@ -186,7 +186,8 @@ nie jest dołączane, gdy aplikacja jest zablokowana.
 - **Czat jak komunikator.** `+` w polu wiadomości otwiera Aparat, Zdjęcia i Pliki,
   potem wprowadzanie głosowe i polecenia, rozmowę, model i akceptacje. Otwarcie
   czatu proponuje zdjęcie zrobione przed chwilą; do wiadomości trafiają tylko
-  zdjęcia, które stukniesz.
+  zdjęcia, które stukniesz. Stuknij załączone zdjęcie w polu wiadomości, żeby
+  zobaczyć jego podgląd przed wysłaniem.
 - **Gesty.** Przesuń czekającą akceptację w prawo, żeby ją zatwierdzić, albo w
   lewo, żeby odrzucić, i pociągnij stronę w dół, żeby odczytać ją ponownie, z
   wibracją, gdy puszczenie zadziała.

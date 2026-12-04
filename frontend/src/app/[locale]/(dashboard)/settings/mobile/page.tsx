@@ -13,7 +13,7 @@ export default function MobileAppPage() {
 
   return (
     <div className="space-y-6">
-      <SectionHeading title={t("heading")} description={t("headingHint")} />
+      <SectionHeading title={t("heading")} />
       <MobileSettingsPanel />
       <MobileSetupPanel />
       <AddPhone />

@@ -1205,6 +1205,7 @@ class FakeChecks:
         self.price = Decimal("0.30")
         self.refuse: Exception | None = None
         self.excluded: list[list[uuid.UUID]] = []
+        self.learned: list[tuple[list[uuid.UUID], list[str]]] = []
         self.conflict = False
         self.base_version_id = uuid.uuid4()
         self.agents: list[SkillCheckAgentRead] = []
@@ -1228,17 +1229,39 @@ class FakeChecks:
             affordable=True,
         )
 
-    async def estimate(self, ctx, skill_id, data, *, exclude_conversations=(), files=None):
+    async def estimate(
+        self,
+        ctx,
+        skill_id,
+        data,
+        *,
+        exclude_conversations=(),
+        evidence_run_ids=(),
+        evidence_input_hashes=(),
+        files=None,
+    ):
         self.calls.append(("estimate", data))
         self.excluded.append(list(exclude_conversations))
+        self.learned.append((list(evidence_run_ids), list(evidence_input_hashes)))
         return self._estimate(data)
 
     async def start(
-        self, ctx, skill_id, data, *, source=None, exclude_conversations=(), files=None
+        self,
+        ctx,
+        skill_id,
+        data,
+        *,
+        source=None,
+        exclude_conversations=(),
+        evidence_run_ids=(),
+        evidence_input_hashes=(),
+        search_source=None,
+        files=None,
     ):
         if self.refuse is not None:
             raise self.refuse
         self.excluded.append(list(exclude_conversations))
+        self.learned.append((list(evidence_run_ids), list(evidence_input_hashes)))
         self.calls.append(("start", (data, source)))
         self.files.append(files)
         assert data.candidate is not None
@@ -1257,6 +1280,7 @@ class FakeChecks:
                 description_changed=False,
                 mode=data.mode.value,
                 source=source.value,
+                search_source=search_source,
                 status=CheckStatus.RUNNING.value,
                 expected_usd=self.price / 3,
                 at_most_usd=self.price,

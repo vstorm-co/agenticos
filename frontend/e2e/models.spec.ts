@@ -59,6 +59,8 @@ test.describe("Models", () => {
 
     for (const suffix of ["-add-model-provider", "-add-model-id"]) {
       const field = page.locator(`[id$="${suffix}"]:visible`);
+      // Raw mouse events do not wait for the model picker to become interactive.
+      await expect(field).toBeEnabled();
       const before = await field.boundingBox();
       expect(before).not.toBeNull();
       await field.hover();

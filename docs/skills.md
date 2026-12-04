@@ -966,6 +966,46 @@ Discarding stays offered; improving further needs the changes checked again firs
 waits at Changes is priced again: Next step checks the changes on the newest
 version.
 
+#### Searching variants of a skill { #searching-variants-of-a-skill }
+
+A session can search many versions of the skill's body in place of one proposal
+per attempt, as [an agent's session can](authoring.md#searching-many-variants).
+Choose **Search variants** at the start, or post `mode: "search"`, `search`
+settings and an optional `search_agent_id` to the estimate and the start. A
+search changes only the body: the description and the files stay as they are, so
+a quick check is enough.
+
+A skill's own test questions are all kept aside for its check, so the search learns
+from one agent of the line: the one you pick, by default the one that used the skill
+most. Its published version, the one the check runs, answers each variant on the
+training questions of the dataset its check uses. That dataset's questions kept
+aside, every other agent's questions and the skill's test set stay unseen until the
+check.
+
+The start lists every agent you can see with its uses and training questions. One
+with fewer than ten, that you cannot run, or whose dataset you cannot run is listed
+with the reason and cannot be picked; the API answers `422` on `mode` for too few
+questions. A body longer than 60,000 characters cannot be searched, since every
+variant rewrites all of it; the API answers `400` on `mode`.
+
+The search runs after **Understand**, so the session still needs rated-down or
+failed answers to start. Its budget, its limits, how it ends and **Bring to
+Changes instead** work as for an agent, and its winner comes to **Changes** as
+edits to the body, checked on every agent of the line.
+
+What the search spends - its answers, their grading and the helper's proposals - is
+kept on the attempt apart from the check's cost and counts toward the session's
+limit. An answer whose cost cannot be read counts at the most it was allowed. A
+later attempt searches again with the same agent and is priced at the search budget.
+
+The search stops as stale when its agent publishes another version or leaves the
+line, or when the dataset's grading changes. When whoever took the step can no
+longer run the agent or its dataset, it stops for lack of access, and the same step
+runs again once the access is back. Only someone who could start it -
+with edit access to the skill, `runs:view` and the right to run the agent and its
+dataset - reads the variants' text; anyone else sees the counts, and an agent they
+cannot see is not named.
+
 The [Architect](console.md#the-assistant) reads a skill's agents, versions and
 sessions, and the pinned agents and forks main has moved past. It starts a
 session, runs or retries a step, accepts a result, ends a session, moves an agent

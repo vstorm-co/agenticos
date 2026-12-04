@@ -42,6 +42,7 @@ import { ReturnedSummary } from "./returned-summary";
 import { SkillAccept } from "./skill-accept";
 import { SkillStart } from "./skill-start";
 import { SkillUnderstand } from "./skill-understand";
+import { SkillVariantSearch } from "./skill-variant-search";
 
 /**
  * Improving a skill, step by step, on the line the person chose: the agent Improve
@@ -184,9 +185,10 @@ function SkillSession({
     );
   const readOnly: ReadOnlyReason | null = isClosed(session)
     ? "finished"
-    : canEdit
+    : canEdit && !session.text_hidden
       ? null
       : "viewOnly";
+  const withheld = <p className="text-muted-foreground text-sm">{t("textHidden")}</p>;
   const check = session.check;
   const chosen = session.iterations.find((round) => round.id === session.best_iteration_id);
   const measured = check ? (
@@ -298,16 +300,35 @@ function SkillSession({
                       max: session.max_iterations,
                     })}
                   </h2>
-                  <AttemptChanges
-                    session={session}
-                    editable={readOnly === null}
-                    onEditing={setWordingOpen}
-                  />
+                  <SkillVariantSearch session={session} choosable={readOnly === null} />
+                  {session.text_hidden ? (
+                    withheld
+                  ) : (
+                    <AttemptChanges
+                      session={session}
+                      editable={readOnly === null}
+                      onEditing={setWordingOpen}
+                    />
+                  )}
                 </section>
               ) : isActive(session) && views.changes.content === "working" ? (
-                <WorkingNote>{tImprovement("changesWorking")}</WorkingNote>
+                <>
+                  <WorkingNote>
+                    {session.stage === "searching"
+                      ? t("searchWorking")
+                      : tImprovement("changesWorking")}
+                  </WorkingNote>
+                  <SkillVariantSearch session={session} choosable={false} />
+                </>
               ) : (
-                <TriedChanges session={session} />
+                <>
+                  <SkillVariantSearch session={session} choosable={false} />
+                  {session.iterations.some((attempt) => attempt.text_hidden) ? (
+                    withheld
+                  ) : (
+                    <TriedChanges session={session} />
+                  )}
+                </>
               ))
             )}
             {step === "check" && (
@@ -336,7 +357,9 @@ function SkillSession({
                   </section>
                   {(check || chosen?.batch_id) && (
                     <ListCard title={t("workspace.skillText")}>
-                      {chosen?.batch_id ? (
+                      {session.text_hidden ? (
+                        withheld
+                      ) : chosen?.batch_id ? (
                         <AcceptedChanges session={session} round={chosen} report />
                       ) : (
                         check && (

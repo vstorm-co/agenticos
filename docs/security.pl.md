@@ -1,5 +1,5 @@
 ---
-source_sha: "107f4e748ebe"
+source_sha: "474a7d8dcc76"
 ---
 
 # Bezpieczeństwo { #security }
@@ -137,6 +137,7 @@ dalej, bo usunięcie konta kolegi nie może usunąć agenta, od którego zależy
 | `agent_workspaces` (`scope = user`) | **Czyszczone jawnie** | Nie | `owner_ref` jest łańcuchem znaków z tego samego powodu co `owner_key`, więc nie podąża za nim żadna kaskada, a workspace oparty o stan trzyma same pliki |
 | `organization_members` | Kaskada | Do których organizacji, jako kto, od kiedy | Wiersz wskazujący wprost na tę osobę, widoczny już dla administratora |
 | `channel_identities` | **Czyszczone jawnie** | Tak | `SET NULL` zostawiał wiersz z id Slacka, nazwą i nazwą wyświetlaną osoby, której już nie ma, powiązany z nikim |
+| `oidc_usernames` | `SET NULL` — nazwa użytkownika zostaje, bez konta | Nazwa użytkownika, którą ma konto | Homeserver zostawia `@ada` temu, kto zarejestrował się jako `ada`, więc nazwa zwolniona przez usunięcie połączyłaby z tym kontem Matrix następne konto, które dostawca nazwie `ada`. Zapisywana tylko, gdy ustawione jest `MATRIX_OIDC_HOMESERVERS` |
 | `agent_runs` | `SET NULL` — zachowywane | Runy, które uruchomili, i ile kosztowały | Wydatek jest zapisem organizacji; anonimowy run wciąż liczy się do miesiąca |
 | `agents`, `knowledge_bases`, `skills`, `contexts`, `agent_triggers`, `agent_environments`, `agent_exposures`, `service_connections` | `SET NULL` — zachowywane | Nie | Stworzone *dla organizacji*. Usunięcie zabrałoby pracę zespołu razem z osobą |
 | `organization_secrets` | `SET NULL`, a sekret prywatny awansuje do organizacji | Nie | Poświadczenie, na którym działa organizacja. Awans jest tym, co nie pozwala bezpańskiemu sekretowi zablokować usunięcia |
@@ -148,6 +149,11 @@ dalej, bo usunięcie konta kolegi nie może usunąć agenta, od którego zależy
 !!! warning "Czego usunięcie nie dosięga — i mówią to dokumenty, a nie wdrożenie po fakcie"
 
     **Wspomnienia w usuniętej integracji mem0.** Wdrożenie, które używało mem0 (usuniętego w #2090), może nadal przechowywać wspomnienia w zewnętrznej usłudze. Aktualizacja zatrzymuje się, gdy pozostają stare bindingi, zachowując endpointy i mapowania poświadczeń do czasu potwierdzenia zewnętrznego usunięcia przez operatora i jawnego usunięcia bindingów. Nie kasuje poświadczeń sejfu ani nie usuwa/importuje zdalnych danych. Zapomnienie osoby lub wyczyszczenie agenta tutaj nie dociera już do tej usługi. Przejrzyj nieużywane klucze w sejfie, unieważnij wycofane poświadczenia u dostawcy i obsłuż zewnętrzne wspomnienia oddzielnie. Zobacz [procedurę aktualizacji](deploy.md#native-memory-upgrade).
+
+    **Nazwy użytkowników u dostawcy tożsamości.** Nazwa użytkownika usuniętej
+    osoby zostaje w `oidc_usernames`, bez konta, żeby nigdy nie połączyła nikogo
+    innego z jej kontem Matrix. Jest zapisywana tylko, gdy ustawione jest
+    `MATRIX_OIDC_HOMESERVERS`, i zostaje po jego wyczyszczeniu.
 
     **Kopie zapasowe.** Usunięcie kasuje wiersze z żywej bazy. Harmonogram kopii,
     który uruchamia wdrożenie, trzyma je do swojej rotacji i żadne usunięcie na
