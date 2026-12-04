@@ -789,9 +789,14 @@ async def test_missing_visual_returns_guidance_without_retry(
         render.assert_not_awaited()
 
 
-async def test_list_and_read_after_same_run_compaction(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(f"{SERVICE}.conversation_of_run", AsyncMock(return_value=uuid.uuid4()))
-    monkeypatch.setattr(f"{SERVICE}.earlier_visuals", AsyncMock(return_value=[]))
+@pytest.mark.parametrize("in_conversation", [True, False])
+async def test_list_and_read_after_same_run_compaction(
+    monkeypatch: pytest.MonkeyPatch, in_conversation: bool
+) -> None:
+    conversation_id = uuid.uuid4() if in_conversation else None
+    monkeypatch.setattr(f"{SERVICE}.conversation_of_run", AsyncMock(return_value=conversation_id))
+    earlier = AsyncMock(return_value=[])
+    monkeypatch.setattr(f"{SERVICE}.earlier_visuals", earlier)
     lookup = AsyncMock(return_value=None)
     monkeypatch.setattr(f"{SERVICE}.stored_call", lookup)
 
@@ -841,6 +846,8 @@ async def test_list_and_read_after_same_run_compaction(monkeypatch: pytest.Monke
     compacted_ctx = _ctx(ctx.deps, messages=compacted)
     listed = await tools.call_tool("list_visuals", {}, compacted_ctx, registered["list_visuals"])
     assert [(item.id, item.title) for item in listed] == [("base", "Flow"), ("revision", "Flow")]
+    if not in_conversation:
+        earlier.assert_not_awaited()
     revised = await tools.call_tool(
         "read_visual", {"visual_id": listed[1].id}, compacted_ctx, registered["read_visual"]
     )

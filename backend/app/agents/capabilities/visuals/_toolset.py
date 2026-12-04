@@ -404,13 +404,15 @@ class VisualsToolset:
 
         Returns:
             A list of records with `id` and `title` for each completed drawing or
-            revision, including ones made in this run. An empty list means there
-            are no visuals to read in this chat.
+            revision, including ones made in this run. Outside a conversation, only visuals from
+            this run are listed. An empty list means no visuals are available.
         """
         conversation_id = await _conversation(ctx.deps)
-        if conversation_id is None:
-            return []
-        earlier = await visuals.earlier_visuals(conversation_id=conversation_id, limit=None)
+        earlier = (
+            await visuals.earlier_visuals(conversation_id=conversation_id, limit=None)
+            if conversation_id is not None
+            else []
+        )
         titles = {item.id: item.title for item in earlier}
         titles.update(
             (call_id, completed.title) for call_id, completed in ctx.deps.visual_calls.items()
