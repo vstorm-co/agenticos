@@ -47,6 +47,8 @@ export function AssistantLauncher({
       data-docked={docked || undefined}
       onClick={onToggle}
       onPointerEnter={onHover}
+      // Its corner's footprint is the room every page leaves under itself
+      // (`PAGE_CLEARANCE`): resizing or moving it means changing that too.
       // Gone while the window is open, on every screen: the window takes its
       // corner, and the window's own × closes it. Docked, it slides into the
       // right edge and peeks out with one eye, which keeps following the
