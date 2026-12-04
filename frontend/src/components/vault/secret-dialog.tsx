@@ -309,7 +309,7 @@ export function AddSecretDialog({
   }
 
   function reset() {
-    clearDropboxDraft();
+    void clearDropboxDraft();
     setAuthFailure(null);
     setPasting(false);
     setCategory(null);

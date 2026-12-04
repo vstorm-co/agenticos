@@ -1,6 +1,11 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { clearDropboxDraft, readDropboxDraft, saveDropboxDraft } from "./dropbox-draft";
+import {
+  DROPBOX_DRAFT_REFERENCE as KEY,
+  setupDropboxDraftStorage,
+  storedDropboxDraft,
+} from "@/test-utils/dropbox-draft";
+import { clearDropboxDraft, saveDropboxDraft, takeDropboxDraft } from "./dropbox-draft";
 
 const DRAFT = {
   name: "Team Dropbox",
@@ -8,22 +13,14 @@ const DRAFT = {
   visibility: "org" as const,
   app_key: "abcdefghij12345",
 };
-const KEY = "agenticos.dropbox.draft";
 const OWNER = { userId: "user-1", orgId: "org-1" };
 
-afterEach(() => {
-  window.sessionStorage.clear();
-});
+setupDropboxDraftStorage();
+afterEach(() => vi.useRealTimers());
 
 describe("the Dropbox draft", () => {
-  it("round-trips what was typed", () => {
-    saveDropboxDraft(DRAFT, OWNER);
-
-    expect(readDropboxDraft(OWNER)).toEqual(DRAFT);
-  });
-
-  it("stores only the four non-secret fields, whatever it is handed", () => {
-    const handed = {
+  it("keeps only an opaque reference in the tab and seals the allowed fields", async () => {
+    const entered = {
       ...DRAFT,
       app_secret: "app-secret-value",
       refresh_token: "r".repeat(64),
@@ -31,62 +28,112 @@ describe("the Dropbox draft", () => {
       state: "s".repeat(43),
     };
 
-    saveDropboxDraft(handed, OWNER);
+    await saveDropboxDraft(entered, OWNER);
 
-    const stored = window.sessionStorage.getItem(KEY) ?? "";
-    expect(Object.keys(JSON.parse(stored)).sort()).toEqual([
-      "app_key",
-      "description",
-      "name",
-      "owner",
-      "visibility",
-    ]);
-    for (const secret of ["app-secret-value", "r".repeat(64), "h".repeat(43), "s".repeat(43)]) {
-      expect(stored).not.toContain(secret);
+    const reference = window.sessionStorage.getItem(KEY) ?? "";
+    expect(reference).toMatch(/^[a-f0-9-]{36}$/);
+    const stored = await storedDropboxDraft(reference);
+    expect(stored?.data.byteLength).toBeGreaterThan(0);
+    const ciphertext = new TextDecoder().decode(stored?.data);
+    for (const value of [...Object.values(entered), OWNER.userId, OWNER.orgId]) {
+      expect(reference).not.toContain(value);
     }
+    expect(ciphertext).not.toContain(DRAFT.description);
+    expect(await takeDropboxDraft(OWNER)).toEqual(DRAFT);
+    expect(await storedDropboxDraft(reference)).toBeUndefined();
   });
 
   it.each([
     ["another user", { userId: "user-2", orgId: "org-1" }],
     ["another organization", { userId: "user-1", orgId: "org-2" }],
     ["nobody signed in", { userId: null, orgId: null }],
-  ])("is not handed to %s", (_who, owner) => {
-    saveDropboxDraft(DRAFT, OWNER);
+  ])("does not return a draft to %s", async (_who, owner) => {
+    await saveDropboxDraft(DRAFT, OWNER);
 
-    expect(readDropboxDraft(owner)).toBeNull();
+    expect(await takeDropboxDraft(owner)).toBeNull();
   });
 
-  it("reads a draft kept without an owner as no draft", () => {
-    window.sessionStorage.setItem(KEY, JSON.stringify(DRAFT));
+  it("ignores pre-upgrade plaintext drafts and removes the old tab entry", async () => {
+    window.sessionStorage.setItem(KEY, JSON.stringify({ ...DRAFT, owner: "user-1:org-1" }));
 
-    expect(readDropboxDraft(OWNER)).toBeNull();
+    expect(await takeDropboxDraft(OWNER)).toBeNull();
+    expect(window.sessionStorage.getItem(KEY)).toBeNull();
   });
 
-  it("is forgotten once cleared", () => {
-    saveDropboxDraft(DRAFT, OWNER);
+  it("does not find the record in another tab without the reference", async () => {
+    await saveDropboxDraft(DRAFT, OWNER);
+    const reference = window.sessionStorage.getItem(KEY) ?? "";
+    window.sessionStorage.clear();
 
-    clearDropboxDraft();
-
-    expect(readDropboxDraft(OWNER)).toBeNull();
+    expect(await takeDropboxDraft(OWNER)).toBeNull();
+    window.sessionStorage.setItem(KEY, reference);
+    expect(await takeDropboxDraft(OWNER)).toEqual(DRAFT);
   });
 
-  it.each([
-    "not json",
-    "[1]",
-    "null",
-    JSON.stringify({ name: 5 }),
-    JSON.stringify({ ...DRAFT, visibility: "all" }),
-  ])("reads %j as no draft", (raw) => {
-    window.sessionStorage.setItem(KEY, raw);
+  it("consumes the draft only once even if two tabs have a copy of the reference", async () => {
+    await saveDropboxDraft(DRAFT, OWNER);
+    const reference = window.sessionStorage.getItem(KEY) ?? "";
 
-    expect(readDropboxDraft(OWNER)).toBeNull();
+    const first = takeDropboxDraft(OWNER);
+    window.sessionStorage.setItem(KEY, reference);
+    const second = takeDropboxDraft(OWNER);
+
+    expect((await Promise.all([first, second])).filter(Boolean)).toEqual([DRAFT]);
+    expect(window.sessionStorage.getItem(KEY)).toBeNull();
   });
 
-  it("reads nothing when there is nothing", () => {
-    expect(readDropboxDraft(OWNER)).toBeNull();
+  it("deletes the encrypted draft when cleared", async () => {
+    await saveDropboxDraft(DRAFT, OWNER);
+    const reference = window.sessionStorage.getItem(KEY) ?? "";
+
+    await clearDropboxDraft();
+
+    expect(window.sessionStorage.getItem(KEY)).toBeNull();
+    expect(await storedDropboxDraft(reference)).toBeUndefined();
   });
 
-  it("is tolerated when the browser refuses storage", () => {
+  it("discards a draft when there is no signed-in owner to replace it", async () => {
+    const reference = (await saveDropboxDraft(DRAFT, OWNER)) ?? "";
+
+    expect(await saveDropboxDraft(DRAFT, { ...OWNER, userId: null })).toBeNull();
+    expect(window.sessionStorage.getItem(KEY)).toBeNull();
+    expect(await storedDropboxDraft(reference)).toBeUndefined();
+  });
+
+  it("leaves nothing to restore after a clear during the encrypted write", async () => {
+    const saving = saveDropboxDraft(DRAFT, OWNER);
+    const reference = window.sessionStorage.getItem(KEY) ?? "";
+
+    await Promise.all([saving, clearDropboxDraft()]);
+
+    expect(window.sessionStorage.getItem(KEY)).toBeNull();
+    expect(await storedDropboxDraft(reference)).toBeUndefined();
+  });
+
+  it("refuses a draft at the pending OAuth expiry", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    await saveDropboxDraft(DRAFT, OWNER);
+    const reference = window.sessionStorage.getItem(KEY) ?? "";
+    vi.setSystemTime(Date.now() + 15 * 60 * 1000);
+
+    expect(await takeDropboxDraft(OWNER)).toBeNull();
+    expect(await storedDropboxDraft(reference)).toBeUndefined();
+  });
+
+  it("prunes expired drafts after a tab closes", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    await saveDropboxDraft(DRAFT, OWNER);
+    const reference = window.sessionStorage.getItem(KEY) ?? "";
+    window.sessionStorage.clear();
+    vi.setSystemTime(Date.now() + 15 * 60 * 1000);
+
+    await saveDropboxDraft(DRAFT, OWNER);
+
+    expect(await storedDropboxDraft(reference)).toBeUndefined();
+    expect(await takeDropboxDraft(OWNER)).toEqual(DRAFT);
+  });
+
+  it("is tolerated when the browser refuses storage", async () => {
     const real = Object.getOwnPropertyDescriptor(window, "sessionStorage");
     Object.defineProperty(window, "sessionStorage", {
       configurable: true,
@@ -95,11 +142,18 @@ describe("the Dropbox draft", () => {
       },
     });
     try {
-      expect(() => saveDropboxDraft(DRAFT, OWNER)).not.toThrow();
-      expect(readDropboxDraft(OWNER)).toBeNull();
-      expect(() => clearDropboxDraft()).not.toThrow();
+      await expect(saveDropboxDraft(DRAFT, OWNER)).resolves.toBeNull();
+      await expect(takeDropboxDraft(OWNER)).resolves.toBeNull();
+      await expect(clearDropboxDraft()).resolves.toBeUndefined();
     } finally {
       if (real) Object.defineProperty(window, "sessionStorage", real);
     }
+  });
+
+  it("does not leave a reference when encrypted storage is unavailable", async () => {
+    vi.stubGlobal("indexedDB", undefined);
+
+    expect(await saveDropboxDraft(DRAFT, OWNER)).toBeNull();
+    expect(window.sessionStorage.getItem(KEY)).toBeNull();
   });
 });

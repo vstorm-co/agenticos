@@ -1,6 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { waitFor } from "@testing-library/react";
 import { useAuthStore } from "./auth-store";
 import { MAX_LOCK_HOLD_MS } from "@/lib/auth-lock";
+import { saveDropboxDraft } from "@/lib/dropbox-draft";
+import {
+  DROPBOX_DRAFT_REFERENCE,
+  setupDropboxDraftStorage,
+  storedDropboxDraft,
+} from "@/test-utils/dropbox-draft";
 import type { User } from "@/types";
 
 const createMockUser = (overrides?: Partial<User>): User => ({
@@ -142,12 +149,20 @@ describe("checkAuth", () => {
 });
 
 describe("the rest of the session state", () => {
-  it("forgets a Dropbox draft kept in the tab on logout", () => {
-    window.sessionStorage.setItem("agenticos.dropbox.draft", JSON.stringify({ name: "Team" }));
+  setupDropboxDraftStorage();
+
+  it("forgets a Dropbox draft kept in the tab on logout", async () => {
+    await saveDropboxDraft(
+      { name: "Team", description: null, visibility: "org", app_key: "example" },
+      { userId: "user-1", orgId: "org-1" },
+    );
+    const reference = window.sessionStorage.getItem(DROPBOX_DRAFT_REFERENCE) ?? "";
+    expect(await storedDropboxDraft(reference)).toBeDefined();
 
     useAuthStore.getState().logout();
 
-    expect(window.sessionStorage.getItem("agenticos.dropbox.draft")).toBeNull();
+    expect(window.sessionStorage.getItem(DROPBOX_DRAFT_REFERENCE)).toBeNull();
+    await waitFor(async () => expect(await storedDropboxDraft(reference)).toBeUndefined());
   });
 
   it("keeps the access token in memory and drops it on logout", () => {

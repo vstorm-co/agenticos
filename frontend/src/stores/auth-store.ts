@@ -190,7 +190,7 @@ export const useAuthStore = create<AuthState>()(
         });
         clearNativeIdentity();
         // What was typed before leaving for Dropbox belongs to this session too.
-        clearDropboxDraft();
+        void clearDropboxDraft();
       },
     }),
     {

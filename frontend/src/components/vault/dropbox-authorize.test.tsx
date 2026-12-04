@@ -5,8 +5,6 @@ import { toast } from "sonner";
 
 import { DropboxAuthorize } from "./dropbox-authorize";
 import { ApiError } from "@/lib/api-error";
-import { useAuthStore, useOrgStore } from "@/stores";
-import type { User } from "@/types";
 import { Perm, type Permission } from "@/types/permissions";
 
 const state = vi.hoisted(() => ({
@@ -142,25 +140,6 @@ describe("authorizing a new Dropbox credential", () => {
     await userEvent.click(screen.getByRole("button", { name: "Authorize with Dropbox" }));
 
     expect(onStart).toHaveBeenCalledTimes(1);
-  });
-
-  it("keeps the non-secret fields in the tab when it leaves, under who typed them, and never the app secret", async () => {
-    window.sessionStorage.clear();
-    useAuthStore.setState({ user: { id: "user-1", email: "a@example.com" } as User });
-    useOrgStore.setState({ activeOrgId: "org-1" });
-    render(<DropboxAuthorize fields={FIELDS} />);
-
-    await userEvent.click(screen.getByRole("button", { name: "Authorize with Dropbox" }));
-
-    const stored = window.sessionStorage.getItem("agenticos.dropbox.draft") ?? "";
-    expect(JSON.parse(stored)).toEqual({
-      name: "Dropbox",
-      description: null,
-      visibility: "org",
-      app_key: "abcdefghij12345",
-      owner: "user-1:org-1",
-    });
-    expect(stored).not.toContain("app-secret-value");
   });
 
   it("is hidden from anyone who cannot add a credential", () => {

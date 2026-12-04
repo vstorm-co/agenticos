@@ -1,14 +1,21 @@
-import { renderHook } from "@testing-library/react";
+import { renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
 
 import { useDropboxOutcome } from "./use-dropbox-outcome";
-import { readDropboxDraft, saveDropboxDraft } from "@/lib/dropbox-draft";
+import { saveDropboxDraft } from "@/lib/dropbox-draft";
 import type { DropboxOutcome } from "@/lib/dropbox-outcome";
+import {
+  DROPBOX_DRAFT_REFERENCE,
+  setupDropboxDraftStorage,
+  storedDropboxDraft,
+} from "@/test-utils/dropbox-draft";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() },
 }));
+
+setupDropboxDraftStorage();
 
 /** Land on the vault the way the callback route's redirect lands on it. */
 function arriveAt(
@@ -78,13 +85,18 @@ describe("announcing how an authorization with Dropbox ended", () => {
     expect(toast.error).toHaveBeenCalled();
   });
 
-  it.each(["authorized", "held"])("forgets the draft once %s", (outcome) => {
+  it.each(["authorized", "held"])("forgets the draft once %s", async (outcome) => {
     const owner = { userId: "user-1", orgId: "org-1" };
-    saveDropboxDraft({ name: "n", description: null, visibility: "org", app_key: "k" }, owner);
+    await saveDropboxDraft(
+      { name: "n", description: null, visibility: "org", app_key: "k" },
+      owner,
+    );
+    const reference = window.sessionStorage.getItem(DROPBOX_DRAFT_REFERENCE) ?? "";
 
     arriveAt(`?dropbox=${outcome}&flow=create`, vi.fn(), vi.fn());
 
-    expect(readDropboxDraft(owner)).toBeNull();
+    expect(window.sessionStorage.getItem(DROPBOX_DRAFT_REFERENCE)).toBeNull();
+    await waitFor(async () => expect(await storedDropboxDraft(reference)).toBeUndefined());
   });
 
   it("says a cancelled consent saved nothing, without calling it an error", () => {

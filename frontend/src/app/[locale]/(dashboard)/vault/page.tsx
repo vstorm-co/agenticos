@@ -24,7 +24,7 @@ import { AddSecretDialog, RotateSecretDialog } from "@/components/vault/secret-d
 import { useMcpOAuthOutcome, usePermissions, useSecretPurposes, useSecrets } from "@/hooks";
 import { useDropboxAuthorize } from "@/hooks/use-dropbox-authorize";
 import { useAuthStore, useOrgStore } from "@/stores";
-import { clearDropboxDraft, readDropboxDraft, type DropboxDraft } from "@/lib/dropbox-draft";
+import { takeDropboxDraft, type DropboxDraft } from "@/lib/dropbox-draft";
 import type { DropboxOutcome } from "@/lib/dropbox-outcome";
 import { useDropboxHold } from "@/hooks/use-dropbox-hold";
 import { useDropboxOutcome } from "@/hooks/use-dropbox-outcome";
@@ -96,12 +96,16 @@ export default function VaultPage() {
     draft: DropboxDraft | null;
   } | null>(null);
   useDropboxOutcome({
-    onCreateFailed: (outcome) => {
-      const draft = readDropboxDraft({
-        userId: useAuthStore.getState().user?.id ?? null,
-        orgId: useOrgStore.getState().activeOrgId,
-      });
-      clearDropboxDraft();
+    onCreateFailed: async (outcome) => {
+      const { user, sessionGeneration } = useAuthStore.getState();
+      const orgId = useOrgStore.getState().activeOrgId;
+      const draft = await takeDropboxDraft({ userId: user?.id ?? null, orgId });
+      if (
+        sessionGeneration !== useAuthStore.getState().sessionGeneration ||
+        orgId !== useOrgStore.getState().activeOrgId
+      ) {
+        return;
+      }
       setFailure({ outcome, draft });
       setFailureCount((count) => count + 1);
       setFromDropbox(true);

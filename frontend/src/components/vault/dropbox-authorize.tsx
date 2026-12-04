@@ -8,8 +8,6 @@ import { Button, Input, Label } from "@/components/ui";
 import { useCopyToClipboard, usePermissions } from "@/hooks";
 import { useDropboxAuthorize, type DropboxAuthorizeFields } from "@/hooks/use-dropbox-authorize";
 import { getErrorMessage } from "@/lib/api-error";
-import { saveDropboxDraft } from "@/lib/dropbox-draft";
-import { useAuthStore, useOrgStore } from "@/stores";
 import { Perm } from "@/types/permissions";
 
 /** Dropbox's own minimum for an app secret is longer; this is what the backend takes. */
@@ -89,20 +87,6 @@ export function DropboxAuthorize({
         disabled={disabled || !ready}
         onClick={() => {
           onStart?.();
-          // What is not secret is kept in this tab, so a failed return can reopen the
-          // dialog as it was; the app secret is not part of it.
-          saveDropboxDraft(
-            {
-              name: fields.name,
-              description: fields.description,
-              visibility: fields.visibility,
-              app_key: fields.app_key,
-            },
-            {
-              userId: useAuthStore.getState().user?.id ?? null,
-              orgId: useOrgStore.getState().activeOrgId,
-            },
-          );
           start.mutate(fields, {
             onError: (failure) => toast.error(getErrorMessage(failure, tErrors)),
           });

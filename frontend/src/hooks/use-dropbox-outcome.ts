@@ -21,7 +21,7 @@ export function useDropboxOutcome(
   options: {
     onHeld?: () => void | Promise<void>;
     /** A new credential's authorization failed: the page reopens its dialog with the reason. */
-    onCreateFailed?: (outcome: DropboxOutcome) => void;
+    onCreateFailed?: (outcome: DropboxOutcome) => void | Promise<void>;
   } = {},
 ): void {
   const t = useTranslations("vault");
@@ -40,14 +40,14 @@ export function useDropboxOutcome(
     for (const param of DROPBOX_PARAMS) url.searchParams.delete(param);
     window.history.replaceState({}, "", url.toString());
     // What was typed before leaving is kept only to come back to after a failure.
-    if (result.outcome === "authorized" || result.outcome === "held") clearDropboxDraft();
+    if (result.outcome === "authorized" || result.outcome === "held") void clearDropboxDraft();
     if (
       result.flow === "create" &&
       onCreateFailed.current !== undefined &&
       result.outcome !== "authorized" &&
       result.outcome !== "held"
     ) {
-      onCreateFailed.current(result.outcome);
+      void onCreateFailed.current(result.outcome);
       return;
     }
     switch (result.outcome) {

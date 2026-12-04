@@ -7,7 +7,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
 
 import { ApiError } from "@/lib/api-error";
+import { saveDropboxDraft, takeDropboxDraft } from "@/lib/dropbox-draft";
 import { useAuthStore, useOrgStore } from "@/stores";
+import {
+  DROPBOX_DRAFT_REFERENCE as DRAFT_KEY,
+  setupDropboxDraftStorage,
+} from "@/test-utils/dropbox-draft";
 import type { User } from "@/types";
 import { Perm } from "@/types/permissions";
 import type { SecretKindInfo } from "@/types/secrets";
@@ -136,6 +141,8 @@ function expired() {
   });
 }
 
+setupDropboxDraftStorage();
+
 async function arriveWithAGrant() {
   window.history.replaceState({}, "", "/vault?dropbox=held");
   render(<VaultPage />, { wrapper });
@@ -161,9 +168,12 @@ const DRAFT = {
   visibility: "private" as const,
   app_key: "abcdefghij12345",
 };
-const DRAFT_KEY = "agenticos.dropbox.draft";
-// Kept by the signed-in user in the active organization, which `beforeEach` sets.
-const STORED = { ...DRAFT, owner: "user-1:org-1" };
+const OWNER = { userId: "user-1", orgId: "org-1" };
+
+function signIn() {
+  useAuthStore.setState({ user: { id: OWNER.userId, email: "a@example.com" } as User });
+  useOrgStore.setState({ activeOrgId: OWNER.orgId });
+}
 
 function arriveFailed(outcome: string, query = "&flow=create") {
   window.history.replaceState({}, "", `/vault?dropbox=${outcome}${query}`);
@@ -171,11 +181,9 @@ function arriveFailed(outcome: string, query = "&flow=create") {
 }
 
 describe("a failed authorization of a new credential", () => {
-  beforeEach(() => {
-    useAuthStore.setState({ user: { id: "user-1", email: "a@example.com" } as User });
-    useOrgStore.setState({ activeOrgId: "org-1" });
-    window.sessionStorage.clear();
-    window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify(STORED));
+  beforeEach(async () => {
+    signIn();
+    await saveDropboxDraft(DRAFT, OWNER);
   });
 
   it("does not restore a draft another organization kept", async () => {
@@ -298,7 +306,7 @@ describe("a failed authorization of a new credential", () => {
   it("forgets the draft when the reopened dialog is cancelled", async () => {
     arriveFailed("refused");
     await screen.findByRole("alert");
-    window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify(STORED));
+    await saveDropboxDraft(DRAFT, OWNER);
 
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
@@ -311,7 +319,7 @@ describe("leaving for Dropbox", () => {
   const realLocation = Object.getOwnPropertyDescriptor(window, "location");
 
   beforeEach(() => {
-    window.sessionStorage.clear();
+    signIn();
     window.history.replaceState({}, "", "/vault");
     Object.defineProperty(window, "location", {
       configurable: true,
@@ -323,7 +331,7 @@ describe("leaving for Dropbox", () => {
     if (realLocation) Object.defineProperty(window, "location", realLocation);
   });
 
-  it("keeps what is not secret in the tab, and the app secret nowhere", async () => {
+  it("keeps a reference to the encrypted draft before leaving for Dropbox", async () => {
     api.post.mockResolvedValue({
       authorization_url: "https://www.dropbox.com/oauth2/authorize?x=1",
     });
@@ -346,8 +354,12 @@ describe("leaving for Dropbox", () => {
 
     await waitFor(() => expect(assign).toHaveBeenCalled());
     const stored = window.sessionStorage.getItem(DRAFT_KEY) ?? "";
-    expect(JSON.parse(stored)).toMatchObject({ name: "Team Dropbox", app_key: "abcdefghij12345" });
+    expect(stored).toMatch(/^[a-f0-9-]{36}$/);
     expect(stored).not.toContain("app-secret-value");
+    expect(await takeDropboxDraft(OWNER)).toMatchObject({
+      name: "Team Dropbox",
+      app_key: "abcdefghij12345",
+    });
   });
 });
 
