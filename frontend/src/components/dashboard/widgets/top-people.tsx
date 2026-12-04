@@ -81,7 +81,8 @@ export function TopPeopleWidget({ title, hint, period, seeAll, options }: Dashbo
                         a face, the name, and the address under it when there is
                         one. A bare name cannot tell two colleagues apart, which
                         is the one thing a card of names owes its reader. */}
-                    <td className="max-w-0 py-1.5 pr-2">
+                    {/* The width left over goes to the name, which truncates last. */}
+                    <td className="w-full max-w-0 py-1.5 pr-2">
                       {/* The runs behind the count beside it. Every row on this
                           page can reach its own slice now that Activity's
                           facets travel in the URL (#768). */}
