@@ -64,6 +64,17 @@ describe("the summary strip", () => {
     );
   });
 
+  it("does not count a partial answer as a clean completion", () => {
+    withUsage({
+      ...USAGE,
+      partial_runs: 10,
+    } as unknown as UsageStats);
+    renderWidget(<SummaryWidget title="At a glance" hint="" period={PERIOD} />);
+
+    // 30 completed, 10 of them partial, of 40 runs.
+    expect(screen.getByText("50%")).toBeVisible();
+  });
+
   it("reads the window's cost and people rather than asking for them again", () => {
     withUsage();
     renderWidget(<SummaryWidget title="At a glance" hint="" period={PERIOD} />);

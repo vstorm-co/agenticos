@@ -1,5 +1,5 @@
 ---
-source_sha: "385795f6a42a"
+source_sha: "727afae110e3"
 ---
 
 # Governance { #governance }
@@ -1296,7 +1296,7 @@ nim, odsyła ludzi do bazy danych.
 
 | Pytanie | Odpowiedź |
 | --- | --- |
-| `GET /runs/export` | Historia runów, te same filtry co `GET /runs` i to samo domyślne ograniczenie do najwyższego poziomu. `runs:view` |
+| `GET /runs/export` | Historia runów, te same filtry co `GET /runs` (także `partial`) i to samo domyślne ograniczenie do najwyższego poziomu. `runs:view` |
 | `GET /approvals/export` | Zapis zatwierdzeń, te same filtry co `GET /approvals`. `approvals:decide` |
 | `GET /spend/export` | Rozbicie wydatków per agent, to samo okno co `GET /spend`. `runs:view` |
 | `GET /audit/export` | Ślad audytowy w oknie czasu, CSV albo JSONL (`?fmt=`). `audit:read` |
@@ -1344,6 +1344,7 @@ które route'y listujące odpowiadać nie muszą:
   przeżywa sumowanie w arkuszu. Run, którego jedyny model był niewyceniony,
   eksportuje swój prawdziwy `cost_usd` równy `0` obok `cost_is_partial=true` —
   nigdy samo `0`, które czytelnik weźmie za darmowe.
+- **Odpowiedzi częściowe.** Filtry runów przyjmują `partial`, zarówno w `GET /runs`, jak i w `GET /runs/export`. `partial=true` dodaje ukończone runy, których odpowiedź jest tylko częściowa — a bez `status` zwraca wyłącznie je. `partial=false` je pomija. Eksport ma kolumnę `partial_reason`, ostatnią, pustą dla runa z pełną odpowiedzią.
 - **Zdelegowane runy.** Eksport runów domyślnie obejmuje wyłącznie wiersze
   najwyższego poziomu, dokładnie tak jak lista, więc zsumowanie `cost_usd` daje
   rachunek, a nie jego dwukrotność. To stanowisko jest w pliku, a nie tylko
@@ -1390,14 +1391,40 @@ ogranicza, ile żądań do modelu może wykonać jeden run, i to on faktycznie j
 zatrzymuje.
 
 Strażnik pętli zatrzymuje większość pętli wcześniej i mówi dlaczego. Ma go każdy
-agent, domyślnie włączony. Gdy run wywoła jedno narzędzie z tymi samymi
-argumentami cztery razy z rzędu albo trzy razy obejdzie cykl dwóch lub trzech
-wywołań, model dostaje informację, że się zapętlił i ma zmienić podejście. Jeśli
-wywołania po tym ostrzeżeniu znowu się zapętlą, run kończy się jako
-`loop_stopped`, z powodem wymieniającym narzędzia - nigdy ich argumenty.
-Wywołania z różnymi argumentami nigdy nie są pętlą i liczą się tylko wywołania
-tego runa. Builder ustawia oba progi albo wyłącza strażnika obok `max_steps`
-(`loop_guard` w specu).
+agent, domyślnie włączony. Pilnuje trzech wzorców:
+
+- jedno wywołanie, to samo narzędzie z tymi samymi argumentami, zwraca ten sam
+  wynik `repeats` razy (domyślnie 4), bez postępu pomiędzy;
+- to samo wywołanie wykonane 3 x `repeats` razy, nawet gdy jego wyniki się zmieniają;
+- dwa wywołania na przemian `cycles` razy (domyślnie 3).
+
+Gdy run pasuje do któregoś, model dostaje informację, że się zapętlił i ma zmienić
+podejście. Ostrzeżenie zostaje w historii runa i jest wysyłane raz. Jeśli
+wywołania po nim znowu się zapętlą, run kończy się jako `loop_stopped`, z powodem
+wymieniającym narzędzia - nigdy ich argumenty. Wywołania z różnymi argumentami
+nigdy nie są pętlą i liczą się tylko wywołania tego runa. Builder ustawia oba
+progi albo wyłącza strażnika obok `max_steps` (`loop_guard` w specu). Opcjonalny
+przełącznik `within_response` wyłapuje też pętlę wewnątrz jednej odpowiedzi: to
+samo wywołanie wiele razy naraz albo powtarzający się fragment.
+
+**Limity przechodzą przez zatwierdzenie.** Run, który zaparkował na
+zatwierdzeniu i jest potem kontynuowany, zachowuje zużyte kroki, budżety narzędzi,
+stan pętli i próby weryfikacji, więc czekanie na człowieka nie oddaje limitów.
+Wznowiony run liczy się do `max_steps`. Run, który zaparkuje na ostatnim
+dozwolonym kroku, dostaje jedną końcową odpowiedź z wyłączonymi narzędziami.
+
+Z tym idzie capability [Limity runa](reference/capabilities.md#run-limits). Gdy
+limit kroków lub wywołań narzędzi zostawia miejsce na jeszcze jedno żądanie, to
+żądanie jest ostatnie: narzędzia są wyłączone, a model odpowiada tym, co ma. Run
+kończy się jako ukończony, zapisany jako częściowa odpowiedź (`request_limit` lub
+`tool_calls_limit`; zobacz [statusy runa](concepts.md#run)). Capability mówi też
+modelowi, ile kroków zostało, i ogranicza liczbę wywołań narzędzia, albo
+wszystkich razem, na run.
+
+**Przerwane żądanie do modelu jest księgowane bez ceny.** Gdy żądanie zostanie
+przerwane w locie, dostawca mógł policzyć to, co zdążył wygenerować, a nic nie
+mówi ile. Zapisuje się je bez ceny, więc koszt runa jest dolną granicą, a te
+pieniądze nie liczą się do limitu wydatków. Błąd dostawcy nie księguje niczego.
 
 ### Recenzenci runu { #run-reviewers }
 

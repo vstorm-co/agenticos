@@ -102,6 +102,7 @@ from app.repositories import mcp_server_check as mcp_server_check_repo
 from app.repositories import organization_secret as organization_secret_repo
 
 from app.repositories import notification as notification_repo
+from app.repositories import oidc_username as oidc_username_repo
 from app.repositories import voice_call as voice_call_repo
 from app.repositories import generated_media as generated_media_repo
 
@@ -195,6 +196,7 @@ __all__ = [
     "primary_conversation_repo",
     "system_agent_repo",
     "notification_repo",
+    "oidc_username_repo",
     "voice_call_repo",
     "generated_media_repo",
 ]

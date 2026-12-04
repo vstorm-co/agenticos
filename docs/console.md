@@ -1126,6 +1126,15 @@ The **Source** filter narrows the list to **Conversations**, **Improve and
 evals** or **System agents**. It starts on every source, so a link from a draft
 or a session to its run lands on a row the list shows.
 
+### Partial answers { #partial-answers }
+
+A run that completed with an answer that is not all that was asked wears a
+**Partial** badge, in run history, the focused run, a trigger's runs and under a
+chat answer. Hover it for the reason (see
+[run statuses](concepts.md#run)). On the dashboard, **Outcomes** has a
+Partial row for these; the completed shares in the Summary and Activity cards
+count clean completions only.
+
 ## What each area is for
 
 **Overview** (Dashboard), **Chat** and **Inbox** lead the sidebar. **Build & manage**

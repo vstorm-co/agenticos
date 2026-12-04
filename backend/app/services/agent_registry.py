@@ -44,6 +44,7 @@ from app.agents.capabilities.browser_use import (
 from app.agents.capabilities.browser_use._route import check_address
 from app.agents.capabilities.channel_tools import CHANNEL_TOOLS_CAPABILITY_ID
 from app.agents.capabilities.coding_agent import CODING_AGENT_ID, CodingAgentConfig
+from app.agents.capabilities.completion_check import CompletionCheckConfig
 from app.agents.capabilities.computer_use import (
     COMPUTER_USE_ID,
     ComputerUseConfig,
@@ -619,6 +620,86 @@ def _variable_problems(spec: AgentSpec) -> _SpecProblems:
     return problems
 
 
+def _run_limit_problems(bindings: Sequence[CapabilityBindingSpec]) -> _SpecProblems:
+    """A per-tool budget naming an id none of the agent's capabilities offers.
+
+    Refused at publish: at run time it would match nothing, and the tool the
+    author meant to cap would run without a cap and without anyone being told.
+    """
+    problems = _SpecProblems()
+    known = {definition.id: definition for definition in all_capabilities()}
+    offered = {
+        tool.id
+        for binding in bindings
+        if binding.enabled and binding.id in known
+        for tool in known[binding.id].tools
+    }
+    for binding in bindings:
+        if binding.id != "run_limits" or not binding.enabled:
+            continue
+        for tool_id in sorted(set(binding.config.get("per_tool") or {}) - offered):
+            problems.refuse(
+                "capabilities.run_limits.config.per_tool",
+                f"Capability 'run_limits' sets a budget for '{tool_id}', which no tool of this agent has",
+            )
+    return problems
+
+
+def _verification_problems(bindings: Sequence[CapabilityBindingSpec]) -> _SpecProblems:
+    """Require verification on an agent with no shell to test in.
+
+    It watches the commands the agent runs in its sandbox, so it needs the sandbox
+    capability on a backend that has a shell, with shell commands allowed - the
+    coding agent's own condition. Without one nothing is ever edited or tested
+    and the capability would read as a safeguard that does nothing.
+    """
+    problems = _SpecProblems()
+    if not any(b.id == "require_verification" and b.enabled for b in bindings):
+        return problems
+    sandbox = next((b for b in bindings if b.id == "sandbox" and b.enabled), None)
+    try:
+        config = None if sandbox is None else SandboxConfig.model_validate(sandbox.config)
+    except ValidationError:
+        # The sandbox binding's own validation reports its invalid field.
+        return problems
+    if config is None or config.backend not in {"service", "local"} or not config.include_execute:
+        problems.refuse(
+            "capabilities.require_verification",
+            "Capability 'require_verification' checks the commands the agent runs in its "
+            "sandbox, so it needs the Sandbox capability on a sandbox connection with shell "
+            "commands allowed",
+        )
+    return problems
+
+
+def _completion_check_problems(config: CompletionCheckConfig) -> _SpecProblems:
+    """A completion check with no judge, or a judge with nothing to check against.
+
+    Required here and not in the config's own validation, so a draft can be saved
+    half-filled. The judge's model and effort are the author's to choose: a model
+    picked for them would be one somebody else's change can swap, and a judge at
+    its default effort has refused correct answers.
+    """
+    problems = _SpecProblems()
+    base = "capabilities.completion_check.config"
+    if config.goal and not config.criteria.strip():
+        problems.refuse(
+            f"{base}.criteria",
+            "Capability 'completion_check': say what a finished answer must have (the criteria)",
+        )
+    if config.goal and config.model_profile_id is None:
+        problems.refuse(
+            f"{base}.model_profile_id",
+            "Capability 'completion_check': pick the judge model that checks the answer",
+        )
+    if config.goal and config.effort is None:
+        problems.refuse(
+            f"{base}.effort",
+            "Capability 'completion_check': choose how hard the judge reasons (its effort)",
+        )
+    return problems
+
+
 def _rename_clash_problems(spec: AgentSpec) -> list[str]:
     """Each rename onto a tool name another of the agent's capabilities offers (#2890).
 
@@ -986,7 +1067,9 @@ def _binding_model_refs(bindings: Sequence[CapabilityBindingSpec]) -> list[_Mode
             # Reported by `_binding_problems`; a config that does not parse
             # names no model anybody could run.
             continue
-        if isinstance(config, WebBrowserConfig):
+        if isinstance(config, CompletionCheckConfig):
+            name, profile_id = "model_profile_id", config.model_profile_id
+        elif isinstance(config, WebBrowserConfig):
             name, profile_id = "step_model_profile_id", config.step_model_profile_id
         elif isinstance(config, FollowUpsConfig):
             name, profile_id = "model_profile_id", config.model_profile_id
@@ -2582,6 +2665,8 @@ class AgentRegistryService:
         for binding in spec.capabilities:
             problems.merge(await self._binding_problems(ctx, binding))
         problems.add(_rename_clash_problems(spec))
+        problems.merge(_run_limit_problems(spec.capabilities))
+        problems.merge(_verification_problems(spec.capabilities))
 
         # A model, named. There is no organization-wide default to fall back
         # on: a model an agent did not choose is one somebody else's change can
@@ -2763,6 +2848,10 @@ class AgentRegistryService:
                 problems.add(await self.model_profile_problems(ctx, config.step_model_profile_id))
             if isinstance(config, FollowUpsConfig) and config.model_profile_id is not None:
                 problems.add(await self.model_profile_problems(ctx, config.model_profile_id))
+            if isinstance(config, CompletionCheckConfig) and binding.enabled:
+                problems.merge(_completion_check_problems(config))
+                if config.goal and config.model_profile_id is not None:
+                    problems.add(await self.model_profile_problems(ctx, config.model_profile_id))
             if isinstance(config, PhoneCallsConfig):
                 from app.services.telephony.policy import PhonePolicyService
 
@@ -3833,6 +3922,8 @@ class AgentRegistryService:
         problems = _SpecProblems()
         for binding in specialist.capabilities:
             problems.merge(await self._binding_problems(ctx, binding))
+        problems.merge(_run_limit_problems(specialist.capabilities))
+        problems.merge(_verification_problems(specialist.capabilities))
         problems.add(await self._collection_problems(ctx, specialist.collection_ids))
         problems.add(
             await self.skill_problems(ctx, specialist.skill_ids, specialist.skill_bindings)

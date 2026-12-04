@@ -20,6 +20,7 @@ import {
   Textarea,
 } from "@/components/ui";
 import { ModelProfilePicker } from "@/components/agents/model-profile-picker";
+import { ToolBudgetsEditor, type ToolChoice } from "@/components/agents/tool-budgets-editor";
 import { BrandIcon, type BrandName } from "@/components/icons/brand-icon";
 import { useModelProviders } from "@/hooks";
 import { ProviderIcon } from "@/components/vault/provider-icon";
@@ -68,6 +69,8 @@ interface SchemaFormProps {
   copyFor?: FieldCopyFor;
   /** Restore incompatible choices if the user switches back in this editor session. */
   rememberConditionalValues?: boolean;
+  /** The tools a budget field may name, where the form is for an agent that has some. */
+  toolChoices?: readonly ToolChoice[];
 }
 
 /**
@@ -99,6 +102,7 @@ export function SchemaForm({
   errors,
   copyFor,
   rememberConditionalValues,
+  toolChoices,
 }: SchemaFormProps) {
   const lastEdit = useRef<{
     value: Record<string, unknown>;
@@ -141,6 +145,7 @@ export function SchemaForm({
       disabled={disabled}
       error={errors?.[key]}
       copy={copyFor?.(key) ?? null}
+      toolChoices={toolChoices}
       onChange={(fieldValue) => set(key, fieldValue)}
     />
   );
@@ -222,6 +227,7 @@ interface SchemaFieldProps {
   disabled?: boolean;
   error?: string;
   copy: FieldCopy | null;
+  toolChoices?: readonly ToolChoice[];
   onChange: (value: unknown) => void;
 }
 
@@ -234,6 +240,7 @@ function SchemaField({
   disabled,
   error,
   copy,
+  toolChoices,
   onChange,
 }: SchemaFieldProps) {
   const t = useTranslations("agents");
@@ -504,6 +511,16 @@ function SchemaField({
         />
       )}
 
+      {kind === "toolBudgets" && (
+        <ToolBudgetsEditor
+          id={id}
+          value={isBudgetMap(value) ? value : undefined}
+          choices={toolChoices ?? []}
+          disabled={disabled}
+          onChange={onChange}
+        />
+      )}
+
       {kind === "modelProfile" && (
         <SchemaModelProfile
           value={typeof value === "string" ? value : null}
@@ -671,7 +688,8 @@ type FieldKind =
   | "suggested"
   | "stringList"
   | "choiceList"
-  | "modelProfile";
+  | "modelProfile"
+  | "toolBudgets";
 
 /**
  * The values a field suggests without restricting itself to them.
@@ -696,6 +714,7 @@ function suggestions(property: JsonSchemaProperty): string[] | null {
  */
 function resolveKind(property: JsonSchemaProperty): FieldKind {
   if (property["x-widget"] === "model-profile") return "modelProfile";
+  if (property["x-widget"] === "tool-budgets") return "toolBudgets";
   // Before the enum check: a field carrying suggestions is an *open* string
   // that happens to know the usual answers, and rendering it as a closed
   // select would forbid the unusual one it exists to allow.
@@ -758,6 +777,16 @@ function listChoices(property: JsonSchemaProperty): string[] | null {
 function isStringList(property: JsonSchemaProperty): boolean {
   const branch = property.anyOf?.find((entry) => entry.type === "array") ?? property;
   return branch.type === "array" && branch.items?.type === "string";
+}
+
+/** A stored map of tool id to number, which is all the per-tool budget field holds. */
+function isBudgetMap(value: unknown): value is Record<string, number> {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    !Array.isArray(value) &&
+    Object.values(value).every((entry) => typeof entry === "number")
+  );
 }
 
 /** The entries typed into a list field, or `undefined` when it is blank. */

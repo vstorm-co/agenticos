@@ -535,6 +535,23 @@
     "runFailed": "Mislukt",
     "runGuardrailBlocked": "Geblokkeerd door guardrail",
     "runLoopStopped": "Gestopt: in een lus",
+    "runPartial": "Gedeeltelijk",
+    "partialReason": {
+      "request_limit": "Het bereikte zijn aanvraaglimiet en rondde af met wat het had.",
+      "tool_calls_limit": "Het bereikte zijn budget voor toolaanroepen en rondde af met wat het had.",
+      "goal_unmet": "Het doel is niet bereikt.",
+      "unverified": "Een vereiste controle is niet uitgevoerd."
+    },
+    "toolBudgets": {
+      "empty": "Geen enkele tool heeft een eigen limiet.",
+      "tool": "Tool",
+      "choose": "Kies een tool",
+      "calls": "Meeste aanroepen",
+      "callsFor": "Meeste aanroepen voor {tool}",
+      "add": "Limiet toevoegen",
+      "remove": "Limiet voor {tool} verwijderen",
+      "invalid": "Voer een geheel getal van minimaal 1 in. De vorige limiet blijft gelden."
+    },
     "runRunning": "Bezig",
     "runningThemOneAt": "Ze een voor een uitvoeren maakt een gesprek makkelijker te volgen, en makkelijker goed te keuren.",
     "runs": "Runs",
@@ -3343,6 +3360,7 @@
           "awaiting_approval": "Wacht op goedkeuring",
           "budget_exceeded": "Budget overschreden",
           "completed": "Voltooid",
+          "partial": "Gedeeltelijk antwoord",
           "failed": "Mislukt",
           "other": "Bezig of geannuleerd"
         },
@@ -3379,6 +3397,7 @@
           "title": "Geen fouten"
         },
         "failed": "mislukt",
+        "partial": "gedeeltelijk antwoord",
         "open": "Runs openen",
         "title": "Recente fouten",
         "unknownAgent": "Onbekende agent",
@@ -3566,6 +3585,7 @@
         "fired": "gestart",
         "succeeded": "ok",
         "ratedDown": "negatief beoordeeld",
+        "partial": "gedeeltelijk antwoord",
         "status": {
           "failed": "mislukt",
           "budget_exceeded": "budget overschreden",
@@ -4746,7 +4766,9 @@
     "blockedMissingSettings": "Vul eerst de ontbrekende instellingen in.",
     "blockedRunTest": "Voer eerst de test uit; opslaan wordt mogelijk zodra die slaagt.",
     "deploymentWideCollection": "Elke organisatie (hele deployment)",
-    "deploymentWideCollectionHint": "Hoort bij de deployment, niet bij een organisatie: elke organisatie kan erin zoeken. Ze kan alleen deploymentbrede verbindingen en providers zonder sleutel gebruiken, geen vault-sleutels."
+    "deploymentWideCollectionHint": "Hoort bij de deployment, niet bij een organisatie: elke organisatie kan erin zoeken. Ze kan alleen deploymentbrede verbindingen en providers zonder sleutel gebruiken, geen vault-sleutels.",
+    "editDetails": "Details bewerken",
+    "editDetailsBody": "Wijzig de naam of de beschrijving van de kennisbank. Wat al geïndexeerd is, blijft ongewijzigd."
   },
   "knowledgeBases": {
     "active": "Actief",
@@ -7734,6 +7756,8 @@
       "loopGuardHint": "Een run die steeds dezelfde aanroepen doet, krijgt te horen dat hij het anders moet aanpakken, en wordt gestopt als hij doorgaat - met de reden, voordat de stappen of het budget op zijn.",
       "loopRepeats": "Identieke aanroepen na elkaar",
       "loopCycles": "Herhalingen van een cyclus",
+      "loopWithinResponse": "Ook lussen binnen één antwoord opsporen",
+      "loopWithinResponseHint": "Vangt dezelfde aanroep op die vaak tegelijk wordt gedaan, of een herhaalde passage. De eerste keer is het een waarschuwing; de volgende lus stopt de run.",
       "mcpServers": "MCP-servers",
       "mcpServersDescription": "Externe tools die deze agent mag aanroepen, uit <servers>de catalogus</servers>. Koppel een server aan het account van de organisatie, dat voor iedereen antwoordt, of aan het eigen account van elke persoon, dat die zelf koppelt. De koppeling van een lid wordt nooit rechtstreeks gekoppeld - een agent die iedereen uitvoert, kan niet afhangen van wiens inloggegevens erachter zitten.",
       "model": "Model",
@@ -8153,7 +8177,8 @@
       "revertPendingChanges": "Terugdraaien",
       "uploadOptions": "Uploadopties",
       "uploadWithDifferentSettings": "Uploaden met andere instellingen…",
-      "retryDocumentHint": "Probeert opnieuw met de huidige kennisbankinstellingen en wachtende uploadwijzigingen. Er kunnen providerkosten gelden."
+      "retryDocumentHint": "Probeert opnieuw met de huidige kennisbankinstellingen en wachtende uploadwijzigingen. Er kunnen providerkosten gelden.",
+      "editDetails": "Details bewerken"
     },
     "mcp-servers": {
       "catalogCompiledIntoBackend": "De catalogus is in de backend ingebouwd, en niemand heeft een eigen server toegevoegd. Een lege lijst hier betekent dat deze installatie er geen meelevert.",
@@ -8414,6 +8439,8 @@
       "personFilter": "Filteren op persoon",
       "previousRun": "Vorige run",
       "problemsOnly": "Problemen",
+      "partialOnly": "Gedeeltelijke antwoorden",
+      "wholeOnly": "Volledig afgerond",
       "providerColumn": "Provider",
       "queueCouldNotBeRead": "De goedkeuringswachtrij kon niet worden gelezen",
       "ratedDown": "Negatief beoordeeld",
@@ -12014,6 +12041,7 @@
         "run_failed": "De run is niet geslaagd. Bekijk Activiteit voordat je het opnieuw probeert.",
         "run_budget": "De run is gestopt op een uitgavenlimiet. Bekijk het budget en Activiteit.",
         "run_guardrail": "Een guardrail heeft de run gestopt. Bekijk Activiteit en het beleid ervan.",
+        "run_partial": "De run eindigde met een gedeeltelijk antwoord: {reason, select, request_limit {hij bereikte zijn staplimiet} tool_calls_limit {hij bereikte zijn limiet voor toolaanroepen} goal_unmet {hij haalde zijn doel niet} unverified {zijn werk is niet gecontroleerd} other {zie Activiteit voor de reden}}.",
         "trigger_auto_stopped": "Automatisch gepauzeerd na {failures, plural, one {# mislukte uitvoering} other {# mislukte uitvoeringen}}. Bekijk Activiteit en hervat wanneer je klaar bent.",
         "computer_start_failed": "Drie pogingen om op de computer te starten mislukten voordat het model werd toegelaten. Bekijk de fout voordat je hervat.",
         "review_sources": "Bekijk de bronnen van deze routine in de instellingen ervan voordat je hem opnieuw uitvoert.",
@@ -14561,6 +14589,30 @@
       "example2": "Werk het afgesproken projectrapport bij zonder opdrachten uit te voeren",
       "needs": "Actuele toegang tot het project en de bestanden. Opdrachten vereisen apart Sandbox en een beschikbare uitvoeromgeving.",
       "never": "Context kiezen verplaatst de chat niet, koppelt geen bestanden aan de agentwerkruimte en staat geen opdrachten toe. Toegang en goedkeuringen blijven gelden."
+    },
+    "run_limits": {
+      "name": "Runlimieten",
+      "does": "Laat de agent een antwoord geven met wat hij heeft wanneer hij zijn staplimiet bereikt, vertelt hem hoeveel stappen er nog over zijn en kan begrenzen hoe vaak hij een tool gebruikt.",
+      "example1": "Een onderzoeksagent die binnen 20 stappen moet antwoorden in plaats van met een fout te stoppen",
+      "example2": "Een tool die e-mail verstuurt, beperkt tot 3 aanroepen per run",
+      "needs": "Niets extra's.",
+      "never": "Verhoogt nooit de staplimiet en verbergt nooit een antwoord; een begrensde toolaanroep wordt geweigerd en de agent hoort dat."
+    },
+    "require_verification": {
+      "name": "Verificatie vereisen",
+      "does": "Stuurt een agent die code in zijn sandbox heeft bewerkt terug om de tests uit te voeren voordat hij mag eindigen, en registreert de run als niet geverifieerd wanneer geen enkele controle slaagde.",
+      "example1": "Een codeeragent die na elke fix de testsuite moet draaien",
+      "example2": "Een onderhoudsagent wiens antwoord pas vertrouwd wordt als de build slaagt",
+      "needs": "De Sandbox-capability op een verbinding waarop shellcommando's zijn toegestaan.",
+      "never": "Voert nooit zelf een commando uit en verbergt nooit een mislukte run; bewerkingen van een externe coding-harness worden niet gezien."
+    },
+    "completion_check": {
+      "name": "Voltooiingscontrole",
+      "does": "Toetst het antwoord van een onbemande run aan jouw criteria voordat de run mag eindigen, en stuurt de agent terug met wat ontbreekt.",
+      "example1": "Een nachtelijke rapportageagent wiens antwoord elke klant moet noemen en totalen in euro's moet vermelden",
+      "example2": "Een intake-routine die niet mag eindigen zonder een bron voor elke bewering",
+      "needs": "Voor de controle een beoordelaarsmodel en zijn redeneerinspanning. Gebruikt bij API-, schema- en workflowruns, niet in chat.",
+      "never": "Blokkeert nooit een run: een beoordelaar die niet kan antwoorden laat het antwoord zoals het is, gemarkeerd als niet geverifieerd. Een beoordelaar met lage inspanning weigert juiste antwoorden."
     }
   },
   "capabilityCategories": {
@@ -15258,6 +15310,48 @@
       "platform_tools": {
         "title": "Platformtools doorgeven",
         "description": "Sta deze native runtime toe de tools aan te roepen die al tot deze AgenticOS-run zijn toegelaten. Rechten, budgetten, goedkeuringen en het screenen van resultaten van het platform blijven gelden. Vereist de goedgekeurde privécomputer van het lid dat de taak start."
+      }
+    },
+    "run_limits": {
+      "report_remaining": {
+        "title": "Het model vertellen wat er nog over is",
+        "description": "Vertel het model bij elk verzoek hoeveel stappen het nog heeft, zodat het zijn werk plant en antwoordt vóór de limiet"
+      },
+      "total_tool_calls": {
+        "title": "Meeste toolaanroepen in totaal",
+        "description": "Het maximale aantal toolaanroepen dat één run mag doen. Een aanroep daarboven wordt geweigerd. Leeg laten voor geen limiet"
+      },
+      "per_tool": {
+        "title": "Meeste aanroepen per tool",
+        "description": "Het maximale aantal aanroepen dat één run naar een tool mag doen, op basis van de id van de tool - voor een dure tool of een tool die in de buitenwereld handelt. Een aanroep daarboven wordt geweigerd"
+      }
+    },
+    "require_verification": {
+      "max_attempts": {
+        "title": "Aantal keer terugsturen",
+        "description": "Hoe vaak één run wordt teruggestuurd om zijn bewerkingen te testen voordat hij mag eindigen"
+      }
+    },
+    "completion_check": {
+      "criteria": {
+        "title": "Voltooiingscriteria",
+        "description": "Waaraan elk afgerond antwoord moet voldoen, zoals een totaal met valuta of een bron bij elke bewering. De beoordelaar leest ook het verzoek zelf. Vereist om te publiceren als de controle aan staat"
+      },
+      "refine_rounds": {
+        "title": "Beoordelingsrondes",
+        "description": "Hoe vaak de agent zijn antwoord beoordeelt en herziet voordat hij eindigt. 0 voor geen"
+      },
+      "goal": {
+        "title": "Controleren aan de criteria",
+        "description": "Laat een beoordelaarsmodel het antwoord aan de criteria toetsen en de agent terugsturen met wat er nog ontbreekt, tot het slaagt of de pogingen op zijn"
+      },
+      "model_profile_id": {
+        "title": "Beoordelaarsmodel",
+        "description": "Het model dat het antwoord beoordeelt. Vereist om te publiceren wanneer de controle aan staat. De aanroepen worden gemeten zoals die van de agent zelf"
+      },
+      "effort": {
+        "title": "Inspanning van de beoordelaar",
+        "description": "Hoe diep de beoordelaar redeneert. Vereist om te publiceren wanneer de controle aan staat: een beoordelaar met lage inspanning weigert juiste antwoorden"
       }
     },
     "visuals": {

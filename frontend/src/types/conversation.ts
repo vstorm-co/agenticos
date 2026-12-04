@@ -5,6 +5,7 @@ import {
   type ConversationCost,
   type UserRating,
 } from "./chat";
+import type { PartialReason } from "./runs";
 import type { RatingsByDay } from "./stats";
 
 /**
@@ -130,6 +131,8 @@ export interface ConversationMessage {
    * "exact" - a client draws the caveat on `true` alone.
    */
   cost_is_partial?: boolean | null;
+  /** Why this answer is only part of what was asked; absent for a whole one. */
+  partial_reason?: PartialReason | null;
   /**
    * Tokens the history sent with this turn occupied, after any compaction.
    *

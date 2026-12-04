@@ -1,5 +1,5 @@
 ---
-source_sha: "a3a8c6d952f1"
+source_sha: "3d34d7c68d4d"
 ---
 
 # Konfiguracja { #configuration }
@@ -218,6 +218,7 @@ dwa razy.
 | `OIDC_SCOPES` | `openid email profile` | Rozdzielone spacją. Dodaj własny scope dostawcy, jeśli potrzebuje go dla claimów |
 | `OIDC_VERIFIED_CLAIM` | (puste) | Trzeci claim akceptowany jako „ten adres jest potwierdzony”, dla dostawcy, który nazywa go po swojemu |
 | `OIDC_GROUPS_CLAIM` | (puste) | Claim z listą grup danej osoby, zwykle `groups`. Ustawiony sprawia, że każde logowanie stosuje [mapowania grup katalogowych](directory.md#directory-group-mappings); pusty zostawia członkostwa w spokoju. Odrzucany razem z `LDAP_URL` |
+| `MATRIX_OIDC_HOMESERVERS` | `{}` | Obiekt JSON z nazwy serwera Matrixa na adres URL klienta jego homeservera, `{"example.org": "https://matrix.example.org"}`, dla homeserverów, których konta to wyłącznie logowanie przez tego dostawcę. Nadawca stamtąd piszący do bota pod tym adresem jest łączony bez `link` z członkiem, którego logowanie niosło tę nazwę użytkownika - zob. [Matrix](channels.md#matrix). Ustawiony sprawia, że każde logowanie zapisuje `preferred_username`. Tylko dla dostawcy, który nigdy nie przydziela nazwy użytkownika ponownie ani nie pozwala nikomu zmienić własnej. Wymaga `OIDC_ISSUER` |
 | `OIDC_REQUIRED_ACR_VALUES` | (empty) | Rozdzielone spacją konteksty uwierzytelnienia potwierdzające MFA u tego dostawcy. AgenticOS żąda tych wartości i sprawdza `acr` w zweryfikowanym tokenie ID. |
 
 Aby wymagać MFA przez dostawcę tożsamości, włącz u niego politykę MFA dla klienta AgenticOS. Jeśli dostawca umieszcza claim `acr` w tokenie ID, ustaw `OIDC_REQUIRED_ACR_VALUES` na wartości, które dokumentuje dla MFA. Wartości zależą od dostawcy. Brak claimu lub wartość spoza listy blokuje logowanie. Odpowiedź UserInfo dostarcza pola profilu i nie bierze udziału w tym sprawdzeniu.

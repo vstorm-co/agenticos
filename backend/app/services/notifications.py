@@ -68,7 +68,7 @@ from app.core.currency import sum_usd
 from app.core.permissions import OrgRoleName
 from app.core.redaction import scrubbed
 from app.db.models.agent import Agent, AgentVersion
-from app.db.models.agent_run import AgentRun, RunStatus, ToolApproval
+from app.db.models.agent_run import AgentRun, PartialReason, RunStatus, ToolApproval
 from app.db.models.artifact import Artifact
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.case_generation import CaseGeneration, GenerationStatus
@@ -195,6 +195,7 @@ RoutineDetail = Literal[
     "run_failed",
     "run_budget",
     "run_guardrail",
+    "run_partial",
     "trigger_auto_stopped",
     "computer_start_failed",
     "review_sources",
@@ -213,10 +214,19 @@ RoutineDetail = Literal[
 ]
 """What a routine needing attention is told to do; the console words each in its language."""
 
+_PARTIAL_REASON_WORDS: dict[str, str] = {
+    PartialReason.REQUEST_LIMIT.value: "it reached its step limit",
+    PartialReason.TOOL_CALLS_LIMIT.value: "it reached its tool-call limit",
+    PartialReason.GOAL_UNMET.value: "it did not meet its goal",
+    PartialReason.UNVERIFIED.value: "its work was not verified",
+}
+"""The English for each `partial_reason`; the console words them in its language."""
+
 _ROUTINE_DETAIL: dict[RoutineDetail, str] = {
     "run_failed": "The run did not finish successfully. Review Activity before retrying.",
     "run_budget": "The run stopped on a spending limit. Review its budget and Activity.",
     "run_guardrail": "A guardrail stopped the run. Review Activity and its policy.",
+    "run_partial": "The run finished with a partial answer: {reason}.",
     "trigger_auto_stopped": "Paused automatically after {failures} unsuccessful executions. "
     "Review Activity and resume when ready.",
     "computer_start_failed": "Three attempts to start on its computer failed before model "
@@ -1121,6 +1131,7 @@ class NotificationService:
         budget: bool = False,
         external_delivery: bool = True,
         auto_stopped_at: datetime | None = None,
+        partial_reason: str | None = None,
     ) -> None:
         """Keep continuing failures quiet while their single case remains actionable.
 
@@ -1135,7 +1146,10 @@ class NotificationService:
         )
         if not recipients:
             return
-        said = _ROUTINE_DETAIL[detail].format(failures=failures)
+        said = _ROUTINE_DETAIL[detail].format(
+            failures=failures,
+            reason=_PARTIAL_REASON_WORDS.get(partial_reason or "", "see Activity for why"),
+        )
         summary = f"{name or 'Your routine'} needs attention: {said}"
         cause = routine_failure_cause(routine_kind, routine_id, reason)
         occurrence = await OutcomeService(self.db).routine_failure_occurrence(
@@ -1163,6 +1177,7 @@ class NotificationService:
                 "routine_detail": detail,
                 **({"routine_name": name} if name else {}),
                 **({"failures": failures} if failures else {}),
+                **({"partial_reason": partial_reason} if partial_reason else {}),
                 "cause": cause,
                 "routine_origin_id": str(routine_id),
                 "routine_kind": routine_kind,
@@ -1285,9 +1300,12 @@ class NotificationService:
     async def _routine_result(
         self, run: AgentRun, *, origin_id: UUID, budget_recipients: set[UUID]
     ) -> None:
+        whole = run.status == RunStatus.COMPLETED.value and run.partial_reason is None
         if run.routine_kind == "watch":
             if run.status == RunStatus.COMPLETED.value:
-                return  # The watch must validate its source receipt and reading first.
+                # The watch validates its source receipt and reading first, delivers the
+                # summary and records a partial answer as needing attention itself.
+                return
             watch = await watch_repo.get_by_id(self.db, origin_id, fresh=True, for_update=True)
             if (
                 watch is None
@@ -1338,7 +1356,7 @@ class NotificationService:
         clock = trigger.auto_stopped_at or run.ended_at or run.started_at
         if clock is None:
             return
-        if run.status == RunStatus.COMPLETED.value:
+        if whole:
             if trigger.auto_stopped_at is not None:
                 return
             await OutcomeService(self.db).resolve_routine_failure(
@@ -1351,7 +1369,9 @@ class NotificationService:
             )
             return
         detail: RoutineDetail = "run_failed"
-        if run.status == RunStatus.BUDGET_EXCEEDED.value:
+        if run.status == RunStatus.COMPLETED.value:
+            detail = "run_partial"  # Not `whole`, so the answer is partial.
+        elif run.status == RunStatus.BUDGET_EXCEEDED.value:
             detail = "run_budget"
         elif run.status == RunStatus.GUARDRAIL_BLOCKED.value:
             detail = "run_guardrail"
@@ -1372,6 +1392,7 @@ class NotificationService:
             run=run,
             conversation_id=run.conversation_id,
             auto_stopped_at=trigger.auto_stopped_at,
+            partial_reason=run.partial_reason if detail == "run_partial" else None,
         )
 
     async def capability_requested(

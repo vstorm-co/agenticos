@@ -11,6 +11,7 @@ import { ChatIcon as MessageSquare } from "@/components/icons/product-icons";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { RunStatusBadge } from "@/components/agents/status-badge";
+import { PartialBadge } from "@/components/runs/partial-badge";
 import { displayName, type IdentifiedMember } from "@/components/orgs/member-identity";
 import { RunSourceTag } from "@/components/runs/run-source";
 import { ModalityBadge, SurfaceIcon, surfaceLabel } from "@/components/runs/surface-icon";
@@ -188,6 +189,7 @@ export function RunTable({
         <div className="space-y-1">
           <div className="flex items-center gap-1.5">
             <RunStatusBadge status={run.status} />
+            <PartialBadge reason={run.partial_reason} status={run.status} />
             {/* The reason this list is worth reading top to bottom: an
                 answer somebody said was wrong. A marker, not a count -
                 the row links to the detail where the comment is read. */}

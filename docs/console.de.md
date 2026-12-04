@@ -1,5 +1,5 @@
 ---
-source_sha: "74841c068416"
+source_sha: "07424c709fba"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1223,6 +1223,15 @@ Der Filter **Herkunft** grenzt die Liste auf **Unterhaltungen**, **Improve und
 Evals** oder **System-Agents** ein. Er beginnt bei jeder Herkunft, damit ein
 Link aus einem Entwurf oder einer Sitzung zu ihrem Run auf einer Zeile landet,
 die die Liste zeigt.
+
+### Teilantworten { #partial-answers }
+
+Ein Run, der mit einer Antwort abgeschlossen wurde, die nicht alles ist, was
+verlangt wurde, trägt ein Badge **Partial**: im Run-Verlauf, im fokussierten Run, in
+den Runs eines Triggers und unter einer Chat-Antwort. Fahren Sie darüber, um den
+Grund zu sehen (siehe [Run-Status](concepts.md#run)). Im Dashboard hat **Outcomes**
+dafür eine Zeile Partial; die Abschlussanteile in den Karten Summary und Activity
+zählen nur saubere Abschlüsse.
 
 ## Wofür jeder Bereich da ist { #what-each-area-is-for }
 

@@ -19,6 +19,7 @@ import type { PinnedPrompts } from "./chat-container";
 import { CopyButton } from "./copy-button";
 import { MessageSources } from "./message-sources";
 import { TurnDelegations } from "./turn-delegations";
+import { PartialBadge } from "@/components/runs/partial-badge";
 import { RoundedCost } from "./message-cost";
 import { PersonFace } from "./person-face";
 import { ReplyQuote, replyExcerpt } from "./reply-quote";
@@ -530,6 +531,9 @@ export const MessageItem = memo(function MessageItem({
               !actionsOpen && !latest && "max-sm:hidden",
             )}
           >
+            {/* Not behind the hover: an answer that is only part of what was asked
+                says so where it is read, not where the pointer happens to rest. */}
+            {!isUser && <PartialBadge reason={footerUsage?.partial_reason} />}
             {/* When and what it cost, as one quiet group before the actions. */}
             {message.timestamp && (
               <span

@@ -929,6 +929,7 @@ class TestATurnThatFinished:
                     # Beside the figure, because without it the figure lies on a
                     # run that reached an unpriced model (#772).
                     "cost_is_partial": False,
+                    "partial_reason": None,
                     "budget_percent": 25,
                     "agent_budget_percent": None,
                     "sandbox": None,
@@ -1295,7 +1296,7 @@ class TestATurnThatFinished:
             ) as agent_run:
                 await kwargs["stream"](agent_run)
             assert agent_run.result is not None
-            status, _, _, paused = _classify_output(agent_run.result, parked={})
+            status, _, _, paused = _classify_output(agent_run.result, parked={}, live=None)
             assert status is RunStatus.AWAITING_ANSWER
             assert paused is not None and tuple(paused.questions) == turn.questions
             return turn
@@ -2130,6 +2131,25 @@ class TestAskingTheUser:
 class TestAskingForTheComputer:
     """The pause `request_computer_access` puts in a run while the person picks a folder."""
 
+    async def test_leaving_a_chat_skips_an_unanswered_computer_request(self) -> None:
+        session = _session()
+        session._live = _CONVERSATION
+        asked = _next_frame(session)
+        waiting = asyncio.create_task(session._request_computer_access(self._ASK))
+
+        try:
+            await _wait(asked)
+            with patch.object(session, "_leave_room", new=AsyncMock()):
+                await session._attach(None)
+
+            assert await asyncio.wait_for(waiting, timeout=1) is False
+            assert session._computer_future is None
+        finally:
+            if not waiting.done():
+                waiting.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await waiting
+
     _ASK = ComputerAccessRequest(reason="Read the project's README")
 
     async def test_granting_releases_the_run_that_asked(self):
@@ -2278,6 +2298,60 @@ class TestConnectingAnAccount:
         await session.handle_frame({"type": "connect_account_response", "connected": True})
 
         assert await waiting is False
+
+    async def test_leaving_a_chat_skips_an_unanswered_connection(self) -> None:
+        session = _session()
+        session._live = _CONVERSATION
+        asked = _next_frame(session)
+        waiting = asyncio.create_task(session._request_connection(self._NOTION))
+
+        try:
+            await _wait(asked)
+            future = session._connect_future
+            assert future is not None
+
+            session._detach_questions_when_leaving(_CONVERSATION)
+            assert not future.done()
+            with patch.object(session, "_leave_room", new=AsyncMock()):
+                await session._attach(None)
+
+            assert future.done()
+            assert await waiting is False
+            assert session._connect_future is None
+        finally:
+            if not waiting.done():
+                waiting.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await waiting
+
+    @pytest.mark.parametrize("closed", [True, False], ids=["closed", "detached"])
+    async def test_an_unavailable_writer_is_not_asked_to_connect(self, closed: bool) -> None:
+        session = _session()
+        session._live = _CONVERSATION
+        if closed:
+            session._closed = True
+        else:
+            session._detach_questions_when_leaving(None)
+
+        with patch.object(session, "_emit", wraps=session._emit) as emit:
+            connected = await asyncio.wait_for(session._request_connection(self._NOTION), timeout=1)
+
+        assert connected is False
+        emit.assert_not_awaited()
+        assert session._connect_future is None
+
+    async def test_a_connection_card_that_cannot_be_delivered_is_skipped(self) -> None:
+        session = _session()
+        session._live = _CONVERSATION
+
+        with patch.object(session, "_emit", new=AsyncMock(return_value=False)) as emit:
+            connected = await asyncio.wait_for(session._request_connection(self._NOTION), timeout=1)
+
+        assert connected is False
+        emit.assert_awaited_once_with(
+            "connect_account", {"catalog_key": "notion", "name": "Notion", "gap": "not_connected"}
+        )
+        assert session._connect_future is None
 
     async def test_a_revoked_session_cannot_release_the_run(self):
         websocket = MagicMock()

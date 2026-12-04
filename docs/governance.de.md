@@ -1,5 +1,5 @@
 ---
-source_sha: "385795f6a42a"
+source_sha: "727afae110e3"
 ---
 
 # Governance { #governance }
@@ -1376,7 +1376,7 @@ und außerhalb davon nicht, schickt Menschen in die Datenbank.
 
 | Frage | Antwort |
 | --- | --- |
-| `GET /runs/export` | Die Run-Historie, dieselben Filter wie `GET /runs` und dieselbe Voreinstellung nur oberste Ebene. `runs:view` |
+| `GET /runs/export` | Die Run-Historie, dieselben Filter wie `GET /runs` (auch `partial`) und dieselbe Voreinstellung nur oberste Ebene. `runs:view` |
 | `GET /approvals/export` | Der Freigabe-Datensatz, dieselben Filter wie `GET /approvals`. `approvals:decide` |
 | `GET /spend/export` | Die Ausgaben-Aufschlüsselung je Agent, dasselbe Fenster wie `GET /spend`. `runs:view` |
 | `GET /audit/export` | Die Audit-Spur über ein Fenster, CSV oder JSONL (`?fmt=`). `audit:read` |
@@ -1427,6 +1427,7 @@ sechs Fragen, die die Listen-Routen nicht beantworten müssen:
   Tabellensumme überlebt. Ein Run, dessen einziges Modell unbepreist war,
   exportiert seine echten `cost_usd` von `0` neben `cost_is_partial=true` — nie
   eine nackte `0`, die ein Leser für kostenlos hält.
+- **Teilantworten.** Die Run-Filter nehmen `partial`, bei `GET /runs` wie bei `GET /runs/export`. `partial=true` fügt abgeschlossene Runs hinzu, deren Antwort nur teilweise ist — oder liefert ohne `status` nur diese. `partial=false` lässt sie weg. Der Export hat eine Spalte `partial_reason`, die letzte, leer bei einem Run mit vollständiger Antwort.
 - **Delegierte Runs.** Der Run-Export nimmt voreingestellt nur Zeilen der obersten
   Ebene, genau wie die Liste, sodass die Summe von `cost_usd` die Rechnung ergibt
   und nicht das Doppelte. Die Haltung steht in der Datei und nicht nur hier: Jede
@@ -1476,15 +1477,43 @@ wird nie fertig. Ein Budget rechnet dafür nur ab. `max_steps` deckelt, wie viel
 Modellanfragen ein Run stellen darf, und ist das, was sie tatsächlich stoppt.
 
 Der Schleifenwächter stoppt die meisten Schleifen früher und sagt, warum. Jeder
-Agent hat ihn, standardmäßig eingeschaltet. Ruft ein Run ein Tool viermal in
-Folge mit denselben Argumenten auf oder durchläuft er einen Zyklus aus zwei oder
-drei Aufrufen dreimal, wird dem Modell gesagt, dass es in einer Schleife steckt
-und anders vorgehen soll. Laufen die Aufrufe nach dieser Warnung wieder in eine
-Schleife, endet der Run als `loop_stopped`, mit einer Begründung, die die Tools
-nennt - nie ihre Argumente. Aufrufe mit anderen Argumenten sind nie eine
-Schleife, und nur die Aufrufe des Runs selbst zählen. Der Builder setzt beide
-Schwellen oder schaltet den Wächter aus, neben `max_steps` (`loop_guard` im
-Spec).
+Agent hat ihn, standardmäßig eingeschaltet. Er achtet auf drei Muster:
+
+- ein Aufruf, dasselbe Tool mit denselben Argumenten, liefert `repeats`-mal
+  (standardmäßig 4) dasselbe Ergebnis, ohne Fortschritt dazwischen;
+- derselbe Aufruf wird 3 x `repeats`-mal gemacht, auch wenn sich seine Ergebnisse ändern;
+- zwei Aufrufe wechseln sich `cycles`-mal ab (standardmäßig 3).
+
+Passt ein Run auf eines davon, wird dem Modell gesagt, dass es in einer Schleife
+steckt und anders vorgehen soll. Die Warnung bleibt im Verlauf des Runs und wird
+einmal gesendet. Laufen die Aufrufe danach wieder in eine Schleife, endet der Run
+als `loop_stopped`, mit einer Begründung, die die Tools nennt - nie ihre
+Argumente. Aufrufe mit anderen Argumenten sind nie eine Schleife, und nur die
+Aufrufe des Runs selbst zählen. Der Builder setzt beide Schwellen oder schaltet
+den Wächter aus, neben `max_steps` (`loop_guard` im Spec). Ein optionaler
+Schalter, `within_response`, fängt auch eine Schleife innerhalb einer einzigen
+Antwort: derselbe Aufruf vielfach auf einmal oder eine wiederholte Passage.
+
+**Limits gelten über eine Genehmigung hinweg.** Ein Run, der auf eine Genehmigung
+geparkt und danach fortgesetzt wird, behält seine verbrauchten Schritte, seine
+Tool-Budgets, seinen Schleifenzustand und seine Verifikationsversuche; das Warten
+auf eine Person gibt die Limits also nicht zurück. Ein fortgesetzter Run zählt
+auf `max_steps`. Ein Run, der auf seinem letzten erlaubten Schritt parkt, bekommt
+eine letzte Antwort ohne Tools.
+
+Dazu gehört die Capability [Run-Limits](reference/capabilities.md#run-limits).
+Lässt das Schritt- oder Tool-Aufruf-Limit noch Platz für eine weitere Anfrage,
+ist diese die letzte: Tools sind aus, und das Modell antwortet mit dem, was es
+hat. Der Run wird abgeschlossen und als Teilantwort erfasst (`request_limit` oder
+`tool_calls_limit`; siehe [Run-Status](concepts.md#run)). Die Capability sagt dem
+Modell auch, wie viele Schritte übrig sind, und begrenzt die Aufrufe eines Tools
+oder aller Tools zusammen pro Run.
+
+**Eine abgebrochene Modellanfrage wird ohne Preis gebucht.** Wird eine Anfrage
+mitten im Lauf abgebrochen, hat der Anbieter womöglich berechnet, was er bis dahin
+erzeugt hatte, und nichts sagt, wie viel. Sie wird ohne Preis erfasst, die Kosten
+des Runs lesen sich also als Untergrenze, und dieses Geld zählt nicht gegen ein
+Ausgabenlimit. Ein Anbieterfehler bucht nichts.
 
 ### Run-Reviewer { #run-reviewers }
 

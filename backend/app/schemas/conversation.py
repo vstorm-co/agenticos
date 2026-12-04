@@ -10,6 +10,7 @@ from uuid import UUID
 
 from pydantic import ConfigDict, Field, JsonValue, field_validator
 
+from app.db.models.agent_run import PartialReason
 from app.schemas.base import BaseSchema, TimestampSchema
 from app.schemas.mcp_app import McpAppRead
 from app.schemas.mention import MentionKind
@@ -314,6 +315,15 @@ class MessageCreate(MessageBase):
             "recorded, not exact."
         ),
     )
+    partial_reason: PartialReason | None = Field(
+        default=None,
+        description=(
+            "Why this answer is only part of what was asked: `request_limit` or "
+            "`tool_calls_limit` when the run wrapped up at a limit, `goal_unmet` when its "
+            "goal was not reached, `unverified` when a required check did not run. Null "
+            "for a whole answer."
+        ),
+    )
     context_used_tokens: int | None = Field(
         default=None,
         ge=0,
@@ -460,6 +470,16 @@ class MessageRead(MessageBase, TimestampSchema):
             "turn reached a model with no price entry. Null means not recorded, which is "
             "what every message written before this was carried says, and is not the "
             "same claim as `false`."
+        ),
+    )
+    partial_reason: PartialReason | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description=(
+            "Why this answer is only part of what was asked: `request_limit` or "
+            "`tool_calls_limit` when the run wrapped up at a limit, `goal_unmet` when its "
+            "goal was not reached, `unverified` when a required check did not run. Absent "
+            "for a whole answer and on every message written before this was recorded."
         ),
     )
     context_used_tokens: int | None = Field(

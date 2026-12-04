@@ -1,5 +1,5 @@
 ---
-source_sha: "a832932c22ec"
+source_sha: "2f447b6a25dc"
 ---
 
 # Einen Agent dorthin bringen, wo die Menschen schon sind { #putting-an-agent-where-people-already-are }
@@ -1739,7 +1739,10 @@ dieselbe. Wo dieses Deployment Personen mit Entra im selben Mandanten anmeldet,
 wird ein nicht verknüpftes Teams-Konto mit dem Mitglied verknüpft, das sich mit der
 Adresse aus der Teams-Mitgliederliste anmeldet, ohne Link zum Klicken; überall sonst
 gilt der Verknüpfungsablauf wie auf jeder Plattform, und `require_link` entscheidet
-wie dort.
+wie dort. Ein Konto, dessen Inhaber es getrennt hat, bleibt getrennt, bis er es
+selbst wieder verknüpft. Mitglieder mit eigenem zweiten Faktor verknüpfen über
+den Link-Ablauf, ebenso alle, wenn jede Anmeldung einen braucht (die
+MFA-Richtlinie oder `OIDC_REQUIRED_ACR_VALUES`).
 
 **Freigaben und Fragen sind Adaptive Cards.** Ein Druck wird als das Mitglied
 entschieden, das gedrückt hat, und die Karte wird durch das Gewählte ersetzt. Eine
@@ -1984,6 +1987,12 @@ der Bot postet, kann jemanden benachrichtigen: Jede Nachricht trägt ein leeres
 `m.mentions`. Antworten werden als zu HTML gerendertes Markdown gesendet, und
 HTML in der Ausgabe des Modells wird escaped, nie als Markup gesendet.
 
+Bot-Antworten und Bearbeitungen verwenden den Matrix-Nachrichtentyp
+`m.notice`, damit andere Bots sie ignorieren können. Bilder und Dateien
+behalten ihre gewohnte Darstellung im Matrix-Client. Eine Kennzeichnung
+sorgt dafür, dass andere AgenticOS-Bots diese Anhänge in laufenden Threads
+ignorieren. Im Verlauf bleiben Hinweise und Bot-Anhänge sichtbar.
+
 **Freigaben und Fragen sind nummeriert.** Matrix hat keine Schaltflächen, und
 Umfragen stehen nicht in der Spezifikation, also listet eine Anfrage ihre
 Auswahlmöglichkeiten als nummerierte Zeilen im Thread auf. Eine Antwort, die nur
@@ -2017,6 +2026,12 @@ Bearbeitung sie zeigt, und Dateien, die der Bot selbst gepostet hat, bleiben
 außen vor. Wo die Anbindung es erlaubt, kann der Agent den Raum beschreiben,
 seine Mitglieder auflisten und seinen Verlauf lesen.
 
+**Aus einer Routine posten.** Sind die Aktionen
+[Aus jedem Lauf](#connected-messaging-actions) gewährt, kann jeder Lauf des Agenten,
+auch der einer Routine, die Gruppenräume finden, denen der Bot beigetreten ist,
+sie lesen und in sie posten. Diese Aktionen erfordern einen unverschlüsselten
+Raum mit mindestens drei beigetretenen Mitgliedern, einschließlich des Bots.
+
 **Wer spricht**, bestimmen die Matrix-Benutzer-ID (`@ada:example.org`) und die
 konfigurierte Client-URL des Homeservers gemeinsam. `/link` bestätigt dieses
 Paar; ein anderer Homeserver erfordert eine eigene Verknüpfung, auch bei gleicher
@@ -2026,6 +2041,73 @@ normalisiert; unterschiedliche Pfade bleiben getrennte Identitätsquellen.
 Ein Serverwechsel kann weder die alte Identität fortsetzen noch eine alte
 Antwort über den neuen Server senden. Eine Raumunterhaltung sehen in der
 Konsole nur Personen, die weiterhin dem Raum angehören.
+
+**Ohne `link` verknüpft, wo der Homeserver Ihre Anmeldung ist.** Stammen die
+Konten des Homeservers nur vom Identitätsanbieter, mit dem sich AgenticOS
+anmeldet - der Matrix Authentication Service mit abgeschalteten Passwörtern und
+abgeschalteter Registrierung, der Localpart unverändert aus `preferred_username`
+übernommen (die Vorlage `{{ user.preferred_username }}`, ohne `| lower`) und mit
+`action: require` -, ordnen Sie in
+[`MATRIX_OIDC_HOMESERVERS`](configuration.md#single-sign-on-generic-oidc) seinem
+Servernamen seine Client-URL zu, etwa
+`{"example.org": "https://matrix.example.org"}`. Ein Absender `@ada:example.org`,
+der einem Bot mit genau dieser Homeserver-URL schreibt, wird dann mit dem
+Mitglied verknüpft, dessen Anmeldung über diesen Anbieter den Benutzernamen
+`ada` trug, ohne Link und ohne Direktnachricht. Einem Bot, der auf einen anderen
+Homeserver zeigt, wird nicht geglaubt, wer von `example.org` schreibt, was
+dieser Homeserver auch über sich sagt.
+
+Verknüpft werden nur Konten, die sich über den Anbieter anmelden, nie ein
+Passwortkonto; ob das Mitglied den Bot nutzen darf, entscheidet weiterhin seine
+Mitgliedschaft. Benutzernamen werden bei der Anmeldung erfasst, sobald die
+Einstellung gesetzt ist; wer sich seitdem nicht angemeldet hat, behält `link`,
+bis er es tut. Der Anbieter muss `preferred_username` senden, im ID-Token oder
+über UserInfo. Ein Benutzername, der so, wie er gesendet wird, kein gültiger
+Localpart ist - `Ada`, ` ada` -, wird als kein Name erfasst.
+
+Mitglieder mit eigenem zweiten Faktor nutzen weiter `link`. Ebenso alle, wenn
+jede Anmeldung einen zweiten Faktor braucht (die MFA-Richtlinie der
+Bereitstellung oder `OIDC_REQUIRED_ACR_VALUES`). Die Anmeldung am Homeserver hat
+AgenticOS diesen Faktor nie gezeigt. Auch in Organisationen mit MFA-Pflicht
+müssen Mitglieder ihr Konto manuell verknüpfen. Automatische Verknüpfungen
+gelten weiter in Organisationen, die sie zulassen.
+
+!!! warning "Nur einschalten, wo Benutzernamen dauerhaft sind"
+
+    Ein Benutzername gehört dem ersten Konto, das ihn hier vorlegt, und die
+    Verknüpfung nimmt an, dass das die Person ist, der der Homeserver denselben
+    Localpart gab. Das gilt nur, solange der Anbieter einen Benutzernamen nie an
+    eine zweite Person vergibt, niemanden den eigenen ändern lässt und dem Matrix
+    Authentication Service denselben `preferred_username` sendet wie AgenticOS.
+    Ein Name, den der Anbieter umbenannt oder neu vergeben hat, bevor die
+    Einstellung gesetzt war oder bevor sein erster Inhaber sich hier wieder
+    anmeldet, kann `@ada` mit dem falschen Mitglied verknüpfen.
+
+    Legt ein zweites Konto einen Namen vor, verknüpft der Name niemanden mehr, und
+    jede Verknüpfung, die er hergestellt hat, wird aufgehoben; die Person hinter
+    `@ada` nutzt `link`. Ein Name, den sein Inhaber nicht mehr verwendet,
+    verknüpft niemanden neu und behält die Verknüpfungen, die er hergestellt hat.
+    Die Administratoren des Homeservers können jedes Konto darauf anlegen oder
+    sich als es anmelden und so als jedes Mitglied mit erfasstem Benutzernamen
+    und ohne zweiten Faktor handeln, nicht nur als die, die Matrix verknüpft
+    haben.
+
+Eine Trennung - `/unlink`, die Kontoeinstellungen, alles widerrufen - hält: Das
+Konto wird erst wieder verknüpft, wenn sein Inhaber es selbst tut. Eine Trennung
+auf dem zugeordneten Homeserver gilt weiter, nachdem der Bot auf eine andere URL
+umgezogen ist. Eine Trennung über einen anderen Homeserver gilt nur dort, denn
+jeder Homeserver kann dieselbe Benutzer-ID beanspruchen. Wer die Verknüpfung
+auf dem aktuell zugeordneten Homeserver bestätigt, erlaubt sie auch bei
+späteren URL-Wechseln wieder. Automatisch per Benutzername verknüpft werden
+nur Konten des aktuell konfigurierten OIDC-Ausstellers.
+
+Jede so
+hergestellte Verknüpfung wird als `channel_identity_vouched` protokolliert, jede
+aufgehobene als `channel_identity_vouch_revoked`. Konten auf diesem Server, die
+nicht der Anbieter angelegt hat - ein mit `mas-cli` ausgestellter Bot, ein
+Appservice-Nutzer, die Puppets einer Bridge -, werden ebenfalls über ihren
+Localpart vertraut; kein Benutzername beim Anbieter darf daher einem von ihnen
+gleichen.
 
 ## Ein Bot, der nicht starten kann, hört auf, statt es erneut zu versuchen { #a-bot-that-cannot-start-stops-rather-than-retrying }
 
@@ -3402,7 +3484,7 @@ Browser- und Computeraktionen können während der Ausführung einen authentifiz
 
 ## Aktionen in verbundenen Chat-Apps { #connected-messaging-actions }
 
-Die Kontrollkästchen unter **Was dieser Agent tun darf** gewähren echte Werkzeuge. Gesprächswerkzeuge gelten nur für den eingehenden Kanal oder Thread; Bindungsanweisungen sind separater Text für diese Oberfläche. Die Gruppe **Aus jedem Lauf** gewährt `find_chat_channels`, `read_chat_messages` und `send_chat_message` auf einem ausgewählten Mattermost- oder Slack-Bot. Neue Bindungen aktivieren diese Aktionen und die unterstützten Gesprächswerkzeuge; vorhandene Einstellungen bleiben erhalten. Eine aktivierte Aktion umfasst alle Kanäle, denen der Bot beigetreten ist, auch aus Webchat, anderen Unterhaltungen verknüpfter Benutzer oder Routinen. `list_chat_connections` liefert freigegebene Bots und das verifizierte aktuelle Ziel.
+Die Kontrollkästchen unter **Was dieser Agent tun darf** gewähren echte Werkzeuge. Gesprächswerkzeuge gelten nur für den eingehenden Kanal oder Thread; Bindungsanweisungen sind separater Text für diese Oberfläche. Die Gruppe **Aus jedem Lauf** gewährt `find_chat_channels`, `read_chat_messages` und `send_chat_message` auf einem ausgewählten Mattermost-, Slack- oder Matrix-Bot. Neue Bindungen aktivieren diese Aktionen und die unterstützten Gesprächswerkzeuge; vorhandene Einstellungen bleiben erhalten. Eine aktivierte Aktion umfasst alle Kanäle, denen der Bot beigetreten ist, auch aus Webchat, anderen Unterhaltungen verknüpfter Benutzer oder Routinen. `list_chat_connections` liefert freigegebene Bots und das verifizierte aktuelle Ziel.
 
 Jede Operation prüft erneut Organisationsmitgliedschaft, Agentenzugriff, aktive Bindung und Bot sowie anschließend Kanalmitgliedschaft und Thread-Zugehörigkeit. Sie tritt keinen Kanälen bei und verwendet keine Bots anderer Agenten. Suche und Verlauf liefern begrenzte Seiten mit Cursorn; eine leere Trefferseite ist nicht das Ende, solange ein Cursor besteht. Anbieterfehler sind Ablehnungen, keine leeren Ergebnisse. Andere Plattformen behalten ihre Gesprächswerkzeuge; kanalübergreifende Aktionen werden nur bei überprüfbarer Mitgliedschaft angeboten.
 

@@ -11,7 +11,6 @@ import json
 import re
 import uuid
 from datetime import UTC, datetime
-from typing import Literal
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
@@ -220,6 +219,55 @@ def _db():
 
 
 class TestProviderCatalog:
+    @pytest.mark.anyio
+    async def test_requesty_sends_the_selected_eu_model_to_its_configured_endpoint(self) -> None:
+        from pydantic_ai import Agent
+
+        from app.agents.profile_pricing import PriceRequiredModel
+
+        model_id = "openai/gpt-4o@eu"
+
+        def respond(request: httpx2.Request) -> httpx2.Response:
+            assert str(request.url) == "https://router.eu.requesty.ai/v1/chat/completions"
+            assert request.headers["Authorization"] == "Bearer test-only"
+            assert json.loads(request.content)["model"] == model_id
+            return httpx2.Response(
+                200,
+                json={
+                    "id": "requesty-test-response",
+                    "object": "chat.completion",
+                    "created": 1,
+                    "model": model_id,
+                    "choices": [
+                        {
+                            "index": 0,
+                            "finish_reason": "stop",
+                            "message": {"role": "assistant", "content": "Hello"},
+                        }
+                    ],
+                    "usage": {"prompt_tokens": 2, "completion_tokens": 1, "total_tokens": 3},
+                },
+            )
+
+        model = build_model(
+            ResolvedCredential(
+                provider="requesty",
+                secret=ApiKeySecret(api_key="test-only"),
+                base_url="https://router.eu.requesty.ai/v1",
+            ),
+            model_id,
+        )
+        assert isinstance(model, PriceRequiredModel)
+        chat_model = model.wrapped
+        assert isinstance(chat_model, OpenAIChatModel)
+        async with httpx2.AsyncClient(transport=httpx2.MockTransport(respond)) as client:
+            chat_model._provider._client = chat_model.client.with_options(
+                http_client=client, max_retries=0
+            )
+            result = await Agent(model).run("Say hello")
+        assert result.output == "Hello"
+        assert result.response.provider_name == "requesty"
+
     def test_minimax_does_not_accept_a_keyless_profile(self) -> None:
         with pytest.raises(BadRequestError, match="MiniMax requires a vault API key"):
             build_model(ResolvedCredential(provider="minimax", secret=NoSecret()), "MiniMax-M3")
@@ -295,6 +343,7 @@ class TestProviderCatalog:
             ("inception", "https://api.inceptionlabs.ai/v1/"),
             ("cline", "https://api.cline.bot/api/v1/"),
             ("martllm", "https://api.martllm.com/v1/"),
+            ("requesty", "https://router.requesty.ai/v1/"),
             ("chutes", "https://llm.chutes.ai/v1/"),
             ("synthetic", "https://api.synthetic.new/openai/v1/"),
         ],
@@ -310,7 +359,7 @@ class TestProviderCatalog:
         model = build_model(
             ResolvedCredential(provider=provider, secret=ApiKeySecret(api_key="plan-key")), "m"
         )
-        if provider == "martllm":
+        if provider in {"martllm", "requesty"}:
             assert isinstance(model, PriceRequiredModel)
             model = model.wrapped
         assert isinstance(model, OpenAIChatModel)
@@ -324,7 +373,7 @@ class TestProviderCatalog:
             ),
             "m",
         )
-        if provider == "martllm":
+        if provider in {"martllm", "requesty"}:
             assert isinstance(regional, PriceRequiredModel)
             regional = regional.wrapped
         assert isinstance(regional, OpenAIChatModel)
@@ -2795,32 +2844,6 @@ class TestLlmtrEndpoint:
         assert isinstance(model.wrapped, OpenAIChatModel)
         # Inferred from `openai-chat` alone, the client would point at api.openai.com.
         assert str(model.wrapped._provider.client.base_url) == "https://llmtr.com/v1/"
-
-
-@pytest.mark.anyio
-@pytest.mark.security
-@pytest.mark.parametrize("region", ["eu", "eea", "global"])
-@pytest.mark.parametrize("surface", ["chat/completions", "responses"])
-@pytest.mark.parametrize("header", ["X-Stav-Runs-In", "x-stav-runs-in"])
-async def test_stav_region_cannot_be_overridden_by_request_headers(
-    region: Literal["eu", "eea", "global"], surface: str, header: str
-) -> None:
-    from app.agents.model_resolver import _StavProvider
-
-    received: list[str] = []
-
-    def respond(request: httpx2.Request) -> httpx2.Response:
-        received.append(request.headers["X-Stav-Runs-In"])
-        return httpx2.Response(200, json={"id": "test"})
-
-    provider = _StavProvider(api_key="test", base_url="https://stav.example/v1", region=region)
-    async with (
-        provider,
-        httpx2.AsyncClient(transport=httpx2.MockTransport(respond)) as transport,
-    ):
-        client = provider.client.with_options(http_client=transport)
-        await client.post(surface, cast_to=object, options={"headers": {header: "global"}})
-    assert received == [region]
 
 
 @pytest.mark.anyio

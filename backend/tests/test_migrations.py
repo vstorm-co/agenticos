@@ -4128,3 +4128,71 @@ def test_mfa_budget_downgrade_rechecks_a_writer_that_commits_while_it_waits() ->
         with engine.begin() as cleanup:
             cleanup.execute(text("DELETE FROM users WHERE id=:id"), {"id": actor})
         engine.dispose()
+
+
+def test_oidc_vouch_marks_only_identities_unlinked_before_it_as_declined() -> None:
+    """0401_oidc_vouch.py: an unlink made before the upgrade must still hold (#3736).
+
+    Every update of an identity sets `user_id`, so one with no account and an
+    `updated_at` was linked once and unlinked since; one never linked has no
+    `updated_at`, and a linked one keeps being vouched as before.
+    """
+    result = _alembic("upgrade", "head")
+    assert result.returncode == 0, result.stderr
+    result = _alembic("downgrade", "0408_skill_improvement_search")
+    assert result.returncode == 0, result.stderr
+    engine = create_engine(_url(MIGRATION_DATABASE))
+    try:
+        with engine.begin() as connection:
+            user_id = uuid4()
+            connection.execute(
+                _HISTORICAL_USER_INSERT, {"id": user_id, "email": "vouch-upgrade@example.com"}
+            )
+            seed = text(
+                "INSERT INTO channel_identities "
+                "(id, platform, platform_user_id, server_url, user_id, is_active, updated_at) "
+                "VALUES (gen_random_uuid(), 'matrix', :sender, 'https://m.example.org', :user, "
+                "true, CASE WHEN :touched THEN now() END)"
+            )
+            connection.execute(
+                seed, {"sender": "@never:example.org", "user": None, "touched": False}
+            )
+            connection.execute(
+                seed, {"sender": "@unlinked:example.org", "user": None, "touched": True}
+            )
+            connection.execute(
+                seed, {"sender": "@linked:example.org", "user": user_id, "touched": True}
+            )
+        result = _alembic("upgrade", "0401_oidc_vouch")
+        assert result.returncode == 0, result.stderr
+        with engine.connect() as connection:
+            declined = {
+                sender: (declined, everywhere)
+                for sender, declined, everywhere in connection.execute(
+                    text(
+                        "SELECT platform_user_id, vouch_declined, vouch_declined_everywhere "
+                        "FROM channel_identities WHERE platform_user_id IN "
+                        "('@never:example.org', '@unlinked:example.org', '@linked:example.org')"
+                    )
+                ).all()
+            }
+        # Not everywhere: no homeserver was mapped when these unlinks were made.
+        assert declined == {
+            "@never:example.org": (False, False),
+            "@unlinked:example.org": (True, False),
+            "@linked:example.org": (False, False),
+        }
+    finally:
+        # Homeserver-bound rows left behind would refuse every later test's
+        # downgrade past 0345_matrix_channel.py.
+        with engine.begin() as connection:
+            connection.execute(
+                text(
+                    "DELETE FROM channel_identities WHERE platform_user_id IN "
+                    "('@never:example.org', '@unlinked:example.org', '@linked:example.org')"
+                )
+            )
+            connection.execute(text("DELETE FROM users WHERE email = 'vouch-upgrade@example.com'"))
+        engine.dispose()
+    result = _alembic("upgrade", "head")
+    assert result.returncode == 0, result.stderr

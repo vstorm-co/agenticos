@@ -502,6 +502,23 @@
     "runFailed": "Thất bại",
     "runGuardrailBlocked": "Bị guardrail chặn",
     "runLoopStopped": "Đã dừng: lặp vòng",
+    "runPartial": "Một phần",
+    "partialReason": {
+      "request_limit": "Đã đạt giới hạn yêu cầu và kết thúc với những gì đang có.",
+      "tool_calls_limit": "Đã đạt ngân sách gọi công cụ và kết thúc với những gì đang có.",
+      "goal_unmet": "Chưa đạt được mục tiêu.",
+      "unverified": "Một bước kiểm tra bắt buộc đã không chạy."
+    },
+    "toolBudgets": {
+      "empty": "Không có công cụ nào có giới hạn riêng.",
+      "tool": "Công cụ",
+      "choose": "Chọn một công cụ",
+      "calls": "Số lệnh gọi tối đa",
+      "callsFor": "Số lệnh gọi tối đa cho {tool}",
+      "add": "Thêm giới hạn",
+      "remove": "Xóa giới hạn cho {tool}",
+      "invalid": "Nhập một số nguyên từ 1 trở lên. Giới hạn trước đó vẫn có hiệu lực."
+    },
     "runRunning": "Đang chạy",
     "runningThemOneAt": "Chạy từng cái một giúp hội thoại dễ theo dõi hơn, và dễ phê duyệt hơn.",
     "runs": "Run",
@@ -3304,6 +3321,7 @@
           "awaiting_approval": "Đang chờ phê duyệt",
           "budget_exceeded": "Vượt budget",
           "completed": "Đã hoàn tất",
+          "partial": "Câu trả lời một phần",
           "failed": "Thất bại",
           "other": "Đang chạy hoặc đã huỷ"
         },
@@ -3340,6 +3358,7 @@
           "title": "Không có lỗi"
         },
         "failed": "thất bại",
+        "partial": "câu trả lời một phần",
         "open": "Mở các run",
         "title": "Các lỗi gần đây",
         "unknownAgent": "Agent không xác định",
@@ -3527,6 +3546,7 @@
         "fired": "đã kích hoạt",
         "succeeded": "ổn",
         "ratedDown": "bị đánh giá thấp",
+        "partial": "câu trả lời một phần",
         "status": {
           "failed": "thất bại",
           "budget_exceeded": "vượt budget",
@@ -4707,7 +4727,9 @@
     "blockedMissingSettings": "Điền các thiết lập còn thiếu trước.",
     "blockedRunTest": "Chạy kiểm tra trước; chỉ có thể lưu khi kiểm tra đạt.",
     "deploymentWideCollection": "Mọi tổ chức (toàn bộ triển khai)",
-    "deploymentWideCollectionHint": "Thuộc về bản triển khai, không thuộc riêng tổ chức nào: mọi tổ chức đều có thể tìm kiếm. Chỉ được dùng các kết nối cấp triển khai, provider không cần khóa và không dùng khóa từ vault."
+    "deploymentWideCollectionHint": "Thuộc về bản triển khai, không thuộc riêng tổ chức nào: mọi tổ chức đều có thể tìm kiếm. Chỉ được dùng các kết nối cấp triển khai, provider không cần khóa và không dùng khóa từ vault.",
+    "editDetails": "Sửa chi tiết",
+    "editDetailsBody": "Đổi tên kho tri thức hoặc thay đổi mô tả của nó. Những gì đã được lập chỉ mục không thay đổi."
   },
   "knowledgeBases": {
     "active": "Đang hoạt động",
@@ -7811,6 +7833,8 @@
       "loopGuardHint": "Một run liên tục thực hiện cùng các lệnh gọi sẽ được yêu cầu đổi cách làm, và bị dừng nếu vẫn tiếp tục - kèm lý do, trước khi hết bước hoặc hết budget.",
       "loopRepeats": "Số lệnh gọi giống hệt liên tiếp",
       "loopCycles": "Số lần lặp chu kỳ",
+      "loopWithinResponse": "Cũng bắt vòng lặp trong một phản hồi",
+      "loopWithinResponseHint": "Bắt cùng một lệnh gọi được thực hiện nhiều lần cùng lúc, hoặc một đoạn lặp lại. Lần đầu là cảnh báo; vòng lặp tiếp theo sẽ dừng run.",
       "mcpServers": "Máy chủ MCP",
       "mcpServersDescription": "Các công cụ bên ngoài mà agent này có thể gọi, từ <servers>danh mục</servers>. Gắn một máy chủ với tài khoản của tổ chức, đại diện cho mọi người, hoặc với tài khoản riêng của từng người, do họ tự kết nối. Kết nối của một thành viên không bao giờ được gắn trực tiếp - một agent mà mọi người chạy không thể phụ thuộc vào việc thông tin xác thực phía sau là của ai.",
       "model": "Mô hình",
@@ -8230,7 +8254,8 @@
       "revertPendingChanges": "Hoàn tác",
       "uploadOptions": "Tuỳ chọn tải lên",
       "uploadWithDifferentSettings": "Tải lên với cài đặt khác…",
-      "retryDocumentHint": "Thử lại bằng cài đặt cơ sở tri thức hiện tại và các thay đổi tải lên đang chờ. Có thể phát sinh chi phí provider."
+      "retryDocumentHint": "Thử lại bằng cài đặt cơ sở tri thức hiện tại và các thay đổi tải lên đang chờ. Có thể phát sinh chi phí provider.",
+      "editDetails": "Sửa chi tiết"
     },
     "mcp-servers": {
       "catalogCompiledIntoBackend": "Danh mục được biên dịch sẵn vào backend, và chưa ai thêm máy chủ riêng. Danh sách trống ở đây nghĩa là hệ thống này không đi kèm máy chủ nào.",
@@ -8488,6 +8513,8 @@
       "personFilter": "Lọc theo người",
       "previousRun": "Run trước",
       "problemsOnly": "Có vấn đề",
+      "partialOnly": "Câu trả lời một phần",
+      "wholeOnly": "Hoàn tất đầy đủ",
       "providerColumn": "Provider",
       "queueCouldNotBeRead": "Không thể đọc hàng đợi phê duyệt",
       "ratedDown": "Bị đánh giá thấp",
@@ -12091,6 +12118,7 @@
         "run_failed": "Run không hoàn tất thành công. Hãy xem Hoạt động trước khi thử lại.",
         "run_budget": "Run đã dừng do chạm hạn mức chi tiêu. Hãy xem lại budget và Hoạt động của run.",
         "run_guardrail": "Một guardrail đã dừng run. Hãy xem Hoạt động và chính sách của nó.",
+        "run_partial": "Run kết thúc với câu trả lời một phần: {reason, select, request_limit {đã chạm giới hạn số bước} tool_calls_limit {đã chạm giới hạn số lần gọi công cụ} goal_unmet {chưa đạt mục tiêu} unverified {công việc chưa được xác minh} other {xem Hoạt động để biết lý do}}.",
         "trigger_auto_stopped": "Đã tự động tạm dừng sau {failures, plural, other {# lần thực thi không thành công}}. Hãy xem Hoạt động và tiếp tục khi sẵn sàng.",
         "computer_start_failed": "Ba lần thử khởi động trên máy của nó đều thất bại trước khi mô hình được chấp nhận. Hãy xem lại lỗi trước khi tiếp tục.",
         "review_sources": "Hãy xem lại các nguồn của tác vụ định kỳ này trong cài đặt trước khi chạy lại.",
@@ -14638,6 +14666,30 @@
       "example2": "Cập nhật báo cáo dự án đã thống nhất mà không chạy lệnh",
       "needs": "Quyền truy cập hiện tại vào dự án và tệp của dự án. Thực thi lệnh cần riêng Sandbox và môi trường thực thi khả dụng.",
       "never": "Chọn ngữ cảnh không di chuyển cuộc trò chuyện, gắn tệp vào workspace của agent hay cấp quyền thực thi lệnh. Quyền truy cập và phê duyệt vẫn áp dụng."
+    },
+    "run_limits": {
+      "name": "Giới hạn run",
+      "does": "Cho phép agent đưa ra câu trả lời với những gì đang có khi đạt giới hạn bước, cho nó biết còn bao nhiêu bước và có thể giới hạn tần suất dùng một công cụ.",
+      "example1": "Một agent nghiên cứu phải trả lời trong 20 bước thay vì dừng với lỗi",
+      "example2": "Một công cụ gửi email, giới hạn 3 lệnh gọi mỗi run",
+      "needs": "Không cần gì thêm.",
+      "never": "Không bao giờ tăng giới hạn bước hay ẩn câu trả lời; lệnh gọi công cụ vượt giới hạn bị từ chối và agent được báo."
+    },
+    "require_verification": {
+      "name": "Yêu cầu xác minh",
+      "does": "Gửi agent đã sửa mã trong sandbox của nó quay lại chạy kiểm thử trước khi được kết thúc, và ghi nhận run là chưa xác minh khi không có bước kiểm tra nào đạt.",
+      "example1": "Một agent lập trình phải chạy bộ kiểm thử sau mỗi lần sửa",
+      "example2": "Một agent bảo trì mà câu trả lời chỉ được tin khi bản build đạt",
+      "needs": "Capability Sandbox trên một kết nối cho phép lệnh shell.",
+      "never": "Không bao giờ tự chạy lệnh và không bao giờ ẩn một run thất bại; các chỉnh sửa do coding harness bên ngoài thực hiện không được nhìn thấy."
+    },
+    "completion_check": {
+      "name": "Kiểm tra hoàn thành",
+      "does": "Đối chiếu câu trả lời của một run không giám sát với tiêu chí của bạn trước khi được kết thúc, và gửi agent quay lại với những gì còn thiếu.",
+      "example1": "Một agent báo cáo hằng đêm mà câu trả lời phải nêu mọi khách hàng và ghi tổng bằng euro",
+      "example2": "Một quy trình tiếp nhận không được kết thúc nếu thiếu nguồn cho mỗi nhận định",
+      "needs": "Với bước kiểm tra, cần một model giám khảo và mức độ suy luận của nó. Dùng cho run qua API, theo lịch và workflow, không dùng trong chat.",
+      "never": "Không bao giờ chặn một run: giám khảo không trả lời được sẽ để nguyên câu trả lời, đánh dấu là chưa xác minh. Giám khảo ở mức thấp sẽ từ chối câu trả lời đúng."
     }
   },
   "capabilityCategories": {
@@ -15341,6 +15393,48 @@
       "platform_tools": {
         "title": "Chuyển tiếp công cụ nền tảng",
         "description": "Cho phép môi trường thực thi gốc gọi các công cụ đã được chấp nhận trong run AgenticOS này. Quyền nền tảng, budget, phê duyệt và sàng lọc kết quả vẫn áp dụng. Cần máy tính riêng đã được phê duyệt của thành viên khởi tạo."
+      }
+    },
+    "run_limits": {
+      "report_remaining": {
+        "title": "Cho model biết còn lại gì",
+        "description": "Ở mỗi yêu cầu, cho model biết còn bao nhiêu bước để nó lên kế hoạch và trả lời trước giới hạn"
+      },
+      "total_tool_calls": {
+        "title": "Tổng số lệnh gọi công cụ tối đa",
+        "description": "Số lệnh gọi công cụ tối đa một run được thực hiện. Lệnh gọi vượt mức sẽ bị từ chối. Để trống nếu không giới hạn"
+      },
+      "per_tool": {
+        "title": "Số lệnh gọi tối đa cho mỗi công cụ",
+        "description": "Số lệnh gọi tối đa một run được thực hiện tới một công cụ, theo id của công cụ - cho công cụ tốn kém hoặc công cụ tác động ra thế giới bên ngoài. Lệnh gọi vượt mức sẽ bị từ chối"
+      }
+    },
+    "require_verification": {
+      "max_attempts": {
+        "title": "Số lần gửi quay lại",
+        "description": "Số lần một run được gửi quay lại để kiểm thử các chỉnh sửa trước khi được kết thúc"
+      }
+    },
+    "completion_check": {
+      "criteria": {
+        "title": "Tiêu chí hoàn thành",
+        "description": "Những gì mọi câu trả lời hoàn chỉnh phải có, như tổng kèm đơn vị tiền tệ hoặc nguồn cho mỗi nhận định. Giám khảo cũng đọc chính yêu cầu. Bắt buộc để xuất bản khi bật kiểm tra"
+      },
+      "refine_rounds": {
+        "title": "Số vòng xem xét",
+        "description": "Số lần agent xem xét và sửa câu trả lời trước khi kết thúc. 0 là không"
+      },
+      "goal": {
+        "title": "Kiểm tra theo tiêu chí",
+        "description": "Nhờ model giám khảo đối chiếu câu trả lời với tiêu chí và gửi agent quay lại với phần còn thiếu cho đến khi đạt hoặc hết số lần thử"
+      },
+      "model_profile_id": {
+        "title": "Model giám khảo",
+        "description": "Model chấm câu trả lời. Bắt buộc để xuất bản khi bật kiểm tra. Các lệnh gọi của nó được tính như của chính agent"
+      },
+      "effort": {
+        "title": "Mức nỗ lực của giám khảo",
+        "description": "Mức độ suy luận của giám khảo. Bắt buộc để xuất bản khi bật kiểm tra: giám khảo ở mức thấp sẽ từ chối câu trả lời đúng"
       }
     }
   },

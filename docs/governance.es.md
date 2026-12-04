@@ -1,5 +1,5 @@
 ---
-source_sha: "385795f6a42a"
+source_sha: "727afae110e3"
 ---
 
 # Governance { #governance }
@@ -1300,7 +1300,7 @@ fuera de ella manda a la gente a la base de datos.
 
 | Pregunta | Respuesta |
 | --- | --- |
-| `GET /runs/export` | El historial de runs, los mismos filtros que `GET /runs` y el mismo valor por defecto de solo nivel superior. `runs:view` |
+| `GET /runs/export` | El historial de runs, los mismos filtros que `GET /runs` (también `partial`) y el mismo valor por defecto de solo nivel superior. `runs:view` |
 | `GET /approvals/export` | El registro de aprobaciones, los mismos filtros que `GET /approvals`. `approvals:decide` |
 | `GET /spend/export` | El desglose de gasto por agent, la misma ventana que `GET /spend`. `runs:view` |
 | `GET /audit/export` | El rastro de auditoría sobre una ventana, CSV o JSONL (`?fmt=`). `audit:read` |
@@ -1348,6 +1348,7 @@ las rutas de listado no tienen por qué responder:
   de una hoja de cálculo. Un run cuyo único modelo no estaba tarifado exporta su
   `cost_usd` real de `0` junto a `cost_is_partial=true` — nunca un `0` pelado que
   quien lee toma por gratis.
+- **Respuestas parciales.** Los filtros de runs admiten `partial`, tanto en `GET /runs` como en `GET /runs/export`. `partial=true` añade los runs completados cuya respuesta es solo parcial — o, sin `status`, devuelve solo esos. `partial=false` los deja fuera. La exportación tiene una columna `partial_reason`, la última, vacía en un run con respuesta completa.
 - **Runs delegados.** La exportación de runs toma por defecto solo filas de nivel
   superior, exactamente como la lista, así que sumar `cost_usd` da la factura y no el
   doble. La postura está en el archivo, no solo aquí: cada fila lleva una columna
@@ -1392,16 +1393,44 @@ termina nunca. Un budget solo factura eso. `max_steps` limita cuántas peticione
 modelo puede hacer un run y es lo que de verdad lo detiene.
 
 El guardián de bucles detiene la mayoría antes, y dice por qué. Lo tiene cada
-agente, activado por defecto. Cuando un run llama a una herramienta con los
-mismos argumentos cuatro veces seguidas, o recorre tres veces un ciclo de dos o
-tres llamadas, se le dice al modelo que está en un bucle y que cambie de enfoque.
-Si las llamadas tras ese aviso vuelven a entrar en bucle, el run termina como
-`loop_stopped`, con un motivo que nombra las herramientas - nunca sus
-argumentos.
+agente, activado por defecto. Vigila tres patrones:
 
-Llamadas con argumentos distintos nunca son un bucle, y solo cuentan
-las llamadas del propio run. El Builder fija ambos umbrales, o apaga el
-guardián, junto a `max_steps` (`loop_guard` en el spec).
+- una llamada, la misma herramienta con los mismos argumentos, devuelve el mismo
+  resultado `repeats` veces (4 por defecto), sin progreso entre medias;
+- la misma llamada hecha 3 x `repeats` veces, aunque sus resultados cambien;
+- dos llamadas que se alternan `cycles` veces (3 por defecto).
+
+Cuando un run coincide con alguno, se le dice al modelo que está en un bucle y que
+cambie de enfoque. El aviso queda en el historial del run y se envía una vez. Si
+las llamadas tras él vuelven a entrar en bucle, el run termina como
+`loop_stopped`, con un motivo que nombra las herramientas - nunca sus argumentos.
+
+Llamadas con argumentos distintos nunca son un bucle, y solo cuentan las llamadas
+del propio run. El Builder fija ambos umbrales, o apaga el guardián, junto a
+`max_steps` (`loop_guard` en el spec). Un interruptor opcional, `within_response`,
+detecta también un bucle dentro de una sola respuesta: la misma llamada muchas
+veces a la vez, o un pasaje repetido.
+
+**Los límites se mantienen a través de una aprobación.** Un run que se aparca en
+una aprobación y se continúa después conserva sus pasos usados, sus presupuestos
+de herramientas, su estado de bucle y sus intentos de verificación, así que esperar
+a una persona no devuelve los límites. Un run reanudado cuenta para `max_steps`.
+Un run que se aparca en su último paso permitido recibe una respuesta final con las
+herramientas apagadas.
+
+Con esto va la capability [Límites del run](reference/capabilities.md#run-limits).
+Cuando el límite de pasos o de llamadas a herramientas deja sitio para una petición
+más, esa petición es la última: las herramientas están apagadas y el modelo responde
+con lo que tiene. El run se completa, registrado como respuesta parcial
+(`request_limit` o `tool_calls_limit`; consulta los
+[estados del run](concepts.md#run)). La capability también dice al modelo cuántos
+pasos quedan y limita las llamadas a una herramienta, o a todas juntas, por run.
+
+**Una petición al modelo cancelada se contabiliza sin precio.** Cuando una petición
+se corta a medias, el proveedor puede haber facturado lo que había generado, y nada
+dice cuánto. Se registra sin precio, así que el coste del run se lee como un mínimo,
+y ese dinero no cuenta contra un tope de gasto. Un error del proveedor no contabiliza
+nada.
 
 ### Revisores del run { #run-reviewers }
 

@@ -1086,7 +1086,13 @@ class KnowledgeBaseService:
             )
         )
         before = EmbeddingSettings.of(kb)
-        target = await self.plan_embedding(kb, data, ctx=ctx)
+        # A rename still needs to work after the stored model leaves the catalog.
+        fields = data.model_fields_set
+        target = (
+            before
+            if fields and fields <= {"name", "description"}
+            else await self.plan_embedding(kb, data, ctx=ctx)
+        )
         moved = target != before
         if moved and data.unverified:
             await self._check_siblings_agree(kb, target)

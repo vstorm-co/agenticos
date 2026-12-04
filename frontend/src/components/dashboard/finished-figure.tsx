@@ -19,6 +19,8 @@ import type { StatusCount } from "@/types/stats";
 interface FinishedFigureProps {
   label: string;
   byStatus: readonly StatusCount[];
+  /** The window's `partial_runs`: answers counted `completed` that are not clean completions. */
+  partialRuns?: number | null;
   period: Period;
   tone?: FigureTone;
   spark?: number[];
@@ -35,6 +37,7 @@ interface FinishedFigureProps {
 export function FinishedFigure({
   label,
   byStatus,
+  partialRuns,
   period,
   tone = "teal",
   spark,
@@ -42,7 +45,7 @@ export function FinishedFigure({
 }: FinishedFigureProps) {
   const t = useTranslations("dashboard.finishedFigure");
   const locale = useLocale();
-  const tally = statusTally(byStatus);
+  const tally = statusTally(byStatus, partialRuns);
   const failed = problemCount(byStatus);
   const few = tally.total < MIN_RUNS_FOR_SHARE;
   const caption =

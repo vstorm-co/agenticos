@@ -474,7 +474,8 @@ class LoopGuardSpec(BaseModel):
     calls the same tool with the same arguments again and again spends its
     budget and returns nothing. The first loop is a warning to the model; a loop
     after the warning ends the run as `loop_stopped`, with the reason. Calls
-    with different arguments are never a loop. See `app/agents/loop_guard.py`.
+    with different arguments and different results are never a loop. See
+    `app/agents/loop_guard.py`.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -484,13 +485,17 @@ class LoopGuardSpec(BaseModel):
         default=4,
         ge=2,
         le=20,
-        description="How many identical calls in a row - same tool, same arguments - are a loop.",
+        description="How many times in a row one call - same tool, same arguments - may return the same result, with no progress, before it is a loop.",
     )
     cycles: int = Field(
         default=3,
         ge=2,
         le=10,
-        description="How many times a cycle of two or three different calls may repeat.",
+        description="How many times two different calls may alternate, with no progress, before it is a loop.",
+    )
+    within_response: bool = Field(
+        default=False,
+        description="Also catch a loop inside one response: the same call many times at once, or a repeated passage.",
     )
 
 

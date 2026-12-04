@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Loader2, RefreshCw, SlidersHorizontal, Trash2, Upload } from "lucide-react";
+import { ChevronDown, Loader2, Pencil, RefreshCw, SlidersHorizontal, Trash2, Upload } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { AddToAgent } from "@/components/agents/add-to-agent";
@@ -30,6 +30,7 @@ export function KBDetailHeader({
   isLoading,
   isUploading,
   onRefresh,
+  onEditDetails,
   onUploadWithSettings,
   onChooseFiles,
   onDelete,
@@ -39,6 +40,8 @@ export function KBDetailHeader({
   isLoading: boolean;
   isUploading: boolean;
   onRefresh: () => void;
+  /** Opens the name and description; the page owns the dialog and the call. */
+  onEditDetails: () => void;
   /** Opens the departures for the next uploads only; the collection is unchanged. */
   onUploadWithSettings: () => void;
   onChooseFiles: () => void;
@@ -51,9 +54,8 @@ export function KBDetailHeader({
       className="mb-4"
       breadcrumbs={[{ label: t("knowledgeBases"), href: ROUTES.RAG }, { label: kb.name }]}
       title={kb.name}
-      description={
-        kb.description || <span className="font-mono text-xs">{kb.collection_name}</span>
-      }
+      description={kb.description}
+      descriptionMode="summary"
       secondaryActions={
         <>
           <AddToAgent resource={{ kind: "collection", id: kb.id }} name={kb.name} size="default" />
@@ -75,8 +77,15 @@ export function KBDetailHeader({
           onSelect: onRefresh,
           disabled: isLoading,
         },
+        mayEdit && {
+          kind: "item",
+          label: t("editDetails"),
+          icon: Pencil,
+          onSelect: onEditDetails,
+        },
         // Not offered for the default collection, which
         // `KnowledgeBaseService.delete` refuses outright - it could only answer 400.
+        // Its name and description stay editable.
         mayEdit &&
           !kb.is_default && {
             kind: "item",

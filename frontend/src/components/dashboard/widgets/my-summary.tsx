@@ -10,6 +10,7 @@ import { useUsageStats } from "@/hooks";
 import { useWaitingOnMe, waitingOn, type WaitingKind } from "@/hooks/use-waiting-on-me";
 import { ROUTES } from "@/lib/constants";
 import { bucketLabeller, timelineOf } from "@/lib/dashboard/timeline";
+import { completedSeries } from "@/lib/run-outcomes";
 
 import { FinishedFigure } from "../finished-figure";
 import { WidgetFrame } from "../widget-frame";
@@ -72,8 +73,9 @@ export function MySummaryWidget({ title, hint, period, seeAll, options }: Dashbo
           <FinishedFigure
             label={t("finished")}
             byStatus={usage?.by_status ?? []}
+            partialRuns={usage?.partial_runs}
             period={period}
-            spark={trend ? timelineOf(usage).map((step) => step.completed) : undefined}
+            spark={trend ? completedSeries(timelineOf(usage)) : undefined}
             sparkLabels={labels}
           />
           <Figure

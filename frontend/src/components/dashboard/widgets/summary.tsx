@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { AnimatedAmount, AnimatedTally, DeltaChip, Figure } from "@/components/ui";
 
+import { completedSeries } from "@/lib/run-outcomes";
 import { timelineOf } from "@/lib/dashboard/timeline";
 import { deltaPercent } from "../format";
 import { FinishedFigure } from "../finished-figure";
@@ -72,8 +73,9 @@ export function SummaryWidget({ title, hint, period, seeAll, options }: Dashboar
               <FinishedFigure
                 label={t("completed")}
                 byStatus={usage.by_status ?? []}
+                partialRuns={usage.partial_runs}
                 period={period}
-                spark={days.map((day) => day.completed)}
+                spark={completedSeries(days)}
               />
               <Figure
                 tone="violet"
