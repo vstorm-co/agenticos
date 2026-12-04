@@ -34,6 +34,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
+- **My navigation** lists the sections as checkboxes alone; the preview of the sidebar above them is gone.
 - The sidebar's Finish setup card counts the steps behind you (such as 2 of 6) and fills a thin bar to match, from a new `steps_done` and `steps_total` on the sidebar promotion; Get the desktop app is an icon beside the bell instead of a second row in the card.
 - The administrator's announcement, and the maintenance strip an administrator sees, run edge to edge across the top of the console, above the navigation and the page, instead of a card inside the page's margins. On macOS the strip's text starts after the window's controls.
 - The main chat's composer has a chip for the agent and, at the right of its row, a Model button that names the model and opens the model library (its logo alone in a narrow chat). The permission-mode shield stays in the row at every width, a ring round Send shows the conversation's context use and turns amber or red near a limit, and the ⋯ menu starts with the open conversation's own Share, Rename, Favourite, Archive and Delete, so on a phone none of them needs the conversation list.

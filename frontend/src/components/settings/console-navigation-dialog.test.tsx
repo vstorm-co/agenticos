@@ -116,27 +116,12 @@ describe("the role presets", () => {
   });
 });
 
-describe("the live preview", () => {
-  it("sits above the list and follows a toggle before anything is saved", async () => {
-    const dialog = await openDialog();
-    const preview = within(dialog).getByRole("region", { name: "Navigation preview" });
-    const list = screen.getByRole("checkbox", { name: "Agents" });
-    // Above the list in one column: the preview comes first in reading order.
-    expect(preview.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(within(preview).getByText("Agents")).toBeInTheDocument();
-
-    await userEvent.click(list);
-
-    expect(within(preview).queryByText("Agents")).not.toBeInTheDocument();
-    expect(within(preview).getByText("Chat")).toBeInTheDocument();
-    expect(mutate).not.toHaveBeenCalled();
-  });
-
-  it("leaves out what the person may not open, as the sidebar does", async () => {
-    can.mockImplementation((permission) => permission !== Perm.agentsView);
-    const dialog = await openDialog();
-    const preview = within(dialog).getByRole("region", { name: "Navigation preview" });
-    expect(within(preview).queryByText("Agents")).not.toBeInTheDocument();
-    expect(within(preview).getByText("Event sources")).toBeInTheDocument();
-  });
+it("offers the sections as checkboxes alone, without a preview of the sidebar", async () => {
+  // The sidebar beside the dialog already shows the result; a second copy of
+  // it above the list pushed the checkboxes down.
+  const dialog = await openDialog();
+  expect(within(dialog).queryByRole("region", { name: "Navigation preview" })).toBeNull();
+  await userEvent.click(within(dialog).getByRole("checkbox", { name: "Agents" }));
+  expect(within(dialog).getByRole("checkbox", { name: "Agents" })).not.toBeChecked();
+  expect(mutate).not.toHaveBeenCalled();
 });

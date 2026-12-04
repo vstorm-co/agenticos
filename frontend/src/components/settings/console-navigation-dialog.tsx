@@ -17,7 +17,6 @@ import {
 } from "@/components/ui";
 import { DIALOG_COLUMN, DIALOG_CONFIRM } from "@/lib/dialog-sizes";
 import { ConsoleNavigationControls, type NavigationPreset } from "./console-navigation-controls";
-import { ConsoleNavigationPreviewList } from "./console-navigation-preview";
 
 /** The sidebar and profile share the same membership-scoped navigation editor. */
 export function ConsoleNavigationDialog({
@@ -112,16 +111,6 @@ export function ConsoleNavigationDialog({
               allowed={allowed}
               inherited={presentation.navigation_default}
               presets={presets}
-              previewAbove
-              preview={(selection) => (
-                // Pinned over the list while it scrolls, so the row a person
-                // ticks at the bottom still shows its effect at the top.
-                <section aria-label={t("preview")} className="bg-background sticky top-0 z-10 pb-1">
-                  <div className="bg-muted/30 max-h-48 overflow-y-auto overscroll-contain rounded-xl border p-2">
-                    <ConsoleNavigationPreviewList selection={selection} can={can} />
-                  </div>
-                </section>
-              )}
               disabled={experience.save.isPending}
               onDirtyChange={setDirty}
               onSave={(navigation, saved) =>

@@ -231,7 +231,7 @@ Under **Admin → Deployment → Identity → Console availability**, an operato
 
 Members can narrow that selection under **Settings → Profile → My navigation**. Its editor puts **Use**, **Build** and **Administer** in one choice above the list - the roles the onboarding role step asks about, producing the same navigation. **Use** keeps Overview, Chat, Inbox, Projects, Apps and Documents. **Build** is the organization's default: the inherited selection, which follows the organization and deployment as they change. **Administer**, offered to people who hold the organization's settings, saves every page the organization offers as the person's own list.
 
-A live preview of the resulting sidebar sits above the list, filtered by the person's permissions as the sidebar is, and follows each change before it is saved. The editor lists the sections in one column, top to bottom like the sidebar it edits, keeps only Discard and Save in its footer, and opens as a bottom sheet on phones.
+The editor has no preview of its own: the sidebar beside it is the result. It lists the sections in one column, top to bottom like the sidebar it edits, keeps only Discard and Save in its footer, and opens as a bottom sheet on phones.
 
 An empty selection intentionally hides every primary entry. Pages the organization offers but the selection hides stay one click away under **More**, the last row of the sidebar: it lists only the pages the person may open, shows as an icon with its name in the tooltip on the collapsed rail, appears in the phone drawer too, and is absent when nothing is hidden.
 
