@@ -70,6 +70,52 @@ vi.mock("@/components/improvement/next-step", () => ({
   ),
 }));
 
+const SEARCH = {
+  budget_usd: "3",
+  cost_usd: "0.38",
+  grading_model_profile_id: null,
+  max_variants: 3,
+  per_generation: 2,
+  patience: 1,
+  questions: 12,
+  generation: 1,
+  tried: 3,
+  pending: 0,
+  seed_score: 0,
+  best_score: 1,
+  stop_reason: null,
+  chosen_variant_id: "v1",
+  agent_id: "a1",
+  agent_name: "Support",
+  agent_version: 2,
+  top: [
+    {
+      id: "v1",
+      generation: 1,
+      parent_id: null,
+      status: "scored" as const,
+      train_score: 1,
+      cases_scored: 12,
+      cases_passed: 12,
+      cost_usd: "0.12",
+      rationale: "",
+      content: "a",
+    },
+    {
+      id: "v2",
+      generation: 1,
+      parent_id: null,
+      status: "scored" as const,
+      train_score: 0.9,
+      cases_scored: 12,
+      cases_passed: 11,
+      cost_usd: "0.12",
+      rationale: "",
+      content: "b",
+    },
+  ],
+};
+
 function serve() {
   vi.mocked(apiClient.get).mockImplementation(async (path: string) => {
     if (path === "/skills/k1")
@@ -159,10 +205,82 @@ describe("SkillImprovementPage", () => {
     expect(await screen.findByText("tried changes")).toBeVisible();
   });
 
+  it("withholds the tried changes when an earlier attempt's text is hidden", async () => {
+    state.step = "changes";
+    const session = skillSession({ mode: "search" });
+    state.session = {
+      ...session,
+      iterations: [{ ...session.iterations[0]!, text_hidden: true }],
+    };
+    mount();
+    expect(
+      await screen.findByText(/A search wrote this text from questions of an agent and a dataset/),
+    ).toBeVisible();
+    expect(screen.queryByText("tried changes")).toBeNull();
+  });
+
   it("lets the person tick and reword at the Changes stop", async () => {
     state.session = skillSession({ status: "waiting", stage: "filtering" });
     mount();
     expect(await screen.findByText("attempt changes")).toBeVisible();
+  });
+
+  it("follows a search over the skill text while it runs", async () => {
+    const session = skillSession({ status: "running", stage: "searching", mode: "search" });
+    state.session = {
+      ...session,
+      iterations: [{ ...session.iterations[0]!, number: 1, variant_search: SEARCH }],
+    };
+    mount();
+
+    expect(await screen.findByText(/Searching for a better skill text/)).toBeVisible();
+    expect(screen.getByText("Scored with version 2 of Support, as published.")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Bring to Changes instead" })).toBeNull();
+  });
+
+  it("offers another of the search's best variants at the Changes stop", async () => {
+    const session = skillSession({ status: "waiting", stage: "filtering", mode: "search" });
+    state.session = {
+      ...session,
+      iterations: [{ ...session.iterations[0]!, number: 1, variant_search: SEARCH }],
+    };
+    mount();
+
+    expect(await screen.findByRole("button", { name: "Bring to Changes instead" })).toBeVisible();
+    expect(screen.getByText("attempt changes")).toBeVisible();
+  });
+
+  it("withholds a search's text from a reader who may not run its agent and dataset", async () => {
+    const session = skillSession({
+      status: "waiting",
+      stage: "filtering",
+      mode: "search",
+      text_hidden: true,
+    });
+    state.session = {
+      ...session,
+      iterations: [
+        { ...session.iterations[0]!, number: 1, variant_search: { ...SEARCH, top: [] } },
+      ],
+    };
+    mount();
+
+    expect(
+      await screen.findByText(/A search wrote this text from questions of an agent and a dataset/),
+    ).toBeVisible();
+    expect(screen.queryByText("attempt changes")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Bring to Changes instead" })).toBeNull();
+  });
+
+  it("withholds a search's checked text at the result too", async () => {
+    state.step = "result";
+    state.session = skillSession({ text_hidden: true });
+    mount();
+
+    expect(
+      await screen.findByText(/A search wrote this text from questions of an agent and a dataset/),
+    ).toBeVisible();
+    expect(screen.queryByText("measured changes")).toBeNull();
   });
 
   it("keeps a closed session's result to read, with no decision left", async () => {

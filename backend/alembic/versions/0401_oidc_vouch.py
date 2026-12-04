@@ -32,7 +32,7 @@ from sqlalchemy.dialects import postgresql
 from alembic import op
 
 revision: str = "0401_oidc_vouch"
-down_revision: str | None = "0400_sync_manual_schedule"
+down_revision: str | None = "0408_skill_improvement_search"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

@@ -27,10 +27,6 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Unlinking a chat account now holds on Microsoft Teams. Where Teams vouches for a sender's address, `/unlink`, unlinking in the account settings and revoking everything used to be undone by the next message; the account now stays unlinked until its owner links it again. Accounts unlinked before this release are marked as unlinked by the upgrade.
 - A Google sign-in no longer asks the provider's UserInfo endpoint for the groups claim `OIDC_GROUPS_CLAIM` names, and is no longer refused when that request fails: groups are read only from the deployment's own OIDC provider.
-- Build sandbox runtimes on a production Compose host again. `sandboxd` sat on
-  the internal `data` network only, so its BuildKit build could not fetch a
-  registry token and every session failed on a host without a built runtime
-  image. It now also joins `sandbox-egress`, an outbound-only bridge of its own.
 
 ### Security
 
@@ -38,8 +34,44 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Upgrading
 
-- Migration `0401_oidc_vouch` adds the `oidc_usernames` table and three columns to `channel_identities`: `vouch_declined`, `vouch_declined_everywhere` and `vouched_username`. With `MATRIX_OIDC_HOMESERVERS` set, each OIDC sign-in records the provider's `preferred_username`; the table fills as people sign in again. The migration marks every chat account that was linked once and is unlinked now as unlinked by its owner, so no platform links it again by itself.
+- Migration `backend/alembic/versions/0401_oidc_vouch.py` adds the `oidc_usernames` table and three columns to `channel_identities`: `vouch_declined`, `vouch_declined_everywhere` and `vouched_username`. With `MATRIX_OIDC_HOMESERVERS` set, each OIDC sign-in records the provider's `preferred_username`; the table fills as people sign in again. The migration marks every chat account that was linked once and is unlinked now as unlinked by its owner, so no platform links it again by itself.
 - The log event `channel_vouched_email_failed` is now `channel_vouch_failed`, and covers a failed username lookup too. Update an alert or a dashboard that matches the old name.
+
+## [1.106.0] - 2026-12-04
+
+### Added
+
+- Open workflow runs by short ID from either run history, copy the full UUID
+  from history or run detail, and follow links to the source run when you have
+  access.
+- Search many variants of a skill's body in its Improve session, as an agent's session can search its instructions. One agent of the line answers: the person's pick, by default the agent that used the skill most. Its published version answers the stored training questions of the dataset its skill check uses, so the held-out questions and the skill's test set stay unseen. The best variant comes to Changes and goes through the unchanged skill check across every agent of the line. The search's own cost is kept apart from the check's.
+
+### Changed
+
+- `read_run_transcript`, `read_run_tool_call`, `read_conversation` and `read_conversation_tool_call` return a message's or a call's text under `untrusted.content` instead of `content`.
+
+### Fixed
+
+- Chat now saves the assistant’s reply and tool calls when a tool returns text containing a NUL character. Parked runs containing that text can be resumed.
+- Build sandbox runtimes on a production Compose host again. `sandboxd` sat on
+  the internal `data` network only, so its BuildKit build could not fetch a
+  registry token and every session failed on a host without a built runtime
+  image. It now also joins `sandbox-egress`, an outbound-only bridge of its own.
+- Recover drawing IDs after chat context compaction with `list_visuals`. An unknown
+  drawing ID now returns guidance without spending a tool retry. (#3743)
+- Start a fresh chat in the selected project when clicking its sidebar plus,
+  including when another conversation is already open.
+- Show the AgenticOS icon on iPhone, iPad and the App Store.
+
+### Security
+
+- Fence what reaches the model from outside and name it as data, not instructions: knowledge passages, web search results, an outside MCP server's responses and attached files. A knowledge result's file name stays inside the same fence as its passage.
+- Describe tool-result screening as what it is: it redacts and blocks, and does not detect instructions planted in a tool's result.
+
+### Upgrading
+
+- Migration `backend/alembic/versions/0408_skill_improvement_search.py` adds `skill_improvement_runs.mode` (existing sessions read `steps`), the `searching` stage for skill sessions, `skill_improvement_iterations.search` and `search_cost_usd`, and `skill_checks.evidence_run_ids`, `evidence_input_hashes` and `search_source`. Rows of `improvement_search_variants` may now belong to a skill attempt (`skill_iteration_id`) instead of an agent attempt. Its downgrade deletes skill searches' variants, reads a searching skill session as `proposing` and adds each attempt's search cost to its `cost_usd`, so an open session's spend still counts what its search spent.
+- Clients reading the run and conversation transcript tools read the text from `untrusted.content`.
 
 ## [1.105.0] - 2026-12-03
 
@@ -23720,7 +23752,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.105.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.106.0...HEAD
+[1.106.0]: https://github.com/vstorm-co/agenticos/compare/v1.105.0...v1.106.0
 [1.105.0]: https://github.com/vstorm-co/agenticos/compare/v1.104.0...v1.105.0
 [1.104.0]: https://github.com/vstorm-co/agenticos/compare/v1.103.1...v1.104.0
 [1.103.1]: https://github.com/vstorm-co/agenticos/compare/v1.103.0...v1.103.1

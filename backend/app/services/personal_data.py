@@ -705,6 +705,9 @@ class PersonalDataService:
         search_variants = await personal_data_repo.clear_search_variant_text(
             self.db, [*anonymised, *scrubbed]
         )
+        search_winners += await personal_data_repo.clear_skill_search_winners(
+            self.db, [*anonymised, *scrubbed]
+        )
         attempt_notes = await personal_data_repo.clear_attempt_notes_of(self.db, user_id)
         case_notes = await personal_data_repo.clear_case_notes_of(
             self.db, user_id, comments=comments

@@ -371,6 +371,10 @@ class VisualError(Exception):
     """A visual that cannot be rebuilt, in words the model - or a person - can act on."""
 
 
+class VisualNotFound(VisualError):
+    """The requested ID has no completed call in the lookup scope."""
+
+
 Lookup = Callable[[str], Awaitable[ToolCallArgs | None]]
 
 
@@ -401,7 +405,7 @@ async def rebuild(visual_id: str, lookup: Lookup) -> Visual:
         call = await lookup(current)
         if call is None:
             if not chain:
-                raise VisualError(
+                raise VisualNotFound(
                     f"There is no visual `{current}` in this conversation. Use the id a "
                     "`draw` or `revise_visual` call returned."
                 )
@@ -503,23 +507,23 @@ async def record_visual(
         )
 
 
-async def earlier_visuals(*, conversation_id: UUID, limit: int) -> list[VisualSummary]:
-    """The conversation's latest visuals, oldest first, named but not read."""
+async def earlier_visuals(*, conversation_id: UUID, limit: int | None) -> list[VisualSummary]:
+    """Summarize the conversation's visuals, oldest first, optionally taking only the newest."""
     async with get_db_context() as db:
-        calls = await conversation_repo.tool_calls_named(
+        calls = await conversation_repo.visual_call_summaries(
             db,
             conversation_id=conversation_id,
             names=VISUAL_TOOLS,
             result_prefixes=DREW,
             limit=limit,
         )
-    titles = {call.tool_call_id: text_arg(call.args, "title") for call in calls}
-    kinds = {call.tool_call_id: text_arg(call.args, "kind") for call in calls}
+    titles = {call.tool_call_id: call.title for call in calls}
+    kinds = {call.tool_call_id: call.kind for call in calls}
     summaries: list[VisualSummary] = []
     for call in calls:
-        base = revised_id(call)
-        title = titles[call.tool_call_id] or (titles.get(base, "") if base else "")
-        kind = kinds[call.tool_call_id] or (kinds.get(base, "") if base else "")
+        base = (call.visual_id or None) if call.tool_name == REVISE else None
+        title = call.title or (titles.get(base, "") if base else "")
+        kind = call.kind or (kinds.get(base, "") if base else "")
         if base:
             titles[call.tool_call_id] = title
             kinds[call.tool_call_id] = kind
@@ -528,7 +532,7 @@ async def earlier_visuals(*, conversation_id: UUID, limit: int) -> list[VisualSu
                 id=call.tool_call_id,
                 title=title or "Untitled",
                 kind=kind or "visual",
-                characters=len(text_arg(call.args, "content")),
+                characters=call.characters,
                 revision_of=base,
             )
         )

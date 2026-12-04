@@ -4139,7 +4139,7 @@ def test_oidc_vouch_marks_only_identities_unlinked_before_it_as_declined() -> No
     """
     result = _alembic("upgrade", "head")
     assert result.returncode == 0, result.stderr
-    result = _alembic("downgrade", "0400_sync_manual_schedule")
+    result = _alembic("downgrade", "0408_skill_improvement_search")
     assert result.returncode == 0, result.stderr
     engine = create_engine(_url(MIGRATION_DATABASE))
     try:
