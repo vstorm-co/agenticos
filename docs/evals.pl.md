@@ -1,5 +1,5 @@
 ---
-source_sha: "a82d5ceff1eb"
+source_sha: "0fb5738d2707"
 title: "Runy ewaluacji"
 description: "Run ewaluacji odpowiada na każdy przypadek datasetu wersją agenta albo jego wersją roboczą, ocenia każdą odpowiedź i porównuje wynik z baseline'em."
 ---
@@ -278,6 +278,10 @@ Ta rola jest odczytywana ponownie przed każdym przypadkiem. Gdy osoba, która
 uruchomiła ewaluację, opuściła organizację, straciła dostęp do agenta albo
 datasetu albo jej klucz został unieważniony, run kończy się błędem, zanim
 odpowie na kolejny przypadek.
+
+Agent z [kontrolą ukończenia](reference/capabilities.md#completion-check) jest
+sprawdzany także w swoich ewaluacjach, więc run przypadku ma te same rundy przeglądu i
+może być zapisany jako częściowy.
 
 Każdy przypadek działa **w izolacji**, jak opisują
 [Środowiska](environments.md#in-an-eval): narzędzie z testowym połączeniem w

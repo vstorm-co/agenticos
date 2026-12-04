@@ -530,6 +530,7 @@
         "run_failed": "Run başarıyla tamamlanmadı. Yeniden denemeden önce Etkinlik'i inceleyin.",
         "run_budget": "Run bir harcama sınırında durdu. Budget'ını ve Etkinlik'i inceleyin.",
         "run_guardrail": "Bir koruma kuralı run'ı durdurdu. Etkinlik'i ve politikasını inceleyin.",
+        "run_partial": "Run kısmi bir yanıtla bitti: {reason, select, request_limit {adım sınırına ulaştı} tool_calls_limit {araç çağrısı sınırına ulaştı} goal_unmet {hedefine ulaşamadı} unverified {işi doğrulanmadı} other {nedeni için Etkinlik'e bakın}}.",
         "trigger_auto_stopped": "{failures, plural, one {# başarısız yürütmeden} other {# başarısız yürütmeden}} sonra otomatik olarak duraklatıldı. Etkinlik'i inceleyin ve hazır olduğunda sürdürün.",
         "computer_start_failed": "Bilgisayarında başlatma için yapılan üç deneme model kabulünden önce başarısız oldu. Sürdürmeden önce hatayı inceleyin.",
         "review_sources": "Yeniden çalıştırmadan önce bu rutinin kaynaklarını ayarlarında inceleyin.",
@@ -3546,6 +3547,8 @@
       "loopGuardHint": "Aynı çağrıları tekrarlayan run’a yöntemini değiştirmesi söylenir; devam ederse adımlar veya budget tükenmeden neden belirtilerek durdurulur.",
       "loopRepeats": "Arka arkaya aynı çağrılar",
       "loopCycles": "Döngü tekrarı",
+      "loopWithinResponse": "Tek bir yanıt içindeki döngüleri de yakala",
+      "loopWithinResponseHint": "Aynı çağrının aynı anda çok kez yapılmasını veya tekrar eden bir bölümü yakalar. İlki bir uyarıdır; sonraki döngü run’ı durdurur.",
       "mcpServers": "MCP sunucuları",
       "mcpServersDescription": "Bu agentın <servers>katalogdaki</servers> harici araçları çağırmasına izin verilir. Herkes adına yanıt veren sunucuyu kuruluş hesabına bağlayın veya herkesin kendi hesabından bağlanmasını sağlayın. Bir üyenin kişisel bağlantısı doğrudan agenta atanmaz; herkesin çalıştırdığı agent, arkasındaki kişinin kimlik bilgilerine bağımlı olamaz.",
       "model": "Model",
@@ -4849,6 +4852,8 @@
       "personFilter": "Kişiye göre filtrele",
       "previousRun": "Önceki run",
       "problemsOnly": "Sorunlar",
+      "partialOnly": "Kısmi yanıtlar",
+      "wholeOnly": "Tamamen tamamlananlar",
       "providerColumn": "Provider",
       "queueCouldNotBeRead": "Onay kuyruğu okunamadı",
       "ratedDown": "Olumsuz puanlandı",
@@ -6136,6 +6141,48 @@
         "title": "AgenticOS araçları",
         "description": "Bu özel görüşmenin hazırlanmış araçlarını izinler, onaylar ve bütçeler korunarak dış çalışma ortamına iletir. Güncel Desktop uygulaması gerekir."
       }
+    },
+    "run_limits": {
+      "report_remaining": {
+        "title": "Modele ne kaldığını söyle",
+        "description": "Her istekte modele kaç adımı kaldığını söyler; böylece işini planlar ve sınırdan önce yanıt verir"
+      },
+      "total_tool_calls": {
+        "title": "Toplamda en fazla araç çağrısı",
+        "description": "Bir run’ın yapabileceği en fazla araç çağrısı. Bunun ötesindeki çağrı reddedilir. Sınır istemiyorsanız boş bırakın"
+      },
+      "per_tool": {
+        "title": "Araç başına en fazla çağrı",
+        "description": "Bir run’ın bir araca yapabileceği en fazla çağrı, aracın kimliğine göre - pahalı bir araç veya dünyada işlem yapan bir araç için. Bunun ötesindeki çağrı reddedilir"
+      }
+    },
+    "require_verification": {
+      "max_attempts": {
+        "title": "Geri gönderme sayısı",
+        "description": "Bir run’ın bitmeden önce düzenlemelerini test etmek için kaç kez geri gönderileceği"
+      }
+    },
+    "completion_check": {
+      "criteria": {
+        "title": "Tamamlanma ölçütleri",
+        "description": "Her bitmiş yanıtta bulunması gerekenler; örneğin para birimiyle bir toplam veya her iddia için bir kaynak. Yargıç isteğin kendisini de okur. Kontrol açıkken yayımlamak için gerekli"
+      },
+      "refine_rounds": {
+        "title": "İnceleme turları",
+        "description": "Agent’ın bitirmeden önce yanıtını kaç kez gözden geçirip düzelteceği. Hiç için 0"
+      },
+      "goal": {
+        "title": "Ölçütlere göre kontrol et",
+        "description": "Bir yargıç modelin yanıtı ölçütlere göre kontrol etmesini ve geçene ya da denemeler bitene kadar agent’ı kalanla geri göndermesini sağlar"
+      },
+      "model_profile_id": {
+        "title": "Yargıç model",
+        "description": "Yanıtı değerlendiren model. Kontrol açıkken yayımlamak için gerekli. Çağrıları agent’ın kendi çağrıları gibi ölçülür"
+      },
+      "effort": {
+        "title": "Yargıç eforu",
+        "description": "Yargıcın ne kadar derin akıl yürüttüğü. Kontrol açıkken yayımlamak için gerekli: düşük eforlu bir yargıç doğru yanıtları reddeder"
+      }
     }
   },
   "capabilityGuide": {
@@ -6434,6 +6481,30 @@
       "example2": "Kararlaştırılan proje raporunu komut çalıştırmadan güncelle",
       "needs": "Projeye ve dosyalarına güncel erişim. Komut çalıştırmak ayrıca Sandbox ve kullanılabilir bir yürütme ortamı gerektirir.",
       "never": "Bağlam seçmek sohbeti taşımaz, dosyaları agent çalışma alanına bağlamaz veya komut yetkisi vermez. Erişim kuralları ve onaylar geçerliliğini korur."
+    },
+    "run_limits": {
+      "name": "Run sınırları",
+      "does": "Agent’ın adım sınırına ulaştığında elindekiyle yanıt vermesini sağlar, kaç adımı kaldığını söyler ve bir aracı ne sıklıkla kullanabileceğini sınırlayabilir.",
+      "example1": "Hatayla durmak yerine 20 adım içinde yanıt vermesi gereken bir araştırma agent’ı",
+      "example2": "E-posta gönderen ve run başına 3 çağrıyla sınırlanan bir araç",
+      "needs": "Ek bir şey gerekmez.",
+      "never": "Adım sınırını asla yükseltmez ve bir yanıtı asla gizlemez; sınırlanan bir araç çağrısı reddedilir ve agent bilgilendirilir."
+    },
+    "require_verification": {
+      "name": "Doğrulama iste",
+      "does": "Sandbox’ında kod düzenleyen bir agent’ı, bitirmeden önce testleri çalıştırması için geri gönderir ve hiçbir kontrol geçmediğinde run’ı doğrulanmamış olarak kaydeder.",
+      "example1": "Her düzeltmeden sonra test paketini çalıştırması gereken bir kodlama agent’ı",
+      "example2": "Yanıtına yalnızca build geçtikten sonra güvenilen bir bakım agent’ı",
+      "needs": "Kabuk komutlarına izin verilen bir bağlantıdaki Sandbox capability’si.",
+      "never": "Kendisi asla komut çalıştırmaz ve başarısız bir run’ı asla gizlemez; harici bir kodlama harness’inin yaptığı düzenlemeler görülmez."
+    },
+    "completion_check": {
+      "name": "Tamamlanma kontrolü",
+      "does": "Gözetimsiz bir run’ın yanıtını bitmeden önce ölçütlerinize göre kontrol eder ve agent’ı eksik olanla geri gönderir.",
+      "example1": "Yanıtı her müşteriyi anması ve toplamları euro olarak vermesi gereken gece raporu agent’ı",
+      "example2": "Her iddia için bir kaynak olmadan bitmemesi gereken bir kayıt rutini",
+      "needs": "Kontrol için bir yargıç model ve akıl yürütme eforu gerekir. API, zamanlama ve workflow run’larında kullanılır, sohbette kullanılmaz.",
+      "never": "Bir run’ı asla engellemez: yanıt veremeyen yargıç yanıtı olduğu gibi bırakır ve doğrulanmamış olarak işaretler. Düşük eforlu bir yargıç doğru yanıtları reddeder."
     }
   },
   "environmentConnection": {
@@ -6882,6 +6953,23 @@
     "runFailed": "Başarısız oldu",
     "runGuardrailBlocked": "Guardrail tarafından engellendi",
     "runLoopStopped": "Durduruldu: döngü oluştu",
+    "runPartial": "Kısmi",
+    "partialReason": {
+      "request_limit": "İstek sınırına ulaştı ve elindekiyle işi bitirdi.",
+      "tool_calls_limit": "Araç çağrısı bütçesine ulaştı ve elindekiyle işi bitirdi.",
+      "goal_unmet": "Hedefine ulaşılamadı.",
+      "unverified": "Gerekli bir kontrol çalışmadı."
+    },
+    "toolBudgets": {
+      "empty": "Hiçbir aracın kendi sınırı yok.",
+      "tool": "Araç",
+      "choose": "Bir araç seçin",
+      "calls": "En fazla çağrı",
+      "callsFor": "{tool} için en fazla çağrı",
+      "add": "Sınır ekle",
+      "remove": "{tool} sınırını kaldır",
+      "invalid": "En az 1 olan bir tam sayı girin. Önceki sınır geçerliliğini korur."
+    },
     "runRunning": "Çalışıyor",
     "runningThemOneAt": "Bunları sırayla çalıştırmak konuşmayı izlemeyi ve onaylamayı kolaylaştırır.",
     "runs": "Run'lar",
@@ -7907,6 +7995,7 @@
           "awaiting_approval": "Onay bekliyor",
           "budget_exceeded": "Budget aşıldı",
           "completed": "Tamamlandı",
+          "partial": "Kısmi yanıt",
           "failed": "Başarısız",
           "other": "Çalışıyor veya iptal edildi"
         },
@@ -7943,6 +8032,7 @@
           "title": "Başarısız run yok"
         },
         "failed": "başarısız",
+        "partial": "kısmi yanıt",
         "open": "Runları aç",
         "title": "Son başarısızlıklar",
         "unknownAgent": "Bilinmeyen agent",
@@ -8137,6 +8227,7 @@
         "fired": "başlatıldı",
         "succeeded": "başarılı",
         "ratedDown": "olumsuz puanlandı",
+        "partial": "kısmi yanıt",
         "status": {
           "failed": "başarısız",
           "budget_exceeded": "budget aşıldı",

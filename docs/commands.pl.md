@@ -1,5 +1,5 @@
 ---
-source_sha: "c51fecbd72de"
+source_sha: "416796ddf3b9"
 ---
 
 # Polecenia { #commands }
@@ -733,3 +733,67 @@ Zmiana instrukcji tworzy i publikuje nową wersję agenta, zachowując historię
 Przewodnik jest zwykłym współdzielonym skillem: aktualizacja treści i zasobów zwiększa jego wersję i obejmuje wszystkich agentów używających tej kopii. Własne zmiany przewodnika mają taką samą ochronę jak instrukcje. Kopie o nieznanym pochodzeniu pozostają `untracked`; migracja rozpoznaje wyłącznie dokładne instrukcje wcześniej dostarczone przez AgenticOS. Aktualizacja wdrożenia nie nadpisuje automatycznie zainstalowanego Architecta: uruchom tę komendę, aby przyjąć nowy szablon.
 
 Przebieg zbiorczy zgłasza organizacje bez właściciela jako pominięte i kontynuuje pracę dla pozostałych. Uruchomienie z `--org` kończy się jawnym błędem, jeśli wskazana organizacja nie ma właściciela.
+
+## Przełączanie powiązań MCP na pytanie przed zapisami { #moving-mcp-bindings-to-ask-before-writes }
+
+Powiązanie MCP zapisane przed wersją 16 specu zachowuje zatwierdzanie, z jakim je
+zapisano, a powiązanie ustawione na **Bez pytania** nadal uruchamia narzędzia zapisu
+swojego serwera bez pytania. Ta komenda przełącza takie powiązania na pytanie przed
+zapisami:
+
+```bash
+uv run agenticos cmd mcp-approvals --dry-run
+uv run agenticos cmd mcp-approvals --org <org-id>
+uv run agenticos cmd mcp-approvals --published-before 2026-12-01 --skip-agent <agent-id>
+```
+
+Nic się nie zmienia, dopóki komenda nie zostanie uruchomiona, a `--dry-run` niczego
+nie zapisuje. Bez `--dry-run` komenda najpierw pokazuje, co by zmieniła, a potem pyta,
+podając, ile agentów i wersji się zmieni, które rutyny zaczną czekać na akceptację i że
+zmiany nie cofa się automatycznie. `--yes` pomija pytanie, na potrzeby skryptu. Bez
+`--org` komenda obejmuje wszystkie organizacje. Jeśli po podglądzie zmieni się
+wersja agenta, jego szkic albo związane z nim rutyny, komenda go pominie. Uruchom
+ją ponownie, żeby sprawdzić nowy plan.
+
+Powiązanie zostaje przełączone, gdy ma ustawione `none`, a jedno z jego dozwolonych
+narzędzi pytałoby wtedy o zgodę: narzędzie, którego serwer nie oznacza jako tylko do
+odczytu i które nie ma własnego zatwierdzania. Przełączane jest też powiązanie, którego
+narzędzia serwera nie są znane. Powiązanie, które nie dopuszcza żadnych narzędzi albo
+dopuszcza wyłącznie narzędzia tylko do odczytu, pozostaje bez zmian, a powiązanie
+platformy już pyta przed zapisami.
+
+Opublikowany agent dostaje nową wersję z notatką "MCP bindings ask before writes
+(operator command)", tak jak przy publikacji edycji w Builderze. Jego wersja robocza
+otrzymuje tę samą zmianę i zachowuje pozostałe niedokończone edycje. W agencie, który
+nigdy nie był opublikowany, zmienia się wersja robocza. Środowiska podążające za
+publikacjami przechodzą na nową wersję; przypięte środowisko pozostaje przy swojej
+wersji, dopóki ktoś go nie wypromuje. Zmieniane są też prywatne agenty innych członków.
+
+Każdą nową wersję i zmianę wersji roboczej wykonuje się jako pierwszy Owner
+organizacji, który sięga do każdego agenta, więc wersja i jej wpis audytu
+`agent.published` wskazują go jako publikującego; w organizacji bez Ownera zmianę
+wykonuje się jako właściciel agenta. Notatka wersji mówi, że utworzyła ją komenda
+operatora.
+
+Raport wymienia każdego agenta z przełączonymi powiązaniami, aktywne rutyny, które
+zaczną czekać na zatwierdzenie, przypięte środowiska oraz liczbę zmienionych
+prywatnych agentów. Każdy agent zmienia się osobno, więc agent, którego spec zostaje
+odrzucony przy publikacji, jest zgłaszany jako pominięty wraz z powodem, a pozostałe
+zostają przełączone.
+
+Wymienione są tylko rutyny, które uruchomią nową wersję: rutyna przypięta do wersji
+albo do przypiętego środowiska dalej uruchamia starą. Rutyna z przejrzanymi źródłami
+zatrzymuje się, dopóki jej właściciel nie przejrzy ich ponownie, bo przegląd obejmuje
+approval każdego powiązania; raport i pytanie wymieniają takie rutyny osobno.
+Zarchiwizowany agent jest wymieniony i pozostawiony bez zmian, bo publikacja by go
+przywróciła: przywróć go, a potem uruchom komendę ponownie. Zapisane nazwy są
+wypisywane z rozpisanymi znakami sterującymi.
+
+Aby nie ruszać wyborów dokonanych po aktualizacji, `--published-before` zachowuje
+wersje opublikowane i wersje robocze zapisane w tym dniu lub później (UTC). Data nie
+odróżni świadomego **Bez pytania** od starego powiązania opublikowanego ponownie bez
+zmian, więc takie agenty wskaż flagą `--skip-agent`, którą można podać wiele razy.
+
+Każda organizacja dostaje jeden wpis audytu, `mcp.bindings_ask_before_writes`, z
+liczbami i powodem `operator command`, bez aktora. Wpis nie wymienia żadnego agenta,
+serwera ani narzędzia.

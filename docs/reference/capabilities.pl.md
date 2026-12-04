@@ -1,5 +1,5 @@
 ---
-source_sha: "c979202a440c"
+source_sha: "9d50bb8af0d4"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -153,6 +153,9 @@ zatrzymania po przejściu przez granicę sandboxa.
 | `guardrails` | Zabezpieczenia | użytkowe | brak, celowo | — | — | na transkrypcjach |
 | `compaction` | Długie rozmowy | użytkowe | brak, celowo | — | — | bez efektu |
 | `media` | Odciążenie z obrazów | użytkowe | brak, celowo | — | — | bez efektu |
+| `run_limits` | [Limity runa](#run-limits) | użytkowe | brak, celowo | — | — | bez efektu |
+| `require_verification` | [Wymagana weryfikacja](#require-verification) | użytkowe | brak, celowo | — | — | bez efektu |
+| `completion_check` | [Kontrola ukończenia](#completion-check) | użytkowe | brak, celowo | — | — | bez efektu |
 | `tool_output_limits` | Limity wyników narzędzi | użytkowe | `read_tool_result` | — | — | bez zmian |
 | `artifacts` | Aplikacje | użytkowe | `publish_artifact`, `read_artifact`, `list_artifacts`, `preview_artifact`, `export_artifact`, `share_artifact` | — | — | bez zmian |
 | `channel_tools` | Informacje o kanale czatu | kanały | `get_channel_info`, `list_channel_members`, `search_channels`, `read_channel_history`, `send_channel_file` | — | — | niedostępna |
@@ -169,6 +172,8 @@ narzędzi zawierający narzędzia odroczone — w izolacji nie deklaruje niczego
 historię, którą niesie żądanie, `media` przepisuje to, jak _zapisywana_ jest
 skompaktowana historia, a `system_reminders` dokleja tekst sterujący na końcu
 żądania.
+
+`run_limits`, `require_verification` i `completion_check` też ich nie mają: trzymają run w limitach i kontrolach.
 
 Żadna z tej siódemki nie zostawia niczego, co człowiek mógłby
 zatwierdzić, więc żadna nie deklaruje narzędzia. Capability, która naprawdę nie
@@ -2923,6 +2928,80 @@ To nie zmniejsza tego, co _dostaje_ model: części są wstawiane z powrotem prz
 wysłaniem żądania, i właśnie to utrzymuje poprawność runa. Przepisanie ich na URL,
 który model pobiera sam, to inna funkcja i wymagałaby publicznego URL-a, którego
 ten magazyn świadomie nie wystawia.
+
+## Limity runa { #run-limits }
+
+`run_limits` trzyma runy agenta w limitach, których sam limit kroków nie wyrazi.
+Nie wnosi narzędzi.
+
+| Pole | Domyślnie | Znaczenie |
+|---|---|---|
+| `report_remaining` | włączone | Mówi modelowi, ile kroków zostało, tylko w najnowszym żądaniu, więc wcześniejszy prompt zostaje w cache. Tylko kroki, nigdy kwota |
+| `total_tool_calls` | brak | Największa liczba wywołań narzędzi w jednym runie |
+| `per_tool` | brak | Największa liczba wywołań jednego narzędzia, po jego stałym id, więc zmiana nazwy narzędzia niczego nie psuje. Builder edytuje je per narzędzie |
+
+- **Odpowiedź przy limicie.** Zawsze włączona z capability. Gdy limit kroków lub
+  wywołań narzędzi zostawia miejsce na jeszcze jedno żądanie, to żądanie jest
+  ostatnie: narzędzia są wyłączone, a model odpowiada tym, co ma. Run kończy się
+  jako ukończony i jest zapisany jako częściowy (`request_limit` lub
+  `tool_calls_limit`).
+- **Wywołanie ponad budżet jest odrzucane.** Model dostaje informację, a run trwa.
+  Budżet jest sprawdzany przed bramką zatwierdzeń, więc wywołanie ponad budżet jest
+  odrzucane bez pytania kogokolwiek; wywołanie zaparkowane na zatwierdzenie
+  zachowuje swoje miejsce i po zatwierdzeniu nie jest liczone ponownie.
+- **Przez zatwierdzenie** liczniki są przenoszone, więc wznowiony run nie dostaje
+  limitów z powrotem.
+
+## Wymagana weryfikacja { #require-verification }
+
+`require_verification` odsyła agenta, który edytował kod w sandboxie, do
+przetestowania go, zanim run może się zakończyć. Nie wnosi narzędzi i jest
+opcjonalna per agent. Publikacja wymaga capability Sandbox na połączeniu
+dopuszczającym polecenia powłoki.
+
+| Pole | Domyślnie | Znaczenie |
+|---|---|---|
+| `max_attempts` | 2 (od 1 do 5) | Ile razy jeden run jest odsyłany do przetestowania edycji |
+
+- **Co jest edycją.** Zapis lub edycja narzędziami plikowymi sandboxa albo polecenie
+  powłoki zmieniające pliki unieważnia wcześniejsze wyniki testów.
+- **Co jest kontrolą.** Polecenie testu, lintu, sprawdzenia typów lub builda,
+  którego status wyjścia jest jego własny. Timeout, błąd transportu lub ucięte
+  wyjście nie wygląda jak sukces.
+- **Co zapisuje.** Run, który kończy się bez przechodzącej kontroli, zostaje
+  `completed` i jest zapisany jako częściowy (`unverified`); znacznik jest zdejmowany,
+  jeśli coś później w runie to zweryfikuje. Przy ostatnim dozwolonym żądaniu model
+  o nic już nie jest proszony, a run jest zapisany jako zatrzymany przez limit.
+- **Przez zatwierdzenie** wykorzystane próby są przenoszone.
+- **Ograniczenie.** Edycji, które wykonuje zewnętrzna uprząż kodująca
+  (`coding_agent`, `external_acp`), ta capability nie widzi.
+
+## Kontrola ukończenia { #completion-check }
+
+`completion_check` sprawdza odpowiedź runa bez nadzoru, zanim run może się
+zakończyć. Nie wnosi narzędzi i jest opcjonalna per agent.
+
+| Pole | Domyślnie | Znaczenie |
+|---|---|---|
+| `criteria` | puste | Stała poprzeczka dla każdej odpowiedzi, do 4000 znaków. Wymagana do publikacji, gdy kontrola jest włączona |
+| `refine_rounds` | 0 (od 0 do 2) | Ile razy agent przegląda i poprawia odpowiedź |
+| `goal` | wyłączone | Model-sędzia sprawdza odpowiedź względem kryteriów i odsyła agenta z tym, co zostało |
+| `model_profile_id` | brak | Model sędziego. Wymagany do publikacji, gdy kontrola jest włączona |
+| `effort` | brak | Jak mocno sędzia rozumuje. Wymagany do publikacji, gdy kontrola jest włączona |
+
+- **Co czyta sędzia.** Kryteria, prośbę, z którą run ruszył, to, co zwróciły
+  narzędzia, i odpowiedź. Sędzia o niskim effort odrzuca poprawne odpowiedzi.
+- **Nigdy nie blokuje runa.** Wywołanie sędziego odrzucone przez budżet lub
+  moderację albo zakończone błędem zostawia odpowiedź niesprawdzoną: run kończy się,
+  zapisany jako częściowy (`unverified`). Sędzia, który nigdy nie akceptuje, jest
+  wysłuchany do ostatniej ponowionej próby wyniku, po czym odpowiedź zostaje,
+  zapisana jako `goal_unmet`. Przy ostatnim dozwolonym żądaniu nie ma przeglądu ani
+  odrzucenia.
+- **Gdzie działa.** W runach przez API, A2A, harmonogram, workflow i eval. Nigdy
+  w czacie ani na kanale, i nigdy na delegacie, nawet gdy jego własny spec ją ma.
+- **Koszt.** Każde wywołanie sędziego i runda przeglądu to żądanie do modelu,
+  mierzone i raportowane na runie. Wykorzystane rundy są przenoszone przez
+  zatwierdzenie.
 
 ## Limity wyników narzędzi { #tool-output-limits }
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "c979202a440c"
+source_sha: "9d50bb8af0d4"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -156,6 +156,9 @@ contabilidad. El modo de código mantiene esas paradas al cruzar el límite del 
 | `guardrails` | Reglas de protección | utility | ninguna, a propósito | — | — | en las transcripciones |
 | `compaction` | Conversaciones largas | utility | ninguna, a propósito | — | — | sin efecto |
 | `media` | Imágenes fuera del historial | utility | ninguna, a propósito | — | — | sin efecto |
+| `run_limits` | [Límites del run](#run-limits) | utility | ninguna, a propósito | — | — | sin efecto |
+| `require_verification` | [Exigir verificación](#require-verification) | utility | ninguna, a propósito | — | — | sin efecto |
+| `completion_check` | [Comprobación de finalización](#completion-check) | utility | ninguna, a propósito | — | — | sin efecto |
 | `tool_output_limits` | Límites de resultados de herramientas | utility | `read_tool_result` | — | — | tal cual |
 | `artifacts` | Aplicaciones | utility | `publish_artifact`, `read_artifact`, `list_artifacts`, `preview_artifact`, `export_artifact`, `share_artifact` | — | — | tal cual |
 | `channel_tools` | Información del canal de chat | channels | `get_channel_info`, `list_channel_members`, `search_channels`, `read_channel_history`, `send_channel_file` | — | — | no disponible |
@@ -171,6 +174,8 @@ herramientas diferidas — por sí sola no declara nada —, `guardrails` inspec
 reescribe el texto que circula por un run, `compaction` reescribe el historial que
 lleva una petición, `media` reescribe cómo se _almacena_ un historial compactado, y
 `system_reminders` añade texto de guía al final de la petición.
+
+`run_limits`, `require_verification` y `completion_check` tampoco las tienen: mantienen un run dentro de límites y comprobaciones.
 
 Ninguna de las siete deja nada que aprobar a una persona, así que ninguna
 declara una herramienta. Una capability sin herramientas de verdad lo dice con
@@ -3010,6 +3015,80 @@ No reduce lo que se le _envía_ al modelo: las partes se reinsertan antes de que
 salga la petición, y eso es lo que mantiene correcto el run. Reescribirlas a una
 URL que el modelo descargue por su cuenta es otra función y necesitaría la URL
 pública que este almacén deliberadamente no emite.
+
+## Límites del run { #run-limits }
+
+`run_limits` mantiene los runs de un agente dentro de límites que el límite de pasos
+por sí solo no puede expresar. No aporta herramientas.
+
+| Campo | Por defecto | Significado |
+|---|---|---|
+| `report_remaining` | activado | Decir al modelo cuántos pasos quedan, solo en la petición más reciente, para que el prompt anterior siga en caché. Solo pasos, nunca una cantidad de dinero |
+| `total_tool_calls` | sin definir | El máximo de llamadas a herramientas de un run |
+| `per_tool` | ninguno | El máximo de llamadas a una herramienta, por su id estable, de modo que renombrarla no rompe nada. El Builder los edita por herramienta |
+
+- **Responder en el límite.** Siempre activo con la capability. Cuando el límite de
+  pasos o de llamadas deja sitio para una petición más, esa es la última: las
+  herramientas están apagadas y el modelo responde con lo que tiene. El run se
+  completa y se registra como parcial (`request_limit` o `tool_calls_limit`).
+- **Una llamada que supera un presupuesto se rechaza.** Se avisa al modelo y el run
+  sigue. El presupuesto se comprueba antes de la puerta de aprobación, así que una
+  llamada excedida se rechaza sin preguntar a nadie; una llamada aparcada para
+  aprobación conserva su hueco y, una vez aprobada, no se cuenta de nuevo.
+- **A través de una aprobación** los contadores se conservan, así que un run
+  reanudado no recupera sus límites.
+
+## Exigir verificación { #require-verification }
+
+`require_verification` devuelve a probar su trabajo a un agente que editó código en
+su sandbox antes de que el run pueda terminar. No aporta herramientas y es opcional
+por agente. Publicar exige la capability Sandbox en una conexión que permita
+comandos de shell.
+
+| Campo | Por defecto | Significado |
+|---|---|---|
+| `max_attempts` | 2 (de 1 a 5) | Cuántas veces se devuelve un run a probar sus ediciones |
+
+- **Qué cuenta como edición.** Una escritura o edición con las herramientas de
+  archivos del sandbox, o un comando de shell que cambia archivos, deja obsoletos
+  los resultados de pruebas anteriores.
+- **Qué cuenta como comprobación.** Un comando de test, lint, comprobación de tipos
+  o build cuyo estado de salida es el propio del comando. Un timeout, un error de
+  transporte o una salida cortada no se leen como un éxito.
+- **Qué registra.** Un run que termina sin una comprobación superada sigue
+  `completed` y se registra como parcial (`unverified`); la marca se retira si algo
+  después en el run lo verifica. En la última petición permitida ya no se pide nada
+  al modelo y el run se registra como detenido por el límite.
+- **A través de una aprobación** se conservan los intentos ya usados.
+- **Límite.** Las ediciones que hace por su cuenta un arnés de código externo
+  (`coding_agent`, `external_acp`) no las ve esta capability.
+
+## Comprobación de finalización { #completion-check }
+
+`completion_check` comprueba la respuesta de un run sin supervisión antes de que el
+run pueda terminar. No aporta herramientas y es opcional por agente.
+
+| Campo | Por defecto | Significado |
+|---|---|---|
+| `criteria` | vacío | El listón permanente de toda respuesta, hasta 4000 caracteres. Necesario para publicar cuando la comprobación está activa |
+| `refine_rounds` | 0 (de 0 a 2) | Cuántas veces el agente revisa y corrige su respuesta |
+| `goal` | desactivado | Un modelo juez comprueba la respuesta frente a los criterios y devuelve al agente con lo que falta |
+| `model_profile_id` | ninguno | El modelo juez. Necesario para publicar cuando la comprobación está activa |
+| `effort` | ninguno | Cuánto razona el juez. Necesario para publicar cuando la comprobación está activa |
+
+- **Qué lee el juez.** Los criterios, la petición con la que arrancó el run, lo que
+  devolvieron las herramientas y la respuesta. Un juez con effort bajo rechaza
+  respuestas correctas.
+- **Nunca bloquea un run.** Una llamada al juez que el presupuesto o la moderación
+  rechazan, o que falla, deja la respuesta sin comprobar: el run se completa y se
+  registra como parcial (`unverified`). Un juez que nunca acepta se escucha hasta el
+  último reintento de salida; luego la respuesta se mantiene, registrada como
+  `goal_unmet`. En la última petición permitida no hay revisión ni rechazo.
+- **Dónde se ejecuta.** En runs por API, A2A, programación, workflow y eval. Nunca en
+  chat ni en un canal, y nunca en un delegado, aunque su propio spec la lleve.
+- **Coste.** Cada llamada al juez y cada ronda de revisión es una petición al modelo,
+  medida e informada en el run. Las rondas ya usadas se conservan a través de una
+  aprobación.
 
 ## Límites de resultados de herramientas { #tool-output-limits }
 

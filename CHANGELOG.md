@@ -21,8 +21,32 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
+- Run limits for an agent: answer with what it has at the step limit, tell the model how many steps are left, and cap calls per tool or in total.
+- Required verification: an agent that edited code in its sandbox is sent back to test it before the run may end.
+- Completion check: an unattended answer is judged against the agent's criteria before it is returned.
+- A completed run whose answer is partial records why and shows a Partial badge in run history, trigger runs, chats and the dashboard.
+- Move stored MCP bindings that run changes unasked to ask before writes with `agenticos cmd mcp-approvals`. `--dry-run` reports what would change, and a run that writes shows that report and asks first unless given `--yes`; `--org`, `--published-before` and `--skip-agent` narrow it. A published agent gets a new version and its draft the same change, other members' private agents included. The report names the routines that start waiting for approval, those with reviewed sources that stop until their owner reviews them again, the pinned environments that still need a promotion and archived agents it leaves alone; the audit entry holds counts only.
+- An opt-in loop guard setting that catches loops inside one response, and a per-tool budget editor in the Builder.
 - Pack large tool results from earlier turns with the new `pack` action of `tool_output_limits`: once the provider's prompt cache has expired, results over `pack_threshold` reach the model as an excerpt and a handle that `read_tool_result` pages back, and each request in the run manifest records the tokens packing removed.
 - Price the packing projection of `agenticos cmd tool-output-report` with prompt caching: each agent's input cost at catalog prices, and the projected saving of packing within a run or only after the cache expired between turns.
+
+### Changed
+
+- The loop guard uses a new detector: the same result `repeats` times, the same call 3 x `repeats` times, or two calls alternating `cycles` times.
+
+### Fixed
+
+- Chat continues without the requested connection or computer folder when you
+  leave the conversation or the corresponding card cannot be delivered.
+- Limits no longer reset when a run is continued after an approval.
+- A model request cancelled mid-flight is booked unpriced, so the run's cost reads as a lower bound. Its money still doesn't count against spend caps.
+
+### Upgrading
+
+- Migration `0401_run_partial_reason` adds the partial reason to runs and to chat messages.
+- After upgrading to spec version 16, run `agenticos cmd mcp-approvals --dry-run` to see which stored MCP bindings still run changes unasked, then run it without `--dry-run` to move them to ask before writes. Promote any pinned environment it names, and tell the owners of routines with reviewed sources to review them again.
+- Runs continued after an approval now count toward `max_steps`.
+- Drain workers before a rolling deploy: older workers reject the new parked-run state.
 
 ## [1.107.0] - 2026-12-04
 

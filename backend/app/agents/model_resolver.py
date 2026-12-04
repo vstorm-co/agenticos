@@ -51,8 +51,9 @@ second run.
 
 import hashlib
 import json
-from collections.abc import Awaitable, Callable, Mapping, Sequence
-from dataclasses import dataclass, field
+from collections.abc import AsyncGenerator, Awaitable, Callable, Mapping, Sequence
+from contextlib import asynccontextmanager
+from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any, Literal
 from uuid import UUID, uuid4
@@ -60,14 +61,25 @@ from uuid import UUID, uuid4
 import httpx
 import httpx2
 from openai import AsyncOpenAI
-from pydantic_ai.models import Model, get_user_agent, infer_model
+from pydantic_ai.messages import ModelMessage, ModelResponse
+from pydantic_ai.models import (
+    Model,
+    ModelRequestContext,
+    ModelRequestParameters,
+    StreamedResponse,
+    get_user_agent,
+    infer_model,
+)
 from pydantic_ai.models.fallback import FallbackModel
+from pydantic_ai.models.wrapper import WrapperModel
 from pydantic_ai.providers import Provider, infer_provider_class
 from pydantic_ai.providers.openai import OpenAIProvider
 from pydantic_ai.providers.openai_compatible import OpenAICompatibleProvider
 from pydantic_ai.providers.openrouter import OpenRouterProvider
 from pydantic_ai.providers.stav import StavProvider
 from pydantic_ai.settings import CacheConfig, ModelSettings
+from pydantic_ai.tools import RunContext
+from pydantic_ai.usage import RequestUsage
 
 from app import __version__
 from app.core.exceptions import BadRequestError
@@ -260,20 +272,15 @@ class _StavClient(AsyncOpenAI):
         capture_stav_cost(data, response.headers)
         return super()._process_response_data(data=data, cast_to=cast_to, response=response)
 
-    async def _prepare_request(self, request: httpx2.Request) -> None:
-        await super()._prepare_request(request)
-        # Apply after request-level headers, which otherwise override the profile's region.
-        if region := self.default_headers.get(STAV_REGION_HEADER):
-            request.headers[STAV_REGION_HEADER] = region
-
 
 class _StavProvider(StavProvider):
     """Pydantic AI's Stav provider, with this deployment's cost booking.
 
     The provider gives each model its creator's profile (schema transformer,
     reasoning tags, which OpenAI-only features apply) rather than OpenAI's, and
-    sends the region. The client underneath books Stav's billed cost and keeps
-    the profile's region over request-level headers. `global` sends no region.
+    sends the region as a client default header. The client underneath books
+    Stav's billed cost. `global` sends no region. :class:`_StavRegionModel`
+    keeps the region over the headers a request carries.
     """
 
     def __init__(self, *, api_key: str, base_url: str, region: ModelRegion) -> None:
@@ -295,6 +302,75 @@ class _StavProvider(StavProvider):
         return _StavClient(
             base_url=base_url, api_key=api_key, http_client=client, default_headers=default_headers
         )
+
+
+class _StavRegionModel(WrapperModel):
+    """A Stav model whose profile's region outranks the headers a request carries.
+
+    The provider sends the region as a client default header, and the OpenAI SDK
+    lets a request's `extra_headers` (a profile's `params`) replace a default,
+    whatever its case. Every call that sends settings is overridden here;
+    `tests/test_stav_wire.py` fails when `Model` grows another. `global` limits
+    nothing, so a request may still narrow it.
+    """
+
+    def __init__(self, wrapped: Model, region: ModelRegion) -> None:
+        super().__init__(wrapped)
+        self.region = region
+
+    def _pinned(self, model_settings: ModelSettings | None) -> ModelSettings | None:
+        if self.region == "global":
+            return model_settings
+        headers = {
+            name: value
+            for name, value in (model_settings or {}).get("extra_headers", {}).items()
+            if name.lower() != STAV_REGION_HEADER.lower()
+        }
+        return {
+            **(model_settings or {}),
+            "extra_headers": {**headers, STAV_REGION_HEADER: self.region},
+        }
+
+    async def request(
+        self,
+        messages: list[ModelMessage],
+        model_settings: ModelSettings | None,
+        model_request_parameters: ModelRequestParameters,
+    ) -> ModelResponse:
+        return await self.wrapped.request(
+            messages, self._pinned(model_settings), model_request_parameters
+        )
+
+    @asynccontextmanager
+    async def request_stream(
+        self,
+        messages: list[ModelMessage],
+        model_settings: ModelSettings | None,
+        model_request_parameters: ModelRequestParameters,
+        run_context: RunContext[Any] | None = None,
+    ) -> AsyncGenerator[StreamedResponse]:
+        async with self.wrapped.request_stream(
+            messages, self._pinned(model_settings), model_request_parameters, run_context
+        ) as stream:
+            yield stream
+
+    async def count_tokens(
+        self,
+        messages: list[ModelMessage],
+        model_settings: ModelSettings | None,
+        model_request_parameters: ModelRequestParameters,
+    ) -> RequestUsage:
+        return await self.wrapped.count_tokens(
+            messages, self._pinned(model_settings), model_request_parameters
+        )
+
+    async def compact_messages(
+        self, request_context: ModelRequestContext, *, instructions: str | None = None
+    ) -> ModelResponse:
+        pinned = replace(
+            request_context, model_settings=self._pinned(request_context.model_settings)
+        )
+        return await self.wrapped.compact_messages(pinned, instructions=instructions)
 
 
 OPENCODE_SESSION_HEADER = "x-opencode-session"
@@ -971,7 +1047,8 @@ def build_model(credential: ResolvedCredential, model: str, session: str | None 
     if credential.provider == "stav":
         from app.agents.stav_cost import StavCostModel
 
-        model_client = StavCostModel(model_client, credential.exchange_rates)
+        region = _StavRegionModel(model_client, credential.region or STAV_DEFAULT_REGION)
+        model_client = StavCostModel(region, credential.exchange_rates)
     if credential.custom_pricing is not None:
         from app.agents.profile_pricing import ProfilePricingModel
 

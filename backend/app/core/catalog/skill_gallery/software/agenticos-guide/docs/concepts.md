@@ -369,6 +369,19 @@ correctly:
 | `cancelled` | was stopped: the composer's stop button, a socket that went away, a delegation cancelled from above. On every surface, not only the streaming one |
 | `awaiting_approval` | parked on an approval, and is **resumable** — its message history is stored, so the decision applies to the conversation it belongs to |
 
+A run with status `completed` may still carry a **partial reason**: its answer
+is not all that was asked. The reasons, in order of precedence:
+
+| Partial reason | The run completed, but |
+|---|---|
+| `request_limit` | it reached its step limit and answered with what it had |
+| `tool_calls_limit` | it reached its tool-call budget and answered with what it had |
+| `goal_unmet` | the [completion check](https://vstorm-co.github.io/agenticos/reference/capabilities/#completion-check) never accepted the answer |
+| `unverified` | the answer is unchecked: the edits were not tested, or the judge could not run |
+
+The console shows it as a **Partial** badge. It is a mark on a completed run, not
+a status of its own.
+
 A run that parks *inside a delegation* stores one level per agent, each with its
 own conversation, so approving continues the delegate that stopped rather than
 starting its work again.

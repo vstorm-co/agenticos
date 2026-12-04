@@ -13,6 +13,12 @@ export type RunStatus =
   /** Stopped for looping on its tool calls after it was warned (#2086). */
   | "loop_stopped";
 
+/**
+ * Why a completed run's answer is only part of what was asked. Stored on a run
+ * that completed and on nothing else; absent means the answer is whole.
+ */
+export type PartialReason = "request_limit" | "tool_calls_limit" | "goal_unmet" | "unverified";
+
 /** Which eval run and case one agent run answered. */
 export interface EvalCaseLink {
   eval_run_id: string;
@@ -85,6 +91,8 @@ export interface AgentRun {
   cost_usd: string;
   /** True when a model in this run had no price; the cost is a floor. */
   cost_is_partial: boolean;
+  /** Set on a completed run whose answer is only part of what was asked. */
+  partial_reason?: PartialReason | null;
   /** Tool calls whose malformed JSON arguments were repaired rather than retried. */
   tool_args_repaired?: number;
   logfire_trace_id: string | null;
