@@ -373,9 +373,17 @@ class MemberService:
         # them gone at the membership check below.
         account = await user_repo.get_by_id_for_update(self.db, new_owner_user_id)
 
-        new_owner = await member_repo.get(
-            self.db, organization_id=organization_id, user_id=new_owner_user_id
+        memberships = await member_repo.lock_for_ownership_transfer(
+            self.db,
+            organization_id=organization_id,
+            requester_id=requester_id,
+            new_owner_user_id=new_owner_user_id,
         )
+        # A previous transfer may have committed while this one waited on its locks.
+        requester = memberships.get(requester_id)
+        if not requester or not role_has(requester.role, Perm.ORG_DELETE):
+            raise AuthorizationError(message="Only the Owner can transfer ownership")
+        new_owner = memberships.get(new_owner_user_id)
         if not new_owner:
             raise NotFoundError(
                 message="Target user is not a member of this organization",

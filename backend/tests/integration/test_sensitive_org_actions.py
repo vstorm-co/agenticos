@@ -14,7 +14,7 @@ from unittest.mock import MagicMock
 import pytest
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.api import deps
 from app.core.config import settings
@@ -28,6 +28,7 @@ from app.repositories import member_repo, organization_repo, session_repo
 from app.schemas.api_key import ApiKeyCreate
 from app.services.api_key import ApiKeyService
 from app.services.invitation import InvitationService
+from app.services.member import MemberService
 from app.services.session import hash_token
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -224,6 +225,29 @@ class TestADisabledAccount:
         assert owner is not None and owner.role == "owner"
         assert admin is not None and admin.role == "admin"
         assert await _actions(db, org.organization) == []
+
+
+async def test_an_ownership_transfer_refreshes_any_earlier_membership_read(
+    db: AsyncSession, engine: AsyncEngine, org: _Org
+) -> None:
+    await db.commit()
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+    async with factory() as earlier:
+        requester = await member_repo.get(
+            earlier, organization_id=org.organization.id, user_id=org.owner.id
+        )
+        assert requester is not None and requester.role == "owner"
+        await MemberService(db).transfer_ownership(org.organization.id, org.admin.id, org.owner.id)
+        await db.commit()
+
+        locked = await member_repo.lock_for_ownership_transfer(
+            earlier,
+            organization_id=org.organization.id,
+            requester_id=org.owner.id,
+            new_owner_user_id=org.admin.id,
+        )
+        assert locked[org.owner.id].role == "admin"
+        assert locked[org.admin.id].role == "owner"
 
 
 class TestWhatTheTrailRecords:

@@ -542,10 +542,15 @@ class TestMemberService:
         sign in leaves nobody able to administer the organization."""
         requester, new_owner = MagicMock(role="owner"), MagicMock(role="admin")
         update_role = AsyncMock()
+        requester_id, new_owner_id = uuid.uuid4(), uuid.uuid4()
         with (
             patch(
                 "app.services.member.member_repo.get",
-                new=AsyncMock(side_effect=[requester, new_owner]),
+                new=AsyncMock(return_value=requester),
+            ),
+            patch(
+                "app.services.member.member_repo.lock_for_ownership_transfer",
+                new=AsyncMock(return_value={requester_id: requester, new_owner_id: new_owner}),
             ),
             patch(
                 "app.services.member.organization_repo.get_by_id",
@@ -558,7 +563,42 @@ class TestMemberService:
             patch("app.services.member.member_repo.update_role", new=update_role),
             pytest.raises(BadRequestError, match="disabled account"),
         ):
-            await service.transfer_ownership(uuid.uuid4(), uuid.uuid4(), requester_id=uuid.uuid4())
+            await service.transfer_ownership(uuid.uuid4(), new_owner_id, requester_id=requester_id)
+
+        update_role.assert_not_awaited()
+
+    @pytest.mark.anyio
+    async def test_transfer_uses_the_locked_membership_to_authorize_the_write(
+        self, service
+    ) -> None:
+        requester_id, new_owner_id = uuid.uuid4(), uuid.uuid4()
+        update_role = AsyncMock()
+        with (
+            patch(
+                "app.services.member.member_repo.get",
+                new=AsyncMock(return_value=MagicMock(role="owner")),
+            ),
+            patch(
+                "app.services.member.organization_repo.get_by_id",
+                new=AsyncMock(return_value=MagicMock(is_personal=False)),
+            ),
+            patch(
+                "app.services.member.user_repo.get_by_id_for_update",
+                new=AsyncMock(return_value=MagicMock(is_active=True)),
+            ),
+            patch(
+                "app.services.member.member_repo.lock_for_ownership_transfer",
+                new=AsyncMock(
+                    return_value={
+                        requester_id: MagicMock(role="admin"),
+                        new_owner_id: MagicMock(role="admin"),
+                    }
+                ),
+            ),
+            patch("app.services.member.member_repo.update_role", new=update_role),
+            pytest.raises(AuthorizationError, match="Only the Owner"),
+        ):
+            await service.transfer_ownership(uuid.uuid4(), new_owner_id, requester_id=requester_id)
 
         update_role.assert_not_awaited()
 

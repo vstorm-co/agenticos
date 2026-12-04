@@ -45,6 +45,24 @@ async def get(
     return result.scalar_one_or_none()
 
 
+async def lock_for_ownership_transfer(
+    db: AsyncSession, *, organization_id: UUID, requester_id: UUID, new_owner_user_id: UUID
+) -> dict[UUID, OrganizationMember]:
+    """Lock both memberships in a consistent order and refresh any earlier read."""
+    statement = (
+        select(OrganizationMember)
+        .where(
+            OrganizationMember.organization_id == organization_id,
+            OrganizationMember.user_id.in_((requester_id, new_owner_user_id)),
+        )
+        .order_by(OrganizationMember.user_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    result = await db.scalars(statement)
+    return {membership.user_id: membership for membership in result}
+
+
 async def get_with_organization(
     db: AsyncSession, *, organization_id: UUID, user_id: UUID
 ) -> tuple[OrganizationMember, Organization] | None:
