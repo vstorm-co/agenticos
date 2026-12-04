@@ -30,8 +30,8 @@ interface AssistantBubbleProps {
 export const BUBBLE_VISIBLE_MS = 8000;
 
 /**
- * The AI Architect's nudge (#2063): one row beside its face, offering one thing
- * to do (#2075). The face beside it says who is speaking.
+ * The AI Architect's nudge (#2063): one row over its face, offering one thing
+ * to do (#2075). The face it points at says who is speaking.
  *
  * Its action asks the Architect; "Not now" sets it aside until the next visit;
  * × silences the page. Left alone it fades after a few seconds rather than
@@ -90,12 +90,13 @@ export function AssistantBubble({
       ref={root}
       role="status"
       aria-label={name}
-      // One row beside the face rather than a card stacked over it: the card
-      // stood 140px over the page's bottom-right corner, where the Runs pager,
-      // a table's last column and the Outcomes legend sit. Gone while a dialog
-      // holds the page (Radix marks the body), as it is about the page.
+      // One row over the face rather than a card: the card stood 140px over
+      // the page's bottom-right corner, where the Outcomes legend and a
+      // table's last column sit, and beside the face it would cover the pager
+      // in a card's footer. Gone while a dialog holds the page (Radix marks
+      // the body), as it is about the page.
       className={cn(
-        "group bg-background border-border bubble-rise fixed right-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-50 flex max-w-[min(34rem,calc(100vw-8rem))] items-center gap-2 rounded-2xl border py-1.5 pr-1.5 pl-3.5 shadow-[0_10px_30px_rgb(20_22_28/0.10),0_2px_6px_rgb(20_22_28/0.06)] md:right-[6.25rem] md:bottom-[2.0625rem] [body[data-scroll-locked]_&]:hidden",
+        "group bg-background border-border bubble-rise fixed right-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-50 flex max-w-[min(34rem,calc(100vw-8rem))] items-center gap-2 rounded-2xl border py-1.5 pr-1.5 pl-3.5 shadow-[0_10px_30px_rgb(20_22_28/0.10),0_2px_6px_rgb(20_22_28/0.06)] md:right-6 md:bottom-[6.25rem] [body[data-scroll-locked]_&]:hidden",
         !proactive && "hidden md:flex",
       )}
     >
@@ -124,6 +125,11 @@ export function AssistantBubble({
       >
         <X className="h-3.5 w-3.5" />
       </button>
+      {/* The tail, pointing down at the face it speaks for. */}
+      <span
+        aria-hidden
+        className="bg-background border-border absolute right-6 -bottom-[7px] h-3.5 w-3.5 rotate-45 border-r border-b"
+      />
     </div>
   );
 }
