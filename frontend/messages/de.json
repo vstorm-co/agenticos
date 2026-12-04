@@ -1841,7 +1841,8 @@
       "catalogGlobal": "Global",
       "catalogEu": "Europäische Union",
       "catalogCustom": "Eigener Endpunkt",
-      "catalogRegionHint": "Die verfügbaren Modelle unterscheiden sich je nach Region. Ihre Auswahl behält diese Region."
+      "catalogRegionHint": "Die verfügbaren Modelle unterscheiden sich je nach Region. Ihre Auswahl behält diese Region.",
+      "searchCount": "{count, plural, one {# Modell} other {# Modelle}} durchsuchen"
     },
     "newChat": "Neuer Chat",
     "newConversation": "Neue Unterhaltung",
@@ -18554,7 +18555,12 @@
       "loadFailed": "Die verfügbaren Anbieter konnten nicht geladen werden. Versuche es erneut.",
       "noProviders": "In dieser Installation sind keine Modellanbieter verfügbar.",
       "existingModels": "Wähle ein Modell, das bereits mit deinem Arbeitsbereich verbunden ist.",
-      "noExistingModels": "Noch sind keine Modelle im Arbeitsbereich bereit. Bitte einen Organisationsadmin, eines zu verbinden, oder nutze im vorherigen Schritt dein eigenes Abonnement."
+      "noExistingModels": "Noch sind keine Modelle im Arbeitsbereich bereit. Bitte einen Organisationsadmin, eines zu verbinden, oder nutze im vorherigen Schritt dein eigenes Abonnement.",
+      "modelContext": "{context} Kontext",
+      "modelPrice": "{input} Eingabe, {output} Ausgabe pro 1 Mio. Tokens",
+      "useModel": "Dieses Modell verwenden",
+      "modelInUse": "In Verwendung",
+      "pickModel": "Wählen Sie unten ein Modell aus dem Katalog."
     },
     "sidebarReminder": {
       "title": "Einrichtung abschließen",

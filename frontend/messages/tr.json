@@ -9862,7 +9862,8 @@
       "runModel": "Bu modelle çalıştır",
       "thisChat": "Yalnızca bu chat",
       "changeModel": "Modeli değiştir",
-      "profilesUnavailable": "Model ayarları okunamadı. Başka model seçmeden önce yeniden deneyin."
+      "profilesUnavailable": "Model ayarları okunamadı. Başka model seçmeden önce yeniden deneyin.",
+      "searchCount": "{count, plural, one {# model} other {# model}} içinde ara"
     },
     "newChat": "Yeni chat",
     "newConversation": "Yeni konuşma",
@@ -14841,7 +14842,12 @@
       "loadFailed": "Kullanılabilir sağlayıcıları yükleyemedik. Tekrar deneyin.",
       "noProviders": "Bu kurulumda kullanılabilir model sağlayıcısı yok.",
       "existingModels": "Çalışma alanınıza zaten bağlı bir model seçin.",
-      "noExistingModels": "Henüz kullanıma hazır çalışma alanı modeli yok. Bir kuruluş yöneticisinden model bağlamasını isteyin veya önceki adımda kendi aboneliğinizi kullanın."
+      "noExistingModels": "Henüz kullanıma hazır çalışma alanı modeli yok. Bir kuruluş yöneticisinden model bağlamasını isteyin veya önceki adımda kendi aboneliğinizi kullanın.",
+      "modelContext": "{context} bağlam",
+      "modelPrice": "1M token başına {input} giriş, {output} çıkış",
+      "useModel": "Bu modeli kullan",
+      "modelInUse": "Kullanımda",
+      "pickModel": "Aşağıdaki katalogdan bir model seçin."
     },
     "configurationGuide": {
       "title": "İsteğe bağlı ayarları keşfedin",

@@ -1845,7 +1845,8 @@
       "catalogGlobal": "Global",
       "catalogEu": "European Union",
       "catalogCustom": "Custom endpoint",
-      "catalogRegionHint": "Model availability differs by region. Your selection keeps this region."
+      "catalogRegionHint": "Model availability differs by region. Your selection keeps this region.",
+      "searchCount": "Search {count, plural, one {# model} other {# models}}"
     },
     "newChat": "New chat",
     "newConversation": "New conversation",
@@ -18948,7 +18949,12 @@
       "loadFailed": "We could not load the available providers. Try again.",
       "noProviders": "No model providers are available on this deployment.",
       "existingModels": "Choose a model already connected to your workspace.",
-      "noExistingModels": "No workspace models are ready yet. Ask an organization admin to connect one, or use your own subscription in the previous step."
+      "noExistingModels": "No workspace models are ready yet. Ask an organization admin to connect one, or use your own subscription in the previous step.",
+      "modelContext": "{context} context",
+      "modelPrice": "{input} in, {output} out per 1M tokens",
+      "useModel": "Use this model",
+      "modelInUse": "In use",
+      "pickModel": "Pick a model from the catalog below."
     },
     "sidebarReminder": {
       "title": "Finish setup",

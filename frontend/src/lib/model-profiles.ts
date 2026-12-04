@@ -21,6 +21,13 @@ export function catalogModelName(id: string, name?: string): string {
   return separator < 0 ? display : display.slice(separator + 2).trim() || model;
 }
 
+/** A context window the way catalogs print it: 200K, 1M. */
+export function contextWindowLabel(tokens: number): string {
+  return tokens >= 1_000_000
+    ? `${Math.round(tokens / 1_000_000)}M`
+    : `${Math.round(tokens / 1000)}K`;
+}
+
 /** Match the picker’s catalog spelling while respecting a saved custom label. */
 export function modelName(
   profile: Pick<ModelProfile, "label" | "provider" | "model">,

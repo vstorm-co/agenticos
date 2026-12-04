@@ -28,7 +28,7 @@ import {
 import type { ProviderModel } from "@/hooks/use-model-providers";
 import type { ModelProfile } from "@/types/providers";
 import { modelIdIsWellFormed } from "@/components/agents/add-model";
-import { catalogModelName, modelName } from "@/lib/model-profiles";
+import { catalogModelName, contextWindowLabel, modelName } from "@/lib/model-profiles";
 import { subscriptionFromChoice } from "@/lib/subscription-accounts-api";
 import { cn } from "@/lib/utils";
 
@@ -260,9 +260,7 @@ export function ChatModelPane(props: ChatModelPaneProps) {
         <Check className="size-3.5 shrink-0" aria-label={t("selected")} />
       ) : context ? (
         <span className="text-muted-foreground shrink-0 text-[10px]">
-          {context >= 1_000_000
-            ? `${Math.round(context / 1_000_000)}M`
-            : `${Math.round(context / 1000)}K`}
+          {contextWindowLabel(context)}
         </span>
       ) : null}
     </Command.Item>

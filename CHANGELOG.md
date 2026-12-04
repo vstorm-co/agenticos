@@ -34,6 +34,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
+- Onboarding's model catalog puts the model you pick in a card above the list, with its context window and its price per million tokens when the provider publishes them, and saves it only when you press **Use this model**: a click in the list no longer creates the model straight away. Search is always open and counts the catalog, the region sits beside it, and each row shows the model's context window.
 - **My navigation** lists the sections as checkboxes alone; the preview of the sidebar above them is gone.
 - The sidebar's Finish setup card counts the steps behind you (such as 2 of 6) and fills a thin bar to match, from a new `steps_done` and `steps_total` on the sidebar promotion; Get the desktop app is an icon beside the bell instead of a second row in the card.
 - The administrator's announcement, and the maintenance strip an administrator sees, run edge to edge across the top of the console, above the navigation and the page, instead of a card inside the page's margins. On macOS the strip's text starts after the window's controls.

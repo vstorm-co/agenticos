@@ -1845,7 +1845,8 @@
       "catalogGlobal": "Wereldwijd",
       "catalogEu": "Europese Unie",
       "catalogCustom": "Eigen endpoint",
-      "catalogRegionHint": "De beschikbaarheid van modellen verschilt per regio. Je selectie houdt deze regio."
+      "catalogRegionHint": "De beschikbaarheid van modellen verschilt per regio. Je selectie houdt deze regio.",
+      "searchCount": "Zoek in {count, plural, one {# model} other {# modellen}}"
     },
     "newChat": "Nieuwe chat",
     "newConversation": "Nieuw gesprek",
@@ -18832,7 +18833,12 @@
       "loadFailed": "We konden de beschikbare providers niet laden. Probeer het opnieuw.",
       "noProviders": "Er zijn geen modelproviders beschikbaar op deze installatie.",
       "existingModels": "Kies een model dat al aan je workspace is gekoppeld.",
-      "noExistingModels": "Er zijn nog geen modellen beschikbaar in de werkruimte. Vraag een organisatiebeheerder om er een te koppelen of gebruik je eigen abonnement in de vorige stap."
+      "noExistingModels": "Er zijn nog geen modellen beschikbaar in de werkruimte. Vraag een organisatiebeheerder om er een te koppelen of gebruik je eigen abonnement in de vorige stap.",
+      "modelContext": "{context} context",
+      "modelPrice": "{input} invoer, {output} uitvoer per 1M tokens",
+      "useModel": "Dit model gebruiken",
+      "modelInUse": "In gebruik",
+      "pickModel": "Kies hieronder een model uit de catalogus."
     },
     "sidebarReminder": {
       "title": "Instellen afronden",

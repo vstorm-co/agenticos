@@ -1812,7 +1812,8 @@
       "runModel": "Exécuter sur ce modèle",
       "thisChat": "Uniquement ce chat",
       "changeModel": "Changer de modèle",
-      "profilesUnavailable": "Les paramètres du modèle n’ont pas pu être lus. Réessayez avant de choisir un autre modèle."
+      "profilesUnavailable": "Les paramètres du modèle n’ont pas pu être lus. Réessayez avant de choisir un autre modèle.",
+      "searchCount": "Rechercher parmi {count, plural, one {# modèle} other {# modèles}}"
     },
     "newChat": "Nouveau chat",
     "newConversation": "Nouvelle conversation",
@@ -18725,7 +18726,12 @@
       "finishShort": "Terminer"
     },
     "modelSetup": {
-      "noExistingModels": "Aucun modèle n’est encore disponible dans cet espace de travail. Demandez à un administrateur de l’organisation d’en connecter un ou utilisez votre propre abonnement à l’étape précédente."
+      "noExistingModels": "Aucun modèle n’est encore disponible dans cet espace de travail. Demandez à un administrateur de l’organisation d’en connecter un ou utilisez votre propre abonnement à l’étape précédente.",
+      "modelContext": "Contexte de {context}",
+      "modelPrice": "{input} en entrée, {output} en sortie par million de jetons",
+      "useModel": "Utiliser ce modèle",
+      "modelInUse": "En service",
+      "pickModel": "Choisissez un modèle dans le catalogue ci-dessous."
     }
   },
   "skillImprovement": {

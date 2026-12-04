@@ -1818,7 +1818,8 @@
       "catalogGlobal": "Toàn cầu",
       "catalogEu": "Liên minh châu Âu",
       "catalogCustom": "Điểm cuối tùy chỉnh",
-      "catalogRegionHint": "Mô hình khả dụng khác nhau theo khu vực. Lựa chọn của bạn giữ nguyên khu vực này."
+      "catalogRegionHint": "Mô hình khả dụng khác nhau theo khu vực. Lựa chọn của bạn giữ nguyên khu vực này.",
+      "searchCount": "Tìm trong {count, plural, other {# mô hình}}"
     },
     "newChat": "Cuộc trò chuyện mới",
     "newConversation": "Hội thoại mới",
@@ -19164,7 +19165,12 @@
       "loadFailed": "Không thể tải các provider khả dụng. Hãy thử lại.",
       "noProviders": "Không có provider mô hình nào khả dụng trên bản triển khai này.",
       "existingModels": "Chọn mô hình đã được kết nối với workspace của bạn.",
-      "noExistingModels": "Chưa có mô hình workspace nào sẵn sàng. Hãy yêu cầu quản trị viên tổ chức kết nối một mô hình hoặc dùng gói đăng ký riêng ở bước trước."
+      "noExistingModels": "Chưa có mô hình workspace nào sẵn sàng. Hãy yêu cầu quản trị viên tổ chức kết nối một mô hình hoặc dùng gói đăng ký riêng ở bước trước.",
+      "modelContext": "Ngữ cảnh {context}",
+      "modelPrice": "{input} đầu vào, {output} đầu ra mỗi 1 triệu token",
+      "useModel": "Dùng mô hình này",
+      "modelInUse": "Đang dùng",
+      "pickModel": "Chọn một mô hình từ danh mục bên dưới."
     },
     "subscriptions": {
       "title": "Bạn đã có những gói đăng ký nào?",

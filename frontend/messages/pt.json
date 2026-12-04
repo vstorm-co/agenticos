@@ -1845,7 +1845,8 @@
       "catalogGlobal": "Global",
       "catalogEu": "União Europeia",
       "catalogCustom": "Endpoint personalizado",
-      "catalogRegionHint": "A disponibilidade dos modelos varia por região. Sua seleção mantém esta região."
+      "catalogRegionHint": "A disponibilidade dos modelos varia por região. Sua seleção mantém esta região.",
+      "searchCount": "Pesquisar {count, plural, one {# modelo} other {# modelos}}"
     },
     "newChat": "Novo chat",
     "newConversation": "Nova conversa",
@@ -18832,7 +18833,12 @@
       "loadFailed": "Não foi possível carregar os provedores disponíveis. Tente novamente.",
       "noProviders": "Nenhum provedor de modelos está disponível nesta implantação.",
       "existingModels": "Escolha um modelo já conectado ao seu workspace.",
-      "noExistingModels": "Nenhum modelo do workspace está pronto ainda. Peça a um administrador da organização para conectar um ou use sua própria assinatura na etapa anterior."
+      "noExistingModels": "Nenhum modelo do workspace está pronto ainda. Peça a um administrador da organização para conectar um ou use sua própria assinatura na etapa anterior.",
+      "modelContext": "Contexto de {context}",
+      "modelPrice": "{input} de entrada, {output} de saída por 1M de tokens",
+      "useModel": "Usar este modelo",
+      "modelInUse": "Em uso",
+      "pickModel": "Escolha um modelo do catálogo abaixo."
     },
     "sidebarReminder": {
       "title": "Concluir configuração",
