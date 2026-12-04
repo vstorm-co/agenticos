@@ -98,6 +98,7 @@ export function InboxPage() {
   const showsApprovals = showsUrgent && !isLoading && !error && approvals > 0;
   const waiting = suggestions.length + approvals + questions.count;
   const showsQuestions = showsUrgent && (questions.items.length > 0 || !!questions.error);
+  const counted = !isLoading && !questions.isLoading && !error && !questions.error && waiting > 0;
 
   return (
     <div className="flex flex-1 flex-col space-y-4">
@@ -145,6 +146,16 @@ export function InboxPage() {
               <TabsTrigger key={value} value={value}>
                 <Icon className="size-4 shrink-0 max-sm:hidden" aria-hidden />
                 {t(`filter.${value}`)}
+                {/* What waits, on the tab that shows all of it - the card
+                    below keeps no header row just to say so. */}
+                {value === "all" && counted ? (
+                  <span
+                    aria-label={t("waiting", { count: waiting })}
+                    className="bg-foreground/10 text-foreground/80 ml-1 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums"
+                  >
+                    {waiting}
+                  </span>
+                ) : null}
               </TabsTrigger>
             );
           })}
@@ -152,22 +163,7 @@ export function InboxPage() {
         {/* One panel whose value is always the active one, so every tab's
             `aria-controls` names the list it narrows. */}
         <TabsContent value={filter} className="mt-2 flex min-h-0 flex-1 flex-col">
-          <ListCard
-            fill
-            namedByPage
-            title={t("title")}
-            // Nothing waiting is the empty state's to say, not also the header's.
-            counted={
-              isLoading || questions.isLoading
-                ? null
-                : error || questions.error
-                  ? "—"
-                  : waiting > 0
-                    ? t("waiting", { count: waiting })
-                    : undefined
-            }
-            contentClassName="p-0"
-          >
+          <ListCard fill namedByPage title={t("title")} contentClassName="p-0">
             {showsQuestions && <QuestionsWaiting questions={questions} />}
             {showsApprovals && (
               <ApprovalsWaiting
