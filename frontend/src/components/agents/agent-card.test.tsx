@@ -316,13 +316,11 @@ describe("AgentCard", () => {
     expect(actions.onDelete).toHaveBeenCalled();
   });
 
-  it("says under each action what it does", async () => {
+  it("names each action without a paragraph under it", async () => {
     mount();
     await userEvent.click(screen.getByRole("button", { name: "More actions for Support" }));
 
-    expect(screen.getByRole("menuitem", { name: /^Archive/ })).toHaveTextContent(
-      "Out of the pickers; its history stays",
-    );
+    expect(screen.getByRole("menuitem", { name: "Archive" })).toHaveTextContent(/^Archive$/);
   });
 
   it("draws no metadata chips when a listing carries none", () => {

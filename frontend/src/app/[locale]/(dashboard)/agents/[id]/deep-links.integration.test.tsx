@@ -184,7 +184,7 @@ vi.mock("@/components/authoring/assistant-strip", () => ({
 }));
 vi.mock("@/components/evals/start-eval-dialog", () => ({ StartEvalDialog: () => null }));
 vi.mock("@/components/knowledge-gaps/knowledge-gaps-panel", () => ({
-  KnowledgeGapsPanel: () => null,
+  KnowledgeGapsPanel: ({ action }: { action?: ReactNode }) => <>{action}</>,
 }));
 vi.mock("@/hooks/use-context", () => ({
   useContextFiles: () => ({ files: [], total: 0 }),
@@ -376,7 +376,7 @@ describe("the detail page's way into Improve", () => {
     allowed = new Set([Perm.runsView]);
     page.params = "tab=gaps";
     await mount();
-    const link = await screen.findByRole("link", { name: "Improve this agent from these gaps" });
+    const link = await screen.findByRole("link", { name: "Improve" });
     expect(link).toHaveAttribute("href", "/agents/a1?improve=resume");
     expect(link.querySelector("svg.lucide-trending-up")).toHaveAttribute("aria-hidden", "true");
   });

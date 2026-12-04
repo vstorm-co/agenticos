@@ -136,11 +136,14 @@ export function ModelProfilePicker({
   const tc = useTranslations("common");
   const picker = useTranslations("chat.modelPicker");
   const { deleteProfile, refetchProfiles, isFetching } = useModelProviders();
+  // An icon beside what it refreshes rather than a labelled button alone on a row.
   const refresh = (
     <Button
       type="button"
       variant="ghost"
-      size="sm"
+      size="icon"
+      className="size-8 shrink-0"
+      aria-label={picker("refreshCatalog")}
       disabled={disabled || isFetching}
       onClick={() => void refetchProfiles()}
     >
@@ -149,7 +152,6 @@ export function ModelProfilePicker({
         aria-hidden
         className={cn(isFetching && "animate-spin motion-reduce:animate-none")}
       />
-      {picker("refreshCatalog")}
     </Button>
   );
   const [selectionVersion, setSelectionVersion] = useState(0);
@@ -222,11 +224,7 @@ export function ModelProfilePicker({
   // use. The two fields below answer the technical pair; this answers the name, and
   // between them nothing is said twice.
   const current = selected ? (
-    <div
-      role="group"
-      aria-labelledby={captionId}
-      className="border-border bg-muted/20 flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2"
-    >
+    <div role="group" aria-labelledby={captionId} className="flex flex-wrap items-center gap-2">
       <span id={captionId} className="text-muted-foreground text-xs">
         {t("currentModel")}
       </span>
@@ -286,7 +284,7 @@ export function ModelProfilePicker({
           <p className="text-muted-foreground mx-auto mt-1 max-w-sm text-xs">
             {t("noModelAskAdmin")}
           </p>
-          {refresh}
+          <div className="mt-2 flex justify-center">{refresh}</div>
         </div>
       );
     }
@@ -330,9 +328,11 @@ export function ModelProfilePicker({
     }
     return (
       <div className="space-y-3">
-        {current}
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">{current}</div>
+          {refresh}
+        </div>
         {cachedFailure}
-        <div className="flex justify-end">{refresh}</div>
         {list}
       </div>
     );
@@ -364,6 +364,7 @@ export function ModelProfilePicker({
         key={`${selected?.id ?? "none"}:${selectionVersion}`}
         selected={selected}
         collapseConnection
+        framed={false}
         generationSettings={generationSettings}
         purpose={purpose}
         disabled={disabled}
@@ -385,9 +386,6 @@ export function ModelProfilePicker({
           the panel here and it already works, so a wait would stand in for a
           disclosure that may well have nothing to disclose. */}
       {offered.length === 0 && profilesStatus === "failed" && failed}
-      {offered.length === 0 && profilesStatus === "loaded" && (
-        <div className="flex justify-end">{refresh}</div>
-      )}
 
       {offered.length > 0 && (
         <NativeDisclosure className="group">
@@ -397,9 +395,13 @@ export function ModelProfilePicker({
             })}
           </summary>
           <div className="mt-2 space-y-2">
-            <div className="flex justify-end">{refresh}</div>
             {list}
-            <p className="text-muted-foreground text-xs">{t("namedSoOrganizationCan")}</p>
+            <div className="flex items-center gap-2">
+              <p className="text-muted-foreground min-w-0 flex-1 text-xs">
+                {t("namedSoOrganizationCan")}
+              </p>
+              {refresh}
+            </div>
           </div>
         </NativeDisclosure>
       )}

@@ -4,13 +4,7 @@ import Link from "next/link";
 import { Building2, FlaskConical, Lock, Puzzle, Trash2, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import {
-  Button,
-  ResourceCard,
-  ResourceCardHeader,
-  ResourceCardDescription,
-  ResourceCardFooter,
-} from "@/components/ui";
+import { Button, ResourceCard, ResourceCardHeader, ResourceCardDescription } from "@/components/ui";
 import { StatusRing, type RingTone } from "@/components/ui/status-ring";
 import { ROUTES } from "@/lib/constants";
 import { DatasetIcon } from "./dataset-chip";
@@ -71,17 +65,14 @@ export function DatasetCard({ dataset, onDelete }: DatasetCardProps) {
       <ResourceCardDescription className="pointer-events-none my-4 line-clamp-2">
         {dataset.description}
       </ResourceCardDescription>
-      <ResourceCardFooter className="pointer-events-none border-0 pt-0 text-xs">
-        <span className="text-muted-foreground">
-          {t("caseCount", { count: dataset.case_count })}
-        </span>
+      {/* One row for the counts and the card's own controls, not a row each. */}
+      <div className="text-muted-foreground relative mt-auto flex min-w-0 flex-wrap items-center gap-2 text-xs">
+        <span className="pointer-events-none">{t("caseCount", { count: dataset.case_count })}</span>
         {dataset.latest_version > 0 && (
-          <span className="text-muted-foreground">
+          <span className="pointer-events-none">
             {t("versionNumber", { number: dataset.latest_version })}
           </span>
         )}
-      </ResourceCardFooter>
-      <div className="text-muted-foreground relative mt-auto flex min-w-0 flex-wrap items-center gap-2 pt-3 text-xs">
         {dataset.skill_id && (
           <Link
             href={`${ROUTES.SKILL_DETAIL(dataset.skill_id)}#test-questions`}

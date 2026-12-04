@@ -36,8 +36,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuItemText,
-  DESCRIBED_ITEM,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui";
@@ -212,48 +210,33 @@ export function AgentCard({
                       </button>
                     </DropdownMenuTrigger>
                   </IconTooltip>
-                  <DropdownMenuContent align="end" className="w-64">
+                  <DropdownMenuContent align="end" className="w-48">
                     {canDuplicate && (
-                      <DropdownMenuItem className={DESCRIBED_ITEM} onSelect={actions.onDuplicate}>
+                      <DropdownMenuItem onSelect={actions.onDuplicate}>
                         <Copy className="h-4 w-4" />
-                        <DropdownMenuItemText
-                          label={t("duplicate")}
-                          description={t("menuDuplicateHint")}
-                        />
+                        {t("duplicate")}
                       </DropdownMenuItem>
                     )}
                     {editable && (
                       <>
                         {archived ? (
-                          <DropdownMenuItem className={DESCRIBED_ITEM} onSelect={actions.onRestore}>
+                          <DropdownMenuItem onSelect={actions.onRestore}>
                             <ArchiveRestore className="h-4 w-4" />
-                            <DropdownMenuItemText
-                              label={t("restore")}
-                              description={t("menuRestoreHint")}
-                            />
+                            {t("restore")}
                           </DropdownMenuItem>
                         ) : (
-                          <DropdownMenuItem className={DESCRIBED_ITEM} onSelect={actions.onArchive}>
+                          <DropdownMenuItem onSelect={actions.onArchive}>
                             <Archive className="h-4 w-4" />
-                            <DropdownMenuItemText
-                              label={t("archive")}
-                              description={t("menuArchiveHint")}
-                            />
+                            {t("archive")}
                           </DropdownMenuItem>
                         )}
                         <DropdownMenuSeparator />
                         <DropdownMenuItem
-                          className={cn(
-                            DESCRIBED_ITEM,
-                            "text-destructive-ink focus:text-destructive-ink",
-                          )}
+                          className="text-destructive-ink focus:text-destructive-ink"
                           onSelect={actions.onDelete}
                         >
                           <Trash2 className="h-4 w-4" />
-                          <DropdownMenuItemText
-                            label={t("deletePermanently")}
-                            description={t("menuDeleteHint")}
-                          />
+                          {t("deletePermanently")}
                         </DropdownMenuItem>
                       </>
                     )}

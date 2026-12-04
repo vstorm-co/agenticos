@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { SearchX } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { ErrorState, LoadingState } from "@/components/states";
+import { ContextHelp } from "@/components/ui/context-help";
 import {
   ListCard,
   ListCardEmpty,
@@ -36,6 +37,7 @@ export function KnowledgeGapsPanel({
   onTopicChange,
   status: heldStatus,
   onStatusChange,
+  action,
 }: {
   scope: KnowledgeGapPanelScope;
   /** The open topic, held by a page that keeps it in its URL; the panel holds its own otherwise. */
@@ -44,6 +46,8 @@ export function KnowledgeGapsPanel({
   /** The status shown, held the same way as the topic. */
   status?: KnowledgeGapStatus;
   onStatusChange?: (status: KnowledgeGapStatus) => void;
+  /** What the page offers to do about the gaps, at the end of the toolbar. */
+  action?: ReactNode;
 }) {
   const t = useTranslations("knowledgeGaps");
   const [ownStatus, setOwnStatus] = useState<KnowledgeGapStatus>("open");
@@ -69,6 +73,10 @@ export function KnowledgeGapsPanel({
         counted={isLoading ? null : t("topicCount", { count: total })}
         controls={
           <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <ContextHelp>
+              {scope.kind === "collection" ? t("descriptionCollection") : t("descriptionAgent")}{" "}
+              {t("nothingAutomatic")}
+            </ContextHelp>
             <KnowledgeGapsToolbar
               scope={scope}
               canRegroup={canRegroup}
@@ -79,14 +87,11 @@ export function KnowledgeGapsPanel({
                 setPage(0);
               }}
             />
+            {action}
           </div>
         }
         contentClassName="p-0"
       >
-        <p className="border-border text-muted-foreground border-b px-4 py-3 text-xs sm:px-5">
-          {scope.kind === "collection" ? t("descriptionCollection") : t("descriptionAgent")}{" "}
-          {t("nothingAutomatic")}
-        </p>
         {ungrouped > 0 && (
           <p className="border-border bg-muted/40 text-muted-foreground border-b px-4 py-2 text-xs sm:px-5">
             {t("ungrouped", { count: ungrouped })}

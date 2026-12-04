@@ -2,9 +2,10 @@
 
 import { isChatGPTSignInKind, type SecretPurpose } from "@/types/secrets";
 import { useId, useRef, useState, type ReactNode } from "react";
-import { Check, KeyRound, Plus, Save } from "lucide-react";
+import { Check, KeyRound, Pencil, Plus, Save } from "lucide-react";
 
 import { canonicalJson } from "@/lib/canonical-json";
+import { cn } from "@/lib/utils";
 import { NO_FAILURE, submitFailure } from "@/lib/api-error";
 import { hasKey, LISTED_AT_ENDPOINT, LISTED_WITH_KEY, runsAgents } from "@/lib/model-profiles";
 import { useCurrencies } from "@/hooks/use-currencies";
@@ -52,6 +53,8 @@ interface AddModelProps {
   /** The caller owns the provider choice; do not draw a second selector. Remount on change. */
   fixedProviderId?: string;
   presentation?: "form" | "library";
+  /** False where the caller's card or section already frames the form. */
+  framed?: boolean;
   /** Keep an existing model’s connection details behind a readable summary. */
   collapseConnection?: boolean;
   purpose?: "chat" | "decision";
@@ -274,6 +277,7 @@ export function endpointProfileLabel(
 export function AddModel({
   fixedProviderId,
   presentation = "form",
+  framed = true,
   onCreated,
   onCreationPendingChange,
   onCancel,
@@ -617,6 +621,13 @@ export function AddModel({
     (capabilities?.requires_base_url ?? false) ||
     ((capabilities?.keyless ?? false) && chosenKey === "");
   const endpointDescription = endpointHint(providerId, endpointRequired, t);
+  // A field that must be filled, or whose wrong shape fails with a misleading
+  // 404, keeps its hint in view; an optional one keeps it behind the info mark.
+  const endpointExplainsShape =
+    endpointRequired ||
+    providerId === "openai_compatible" ||
+    providerId === "anthropic_compatible" ||
+    providerId === "otari";
   // The example an empty endpoint field shows: the shape of the address rather
   // than a working one. The `/v1` root for a server that answers Chat
   // Completions, the API root for one that answers Messages.
@@ -768,7 +779,7 @@ export function AddModel({
     return (
       <div
         className={
-          presentation === "library"
+          presentation === "library" || !framed
             ? "space-y-4"
             : "border-border bg-muted/20 space-y-4 rounded-xl border p-4"
         }
@@ -826,7 +837,7 @@ export function AddModel({
     );
 
   return (
-    <div className="border-border bg-muted/20 space-y-4 rounded-xl border p-4">
+    <div className={cn("space-y-4", framed && "border-border bg-muted/20 rounded-xl border p-4")}>
       <div
         className={
           showProvider ? "grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]" : "grid gap-4"
@@ -1005,7 +1016,8 @@ export function AddModel({
               htmlFor={`${fieldId}-add-model-endpoint`}
               label={t("endpoint")}
               error={failure.fields.base_url}
-              description={endpointDescription}
+              description={endpointExplainsShape ? endpointDescription : undefined}
+              help={endpointExplainsShape ? undefined : endpointDescription}
             >
               <Input
                 id={`${fieldId}-add-model-endpoint`}
@@ -1152,7 +1164,7 @@ export function AddModel({
       {/* The name is derived and almost never worth changing - it exists so an
           organization can run the same model twice under two keys and tell them
           apart. Behind a disclosure rather than in the way. */}
-      {naming ? (
+      {naming && (
         <div className="space-y-1.5">
           <Label htmlFor={`${fieldId}-add-model-label`}>{t("name")}</Label>
           <Input
@@ -1162,14 +1174,6 @@ export function AddModel({
             placeholder={derivedLabel}
           />
         </div>
-      ) : (
-        <button
-          type="button"
-          onClick={() => setNaming(true)}
-          className="text-muted-foreground hover:text-foreground text-xs underline underline-offset-4"
-        >
-          {t("nameSomethingElse")}
-        </button>
       )}
 
       {/* Whatever this form has no input for - a permission, a fault, a
@@ -1238,6 +1242,19 @@ export function AddModel({
         {onCancel && (
           <Button type="button" size="sm" variant="ghost" onClick={onCancel}>
             {t("cancel")}
+          </Button>
+        )}
+        {/* A secondary act at the row's far end, not a stray link of its own. */}
+        {!naming && (
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            className="text-muted-foreground ml-auto"
+            onClick={() => setNaming(true)}
+          >
+            <Pencil className="h-3.5 w-3.5" aria-hidden />
+            {t("nameSomethingElse")}
           </Button>
         )}
       </div>

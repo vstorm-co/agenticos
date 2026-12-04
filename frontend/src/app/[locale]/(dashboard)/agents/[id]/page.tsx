@@ -140,6 +140,7 @@ import { SharingPanel } from "@/components/sharing/sharing-panel";
 import {
   Badge,
   Button,
+  buttonVariants,
   ConfirmDialog,
   Dialog,
   DialogContent,
@@ -151,14 +152,11 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuItemText,
-  DESCRIBED_ITEM,
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
   Input,
@@ -279,7 +277,6 @@ function AgentBuilderPage({ params }: PageProps) {
   const monetary = useMonetaryInputs();
   const money = useMoney();
   const t = useTranslations("pages.agents");
-  const tMenu = useTranslations("agents");
   // The reader's own MCP accounts: the tools of a server bound only through each
   // person's account are listed from theirs.
   const { connections: myMcpConnections, remove: removeMyMcpConnection } = useMcpConnections();
@@ -1323,15 +1320,14 @@ function AgentBuilderPage({ params }: PageProps) {
                   {t("testPanelOpen")}
                 </Button>
               )}
-              <Button
-                variant="outline"
-                onClick={openInChat}
-                disabled={!isPublished}
-                title={isPublished ? undefined : t("publishAgentChatWith")}
-              >
-                <MessageSquare className="h-4 w-4" />
-                {t("openChat")}
-              </Button>
+              {/* Only a published agent has a version to chat with; until then
+                Test beside it is the way to try the draft. */}
+              {isPublished && (
+                <Button variant="outline" onClick={openInChat}>
+                  <MessageSquare className="h-4 w-4" />
+                  {t("openChat")}
+                </Button>
+              )}
               <PinAgentButton
                 agent={{
                   id,
@@ -1370,10 +1366,12 @@ function AgentBuilderPage({ params }: PageProps) {
                     <Pencil className="size-4" />
                     {tc("details")}
                   </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={continueConversation} disabled={!isPublished}>
-                    <History className="size-4" />
-                    {t("continueConversation")}
-                  </DropdownMenuItem>
+                  {isPublished && (
+                    <DropdownMenuItem onSelect={continueConversation}>
+                      <History className="size-4" />
+                      {t("continueConversation")}
+                    </DropdownMenuItem>
+                  )}
                   <DropdownMenuItem onSelect={() => setMapOpen(true)}>
                     <Network className="size-4" />
                     {t("visualMap")}
@@ -1393,30 +1391,22 @@ function AgentBuilderPage({ params }: PageProps) {
                   )}
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
-                    className={DESCRIBED_ITEM}
                     disabled={isDirty || saveDraft.isPending}
                     onSelect={() => setExportOpen(true)}
                   >
                     <Download className="h-4 w-4" />
-                    <DropdownMenuItemText
-                      label={tPortability("exportTitle")}
-                      description={tMenu("menuExportHint")}
-                    />
+                    {tPortability("exportTitle")}
                   </DropdownMenuItem>
                   {canDuplicate && (
-                    <DropdownMenuItem className={DESCRIBED_ITEM} onSelect={duplicate}>
+                    <DropdownMenuItem onSelect={duplicate}>
                       <Copy className="h-4 w-4" />
-                      <DropdownMenuItemText
-                        label={t("duplicate")}
-                        description={tMenu("menuDuplicateHint")}
-                      />
+                      {t("duplicate")}
                     </DropdownMenuItem>
                   )}
                   {canEdit && (
                     <>
                       {canDiscard && (
                         <DropdownMenuItem
-                          className={DESCRIBED_ITEM}
                           disabled={storing || draftConflict || remote.held}
                           onSelect={() =>
                             setDiscardTarget({
@@ -1427,21 +1417,12 @@ function AgentBuilderPage({ params }: PageProps) {
                           }
                         >
                           <RotateCcw className="h-4 w-4" />
-                          <DropdownMenuItemText
-                            label={t("discardDraft")}
-                            description={t("discardDraftHint")}
-                          />
+                          {t("discardDraft")}
                         </DropdownMenuItem>
                       )}
-                      <DropdownMenuItem
-                        className={DESCRIBED_ITEM}
-                        onSelect={() => avatarInput.current?.click()}
-                      >
+                      <DropdownMenuItem onSelect={() => avatarInput.current?.click()}>
                         <ImagePlus className="h-4 w-4" />
-                        <DropdownMenuItemText
-                          label={agent.has_avatar ? t("replaceAvatar2") : t("uploadAvatar2")}
-                          description={tMenu("menuAvatarHint")}
-                        />
+                        {agent.has_avatar ? t("replaceAvatar2") : t("uploadAvatar2")}
                       </DropdownMenuItem>
                       <DropdownMenuLabel className="text-muted-foreground text-xs font-normal">
                         {t("avatarColour")}
@@ -1461,41 +1442,23 @@ function AgentBuilderPage({ params }: PageProps) {
                         <>
                           <DropdownMenuSeparator />
                           {agent.status === "archived" ? (
-                            <DropdownMenuItem
-                              className={DESCRIBED_ITEM}
-                              onSelect={() => unarchive.mutate(id)}
-                            >
+                            <DropdownMenuItem onSelect={() => unarchive.mutate(id)}>
                               <ArchiveRestore className="h-4 w-4" />
-                              <DropdownMenuItemText
-                                label={t("restore")}
-                                description={tMenu("menuRestoreHint")}
-                              />
+                              {t("restore")}
                             </DropdownMenuItem>
                           ) : (
-                            <DropdownMenuItem
-                              className={DESCRIBED_ITEM}
-                              onSelect={() => setConfirming("archive")}
-                            >
+                            <DropdownMenuItem onSelect={() => setConfirming("archive")}>
                               <Archive className="h-4 w-4" />
-                              <DropdownMenuItemText
-                                label={t("archive")}
-                                description={tMenu("menuArchiveHint")}
-                              />
+                              {t("archive")}
                             </DropdownMenuItem>
                           )}
                           <DropdownMenuSeparator />
                           <DropdownMenuItem
-                            className={cn(
-                              DESCRIBED_ITEM,
-                              "text-destructive focus:text-destructive",
-                            )}
+                            className="text-destructive focus:text-destructive"
                             onSelect={() => setConfirming("delete")}
                           >
                             <Trash2 className="h-4 w-4" />
-                            <DropdownMenuItemText
-                              label={t("deletePermanently")}
-                              description={tMenu("menuDeleteHint")}
-                            />
+                            {t("deletePermanently")}
                           </DropdownMenuItem>
                         </>
                       )}
@@ -2139,7 +2102,6 @@ function AgentBuilderPage({ params }: PageProps) {
             <Card data-tour="agent-capabilities">
               <CardHeader data-tour="agent-capabilities-header">
                 <CardTitle>{t("capabilities")}</CardTitle>
-                <CardDescription>{t("whatAgentCanDo")}</CardDescription>
               </CardHeader>
               <CardContent>
                 <CapabilityWorkbench
@@ -2187,17 +2149,22 @@ function AgentBuilderPage({ params }: PageProps) {
                 so the reader can tick a server. */}
               <CardHeader data-tour="agent-mcp-intro">
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0 space-y-1.5">
+                  <div className="flex min-w-0 items-center gap-1">
                     <CardTitle>{t("mcpServers")}</CardTitle>
-                    <CardDescription>
-                      {t.rich("mcpServersDescription", {
-                        servers: (chunks) => (
-                          <Link href={ROUTES.MCP_SERVERS} className="underline">
-                            {chunks}
-                          </Link>
-                        ),
-                      })}
-                    </CardDescription>
+                    <ContextHelp>
+                      <span className="block space-y-2">
+                        <span className="block">
+                          {t.rich("mcpServersDescription", {
+                            servers: (chunks) => (
+                              <Link href={ROUTES.MCP_SERVERS} className="underline">
+                                {chunks}
+                              </Link>
+                            ),
+                          })}
+                        </span>
+                        <span className="block">{t("twoLimitsWorthKnowing")}</span>
+                      </span>
+                    </ContextHelp>
                   </div>
                   {/* Connecting a server was a different page, and the trip was
                     the problem: the moment you need one is while binding tools
@@ -2267,7 +2234,6 @@ function AgentBuilderPage({ params }: PageProps) {
                   onConnect={connectServer}
                   disabled={!canEdit}
                 />
-                <p className="text-muted-foreground mt-4 text-xs">{t("twoLimitsWorthKnowing")}</p>
               </CardContent>
             </Card>
           </TabsContent>
@@ -2275,14 +2241,19 @@ function AgentBuilderPage({ params }: PageProps) {
           <TabsContent value="limits" className="mt-4 space-y-4">
             <Card data-tour="agent-limits">
               <CardHeader>
-                <CardTitle>{t("runLimits")}</CardTitle>
-                <CardDescription>{t("agentAposSOwn")}</CardDescription>
+                <div className="flex items-center gap-1">
+                  <CardTitle>{t("runLimits")}</CardTitle>
+                  <ContextHelp>{t("agentAposSOwn")}</ContextHelp>
+                </div>
               </CardHeader>
               <CardContent className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label htmlFor="monthly">
-                    {t("monthlyUsd", { currency: money.currency ?? "—" })}
-                  </Label>
+                  <div className="flex items-center gap-1">
+                    <Label htmlFor="monthly">
+                      {t("monthlyUsd", { currency: money.currency ?? "—" })}
+                    </Label>
+                    <ContextHelp>{t("monthlyUsdHint")}</ContextHelp>
+                  </div>
                   <MonetaryInput
                     id="monthly"
                     monetary={monetary}
@@ -2300,11 +2271,7 @@ function AgentBuilderPage({ params }: PageProps) {
                       })
                     }
                     placeholder={t("noLimit")}
-                    aria-describedby="monthly-hint"
                   />
-                  <p id="monthly-hint" className="text-muted-foreground text-xs">
-                    {t("monthlyUsdHint")}
-                  </p>
                 </div>
                 {/* A system agent calls no tool but its knowledge search, whose
                   steps are set in that capability's panel, so loops and scripts
@@ -2312,7 +2279,10 @@ function AgentBuilderPage({ params }: PageProps) {
                 {
                   <>
                     <div className="space-y-2">
-                      <Label htmlFor="max-steps">{t("maxStepsPerRun")}</Label>
+                      <div className="flex items-center gap-1">
+                        <Label htmlFor="max-steps">{t("maxStepsPerRun")}</Label>
+                        <ContextHelp>{t("howManyModelRequests")}</ContextHelp>
+                      </div>
                       <Input
                         id="max-steps"
                         type="number"
@@ -2326,12 +2296,7 @@ function AgentBuilderPage({ params }: PageProps) {
                             max_steps: event.target.value ? Number(event.target.value) : null,
                           })
                         }
-                        placeholder={t("n100Default")}
-                        aria-describedby="max-steps-hint"
                       />
-                      <p id="max-steps-hint" className="text-muted-foreground text-xs">
-                        {t("howManyModelRequests")}
-                      </p>
                     </div>
                     <LoopGuardFields
                       value={spec.loop_guard}
@@ -2351,25 +2316,25 @@ function AgentBuilderPage({ params }: PageProps) {
               questions are "how much may this agent spend" and "who is told when
               it stops", and answering the first without the second is how a run
               stops quietly. */}
-            {
+            <div className="bg-card divide-border divide-y rounded-xl border">
               <ReviewersCard
                 value={spec.reviewers}
                 onChange={(reviewers) => update({ reviewers })}
                 disabled={!canEdit}
               />
-            }
-            <AlertsPanel
-              value={spec.notifications}
-              onChange={(notifications) => update({ notifications })}
-              disabled={!canEdit}
-              approvals
-            />
-            <ObservabilityCard
-              value={spec.observability}
-              onChange={(observability) => update({ observability })}
-              disabled={!canEdit}
-              agentName={spec.name}
-            />
+              <AlertsPanel
+                value={spec.notifications}
+                onChange={(notifications) => update({ notifications })}
+                disabled={!canEdit}
+                approvals
+              />
+              <ObservabilityCard
+                value={spec.observability}
+                onChange={(observability) => update({ observability })}
+                disabled={!canEdit}
+                agentName={spec.name}
+              />
+            </div>
           </TabsContent>
 
           <TabsContent value="availability" className="mt-4 space-y-4">
@@ -2418,8 +2383,10 @@ function AgentBuilderPage({ params }: PageProps) {
             {agent.current_version_id !== null && (
               <Card>
                 <CardHeader>
-                  <CardTitle>{t("environments")}</CardTitle>
-                  <CardDescription>{t("namedPointersAtPublished")}</CardDescription>
+                  <div className="flex items-center gap-1">
+                    <CardTitle>{t("environments")}</CardTitle>
+                    <ContextHelp>{t("namedPointersAtPublished")}</ContextHelp>
+                  </div>
                 </CardHeader>
                 <CardContent>
                   <EnvironmentsPanel agentId={id} canManage={canPublish} system={false} />
@@ -2429,11 +2396,10 @@ function AgentBuilderPage({ params }: PageProps) {
 
             <Card data-tour="agent-history">
               <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <History className="h-4 w-4" />
-                  {t("versions")}
-                </CardTitle>
-                <CardDescription>{t("eachPublishFreezesSpec")}</CardDescription>
+                <div className="flex items-center gap-1">
+                  <CardTitle>{t("versions")}</CardTitle>
+                  <ContextHelp>{t("eachPublishFreezesSpec")}</ContextHelp>
+                </div>
               </CardHeader>
               <CardContent className="space-y-2">
                 {promotion.dialog}
@@ -2498,15 +2464,6 @@ function AgentBuilderPage({ params }: PageProps) {
           {canViewRuns && (
             <TabsContent value="gaps" className="mt-4 flex min-h-0 flex-1 flex-col">
               <div data-tour="agent-gaps" className="flex min-h-0 flex-1 flex-col gap-4">
-                {canEdit && (
-                  <ImproveLink
-                    agentId={id}
-                    className="inline-flex items-center gap-1.5 text-sm underline underline-offset-4"
-                  >
-                    <TrendingUp className="h-4 w-4" aria-hidden />
-                    {t("improveFromGaps")}
-                  </ImproveLink>
-                )}
                 <KnowledgeGapsPanel
                   scope={{ kind: "agent", id }}
                   topicId={gapTopic}
@@ -2515,6 +2472,18 @@ function AgentBuilderPage({ params }: PageProps) {
                   }
                   status={gapStatus(gapStatusParam)}
                   onStatusChange={(next) => setGapStatusParam(next === "open" ? null : next)}
+                  action={
+                    canEdit && (
+                      <ImproveLink
+                        agentId={id}
+                        className={buttonVariants({ variant: "outline", size: "sm" })}
+                      >
+                        <TrendingUp className="h-4 w-4" aria-hidden />
+                        {/* On a phone the toolbar keeps one row: the icon, named for readers. */}
+                        <span className="max-sm:sr-only">{t("improveFromGaps")}</span>
+                      </ImproveLink>
+                    )
+                  }
                 />
               </div>
             </TabsContent>
