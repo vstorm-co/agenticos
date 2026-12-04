@@ -106,10 +106,13 @@ export function SuggestionRows({
                         className="underline-offset-4 hover:underline"
                       >
                         {suggestion.title}
-                        <ExternalLink
-                          className="text-muted-foreground ml-1.5 inline size-3"
-                          aria-hidden
-                        />
+                        {/* The arrow says the link leaves the console; a table row does not. */}
+                        {tableUrl ? null : (
+                          <ExternalLink
+                            className="text-muted-foreground ml-1.5 inline size-3"
+                            aria-hidden
+                          />
+                        )}
                       </Link>
                     ) : (
                       suggestion.title

@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { CheckCircle2, ExternalLink, XCircle } from "lucide-react";
+import { CheckCircle2, XCircle } from "lucide-react";
 
 import { AgentFace } from "@/components/dashboard/agent-face";
 import { ApprovalDelegate } from "@/components/runs/approval-delegate";
@@ -139,7 +139,6 @@ export function PendingApproval({
                     className="hover:text-foreground inline-flex items-center gap-1 underline underline-offset-4"
                   >
                     {t("openTheRun")}
-                    <ExternalLink className="h-3 w-3" aria-hidden />
                   </button>
                 )}
               </p>
