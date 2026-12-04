@@ -18,6 +18,30 @@ entries:
     fix_policy: separate_pr
     filled_by: agent:proactive-filler
     status: draft
+    disagreements:
+      - by: agent:findings-verifier-b
+        field: summary
+        note: >-
+          No API key reaches this branch. The memory router is neither public nor an
+          assistant route (memory.py:43, v1/__init__.py:223), and deps.py:631-632
+          refuses every organization key, run credential and MCP token before
+          get_auth_context runs. The self branch at facade.py:493 ignores
+          key_scopes, but no key context arrives there: a latent gap at most, only
+          if the route is ever made public.
+        resolved: false
+      - by: agent:findings-verifier-b
+        field: severity
+        note: >-
+          Not reachable today, so no wrong person can act: withdraw, or downgrade to
+          a latent note like F-202 (deps.py:631).
+        resolved: false
+      - by: agent:findings-verifier-b
+        field: evidence
+        note: >-
+          memory.py:180's 'takes Auth, which returns a key caller's context as is'
+          leaves out the earlier refusal at deps.py:631-632 and public_api.py:69-71;
+          add that ref.
+        resolved: false
     evidence:
       - ref: "backend/app/services/memory/facade.py:493"
         shows: "ctx.user_id == user_id passes without any key-scope check."
@@ -41,6 +65,15 @@ entries:
     fix_policy: separate_pr
     filled_by: agent:proactive-filler
     status: draft
+    disagreements:
+      - by: agent:findings-verifier-b
+        field: evidence
+        note: >-
+          memory_scope.py:119 is backend/app/agents/memory_scope.py:119 (the path
+          cited does not exist). access.py:343 is member_context's get_active read;
+          acting_member is at access.py:381 and delegates at :399, and the context
+          without key_scopes is access.py:347-352. Every summary claim holds.
+        resolved: false
     evidence:
       - ref: "backend/app/services/agent_runner.py:5162"
         shows: "A key-started run is admitted with via_api_key, which leaves the audience person empty."
@@ -69,6 +102,15 @@ entries:
     fix_policy: separate_pr
     filled_by: agent:sandbox-filler
     status: draft
+    disagreements:
+      - by: agent:findings-verifier-b
+        field: summary
+        note: >-
+          'lists every workspace in the organization' overstates it: list_for_reader
+          always excludes project workspaces (agent_workspace.py:360) and other
+          people's coding-account workspaces (:376-383). Suggest 'every non-project
+          workspace, including colleagues' private conversations'. The rest holds.
+        resolved: false
     evidence:
       - ref: "backend/app/services/sandbox_workspace.py:2199"
         shows: "The listing uses see_all=connections:manage, which includes every conversation workspace in the organization."
@@ -93,6 +135,15 @@ entries:
     fix_policy: separate_pr
     filled_by: agent:construction_sites-filler
     status: draft
+    disagreements:
+      - by: agent:findings-verifier-a
+        field: evidence
+        note: >-
+          Every claim holds, but nothing cited shows that the seven contexts read
+          only organization_id. Add sandbox_workspace.py:2060 (cleanup_project_copy
+          reads only ctx.organization_id) and sandbox_connection.py:898 (teardown
+          resolves the connection by ctx.organization_id only).
+        resolved: false
     evidence:
       - ref: "backend/app/core/permissions.py:643"
         shows: "The anonymous docstring says it is the single constructor for a subject-less context."
@@ -117,6 +168,34 @@ entries:
     fix_policy: separate_pr
     filled_by: agent:construction_sites-filler
     status: draft
+    disagreements:
+      - by: agent:findings-verifier-a
+        field: summary
+        note: >-
+          The member case does not reach the refusals cited. job_context returns
+          None only with no active membership (api_key.py:527-533); for a member it
+          returns a member-role context (api_key.py:535-540), so the revert is
+          refused later, at CodingTaskChangeService.get (coding_tasks.py:66,
+          coding_task_changes.py:95-96). The classification does not use job_context
+          but KnowledgeGapService.acting_as, and for a member app admin
+          classify_batch refuses at _require_runs_view (knowledge_gaps.py:1887); the
+          worker logs it as knowledge_gaps_check_stopped
+          (knowledge_gap_tasks.py:131-133). The non-member paragraph (deps.py:888)
+          is correct.
+        resolved: false
+      - by: agent:findings-verifier-a
+        field: evidence
+        note: >-
+          coding_tasks.py:62 and knowledge_gap_tasks.py:128 show the non-member
+          (None) path. Replace with coding_tasks.py:66, knowledge_gap_tasks.py:131
+          and knowledge_gaps.py:1887.
+        resolved: false
+      - by: agent:findings-verifier-a
+        field: source_ids
+        note: >-
+          Add CS-061 (KnowledgeGapService.acting_as, knowledge_gaps.py:1755): the
+          classification half is built there, not at CS-007.
+        resolved: false
     evidence:
       - ref: "backend/app/api/deps.py:888"
         shows: "A request naming an organization the caller is not a member of is refused, app admin or not."
@@ -142,6 +221,14 @@ entries:
     fix_policy: separate_pr
     filled_by: agent:construction_sites-filler
     status: draft
+    disagreements:
+      - by: agent:findings-verifier-a
+        field: evidence
+        note: >-
+          All claims hold, but only the vault export is cited. Add
+          chatgpt_plan.py:318, openai_codex.py:156, personal_coding.py:67 and
+          access.py:343 (member_context reads get_active).
+        resolved: false
     evidence:
       - ref: "backend/app/repositories/member.py:72"
         shows: "The repository documents that get alone answers with the authority of a deactivated account."
@@ -163,6 +250,24 @@ entries:
     fix_policy: separate_pr
     filled_by: agent:construction_sites-filler
     status: draft
+    disagreements:
+      - by: agent:findings-verifier-a
+        field: summary
+        note: >-
+          False at HEAD. Every ClassifyGaps an improvement session queues sets
+          improvement_run_id (improvement_pipeline.py:564); the worker routes those
+          to _classify_session (knowledge_gap_tasks.py:97-99), which builds the
+          context with job_context and the run's created_by_api_key_id
+          (knowledge_gap_tasks.py:212-216), so the key's scopes are kept. acting_as
+          is reached only from the direct classify request, which refuses keys and
+          impersonation (knowledge_gaps.py:1722). Recommend withdrawing the finding.
+        resolved: false
+      - by: agent:findings-verifier-a
+        field: severity
+        note: >-
+          No security impact on the cited path; at most a consistency note that the
+          payload omits api_key_id.
+        resolved: false
     evidence:
       - ref: "backend/app/services/knowledge_gaps.py:1722"
         shows: "The direct classify request refuses a key or an impersonation."
@@ -186,7 +291,8 @@ entries:
     issue: pending
     fix_policy: separate_pr
     filled_by: agent:construction_sites-filler
-    status: draft
+    status: verified
+    verified_by: agent:findings-verifier-a
     evidence:
       - ref: "backend/app/core/permissions.py:568"
         shows: "The docstring says the flag is set in exactly two places."
@@ -348,6 +454,28 @@ entries:
     fix_policy: separate_pr
     filled_by: agent:bugs-filler
     status: draft
+    disagreements:
+      - by: agent:findings-verifier-b
+        field: evidence
+        note: >-
+          Nothing cited shows the key reaching the harness environment: add
+          coding_agent/_harness.py:314 (ANTHROPIC_API_KEY) and :327 (CODEX_API_KEY),
+          reached from _toolset.py:624. 'an anonymous visitor of an exposed agent
+          included' has no evidence beyond #2239.
+        resolved: false
+      - by: agent:findings-verifier-b
+        field: source_ids
+        note: >-
+          B-035 is a bugs entry; the README allows CS-, R- or M- sources. Add a rule
+          entry for the coding-agent credential hand-off, or the maintainer accepts
+          B- as a source.
+        resolved: false
+      - by: agent:findings-verifier-b
+        field: summary
+        note: >-
+          #2239 was closed with the comment 'not planned', but GitHub records
+          stateReason COMPLETED (2026-10-19), so it reads as fixed; say so.
+        resolved: false
     evidence:
       - ref: "backend/app/agents/capabilities/coding_agent/__init__.py:268"
         shows: "_build reads the bound API key's value at build time with no check of who runs the agent."
@@ -367,6 +495,21 @@ entries:
     fix_policy: separate_pr
     filled_by: agent:routines-filler
     status: draft
+    disagreements:
+      - by: agent:findings-verifier-c
+        field: summary
+        note: >-
+          '(member or viewer)' leaves out Builder, which also lacks approvals:decide
+          (permissions.py:336-390). Also say the app admin must be the routine's own
+          creator: RoutineActionService._human requires ctx.user_id ==
+          trigger.created_by_user_id (routine_actions.py:269).
+        resolved: false
+      - by: agent:findings-verifier-c
+        field: evidence
+        note: >-
+          'the review keeps showing can_waive true' has no ref: add
+          routine_actions.py:343.
+        resolved: false
     evidence:
       - ref: "backend/app/services/routine_actions.py:371"
         shows: "Giving consent checks ctx.has(APPROVALS_DECIDE) on the request context, which includes is_app_admin."
@@ -388,6 +531,15 @@ entries:
     fix_policy: separate_pr
     filled_by: agent:routines-filler
     status: draft
+    disagreements:
+      - by: agent:findings-verifier-c
+        field: evidence
+        note: >-
+          'an MCP token issued for personal:consent passes acts_in_person' has no
+          ref: an MCP OAuth access token is an API key (oauth_server.py:381) whose
+          context carries api_key_id and key_scopes (api_key.py:477-484). The other
+          claims hold.
+        resolved: false
     evidence:
       - ref: "backend/app/services/routine_actions.py:270"
         shows: "Action consent review refuses any ctx.api_key_id."
@@ -409,6 +561,24 @@ entries:
     fix_policy: separate_pr
     filled_by: agent:channels_voice-filler
     status: draft
+    disagreements:
+      - by: agent:findings-verifier-c
+        field: summary
+        note: >-
+          publisher_context does not require membership: a missing or inactive
+          member falls back to VIEWER (access.py:438-444); the active-membership
+          refusal is in _authority (observation.py:233-237). The non-member case
+          cannot happen (deps.py:885-892). Narrow to a member app admin whose role
+          lacks channels:manage; that core claim holds (observation.py:84,
+          access.py:444-453, observation.py:245-246).
+        resolved: false
+      - by: agent:findings-verifier-c
+        field: evidence
+        note: >-
+          Add observation.py:236 if the membership clause stays. 'keeps showing
+          participation as enabled' has no ref: agent_exposure.py:415-416 stores it
+          and nothing in _authority clears it.
+        resolved: false
     evidence:
       - ref: "backend/app/services/channels/observation.py:84"
         shows: "Configuration checks ctx.has(CHANNELS_MANAGE) on the request context, which includes is_app_admin."
@@ -434,6 +604,14 @@ entries:
     fix_policy: separate_pr
     filled_by: agent:channels_voice-filler
     status: draft
+    disagreements:
+      - by: agent:findings-verifier-c
+        field: evidence
+        note: >-
+          Add notification_center.py:1568 (the deleted-collection fallback reads
+          role names) and notification_center.py:1498 (the DEGRADE gate uses
+          ctx.has). The other refs are exact.
+        resolved: false
     evidence:
       - ref: "backend/app/services/notification_center.py:1510"
         shows: "Visibility is is_app_admin or ctx.role in _ESCALATION_ROLES."
@@ -462,6 +640,22 @@ entries:
     fix_policy: separate_pr
     filled_by: agent:request-filler
     status: draft
+    disagreements:
+      - by: agent:findings-verifier-c
+        field: source_ids
+        note: >-
+          No rule covers GroupService._require_manage (group.py:94-100), on which
+          the create/update claim rests; add a rule entry or limit the summary to
+          R-064/R-065.
+        resolved: false
+      - by: agent:findings-verifier-c
+        field: evidence
+        note: >-
+          Add group.py:97 for create/update. The role ceiling is only in delete
+          (group.py:288). 'the request context treats a non-member app admin as
+          admitted' is true of get_path_org_context (deps.py:1588), not of Auth,
+          which refuses non-members at deps.py:888.
+        resolved: false
     evidence:
       - ref: "backend/app/services/group.py:73"
         shows: "_membership raises NotFoundError when the caller has no membership row, whatever the app admin flag."
@@ -485,6 +679,15 @@ entries:
     fix_policy: separate_pr
     filled_by: agent:agents-filler
     status: draft
+    disagreements:
+      - by: agent:findings-verifier-b
+        field: summary
+        note: >-
+          The key must hold projects:use (project_workspace_guard.py:37-38), not
+          projects:read, which is the run's granted capability scope
+          (run_project_workspace.py:70). The flag also needs a non-internal OAuth
+          grant (api_key.py:464-468). Everything else holds.
+        resolved: false
     evidence:
       - ref: "backend/app/services/run_project_workspace.py:88"
         shows: "The key branch keeps the key-derived is_app_admin."
@@ -506,7 +709,8 @@ entries:
     issue: pending
     fix_policy: separate_pr
     filled_by: agent:agents-filler
-    status: draft
+    status: verified
+    verified_by: agent:findings-verifier-b
     evidence:
       - ref: "backend/app/services/agent_runner.py:3469"
         shows: "A differing is_app_admin refuses."
@@ -528,6 +732,14 @@ entries:
     fix_policy: separate_pr
     filled_by: agent:agents-filler
     status: draft
+    disagreements:
+      - by: agent:findings-verifier-c
+        field: evidence
+        note: >-
+          may_publish has no ref: add agent_registry.py:1476. The org:settings
+          condition in get is at agent_registry.py:1359-1360; :1403 is inside
+          _refuse_the_assistant.
+        resolved: false
     evidence:
       - ref: "backend/app/services/agent_registry.py:1403"
         shows: "get refuses changing the assistant without org:settings."
@@ -551,6 +763,19 @@ entries:
     fix_policy: separate_pr
     filled_by: agent:knowledge-filler
     status: draft
+    disagreements:
+      - by: agent:findings-verifier-b
+        field: summary
+        note: >-
+          Custom roles do not exist (permissions.py:239-250, :266;
+          docs/permissions.md:272). The case is reachable today through key
+          narrowing (permissions.py:751-752): a key holding tables:view and
+          artifacts:view but not workflows:view gets TABLES_VIEW ALL and
+          WORKFLOWS_VIEW NONE, and GET /artifacts (artifacts.py:86,
+          artifact.py:2656) and the page read diverge. Editors get the latest
+          version anyway (artifact_consent.py:240-243), so only non-editors are
+          affected.
+        resolved: false
     evidence:
       - ref: "backend/app/services/artifact_consent.py:236"
         shows: "served requires reads_every_workflow for a log-reading page."
@@ -572,6 +797,14 @@ entries:
     fix_policy: separate_pr
     filled_by: agent:knowledge-filler
     status: draft
+    disagreements:
+      - by: agent:findings-verifier-b
+        field: severity
+        note: >-
+          security, not consistency: a departed or deactivated owner's run keeps
+          editing and viewing their page, so a person with no current authority acts
+          (same class as F-616). Every claim and ref holds.
+        resolved: false
     evidence:
       - ref: "backend/app/services/artifact.py:2035"
         shows: "owner_user_id == user_id returns True before any membership read."
@@ -595,7 +828,8 @@ entries:
     issue: pending
     fix_policy: separate_pr
     filled_by: agent:construction_sites-verifier
-    status: draft
+    status: verified
+    verified_by: agent:findings-verifier-a
     evidence:
       - ref: "backend/app/services/conversation.py:1012"
         shows: "_member_ctx reads the membership with member_repo.get."
@@ -616,7 +850,8 @@ entries:
     issue: pending
     fix_policy: separate_pr
     filled_by: agent:construction_sites-verifier
-    status: draft
+    status: verified
+    verified_by: agent:findings-verifier-a
     evidence:
       - ref: "backend/app/services/voice/session.py:154"
         shows: "is_app_admin is taken from caller.ctx and replaced only when the caller has an auth_token."
@@ -642,6 +877,24 @@ entries:
     fix_policy: separate_pr
     filled_by: agent:construction_sites-verifier
     status: draft
+    disagreements:
+      - by: agent:findings-verifier-a
+        field: summary
+        note: >-
+          CS-045 (a linked sender's message, channels/mentions.py:813) and CS-046 (a
+          person pressing an approval button, channels/prompts.py:155) are a person
+          acting at that moment; the M2 deferred list does not name channel turns.
+          Either the maintainer treats channel turns as deferred, or these two move
+          toward F-106.
+        resolved: false
+      - by: agent:findings-verifier-a
+        field: evidence
+        note: >-
+          access.py:347 is the return line; is_app_admin is at access.py:351. Refs
+          are missing for five of the seven sites: api_key.py:535,
+          agent_runner.py:4021, eval_suite.py:2077, channels/mentions.py:813,
+          channels/prompts.py:155.
+        resolved: false
     evidence:
       - ref: "backend/app/services/proactive/_nightly.py:468"
         shows: "The nightly look builds the person's context without is_app_admin."
@@ -662,6 +915,13 @@ entries:
     fix_policy: separate_pr
     filled_by: agent:other-verifier
     status: draft
+    disagreements:
+      - by: agent:findings-verifier-c
+        field: evidence
+        note: >-
+          'only they may approve it' has no ref: add approvals.py:352-353
+          (list_approvals docstring) or :377 (per-row may_approve).
+        resolved: false
     evidence:
       - ref: "backend/app/services/outcome.py:286"
         shows: "The count is computed only when the caller holds approvals:decide."
