@@ -1,5 +1,5 @@
 ---
-source_sha: "1f3fa4266e65"
+source_sha: "08fb1e8238ca"
 ---
 
 # Workflows { #workflows }
@@ -728,6 +728,10 @@ zmianami. **Show this version** wraca do samej wersji.
 
 **Settings** grupuje czas i obsługę błędów, historię i retencję oraz limity w rozwijanych sekcjach. Sekcje ze zmienionymi wartościami są początkowo otwarte. Strona uruchomień zaczyna się od historii; **Live performance** rozwija statystyki opublikowanych uruchomień. Runs i Logs trzymają dodatkowe kontrolki pod **Filters**. Odrzucony filtr uruchomienia z linku automatycznie odsłania swoje pole i błąd.
 
+Zarówno wspólna historia wszystkich workflow, jak i historia jednego workflow
+pokazują krótki identyfikator runa. Wybierz go, aby otworzyć run. Użyj przycisku
+kopiowania w wierszu historii lub w nagłówku szczegółów runa, aby skopiować pełny UUID.
+
 Wyniki inline mają wspólne limity: `WORKFLOW_RUN_MAX_INLINE_RESULT_BYTES` (64 MiB na run) i `WORKFLOW_ORG_MAX_INLINE_RESULT_BYTES` (1 GiB łącznie dla zachowanych runów). Rezerwacje obejmują kompaktowe wyniki prób, również syntetyczne wyjścia pętli, oraz możliwe kopie w wyniku runa, odpowiedzi webhooka i błędzie. Nie mierzą fizycznego storage PostgreSQL ani nie zastępują polityki całego deploymentu. Małe końcowe rekordy błędu mogą przekroczyć pełny limit, aby zamknąć przebieg. `WORKFLOW_INLINE_RESULT_LIMIT` nie da się ominąć routingiem błędów; koszty pozostają, efekty nie są automatycznie ponawiane. Handler mógł już wykonać działanie przed odmową zapisu wyniku. Użyj referencji do plików albo retencji historii, która zwalnia rezerwacje.
 
 Wznowiony agent zachowuje ciaśniejszy limit: zapisany na pauzie albo sumę dotychczasowego kosztu i aktualnie pozostałego budżetu workflow. Wydatki równoległych gałęzi podczas oczekiwania na approval nie przywracają dawnego zapasu. Każdy przypadek eval zużywa jednostkę limitu runów, również wewnątrz paczki; wyczerpane przypadki są zapisane jako refused. Pierwsza rezerwacja żądania HTTP jest zaliczana pierwszemu przypadkowi.
@@ -1294,13 +1298,17 @@ Deklaruje pola tak jak **Manual**, a krok **Run a workflow** innego workflow, kt
 oferuje tylko tak opublikowane workflow, uruchamia go z powiązanym wejściem,
 sprawdzonym najpierw względem tych pól.
 
-Krok czeka na wywołany przebieg i przekazuje
-jego `output` albo od razu idzie dalej, gdy **Wait for it to finish** jest wyłączone.
-Wywołany przebieg jest powiązany z wywołującym w obie strony - jego strona mówi
-**Called by** ten przebieg, a wiersz kroku na stronie wywołującego otwiera przebieg,
-który krok uruchomił - i widać go na stronach przebiegów jak każdy inny. Przebieg
-uruchomiony przez workflow błędów mówi, niepowodzenie którego przebiegu go uruchomiło. Wywołanie z powrotem workflow, który już działa w łańcuchu, albo głębsze
-niż pięć wywołań, zostaje odrzucone.
+Krok czeka na wywołany run i przekazuje jego `output` albo od razu przechodzi
+dalej, gdy opcja **Wait for it to finish** jest wyłączona. Z poziomu kroku na
+stronie wywołującego runa możesz otworzyć run, który ten krok uruchomił.
+W historii i szczegółach runa pozycja **Wywołane przez (Called by)** prowadzi
+do bezpośrednio wywołującego runa i podaje nazwę workflow oraz krótki
+identyfikator runa. Run uruchomiony po błędzie zawiera link do nieudanego runa.
+Linki są widoczne, gdy możesz otworzyć run źródłowy. Ponowienie ma osobny link
+do runa, który ponawia.
+
+Wywołanie workflow, który już działa w łańcuchu, albo przekroczenie pięciu
+poziomów wywołań powoduje odrzucenie wywołania.
 
 Wywołany workflow dziedziczy pozostały budżet przebiegu nadrzędnego i wcześniejszy
 termin zakończenia. Jego koszt powiększa koszt nadrzędny; `own_cost` podaje wyłącznie

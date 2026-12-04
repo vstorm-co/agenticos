@@ -4247,6 +4247,7 @@
       },
       "cancel": "İptal",
       "runColumns": {
+        "id": "Run kimliği",
         "status": "Durum",
         "mode": "Sürüm",
         "trigger": "Başlatan",
@@ -4584,7 +4585,9 @@
       "stepFailRun": "Runı başarısız olarak bitir",
       "stepResolved": "Adım çözümlendi",
       "runStepFinishedLate": "Run durduktan sonra tamamlandı.",
-      "runRetryOf": "Yeniden denemeler",
+      "runRetryOf": "<run>{id}</run> yeniden denendi",
+      "runCopyId": "{id} runının tam kimliğini kopyala",
+      "runStartedBy": "Başlatan {trigger}",
       "runDebug": "Editörde hata ayıkla",
       "runSeeInLogs": "Loglarda gör",
       "runDebugPinned": "{count, plural, =0 {Bu runa sabitlenecek veri yok} one {Run verisinden # adım sabitlendi} other {Run verisinden # adım sabitlendi}}",
@@ -4629,11 +4632,10 @@
         "30d": "Son 30 gün"
       },
       "runCausedBy": {
-        "workflow_call": "Çağıran workflow",
-        "workflow_failed": "Başarısızlığı başlatan workflow",
-        "other": "Başlatan"
+        "workflow_call": "Çağıran <run>{name}</run>",
+        "workflow_failed": "<run>{name}</run> başarısız olunca başladı",
+        "other": "{trigger} · <run>{name}</run>"
       },
-      "runCausedByHidden": "açamayacağınız bir run",
       "runOpenCalled": "{id} runını aç",
       "liveRunStale": "Son test runından bu yana grafik değişti.",
       "moreActions": "Diğer işlemler",
@@ -9240,15 +9242,19 @@
       },
       "workflows-runs": {
         "title": "Tüm workflow run’ları",
-        "body": "Görebildiğiniz workflow’larda nelerin çalıştığı, en yeniden başlayarak listelenir. Başarısız run’lara, taslakların test run’larına veya belirli bir trigger’ın başlattıklarına göre daraltın. Her adımın verilerini görmek, başarısız adımdan yeniden denemek veya verileri düzenleyiciye taşımak için run’ı açın."
+        "body": "Görebildiğiniz workflow’larda nelerin çalıştığı, en yeniden başlayarak listelenir. Başarısız run’lara, taslakların test run’larına veya belirli bir trigger’ın başlattıklarına göre daraltın. Her adımın verilerini görmek, başarısız adımdan yeniden denemek veya verileri düzenleyiciye taşımak için run’ı açın. Runı açmak veya tam kimliğini kopyalamak için run kimliğini kullan. Başlatan sütunu, erişebildiğin kaynak runa bağlantı verir."
       },
       "workflow-stats": {
         "title": "Nasıl gidiyor?",
         "body": "Bu workflow’un son hafta, ay veya çeyrekteki gerçek run’ları: kaçının başarılı olduğu, ne kadar sürdüğü, aylık budget’a göre maliyeti ve maliyet ya da hataların hangi adımlardan kaynaklandığı."
       },
+      "workflow-run-id": {
+        "title": "Bu runı tanımla",
+        "body": "Runı günlüğünde bulmak veya ekibinle paylaşmak için tam kimliğini kopyala."
+      },
       "workflow-run-history": {
         "title": "Run’ları",
-        "body": "Bu workflow’un tüm run’ları, en yeniden başlayarak listelenir. Başarısız veya test run’larına göre daraltın; adım verilerini görmek ya da başarısız adımdan yeniden denemek için birini açın."
+        "body": "Bu workflow’un tüm run’ları, en yeniden başlayarak listelenir. Başarısız veya test run’larına göre daraltın; adım verilerini görmek ya da başarısız adımdan yeniden denemek için birini açın. Runı açmak veya tam kimliğini kopyalamak için run kimliğini kullan. Başlatan sütunu, erişebildiğin kaynak runa bağlantı verir."
       },
       "workflow-logs": {
         "title": "Log’u",

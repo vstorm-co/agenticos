@@ -19,6 +19,12 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Open workflow runs by short ID from either run history, copy the full UUID
+  from history or run detail, and follow links to the source run when you have
+  access.
+
 ### Changed
 
 - `read_run_transcript`, `read_run_tool_call`, `read_conversation` and `read_conversation_tool_call` return a message's or a call's text under `untrusted.content` instead of `content`.
@@ -29,6 +35,8 @@ Two things are versioned separately from this file and worth knowing about:
   the internal `data` network only, so its BuildKit build could not fetch a
   registry token and every session failed on a host without a built runtime
   image. It now also joins `sandbox-egress`, an outbound-only bridge of its own.
+- Start a fresh chat in the selected project when clicking its sidebar plus,
+  including when another conversation is already open.
 
 ### Security
 
