@@ -21,6 +21,9 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- Keep channel metadata stable during tool rounds so providers can reuse the
+  prompt cache. After history compaction, the metadata stays available on the
+  first request that uses the compacted history.
 - Stop Matrix bots from replying to bot notices and files sent by other
   AgenticOS bots. Bot replies and attachments remain part of the thread history.
 
