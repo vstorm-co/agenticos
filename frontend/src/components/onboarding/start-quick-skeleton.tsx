@@ -56,6 +56,8 @@ export function StartQuickSkeleton({ conversation }: { conversation: "quick" | "
   const carried = carriedQuickAnswers(
     useSyncExternalStore(subscribeToNothing, carriedQuickAnswersRaw, () => null),
   );
+  // The answer the resumed conversation anchors at the top of the view.
+  const answered = index > 0 ? QUICK_STEPS[index - 1] : undefined;
   return (
     <div
       role="status"
@@ -114,7 +116,7 @@ export function StartQuickSkeleton({ conversation }: { conversation: "quick" | "
           // puts it, and the agent typing under it. The same turns, still, so
           // neither swap shows.
           <div className={styles.thread} data-still data-resumed>
-            <PersonTurn answer={carried[QUICK_STEPS[index - 1]]} fresh={false} />
+            <PersonTurn answer={answered ? carried[answered] : undefined} fresh={false} />
             <ThinkingTurn />
           </div>
         ) : index > 0 ? (
