@@ -23,7 +23,7 @@ names no author is in the evidence column below.
 
 | Licence | Backend | Frontend |
 |---|---:|---:|
-| MIT | 104 | 254 |
+| MIT | 105 | 254 |
 | Apache-2.0 | 72 | 24 |
 | BSD-3-Clause | 22 | 4 |
 | ISC | 3 | 21 |
@@ -53,7 +53,7 @@ names no author is in the evidence column below.
 
 ## Backend image (Python)
 
-233 distributions.
+234 distributions.
 
 | Component | Version | Licence | Source | Evidence |
 |---|---|---|---|---|
@@ -80,6 +80,7 @@ names no author is in the evidence column below.
 | bidict | 0.24.1 | MPL-2.0 | https://github.com/jab/bidict | License-Expression; review accepted |
 | boto3 | 1.44.12 | Apache-2.0 | https://github.com/boto/boto3 | License field |
 | botocore | 1.44.13 | Apache-2.0 | https://github.com/boto/botocore | License field |
+| boxd | 0.3.7 | MIT | https://github.com/boxd-sh/sdk | License-Expression |
 | bracex | 3.2.4 | MIT | https://github.com/facelessuser/bracex | License-Expression |
 | cachetools | 8.0.2 | MIT | https://github.com/tkem/cachetools/ | License-Expression |
 | caio | 0.12.10 | Apache-2.0 | https://github.com/mosquito/caio/ | License-Expression |
@@ -156,7 +157,7 @@ names no author is in the evidence column below.
 | jsonschema-specifications | 2025.9.1 | MIT | https://github.com/python-jsonschema/jsonschema-specifications | License-Expression |
 | ldap3 | 2.9.1 | LGPL-3.0-only | https://github.com/cannatag/ldap3 | classifier; review accepted |
 | limits | 5.8.0 | MIT | https://github.com/alisaifee/limits | License-Expression |
-| liteparse | 2.21.3 | Apache-2.0 | https://github.com/run-llama/liteparse | License-Expression; no licence file, attributed to Logan Markewich |
+| liteparse | 2.21.5 | Apache-2.0 | https://github.com/run-llama/liteparse | License-Expression; no licence file, attributed to Logan Markewich |
 | llama-cloud | 2.20.0 | MIT | https://github.com/run-llama/llama-parse-py | License field |
 | logfire | 6.0.1 | MIT | https://github.com/pydantic/logfire | License-Expression |
 | logfire-api | 6.0.1 | MIT | https://pypi.org/project/logfire-api/6.0.1/ | License-Expression |
@@ -311,12 +312,12 @@ names no author is in the evidence column below.
 | @formatjs/intl-localematcher | 0.8.13 | MIT | https://github.com/formatjs/formatjs | package.json license |
 | @img/colour | 1.1.0 | MIT | https://github.com/lovell/colour | package.json license |
 | @img/sharp-libvips-linux-arm64 | 1.3.4 | LGPL-3.0-or-later | https://github.com/lovell/sharp-libvips | package.json license; review accepted |
-| @img/sharp-libvips-linux-x64 | 1.3.4 | LGPL-3.0-or-later | https://github.com/lovell/sharp-libvips | package.json license; review accepted |
+| @img/sharp-libvips-linux-x64 | 1.3.4 | LGPL-3.0-or-later | https://github.com/lovell/sharp-libvips | package.json license; review accepted; no licence file, attributed to Lovell Fuller <npm@lovell.info> |
 | @img/sharp-linux-arm64 | 0.35.5 | Apache-2.0 | https://github.com/lovell/sharp | package.json license |
 | @img/sharp-linux-x64 | 0.35.5 | Apache-2.0 | https://github.com/lovell/sharp | package.json license |
 | @next/env | 16.4.6 | MIT | https://github.com/vercel/next.js | package.json license; no licence file, attributed to Next.js Team <support@vercel.com> |
 | @next/swc-linux-arm64-gnu | 16.4.6 | MIT | https://github.com/vercel/next.js | package.json license |
-| @next/swc-linux-x64-gnu | 16.4.6 | MIT | https://github.com/vercel/next.js | package.json license |
+| @next/swc-linux-x64-gnu | 16.4.6 | MIT | https://github.com/vercel/next.js | package.json license; no licence file, attributed to Vercel, Inc. |
 | @opentelemetry/api | 1.9.1 | Apache-2.0 | https://github.com/open-telemetry/opentelemetry-js | package.json license |
 | @opentelemetry/api-logs | 0.221.0 | Apache-2.0 | https://github.com/open-telemetry/opentelemetry-js | package.json license |
 | @opentelemetry/core | 2.10.0 | Apache-2.0 | https://github.com/open-telemetry/opentelemetry-js | package.json license |
@@ -647,3 +648,4 @@ and data files.
 | ghcr.io/vstorm-co/sandboxd | 0.3.0 | service image, deployment (optional agent sandbox) | MIT (pydantic-ai-backend, Vstorm); BSD-3-Clause (nfsembed) | https://github.com/vstorm-co/pydantic-ai-backend/tree/v0.3.0 | accepted | Keep the copyright and MIT/BSD licence notices; do not imply endorsement by the nfsembed authors. | The published sandboxd image includes the bundled filesystem exporter, its nfsembed BSD notice and Cargo.lock. Its release workflow publishes image SBOM and provenance attestations; the version tag identifies the matching source. |
 | Sandbox runtime `workbench` (built by sandboxd from backend/app/core/catalog/sandbox_runtimes.json) | python:3.12-slim plus the listed apt, npm and PyPI packages, resolved at build time | runtime image built at the deployment | Mixed: Node.js (MIT), LibreOffice (MPL-2.0), poppler-utils (GPL-2.0 or GPL-3.0), uv (Apache-2.0 OR MIT), and PyPI packages under their own licences. Not pinned, so not enumerated here. | backend/app/core/catalog/sandbox_runtimes.json | deployment-review | Built and run inside the deployment, never redistributed by this project; GPL tools are used as separate processes. A deployment that redistributes the built image owes the GPL and LGPL source offers for it. | deployment-time review |
 | @muse-code/sdk | 1.4.23 | Desktop managed runtime adapter dependency | MIT | https://github.com/meta-models/muse-code-sdk | accepted | Retain the copyright notice and MIT licence text. | The locked npm package includes LICENSE in the private managed runtime; desktop/runtime/package-lock.json pins its integrity. AgenticOS supplies the adapter; users install and license the Muse CLI separately. |
+| boxd brand mark | 9424e1b0fd1fe0ef8e41ae025330df7369b9e9e2 | bundled brand artwork | MIT | https://github.com/boxd-sh/boxd-dify/blob/9424e1b0fd1fe0ef8e41ae025330df7369b9e9e2/_assets/icon.png | accepted | Retain the copyright notice and MIT license text. | The unchanged source, pinned provenance and complete MIT notice (copyright 2026 Azin) are bundled in backend/app/core/catalog/icons/sources/boxd/. The SVG composes a luminance mask without redrawing the mark. |

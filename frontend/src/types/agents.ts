@@ -455,6 +455,7 @@ export interface AgentSpec {
   description?: string | null;
   /** The system prompt; `{{name}}` is filled in when each run starts (#2065). */
   instructions: string;
+  skip_document_text_companions?: boolean;
   /** Custom variables the instructions may use. Optional here, always on the wire. */
   variables?: PromptVariableSpec[];
   /** Up to four first messages an empty chat offers. Optional here, always on the wire. */

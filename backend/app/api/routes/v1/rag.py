@@ -103,7 +103,8 @@ async def list_embedding_models() -> Any:
     another provider, and hardcoding it in the client is how the form and the
     build drift apart. There is no deployment default in it: the model, the
     provider and what pays - a vault key, or a service connection for a keyless
-    provider - are the collection's own choice, every time.
+    provider - are the collection's own choice, every time. `secret_kind` gives
+    the Vault credential type for each provider that takes one directly.
     """
     return {
         "providers": [
@@ -113,6 +114,7 @@ async def list_embedding_models() -> Any:
                 "models": [{"model": model.model, "dim": model.dim} for model in entry.models],
                 "keyless": entry.keyless,
                 "any_model": entry.any_model,
+                "secret_kind": None if entry.via_connection else entry.secret_kind,
             }
             for entry in embedding_providers.providers()
         ],

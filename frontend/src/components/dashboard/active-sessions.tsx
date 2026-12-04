@@ -57,7 +57,7 @@ function DeviceIcon({ type, app }: { type?: string | null; app?: string | null }
  * every fetch, so the component can tell that the page it is on has just
  * emptied and step back to the one before it rather than showing a blank card.
  */
-export function ActiveSessions() {
+export function ActiveSessions({ framed = false }: { framed?: boolean }) {
   const tErrors = useTranslations("errors");
   const t = useTranslations("dashboard");
   const tTime = useTranslations("time");
@@ -135,6 +135,7 @@ export function ActiveSessions() {
 
   return (
     <SectionCard
+      framed={framed}
       title={t("activeSessions")}
       description={t("devicesCurrentlySignedYour")}
       action={

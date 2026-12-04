@@ -1,5 +1,5 @@
 ---
-source_sha: "1058ee94120f"
+source_sha: "154223df0d36"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -76,6 +76,7 @@ que la acción haya fallado. Comprueba su estado antes de volver a intentarla.
 | --- | --- |
 | `invalid_arguments` | `correct_arguments`: corrige el campo indicado antes de volver a intentarlo. |
 | `tool_unavailable` | `rediscover_tools`: busca las herramientas y vías de invocación disponibles en este contexto. |
+| `capacity_reached` | `stop`: la plataforma ha alcanzado un límite de capacidad y no se ejecutó nada; di a la persona lo que indica el error. |
 | `permission_denied` | `stop`: explica el rechazo. |
 | `transient_failure` | `retry` si se conoce el resultado y es seguro hacer otro intento; si no, `inspect_execution_status`. |
 | `execution_unknown` | `inspect_execution_status`: determina primero el resultado de la acción existente. |

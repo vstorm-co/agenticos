@@ -288,6 +288,15 @@
     "releaseCheckUnavailable": "Yeni sürüm kontrol edilemedi. Daha sonra tekrar deneyin."
   },
   "nav": {
+    "members": "Üyeler",
+    "roles": "Roller",
+    "directory": "Dizin",
+    "budgetAndApprovals": "Budget ve onaylar",
+    "security": "Güvenlik",
+    "dataRetention": "Veri saklama",
+    "aiAndServices": "Yapay zekâ ve hizmetler",
+    "accountSecurity": "Hesap ve güvenlik",
+    "browserSignIns": "Tarayıcı oturumları",
     "searchUnavailable": "Bazı arama sonuçları yüklenemedi.",
     "monitoring": "İzleme",
     "memory": "Hafıza",
@@ -357,7 +366,6 @@
     "connections": "Bağlantılar",
     "organization": "Organizasyon",
     "documents": "Belgeler",
-    "signIns": "Girişler",
     "projects": "Projeler",
     "allProjects": "Tüm projeler",
     "backgroundJobs": "Arka plan işleri",
@@ -426,9 +434,7 @@
       "title": "Başlangıç",
       "carousel": "karusel",
       "slide": "slayt",
-      "position": "{current} / {total}",
-      "previous": "Önceki kart",
-      "next": "Sonraki kart"
+      "position": "{current} / {total}"
     }
   },
   "ui": {
@@ -1362,6 +1368,12 @@
       "unclosedQuote": "Komutta açılan bir tırnak kapatılmamış."
     },
     "pythonActions": "Kaydedilmiş işlev bağlantıları",
+    "pythonBindFunction": "İşlev bağla",
+    "pythonActionToBind": "Bağlanacak eylem",
+    "pythonSelectAction": "Eylem seçin",
+    "pythonFunctionName": "Python işlev adı",
+    "pythonInvalidName": "Benzersiz bir Python adı seçin. workflow__, mcp__ veya step__ ile başlayan adlar ayrılmıştır.",
+    "pythonAddBinding": "Bağlantı ekle",
     "pythonWorkflowToolsHint": "Kullanılabilir araçları ad alanıyla çağırın, örneğin mcp__github__search_issues(query=...). Kullanılabilir adlar yayımladığınızda kaydedilir.",
     "pythonInputGuide": "Girdi · Eşlenen değerleri args içinden okuyun: {keys}",
     "pythonInputUnbound": "henüz girdi alanı eşlenmedi",
@@ -1379,6 +1391,7 @@
     "pythonOverrideFields": "İsteğe bağlı geçersiz kılmalar: {fields}. Yapılandırılan değerleri kullanmak için bu argümanları atlayın.",
     "pythonResultFields": "Sonuç alanları: {fields}",
     "codeArgKeys": "args anahtarları",
+    "codeFullView": "Tam görünüm",
     "codeKeysHint": "Tab girinti ekler, Shift+Tab girintiyi azaltır. Düzenleyiciden çıkmak için Esc, ardından Tab tuşuna basın.",
     "created": "Workflow oluşturuldu",
     "duplicated": "Workflow çoğaltıldı",
@@ -2629,8 +2642,6 @@
   },
   "pages": {
     "retention": {
-      "title": "Veri saklama",
-      "description": "Bu kuruluşun her veri türünü ne kadar süreyle sakladığı ve dağıtımın izin verdiği süreler.",
       "organizations": "Kuruluşlar",
       "members": "Üyeler",
       "notYours": "Saklama süresi bir yönetici ayarıdır",
@@ -2639,6 +2650,8 @@
       "dataClass": "Veri",
       "keepForDays": "Saklama süresi (gün)",
       "whatSweeps": "Temizleme işleminin etkisi",
+      "deploymentPeriod": "Dağıtım varsayılanı",
+      "emptyPeriodHint": "Değiştirilmemiş boş alan dağıtımın varsayılanını kullanır. Ayarlanmış bir süreyi silmek, süresiz saklama isteği gönderir. Geçerli süre, dağıtımın uygulayacağı kuralı gösterir.",
       "forEver": "süresiz",
       "keptForEver": "Birisi silene kadar saklanır",
       "afterDays": "{days} gün sonra silinir",
@@ -2662,8 +2675,7 @@
     "memory": {
       "showing": "{total} kayıttan {from}–{to} arası gösteriliyor",
       "older": "Daha eski",
-      "title": "Belleğiniz",
-      "description": "Buradaki agentların sizin hakkınızda not ettikleri ve bu notlarla ilgili yapabilecekleriniz.",
+      "externalStores": "Bu agentlar ayrıca bu sayfanın okuyamadığı bir dış hizmette bellek tutuyor: {agents}.",
       "writtenBy": "{agent} tarafından yazıldı · {when}",
       "anAgent": "bir agent",
       "suppressed": "Kullanım dışı",
@@ -2816,6 +2828,9 @@
       "title": "Tarayıcı oturumları"
     },
     "backgroundJobs": {
+      "workersAndSchedules": "İşleyiciler ve zamanlamalar",
+      "pausedKinds": "Duraklatılan iş türleri",
+      "noPausedKinds": "Duraklatılmış iş türü yok.",
       "noSchedules": "Zamanlama yok.",
       "status": {
         "queued": "Sırada",
@@ -3059,6 +3074,7 @@
       "retryDocumentHint": "Güncel bilgi tabanı ayarları ve bekleyen yükleme değişiklikleriyle yeniden dener. Sağlayıcı maliyetleri oluşabilir."
     },
     "orgs": {
+      "memberDetails": "{name} kişisinin ayrıntıları",
       "searchOrganizations": "Organizasyonlarda ara…",
       "searchPermissions": "İzinlerde ara…",
       "noPermissionsMatch": "Aramanızla eşleşen izin yok",
@@ -3083,10 +3099,7 @@
       "member": "Üye",
       "memberCount": "{count, plural, =1 {1 üye} other {# üye}}",
       "members": "Üyeler",
-      "members2": "Üyeler",
-      "members3": "Üyeler",
       "membersCard": "Üyeler",
-      "membersDescription": "Bu kuruluşa {count, plural, =1 {1 kişinin} other {# kişinin}} erişimi var. Sahipler ve yöneticiler ekip arkadaşlarını davet edip rolleri düzenleyebilir.",
       "nameAvatarShownAcross": "Bu kuruluştaki herkese uygulama genelinde gösterilen ad ve avatar.",
       "newOrganization": "Yeni kuruluş",
       "noMembersYet": "Henüz üye yok",
@@ -3107,6 +3120,8 @@
       "roleFor": "{email} için rol",
       "roles": "Roller",
       "rolesUnavailable": "Rol listesi yüklenemedi; burada roller değiştirilemiyor. Sayfayı yenileyip yeniden deneyin.",
+      "roleAccessHelp": "Erişim nasıl çalışır?",
+      "team": "ekip",
       "scopeDescription": "Kaynak izinleri bir kapsama sahiptir: <strong>own</strong> oluşturduğunuz kaynakları, <strong>shared</strong> sizinle paylaşılanları da, <strong>all</strong> ise tüm kuruluşu kapsar. Tek bir kaynağı paylaşmak, role göre erişimi genişletebilir; hiçbir zaman daraltamaz.",
       "scoped": "(kapsamlı)",
       "serverDidNotReturn": "Sunucu rol kataloğunu döndürmedi. Sayfayı yenilemeyi deneyin.",
@@ -3117,17 +3132,13 @@
       "switchBetweenWorkspacesManage": "Kuruluşlar arasında geçiş yapın, üyeleri yönetin ve ekibinizle birlikte çalışmak için yenilerini oluşturun.",
       "uploadFailed": "Yükleme başarısız",
       "usedOfMax": "{max} üzerinden {used} kullanıldı",
-      "usersRoles": "Kullanıcılar ve Roller",
       "waitingOnResponse": "{count, plural, =1 {1 yanıt bekleniyor} other {# yanıt bekleniyor}}",
-      "whatEachRoleMay": "Her rolün yapabilecekleri. İzinler kodda tanımlanır ve rollere eklenir; bir rol, platformun tanımlamadığı bir izni hiçbir zaman içeremez.",
       "workspaceAvatarUpdated": "Kuruluş avatarı güncellendi",
       "workspaceName": "Kuruluş adı",
       "workspaceProfile": "Kuruluş profili",
       "workspaces": "Kuruluşlar",
       "you": "(siz)",
       "yourRoleHere": "Buradaki rolünüz: <badge>{role}</badge>",
-      "tabSecurity": "Güvenlik",
-      "tabGovernance": "Budget ve onaylar",
       "tabAssistant": "Yapay zekâ ve hizmetler",
       "editWorkspace": "Çalışma alanını düzenle",
       "workspaceAppearanceHint": "Bu çalışma alanının adı, avatarı ve rengi.",
@@ -3139,9 +3150,7 @@
       "lastActionHint": "Bu çalışma alanındaki denetim kayıtları. Ziyaretler ve başka kullanıcı adına yapılan işlemler dahil değildir.",
       "noRecordedAction": "Kayıtlı işlem yok",
       "assistantServices": "Asistan ve konuşmalar",
-      "assistantServicesHint": "Kullanıcı yardımı, güncellemeler ve sesli konuşmaları ayarlayın.",
       "backgroundServices": "Arka plan hizmetleri",
-      "backgroundServicesHint": "Platformun dahili işleri için modeller ve bütçeler.",
       "deploymentAdminHint": "Atanan rol ne olursa olsun bu kuruluştaki tüm izinlere sahiptir."
     },
     "admin": {
@@ -3177,7 +3186,7 @@
       "everyStatusHereComes": "Bu dağıtımdan canlı kontroller. Otomatik yenileme açıkken sonuçlar her 30 saniyede yenilenir.",
       "failedFetchHealth": "Sistem durumu alınamadı",
       "failingServices": "Hata verenler: {names}",
-      "inspect": "İncele",
+      "inspect": "{name} için ayrıntıları aç",
       "joined": "Katıldı",
       "json": "JSON",
       "latencyMs": "{ms} ms",
@@ -3219,9 +3228,8 @@
       "totalCount": "Toplam {count, number}",
       "tryAgain": "Yeniden dene",
       "user": "Kullanıcı",
-      "usersConversationsOrgsSystem": "Kullanıcılar, konuşmalar, kuruluşlar ve sistem durumu.",
       "view": "Görüntüle",
-      "workspaceAdministration": "Yönetim",
+      "workspaceAdministration": "Dağıtım yönetimi",
       "usersCard": "Kullanıcılar",
       "organizationsCouldNotBeRead": "Kuruluşlar okunamadı.",
       "settingsSaved": "Dağıtım ayarları kaydedildi.",
@@ -3263,8 +3271,6 @@
       "domainsPlaceholder": "acme.com",
       "domainsAdd": "Ekle",
       "domainsRemove": "{domain} alan adını kaldır",
-      "noticesTitle": "Duyurular ve bakım",
-      "noticesHint": "Bu dağıtımı kullananlara gösterilenler ve dağıtımın erişime açık olup olmadığı.",
       "noticeAnnouncement": "Duyuru",
       "noticeAnnouncementHint": "Oturum açmış kullanıcılara kapatana kadar her sayfanın üstünde gösterilir. Kaldırmak için boş bırakın.",
       "noticeLevel": "Duyuru biçimi",
@@ -3805,7 +3811,6 @@
       }
     },
     "settings": {
-      "absencesWorthStatingBecause": "Nelerin yapılmadığını belirtmek gerekir; çünkü ayarlar sayfası aksi izlenimi verebilir.",
       "accountDeleted": "Hesap silindi",
       "admin": "Dağıtım yöneticisi · ",
       "agentActivity": "Agent etkinliği",
@@ -3823,7 +3828,7 @@
       "chatAccountNoAgentsHere": "Görebildiğiniz hiçbir agent bu bot üzerinden yanıt vermiyor.",
       "chatAccountNotUsedYet": "Henüz hiçbir yerde kullanılmadı. Kuruluşunuzun botlarından birine mesaj gönderin.",
       "chatAccounts": "Sohbet hesapları",
-      "chatAccountsDescription": "Size bağlı Slack, Microsoft Teams, Telegram, Mattermost, Discord Matrix ve WhatsApp hesapları. Bu hesaplardan birine ulaşan agent, sizin yetkilerinizle ve budgetınızla yanıt verir.",
+      "chatAccountsDescription": "Size bağlı Slack, Microsoft Teams, Telegram, Mattermost, Discord, Matrix ve WhatsApp hesapları. Bu hesaplardan birine ulaşan agent, sizin yetkilerinizle ve budgetınızla yanıt verir.",
       "confirmNewPassword": "Yeni parolayı onayla",
       "currentPassword": "Mevcut parola",
       "deleteAccount": "Hesabı sil",
@@ -3845,7 +3850,6 @@
       "howShouldWeCall": "Size nasıl hitap edelim?",
       "inAppChannel": "Uygulama içi",
       "irreversible": "Bu işlem geri alınamaz",
-      "manageYourAccountIntegrations": "Hesabınızı, entegrasyonları, bildirimleri ve slash commandları yönetin.",
       "memberSince": "Üyelik başlangıcı: {date}",
       "newPassword": "Yeni parola",
       "newPasswordMustBe": "Yeni parola en az 8 karakter olmalı",
@@ -3906,14 +3910,13 @@
       "sentWelcome": "Hoş geldiniz",
       "sentWelcomeReason": "Tercihin kaydedilebileceği bir yer oluşmadan, hesap oluşturulurken gönderilir; giriş bağlantısı hesabınıza erişmenizi sağlar.",
       "sentWelcomeTrigger": "Hesap oluşturulurken bir kez ve istediğiniz her giriş bağlantısı için yeniden.",
-      "settings": "Ayarlar",
+      "settings": "Kişisel ayarlar",
       "signOutEverywhere": "Her yerde oturumu kapat",
       "signOutEverywhere2": "Her yerde oturumu kapat",
       "signOutFromAll": "Tüm cihazlarda oturum kapatılsın mı?",
       "signedOutFromAll": "Tüm cihazlarda oturum kapatıldı",
       "slashCommands": "Slash commandlar",
       "squareImagesLookBest": "Fotoğrafınız daire biçiminde kırpılır.",
-      "transactionalEmailsWhatTriggers": "İşlemsel e-postalar, her birini neyin tetiklediği ve hiçbirinin neden isteğe bağlı olmadığı.",
       "updatePassword": "Parolayı güncelle",
       "uploadAvatar3": "Avatar yükle",
       "uploadAvatar4": "Avatar yükle",
@@ -5165,15 +5168,10 @@
       "unsaved": "Kaydedilmemiş değişiklikleriniz var.",
       "discard": "Değişiklikleri iptal et",
       "identity": "Kimlik",
-      "identityHint": "Konsolda gösterilen ad, görünüm ve yasal bağlantılar.",
       "access": "Erişim ve hesaplar",
-      "accessHint": "Katılımı, başlangıç kuruluşunu ve kullanım sınırlarını yönetin.",
       "notices": "Duyurular ve bakım modu",
-      "noticesHint": "Bir duyuru paylaşın veya bakım ekranını yapılandırın.",
       "services": "Hizmetler ve maliyetler",
-      "servicesHint": "Ses kaydı tercihleri ve mobil uygulama anlık bildirimleri.",
-      "operations": "Güncellemeler ve tanılama",
-      "operationsHint": "Uygulama güncellemeleri ve dağıtım tanılaması."
+      "operations": "Güncellemeler ve tanılama"
     }
   },
   "mcp": {
@@ -5407,7 +5405,11 @@
       "openSandboxTest": "Sunucuyu ve imajı test et",
       "openSandboxTesting": "Sunucu ve imaj test ediliyor…",
       "openSandboxTestSuccess": "Sunucu, anahtar ve imaj çalışma alanı testini geçti.",
-      "secretNameE2b": "E2B API key"
+      "secretNameE2b": "E2B API key",
+      "kindBoxd": "boxd - hesabınızdaki izole makineler",
+      "boxdKeyHint": "boxd organizasyonunuza ait bir API key. Makineler bu organizasyonda çalışır ve ücretlendirilir.",
+      "boxdSnapshotWhat": "Bir boxd snapshot adı; boş bırakırsanız boxd'nin varsayılan image'ından başlar.",
+      "secretNameBoxd": "boxd API key"
     },
     "daytonaSnapshotImageWhat": "Bir Daytona snapshot'ı veya image'ı. İzin verdiği şey karşı taraftaki hesap ayarlarına bağlıdır; bu nedenle sunulacak bir liste yoktur.",
     "default": "Varsayılan",
@@ -5541,7 +5543,8 @@
       "serviceSOwn": "service'in kendi",
       "whatAllows": "Neler yapabilir",
       "whatNamedAllows": "{name} neler yapabilir",
-      "e2bCloud": "E2B cloud"
+      "e2bCloud": "E2B cloud",
+      "boxdCloud": "boxd cloud"
     },
     "turningOffRefusesNew": "Kapatmak burada yeni sandbox'ları engeller; Agent'ların orada yaptıklarının kaydını silmez.",
     "whatAgentAuthorsWill": "Agent yazarlarının host seçerken göreceği açıklama.",
@@ -5943,7 +5946,7 @@
       },
       "runtime": {
         "title": "Runtime",
-        "description": "En fazla 64 karakterlik isteğe bağlı sağlayıcı çalışma ortamı: sandboxd takma adı, E2B şablonu, Daytona anlık görüntüsü veya OpenSandbox imajı. Boşsa bağlantının varsayılanı kullanılır; daha uzun OpenSandbox imaj referanslarını bağlantıda yapılandırın."
+        "description": "En fazla 64 karakterlik isteğe bağlı sağlayıcı çalışma ortamı: sandboxd takma adı, E2B şablonu, Daytona anlık görüntüsü, OpenSandbox imajı veya boxd anlık görüntüsü. Boşsa bağlantının varsayılanı kullanılır; daha uzun OpenSandbox imaj referanslarını bağlantıda yapılandırın."
       },
       "include_execute": {
         "title": "Shell komutlarına izin ver",
@@ -7704,9 +7707,17 @@
     "severalAtOnce": "Aynı anda birkaç tane",
     "shareCapabilityWithDelegates": "{name} öğesini delegate'lerle paylaş",
     "shareWithDelegates": "Delegate'lerin devraldığı capability'ler",
+    "sharedCapabilityNotBound": "Bu aracıda etkin değil. Yayımlamak için paylaşmayı durdurun.",
+    "delegationCannotBeShared": "Delegasyon kendisini paylaşamaz. Yayımlamak için bu paylaşımı durdurun.",
+    "malformedDelegateSharing": "Kaydedilen paylaşım seçimleri bir capability kimliği listesi değil. Bu taslağı düzeltmek için gösterilen seçimleri uygulayın.",
+    "repairDelegateSharing": "Gösterilen paylaşım seçimlerini uygula",
     "shareWithDelegatesDetail": "Delegate kendi spec'iyle çalışır. Yalnızca bu Agent'ın bağlı olduğu öğeler paylaşılabilir; delegation, kimsenin vermediği bir capability'ye giden gizli bir yol değildir.",
     "sharedWithCount": "{count} kişiyle paylaşıldı",
     "shellCommands": "Shell komutları",
+    "skipAttachmentText": "Belgelerden çıkarılan metin dosyalarını atla",
+    "skipAttachmentTextHint": "Ajan özgün belgeleri kendi araçlarıyla okuyabiliyorsa etkinleştirin. Özgün ek ve kısa önizleme kullanılabilir kalır.",
+    "filesAttachmentTextHint": "Dosyalar modunda metin kopyaları, ajanın belge içeriğini okumasını sağlar.",
+    "filesSkipAttachmentTextHint": "Bu ajan metin kopyalarını atlıyor. Ayarı burada değiştirmek için Container veya Bilgisayar seçin.",
     "showNamed": "{name} öğesini göster",
     "signedUsersOnly": "Yalnızca oturum açmış kullanıcılar",
     "signingSecret": "İmzalama gizli bilgisi",
@@ -10089,7 +10100,15 @@
       },
       "workflow-python-actions": {
         "title": "Python’dan araç çağırın",
-        "body": "Kullanılabilir MCP araçlarını ve iş akışı eylemlerini ad alanlarıyla doğrudan çağırmak için Eylemlerle Python seçin. Her çağrının kendi onayları ve yürütme kaydı vardır."
+        "body": "Araçları ad alanları üzerinden çağırmak için Eylemlerle Python adımını açın. Yeniden kullanılabilir çağrılar için İşlev bağla, daha büyük bir betik düzenleyicisi için Tam görünüm seçeneğini kullanın."
+      },
+      "workflow-python-bind-function": {
+        "title": "İşlev bağla",
+        "body": "Bir eylem seçin, ona bir Python adı verin ve sabit ayarlarını yapılandırın."
+      },
+      "workflow-python-full-view": {
+        "title": "Tam görünüm",
+        "body": "Aynı betiği satır numaralarıyla daha geniş bir görünümde açın."
       },
       "chat-coding-settings": {
         "body": "Yüklü kodlama agent’ından bir model ve akıl yürütme düzeyi seçin. Seçimler bu konuşmaya özeldir; boş bırakırsanız kodlama agent’ının kendi ayarları kullanılır.",
@@ -11784,6 +11803,9 @@
     }
   },
   "admin": {
+    "accountActions": "Hesap işlemleri",
+    "impersonateHint": "Sorunu incelemek için bu kullanıcı olarak bir oturum başlatın.",
+    "reactivateHint": "Bu kullanıcının tekrar oturum açmasına izin verin.",
     "actions": "Eylemler",
     "active": "Etkin",
     "all": "Tümü",
@@ -11800,7 +11822,7 @@
     "delete": "Sil",
     "deleteUser": "Kullanıcıyı sil",
     "deleteUserNamed": "{email} silinsin mi?",
-    "demote": "Yetkisini düşür",
+    "demote": "Dağıtım yöneticiliğini kaldır",
     "dislikes": "Beğenmedi",
     "displayName": "Görünen ad",
     "email": "E-posta",
@@ -11808,7 +11830,7 @@
     "failedImpersonateUser": "Kullanıcı adına işlem yapılamadı",
     "failedLoadUsers": "Kullanıcılar yüklenemedi",
     "failedUpdateUser": "Kullanıcı güncellenemedi",
-    "impersonate": "Kullanıcı adına işlem yap",
+    "impersonate": "Kullanıcı olarak aç",
     "nowActingAs": "Şu anda {email} adına işlem yapıyorsunuz",
     "joined": "Katıldı",
     "likes": "Beğendi",
@@ -11820,7 +11842,7 @@
     "noConversationsFound": "Konuşma yok.",
     "owner": "Sahip",
     "permanentlyRemovesUserTheir": "Kullanıcıyı, konuşmalarını ve kredi bakiyesini kalıcı olarak siler. Bu işlem geri alınamaz.",
-    "promoteAdmin": "Yönetici yap",
+    "promoteAdmin": "Dağıtım yöneticiliği ver",
     "reactivate": "Yeniden etkinleştir",
     "recentConversations": "Son konuşmalar",
     "search": "Ara…",
@@ -12999,7 +13021,6 @@
   },
   "groups": {
     "title": "Gruplar",
-    "description": "Kuruluştaki üyelerin adlandırılmış kümeleri; her biriyle paylaşım yapabilirsiniz.",
     "organizations": "Kuruluşlar",
     "members": "Üyeler",
     "intro": "Grup, tek adımda agent’ları, skill’leri, koleksiyonları ve vault secret’larını paylaşabileceğiniz bir üye kümesidir. Gruptaki herkes paylaşımın verdiği erişimi alır; rollerinde değişiklik olmaz. Dizin eşlemeleri de oturum açan kişileri gruba ekleyebilir.",
@@ -13486,8 +13507,6 @@
       "aboutTheApp": "Desktop app hakkında",
       "unreadable": "Desktop app ayarlarını bildirmedi. Yeniden başlatın veya bu console'dan eskiyse güncelleyin.",
       "blobby": {
-        "heading": "Blobby",
-        "headingHint": "Masaüstünüzde duran ve Agent'larınızı gözeten yaratık.",
         "title": "Masaüstünüzde",
         "description": "İstediğiniz yere sürükleyin. El sallaması için tıklayın, console'u açmak için çift tıklayın, menüsü için sağ tıklayın.",
         "shown": "Blobby'yi göster",
@@ -13519,8 +13538,6 @@
         "sizeHint": "Masaüstünde parmaklarınızla büyütüp küçültebilir veya ⌘ basılıyken üzerinde kaydırabilirsiniz."
       },
       "window": {
-        "heading": "Desktop app",
-        "headingHint": "AgenticOS'un bu bilgisayarda uygulama olarak nasıl davranacağı.",
         "title": "Pencere",
         "description": "Console'un stilini ve temasını Profil, Görünüm bölümünden ayarlayın.",
         "launch_at_login": {
@@ -13537,7 +13554,6 @@
         }
       },
       "shortcuts": {
-        "heading": "Kısayollar",
         "headingHint": "Genel kısayollar: öndeki uygulama hangisi olursa olsun çalışır.",
         "title": "Genel kısayollar",
         "description": "Bir alana tıklayın, ardından değiştirici tuşları basılı tutup bir tuşa basın. Esc iptal eder; kombinasyonda en az bir değiştirici tuş bulunmalıdır.",
@@ -14358,9 +14374,9 @@
     }
   },
   "directory": {
-    "navLabel": "Dizin",
-    "title": "Dizin eşlemeleri",
-    "description": "Bu kuruluşta dizin gruplarının üyelerin rollerini nasıl belirlediği.",
+    "searchMappings": "Eşlemelerde ara…",
+    "noMatchingMappings": "Aramanızla eşleşen eşleme yok",
+    "howSyncWorks": "Dizin eşitlemesi nasıl çalışır?",
     "organizations": "Kuruluşlar",
     "members": "Üyeler",
     "badge": "Dizin",
@@ -14433,8 +14449,7 @@
   },
   "mobile": {
     "settings": {
-      "heading": "Mobil app",
-      "headingHint": "Telefonunuzdaki AgenticOS: onaylar ve Agent'larınızın soruları, nerede olursanız olun."
+      "heading": "Mobil app"
     },
     "addPhone": {
       "title": "Telefon ekle",
@@ -15394,7 +15409,6 @@
       "manualHint": "Hatırlatıcılar kapalıyken bile istediğiniz zaman kuruluma dönebilirsiniz.",
       "manualAction": "Kurulumu aç",
       "snoozeDays": "{days, plural, one {Yarın hatırlat} other {# gün sonra hatırlat}}",
-      "deploymentHint": "Bu kurulumu bir kez yapılandırın.",
       "organizationHint": "Ekibiniz için ortak varsayılanları belirleyin."
     },
     "administration": {

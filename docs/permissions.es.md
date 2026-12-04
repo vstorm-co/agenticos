@@ -1,5 +1,5 @@
 ---
-source_sha: "577bc8da8236"
+source_sha: "74e013a04917"
 ---
 
 # Permisos { #permissions }
@@ -284,7 +284,7 @@ nueva.
 
 **La consola calcula esa misma relación en vez de que se la digan.**
 
-Cada selector de rol — los dos diálogos de invitación y la tabla de miembros —
+Cada selector de rol — los dos diálogos de invitación y los detalles del miembro —
 ofrece lo que responde `assignableRoles` en
 `frontend/src/lib/assignable-roles.ts`, sobre el catálogo de roles que
 `GET /roles/catalog` ya devuelve con los permisos de cada rol.
@@ -294,9 +294,7 @@ selector que llevaba una _lista_ ofrecía todos los roles menos `owner` a
 quienquiera que preguntara, así que a un Admin se le ofrecía Admin y se le
 rechazaba después de teclear la dirección de correo (#1028).
 
-Un rol que quien llama no puede asignar es además un rol para el que la tabla de
-miembros no dibuja selector, porque el disparador muestra el texto del elemento
-elegido y un valor ausente de la lista se pinta en blanco.
+Los detalles del miembro permiten editar su rol cuando el servidor autoriza el cambio y el catálogo incluye un rol que el solicitante puede asignar. Cambiar un rol asignado por el directorio o Discord requiere confirmar que la pertenencia pasará a gestionarse manualmente.
 
 Los roles personalizados son Fase 2 y solo podrán recombinar los permisos de
 arriba; los clientes no pueden inventar otros nuevos.

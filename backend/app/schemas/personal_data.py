@@ -397,6 +397,11 @@ class PersonalDataPurge(BaseModel):
         description="Improve search variants written over a dataset holding those revisions, "
         "cleared of their text.",
     )
+    search_winners: int = Field(
+        default=0,
+        description="Edits and checked text an Improve search brought over from such a dataset, "
+        "cleared of their text.",
+    )
     attempt_notes: int = Field(
         default=0,
         description="Notes on the attempts of Improve sessions they started or last continued.",

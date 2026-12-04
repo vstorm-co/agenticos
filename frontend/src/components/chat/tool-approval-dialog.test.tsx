@@ -559,3 +559,50 @@ it("explains the application administration requirement for deployment changes",
     ),
   ).toBeInTheDocument();
 });
+
+/**
+ * Who is asking. A delegate's gated call reaches the parent's approval card, and
+ * without the name its `web_fetch` reads the same as the parent's own.
+ */
+describe("the delegate named on the card", () => {
+  it("names an inline specialist and says it has no agent to open", () => {
+    mount([action("a-1", { subagent_name: "fetcher", subagent_agent_id: null })]);
+
+    expect(screen.getByText("Asked by fetcher")).toBeVisible();
+    expect(screen.getByText("Inline specialist")).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Asked by fetcher" })).toBeNull();
+  });
+
+  it("links a published delegate to its agent for a caller who may view agents", () => {
+    held.permissions = [Perm.approvalsDecide, Perm.agentsView];
+    mount([action("a-1", { subagent_name: "researcher", subagent_agent_id: "agent-99" })]);
+
+    expect(screen.getByRole("link", { name: "Asked by researcher" })).toHaveAttribute(
+      "href",
+      "/agents/agent-99",
+    );
+    expect(screen.queryByText("Inline specialist")).toBeNull();
+  });
+
+  it("shows a published delegate as plain text without agents:view", () => {
+    mount([action("a-1", { subagent_name: "researcher", subagent_agent_id: "agent-99" })]);
+
+    expect(screen.getByText("Asked by researcher")).toBeVisible();
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  it("puts no line on the run's own call", () => {
+    mount([action("a-1")]);
+
+    expect(screen.queryByText(/Asked by/)).toBeNull();
+  });
+
+  it("puts the line only on the delegate's card in a batch", () => {
+    mount([action("a-1"), action("a-2", { subagent_name: "fetcher" })]);
+
+    expect(screen.getAllByText(/Asked by/)).toHaveLength(1);
+    expect(screen.getByText("Asked by fetcher").closest("li")).toBe(
+      screen.getAllByRole("listitem").find((li) => li.textContent?.includes("Asked by")),
+    );
+  });
+});

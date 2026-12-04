@@ -12,6 +12,7 @@ import { ConnectedApps } from "./connected-apps";
 /** Both access methods remain addressable through their existing URLs. */
 export function DeveloperAccess({ initial = "api" }: { initial?: "api" | "mcp" }) {
   const t = useTranslations("nav");
+  const keys = useTranslations("apiKeys");
   const [section, setSection] = useUrlState("access");
   const selected = section === "api" || section === "mcp" ? section : initial;
   return (
@@ -23,7 +24,7 @@ export function DeveloperAccess({ initial = "api" }: { initial?: "api" | "mcp" }
       <TabsList aria-label={t("developerAccess")} className="w-fit">
         <TabsTrigger value="api">
           <KeyRound className="size-4" aria-hidden />
-          {t("api")}
+          {keys("title")}
         </TabsTrigger>
         <TabsTrigger value="mcp">
           <Plug className="size-4" aria-hidden />

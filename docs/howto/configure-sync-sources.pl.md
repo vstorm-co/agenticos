@@ -1,5 +1,5 @@
 ---
-source_sha: "768d7f251456"
+source_sha: "40fb8c7af625"
 ---
 
 # Konfiguracja źródeł synchronizacji { #configure-sync-sources }
@@ -264,6 +264,8 @@ samoczynnie:
 | `30` | Co 30 minut |
 | `120` | Co 2 godziny |
 | `1440` | Raz dziennie |
+
+API zapisuje `0` jako `null` i odrzuca wartość ujemną.
 
 !!! warning "Harmonogram wymaga workera"
 

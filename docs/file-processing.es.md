@@ -1,5 +1,5 @@
 ---
-source_sha: "ac792d3dee80"
+source_sha: "ea7b8063b9d6"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -231,13 +231,24 @@ parse q3.xlsx -o q3.md` es un solo comando, con OCR para un escaneo y LibreOffic
 para los formatos heredados (`sandbox.md`), así que el archivo hermano es una
 segunda copia del contenido en disco para ahorrar una llamada de herramienta.
 
-Se sigue escribiendo en todos los demás casos, y el predicado no es el tipo de
-backend: un workspace `state` son archivos sin ningún shell, una sandbox de
+De forma predeterminada, se escribe en los demás casos. La omisión automática
+depende del runtime: un workspace `state` son archivos sin ningún shell, una sandbox de
 Daytona y el runtime propio de un deployment llevan lo que lleve su imagen, y
 ninguno tiene `lit`. La condición es si este deployment le *describió* el runtime
 al modelo — la misma información que el run añade a sus instrucciones. Si se le
 dijo que tiene `lit`, no hay hermano; en cualquier otro caso, el texto va al lado
 del archivo.
+
+En el constructor del agente, abre **Toolbox → Sandbox → Settings**. En el modo
+**Container** o **Computer**, activa **Skip extracted text files for documents**
+debajo de **Shell commands** si el agente puede leer los originales con sus
+propias herramientas. En YAML, configura `skip_document_text_companions: true`.
+Después, publica el agente.
+
+Se omiten los nuevos archivos de texto al preparar o restaurar PDF, documentos de Word, hojas de
+cálculo y presentaciones, también en chats de proyecto que usan `PROJECT_DIR`.
+Los archivos existentes se conservan. Los adjuntos de correo conservan el texto
+extraído.
 
 El parseo sigue ocurriendo en el servidor de todos modos, porque el *texto* es lo
 que recibe un agent sin workspace y de donde salen las 20 líneas del mensaje.
@@ -764,7 +775,7 @@ Los tres se deciden **por colección**, no por deployment, en
 | | |
 |---|---|
 | **Modelo y anchura** | Se registran en la base de conocimiento al crearla (`embedding_model`, `embedding_dim`) y no cambian nunca después — `PgVectorStore` escribe `embedding vector(N)` una sola vez, así que un segundo modelo o no se puede escribir o se compara en silencio con vectores de otro espacio. Una colección nueva elige uno de los modelos que sirve su provider; no hay valor por defecto del deployment. |
-| **Provider** | Qué endpoint compatible con OpenAI sirve ese modelo (`embedding_provider`). **Es modificable**, a diferencia del modelo: el mismo modelo con la misma anchura produce vectores del mismo espacio se sirva desde donde se sirva, así que `PATCH /kb/{id}` mueve una colección entre providers y deja válido todo lo ya indexado. |
+| **Provider** | Qué proveedor sirve ese modelo (`embedding_provider`). **Es modificable**, a diferencia del modelo: el mismo modelo con la misma anchura produce vectores del mismo espacio se sirva desde donde se sirva, así que `PATCH /kb/{id}` mueve una colección entre providers y deja válido todo lo ya indexado. |
 | **Credencial** | La clave del vault elegida en la colección (`embedding_secret_id`), que es lo que se le factura a la organización y que tiene que ser una clave **de ese provider**. No hay clave de embeddings a nivel de deployment: una colección nueva personal o de organización tiene que nombrar una, y una colección sin clave utilizable rechaza indexar y buscar hasta que tenga una. El provider `ollama` es **sin clave** — un Ollama en la red del propio deployment — así que una colección en él no nombra ninguna clave y se rechaza si lo intenta; nombra en su lugar una **conexión de servicio** (`embedding_endpoint_id`), una fila bajo Knowledge → Integrations que lleva la dirección, la propia de la organización o una de todo el deployment que haya registrado el administrador de la aplicación. El provider propio `openai_compatible` se alcanza igual, y su clave vive en la conexión ([más abajo](#a-custom-openai-compatible-endpoint-and-the-test)). Una colección **app-scoped** no pertenece a ninguna organización y por tanto no tiene vault del que nombrar una clave; solo puede generar embeddings a través de un provider sin clave en una conexión de todo el deployment, y elegir uno con clave se rechaza donde se eligió el provider. |
 
 #### Un endpoint propio compatible con OpenAI y el Test { #a-custom-openai-compatible-endpoint-and-the-test }
@@ -918,6 +929,10 @@ a la dirección de otro. El catálogo es además con lo que responde
 que un provider puede servir de verdad — antes ofrecía todos los modelos de los
 que este build conocía la *anchura*, tres de ellos pesos de sentence-transformers
 que aquí nada puede llamar.
+
+Para embeddings alojados, selecciona una credencial de OpenRouter, OpenAI, Mistral o Amazon Bedrock en el Vault de la organización. Los modelos de embeddings de Gemini están disponibles a través de OpenRouter. Bedrock usa la clave de acceso de AWS, el token de sesión opcional y la región guardados en la credencial. El modelo o perfil de inferencia seleccionado debe estar disponible en esa región y la credencial necesita el permiso `bedrock:InvokeModel`.
+
+Las bases de conocimiento envían texto extraído a Titan, Cohere Embed, Nova Multimodal y TwelveLabs Marengo. Selecciona de forma explícita un perfil geográfico para la inferencia entre regiones. Por ejemplo, `eu.cohere.embed-v4:0` enruta las peticiones desde una región compatible dentro de la UE. Marengo 2.7 requiere un perfil geográfico para peticiones síncronas. Ajusta el tamaño de los fragmentos a los límites del modelo. Cohere Embed v3 admite hasta 512 tokens y Marengo 2.7 y 3.0 admiten 77 y 500 tokens, respectivamente.
 
 Una colección en OpenRouter puede indicar su propio **endpoint**
 (`embedding_base_url`), como el regional `https://eu.openrouter.ai/api/v1`. Un

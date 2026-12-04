@@ -1362,11 +1362,15 @@ record = workflow__table_record_get(
 record["found"]
 ```
 
-Saved function bindings still work. You can edit their fixed settings or remove them in the editor. Pass the action's input fields and bindable data fields, such as a filename or URL, as keyword arguments. The function returns the same output object as its canvas step.
+Choose **Bind function** to select an action and give it a Python name. After adding the binding, use the same pickers as on the canvas to set fixed options, such as a table or the people and groups who can approve an MCP call. You can edit or remove bindings in the editor.
+
+Call a bound function with keyword arguments for the action's inputs and bindable data fields, such as a filename or URL. The function returns the same output object as its canvas step.
 
 If you saved **Compare texts** as `compare`, `compare(a=args["expected"], b=args["actual"])["score"]` passes just the similarity score to the next step as `result`.
 
 If you saved an MCP tool binding as `lookup`, call `lookup(arguments={"hostname": "leaf-01"})` and read its `structured` or `text` field. An action failure follows the Python step's workflow error policy, not a Python `except` clause. Use a normal result, such as an approval decision, for branches you expect.
+
+Choose **Full view** to edit the script in a larger editor with line numbers. You can insert function calls there too.
 
 Calls run in order, up to 100 per script. The interpreter saves its place before each call (up to 512 KiB of interpreter state). An approval belongs to that call, not the entire script. A write whose outcome is unknown follows the action's own recovery rules. Retrying a failed run reuses completed calls with matching arguments; it does not silently repeat an unconfirmed write. Triggers, graph routing and both Finish steps stay on the canvas.
 

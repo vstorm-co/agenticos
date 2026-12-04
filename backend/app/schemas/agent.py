@@ -1080,6 +1080,14 @@ class AgentRunRequest(BaseSchema):
 class ParkedCall(BaseSchema):
     can_remember: bool = False
     subagent_name: str | None = None
+    subagent_agent_id: UUID | None = Field(
+        default=None,
+        description=(
+            "That delegate's own agent, for a link to it. Null for an inline "
+            "specialist, which is defined inside its parent's spec and has no agent "
+            "of its own"
+        ),
+    )
     """A tool call a run is waiting on a decision for."""
 
     id: UUID = Field(description="The approval to decide, which is what a client posts to.")

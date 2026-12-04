@@ -259,7 +259,7 @@ but a fresh link means a fresh invitation.
 
 **The console computes the same relation rather than being told it.**
 
-Every role picker — the two invite dialogs and the members table — offers what
+Every role picker — the two invite dialogs and the member details panel — offers what
 `assignableRoles` in `frontend/src/lib/assignable-roles.ts` answers, over the role
 catalog `GET /roles/catalog` already returns with each role's permissions.
 
@@ -267,9 +267,7 @@ It is arithmetic on the client for the same reason it is on the server: a picker
 holding a *list* offered every role bar `owner` whoever was asking, so an Admin was
 offered Admin and refused after typing the email address (#1028).
 
-A role the caller cannot assign is also a role the members table will not draw a
-picker for, because the trigger shows the chosen item's text and a value absent
-from the list renders blank.
+The member details panel offers role editing only when the server allows the caller to change that member and the catalog contains a role the caller can assign. Changing a role assigned by Directory or Discord requires confirming that the membership will become manually managed.
 
 Custom roles are Phase 2 and may only ever recombine the permissions above;
 clients cannot invent new ones.

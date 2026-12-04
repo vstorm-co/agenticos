@@ -38,7 +38,7 @@ from sqlalchemy import (
 from sqlalchemy import case as sa_case
 from sqlalchemy import delete as sa_delete
 from sqlalchemy import update as sql_update
-from sqlalchemy.dialects.postgresql import JSONPATH
+from sqlalchemy.dialects.postgresql import JSONB, JSONPATH
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute
@@ -49,7 +49,12 @@ from app.db.models.agent_run import AgentRun, ToolApproval
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.agent_workspace import AgentWorkspace
 from app.db.models.api_key import ApiKey
-from app.db.models.authoring import AuthoringRequest, SpecProposalHunk
+from app.db.models.authoring import (
+    AuthoringRequest,
+    BatchStatus,
+    SpecProposalBatch,
+    SpecProposalHunk,
+)
 from app.db.models.background_job import BackgroundJob
 from app.db.models.browser_sign_in import BrowserSignIn
 from app.db.models.case_generation import CaseProposal
@@ -64,11 +69,13 @@ from app.db.models.context_proposal import ContextProposal
 from app.db.models.conversation import Conversation, Message, ToolCall
 from app.db.models.dashboard_layout import DashboardLayout
 from app.db.models.dataset import DatasetCase
-from app.db.models.eval_run import EvalRun, EvalRunCase
+from app.db.models.eval_run import EvalRun, EvalRunArm, EvalRunCase
 from app.db.models.improvement import (
     ImprovementIteration,
     ImprovementRun,
     ImprovementSearchVariant,
+    ImprovementStatus,
+    StopReason,
 )
 from app.db.models.intercepted_tool_call import InterceptedToolCall
 from app.db.models.knowledge_gap import (
@@ -1171,6 +1178,148 @@ async def clear_search_variant_text(db: AsyncSession, revision_ids: list[UUID]) 
     cleared = len(result.scalars().all())
     await db.flush()
     return cleared
+
+
+async def clear_agent_search_winners(db: AsyncSession, revision_ids: list[UUID]) -> int:
+    """Clear what an agent's Improve search adopted over the datasets these revisions are in.
+
+    The winner of a search is copied twice before anybody decides on it: into the
+    edits of every batch the search brought to Changes - one a person replaced with
+    another variant included - and into the candidate specs its check ran, the runs
+    attributing each edit included. Both are written from the dataset's training
+    questions as the variant was, so both lose their text; an edit keeps the passage
+    it replaces and its place, and the check its scores and verdict. A session still
+    open goes stale, since what it would check or apply is gone. What a person
+    already took into the agent's draft or a version is the agent's own and stays.
+
+    Returns:
+        How many edits and check arms were cleared.
+    """
+    if not revision_ids:
+        return 0
+    datasets = select(DatasetCase.dataset_id, DatasetCase.organization_id).where(
+        DatasetCase.id.in_(revision_ids)
+    )
+    sessions = select(ImprovementRun.id).where(
+        tuple_(ImprovementRun.dataset_id, ImprovementRun.organization_id).in_(datasets)
+    )
+    search_sessions = set(
+        (
+            await db.execute(
+                select(ImprovementIteration.run_id).where(
+                    ImprovementIteration.run_id.in_(sessions),
+                    ImprovementIteration.search.is_not(None),
+                )
+            )
+        ).scalars()
+    )
+    if not search_sessions:
+        return 0
+    # Match the session -> batch -> hunk order used when choosing a variant,
+    # and the batch -> hunk order of a person's acceptance or Undo.
+    await db.execute(
+        select(ImprovementRun.id)
+        .where(ImprovementRun.id.in_(search_sessions))
+        .order_by(ImprovementRun.id)
+        .with_for_update()
+    )
+    # A worker may have finished another check while the lock was awaited.
+    # Read its current and historical references only after that worker commits.
+    searched = (
+        await db.execute(
+            select(
+                ImprovementIteration.eval_run_ids,
+                ImprovementIteration.previous_eval_run_ids,
+                ImprovementIteration.attribution_eval_run_ids,
+            ).where(
+                ImprovementIteration.run_id.in_(search_sessions),
+                ImprovementIteration.search.is_not(None),
+            )
+        )
+    ).all()
+    checks = {
+        run_id
+        for row in searched
+        for run_id in (
+            *row.eval_run_ids,
+            *row.previous_eval_run_ids,
+            *(UUID(value) for value in row.attribution_eval_run_ids.values()),
+        )
+    }
+    await db.execute(
+        sql_update(ImprovementRun)
+        .where(
+            ImprovementRun.id.in_(search_sessions),
+            ImprovementRun.status.in_(_OPEN_SESSION),
+        )
+        .values(
+            status=ImprovementStatus.STALE.value,
+            stop_reason=StopReason.STALE.value,
+            error=_ERASED_SEARCH,
+            finished_at=func.now(),
+        )
+    )
+    cleared = 0
+    # A batch with no request holds the winner: the search's own, or the part of it
+    # split off to be checked apart. A proposal's batch carries its request.
+    batches = select(SpecProposalBatch.id).where(
+        SpecProposalBatch.improvement_run_id.in_(search_sessions),
+        SpecProposalBatch.request_id.is_(None),
+    )
+    await db.execute(
+        select(SpecProposalBatch.id)
+        .where(SpecProposalBatch.id.in_(batches))
+        .order_by(SpecProposalBatch.id)
+        .with_for_update()
+    )
+    # Open batches can still accept or undo individual hunks even after their
+    # session ends. Closing them prevents an erased replacement becoming a
+    # deletion, or an erased Undo copy being treated as an accepted deletion.
+    await db.execute(
+        sql_update(SpecProposalBatch)
+        .where(
+            SpecProposalBatch.id.in_(batches),
+            SpecProposalBatch.status == BatchStatus.OPEN.value,
+        )
+        .values(status=BatchStatus.SUPERSEDED.value)
+    )
+    hunks = await db.execute(
+        sql_update(SpecProposalHunk)
+        .where(
+            SpecProposalHunk.batch_id.in_(batches),
+            or_(
+                SpecProposalHunk.new_text != "",
+                SpecProposalHunk.edited_text.is_not(None),
+                SpecProposalHunk.accepted_text.is_not(None),
+                SpecProposalHunk.rationale != "",
+            ),
+        )
+        .values(new_text="", edited_text=None, accepted_text=None, rationale="")
+        .returning(SpecProposalHunk.id)
+    )
+    cleared += len(hunks.scalars().all())
+    if checks:
+        arms = await db.execute(
+            sql_update(EvalRunArm)
+            .where(
+                EvalRunArm.eval_run_id.in_(checks),
+                EvalRunArm.role == "candidate",
+                EvalRunArm.spec.is_not(None),
+                EvalRunArm.spec["instructions"].astext != "",
+            )
+            .values(spec=EvalRunArm.spec.op("||")(cast(literal('{"instructions": ""}'), JSONB)))
+            .returning(EvalRunArm.id)
+        )
+        cleared += len(arms.scalars().all())
+    await db.flush()
+    return cleared
+
+
+_OPEN_SESSION = tuple(status.value for status in ImprovementStatus if status.open)
+_ERASED_SEARCH = (
+    "A person whose words are in the dataset its search answered from was erased, so the "
+    "text the search wrote is gone"
+)
 
 
 async def clear_attempt_notes_of(db: AsyncSession, user_id: UUID) -> int:

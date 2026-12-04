@@ -51,12 +51,16 @@ for (const device of [
       let release: (() => void) | undefined;
       try {
         await confirmItIsYou(page);
-        await page.goto("/settings/api-keys");
+        await page.goto("/settings/mcp");
         await expect(page.getByRole("tab", { name: "MCP clients" })).toHaveAttribute(
           "aria-selected",
           "true",
         );
-        await page.getByRole("tab", { name: "API", exact: true }).click();
+        await page.goto("/settings/api-keys");
+        await expect(page.getByRole("tab", { name: "API keys", exact: true })).toHaveAttribute(
+          "aria-selected",
+          "true",
+        );
         await expect(page.getByRole("button", { name: "Create key", exact: true })).toBeVisible();
         const catalog = await page.request.get("/api/api-keys/scopes");
         expect(catalog.ok(), `scope catalog answered ${catalog.status()}`).toBe(true);

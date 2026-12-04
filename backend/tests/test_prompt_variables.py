@@ -40,6 +40,7 @@ class TestRendering:
             ("de", "German"),
             ("tr", "Turkish"),
             ("uk", "Ukrainian"),
+            ("vi", "Vietnamese"),
             (None, "English"),
             ("unknown {{user_email}}", "English"),
         ],

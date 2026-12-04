@@ -216,7 +216,7 @@ def _prepared(output: object = "the refund window is 30 days") -> PreparedRun:
         # `keep_plan` would otherwise write a plan through a mocked session.
         run=MagicMock(id=uuid.uuid4(), conversation_id=None),
         agent=MagicMock(),
-        spec=MagicMock(),
+        spec=MagicMock(skip_document_text_companions=False),
         built=built,
         approvals=MagicMock(parked={"approval-1": "call-1"}, requested=[]),
     )
@@ -1266,6 +1266,43 @@ class TestAttachmentsAreRoutedHereAndNotBySurfaces:
             await _run(_db(), attachments=[attachment])
 
         assert any(path.startswith("/uploads/") for path in document.files)
+
+    @pytest.mark.parametrize("skip_companions", [False, True])
+    async def test_document_attachments_follow_the_agent_setting(self, skip_companions: bool):
+        from pydantic_ai_backends import StateBackend
+
+        from app.services.attachments import workspace_path
+        from tests.workspaces import document_workspace
+
+        attachment = SimpleNamespace(
+            id=uuid.uuid4(),
+            filename="report.xlsx",
+            mime_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            size=512,
+            storage_path="u/1/report.xlsx",
+            file_type="spreadsheet",
+            parsed_content="month,total",
+        )
+        workspace = document_workspace(StateBackend())
+        prepared = _prepared()
+        prepared.spec = AgentSpec(name="Clerk", skip_document_text_companions=skip_companions)
+        prepared.workspace = SimpleNamespace(workspace=workspace, parses_documents=False)
+
+        with (
+            _runner(prepared),
+            patch(
+                "app.services.attachments.get_file_storage",
+                return_value=SimpleNamespace(load=AsyncMock(return_value=b"original spreadsheet")),
+            ),
+        ):
+            await _run(_db(), attachments=[attachment])
+
+        path = workspace_path(attachment)
+        assert await workspace.read_bytes(path) == b"original spreadsheet"
+        assert await workspace.exists(f"{path}.txt") is (not skip_companions)
+        prompt = prepared.built.agent.iter.call_args.args[0]
+        assert "month,total" in prompt
+        assert (f"{path}.txt" in prompt) is (not skip_companions)
 
     @pytest.mark.security
     async def test_a_file_the_input_edge_refuses_is_not_written(self):

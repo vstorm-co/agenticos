@@ -1,5 +1,5 @@
 ---
-source_sha: "577bc8da8236"
+source_sha: "74e013a04917"
 ---
 
 # Uprawnienia { #permissions }
@@ -274,7 +274,7 @@ oczekujące i można je unieważnić, ale świeży link oznacza świeże zaprosz
 
 **Konsola wylicza tę samą relację, zamiast dostawać ją podaną.**
 
-Każdy wybór roli — dwa dialogi zaproszeń i tabela członków — oferuje to, co
+Każdy wybór roli — dwa dialogi zaproszeń i szczegóły członka — oferuje to, co
 odpowiada `assignableRoles` w `frontend/src/lib/assignable-roles.ts`, na katalogu
 ról, który `GET /roles/catalog` i tak zwraca wraz z uprawnieniami każdej roli.
 
@@ -283,9 +283,7 @@ wybór trzymający _listę_ oferował każdą rolę poza `owner`, kimkolwiek by�
 pytający, więc Adminowi oferowano Admina i odrzucano go po wpisaniu adresu e-mail
 (#1028).
 
-Rola, której wywołujący nie może przyznać, jest też rolą, dla której tabela
-członków nie narysuje wyboru, ponieważ przycisk wyzwalający pokazuje tekst
-wybranej pozycji, a wartość nieobecna na liście renderuje się pusto.
+Szczegóły członka pozwalają zmienić jego rolę, gdy serwer zezwala na tę operację, a w katalogu jest rola, którą można nadać. Zmiana roli nadanej przez katalog lub Discord wymaga potwierdzenia przejścia na ręczne zarządzanie członkostwem.
 
 Role własne to Faza 2 i wolno im jedynie na nowo rekombinować powyższe
 uprawnienia; klienci nie mogą wymyślać nowych.

@@ -663,6 +663,8 @@ def embedder_for(collection_name: str, resolved: ResolvedEmbeddings) -> Embeddin
         base_url=resolved.base_url,
         keyless=resolved.key_source is EmbeddingKeySource.KEYLESS,
         require_usage=resolved.require_usage,
+        provider=resolved.provider,
+        aws_credentials=resolved.aws_credentials,
     )
 
 
@@ -711,7 +713,10 @@ class PgVectorStore(BaseVectorStore):
         # refuses on first use - the resolver answering None rather than nobody
         # asking.
         self._resolver = resolver
-        self._services: dict[tuple[str, str, str, str, bool], EmbeddingService] = {}
+        self._services: dict[
+            tuple[str, str, str, str, str, EmbeddingKeySource, bool],
+            EmbeddingService,
+        ] = {}
         self.async_session = async_sessionmaker(engine, expire_on_commit=False)
 
     def _table(self, name: str) -> str:
@@ -759,13 +764,19 @@ class PgVectorStore(BaseVectorStore):
         resolved = await self._resolver(name, organization_id)
         if resolved is None:
             return self.embedder, self.dim
+        # Bedrock closes its client after each operation. Resolve its current
+        # regional credentials every time without keeping a second copy in this cache.
+        if resolved.provider == "bedrock":
+            return embedder_for(name, resolved), resolved.dim
         # A collection moved to another provider must not be answered by a client
         # built for the old one, so the provider is part of the key.
         cache_key = (
             name,
             resolved.model,
+            resolved.provider,
             resolved.api_key,
             resolved.base_url,
+            resolved.key_source,
             resolved.require_usage,
         )
         service = self._services.get(cache_key)
@@ -1064,7 +1075,7 @@ class PgVectorStore(BaseVectorStore):
                     "The embedding model changed since the knowledge check was confirmed"
                 )
             vectors = await run_blocking_settled(
-                embedder.embed_queries, [query, *(doc.content for doc in documents)]
+                embedder.embed_query_and_chunks, query, [doc.content for doc in documents]
             )
             if len(vectors) != len(documents) + 1 or any(len(vector) != dim for vector in vectors):
                 assert overlay is not None

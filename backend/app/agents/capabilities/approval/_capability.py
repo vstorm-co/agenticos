@@ -30,8 +30,10 @@ from dataclasses import dataclass, field, replace
 from functools import partial
 from typing import Any
 
-from pydantic_ai import AgentRunResult, ApprovalRequired, RunContext
+from pydantic import ValidationError
+from pydantic_ai import AgentRunResult, ApprovalRequired, ModelRetry, RunContext
 from pydantic_ai.capabilities import AbstractCapability, WrapRunHandler, WrapToolExecuteHandler
+from pydantic_ai.exceptions import ToolFailed
 from pydantic_ai.messages import (
     CapabilityLoadDeltaPart,
     LoadCapabilityReturnPart,
@@ -40,7 +42,7 @@ from pydantic_ai.messages import (
     ToolReturnPart,
 )
 from pydantic_ai.tools import ToolDefinition
-from pydantic_core import to_jsonable_python
+from pydantic_core import PydanticSerializationError, to_jsonable_python
 
 from app.agents.approval import (
     ApprovalPending,
@@ -336,7 +338,20 @@ class ApprovalGate(AbstractCapability[AgentDeps]):
         # As JSON, which is how the queue stores them and a person reads them: a tool
         # taking a `UUID` - every table write - otherwise failed to be
         # asked about at all.
-        asked = to_jsonable_python(args)
+        try:
+            asked = to_jsonable_python(args)
+        except (PydanticSerializationError, UnicodeDecodeError) as error:
+            logger.warning(
+                "Tool %s in run %s has arguments that cannot be frozen for approval (%s)",
+                tool_def.name,
+                ctx.deps.run_id,
+                type(error).__name__,
+            )
+            if active_code.get() == call.tool_call_id:
+                raise RuntimeError(
+                    "The tool call's arguments cannot be shown to a person for approval"
+                ) from error
+            return refusal(tool_def.name, "its arguments cannot be shown to a person for approval")
         # Only a capability's own tool is named or described, so an MCP tool sharing
         # a name with one under `ASK_ALL` is never handed a describer written for
         # another tool. The platform's own tools are described only when the platform
@@ -383,8 +398,33 @@ class ApprovalGate(AbstractCapability[AgentDeps]):
             return refusal(tool_def.name, decision.note or "a reviewer rejected it")
         # The arguments approved are what runs. When they are this call's own, run
         # them as the tool validated them, so an id is a `UUID` again and not its text.
+        # Any others are JSON from the row, so they are validated as a model call would
+        # be before they run: raw JSON never reaches a tool.
         approved = decision.tool_args
+        if approved != asked:
+            stale = "the approved arguments are no longer valid; call it again"
+            manager = ctx.tool_manager
+            validated = None
+            if manager is not None:
+                try:
+                    validated = await manager.validate_tool_call(
+                        replace(call, args=approved),
+                        approved=ctx.tool_call_approved,
+                        metadata=ctx.tool_call_metadata,
+                        wrap_validation_errors=False,
+                    )
+                except ValidationError, ModelRetry, ToolFailed:
+                    validated = None
+            if (
+                validated is None
+                or validated.deferral is not None
+                or validated.validated_args is None
+            ):
+                if active_code.get() == call.tool_call_id:
+                    raise RuntimeError("The approved arguments are no longer valid")
+                return refusal(tool_def.name, stale)
+            args = validated.validated_args
         # Only an agent run acts as the person who approved, and only for this call.
         decider = decision.decided_by if ctx.deps.acts_as_agent else None
         with acting_decider(call.tool_call_id, decider):
-            return await handler(args if approved == asked else approved)
+            return await handler(args)
