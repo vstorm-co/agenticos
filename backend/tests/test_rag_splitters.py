@@ -322,6 +322,25 @@ class TestHeaderSections:
         assert "\x00" not in chunks[0]
         assert "\n  SELECT id\n\tFROM rows\n" in chunks[0]
 
+    def test_inline_code_at_the_start_of_a_line_does_not_hide_the_next_heading(self):
+        text = "```inline code```\n\n# Next section\nbody"
+
+        assert _split_on_headers(text) == ["```inline code```", "# Next section\nbody"]
+
+    def test_context_switches_to_a_sibling_and_resets_at_an_empty_heading(self):
+        splitter = MarkdownHeaderSplitter(chunk_size=200, chunk_overlap=0)
+        headings = {1: "Handbook", 2: "Check-out"}
+
+        chunks = splitter.split_with_headings(
+            "## Breakfast\nHours are 07:00 to 10:00.\n#", headings
+        )
+
+        assert chunks == [
+            ("## Breakfast\nHours are 07:00 to 10:00.", ("Handbook", "Breakfast")),
+            ("#", ()),
+        ]
+        assert headings == {}
+
     def test_a_title_stays_with_the_section_that_follows_it(self):
         """A lone `# Title` is a chunk nothing can ever retrieve."""
         assert _split_on_headers("# A\n## B\nbody\n") == ["# A  \n## B\nbody"]
