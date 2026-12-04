@@ -1949,7 +1949,9 @@
       "searchMatches": "{count, plural, one {# overeenkomend bericht} other {# overeenkomende berichten}}",
       "searchKeys": "↑ ↓ om te navigeren · Enter om te openen · Esc om te sluiten",
       "groupedView": "Chats groeperen per project",
-      "board": "Bord"
+      "board": "Bord",
+      "railWaiting": "Wacht op jou",
+      "railWorking": "Bezig"
     },
     "skipComment": "Opmerking overslaan",
     "sourceCount": "{count, plural, =1 {1 bron} other {# bronnen}}",

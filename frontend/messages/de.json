@@ -1945,7 +1945,9 @@
       "searchMatches": "{count, plural, one {# passende Nachricht} other {# passende Nachrichten}}",
       "searchKeys": "↑ ↓ navigieren · Enter öffnen · Esc schließen",
       "groupedView": "Chats nach Projekt gruppieren",
-      "board": "Board"
+      "board": "Board",
+      "railWaiting": "Wartet auf dich",
+      "railWorking": "Arbeitet"
     },
     "skipComment": "Kommentar überspringen",
     "sourceCount": "{count, plural, =1 {1 Quelle} other {# Quellen}}",

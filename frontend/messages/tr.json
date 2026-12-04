@@ -9979,7 +9979,9 @@
       "searchMatches": "{count, plural, one {# eşleşen mesaj} other {# eşleşen mesaj}}",
       "searchKeys": "↑ ↓ gezin · Enter aç · Esc kapat",
       "groupedView": "Sohbetleri projeye göre grupla",
-      "board": "Pano"
+      "board": "Pano",
+      "railWaiting": "Sizi bekliyor",
+      "railWorking": "Çalışıyor"
     },
     "skipComment": "Yorumu atla",
     "sourceCount": "{count, plural, =1 {1 kaynak} other {# kaynak}}",

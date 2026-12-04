@@ -766,10 +766,9 @@ describe("what the sidebar says about the list", () => {
 /**
  * The sidebar as a 48px rail.
  *
- * It used to hold expand and new-chat and nothing else, so collapsing it gave up
- * everything except the width - reaching yesterday's thread meant expanding,
- * clicking and collapsing again, which is why nobody collapsed it. What it holds
- * now has to actually work from the rail, and that is what these pin.
+ * It carried the whole list with the titles taken away, so every row was the same
+ * face. It keeps the list's search and board, and a face only for a chat that wants
+ * the reader: an unseen answer, a run still working, or one waiting on them.
  */
 describe("the collapsed rail", () => {
   /** Mount, collapse the desktop sidebar, and hand back the rail. */
@@ -784,102 +783,54 @@ describe("the collapsed rail", () => {
       .parentElement as HTMLElement;
   }
 
-  it("keeps the shared threads under their own mark", async () => {
-    shared = [conversation("c-shared", "Their pricing plan")];
+  it("shows a face only for the chats that want the reader", async () => {
+    serve([
+      { ...conversation("c-1", "Refund policy"), unread: true } as never,
+      { ...conversation("c-2", "Quarterly numbers"), running_run_ids: ["r-1"] } as never,
+      conversation("c-3", "Old notes"),
+    ]);
 
     const rail = await collapse();
 
-    expect(await within(rail).findByRole("button", { name: "Shared with you" })).toBeVisible();
-    expect(within(rail).getByRole("button", { name: "Their pricing plan" })).toBeVisible();
+    const refund = await within(rail).findByRole("button", { name: "Refund policy" });
+    expect(within(refund).getByRole("status", { name: "New answer" })).toBeInTheDocument();
+    const numbers = within(rail).getByRole("button", { name: "Quarterly numbers" });
+    expect(within(numbers).getByRole("status", { name: "Working" })).toBeInTheDocument();
+    expect(within(rail).queryByRole("button", { name: "Old notes" })).toBeNull();
   });
 
-  it("offers the recent threads, named, without expanding", async () => {
-    serve([conversation("c-1", "Quarterly numbers"), conversation("c-2", "Refund policy")]);
+  it("shows a shared chat with a new answer too", async () => {
+    shared = [{ ...conversation("c-shared", "Their pricing plan"), unread: true } as never];
 
     const rail = await collapse();
 
-    expect(within(rail).getByRole("button", { name: "Quarterly numbers" })).toBeVisible();
-    expect(within(rail).getByRole("button", { name: "Refund policy" })).toBeVisible();
+    expect(await within(rail).findByRole("button", { name: "Their pricing plan" })).toBeVisible();
   });
 
-  it("opens a thread from the rail", async () => {
-    serve([conversation("c-1", "Quarterly numbers"), conversation("c-2", "Refund policy")]);
+  it("opens a chat from the rail", async () => {
+    serve([{ ...conversation("c-2", "Refund policy"), unread: true } as never]);
     const rail = await collapse();
 
-    await userEvent.click(within(rail).getByRole("button", { name: "Refund policy" }));
+    await userEvent.click(await within(rail).findByRole("button", { name: "Refund policy" }));
 
     await waitFor(() => expect(useConversationStore.getState().currentConversationId).toBe("c-2"));
   });
 
-  it("marks the thread that is open", async () => {
-    serve([conversation("c-1", "Quarterly numbers")]);
-    const rail = await collapse();
-
-    await userEvent.click(within(rail).getByRole("button", { name: "Quarterly numbers" }));
-
-    await waitFor(() =>
-      expect(within(rail).getByRole("button", { name: "Quarterly numbers" })).toHaveAttribute(
-        "aria-current",
-        "true",
-      ),
-    );
-  });
-
-  it("names an untitled thread rather than showing a blank button", async () => {
-    serve([{ ...conversation("c-1", ""), title: undefined } as never]);
+  it("names an untitled chat rather than showing a blank button", async () => {
+    serve([{ ...conversation("c-1", ""), title: undefined, unread: true } as never]);
 
     const rail = await collapse();
 
     expect(await within(rail).findByRole("button", { name: "New conversation" })).toBeVisible();
   });
 
-  it("switches to the archive through the same filters the list has", async () => {
+  it("keeps search and the board, and leaves filters and new chat to the list", async () => {
     const rail = await collapse();
 
-    await userEvent.click(within(rail).getByRole("button", { name: "Filter and sort" }));
-    await userEvent.click(await screen.findByRole("radio", { name: "Archived" }));
-
-    await waitFor(() => expect(listRequests().at(-1)).toContain("archived_only=true"));
-    expect(await within(rail).findByRole("img", { name: "Archived" })).toBeVisible();
-  });
-
-  it("keeps the list's bands, its order and its unread dot", async () => {
-    serve([
-      conversation("c-1", "Quarterly numbers", true),
-      { ...conversation("c-2", "Refund policy"), unread: true } as never,
-    ]);
-    const rail = await collapse();
-
-    const unread = await within(rail).findByRole("button", { name: "Unread" });
-    const favourites = within(rail).getByRole("button", { name: "Favourites" });
-    const refund = within(rail).getByRole("button", { name: "Refund policy" });
-    const numbers = within(rail).getByRole("button", { name: "Quarterly numbers" });
-    // Unread leads, as it does in the list, then the starred run.
-    expect(unread.compareDocumentPosition(refund) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(
-      refund.compareDocumentPosition(favourites) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    expect(
-      favourites.compareDocumentPosition(numbers) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    expect(within(refund).getByRole("status", { name: "New answer" })).toBeInTheDocument();
-  });
-
-  it("folds a band from the rail, the same setting the list keeps", async () => {
-    serve([conversation("c-1", "Quarterly numbers", true)]);
-    const rail = await collapse();
-
-    await userEvent.click(await within(rail).findByRole("button", { name: "Favourites" }));
-
-    expect(within(rail).queryByRole("button", { name: "Quarterly numbers" })).toBeNull();
-    expect(useChatBandsStore.getState().folded).toContain("favourites");
-  });
-
-  it("searches from the rail in the same window", async () => {
-    const rail = await collapse();
-
+    expect(within(rail).getByRole("link", { name: "Board" })).toBeVisible();
+    expect(within(rail).queryByRole("button", { name: "Filter and sort" })).toBeNull();
+    expect(within(rail).queryByRole("button", { name: "New chat" })).toBeNull();
     await userEvent.click(within(rail).getByRole("button", { name: "Search conversations" }));
-
     expect(await screen.findByRole("dialog", { name: "Search conversations" })).toBeVisible();
   });
 });

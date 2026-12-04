@@ -1303,7 +1303,7 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
   // button before that, sat between the title and the first conversation.
   // The rail stands the same three in a column, in the same order, so collapsing
   // the list changes its width and nothing a hand has learned.
-  const filters = (beside = false) => (
+  const filters = () => (
     <ConversationFilters
       agentId={agentId}
       onAgentChange={changeAgent}
@@ -1319,7 +1319,6 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
       grouped={grouped}
       onGroupedChange={userId ? (next) => setGrouped(userId, next) : undefined}
       compact
-      beside={beside}
     />
   );
   // Only a failure is said: the shared threads join the list when they arrive,
@@ -1348,7 +1347,7 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
       >
         <Search />
       </IconButton>
-      {filters(column)}
+      {!column && filters()}
       <IconButton
         asChild
         size="icon"
@@ -1371,19 +1370,21 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
           <RefreshCw />
         </IconButton>
       )}
-      <IconButton
-        size="icon"
-        data-tour="chat-start"
-        aria-label={ts("newChat")}
-        title={ts("newChat")}
-        onClick={() => {
-          startNewChat();
-          afterNewChat?.();
-        }}
-        className={HEADER_ICON}
-      >
-        <SquarePen />
-      </IconButton>
+      {!column && (
+        <IconButton
+          size="icon"
+          data-tour="chat-start"
+          aria-label={ts("newChat")}
+          title={ts("newChat")}
+          onClick={() => {
+            startNewChat();
+            afterNewChat?.();
+          }}
+          className={HEADER_ICON}
+        >
+          <SquarePen />
+        </IconButton>
+      )}
     </div>
   );
   const searchDialog = (
@@ -1479,50 +1480,35 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
 }
 
 /**
- * The sidebar as a 48px rail: the same list, with the titles taken away.
+ * The sidebar as a 48px rail: its controls, and a face for each chat that wants
+ * the reader - an answer they have not seen, a run still working, or one waiting
+ * on them.
  *
- * It used to be a different thing - expand, new chat, search and an Archive
- * button over the first eight threads in server order - so collapsing the list
- * moved its controls, dropped the unread and favourite bands, and lost the dot
- * that says an answer is waiting. Now it reads the bands the list does, heads
- * each with the same mark (a divider where the list has a date), folds a band
- * the list has folded, draws each thread's face with its unread dot, and keeps
- * the list's own three controls in the list's order. The filter's popover opens
- * beside the rail rather than under a 48px column.
+ * It used to carry the whole list with the titles taken away, so every row was the
+ * same face and a band was a lone mark: nothing to tell one chat from the next.
+ * Expanding the list is one click for everything else; the rail says what moved.
  */
 function CollapsedSidebar({
   conversations,
-  view,
+  shared = [],
   currentConversationId,
-  isLoading,
   onSelect,
-  onLoadMore,
-  datedOrder,
-  shared,
   toolbar,
   onExpand,
   className,
 }: Pick<
   ConversationListProps,
-  | "conversations"
-  | "view"
-  | "currentConversationId"
-  | "isLoading"
-  | "onSelect"
-  | "onLoadMore"
-  | "datedOrder"
-  | "shared"
+  "conversations" | "shared" | "currentConversationId" | "onSelect"
 > & {
   toolbar: ReactNode;
   onExpand: () => void;
   className?: string;
 }) {
-  const t = useTranslations("chat");
   const ts = useTranslations("chat.sidebar");
-  const isArchivedView = view === "archived";
-  const bands = useBands(conversations, currentConversationId, isArchivedView, datedOrder, shared);
-  const scrollerRef = useRef<HTMLDivElement>(null);
-  const { isFolded, flip } = useBandFolds(bands, conversations.length, scrollerRef);
+  const rows = useMemo(
+    () => [...new Map([...conversations, ...shared].map((row) => [row.id, row])).values()],
+    [conversations, shared],
+  );
 
   return (
     <div
@@ -1543,113 +1529,91 @@ function CollapsedSidebar({
         </IconButton>
       </div>
       <div className="flex shrink-0 justify-center py-2">{toolbar}</div>
-      <span aria-hidden className="bg-border mx-auto h-px w-6 shrink-0" />
-
-      <div
-        ref={scrollerRef}
-        className="flex flex-1 scrollbar-none flex-col items-center overflow-y-auto py-1"
-        onScroll={(e) => {
-          const el = e.currentTarget;
-          if (!isLoading && el.scrollHeight - el.scrollTop - el.clientHeight < 100) {
-            onLoadMore?.();
-          }
-        }}
-      >
-        {isArchivedView && (
-          <span
-            title={ts("archived")}
-            aria-label={ts("archived")}
-            role="img"
-            className="text-muted-foreground flex h-8 w-10 items-center justify-center"
-          >
-            <Archive className="h-3.5 w-3.5" aria-hidden />
-          </span>
-        )}
-        {bands.map(({ key, heading, icon, rows }, index) => {
-          const folded = heading !== null && isFolded(key);
-          return (
-            <div key={key} className="flex flex-col items-center gap-0.5">
-              {heading !== null && (
-                // The band's heading, shrunk to its mark: the list's icon where it
-                // has one, a short rule where it has a date. It folds the band in
-                // both places, because it is the same setting.
-                <button
-                  type="button"
-                  aria-expanded={!folded}
-                  aria-label={heading}
-                  title={heading}
-                  onClick={() => flip(key)}
-                  className="text-muted-foreground hover:text-foreground flex h-7 w-10 items-center justify-center rounded-md transition-colors"
-                >
-                  {icon === "star" ? (
-                    <Star className="h-3.5 w-3.5" aria-hidden />
-                  ) : icon === "unread" ? (
-                    <Inbox className="h-3.5 w-3.5" aria-hidden />
-                  ) : icon === "shared" ? (
-                    <Users className="h-3.5 w-3.5" aria-hidden />
-                  ) : icon === "done" ? (
-                    <WorkStatusIcon status="done" className="size-3.5" />
-                  ) : icon === "project" ? (
-                    <ProjectAvatar name={heading} />
-                  ) : (
-                    <span
-                      aria-hidden
-                      className={cn(
-                        "h-px w-4 bg-current opacity-40",
-                        index === 0 && !isArchivedView && "opacity-0",
-                      )}
-                    />
-                  )}
-                </button>
-              )}
-              {!folded &&
-                rows.map((conversation) => {
-                  const title = conversation.title || t("newConversation");
-                  const isActive = conversation.id === currentConversationId;
-                  const unread = conversation.unread === true && !isActive;
-                  return (
-                    <button
-                      key={conversation.id}
-                      type="button"
-                      onClick={() => onSelect(conversation.id)}
-                      title={title}
-                      aria-label={title}
-                      aria-current={isActive ? "true" : undefined}
-                      className={cn(
-                        "relative flex h-10 w-10 shrink-0 items-center justify-center rounded-lg transition-colors",
-                        isActive ? "bg-accent" : "hover:bg-foreground/5",
-                      )}
-                    >
-                      <span className="relative">
-                        {conversation.agents?.length || conversation.coding_agents?.length ? (
-                          <ConversationAgents
-                            agents={conversation.agents}
-                            codingAgents={conversation.coding_agents}
-                            showName={false}
-                            size="md"
-                            compact
-                            unframed
-                          />
-                        ) : (
-                          <span className="flex size-6 items-center justify-center">
-                            <MessageSquare className="text-muted-foreground h-4 w-4" aria-hidden />
-                          </span>
-                        )}
-                        {unread && (
-                          <span
-                            role="status"
-                            aria-label={ts("unread")}
-                            className="unread-dot ring-sidebar absolute -top-px -right-px h-2 w-2 rounded-full ring-2"
-                          />
-                        )}
-                      </span>
-                    </button>
-                  );
-                })}
-            </div>
-          );
-        })}
+      <div className="flex flex-1 scrollbar-none flex-col items-center gap-0.5 overflow-y-auto py-1">
+        {rows.map((conversation) => (
+          <RailFace
+            key={conversation.id}
+            conversation={conversation}
+            active={conversation.id === currentConversationId}
+            onSelect={onSelect}
+          />
+        ))}
       </div>
     </div>
+  );
+}
+
+/** One chat's face on the rail, drawn only while the chat wants the reader. */
+function RailFace({
+  conversation,
+  active,
+  onSelect,
+}: {
+  conversation: Conversation;
+  active: boolean;
+  onSelect: (id: string) => void;
+}) {
+  const t = useTranslations("chat");
+  const ts = useTranslations("chat.sidebar");
+  // The row's own reading of "working": this tab's mark, or the listing's runs
+  // that this tab has not already seen finish.
+  const workingHere = useWorkingStore((state) => conversation.id in state.since);
+  const waiting = useWorkingStore((state) => state.waiting[conversation.id] !== undefined);
+  const finishedRuns = useWorkingStore((state) => state.finishedRuns[conversation.id]);
+  const running =
+    workingHere || (conversation.running_run_ids ?? []).some((id) => !finishedRuns?.[id]);
+  const unread = conversation.unread === true && !active;
+  if (!unread && !running && !waiting) return null;
+  const title = conversation.title || t("newConversation");
+  return (
+    <button
+      type="button"
+      onClick={() => onSelect(conversation.id)}
+      title={title}
+      aria-label={title}
+      aria-current={active ? "true" : undefined}
+      className={cn(
+        "relative flex h-10 w-10 shrink-0 items-center justify-center rounded-lg transition-colors",
+        active ? "bg-accent" : "hover:bg-foreground/5",
+      )}
+    >
+      <span className="relative">
+        {conversation.agents?.length || conversation.coding_agents?.length ? (
+          <ConversationAgents
+            agents={conversation.agents}
+            codingAgents={conversation.coding_agents}
+            showName={false}
+            size="md"
+            compact
+            unframed
+          />
+        ) : (
+          <span className="flex size-6 items-center justify-center">
+            <MessageSquare className="text-muted-foreground h-4 w-4" aria-hidden />
+          </span>
+        )}
+        {unread ? (
+          <span
+            role="status"
+            aria-label={ts("unread")}
+            className="unread-dot ring-sidebar absolute -top-px -right-px h-2 w-2 rounded-full ring-2"
+          />
+        ) : waiting ? (
+          <span
+            role="status"
+            aria-label={ts("railWaiting")}
+            className="bg-warning ring-sidebar absolute -top-px -right-px h-2 w-2 rounded-full ring-2"
+          />
+        ) : (
+          <span
+            role="status"
+            aria-label={ts("railWorking")}
+            className="bg-sidebar absolute -right-1 -bottom-1 grid size-3.5 place-items-center rounded-full"
+          >
+            <Loader2 className="text-muted-foreground size-3 animate-spin" aria-hidden />
+          </span>
+        )}
+      </span>
+    </button>
   );
 }

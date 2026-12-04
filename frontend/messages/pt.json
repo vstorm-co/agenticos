@@ -1949,7 +1949,9 @@
       "searchMatches": "{count, plural, one {# mensagem correspondente} other {# mensagens correspondentes}}",
       "searchKeys": "↑ ↓ para navegar · Enter para abrir · Esc para fechar",
       "groupedView": "Agrupar chats por projeto",
-      "board": "Quadro"
+      "board": "Quadro",
+      "railWaiting": "À sua espera",
+      "railWorking": "A trabalhar"
     },
     "skipComment": "Pular comentário",
     "sourceCount": "{count, plural, =1 {1 fonte} other {# fontes}}",

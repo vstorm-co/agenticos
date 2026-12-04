@@ -1916,7 +1916,9 @@
       "searchMatches": "{count, plural, one {# message correspondant} other {# messages correspondants}}",
       "searchKeys": "↑ ↓ pour naviguer · Entrée pour ouvrir · Échap pour fermer",
       "groupedView": "Grouper les chats par projet",
-      "board": "Tableau"
+      "board": "Tableau",
+      "railWaiting": "Vous attend",
+      "railWorking": "En cours"
     },
     "skipComment": "Passer le commentaire",
     "sourceCount": "{count, plural, =1 {1 source} other {# sources}}",

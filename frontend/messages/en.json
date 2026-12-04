@@ -1949,7 +1949,9 @@
       "searchMatches": "{count, plural, one {# matching message} other {# matching messages}}",
       "searchKeys": "↑ ↓ to navigate · Enter to open · Esc to close",
       "groupedView": "Group chats by project",
-      "board": "Board"
+      "board": "Board",
+      "railWaiting": "Waiting for you",
+      "railWorking": "Working"
     },
     "skipComment": "Skip comment",
     "sourceCount": "{count, plural, =1 {1 source} other {# sources}}",

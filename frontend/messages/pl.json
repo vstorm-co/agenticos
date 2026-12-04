@@ -927,7 +927,9 @@
       "searchMatches": "{count, plural, one {# pasująca wiadomość} few {# pasujące wiadomości} many {# pasujących wiadomości} other {# pasującej wiadomości}}",
       "searchKeys": "↑ ↓ nawigacja · Enter otwiera · Esc zamyka",
       "groupedView": "Grupuj chaty według projektu",
-      "board": "Tablica"
+      "board": "Tablica",
+      "railWaiting": "Czeka na Ciebie",
+      "railWorking": "Pracuje"
     },
     "skipComment": "Pomiń komentarz",
     "sourceCount": "{count, plural, one {1 źródło} few {# źródła} many {# źródeł} other {# źródła}}",

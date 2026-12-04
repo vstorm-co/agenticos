@@ -1922,7 +1922,9 @@
       "searchMatches": "{count, plural, other {# tin nhắn khớp}}",
       "searchKeys": "↑ ↓ để di chuyển · Enter để mở · Esc để đóng",
       "groupedView": "Nhóm cuộc trò chuyện theo dự án",
-      "board": "Bảng"
+      "board": "Bảng",
+      "railWaiting": "Đang chờ bạn",
+      "railWorking": "Đang làm việc"
     },
     "skipComment": "Bỏ qua nhận xét",
     "sourceCount": "{count, plural, =1 {1 nguồn} other {# nguồn}}",
