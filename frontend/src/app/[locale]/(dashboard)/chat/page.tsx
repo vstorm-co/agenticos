@@ -11,6 +11,7 @@ import { useSuggestions } from "@/hooks/use-suggestions";
 import { suggestionChatPrompt } from "@/lib/suggestion-chat-prompt";
 import { useChatWith } from "@/hooks/use-chat-with";
 import { useLinkedMessage } from "@/hooks/use-linked-message";
+import { useModelPickerPrefetch } from "@/hooks/use-model-picker-prefetch";
 import { SAFE_AREA_CLEARANCE } from "@/lib/page-clearance";
 import { StartExample } from "@/components/onboarding/start-example";
 import { startGoal } from "@/lib/onboarding-api";
@@ -39,6 +40,8 @@ export default function ChatPage() {
   useChatWith();
   // A mention's notice opens the chat at the message that named the reader.
   useLinkedMessage(params.get("message"));
+  // The model picker opens on what it would otherwise wait for.
+  useModelPickerPrefetch();
   // The ?id= query param is read by useConversations.fetchConversations on mount;
   // it sets currentConversationId AND loads messages atomically. Pre-setting the
   // id here would short-circuit that loader and leave the chat empty on refresh.
