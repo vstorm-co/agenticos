@@ -72,12 +72,10 @@ function AgentsCard({
       namedByPage
       layout="grid"
       title={t("catalog")}
+      // The grid shows how many agents there are; a count earns its line only
+      // while a filter hides some of them.
       counted={
-        visible === null
-          ? null
-          : visible === total
-            ? t("shownCount", { count: total })
-            : t("shownOfTotal", { visible, total })
+        visible !== null && visible !== total ? t("shownOfTotal", { visible, total }) : undefined
       }
       controls={controls}
     >

@@ -124,15 +124,6 @@ export default function RAGPage() {
               {t("integrations")}
             </TabsTrigger>
           </TabsList>
-          {tab === "bases" && !listError && (loading || kbs.length > 0) && (
-            <div className="text-muted-foreground shrink-0 text-xs whitespace-nowrap tabular-nums max-sm:hidden">
-              {loading ? (
-                <Skeleton className="h-4 w-24" />
-              ) : (
-                t("storedCount", { count: kbs.length })
-              )}
-            </div>
-          )}
         </div>
 
         {/* The scope selector is built from the base list, so a failed list is a
