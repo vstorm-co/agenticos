@@ -1155,6 +1155,18 @@ describe("what a turn cost, under the turn", () => {
     expect(screen.queryByText(/\u2193/)).toBeNull();
   });
 
+  it("marks an answer that is only part of what was asked, next to its cost", () => {
+    item({ usage: { ...usage, partial_reason: "goal_unmet" } });
+
+    expect(screen.getByText("Partial")).toBeVisible();
+  });
+
+  it("marks nothing on a whole answer", () => {
+    item({ usage: { ...usage, partial_reason: null } });
+
+    expect(screen.queryByText("Partial")).toBeNull();
+  });
+
   it("says nothing on a reloaded turn, which carries no measurement", () => {
     // Usage is measured when a run finishes and is not stored per message, so
     // absent means "not recorded" - and zeroes would be a claim.

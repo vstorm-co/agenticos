@@ -21,15 +21,34 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
+- Run limits for an agent: answer with what it has at the step limit, tell the model how many steps are left, and cap calls per tool or in total.
+- Required verification: an agent that edited code in its sandbox is sent back to test it before the run may end.
 - Matrix bots offer the **From any run** actions. An agent can find the
   unencrypted group rooms its bot has joined, read them and post into them, so
   a routine can deliver its report to a Matrix room. Existing Matrix bindings
   keep their selection; tick the actions to grant them.
+- Completion check: an unattended answer is judged against the agent's criteria before it is returned.
+- A completed run whose answer is partial records why and shows a Partial badge in run history, trigger runs, chats and the dashboard.
+- An opt-in loop guard setting that catches loops inside one response, and a per-tool budget editor in the Builder.
+
+### Changed
+
+- The loop guard uses a new detector: the same result `repeats` times, the same call 3 x `repeats` times, or two calls alternating `cycles` times.
 
 ### Fixed
 
 - **React with emoji** on Matrix accepts real Matrix event IDs. Before, every
   reaction was refused as a malformed message ID.
+- Chat continues without the requested connection or computer folder when you
+  leave the conversation or the corresponding card cannot be delivered.
+- Limits no longer reset when a run is continued after an approval.
+- A model request cancelled mid-flight is booked unpriced, so the run's cost reads as a lower bound. Its money still doesn't count against spend caps.
+
+### Upgrading
+
+- Migration `0401_run_partial_reason` adds the partial reason to runs and to chat messages.
+- Runs continued after an approval now count toward `max_steps`.
+- Drain workers before a rolling deploy: older workers reject the new parked-run state.
 
 ## [1.107.0] - 2026-12-04
 

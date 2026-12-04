@@ -64,7 +64,7 @@ from uuid import UUID, uuid4
 
 from pydantic_ai.agent import EventStreamHandler
 from pydantic_ai.exceptions import UsageLimitExceeded
-from pydantic_ai.messages import AgentStreamEvent
+from pydantic_ai.messages import AgentStreamEvent, ModelMessagesTypeAdapter
 from pydantic_ai.tools import RunContext
 from subagents_pydantic_ai import (
     SubAgentConfig,
@@ -99,7 +99,9 @@ from app.agents.subagent_runtime import (
     ResolvedSubagent,
     ResumedDelegation,
     SubagentRuntime,
+    partial_reason_of,
 )
+from app.db.models.agent_run import PartialReason
 
 logger = logging.getLogger(__name__)
 
@@ -677,8 +679,24 @@ class DelegationJournal:
                 messages=[] if history is None else without_ephemeral(list(json.loads(history))),
                 spent=self._carried_for_park(delegation),
                 started_at=self._span_start(delegation, handle),
+                # A suspension without a result leaves the handle no usage, and then
+                # nothing is carried: a guessed count would grant or refuse a limit.
+                run_counts=(
+                    None
+                    if handle is None or handle.usage is None
+                    else self.runtime.stash.live.snapshot(handle.run_id, handle.usage)
+                ),
             )
         )
+
+    def _partial_reason(self, handle: TaskHandle) -> PartialReason | None:
+        """Why this delegate's completed answer is partial, from its own messages and records."""
+        messages = (
+            []
+            if handle.message_history is None
+            else ModelMessagesTypeAdapter.validate_python(json.loads(handle.message_history))
+        )
+        return partial_reason_of(messages, handle.run_id, self.runtime.stash.live)
 
     def _carried_for_park(self, delegation: Delegation) -> DelegationSpend:
         """Everything this delegation has spent so far, both attributions, for the resume.
@@ -989,6 +1007,7 @@ class DelegationJournal:
                 cache_read_tokens=billed.cache_read_tokens,
                 cache_write_tokens=billed.cache_write_tokens,
                 cost_is_partial=billed.has_unpriced_models,
+                partial_reason=(self._partial_reason(handle) if status == "completed" else None),
                 loop_stopped=handle is not None and isinstance(handle.exception, ToolLoopStopped),
                 agent_id=delegation.agent_id,
                 agent_version_id=delegation.agent_version_id,
