@@ -98,6 +98,7 @@ export function InboxPage() {
   const refetch = () => Promise.all([suggested.refetch(), pending.refetch()]);
   const showsUrgent = filter === "all" || filter === "urgent";
   const showsApprovals = showsUrgent && !isLoading && !error && approvals > 0;
+  const waiting = suggestions.length + approvals + questions.count;
   const showsQuestions = showsUrgent && (questions.items.length > 0 || !!questions.error);
 
   return (
@@ -133,12 +134,15 @@ export function InboxPage() {
         fill
         namedByPage
         title={t("title")}
+        // Nothing waiting is the empty state's to say, not also the header's.
         counted={
           isLoading || questions.isLoading
             ? null
             : error || questions.error
               ? "—"
-              : t("waiting", { count: suggestions.length + approvals + questions.count })
+              : waiting > 0
+                ? t("waiting", { count: waiting })
+                : undefined
         }
         contentClassName="p-0"
         headerTour="inbox-filters"

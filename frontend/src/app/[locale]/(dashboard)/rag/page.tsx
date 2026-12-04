@@ -88,7 +88,8 @@ export default function RAGPage() {
           mayEdit ? (
             <Button data-tour="knowledge-new" onClick={() => setCreateOpen(true)}>
               <Plus className="h-4 w-4" />
-              {t("newKnowledgeBase")}
+              {/* The long label wrapped below the title on a phone. */}
+              <span className="max-sm:sr-only">{t("newKnowledgeBase")}</span>
             </Button>
           ) : undefined
         }
@@ -124,7 +125,7 @@ export default function RAGPage() {
             </TabsTrigger>
           </TabsList>
           {tab === "bases" && !listError && (loading || kbs.length > 0) && (
-            <div className="text-muted-foreground shrink-0 text-xs whitespace-nowrap tabular-nums">
+            <div className="text-muted-foreground shrink-0 text-xs whitespace-nowrap tabular-nums max-sm:hidden">
               {loading ? (
                 <Skeleton className="h-4 w-24" />
               ) : (

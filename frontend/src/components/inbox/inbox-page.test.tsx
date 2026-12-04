@@ -277,6 +277,7 @@ describe("InboxPage", () => {
   it("says nothing waits, and sends the person to set up a watch", async () => {
     render(<InboxPage />);
     expect(screen.getByText("Nothing waits here")).toBeInTheDocument();
+    expect(screen.queryByText("Nothing waiting")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Set up a routine" }));
     expect(state.push).toHaveBeenCalledWith("/routines");
 

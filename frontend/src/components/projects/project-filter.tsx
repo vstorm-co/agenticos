@@ -23,10 +23,16 @@ export function ProjectFilter({
   const [open, setOpen] = useState(false);
   if (!can(Perm.projectsView)) return null;
   return (
-    <div className="flex gap-1 max-sm:order-last max-sm:w-full">
+    <div className="flex gap-1">
       <Button variant={value ? "secondary" : "outline"} onClick={() => setOpen(true)}>
         <FolderKanban aria-hidden className="size-4" />
-        {value ? <SelectedProject id={value} /> : t("title")}
+        {/* An icon on a phone, so the filter shares the search row instead
+            of taking a row of its own; the word stays for screen readers. */}
+        {value ? (
+          <SelectedProject id={value} />
+        ) : (
+          <span className="max-sm:sr-only">{t("title")}</span>
+        )}
       </Button>
       {value && (
         <Button
