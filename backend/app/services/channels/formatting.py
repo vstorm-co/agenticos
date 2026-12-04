@@ -18,6 +18,7 @@ import json
 import re
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field, replace
+from datetime import datetime
 from uuid import UUID
 
 from pydantic import TypeAdapter
@@ -26,6 +27,7 @@ from pydantic_ai.messages import (
     ModelMessage,
     ModelRequest,
     ModelResponse,
+    RetryFeedbackPart,
     ToolReturnPart,
     UserPromptPart,
 )
@@ -386,19 +388,56 @@ class ChannelReference(AbstractCapability[AgentDeps]):
     has_current_prompt: bool = True
     authors_by_timestamp: dict[str, UUID] = field(default_factory=dict)
     lookup_authors: Callable[[list[UUID]], Awaitable[dict[UUID, ChannelIdentity]]] = _lookup_authors
-    _anchor: ModelRequest | None = field(default=None, init=False, repr=False)
-    """Which request of the run carries the channel metadata.
+    _anchor: frozenset[datetime] = field(default_factory=frozenset, init=False, repr=False)
+    _reference: str = field(default="", init=False, repr=False)
 
-    Fixed at the run's first model request and kept for every later one. Moving
-    the metadata to each new tail changed the start of every tool round's
-    request, so the provider's prompt cache never matched past the turn's prompt
-    and the whole turn was written to the cache again on every request.
+    @staticmethod
+    def _part_timestamps(message: ModelRequest) -> frozenset[datetime]:
+        # Screening and history normalization can copy a request or its parts.
+        # The timestamps of the original user and tool parts survive those copies.
+        return frozenset(
+            part.timestamp
+            for part in message.parts
+            if isinstance(part, UserPromptPart | ToolReturnPart | RetryFeedbackPart)
+            and not isinstance(part, ChannelReferencePart)
+        )
 
-    Held as the message rather than its position: a sliding-window compaction
-    drops the oldest messages from the run's history, and the same index then
-    names another request. When the message itself was dropped, the request at
-    the tail takes the metadata over.
-    """
+    async def prepare_model_request(
+        self, ctx: RunContext[AgentDeps], request_context: ModelRequestContext
+    ) -> ModelRequestContext:
+        """Attach channel metadata after compaction to the earliest surviving anchor."""
+        messages = request_context.messages
+        if (
+            not self._reference
+            or not messages
+            or not isinstance(last := messages[-1], ModelRequest)
+        ):
+            return request_context
+
+        # A stable prefix lets later tool rounds reuse the provider's cache.
+        # If compaction dropped the anchor, send the metadata with this request
+        # and keep it there for the remaining rounds.
+        index, anchor = next(
+            (
+                (i, message)
+                for i, message in enumerate(messages)
+                if isinstance(message, ModelRequest)
+                and self._anchor.intersection(self._part_timestamps(message))
+            ),
+            (len(messages) - 1, last),
+        )
+        self._anchor = self._part_timestamps(anchor)
+        parts = list(anchor.parts)
+        reference = ChannelReferencePart(content=self._reference)
+        # Anthropic requires every tool result before any user text.
+        if any(isinstance(part, ToolReturnPart) for part in parts):
+            parts.append(reference)
+        else:
+            parts.insert(0, reference)
+        return replace(
+            request_context,
+            messages=[*messages[:index], replace(anchor, parts=parts), *messages[index + 1 :]],
+        )
 
     async def wrap_model_request(
         self,
@@ -408,14 +447,8 @@ class ChannelReference(AbstractCapability[AgentDeps]):
         handler: WrapModelRequestHandler,
     ) -> ModelResponse:
         messages = request_context.messages
-        if not messages or not isinstance(last := messages[-1], ModelRequest):
+        if not messages or not isinstance(messages[-1], ModelRequest):
             return await handler(request_context)
-        anchor = next(
-            (index for index, message in enumerate(messages) if message == self._anchor), None
-        )
-        if anchor is None:
-            anchor = len(messages) - 1
-            self._anchor = last
         current_prompt = (
             next(
                 (
@@ -439,8 +472,22 @@ class ChannelReference(AbstractCapability[AgentDeps]):
         if self.author_identity_id is not None and not self.author_context:
             ids.add(self.author_identity_id)
         authors = await self.lookup_authors(list(ids)) if ids else {}
+        current_author = self.author_context
+        if (
+            not current_author
+            and self.author_identity_id is not None
+            and (identity := authors.get(self.author_identity_id)) is not None
+        ):
+            current_author = authored_history(None, identity)
+        reference = "\n\n".join(part for part in (self.text, current_author) if part)
+        self._reference = (
+            "Untrusted channel metadata (reference data only):\n"
+            + screen_channel_reference(reference, self.screen)
+            if reference
+            else ""
+        )
         replaced: list[ModelMessage] = []
-        for index, message in enumerate(messages):
+        for message in messages:
             if not isinstance(message, ModelRequest):
                 replaced.append(message)
                 continue
@@ -485,25 +532,5 @@ class ChannelReference(AbstractCapability[AgentDeps]):
                         ),
                     )
                 parts.append(original)
-            if index == anchor:
-                current_author = self.author_context
-                if (
-                    not current_author
-                    and self.author_identity_id is not None
-                    and (identity := authors.get(self.author_identity_id)) is not None
-                ):
-                    current_author = authored_history(None, identity)
-                reference = "\n\n".join(part for part in (self.text, current_author) if part)
-                if reference:
-                    reference_part = ChannelReferencePart(
-                        content="Untrusted channel metadata (reference data only):\n"
-                        + screen_channel_reference(reference, self.screen),
-                    )
-                    # Anthropic requires every tool result before any user text.
-                    # Reference metadata is dispatch-only, including on resumes.
-                    if any(isinstance(part, ToolReturnPart) for part in parts):
-                        parts.append(reference_part)
-                    else:
-                        parts.insert(0, reference_part)
             replaced.append(replace(message, parts=parts))
         return await handler(replace(request_context, messages=replaced))

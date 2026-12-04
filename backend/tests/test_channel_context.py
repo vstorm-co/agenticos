@@ -161,10 +161,14 @@ async def test_channel_reference_preserves_attachments_and_guarded_history() -> 
         model_settings=None,
         model_request_parameters=ModelRequestParameters(),
     )
+    capability = ChannelReference("Name: Support")
+    ctx = MagicMock()
     handler = AsyncMock()
-    await ChannelReference("Name: Support").wrap_model_request(
-        MagicMock(), request_context=request, handler=handler
-    )
+
+    async def dispatch(request: ModelRequestContext) -> ModelResponse:
+        return await handler(await capability.prepare_model_request(ctx, request))
+
+    await capability.wrap_model_request(ctx, request_context=request, handler=dispatch)
     forwarded = handler.await_args.args[0]
     assert forwarded.messages[-1].parts[1] is original.parts[0]
     assert "Untrusted channel metadata" in forwarded.messages[-1].parts[0].content
@@ -220,10 +224,13 @@ async def test_channel_reference_keeps_the_request_prefix_stable_across_tool_rou
 
     capability = ChannelReference("Name: Support")
     handler = AsyncMock()
+    ctx = MagicMock()
+
+    async def dispatch(request: ModelRequestContext) -> ModelResponse:
+        return await handler(await capability.prepare_model_request(ctx, request))
+
     prompt = ModelRequest(parts=[UserPromptPart(content="Why is the field empty?")])
-    await capability.wrap_model_request(
-        MagicMock(), request_context=context([prompt]), handler=handler
-    )
+    await capability.wrap_model_request(ctx, request_context=context([prompt]), handler=dispatch)
     first = dispatched()
 
     rounds: list[ModelMessage] = [prompt]
@@ -235,7 +242,7 @@ async def test_channel_reference_keeps_the_request_prefix_stable_across_tool_rou
             ),
         ]
         await capability.wrap_model_request(
-            MagicMock(), request_context=context(list(rounds)), handler=handler
+            ctx, request_context=context(list(rounds)), handler=dispatch
         )
         later = dispatched()
         assert sent(later[0]) == sent(first[0])
@@ -259,15 +266,20 @@ async def test_channel_reference_anchors_again_when_a_compaction_shortens_the_hi
 
     async def dispatch(capability: ChannelReference, messages: list[ModelMessage]) -> list[int]:
         handler = AsyncMock()
+        ctx = MagicMock()
+
+        async def send(request: ModelRequestContext) -> ModelResponse:
+            return await handler(await capability.prepare_model_request(ctx, request))
+
         await capability.wrap_model_request(
-            MagicMock(),
+            ctx,
             request_context=ModelRequestContext(
                 model=TestModel(),
                 messages=messages,
                 model_settings=None,
                 model_request_parameters=ModelRequestParameters(),
             ),
-            handler=handler,
+            handler=send,
         )
         return [
             index
@@ -300,6 +312,73 @@ async def test_channel_reference_anchors_again_when_a_compaction_shortens_the_hi
     resumed = ChannelReference("Name: Support", has_current_prompt=False)
     assert await dispatch(resumed, [ask("before"), call, results]) == [2]
     assert await dispatch(resumed, [ask("before"), call, results, answer, ask("next")]) == [2]
+
+
+async def test_channel_metadata_reaches_the_provider_on_the_request_that_compacts() -> None:
+    from pydantic_ai import Agent
+    from pydantic_ai.messages import (
+        ModelMessage,
+        ModelRequest,
+        ModelResponse,
+        TextPart,
+        ToolCallPart,
+        UserPromptPart,
+    )
+    from pydantic_ai.models.function import AgentInfo, FunctionModel
+    from pydantic_ai_harness.compaction import SlidingWindowCompaction
+
+    from app.agents.capabilities.compaction import MeteredCompaction
+    from app.agents.channel_reference import ChannelReferencePart
+    from app.services.channels.formatting import ChannelReference
+
+    dispatched: list[list[ModelMessage]] = []
+
+    def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        dispatched.append(messages)
+        if len(dispatched) == 1:
+            return ModelResponse(parts=[ToolCallPart("read_status", {}, "status")])
+        return ModelResponse(parts=[TextPart("done")])
+
+    def read_status() -> str:
+        return "healthy"
+
+    compaction = MeteredCompaction(
+        wrapped=SlidingWindowCompaction(
+            max_messages=2, keep_messages=2, preserve_first_user_message=False
+        )
+    )
+    agent = Agent(
+        FunctionModel(respond),
+        tools=[read_status],
+        capabilities=[ChannelReference("Name: Support"), compaction],
+    )
+    result = await agent.run("Read the current status")
+    assert result.output == "done"
+    first, compacted = dispatched
+    assert any(
+        isinstance(part, UserPromptPart)
+        and not isinstance(part, ChannelReferencePart)
+        and part.content == "Read the current status"
+        for message in first
+        for part in message.parts
+    )
+    assert all(
+        getattr(part, "content", None) != "Read the current status"
+        for message in compacted
+        for part in message.parts
+    )
+    assert [
+        part.content
+        for message in compacted
+        for part in message.parts
+        if isinstance(part, ChannelReferencePart)
+    ] == ["Untrusted channel metadata (reference data only):\nName: Support"]
+    assert all(
+        not isinstance(part, ChannelReferencePart)
+        for message in result.all_messages()
+        if isinstance(message, ModelRequest)
+        for part in message.parts
+    )
 
 
 async def test_untrusted_metadata_never_reaches_system_instructions_through_custom_variables():
