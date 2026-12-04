@@ -1,5 +1,5 @@
 ---
-source_sha: "a9778464b74a"
+source_sha: "b80c371fe88e"
 ---
 
 # Postawić agenta tam, gdzie ludzie już są { #putting-an-agent-where-people-already-are }
@@ -1894,8 +1894,9 @@ Rozmowę z pokoju widzą w konsoli osoby, które nadal do niego należą.
 **Połączone bez `link`, gdy homeserver jest Twoim logowaniem.** Jeśli konta na
 homeserverze pochodzą wyłącznie od dostawcy tożsamości, przez którego loguje
 się AgenticOS - Matrix Authentication Service z wyłączonymi hasłami i
-rejestracją, z localpartem pobieranym z `preferred_username` bez zmian, bez
-filtra w szablonie i przy `action: require` - przypisz jego nazwie serwera jego
+rejestracją, z localpartem pobieranym z `preferred_username` bez zmian (szablon
+`{{ user.preferred_username }}`, bez `| lower`) i przy `action: require` -
+przypisz jego nazwie serwera jego
 adres URL klienta w
 [`MATRIX_OIDC_HOMESERVERS`](configuration.md#single-sign-on-generic-oidc), np.
 `{"example.org": "https://matrix.example.org"}`. Nadawca `@ada:example.org`
@@ -1911,8 +1912,11 @@ użytkowników są zapisywane przy logowaniu od chwili włączenia ustawienia, w
 kto nie logował się od tego czasu, zachowuje `link`, dopóki tego nie zrobi.
 Dostawca musi wysyłać `preferred_username`, w tokenie ID albo w UserInfo. Nazwa
 użytkownika, która w wysłanej postaci nie jest poprawnym localpartem - `Ada`,
-` ada` - jest zapisywana jako brak nazwy. Członek z własnym drugim składnikiem i
-każdy członek wdrożenia, które go wymaga, zachowuje `link`: logowanie na
+` ada` - jest zapisywana jako brak nazwy.
+
+Członek z własnym drugim składnikiem
+zachowuje `link`, tak samo wszyscy tam, gdzie każde logowanie go wymaga - przez
+politykę MFA wdrożenia albo `OIDC_REQUIRED_ACR_VALUES`: logowanie na
 homeserverze nigdy nie pokazało AgenticOS tego składnika.
 
 !!! warning "Włączaj tylko tam, gdzie nazwy użytkowników są stałe"
@@ -1926,16 +1930,20 @@ homeserverze nigdy nie pokazało AgenticOS tego składnika.
     posiadacz znów się tu zaloguje, może połączyć `@ada` z niewłaściwym
     członkiem.
 
-    Gdy nazwę przedstawi drugie konto albo jej posiadacz przestanie jej używać,
-    nazwa nie łączy już nikogo, a każde połączenie, które utworzyła, zostaje
-    cofnięte; osoba stojąca za `@ada` używa `link`. Administratorzy homeservera
-    mogą utworzyć na nim dowolne konto albo zalogować się jako ono, więc mogą
-    działać jako każdy członek z zapisaną nazwą użytkownika, nie tylko jako ci,
-    którzy połączyli Matrix.
+    Gdy nazwę przedstawi drugie konto, nazwa nie łączy już nikogo, a każde
+    połączenie, które utworzyła, zostaje cofnięte; osoba stojąca za `@ada` używa
+    `link`. Nazwa, której posiadacz przestał używać, nie łączy nikogo nowego i
+    zachowuje połączenia, które utworzyła. Administratorzy homeservera mogą
+    utworzyć na nim dowolne konto albo zalogować się jako ono, więc mogą działać
+    jako każdy członek z zapisaną nazwą użytkownika i bez drugiego składnika, nie
+    tylko jako ci, którzy połączyli Matrix.
 
 Odłączenie - `/unlink`, ustawienia konta, odwołanie wszystkiego - jest trwałe:
 konto nie zostanie ponownie połączone, dopóki właściciel sam tego nie zrobi,
-także przez bota przeniesionego na inny adres homeservera. Każde takie
+także gdy bot przejdzie na inny adres homeservera. Odłączenie wysłane przez
+homeserver, który nie jest przypisany, obowiązuje tylko tam.
+
+Każde takie
 połączenie jest zapisywane w logu jako `channel_identity_vouched`, a każde
 cofnięte jako `channel_identity_vouch_revoked`. Konta na tym serwerze, których
 nie utworzył dostawca - bot wydany przez `mas-cli`, użytkownik appservice,

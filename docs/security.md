@@ -142,9 +142,10 @@ colleague's account must not delete the agent the team depends on.
 
     **Memories in a removed mem0 integration.** A deployment that used mem0 (removed in #2090) may retain those memories in the external service. The upgrade now refuses while legacy bindings remain, preserving endpoint and credential mappings until an operator verifies external erasure and explicitly removes the bindings. It neither deletes vault credentials nor erases/imports remote data. Forgetting a person or clearing an agent here no longer reaches that service. Review unused vault keys, revoke retired provider credentials and handle the external memories separately. See the [upgrade checklist](deploy.md#native-memory-upgrade).
 
-    **Identity provider usernames.** With `MATRIX_OIDC_HOMESERVERS` set, a
-    deleted person's provider username stays in `oidc_usernames`, naming no
-    account, so that it never links somebody else to their Matrix account.
+    **Identity provider usernames.** A deleted person's provider username stays
+    in `oidc_usernames`, naming no account, so that it never links somebody else
+    to their Matrix account. It is recorded only while `MATRIX_OIDC_HOMESERVERS`
+    is set, and kept after it is cleared.
 
     **Backups.** A deletion removes rows from the live database. Whatever backup
     schedule a deployment runs keeps them until it rolls over, and no

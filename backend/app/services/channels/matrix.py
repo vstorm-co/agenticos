@@ -55,7 +55,7 @@ from app.agents.capabilities.channel_tools import (
 )
 from app.clients.redis import RedisClient
 from app.core.config import settings
-from app.core.matrix_ids import split_user_id
+from app.core.matrix_ids import canonical_matrix_server, split_user_id
 from app.services.channels import connection_state, sms_prompts
 from app.services.channels.base import (
     REACTION_EMOJI,
@@ -74,7 +74,6 @@ from app.services.channels.base import (
 )
 from app.services.channels.discord_protocol import Recent
 from app.services.channels.exceptions import ChannelNotConfigured
-from app.services.channels.identity_scope import canonical_matrix_server
 from app.services.channels.matrix_protocol import (
     CLIENT_API,
     MEDIA_UPLOAD,

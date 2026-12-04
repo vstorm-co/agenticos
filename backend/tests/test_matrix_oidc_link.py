@@ -323,12 +323,20 @@ class TestLinkingByUsername:
             }
 
     @pytest.mark.security
-    @pytest.mark.parametrize(("totp_secret", "mfa_required"), [("sealed", False), (None, True)])
+    @pytest.mark.parametrize(
+        ("totp_secret", "mfa_required", "acr_values"),
+        [("sealed", False, ""), (None, True, ""), (None, False, "mfa")],
+    )
     async def test_an_account_with_a_second_factor_to_prove_is_left_to_the_link_flow(
-        self, monkeypatch: pytest.MonkeyPatch, totp_secret: str | None, mfa_required: bool
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        totp_secret: str | None,
+        mfa_required: bool,
+        acr_values: str,
     ) -> None:
         """The manual link is confirmed from a session that passed the factor; the
         homeserver's sign-in never showed it to AgenticOS."""
+        monkeypatch.setattr(settings, "OIDC_REQUIRED_ACR_VALUES", acr_values)
         user = SimpleNamespace(
             id=uuid4(), is_active=True, oauth_provider="oidc", totp_secret=totp_secret
         )
@@ -354,14 +362,31 @@ class TestLinkingByUsername:
         adopted.assert_not_awaited()
 
     @pytest.mark.security
-    async def test_unlinking_declines_the_vouch(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        identity = MagicMock(id=uuid4(), platform="matrix")
+    @pytest.mark.parametrize(
+        ("server_url", "everywhere"),
+        [(HOMESERVER, True), ("https://matrix.attacker.example", False)],
+    )
+    async def test_unlinking_declines_the_vouch(
+        self, monkeypatch: pytest.MonkeyPatch, maps_example: None, server_url: str, everywhere: bool
+    ) -> None:
+        """Only an unlink made on the mapped homeserver holds under the account's
+        other homeserver URLs: any other homeserver can forge the user id."""
+        identity = SimpleNamespace(
+            id=uuid4(),
+            platform="matrix",
+            platform_user_id="@alice:example.org",
+            server_url=server_url,
+        )
         update = AsyncMock()
         monkeypatch.setattr(channel_link.channel_identity_repo, "update", update)
         monkeypatch.setattr(ChannelLinkService, "linked", AsyncMock(return_value=[identity]))
 
         assert await ChannelLinkService(MagicMock()).unlink(uuid4(), identity.id) is True
-        assert update.await_args.kwargs["update_data"] == {"user_id": None, "vouch_declined": True}
+        assert update.await_args.kwargs["update_data"] == {
+            "user_id": None,
+            "vouch_declined": True,
+            "vouch_declined_everywhere": everywhere,
+        }
 
 
 class TestTheRouter:
@@ -375,6 +400,7 @@ class TestTheRouter:
             "declined_anywhere",
             AsyncMock(return_value=declined_elsewhere),
         )
+        monkeypatch.setattr(ChannelLinkService, "vouching_allowed", AsyncMock(return_value=True))
         monkeypatch.setattr(router_module, "get_adapter", lambda _platform: adapter)
         monkeypatch.setattr(router_module, "unseal_bot_token", lambda _bot: "tok")
         monkeypatch.setattr(ChannelLinkService, "link_vouched", by_email)
@@ -430,6 +456,23 @@ class TestTheRouter:
         (record,) = [r for r in caplog.records if r.message == "channel_identity_vouched"]
         assert record.by == "username"
         assert {"bot_id", "organization_id", "identity_id", "user_id"} <= vars(record).keys()
+
+    @pytest.mark.security
+    async def test_where_a_second_factor_is_required_the_platform_is_not_asked(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """The vouch could only be refused, so the platform lookup - on Teams an
+        HTTP request per message - is not made at all."""
+        adapter = MagicMock(
+            vouched_email=AsyncMock(return_value="ada@acme.com"),
+            vouched_username=AsyncMock(return_value="alice"),
+        )
+        by_email, by_username = self._route(monkeypatch, adapter)
+        monkeypatch.setattr(ChannelLinkService, "vouching_allowed", AsyncMock(return_value=False))
+        await self._link()
+        adapter.vouched_email.assert_not_awaited()
+        by_email.assert_not_awaited()
+        by_username.assert_not_awaited()
 
     @pytest.mark.security
     async def test_an_account_unlinked_under_another_homeserver_url_is_not_vouched(

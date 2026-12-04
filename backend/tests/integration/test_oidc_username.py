@@ -237,13 +237,17 @@ async def test_a_vouch_does_not_link_an_identity_its_owner_unlinked(db: AsyncSes
 
 
 @pytest.mark.security
-async def test_an_unlink_holds_under_every_homeserver_url_of_the_account(
+async def test_only_an_unlink_on_the_mapped_homeserver_holds_under_every_url(
     db: AsyncSession,
 ) -> None:
-    """A bot moved to a new homeserver URL starts a fresh row for the sender."""
-    old = await _matrix_identity(db, server_url="https://old.example.org")
-    old.vouch_declined = True
-    await _matrix_identity(db, server_url="https://matrix.example.org")
+    """A bot moved to a new homeserver URL starts a fresh row for the sender, and
+    the owner's unlink on the mapped homeserver still holds there. An unlink sent
+    through another homeserver - which can forge the user id - holds only on its
+    own row."""
+    mapped = await _matrix_identity(db, server_url="https://old.example.org")
+    mapped.vouch_declined = mapped.vouch_declined_everywhere = True
+    forged = await _matrix_identity(db, "bob", server_url="https://matrix.attacker.example")
+    forged.vouch_declined = True
     await db.flush()
 
     assert await channel_identity_repo.declined_anywhere(
@@ -252,3 +256,36 @@ async def test_an_unlink_holds_under_every_homeserver_url_of_the_account(
     assert not await channel_identity_repo.declined_anywhere(
         db, platform="matrix", platform_user_id="@bob:example.org"
     )
+
+
+@pytest.mark.security
+async def test_a_contest_racing_a_vouch_undoes_the_link_once_it_commits(
+    engine: AsyncEngine,
+) -> None:
+    """The vouch holds the name's row from reading its holder until it commits,
+    so a sign-in contesting the name waits, and then undoes the new link too."""
+    sessions = async_sessionmaker(engine, expire_on_commit=False)
+    async with sessions() as setup:
+        first, second = await _user(setup), await _user(setup)
+        await UserService(setup).record_oidc_username(first, "ada")
+        identity = await _matrix_identity(setup)
+        await setup.commit()
+
+    async with sessions() as vouch, sessions() as sign_in:
+        holder = await oidc_username_repo.holder(vouch, username="ada")
+        assert holder is not None and holder.id == first.id
+        contest = asyncio.create_task(UserService(sign_in).record_oidc_username(second, "ada"))
+        await asyncio.sleep(0.2)
+        assert not contest.done(), "the contest should wait for the vouch's read of the name"
+        linked = await vouch.get(ChannelIdentity, identity.id)
+        assert linked is not None
+        assert await channel_identity_repo.link_vouched(
+            vouch, identity=linked, user_id=first.id, vouched_username="ada"
+        )
+        await vouch.commit()
+        await contest
+        await sign_in.commit()
+
+    async with sessions() as check:
+        after = await check.get(ChannelIdentity, identity.id)
+        assert after is not None and after.user_id is None and after.vouched_username is None

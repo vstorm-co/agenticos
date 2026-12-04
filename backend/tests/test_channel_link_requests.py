@@ -245,13 +245,17 @@ class TestConfirming:
         assert self.updated.call_args.kwargs["update_data"] == {
             "user_id": self.user_id,
             "vouch_declined": False,
+            "vouch_declined_everywhere": False,
         }
 
     async def test_the_row_the_confirm_itself_inserted_is_not_rewritten(self):
         """On the miss, `get_or_create` inserts already carrying this user_id, so
         there is nothing left to update."""
         assert (
-            await self._confirm(_request(), MagicMock(user_id=self.user_id, vouch_declined=False))
+            await self._confirm(
+                _request(),
+                MagicMock(user_id=self.user_id, vouch_declined=False, vouched_username=None),
+            )
             is not None
         )
         assert self.resolved.call_args.kwargs["user_id"] == self.user_id
@@ -265,6 +269,19 @@ class TestConfirming:
         assert self.updated.call_args.kwargs["update_data"] == {
             "user_id": self.user_id,
             "vouch_declined": False,
+            "vouch_declined_everywhere": False,
+        }
+
+    @pytest.mark.security
+    async def test_confirming_a_vouched_link_makes_it_the_persons_own(self):
+        """Confirmed by the person, the link no longer rests on a username, so a
+        second account presenting that name later must not undo it (#3736)."""
+        vouched = MagicMock(user_id=self.user_id, vouch_declined=False, vouched_username="ada")
+        assert await self._confirm(_request(), vouched) is not None
+        assert self.updated.call_args.kwargs["update_data"] == {
+            "user_id": self.user_id,
+            "vouch_declined": False,
+            "vouch_declined_everywhere": False,
         }
 
     async def test_a_link_is_spent_once(self):
@@ -613,7 +630,11 @@ class TestWhatSomebodyHasConnected:
         done, updated = await self._unlink([identity], identity.id)
 
         assert done is True
-        assert updated.call_args.kwargs["update_data"] == {"user_id": None, "vouch_declined": True}
+        assert updated.call_args.kwargs["update_data"] == {
+            "user_id": None,
+            "vouch_declined": True,
+            "vouch_declined_everywhere": False,
+        }
 
     async def test_an_identity_that_is_not_theirs_is_not_unlinked(self):
         """Scoped by owner rather than by id alone - an endpoint that unlinks by
@@ -931,6 +952,7 @@ class TestCommandsGateOnLinkAdmission:
         assert update_identity.await_args.kwargs["update_data"] == {
             "user_id": None,
             "vouch_declined": True,
+            "vouch_declined_everywhere": False,
         }
 
     async def test_a_deactivated_member_cannot_reset_a_link_required_room(self):

@@ -1,5 +1,5 @@
 ---
-source_sha: "5ba966604620"
+source_sha: "aee47aaf5198"
 ---
 
 # Bezpieczeństwo { #security }
@@ -150,10 +150,10 @@ dalej, bo usunięcie konta kolegi nie może usunąć agenta, od którego zależy
 
     **Wspomnienia w usuniętej integracji mem0.** Wdrożenie, które używało mem0 (usuniętego w #2090), może nadal przechowywać wspomnienia w zewnętrznej usłudze. Aktualizacja zatrzymuje się, gdy pozostają stare bindingi, zachowując endpointy i mapowania poświadczeń do czasu potwierdzenia zewnętrznego usunięcia przez operatora i jawnego usunięcia bindingów. Nie kasuje poświadczeń sejfu ani nie usuwa/importuje zdalnych danych. Zapomnienie osoby lub wyczyszczenie agenta tutaj nie dociera już do tej usługi. Przejrzyj nieużywane klucze w sejfie, unieważnij wycofane poświadczenia u dostawcy i obsłuż zewnętrzne wspomnienia oddzielnie. Zobacz [procedurę aktualizacji](deploy.md#native-memory-upgrade).
 
-    **Nazwy użytkowników u dostawcy tożsamości.** Przy ustawionym
-    `MATRIX_OIDC_HOMESERVERS` nazwa użytkownika usuniętej osoby zostaje w
-    `oidc_usernames`, bez konta, żeby nigdy nie połączyła nikogo innego z jej
-    kontem Matrix.
+    **Nazwy użytkowników u dostawcy tożsamości.** Nazwa użytkownika usuniętej
+    osoby zostaje w `oidc_usernames`, bez konta, żeby nigdy nie połączyła nikogo
+    innego z jej kontem Matrix. Jest zapisywana tylko, gdy ustawione jest
+    `MATRIX_OIDC_HOMESERVERS`, i zostaje po jego wyczyszczeniu.
 
     **Kopie zapasowe.** Usunięcie kasuje wiersze z żywej bazy. Harmonogram kopii,
     który uruchamia wdrożenie, trzyma je do swojej rotacji i żadne usunięcie na

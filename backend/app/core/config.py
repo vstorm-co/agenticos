@@ -601,8 +601,10 @@ class Settings(BaseSettings):
     # `@alice:example.org` reaching a bot whose homeserver URL is that one is
     # linked to the member who signed in here as `alice`; a bot pointed anywhere
     # else is not believed about who sends from `example.org`. A username belongs
-    # to the first account presenting it here, so only for a provider that never
-    # reuses a username or lets people change their own. Accounts on that
+    # to the first account presenting it here, so set this only for a provider
+    # that never reuses a username or lets people change their own. The
+    # homeserver's administrators can then act as any member with a recorded
+    # username and no second factor. Accounts on that
     # server the provider did not make - a `mas-cli` bot, an appservice user, a
     # bridge's puppets - are trusted by localpart too, so no provider username
     # may equal one of them. Empty, the default, links nobody this way and does

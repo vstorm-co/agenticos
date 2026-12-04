@@ -1840,8 +1840,8 @@ those still joined to that room.
 **Linked without `link`, where your homeserver is your sign-in.** If the
 homeserver's accounts come only from the identity provider AgenticOS signs in
 with - the Matrix Authentication Service with passwords and registration off,
-and the localpart imported from `preferred_username` as sent, with no filter in
-the template and `action: require` - map its server name to its client URL in
+and the localpart imported from `preferred_username` as sent (the template
+`{{ user.preferred_username }}`, with no `| lower`) and `action: require` - map its server name to its client URL in
 [`MATRIX_OIDC_HOMESERVERS`](configuration.md#single-sign-on-generic-oidc), as in
 `{"example.org": "https://matrix.example.org"}`. A sender `@ada:example.org`
 writing to a bot whose homeserver URL is that one is then linked to the member
@@ -1854,9 +1854,11 @@ account, and whether the member may use the bot is still their membership.
 Usernames are recorded at sign-in once the setting is on, so somebody who has
 not signed in since keeps `link` until they do; the provider has to send
 `preferred_username`, in the ID token or at UserInfo. A username that is not a
-valid localpart exactly as sent - `Ada`, ` ada` - is recorded as no name. A
-member with a second factor of their own, and every member on a deployment that
-requires one, keeps `link`: the homeserver's sign-in never showed AgenticOS that
+valid localpart exactly as sent - `Ada`, ` ada` - is recorded as no name.
+
+A member with a second factor of their own keeps `link`, and so does everybody
+where every sign-in needs one - the deployment's MFA policy or
+`OIDC_REQUIRED_ACR_VALUES`: the homeserver's sign-in never showed AgenticOS that
 factor.
 
 !!! warning "Switch it on only where usernames are permanent"
@@ -1869,15 +1871,19 @@ factor.
     before the setting was on, or before its first owner signs in here again, can
     link `@ada` to the wrong member.
 
-    When a second account presents a name, or its holder stops using it, the name
-    links nobody from then on and every link it made is undone; the person behind
-    `@ada` uses `link`. The homeserver's administrators can create or sign in as
-    any account on it, so they can act as any member with a recorded username,
-    not only those who linked Matrix.
+    When a second account presents a name, the name links nobody from then on and
+    every link it made is undone; the person behind `@ada` uses `link`. A name its
+    holder stops using links nobody new and keeps the links it made. The
+    homeserver's administrators can create or sign in as any account on it, so
+    they can act as any member with a recorded username and no second factor, not
+    only those who linked Matrix.
 
 Unlinking - `/unlink`, the account settings, revoking everything - holds: the
-account is not linked again until its owner links it themselves, also through a
-bot moved to another homeserver URL. Each link made this way is logged as
+account is not linked again until its owner links it themselves, even after the
+bot moves to another homeserver URL. An unlink sent through a homeserver that is
+not the mapped one holds only there.
+
+Each link made this way is logged as
 `channel_identity_vouched`, and each one undone as
 `channel_identity_vouch_revoked`. Accounts the provider did not make on that
 server - a bot issued with `mas-cli`, an appservice user, a bridge's puppets -

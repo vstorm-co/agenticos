@@ -1,5 +1,5 @@
 ---
-source_sha: "a9778464b74a"
+source_sha: "b80c371fe88e"
 ---
 
 # Einen Agent dorthin bringen, wo die Menschen schon sind { #putting-an-agent-where-people-already-are }
@@ -2033,7 +2033,8 @@ Konsole nur Personen, die weiterhin dem Raum angehören.
 Konten des Homeservers nur vom Identitätsanbieter, mit dem sich AgenticOS
 anmeldet - der Matrix Authentication Service mit abgeschalteten Passwörtern und
 abgeschalteter Registrierung, der Localpart unverändert aus `preferred_username`
-übernommen, ohne Filter in der Vorlage und mit `action: require` -, ordnen Sie in
+übernommen (die Vorlage `{{ user.preferred_username }}`, ohne `| lower`) und mit
+`action: require` -, ordnen Sie in
 [`MATRIX_OIDC_HOMESERVERS`](configuration.md#single-sign-on-generic-oidc) seinem
 Servernamen seine Client-URL zu, etwa
 `{"example.org": "https://matrix.example.org"}`. Ein Absender `@ada:example.org`,
@@ -2049,10 +2050,13 @@ Mitgliedschaft. Benutzernamen werden bei der Anmeldung erfasst, sobald die
 Einstellung gesetzt ist; wer sich seitdem nicht angemeldet hat, behält `link`,
 bis er es tut. Der Anbieter muss `preferred_username` senden, im ID-Token oder
 über UserInfo. Ein Benutzername, der so, wie er gesendet wird, kein gültiger
-Localpart ist - `Ada`, ` ada` -, wird als kein Name erfasst. Ein Mitglied mit
-eigenem zweiten Faktor und jedes Mitglied einer Bereitstellung, die einen
-verlangt, behält `link`: Die Anmeldung am Homeserver hat AgenticOS diesen Faktor
-nie gezeigt.
+Localpart ist - `Ada`, ` ada` -, wird als kein Name erfasst.
+
+Ein Mitglied mit
+eigenem zweiten Faktor behält `link`, ebenso alle, wo jede Anmeldung einen
+braucht - durch die MFA-Richtlinie der Bereitstellung oder
+`OIDC_REQUIRED_ACR_VALUES`: Die Anmeldung am Homeserver hat AgenticOS diesen
+Faktor nie gezeigt.
 
 !!! warning "Nur einschalten, wo Benutzernamen dauerhaft sind"
 
@@ -2065,16 +2069,21 @@ nie gezeigt.
     Einstellung gesetzt war oder bevor sein erster Inhaber sich hier wieder
     anmeldet, kann `@ada` mit dem falschen Mitglied verknüpfen.
 
-    Legt ein zweites Konto einen Namen vor oder verwendet sein Inhaber ihn nicht
-    mehr, verknüpft der Name niemanden mehr, und jede Verknüpfung, die er
-    hergestellt hat, wird aufgehoben; die Person hinter `@ada` nutzt `link`. Die
-    Administratoren des Homeservers können jedes Konto darauf anlegen oder sich
-    als es anmelden und so als jedes Mitglied mit erfasstem Benutzernamen
-    handeln, nicht nur als die, die Matrix verknüpft haben.
+    Legt ein zweites Konto einen Namen vor, verknüpft der Name niemanden mehr, und
+    jede Verknüpfung, die er hergestellt hat, wird aufgehoben; die Person hinter
+    `@ada` nutzt `link`. Ein Name, den sein Inhaber nicht mehr verwendet,
+    verknüpft niemanden neu und behält die Verknüpfungen, die er hergestellt hat.
+    Die Administratoren des Homeservers können jedes Konto darauf anlegen oder
+    sich als es anmelden und so als jedes Mitglied mit erfasstem Benutzernamen
+    und ohne zweiten Faktor handeln, nicht nur als die, die Matrix verknüpft
+    haben.
 
 Eine Trennung - `/unlink`, die Kontoeinstellungen, alles widerrufen - hält: Das
-Konto wird erst wieder verknüpft, wenn sein Inhaber es selbst tut, auch über
-einen Bot, der auf eine andere Homeserver-URL umgezogen ist. Jede so
+Konto wird erst wieder verknüpft, wenn sein Inhaber es selbst tut, auch nachdem
+der Bot auf eine andere Homeserver-URL umgezogen ist. Eine Trennung über einen
+Homeserver, der nicht der zugeordnete ist, gilt nur dort.
+
+Jede so
 hergestellte Verknüpfung wird als `channel_identity_vouched` protokolliert, jede
 aufgehobene als `channel_identity_vouch_revoked`. Konten auf diesem Server, die
 nicht der Anbieter angelegt hat - ein mit `mas-cli` ausgestellter Bot, ein

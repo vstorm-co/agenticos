@@ -461,12 +461,12 @@ class UserService:
     async def record_oidc_username(self, user: User, username: str) -> None:
         """Bind the provider's `preferred_username` to this account, if nobody else had it (#3736).
 
-        A name this account stops presenting links nobody from then on, as does
-        one a second account presents (`OidcUsername`). A name that comes to name
-        nobody that way also undoes the links a vouch made by it: the account it
-        linked was the first to present the name here, which need not be the
-        person the homeserver gave that localpart. A name that cannot be a Matrix
-        localpart exactly as sent is recorded as no name.
+        A name this account stops presenting links nobody new, and keeps the
+        links it made: the homeserver kept `@name` with this person. A name a
+        second account presents links nobody, and its links are undone: the
+        first account to present it need not be the person the homeserver gave
+        that localpart. A name that is not a Matrix localpart exactly as sent is
+        recorded as no name.
         """
         keep = username if is_localpart(username) else None
         await oidc_username_repo.retire_others(self.db, user_id=user.id, keep=keep)
@@ -477,7 +477,7 @@ class UserService:
             logger.warning(
                 "channel_identity_vouch_revoked",
                 extra={
-                    "user_id": str(user.id),
+                    "contested_by_user_id": str(user.id),
                     "identity_ids": [str(identity_id) for identity_id in unlinked],
                 },
             )

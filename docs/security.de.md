@@ -1,5 +1,5 @@
 ---
-source_sha: "5ba966604620"
+source_sha: "aee47aaf5198"
 ---
 
 # Sicherheit { #security }
@@ -159,9 +159,10 @@ nicht den Agenten löschen, von dem das Team abhängt.
 
     **Erinnerungen in einer entfernten mem0-Integration.** Ein Deployment, das mem0 nutzte (in #2090 entfernt), kann diese Erinnerungen weiterhin im externen Dienst halten. Das Upgrade stoppt bei verbleibenden alten Bindungen und erhält Endpunkte und Zugangsdatenzuordnungen, bis der Betreiber die externe Löschung bestätigt und die Bindungen ausdrücklich entfernt. Es löscht weder Vault-Zugangsdaten noch Remote-Daten und importiert diese nicht. Das Vergessen einer Person oder Leeren eines Agents erreicht diesen Dienst nicht mehr. Prüfe ungenutzte Vault-Schlüssel, widerrufe ausgemusterte Anbieter-Zugangsdaten und behandle externe Erinnerungen getrennt. Siehe die [Upgrade-Checkliste](deploy.md#native-memory-upgrade).
 
-    **Benutzernamen des Identitätsanbieters.** Ist `MATRIX_OIDC_HOMESERVERS`
-    gesetzt, bleibt der Benutzername einer gelöschten Person in `oidc_usernames`,
-    ohne Konto, damit er nie jemand anderen mit ihrem Matrix-Konto verknüpft.
+    **Benutzernamen des Identitätsanbieters.** Der Benutzername einer gelöschten
+    Person bleibt in `oidc_usernames`, ohne Konto, damit er nie jemand anderen mit
+    ihrem Matrix-Konto verknüpft. Er wird nur erfasst, solange
+    `MATRIX_OIDC_HOMESERVERS` gesetzt ist, und bleibt, nachdem es geleert wurde.
 
     **Backups.** Eine Löschung entfernt Zeilen aus der laufenden Datenbank. Der
     Backup-Zeitplan eines Deployments behält sie bis zu seiner Rotation, und

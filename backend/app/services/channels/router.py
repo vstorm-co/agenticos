@@ -65,7 +65,7 @@ from app.services.channels.discord_roles import PLATFORM as DISCORD_PLATFORM
 from app.services.channels.discord_roles import DiscordRoleSync
 from app.services.channels.exceptions import ChannelNotConfigured, PartlyDelivered
 from app.services.channels.formatting import LINK_ACCOUNT_INSTRUCTION, PICTURE_DELIVERY_UNCONFIRMED
-from app.services.channels.identity_scope import identity_scope
+from app.services.channels.identity_scope import identity_scope, unlink_holds_everywhere
 from app.services.channels.live_reply import (
     WORKING,
     AnswerSink,
@@ -1960,7 +1960,13 @@ class ChannelMessageRouter:
             # Declined as well as unlinked: a platform that vouches for the
             # sender would otherwise link them again at their next message.
             await channel_identity_repo.update(
-                db, db_identity=identity, update_data={"user_id": None, "vouch_declined": True}
+                db,
+                db_identity=identity,
+                update_data={
+                    "user_id": None,
+                    "vouch_declined": True,
+                    "vouch_declined_everywhere": unlink_holds_everywhere(identity),
+                },
             )
             if incoming.platform == DISCORD_PLATFORM and previous is not None:
                 await DiscordRoleSync(db).release(previous)
@@ -2023,13 +2029,17 @@ class ChannelMessageRouter:
         A platform that cannot say, or a lookup that fails, leaves the identity
         unlinked - the link flow is still there, and a failed lookup must not
         cost the person their answer. Not asked for an identity its owner
-        unlinked (`vouch_declined`), nor for one whose account they unlinked
-        under another homeserver URL of its bots.
+        unlinked (`vouch_declined`), nor for one whose account they unlinked on
+        the mapped homeserver under another URL, nor where a second factor is
+        required (`vouching_allowed`) - asked first, before the platform is.
 
         A link made here is logged rather than audited: an audit entry takes the
         organization's audit chain, which has to be a transaction's last lock
         (#1763), and this one goes on to write the session and conversation.
         """
+        links = ChannelLinkService(db)
+        if not await links.vouching_allowed():
+            return
         try:
             adapter = get_adapter(incoming.platform)
             email = await adapter.vouched_email(unseal_bot_token(bot), incoming)
@@ -2049,7 +2059,6 @@ class ChannelMessageRouter:
             db, platform=incoming.platform, platform_user_id=incoming.platform_user_id
         ):
             return
-        links = ChannelLinkService(db)
         if email:
             linked, by = await links.link_vouched(identity, email), "email"
         elif username:

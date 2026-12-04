@@ -1,5 +1,5 @@
 ---
-source_sha: "a9778464b74a"
+source_sha: "b80c371fe88e"
 ---
 
 # Poner un agent donde la gente ya está { #putting-an-agent-where-people-already-are }
@@ -1935,7 +1935,8 @@ en la consola a quienes siguen perteneciendo a esa sala.
 cuentas del homeserver provienen solo del proveedor de identidad con el que
 inicia sesión AgenticOS - el Matrix Authentication Service con las contraseñas
 y el registro desactivados, y el localpart importado de `preferred_username` tal
-como llega, sin filtro en la plantilla y con `action: require` -, asocie su
+como llega (la plantilla `{{ user.preferred_username }}`, sin `| lower`) y con
+`action: require` -, asocie su
 nombre de servidor a su URL de cliente en
 [`MATRIX_OIDC_HOMESERVERS`](configuration.md#single-sign-on-generic-oidc), como en
 `{"example.org": "https://matrix.example.org"}`. Un remitente `@ada:example.org`
@@ -1953,8 +1954,9 @@ activada la opción, así que quien no haya iniciado sesión desde entonces cons
 el token de ID o en UserInfo. Un nombre de usuario que no es un localpart válido
 tal como llega - `Ada`, ` ada` - se registra como ningún nombre.
 
-Un miembro con un segundo factor propio, y todo miembro de un despliegue que lo
-exige, conserva `link`: el inicio de sesión del homeserver nunca mostró ese
+Un miembro con un segundo factor propio conserva `link`, y también todos donde
+cada inicio de sesión lo necesita - por la política de MFA del despliegue o por
+`OIDC_REQUIRED_ACR_VALUES`: el inicio de sesión del homeserver nunca mostró ese
 factor a AgenticOS.
 
 !!! warning "Actívelo solo donde los nombres de usuario son permanentes"
@@ -1968,16 +1970,21 @@ factor a AgenticOS.
     antes de que su primer titular vuelva a iniciar sesión aquí, puede vincular
     `@ada` al miembro equivocado.
 
-    Cuando una segunda cuenta presenta un nombre, o su titular deja de usarlo, el
-    nombre ya no vincula a nadie y se deshace todo vínculo que hizo; la persona
-    detrás de `@ada` usa `link`. Los administradores del homeserver pueden crear
-    cualquier cuenta en él o iniciar sesión como ella, así que pueden actuar como
-    cualquier miembro con un nombre de usuario registrado, no solo como quienes
-    vincularon Matrix.
+    Cuando una segunda cuenta presenta un nombre, el nombre ya no vincula a nadie
+    y se deshace todo vínculo que hizo; la persona detrás de `@ada` usa `link`. Un
+    nombre que su titular deja de usar no vincula a nadie nuevo y conserva los
+    vínculos que hizo. Los administradores del homeserver pueden crear cualquier
+    cuenta en él o iniciar sesión como ella, así que pueden actuar como cualquier
+    miembro con un nombre de usuario registrado y sin segundo factor, no solo como
+    quienes vincularon Matrix.
 
 Desvincular - `/unlink`, la configuración de la cuenta, revocarlo todo - se
 mantiene: la cuenta no se vuelve a vincular hasta que su titular la vincule él
-mismo, también a través de un bot trasladado a otra URL de homeserver. Cada
+mismo, incluso después de que el bot pase a otra URL de homeserver. Una
+desvinculación enviada a través de un homeserver que no es el asociado vale solo
+allí.
+
+Cada
 vínculo hecho así se registra como `channel_identity_vouched`, y cada uno
 deshecho como `channel_identity_vouch_revoked`. Las cuentas de ese servidor que
 no creó el proveedor - un bot emitido con `mas-cli`, un usuario de appservice,

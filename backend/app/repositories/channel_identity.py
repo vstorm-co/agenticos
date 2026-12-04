@@ -201,17 +201,18 @@ async def link_vouched(
 
 
 async def declined_anywhere(db: AsyncSession, *, platform: str, platform_user_id: str) -> bool:
-    """Whether this chat account's owner unlinked it under any homeserver URL.
+    """Whether this chat account's owner unlinked it where the unlink holds everywhere.
 
     A Matrix account has one row per homeserver URL its bots used, so a bot moved
-    to a new URL starts a fresh row; an unlink made under the old one still holds.
+    to a new URL starts a fresh row; an unlink made on the mapped homeserver
+    still holds there (`vouch_declined_everywhere`).
     """
     result = await db.execute(
         select(ChannelIdentity.id)
         .where(
             ChannelIdentity.platform == platform,
             ChannelIdentity.platform_user_id == platform_user_id,
-            ChannelIdentity.vouch_declined.is_(True),
+            ChannelIdentity.vouch_declined_everywhere.is_(True),
         )
         .limit(1)
     )
@@ -221,7 +222,7 @@ async def declined_anywhere(db: AsyncSession, *, platform: str, platform_user_id
 async def unlink_vouched_by(db: AsyncSession, *, username: str) -> list[UUID]:
     """Undo every link a vouch made by `username`; the ids of the identities unlinked.
 
-    For a name that has come to name nobody: whoever it linked may not be the
+    For a name a second account presented: whoever it linked may not be the
     person the homeserver gave that localpart. Not declined - the owner did not
     unlink it, and the name no longer links anybody anyway.
     """

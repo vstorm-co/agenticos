@@ -1,5 +1,5 @@
 ---
-source_sha: "5ba966604620"
+source_sha: "aee47aaf5198"
 ---
 
 # Seguridad { #security }
@@ -155,10 +155,10 @@ agent del que depende el equipo.
 
     **Recuerdos en una integración de mem0 eliminada.** Un despliegue que usaba mem0 (eliminado en #2090) puede conservar esos recuerdos en el servicio externo. La actualización se detiene si quedan vínculos antiguos y conserva endpoints y asignaciones de credenciales hasta que el operador verifique el borrado externo y retire explícitamente los vínculos. No borra credenciales del vault ni borra/importa datos remotos. Olvidar a una persona o vaciar un agente aquí ya no alcanza ese servicio. Revisa claves del vault sin uso, revoca las credenciales retiradas del proveedor y trata los recuerdos externos por separado. Consulta la [lista de actualización](deploy.md#native-memory-upgrade).
 
-    **Los nombres de usuario del proveedor de identidad.** Con
-    `MATRIX_OIDC_HOMESERVERS` definido, el nombre de usuario de una persona
-    borrada queda en `oidc_usernames`, sin cuenta, para que nunca vincule a otra
-    persona con su cuenta de Matrix.
+    **Los nombres de usuario del proveedor de identidad.** El nombre de usuario
+    de una persona borrada queda en `oidc_usernames`, sin cuenta, para que nunca
+    vincule a otra persona con su cuenta de Matrix. Solo se registra mientras
+    `MATRIX_OIDC_HOMESERVERS` está definido, y se conserva después de vaciarlo.
 
     **Las copias de seguridad.** Un borrado quita filas de la base de datos viva.
     El calendario de copias que ejecute un despliegue las conserva hasta su

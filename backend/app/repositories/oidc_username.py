@@ -16,11 +16,16 @@ from app.db.models.user import User
 
 
 async def holder(db: AsyncSession, *, username: str) -> User | None:
-    """The one account `username` names, or None where it names nobody."""
+    """The one account `username` names, or None where it names nobody.
+
+    Holds the name's row until the transaction ends, so a sign-in contesting it
+    waits for a link made by it to commit - and then undoes that link too.
+    """
     result = await db.execute(
         select(User)
         .join(OidcUsername, OidcUsername.user_id == User.id)
         .where(OidcUsername.username == username)
+        .with_for_update(read=True, of=OidcUsername)
     )
     return result.scalar_one_or_none()
 
