@@ -295,6 +295,7 @@ class TestProviderCatalog:
             ("inception", "https://api.inceptionlabs.ai/v1/"),
             ("cline", "https://api.cline.bot/api/v1/"),
             ("martllm", "https://api.martllm.com/v1/"),
+            ("requesty", "https://router.requesty.ai/v1/"),
             ("chutes", "https://llm.chutes.ai/v1/"),
             ("synthetic", "https://api.synthetic.new/openai/v1/"),
         ],
