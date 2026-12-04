@@ -222,7 +222,8 @@ it("shows the complete catalog and places the selected model first", async () =>
   const rows = screen.getAllByRole("option");
   expect(rows).toHaveLength(150);
   expect(rows[0]).toHaveTextContent("Model 149");
-  expect(screen.getByText("150 models")).toBeInTheDocument();
+  // Counted for a screen reader only: the tab bar keeps search and refresh.
+  expect(screen.queryByText("150 models")).toBeNull();
   expect(screen.getByRole("tab", { name: "Models" })).toHaveAccessibleDescription(
     "150 models · Provider catalog",
   );
@@ -231,7 +232,9 @@ it("shows the complete catalog and places the selected model first", async () =>
   await userEvent.click(screen.getByRole("button", { name: "Search models…" }));
   await userEvent.type(screen.getByRole("combobox", { name: "Search models…" }), "Model 149");
   expect(screen.getAllByRole("option")).toHaveLength(1);
-  expect(screen.getByText("1 model")).toBeInTheDocument();
+  expect(screen.getByRole("tab", { name: "Models" })).toHaveAccessibleDescription(
+    "1 model · Provider catalog",
+  );
 });
 
 it("identifies a limited fallback and exposes retry after a failed refresh", async () => {

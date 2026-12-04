@@ -296,15 +296,6 @@ export function ChatModelPane(props: ChatModelPaneProps) {
             </span>
             {activeTab === "catalog" && !props.configurationForm && (
               <div className="flex shrink-0 items-center gap-0.5">
-                {!props.loading && (
-                  <span
-                    aria-hidden
-                    className="text-muted-foreground mr-1 hidden text-[10px] sm:inline"
-                    title={catalogSource}
-                  >
-                    {t("catalogCount", { count: modelRows.length })}
-                  </span>
-                )}
                 <Button
                   ref={searchButton}
                   type="button"
