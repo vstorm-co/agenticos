@@ -113,7 +113,7 @@ export function AgentCard({
   const archived = agent.status === "archived";
   const editable = agent.can_edit === true;
   const canDuplicate = canEdit && agent.can_view_configuration === true;
-  const labelled = attention !== undefined || isSystemAgent(agent.kind) || footer !== undefined;
+  const labelled = isSystemAgent(agent.kind) || footer !== undefined;
 
   return (
     <div className="h-full">
@@ -143,7 +143,11 @@ export function AgentCard({
             >
               {agent.name}
             </h3>
-            <AccessChip agent={agent} />
+            {/* Beside who may use it, so a warning changes no card's height. */}
+            <div className="flex min-w-0 items-center gap-1.5">
+              <AccessChip agent={agent} />
+              {attention && <AttentionBadge attention={attention} />}
+            </div>
           </div>
         </ResourceCardHeader>
         <ResourceCardDescription className="pointer-events-none">
@@ -151,7 +155,6 @@ export function AgentCard({
         </ResourceCardDescription>
         {labelled && (
           <ResourceCardFooter className="pointer-events-none">
-            {attention && <AttentionBadge attention={attention} />}
             {isSystemAgent(agent.kind) &&
               (agent.system_key ? (
                 <Badge
@@ -311,7 +314,7 @@ function AttentionBadge({ attention }: { attention: AgentAttention }) {
                 type="button"
                 aria-label={label}
                 title={reasons}
-                className="text-warning-ink focus-visible:outline-ring hover:bg-warning/10 pointer-events-auto relative inline-flex size-7 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2"
+                className="text-warning-ink focus-visible:outline-ring hover:bg-warning/10 pointer-events-auto relative -my-1 inline-flex size-6 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2"
               >
                 <CircleAlert className="size-4" aria-hidden />
               </button>

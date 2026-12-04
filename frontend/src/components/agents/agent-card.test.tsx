@@ -146,6 +146,31 @@ describe("AgentCard", () => {
     );
   });
 
+  it("keeps the warning beside who may use the agent, so the card is as tall as its neighbours", () => {
+    render(
+      <AgentCard
+        agent={agent({ name: "Refund desk" })}
+        canEdit={false}
+        attention={{
+          agent_id: "a1",
+          name: "Refund desk",
+          rated_down: 0,
+          failed_runs: 2,
+          failing_suites: 0,
+          can_edit: false,
+        }}
+      />,
+    );
+
+    const signal = screen.getByRole("button", { name: /^Needs attention:/ });
+    expect(signal.closest("h3")).toBeNull();
+    expect(signal.parentElement?.parentElement?.querySelector("h3")).toHaveTextContent(
+      "Refund desk",
+    );
+    // No footer row of its own: the edited line still closes the card.
+    expect(screen.getByText(/never edited|edited/i).parentElement).toHaveClass("border-t");
+  });
+
   it("opens an agent on Build while retaining its independent attention indicator", () => {
     render(
       <AgentCard
