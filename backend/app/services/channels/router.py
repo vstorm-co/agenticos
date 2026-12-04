@@ -1959,14 +1959,8 @@ class ChannelMessageRouter:
             previous = identity.user_id
             # Declined as well as unlinked: a platform that vouches for the
             # sender would otherwise link them again at their next message.
-            await channel_identity_repo.update(
-                db,
-                db_identity=identity,
-                update_data={
-                    "user_id": None,
-                    "vouch_declined": True,
-                    "vouch_declined_everywhere": unlink_holds_everywhere(identity),
-                },
+            await channel_identity_repo.unlink_declining(
+                db, identity=identity, everywhere=unlink_holds_everywhere(identity)
             )
             if incoming.platform == DISCORD_PLATFORM and previous is not None:
                 await DiscordRoleSync(db).release(previous)
@@ -2055,7 +2049,7 @@ class ChannelMessageRouter:
                 exc_info=True,
             )
             return
-        if (email or username) and await channel_identity_repo.declined_anywhere(
+        if (email or username) and await channel_identity_repo.declined_everywhere(
             db, platform=incoming.platform, platform_user_id=incoming.platform_user_id
         ):
             return

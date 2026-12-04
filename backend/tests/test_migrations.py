@@ -4166,15 +4166,21 @@ def test_oidc_vouch_marks_only_identities_unlinked_before_it_as_declined() -> No
         result = _alembic("upgrade", "0401_oidc_vouch")
         assert result.returncode == 0, result.stderr
         with engine.connect() as connection:
-            declined = dict(
-                connection.execute(
-                    text("SELECT platform_user_id, vouch_declined FROM channel_identities")
+            declined = {
+                sender: (declined, everywhere)
+                for sender, declined, everywhere in connection.execute(
+                    text(
+                        "SELECT platform_user_id, vouch_declined, vouch_declined_everywhere "
+                        "FROM channel_identities WHERE platform_user_id IN "
+                        "('@never:example.org', '@unlinked:example.org', '@linked:example.org')"
+                    )
                 ).all()
-            )
+            }
+        # Not everywhere: no homeserver was mapped when these unlinks were made.
         assert declined == {
-            "@never:example.org": False,
-            "@unlinked:example.org": True,
-            "@linked:example.org": False,
+            "@never:example.org": (False, False),
+            "@unlinked:example.org": (True, False),
+            "@linked:example.org": (False, False),
         }
     finally:
         # Homeserver-bound rows left behind would refuse every later test's

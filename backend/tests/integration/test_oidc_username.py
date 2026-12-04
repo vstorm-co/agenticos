@@ -240,20 +240,19 @@ async def test_a_vouch_does_not_link_an_identity_its_owner_unlinked(db: AsyncSes
 async def test_only_an_unlink_on_the_mapped_homeserver_holds_under_every_url(
     db: AsyncSession,
 ) -> None:
-    """A bot moved to a new homeserver URL starts a fresh row for the sender, and
-    the owner's unlink on the mapped homeserver still holds there. An unlink sent
-    through another homeserver - which can forge the user id - holds only on its
-    own row."""
+    """The owner's unlink on the mapped homeserver holds under every homeserver
+    URL, such as the fresh row a moved bot starts. An unlink sent through another
+    homeserver - which can forge the user id - holds only on its own row."""
     mapped = await _matrix_identity(db, server_url="https://old.example.org")
     mapped.vouch_declined = mapped.vouch_declined_everywhere = True
     forged = await _matrix_identity(db, "bob", server_url="https://matrix.attacker.example")
     forged.vouch_declined = True
     await db.flush()
 
-    assert await channel_identity_repo.declined_anywhere(
+    assert await channel_identity_repo.declined_everywhere(
         db, platform="matrix", platform_user_id="@ada:example.org"
     )
-    assert not await channel_identity_repo.declined_anywhere(
+    assert not await channel_identity_repo.declined_everywhere(
         db, platform="matrix", platform_user_id="@bob:example.org"
     )
 
@@ -272,7 +271,7 @@ async def test_a_contest_racing_a_vouch_undoes_the_link_once_it_commits(
         await setup.commit()
 
     async with sessions() as vouch, sessions() as sign_in:
-        holder = await oidc_username_repo.holder(vouch, username="ada")
+        holder = await oidc_username_repo.holder(vouch, username="ada", lock=True)
         assert holder is not None and holder.id == first.id
         contest = asyncio.create_task(UserService(sign_in).record_oidc_username(second, "ada"))
         await asyncio.sleep(0.2)

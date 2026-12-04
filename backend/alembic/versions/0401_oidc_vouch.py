@@ -1,7 +1,7 @@
 """The OIDC provider's usernames, and a chat account's refusal to be linked by them (#3736).
 
 `oidc_usernames` holds each `preferred_username` an OIDC sign-in carried,
-lower-cased, and the one account it names. A Matrix sender is linked by it, and
+exactly as sent, and the one account it names. A Matrix sender is linked by it, and
 the homeserver binds `@alice` to the first person who registered as `alice` for
 good - so a name never moves to a second account. A second account presenting
 it, or its holder presenting another name, leaves the row with no account: that

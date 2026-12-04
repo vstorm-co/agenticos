@@ -378,7 +378,7 @@ class TestLinkingWhoTheDirectoryVouchesFor:
             patch("app.services.channels.router.get_adapter", return_value=adapter),
             patch("app.services.channels.router.unseal_bot_token", return_value="token"),
             patch(
-                "app.services.channels.router.channel_identity_repo.declined_anywhere",
+                "app.services.channels.router.channel_identity_repo.declined_everywhere",
                 new=AsyncMock(return_value=False),
             ),
             patch.object(ChannelLinkService, "vouching_allowed", new=AsyncMock(return_value=True)),

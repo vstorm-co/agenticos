@@ -1,5 +1,5 @@
 ---
-source_sha: "b80c371fe88e"
+source_sha: "e65ff9c532b0"
 ---
 
 # Postawić agenta tam, gdzie ludzie już są { #putting-an-agent-where-people-already-are }
@@ -1624,8 +1624,9 @@ niepołączone konto Teams zostaje połączone z członkiem, który loguje się 
 podanym przez listę członków Teams, bez klikania w link; wszędzie indziej działa
 przepływ łączenia jak na każdej platformie, a `require_link` decyduje tak jak tam.
 Konto odłączone przez właściciela pozostaje odłączone, dopóki sam go nie połączy,
-a członek z własnym drugim składnikiem albo we wdrożeniu, które go wymaga,
-łączy się przez przepływ linku.
+a członkowie z własnym drugim składnikiem łączą się przez przepływ linku, tak
+samo wszyscy, gdy każde logowanie go wymaga (polityka MFA albo
+`OIDC_REQUIRED_ACR_VALUES`).
 
 **Zatwierdzenia i pytania to karty Adaptive Card.** Naciśnięcie jest rozstrzygane
 jako członek, który nacisnął, a karta zostaje zastąpiona tym, co wybrano. Plik
@@ -1914,10 +1915,10 @@ Dostawca musi wysyłać `preferred_username`, w tokenie ID albo w UserInfo. Nazw
 użytkownika, która w wysłanej postaci nie jest poprawnym localpartem - `Ada`,
 ` ada` - jest zapisywana jako brak nazwy.
 
-Członek z własnym drugim składnikiem
-zachowuje `link`, tak samo wszyscy tam, gdzie każde logowanie go wymaga - przez
-politykę MFA wdrożenia albo `OIDC_REQUIRED_ACR_VALUES`: logowanie na
-homeserverze nigdy nie pokazało AgenticOS tego składnika.
+Członkowie z własnym drugim składnikiem nadal używają `link`. Tak samo wszyscy,
+gdy każde logowanie wymaga drugiego składnika (polityka MFA wdrożenia albo
+`OIDC_REQUIRED_ACR_VALUES`). Logowanie na homeserverze nigdy nie pokazało
+AgenticOS tego składnika.
 
 !!! warning "Włączaj tylko tam, gdzie nazwy użytkowników są stałe"
 
@@ -1939,9 +1940,10 @@ homeserverze nigdy nie pokazało AgenticOS tego składnika.
     tylko jako ci, którzy połączyli Matrix.
 
 Odłączenie - `/unlink`, ustawienia konta, odwołanie wszystkiego - jest trwałe:
-konto nie zostanie ponownie połączone, dopóki właściciel sam tego nie zrobi,
-także gdy bot przejdzie na inny adres homeservera. Odłączenie wysłane przez
-homeserver, który nie jest przypisany, obowiązuje tylko tam.
+konto nie zostanie ponownie połączone, dopóki właściciel sam tego nie zrobi.
+Odłączenie na przypisanym homeserverze obowiązuje dalej, gdy bot przejdzie na
+inny adres. Odłączenie wysłane przez inny homeserver obowiązuje tylko tam, bo
+każdy homeserver może podać ten sam identyfikator użytkownika.
 
 Każde takie
 połączenie jest zapisywane w logu jako `channel_identity_vouched`, a każde

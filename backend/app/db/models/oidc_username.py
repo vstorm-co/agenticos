@@ -10,7 +10,7 @@ from app.db.base import Base, TimestampMixin
 
 
 class OidcUsername(Base, TimestampMixin):
-    """One `preferred_username`, lower-cased, and the one account it may link.
+    """One `preferred_username`, exactly as sent, and the one account it may link.
 
     A Matrix homeserver that imports its localparts from this claim binds
     `@alice` to whoever registered as `alice` first, and keeps it there when the

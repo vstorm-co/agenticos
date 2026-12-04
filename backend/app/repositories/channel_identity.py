@@ -200,7 +200,26 @@ async def link_vouched(
     return linked
 
 
-async def declined_anywhere(db: AsyncSession, *, platform: str, platform_user_id: str) -> bool:
+async def unlink_declining(
+    db: AsyncSession, *, identity: ChannelIdentity, everywhere: bool
+) -> None:
+    """Unlink `identity` and decline any platform's vouch for it (#3736).
+
+    `everywhere`: the unlink also holds under the account's other homeserver
+    URLs (`identity_scope.unlink_holds_everywhere`).
+    """
+    await update(
+        db,
+        db_identity=identity,
+        update_data={
+            "user_id": None,
+            "vouch_declined": True,
+            "vouch_declined_everywhere": everywhere,
+        },
+    )
+
+
+async def declined_everywhere(db: AsyncSession, *, platform: str, platform_user_id: str) -> bool:
     """Whether this chat account's owner unlinked it where the unlink holds everywhere.
 
     A Matrix account has one row per homeserver URL its bots used, so a bot moved

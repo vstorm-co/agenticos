@@ -1,5 +1,5 @@
 ---
-source_sha: "b80c371fe88e"
+source_sha: "e65ff9c532b0"
 ---
 
 # Poner un agent donde la gente ya está { #putting-an-agent-where-people-already-are }
@@ -1659,8 +1659,9 @@ mismo inquilino, una cuenta de Teams sin vincular se vincula al miembro que inic
 sesión con la dirección que da la lista de miembros de Teams, sin enlace que pulsar;
 en cualquier otro caso se aplica el flujo de vinculación como en toda plataforma, y
 `require_link` decide como allí. Una cuenta que su titular desvinculó sigue
-desvinculada hasta que la vincule él mismo, y un miembro con un segundo factor
-propio, o en un despliegue que lo exige, se vincula con el flujo de enlace.
+desvinculada hasta que la vincule él mismo. Los miembros con un segundo factor
+propio se vinculan con el flujo de enlace, y también todos cuando cada inicio de
+sesión lo necesita (la política de MFA o `OIDC_REQUIRED_ACR_VALUES`).
 
 **Las aprobaciones y las preguntas son Adaptive Cards.** Una pulsación se decide
 como el miembro que pulsó, y la tarjeta se sustituye por lo elegido. Un archivo que
@@ -1954,10 +1955,10 @@ activada la opción, así que quien no haya iniciado sesión desde entonces cons
 el token de ID o en UserInfo. Un nombre de usuario que no es un localpart válido
 tal como llega - `Ada`, ` ada` - se registra como ningún nombre.
 
-Un miembro con un segundo factor propio conserva `link`, y también todos donde
-cada inicio de sesión lo necesita - por la política de MFA del despliegue o por
-`OIDC_REQUIRED_ACR_VALUES`: el inicio de sesión del homeserver nunca mostró ese
-factor a AgenticOS.
+Los miembros con un segundo factor propio siguen usando `link`. También todos
+cuando cada inicio de sesión necesita un segundo factor (la política de MFA del
+despliegue o `OIDC_REQUIRED_ACR_VALUES`). El inicio de sesión del homeserver
+nunca mostró ese factor a AgenticOS.
 
 !!! warning "Actívelo solo donde los nombres de usuario son permanentes"
 
@@ -1980,9 +1981,10 @@ factor a AgenticOS.
 
 Desvincular - `/unlink`, la configuración de la cuenta, revocarlo todo - se
 mantiene: la cuenta no se vuelve a vincular hasta que su titular la vincule él
-mismo, incluso después de que el bot pase a otra URL de homeserver. Una
-desvinculación enviada a través de un homeserver que no es el asociado vale solo
-allí.
+mismo. Una desvinculación hecha en el homeserver asociado sigue valiendo después
+de que el bot pase a otra URL. Una desvinculación enviada a través de cualquier
+otro homeserver vale solo allí, porque cualquier homeserver puede reclamar el
+mismo id de usuario.
 
 Cada
 vínculo hecho así se registra como `channel_identity_vouched`, y cada uno

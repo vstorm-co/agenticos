@@ -15,18 +15,21 @@ from app.db.models.oidc_username import OidcUsername
 from app.db.models.user import User
 
 
-async def holder(db: AsyncSession, *, username: str) -> User | None:
+async def holder(db: AsyncSession, *, username: str, lock: bool = False) -> User | None:
     """The one account `username` names, or None where it names nobody.
 
-    Holds the name's row until the transaction ends, so a sign-in contesting it
-    waits for a link made by it to commit - and then undoes that link too.
+    With `lock`, holds the name's row until the transaction ends, so a sign-in
+    contesting it waits for a link made by it to commit - and then undoes that
+    link too.
     """
-    result = await db.execute(
+    stmt = (
         select(User)
         .join(OidcUsername, OidcUsername.user_id == User.id)
         .where(OidcUsername.username == username)
-        .with_for_update(read=True, of=OidcUsername)
     )
+    if lock:
+        stmt = stmt.with_for_update(read=True, of=OidcUsername)
+    result = await db.execute(stmt)
     return result.scalar_one_or_none()
 
 

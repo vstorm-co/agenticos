@@ -1582,9 +1582,10 @@ chat of the tenant. Where this deployment signs people in with Entra in the same
 tenant, an unlinked Teams account is linked to the member who signs in with the
 address Teams' roster gives it, with no link to click; anywhere else the link
 flow applies as on every platform, and `require_link` decides as it does there.
-An account its owner unlinked stays unlinked until they link it themselves, and a
-member with a second factor of their own, or on a deployment that requires one,
-links with the link flow.
+An account its owner unlinked stays unlinked until they link it themselves.
+Members with a second factor of their own use the link flow, and so does
+everybody when every sign-in needs one (the MFA policy or
+`OIDC_REQUIRED_ACR_VALUES`).
 
 **Approvals and questions are Adaptive Cards.** A press is decided as the member
 who pressed it, and the card is replaced with what was chosen. A file the agent
@@ -1856,10 +1857,10 @@ not signed in since keeps `link` until they do; the provider has to send
 `preferred_username`, in the ID token or at UserInfo. A username that is not a
 valid localpart exactly as sent - `Ada`, ` ada` - is recorded as no name.
 
-A member with a second factor of their own keeps `link`, and so does everybody
-where every sign-in needs one - the deployment's MFA policy or
-`OIDC_REQUIRED_ACR_VALUES`: the homeserver's sign-in never showed AgenticOS that
-factor.
+Members with a second factor of their own still use `link`. So does everybody
+when every sign-in needs a second factor (the deployment's MFA policy or
+`OIDC_REQUIRED_ACR_VALUES`). The homeserver's sign-in never showed AgenticOS
+that factor.
 
 !!! warning "Switch it on only where usernames are permanent"
 
@@ -1879,9 +1880,10 @@ factor.
     only those who linked Matrix.
 
 Unlinking - `/unlink`, the account settings, revoking everything - holds: the
-account is not linked again until its owner links it themselves, even after the
-bot moves to another homeserver URL. An unlink sent through a homeserver that is
-not the mapped one holds only there.
+account is not linked again until its owner links it themselves. An unlink made
+on the mapped homeserver still holds after the bot moves to another URL. An
+unlink sent through any other homeserver holds only there, because any
+homeserver can claim the same user id.
 
 Each link made this way is logged as
 `channel_identity_vouched`, and each one undone as

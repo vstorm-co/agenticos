@@ -313,7 +313,10 @@ class TestLinkingByUsername:
         assert (
             await ChannelLinkService(MagicMock()).link_vouched_username(identity, "alice") is linked
         )
-        assert lookup.await_args.kwargs == {"username": "alice"}
+        assert lookup.await_args_list[0].kwargs == {"username": "alice"}
+        if linked:
+            # Locked only on the second read, once a link follows.
+            assert lookup.await_args.kwargs == {"username": "alice", "lock": True}
         assert link.await_count == adopted.await_count == int(linked)
         if linked:
             assert link.await_args.kwargs == {
@@ -341,6 +344,21 @@ class TestLinkingByUsername:
             id=uuid4(), is_active=True, oauth_provider="oidc", totp_secret=totp_secret
         )
         _, link, _ = self._links(monkeypatch, user, mfa_required=mfa_required)
+
+        identity = MagicMock(user_id=None)
+        assert (
+            await ChannelLinkService(MagicMock()).link_vouched_username(identity, "alice") is False
+        )
+        link.assert_not_awaited()
+
+    @pytest.mark.security
+    async def test_a_name_contested_between_the_two_reads_links_nobody(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """The second read, under the lock, must still find the same holder."""
+        user = SimpleNamespace(id=uuid4(), is_active=True, oauth_provider="oidc", totp_secret=None)
+        lookup, link, _ = self._links(monkeypatch, user)
+        lookup.side_effect = [user, None]
 
         identity = MagicMock(user_id=None)
         assert (
@@ -397,7 +415,7 @@ class TestTheRouter:
         by_username = AsyncMock(return_value=True)
         monkeypatch.setattr(
             router_module.channel_identity_repo,
-            "declined_anywhere",
+            "declined_everywhere",
             AsyncMock(return_value=declined_elsewhere),
         )
         monkeypatch.setattr(ChannelLinkService, "vouching_allowed", AsyncMock(return_value=True))

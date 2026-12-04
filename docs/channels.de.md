@@ -1,5 +1,5 @@
 ---
-source_sha: "b80c371fe88e"
+source_sha: "e65ff9c532b0"
 ---
 
 # Einen Agent dorthin bringen, wo die Menschen schon sind { #putting-an-agent-where-people-already-are }
@@ -1740,8 +1740,9 @@ wird ein nicht verknüpftes Teams-Konto mit dem Mitglied verknüpft, das sich mi
 Adresse aus der Teams-Mitgliederliste anmeldet, ohne Link zum Klicken; überall sonst
 gilt der Verknüpfungsablauf wie auf jeder Plattform, und `require_link` entscheidet
 wie dort. Ein Konto, dessen Inhaber es getrennt hat, bleibt getrennt, bis er es
-selbst wieder verknüpft, und ein Mitglied mit eigenem zweiten Faktor oder auf
-einer Bereitstellung, die einen verlangt, verknüpft über den Link-Ablauf.
+selbst wieder verknüpft. Mitglieder mit eigenem zweiten Faktor verknüpfen über
+den Link-Ablauf, ebenso alle, wenn jede Anmeldung einen braucht (die
+MFA-Richtlinie oder `OIDC_REQUIRED_ACR_VALUES`).
 
 **Freigaben und Fragen sind Adaptive Cards.** Ein Druck wird als das Mitglied
 entschieden, das gedrückt hat, und die Karte wird durch das Gewählte ersetzt. Eine
@@ -2052,11 +2053,10 @@ bis er es tut. Der Anbieter muss `preferred_username` senden, im ID-Token oder
 über UserInfo. Ein Benutzername, der so, wie er gesendet wird, kein gültiger
 Localpart ist - `Ada`, ` ada` -, wird als kein Name erfasst.
 
-Ein Mitglied mit
-eigenem zweiten Faktor behält `link`, ebenso alle, wo jede Anmeldung einen
-braucht - durch die MFA-Richtlinie der Bereitstellung oder
-`OIDC_REQUIRED_ACR_VALUES`: Die Anmeldung am Homeserver hat AgenticOS diesen
-Faktor nie gezeigt.
+Mitglieder mit eigenem zweiten Faktor nutzen weiter `link`. Ebenso alle, wenn
+jede Anmeldung einen zweiten Faktor braucht (die MFA-Richtlinie der
+Bereitstellung oder `OIDC_REQUIRED_ACR_VALUES`). Die Anmeldung am Homeserver hat
+AgenticOS diesen Faktor nie gezeigt.
 
 !!! warning "Nur einschalten, wo Benutzernamen dauerhaft sind"
 
@@ -2079,9 +2079,10 @@ Faktor nie gezeigt.
     haben.
 
 Eine Trennung - `/unlink`, die Kontoeinstellungen, alles widerrufen - hält: Das
-Konto wird erst wieder verknüpft, wenn sein Inhaber es selbst tut, auch nachdem
-der Bot auf eine andere Homeserver-URL umgezogen ist. Eine Trennung über einen
-Homeserver, der nicht der zugeordnete ist, gilt nur dort.
+Konto wird erst wieder verknüpft, wenn sein Inhaber es selbst tut. Eine Trennung
+auf dem zugeordneten Homeserver gilt weiter, nachdem der Bot auf eine andere URL
+umgezogen ist. Eine Trennung über einen anderen Homeserver gilt nur dort, denn
+jeder Homeserver kann dieselbe Benutzer-ID beanspruchen.
 
 Jede so
 hergestellte Verknüpfung wird als `channel_identity_vouched` protokolliert, jede

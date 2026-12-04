@@ -247,9 +247,10 @@ class ChannelLinkService:
         flow (#1985). Whether the member may then use the bot is the router's
         membership check, as for any link.
         """
-        return await self._link_to_oidc_user(
-            identity, await user_repo.get_by_email(self.db, email), username=None
-        )
+        user = await user_repo.get_by_email(self.db, email)
+        if user is None or not await self._vouchable(user):
+            return False
+        return await self._link(identity, user, username=None)
 
     async def link_vouched_username(self, identity: ChannelIdentity, username: str) -> bool:
         """Link a chat account to the one member `username` names (#3736).
@@ -259,7 +260,14 @@ class ChannelLinkService:
         records the name, so that a second account presenting it undoes the link.
         """
         holder = await oidc_username_repo.holder(self.db, username=username)
-        return await self._link_to_oidc_user(identity, holder, username=username)
+        if holder is None or not await self._vouchable(holder):
+            return False
+        # Read again under a lock only now that a link follows: a contest
+        # between the two reads leaves the name to nobody, and the vouch stops.
+        locked = await oidc_username_repo.holder(self.db, username=username, lock=True)
+        if locked is None or locked.id != holder.id:
+            return False
+        return await self._link(identity, holder, username=username)
 
     async def vouching_allowed(self) -> bool:
         """Whether a platform may vouch for anybody on this deployment.
@@ -273,18 +281,17 @@ class ChannelLinkService:
             await deployment_requires_mfa(self.db)
         )
 
-    async def _link_to_oidc_user(
-        self, identity: ChannelIdentity, user: User | None, *, username: str | None
-    ) -> bool:
-        """Link to `user` if a vouch may: an active OIDC account with no second factor to prove.
+    async def _vouchable(self, user: User) -> bool:
+        """Whether a vouch may link to `user`: an active OIDC account with no second factor to prove.
 
         An account with a second factor of its own is left to the link flow, as
         is everybody where `vouching_allowed` says no.
         """
-        if user is None or not user.is_active or user.oauth_provider != "oidc":
+        if not user.is_active or user.oauth_provider != "oidc" or user.totp_secret is not None:
             return False
-        if user.totp_secret is not None or not await self.vouching_allowed():
-            return False
+        return await self.vouching_allowed()
+
+    async def _link(self, identity: ChannelIdentity, user: User, *, username: str | None) -> bool:
         if not await channel_identity_repo.link_vouched(
             self.db, identity=identity, user_id=user.id, vouched_username=username
         ):
@@ -394,14 +401,8 @@ class ChannelLinkService:
             if identity.id == identity_id:
                 # Declined too, or a platform that vouches for the account
                 # would link it again at its next message (#3736).
-                await channel_identity_repo.update(
-                    self.db,
-                    db_identity=identity,
-                    update_data={
-                        "user_id": None,
-                        "vouch_declined": True,
-                        "vouch_declined_everywhere": unlink_holds_everywhere(identity),
-                    },
+                await channel_identity_repo.unlink_declining(
+                    self.db, identity=identity, everywhere=unlink_holds_everywhere(identity)
                 )
                 if identity.platform == DISCORD_PLATFORM:
                     # The account no longer says who this is, so a role it holds
