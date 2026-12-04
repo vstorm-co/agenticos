@@ -81,7 +81,7 @@ export function MySummaryWidget({ title, hint, period, seeAll, options }: Dashbo
             tone="amber"
             label={onlyWaitingKind ? t(`waitingLabel.${onlyWaitingKind}`) : t("waiting")}
             value={<AnimatedTally value={waiting.reduce((sum, [, count]) => sum + count, 0)} />}
-            caption={waiting.length > 0 ? <WaitingParts waiting={waiting} /> : t("nothingWaiting")}
+            caption={waiting.length > 0 ? <WaitingParts waiting={waiting} /> : undefined}
           />
           <Figure
             tone="violet"

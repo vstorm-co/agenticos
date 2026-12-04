@@ -68,8 +68,8 @@ function row(label: string): HTMLElement {
 }
 
 async function facet(name: string) {
-  // findBy, because the pill row renders only once /spend has answered.
-  await userEvent.click(await screen.findByRole("button", { name }));
+  // findBy, because the facet choice renders only once /spend has answered.
+  await userEvent.click(await screen.findByRole("radio", { name }));
 }
 
 beforeEach(() => {

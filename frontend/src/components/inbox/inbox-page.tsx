@@ -108,9 +108,15 @@ export function InboxPage() {
         actions={
           <Dialog>
             <DialogTrigger asChild>
-              <Button variant="outline">
+              {/* The icon alone on a phone, where the label made a settings
+                  link the widest thing on the screen. */}
+              <Button
+                variant="outline"
+                className="max-sm:w-10 max-sm:px-0"
+                title={t("preferences")}
+              >
                 <SlidersHorizontal className="size-4" aria-hidden />
-                {t("preferences")}
+                <span className="max-sm:sr-only">{t("preferences")}</span>
               </Button>
             </DialogTrigger>
             <DialogContent className={DIALOG_FORM}>

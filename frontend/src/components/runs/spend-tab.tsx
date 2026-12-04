@@ -4,7 +4,7 @@ import { useMoney } from "@/components/providers/currency-provider";
 
 import type { ReactNode } from "react";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Activity, KeyRound } from "lucide-react";
@@ -13,15 +13,20 @@ import { getErrorMessage } from "@/lib/api-error";
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { EmptyState, ErrorState } from "@/components/states";
 import {
-  Button,
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
+  ChoiceGroup,
   DataTable,
   FigureCard,
   ListCardControlsRow,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   type Column,
 } from "@/components/ui";
 import { CacheBustsCard } from "@/components/runs/cache-busts-card";
@@ -168,6 +173,7 @@ export function SpendTab({
   // had anything to show them.
   const canView = can(Perm.runsView);
   const [facet, setFacet] = useState<SpendFacet>("agent");
+  const facetLabelId = useId();
   const range = { from: periodStart(period), to: periodEnd(period) };
   const { spend, isLoading, error, refetch } = useSpend(range, { enabled: canView });
 
@@ -330,17 +336,9 @@ export function SpendTab({
           average, and which agent is spending the most. The last two are the ones
           worth a card - an average is the number a budget is set from, and the
           dearest agent is where a bill is questioned first. */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <FigureCard
-          label={t("spendWindow")}
-          caption={t("overTheWindowAbove")}
-          value={formatMoney(windowTotal, locale)}
-        />
-        <FigureCard
-          label={t("monthToDate")}
-          caption={t("calendarAligned")}
-          value={formatMoney(spend.month_to_date_usd, locale)}
-        />
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <FigureCard label={t("spendWindow")} value={formatMoney(windowTotal, locale)} />
+        <FigureCard label={t("monthToDate")} value={formatMoney(spend.month_to_date_usd, locale)} />
         <FigureCard
           label={t("perRun")}
           caption={t("overRunsInWindow", { count: runCount })}
@@ -361,7 +359,6 @@ export function SpendTab({
       <Card>
         <CardHeader className="space-y-1 px-5 pt-4 pb-2">
           <CardTitle className="text-sm">{t("spendOverTime")}</CardTitle>
-          <CardDescription className="text-xs">{t("spendOverTimeHint")}</CardDescription>
         </CardHeader>
         <CardContent className="px-3 pb-4">
           <TrendChart
@@ -389,8 +386,8 @@ export function SpendTab({
       <Card>
         {/* The same header grammar as the history tab's: what the card is on
             the left, its export on the right, carrying the page's window. */}
-        <CardHeader className="flex-col items-start justify-between gap-3 space-y-0 border-b px-4 py-4 sm:flex-row sm:px-5">
-          <div className="w-full min-w-0 space-y-1 sm:flex-1">
+        <CardHeader className="flex-row items-start justify-between gap-3 space-y-0 border-b px-4 py-4 sm:px-5">
+          <div className="min-w-0 flex-1 space-y-1">
             <CardTitle className="text-sm">{t("whereTheMoneyWent")}</CardTitle>
             {/* The window the server chose, said the way it was chosen. There is no
                 `?? 30` here on purpose: `period_days` is null the moment `from` is
@@ -410,19 +407,42 @@ export function SpendTab({
         <CardContent className="p-0">
           {/* The facet switch lives inside the container it slices, like every
               list card's filters. One table below, four subjects. */}
-          <ListCardControlsRow role="group" aria-label={t("spendFacet")}>
+          <ListCardControlsRow>
             {periodControl}
-            {FACETS.map((entry) => (
-              <Button
-                key={entry.id}
-                variant={facet === entry.id ? "secondary" : "outline"}
-                size="sm"
-                aria-pressed={facet === entry.id}
-                onClick={() => setFacet(entry.id)}
+            <span id={facetLabelId} className="sr-only">
+              {t("spendFacet")}
+            </span>
+            {/* One choice of four, so one segmented control rather than four
+                buttons of equal weight beside the window. On a phone the four
+                wrapped onto a second line, so there it is a select. */}
+            <div className="max-sm:hidden">
+              <ChoiceGroup
+                labelledBy={facetLabelId}
+                value={facet}
+                options={FACETS.map((entry) => ({ value: entry.id, label: t(entry.labelKey) }))}
+                onChange={setFacet}
+              />
+            </div>
+            <div className="min-w-0 flex-1 sm:hidden">
+              <Select
+                value={facet}
+                onValueChange={(value) => {
+                  const next = FACETS.find((entry) => entry.id === value);
+                  if (next) setFacet(next.id);
+                }}
               >
-                {t(entry.labelKey)}
-              </Button>
-            ))}
+                <SelectTrigger aria-labelledby={facetLabelId} className="h-9 w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {FACETS.map((entry) => (
+                    <SelectItem key={entry.id} value={entry.id}>
+                      {t(entry.labelKey)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </ListCardControlsRow>
           {facet === "agent" && (
             <DataTable<CostByAgent>

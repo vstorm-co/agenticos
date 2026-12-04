@@ -78,8 +78,10 @@ export function MyAgentsWidget({ title, hint, period, seeAll, options }: Dashboa
                     <span />
                   )}
                   {policy.showOpenChat ? (
+                    // A new chat with this agent, not whichever chat was open
+                    // last with whichever agent answered it.
                     <Link
-                      href={ROUTES.CHAT}
+                      href={`${ROUTES.CHAT}?with=${encodeURIComponent(agent.id)}`}
                       className="hover:text-foreground inline-flex items-center gap-1"
                     >
                       {t("openChat")}

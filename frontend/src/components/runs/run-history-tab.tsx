@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Activity, ThumbsDown } from "lucide-react";
+import { Activity, Columns3, ThumbsDown } from "lucide-react";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 
 import { getErrorMessage } from "@/lib/api-error";
@@ -243,7 +243,12 @@ export function RunHistoryTab({
                 </ListFilters>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="outline">{t("visibleColumns")}</Button>
+                    {/* Not on a phone, where the row folds to status and cost
+                        and there are no detail columns to choose. */}
+                    <Button variant="outline" size="sm" className="h-9 gap-1.5 max-sm:hidden">
+                      <Columns3 className="size-3.5" aria-hidden />
+                      {t("visibleColumns")}
+                    </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
                     {(

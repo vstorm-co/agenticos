@@ -20,6 +20,8 @@ interface DashboardPresetMenuProps {
   /** Open the editor on an empty grid, to compose a layout from scratch. */
   onNewBlank: () => void;
   onDelete: (presetId: string) => Promise<void>;
+  /** `ghost` when the trigger is a row in the phone's page menu rather than a toolbar button. */
+  triggerVariant?: "outline" | "ghost";
 }
 
 /**
@@ -38,6 +40,7 @@ export function DashboardPresetMenu({
   onUseDefault,
   onNewBlank,
   onDelete,
+  triggerVariant = "outline",
 }: DashboardPresetMenuProps) {
   const t = useTranslations("dashboard");
   const [open, setOpen] = useState(false);
@@ -69,7 +72,7 @@ export function DashboardPresetMenu({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="outline" className="gap-1.5">
+        <Button variant={triggerVariant} size="sm" className="h-9 gap-1.5">
           <LayoutTemplate className="size-4" aria-hidden />
           {t("presets.menu")}
           <ChevronDown className="size-3.5 opacity-60" aria-hidden />

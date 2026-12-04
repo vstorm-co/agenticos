@@ -55,16 +55,14 @@ export function StartChecklist({ orgId, className }: { orgId: string; className?
       <h2 className="font-semibold">{t("offerTitle")}</h2>
       <p className="text-muted-foreground text-sm">{t("offerHint")}</p>
       <div className="flex flex-wrap items-center gap-2">
-        <Link
-          href="/onboarding"
-          className="bg-primary text-primary-foreground inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm"
-        >
-          {t("openStart")}
-          <ArrowRight size={14} aria-hidden />
-        </Link>
+        <Button asChild>
+          <Link href="/onboarding">
+            {t("openStart")}
+            <ArrowRight size={14} aria-hidden />
+          </Link>
+        </Button>
         <Button
           variant="ghost"
-          size="sm"
           disabled={state.save.isPending}
           onClick={() => state.save.mutate({ dismissed: true })}
         >

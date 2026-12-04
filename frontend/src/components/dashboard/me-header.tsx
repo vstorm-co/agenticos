@@ -44,7 +44,9 @@ export function DashboardHeader({
   const salutation = name === null ? t(greeting) : t(`${greeting}Named`, { name });
   return (
     <PageHeader
-      className="mb-4 [&>div>p]:line-clamp-2"
+      // On a phone the action sits beside the greeting rather than on a row of
+      // its own under the summary.
+      className="mb-4 max-md:[&_.page-actions]:order-none [&>div>p]:line-clamp-2"
       compactTitle={salutation}
       descriptionMode="summary"
       help={t("help")}

@@ -47,6 +47,7 @@ export default function LiveBrowsePage({ params }: PageProps) {
         <PageHeader
           className="mb-0 md:mb-0"
           title={t("title")}
+          descriptionMode="summary"
           description={
             <span
               aria-hidden
@@ -67,6 +68,9 @@ export default function LiveBrowsePage({ params }: PageProps) {
       <PageHeader
         className="mb-0 md:mb-0"
         title={t("title")}
+        // What the agent was asked to do is the page's live subject, not an
+        // introduction to tuck behind the info mark.
+        descriptionMode="summary"
         description={
           <>
             <span className="line-clamp-2">{task || browse.goal}</span>

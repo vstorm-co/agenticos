@@ -345,7 +345,12 @@ export default function DashboardPage() {
     <div data-tour="dashboard-customize">
       <div className="hidden items-center gap-2 sm:flex">
         <DashboardPresetMenu {...presetActions} />
-        <Button variant="outline" className="gap-1.5" onClick={() => openEditor(false)}>
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-9 gap-1.5"
+          onClick={() => openEditor(false)}
+        >
           <LayoutGrid className="size-4" aria-hidden />
           {t("edit.customize")}
         </Button>
@@ -355,18 +360,19 @@ export default function DashboardPage() {
           <Button
             variant="outline"
             size="icon"
-            className="size-11 sm:hidden"
+            className="touch-hit size-9 sm:hidden"
             aria-label={t("morePageActions")}
           >
             <MoreHorizontal className="size-4" aria-hidden />
           </Button>
         </PopoverTrigger>
+        {/* Rows of a menu, not a second set of toolbar buttons. */}
         <PopoverContent
           align="end"
-          className="w-64 space-y-2 p-2 [&_button]:min-h-9 [&_button]:w-full [&_button]:justify-start"
+          className="w-56 space-y-0.5 p-1 [&_button]:w-full [&_button]:justify-start"
         >
-          <DashboardPresetMenu {...presetActions} />
-          <Button variant="ghost" onClick={() => openEditor(false)}>
+          <DashboardPresetMenu {...presetActions} triggerVariant="ghost" />
+          <Button variant="ghost" size="sm" className="h-9" onClick={() => openEditor(false)}>
             <LayoutGrid className="size-4" aria-hidden />
             {t("edit.customize")}
           </Button>

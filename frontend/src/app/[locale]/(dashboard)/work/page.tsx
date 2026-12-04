@@ -28,12 +28,15 @@ export default function WorkPage() {
   const active = tasks.data?.filter(taskIsActive) ?? [];
   const history = tasks.data?.filter((task) => !taskIsActive(task)) ?? [];
   const visible = view === "active" ? active : history;
+  const counts = { active: active.length, history: history.length };
   return (
     <div className="flex w-full flex-1 flex-col gap-6">
       <PageHeader
         title={t("background")}
         description={t("backgroundDescription")}
-        actions={
+        // A cross-link, not the page's action: inline on a desktop, behind the
+        // header's menu on a phone rather than a lone row under the title.
+        secondaryActions={
           can(Perm.agentsView) ? (
             <Button variant="outline" asChild>
               <Link href="/routines">
@@ -69,9 +72,9 @@ export default function WorkPage() {
               )}
             >
               {t(tab)}
-              <span className="bg-muted rounded px-1.5 text-xs tabular-nums">
-                {tab === "active" ? active.length : history.length}
-              </span>
+              {counts[tab] > 0 && (
+                <span className="bg-muted rounded px-1.5 text-xs tabular-nums">{counts[tab]}</span>
+              )}
             </button>
           ))}
         </div>

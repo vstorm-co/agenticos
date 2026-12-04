@@ -21,11 +21,12 @@ import { ProjectSettings } from "@/components/projects/project-settings";
 import { ShareResourceButton } from "@/components/sharing/share-resource-button";
 import { AudienceChip } from "@/components/sharing/audience-chip";
 import { ErrorState, LoadingState } from "@/components/states";
+import { ResourceUnavailable } from "@/components/states/resource-unavailable";
 import { Button, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui";
 import { useUrlState } from "@/hooks";
 import { useProject, useProjectChatCount } from "@/hooks/use-projects";
 import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
-import { getErrorMessage } from "@/lib/api-error";
+import { ApiError, getErrorMessage } from "@/lib/api-error";
 import { ROUTES } from "@/lib/constants";
 
 const TABS = ["chats", "resources", "files", "apps", "instructions"] as const;
@@ -41,11 +42,17 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
   const chatCountId = useId();
   const t = useTranslations("projects");
   const tErrors = useTranslations("errors");
+  const tNav = useTranslations("nav");
   const { project, isLoading, error } = useProject(id);
   const chatCount = useProjectChatCount(id) ?? project?.chat_count;
   const [tabParam, setTabParam] = useUrlState("tab");
   const tab: Tab = TABS.find((entry) => entry === tabParam) ?? "chats";
 
+  // A missing or private project is a way back to the list, not "Something went
+  // wrong" with nowhere to go.
+  if (error instanceof ApiError && (error.status === 404 || error.status === 403)) {
+    return <ResourceUnavailable back={ROUTES.PROJECTS} label={tNav("allProjects")} />;
+  }
   if (error || (project === null && !isLoading)) {
     return <ErrorState description={getErrorMessage(error, tErrors)} />;
   }
@@ -56,7 +63,9 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
         className="mb-0 shrink-0 md:mb-0"
         breadcrumbs={[
           { label: t("title"), href: ROUTES.PROJECTS },
-          { label: project?.name ?? t("title") },
+          // Not the list's name again while the project loads: "Projects >
+          // Projects" read as a page about the list.
+          { label: project?.name ?? "" },
         ]}
         title={
           <span className="flex items-center gap-3">

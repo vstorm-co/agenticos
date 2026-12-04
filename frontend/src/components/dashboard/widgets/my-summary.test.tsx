@@ -147,19 +147,21 @@ describe("a person's own period", () => {
     others.questions = 0;
   });
 
-  it("says nothing is waiting, at zero, rather than drawing an empty card", () => {
+  it("draws a bare zero when nothing waits - the figure says it, no caption repeats it", () => {
     renderWidget({
       usage: usage({ total_runs: 0, pending_approvals: 0, by_day: [], by_status: [] }),
     });
 
-    expect(screen.getByText("Nothing waiting")).toBeVisible();
+    expect(screen.getByText("Needs your review")).toBeVisible();
+    expect(screen.queryByText("Nothing waiting")).toBeNull();
     expect(screen.queryByRole("link")).toBeNull();
   });
 
   it("draws zeros while a period has no usage behind it", () => {
     renderWidget({ usage: null });
 
-    expect(screen.getByText("Nothing waiting")).toBeVisible();
+    expect(screen.getByText("Needs your review")).toBeVisible();
+    expect(screen.getAllByText("0").length).toBeGreaterThan(0);
   });
 
   it("offers a retry when the read fails, and a skeleton while it loads", async () => {
