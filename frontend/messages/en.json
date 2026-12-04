@@ -4698,7 +4698,9 @@
     "blockedMissingSettings": "Fill in the missing settings first.",
     "blockedRunTest": "Run the test first; saving unlocks once it passes.",
     "deploymentWideCollection": "Every organization (deployment-wide)",
-    "deploymentWideCollectionHint": "Belongs to the deployment, not to an organization: every organization can search it. It can only use deployment-wide connections and keyless providers, and no Vault keys."
+    "deploymentWideCollectionHint": "Belongs to the deployment, not to an organization: every organization can search it. It can only use deployment-wide connections and keyless providers, and no Vault keys.",
+    "editDetails": "Edit details",
+    "editDetailsBody": "Rename the knowledge base or change its description. Nothing already indexed changes."
   },
   "knowledgeBases": {
     "active": "Active",
@@ -8268,7 +8270,8 @@
       "settings": "Settings",
       "uploadOptions": "Upload options",
       "uploadWithDifferentSettings": "Upload with different settings…",
-      "retryDocumentHint": "Retries with the current knowledge-base settings and pending upload changes. Provider costs may apply."
+      "retryDocumentHint": "Retries with the current knowledge-base settings and pending upload changes. Provider costs may apply.",
+      "editDetails": "Edit details"
     },
     "mcp-servers": {
       "catalogCompiledIntoBackend": "The catalog is compiled into the backend, and nobody has added a server of their own. An empty list here means this deployment ships none.",

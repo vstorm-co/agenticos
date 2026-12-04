@@ -4605,7 +4605,9 @@
     "blockedMissingSettings": "Complétez d'abord les paramètres manquants.",
     "blockedRunTest": "Lancez d'abord le test ; l'enregistrement se débloque dès qu'il réussit.",
     "deploymentWideCollection": "Toutes les organisations (tout le déploiement)",
-    "deploymentWideCollectionHint": "Appartient au déploiement, pas à une organisation : toutes les organisations peuvent y chercher. Elle ne peut utiliser que des connexions de tout le déploiement et des providers sans clé, sans clés du vault."
+    "deploymentWideCollectionHint": "Appartient au déploiement, pas à une organisation : toutes les organisations peuvent y chercher. Elle ne peut utiliser que des connexions de tout le déploiement et des providers sans clé, sans clés du vault.",
+    "editDetails": "Modifier les détails",
+    "editDetailsBody": "Renommez la base de connaissances ou modifiez sa description. Rien de ce qui est déjà indexé ne change."
   },
   "knowledgeBases": {
     "active": "Active",
@@ -8038,7 +8040,8 @@
       "settings": "Paramètres",
       "uploadOptions": "Options d’envoi",
       "uploadWithDifferentSettings": "Envoyer avec d’autres paramètres…",
-      "retryDocumentHint": "Réessaie avec les paramètres actuels de la base de connaissances et les modifications d'import en attente. Des frais fournisseur peuvent s'appliquer."
+      "retryDocumentHint": "Réessaie avec les paramètres actuels de la base de connaissances et les modifications d'import en attente. Des frais fournisseur peuvent s'appliquer.",
+      "editDetails": "Modifier les détails"
     },
     "mcp-servers": {
       "catalogCompiledIntoBackend": "Le catalogue est compilé dans le backend, et personne n’a ajouté de serveur propre. Une liste vide ici signifie que ce déploiement n’en fournit aucun.",

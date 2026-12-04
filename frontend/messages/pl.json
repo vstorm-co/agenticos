@@ -2444,7 +2444,9 @@
     "blockedMissingSettings": "Najpierw uzupełnij brakujące ustawienia.",
     "blockedRunTest": "Najpierw uruchom test; zapis odblokuje się, gdy test przejdzie.",
     "deploymentWideCollection": "Każda organizacja (całe wdrożenie)",
-    "deploymentWideCollectionHint": "Należy do wdrożenia, nie do organizacji: każda organizacja może ją przeszukiwać. Może używać tylko połączeń całego wdrożenia i providerów bez klucza, bez kluczy z Vaulta."
+    "deploymentWideCollectionHint": "Należy do wdrożenia, nie do organizacji: każda organizacja może ją przeszukiwać. Może używać tylko połączeń całego wdrożenia i providerów bez klucza, bez kluczy z Vaulta.",
+    "editDetails": "Edytuj szczegóły",
+    "editDetailsBody": "Zmień nazwę bazy wiedzy lub jej opis. Nic, co już zaindeksowano, się nie zmienia."
   },
   "legal": {
     "eyebrow": "Dokumenty",
@@ -3267,7 +3269,8 @@
       "settings": "Ustawienia",
       "uploadOptions": "Opcje przesyłania",
       "uploadWithDifferentSettings": "Prześlij z innymi ustawieniami…",
-      "retryDocumentHint": "Ponawia z bieżącymi ustawieniami bazy wiedzy i oczekującymi zmianami przesyłania. Mogą wystąpić koszty providera."
+      "retryDocumentHint": "Ponawia z bieżącymi ustawieniami bazy wiedzy i oczekującymi zmianami przesyłania. Mogą wystąpić koszty providera.",
+      "editDetails": "Edytuj szczegóły"
     },
     "mcp-servers": {
       "catalogCompiledIntoBackend": "Katalog jest wkompilowany w backend, a nikt nie dodał własnego serwera. Pusta lista oznacza tutaj, że ten deployment nie dostarcza żadnego.",

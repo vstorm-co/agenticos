@@ -22,6 +22,9 @@ Two things are versioned separately from this file and worth knowing about:
 ### Added
 
 - Run limits for an agent: answer with what it has at the step limit, tell the model how many steps are left, and cap calls per tool or in total.
+- Rename a knowledge base or change its description from its page: **More
+  actions → Edit details**. The header, the breadcrumb and the knowledge base
+  list update at once.
 - Required verification: an agent that edited code in its sandbox is sent back to test it before the run may end.
 - Matrix bots offer the **From any run** actions. An agent can find the
   unencrypted group rooms its bot has joined, read them and post into them, so

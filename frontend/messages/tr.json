@@ -3060,7 +3060,8 @@
       "settings": "Ayarlar",
       "uploadOptions": "Yükleme seçenekleri",
       "uploadWithDifferentSettings": "Farklı ayarlarla yükle…",
-      "retryDocumentHint": "Güncel bilgi tabanı ayarları ve bekleyen yükleme değişiklikleriyle yeniden dener. Sağlayıcı maliyetleri oluşabilir."
+      "retryDocumentHint": "Güncel bilgi tabanı ayarları ve bekleyen yükleme değişiklikleriyle yeniden dener. Sağlayıcı maliyetleri oluşabilir.",
+      "editDetails": "Ayrıntıları düzenle"
     },
     "orgs": {
       "memberDetails": "{name} kişisinin ayrıntıları",
@@ -11655,7 +11656,9 @@
     "blockedMissingSettings": "Önce eksik ayarları doldurun.",
     "blockedRunTest": "Önce testi çalıştırın; test geçince kaydetme açılır.",
     "deploymentWideCollection": "Her kuruluş (tüm dağıtım)",
-    "deploymentWideCollectionHint": "Bir kuruluşa değil, dağıtıma aittir: her kuruluş içinde arama yapabilir. Yalnızca dağıtım genelindeki bağlantıları ve anahtarsız provider'ları kullanabilir, vault anahtarı kullanamaz."
+    "deploymentWideCollectionHint": "Bir kuruluşa değil, dağıtıma aittir: her kuruluş içinde arama yapabilir. Yalnızca dağıtım genelindeki bağlantıları ve anahtarsız provider'ları kullanabilir, vault anahtarı kullanamaz.",
+    "editDetails": "Ayrıntıları düzenle",
+    "editDetailsBody": "Bilgi tabanını yeniden adlandırın veya açıklamasını değiştirin. Zaten dizine eklenmiş hiçbir şey değişmez."
   },
   "rag": {
     "addSyncSource": "Eşitleme kaynağı ekle",
