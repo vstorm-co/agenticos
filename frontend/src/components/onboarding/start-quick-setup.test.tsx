@@ -479,6 +479,19 @@ it("saves who may sign up and moves on to two-step sign-in", async () => {
   expect(within(thread()).getByText("Only people we invite")).toBeVisible();
 });
 
+it("keeps the second step to each person without writing the policy it already holds", async () => {
+  // A session without its own second step may not write the policy at all.
+  env.personal = false;
+  env.search = "start-step=quick.mfa";
+  useAuthStore.setState({ user: { id: "owner", is_app_admin: true, mfa_verified: false } as User });
+  const user = userEvent.setup();
+  render(<StartQuickSetup data={data} />, { wrapper });
+  await question(/Should everyone sign in with a second step/);
+  await user.click(await screen.findByRole("button", { name: /Leave it to each person/ }));
+  expect(await question("Where should new people start when they join?")).toBeVisible();
+  expect(env.patchSettings).not.toHaveBeenCalled();
+});
+
 it("sets up the person's own second step before requiring it for everyone", async () => {
   env.personal = false;
   env.search = "start-step=quick.mfa";

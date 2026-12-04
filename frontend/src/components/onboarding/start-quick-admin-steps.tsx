@@ -127,6 +127,13 @@ export function MfaStep({ onDone }: { onDone: () => void }) {
     { id: "optional", title: t("optional"), hint: t("optionalHint"), icon: UserRound },
   ];
   async function save(choice: MfaChoice) {
+    // The deployment refuses any write of the policy from a session that did
+    // not sign in with a second step, even one that changes nothing: keeping
+    // the policy as it is moves on without writing it.
+    if (settings?.require_mfa === (choice === "require")) {
+      onDone();
+      return;
+    }
     setBusy(choice);
     if (await answer({ require_mfa: choice === "require" })) onDone();
     else setBusy(null);
