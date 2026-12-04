@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { usePathname } from "next/navigation";
-import { Lock, Plug, Plus } from "lucide-react";
+import { Building2, Lock, Plug, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { VaultTable } from "@/components/vault/vault-table";
@@ -90,6 +90,7 @@ export default function VaultPage() {
                 disabled={personal.isConnecting || organization.isConnecting}
                 onClick={() => organization.connect(returnTo)}
               >
+                <Building2 className="size-4" />
                 {t("connectOrganizationAccount")}
               </Button>
             )}

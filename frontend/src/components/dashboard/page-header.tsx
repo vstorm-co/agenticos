@@ -254,6 +254,8 @@ export function PageHeader({
                 className={cn(
                   "md:contents",
                   "max-md:bg-popover max-md:border-border max-md:absolute max-md:top-full max-md:right-0 max-md:z-30 max-md:mt-1.5 max-md:flex max-md:max-h-[70dvh] max-md:w-60 max-md:flex-col max-md:gap-0.5 max-md:overflow-y-auto max-md:rounded-2xl max-md:border max-md:p-1 max-md:shadow-[var(--shadow-dialog)]",
+                  // Rows keep their height in a menu taller than the screen, which scrolls.
+                  "max-md:[&>*]:shrink-0",
                   "max-md:[&_:is(button,a)]:w-full max-md:[&_:is(button,a)]:justify-start max-md:[&_:is(button,a)]:border-transparent max-md:[&_:is(button,a)]:bg-transparent max-md:[&_:is(button,a)]:text-left max-md:[&_:is(button,a)]:shadow-none",
                   !secondaryOpen && "max-md:hidden",
                 )}
