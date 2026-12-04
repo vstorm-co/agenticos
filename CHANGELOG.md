@@ -33,6 +33,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- Chat continues without the requested connection or computer folder when you
+  leave the conversation or the corresponding card cannot be delivered.
 - Limits no longer reset when a run is continued after an approval.
 - A model request cancelled mid-flight is booked unpriced, so the run's cost reads as a lower bound. Its money still doesn't count against spend caps.
 
