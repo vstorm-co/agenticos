@@ -2461,7 +2461,8 @@
         "cancel": "Verder bewerken",
         "withoutSharing": "Versturen zonder delen",
         "shareAndSend": "Delen en versturen"
-      }
+      },
+      "more": "Nog {count} · typ om te zoeken"
     },
     "visuals": {
       "drawing": "Tekenen…",

@@ -2425,7 +2425,8 @@
         "cancel": "Continuer à modifier",
         "withoutSharing": "Envoyer sans partager",
         "shareAndSend": "Partager et envoyer"
-      }
+      },
+      "more": "{count} de plus · tapez pour trouver"
     },
     "visuals": {
       "drawing": "Dessin…",

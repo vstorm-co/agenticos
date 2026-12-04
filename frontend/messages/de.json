@@ -2457,7 +2457,8 @@
         "cancel": "Weiter bearbeiten",
         "withoutSharing": "Ohne Teilen senden",
         "shareAndSend": "Teilen und senden"
-      }
+      },
+      "more": "{count} weitere · zum Finden tippen"
     },
     "workspace": {
       "title": "Arbeitsbereich",

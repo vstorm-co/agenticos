@@ -10471,7 +10471,8 @@
         "cancel": "Düzenlemeye devam et",
         "withoutSharing": "Paylaşmadan gönder",
         "shareAndSend": "Paylaş ve gönder"
-      }
+      },
+      "more": "{count} tane daha · bulmak için yazın"
     },
     "workspace": {
       "title": "Çalışma alanı",

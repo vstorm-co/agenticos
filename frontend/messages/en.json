@@ -2461,7 +2461,8 @@
         "cancel": "Keep editing",
         "withoutSharing": "Send without sharing",
         "shareAndSend": "Share and send"
-      }
+      },
+      "more": "{count} more · type to find"
     },
     "workspace": {
       "title": "Workspace",

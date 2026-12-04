@@ -2433,7 +2433,8 @@
         "cancel": "Tiếp tục sửa",
         "withoutSharing": "Gửi mà không chia sẻ",
         "shareAndSend": "Chia sẻ và gửi"
-      }
+      },
+      "more": "Còn {count} · gõ để tìm"
     },
     "visuals": {
       "drawing": "Đang vẽ…",

@@ -2461,7 +2461,8 @@
         "cancel": "Continuar a editar",
         "withoutSharing": "Enviar sem partilhar",
         "shareAndSend": "Partilhar e enviar"
-      }
+      },
+      "more": "Mais {count} · digite para encontrar"
     },
     "visuals": {
       "drawing": "Desenhando…",

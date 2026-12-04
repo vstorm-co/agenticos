@@ -49,8 +49,8 @@ import { useMentionables } from "@/hooks/use-mentionables";
 import {
   MAX_MENTIONS,
   insertMention,
-  matching,
   mentionAt,
+  shortlisted,
   stillMentioned,
   type MentionQuery,
 } from "@/lib/mentions";
@@ -477,13 +477,17 @@ export function ChatInput({
   const [mentionIndex, setMentionIndex] = useState(0);
   const mentionOpen = mentionQuery !== null && agentId !== null && !showPalette;
   const offered = useMentionables(agentId, mentionsFromDraft);
-  const mentionMatches = useMemo(
+  const mentionOffer = useMemo(
     () =>
       mentionOpen && mentionQuery
-        ? matching([...offered.items, ...(people ?? []), ...(projects ?? [])], mentionQuery.query)
-        : [],
+        ? shortlisted(
+            [...offered.items, ...(people ?? []), ...(projects ?? [])],
+            mentionQuery.query,
+          )
+        : { items: [], more: {} },
     [mentionOpen, mentionQuery, offered.items, people, projects],
   );
+  const mentionMatches = mentionOffer.items;
   if (useChanged(`${mentionMatches.length}|${mentionQuery?.query ?? ""}`)) setMentionIndex(0);
   // Another agent's servers and knowledge are not this one's, so a switch drops
   // what was picked for the previous one rather than sending what it cannot reach.
@@ -1029,6 +1033,7 @@ export function ChatInput({
       {mentionOpen && (
         <MentionPalette
           items={mentionMatches}
+          more={mentionOffer.more}
           selectedIndex={mentionIndex}
           onSelectIndex={setMentionIndex}
           onPick={pickMention}

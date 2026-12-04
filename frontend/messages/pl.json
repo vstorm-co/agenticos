@@ -1439,7 +1439,8 @@
         "cancel": "Wróć do edycji",
         "withoutSharing": "Wyślij bez udostępniania",
         "shareAndSend": "Udostępnij i wyślij"
-      }
+      },
+      "more": "Jeszcze {count} · wpisz, by znaleźć"
     },
     "workspace": {
       "title": "Obszar roboczy",

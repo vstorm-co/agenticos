@@ -68,7 +68,9 @@ describe("@-mentions in the composer", () => {
     expect(menu).toHaveTextContent("MCP servers");
     const [only, ...others] = screen.getAllByRole("option");
     expect(others).toEqual([]);
-    expect(only).toHaveTextContent("Google Drivegdrive_*");
+    // A server's tool prefix is an identifier, not something to read.
+    expect(only).toHaveTextContent("Google Drive");
+    expect(only).not.toHaveTextContent("gdrive_*");
 
     await userEvent.keyboard("{Enter}");
     expect(screen.queryByRole("listbox")).toBeNull();
@@ -95,8 +97,9 @@ describe("@-mentions in the composer", () => {
     await userEvent.type(box, "@");
     expect(screen.getAllByRole("option")).toHaveLength(4);
 
-    await userEvent.keyboard("{ArrowDown}{ArrowDown}{ArrowUp}{ArrowUp}{ArrowUp}");
-    expect(screen.getAllByRole("option")[3]).toHaveAttribute("aria-selected", "true");
+    // Agents, servers, knowledge, then capabilities: the third row is Contracts.
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}{ArrowUp}");
+    expect(screen.getAllByRole("option")[2]).toHaveAttribute("aria-selected", "true");
     await userEvent.keyboard("{Tab}");
     expect(marked()).toEqual(["@Contracts"]);
 
