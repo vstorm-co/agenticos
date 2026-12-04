@@ -3109,7 +3109,6 @@
         "description": "Запуски, їхні результати, витрати й кількість користувачів.",
         "runs": "Запуски",
         "completed": "Завершено",
-        "completedOf": "{total, plural, =1 {із 1 запуску} one {із # запуску} few {із # запусків} many {із # запусків} other {із # запуску}}",
         "spend": "Витрати",
         "people": "Активні люди",
         "ofMembers": "{total, plural, =1 {з 1 члена} other {з # членів} one {з # членів} few {# членів} many {з # членів}}",
@@ -3313,7 +3312,7 @@
         "bySurface": "{surface}: {percent}% додатні"
       },
       "outcomes": {
-        "attention": "За цей період 1 із {n} запусків потребував уваги",
+        "attention": "{count} з {total, plural, =1 {1 запуску} other {# запусків}} потребували уваги за цей період",
         "completed": "завершено",
         "empty": {
           "description": "Розподіл результатів з’явиться після першого запуску.",
@@ -3724,7 +3723,6 @@
         "description": "Ваші запуски, кількість завершених, очікування рішення й витрати.",
         "runs": "Ваші запуски",
         "finished": "Завершено",
-        "finishedOf": "із загальної кількості запусків: {total}",
         "waiting": "Потребує відгуку",
         "spent": "Spent",
         "spentLabel": "{amount} витрачено",
@@ -4231,7 +4229,11 @@
         "brandingHint": "Назва, логотип і кольори цього розгортання"
       }
     },
-    "moreActions": "Інші дії"
+    "moreActions": "Інші дії",
+    "finishedFigure": {
+      "ofRuns": "{total, plural, =1 {з 1 запуску} other {з # запусків}}",
+      "ofRunsFailed": "{total, plural, =1 {з 1 запуску} other {з # запусків}} · <link>невдалих: {failed}</link>"
+    }
   },
   "errors": {
     "authorizationFailed": "Спроба уповноваження зазнала невдачі",

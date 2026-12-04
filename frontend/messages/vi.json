@@ -3097,7 +3097,6 @@
         "description": "Các run, kết quả của chúng, chi phí và số người đã dùng.",
         "runs": "Run",
         "completed": "Đã hoàn tất",
-        "completedOf": "{total, plural, =1 {trên 1 run} other {trên # run}}",
         "spend": "Chi phí",
         "people": "Người đang hoạt động",
         "ofMembers": "{total, plural, =1 {trên 1 thành viên} other {trên # thành viên}}",
@@ -3301,7 +3300,7 @@
         "bySurface": "{surface}: {percent}% tích cực"
       },
       "outcomes": {
-        "attention": "1 trên {n} run cần chú ý trong kỳ này",
+        "attention": "{count} trên {total, plural, other {# run}} cần chú ý trong kỳ này",
         "completed": "đã hoàn tất",
         "empty": {
           "description": "Phân bố kết quả sẽ xuất hiện cùng run đầu tiên.",
@@ -3705,7 +3704,6 @@
         "description": "Các run của bạn, bao nhiêu đã hoàn tất, bao nhiêu đang chờ quyết định và chi phí là bao nhiêu.",
         "runs": "Các run của bạn",
         "finished": "Đã hoàn tất",
-        "finishedOf": "trên {total} run",
         "waiting": "Đang chờ bạn",
         "spent": "Đã chi",
         "spentLabel": "Đã chi {amount}",
@@ -4219,7 +4217,11 @@
         "brandingHint": "Tên, logo và màu sắc của hệ thống này"
       }
     },
-    "moreActions": "Thêm thao tác"
+    "moreActions": "Thêm thao tác",
+    "finishedFigure": {
+      "ofRuns": "{total, plural, other {trên # run}}",
+      "ofRunsFailed": "{total, plural, other {trên # run}} · <link>{failed} thất bại</link>"
+    }
   },
   "errors": {
     "authorizationFailed": "Ủy quyền thất bại",

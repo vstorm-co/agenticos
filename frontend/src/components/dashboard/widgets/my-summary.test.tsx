@@ -105,6 +105,22 @@ describe("a person's own period", () => {
     );
   });
 
+  it("counts a handful of runs rather than a share, and names the failures", () => {
+    renderWidget({
+      usage: usage({
+        total_runs: 2,
+        by_status: [{ status: "failed", runs: 2 }],
+      }),
+    });
+
+    // "0% of 2 runs" hid that both failed: below five runs the figure is a count.
+    expect(screen.queryByText("0%")).toBeNull();
+    expect(screen.getByText(/of 2 runs/)).toBeVisible();
+    expect(screen.getByRole("link", { name: "2 failed" }).getAttribute("href")).toContain(
+      "status=problems",
+    );
+  });
+
   it("draws the four measures, and counts what waits as the greeting does", () => {
     others.review = 2;
     others.suggestions = 1;
@@ -112,7 +128,8 @@ describe("a person's own period", () => {
 
     expect(screen.getByText("Your runs")).toBeVisible();
     expect(screen.getByText("86%")).toBeVisible();
-    expect(screen.getByText("of 73 runs")).toBeVisible();
+    expect(screen.getByText(/of 73 runs/)).toBeVisible();
+    expect(screen.getByRole("link", { name: "10 failed" })).toBeVisible();
     expect(screen.getByRole("link", { name: "1 action to approve" })).toHaveAttribute(
       "href",
       "/runs?tab=approvals",

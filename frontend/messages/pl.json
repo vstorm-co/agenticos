@@ -5302,7 +5302,6 @@
         "description": "Runy, jak się zakończyły, ile kosztowały i ile osób z nich korzystało.",
         "runs": "Runy",
         "completed": "Ukończone",
-        "completedOf": "{total, plural, =1 {z 1 runu} few {z # runów} many {z # runów} other {z # runów}}",
         "spend": "Koszt",
         "people": "Aktywne osoby",
         "ofMembers": "{total, plural, =1 {z 1 osoby} few {z # osób} many {z # osób} other {z # osób}}",
@@ -5508,7 +5507,7 @@
       "outcomes": {
         "title": "Wyniki",
         "completed": "ukończone",
-        "attention": "1 na {n} uruchomień wymagało uwagi w tym okresie",
+        "attention": "{count} z {total, plural, =1 {1 runu} other {# runów}} wymagało uwagi w tym okresie",
         "status": {
           "completed": "Ukończone",
           "failed": "Nieudane",
@@ -5916,7 +5915,6 @@
         "description": "Twoje runy, ile się skończyło, co czeka na decyzję i ile to kosztowało.",
         "runs": "Twoje runy",
         "finished": "Ukończone",
-        "finishedOf": "z {total} runów",
         "waiting": "Do przejrzenia",
         "spent": "Wydane",
         "spentLabel": "wydano {amount}",
@@ -6423,7 +6421,11 @@
         "brandingHint": "Nazwa, logo i kolory tej instalacji"
       }
     },
-    "moreActions": "Więcej akcji"
+    "moreActions": "Więcej akcji",
+    "finishedFigure": {
+      "ofRuns": "{total, plural, =1 {z 1 runu} other {z # runów}}",
+      "ofRunsFailed": "{total, plural, =1 {z 1 runu} other {z # runów}} · <link>nieudane: {failed}</link>"
+    }
   },
   "ui": {
     "selectEmpty": "Na razie nie ma tu nic do wyboru",

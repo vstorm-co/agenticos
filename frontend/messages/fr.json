@@ -3074,7 +3074,6 @@
         "description": "Les runs, comment ils se sont terminés, ce qu’ils ont coûté et combien de personnes l’ont utilisé.",
         "runs": "Runs",
         "completed": "Terminés",
-        "completedOf": "{total, plural, =1 {sur 1 run} other {sur # runs}}",
         "spend": "Dépense",
         "people": "Personnes actives",
         "ofMembers": "{total, plural, =1 {sur 1 membre} other {sur # membres}}",
@@ -3278,7 +3277,7 @@
         "bySurface": "{surface} : {percent} % positives"
       },
       "outcomes": {
-        "attention": "1 run sur {n} a nécessité de l’attention sur cette période",
+        "attention": "{count} {total, plural, =1 {run sur 1} other {runs sur #}} ont demandé de l'attention sur cette période",
         "completed": "terminés",
         "empty": {
           "description": "La répartition des résultats apparaît dès le premier run.",
@@ -3668,7 +3667,6 @@
         "description": "Vos runs, combien se sont terminés, ce qui attend une décision et ce que cela a coûté.",
         "runs": "Vos runs",
         "finished": "Terminés",
-        "finishedOf": "sur {total} runs",
         "waiting": "À examiner",
         "spent": "Dépensé",
         "spentLabel": "{amount} dépensés"
@@ -4134,7 +4132,11 @@
     "finishSetup": {
       "hint": "Encore {left} sur {total}"
     },
-    "moreActions": "Plus d'actions"
+    "moreActions": "Plus d'actions",
+    "finishedFigure": {
+      "ofRuns": "{total, plural, =1 {sur 1 run} other {sur # runs}}",
+      "ofRunsFailed": "{total, plural, =1 {sur 1 run} other {sur # runs}} · <link>{failed} en échec</link>"
+    }
   },
   "errors": {
     "authorizationFailed": "Échec de l’autorisation",

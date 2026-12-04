@@ -7690,7 +7690,6 @@
         "description": "Runlar, nasıl sonuçlandıkları, maliyetleri ve kaç kişinin kullandığı.",
         "runs": "Runlar",
         "completed": "Tamamlandı",
-        "completedOf": "{total, plural, =1 {1 runın} other {# runın}}",
         "spend": "Harcama",
         "people": "Etkin kişiler",
         "ofMembers": "{total, plural, =1 {1 üyenin} other {# üyenin}}",
@@ -7893,7 +7892,7 @@
         "bySurface": "{surface}: %{percent} olumlu"
       },
       "outcomes": {
-        "attention": "Bu dönemde her {n} runın 1 tanesi ilgi gerektirdi",
+        "attention": "Bu dönemde {total, plural, =1 {1 run içinden} other {# run içinden}} {count} tanesi ilgi gerektirdi",
         "completed": "tamamlandı",
         "empty": {
           "description": "İlk runla birlikte sonuç dağılımı görünür.",
@@ -8241,7 +8240,6 @@
         "description": "Runlarınız, kaçının tamamlandığı, karar bekleyenler ve maliyetleri.",
         "runs": "Runlarınız",
         "finished": "Tamamlandı",
-        "finishedOf": "{total} run içinden",
         "waiting": "İncelemeniz gerekiyor",
         "spent": "Harcanan",
         "spentLabel": "{amount} harcandı",
@@ -8457,7 +8455,11 @@
     "finishSetup": {
       "hint": "{total} adımdan {left} kaldı"
     },
-    "moreActions": "Diğer işlemler"
+    "moreActions": "Diğer işlemler",
+    "finishedFigure": {
+      "ofRuns": "{total, plural, =1 {1 run içinden} other {# run içinden}}",
+      "ofRunsFailed": "{total, plural, =1 {1 run içinden} other {# run içinden}} · <link>{failed} başarısız</link>"
+    }
   },
   "onboarding": {
     "pageHelp": "Bu sayfanın ipuçlarını göster",

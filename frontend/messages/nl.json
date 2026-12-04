@@ -3136,7 +3136,6 @@
         "description": "Runs, hoe ze afliepen, wat ze kostten en hoeveel mensen het gebruikten.",
         "runs": "Runs",
         "completed": "Voltooid",
-        "completedOf": "{total, plural, =1 {van 1 run} other {van # runs}}",
         "spend": "Uitgaven",
         "people": "Actieve personen",
         "ofMembers": "{total, plural, =1 {van 1 lid} other {van # leden}}",
@@ -3340,7 +3339,7 @@
         "bySurface": "{surface}: {percent}% positief"
       },
       "outcomes": {
-        "attention": "1 op {n} runs had deze periode aandacht nodig",
+        "attention": "{count} van {total, plural, =1 {1 run} other {# runs}} vroegen deze periode aandacht",
         "completed": "voltooid",
         "empty": {
           "description": "De verdeling van uitkomsten verschijnt bij de eerste run.",
@@ -3744,7 +3743,6 @@
         "description": "Je runs, hoeveel er klaar zijn, wat op een beslissing wacht en wat het kostte.",
         "runs": "Je runs",
         "finished": "Klaar",
-        "finishedOf": "van {total} runs",
         "waiting": "Wacht op jouw review",
         "spent": "Uitgegeven",
         "spentLabel": "{amount} uitgegeven",
@@ -4258,7 +4256,11 @@
         "brandingHint": "Naam, logo en kleuren van deze installatie"
       }
     },
-    "moreActions": "Meer acties"
+    "moreActions": "Meer acties",
+    "finishedFigure": {
+      "ofRuns": "{total, plural, =1 {van 1 run} other {van # runs}}",
+      "ofRunsFailed": "{total, plural, =1 {van 1 run} other {van # runs}} · <link>{failed} mislukt</link>"
+    }
   },
   "errors": {
     "authorizationFailed": "Autorisatie mislukt",

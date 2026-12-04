@@ -35,12 +35,11 @@ import { useJudges } from "@/hooks/use-agents";
 import { useOrgStore } from "@/stores";
 import { formatPeriodParam, periodEnd, periodStart, type Period } from "@/lib/dashboard/period";
 import { isNarrowed, type RunFilters } from "@/lib/runs/filter-params";
+import { PROBLEM_STATUSES } from "@/lib/run-outcomes";
 import { setUrlParam } from "@/lib/utils";
 import { Perm } from "@/types/permissions";
-import type { RunStatus } from "@/types/runs";
 
 /** "What went wrong" as one choice - the query the statuses exist apart for. */
-const PROBLEM_STATUSES: RunStatus[] = ["failed", "budget_exceeded", "loop_stopped"];
 
 /** One server page - `GET /runs`' own default, so an unpaged call reads the same. */
 const PAGE_SIZE = 50;
@@ -177,7 +176,7 @@ export function RunHistoryTab({
       filters.status === "all"
         ? undefined
         : filters.status === "problems"
-          ? PROBLEM_STATUSES
+          ? [...PROBLEM_STATUSES]
           : [filters.status],
     surface: filters.surface === "all" ? undefined : filters.surface,
     source: filters.source === "all" ? undefined : filters.source,

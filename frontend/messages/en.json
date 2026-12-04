@@ -3136,7 +3136,6 @@
         "description": "Runs, how they ended, what they cost, and how many people used it.",
         "runs": "Runs",
         "completed": "Completed",
-        "completedOf": "{total, plural, =1 {of 1 run} other {of # runs}}",
         "spend": "Spend",
         "people": "Active people",
         "ofMembers": "{total, plural, =1 {of 1 member} other {of # members}}",
@@ -3340,7 +3339,7 @@
         "bySurface": "{surface}: {percent}% positive"
       },
       "outcomes": {
-        "attention": "1 in {n} runs needed attention this period",
+        "attention": "{count} of {total, plural, =1 {1 run} other {# runs}} needed attention this period",
         "completed": "completed",
         "empty": {
           "description": "Outcome split appears with the first run.",
@@ -3751,7 +3750,6 @@
         "description": "Your runs, how many finished, what is waiting on a decision and what it cost.",
         "runs": "Your runs",
         "finished": "Finished",
-        "finishedOf": "of {total} runs",
         "waiting": "Needs your review",
         "spent": "Spent",
         "spentLabel": "{amount} spent",
@@ -4258,7 +4256,11 @@
         "brandingHint": "Name, logo and colours of this deployment"
       }
     },
-    "moreActions": "More actions"
+    "moreActions": "More actions",
+    "finishedFigure": {
+      "ofRuns": "{total, plural, =1 {of 1 run} other {of # runs}}",
+      "ofRunsFailed": "{total, plural, =1 {of 1 run} other {of # runs}} · <link>{failed} failed</link>"
+    }
   },
   "errors": {
     "authorizationFailed": "Authorization failed",

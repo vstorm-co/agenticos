@@ -3136,7 +3136,6 @@
         "description": "Execuções, como terminaram, quanto custaram e quantas pessoas as usaram.",
         "runs": "Execuções",
         "completed": "Concluídas",
-        "completedOf": "{total, plural, =1 {de 1 execução} other {de # execuções}}",
         "spend": "Gasto",
         "people": "Pessoas ativas",
         "ofMembers": "{total, plural, =1 {de 1 membro} other {de # membros}}",
@@ -3340,7 +3339,7 @@
         "bySurface": "{surface}: {percent}% positivas"
       },
       "outcomes": {
-        "attention": "1 em cada {n} execuções precisou de atenção neste período",
+        "attention": "{count} de {total, plural, =1 {1 run} other {# runs}} precisaram de atenção neste período",
         "completed": "concluída",
         "empty": {
           "description": "A divisão de resultados aparece com a primeira execução.",
@@ -3744,7 +3743,6 @@
         "description": "Suas execuções, quantas foram concluídas, o que aguarda uma decisão e quanto custou.",
         "runs": "Suas execuções",
         "finished": "Concluídas",
-        "finishedOf": "de {total} execuções",
         "waiting": "Precisa da sua revisão",
         "spent": "Gasto",
         "spentLabel": "{amount} gastos",
@@ -4258,7 +4256,11 @@
         "brandingHint": "Nome, logotipo e cores desta implantação"
       }
     },
-    "moreActions": "Mais ações"
+    "moreActions": "Mais ações",
+    "finishedFigure": {
+      "ofRuns": "{total, plural, =1 {de 1 run} other {de # runs}}",
+      "ofRunsFailed": "{total, plural, =1 {de 1 run} other {de # runs}} · <link>{failed} com falha</link>"
+    }
   },
   "errors": {
     "authorizationFailed": "Falha na autorização",
