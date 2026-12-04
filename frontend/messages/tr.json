@@ -58,9 +58,8 @@
     "agreeToTerms": "Hesap oluşturarak <terms>Kullanım Koşulları</terms> ve <privacy>Gizlilik Politikası</privacy> metinlerimizi kabul etmiş olursunuz.",
     "atLeast8Characters": "En az 8 karakter",
     "backSign": "Girişe dön",
-    "backSign2": "Girişe dön",
     "checkYourInbox": "Gelen kutunuzu kontrol edin",
-    "confirmPassword": "Şifreyi onayla",
+    "confirmPassword": "Şifreyi onaylayın",
     "continueWithGithub": "GitHub ile devam et",
     "continueWithGoogle": "Google ile devam et",
     "continueWithProvider": "{provider} ile devam et",
@@ -68,15 +67,13 @@
     "createHeading": "Hesap oluştur",
     "createLead": "İş e-postanızı kullanın. Sonraki adımda bir kuruluş oluşturacak ya da birine katılacaksınız.",
     "creatingAccount": "Hesap oluşturuluyor...",
-    "dropYourEmailBelow": "E-posta adresinizi aşağıya yazın; yeni bir şifre belirlemeniz için size tek kullanımlık bir bağlantı gönderelim.",
+    "dropYourEmailBelow": "Yeni şifre belirlemeniz için e-postanıza bir bağlantı göndereceğiz.",
     "email": "E-posta",
     "emailPlaceholder": "ad@sirket.com",
     "emailRequired": "E-posta adresi gerekli",
-    "forgotHeading": "Herkesin başına <em>gelebilir.</em>",
-    "forgotPasswordPrompt": "Şifrenizi mi unuttunuz?",
+    "forgotHeading": "Şifrenizi sıfırlayın",
     "forgotShort": "Unuttum",
     "hasAccount": "Zaten bir hesabınız var mı?",
-    "linkSentHeading": "Bağlantı gönderildi. <em>Yolda.</em>",
     "loggedOut": "Oturum kapatıldı",
     "loggingIn": "Giriş yapılıyor...",
     "login": "Giriş yap",
@@ -125,14 +122,12 @@
     "resetPassword": {
       "backToSignIn": "Girişe dön",
       "confirm": "Onayla",
-      "eyebrow": "Şifreyi sıfırla",
       "heading": "Yeni bir şifre belirleyin",
-      "intro": "Başka bir yerde kullanmadığınız bir şifre seçin. En az 8 karakter; büyük ve küçük harfler ile rakamlar içersin.",
+      "intro": "En az 8 karakter kullanın.",
       "invalidLink": "Şifre sıfırlama bağlantısı geçersiz veya süresi dolmuş.",
       "minLength": "Şifre en az 8 karakter olmalı",
       "newPassword": "Yeni şifre",
       "passwordsDontMatch": "Şifreler eşleşmiyor",
-      "passwordsMatch": "Eşleşiyor",
       "strengthFair": "Orta",
       "strengthGood": "İyi",
       "strengthStrong": "Güçlü",
@@ -815,7 +810,7 @@
   "skills": {
     "addFile": "Dosya ekle",
     "apply": "Uygula",
-    "availableEveryAgentOrganization": "Kimlerin kullanabileceğini aşağıdan seçin. Bir Agent'a eklendiğinde Agent bunu okur.",
+    "availableEveryAgentOrganization": "Agent’a eklendiğinde agent onu okur.",
     "cancel": "İptal",
     "cancel2": "İptal",
     "category": "Kategori",
@@ -849,10 +844,9 @@
     "folderMadeByNaming": "Klasör oluşturmak için içindeki dosyaya klasör yolunu verin; ayrıca oluşturulacak başka bir şey yok.",
     "groupsListingNeverReaches": "Listeyi gruplandırır. Modele iletilmez.",
     "hide": "Gizle",
-    "howModelRefersSkill": "Model bu skill’e bu adla başvurur. Büyük harfler, boşluklar ve noktalama otomatik biçimlendirilir; örneğin Refund Policy, refund-policy olur. Kaydedilen ad değiştirilemez.",
+    "howModelRefersSkill": "Modelin bu skill’e verdiği ad, örn. refund-policy. Daha sonra değiştirilemez.",
     "howRefundsTheirExceptions": "İadelerin ve istisnalarının nasıl ele alınacağı.",
     "markdownLoadedOnlyAfter": "Markdown. Yalnızca açıklama modeli yüklemeye ikna ettikten sonra yüklenir; bu nedenle gerekene kadar uzunluğu maliyet oluşturmaz.",
-    "markdownYouCanFill": "Markdown. Bunu daha sonra doldurabilirsiniz; yalnızca açıklama modeli ikna ettikten sonra yüklenir.",
     "name": "Ad",
     "new": "Yeni",
     "new2": "Yeni",
@@ -1110,7 +1104,7 @@
       "links": "Form bağlantıları",
       "saving": "Değişiklikler kaydediliyor…",
       "testForm": "Formu test et",
-      "testHint": "Kaydedilmiş taslağı kullanıp bir test run’ı başlatır. Bu önizlemeyi yalnızca oturum açmış üyeler açabilir. Workflow işlemleri yine de etkili olabilir.",
+      "testHint": "Göndermek kayıtlı taslağın test çalıştırmasını başlatır. Eylemleri yine de etki yaratabilir.",
       "publicLink": "Yayımlanmış bağlantı",
       "openPublished": "Yayımlanmış formu aç",
       "publishHint": "Herkese açık form bağlantısı oluşturmak için workflow’u yayımlayın.",
@@ -1910,17 +1904,15 @@
         "multi_agent": "Birden fazla AI agent"
       },
       "fromCsv": "CSV dosyasından başla",
-      "fromCsvHint": "Başlık sütunlara dönüşür ve her sütunun türü değerlerinden belirlenir. Tablo oluşturulunca satırlar içe aktarılır.",
       "fromCsvChosen": "{file} - içe aktarılacak {count, plural, one {# satır} other {# satır}}",
-      "fromCsvTypes": "Her sütunun türü değerlerinden belirlendi. Oluşturmadan önce kontrol edin: türü sonradan yalnızca değerlerinin dönüştürülebileceği başka bir türe değiştirebilirsiniz.",
+      "fromCsvTypes": "Sütun türleri dosyadan okundu. Oluşturmadan önce kontrol edin.",
       "csvEmpty": "Bu dosyanın başlığının altında satır yok.",
       "csvTooWide": "Bir tabloda en fazla {max} sütun olabilir.",
       "csvColumn": "Sütun {n}",
       "firstColumn": "Ad",
       "columnsHeading": "Sütunlar",
       "moreOptions": "Daha fazla seçenek",
-      "options": "Seçenekler (her satıra bir tane)",
-      "defaultValue": "Varsayılan değer"
+      "options": "Seçenekler (her satıra bir tane)"
     },
     "schema": {
       "title": "Sütunlar",
@@ -2086,7 +2078,7 @@
       "options": "Seçenekler",
       "optionsPlaceholder": "Her satıra bir seçenek",
       "addTitle": "Sütun ekle",
-      "addDescription": "Mevcut kayıtlarda bu sütun için henüz değer olmadığından başlangıçta isteğe bağlıdır. Türü daha sonra yalnızca değerlerinin dönüştürülebileceği bir türe değiştirilebilir.",
+      "addDescription": "Mevcut kayıtlarda bu alan boş başlar.",
       "cancel": "İptal",
       "save": "Kaydet",
       "add": "Sütun ekle",
@@ -2110,7 +2102,7 @@
     },
     "import": {
       "title": "CSV dosyasından kayıt içe aktar",
-      "description": "Dosyanın her satırı bir kayda dönüşür. Dosyadaki sütunların hangi tablo sütunlarına gideceğini seçin. Eklenen her kayıt için table trigger çalışır.",
+      "description": "Her satır bir kayıt olur ve bu tablonun tetikleyicilerini başlatır. Her dosya sütununu bir tablo sütunuyla eşleştirin.",
       "choose": "CSV dosyası seç",
       "chooseHint": "İlk satır sütun adlarını içerir. Ayırıcı virgül veya noktalı virgül olmalı; kodlama UTF-8 olmalı.",
       "empty": "Bu dosyanın başlığının altında satır yok.",
@@ -2183,7 +2175,7 @@
       "value": "Varsayılan değer",
       "none": "Varsayılan değer yok",
       "clear": "Varsayılanı temizle",
-      "hint": "Yeni kayıtlarda bu alan boş bırakıldığında kullanılır. Mevcut kayıtlar değişmez.",
+      "hint": "Yalnızca yeni kayıtlara uygulanır.",
       "optionColor": "{name} için renk",
       "colors": {
         "auto": "Otomatik",
@@ -2679,7 +2671,7 @@
       "howLongEachClassLives": "Her veri türünün saklanma süresi",
       "keepForDays": "Saklama süresi (gün)",
       "deploymentPeriod": "Dağıtım varsayılanı",
-      "emptyPeriodHint": "Değiştirilmemiş boş alan dağıtımın varsayılanını kullanır. Ayarlanmış bir süreyi silmek, süresiz saklama isteği gönderir. Geçerli süre, dağıtımın uygulayacağı kuralı gösterir.",
+      "emptyPeriodHint": "Kurulum varsayılanı için boş bırakın; sınır olmaması için ayarlı bir süreyi temizleyin.",
       "forEver": "süresiz",
       "keptForEver": "Birisi silene kadar saklanır",
       "afterDays": "{days} gün sonra silinir",
@@ -2720,13 +2712,10 @@
     "auth": {
       "backSign": "Girişe dön",
       "checkSpamFolder": "E-postayı göremediniz mi? Spam klasörünü kontrol edin veya <link>yeniden deneyin</link>.",
-      "inboxIncoming": "Gelen <em>kutusu.</em>",
-      "magicLink": "Giriş bağlantısı",
       "magicLinkSent": "Giriş bağlantısı gönderdik. Devam etmek için tıklayın; bağlantı 15 dakika içinde geçerliliğini yitirir.",
       "magicLinkSentTo": "<strong>{email}</strong> adresine giriş bağlantısı gönderdik. Devam etmek için tıklayın; bağlantı 15 dakika içinde geçerliliğini yitirir.",
       "missingExpiredLink": "Bağlantı eksik veya süresi dolmuş",
-      "orReturnToSignIn": "Ya da <link>giriş sayfasına dönün</link>.",
-      "pageExpectsTokenFrom": "Bu sayfa, parola sıfırlama e-postanızdaki tokenı bekliyor. Devam etmek için yeni bir bağlantı isteyin.",
+      "pageExpectsTokenFrom": "Devam etmek için yeni bir sıfırlama bağlantısı isteyin.",
       "requestNewLink": "Yeni bağlantı iste",
       "resetPassword": "Parolayı sıfırla",
       "tryAgain": "yeniden dene",
@@ -2750,7 +2739,6 @@
       "connectYourChatAccount": "Sohbet hesabınızı bağlayın",
       "connected": "Bağlandı",
       "disconnectAnyTime": "Profilinizden istediğiniz zaman bağlantıyı kesebilirsiniz.",
-      "goBackToTheChat": "Bu sohbet hesabı artık size bağlı.",
       "nowSaySomething": "Sohbete dönüp agenta bir şey sorun.",
       "runsWithYourPermissions": "Agent sizin yetkilerinizle yanıt verir; bütçeniz kullanılır ve denetim kaydında adınız görünür.",
       "seeConnectedAccounts": "Bağlı hesaplarınızı görün",
@@ -2797,7 +2785,7 @@
       "noAccess": "Sandbox bağlantılarına erişim yok",
       "noAccessBody": "Bağlantıları görüntüleme izni için bir kuruluş yöneticisine başvurun.",
       "addConnection": "Bağlantı ekle",
-      "agentsCanStillKeep": "Bağlantı olmadan da agentlar dosya saklayabilir: kayıtlı workspace için kurulum gerekmez ve her dağıtımda çalışır. Agentın gerçek bir shell kullanması gerektiğinde bağlantı kaydedin.",
+      "agentsCanStillKeep": "Agent’lar bu olmadan da dosya tutar. Bir agent gerçek bir kabuğa ihtiyaç duyduğunda bağlantı ekleyin.",
       "noSandboxConnectionsYet": "Henüz sandbox bağlantısı yok",
       "pageDescription": "Agentların dosya sakladığı ve kod çalıştırdığı, diğer her şeyden yalıtılmış ortam. Standart bir dağıtım kendi sandbox ortamını kurar; agentları başka yerde çalıştırmak için buraya bağlantı ekleyin. Her bağlantının anahtarı vault içinde saklanır.",
       "registeredCount": "{count, plural, =1 {1 bağlantı} other {# bağlantı}}",
@@ -3016,7 +3004,7 @@
       "connectorsFailedDescription": "Bağlayıcı listesi isteği başarısız oldu; bu nedenle herhangi bir bağlayıcının etkin olup olmadığı bilinmiyor.",
       "connectorsFailedTitle": "Bağlayıcılar yüklenemedi",
       "createKnowledgeBase": "Bilgi tabanı oluştur",
-      "createOneGiveYour": "El kitaplarını, politikaları veya ürün belgelerini bir bilgi tabanında toplayın. Yanıt verirken ilgili bölümleri araması için bir agent’a bağlayın.",
+      "createOneGiveYour": "Agent’ların arama yapabileceği el kitaplarını, politikaları ve ürün belgelerini toplayın.",
       "default": "Varsayılan",
       "delete": "Sil",
       "deleteCollectionTitle": "{name} silinsin mi?",
@@ -3109,7 +3097,6 @@
       "retryDocumentNamed": "{name} dosyasını yeniden dene",
       "indexDocumentHint": "Bu aslı güncel bilgi tabanı ayarları ve bekleyen yükleme değişiklikleriyle indeksler. Sağlayıcı maliyetleri oluşabilir.",
       "revertPendingChanges": "Geri al",
-      "settings": "Ayarlar",
       "uploadOptions": "Yükleme seçenekleri",
       "uploadWithDifferentSettings": "Farklı ayarlarla yükle…",
       "retryDocumentHint": "Güncel bilgi tabanı ayarları ve bekleyen yükleme değişiklikleriyle yeniden dener. Sağlayıcı maliyetleri oluşabilir."
@@ -3160,7 +3147,6 @@
       "roleFor": "{email} için rol",
       "roles": "Roller",
       "rolesUnavailable": "Rol listesi yüklenemedi; burada roller değiştirilemiyor. Sayfayı yenileyip yeniden deneyin.",
-      "roleAccessHelp": "Erişim nasıl çalışır?",
       "team": "ekip",
       "scopeDescription": "Kaynak izinleri bir kapsama sahiptir: <strong>own</strong> oluşturduğunuz kaynakları, <strong>shared</strong> sizinle paylaşılanları da, <strong>all</strong> ise tüm kuruluşu kapsar. Tek bir kaynağı paylaşmak, role göre erişimi genişletebilir; hiçbir zaman daraltamaz.",
       "scoped": "(kapsamlı)",
@@ -3204,7 +3190,6 @@
       "passwordResetEmailSent": "Sıfırlama e-postası gönderildi",
       "passwordResetFailed": "Parola sıfırlama başlatılamadı.",
       "close": "Kapat",
-      "active": "Etkin",
       "active24h": "Son 24 saatte etkin",
       "agents": "Agentlar",
       "agents2": "Agentlar",
@@ -3221,9 +3206,7 @@
       "csv": "CSV",
       "date": "Tarih",
       "dislikes": "Beğenmeme",
-      "eachRowSaysWhat": "Her satır neyin kontrol edildiğini gösterir. Her 30 saniyede otomatik yenilenir.",
       "everyCheckPassed": "Tüm kontroller başarılı",
-      "everyStatusHereComes": "Bu dağıtımdan canlı kontroller. Otomatik yenileme açıkken sonuçlar her 30 saniyede yenilenir.",
       "failedFetchHealth": "Sistem durumu alınamadı",
       "failingServices": "Hata verenler: {names}",
       "inspect": "{name} için ayrıntıları aç",
@@ -3263,7 +3246,6 @@
       "stateNotChecked": "Kontrol edilmedi",
       "stateUnconfigured": "Yapılandırılmadı",
       "stateUnhealthy": "Hata veriyor",
-      "status": "Durum",
       "suspended": "Askıya alındı",
       "totalCount": "Toplam {count, number}",
       "tryAgain": "Yeniden dene",
@@ -3695,7 +3677,7 @@
       },
       "empty": {
         "title": "Henüz tablo yok",
-        "description": "Kişileri, talepleri veya proje işlerini türü belirli sütunlarda takip edin. Agent’lar ve workflow’lar kayıtları okuyup güncelleyebilir. CSV dosyasıyla başlayın veya kendi sütunlarınızı oluşturun.",
+        "description": "Kişileri, talepleri veya proje işlerini takip edin. Agent’lar ve workflow’lar kayıtları okuyup güncelleyebilir.",
         "filteredTitle": "Eşleşen tablo yok"
       },
       "created": "{name} oluşturuldu",
@@ -3783,7 +3765,6 @@
       "triggers": {
         "button": "Tetikleyiciler",
         "sheetTitle": "Kayıt eklenince, değişince veya silinince",
-        "panelDescription": "Bu tablodaki kayıtlarla ilgili olaylarda başlayan workflowlar. Her biri etkinleştirilirken yayımlanan sürümü, yayımlayan kişinin yetkileriyle çalıştırır.",
         "empty": "Henüz bu tablodan başlayan workflow yok.",
         "runs": "Run sürümü v{version}",
         "everyRecord": "Her kayıt için",
@@ -3812,7 +3793,7 @@
         },
         "resumed": "Tetikleyici sürdürüldü",
         "paused": "Tetikleyici duraklatıldı",
-        "howToAdd": "Buraya kayıt eklendiğinde, değiştirildiğinde veya silindiğinde workflow çalıştırmak için bu tabloda “Table record” tetikleyicisi oluşturun ve workflowu yayımlayın.",
+        "howToAdd": "Bir workflow’a bu tablo için “Tablo kaydı” tetikleyicisi ekleyin, sonra yayımlayın.",
         "listensFor": "Kayıt {events} olduğunda başlar",
         "watching": "{columns} değişiklikleri",
         "events": {
@@ -3846,7 +3827,6 @@
       "accountDeleted": "Hesap silindi",
       "admin": "Dağıtım yöneticisi · ",
       "agentActivity": "Agent etkinliği",
-      "allConversationsKnowledgeBase": "Tüm konuşmalar, bilgi tabanı içerikleri, API anahtarları ve kişisel veriler kalıcı olarak silinir. Etkin abonelikler iptal edilir.",
       "alwaysSent": "Her zaman gönderilir",
       "avatarTooLargeMaximum2": "Avatar çok büyük. En fazla 2 MB olabilir.",
       "avatarUpdated": "Avatar güncellendi",
@@ -3860,7 +3840,7 @@
       "chatAccountNoAgentsHere": "Görebildiğiniz hiçbir agent bu bot üzerinden yanıt vermiyor.",
       "chatAccountNotUsedYet": "Henüz hiçbir yerde kullanılmadı. Kuruluşunuzun botlarından birine mesaj gönderin.",
       "chatAccounts": "Sohbet hesapları",
-      "chatAccountsDescription": "Size bağlı Slack, Microsoft Teams, Telegram, Mattermost, Discord ve Matrix hesapları. Bu hesaplardan birine ulaşan agent, sizin yetkilerinizle ve budgetınızla yanıt verir.",
+      "chatAccountsDescription": "Size bağlı sohbet uygulaması hesapları. Bunlardan ulaşılan agent’lar sizin adınıza çalışır.",
       "confirmNewPassword": "Yeni parolayı onayla",
       "currentPassword": "Mevcut parola",
       "deleteAccount": "Hesabı sil",
@@ -3881,18 +3861,13 @@
       "failedUploadAvatar2": "Avatar yüklenemedi",
       "howShouldWeCall": "Size nasıl hitap edelim?",
       "inAppChannel": "Uygulama içi",
-      "irreversible": "Bu işlem geri alınamaz",
       "memberSince": "Üyelik başlangıcı: {date}",
       "newPassword": "Yeni parola",
       "newPasswordMustBe": "Yeni parola en az 8 karakter olmalı",
-      "noBillingEmail": "Faturalandırma e-postası yok.",
       "noChatAccountsYet": "Bağlı hesap yok. Kuruluşunuzun botlarından birine mesaj gönderin; size bir bağlantı gönderir.",
-      "noMarketingEmail": "Pazarlama e-postası yok.",
-      "notOptional": "İsteğe bağlı değil -",
       "notificationPreferences": "Bildirim tercihleri",
-      "notificationPreferencesDescription": "Her kanala ulaşacak olayları seçin. Özel sohbetler için Özel sohbet bildirimleri bölümünde bir hedef de gerekir. Olayları kapatmadığınız sürece bildirimler açıktır.",
+      "notificationPreferencesDescription": "Hangi olayların hangi kanala gideceğini seçin.",
       "nothingChanged": "Değişiklik yapılmadı",
-      "nothingHereChargesYou": "Burada ücret alınmaz; dolayısıyla yenileme, ödeme hatası veya kredi uyarısı yoktur.",
       "optionalApprovals": "Onay istekleri",
       "optionalApprovalsAudience": "Agentın belirttiği kişiler; varsayılan olarak runı başlatan kişi ve zamanlanmış runların kuyruğu gözetimsiz kalmasın diye yöneticiler.",
       "optionalApprovalsTrigger": "Bir araç çağrısı kullanıcı onayı beklediği için run beklemeye alınır.",
@@ -3932,15 +3907,11 @@
       "saveChanges": "Değişiklikleri kaydet",
       "saving2": "Kaydediliyor…",
       "selfDeleteNotEnabled": "Kendi hesabınızı silme özelliği etkin değil. Destek ekibiyle iletişime geçin.",
-      "selfHostedDeploymentThere": "Bu dağıtım kendi sunucunuzda barındırılıyor. Bülten veya abone listesi yok.",
       "sentInvitation": "Kuruluş daveti",
-      "sentInvitationReason": "Davet, genellikle henüz hesabı olmayan kişiye gönderilir; dolayısıyla alıcının tercihine bakılamaz.",
       "sentInvitationTrigger": "Bir üye bir e-posta adresini kuruluşa davet ettiğinde.",
       "sentPasswordReset": "Parola sıfırlama",
-      "sentPasswordResetReason": "Güvenlik e-postası bir tercih değildir. Bunu kapatmak hesabınızı kurtarmanızı engeller; bu nedenle tehlikeli bir denetim sunmak yerine böyle bir ayar yoktur.",
       "sentPasswordResetTrigger": "Birisi adresiniz için sıfırlama bağlantısı istediğinde.",
       "sentWelcome": "Hoş geldiniz",
-      "sentWelcomeReason": "Tercihin kaydedilebileceği bir yer oluşmadan, hesap oluşturulurken gönderilir; giriş bağlantısı hesabınıza erişmenizi sağlar.",
       "sentWelcomeTrigger": "Hesap oluşturulurken bir kez ve istediğiniz her giriş bağlantısı için yeniden.",
       "settings": "Kişisel ayarlar",
       "signOutEverywhere": "Her yerde oturumu kapat",
@@ -3954,7 +3925,6 @@
       "uploading3": "Yükleniyor…",
       "useStrongUniquePassword": "Güçlü ve benzersiz bir parola kullanın: en az 8 karakter, büyük-küçük harf ve rakam içersin.",
       "visibleTeammatesSharedOrganizations": "Paylaşılan kuruluşlardaki ekip arkadaşlarınız görebilir.",
-      "whatNotSent": "Gönderilmeyenler",
       "yesDeleteMyAccount": "Evet, hesabımı sil",
       "yourConversationsKnowledgeBase": "Konuşmalarınız, bilgi tabanı içerikleri, API anahtarlarınız ve tüm kişisel verileriniz kalıcı olarak silinir. Etkin abonelikler iptal edilir. Bu işlem geri alınamaz.",
       "prefArtifactVersionPublished": "Uygulama güncellendi",
@@ -4029,7 +3999,6 @@
           "turnOff": "Bu iPhone’da kapat"
         }
       },
-      "whoReceivesThis": "Bu bildirimi kim alır?",
       "notificationSearch": "Bildirimlerde ara…",
       "notificationNoMatches": "Eşleşen bildirim yok",
       "notificationSearchHint": "Olay adını veya açıklamasından bir kelimeyi deneyin.",
@@ -4778,7 +4747,7 @@
       "importPasteTab": "JSON yapıştır",
       "importFormat": "JSON’u biçimlendir",
       "testSkeletonVerified": "Yalnızca workflow iskeleti test edildi. Entegrasyon işlemi çalıştırılmadı.",
-      "testVerificationScope": "Test runı: beklenen etkiyi doğrulamak için her işlemin sonucunu kontrol edin. Runın başarılı olması tek başına entegrasyonun tamamını doğrulamaz.",
+      "testVerificationScope": "Test çalıştırması: her adımın sonucunun beklediğiniz gibi olduğunu kontrol edin.",
       "templateLibrary": "Workflow şablonları",
       "templateLibraryDescription": "Hazır bir otomasyon veya küçük bir örnek seçin, ardından ad verip kimlerin bulabileceğini belirleyin.",
       "createName": "Ad",
@@ -4823,7 +4792,6 @@
       "byKey": "Anahtara göre",
       "byPerson": "Kişiye göre",
       "byProvider": "Providera göre",
-      "calendarAligned": "Fatura ile mutabakat sağlanabilmesi için takvim ayına göre.",
       "closeRunDetail": "Run ayrıntılarını kapat",
       "contextCarried": "{tokens} bağlam",
       "contextCarriedHint": "Sıkıştırma sonrası, bu turla birlikte geçmişten gönderilen token sayısı",
@@ -4890,7 +4858,6 @@
       "openTheTraceInLogfire": "Logfire içindeki trace kaydını aç",
       "othersRanAgents": "{count, plural, =1 {En az bir agent çalıştıran 1 kişi daha} other {En az bir agent çalıştıran # kişi daha}}",
       "overRunsInWindow": "Bu aralıkta {count, plural, =0 {hiç run yok} =1 {1 run} other {# run}}.",
-      "overTheWindowAbove": "Yukarıdaki zaman aralığındadır; böylece iki değer birbiriyle tutarlıdır.",
       "perPersonDisclosure": "Bunu runs:view iznine sahip herkes (builderlar ve operatörler dahil) görebilir; yalnızca sahipler ve yöneticiler değil.",
       "perRun": "Run başına maliyet",
       "perVersionCompleted": "tamamlandı",
@@ -5014,7 +4981,6 @@
       "share": "Paylaş",
       "monthAgainstCap": "Bu ay ${cap} sınırının ${spent} kadarı harcandı",
       "spendOverTime": "Zamana göre harcama",
-      "spendOverTimeHint": "Aralıktaki her günün maliyeti; UTC günlerine göre.",
       "actionInService": "{service} içinde {action}",
       "approvalDetails": "Ayrıntılar",
       "approvalAgentSays": "Agent'ın söylediği",
@@ -5091,7 +5057,8 @@
       "inputTokenCacheWrite": "Önbelleğe yazılan",
       "inputTokenHint": "Kaydedilen model isteklerinin toplamı. Önbellek tokenları girdiye dahildir, ayrıca eklenmez.",
       "systemRoleChannelDecision": "Kanala katılım kararı (sistem)",
-      "approveNeedsItsAdminPerson": "Yalnızca bu çalıştırmanın adına işlem yaptığı kişi, dağıtım yöneticisi olarak oturum açtığında onaylayabilir. Reddedebilirsiniz."
+      "approveNeedsItsAdminPerson": "Yalnızca bu çalıştırmanın adına işlem yaptığı kişi, dağıtım yöneticisi olarak oturum açtığında onaylayabilir. Reddedebilirsiniz.",
+      "spendOverTimeHint": "Aralıktaki her günün maliyeti; UTC günlerine göre."
     },
     "adminSettingsLayout": {
       "title": "Dağıtım ayarları",
@@ -5119,7 +5086,7 @@
     "authNoCredentials": "Kimlik bilgisi yok",
     "authNoneHint": "Server herkese açık veya yalnızca sizin erişebildiğiniz bir ağda.",
     "authOauth": "OAuth",
-    "authOauthHint": "Provider'da oturum açın. Server'ın kendi metadata bilgilerinden algılanır; genellikle burada yapılandırılacak bir şey yoktur.",
+    "authOauthHint": "Sağlayıcıda oturum açın. Genellikle yapılandırılacak bir şey yoktur.",
     "authTokenHint": "`Authorization: Bearer` olarak gönderilen statik bir kimlik bilgisi.",
     "authentication": "Kimlik doğrulama",
     "authentication2": "Kimlik doğrulama",
@@ -5155,13 +5122,12 @@
     "disconnectServerTitle": "Server bağlantısı kesilsin mi?",
     "disconnectWarning": "\"{name}\" bağlantısı kesilsin mi?",
     "displayName": "Ad",
-    "displayNameHint": "Bu bağlantının ekranda görünen adı. İsteğe bağlıdır; ad verilmezse tool önekinin altında gösterilir.",
     "secondAccountNeedsLabel": "Bu hizmette zaten bir hesabınız var. Ayırt edebilmek için bu hesaba bir ad verin.",
     "displayNamePlaceholder": "Şirket wiki'si",
     "documentation": "Belgeler",
     "edit": "Düzenle",
     "editNamed": "\"{name}\" öğesini düzenle",
-    "everyAgentCanReach": "Bir kez kurun, herkes kullansın. Kuruluştaki her Agent bu tek hesabın erişimiyle kullanabilir; kişisel hesabınız yerine bir hizmet hesabı bağlayın.",
+    "everyAgentCanReach": "Her agent için tek bir ortak hesap. Kendi hesabınızı değil, bir hizmet hesabı kullanın.",
     "existingConnectionCannotChange": "Mevcut bir bağlantının sahibi değiştirilemez.",
     "failedLoadConnections": "Bağlantılar yüklenemedi",
     "failedLoadOrgServers": "Kuruluşun MCP server'ları yüklenemedi",
@@ -5229,13 +5195,12 @@
     "toolsSelected": "{total} tool'dan {on} tanesi etkin",
     "unreachable": "Erişilemiyor",
     "urlMustStartWithHttp": "URL http:// veya https:// ile başlamalı",
-    "useServiceCredentialNot": "Kendi hesabınız yerine hizmet kimlik bilgisi kullanın; bu server'a bağlı her Agent bu kimlikle işlem yapar. Kuruluş için şifrelenerek saklanır ve bir daha gösterilmez.",
     "whichToolsAgent": "Agent'ın çağırabileceği tool'lar. Bağlantının kendi listesi de geçerlidir; bu seçim o listeyi daraltır. Tümünü seçerseniz Agent bağlantıyı izler ve server'ın daha sonra eklediği tool'ları da kullanabilir.",
     "whichToolsConnection": "Bu bağlantının sunduğu tool'lar. Tümünü seçmek, server'ın daha sonra eklediği tool'ları da otomatik olarak etkin tutar.{scope, select, organization { Bu ayar bu server'a bağlı her Agent için geçerlidir; Agent kapsamı daha da daraltabilir ama bu sınırın dışına çıkamaz.} other {}}",
-    "whoeverSignsGrantsIf": "Oturum açan kişi erişim izni verir. Provider'daki erişimi iptal edilirse, biri yeniden oturum açana kadar bu server tüm Agent'lar için çalışmayı durdurur; bu nedenle kuruluşun denetimindeki bir hesabı kullanın.",
+    "whoeverSignsGrantsIf": "Kuruluşun kontrol ettiği bir hesapla oturum açın: erişimi iptal edilirse her agent bu sunucuyu kaybeder.",
     "yourChatAndDirectMessages": "Yalnızca size ait - sohbetiniz ve bir kanaldaki doğrudan mesajlarınız.",
     "yours": "Sizin",
-    "yoursAloneYourOwn": "Yalnızca siz. Sohbetlerinizde ve her kişi adına işlem yapacak şekilde yapılandırılan Agent'larda kendi erişiminizle kullanılır.",
+    "yoursAloneYourOwn": "Kendi hesabınız; sohbetleriniz ve sizin adınıza çalışan agent’lar için.",
     "recommended": "Önerilen",
     "signInChecking": "Bu server'ın oturum açmayı destekleyip desteklemediği denetleniyor…",
     "signInNone": "Oturum açma bulunamadı. Access token veya kimlik bilgisi olmadan devam edin.",
@@ -5281,7 +5246,7 @@
     "showServerPages": "Server'ın kendi sayfalarını sohbette göster",
     "showServerPagesHint": "Bazı tool'lar etkileşimli bir sayfayla gelir (MCP Apps), örneğin bir grafik veya bir dashboard. Açıkken sayfa web sohbetinde yanıtın altında görünür ve Agent'ın tool'ları ve onayları sınırları içinde bu server'ın tool'larını kullanabilir. Varsayılan olarak kapalıdır: sayfa server operatörünün kodudur.",
     "serverPageDomains": "İzin verilen sayfa originleri",
-    "serverPageDomainsHint": "Her satıra https://viewer.diagrams.net gibi tam bir HTTPS origini yazın. Yalnızca server tarafından da istenen originlere izin verilir. Dış kaynakları engellemek için boş bırakın. Onaylanan originler sayfa verilerini alabilir."
+    "serverPageDomainsHint": "Her satıra bir HTTPS origin, örn. https://viewer.diagrams.net. Onaylı origin’ler sayfa verisi alabilir; dış kaynakları engellemek için boş bırakın."
   },
   "sandboxes": {
     "activityLogUnreadable": "Etkinlik günlüğü okunamadı",
@@ -5351,7 +5316,7 @@
     "openAgents": "Agent'larınızı açın",
     "noFileMatches": "Bu aramayla eşleşen dosya yok.",
     "nothingRecordedYet": "Henüz <id>{session}</id> için kayıt yok.",
-    "nothingRunningSandboxOpens": "Çalışan yok. Bir sandbox, Agent ilk dosya veya shell çağrısını yaptığında açılır. Sandbox'ı olup hiç kullanmayan Agent burada hiçbir maliyet oluşturmaz.",
+    "nothingRunningSandboxOpens": "Çalışan bir şey yok. Bir agent ilk dosya veya kabuk çağrısını yaptığında sandbox açılır.",
     "open": "Aç",
     "policy": {
       "builtHost": "bu host üzerinde oluşturuldu",
@@ -5418,7 +5383,7 @@
       "idle": "Boşta",
       "memory": "Bellek",
       "noContainerConnection": "Container bağlantısı tanımlanmamış",
-      "noContainerConnectionHint": "Çalışanlar yalnızca bir container service üzerinden listelenebilir. Connections altında bir tane kaydedin; Daytona sandbox'ları ücretlendirildikleri Daytona hesabından yönetilir.",
+      "noContainerConnectionHint": "Çalışan sandbox’lar bir konteyner bağlantısından listelenir. Bağlantılar altından bir tane ekleyin.",
       "noOperationMatches": "Eşleşen işlem yok.",
       "noSessionMatches": "Eşleşen çalışan sandbox yok.",
       "nothingRunningSandboxOpens": "Çalışan sandbox yok",
@@ -7747,7 +7712,7 @@
         "delta": "Önceki döneme kıyasla",
         "empty": {
           "title": "Bu dönemde hiçbir şey çalışmadı",
-          "description": "Daha uzun bir aralık seçin veya bir agente erişim noktası ekleyin; veriler burada görünmeye başlar."
+          "description": "Daha geniş bir aralık seçin veya bir agent çalıştırın."
         },
         "spendLabel": "{amount} harcandı"
       },
@@ -7774,7 +7739,7 @@
       },
       "approvals": {
         "empty": {
-          "description": "Tüm onaylar karara bağlandı. Bu kartın boş olması iyiye işarettir.",
+          "description": "Tüm onaylar karara bağlandı.",
           "title": "Bekleyen yok"
         },
         "more": "Kuyrukta {count} tane daha",
@@ -7998,7 +7963,7 @@
       "runs": {
         "delta": "Önceki döneme kıyasla",
         "empty": {
-          "description": "Bir agent yayımlayıp erişim noktası ekleyin; kullanım burada görünür.",
+          "description": "Bir agent yayımlayın, çalıştırmaları burada görünür.",
           "title": "Bu dönemde run yok"
         },
         "title": "Zamana göre runlar",
@@ -8293,7 +8258,6 @@
         "finished": "Tamamlandı",
         "finishedOf": "{total} run içinden",
         "waiting": "İncelemeniz gerekiyor",
-        "nothingWaiting": "Bekleyen yok",
         "spent": "Harcanan",
         "spentLabel": "{amount} harcandı",
         "waitingLabel": {
@@ -8504,7 +8468,10 @@
     "morePageActions": "Diğer sayfa işlemleri",
     "appSession": "{platform} {version} için AgenticOS",
     "pushOn": "Push",
-    "pushOnHint": "Bu cihaz push bildirimleri alır"
+    "pushOnHint": "Bu cihaz push bildirimleri alır",
+    "finishSetup": {
+      "hint": "{total} adımdan {left} kaldı"
+    }
   },
   "onboarding": {
     "pageHelp": "Bu sayfanın ipuçlarını göster",
@@ -9512,8 +9479,8 @@
     },
     "compacting": "Modelin sınırını aşmamak için şu ana kadarki konuşma özetleniyor…",
     "sandboxPreparing": "Sandbox hazırlanıyor. Güncellemeden sonraki ilk run sandbox'ı oluşturur; bu birkaç dakika sürebilir…",
-    "compactingCount": "{count, plural, =1 {Önceki 1 mesaj} other {Önceki # mesaj}} modelin bağlam sınırına sığması için özetleniyor…",
-    "compactionImpossible": "Context yönetimi çalışamıyor: Agent'ın talimatları ve tool'ları kendisine ayrılan {window, number} token'lık pencerenin {overhead, number} token'ını kullanıyor; bu da sıkıştırmanın başlayacağı sınırı aşmış durumda. Toolbox'ta pencereyi veya oranı artırın.",
+    "compactingCount": "{count, plural, other {# önceki mesaj özetleniyor…}}",
+    "compactionImpossible": "Bağlam yönetimi kapalı: talimatlar ve araçlar {window, number} token’lık pencerenin {overhead, number} kadarını kullanıyor. Toolbox’ta pencereyi veya oranı artırın.",
     "personalServices": {
       "intro": "Bu Agent bu hizmetlerde sizin hesaplarınız üzerinden çalışır. Hesapları bağlayıp yeniden sorun.",
       "dismiss": "Kapat",
@@ -9806,7 +9773,7 @@
       "loadFailed": "Bu dosyalar yüklenemedi",
       "notAvailable": "Dosyalar şu anda kullanılamıyor",
       "workspaceNotRetained": "Dosya alanı henüz oluşturulmadı veya artık saklanmıyor",
-      "workspaceNotRetainedBody": "Mesaj kutusundaki + ile bir dosya ekleyip gönderebilir veya ajandan bir dosya oluşturmasını isteyebilirsiniz. Önceden kaydedilen dosyalar artık kullanılamayabilir.",
+      "workspaceNotRetainedBody": "Önceki dosyalar silinmiş olabilir. + ile dosya ekleyin veya agent’tan bir tane oluşturmasını isteyin.",
       "readNoticeBody": "Dosya bağlantısını kontrol etmek için tekrar deneyin. Bu sohbeti kullanmaya devam edebilirsiniz.",
       "connectionSettings": "Sandbox bağlantıları",
       "technicalDetails": "Teknik ayrıntılar",
@@ -10011,13 +9978,11 @@
       "unreadHeading": "Okunmamış",
       "unnamedProject": "Bir project",
       "sharedHeading": "Sizinle paylaşılanlar",
-      "sharedLoading": "Paylaşılan konuşmalar yükleniyor…",
       "sharedFailed": "Paylaşılan konuşmalar yüklenemedi.",
       "retryShared": "Paylaşılan konuşmaları yeniden yükle",
       "searchFailed": "Konuşmalar aranamadı.",
       "searchMatches": "{count, plural, one {# eşleşen mesaj} other {# eşleşen mesaj}}",
       "searchKeys": "↑ ↓ gezin · Enter aç · Esc kapat",
-      "flatView": "En son etkinlik (düz liste)",
       "groupedView": "Sohbetleri projeye göre grupla"
     },
     "skipComment": "Yorumu atla",
@@ -10757,7 +10722,7 @@
         "summary": {
           "ended": "Voice call bitti · {duration}",
           "timeLimit": "{minutes, plural, =1 {Çağrı 1 dakikalık süre sınırında bitti} other {Çağrı #-dakikalık süre sınırında bitti}}",
-          "turns": "{count, plural, =0 {Hiç tur kaydedilmedi. Yazıp devam edin veya yeniden arayın.} =1 {1 tur mesaj olarak kaydedildi. Yazıp devam edin veya yeniden arayın.} other {# tur mesaj olarak kaydedildi. Yazıp devam edin veya yeniden arayın.}}",
+          "turns": "{count, plural, =0 {Hiçbir konuşma kaydedilmedi.} other {# konuşma mesaj olarak kaydedildi.}}",
           "newCall": "Yeni çağrı başlat"
         },
         "mediaFailed": "<strong>Çağrının sesi iletilemedi</strong> ve çağrı sona erdi. Ağınız bunu engelliyor olabilir. O ana kadar söylenen her şey yukarıda kaydedildi."
@@ -11194,7 +11159,7 @@
     }
   },
   "settings": {
-    "builtCommands": "Yerleşik komutlar",
+    "builtCommands": "Yerleşik",
     "cancel": "İptal",
     "commandNamePlaceholder": "ad",
     "create3": "Oluştur",
@@ -11208,7 +11173,6 @@
     "failedSaveCommand": "Komut kaydedilemedi",
     "failedToggle": "Ayar değiştirilemedi",
     "failedToggle2": "Ayar değiştirilemedi",
-    "local": "yerel",
     "lowercaseLettersDigitsHyphens": "Büyük harfler, boşluklar ve noktalama otomatik biçimlendirilir; örneğin Daily Review, daily-review olur. En fazla 32 karakter.",
     "modelAdded": "{label} eklendi",
     "modelRemoved": "Model kaldırıldı",
@@ -11240,7 +11204,7 @@
   "apiKeys": {
     "personalMcpWhy": "Kişisel MCP yetkilendirmesi hiçbir hazır izin kümesine dahil değildir. Bu anahtarın veya uygulamanın dış agent çalıştırmalarında kendi MCP bağlantılarınızı kullanabilmesi için Custom altında mcp:personal:use ve agents:run seçin. Kimlik bilgisine sahip herkes bu bağlantıları sizin adınıza kullanabilir. Kişisel bellek, sohbet geçmişi ve oturum açılmış tarayıcı oturumları erişime açılmaz.",
     "title": "API anahtarları",
-    "why": "Anahtarlar, bir betiğin, HTTP istemcisinin veya MCP istemcisinin bu kuruluşun API’sini sizin adınıza çağırmasını ve seçtiğiniz izinlerle sınırlandırılmasını sağlar. Anahtar, sizin bugün yapabildiklerinizden fazlasını yapamaz.",
+    "why": "Anahtarlar, betiklerin ve MCP istemcilerinin bu kuruluşun API’sini sizin adınıza çağırmasını sağlar.",
     "createTitle": "Anahtar oluştur",
     "createWhy": "Hangi uygulamanın kullanacağını belirten bir ad verin; böylece hangisini iptal edeceğinizi bilirsiniz.",
     "createdTitle": "Anahtarınızı kopyalayın",
@@ -11367,7 +11331,7 @@
     "knowledgeBase": "Bilgi tabanı",
     "knowledgeBasesAlreadyUsing": "Bu entegrasyonu kullanan bilgi tabanları kendi kopyalarını korur. Buradan yalnızca eşitleme yapmayan kopya kaldırılır.",
     "leaveEmptyAutoGenerate": "Otomatik oluşturmak için boş bırakın",
-    "leftAloneCollectionInherits": "Bu koleksiyon değiştirilmezse dağıtımın varsayılan ayarlarını devralır. Aşağıda platform değerleri görünür; herhangi birini değiştirdiğinizde hepsi gönderilir ve biri düzenleyene kadar koleksiyona ait olur.",
+    "leftAloneCollectionInherits": "Değiştirilmezse kurulumun varsayılanları geçerlidir. Bir değeri değiştirmek hepsini bu koleksiyon için kaydeder.",
     "liteparseReadsTextLayer": "Önce metin katmanı: bir sayfaya yalnızca metin yoksa OCR uygulanır. Ayrıştırma maliyetinin çoğunu OCR oluşturur; belgelerin çoğu dijital üretilmiştir. Her sayfaya OCR uygulamak için bu seçeneği kapatın.",
     "llamaparseKey": "LlamaParse anahtarı",
     "llamaparseTier": "LlamaParse katmanı",
@@ -11460,9 +11424,7 @@
     "whatModelAskedSay": "Modele her görsel hakkında ne söylemesinin istendiği. Arama, modelin yanıtladığı metinde eşleşme arar; bulunması gereken öğeleri belirtin.",
     "whereLiteparseStopsWhat": "LiteParse’ın duracağı yer. Tek belgenin maliyetini bu sınırlar; zaman aşımı yalnızca bekleme süresini sınırlar.",
     "whoseAccountEachParse": "Her ayrıştırmanın ücretinin hangi hesaba yansıyacağı.",
-    "widthIsFixed": "Genişlik modelle belirlenir ve koleksiyon bu genişlikte oluşturulur.",
     "checkingEndpointModels": "Bu uç noktada hangi embedding modellerinin sunulduğu sorgulanıyor…",
-    "endpointModelsListed": "Yalnızca bu uç noktanın sunduğu modeller listelenir.",
     "endpointModelsUnconfirmed": "Bu uç noktaya hangi modelleri sunduğu sorulamadığından tüm OpenRouter modelleri listeleniyor. Sunulmayan bir model ilk yüklemede hata verir.",
     "endpointServesNoModel": "Bu uç nokta AgenticOS’un sunduğu embedding modellerinden hiçbirini sunmuyor. Uç noktayı boş bırakın veya başka provider seçin.",
     "endpointLacksCollectionModel": "Bu uç nokta koleksiyonun vektörlerinin oluşturulduğu {model} modelini sunmuyor. Uç noktayı boş bırakın veya bu modeli sunan birini seçin.",
@@ -11490,7 +11452,7 @@
     "ocrServerSetting": "OCR sunucusu",
     "ocrServerHint": "LiteParse’ın sayfaları okumak için gönderdiği sunucu. Yerleşik Tesseract worker içinde çalışır.",
     "builtInTesseract": "Yerleşik Tesseract",
-    "createKbDescription": "Oluşturduktan sonra içine belge yükleyin. Agent eklendiğinde veya sohbette seçildiğinde bu tabanda arama yapar.",
+    "createKbDescription": "Agent’lara eklendiğinde veya sohbette seçildiğinde agent’lar onda arama yapar.",
     "whoCanSearchIt": "Kimler arayabilir",
     "parsingDetails": "Parçalama, OCR ve görseller",
     "moreOptions": "Diğer seçenekler",
@@ -12419,7 +12381,6 @@
     "essential2": "Gerekli",
     "eventMergerSaleWith": "birleşme veya satış durumunda, bu Politika kapsamındaki devam eden yükümlülüklerle birlikte.",
     "extentPermittedByLaw": "Yasaların izin verdiği ölçüde, Hizmetten kaynaklanan veya Hizmetle ilgili herhangi bir talep için toplam sorumluluğumuz şu tutarlardan yüksek olanı aşmaz: (a) talepten önceki 12 ay içinde bize ödediğiniz tutar veya (b) 100 ABD doları. Taraflardan hiçbiri dolaylı, arızi, sonuçsal ya da cezai zararlardan sorumlu değildir.",
-    "eyebrow": "Yasal bilgiler",
     "functional": "İşlevsel",
     "functional2": "İşlevsel",
     "generateContentIllegalHarmful": "Yasa dışı, çocuklara zararlı, hileli veya aldatma amacı taşıyan içerikler üretmek;",
@@ -13156,7 +13117,7 @@
     "pickTitle": "Bir projede çalışın",
     "pickEmpty": "İlgili sohbetleri, dosyaları ve talimatları bir projede bir arada tutun. Projelerden bir proje oluşturun veya proje olmadan devam edin.",
     "pickNoMatches": "Bu aramayla eşleşen kullanılabilir proje yok. Başka bir ad deneyin veya proje olmadan devam edin.",
-    "pickHint": "Sohbet proje talimatlarını okur ve dosyaları üzerinde çalışır. Sohbet projede kalır.",
+    "pickHint": "Sohbet projenin talimatlarını ve dosyalarını kullanır.",
     "noProject": "Proje yok",
     "noProjectHint": "Normal bir sohbet",
     "manageProjects": "Yeni proje veya tüm projeler",
@@ -13215,11 +13176,11 @@
       "automatic": "Otomatik",
       "automaticNamed": "Otomatik · {name}",
       "stored": "Yalnızca saklanan dosyalar",
-      "storedHint": "Dosyalar platformda saklanır. Agent’lar okuyup yazabilir ancak burada kod çalıştıramaz.",
+      "storedHint": "Agent’lar burada dosya okuyup yazabilir ama kod çalıştıramaz.",
       "sharedHint": "Bu, paylaşılan sunucu workspace’idir. Diğer üyeler ve web/mobil sohbetler bu dosyaları kullanır. Kişisel Bilgisayar seçiminiz bundan ayrıdır.",
       "failed": "Sandbox bağlantıları yüklenemedi. Otomatik seçim ve saklanan dosyalar yine kullanılabilir.",
       "configured": "Yapılandırılmış sandbox",
-      "containerHint": "Bu bağlantıda size ayrılmış bir container. Proje dosyalarını açıkça taşıyana kadar seçili kalır.",
+      "containerHint": "Agent’lar bu konteynerde kod çalıştırabilir.",
       "howItWorks": "Proje dosyaları ve kod çalıştırma nasıl işler?",
       "locationTitle": "Dosyaların konumu",
       "locationHelp": "Saklanan dosyalar shell olmadan platform veritabanında kalır. Sandbox bağlantısı altyapınızda veya bulut sandbox’ında bir container sağlar. Otomatik, proje oluşturulurken kuruluşun varsayılanını seçer.",
@@ -13303,7 +13264,7 @@
     "name": "Ad",
     "nameCurrentlyEnds": "{name} · şu an şu değerle bitiyor",
     "namingServiceWhatLets": "Servisin adını belirtmek, model seçicinin onu sunmasını ve capability’nin doğru key’i istemesini sağlar.",
-    "newValueReplacesOld": "Yeni değer kaydedildiği anda eskisinin yerini alır ve eski değer silinir. Bu secret’a bağlı tüm agent’lar çalışmayı sürdürür; ID’si değişmez ve agent’lar onu bu ID’yle belirtir.",
+    "newValueReplacesOld": "Eski değer kaydedince değiştirilir. Bu secret’ı kullanan agent’lar çalışmaya devam eder.",
     "noLongerHere": "artık mevcut değil",
     "notUsedYet": "henüz kullanılmadı",
     "noteOptional": "Not (isteğe bağlı)",
@@ -13509,7 +13470,7 @@
     "clearTitle": "Bu agentın belleğini temizle",
     "clearedToast": "{count, plural, =0 {Temizlenecek bir şey yoktu} =1 {1 not silindi} other {# not silindi}}",
     "forgetAction": "Benimle ilgili her şeyi unut",
-    "forgetBody": "Bu kuruluştaki tüm agentlar, bu dağıtımda ve anılarını tuttuğu mem0 içinde sizin hakkınızda yazdıklarını unutur. Konuşmalarınız kalır; yalnızca agentların sizinle ilgili notları silinir.",
+    "forgetBody": "Bu kuruluştaki her agent sizinle ilgili not ettiklerini unutur. Konuşmalarınız kalır.",
     "forgetConfirm": "Bu kuruluştaki tüm agentlar sizinle ilgili notlarını unutacak. Konuşmalarınız değişmez.",
     "forgetMemberConfirm": "Bu kuruluştaki tüm agentlar {name} hakkındaki notlarını unutacak. Onun konuşmaları değişmez.",
     "forgetNamed": "Agentların {name} hakkında bildiklerini unut",
@@ -13548,7 +13509,6 @@
   "directory": {
     "searchMappings": "Eşlemelerde ara…",
     "noMatchingMappings": "Aramanızla eşleşen eşleme yok",
-    "howSyncWorks": "Dizin eşitlemesi nasıl çalışır?",
     "organizations": "Kuruluşlar",
     "members": "Üyeler",
     "badge": "Dizin",
@@ -13619,9 +13579,7 @@
     "advanced": "Gelişmiş"
   },
   "mobile": {
-    "settings": {
-      "heading": "Mobil app"
-    },
+    "settings": {},
     "addPhone": {
       "title": "Telefon ekle",
       "description": "Bir kodu tarayarak AgenticOS app'inde kendi hesabınızla oturum açın. Kod bir dakika boyunca geçerlidir ve bir kez kullanılabilir.",
@@ -13708,7 +13666,6 @@
     "noHistory": "Henüz konuşma yok.",
     "historySearch": "Konuşmalarda ara",
     "historyNoMatch": "Eşleşen konuşma yok.",
-    "noHistoryLead": "Architect’e sorduklarınız burada saklanır; böylece kaldığınız yerden devam edebilirsiniz.",
     "untitled": "Adsız konuşma",
     "newConversation": "Yeni konuşma",
     "tipsOn": "İpuçlarını yeniden aç",
@@ -13719,7 +13676,7 @@
     "notNow": "Şimdi değil",
     "greeting": "Merhaba, ben {assistant}. Ne yapalım?",
     "greetingNamed": "Merhaba {person}, ben {assistant}. Ne yapalım?",
-    "welcomeLead": "Sizinle birlikte agentlar oluşturur, sahip olduklarınızı bulur ve neyin yanlış gittiğini açıklarım; bunu izinlerinizle yaparım. Değiştireceğim her şey onayınızı bekler.",
+    "welcomeLead": "Sizinle agent’lar kurar, elinizdekileri bulur ve neyin ters gittiğini açıklarım. Değişiklikler onayınızı bekler.",
     "tiles": {
       "build": {
         "label": "Benimle agent oluştur",
@@ -13816,7 +13773,8 @@
     },
     "screenshot": "Bu sayfayı göster",
     "screenshotFailed": "Ekran görüntüsü alınamadı. Bunun yerine konuşmaya bir görsel yapıştırın.",
-    "defaultName": "Architect"
+    "defaultName": "Architect",
+    "welcomeLeadMember": "Görevlerinizi, rutinlerinizi ve projelerinizi kurar, elinizdekileri bulur ve neyin ters gittiğini açıklarım. Değişiklikler onayınızı bekler."
   },
   "assistantSettings": {
     "yours": "İpuçlarınız",
@@ -13850,7 +13808,7 @@
     "needsModel": "Henüz modeli yok; bu nedenle yanıt veremez. Agent Builder’daki Model bölümünden bir model seçin."
   },
   "appearance": {
-    "description": "Tema, stil ve dil hesabını takip eder. Hareket ve efektler bu tarayıcıda kalır; seçimler hemen uygulanır.",
+    "description": "Tema, stil ve dil hesabınızı izler; hareket ayarı bu tarayıcıda kalır.",
     "theme": "Tema",
     "voiceGlowHint": "Dikte sırasında sohbet kutusunun sesinize nasıl tepki vereceği",
     "motion": "Hareket",
@@ -14253,11 +14211,11 @@
   },
   "apiReference": {
     "title": "API başvurusu",
-    "description": "Bu dağıtımda bir API key’in çağırabileceği tüm endpoint’ler (sürüm {version}), API’nin kendi OpenAPI belgesinden alınmıştır. Parametreleri, body’yi, yanıtları ve hazır cURL çağrısını görmek için endpoint’i açın.",
+    "description": "Bu kurulumda bir API anahtarının çağırabileceği tüm uç noktalar (sürüm {version}).",
     "back": "API key’leri",
     "baseUrl": "Temel URL",
     "authTitle": "Kimlik doğrulama",
-    "authBody": "Key’i <code>Authorization: Bearer aos_…</code> header’ında gönderin. Yalnızca oluşturulduğu kuruluşta ve kendisine tanımlanan izinlerle çalışır; hiçbir zaman şu an oluşturan kişinin sahip olduğu izinleri aşamaz. Kendi rate limit’i vardır.",
+    "authBody": "Anahtarı <code>Authorization: Bearer aos_…</code> başlığında gönderin. Verildiği izinlerle çalışır.",
     "guide": "API nasıl çağrılır?",
     "download": "OpenAPI’yi indir (JSON)",
     "search": "Endpoint’lerde ara",
@@ -14277,22 +14235,21 @@
   },
   "apiUsage": {
     "title": "API’yi kullanın",
-    "why": "API anahtarıyla HTTP üzerinden agent çalıştırın, run bilgilerini okuyun, bilgi tabanlarında arayın ve kaynakları yönetin. Temel URL’yi kopyalayın ve anahtarı bearer token olarak gönderin.",
+    "why": "HTTP üzerinden agent çalıştırın, çalıştırmaları okuyun ve kaynakları yönetin.",
     "baseUrl": "Temel URL",
     "auth": "Key’i <code>Authorization: Bearer aos_…</code> header’ında gönderin.",
-    "reference": "API başvurusu: tüm endpoint’ler",
+    "reference": "API başvurusu",
     "guide": "API nasıl çağrılır?"
   },
   "mcpConnect": {
     "title": "MCP client bağla",
-    "why": "Claude Code, Codex, Cursor veya başka bir MCP client, Agent'ları listeleyip çalıştırmak, run'ları ve maliyetlerini okumak, bilgi tabanlarında arama yapıp içerik eklemek ve üye davet etmek için AgenticOS'un kendi MCP server'ı üzerinden bu kuruluşta çalışabilir.",
+    "why": "AgenticOS’u Claude Code, Codex, Cursor veya herhangi bir MCP istemcisinden kullanın.",
     "docs": "MCP server'ın yapabilecekleri",
     "serverUrl": "Server URL'si",
     "client": "MCP client",
     "signIn": "Oturum aç",
     "viaBrowser": "Browser üzerinden",
     "viaKey": "API key ile",
-    "browserHint": "Client bu console'u açar, kuruluşu ve izin verilecek işlemleri siz seçersiniz; erişim kendi kendini yeniler. Bağlı client'lar aşağıda listelenir.",
     "keyHint": "Browser açamayan client'lar için. Yukarıdan bir key oluşturup client ortamında AGENTICOS_API_KEY olarak ayarlayın.",
     "note": {
       "claude-code": {
@@ -14536,7 +14493,7 @@
   },
   "subscriptionAccounts": {
     "title": "Abonelik hesapları",
-    "description": "Kendi Claude, ChatGPT, Antigravity, Grok, Kimi ve diğer aboneliklerinizde oturum açın. \"Subscription accounts\" sağlayıcısındaki modeller, sohbet eden siz olduğunuzda hesaplarınızda çalışır - asla başkasınınkinde ve asla arka plan işlerinde değil.",
+    "description": "Kendi aboneliklerinizi burada veya model seçicide bağlayın. Yalnızca kendi sohbetlerinizde kullanılır.",
     "risk": "Sağlayıcılar bir aboneliğin kendi uygulamaları dışında kullanımını kısıtlayabilir ve bu nedenle hesabı askıya alabilir. Bağlantı riski size aittir.",
     "notConnected": "Bağlı değil",
     "unavailable": "Kullanılamıyor",
@@ -17941,7 +17898,7 @@
     "sampleTooLarge": "Bu örnek {limit} baytlık düzenleyici sınırını aşıyor.",
     "useExample": "Örneği kullan",
     "noView": "Olay kaynaklarını görüntüleme izniniz yok.",
-    "empty": "Henüz olay kaynağı yok. Rutinler ve workflow'lar için bir kaynak oluşturun.",
+    "empty": "Henüz olay kaynağı yok",
     "edit": "Düzenle",
     "done": "Tamam",
     "pause": "Kaynağı duraklat",
@@ -17970,7 +17927,8 @@
     },
     "eventPreset": "Bu rutin için olaylar",
     "currentFilters": "Mevcut veya varsayılan filtreler",
-    "presetError": "Olay önayarları yüklenemedi."
+    "presetError": "Olay önayarları yüklenemedi.",
+    "emptyDescription": "Rutinlerde ve workflow’larda olay almak için bir tane oluşturun."
   },
   "improvement": {
     "attributionUnconfirmed": "Değişiklik {number}: sonuç doğrulanmadı.",
@@ -19077,7 +19035,6 @@
       "nobody": "Sohbette hiç kimse",
       "organizationHint": "Yanıt, delegasyon ve konuşma maliyetlerini kimlerin göreceğini seçin. Muhasebe, budget ve Activity ile pano erişimi değişmez.",
       "personalLabel": "Sohbetlerimde maliyetleri göster",
-      "personalHint": "Kendi sohbetlerinizde maliyetleri gizleyin. Kuruluş veya deployment kısıtlamaları geçerli kalır.",
       "restricted": "Kuruluşunuz veya deployment bu hesap için sohbet maliyetlerini gizliyor.",
       "deploymentHint": "Kuruluşların sohbette maliyet göstermesine izin verin. Kapatmak bunları herkesten gizler.",
       "available": "Sohbette maliyetlere izin ver"
@@ -20372,7 +20329,6 @@
   "actingCredentials": {
     "title": "Sizin adınıza işlem yapanlar",
     "description": "API anahtarları, bağlı uygulamalar, bağlı sohbet hesapları ve sizin adınıza çalışan rutinler, her yerden çıkış yaptıktan sonra da çalışmaya devam eder.",
-    "none": "Oturumlarınız dışında hiçbir şey sizin adınıza işlem yapmıyor.",
     "kind": {
       "api_key": "API anahtarı",
       "connected_app": "Bağlı uygulama",
@@ -20390,5 +20346,8 @@
     "revoked": "{count, plural, =0 {İptal edilecek bir şey yok} =1 {1 kimlik bilgisi iptal edildi} other {# kimlik bilgisi iptal edildi}}",
     "failedRevoke": "İptal edilemedi. Yeniden deneyin.",
     "failedLoad": "Sizin adınıza işlem yapanlar yüklenemedi."
+  },
+  "workspaceHome": {
+    "backgroundEmpty": "Bir agent’tan arka planda çalışmasını isteyin ve buradan izleyin."
   }
 }

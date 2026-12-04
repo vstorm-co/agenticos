@@ -50,7 +50,7 @@ describe("a heading is one message", () => {
   it.each([
     [LoginForm, "Sign in"],
     [RegisterForm, "Create an account"],
-    [ForgotPasswordForm, "Happens to the best of us."],
+    [ForgotPasswordForm, "Reset your password"],
   ])("renders the complete heading as one accessible name", (Form, sentence) => {
     // The sign-in and sign-up forms read a staged invitation through a query.
     render(

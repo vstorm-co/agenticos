@@ -1271,7 +1271,6 @@
     "agreeToTerms": "En créant un compte, vous acceptez nos <terms>Conditions d’utilisation</terms> et notre <privacy>Politique de confidentialité</privacy>.",
     "atLeast8Characters": "Au moins 8 caractères",
     "backSign": "Retour à la connexion",
-    "backSign2": "Retour à la connexion",
     "checkYourInbox": "Consultez votre boîte de réception",
     "confirmPassword": "Confirmer le mot de passe",
     "continueWithGithub": "Continuer avec GitHub",
@@ -1281,15 +1280,13 @@
     "createHeading": "Créer un compte",
     "createLead": "Utilisez votre e-mail professionnel. Vous créerez ou rejoindrez une organisation à l’étape suivante.",
     "creatingAccount": "Création du compte...",
-    "dropYourEmailBelow": "Saisissez votre e-mail ci-dessous - nous vous enverrons un lien à usage unique pour définir un nouveau mot de passe.",
+    "dropYourEmailBelow": "Nous vous enverrons par e-mail un lien pour définir un nouveau mot de passe.",
     "email": "E-mail",
     "emailPlaceholder": "name@company.com",
     "emailRequired": "L’e-mail est obligatoire",
-    "forgotHeading": "Ça arrive aux <em>meilleurs d’entre nous.</em>",
-    "forgotPasswordPrompt": "Mot de passe oublié ?",
+    "forgotHeading": "Réinitialisez votre mot de passe",
     "forgotShort": "Oublié ?",
     "hasAccount": "Vous avez déjà un compte ?",
-    "linkSentHeading": "Lien envoyé. <em>Il arrive.</em>",
     "loggedOut": "Déconnecté",
     "loggingIn": "Connexion...",
     "login": "Se connecter",
@@ -1338,14 +1335,12 @@
     "resetPassword": {
       "backToSignIn": "Retour à la connexion",
       "confirm": "Confirmer",
-      "eyebrow": "Réinitialiser le mot de passe",
       "heading": "Définir un nouveau mot de passe",
-      "intro": "Choisissez quelque chose que vous n’utilisez pas ailleurs. 8+ caractères, majuscules et minuscules, chiffres.",
+      "intro": "Au moins 8 caractères.",
       "invalidLink": "Le lien de réinitialisation est invalide ou a expiré.",
       "minLength": "Le mot de passe doit contenir au moins 8 caractères",
       "newPassword": "Nouveau mot de passe",
       "passwordsDontMatch": "Les mots de passe ne correspondent pas",
-      "passwordsMatch": "Identiques",
       "strengthFair": "Moyen",
       "strengthGood": "Bon",
       "strengthStrong": "Fort",
@@ -1446,8 +1441,8 @@
     },
     "compacting": "Résumé de la conversation jusqu’ici, pour la maintenir dans la limite du modèle…",
     "sandboxPreparing": "Préparation de la sandbox. Le premier run après une mise à jour la construit, ce qui peut prendre quelques minutes…",
-    "compactingCount": "{count, plural, =1 {Résumé de 1 message précédent} other {Résumé de # messages précédents}} pour maintenir la conversation dans la limite du modèle…",
-    "compactionImpossible": "La gestion du contexte ne peut pas s’exécuter : les instructions et les outils de cet agent occupent {overhead, number} tokens sur la fenêtre de {window, number} tokens qui lui a été donnée, ce qui dépasse déjà le seuil auquel il compacterait. Augmentez la fenêtre ou la fraction dans la Toolbox.",
+    "compactingCount": "{count, plural, =1 {Résumé d’1 message précédent…} other {Résumé de # messages précédents…}}",
+    "compactionImpossible": "La gestion du contexte est désactivée : instructions et outils occupent {overhead, number} de la fenêtre de {window, number} tokens. Augmentez la fenêtre ou la fraction dans la Toolbox.",
     "personalServices": {
       "intro": "Cet agent travaille dans ces services via vos propres comptes. Connectez-les, puis redemandez.",
       "dismiss": "Ignorer",
@@ -1718,7 +1713,7 @@
       "loadFailed": "Impossible de charger ces fichiers",
       "notAvailable": "Les fichiers ne sont pas disponibles pour le moment",
       "workspaceNotRetained": "Le workspace n’a pas encore été créé ou n’est plus conservé",
-      "workspaceNotRetainedBody": "Vous pouvez toujours joindre un fichier avec + dans la zone de message et l’envoyer, ou demander à l’agent d’en créer un. Les fichiers enregistrés auparavant peuvent ne plus être disponibles.",
+      "workspaceNotRetainedBody": "Les fichiers précédents ont pu disparaître. Joignez un fichier avec + ou demandez à l’agent d’en créer un.",
       "readNoticeBody": "Réessayez pour vérifier la connexion aux fichiers. Vous pouvez continuer à utiliser cette conversation.",
       "connectionSettings": "Connexions sandbox",
       "technicalDetails": "Détails techniques",
@@ -1924,13 +1919,11 @@
       "unnamedProject": "Un projet",
       "apiFilterLabel": "Masquer les conversations API",
       "sharedHeading": "Partagées avec vous",
-      "sharedLoading": "Chargement des conversations partagées…",
       "sharedFailed": "Les conversations partagées n’ont pas pu être chargées.",
       "retryShared": "Réessayer les conversations partagées",
       "searchFailed": "Impossible de rechercher dans les conversations.",
       "searchMatches": "{count, plural, one {# message correspondant} other {# messages correspondants}}",
       "searchKeys": "↑ ↓ pour naviguer · Entrée pour ouvrir · Échap pour fermer",
-      "flatView": "Activité récente (liste à plat)",
       "groupedView": "Grouper les chats par projet"
     },
     "skipComment": "Passer le commentaire",
@@ -2676,7 +2669,7 @@
         "summary": {
           "ended": "Appel vocal terminé · {duration}",
           "timeLimit": "{minutes, plural, =1 {Appel terminé à la limite de 1 minute} other {Appel terminé à la limite de # minutes}}",
-          "turns": "{count, plural, =0 {Aucun tour n’a été enregistré. Continuez en écrivant, ou rappelez.} =1 {1 tour enregistré comme message. Continuez en écrivant, ou rappelez.} other {# tours enregistrés comme messages. Continuez en écrivant, ou rappelez.}}",
+          "turns": "{count, plural, =0 {Aucun échange enregistré.} one {# échange enregistré comme message.} other {# échanges enregistrés comme messages.}}",
           "newCall": "Démarrer un nouvel appel"
         },
         "mediaFailed": "<strong>L’audio de l’appel n’a pas pu passer,</strong> l’appel s’est donc terminé. Votre réseau le bloque peut-être. Tout ce qui a été dit jusque-là est enregistré ci-dessus."
@@ -3062,7 +3055,7 @@
         "delta": "par rapport à la période précédente",
         "empty": {
           "title": "Rien ne s’est exécuté sur cette période",
-          "description": "Choisissez une fenêtre plus large, ou donnez une surface à un agent et les chiffres commenceront ici."
+          "description": "Choisissez une période plus large ou lancez un agent."
         },
         "spendLabel": "{amount} dépensés"
       },
@@ -3089,7 +3082,7 @@
       },
       "approvals": {
         "empty": {
-          "description": "Toutes les approbations ont été tranchées. Cette carte mérite sa place en étant vide.",
+          "description": "Toutes les approbations ont été traitées.",
           "title": "Rien en attente"
         },
         "more": "{count} de plus dans la file",
@@ -3314,7 +3307,7 @@
       "runs": {
         "delta": "par rapport à la période précédente",
         "empty": {
-          "description": "Publiez un agent et donnez-lui une surface : l’adoption s’affichera ici.",
+          "description": "Publiez un agent et ses exécutions apparaîtront ici.",
           "title": "Aucun run sur cette période"
         },
         "title": "Runs dans le temps",
@@ -3651,7 +3644,6 @@
         "finished": "Terminés",
         "finishedOf": "sur {total} runs",
         "waiting": "À examiner",
-        "nothingWaiting": "Rien en attente",
         "spent": "Dépensé",
         "spentLabel": "{amount} dépensés"
       },
@@ -4112,7 +4104,10 @@
     },
     "appSession": "AgenticOS pour {platform} {version}",
     "pushOn": "Push",
-    "pushOnHint": "Cet appareil reçoit les notifications push"
+    "pushOnHint": "Cet appareil reçoit les notifications push",
+    "finishSetup": {
+      "hint": "Encore {left} sur {total}"
+    }
   },
   "errors": {
     "authorizationFailed": "Échec de l’autorisation",
@@ -4374,7 +4369,7 @@
     "knowledgeBase": "Base de connaissances",
     "knowledgeBasesAlreadyUsing": "Les bases de connaissances qui l’utilisent déjà gardent leur propre copie : cela ne supprime que celle dont rien ne se synchronise.",
     "leaveEmptyAutoGenerate": "Laisser vide pour générer automatiquement",
-    "leftAloneCollectionInherits": "Laissée telle quelle, cette collection hérite des valeurs par défaut configurées pour le déploiement. Les valeurs ci-dessous sont celles de la plateforme ; en modifier une les envoie toutes, et elles deviennent celles de cette collection jusqu’à ce que quelqu’un les modifie.",
+    "leftAloneCollectionInherits": "Sans modification, les valeurs par défaut du déploiement s’appliquent. Modifier une valeur les enregistre toutes pour cette collection.",
     "liteparseReadsTextLayer": "La couche de texte d’abord : une page n’est lue par OCR que s’il n’y a rien dessus. L’OCR domine le coût d’une analyse, et la plupart des documents sont nativement numériques. Désactivez ceci pour faire l’OCR de chaque page.",
     "llamaparseKey": "Clé LlamaParse",
     "llamaparseTier": "Niveau LlamaParse",
@@ -4467,9 +4462,7 @@
     "whatModelAskedSay": "Ce que l’on demande au modèle de dire de chaque image. Sa réponse est ce qu’une recherche fait correspondre, donc nommez les choses qui valent la peine d’être retrouvées.",
     "whereLiteparseStopsWhat": "Où LiteParse s’arrête. C’est ce qui borne le coût d’un document : le délai ne borne que l’attente.",
     "whoseAccountEachParse": "Sur le compte de qui chaque analyse est facturée.",
-    "widthIsFixed": "La largeur vient avec le modèle, et la collection est créée avec elle.",
     "checkingEndpointModels": "Interrogation de ce endpoint sur les modèles d’embedding qu’il sert…",
-    "endpointModelsListed": "Seuls les modèles que ce endpoint sert sont listés.",
     "endpointModelsUnconfirmed": "Ce endpoint n’a pas pu être interrogé sur les modèles qu’il sert, donc tous les modèles OpenRouter sont listés. Un modèle qu’il ne sert pas échouera au premier téléversement.",
     "endpointServesNoModel": "Ce endpoint ne sert aucun des modèles d’embedding proposés par AgenticOS. Laissez le endpoint vide, ou choisissez un autre provider.",
     "endpointLacksCollectionModel": "Ce endpoint ne sert pas {model}, le modèle avec lequel les vecteurs de cette collection ont été créés. Laissez le endpoint vide, ou choisissez-en un qui le sert.",
@@ -4497,7 +4490,7 @@
     "ocrServerSetting": "Serveur OCR",
     "ocrServerHint": "Où LiteParse envoie les pages à lire. Le Tesseract intégré s’exécute dans le worker.",
     "builtInTesseract": "Tesseract intégré",
-    "createKbDescription": "Téléversez-y des documents une fois qu’elle existe. Les agents la consultent quand elle leur est rattachée ou choisie dans le chat.",
+    "createKbDescription": "Les agents la consultent dès qu’elle leur est ajoutée ou choisie dans le chat.",
     "whoCanSearchIt": "Qui peut la consulter",
     "parsingDetails": "Chunking, OCR et images",
     "moreOptions": "Plus d’options",
@@ -4692,7 +4685,6 @@
     "essential2": "Essentiels",
     "eventMergerSaleWith": "en cas de fusion ou de vente, avec poursuite des obligations prévues par la présente Politique.",
     "extentPermittedByLaw": "Dans la mesure permise par la loi, notre responsabilité totale pour toute réclamation découlant du Service ou s’y rapportant ne dépassera pas le plus élevé des montants suivants : (a) ce que vous nous avez payé au cours des 12 mois précédant la réclamation ou (b) 100 USD. Aucun de nous n’est responsable des dommages indirects, accessoires, consécutifs ou punitifs.",
-    "eyebrow": "Mentions légales",
     "functional": "Fonctionnels",
     "functional2": "Fonctionnels",
     "generateContentIllegalHarmful": "Générer du contenu illégal, nuisible aux mineurs, frauduleux ou conçu pour tromper ;",
@@ -4817,7 +4809,7 @@
     "authNoCredentials": "Aucun identifiant",
     "authNoneHint": "Le serveur est ouvert, ou se trouve sur un réseau que vous seul pouvez atteindre.",
     "authOauth": "OAuth",
-    "authOauthHint": "Connectez-vous chez le provider. Découvert à partir des métadonnées du serveur lui-même : généralement rien à configurer ici.",
+    "authOauthHint": "Connectez-vous chez le fournisseur. Généralement rien à configurer.",
     "authTokenHint": "Un identifiant statique, envoyé sous la forme `Authorization: Bearer`.",
     "authentication": "Authentification",
     "authentication2": "Authentification",
@@ -4853,13 +4845,12 @@
     "disconnectServerTitle": "Déconnecter le serveur ?",
     "disconnectWarning": "Déconnecter \"{name}\" ?",
     "displayName": "Nom",
-    "displayNameHint": "Le nom de cette connexion à l’écran. Facultatif : sans nom, elle s’affiche sous son préfixe d’outil.",
     "secondAccountNeedsLabel": "Vous avez déjà un compte sur ce service. Nommez celui-ci pour pouvoir les distinguer.",
     "displayNamePlaceholder": "Wiki de l’entreprise",
     "documentation": "Documentation",
     "edit": "Modifier",
     "editNamed": "Modifier \"{name}\"",
-    "everyAgentCanReach": "Configuré une fois, pour tout le monde. Chaque agent de l’organisation peut l’utiliser, avec l’accès de ce seul compte : connectez un compte de service, pas votre compte personnel.",
+    "everyAgentCanReach": "Un compte partagé pour chaque agent. Utilisez un compte de service, pas le vôtre.",
     "existingConnectionCannotChange": "Une connexion existante ne peut pas changer de propriétaire.",
     "failedLoadConnections": "Impossible de charger les connexions",
     "failedLoadOrgServers": "Impossible de charger les serveurs MCP de l’organisation",
@@ -4927,13 +4918,12 @@
     "toolsSelected": "{on} sur {total} activés",
     "unreachable": "Injoignable",
     "urlMustStartWithHttp": "L’URL doit commencer par http:// ou https://",
-    "useServiceCredentialNot": "Utilisez un identifiant de service, pas le vôtre : chaque agent lié à ce serveur agit avec lui. Scellé pour cette organisation et jamais réaffiché.",
     "whichToolsAgent": "Lesquels de ces outils cet agent peut appeler. La liste propre à la connexion s’applique toujours : ceci la restreint. Tout sélectionner laisse l’agent suivre la connexion, y compris les outils que le serveur ajoutera plus tard.",
     "whichToolsConnection": "Quels outils cette connexion expose, tout court. Tout sélectionner garde automatiquement activés les outils que le serveur ajoutera plus tard.{scope, select, organization { Cela s’applique à chaque agent lié à ce serveur ; un agent peut restreindre davantage, mais ne peut pas aller au-delà.} other {}}",
-    "whoeverSignsGrantsIf": "Celui qui se connecte l’accorde. Si son accès chez le provider est révoqué, ce serveur cesse de fonctionner pour chaque agent jusqu’à ce que quelqu’un se reconnecte : utilisez donc un compte que l’organisation contrôle.",
+    "whoeverSignsGrantsIf": "Connectez-vous avec un compte contrôlé par l’organisation : si son accès est révoqué, chaque agent perd ce serveur.",
     "yourChatAndDirectMessages": "À vous seul : votre chat, et vos messages directs dans un canal.",
     "yours": "Le vôtre",
-    "yoursAloneYourOwn": "Vous seul. Utilisé dans vos chats, et par les agents configurés pour agir au nom de chaque personne, avec votre propre accès.",
+    "yoursAloneYourOwn": "Votre propre compte, pour vos chats et les agents qui agissent en votre nom.",
     "recommended": "Recommandé",
     "signInChecking": "Vérification de la prise en charge de la connexion par ce serveur…",
     "signInNone": "Aucune connexion trouvée. Utilisez un token d’accès, ou aucun identifiant.",
@@ -4977,7 +4967,7 @@
     "showServerPages": "Afficher les pages propres du serveur dans le chat",
     "showServerPagesHint": "Certains outils fournissent une page interactive (MCP Apps), comme un graphique ou un tableau de bord. Activée, elle s’affiche sous la réponse dans le chat web et peut utiliser les outils de ce serveur, dans les limites des outils et des approbations de l’agent. Désactivé par défaut : la page est du code de l’opérateur du serveur.",
     "serverPageDomains": "Origines autorisées des pages",
-    "serverPageDomainsHint": "Une origine HTTPS exacte par ligne, par exemple https://viewer.diagrams.net. Seules les origines également demandées par le serveur sont autorisées. Laissez vide pour bloquer les ressources externes. Les origines autorisées peuvent recevoir les données de la page."
+    "serverPageDomainsHint": "Une origine HTTPS par ligne, par ex. https://viewer.diagrams.net. Les origines approuvées peuvent recevoir des données de la page ; laissez vide pour bloquer les ressources externes."
   },
   "members": {
     "emailPlaceholder": "collegue@example.com",
@@ -7135,7 +7125,7 @@
       "importPasteTab": "Coller du JSON",
       "importFormat": "Formater le JSON",
       "testSkeletonVerified": "Seul le squelette du workflow a été testé. Aucune action d’intégration n’a été exécutée.",
-      "testVerificationScope": "Run de test : vérifiez le résultat de chaque action pour confirmer l’effet voulu. Un run réussi ne suffit pas à valider l’intégration complète.",
+      "testVerificationScope": "Exécution de test : vérifiez le résultat de chaque étape pour confirmer qu’elle fait ce que vous attendez.",
       "templateLibrary": "Modèles de workflow",
       "templateLibraryDescription": "Choisissez une automatisation prête à l’emploi ou un petit exemple, puis nommez-la et choisissez qui peut la trouver.",
       "createName": "Nom",
@@ -7183,7 +7173,7 @@
       "howLongEachClassLives": "Durée de vie de chaque classe",
       "keepForDays": "Conserver (jours)",
       "deploymentPeriod": "Valeur par défaut",
-      "emptyPeriodHint": "Un champ resté vide utilise la valeur par défaut du déploiement. Effacer une durée définie demande une conservation sans limite. La durée effective indique la règle appliquée par le déploiement.",
+      "emptyPeriodHint": "Laissez vide pour la valeur par défaut du déploiement ; videz une durée définie pour aucune limite.",
       "forEver": "indéfiniment",
       "keptForEver": "Conservé jusqu’à ce que quelqu’un le supprime",
       "afterDays": "Supprimé après {days} jours",
@@ -7288,7 +7278,6 @@
         "emptyMemoriesHint": "Demandez à un agent de retenir un fait, une préférence ou une décision. Cela apparaîtra ici avec sa source et les personnes qui peuvent l’utiliser.",
         "emptyNotes": "Aucune note pour l’instant",
         "emptyNotesHint": "Les notes plus longues écrites par vos agents apparaîtront ici. Les faits et préférences sont dans Mémoires.",
-        "notesHint": "Notes plus longues et listes de contrôle conservées par vos agents. Ouvrez un fichier pour le lire ou gérer si l’agent peut l’utiliser.",
         "retractHint": "L’agent cessera d’utiliser cette mémoire. L’entrée reste dans l’historique, avec sa source.",
         "deleteNote": "Supprimer cette note ?",
         "deleteNoteHint": "« {name} » sera définitivement supprimée. Vous pouvez plutôt cesser de l’utiliser et la restaurer plus tard.",
@@ -7303,7 +7292,6 @@
       }
     },
     "admin": {
-      "active": "Actifs",
       "active24h": "Actifs 24 h",
       "agents": "Agents",
       "agents2": "Agents",
@@ -7320,9 +7308,7 @@
       "csv": "CSV",
       "date": "Date",
       "dislikes": "Je n’aime pas",
-      "eachRowSaysWhat": "Chaque ligne indique ce qui a été vérifié. Actualisation automatique toutes les 30 s.",
       "everyCheckPassed": "Toutes les vérifications ont réussi",
-      "everyStatusHereComes": "Vérifications en direct de ce déploiement. Les résultats s’actualisent toutes les 30 secondes tant que l’actualisation automatique est activée.",
       "failedFetchHealth": "Échec de la récupération de l’état de santé",
       "failingServices": "En échec : {names}",
       "inspect": "Voir les détails de {name}",
@@ -7362,7 +7348,6 @@
       "stateNotChecked": "Non vérifié",
       "stateUnconfigured": "Non configuré",
       "stateUnhealthy": "En échec",
-      "status": "Statut",
       "suspended": "Suspendu",
       "totalCount": "{count, number} au total",
       "tryAgain": "Réessayer",
@@ -7648,13 +7633,10 @@
     "auth": {
       "backSign": "Retour à la connexion",
       "checkSpamFolder": "Vous ne le voyez pas ? Vérifiez vos courriers indésirables, ou <link>réessayez</link>.",
-      "inboxIncoming": "Boîte de réception, <em>message entrant.</em>",
-      "magicLink": "Lien magique",
       "magicLinkSent": "Nous avons envoyé un lien de connexion. Cliquez dessus pour continuer - il expire dans 15 minutes.",
       "magicLinkSentTo": "Nous avons envoyé un lien de connexion à <strong>{email}</strong>. Cliquez dessus pour continuer - il expire dans 15 minutes.",
       "missingExpiredLink": "Lien manquant ou expiré",
-      "orReturnToSignIn": "Ou <link>retournez à la connexion</link>.",
-      "pageExpectsTokenFrom": "Cette page attend un token de votre e-mail de réinitialisation. Demandez un nouveau lien pour continuer.",
+      "pageExpectsTokenFrom": "Demandez un nouveau lien pour continuer.",
       "requestNewLink": "Demander un nouveau lien",
       "resetPassword": "Réinitialiser le mot de passe",
       "tryAgain": "réessayez",
@@ -7678,7 +7660,6 @@
       "connectYourChatAccount": "Connectez votre compte de chat",
       "connected": "Connecté",
       "disconnectAnyTime": "Vous pouvez le déconnecter à tout moment depuis votre profil.",
-      "goBackToTheChat": "Ce compte de chat est maintenant le vôtre.",
       "nowSaySomething": "Retournez dans le chat et posez une question à l’agent.",
       "runsWithYourPermissions": "L’agent répond en tant que vous - vos permissions, votre budget, votre nom dans la piste d’audit.",
       "seeConnectedAccounts": "Voir vos comptes connectés",
@@ -7880,7 +7861,7 @@
       "connectorsFailedDescription": "La requête de liste des connecteurs a échoué, on ignore donc si certains sont activés.",
       "connectorsFailedTitle": "Impossible de charger les connecteurs",
       "createKnowledgeBase": "Créer une base de connaissances",
-      "createOneGiveYour": "Rassemblez manuels, politiques ou documents produit dans une base de connaissances. Associez-la à un agent pour qu’il puisse y rechercher les passages pertinents en répondant.",
+      "createOneGiveYour": "Rassemblez manuels, politiques et docs produit que les agents pourront consulter.",
       "default": "Par défaut",
       "delete": "Supprimer",
       "deleteCollectionTitle": "Supprimer {name} ?",
@@ -7973,7 +7954,6 @@
       "retryDocumentNamed": "Réessayer {name}",
       "indexDocumentHint": "Indexe cet original avec les paramètres actuels de la base de connaissances et les modifications d'import en attente. Des frais fournisseur peuvent s'appliquer.",
       "revertPendingChanges": "Annuler les changements",
-      "settings": "Paramètres",
       "uploadOptions": "Options d’envoi",
       "uploadWithDifferentSettings": "Envoyer avec d’autres paramètres…",
       "retryDocumentHint": "Réessaie avec les paramètres actuels de la base de connaissances et les modifications d'import en attente. Des frais fournisseur peuvent s'appliquer."
@@ -8050,7 +8030,6 @@
       "roleFor": "Rôle pour {email}",
       "roles": "Rôles",
       "rolesUnavailable": "La liste des rôles n’a pas pu être chargée, les rôles ne peuvent donc pas être modifiés ici. Rechargez la page et réessayez.",
-      "roleAccessHelp": "Comprendre les règles d’accès",
       "team": "équipe",
       "scopeDescription": "Les permissions de ressource portent une portée - <strong>propres</strong> désigne ce que vous avez créé, <strong>partagées</strong> ajoute ce qui a été partagé avec vous, <strong>toutes</strong> désigne toute l’organisation. Partager une seule ressource peut élargir l’accès au-delà du rôle, jamais le réduire.",
       "scoped": "(restreint)",
@@ -8159,7 +8138,6 @@
       "byKey": "Par clé",
       "byPerson": "Par personne",
       "byProvider": "Par provider",
-      "calendarAligned": "Mois calendaire, pour le rapprocher d’une facture.",
       "closeRunDetail": "Fermer le détail du run",
       "contextCarried": "{tokens} ctx",
       "contextCarriedHint": "Tokens qu’occupait l’historique envoyé avec ce tour, après toute compaction",
@@ -8226,7 +8204,6 @@
       "openTheTraceInLogfire": "Ouvrir la trace dans Logfire",
       "othersRanAgents": "{count, plural, =1 {1 autre personne a exécuté au moins un agent} other {# autres personnes ont exécuté au moins un agent}}",
       "overRunsInWindow": "Sur {count, plural, =0 {aucun run} =1 {1 run} other {# runs}} dans cette période.",
-      "overTheWindowAbove": "Sur la période ci-dessus, pour que les deux chiffres concordent.",
       "perPersonDisclosure": "Toute personne ayant runs:view voit ceci - créateurs et opérateurs autant que propriétaires et administrateurs.",
       "perRun": "Coût par run",
       "perVersionCompleted": "terminés",
@@ -8350,7 +8327,6 @@
       "share": "Partager",
       "monthAgainstCap": "{spent} sur {cap} ce mois-ci",
       "spendOverTime": "Dépense dans le temps",
-      "spendOverTimeHint": "Ce qu’a coûté chaque jour de la période, en jours UTC.",
       "actionInService": "{action} dans {service}",
       "approvalDetails": "Détails",
       "approvalAgentSays": "L’agent dit",
@@ -8471,13 +8447,14 @@
       "inputTokenCacheWrite": "Écriture du cache",
       "inputTokenHint": "Totaux sur les requêtes au modèle consignées. Les tokens de cache sont inclus dans l’entrée, pas ajoutés en plus.",
       "systemRoleChannelDecision": "Décision de participation au canal (système)",
-      "approveNeedsItsAdminPerson": "Seule la personne pour laquelle ce run agit, connectée en tant qu’administrateur du déploiement, peut approuver. Vous pouvez refuser."
+      "approveNeedsItsAdminPerson": "Seule la personne pour laquelle ce run agit, connectée en tant qu’administrateur du déploiement, peut approuver. Vous pouvez refuser.",
+      "spendOverTimeHint": "Ce qu’a coûté chaque jour de la période, en jours UTC."
     },
     "sandboxes": {
       "noAccess": "Aucun accès aux connexions sandbox",
       "noAccessBody": "Demandez à un administrateur de l’organisation l’autorisation de voir les connexions.",
       "addConnection": "Ajouter une connexion",
-      "agentsCanStillKeep": "Les agents peuvent quand même conserver des fichiers sans elle : le workspace stocké n’a besoin de rien et fonctionne sur tous les déploiements. Enregistrez une connexion quand un agent a besoin d’un vrai shell.",
+      "agentsCanStillKeep": "Les agents gardent leurs fichiers sans cela. Ajoutez une connexion quand un agent a besoin d’un vrai shell.",
       "noSandboxConnectionsYet": "Aucune connexion de sandbox pour l’instant",
       "pageDescription": "Là où les agents conservent des fichiers et exécutent du code, isolés de tout le reste. Un déploiement standard configure sa propre sandbox ; n’ajoutez une connexion ici que pour les exécuter ailleurs. La clé de chaque connexion reste dans le vault.",
       "registeredCount": "{count, plural, =1 {1 connexion} other {# connexions}}",
@@ -8494,7 +8471,6 @@
       "accountDeleted": "Compte supprimé",
       "admin": "Administrateur du déploiement · ",
       "agentActivity": "Activité des agents",
-      "allConversationsKnowledgeBase": "Toutes les conversations, tout le contenu des bases de connaissances, les clés API et les données personnelles seront définitivement supprimés. Les abonnements actifs seront résiliés.",
       "alwaysSent": "Toujours envoyé",
       "avatarTooLargeMaximum2": "Avatar trop volumineux. Maximum 2 Mo.",
       "avatarUpdated": "Avatar mis à jour",
@@ -8508,7 +8484,7 @@
       "chatAccountNoAgentsHere": "Aucun agent que vous pouvez voir ne répond sur ce bot.",
       "chatAccountNotUsedYet": "Pas encore utilisé nulle part. Envoyez un message à l’un des bots de votre organisation.",
       "chatAccounts": "Comptes de chat",
-      "chatAccountsDescription": "Comptes Slack, Microsoft Teams, Telegram, Mattermost, Discord et Matrix reliés à vous. Un agent atteint depuis l’un d’eux répond en tant que vous, avec vos permissions et votre budget.",
+      "chatAccountsDescription": "Comptes d’applications de chat liés à vous. Les agents joints depuis ces comptes agissent en votre nom.",
       "confirmNewPassword": "Confirmer le nouveau mot de passe",
       "currentPassword": "Mot de passe actuel",
       "deleteAccount": "Supprimer le compte",
@@ -8529,18 +8505,13 @@
       "failedUploadAvatar2": "Échec du téléversement de l’avatar",
       "howShouldWeCall": "Comment devons-nous vous appeler ?",
       "inAppChannel": "Dans l’application",
-      "irreversible": "Cette action est irréversible",
       "memberSince": "Membre depuis le {date}",
       "newPassword": "Nouveau mot de passe",
       "newPasswordMustBe": "Le nouveau mot de passe doit contenir au moins 8 caractères",
-      "noBillingEmail": "Aucun e-mail de facturation.",
       "noChatAccountsYet": "Aucun connecté. Écrivez à l’un des bots de votre organisation et il vous enverra un lien.",
-      "noMarketingEmail": "Aucun e-mail marketing.",
-      "notOptional": "Non facultatif -",
       "notificationPreferences": "Préférences de notification",
-      "notificationPreferencesDescription": "Choisissez quels événements atteignent chaque canal. Les chats privés nécessitent aussi une destination dans Notifications de chat privé. Les interrupteurs d’événements sont activés tant que vous ne les désactivez pas.",
+      "notificationPreferencesDescription": "Choisissez les événements envoyés sur chaque canal.",
       "nothingChanged": "Rien n’a changé",
-      "nothingHereChargesYou": "Rien ici ne vous est facturé : il n’y a donc ni renouvellements, ni échecs de paiement, ni alertes de crédit.",
       "optionalApprovals": "Demandes d’approbation",
       "optionalApprovalsAudience": "La personne désignée par l’agent - par défaut celle qui a lancé le run, plus les administrateurs afin qu’une file de runs planifiés ne reste pas sans surveillance.",
       "optionalApprovalsTrigger": "Un run est suspendu parce qu’un appel d’outil attend l’approbation d’une personne.",
@@ -8580,15 +8551,11 @@
       "saveChanges": "Enregistrer les modifications",
       "saving2": "Enregistrement…",
       "selfDeleteNotEnabled": "Suppression par l’utilisateur non activée. Contactez le support.",
-      "selfHostedDeploymentThere": "Ceci est un déploiement auto-hébergé. Il n’y a ni lettre d’information ni liste d’abonnés.",
       "sentInvitation": "Invitation à une organisation",
-      "sentInvitationReason": "Elle est envoyée à la personne invitée, qui n’a souvent pas encore de compte ici - il n’y a donc aucun destinataire dont on pourrait consulter les préférences.",
       "sentInvitationTrigger": "Lorsqu’un membre invite une adresse e-mail dans une organisation.",
       "sentPasswordReset": "Réinitialisation du mot de passe",
-      "sentPasswordResetReason": "Un e-mail de sécurité n’est pas une préférence. Le désactiver vous empêcherait de récupérer votre propre compte ; ce contrôle n’existe donc pas, plutôt que d’exister et d’être dangereux.",
       "sentPasswordResetTrigger": "Chaque fois que quelqu’un demande un lien de réinitialisation pour votre adresse.",
       "sentWelcome": "Bienvenue",
-      "sentWelcomeReason": "Il est envoyé pendant la création du compte, avant qu’il existe un endroit où enregistrer une préférence, et le lien de connexion est ce qui vous permet d’entrer.",
       "sentWelcomeTrigger": "Une fois, à la création de votre compte - puis pour chaque lien de connexion que vous demandez.",
       "settings": "Paramètres personnels",
       "signOutEverywhere": "Se déconnecter partout",
@@ -8602,7 +8569,6 @@
       "uploading3": "Téléversement…",
       "useStrongUniquePassword": "Utilisez un mot de passe fort et unique - 8 caractères ou plus, majuscules et minuscules, chiffres.",
       "visibleTeammatesSharedOrganizations": "Visible par les coéquipiers des organisations partagées.",
-      "whatNotSent": "Ce qui n’est pas envoyé",
       "yesDeleteMyAccount": "Oui, supprimer mon compte",
       "yourConversationsKnowledgeBase": "Vos conversations, le contenu de vos bases de connaissances, vos clés API et toutes vos données personnelles seront définitivement supprimés. Les abonnements actifs seront annulés. Cette action est irréversible.",
       "prefArtifactVersionPublished": "Application mise à jour",
@@ -8677,7 +8643,6 @@
           "turnOff": "Désactiver sur cet iPhone"
         }
       },
-      "whoReceivesThis": "Qui reçoit ceci ?",
       "prefEvalSuiteFailed": "Une suite d’évals a échoué",
       "prefEvalSuiteFailedTrigger": "Une suite que vous possédez est passée sous son seuil ou n’a pas pu s’exécuter. Envoyé une fois par série d’échecs sur une version, en nommant les cas en échec.",
       "prefPromotionOverridden": "Une promotion a contourné ses évals",
@@ -8950,7 +8915,7 @@
       },
       "empty": {
         "title": "Aucune table pour l’instant",
-        "description": "Suivez contacts, demandes ou travaux de projet avec des colonnes typées. Les agents et workflows peuvent lire et mettre à jour ces enregistrements ; partez d’un fichier CSV ou définissez vos propres colonnes.",
+        "description": "Suivez contacts, demandes ou travaux de projet. Agents et workflows peuvent lire et mettre à jour les enregistrements.",
         "filteredTitle": "Aucune table correspondante"
       },
       "created": "{name} créée",
@@ -9039,7 +9004,6 @@
       "triggers": {
         "button": "Déclencheurs",
         "sheetTitle": "Quand un enregistrement est ajouté, modifié ou supprimé",
-        "panelDescription": "Les workflows qui démarrent à partir de ce qui arrive aux enregistrements de cette table. Chacun exécute la version qui l’a activé, au nom de la personne qui l’a publié.",
         "empty": "Aucun workflow ne démarre depuis cette table pour l’instant.",
         "runs": "Exécute la v{version}",
         "everyRecord": "Pour chaque enregistrement",
@@ -9068,7 +9032,7 @@
         },
         "resumed": "Déclencheur repris",
         "paused": "Déclencheur mis en pause",
-        "howToAdd": "Pour exécuter un workflow quand un enregistrement est ajouté, modifié ou supprimé ici, démarrez-le depuis un déclencheur « Enregistrement de table » sur cette table et publiez-le.",
+        "howToAdd": "Ajoutez à un workflow un déclencheur « Enregistrement de table » sur cette table, puis publiez-le.",
         "listensFor": "Démarre quand un enregistrement est {events}",
         "watching": "modifie {columns}",
         "events": {
@@ -9380,7 +9344,7 @@
     "openAgents": "Ouvrir vos agents",
     "noFileMatches": "Aucun fichier ne correspond à cette recherche.",
     "nothingRecordedYet": "Rien d’enregistré pour <id>{session}</id> pour l’instant.",
-    "nothingRunningSandboxOpens": "Rien en cours. Une sandbox s’ouvre au premier appel de fichier ou de shell d’un agent ; un agent qui en a une et ne s’en sert jamais ne coûte donc rien ici.",
+    "nothingRunningSandboxOpens": "Rien ne tourne. Une sandbox s’ouvre au premier appel fichier ou shell d’un agent.",
     "open": "Ouvrir",
     "policy": {
       "builtHost": "construit sur cet hôte",
@@ -9447,7 +9411,7 @@
       "idle": "Inactive",
       "memory": "Mémoire",
       "noContainerConnection": "Aucune connexion de conteneurs enregistrée",
-      "noContainerConnectionHint": "Ce qui s’exécute ne peut être listé que depuis un service de conteneurs. Enregistrez-en un sous Connexions ; les sandboxes Daytona se gèrent sur le compte Daytona auquel elles sont facturées.",
+      "noContainerConnectionHint": "Les sandboxes en cours sont listées depuis une connexion de conteneurs. Ajoutez-en une dans Connexions.",
       "noOperationMatches": "Aucune opération ne correspond.",
       "noSessionMatches": "Aucune sandbox en cours ne correspond.",
       "nothingRunningSandboxOpens": "Aucune sandbox en cours",
@@ -9544,7 +9508,7 @@
     }
   },
   "settings": {
-    "builtCommands": "Commandes intégrées",
+    "builtCommands": "Intégrées",
     "cancel": "Annuler",
     "commandNamePlaceholder": "nom",
     "create3": "Créer",
@@ -9558,7 +9522,6 @@
     "failedSaveCommand": "Échec de l’enregistrement de la commande",
     "failedToggle": "Échec du basculement",
     "failedToggle2": "Échec du basculement",
-    "local": "locale",
     "lowercaseLettersDigitsHyphens": "Les majuscules, espaces et signes de ponctuation sont formatés automatiquement, p. ex. Daily Review devient daily-review. 32 caractères maximum.",
     "modelAdded": "{label} ajouté",
     "modelRemoved": "Modèle retiré",
@@ -9637,7 +9600,7 @@
   "skills": {
     "addFile": "Ajouter un fichier",
     "apply": "Appliquer",
-    "availableEveryAgentOrganization": "Choisissez ci-dessous qui peut l’utiliser. Un agent la lit une fois qu’elle est ajoutée à cet agent.",
+    "availableEveryAgentOrganization": "Un agent le lit dès qu’il lui est ajouté.",
     "cancel": "Annuler",
     "cancel2": "Annuler",
     "category": "Catégorie",
@@ -9671,10 +9634,9 @@
     "folderMadeByNaming": "Un dossier se crée en nommant un fichier à l’intérieur - il n’y a rien d’autre à créer.",
     "groupsListingNeverReaches": "Regroupe la liste. N’atteint jamais le modèle.",
     "hide": "Masquer",
-    "howModelRefersSkill": "Comment le modèle désigne cette skill. Les majuscules, espaces et signes de ponctuation sont formatés automatiquement, p. ex. Refund Policy devient refund-policy. Le nom enregistré ne peut pas être modifié.",
+    "howModelRefersSkill": "Comment le modèle désigne ce skill, par ex. refund-policy. Il ne pourra pas être renommé.",
     "howRefundsTheirExceptions": "Comment les remboursements et leurs exceptions sont traités.",
     "markdownLoadedOnlyAfter": "Markdown. Chargé seulement une fois que la description a convaincu le modèle de le faire ; la longueur ne coûte donc rien tant qu’il n’est pas nécessaire.",
-    "markdownYouCanFill": "Markdown. Vous pouvez le remplir plus tard - il n’est chargé qu’une fois que la description a convaincu le modèle de le faire.",
     "name": "Nom",
     "new": "Nouveau",
     "new2": "Nouveau",
@@ -10432,7 +10394,7 @@
     "name": "Nom",
     "nameCurrentlyEnds": "{name} · se termine actuellement par",
     "namingServiceWhatLets": "Nommer le service permet à un sélecteur de modèle de le proposer et à une capability de demander la bonne clé.",
-    "newValueReplacesOld": "La nouvelle valeur remplace l’ancienne dès que vous enregistrez, et l’ancienne disparaît. Chaque agent lié à ce secret continue de fonctionner - il le désigne par son id, et l’id ne change pas.",
+    "newValueReplacesOld": "L’ancienne valeur est remplacée à l’enregistrement. Les agents qui utilisent ce secret continuent de fonctionner.",
     "noLongerHere": "n’est plus là",
     "notUsedYet": "pas encore utilisée",
     "noteOptional": "Note (facultatif)",
@@ -10544,7 +10506,7 @@
     "clearTitle": "Effacer la mémoire de cet agent",
     "clearedToast": "{count, plural, =0 {Il n’y avait rien à effacer} =1 {1 élément supprimé} other {# éléments supprimés}}",
     "forgetAction": "Tout oublier à mon sujet",
-    "forgetBody": "Chaque agent de cette organisation oublie ce qu’il a noté à votre sujet - dans ce déploiement. Vos conversations restent ; seul ce que les agents ont noté sur vous disparaît.",
+    "forgetBody": "Chaque agent de cette organisation oublie ce qu’il a noté sur vous. Vos conversations restent.",
     "forgetConfirm": "Chaque agent de cette organisation oubliera ce qu’il a noté à votre sujet. Vos conversations ne sont pas touchées.",
     "forgetMemberConfirm": "Chaque agent de cette organisation oubliera ce qu’il a noté au sujet de {name}. Ses conversations ne sont pas touchées.",
     "forgetNamed": "Oublier ce que les agents savent de {name}",
@@ -11483,9 +11445,7 @@
     }
   },
   "mobile": {
-    "settings": {
-      "heading": "Application mobile"
-    },
+    "settings": {},
     "addPhone": {
       "title": "Ajouter un téléphone",
       "description": "Connectez l’application AgenticOS sous votre identité en scannant un code. Le code fonctionne une seule fois, pendant une minute.",
@@ -12508,7 +12468,7 @@
       "links": "Liens du formulaire",
       "saving": "Enregistrement des modifications…",
       "testForm": "Tester le formulaire",
-      "testHint": "Utilise le brouillon enregistré et démarre un run de test. Seuls les membres connectés peuvent ouvrir cet aperçu. Les actions du workflow peuvent quand même avoir des effets.",
+      "testHint": "L’envoi lance une exécution de test du brouillon enregistré. Ses actions peuvent quand même avoir des effets.",
       "publicLink": "Lien publié",
       "openPublished": "Ouvrir le formulaire publié",
       "publishHint": "Publiez le workflow pour créer un lien de formulaire public.",
@@ -13081,17 +13041,15 @@
         "multi_agent": "Plusieurs agents IA"
       },
       "fromCsv": "Partir d’un fichier CSV",
-      "fromCsvHint": "Son en-tête devient les colonnes, chacune typée d’après ses valeurs, et ses lignes sont importées une fois la table créée.",
       "fromCsvChosen": "{file} - {count, plural, one {# ligne} other {# lignes}} à importer",
-      "fromCsvTypes": "Le type de chaque colonne a été déduit de ses valeurs. Vérifiez-les avant de créer : un type ne peut ensuite changer que vers un type dans lequel ses valeurs se convertissent.",
+      "fromCsvTypes": "Les types de colonnes ont été lus dans le fichier. Vérifiez-les avant de créer.",
       "csvEmpty": "Ce fichier n’a aucune ligne sous son en-tête.",
       "csvTooWide": "Une table contient au plus {max} colonnes.",
       "csvColumn": "Colonne {n}",
       "firstColumn": "Nom",
       "columnsHeading": "Colonnes",
       "moreOptions": "Plus d’options",
-      "options": "Options, une par ligne",
-      "defaultValue": "Valeur par défaut"
+      "options": "Options, une par ligne"
     },
     "schema": {
       "title": "Colonnes",
@@ -13257,7 +13215,7 @@
       "options": "Options",
       "optionsPlaceholder": "Une option par ligne",
       "addTitle": "Ajouter une colonne",
-      "addDescription": "La colonne est d’abord facultative, car les enregistrements déjà présents n’ont rien pour elle. Son type pourra changer plus tard vers un type dans lequel ses valeurs se convertissent.",
+      "addDescription": "Les enregistrements existants commencent avec une valeur vide.",
       "cancel": "Annuler",
       "save": "Enregistrer",
       "add": "Ajouter la colonne",
@@ -13281,7 +13239,7 @@
     },
     "import": {
       "title": "Importer des enregistrements depuis un CSV",
-      "description": "Chaque ligne du fichier devient un enregistrement. Indiquez vers quelle colonne va chaque colonne du fichier ; un déclencheur de table démarre pour chaque enregistrement ajouté.",
+      "description": "Chaque ligne devient un enregistrement et lance les déclencheurs de la table. Associez chaque colonne du fichier à une colonne de la table.",
       "choose": "Choisir un fichier CSV",
       "chooseHint": "La première ligne nomme les colonnes. Séparées par des virgules ou des points-virgules, UTF-8.",
       "empty": "Ce fichier n’a aucune ligne sous son en-tête.",
@@ -13434,7 +13392,7 @@
       "value": "Valeur par défaut",
       "none": "Aucune valeur par défaut",
       "clear": "Retirer la valeur par défaut",
-      "hint": "Utilisée pour les nouveaux enregistrements quand ce champ est omis. Les enregistrements existants restent inchangés.",
+      "hint": "S’applique uniquement aux nouveaux enregistrements.",
       "optionColor": "Couleur de {name}",
       "colors": {
         "auto": "Automatique",
@@ -13661,7 +13619,6 @@
   "directory": {
     "searchMappings": "Rechercher des correspondances…",
     "noMatchingMappings": "Aucune correspondance ne répond à votre recherche",
-    "howSyncWorks": "Fonctionnement de la synchronisation de l’annuaire",
     "organizations": "Organisations",
     "members": "Membres",
     "badge": "Annuaire",
@@ -13695,7 +13652,7 @@
   "apiKeys": {
     "personalMcpWhy": "La délégation MCP personnelle est exclue de chaque préréglage. Sélectionnez mcp:personal:use et agents:run sous Personnalisé pour permettre à cette clé ou à cette app d’utiliser vos propres connexions MCP dans des runs d’agents externes. Toute personne détenant l’identifiant peut utiliser ces connexions comme vous. Cela n’ouvre ni la mémoire personnelle, ni l’historique de chat, ni les sessions de navigateur connectées.",
     "title": "Clés API",
-    "why": "Les clés permettent à un script, à un client HTTP ou à un client MCP d’appeler l’API de cette organisation sous votre identité, limitée à ce que vous choisissez. Une clé ne fait jamais plus que ce que vous pouvez faire aujourd’hui.",
+    "why": "Les clés permettent aux scripts et clients MCP d’appeler l’API de cette organisation en votre nom.",
     "createTitle": "Créer une clé",
     "createWhy": "Nommez-la d’après ce qui l’utilisera, pour savoir laquelle révoquer.",
     "createdTitle": "Copiez votre clé",
@@ -13797,7 +13754,6 @@
     "noHistory": "Aucune conversation pour le moment.",
     "historySearch": "Rechercher des conversations",
     "historyNoMatch": "Aucune conversation ne correspond.",
-    "noHistoryLead": "Ce que vous demandez à l’Architecte est conservé ici, pour reprendre là où vous vous étiez arrêté.",
     "untitled": "Conversation sans titre",
     "newConversation": "Nouvelle conversation",
     "tipsOn": "Réactiver les conseils",
@@ -13808,7 +13764,7 @@
     "notNow": "Pas maintenant",
     "greeting": "Bonjour, je suis {assistant}. Que faisons-nous ?",
     "greetingNamed": "Bonjour {person}, je suis {assistant}. Que faisons-nous ?",
-    "welcomeLead": "Je construis des agents avec vous, je retrouve ce que vous avez et j’explique ce qui a mal tourné - avec vos permissions. Tout ce que je voudrais modifier attend votre approbation.",
+    "welcomeLead": "Je construis des agents avec vous, retrouve ce que vous avez et explique ce qui n’a pas marché. Les modifications attendent votre accord.",
     "tiles": {
       "build": {
         "label": "Créer un agent avec moi",
@@ -13905,7 +13861,8 @@
     },
     "screenshot": "Lui montrer cette page",
     "screenshotFailed": "La capture d’écran n’a pas pu être réalisée. Collez-en une dans la conversation à la place.",
-    "defaultName": "Architecte"
+    "defaultName": "Architecte",
+    "welcomeLeadMember": "Je configure vos tâches, routines et projets, retrouve ce que vous avez et explique ce qui n’a pas marché. Les modifications attendent votre accord."
   },
   "assistantSettings": {
     "yours": "Vos conseils",
@@ -14930,11 +14887,11 @@
   },
   "apiReference": {
     "title": "Référence API",
-    "description": "Tous les endpoints qu’une clé API peut appeler sur ce déploiement (version {version}), lus dans son propre document OpenAPI. Ouvrez un endpoint pour ses paramètres, son corps, ses réponses et un appel curl prêt à l’emploi.",
+    "description": "Chaque endpoint qu’une clé API peut appeler sur ce déploiement (version {version}).",
     "back": "Clés API",
     "baseUrl": "URL de base",
     "authTitle": "Authentification",
-    "authBody": "Envoyez la clé dans l’en-tête <code>Authorization: Bearer aos_…</code>. Elle agit dans l’organisation où elle a été émise, avec les permissions avec lesquelles elle a été émise et jamais plus que ce que détient actuellement son émetteur, et elle a sa propre limite de débit.",
+    "authBody": "Envoyez la clé dans l’en-tête <code>Authorization: Bearer aos_…</code>. Elle agit avec les autorisations accordées à sa création.",
     "guide": "Comment appeler l’API",
     "download": "Télécharger OpenAPI (JSON)",
     "search": "Rechercher des endpoints",
@@ -14954,14 +14911,13 @@
   },
   "mcpConnect": {
     "title": "Connecter un client MCP",
-    "why": "Claude Code, Codex, Cursor ou tout autre client MCP peut travailler dans cette organisation via le serveur MCP d’AgenticOS : lister et exécuter des agents, consulter les runs et leur coût, rechercher dans les bases de connaissances et les alimenter, inviter des membres.",
+    "why": "Utilisez AgenticOS depuis Claude Code, Codex, Cursor ou tout client MCP.",
     "docs": "Ce que le serveur MCP peut faire",
     "serverUrl": "URL du serveur",
     "client": "Client MCP",
     "signIn": "Connexion",
     "viaBrowser": "Par le navigateur",
     "viaKey": "Avec une clé API",
-    "browserHint": "Le client ouvre cette console, vous choisissez l’organisation et ce qu’il peut faire, et son accès se renouvelle de lui-même. Les clients connectés sont listés ci-dessous.",
     "keyHint": "Pour un client qui ne peut pas ouvrir de navigateur. Créez une clé ci-dessus et définissez-la comme AGENTICOS_API_KEY dans l’environnement du client.",
     "note": {
       "claude-code": {
@@ -14988,10 +14944,10 @@
   },
   "apiUsage": {
     "title": "Utiliser l’API",
-    "why": "Utilisez une clé API pour exécuter des agents, consulter des runs, rechercher dans les bases de connaissances et gérer des ressources via HTTP. Copiez l’URL de base et envoyez la clé comme token bearer.",
+    "why": "Lancez des agents, lisez les exécutions et gérez les ressources via HTTP.",
     "baseUrl": "URL de base",
     "auth": "Envoyez la clé dans l’en-tête <code>Authorization: Bearer aos_…</code>.",
-    "reference": "Référence API : tous les endpoints",
+    "reference": "Référence de l’API",
     "guide": "Comment appeler l’API"
   },
   "browse": {
@@ -15139,7 +15095,7 @@
     "pickTitle": "Travailler dans un projet",
     "pickEmpty": "Regroupez les chats, fichiers et instructions liés dans un projet. Créez-en un depuis Projets, ou continuez sans projet.",
     "pickNoMatches": "Aucun projet disponible ne correspond à cette recherche. Essayez un autre nom ou continuez sans projet.",
-    "pickHint": "Le chat lit les instructions du projet et travaille dans ses fichiers. Il reste dans le projet.",
+    "pickHint": "Le chat utilise les instructions et les fichiers du projet.",
     "noProject": "Aucun projet",
     "noProjectHint": "Un chat ordinaire",
     "manageProjects": "Nouveau projet ou tous les projets",
@@ -15198,11 +15154,11 @@
       "automatic": "Automatique",
       "automaticNamed": "Automatique · {name}",
       "stored": "Fichiers stockés uniquement",
-      "storedHint": "Les fichiers sont stockés par la plateforme. Les agents peuvent les lire et y écrire, mais ne peuvent pas exécuter de code ici.",
+      "storedHint": "Les agents peuvent lire et écrire des fichiers ici, mais pas exécuter de code.",
       "sharedHint": "Il s’agit du workspace serveur partagé. Les autres membres et les chats web/mobile utilisent ces fichiers. Votre sélection personnelle d’Ordinateur est distincte.",
       "failed": "Impossible de charger les connexions sandbox. La sélection automatique et les fichiers stockés restent disponibles.",
       "configured": "Sandbox configurée",
-      "containerHint": "Un conteneur dédié sur cette connexion. Il reste sélectionné jusqu’à ce que vous déplaciez explicitement les fichiers du projet.",
+      "containerHint": "Les agents peuvent exécuter du code dans ce conteneur.",
       "howItWorks": "Fonctionnement des fichiers du projet et de l’exécution de code",
       "locationTitle": "Où vivent les fichiers",
       "locationHelp": "Les fichiers stockés restent dans la base de données de la plateforme, sans shell. Une connexion sandbox fournit un conteneur sur votre infrastructure ou une sandbox cloud. Automatique sélectionne la valeur par défaut de l’organisation à la création du projet.",
@@ -15278,7 +15234,7 @@
     "reducedMotion": "Désactivé tant que la réduction des animations est active"
   },
   "appearance": {
-    "description": "Le thème, le style et la langue suivent votre compte. Les animations et les effets restent dans ce navigateur ; les choix s’appliquent immédiatement.",
+    "description": "Thème, style et langue suivent votre compte ; les animations restent dans ce navigateur.",
     "theme": "Thème",
     "voiceGlowHint": "Comment la zone de saisie du chat réagit à votre voix pendant la dictée",
     "motion": "Animations",
@@ -18270,7 +18226,7 @@
     "loading": "Chargement…",
     "nothingRunning": "Rien en cours pour le moment",
     "backgroundDescription": "Suivez le travail que vos agents poursuivent en dehors de la conversation.",
-    "backgroundEmpty": "Demandez à un agent de travailler sur quelque chose en arrière-plan. Vous pouvez suivre sa progression ici et ouvrir la conversation quand vous le souhaitez.",
+    "backgroundEmpty": "Demandez à un agent de travailler en arrière-plan et suivez-le ici.",
     "routines": "Routines et veilles",
     "backToChat": "Démarrer une conversation",
     "prompt": "Sur quoi travaillons-nous ?",
@@ -22029,7 +21985,6 @@
       "nobody": "Personne dans le chat",
       "organizationHint": "Choisissez qui voit les coûts des réponses, délégations et conversations. La comptabilité, les budgets et les accès à Activity et au tableau de bord restent inchangés.",
       "personalLabel": "Afficher les coûts dans mes chats",
-      "personalHint": "Masquez les coûts dans vos chats. Les restrictions de votre organisation ou de votre déploiement restent applicables.",
       "restricted": "Votre organisation ou déploiement masque les coûts du chat pour ce compte.",
       "deploymentHint": "Autorisez les organisations à afficher les coûts dans le chat. Désactiver les masque pour tout le monde.",
       "available": "Autoriser les coûts dans le chat"
@@ -22365,7 +22320,7 @@
     "sampleTooLarge": "Cet échantillon dépasse la limite de {limit} octets de l’éditeur.",
     "useExample": "Utiliser l’exemple",
     "noView": "Vous n’avez pas le droit de consulter les sources d’événements.",
-    "empty": "Aucune source d’événements pour le moment. Créez une source pour recevoir des événements destinés aux routines et aux workflows.",
+    "empty": "Aucune source d’événements",
     "edit": "Modifier",
     "done": "Terminé",
     "pause": "Mettre la source en pause",
@@ -22394,7 +22349,8 @@
     },
     "eventPreset": "Événements de cette routine",
     "currentFilters": "Filtres actuels ou par défaut",
-    "presetError": "Impossible de charger les préréglages d’événements."
+    "presetError": "Impossible de charger les préréglages d’événements.",
+    "emptyDescription": "Créez-en une pour recevoir des événements dans les routines et workflows."
   },
   "currencies": {
     "amountInvalid": "Saisissez un montant valide et positif ou nul dans la devise de rapport.",
@@ -22441,7 +22397,8 @@
   },
   "subscriptionAccounts": {
     "disabledTitle": "Les abonnements ne sont pas activés ici",
-    "disabledDescription": "Cette installation ne dispose pas de passerelle d’abonnement configurée. Demandez à l’administrateur du déploiement de l’activer avant de connecter un abonnement personnel."
+    "disabledDescription": "Cette installation ne dispose pas de passerelle d’abonnement configurée. Demandez à l’administrateur du déploiement de l’activer avant de connecter un abonnement personnel.",
+    "description": "Connectez vos propres abonnements ici ou dans le sélecteur de modèle. Ils ne servent que dans vos propres chats."
   },
   "modelSources": {
     "unavailable": "La connexion par abonnement est désactivée sur ce déploiement. Demandez à un administrateur du déploiement de l’activer."
@@ -22460,7 +22417,6 @@
   "actingCredentials": {
     "title": "Ce qui agit en votre nom",
     "description": "Les clés API, les applications connectées, les comptes de chat liés et les routines qui s'exécutent en votre nom continuent de fonctionner après une déconnexion de partout.",
-    "none": "Rien n'agit en votre nom en dehors de vos sessions.",
     "kind": {
       "api_key": "Clé API",
       "connected_app": "Application connectée",
