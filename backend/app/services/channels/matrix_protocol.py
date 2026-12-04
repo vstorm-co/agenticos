@@ -21,9 +21,9 @@ from urllib.parse import quote, unquote
 import httpx
 from markdown_it import MarkdownIt
 
+from app.core.matrix_ids import canonical_matrix_server
 from app.services.channels.attachments import routed_type
 from app.services.channels.base import IncomingAttachment, mentionable_text
-from app.services.channels.identity_scope import canonical_matrix_server
 
 CLIENT_API = "/_matrix/client/v3"
 RELATIONS_API = "/_matrix/client/v1"
