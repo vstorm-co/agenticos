@@ -69,7 +69,7 @@ export function DirectoryLoginForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3">
+    <form method="post" onSubmit={handleSubmit} className="space-y-3">
       <p className="text-foreground text-sm font-medium">
         {t("directorySignIn", { provider: ldapDisplayName })}
       </p>

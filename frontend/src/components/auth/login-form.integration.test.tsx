@@ -188,6 +188,20 @@ describe("signing in with a directory account", () => {
     expect(screen.getByText("No Kerberos ticket was offered.")).toBeInTheDocument();
   });
 
+  it("posts the form, so a submit before hydration never puts the password in the URL", () => {
+    mount();
+
+    expect(screen.getByLabelText("Password").closest("form")).toHaveAttribute("method", "post");
+  });
+
+  it("turns a bare error code from the OAuth callback into a sentence", () => {
+    query.current = new URLSearchParams({ error: "missing_code" });
+    mount();
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Sign-in failed. Please try again.");
+    expect(screen.queryByText("missing_code")).not.toBeInTheDocument();
+  });
+
   it("goes back to email and password", async () => {
     mount();
     await openDirectoryForm();

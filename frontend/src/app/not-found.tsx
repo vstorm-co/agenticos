@@ -22,19 +22,17 @@ export default function NotFound() {
       <NotFoundTheme />
       {/* The platform's blob, lost too: it looks round for the page with the
           reader, and hops when poked. */}
-      <span className="mb-6 block size-20">
+      <span className="mb-5 block size-16">
         <AvatarFace seed="not-found" background={false} alive />
       </span>
-      <p className="text-brand text-sm font-semibold tracking-wider uppercase">404</p>
+      <p className="text-muted-foreground font-mono text-xs tracking-wider">404</p>
       {/* i18n-exempt: rendered outside NextIntlClientProvider - see the docstring */}
-      <h1 className="text-foreground mt-2 text-4xl font-bold tracking-tight sm:text-5xl">
-        Page not found
-      </h1>
+      <h1 className="text-foreground mt-2 text-2xl font-medium tracking-tight">Page not found</h1>
       {/* i18n-exempt: rendered outside NextIntlClientProvider - see the docstring */}
-      <p className="text-muted-foreground mt-4">
+      <p className="text-muted-foreground mt-2 text-sm">
         The page you&apos;re looking for doesn&apos;t exist or has been moved.
       </p>
-      <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+      <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
         <Button asChild>
           {/* i18n-exempt: rendered outside NextIntlClientProvider - see the docstring */}
           <Link href={ROUTES.DASHBOARD}>Dashboard</Link>

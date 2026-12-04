@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
 
 import type { Locale } from "@/i18n";
+import { BrandMark } from "@/components/branding/brand-mark";
 import { readBranding } from "@/lib/branding-server";
 import { ROUTES } from "@/lib/constants";
 
@@ -33,21 +34,20 @@ export async function LegalPage({ title, summary, lastUpdated, locale, children 
 
   return (
     <div className="bg-background text-foreground min-h-dvh">
-      <header className="border-foreground/10 border-b">
-        <div className="mx-auto flex h-16 max-w-3xl items-center px-6">
+      <header className="border-border border-b">
+        <div className="mx-auto flex h-14 max-w-3xl items-center px-6">
           <Link
             href={ROUTES.HOME}
-            className="text-foreground inline-flex items-center gap-2 text-base font-bold tracking-tight"
+            className="text-foreground inline-flex items-center gap-2 text-sm font-semibold tracking-tight"
           >
-            <span aria-hidden className="bg-brand inline-block h-2.5 w-2.5 rounded-full" />
+            <BrandMark size={20} />
             {appName}
           </Link>
         </div>
       </header>
 
-      <main id="main" className="mx-auto max-w-3xl px-6 pt-16 pb-24">
-        <span className="eyebrow-badge mb-6">{t("eyebrow")}</span>
-        <h1 className="mb-5 text-3xl leading-tight font-medium tracking-tight wrap-anywhere sm:text-4xl">
+      <main id="main" className="mx-auto max-w-3xl px-6 pt-10 pb-24 sm:pt-16">
+        <h1 className="mb-4 text-3xl leading-tight font-medium tracking-tight wrap-anywhere sm:text-4xl">
           {title}
         </h1>
         {summary && (
@@ -64,7 +64,7 @@ export async function LegalPage({ title, summary, lastUpdated, locale, children 
           {children}
         </article>
 
-        <nav className="border-foreground/10 mt-16 flex flex-wrap items-center gap-3 border-t pt-8">
+        <nav className="border-border mt-16 flex flex-wrap items-center gap-3 border-t pt-8">
           <p className="text-muted-foreground font-mono text-xs tracking-wider uppercase">
             {t("seeAlso")}
           </p>

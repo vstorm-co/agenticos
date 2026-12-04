@@ -27,6 +27,9 @@ import { InvitationBanner } from "@/components/auth/invitation-banner";
 import { EMAIL_RE } from "@/lib/utils";
 import { useRejectedFieldMotion } from "@/hooks/use-rejected-field-motion";
 
+/** An error code in the URL, as opposed to a sentence the backend wrote. */
+const ERROR_CODE = /^[a-z0-9]+(_[a-z0-9]+)*$/;
+
 export function LoginForm() {
   const branding = useBranding();
   const t = useTranslations("auth");
@@ -47,7 +50,12 @@ export function LoginForm() {
   const [password, setPassword] = useState("");
   // A sign-in that failed away from this page - a Kerberos ticket the backend
   // refused, or a browser with none to offer - lands back here with its reason.
-  const [error, setError] = useState(search.get("error") ?? "");
+  // The OAuth callback and the provider send a bare code (`missing_code`,
+  // `access_denied`) instead of a sentence, and a code is no reason to show anybody.
+  const returnedError = search.get("error") ?? "";
+  const [error, setError] = useState(
+    ERROR_CODE.test(returnedError) ? t("loginFailedPleaseTry") : returnedError,
+  );
   const [isLoading, setIsLoading] = useState(false);
   const [emailTouched, setEmailTouched] = useState(false);
   const [directory, setDirectory] = useState(false);
@@ -124,7 +132,7 @@ export function LoginForm() {
       {directory ? (
         <DirectoryLoginForm onBack={() => setDirectory(false)} />
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-3">
+        <form method="post" onSubmit={handleSubmit} className="space-y-3">
           <div className="space-y-1.5">
             <Label htmlFor="email" className="text-foreground text-[13px] font-medium">
               {t("email")}

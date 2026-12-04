@@ -134,7 +134,7 @@ export function RegisterForm() {
 
       {!invitation && <SignupPolicyNotice invited={invited} />}
 
-      <form onSubmit={handleSubmit} className="space-y-3">
+      <form method="post" onSubmit={handleSubmit} className="space-y-3">
         <div className="space-y-1.5">
           <Label htmlFor="name" className="text-foreground text-[13px] font-medium">
             {t("nameOptional")}
@@ -170,7 +170,7 @@ export function RegisterForm() {
             aria-invalid={Boolean(emailTouched && email && !emailValid)}
           />
           {emailTouched && email && !emailValid && (
-            <p className="text-destructive text-xs">{t("emailRequired")}</p>
+            <p className="text-destructive-ink text-xs">{t("emailRequired")}</p>
           )}
         </div>
 
@@ -239,7 +239,7 @@ export function RegisterForm() {
             aria-invalid={Boolean(confirmPassword && !passwordsMatch)}
           />
           {confirmPassword && !passwordsMatch && (
-            <p className="text-destructive inline-flex items-center gap-1 text-xs">
+            <p className="text-destructive-ink inline-flex items-center gap-1 text-xs">
               <X className="h-3 w-3" />
               {t("passwordMismatch")}
             </p>
@@ -247,7 +247,10 @@ export function RegisterForm() {
         </div>
 
         {error && (
-          <p className="border-destructive/35 bg-destructive/[0.07] text-foreground rounded-lg border px-3 py-2 text-sm">
+          <p
+            role="alert"
+            className="border-destructive/35 bg-destructive/[0.07] text-foreground rounded-lg border px-3 py-2 text-sm"
+          >
             {error}
           </p>
         )}
