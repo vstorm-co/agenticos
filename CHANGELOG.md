@@ -25,6 +25,7 @@ Two things are versioned separately from this file and worth knowing about:
 - Required verification: an agent that edited code in its sandbox is sent back to test it before the run may end.
 - Completion check: an unattended answer is judged against the agent's criteria before it is returned.
 - A completed run whose answer is partial records why and shows a Partial badge in run history, trigger runs, chats and the dashboard.
+- Move stored MCP bindings that run changes unasked to ask before writes with `agenticos cmd mcp-approvals`. `--dry-run` reports what would change, and a run that writes shows that report and asks first unless given `--yes`; `--org`, `--published-before` and `--skip-agent` narrow it. A published agent gets a new version and its draft the same change, other members' private agents included. The report names the routines that start waiting for approval, those with reviewed sources that stop until their owner reviews them again, the pinned environments that still need a promotion and archived agents it leaves alone; the audit entry holds counts only.
 - An opt-in loop guard setting that catches loops inside one response, and a per-tool budget editor in the Builder.
 
 ### Changed
@@ -41,6 +42,7 @@ Two things are versioned separately from this file and worth knowing about:
 ### Upgrading
 
 - Migration `0401_run_partial_reason` adds the partial reason to runs and to chat messages.
+- After upgrading to spec version 16, run `agenticos cmd mcp-approvals --dry-run` to see which stored MCP bindings still run changes unasked, then run it without `--dry-run` to move them to ask before writes. Promote any pinned environment it names, and tell the owners of routines with reviewed sources to review them again.
 - Runs continued after an approval now count toward `max_steps`.
 - Drain workers before a rolling deploy: older workers reject the new parked-run state.
 
