@@ -1,5 +1,5 @@
 ---
-source_sha: "4912e03dc35e"
+source_sha: "f14b11b65413"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -342,6 +342,12 @@ quién puede verla y cuándo cambió por última vez. En la página de una tabla
 cabecera muestra el tipo de su columna con un icono, los números van alineados a la
 derecha y las fechas se leen como las escribe tu idioma. El panel de un registro lleva
 como título su primera columna y dice cuándo se añadió y cuándo cambió por última vez.
+
+Hacer clic en el nombre de una tabla, arriba en su página, la renombra, igual que
+**Rename** en **More actions**: Enter o hacer clic fuera guarda, Escape deja el nombre
+como estaba, y un nombre que ya tiene otra tabla activa se rechaza bajo el campo, con el
+intento dentro. Solo ve ambas opciones quien permite el `can_manage` de la tabla; en un
+tablero de tareas, un owner o admin, o quien lidera el ámbito del tablero.
 
 Un miembro que puede editar la tabla añade, cambia y elimina registros desde su página.
 **Add record** pide un valor por cada columna activa, con el tipo de la columna. Una

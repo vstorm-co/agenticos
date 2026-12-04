@@ -1,5 +1,5 @@
 ---
-source_sha: "4912e03dc35e"
+source_sha: "f14b11b65413"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -340,6 +340,12 @@ dostęp i kiedy ostatnio się zmieniła. Na stronie tabeli każdy nagłówek pok
 kolumny ikoną, liczby są wyrównane do prawej, a daty zapisane tak, jak zapisuje je
 twój język. Panel rekordu ma w tytule pierwszą kolumnę rekordu i mówi, kiedy go dodano
 i kiedy ostatnio zmieniono.
+
+Kliknięcie nazwy tabeli u góry jej strony zmienia tę nazwę, tak samo jak **Rename** w
+**More actions**: Enter albo kliknięcie obok zapisuje, Escape zostawia nazwę bez zmian, a
+nazwa, którą ma już inna aktywna tabela, zostaje odrzucona pod polem, z wpisaną próbą.
+Obie drogi widzi tylko ktoś, komu pozwala `can_manage` tabeli; na tablicy zadań to
+właściciel lub administrator albo lider zakresu tablicy.
 
 Członek, który może edytować tabelę, dodaje, zmienia i usuwa rekordy z jej strony.
 **Add record** prosi o wartość dla każdej aktywnej kolumny, w typie tej kolumny.

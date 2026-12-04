@@ -329,6 +329,12 @@ type by an icon, numbers sit right-aligned, and dates read as your locale writes
 them. The record panel is titled by the record's first column and says when it was
 added and last changed.
 
+Clicking a table's name at the top of its page renames it, as does **Rename** under
+**More actions**: Enter or clicking away saves, Escape leaves the name as it was, and a
+name another live table already has is refused under the field, with the attempt kept.
+Only a caller the table's `can_manage` allows sees either; on a task board that is an
+owner or admin, or the leader of the board's scope.
+
 A member who can edit the table adds, changes and deletes records from its page.
 **Add record** asks for a value per live column, typed as the column is. A column that
 is required and has no default is marked `*` and must be filled before the record is

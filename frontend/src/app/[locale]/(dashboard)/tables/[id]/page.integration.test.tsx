@@ -1629,6 +1629,74 @@ describe("the table detail page", () => {
     await waitFor(() => expect(apiClient.get).toHaveBeenCalledWith("/tables/t1"));
   });
 
+  describe("renaming the table", () => {
+    it("renames from the title and shows the new name in the header", async () => {
+      serve();
+      vi.mocked(apiClient.patch).mockImplementation((path: string) => {
+        if (path !== "/tables/t1") return Promise.resolve({});
+        // What the table reads as once the rename has landed.
+        serve({ tableFixture: table({ name: "Invoices" }) });
+        return Promise.resolve(table({ name: "Invoices" }));
+      });
+      const user = userEvent.setup();
+      renderPage();
+      await screen.findByTestId("grid-view");
+
+      await user.click(screen.getByRole("button", { name: "Orders", description: "Rename" }));
+      const field = screen.getByRole("textbox", { name: "Rename Orders" });
+      await user.clear(field);
+      await user.type(field, "Invoices{Enter}");
+
+      expect(apiClient.patch).toHaveBeenCalledWith("/tables/t1", { name: "Invoices" });
+      expect(await screen.findByRole("heading", { name: "Invoices" })).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Tables" })).toBeInTheDocument();
+      expect(screen.getByText("Invoices", { selector: "[aria-current=page]" })).toBeVisible();
+    });
+
+    it("opens the title as a field from More actions, focused", async () => {
+      serve();
+      const user = userEvent.setup();
+      renderPage();
+      await screen.findByTestId("grid-view");
+
+      await user.click(screen.getByRole("button", { name: "More actions" }));
+      await user.click(screen.getByRole("menuitem", { name: "Rename" }));
+
+      expect(await screen.findByRole("textbox", { name: "Rename Orders" })).toHaveFocus();
+    });
+
+    it("shows the server's refusal under the field and keeps the attempt", async () => {
+      serve();
+      vi.mocked(apiClient.patch).mockRejectedValue(
+        new ApiError(409, "A table named 'Invoices' already exists. Choose a different name."),
+      );
+      const user = userEvent.setup();
+      renderPage();
+      await screen.findByTestId("grid-view");
+
+      await user.click(screen.getByRole("button", { name: "Orders", description: "Rename" }));
+      const field = screen.getByRole("textbox", { name: "Rename Orders" });
+      await user.clear(field);
+      await user.type(field, "Invoices{Enter}");
+
+      expect(await screen.findByText(/already exists\. Choose a different name/)).toBeVisible();
+      expect(field).toHaveValue("Invoices");
+      expect(toast.error).not.toHaveBeenCalled();
+    });
+
+    it("offers no rename to a reader who may not change the table", async () => {
+      serve({ tableFixture: table({ can_manage: false }) });
+      const user = userEvent.setup();
+      renderPage();
+      await screen.findByTestId("grid-view");
+
+      expect(screen.getByRole("heading", { name: "Orders" })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Orders" })).not.toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "More actions" }));
+      expect(screen.queryByRole("menuitem", { name: "Rename" })).not.toBeInTheDocument();
+    });
+  });
+
   describe("archiving and restoring the table", () => {
     const ARCHIVED = { archived_at: "2026-10-01T09:00:00Z", can_edit: false };
 

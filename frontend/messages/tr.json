@@ -210,6 +210,7 @@
     "rangeOfTotal": "{total, number} kayıttan {start, number}–{end, number}",
     "removeNamed": "{name} öğesini kaldır",
     "removeNamedConfirm": "{name} kaldırılsın mı?",
+    "rename": "Yeniden adlandır",
     "renameNamed": "{name} adını değiştir",
     "retry": "Tekrar dene",
     "save": "Kaydet",

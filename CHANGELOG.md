@@ -21,6 +21,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
+- Virtual Tables and apps can be renamed in the console: click the name at the top of a table's page or an app's strip, or pick **Rename** under **More actions**. Enter saves, Escape cancels, and a refused name, such as one another table already has, is shown under the field. Only people who may change the table or edit the app see it.
 - Buttons drawn as an icon alone name themselves in a tooltip when you point at them or reach them with the keyboard. The ⓘ beside a page title opens when you rest the pointer on it, and Overview, Settings and Administration explain there what the page is for.
 - The face on an empty chat and on the page-not-found screen follows the pointer with its eyes and hops when clicked; nothing moves when Motion is reduced.
 - Virtual Tables: a footer row under the grid works out Count, Empty, Filled, Checked, Unchecked, Sum, Average, Min or Max per column, over the rows loaded so far and remembered per view in your browser. The selection bar floats at the bottom with a clear control, compact actions and Esc to clear.

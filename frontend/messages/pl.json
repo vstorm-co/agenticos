@@ -43,6 +43,7 @@
     "rangeOfTotal": "{start, number}–{end, number} z {total, number}",
     "removeNamed": "Usuń {name}",
     "removeNamedConfirm": "Usunąć {name}?",
+    "rename": "Zmień nazwę",
     "renameNamed": "Zmień nazwę {name}",
     "retry": "Ponów",
     "save": "Zapisz",

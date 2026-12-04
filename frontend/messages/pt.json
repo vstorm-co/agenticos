@@ -3021,6 +3021,7 @@
     "rangeOfTotal": "{start, number}–{end, number} de {total, number}",
     "removeNamed": "Remover {name}",
     "removeNamedConfirm": "Remover {name}?",
+    "rename": "Renomear",
     "renameNamed": "Renomear {name}",
     "retry": "Tentar novamente",
     "save": "Salvar",

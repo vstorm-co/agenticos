@@ -3007,6 +3007,7 @@
     "rangeOfTotal": "{start, number}–{end, number} von {total, number}",
     "removeNamed": "{name} entfernen",
     "removeNamedConfirm": "{name} entfernen?",
+    "rename": "Umbenennen",
     "renameNamed": "{name} umbenennen",
     "retry": "Erneut versuchen",
     "save": "Speichern",

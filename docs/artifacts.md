@@ -1018,6 +1018,11 @@ itself (from the chat card, in a new tab), filling the window under one strip wi
 member the rules below already let in. It names the organization the app is
 in (`?org=`), so a member of several lands in the right one.
 
+Someone who can edit the app renames it in that strip: clicking its title, or
+**Rename** under **More actions**, opens the title as a field, where Enter or clicking
+away saves and Escape leaves it as it was. Only the title changes; the page itself
+changes when the agent publishes it again.
+
 Under **Share**, anybody who may manage it can share it three ways:
 
 | Reach | How | Who |

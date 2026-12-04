@@ -1,5 +1,5 @@
 ---
-source_sha: "4912e03dc35e"
+source_sha: "f14b11b65413"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -364,6 +364,13 @@ Tabelle zeigt jede Kopfzeile den Typ ihrer Spalte als Symbol, Zahlen stehen
 rechtsbündig, und Daten lesen sich so, wie Ihre Sprache sie schreibt. Das
 Datensatz-Panel trägt die erste Spalte des Datensatzes als Titel und sagt, wann er
 hinzugefügt und zuletzt geändert wurde.
+
+Ein Klick auf den Namen einer Tabelle oben auf ihrer Seite benennt sie um, ebenso
+**Rename** unter **More actions**: Enter oder ein Klick daneben speichert, Escape lässt
+den Namen, wie er war, und ein Name, den schon eine andere aktive Tabelle trägt, wird
+unter dem Feld abgelehnt, mit dem Versuch darin. Beides sieht nur, wem `can_manage` der
+Tabelle es erlaubt; auf einem Aufgabenboard sind das ein Owner oder Admin oder die
+Leitung des Bereichs, zu dem das Board gehört.
 
 Ein Mitglied, das die Tabelle bearbeiten darf, fügt Datensätze auf ihrer Seite hinzu,
 ändert und löscht sie. **Add record** fragt nach einem Wert je aktiver Spalte, im Typ

@@ -4,6 +4,7 @@ export { FormField } from "./form-field";
 export { ConfirmDialog } from "./confirm-dialog";
 export { SectionHeading } from "./section-heading";
 export { Input } from "./input";
+export { InlineRename } from "./inline-rename";
 export { Label } from "./label";
 export { Textarea } from "./textarea";
 export { LineDiff } from "./line-diff";

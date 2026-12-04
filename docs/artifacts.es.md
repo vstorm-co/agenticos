@@ -1,5 +1,5 @@
 ---
-source_sha: "6b5636b90b19"
+source_sha: "cfd9c12278eb"
 ---
 
 # Aplicaciones { #artifacts }
@@ -1059,6 +1059,11 @@ por sí solo no deja entrar a nadie: solo se abre para un miembro con sesión
 iniciada al que las reglas de abajo ya dejan entrar.
 Nombra la organización en la que está el artefacto (`?org=`), así que un miembro
 de varias llega a la correcta.
+
+Quien puede editar la app la renombra en esa barra: hacer clic en su título, o
+**Rename** en **More actions**, abre el título como un campo, donde Enter o hacer clic
+fuera guarda y Escape lo deja como estaba. Solo cambia el título; la página cambia
+cuando el agente la vuelve a publicar.
 
 En **Share**, cualquiera que pueda gestionarla puede compartirla de tres maneras:
 

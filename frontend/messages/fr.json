@@ -2958,6 +2958,7 @@
     "rangeOfTotal": "{start, number}–{end, number} sur {total, number}",
     "removeNamed": "Retirer {name}",
     "removeNamedConfirm": "Retirer {name} ?",
+    "rename": "Renommer",
     "renameNamed": "Renommer {name}",
     "retry": "Réessayer",
     "save": "Enregistrer",

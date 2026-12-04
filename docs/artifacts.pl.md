@@ -1,5 +1,5 @@
 ---
-source_sha: "6b5636b90b19"
+source_sha: "cfd9c12278eb"
 ---
 
 # Aplikacje { #artifacts }
@@ -1043,6 +1043,11 @@ jednym paskiem z tytułem, wersją i przyciskiem **Share**. Sam link nikogo nie
 wpuszcza: otwiera się tylko zalogowanemu członkowi, którego wpuszczają już
 poniższe zasady. Link wskazuje organizację, w której jest artefakt (`?org=`), więc członek kilku organizacji trafia do
 właściwej.
+
+Ktoś, kto może edytować aplikację, zmienia jej nazwę w tym pasku: kliknięcie tytułu
+albo **Rename** w **More actions** otwiera tytuł jako pole, w którym Enter lub kliknięcie
+obok zapisuje, a Escape zostawia go bez zmian. Zmienia się tylko tytuł; sama strona
+zmienia się, gdy agent opublikuje ją ponownie.
 
 Pod **Share** każdy, kto może nią zarządzać, może ją udostępnić
 na trzy sposoby:

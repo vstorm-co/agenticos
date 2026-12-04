@@ -1,5 +1,5 @@
 ---
-source_sha: "6b5636b90b19"
+source_sha: "cfd9c12278eb"
 ---
 
 # Apps { #artifacts }
@@ -1154,6 +1154,11 @@ fensterfüllend unter einer Leiste mit Titel, Version und **Share**. Der Link al
 ein angemeldetes Mitglied, das die Regeln unten bereits hereinlassen. Er nennt
 die Organisation, in der die App liegt (`?org=`), sodass ein Mitglied
 mehrerer Organisationen in der richtigen landet.
+
+Wer die App bearbeiten darf, benennt sie in dieser Leiste um: Ein Klick auf ihren
+Titel oder **Rename** unter **More actions** öffnet den Titel als Feld, in dem Enter oder
+ein Klick daneben speichert und Escape ihn lässt, wie er war. Nur der Titel ändert sich;
+die Seite selbst ändert sich, wenn der Agent sie erneut veröffentlicht.
 
 Unter **Share**
 kann jeder, der sie verwalten darf, sie auf drei Wegen teilen:

@@ -10,6 +10,7 @@ import {
   Globe,
   Lock,
   MoreHorizontal,
+  Pencil,
   ShieldOff,
   UserRoundCog,
   GitPullRequest,
@@ -28,12 +29,16 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
   IconButton,
+  InlineRename,
 } from "@/components/ui";
 import { ArtifactActionsMenu } from "@/components/artifacts/artifact-actions-menu";
 import { LiveBadge, type LiveHealth } from "@/components/artifacts/live-badge";
 import { RestartTourButton } from "@/components/onboarding/restart-tour-button";
 import { ROUTES } from "@/lib/constants";
 import type { ArtifactActionView, ArtifactDetail } from "@/types/artifact";
+
+/** The longest title; `ArtifactUpdate.title` in the service's schema. */
+const MAX_TITLE = 200;
 
 /**
  * How far one artifact reaches, in a word, beside its title.
@@ -79,6 +84,8 @@ interface ArtifactViewerBarProps {
   waitingRequests?: number;
   /** Opens the Share dialog on its Requests. */
   onRequests?: () => void;
+  /** Retitles the page; offered to who may edit it while it is not archived. */
+  onRename?: (title: string) => Promise<unknown>;
 }
 
 /**
@@ -101,12 +108,17 @@ export function ArtifactViewerBar({
   waitingRequests = 0,
   backHref = null,
   onRequests,
+  onRename,
 }: ArtifactViewerBarProps) {
   const t = useTranslations("artifacts");
   const tc = useTranslations("common");
   const [controlsOpen, setControlsOpen] = useState(false);
   const controlsId = useId();
   const controlsButton = useRef<HTMLButtonElement>(null);
+  const [renaming, setRenaming] = useState(false);
+  const titleField = useRef<HTMLInputElement>(null);
+  const renamable =
+    artifact !== null && artifact.can_edit && artifact.archived_at === null && onRename;
   useEffect(() => {
     if (!controlsOpen) return;
     const close = (event: KeyboardEvent) => {
@@ -131,10 +143,32 @@ export function ArtifactViewerBar({
           <ArrowLeft className="h-4 w-4" />
         </Link>
       </IconButton>
-      <div className="flex min-w-0 flex-1 items-center gap-3 max-sm:sr-only">
+      {/* Hidden on a phone, where the strip is floating buttons - except while
+          the title is a field, which then sits between them. */}
+      <div
+        className={cn(
+          "flex min-w-0 flex-1 items-center gap-3",
+          renaming
+            ? "max-sm:bg-background/95 max-sm:pointer-events-auto max-sm:rounded-xl max-sm:border max-sm:p-1.5 max-sm:shadow-sm"
+            : "max-sm:sr-only",
+        )}
+      >
         {artifact !== null && (
           <>
-            <h1 className="text-foreground truncate text-sm font-medium">{artifact.title}</h1>
+            <h1 className="text-foreground min-w-0 truncate text-sm font-medium">
+              {renamable ? (
+                <InlineRename
+                  value={artifact.title}
+                  maxLength={MAX_TITLE}
+                  onRename={onRename}
+                  editing={renaming}
+                  onEditingChange={setRenaming}
+                  fieldRef={titleField}
+                />
+              ) : (
+                artifact.title
+              )}
+            </h1>
             {artifact.environment_name !== null && (
               <Badge
                 variant="outline"
@@ -224,7 +258,27 @@ export function ArtifactViewerBar({
                   <MoreHorizontal className="h-4 w-4" />
                 </IconButton>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
+              <DropdownMenuContent
+                align="end"
+                // "Rename" opens the title as a field: focus goes there, not
+                // back to this menu's button, which would close it at once.
+                onCloseAutoFocus={(event) => {
+                  if (!titleField.current) return;
+                  event.preventDefault();
+                  titleField.current.focus();
+                }}
+              >
+                {renamable && (
+                  <DropdownMenuItem
+                    onSelect={() => {
+                      setControlsOpen(false);
+                      setRenaming(true);
+                    }}
+                  >
+                    <Pencil className="h-4 w-4" />
+                    {tc("rename")}
+                  </DropdownMenuItem>
+                )}
                 {artifact.consent?.may_withdraw === true && artifact.consent.shared && (
                   <DropdownMenuItem onSelect={onWithdrawConsent}>
                     <ShieldOff className="h-4 w-4" />

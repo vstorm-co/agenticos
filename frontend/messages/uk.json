@@ -2994,6 +2994,7 @@
     "rangeOfTotal": "{start, number}–{end, number} із {total, number}",
     "removeNamed": "Видалити {name}",
     "removeNamedConfirm": "Видалити {name}?",
+    "rename": "Перейменувати",
     "renameNamed": "Перейменувати {name}",
     "retry": "Спробувати ще раз",
     "save": "Зберегти",

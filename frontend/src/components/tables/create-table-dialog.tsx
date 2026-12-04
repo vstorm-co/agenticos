@@ -34,7 +34,7 @@ import {
 import { DIALOG_BODY, DIALOG_COLUMN, DIALOG_FORM } from "@/lib/dialog-sizes";
 import { cn } from "@/lib/utils";
 import { NO_FAILURE, submitFailure } from "@/lib/api-error";
-import { COLUMN_TYPES, REFERENCE_TYPES } from "@/types/tables";
+import { COLUMN_TYPES, MAX_TABLE_LABEL, REFERENCE_TYPES } from "@/types/tables";
 import type { AudiencePayload } from "@/types/sharing";
 import type { ColumnInput, ColumnTypeName } from "@/types/tables";
 
@@ -42,8 +42,6 @@ const FORM = { fields: ["name"], identifiedBy: "name" } as const;
 
 /** A table holds at most this many columns; `MAX_COLUMNS` in the service. */
 const MAX_COLUMNS = 100;
-/** The longest table or column name; `Label` in the service's schema. */
-const MAX_LABEL = 64;
 const SYSTEM_HEADERS: ReadonlySet<string> = new Set(SYSTEM_COLUMN_KEYS);
 /** A table starts as its creator's, as the service's own default does. */
 const ONLY_ME: Audience = { mode: "private", group_ids: [], user_ids: [] };
@@ -94,11 +92,11 @@ function columnsFrom(
   const taken = new Set<string>();
   return headers.flatMap((header, at) => {
     if (SYSTEM_HEADERS.has(header.trim().toLowerCase())) return [];
-    const base = header.trim().slice(0, MAX_LABEL).trim() || unnamed(at + 1);
+    const base = header.trim().slice(0, MAX_TABLE_LABEL).trim() || unnamed(at + 1);
     let label = base;
     for (let n = 2; taken.has(label); n += 1) {
       const suffix = ` ${n}`;
-      label = base.slice(0, MAX_LABEL - suffix.length) + suffix;
+      label = base.slice(0, MAX_TABLE_LABEL - suffix.length) + suffix;
     }
     taken.add(label);
     return {
@@ -193,7 +191,7 @@ export function CreateTableDialog({
     }
     setCsvError(null);
     setCsv({ fileName: file.name, ...read });
-    if (!name.trim()) setName(file.name.replace(/\.csv$/i, "").slice(0, MAX_LABEL));
+    if (!name.trim()) setName(file.name.replace(/\.csv$/i, "").slice(0, MAX_TABLE_LABEL));
     setColumns(columnsFrom(read.headers, read.rows, (n) => t("csvColumn", { n })));
   }
 
@@ -250,7 +248,7 @@ export function CreateTableDialog({
             <Label htmlFor="table-name">{t("nameLabel")}</Label>
             <Input
               id="table-name"
-              maxLength={MAX_LABEL}
+              maxLength={MAX_TABLE_LABEL}
               value={name}
               onChange={(event) => setName(event.target.value)}
               placeholder={t("namePlaceholder")}
@@ -298,7 +296,7 @@ export function CreateTableDialog({
                 >
                   <Input
                     className={cn("min-w-0", columns.length > 1 && "col-span-2 sm:col-span-1")}
-                    maxLength={MAX_LABEL}
+                    maxLength={MAX_TABLE_LABEL}
                     value={column.label}
                     placeholder={t("columnPlaceholder")}
                     aria-label={t("columnLabel")}

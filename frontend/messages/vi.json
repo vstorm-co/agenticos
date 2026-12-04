@@ -2982,6 +2982,7 @@
     "rangeOfTotal": "{start, number}–{end, number} trên {total, number}",
     "removeNamed": "Gỡ {name}",
     "removeNamedConfirm": "Gỡ {name}?",
+    "rename": "Đổi tên",
     "renameNamed": "Đổi tên {name}",
     "retry": "Thử lại",
     "save": "Lưu",

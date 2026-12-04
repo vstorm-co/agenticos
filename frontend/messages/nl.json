@@ -3021,6 +3021,7 @@
     "rangeOfTotal": "{start, number}–{end, number} van {total, number}",
     "removeNamed": "{name} verwijderen",
     "removeNamedConfirm": "{name} verwijderen?",
+    "rename": "Naam wijzigen",
     "renameNamed": "{name} hernoemen",
     "retry": "Opnieuw proberen",
     "save": "Opslaan",
