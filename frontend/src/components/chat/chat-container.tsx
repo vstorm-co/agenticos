@@ -1264,6 +1264,8 @@ function ChatUIContent({
   );
   const mainChat = useMainChat();
   const minimalComposer = useMinimalComposer();
+  // The AI Architect's window: its composer carries the chat's shield and ⋯.
+  const architect = minimalComposer && !mainChat;
   const tDictation = useTranslations("chat.dictation");
   const activeOrgId = useOrgStore((state) => state.activeOrgId);
   const selectedAgentId = useAgentSelectionStore((state) => state.selectedAgentId);
@@ -1515,7 +1517,7 @@ function ChatUIContent({
   const chatMenu = (floating: boolean) => (
     <ChatControls
       floating={floating}
-      onOpenWorkspace={menuInBar && hasWorkspace ? openWorkspace : undefined}
+      onOpenWorkspace={(menuInBar || architect) && hasWorkspace ? openWorkspace : undefined}
       agentCapabilities={agentCapabilities}
       agentModel={agentModel}
       attention={usageReadings.level !== "calm"}
@@ -2113,7 +2115,7 @@ function ChatUIContent({
                               controlsSlot={
                                 <>
                                   {(mainChat || !agentFixed) && <AgentPicker />}
-                                  {!mainChat && (
+                                  {!minimalComposer && (
                                     <ChatApprovalSelector
                                       onChange={onApprovalModeChange}
                                       disabled={isProcessing || readOnly}
@@ -2130,7 +2132,7 @@ function ChatUIContent({
                               // send; these move into its `+` sheet as rows.
                               call={menuCall}
                               phoneRows={
-                                mainChat ? undefined : (
+                                minimalComposer ? undefined : (
                                   <>
                                     {!agentFixed && !mainChat && (
                                       <ActionSheetRow icon={Bot} label={t("rail.agent")}>
@@ -2203,6 +2205,21 @@ function ChatUIContent({
                                       focus to come back to. */}
                                       {onCall && callButton}
                                     </span>
+                                  </>
+                                ) : architect ? (
+                                  <>
+                                    {/* The workspace opens from the ⋯; its button
+                                    stays mounted, hidden, as the one that opens it. */}
+                                    <span data-chat-files ref={setFilesSlot} className="hidden" />
+                                    <div className="contents" data-chat-approval>
+                                      <ChatApprovalSelector
+                                        iconOnly
+                                        onChange={onApprovalModeChange}
+                                        disabled={isProcessing || readOnly}
+                                      />
+                                    </div>
+                                    <div data-chat-actions>{chatMenu(false)}</div>
+                                    {onCall && callButton}
                                   </>
                                 ) : (
                                   <span className="contents max-md:hidden">

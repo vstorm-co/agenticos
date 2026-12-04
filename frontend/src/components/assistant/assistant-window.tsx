@@ -136,13 +136,6 @@ export function AssistantWindow({
         <AssistantFace assistant={assistant} agentId={agentId} size="sm" />
         <p className="min-w-0 flex-1 truncate text-sm font-semibold">{name}</p>
         <HeaderButton
-          label={t("history")}
-          pressed={showHistory}
-          onClick={() => setShowHistory((shown) => !shown)}
-        >
-          <History className="h-4 w-4" />
-        </HeaderButton>
-        <HeaderButton
           label={t("newConversation")}
           onClick={() => {
             setShowHistory(false);
@@ -151,8 +144,8 @@ export function AssistantWindow({
         >
           <MessageSquarePlus className="h-4 w-4" />
         </HeaderButton>
-        {/* The occasional actions share one menu, so the header keeps the ones
-            used in every conversation and still fits a phone. */}
+        {/* The occasional actions share one menu, so the header keeps a new
+            conversation and Close beside it. */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button
@@ -165,6 +158,10 @@ export function AssistantWindow({
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-max min-w-44">
+            <DropdownMenuItem onSelect={() => setShowHistory((shown) => !shown)}>
+              <History className="h-4 w-4" />
+              {t("history")}
+            </DropdownMenuItem>
             {canCapture() && (
               <DropdownMenuItem onSelect={() => void screenshot()}>
                 <Camera className="h-4 w-4" />
@@ -214,7 +211,7 @@ export function AssistantWindow({
 }
 
 const HEADER_BUTTON =
-  "text-muted-foreground hover:text-foreground hover:bg-control aria-pressed:text-foreground aria-pressed:bg-control data-[state=open]:text-foreground data-[state=open]:bg-control focus-visible:ring-ring inline-flex size-11 shrink-0 items-center justify-center rounded-xl focus-visible:ring-2 focus-visible:outline-none";
+  "text-muted-foreground hover:text-foreground hover:bg-control data-[state=open]:text-foreground data-[state=open]:bg-control focus-visible:ring-ring inline-flex size-11 shrink-0 items-center justify-center rounded-xl focus-visible:ring-2 focus-visible:outline-none";
 
 /** Phone browsers have no screen capture, so the screenshot is offered only where it can work. */
 function canCapture(): boolean {
@@ -224,12 +221,10 @@ function canCapture(): boolean {
 function HeaderButton({
   label,
   onClick,
-  pressed,
   children,
 }: {
   label: string;
   onClick: () => void;
-  pressed?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -237,7 +232,6 @@ function HeaderButton({
       type="button"
       aria-label={label}
       title={label}
-      aria-pressed={pressed}
       onClick={onClick}
       className={HEADER_BUTTON}
     >

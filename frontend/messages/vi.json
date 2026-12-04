@@ -14174,8 +14174,8 @@
     "notNow": "Để sau",
     "greeting": "Chào bạn, tôi là {assistant}. Chúng ta làm gì đây?",
     "greetingNamed": "Chào {person}, tôi là {assistant}. Chúng ta làm gì đây?",
-    "welcomeLead": "Tôi cùng bạn xây dựng agent, tìm những gì bạn có và giải thích điều gì đã sai. Mọi thay đổi chờ bạn phê duyệt.",
-    "welcomeLeadMember": "Tôi thiết lập công việc, routine và dự án của bạn, tìm những gì bạn có và giải thích điều gì đã sai. Mọi thay đổi chờ bạn phê duyệt.",
+    "welcomeLead": "Tôi cùng bạn xây dựng agent. Mọi thay đổi chờ bạn phê duyệt.",
+    "welcomeLeadMember": "Tôi thiết lập công việc, routine và dự án của bạn. Mọi thay đổi chờ bạn phê duyệt.",
     "tiles": {
       "build": {
         "label": "Cùng xây dựng một agent",

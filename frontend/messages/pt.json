@@ -14097,8 +14097,8 @@
     "notNow": "Agora não",
     "greeting": "Oi, eu sou o {assistant}. O que vamos fazer?",
     "greetingNamed": "Oi {person}, eu sou o {assistant}. O que vamos fazer?",
-    "welcomeLead": "Eu crio agentes com você, encontro o que você tem e explico o que deu errado. As alterações aguardam sua aprovação.",
-    "welcomeLeadMember": "Eu configuro suas tarefas, rotinas e projetos, encontro o que você tem e explico o que deu errado. As alterações aguardam sua aprovação.",
+    "welcomeLead": "Eu crio agentes com você. As alterações aguardam sua aprovação.",
+    "welcomeLeadMember": "Eu configuro suas tarefas, rotinas e projetos. As alterações aguardam sua aprovação.",
     "tiles": {
       "build": {
         "label": "Criar um agente comigo",

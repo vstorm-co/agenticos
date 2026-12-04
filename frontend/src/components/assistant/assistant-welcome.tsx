@@ -111,6 +111,7 @@ export function AssistantWelcome({
         key,
         icon,
         title: t(`tiles.${key}.label`),
+        description: "",
         prompt: prompt(key),
       }))}
       onPick={onPick}

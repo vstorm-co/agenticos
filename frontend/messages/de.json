@@ -13831,7 +13831,7 @@
     "notNow": "Nicht jetzt",
     "greeting": "Hallo, ich bin {assistant}. Womit fangen wir an?",
     "greetingNamed": "Hallo {person}, ich bin {assistant}. Womit fangen wir an?",
-    "welcomeLead": "Ich baue mit Ihnen Agenten, finde, was Sie haben, und erkläre, was schiefging. Änderungen warten auf Ihre Freigabe.",
+    "welcomeLead": "Ich baue mit Ihnen Agenten. Änderungen warten auf Ihre Freigabe.",
     "tiles": {
       "build": {
         "label": "Mit mir einen Agent bauen",
@@ -13929,7 +13929,7 @@
     "screenshot": "Diese Seite zeigen",
     "screenshotFailed": "Der Screenshot konnte nicht erstellt werden. Fügen Sie stattdessen selbst einen in die Unterhaltung ein.",
     "defaultName": "Architekt",
-    "welcomeLeadMember": "Ich richte Ihre Aufgaben, Routinen und Projekte ein, finde, was Sie haben, und erkläre, was schiefging. Änderungen warten auf Ihre Freigabe."
+    "welcomeLeadMember": "Ich richte Ihre Aufgaben, Routinen und Projekte ein. Änderungen warten auf Ihre Freigabe."
   },
   "assistantSettings": {
     "yours": "Ihre Tipps",

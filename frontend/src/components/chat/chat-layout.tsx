@@ -265,7 +265,7 @@ export function ChatComposerControls({
   usageSlot?: ReactNode;
   /** The open conversation, when the reader may act on it. */
   conversation?: ConversationMenu;
-  /** Opens the chat's workspace: a row on a phone, where the bar has no folder button. */
+  /** Opens the chat's workspace, as a row: for a chat that shows no folder button. */
   onOpenWorkspace?: () => void;
   /** A reading is near its limit: the ⋯ carries a dot. */
   attention?: boolean;
@@ -440,6 +440,19 @@ export function ChatComposerControls({
           </button>
         </div>
         <div className="chat-settings-body">
+          {onOpenWorkspace && (
+            <button
+              type="button"
+              onClick={() => {
+                close();
+                onOpenWorkspace();
+              }}
+              className="hover:bg-muted focus-visible:ring-ring flex min-h-9 w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-[13px] outline-none focus-visible:ring-2"
+            >
+              <FolderOpen className="text-muted-foreground size-4 shrink-0" aria-hidden />
+              <span className="flex-1">{chat("workspace.title")}</span>
+            </button>
+          )}
           {conversation?.actions(close, false)}
           {settings}
         </div>

@@ -12,7 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PersonalCodingAccount } from "@/components/settings/coding-accounts";
 import { RememberedApprovals } from "./remembered-approvals";
 import { ChatComposerControls, type ConversationMenu } from "./chat-layout";
-import { useMainChat } from "./main-chat-context";
+import { useMinimalComposer } from "./main-chat-context";
 import { ChatModelPicker } from "./chat-model-picker";
 import { WorkOn, ConversationNotifications } from "./work-on";
 import { YourConnections } from "./your-connections";
@@ -103,7 +103,7 @@ export function ChatControls({
   agentCapabilities = null,
 }: ChatControlsProps) {
   const t = useTranslations("chat.controls");
-  const mainChat = useMainChat();
+  const minimalComposer = useMinimalComposer();
   const panel = useRef<HTMLDivElement>(null);
   const tCommon = useTranslations("common");
   const waiverHintId = useId();
@@ -161,7 +161,7 @@ export function ChatControls({
   }, [selectedProfile, agentModel, t]);
   const hasOverride = profileId !== null || approvalMode !== "follow_agent";
 
-  if (mainChat)
+  if (minimalComposer)
     return (
       <ChatComposerControls
         floating={floating}

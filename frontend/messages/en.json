@@ -14213,8 +14213,8 @@
     "notNow": "Not now",
     "greeting": "Hi, I'm {assistant}. What shall we do?",
     "greetingNamed": "Hi {person}, I'm {assistant}. What shall we do?",
-    "welcomeLead": "I build agents with you, find what you have and explain what went wrong. Changes wait for your approval.",
-    "welcomeLeadMember": "I set up your tasks, routines and projects, find what you have and explain what went wrong. Changes wait for your approval.",
+    "welcomeLead": "I build agents with you. Changes wait for your approval.",
+    "welcomeLeadMember": "I set up your tasks, routines and projects. Changes wait for your approval.",
     "tiles": {
       "build": {
         "label": "Build an agent with me",

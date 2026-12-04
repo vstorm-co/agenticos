@@ -14097,8 +14097,8 @@
     "notNow": "Niet nu",
     "greeting": "Hoi, ik ben {assistant}. Wat zullen we doen?",
     "greetingNamed": "Hoi {person}, ik ben {assistant}. Wat zullen we doen?",
-    "welcomeLead": "Ik bouw agents met je, vind wat je hebt en leg uit wat er misging. Wijzigingen wachten op je goedkeuring.",
-    "welcomeLeadMember": "Ik zet je taken, routines en projecten op, vind wat je hebt en leg uit wat er misging. Wijzigingen wachten op je goedkeuring.",
+    "welcomeLead": "Ik bouw agents met je. Wijzigingen wachten op je goedkeuring.",
+    "welcomeLeadMember": "Ik zet je taken, routines en projecten op. Wijzigingen wachten op je goedkeuring.",
     "tiles": {
       "build": {
         "label": "Samen een agent bouwen",

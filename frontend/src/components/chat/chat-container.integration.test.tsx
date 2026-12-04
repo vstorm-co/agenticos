@@ -16,7 +16,7 @@ import { announceChange } from "@/lib/live-updates";
 import type { ChangeEvent } from "@/types/change-events";
 import { messageOf } from "./composer-editor";
 import { ChatContainer } from "./chat-container";
-import { MainChatContext } from "./main-chat-context";
+import { ArchitectChatContext, MainChatContext } from "./main-chat-context";
 import { apiClient } from "@/lib/api-client";
 import { qk } from "@/lib/query-keys";
 import { initialCall } from "@/lib/voice/call-reducer";
@@ -373,6 +373,25 @@ it.each(composerLayouts)(
     expect(messageOf(editor)).toBe("");
   },
 );
+
+it("gives the Architect's composer the chat's shield and ⋯ rather than named controls", async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const { container } = render(
+    <QueryClientProvider client={client}>
+      <ArchitectChatContext.Provider value={true}>
+        <ChatContainer agentFixed />
+      </ArchitectChatContext.Provider>
+    </QueryClientProvider>,
+  );
+  await screen.findByRole("textbox", { name: /^Message / });
+
+  expect(container.querySelector("[data-chat-approval] button")).not.toBeNull();
+  expect(screen.queryByText("Agent rules")).toBeNull();
+  // The chat's ⋯, not the embedded panels' sliders.
+  expect(container.querySelector("[data-chat-actions] [data-chat-settings]")).not.toBeNull();
+  // Its workspace button is mounted, out of sight, for the ⋯ to open.
+  expect(container.querySelector("[data-chat-files]")).toHaveClass("hidden");
+});
 
 describe("the chat container - answering a durable question", () => {
   it("keeps the normal draft composer below one inline question and queues follow-ups", async () => {

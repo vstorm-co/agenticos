@@ -13706,7 +13706,7 @@
     "notNow": "Şimdi değil",
     "greeting": "Merhaba, ben {assistant}. Ne yapalım?",
     "greetingNamed": "Merhaba {person}, ben {assistant}. Ne yapalım?",
-    "welcomeLead": "Sizinle agent’lar kurar, elinizdekileri bulur ve neyin ters gittiğini açıklarım. Değişiklikler onayınızı bekler.",
+    "welcomeLead": "Sizinle agent’lar kurarım. Değişiklikler onayınızı bekler.",
     "tiles": {
       "build": {
         "label": "Benimle agent oluştur",
@@ -13804,7 +13804,7 @@
     "screenshot": "Bu sayfayı göster",
     "screenshotFailed": "Ekran görüntüsü alınamadı. Bunun yerine konuşmaya bir görsel yapıştırın.",
     "defaultName": "Architect",
-    "welcomeLeadMember": "Görevlerinizi, rutinlerinizi ve projelerinizi kurar, elinizdekileri bulur ve neyin ters gittiğini açıklarım. Değişiklikler onayınızı bekler."
+    "welcomeLeadMember": "Görevlerinizi, rutinlerinizi ve projelerinizi kurarım. Değişiklikler onayınızı bekler."
   },
   "assistantSettings": {
     "yours": "İpuçlarınız",

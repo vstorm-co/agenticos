@@ -14406,8 +14406,8 @@
     "notNow": "Nie teraz",
     "greeting": "Cześć, jestem {assistant}. Co robimy?",
     "greetingNamed": "Cześć {person}, jestem {assistant}. Co robimy?",
-    "welcomeLead": "Buduję z Tobą agentów, znajduję to, co masz, i wyjaśniam, co poszło nie tak. Zmiany czekają na Twoją zgodę.",
-    "welcomeLeadMember": "Ustawiam Twoje zadania, rutyny i projekty, znajduję to, co masz, i wyjaśniam, co poszło nie tak. Zmiany czekają na Twoją zgodę.",
+    "welcomeLead": "Buduję z Tobą agentów. Zmiany czekają na Twoją zgodę.",
+    "welcomeLeadMember": "Ustawiam Twoje zadania, rutyny i projekty. Zmiany czekają na Twoją zgodę.",
     "tiles": {
       "build": {
         "label": "Zbuduj ze mną agenta",

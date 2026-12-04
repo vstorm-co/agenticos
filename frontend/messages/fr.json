@@ -13791,7 +13791,7 @@
     "notNow": "Pas maintenant",
     "greeting": "Bonjour, je suis {assistant}. Que faisons-nous ?",
     "greetingNamed": "Bonjour {person}, je suis {assistant}. Que faisons-nous ?",
-    "welcomeLead": "Je construis des agents avec vous, retrouve ce que vous avez et explique ce qui n’a pas marché. Les modifications attendent votre accord.",
+    "welcomeLead": "Je construis des agents avec vous. Les modifications attendent votre accord.",
     "tiles": {
       "build": {
         "label": "Créer un agent avec moi",
@@ -13889,7 +13889,7 @@
     "screenshot": "Lui montrer cette page",
     "screenshotFailed": "La capture d’écran n’a pas pu être réalisée. Collez-en une dans la conversation à la place.",
     "defaultName": "Architecte",
-    "welcomeLeadMember": "Je configure vos tâches, routines et projets, retrouve ce que vous avez et explique ce qui n’a pas marché. Les modifications attendent votre accord."
+    "welcomeLeadMember": "Je configure vos tâches, routines et projets. Les modifications attendent votre accord."
   },
   "assistantSettings": {
     "yours": "Vos conseils",

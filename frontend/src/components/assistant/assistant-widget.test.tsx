@@ -293,7 +293,9 @@ describe("the Architect widget", () => {
     render(<AssistantWidget />);
     fireEvent.click(screen.getByRole("button", { name: "Open Architect" }));
 
-    expect(screen.getByRole("button", { name: /Build an agent with me/ })).toBeInTheDocument();
+    // Titles only: the prompt a tile sends is not printed under it.
+    expect(screen.getByRole("button", { name: "Build an agent with me" })).toBeInTheDocument();
+    expect(screen.queryByText(/I'd like to build a new agent/)).toBeNull();
     expect(screen.queryByRole("button", { name: /Plan my tasks/ })).toBeNull();
   });
 
@@ -416,11 +418,14 @@ describe("the Architect widget", () => {
     expect(JSON.parse(localStorage.getItem("assistant-bubbles")!).docked).toBe(false);
   });
 
-  it("shows the earlier conversations and starts a new one from its header", () => {
+  it("shows the earlier conversations from its ⋯ and starts a new one from its header", () => {
     render(<AssistantWidget />);
     fireEvent.click(screen.getByRole("button", { name: "Open Architect" }));
+    // The header keeps a new conversation, the ⋯ and Close; the list is in the ⋯.
+    expect(screen.queryByRole("button", { name: "Conversations" })).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "Conversations" }));
+    openMore();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Conversations" }));
     expect(screen.getByText("No conversations yet.")).toBeInTheDocument();
     // One New conversation, in the window's header, also over the list.
     fireEvent.click(screen.getByRole("button", { name: "New conversation" }));
@@ -457,7 +462,8 @@ describe("the Architect widget", () => {
     render(<AssistantWidget />);
     fireEvent.click(screen.getByRole("button", { name: "Open Architect" }));
 
-    fireEvent.click(screen.getByRole("button", { name: "Conversations" }));
+    openMore();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Conversations" }));
     expect(screen.getByRole("button", { name: /Untitled conversation/ })).toBeInTheDocument();
     // Filtered by title, as typed.
     fireEvent.change(screen.getByRole("searchbox", { name: "Search conversations" }), {
@@ -475,7 +481,8 @@ describe("the Architect widget", () => {
     expect(state.selectConversation).toHaveBeenCalledWith("c1");
     expect(screen.queryByRole("button", { name: /Untitled conversation/ })).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "Conversations" }));
+    openMore();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Conversations" }));
     fireEvent.click(screen.getByRole("button", { name: "Back to the conversation" }));
     expect(screen.queryByRole("button", { name: /Untitled conversation/ })).toBeNull();
   });
