@@ -3877,7 +3877,9 @@
         "contextChanges": "Contextbestand · {count, plural, =1 {1 wijziging} other {# wijzigingen}}",
         "newSkills": "{count, plural, =1 {1 nieuwe skill voorgesteld} other {# nieuwe skills voorgesteld}}",
         "skills": "{count, plural, =1 {1 skillwijziging} other {# skillwijzigingen}} te reviewen",
-        "more": "{count, plural, =1 {Nog 1 in je inbox} other {Nog # in je inbox}}"
+        "more": "{count, plural, =1 {Nog 1 in je inbox} other {Nog # in je inbox}}",
+        "seeAll": "Inbox",
+        "turnOn": "Inschakelen in instellingen"
       },
       "needs-attention": {
         "title": "Agents die aandacht vragen",

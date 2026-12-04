@@ -3,6 +3,7 @@
 import { TriangleAlert } from "lucide-react";
 import { InboxIcon as Inbox } from "@/components/icons/product-icons";
 import type { LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui";
@@ -136,9 +137,12 @@ export function WidgetEmptyBody({
   title,
   description,
   icon: Icon = Inbox,
+  action,
 }: {
   title: string;
   description?: string;
+  /** The one thing that would fill the card, for a reader who can do it. */
+  action?: ReactNode;
   /**
    * The subject this card is waiting for - a plug for MCP, a bot for channels.
    * Defaults to the tray, which is the honest glyph for "nothing has arrived"
@@ -157,6 +161,7 @@ export function WidgetEmptyBody({
       {description && (
         <p className="text-muted-foreground max-w-64 text-xs leading-relaxed">{description}</p>
       )}
+      {action}
     </div>
   );
 }

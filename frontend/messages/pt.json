@@ -3877,7 +3877,9 @@
         "contextChanges": "Arquivo de contexto · {count, plural, =1 {1 alteração} other {# alterações}}",
         "newSkills": "{count, plural, =1 {1 nova skill proposta} other {# novas skills propostas}}",
         "skills": "{count, plural, =1 {1 alteração de skill} other {# alterações de skill}} para revisar",
-        "more": "{count, plural, =1 {mais 1 na sua caixa de entrada} other {mais # na sua caixa de entrada}}"
+        "more": "{count, plural, =1 {mais 1 na sua caixa de entrada} other {mais # na sua caixa de entrada}}",
+        "seeAll": "Caixa de entrada",
+        "turnOn": "Ativar nas definições"
       },
       "needs-attention": {
         "title": "Agentes que precisam de atenção",

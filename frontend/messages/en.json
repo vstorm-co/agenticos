@@ -3884,7 +3884,9 @@
         "contextChanges": "Context file · {count, plural, =1 {1 change} other {# changes}}",
         "newSkills": "{count, plural, =1 {1 new skill proposed} other {# new skills proposed}}",
         "skills": "{count, plural, =1 {1 skill change} other {# skill changes}} to review",
-        "more": "{count, plural, =1 {1 more in your inbox} other {# more in your inbox}}"
+        "more": "{count, plural, =1 {1 more in your inbox} other {# more in your inbox}}",
+        "seeAll": "Inbox",
+        "turnOn": "Turn on in settings"
       },
       "needs-attention": {
         "title": "Agents that need attention",

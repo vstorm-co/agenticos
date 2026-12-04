@@ -3838,7 +3838,9 @@
         "contextChanges": "Tệp ngữ cảnh · {count, plural, =1 {1 thay đổi} other {# thay đổi}}",
         "newSkills": "{count, plural, =1 {Đề xuất 1 skill mới} other {Đề xuất # skill mới}}",
         "skills": "{count, plural, =1 {1 thay đổi skill} other {# thay đổi skill}} cần xem xét",
-        "more": "{count, plural, =1 {Còn 1 mục nữa trong hộp thư của bạn} other {Còn # mục nữa trong hộp thư của bạn}}"
+        "more": "{count, plural, =1 {Còn 1 mục nữa trong hộp thư của bạn} other {Còn # mục nữa trong hộp thư của bạn}}",
+        "seeAll": "Hộp thư",
+        "turnOn": "Bật trong cài đặt"
       },
       "needs-attention": {
         "title": "Agent cần chú ý",

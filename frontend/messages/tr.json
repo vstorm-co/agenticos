@@ -8341,7 +8341,9 @@
           "description": "İzleme rutinlerinizin bulguları ve gece önerileri burada görünür.",
           "descriptionOff": "Kuruluşunuzda proaktiflik kapalı."
         },
-        "more": "{count, plural, =1 {Gelen kutunuzda 1 tane daha} other {Gelen kutunuzda # tane daha}}"
+        "more": "{count, plural, =1 {Gelen kutunuzda 1 tane daha} other {Gelen kutunuzda # tane daha}}",
+        "seeAll": "Gelen kutusu",
+        "turnOn": "Ayarlardan aç"
       },
       "background-tasks": {
         "description": "Devrettiğiniz işler ve sonuçları",

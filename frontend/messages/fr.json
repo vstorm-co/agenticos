@@ -3796,7 +3796,9 @@
         "contextChanges": "Fichier de contexte · {count, plural, =1 {1 modification} other {# modifications}}",
         "newSkills": "{count, plural, =1 {1 nouvelle skill proposée} other {# nouvelles skills proposées}}",
         "skills": "{count, plural, =1 {1 modification de skill} other {# modifications de skills}} à revoir",
-        "more": "{count, plural, =1 {1 autre dans votre boîte de réception} other {# autres dans votre boîte de réception}}"
+        "more": "{count, plural, =1 {1 autre dans votre boîte de réception} other {# autres dans votre boîte de réception}}",
+        "seeAll": "Boîte de réception",
+        "turnOn": "Activer dans les paramètres"
       },
       "needs-attention": {
         "title": "Agents à surveiller",
