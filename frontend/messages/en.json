@@ -4680,7 +4680,9 @@
     "deploymentWideCollection": "Every organization (deployment-wide)",
     "deploymentWideCollectionHint": "Belongs to the deployment, not to an organization: every organization can search it. It can only use deployment-wide connections and keyless providers, and no Vault keys.",
     "editDetails": "Edit details",
-    "editDetailsBody": "Rename the knowledge base or change its description. Nothing already indexed changes."
+    "editDetailsBody": "Rename the knowledge base or change its description. Nothing already indexed changes.",
+    "modelOtherIds": "The stored vectors fix the model. Another ID of the same model, such as another region's inference profile, keeps them valid. The move is tested against them.",
+    "blockedAnotherModelNeedsTest": "Another model needs a passing test; it cannot be saved without one."
   },
   "knowledgeBases": {
     "active": "Active",

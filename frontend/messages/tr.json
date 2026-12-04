@@ -11567,7 +11567,9 @@
     "deploymentWideCollection": "Her kuruluş (tüm dağıtım)",
     "deploymentWideCollectionHint": "Bir kuruluşa değil, dağıtıma aittir: her kuruluş içinde arama yapabilir. Yalnızca dağıtım genelindeki bağlantıları ve anahtarsız provider'ları kullanabilir, vault anahtarı kullanamaz.",
     "editDetails": "Ayrıntıları düzenle",
-    "editDetailsBody": "Bilgi tabanını yeniden adlandırın veya açıklamasını değiştirin. Zaten dizine eklenmiş hiçbir şey değişmez."
+    "editDetailsBody": "Bilgi tabanını yeniden adlandırın veya açıklamasını değiştirin. Zaten dizine eklenmiş hiçbir şey değişmez.",
+    "modelOtherIds": "Saklanan vektörler modeli belirler. Aynı modelin başka bir kimliği, örneğin başka bir bölgenin çıkarım profili, onları geçerli tutar. Geçiş bunlara karşı test edilir.",
+    "blockedAnotherModelNeedsTest": "Başka bir model başarılı bir test gerektirir; test olmadan kaydedilemez."
   },
   "rag": {
     "addSyncSource": "Eşitleme kaynağı ekle",

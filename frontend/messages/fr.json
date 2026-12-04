@@ -4587,7 +4587,9 @@
     "deploymentWideCollection": "Toutes les organisations (tout le déploiement)",
     "deploymentWideCollectionHint": "Appartient au déploiement, pas à une organisation : toutes les organisations peuvent y chercher. Elle ne peut utiliser que des connexions de tout le déploiement et des providers sans clé, sans clés du vault.",
     "editDetails": "Modifier les détails",
-    "editDetailsBody": "Renommez la base de connaissances ou modifiez sa description. Rien de ce qui est déjà indexé ne change."
+    "editDetailsBody": "Renommez la base de connaissances ou modifiez sa description. Rien de ce qui est déjà indexé ne change.",
+    "modelOtherIds": "Les vecteurs stockés fixent le modèle. Un autre identifiant du même modèle, comme le profil d'inférence d'une autre région, les garde valides. Le changement est testé sur eux.",
+    "blockedAnotherModelNeedsTest": "Un autre modèle exige un test réussi ; il ne peut pas être enregistré sans."
   },
   "knowledgeBases": {
     "active": "Active",

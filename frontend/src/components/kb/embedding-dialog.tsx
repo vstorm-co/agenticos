@@ -20,6 +20,12 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  Label,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@/components/ui";
 import { useChanged } from "@/hooks/use-changed";
 import { useProbeGate } from "@/hooks/use-probe-gate";
@@ -43,8 +49,9 @@ const MAX_INDEXED_DIM = 4000;
  * chunks already stored.
  *
  * The model is drawn and not offered - except for a custom endpoint, which
- * serves whatever model it names and so takes the model as text. That is the
- * shape of this dialog:
+ * serves whatever model it names and so takes the model as text, and for a
+ * model the catalog lists under several IDs (Bedrock's regional inference
+ * profiles), whose other IDs are offered. That is the shape of this dialog:
  * the vector column was created at its width and every stored vector is in its
  * space, so a collection that changed model would be comparing two spaces as
  * though they meant the same thing. The provider and the key are another
@@ -79,6 +86,8 @@ export function EmbeddingDialog({
   const [baseUrl, setBaseUrl] = useState(kb.embedding_base_url ?? "");
   const [endpointId, setEndpointId] = useState<string | null>(kb.embedding_endpoint_id);
   const [customModel, setCustomModel] = useState(kb.embedding_model);
+  // Another ID of the collection's own model, on a catalog provider.
+  const [aliasModel, setAliasModel] = useState(kb.embedding_model);
   const [isSaving, setIsSaving] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
@@ -106,6 +115,7 @@ export function EmbeddingDialog({
     setEndpointId(kb.embedding_endpoint_id);
     setBaseUrl(kb.embedding_base_url ?? "");
     setCustomModel(kb.embedding_model);
+    setAliasModel(kb.embedding_model);
     setErrors({});
   }
 
@@ -123,21 +133,33 @@ export function EmbeddingDialog({
       ) ||
         (entry.any_model && kb.embedding_dim >= 1 && kb.embedding_dim <= MAX_INDEXED_DIM)),
   );
-  const custom = usable.find((entry) => entry.provider === provider)?.any_model === true;
+  const chosen = usable.find((entry) => entry.provider === provider);
+  const custom = chosen?.any_model === true;
   const typedModel = customModel.trim();
+  // The other IDs of this collection's model on the chosen provider. Which IDs
+  // are one model is the server's `family`; the dialog keeps no copy of the rule.
+  const family = chosen?.models.find((entry) => entry.model === kb.embedding_model)?.family;
+  const aliases =
+    custom || family === undefined
+      ? []
+      : (chosen?.models ?? []).filter(
+          (entry) => entry.family === family && entry.dim === kb.embedding_dim,
+        );
+  const model = custom ? typedModel : aliasModel;
   // The model cannot follow a move, so an endpoint that lists its models and
   // leaves this one out is refused on save - said here, before it is.
   const { served, checking } = useEndpointEmbeddingModels(provider, baseUrl);
   const endpointLacksModel =
-    !custom &&
-    served?.source === "live" &&
-    !served.models.some((entry) => entry.model === kb.embedding_model);
+    !custom && served?.source === "live" && !served.models.some((entry) => entry.model === model);
   const moved =
     provider !== kb.embedding_provider ||
     secretId !== kb.embedding_secret_id ||
     endpointId !== kb.embedding_endpoint_id ||
     baseUrl.trim() !== (kb.embedding_base_url ?? "") ||
-    (custom && typedModel !== kb.embedding_model);
+    model !== kb.embedding_model;
+  // The server saves another model untested only when it is another ID of the
+  // same one, and a typed custom model is never known to be.
+  const anotherModel = custom && typedModel !== kb.embedding_model;
 
   // A custom move needs its endpoint and model before it can be tested or saved.
   const incomplete = custom && (typedModel === "" || endpointId === null);
@@ -146,7 +168,7 @@ export function EmbeddingDialog({
     secretId,
     endpointId,
     baseUrl: baseUrl.trim(),
-    model: custom ? typedModel : null,
+    model,
   });
   // What the disabled Save says on hover; an unchanged form needs no reason.
   const saveBlockedBy =
@@ -174,7 +196,7 @@ export function EmbeddingDialog({
     // reached at.
     ...(secretId === null ? {} : { embedding_secret_id: secretId }),
     ...(endpointId === null ? {} : { embedding_endpoint_id: endpointId }),
-    ...(custom && typedModel !== kb.embedding_model ? { embedding_model: typedModel } : {}),
+    ...(model !== kb.embedding_model ? { embedding_model: model } : {}),
   });
 
   const fail = (error: unknown) => {
@@ -235,10 +257,36 @@ export function EmbeddingDialog({
           <fieldset disabled={isSaving} className="min-w-0 space-y-4">
             <legend className="sr-only">{t("embeddings")}</legend>
             <div className="border-border space-y-1 rounded-lg border p-3">
-              <p className="text-muted-foreground text-xs">
-                {t(custom ? "modelTestedAgainstStored" : "modelIsFixed")}
-              </p>
-              <p className="font-mono text-sm">{kb.embedding_model}</p>
+              {aliases.length > 1 ? (
+                <div className="space-y-1.5">
+                  <Label htmlFor="kb-embedding-model">{t("model")}</Label>
+                  <p className="text-muted-foreground text-xs">{t("modelOtherIds")}</p>
+                  <Select value={aliasModel} onValueChange={setAliasModel}>
+                    <SelectTrigger id="kb-embedding-model" className="font-mono">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {aliases.map((entry) => (
+                        <SelectItem
+                          key={entry.model}
+                          value={entry.model}
+                          textValue={entry.model}
+                          className="font-mono"
+                        >
+                          {entry.model}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              ) : (
+                <>
+                  <p className="text-muted-foreground text-xs">
+                    {t(custom ? "modelTestedAgainstStored" : "modelIsFixed")}
+                  </p>
+                  <p className="font-mono text-sm">{kb.embedding_model}</p>
+                </>
+              )}
               <p className="text-muted-foreground text-xs">
                 {t("dimensions", { count: kb.embedding_dim })}
               </p>
@@ -259,7 +307,11 @@ export function EmbeddingDialog({
                   endpointId={endpointId}
                   baseUrl={baseUrl}
                   onBaseUrl={setBaseUrl}
-                  onProvider={setProvider}
+                  onProvider={(next) => {
+                    setProvider(next);
+                    // Another provider's IDs are its own; start from the stored one.
+                    setAliasModel(kb.embedding_model);
+                  }}
                   onSecretId={setSecretId}
                   onEndpointId={setEndpointId}
                   model={customModel}
@@ -269,7 +321,7 @@ export function EmbeddingDialog({
                 />
                 {endpointLacksModel && (
                   <p className="text-destructive text-xs">
-                    {t("endpointLacksCollectionModel", { model: kb.embedding_model })}
+                    {t("endpointLacksCollectionModel", { model })}
                   </p>
                 )}
                 {(errors.embedding_provider ??
@@ -329,14 +381,16 @@ export function EmbeddingDialog({
             {t("cancel")}
           </Button>
           {moved && gate.token === null && (
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={isSaving || checking || endpointLacksModel || incomplete}
-              onClick={() => setConfirming(true)}
-            >
-              {t("saveWithoutTest")}
-            </Button>
+            <WhyDisabled reason={anotherModel ? t("blockedAnotherModelNeedsTest") : null}>
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={isSaving || checking || endpointLacksModel || incomplete || anotherModel}
+                onClick={() => setConfirming(true)}
+              >
+                {t("saveWithoutTest")}
+              </Button>
+            </WhyDisabled>
           )}
           <WhyDisabled reason={isSaving || checking ? null : saveBlockedBy}>
             <Button

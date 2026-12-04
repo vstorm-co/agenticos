@@ -4680,7 +4680,9 @@
     "deploymentWideCollection": "Elke organisatie (hele deployment)",
     "deploymentWideCollectionHint": "Hoort bij de deployment, niet bij een organisatie: elke organisatie kan erin zoeken. Ze kan alleen deploymentbrede verbindingen en providers zonder sleutel gebruiken, geen vault-sleutels.",
     "editDetails": "Details bewerken",
-    "editDetailsBody": "Wijzig de naam of de beschrijving van de kennisbank. Wat al geïndexeerd is, blijft ongewijzigd."
+    "editDetailsBody": "Wijzig de naam of de beschrijving van de kennisbank. Wat al geïndexeerd is, blijft ongewijzigd.",
+    "modelOtherIds": "De opgeslagen vectoren leggen het model vast. Een andere ID van hetzelfde model, zoals het inferentieprofiel van een andere regio, houdt ze geldig. De verhuizing wordt ertegen getest.",
+    "blockedAnotherModelNeedsTest": "Een ander model vereist een geslaagde test; zonder test kan het niet worden opgeslagen."
   },
   "knowledgeBases": {
     "active": "Actief",

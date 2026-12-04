@@ -19,7 +19,8 @@ import type { KnowledgeBase } from "@/types";
  * another account meant re-ingesting the collection.
  *
  * So what this asserts is the boundary between the two: the model is drawn and
- * not offered, and only providers that serve *this* model at *this* width are.
+ * not offered - beyond the other IDs of the same model - and only providers that
+ * serve *this* model at *this* width are.
  */
 
 vi.mock("@/lib/api-client", () => ({
@@ -63,6 +64,22 @@ const MODELS = {
       keyless: false,
       any_model: false,
       models: [{ model: "text-embedding-3-small", dim: 3072 }],
+    },
+    // One model under several IDs - the regional inference profiles - which a
+    // collection may move between; and a model with no other ID.
+    {
+      provider: "bedrock",
+      name: "AWS Bedrock",
+      keyless: false,
+      any_model: false,
+      models: [
+        { model: "cohere.embed-english-v3", dim: 1024, family: "cohere.embed-english-v3" },
+        { model: "eu.cohere.embed-v4:0", dim: 1536, family: "cohere.embed-v4:0" },
+        { model: "us.cohere.embed-v4:0", dim: 1536, family: "cohere.embed-v4:0" },
+        { model: "cohere.embed-v4:0", dim: 1536, family: "cohere.embed-v4:0" },
+        { model: "global.cohere.embed-v4:0", dim: 1536, family: "cohere.embed-v4:0" },
+        { model: "amazon.titan-embed-text-v1", dim: 1536, family: "amazon.titan-embed-text-v1" },
+      ],
     },
     // A gateway that serves any model: it qualifies on the stored width alone.
     {
@@ -594,6 +611,92 @@ describe("testing a move against the stored chunks", () => {
         probe_token: "tok",
       }),
     );
+  });
+});
+
+describe("another ID of the same model", () => {
+  const BEDROCK = {
+    ...KB,
+    embedding_provider: "bedrock",
+    embedding_model: "global.cohere.embed-v4:0",
+    embedding_secret_id: "s-0",
+  } as KnowledgeBase;
+
+  it("offers the model's other IDs, and only those", async () => {
+    show(BEDROCK);
+    await userEvent.click(await screen.findByLabelText("Model"));
+
+    for (const id of [
+      "global.cohere.embed-v4:0",
+      "us.cohere.embed-v4:0",
+      "eu.cohere.embed-v4:0",
+      "cohere.embed-v4:0",
+    ]) {
+      expect(await screen.findByRole("option", { name: id })).toBeVisible();
+    }
+    // Same width, another model: another embedding space.
+    expect(screen.queryByRole("option", { name: "amazon.titan-embed-text-v1" })).toBeNull();
+  });
+
+  it("tests and saves the move to a regional ID", async () => {
+    show(BEDROCK);
+    await userEvent.click(await screen.findByLabelText("Model"));
+    await userEvent.click(await screen.findByRole("option", { name: "us.cohere.embed-v4:0" }));
+    await testThenSave();
+
+    expect(apiClient.post).toHaveBeenCalledWith("/kb/kb-1/embedding-probe", {
+      embedding_provider: "bedrock",
+      embedding_secret_id: "s-0",
+      embedding_model: "us.cohere.embed-v4:0",
+    });
+    await waitFor(() =>
+      expect(save).toHaveBeenCalledWith({
+        embedding_provider: "bedrock",
+        embedding_secret_id: "s-0",
+        embedding_model: "us.cohere.embed-v4:0",
+        probe_token: "tok",
+      }),
+    );
+  });
+
+  it("may save the move to another ID without a test, as the server allows", async () => {
+    show(BEDROCK);
+    await userEvent.click(await screen.findByLabelText("Model"));
+    await userEvent.click(await screen.findByRole("option", { name: "us.cohere.embed-v4:0" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save without testing" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Save anyway" }));
+
+    await waitFor(() =>
+      expect(save).toHaveBeenCalledWith({
+        embedding_provider: "bedrock",
+        embedding_secret_id: "s-0",
+        embedding_model: "us.cohere.embed-v4:0",
+        unverified: true,
+      }),
+    );
+  });
+
+  it("states a model with no other ID rather than offering it", async () => {
+    show({ ...BEDROCK, embedding_model: "cohere.embed-english-v3", embedding_dim: 1024 });
+
+    expect(await screen.findByText("cohere.embed-english-v3")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Model")).toBeNull();
+  });
+
+  it("offers no save without testing once a custom endpoint's model changes", async () => {
+    // The server refuses it: only a test proves another model name is the same space.
+    show();
+    await userEvent.click(await screen.findByLabelText("Embedding provider"));
+    await userEvent.click(
+      await screen.findByRole("option", { name: /Custom \(OpenAI-compatible\)/ }),
+    );
+    await userEvent.click(screen.getByLabelText("Server"));
+    await userEvent.click(await screen.findByRole("option", { name: /Corp gateway/ }));
+    expect(screen.getByRole("button", { name: "Save without testing" })).toBeEnabled();
+
+    await userEvent.type(screen.getByLabelText("Model"), "-v2");
+
+    expect(screen.getByRole("button", { name: "Save without testing" })).toBeDisabled();
   });
 });
 

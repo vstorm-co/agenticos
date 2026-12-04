@@ -436,12 +436,13 @@ export function useKBDetail(id: string | null) {
   );
 
   /**
-   * Move this collection's embeddings to another provider, or another key.
+   * Move this collection's embeddings to another provider, key or model ID.
    *
-   * The model is not here and cannot be: the vector column was created at its
-   * width and every stored vector is in its space. The provider is, because the
-   * same model served from elsewhere is the same model - which is what makes
-   * rotating a credential something other than re-ingesting the collection.
+   * The width cannot change: the vector column was created at it and every
+   * stored vector is in its model's space. The provider can, because the same
+   * model served from elsewhere is the same model - which is what makes
+   * rotating a credential something other than re-ingesting the collection -
+   * and so can the ID the model is called by, tested like any other move.
    *
    * The refusal is rethrown, like `updateIngestion`: the dialog owns both
    * fields, and a provider that cannot serve this model belongs under the

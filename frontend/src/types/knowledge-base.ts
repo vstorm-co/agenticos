@@ -235,7 +235,10 @@ export interface EmbeddingProviderInput {
   embedding_secret_id?: string;
   embedding_endpoint_id?: string;
   embedding_base_url?: string | null;
-  /** Only a custom provider may change the model. */
+  /**
+   * Another model, at the stored width: a model a custom provider names, or
+   * another ID of the same model. Only the latter may be saved untested.
+   */
   embedding_model?: string;
   /** From a passing test of exactly these values. */
   probe_token?: string;
@@ -247,7 +250,8 @@ export interface EmbeddingProviderInput {
 export interface EmbeddingProvider {
   provider: string;
   name: string;
-  models: { model: string; dim: number }[];
+  /** `family` is the same for every ID of one model, such as Bedrock's inference profiles. */
+  models: { model: string; dim: number; family: string }[];
   /**
    * An endpoint on the deployment's own network that takes no key - an Ollama.
    * The picker asks for no key, and it is the only kind of provider an

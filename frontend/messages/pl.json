@@ -2446,7 +2446,9 @@
     "deploymentWideCollection": "Każda organizacja (całe wdrożenie)",
     "deploymentWideCollectionHint": "Należy do wdrożenia, nie do organizacji: każda organizacja może ją przeszukiwać. Może używać tylko połączeń całego wdrożenia i providerów bez klucza, bez kluczy z Vaulta.",
     "editDetails": "Edytuj szczegóły",
-    "editDetailsBody": "Zmień nazwę bazy wiedzy lub jej opis. Nic, co już zaindeksowano, się nie zmienia."
+    "editDetailsBody": "Zmień nazwę bazy wiedzy lub jej opis. Nic, co już zaindeksowano, się nie zmienia.",
+    "modelOtherIds": "Model jest ustalony przez zapisane wektory. Inny identyfikator tego samego modelu, np. profil wnioskowania innego regionu, zachowuje ich ważność. Zmiana jest testowana względem nich.",
+    "blockedAnotherModelNeedsTest": "Inny model wymaga udanego testu; nie można go zapisać bez niego."
   },
   "legal": {
     "eyebrow": "Dokumenty",

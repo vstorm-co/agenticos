@@ -4680,7 +4680,9 @@
     "deploymentWideCollection": "Todas as organizações (todo o deployment)",
     "deploymentWideCollectionHint": "Pertence ao deployment, não a uma organização: todas as organizações podem pesquisá-la. Só pode usar conexões de todo o deployment e providers sem chave, sem chaves do vault.",
     "editDetails": "Editar detalhes",
-    "editDetailsBody": "Mude o nome da base de conhecimento ou a sua descrição. Nada do que já está indexado é alterado."
+    "editDetailsBody": "Mude o nome da base de conhecimento ou a sua descrição. Nada do que já está indexado é alterado.",
+    "modelOtherIds": "Os vetores guardados fixam o modelo. Outro ID do mesmo modelo, como o perfil de inferência de outra região, mantém-nos válidos. A mudança é testada com eles.",
+    "blockedAnotherModelNeedsTest": "Outro modelo exige um teste aprovado; não pode ser guardado sem ele."
   },
   "knowledgeBases": {
     "active": "Ativa",
