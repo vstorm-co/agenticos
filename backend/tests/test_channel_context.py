@@ -288,10 +288,16 @@ async def test_channel_reference_anchors_again_when_a_compaction_shortens_the_hi
     assert await dispatch(capability, [ask("before"), answer, ask("now")]) == [2]
     # The anchor now points at a response: the request at the tail carries it.
     assert await dispatch(capability, [ask("summary"), ask("kept"), answer, ask("next")]) == [3]
-    # A resume starts on tool results: the metadata follows them on every round.
-    resumed = ChannelReference("Name: Support", has_current_prompt=False)
+    # A sliding window dropped the oldest messages: the same index now names the
+    # tool results, and the metadata stays on the prompt it was placed on.
+    capability = ChannelReference("Name: Support")
+    now = ask("now")
     call = ModelResponse(parts=[ToolCallPart(tool_name="grep", args={}, tool_call_id="1")])
     results = ModelRequest(parts=[ToolReturnPart(tool_name="grep", content="ok", tool_call_id="1")])
+    assert await dispatch(capability, [ask("first"), answer, now]) == [2]
+    assert await dispatch(capability, [now, call, results]) == [0]
+    # A resume starts on tool results: the metadata follows them on every round.
+    resumed = ChannelReference("Name: Support", has_current_prompt=False)
     assert await dispatch(resumed, [ask("before"), call, results]) == [2]
     assert await dispatch(resumed, [ask("before"), call, results, answer, ask("next")]) == [2]
 

@@ -386,13 +386,18 @@ class ChannelReference(AbstractCapability[AgentDeps]):
     has_current_prompt: bool = True
     authors_by_timestamp: dict[str, UUID] = field(default_factory=dict)
     lookup_authors: Callable[[list[UUID]], Awaitable[dict[UUID, ChannelIdentity]]] = _lookup_authors
-    _anchor: int | None = field(default=None, init=False, repr=False)
+    _anchor: ModelRequest | None = field(default=None, init=False, repr=False)
     """Which request of the run carries the channel metadata.
 
     Fixed at the run's first model request and kept for every later one. Moving
     the metadata to each new tail changed the start of every tool round's
     request, so the provider's prompt cache never matched past the turn's prompt
     and the whole turn was written to the cache again on every request.
+
+    Held as the message rather than its position: a sliding-window compaction
+    drops the oldest messages from the run's history, and the same index then
+    names another request. When the message itself was dropped, the request at
+    the tail takes the metadata over.
     """
 
     async def wrap_model_request(
@@ -403,15 +408,14 @@ class ChannelReference(AbstractCapability[AgentDeps]):
         handler: WrapModelRequestHandler,
     ) -> ModelResponse:
         messages = request_context.messages
-        if not messages or not isinstance(messages[-1], ModelRequest):
+        if not messages or not isinstance(last := messages[-1], ModelRequest):
             return await handler(request_context)
-        # A compaction can shorten the history: anchor again on what remains.
-        if (
-            self._anchor is None
-            or self._anchor >= len(messages)
-            or not isinstance(messages[self._anchor], ModelRequest)
-        ):
-            self._anchor = len(messages) - 1
+        anchor = next(
+            (index for index, message in enumerate(messages) if message == self._anchor), None
+        )
+        if anchor is None:
+            anchor = len(messages) - 1
+            self._anchor = last
         current_prompt = (
             next(
                 (
@@ -481,7 +485,7 @@ class ChannelReference(AbstractCapability[AgentDeps]):
                         ),
                     )
                 parts.append(original)
-            if index == self._anchor:
+            if index == anchor:
                 current_author = self.author_context
                 if (
                     not current_author
