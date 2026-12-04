@@ -117,12 +117,14 @@ for (const theme of ["light", "dark"] as const) {
         const composer = page.locator(".composer-box");
         if (width === 390) {
           const actions = composer.locator(".chat-input-actions");
-          const floating = page.locator("[data-chat-floating-controls]");
-          const controls = floating.getByRole("button", { name: "Chat controls", exact: true });
+          // The chat's ⋯ sits in the phone's top pill beside the conversations;
+          // the workspace is a row in it rather than a button of its own.
+          const bar = page.locator("[data-phone-chat-bar]");
+          const controls = bar.getByRole("button", { name: "Chat controls", exact: true });
           const requiredControls = [
             actions.getByRole("button", { name: "Add to message", exact: true }),
             actions.getByRole("button", { name: `Agent: ${SEEDED_AGENT_NAME}`, exact: true }),
-            floating.getByRole("button", { name: "Open workspace", exact: true }),
+            bar.getByRole("button", { name: "Open conversations", exact: true }),
             controls,
           ];
           // Resolve each required control through hydration rather than taking a
@@ -143,6 +145,9 @@ for (const theme of ["light", "dark"] as const) {
           const settings = page.locator("[data-chat-settings-panel]");
           // The open conversation's own actions, without the conversation list.
           await expect(settings.getByRole("button", { name: "Rename", exact: true })).toBeVisible();
+          await expect(
+            settings.getByRole("button", { name: "Workspace", exact: true }),
+          ).toBeVisible();
           await expect(settings.getByRole("button", { name: /^Permission mode:/ })).toHaveCount(0);
           await settings.getByRole("button", { name: "Close", exact: true }).click();
           await expect(settings).toHaveCount(0);
@@ -454,7 +459,7 @@ for (const theme of ["light", "dark"] as const) {
     await expect(inbox).toHaveAttribute("aria-busy", "false");
     await expect(inbox.locator("li")).toHaveCount(2);
     const controls = page
-      .locator("[data-chat-floating-controls]")
+      .locator("[data-phone-chat-bar]")
       .getByRole("button", { name: "Chat controls", exact: true });
     await expect(controls).toBeInViewport();
     const composer = page.locator(".composer-box");

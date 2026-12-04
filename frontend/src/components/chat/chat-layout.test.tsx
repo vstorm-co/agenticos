@@ -264,6 +264,31 @@ it("opens as a sheet from the bottom on a phone, titled with the chat", async ()
   expect(screen.queryByRole("dialog", { name: "Quarterly plan" })).not.toBeInTheDocument();
 });
 
+it("offers the workspace as the phone sheet's first row, closing the sheet to open it", async () => {
+  state.phone = true;
+  const openWorkspace = vi.fn();
+  render(
+    <ChatComposerControls
+      floating
+      desktop={false}
+      harnesses={[]}
+      conversation={quarterly}
+      onOpenWorkspace={openWorkspace}
+    />,
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Chat controls" }));
+  const sheet = screen.getByRole("dialog", { name: "Quarterly plan" });
+  const workspace = within(sheet).getByRole("button", { name: "Workspace" });
+  expect(
+    workspace.compareDocumentPosition(
+      within(sheet).getByRole("button", { name: "Fixture sheet action" }),
+    ) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  await userEvent.click(workspace);
+  expect(openWorkspace).toHaveBeenCalledOnce();
+  expect(screen.queryByRole("dialog", { name: "Quarterly plan" })).not.toBeInTheDocument();
+});
+
 it("marks the menu while a reading is near its limit, and leaves out readings it does not have", async () => {
   const { rerender } = render(<ChatComposerControls desktop={false} harnesses={[]} />);
   expect(screen.queryByTestId("usage-attention")).not.toBeInTheDocument();

@@ -514,6 +514,11 @@
     inset-inline-end: auto;
   }
 }
+/* On the chat page the ⋯ sits in the phone's bar instead; the folder button
+   stays mounted, hidden, for the ⋯'s workspace row to open. */
+.chat-floating-controls[data-in-bar] {
+  display: none;
+}
 .chat-layout .chat-input-send {
   min-inline-size: 44px;
   flex-shrink: 0;

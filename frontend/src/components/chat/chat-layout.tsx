@@ -8,6 +8,7 @@ import {
   ChevronDown,
   Cpu,
   Ellipsis,
+  FolderOpen,
   KeyRound,
   ShieldCheck,
   SquareTerminal,
@@ -34,7 +35,11 @@ import { ConversationNotifications, WorkOn } from "./work-on";
 import { YourConnections } from "./your-connections";
 import { RememberedApprovals } from "./remembered-approvals";
 import { WorkStatusIcon } from "./work-status";
-import { ActionSheetHeader } from "@/components/ui/action-sheet";
+import {
+  ActionSheetButton,
+  ActionSheetGroup,
+  ActionSheetHeader,
+} from "@/components/ui/action-sheet";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { useProjectOfConversation } from "@/hooks/use-projects";
@@ -240,6 +245,7 @@ export interface ConversationMenu {
 export function ChatComposerControls({
   usageSlot,
   conversation,
+  onOpenWorkspace,
   attention = false,
   desktop,
   harnesses,
@@ -250,6 +256,8 @@ export function ChatComposerControls({
   usageSlot?: ReactNode;
   /** The open conversation, when the reader may act on it. */
   conversation?: ConversationMenu;
+  /** Opens the chat's workspace: a row on a phone, where the bar has no folder button. */
+  onOpenWorkspace?: () => void;
   /** A reading is near its limit: the ⋯ carries a dot. */
   attention?: boolean;
   desktop: boolean;
@@ -358,6 +366,18 @@ export function ChatComposerControls({
             <div data-chat-settings-panel className="contents">
               <ActionSheetHeader title={title} closeLabel={common("close")} onClose={close} />
               <div className="flex flex-col gap-3 px-4 pt-2 pb-4">
+                {onOpenWorkspace && (
+                  <ActionSheetGroup>
+                    <ActionSheetButton
+                      icon={FolderOpen}
+                      label={chat("workspace.title")}
+                      onClick={() => {
+                        close();
+                        onOpenWorkspace();
+                      }}
+                    />
+                  </ActionSheetGroup>
+                )}
                 {conversation?.actions(close, true)}
                 <div className="chat-settings-sheet-group chat-settings-body bg-card rounded-2xl">
                   {settings}

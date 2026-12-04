@@ -5,6 +5,7 @@ import { useWorkingStore } from "@/stores/working-store";
 import { onRemoteChange } from "@/lib/live-updates";
 import type { Mentionable } from "@/types/mention";
 import { useEffect, useEffectEvent, useRef, useCallback, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { ArrowDown, Bot, Gauge, PhoneCall, SlidersHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ChatMessageFile, ChatPerson } from "@/types";
@@ -41,6 +42,8 @@ import { ProjectChip } from "./project-chip";
 import { UsageMeter, UsageReadings, UsageRing, useUsageReadings } from "./usage-meter";
 import { ComposerModel } from "./chat-layout";
 import { OpenConversationActions, useOpenConversationDialogs } from "./open-conversation-actions";
+import { usePhoneChatBarSlot } from "./phone-chat-bar";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { WorkspaceFiles } from "./workspace-files";
 import { FilePreviewDialog } from "./file-preview-dialog";
 import type { WorkspaceActivity } from "@/lib/workspace-activity";
@@ -1498,12 +1501,21 @@ function ChatUIContent({
     contextWindow,
   });
   const conversationActions = ownConversation && !viewOnly ? ownConversation : null;
+  // On a phone the ⋯ sits in the bar over the transcript, and the workspace is a
+  // row in it: the folder button stays mounted, hidden, as the one that opens it.
+  const phoneLayout = usePhoneLayout();
+  const barSlot = usePhoneChatBarSlot();
+  const menuInBar = mainChat && phoneLayout && barSlot !== null;
+  const hasWorkspace = conversationId !== null && messages.length > 0;
+  const openWorkspace = () =>
+    filesSlot?.querySelector<HTMLButtonElement>('button[data-tour="chat-workspace-open"]')?.click();
   const conversationDialogs = useOpenConversationDialogs(conversationActions);
   // Everything about this chat that is not who answers or how much to be asked:
   // one ⋯ in the composer, and the same ⋯ floating above a phone's transcript.
   const chatMenu = (floating: boolean) => (
     <ChatControls
       floating={floating}
+      onOpenWorkspace={menuInBar && hasWorkspace ? openWorkspace : undefined}
       agentCapabilities={agentCapabilities}
       agentModel={agentModel}
       attention={usageReadings.level !== "calm"}
@@ -1603,11 +1615,20 @@ function ChatUIContent({
           )}
         >
           {mainChat && !viewOnly && !accessState && (
-            <div className="chat-floating-controls" data-chat-floating-controls>
+            <div
+              className="chat-floating-controls"
+              data-chat-floating-controls
+              data-in-bar={menuInBar || undefined}
+            >
               <span ref={setFilesSlot} data-chat-files className="contents" />
-              <div className="chat-floating-settings">{chatMenu(true)}</div>
+              {!menuInBar && <div className="chat-floating-settings">{chatMenu(true)}</div>}
             </div>
           )}
+          {menuInBar &&
+            barSlot &&
+            !viewOnly &&
+            !accessState &&
+            createPortal(chatMenu(true), barSlot)}
           {conversationDialogs.dialogs}
           {!compact && <TurnRail entries={railEntries} />}
           <BrowserPanelAutoOpen browses={browses} />

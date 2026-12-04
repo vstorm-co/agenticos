@@ -45,6 +45,8 @@ interface ChatControlsProps {
   usageSlot?: ReactNode;
   /** The main chat's open conversation, heading the ⋯ panel with its actions. */
   conversation?: ConversationMenu;
+  /** Opens the chat's workspace from the ⋯ on a phone. */
+  onOpenWorkspace?: () => void;
   /** A reading is near its limit. */
   attention?: boolean;
   agentCapabilities?: readonly string[] | null;
@@ -93,6 +95,7 @@ export function ChatControls({
   floating = false,
   usageSlot,
   conversation,
+  onOpenWorkspace,
   attention = false,
   onModelProfileChange,
   onApprovalModeChange,
@@ -164,6 +167,7 @@ export function ChatControls({
         floating={floating}
         usageSlot={usageSlot}
         conversation={conversation}
+        onOpenWorkspace={onOpenWorkspace}
         attention={attention}
         desktop={desktop}
         harnesses={harnesses}
