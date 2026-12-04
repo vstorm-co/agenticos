@@ -1008,7 +1008,12 @@ export const TOUR_STEPS: readonly TourStep[] = [
     inTour: true,
   },
   { id: "groups-list", page: ROUTES.GROUPS, target: "groups-list" },
-  { id: "group-members", page: GROUP_DETAIL, target: "group-members" },
+  {
+    id: "group-members",
+    page: GROUP_DETAIL,
+    target: "group-members",
+    activate: "page-secondary-actions",
+  },
   { id: "group-add-to", page: GROUP_DETAIL, target: "group-add-to" },
 
   {

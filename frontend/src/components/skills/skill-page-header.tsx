@@ -157,7 +157,13 @@ export function SkillPageHeader({
           {(rare || onFork || onDelete) && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="icon" aria-label={t("more")}>
+                {/* The tour's fork stop points here: New fork lives in this menu. */}
+                <Button
+                  variant="outline"
+                  size="icon"
+                  aria-label={t("more")}
+                  data-tour={onFork ? "skill-new-fork" : undefined}
+                >
                   <MoreHorizontal className="h-4 w-4" aria-hidden />
                 </Button>
               </DropdownMenuTrigger>
@@ -183,7 +189,7 @@ export function SkillPageHeader({
                   </DropdownMenuItem>
                 )}
                 {onFork && (
-                  <DropdownMenuItem data-tour="skill-new-fork" onSelect={onFork}>
+                  <DropdownMenuItem onSelect={onFork}>
                     <GitBranch className="h-4 w-4" aria-hidden />
                     {t("newFork.button")}
                   </DropdownMenuItem>
