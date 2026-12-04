@@ -6,6 +6,9 @@
     "ctaShort": "GitHub"
   },
   "admin": {
+    "accountActions": "Account actions",
+    "impersonateHint": "Start a session as this user to troubleshoot their experience.",
+    "reactivateHint": "Let this user sign in again.",
     "activeSessions": "Active sessions",
     "passwordReset": "Reset password",
     "passwordResetHint": "Send a reset email to {email} or copy a one-hour link to share directly. The link can be used once.",
@@ -32,7 +35,7 @@
     "delete": "Delete",
     "deleteUser": "Delete user",
     "deleteUserNamed": "Delete {email}?",
-    "demote": "Demote",
+    "demote": "Remove deployment admin",
     "dislikes": "Dislikes",
     "displayName": "Display name",
     "email": "Email",
@@ -40,7 +43,7 @@
     "failedImpersonateUser": "Failed to impersonate user",
     "failedLoadUsers": "Failed to load users",
     "failedUpdateUser": "Failed to update user",
-    "impersonate": "Impersonate",
+    "impersonate": "Open as user",
     "nowActingAs": "Now acting as {email}",
     "joined": "Joined",
     "likes": "Likes",
@@ -52,7 +55,7 @@
     "noConversationsFound": "No conversations.",
     "owner": "Owner",
     "permanentlyRemovesUserTheir": "Permanently removes the user, their conversations, and credit balance. This can't be undone.",
-    "promoteAdmin": "Promote to admin",
+    "promoteAdmin": "Grant deployment admin",
     "reactivate": "Reactivate",
     "recentConversations": "Recent conversations",
     "search": "Search...",
@@ -585,6 +588,10 @@
     "shareWithDelegatesDetail": "A delegate runs on its own spec. Only what this agent is itself bound to can be shared, so a delegate is never the quiet route to a capability nobody granted.",
     "sharedWithCount": "Shared with {count}",
     "shellCommands": "Shell commands",
+    "skipAttachmentText": "Skip extracted text files for documents",
+    "skipAttachmentTextHint": "Enable when the agent can read original documents with its own tools. The original attachment and short preview stay available.",
+    "filesAttachmentTextHint": "Text copies let the agent read document contents in Files mode.",
+    "filesSkipAttachmentTextHint": "This agent skips text copies. To change this setting here, select Container or Computer.",
     "showNamed": "Show {name}",
     "signedUsersOnly": "Signed-in users only",
     "signingSecret": "Signing secret",
@@ -4749,9 +4756,7 @@
       "title": "Getting started",
       "carousel": "carousel",
       "slide": "slide",
-      "position": "{current} of {total}",
-      "previous": "Previous card",
-      "next": "Next card"
+      "position": "{current} of {total}"
     }
   },
   "legal": {
@@ -5221,6 +5226,15 @@
     "you": "(you)"
   },
   "nav": {
+    "members": "Members",
+    "roles": "Roles",
+    "directory": "Directory",
+    "budgetAndApprovals": "Budget and approvals",
+    "security": "Security",
+    "dataRetention": "Data retention",
+    "aiAndServices": "AI & services",
+    "accountSecurity": "Account & security",
+    "browserSignIns": "Browser sign-ins",
     "searchUnavailable": "Some search results could not be loaded.",
     "memory": "Memory",
     "account": "Account",
@@ -5290,7 +5304,6 @@
     "connections": "Connections",
     "organization": "Organization",
     "documents": "Documents",
-    "signIns": "Sign-ins",
     "projects": "Projects",
     "allProjects": "All projects",
     "backgroundJobs": "Background jobs",
@@ -6425,7 +6438,15 @@
       },
       "workflow-python-actions": {
         "title": "Call tools from Python",
-        "body": "Choose Python with actions to call available MCP tools and workflow actions directly by namespace. Each call has its own approvals and execution record."
+        "body": "Open a Python with actions step to call tools by namespace. Use Bind function to set up reusable calls and Full view to open a larger script editor."
+      },
+      "workflow-python-bind-function": {
+        "title": "Bind function",
+        "body": "Choose an action, give it a Python name, and configure its fixed settings."
+      },
+      "workflow-python-full-view": {
+        "title": "Full view",
+        "body": "Open the same script in a larger view with line numbers."
       },
       "improvement-check": {
         "title": "Check",
@@ -7431,8 +7452,6 @@
       "nameRequired": "Enter a name for this workflow."
     },
     "retention": {
-      "title": "Data retention",
-      "description": "How long this organization keeps each class of data, and what the deployment allows.",
       "organizations": "Organizations",
       "members": "Members",
       "notYours": "Retention is an administrator's setting",
@@ -7441,6 +7460,8 @@
       "dataClass": "Data",
       "keepForDays": "Keep for (days)",
       "whatSweeps": "What actually happens",
+      "deploymentPeriod": "Deployment default",
+      "emptyPeriodHint": "An untouched blank uses the deployment default. Clearing a set period requests no time limit. The effective period shows what the deployment will apply.",
       "forEver": "for ever",
       "keptForEver": "Kept until somebody deletes it",
       "afterDays": "Deleted after {days} days",
@@ -7464,8 +7485,6 @@
     "memory": {
       "showing": "Showing {from}–{to} of {total}",
       "older": "Older",
-      "title": "Your memory",
-      "description": "See what your agents remember, where it came from and who can use it.",
       "writtenBy": "Written by {agent} · {when}",
       "anAgent": "an agent",
       "suppressed": "Suppressed",
@@ -7584,7 +7603,7 @@
       "everyStatusHereComes": "Live checks from this deployment. Results refresh every 30 seconds while auto-refresh is on.",
       "failedFetchHealth": "Failed to fetch health",
       "failingServices": "Failing: {names}",
-      "inspect": "Inspect",
+      "inspect": "View details for {name}",
       "joined": "Joined",
       "json": "JSON",
       "latencyMs": "{ms} ms",
@@ -7626,9 +7645,8 @@
       "totalCount": "{count, number} total",
       "tryAgain": "Try again",
       "user": "User",
-      "usersConversationsOrgsSystem": "Users, conversations, organizations, and system health.",
       "view": "View",
-      "workspaceAdministration": "Administration",
+      "workspaceAdministration": "Deployment administration",
       "usersCard": "Users",
       "organizationsCouldNotBeRead": "The organizations could not be read.",
       "settingsSaved": "Deployment settings saved.",
@@ -7670,8 +7688,6 @@
       "domainsPlaceholder": "acme.com",
       "domainsAdd": "Add",
       "domainsRemove": "Remove {domain}",
-      "noticesTitle": "Notices and maintenance",
-      "noticesHint": "What everybody using this deployment is told, and whether it is open.",
       "noticeAnnouncement": "Announcement",
       "noticeAnnouncementHint": "Shown above every page to signed-in users, until they dismiss it. Leave empty to take it down.",
       "noticeLevel": "Announcement style",
@@ -8251,6 +8267,7 @@
       "termsOfService": "Terms of Service"
     },
     "orgs": {
+      "memberDetails": "Details for {name}",
       "searchOrganizations": "Search organizations…",
       "searchPermissions": "Search permissions…",
       "noPermissionsMatch": "No permissions match your search",
@@ -8275,10 +8292,7 @@
       "member": "Member",
       "memberCount": "{count, plural, =1 {1 member} other {# members}}",
       "members": "Members",
-      "members2": "Members",
-      "members3": "Members",
       "membersCard": "Members",
-      "membersDescription": "{count, plural, =1 {1 person has} other {# people have}} access to this organization. Owners and admins can invite teammates and adjust roles.",
       "nameAvatarShownAcross": "Name and avatar shown across the app to everyone in this organization.",
       "newOrganization": "New organization",
       "noMembersYet": "No members yet",
@@ -8299,6 +8313,8 @@
       "roleFor": "Role for {email}",
       "roles": "Roles",
       "rolesUnavailable": "The role list could not be loaded, so roles cannot be changed here. Reload the page and try again.",
+      "roleAccessHelp": "How access works",
+      "team": "team",
       "scopeDescription": "Resource permissions carry a scope - <strong>own</strong> is what you created, <strong>shared</strong> adds what was shared with you, <strong>all</strong> is the whole organization. Sharing a single resource can widen access beyond the role, never narrow it.",
       "scoped": "(scoped)",
       "serverDidNotReturn": "The server did not return the role catalog. Try reloading the page.",
@@ -8309,17 +8325,13 @@
       "switchBetweenWorkspacesManage": "Switch between organizations, manage members, and spin up new ones to collaborate with your team.",
       "uploadFailed": "Upload failed",
       "usedOfMax": "{used} of {max} used",
-      "usersRoles": "Users & Roles",
       "waitingOnResponse": "{count, plural, =1 {1 waiting on a response} other {# waiting on a response}}",
-      "whatEachRoleMay": "What each role may do. Permissions are defined in code and bundled into roles - a role can never hold a permission the platform does not define.",
       "workspaceAvatarUpdated": "Organization avatar updated",
       "workspaceName": "Organization name",
       "workspaceProfile": "Organization profile",
       "workspaces": "Organizations",
       "you": "(you)",
       "yourRoleHere": "Your role here is <badge>{role}</badge>",
-      "tabSecurity": "Security",
-      "tabGovernance": "Budget and approvals",
       "tabAssistant": "AI & services",
       "editWorkspace": "Edit workspace",
       "workspaceAppearanceHint": "Name, avatar and colour for this workspace.",
@@ -8331,9 +8343,7 @@
       "lastActionHint": "Audited actions in this workspace. Visits and actions performed through impersonation are not included.",
       "noRecordedAction": "No recorded action",
       "assistantServices": "Assistant and conversations",
-      "assistantServicesHint": "Choose how people get help, receive updates and use voice.",
       "backgroundServices": "Background services",
-      "backgroundServicesHint": "Models and budgets for the platform’s internal work.",
       "deploymentAdminHint": "Has all organization permissions here, regardless of the assigned role."
     },
     "rag": {
@@ -8748,7 +8758,6 @@
       "strandedConfirm": "I deleted them, delete the connection"
     },
     "settings": {
-      "absencesWorthStatingBecause": "Absences worth stating, because a settings page implies the opposite.",
       "accountDeleted": "Account deleted",
       "admin": "Deployment admin · ",
       "agentActivity": "Agent activity",
@@ -8788,7 +8797,6 @@
       "howShouldWeCall": "How should we call you?",
       "inAppChannel": "In-app",
       "irreversible": "This is irreversible",
-      "manageYourAccountIntegrations": "Manage your account, integrations, notifications, and slash commands.",
       "memberSince": "Member since {date}",
       "newPassword": "New password",
       "newPasswordMustBe": "New password must be at least 8 characters",
@@ -8849,14 +8857,13 @@
       "sentWelcome": "Welcome",
       "sentWelcomeReason": "It is sent while the account is being created, before there is anywhere to record a preference, and the sign-in link is how you get in.",
       "sentWelcomeTrigger": "Once, when your account is created - and again for each sign-in link you request.",
-      "settings": "Settings",
+      "settings": "Personal settings",
       "signOutEverywhere": "Sign out everywhere",
       "signOutEverywhere2": "Sign out everywhere",
       "signOutFromAll": "Sign out from all devices?",
       "signedOutFromAll": "Signed out from all devices",
       "slashCommands": "Slash commands",
       "squareImagesLookBest": "Your photo is cropped to a circle.",
-      "transactionalEmailsWhatTriggers": "The transactional emails, what triggers each, and why none of them is optional.",
       "updatePassword": "Update password",
       "uploadAvatar3": "Upload avatar",
       "uploadAvatar4": "Upload avatar",
@@ -9105,6 +9112,9 @@
       "title": "Browser sign-ins"
     },
     "backgroundJobs": {
+      "workersAndSchedules": "Workers & schedules",
+      "pausedKinds": "Paused job types",
+      "noPausedKinds": "No job kinds are paused.",
       "noSchedules": "No schedules.",
       "status": {
         "queued": "Queued",
@@ -9452,15 +9462,10 @@
       "unsaved": "You have unsaved changes.",
       "discard": "Discard changes",
       "identity": "Identity",
-      "identityHint": "Name, appearance and legal links shown throughout the console.",
       "access": "Access & accounts",
-      "accessHint": "Control who can join, their starting organization and usage limits.",
       "notices": "Announcements & maintenance",
-      "noticesHint": "Share a notice or configure the maintenance screen.",
       "services": "Services & costs",
-      "servicesHint": "Audio recording preferences and push notifications for the mobile app.",
-      "operations": "Updates & diagnostics",
-      "operationsHint": "Application updates and deployment diagnostics."
+      "operations": "Updates & diagnostics"
     }
   },
   "profile": {
@@ -11475,8 +11480,6 @@
       "aboutTheApp": "About the desktop app",
       "unreadable": "The desktop app did not say what its settings are. Restart it, or update it if it is older than this console.",
       "blobby": {
-        "heading": "Blobby",
-        "headingHint": "The creature on your desktop that keeps an eye on your agents.",
         "title": "On your desktop",
         "description": "Drag it anywhere. Click it to wave, double-click to open the console, right-click for its menu.",
         "shown": "Show blobby",
@@ -11508,8 +11511,6 @@
         "sizeHint": "Or pinch it on the desktop, or scroll over it with ⌘ held."
       },
       "window": {
-        "heading": "Desktop app",
-        "headingHint": "How AgenticOS behaves as an application on this computer.",
         "title": "Window",
         "description": "The style and theme of the console are under Profile, Appearance.",
         "launch_at_login": {
@@ -11526,7 +11527,6 @@
         }
       },
       "shortcuts": {
-        "heading": "Shortcuts",
         "headingHint": "Global: they work whichever application is in front.",
         "title": "Global shortcuts",
         "description": "Click a field, then hold the modifiers and press a key. Escape cancels; a combination needs at least one modifier.",
@@ -11859,8 +11859,7 @@
   },
   "mobile": {
     "settings": {
-      "heading": "Mobile app",
-      "headingHint": "AgenticOS on your phone: approvals and your agents' questions where you are."
+      "heading": "Mobile app"
     },
     "addPhone": {
       "title": "Add a phone",
@@ -12751,6 +12750,12 @@
       "unclosedQuote": "A quote in the command is never closed."
     },
     "pythonActions": "Saved function bindings",
+    "pythonBindFunction": "Bind function",
+    "pythonActionToBind": "Action to bind",
+    "pythonSelectAction": "Select an action",
+    "pythonFunctionName": "Python function name",
+    "pythonInvalidName": "Choose a unique Python name. Names beginning with workflow__, mcp__, or step__ are reserved.",
+    "pythonAddBinding": "Add binding",
     "pythonWorkflowToolsHint": "Call available tools by namespace, for example mcp__github__search_issues(query=...). The available names are saved when you publish.",
     "pythonInputGuide": "Input · Read mapped values from args: {keys}",
     "pythonInputUnbound": "no input fields mapped yet",
@@ -12768,6 +12773,7 @@
     "pythonOverrideFields": "Optional overrides: {fields}. Omit them to use the configured values.",
     "pythonResultFields": "Result fields: {fields}",
     "codeArgKeys": "Keys of args",
+    "codeFullView": "Full view",
     "codeKeysHint": "Tab indents and Shift+Tab outdents. Press Esc, then Tab, to leave the editor.",
     "validationConfigNotSet": "Required.",
     "versionCompare": "Compare with draft",
@@ -13837,7 +13843,6 @@
   },
   "groups": {
     "title": "Groups",
-    "description": "Named sets of this organization's members, shared with as one.",
     "organizations": "Organizations",
     "members": "Members",
     "intro": "A group is a set of members you can share agents, skills, collections and vault secrets with in one step. Everybody in it gets the access the share gives, and nothing about their role changes. Directory mappings can also place people in a group when they sign in.",
@@ -13998,9 +14003,9 @@
     "budgetOptions": "Budget limit"
   },
   "directory": {
-    "navLabel": "Directory",
-    "title": "Directory mappings",
-    "description": "Which directory groups make somebody what in this organization.",
+    "searchMappings": "Search mappings…",
+    "noMatchingMappings": "No mappings match your search",
+    "howSyncWorks": "How directory sync works",
     "organizations": "Organizations",
     "members": "Members",
     "badge": "Directory",
@@ -18930,7 +18935,6 @@
       "manualHint": "Return to setup whenever you need, even with reminders turned off.",
       "manualAction": "Open setup",
       "snoozeDays": "{days, plural, one {Remind me tomorrow} other {Remind me in # days}}",
-      "deploymentHint": "Configure this installation once.",
       "organizationHint": "Set shared defaults for your team."
     },
     "administration": {

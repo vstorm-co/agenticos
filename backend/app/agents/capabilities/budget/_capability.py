@@ -500,9 +500,14 @@ class SpendLedger:
         return booked
 
     def record(
-        self, model_name: str, usage: RequestUsage | RunUsage, provider: str | None = None
+        self,
+        model_name: str,
+        usage: RequestUsage | RunUsage,
+        provider: str | None = None,
+        *,
+        custom_pricing: TokenPricing | None = None,
     ) -> SpendEntry:
-        cost = price_request(usage, model_name, provider)
+        cost = price_request(usage, model_name, provider, custom_pricing=custom_pricing)
         reported = (
             None
             if provider in {"github_copilot", "github-copilot"}
@@ -675,6 +680,7 @@ def require_ambient_price(
     *,
     custom_pricing: TokenPricing | None = None,
     exchange_rates: Mapping[str, Decimal] | None = None,
+    price_per_request: Decimal | None = None,
 ) -> None:
     """Refuse a price-dependent provider request when a USD ceiling cannot be enforced.
 
@@ -690,9 +696,9 @@ def require_ambient_price(
         probe = RequestUsage(
             input_tokens=3, output_tokens=1, cache_read_tokens=1, cache_write_tokens=1
         )
-    if (
-        guard.ledger.has_unpriced_models
-        or price_request(
+    if guard.ledger.has_unpriced_models or (
+        price_per_request is None
+        and price_request(
             probe,
             model_name,
             provider,
@@ -723,7 +729,11 @@ async def assert_ambient_budget() -> None:
 
 
 def record_ambient_usage(
-    model_name: str, usage: RequestUsage | RunUsage, provider: str | None = None
+    model_name: str,
+    usage: RequestUsage | RunUsage,
+    provider: str | None = None,
+    *,
+    custom_pricing: TokenPricing | None = None,
 ) -> None:
     """Book one model call to whichever ledger is active, if any is.
 
@@ -735,7 +745,7 @@ def record_ambient_usage(
     """
     ledger = _active_ledger.get()
     if ledger is not None:
-        ledger.record(model_name, usage, provider)
+        ledger.record(model_name, usage, provider, custom_pricing=custom_pricing)
 
 
 def record_ambient_cost(model_name: str, cost_usd: Decimal | None) -> None:

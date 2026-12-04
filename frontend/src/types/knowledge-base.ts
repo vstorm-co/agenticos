@@ -1,4 +1,5 @@
 import type { AgentUsage } from "./agents";
+import type { StorableSecretKind } from "./secrets";
 
 export type KBScope = "personal" | "org" | "app";
 
@@ -259,6 +260,7 @@ export interface EmbeddingProvider {
    * connection.
    */
   any_model: boolean;
+  secret_kind?: StorableSecretKind | null;
 }
 
 export interface EmbeddingModels {

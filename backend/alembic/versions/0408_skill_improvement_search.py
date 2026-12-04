@@ -28,7 +28,7 @@ attempt's search cost to its `cost_usd` so the session's spend keeps it, and dro
 the mode, the search, its cost and the check's evidence and search source columns.
 
 Revision ID: 0408_skill_improvement_search
-Revises: 0399_account_sessions
+Revises: 0400_sync_manual_schedule
 Create Date: 2026-11-30
 """
 
@@ -38,7 +38,7 @@ from sqlalchemy.dialects import postgresql
 from alembic import op
 
 revision: str = "0408_skill_improvement_search"
-down_revision: str = "0399_account_sessions"
+down_revision: str = "0400_sync_manual_schedule"
 branch_labels: None = None
 depends_on: None = None
 

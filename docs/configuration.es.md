@@ -1,5 +1,5 @@
 ---
-source_sha: "4de24c558792"
+source_sha: "464132a15341"
 ---
 
 # Configuración { #configuration }
@@ -417,9 +417,10 @@ redis-py.
     la imagen se ejecuta como un usuario no root sin un entrypoint que pudiera
     reconstruirlo. asyncpg y libpq leen ambos el archivo de CA que nombra
     `PGSSLROOTCERT`; redis-py confía en el bundle al que apunte OpenSSL, que
-    `SSL_CERT_FILE` sobrescribe. Monta la CA una vez y apunta las dos variables a
-    ella: `verify-ca` y `verify-full` fallan sin la primera, porque asyncpg busca
-    entonces `~/.postgresql/root.crt` y no encuentra nada.
+    `SSL_CERT_FILE` sobrescribe. Apunta `PGSSLROOTCERT` a la CA y `SSL_CERT_FILE`
+    a un bundle que contenga también las raíces públicas (consulta [CA
+    propia](#custom-ca)): `verify-ca` y `verify-full` fallan sin la primera,
+    porque asyncpg busca entonces `~/.postgresql/root.crt` y no encuentra nada.
 
 !!! note "Todo servicio que abra una conexión a un almacén necesita el cambio"
 
@@ -439,9 +440,10 @@ x-managed: &managed
     PGSSLROOTCERT: /run/tls/managed-ca.crt
     REDIS_HOST: redis.internal.example.com
     REDIS_SSL: "true"
-    SSL_CERT_FILE: /run/tls/managed-ca.crt
+    SSL_CERT_FILE: /run/tls/ca-bundle.pem
   volumes:
     - ./ca/managed-ca.crt:/run/tls/managed-ca.crt:ro
+    - ./ca/ca-bundle.pem:/run/tls/ca-bundle.pem:ro
 
 services:
   app: *managed
@@ -453,6 +455,17 @@ Los servicios `db` y `redis` incluidos siguen arrancando, sin usarse; `agenticos
 doctor` muestra a qué almacén llegó realmente cada conexión y si iba cifrada
 (`postgres: tls=on/off`, `redis: tls=on/off`, a partir de `pg_stat_ssl` y del
 esquema de la URL).
+
+## CA propia { #custom-ca }
+
+El backend se ejecuta en contenedores que no ven el almacén de confianza del host,
+así que las conexiones a un servidor de modelos o a otro endpoint cuyo certificado
+emita tu propia CA fallan con `CERTIFICATE_VERIFY_FAILED`. Monta un bundle PEM en
+`app` y `worker` y apunta `SSL_CERT_FILE` a su ruta: los providers de modelos, las
+conexiones MCP, Redis y la mayoría de los demás clientes leen de ese archivo sus CA
+de confianza, mientras que S3 y Bedrock leen `AWS_CA_BUNDLE` y las fuentes de Git,
+`GIT_SSL_CAINFO`. El archivo sustituye a la lista por defecto en vez de sumarse a
+ella, así que el bundle debe contener las raíces públicas además de tu CA.
 
 ## Correo (SMTP) { #email-smtp }
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "7f5b36a32e11"
+source_sha: "26e26ab7c787"
 ---
 
 # Die Telefon-App { #the-phone-app }
@@ -52,9 +52,9 @@ sein; `localhost` auf dem Telefon bezeichnet das Telefon, nicht den Entwicklungs
 Die [Browser-/Startbildschirm-Version](#installing-the-console-instead) funktioniert
 auch ohne eigenen nativen Build.
 
-Die öffentliche mobile Verteilung ist im Release-Workflow standardmäßig deaktiviert.
-Eine spätere Aktivierung benötigt `AGENTICOS_MOBILE_RELEASES_ENABLED=true`; iOS braucht
-zusätzlich `AGENTICOS_TESTFLIGHT_ENABLED=true` und die Signaturkonfiguration unter
+Im Release-Workflow lässt sich die Verteilung für jede Plattform einzeln aktivieren.
+Für Android gilt `AGENTICOS_MOBILE_RELEASES_ENABLED=true`. iOS verwendet
+`AGENTICOS_TESTFLIGHT_ENABLED=true` und die Signaturkonfiguration unter
 [App-Releases](desktop.md#installers-and-updates). Die regulären CI-Builds bleiben aktiv.
 
 ## Anmelden { #signing-in }
@@ -70,7 +70,7 @@ Telefons. Die Adresse des Servers einzugeben und sich anzumelden geht auch. Die
 Sitzung übersteht Neustarts, und die App sperrt sich nach fünf Minuten Abwesenheit
 hinter Face ID, Touch ID oder dem Fingerabdruck.
 
-**Aktive Sitzungen** unter Einstellungen → Profil listet jedes angemeldete Gerät:
+**Aktive Sitzungen** unter Einstellungen → Konto und Sicherheit listet jedes angemeldete Gerät:
 „AgenticOS for iOS 0.2.0“ für die App, sonst den Browser, und welche davon Push
 erhalten. Wer dort eine widerruft, meldet diese App sofort ab.
 
@@ -193,7 +193,8 @@ Solange die App gesperrt ist, wird nichts angehängt.
 - **Ein Chat wie ein Messenger.** Das `+` im Eingabefeld öffnet Kamera, Fotos und
   Dateien, dann Spracheingabe und Befehle, den Anruf, das Modell und die Freigaben.
   Beim Öffnen des Chats wird ein gerade aufgenommenes Foto angeboten; nur die Fotos,
-  die Sie antippen, kommen in die Nachricht.
+  die Sie antippen, kommen in die Nachricht. Tippen Sie vor dem Senden auf ein
+  angehängtes Foto im Eingabefeld, um die Vorschau zu öffnen.
 - **Gesten.** Wischen Sie eine wartende Freigabe nach rechts, um sie zu erteilen,
   oder nach links, um sie abzulehnen, und ziehen Sie eine Seite nach unten, um sie
   neu zu laden, mit einem haptischen Tippen, wenn das Loslassen etwas auslöst.

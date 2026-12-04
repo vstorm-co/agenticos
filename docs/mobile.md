@@ -47,10 +47,10 @@ from the phone; `localhost` on a phone refers to the phone, not your development
 computer. The [browser/home-screen version](#installing-the-console-instead)
 remains an option without building the native app.
 
-Public mobile distribution is disabled by default in the release workflow.
-Enabling it later requires `AGENTICOS_MOBILE_RELEASES_ENABLED=true`; iOS also
-requires `AGENTICOS_TESTFLIGHT_ENABLED=true` and the signing configuration in
-[app releases](desktop.md#installers-and-updates). The regular CI builds remain enabled.
+The release workflow opts in to each platform separately. Android uses
+`AGENTICOS_MOBILE_RELEASES_ENABLED=true`. iOS uses
+`AGENTICOS_TESTFLIGHT_ENABLED=true` and the signing configuration in
+[app releases](desktop.md#installers-and-updates). Regular CI builds remain enabled.
 
 ## Signing in
 
@@ -64,7 +64,7 @@ is opened only after confirmation, under the phone's own name. Typing the server
 address and signing in works too. The session survives restarts, and the app
 locks behind Face ID, Touch ID or the fingerprint after five minutes away.
 
-**Active sessions**, under Settings → Profile, lists every signed-in device:
+**Active sessions**, under Settings → Account & security, lists every signed-in device:
 "AgenticOS for iOS 0.2.0" for the app, the browser otherwise, and which of them
 receive push. Revoking one there signs that app out at once.
 
@@ -180,7 +180,8 @@ while the app is locked.
 - **A chat like a messenger.** The composer's `+` opens Camera, Photos and Files,
   then voice input and commands, the call, the model and approvals. Opening the
   chat offers a photo taken a moment ago; only the photos you tap reach the
-  message.
+  message. Tap an attached photo in the composer to open its preview before
+  sending.
 - **Gestures.** Swipe a waiting approval right to approve it or left to reject it,
   and pull a page down to read it again, with a haptic tap when letting go would
   act.
