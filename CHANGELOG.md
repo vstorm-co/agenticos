@@ -19,6 +19,11 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- Recover drawing IDs after chat context compaction with `list_visuals`. An unknown
+  drawing ID now returns guidance without spending a tool retry. (#3743)
+
 ## [1.105.0] - 2026-12-03
 
 ### Added
