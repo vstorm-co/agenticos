@@ -43,6 +43,11 @@ interface Kit {
   icons: (scope?: Element) => void;
   run: (action: string, input?: Record<string, unknown>) => Promise<unknown>;
   onRun: (listener: (event: unknown) => void) => unknown;
+  onTask: (listener: (task: unknown) => void) => unknown;
+  saveTask: (state: unknown, options?: unknown) => Promise<unknown>;
+  chooseFiles: (field: string, options?: unknown) => Promise<unknown>;
+  removeFile: (id: string) => Promise<unknown>;
+  openFile: (id: string, options?: unknown) => Promise<unknown>;
 }
 
 interface Lucide {
@@ -55,6 +60,11 @@ interface PageWindow {
     onData?: (render: Render) => unknown;
     run?: (action: string, input?: Record<string, unknown>) => Promise<unknown>;
     onRun?: (listener: (event: unknown) => void) => unknown;
+    onTask?: (listener: (task: unknown) => void) => unknown;
+    saveTask?: (state: unknown, options?: unknown) => Promise<unknown>;
+    chooseFiles?: (field: string, options?: unknown) => Promise<unknown>;
+    removeFile?: (id: string) => Promise<unknown>;
+    openFile?: (id: string, options?: unknown) => Promise<unknown>;
   };
   lucide?: Lucide;
 }
@@ -167,6 +177,43 @@ describe("AO.run and AO.onRun", () => {
     const kit = load();
     await expect(kit.run("Send")).rejects.toThrow(/^unavailable$/);
     expect(() => kit.onRun(vi.fn())).toThrow(/no action bridge/);
+  });
+});
+
+describe("the App task through AO", () => {
+  it("hands each call to the platform's bridge, looked up when called", async () => {
+    const kit = load();
+    const bridge = {
+      onTask: vi.fn(() => "off"),
+      saveTask: vi.fn(() => Promise.resolve({ state_version: 1 })),
+      chooseFiles: vi.fn(() => Promise.resolve([{ id: "f-1" }])),
+      removeFile: vi.fn(() => Promise.resolve(null)),
+      openFile: vi.fn(() => Promise.resolve(null)),
+    };
+    page.agenticos = bridge;
+    const listener = vi.fn();
+
+    expect(kit.onTask(listener)).toBe("off");
+    await expect(kit.saveTask({ a: 1 }, { confirmed: true })).resolves.toEqual({
+      state_version: 1,
+    });
+    await expect(kit.chooseFiles("source", { multiple: true })).resolves.toEqual([{ id: "f-1" }]);
+    await kit.removeFile("f-1");
+    await kit.openFile("f-1", { download: true });
+    expect(bridge.onTask).toHaveBeenCalledWith(listener);
+    expect(bridge.saveTask).toHaveBeenCalledWith({ a: 1 }, { confirmed: true });
+    expect(bridge.chooseFiles).toHaveBeenCalledWith("source", { multiple: true });
+    expect(bridge.removeFile).toHaveBeenCalledWith("f-1");
+    expect(bridge.openFile).toHaveBeenCalledWith("f-1", { download: true });
+  });
+
+  it("works in no task on a page opened without the bridge", async () => {
+    const kit = load();
+    const listener = vi.fn();
+    kit.onTask(listener);
+    expect(listener).toHaveBeenCalledWith(null);
+    await expect(kit.saveTask({})).rejects.toThrow(/^unavailable$/);
+    await expect(kit.chooseFiles("source")).rejects.toThrow(/^unavailable$/);
   });
 });
 

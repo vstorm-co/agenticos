@@ -28,6 +28,7 @@ from app.db.models.workflow_run import (
     WorkflowRunStatus,
     WorkflowRunTrigger,
 )
+from app.repositories.workflow_run import TaskWorkReader
 from app.schemas.workflow_run import WorkflowStepResolve
 from app.services.workflow_execution.exceptions import (
     WorkflowAdmissionQuotaError,
@@ -133,6 +134,7 @@ def _run_row(**overrides: object) -> MagicMock:
     run.created_at = datetime.now(UTC)
     run.updated_at = None
     run.organization_id = _ORGANIZATION_ID
+    run.for_app_task = False
     for field, value in overrides.items():
         setattr(run, field, value)
     return run
@@ -873,6 +875,61 @@ class TestGet:
 
     @pytest.mark.security
     @pytest.mark.parametrize(
+        ("role", "in_project", "own", "project_found", "may_view", "readable"),
+        [
+            # A personal task's run: its principal alone.
+            (OrgRoleName.MEMBER, False, True, False, False, True),
+            (OrgRoleName.MEMBER, False, False, False, False, False),
+            # A Project task's run: whoever may view the Project, its principal or not.
+            (OrgRoleName.MEMBER, True, False, True, True, True),
+            (OrgRoleName.MEMBER, True, True, True, False, False),
+            (OrgRoleName.MEMBER, True, True, False, False, False),
+            # `runs:view` reads every task's run, as it reads every agent's.
+            (OrgRoleName.BUILDER, False, False, False, False, True),
+            (OrgRoleName.OPERATOR, True, False, True, False, True),
+        ],
+    )
+    async def test_a_tasks_run_is_read_as_its_task_is(
+        self,
+        role: OrgRoleName,
+        in_project: bool,
+        own: bool,
+        project_found: bool,
+        may_view: bool,
+        readable: bool,
+    ) -> None:
+        ctx = _ctx(role.value)
+        run = _run_row(
+            for_app_task=True,
+            project_id=uuid.uuid4() if in_project else None,
+            execution_principal_user_id=ctx.user_id if own else uuid.uuid4(),
+        )
+        workflow = _workflow(id=run.workflow_id)
+        service = WorkflowExecutionService(MagicMock())
+        with (
+            patch(f"{FACADE_PATH}.workflow_run_repo.get_run", new=AsyncMock(return_value=run)),
+            patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
+            patch(
+                f"{FACADE_PATH}.project_repo.get",
+                new=AsyncMock(return_value=MagicMock() if project_found else None),
+            ),
+            patch(
+                f"{FACADE_PATH}.resolve_access",
+                new=AsyncMock(
+                    side_effect=lambda _db, _ctx, resource, *_a, **_k: (
+                        resource is workflow or may_view
+                    )
+                ),
+            ),
+        ):
+            if readable:
+                assert (await service.get(ctx, run.id)).id == run.id
+            else:
+                with pytest.raises(WorkflowRunNotFoundError):
+                    await service.get(ctx, run.id)
+
+    @pytest.mark.security
+    @pytest.mark.parametrize(
         ("mode", "may_edit", "may_run", "starter", "expected"),
         [
             # The starter who may run it, an editor by grant (no run permission),
@@ -928,21 +985,56 @@ class TestList:
             patch(
                 f"{FACADE_PATH}.visible_resource_ids", new=AsyncMock(return_value=visible_ids)
             ) as visible,
+            patch(f"{FACADE_PATH}.project_repo.visible_ids", new=AsyncMock(return_value=[])),
             patch(
                 f"{FACADE_PATH}.workflow_run_repo.list_runs", new=AsyncMock(return_value=([], 0))
             ) as list_runs,
         ):
             result = await service.list(ctx)
 
-        visible.assert_awaited_once()
+        # Once for the workflows it reaches, once for the Projects whose task runs it reads.
+        assert visible.await_count == 2
+        assert list_runs.await_args.kwargs["task_reader"] == TaskWorkReader(
+            user_id=ctx.user_id, project_ids=[]
+        )
         assert list_runs.await_args.kwargs["visible_to_user_id"] == ctx.user_id
         assert list_runs.await_args.kwargs["shared_workflow_ids"] == visible_ids
         assert result.total == 0
+
+    @pytest.mark.security
+    async def test_a_caller_that_is_no_person_reads_no_tasks_runs(self):
+        service = WorkflowExecutionService(MagicMock())
+        ctx = AuthContext(user_id=None, organization_id=_ORGANIZATION_ID, role="member")
+        with (
+            patch(f"{FACADE_PATH}.visible_resource_ids", new=AsyncMock(return_value=None)),
+            patch(f"{FACADE_PATH}.project_repo.visible_ids", new=AsyncMock()) as projects,
+            patch(
+                f"{FACADE_PATH}.workflow_run_repo.list_runs", new=AsyncMock(return_value=([], 0))
+            ) as list_runs,
+        ):
+            await service.list(ctx)
+        projects.assert_not_awaited()
+        assert list_runs.await_args.kwargs["task_reader"] == TaskWorkReader()
+
+    @pytest.mark.security
+    async def test_a_role_reading_every_run_lists_every_tasks_run(self):
+        service = WorkflowExecutionService(MagicMock())
+        with (
+            patch(f"{FACADE_PATH}.visible_resource_ids", new=AsyncMock(return_value=None)),
+            patch(f"{FACADE_PATH}.project_repo.visible_ids", new=AsyncMock()) as projects,
+            patch(
+                f"{FACADE_PATH}.workflow_run_repo.list_runs", new=AsyncMock(return_value=([], 0))
+            ) as list_runs,
+        ):
+            await service.list(_ctx(OrgRoleName.BUILDER.value))
+        projects.assert_not_awaited()
+        assert list_runs.await_args.kwargs["task_reader"] == TaskWorkReader(every=True)
 
     async def test_a_role_that_reaches_every_workflow_lists_unfiltered(self):
         service = WorkflowExecutionService(MagicMock())
         with (
             patch(f"{FACADE_PATH}.visible_resource_ids", new=AsyncMock(return_value=None)),
+            patch(f"{FACADE_PATH}.project_repo.visible_ids", new=AsyncMock(return_value=[])),
             patch(
                 f"{FACADE_PATH}.workflow_run_repo.list_runs", new=AsyncMock(return_value=([], 0))
             ) as list_runs,
@@ -956,6 +1048,7 @@ class TestList:
         with (
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
             patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{FACADE_PATH}.project_repo.visible_ids", new=AsyncMock(return_value=[])),
             patch(
                 f"{FACADE_PATH}.workflow_run_repo.list_runs", new=AsyncMock(return_value=([], 0))
             ) as list_runs,

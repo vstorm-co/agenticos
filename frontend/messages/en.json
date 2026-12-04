@@ -2325,7 +2325,9 @@
       "selectingExecutionTarget": "Selecting command target…",
       "selectedExecutionTarget": "Command target selected",
       "transferringProjectFile": "Transferring project file…",
-      "transferredProjectFile": "Project file transferred"
+      "transferredProjectFile": "Project file transferred",
+      "presentingFile": "Showing file…",
+      "presentedFile": "File shown"
     },
     "turnWasStopped": "stopped",
     "unfavourite": "Remove from favourites",
@@ -4275,7 +4277,14 @@
     "shortened": "This has been shortened. The agent reads the whole file.",
     "source": "Source",
     "truncatedRows": "Showing {shown, number} of {total, plural, =1 {1 row} other {# rows}} · download to see all",
-    "uploading": "Uploading · {size}"
+    "uploading": "Uploading · {size}",
+    "presented": {
+      "inProject": "Project files",
+      "inWorkspace": "Agent workspace",
+      "unavailable": "Unavailable: it was removed, or you no longer have access",
+      "missing": "No longer in {place}: deleted or moved",
+      "inTask": "This task's files"
+    }
   },
   "hosted": {
     "placeholder": "Ask a question…",
@@ -7107,7 +7116,9 @@
         "integer": "This has to be a whole number.",
         "date": "This has to be a date.",
         "choice": "Choose one of the options.",
-        "invalid": "This answer does not fit - check it."
+        "invalid": "This answer does not fit - check it.",
+        "file": "Add a file in the App's task first.",
+        "chooseFile": "Choose a file."
       },
       "exposureManualDescription": "A person starts it with Run in the editor or Start a run on its runs page.",
       "runDraft": "Test draft",
@@ -7445,7 +7456,9 @@
       "runQuestionsFailed": "The questions could not be loaded.",
       "runQuestionsRetry": "Try again",
       "startRunSchema": "Expected input schema",
-      "nameRequired": "Enter a name for this workflow."
+      "nameRequired": "Enter a name for this workflow.",
+      "startRunFileField": "Files come from an App task: open the App this workflow runs from and add them there.",
+      "startRunFileUpload": "Documents, spreadsheets, text and images. The run keeps its own copy."
     },
     "retention": {
       "organizations": "Organizations",
@@ -12487,7 +12500,9 @@
         "integer": "Integer",
         "boolean": "Yes or no",
         "date": "Date",
-        "choice": "Choice"
+        "choice": "Choice",
+        "file": "File",
+        "files": "Files"
       },
       "contractFormat": "Input contract",
       "simpleFields": "Simple fields",
@@ -13157,7 +13172,10 @@
       "waiting": "{name} is waiting for someone.",
       "openRun": "Open run",
       "canRun": "This page can run: {names}",
-      "runsOf": "Runs of these workflows"
+      "runsOf": "Runs of these workflows",
+      "task": "Task",
+      "savedInProject": "Files are saved in {project}, folder {folder}, where its members see them.",
+      "savedPersonal": "A personal task: only you see its files."
     },
     "openLinkTitle": "Open this link?",
     "openLinkWhy": "The app wants to open another site in a new tab. Check the address before you go on.",
@@ -13381,7 +13399,68 @@
     "linkSettings": "Link settings",
     "passwordProtected": "Password protected",
     "expiresOn": "Expires {date}",
-    "embedSiteCount": "{count, plural, one {# embedding site} other {# embedding sites}}"
+    "embedSiteCount": "{count, plural, one {# embedding site} other {# embedding sites}}",
+    "tasks": {
+      "status": {
+        "draft": "Draft",
+        "waiting_for_answers": "Waiting for answers",
+        "queued": "Queued",
+        "running": "Running",
+        "completed": "Completed",
+        "failed": "Failed",
+        "cancelled": "Cancelled"
+      },
+      "aProject": "a Project",
+      "chooseFiles": "Choose files",
+      "chooseFile": "Choose a file",
+      "chooseWhy": "The page asks for it. What you add is kept by the task \"{task}\" and goes to its next run.",
+      "fromComputer": "From your computer",
+      "fromProject": "From the Project",
+      "browseFiles": "Browse files",
+      "browseFile": "Browse for a file",
+      "acceptedTypes": "Documents, spreadsheets, presentations, text, images and ZIP archives.",
+      "removeChosen": "Remove {name}",
+      "searchProjectFiles": "Search the Project's files",
+      "noProjectFiles": "No files in the Project match.",
+      "addFiles": "{count, plural, =0 {Add} one {Add # file} other {Add # files}}",
+      "newTitle": "New task",
+      "newWhy": "A task keeps your work in {app}: the answers, the files you add, its runs and what they deliver. You can come back to it later.",
+      "name": "Name",
+      "namePlaceholder": "e.g. Q3 supplier contracts",
+      "whereKept": "Where its files are kept",
+      "inProject": "In a Project",
+      "inProjectHint": "Originals and results go to a Project folder its members can see and continue.",
+      "personal": "Personal",
+      "personalHint": "Only you see it. Its own copies of your inputs are cleaned up after a while; results stay.",
+      "project": "Project",
+      "loadingProjects": "Loading projects...",
+      "chooseProject": "Choose a project",
+      "noUsableProjects": "You are not a member of a project you may add work to.",
+      "folder": "Folder",
+      "folderHint": "Originals go here, and results to its results folder.",
+      "start": "Start task",
+      "noResults": "No results yet.",
+      "resultDeleted": "Deleted",
+      "choose": "Task",
+      "none": "No task",
+      "unavailable": "Task not available",
+      "unavailableWhy": "It was deleted, or you no longer have access to it.",
+      "noneWhy": "Start a task to keep files, answers and results between visits.",
+      "new": "New task",
+      "keptIn": "{project} / {folder}",
+      "personalShort": "Personal",
+      "readOnly": "Read only",
+      "results": "{count, plural, =0 {Results} one {# result} other {# results}}",
+      "resultsTitle": "What this task's runs delivered",
+      "findTask": "Find a task",
+      "findingTasks": "Finding tasks…",
+      "noTasksFound": "No task has that name",
+      "moreTasks": "{count, plural, one {# more task. Search to find it.} other {# more tasks. Search to find them.}}",
+      "aWorkflow": "a workflow",
+      "notSaved": "The results of {workflow} could not be saved",
+      "saveAgain": "Save again",
+      "savingAgain": "Saving…"
+    }
   },
   "tables": {
     "cells": {
@@ -15646,6 +15725,38 @@
       "addSelected": "Add selected ({count})",
       "filterHint": "Choose a project to filter this catalog.",
       "noMatches": "No matching resources."
+    },
+    "runs": {
+      "title": "Workflow runs",
+      "status": "Status",
+      "anyStatus": "Any status",
+      "workflow": "Workflow",
+      "anyWorkflow": "Any workflow",
+      "since": "From",
+      "until": "To",
+      "clearFilters": "Clear filters",
+      "empty": "No workflow runs yet",
+      "emptyHint": "Work done through an App in a task kept in this Project appears here, run by run.",
+      "noMatches": "No runs match",
+      "noMatchesHint": "Change or clear the filters.",
+      "count": "{count, plural, one {# task} other {# tasks}}",
+      "rowFacts": "{app} · {person} · {when}",
+      "someone": "someone",
+      "runCount": "{count, plural, one {# run} other {# runs}}",
+      "openInApp": "Open in {app}",
+      "delete": "Delete task",
+      "deleteTitle": "Delete \"{task}\"?",
+      "deleteWhy": "Its history, saved answers and own copies of inputs are deleted. Files already in the Project stay there.",
+      "runs": "Runs",
+      "noRuns": "Not run yet.",
+      "aWorkflow": "A workflow",
+      "runFacts": "started by {person}, {when}",
+      "retry": "retry",
+      "inputs": "Inputs",
+      "noInputs": "No files given.",
+      "inputCleaned": "cleaned up",
+      "answers": "{count, plural, =0 {No saved answers.} one {# saved answer.} other {# saved answers.}}",
+      "results": "Results"
     }
   },
   "voiceGlow": {

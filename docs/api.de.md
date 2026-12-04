@@ -1,5 +1,5 @@
 ---
-source_sha: "76a4a2422a81"
+source_sha: "d1778ef3a425"
 ---
 
 # Die HTTP-API { #the-http-api }
@@ -555,6 +555,27 @@ und `type` mit Pfaden relativ zum Eingabeobjekt. Der Vertrag stammt aus der
 aktuellen veröffentlichten Version oder bei `"mode": "test"` aus dem Draft.
 Er gilt ebenso über WebSocket und MCP sowie beim Aufruf durch einen anderen
 Workflow.
+
+Die Felder **file** und **files** eines Triggers nehmen Dateien an, die mit dem Start
+hochgeladen werden. `POST /api/v1/workflow-runs/with-files` ist multipart: `start` ist
+der JSON-Body von oben als Zeichenfolge, und zu jedem `files`-Teil nennt ein
+`fields`-Teil sein Feld, in derselben Reihenfolge.
+
+Ein `file`-Feld nimmt eine Datei, ein
+`files`-Feld bis zu 20. Jede Datei ist ein Dokument, eine Tabelle, Text oder ein Bild bis
+`MAX_UPLOAD_SIZE_MB`, zusammen höchstens `WORKFLOW_RUN_MAX_FILE_BYTES`
+(`413 FILE_QUOTA_EXCEEDED`), und wird eine der eigenen Dateien des Runs, die die
+Run-Aufbewahrung mit ihnen entfernt. Eine Datei für ein Feld, das keine nimmt, oder eine
+zu viel ergibt `422 WORKFLOW_RUN_INPUT_INVALID`; ein in `input` geschriebener Verweis für
+ein Dateifeld wird mit `file_not_supplied` abgewiesen.
+
+```bash
+curl -X POST "$BASE/api/v1/workflow-runs/with-files" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "X-Organization-Id: $ORG_ID" \
+  -F "start={\"workflow_id\": \"$WORKFLOW_ID\", \"input\": {\"brief\": \"Quote it\"}}" \
+  -F "fields=contract" -F "files=@contract.pdf"
+```
 
 `deadline_seconds` (bis zu dreißig Tage) setzt eine Deadline, die jedes Mal
 geprüft wird, bevor ein Knoten ausgeführt wird: Der erste nach Ablauf fällige

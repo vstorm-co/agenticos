@@ -23,6 +23,7 @@ import * as apiKeys from "./api-keys/[[...path]]/route";
 import * as assistant from "./assistant/[[...path]]/route";
 import * as approvals from "./approvals/[[...path]]/route";
 import * as apps from "./apps/[[...path]]/route";
+import * as appTasks from "./app-tasks/[[...path]]/route";
 import * as audit from "./audit/[[...path]]/route";
 import * as catalog from "./catalog/[[...path]]/route";
 import * as phone from "./phone/[[...path]]/route";
@@ -148,6 +149,7 @@ const MOUNTED: [string, Record<string, unknown>][] = [
   ["assistant", assistant],
   ["approvals", approvals],
   ["apps", apps],
+  ["app-tasks", appTasks],
   ["audit", audit],
   ["browser-sign-ins", browserSignIns],
   ["catalog", catalog],

@@ -24,7 +24,9 @@ from app.repositories import workflow as workflow_repo
 from app.repositories import workflow_run as workflow_run_repo
 from app.schemas.conversation import MessagePart
 from app.schemas.workflow_run import WorkflowRunRead
+from app.services import background_jobs
 from app.services.workflow_execution import dispatch_queue
+from app.worker import jobs
 
 logger = logging.getLogger(__name__)
 
@@ -62,6 +64,16 @@ async def deliver_result(db: AsyncSession, *, run: WorkflowRun) -> None:
     the status the run ended with.
     """
     await wake_caller(db, run=run)
+    if run.app_task_id is not None:
+        # The files a task's run delivered go where the task keeps them, as the run's
+        # principal - work that opens a Project workspace, so not in this transaction.
+        await background_jobs.enqueue(
+            db,
+            jobs.COLLECT_APP_TASK_RUN,
+            jobs.CollectAppTaskRun(organization_id=run.organization_id, run_id=run.id),
+            organization_id=run.organization_id,
+            dedupe_key=f"app-task-run:{run.id}",
+        )
     if run.reply_conversation_id is None:
         return
     answer = (run.output or {}).get("text")

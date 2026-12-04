@@ -44,6 +44,7 @@ from app.db.models.agent_embed import AgentEmbed
 from app.db.models.agent_environment import AgentEnvironment
 from app.db.models.agent_run import AgentRun
 from app.db.models.agent_workspace import AgentWorkspace
+from app.db.models.app_task import AppTaskFile
 from app.db.models.artifact import ArtifactVersion
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.channel_bot import ChannelBot
@@ -85,6 +86,7 @@ MEDIA_PATH_COLUMNS: tuple[InstrumentedAttribute[str | None] | InstrumentedAttrib
     DeploymentSettings.favicon_path,
     ArtifactVersion.storage_path,
     WorkflowFile.storage_path,
+    AppTaskFile.storage_path,
     Visual.thumbnail_path,
     GeneratedMedia.storage_path,
 )

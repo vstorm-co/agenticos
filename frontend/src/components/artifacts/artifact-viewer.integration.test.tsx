@@ -60,6 +60,14 @@ vi.mock("@/hooks/use-artifact-actions", async (importActual) => ({
   useAskingGate: (await importActual<typeof import("@/hooks/use-artifact-actions")>())
     .useAskingGate,
 }));
+// The App task bar and bridge have their own tests; here no task is open.
+const useOpenAppTaskMock = vi.fn(() => ({ open: null, missing: false }));
+vi.mock("@/hooks/use-app-tasks", () => ({
+  useOpenAppTask: () => useOpenAppTaskMock(),
+  useRefreshAppTask: () => () => {},
+  useAppTasks: () => ({ tasks: [], total: 0, isLoading: false, error: null }),
+  useAppTaskActions: () => ({}),
+}));
 const requestsMock = vi.fn();
 const reviewMock = vi.fn();
 const decline = { mutate: vi.fn(), isPending: false };

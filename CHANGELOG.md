@@ -19,6 +19,20 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Agents can show an existing file as a card with **Open** and **Download** under their answer: `present_file` (Sandbox) and `present_project_file` (Projects). A workbook, PDF or document a script saved is shown where it is kept, without copying or rewriting it; the card opens it with the reader's own access, keeps pointing at the same project or workspace after a reload, and says when the file was deleted or can no longer be opened (#3686).
+- Work done through an App is kept as an **App task**: its answers, the files given to it, its runs and what they delivered, so a person can close the page and come back. A task is started from the bar above the page and kept either in a Project folder, where its members see and continue it, or as a personal task only its creator sees. Pages work with it through `agenticos.onTask`, `saveTask`, `chooseFiles`, `removeFile` and `openFile` (`AO.*` in page kit 3), and a workflow takes files through new **file** and **files** input fields on its Manual or API trigger, which **Start a run**, **Test draft** and `POST /workflow-runs/with-files` also take as uploads that live as the run's own files. Delivered files are saved to `<folder>/results` in the Project instead of disappearing with run retention, and the Project's new **Workflow runs** tab lists its tasks with their runs, errors, inputs and results, filtered by status, workflow and date. A delivery that failed says why, and **Save again** saves it as whoever may continue the task; a delivery repeated after a crash writes no second copy. The task picker shows each task's status, and an HTML result of a personal task loads the stylesheets and images its run delivered beside it. A task's runs, their retries, the workflows they call and their Quick Log lines are read as agent runs are, by anyone holding `runs:view`, and otherwise as the task is: by whoever may view its Project, or by the person who started them for a personal task. Viewing the workflow alone does not show them (#3712).
+
+### Fixed
+
+- An agent no longer asks again for what someone already answered on a question card. Answers to `ask_user_question` are replayed in later turns of project, shared and channel conversations, and they are saved the moment they are accepted, so a continuation that fails or reaches its step limit keeps them (#3694).
+- An approved tool call is no longer left waiting for approval when the run ends before it runs. A continuation that fails, is cancelled or finishes without the call now records it as not run, so the run's steps and the Approvals tab stop showing it as pending.
+
+### Upgrading
+
+- Migration `0401_app_tasks` adds the App task tables (`app_tasks`, `app_task_files`, `app_task_events`) and `project_id` and `app_task_id` on `workflow_runs`. It changes no existing row. A new setting, `APP_TASK_SCRATCH_DAYS`, removes an untouched App task's own copies of its input files after that many days; the default, `0`, keeps them until the task is deleted.
+
 ## [1.105.0] - 2026-12-03
 
 ### Added

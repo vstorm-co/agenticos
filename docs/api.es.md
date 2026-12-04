@@ -1,5 +1,5 @@
 ---
-source_sha: "76a4a2422a81"
+source_sha: "d1778ef3a425"
 ---
 
 # La API HTTP { #the-http-api }
@@ -535,6 +535,27 @@ Para quienes ya usan la API, `error.details.problems` conserva también `field`,
 `message` y `type` con rutas relativas al objeto de entrada. El contrato procede
 de la versión publicada actual o del borrador para `"mode": "test"`. Se aplica
 igual por WebSocket y MCP y cuando llama otro workflow.
+
+Los campos **file** y **files** de un trigger reciben archivos subidos con el inicio.
+`POST /api/v1/workflow-runs/with-files` es multipart: `start` es el cuerpo JSON de arriba
+como texto, y cada parte `files` tiene una parte `fields` que nombra su campo, en el mismo
+orden.
+
+Un campo `file` recibe uno, un campo `files` hasta 20. Cada archivo es un
+documento, una hoja de cálculo, texto o una imagen de hasta `MAX_UPLOAD_SIZE_MB`, en
+total como mucho `WORKFLOW_RUN_MAX_FILE_BYTES` (`413 FILE_QUOTA_EXCEEDED`), y pasa a ser
+uno de los archivos propios del run, que la retención de runs elimina con ellos. Un
+archivo para un campo que no recibe ninguno, o uno de más, responde
+`422 WORKFLOW_RUN_INPUT_INVALID`; una referencia escrita en `input` para un campo de
+archivo se rechaza con `file_not_supplied`.
+
+```bash
+curl -X POST "$BASE/api/v1/workflow-runs/with-files" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "X-Organization-Id: $ORG_ID" \
+  -F "start={\"workflow_id\": \"$WORKFLOW_ID\", \"input\": {\"brief\": \"Quote it\"}}" \
+  -F "fields=contract" -F "files=@contract.pdf"
+```
 
 `deadline_seconds` (hasta
 treinta días) fija un plazo que se comprueba cada vez que un nodo va a

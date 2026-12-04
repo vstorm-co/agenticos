@@ -489,6 +489,7 @@ from app.services.transcript import (
     settled_apps_in,
     settled_calls_in,
     tool_calls_in,
+    tool_result_text,
 )
 from app.services.watch_sources import constrain_sources, source_identity
 
@@ -1694,6 +1695,12 @@ class _RunRendering:
     def for_the_run(self, spec: AgentSpec) -> AgentSpec:
         """`spec` as the run's own agent reads it: variables filled, the person after."""
         return with_person(self.variables(spec), self.person)
+
+
+_NOT_ENDED = frozenset(
+    {RunStatus.RUNNING.value, RunStatus.AWAITING_APPROVAL.value, RunStatus.AWAITING_ANSWER.value}
+)
+"""A run that may still run a call it was given: running, or parked again."""
 
 
 @dataclass(frozen=True)
@@ -5867,6 +5874,13 @@ class AgentRunnerService:
                 filesystem_binding_id=None
                 if workspace is None
                 else workspace.filesystem_binding_id,
+                # Only a workspace the console can address on its own: a project
+                # chat's is the project's, and a local folder is not the server's.
+                agent_workspace_id=workspace.row_id
+                if workspace is not None
+                and project is None
+                and (local is None or local.folder is None)
+                else None,
                 audience=audience,
                 granted_scopes=DEFAULT_GRANTED_SCOPES,
                 admitted_actor=project_actor if project is not None else None,
@@ -9024,6 +9038,11 @@ class AgentRunnerService:
                 await on_run_open(child)
 
         await agent_run_repo.mark_running(self.db, run=run)
+        # Committed with the status by `_run`, before the model is called: the
+        # continuation may still fail, and the answers must not fail with it.
+        await self._record_answers(
+            run, {question: plan.results.calls[question] for question in state.questions}
+        )
 
         try:
             async with self._resume_stream(prepared, live_surface=live_surface) as frames:
@@ -9043,6 +9062,8 @@ class AgentRunnerService:
                     check_model_request=check_model_request,
                     stream=frames.drive if frames is not None else None,
                 )
+                if await self._settle_unrun_approvals(run, plan.results):
+                    await self.db.commit()
                 if frames is not None and segment.message_id is not None:
                     await frames.emit(
                         "message_saved",
@@ -9060,8 +9081,12 @@ class AgentRunnerService:
             if run.status == RunStatus.RUNNING.value:
                 await self.finish(prepared, status=RunStatus.CANCELLED, paused_state=None)
                 await self.db.commit()
+            if await self._settle_unrun_approvals(run, plan.results):
+                await self.db.commit()
             raise
         except Exception as exc:
+            if await self._settle_unrun_approvals(run, plan.results):
+                await self.db.commit()
             # The continuation raised. `_run` has recorded the run terminal and
             # committed before re-raising, so this re-raise carries the failure to
             # the caller rather than swallowing it - but it also carries the
@@ -9392,9 +9417,63 @@ class AgentRunnerService:
                 )
             return run
         state.question_results = results
-        return await agent_run_repo.keep_paused_state(
+        kept = await agent_run_repo.keep_paused_state(
             self.db, run=run, paused_state=state.model_dump(mode="json")
         )
+        await self._record_answers(run, results)
+        return kept
+
+    async def _settle_unrun_approvals(self, run: AgentRun, results: DeferredToolResults) -> bool:
+        """Close the approved calls a continuation ended without running.
+
+        A parked call's step is written `awaiting_approval` and closed by the
+        continuation's transcript once the call runs. A continuation that failed,
+        was cancelled or stopped before reaching it left the step waiting on a
+        decision already made, on a run that can never be resumed again. Once the
+        run has ended, each such step is closed as not run. Answers whether any was.
+        """
+        if run.status in _NOT_ENDED:
+            return False
+        closed = False
+        completed_at = datetime.now(UTC)
+        for tool_call_id in results.approvals:
+            row = await conversation_repo.get_open_tool_call_in_run(
+                self.db, run_id=run.id, tool_call_id=tool_call_id
+            )
+            if row is None or row.status != RunStatus.AWAITING_APPROVAL.value:
+                continue
+            await conversation_repo.complete_tool_call(
+                self.db,
+                db_tool_call=row,
+                result=f"Not run: the run ended ({run.status}) before this approved call ran.",
+                completed_at=completed_at,
+                success=False,
+            )
+            closed = True
+        return closed
+
+    async def _record_answers(self, run: AgentRun, results: Mapping[str, object]) -> None:
+        """Close each answered question's stored step with the answer it was given (#3694).
+
+        The step was written open when the run parked, and used to be closed only
+        by the continuation's transcript - so a continuation that failed, hit its
+        step limit or was never picked up left answers the person had given
+        recorded nowhere, and the next turn asked for them again. Written with
+        the acceptance instead, it is the person's answer whatever the run does
+        next; the transcript's own settle then finds nothing open and skips it.
+        """
+        completed_at = datetime.now(UTC)
+        for tool_call_id, result in results.items():
+            row = await conversation_repo.get_open_tool_call_in_run(
+                self.db, run_id=run.id, tool_call_id=tool_call_id
+            )
+            if row is not None:
+                await conversation_repo.complete_tool_call(
+                    self.db,
+                    db_tool_call=row,
+                    result=tool_result_text(result),
+                    completed_at=completed_at,
+                )
 
     @staticmethod
     def _question_results(

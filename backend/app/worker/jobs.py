@@ -57,6 +57,13 @@ class WakeTask(Payload):
     revision: int = Field(ge=1)
 
 
+class CollectAppTaskRun(Payload):
+    """An App task's run that ended: its delivered files go where the task keeps them."""
+
+    organization_id: UUID
+    run_id: UUID
+
+
 class RevertCodingTask(Payload):
     organization_id: UUID
     change_id: UUID
@@ -1043,6 +1050,25 @@ SWEEP_PORTABLE_TRANSFERS = Task(
     priority=Priority.BULK,
 )
 
+# Writes the run's files to the task's Project folder or its own storage. Retried: a
+# run already delivered for is recognised and left alone.
+COLLECT_APP_TASK_RUN = Task(
+    kind="collect-app-task-run",
+    payload_type=CollectAppTaskRun,
+    pool=Pool.SYSTEM,
+    max_attempts=3,
+    timeout=timedelta(minutes=10),
+    priority=Priority.INTERACTIVE,
+)
+EXPIRE_APP_TASK_SCRATCH = Task(
+    kind="expire-app-task-scratch",
+    payload_type=Tick,
+    pool=Pool.SYSTEM,
+    max_attempts=1,
+    timeout=timedelta(minutes=5),
+    priority=Priority.BULK,
+)
+
 MOVE_PROJECT_WORKSPACE = Task(
     retry_refusal="Start a new transfer in the project's sandbox settings; retired transfer copies cannot be reused",
     kind="move-project-workspace",
@@ -1138,6 +1164,8 @@ TASKS: dict[str, TaskKind] = {
         SWEEP_CONVERSATION_ENVIRONMENTS,
         PORTABLE_TRANSFER,
         SWEEP_PORTABLE_TRANSFERS,
+        COLLECT_APP_TASK_RUN,
+        EXPIRE_APP_TASK_SCRATCH,
         REVERT_CODING_TASK,
         INGEST_DOCUMENT,
         SYNC_COLLECTION,

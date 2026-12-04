@@ -1,5 +1,5 @@
 ---
-source_sha: "3dd5cfd1b0ea"
+source_sha: "19ba1247cb90"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -129,7 +129,7 @@ contabilidad. El modo de código mantiene esas paradas al cruzar el límite del 
 | `knowledge` | Búsqueda de conocimiento | knowledge | `search_documents` | `knowledge:read` | — | tal cual |
 | `skills` | Skills | knowledge | `read_skill_resource` | `knowledge:read` | — | adaptada |
 | `context` | Contexto | knowledge | `list_context`, `read_context` | — | — | tal cual |
-| `projects` | Projects | knowledge | `search_projects`, `select_project_context`, `list_project_files`, `read_project_file`, `write_project_file` | `projects:read`, `projects:write` | — | as-is |
+| `projects` | Projects | knowledge | `search_projects`, `select_project_context`, `list_project_files`, `read_project_file`, `write_project_file`, `present_project_file` | `projects:read`, `projects:write` | — | as-is |
 | `memory_files` | Memoria | knowledge | `list_memory`, `read_memory`, `write_memory`, `edit_memory`, `delete_memory`, `remember`, `recall`, `correct_memory`, `share_memory` | — | — | tal cual |
 | `conversation_search` | Conversaciones anteriores | knowledge | `search_conversations`, `read_conversation` | `conversations:read` | — | tal cual |
 | `workflows` | Workflows | automation | `list_workflows`, `run_workflow`, `get_workflow_run` | `workflows:run` | — | tal cual |
@@ -1307,10 +1307,16 @@ que el tiempo y la memoria son los únicos límites que merece la pena fijar.
 
 ## Proyectos { #projects }
 
-`search_projects`, `select_project_context`, `list_project_files`, `read_project_file`
-y `write_project_file` usan proyectos accesibles al miembro actual. La capability
+`search_projects`, `select_project_context`, `list_project_files`, `read_project_file`,
+`write_project_file` y `present_project_file` usan proyectos accesibles al miembro actual. La capability
 declara `projects:read` y `projects:write`; la ejecución vuelve a comprobar el scope de escritura. Solo `write_project_file`
 modifica contenido y no se concede ejecución shell.
+
+`present_project_file` muestra un archivo existente del proyecto seleccionado bajo la
+respuesta como una tarjeta con **Open** y **Download**: un libro de cálculo o un PDF que
+guardó un script, sin copiarlo ni reescribirlo. La tarjeta apunta al archivo guardado del
+proyecto, así que cada lector lo abre con su propio acceso al proyecto, y avisa cuando el
+archivo se borró o ya no se puede abrir.
 
 Seleccionar no inicia un entorno, dura una ejecución e informa del ejecutor separado.
 Funciona para remitentes vinculados en canales privados, no para salas de audiencia
@@ -1329,6 +1335,8 @@ turno normal no.
 
 `ls`, `read_file`, `glob`, `grep` — _lectura._
 `write_file`, `edit_file`, `execute` — _escritura y ejecución._
+`present_file` — _mostrar bajo la respuesta, como tarjeta con **Open** y **Download**, un
+archivo que guardó un script, allí donde ya está: no se copia ni se reescribe nada._
 
 Un workspace que sobrevive entre turnos. `code_execution` calcula y olvida; este
 recuerda, y en un backend respaldado por contenedores tiene una shell de verdad. Un
@@ -3398,6 +3406,11 @@ recargar la página o abrir la conversación en otro dispositivo restaura la
 tarjeta sin responder. La consola envía las respuestas por su conexión activa
 del chat, para que un delegado pueda hacer preguntas de seguimiento durante la
 continuación. Una tarjeta sin conexión espera a que se restablezca.
+
+Las respuestas se guardan en cuanto se aceptan, y los turnos siguientes de la
+conversación las llevan - también en una conversación de proyecto, compartida o de
+canal -, así que el agent lee lo que ya se respondió en lugar de volver a preguntar,
+incluso cuando la continuación falló o llegó a su límite de pasos.
 
 Solo la persona a quien se preguntó puede responder. Los clientes de la API
 pueden usar `POST /runs/{run_id}/answers`; `GET /runs/{run_id}/questions` vuelve

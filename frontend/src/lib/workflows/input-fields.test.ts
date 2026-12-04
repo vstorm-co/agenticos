@@ -6,6 +6,7 @@ import {
   initialValues,
   inputFieldsOf,
   inputSchemaOf,
+  isFileField,
   payloadSchema,
   runInputFrom,
   serverFieldProblems,
@@ -162,6 +163,65 @@ describe("runInputFrom", () => {
   it("captions a field by its label, or its name", () => {
     expect(fieldCaption(field())).toBe("email");
     expect(fieldCaption(field({ label: "Email" }))).toBe("Email");
+  });
+});
+
+describe("file fields", () => {
+  const one = field({ name: "contract", type: "file" });
+  const many = field({ name: "scans", type: "files", required: false });
+  const ref = {
+    type: "object",
+    properties: {
+      kind: { const: "file" },
+      file_id: { type: "string", format: "uuid" },
+      content_type: { type: "string" },
+      byte_size: { type: "integer" },
+    },
+    required: ["kind", "file_id", "content_type", "byte_size"],
+  };
+
+  it("are told apart from fields a person types", () => {
+    expect(isFileField(one)).toBe(true);
+    expect(isFileField(many)).toBe(true);
+    expect(isFileField(field())).toBe(false);
+  });
+
+  it("type a payload as the file references an App task stages", () => {
+    expect(payloadSchema([one, many]).properties).toEqual({
+      contract: { ...ref, title: "contract" },
+      scans: {
+        anyOf: [{ type: "array", items: ref }, { type: "null" }],
+        default: null,
+        title: "scans",
+      },
+    });
+  });
+
+  it("cannot be filled from the Run form: a required one asks for the App's task", () => {
+    expect(runInputFrom([one], { contract: "" })).toEqual({ problems: { contract: "file" } });
+    expect(runInputFrom([many], { scans: "" })).toEqual({ input: {} });
+  });
+
+  it("are left out of the input when the form uploads them, a required one chosen", () => {
+    const chosen = new File(["%PDF"], "c.pdf");
+    expect(runInputFrom([one, many], { contract: "" }, {})).toEqual({
+      problems: { contract: "chooseFile" },
+    });
+    expect(runInputFrom([one, many], {}, { contract: [chosen], scans: [] })).toEqual({
+      input: {},
+    });
+  });
+
+  it("read the server's refusal as a missing file", () => {
+    expect(
+      serverFieldProblems(
+        [
+          { field: "contract", type: "missing" },
+          { field: "scans", type: "file_not_supplied" },
+        ],
+        [one, many],
+      ).problems,
+    ).toEqual({ contract: "file", scans: "file" });
   });
 });
 

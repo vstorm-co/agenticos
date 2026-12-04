@@ -649,7 +649,14 @@
     "shortened": "Bu içerik kısaltıldı. Agent dosyanın tamamını okur.",
     "source": "Kaynak",
     "truncatedRows": "{total, plural, =1 {1 satır} other {# satır}} satırdan {shown, number} tanesi gösteriliyor · tümünü görmek için indirin",
-    "uploading": "Yükleniyor · {size}"
+    "uploading": "Yükleniyor · {size}",
+    "presented": {
+      "inProject": "Proje dosyaları",
+      "inWorkspace": "Ajan çalışma alanı",
+      "unavailable": "Kullanılamıyor: kaldırıldı veya artık erişiminiz yok",
+      "missing": "Artık {place} içinde değil: silindi veya taşındı",
+      "inTask": "Bu görevin dosyaları"
+    }
   },
   "invitations": {
     "acceptSuccess": "Kuruluşa katıldınız!",
@@ -1035,7 +1042,9 @@
         "integer": "Tamsayı",
         "boolean": "Evet veya hayır",
         "date": "Tarih",
-        "choice": "Seçenek"
+        "choice": "Seçenek",
+        "file": "Dosya",
+        "files": "Dosyalar"
       },
       "contractFormat": "Giriş sözleşmesi",
       "simpleFields": "Basit alanlar",
@@ -2295,7 +2304,10 @@
       "waiting": "{name} birini bekliyor.",
       "openRun": "Run’ı aç",
       "canRun": "Bu sayfa şunları çalıştırabilir: {names}",
-      "runsOf": "Bu workflow’ların run’ları"
+      "runsOf": "Bu workflow’ların run’ları",
+      "task": "Görev",
+      "savedInProject": "Dosyalar {project} içinde, {folder} klasörüne kaydedilir; üyeler orada görür.",
+      "savedPersonal": "Kişisel bir görev: dosyalarını yalnızca siz görürsünüz."
     },
     "consent": {
       "confirmed": "Veriler onaylandı",
@@ -2599,7 +2611,68 @@
     "linkSettings": "Bağlantı ayarları",
     "passwordProtected": "Parola korumalı",
     "expiresOn": "Bitiş: {date}",
-    "embedSiteCount": "{count, plural, one {# yerleştirme sitesi} other {# yerleştirme sitesi}}"
+    "embedSiteCount": "{count, plural, one {# yerleştirme sitesi} other {# yerleştirme sitesi}}",
+    "tasks": {
+      "status": {
+        "draft": "Taslak",
+        "waiting_for_answers": "Yanıt bekleniyor",
+        "queued": "Sırada",
+        "running": "Çalışıyor",
+        "completed": "Tamamlandı",
+        "failed": "Başarısız",
+        "cancelled": "İptal edildi"
+      },
+      "aProject": "bir proje",
+      "chooseFiles": "Dosya seçin",
+      "chooseFile": "Bir dosya seçin",
+      "chooseWhy": "Sayfa bunu istiyor. Eklediğiniz şey \"{task}\" görevinde tutulur ve sonraki çalıştırmaya gider.",
+      "fromComputer": "Bilgisayarınızdan",
+      "fromProject": "Projeden",
+      "browseFiles": "Dosyalara göz atın",
+      "browseFile": "Dosyaya göz atın",
+      "acceptedTypes": "Belgeler, tablolar, sunumlar, metin, görseller ve ZIP arşivleri.",
+      "removeChosen": "{name} kaldır",
+      "searchProjectFiles": "Proje dosyalarında ara",
+      "noProjectFiles": "Eşleşen proje dosyası yok.",
+      "addFiles": "{count, plural, =0 {Ekle} other {# dosya ekle}}",
+      "newTitle": "Yeni görev",
+      "newWhy": "Görev, {app} içindeki çalışmanızı tutar: yanıtlar, eklediğiniz dosyalar, çalıştırmalar ve sonuçları. Daha sonra geri dönebilirsiniz.",
+      "name": "Ad",
+      "namePlaceholder": "ör. 3. çeyrek tedarikçi sözleşmeleri",
+      "whereKept": "Dosyaların tutulduğu yer",
+      "inProject": "Bir projede",
+      "inProjectHint": "Orijinaller ve sonuçlar, üyelerin görebileceği ve devam ettirebileceği bir proje klasörüne gider.",
+      "personal": "Kişisel",
+      "personalHint": "Yalnızca siz görürsünüz. Girdilerinizin kopyaları bir süre sonra temizlenir; sonuçlar kalır.",
+      "project": "Proje",
+      "loadingProjects": "Projeler yükleniyor...",
+      "chooseProject": "Bir proje seçin",
+      "noUsableProjects": "İş ekleyebileceğiniz bir projenin üyesi değilsiniz.",
+      "folder": "Klasör",
+      "folderHint": "Orijinaller buraya, sonuçlar results alt klasörüne gider.",
+      "start": "Görevi başlat",
+      "noResults": "Henüz sonuç yok.",
+      "resultDeleted": "Silindi",
+      "choose": "Görev",
+      "none": "Görev yok",
+      "unavailable": "Görev kullanılamıyor",
+      "unavailableWhy": "Silindi ya da artık erişiminiz yok.",
+      "noneWhy": "Dosyaları, yanıtları ve sonuçları ziyaretler arasında tutmak için bir görev başlatın.",
+      "new": "Yeni görev",
+      "keptIn": "{project} / {folder}",
+      "personalShort": "Kişisel",
+      "readOnly": "Salt okunur",
+      "results": "{count, plural, =0 {Sonuçlar} other {# sonuç}}",
+      "resultsTitle": "Bu görevin çalıştırmalarının sonuçları",
+      "findTask": "Görev ara",
+      "findingTasks": "Görevler aranıyor…",
+      "noTasksFound": "Bu adda görev yok",
+      "moreTasks": "{count, plural, other {# görev daha. Bulmak için arayın.}}",
+      "aWorkflow": "bir iş akışı",
+      "notSaved": "{workflow} sonuçları kaydedilemedi",
+      "saveAgain": "Yeniden kaydet",
+      "savingAgain": "Kaydediliyor…"
+    }
   },
   "mcpOauth": {
     "title": "{client} sizin adınıza işlem yapmak istiyor",
@@ -4422,7 +4495,9 @@
         "integer": "Tam sayı girin.",
         "date": "Tarih girin.",
         "choice": "Seçeneklerden birini seçin.",
-        "invalid": "Yanıt bu alana uymuyor; kontrol edin."
+        "invalid": "Yanıt bu alana uymuyor; kontrol edin.",
+        "file": "Önce App'in görevine bir dosya ekleyin.",
+        "chooseFile": "Bir dosya seçin."
       },
       "exposureManualDescription": "Bir kişi editörde Run düğmesiyle veya run sayfasında Start a run seçeneğiyle başlatır.",
       "runDraft": "Taslağı test et",
@@ -4738,7 +4813,9 @@
       "automationCategoryHint": "Tabloları otomatik hazırlanan, kullanıma hazır otomasyonlar.",
       "exampleCategoryHint": "Kendi otomasyonunuzu öğrenmek ve oluşturmak için küçük akışlar.",
       "startRunSchema": "Beklenen giriş şeması",
-      "nameRequired": "Bu iş akışı için bir ad girin."
+      "nameRequired": "Bu iş akışı için bir ad girin.",
+      "startRunFileField": "Dosyalar bir App görevinden gelir: bu workflow'u çalıştıran App'i açın ve dosyaları orada ekleyin.",
+      "startRunFileUpload": "Belgeler, tablolar, metin ve görseller. Çalıştırma kendi kopyasını saklar."
     },
     "runs": {
       "aParkedRunIsStill": "Beklemeye alınmış run hâlâ beklemede. Hiçbir karar verilmedi ve hiçbir şeyin süresi dolmadı.",
@@ -10339,7 +10416,9 @@
       "selectingExecutionTarget": "Komut hedefi seçiliyor…",
       "selectedExecutionTarget": "Komut hedefi seçildi",
       "transferringProjectFile": "Proje dosyası aktarılıyor…",
-      "transferredProjectFile": "Proje dosyası aktarıldı"
+      "transferredProjectFile": "Proje dosyası aktarıldı",
+      "presentingFile": "Dosya gösteriliyor…",
+      "presentedFile": "Dosya gösterildi"
     },
     "turnWasStopped": "durduruldu",
     "unfavourite": "Favorilerden çıkar",
@@ -13252,6 +13331,38 @@
       "addSelected": "Seçilenleri ekle ({count})",
       "filterHint": "Bu kataloğu filtrelemek için bir proje seçin.",
       "noMatches": "Eşleşen kaynak yok."
+    },
+    "runs": {
+      "title": "Workflow çalıştırmaları",
+      "status": "Durum",
+      "anyStatus": "Tüm durumlar",
+      "workflow": "Workflow",
+      "anyWorkflow": "Tüm workflow'lar",
+      "since": "Başlangıç",
+      "until": "Bitiş",
+      "clearFilters": "Filtreleri temizle",
+      "empty": "Henüz workflow çalıştırması yok",
+      "emptyHint": "Bu projede tutulan bir görevde App ile yapılan işler burada, çalıştırma çalıştırma görünür.",
+      "noMatches": "Eşleşen çalıştırma yok",
+      "noMatchesHint": "Filtreleri değiştirin veya temizleyin.",
+      "count": "{count, plural, other {# görev}}",
+      "rowFacts": "{app} · {person} · {when}",
+      "someone": "biri",
+      "runCount": "{count, plural, other {# çalıştırma}}",
+      "openInApp": "{app} içinde aç",
+      "delete": "Görevi sil",
+      "deleteTitle": "\"{task}\" silinsin mi?",
+      "deleteWhy": "Geçmişi, kayıtlı yanıtları ve girdilerin kopyaları silinir. Projedeki dosyalar orada kalır.",
+      "runs": "Çalıştırmalar",
+      "noRuns": "Henüz çalıştırılmadı.",
+      "aWorkflow": "Bir workflow",
+      "runFacts": "{person} başlattı, {when}",
+      "retry": "yeniden deneme",
+      "inputs": "Girdiler",
+      "noInputs": "Dosya verilmedi.",
+      "inputCleaned": "temizlendi",
+      "answers": "{count, plural, =0 {Kayıtlı yanıt yok.} other {# kayıtlı yanıt.}}",
+      "results": "Sonuçlar"
     }
   },
   "vault": {

@@ -976,6 +976,18 @@ export const qk = {
   wikiGraph: {
     source: (source: import("./workspace-files").FileSource) => ["wiki-graph", source] as const,
   },
+  appTasks: {
+    all: () => ["app-tasks"] as const,
+    ofApp: (artifactId: string, search: { q: string; limit: number }) =>
+      ["app-tasks", "app", artifactId, search] as const,
+    ofProject: (projectId: string, filters: object) =>
+      ["app-tasks", "project", projectId, filters] as const,
+    projectAll: (projectId: string) => ["app-tasks", "project", projectId] as const,
+    detail: (taskId: string) => ["app-tasks", taskId] as const,
+    files: (taskId: string) => ["app-tasks", taskId, "files"] as const,
+    file: (taskId: string, path: string) => ["app-tasks", taskId, "file", path] as const,
+    bytes: (taskId: string, path: string) => ["app-tasks", taskId, "bytes", path] as const,
+  },
   projects: {
     executionReadiness: (
       projectId: string | null,

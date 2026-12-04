@@ -71,6 +71,8 @@ vi.mock("@/hooks/use-artifact-actions", async (importActual) => {
   return { useArtifactActions: () => idle, useAskingGate: actual.useAskingGate };
 });
 vi.mock("sonner", () => ({ toast: { error: (...args: unknown[]) => toastError(...args) } }));
+// The frame's App task half has its own tests (`app-task-frame.test.tsx`).
+vi.mock("@/hooks/use-app-tasks", () => ({ useAppTaskActions: () => ({}) }));
 
 function version(number: number, overrides: Partial<ArtifactVersion> = {}): ArtifactVersion {
   return {
