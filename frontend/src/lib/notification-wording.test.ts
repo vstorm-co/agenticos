@@ -274,6 +274,13 @@ describe("wordedSummary", () => {
     expect(say({ wording: "configuration_changed" })).toBe(
       "The deployment's settings were updated.",
     );
+    expect(
+      say({
+        wording: "configuration_changed",
+        actor_name: "Ada Admin",
+        fields: "maintenance mode",
+      }),
+    ).toBe("Ada Admin changed the deployment's settings: maintenance mode.");
     expect(say({ wording: "usage_report", org_name: "Acme" })).toBe("Usage report for Acme");
     expect(say({ wording: "agent_usage_report", agent_name: "Clerk" })).toBe(
       "Usage report for Clerk",

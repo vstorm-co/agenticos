@@ -12161,7 +12161,7 @@
       },
       "securityEventOther": "Đã ghi nhận một hành động đặc quyền: {action}",
       "backgroundTaskPaused": "Các tác vụ nền loại {kind} đã tạm dừng{scoped, select, yes { cho {organization}} other {}}: {reason}. Hãy tiếp tục chúng tại trang Tác vụ nền sau khi khắc phục nguyên nhân.",
-      "configurationChanged": "Cài đặt của hệ thống triển khai đã được cập nhật.",
+      "configurationChanged": "{by, select, yes {{actor} đã thay đổi cài đặt của hệ thống triển khai} other {Cài đặt của hệ thống triển khai đã được cập nhật}}{listed, select, yes {: {fields}} other {}}.",
       "usageReport": "Báo cáo mức sử dụng của {name}",
       "workflowLogAlert": "{rule}: {count, plural, other {# lần xuất hiện}} trong log của {workflow} trong {unit, select, hours {{hours, plural, other {# giờ}}} other {{minutes, plural, other {# phút}}}} qua.",
       "coalesced": {
@@ -12170,7 +12170,8 @@
         "backgroundTaskPaused": "Trong một phút có nhiều loại tác vụ nền bị tạm dừng hơn mức hộp thư này liệt kê riêng lẻ. Tất cả đều có ở trang Tác vụ nền."
       }
     },
-    "needsAttention": "Cần chú ý"
+    "needsAttention": "Cần chú ý",
+    "repeated": "Lặp lại {count} lần"
   },
   "workflows": {
     "created": "Đã tạo quy trình",

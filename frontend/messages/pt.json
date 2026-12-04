@@ -12084,7 +12084,7 @@
       },
       "securityEventOther": "Uma ação privilegiada foi registrada: {action}",
       "backgroundTaskPaused": "As tarefas em segundo plano do tipo {kind} estão pausadas{scoped, select, yes { para {organization}} other {}}: {reason}. Retome-as na página Tarefas em segundo plano assim que a causa for corrigida.",
-      "configurationChanged": "As configurações da implantação foram atualizadas.",
+      "configurationChanged": "{by, select, yes {{actor} alterou as configurações da implantação} other {As configurações da implantação foram atualizadas}}{listed, select, yes {: {fields}} other {}}.",
       "usageReport": "Relatório de uso de {name}",
       "workflowLogAlert": "{rule}: {count, plural, one {# ocorrência} other {# ocorrências}} no log do workflow {workflow} nos últimos {unit, select, hours {{hours, plural, one {# hora} other {# horas}}} other {{minutes, plural, one {# minuto} other {# minutos}}}}.",
       "coalesced": {
@@ -12093,7 +12093,8 @@
         "backgroundTaskPaused": "Mais tipos de tarefas em segundo plano foram pausados em um minuto do que esta caixa de entrada lista individualmente. Todos eles estão na página Tarefas em segundo plano."
       }
     },
-    "needsAttention": "Requer atenção"
+    "needsAttention": "Requer atenção",
+    "repeated": "Repetido {count} vezes"
   },
   "workflows": {
     "pickerWebhookCredentials": "Credenciais de webhook",

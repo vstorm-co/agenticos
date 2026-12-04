@@ -275,17 +275,16 @@ const DEFAULT_SECTIONS: SectionDef[] = [
       { widget: "outcomes", span: "s4", rows: "r4" },
     ],
   },
-  // What a person can act on now. Kept to four cards that are short when there
-  // is nothing to do - an approval queue, the failures, the budgets and the
-  // notifications - and the notifications are the one card everybody sees.
+  // What a person can act on now: three cards that are short when there is
+  // nothing to do. The notifications stay in the bell; a card here listed the
+  // same rows a second time.
   {
     id: "attention",
     titleKey: "attention",
     entries: [
-      { widget: "approvals", span: "s6", rows: "r3" },
-      { widget: "recent-failures", span: "s6", rows: "r3" },
-      { widget: "budget-headroom", span: "s6", rows: "r3" },
-      { widget: "notifications", span: "s6", rows: "r3" },
+      { widget: "approvals", span: "s4", rows: "r3" },
+      { widget: "recent-failures", span: "s4", rows: "r3" },
+      { widget: "budget-headroom", span: "s4", rows: "r3" },
     ],
   },
   {

@@ -594,7 +594,7 @@
       },
       "securityEventOther": "Ayrıcalıklı bir işlem kaydedildi: {action}",
       "backgroundTaskPaused": "{kind} türündeki arka plan işleri{scoped, select, yes { {organization} için} other {}} duraklatıldı: {reason}. Neden giderildiğinde bunları Arka plan işleri sayfasından sürdürün.",
-      "configurationChanged": "Dağıtımın ayarları güncellendi.",
+      "configurationChanged": "{by, select, yes {{actor} dağıtımın ayarlarını değiştirdi} other {Dağıtımın ayarları güncellendi}}{listed, select, yes {: {fields}} other {}}.",
       "usageReport": "{name} için kullanım raporu",
       "workflowLogAlert": "{rule}: son {unit, select, hours {{hours, plural, one {# saatte} other {# saatte}}} other {{minutes, plural, one {# dakikada} other {# dakikada}}}} {workflow} logunda {count, plural, one {# kez} other {# kez}}.",
       "coalesced": {
@@ -602,7 +602,8 @@
         "configurationChanged": "Dağıtımın ayarları bir dakika içinde bu gelen kutusunun tek tek listelediğinden daha fazla kez değiştirildi. Her değişiklik denetim kaydında.",
         "backgroundTaskPaused": "Bir dakika içinde bu gelen kutusunun tek tek listelediğinden daha fazla türde arka plan işi duraklatıldı. Hepsi Arka plan işleri sayfasında."
       }
-    }
+    },
+    "repeated": "{count} kez tekrarlandı"
   },
   "billing": {
     "description": "{org} için aboneliğinizi yönetin.",

@@ -11942,7 +11942,7 @@
       },
       "securityEventOther": "Записано про привілейований вчинок: {action}",
       "backgroundTaskPaused": "Позашляхові роботи типу {kind} припиняються{scoped, select, yes { Всього {organization}} other {}}{reason}: Повторюйте їх на сторінці робочих місць на фоні, як тільки причина встановлена.",
-      "configurationChanged": "Параметри розгортання було оновлено.",
+      "configurationChanged": "{by, select, yes {{actor} змінив(-ла) параметри розгортання} other {Параметри розгортання було оновлено}}{listed, select, yes {: {fields}} other {}}.",
       "usageReport": "Звіт щодо використання для {name}",
       "workflowLogAlert": "{rule}: {count, plural, one {# повторення} other {# повторень} few {# випадки} many {# випадків}} у журналі {workflow} у останньому {unit, select, hours {{hours, plural, one {# година} other {# годин} few {# години} many {# годин}}} other {{minutes, plural, one {# хвилина} other {# хвилин} few {# хвилини} many {# хвилин}}}}.",
       "coalesced": {
@@ -11951,7 +11951,8 @@
         "backgroundTaskPaused": "За одну хвилину було призупинено завдання з іншими видами тла, ніж за цей список вхідних даних. Кожне з завдань знаходиться на сторінці завдань тла."
       }
     },
-    "needsAttention": "Потрібен увага"
+    "needsAttention": "Потрібен увага",
+    "repeated": "Повторено {count, plural, one {# раз} few {# рази} many {# разів} other {# разу}}"
   },
   "workflows": {
     "pickerWebhookCredentials": "Реєстраційні дані веб- kicker",

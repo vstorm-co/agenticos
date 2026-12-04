@@ -1923,6 +1923,7 @@ class TestSecurityEventAndConfigurationChanged:
                 f"{MODULE}.member_repo.list_app_admin_ids", new=AsyncMock(return_value=[app_admin])
             ),
             patch(f"{MODULE}.member_repo.list_member_ids_by_role", new=_roles(uuid.uuid4())),
+            patch(f"{MODULE}.user_repo.get_by_id", new=AsyncMock(return_value=None)),
         ):
             await NotificationService(MagicMock()).configuration_changed(entry)
 
@@ -1931,6 +1932,53 @@ class TestSecurityEventAndConfigurationChanged:
         assert call["recipients"] == [app_admin]
         assert call["organization_id"] is None
         assert call["actor_user_id"] == entry.actor_user_id
+
+    @pytest.mark.anyio
+    async def test_configuration_changed_names_who_changed_what(self, written):
+        """Three bare "settings were updated" rows told an administrator
+        nothing: the row names the person and the fields the audit entry
+        recorded - the real administrator, not the account they acted as."""
+        admin, impersonator = uuid.uuid4(), uuid.uuid4()
+        entry = _entry(
+            action="deployment.settings_updated",
+            org_id=None,
+            target_type="deployment",
+            impersonator=impersonator,
+        )
+        entry.details = {"fields": ["maintenance_mode", "currency_settings"]}
+        person = MagicMock(full_name="Ada Admin", email="ada@example.com")
+        get_user = AsyncMock(return_value=person)
+        with (
+            patch(f"{MODULE}.member_repo.list_app_admin_ids", new=AsyncMock(return_value=[admin])),
+            patch(f"{MODULE}.user_repo.get_by_id", new=get_user),
+        ):
+            await NotificationService(MagicMock()).configuration_changed(entry)
+
+        call = written.calls[0]
+        get_user.assert_awaited_once_with(ANY, impersonator)
+        assert call["summary"] == (
+            "Ada Admin changed the deployment's settings: maintenance mode, currency settings."
+        )
+        assert call["render_context"]["actor_name"] == "Ada Admin"
+        assert call["render_context"]["fields"] == "maintenance mode, currency settings"
+
+    @pytest.mark.anyio
+    async def test_configuration_changed_without_a_person_or_fields_keeps_the_plain_sentence(
+        self, written
+    ):
+        entry = _entry(
+            action="deployment.settings_updated", org_id=None, actor=None, target_type="deployment"
+        )
+        entry.details = None
+        with patch(
+            f"{MODULE}.member_repo.list_app_admin_ids", new=AsyncMock(return_value=[uuid.uuid4()])
+        ):
+            await NotificationService(MagicMock()).configuration_changed(entry)
+
+        call = written.calls[0]
+        assert call["summary"] == "The deployment's settings were updated."
+        assert call["render_context"]["actor_name"] is None
+        assert call["render_context"]["fields"] is None
 
     @pytest.mark.anyio
     async def test_configuration_changed_with_no_app_admins_writes_nothing(self, written):

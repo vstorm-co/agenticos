@@ -12084,7 +12084,7 @@
       },
       "securityEventOther": "Er is een geprivilegieerde actie vastgelegd: {action}",
       "backgroundTaskPaused": "Achtergrondtaken van de soort {kind} zijn gepauzeerd{scoped, select, yes { voor {organization}} other {}}: {reason}. Hervat ze op de pagina Achtergrondtaken zodra de oorzaak is opgelost.",
-      "configurationChanged": "De instellingen van de installatie zijn bijgewerkt.",
+      "configurationChanged": "{by, select, yes {{actor} heeft de instellingen van de installatie gewijzigd} other {De instellingen van de installatie zijn bijgewerkt}}{listed, select, yes {: {fields}} other {}}.",
       "usageReport": "Gebruiksrapport voor {name}",
       "workflowLogAlert": "{rule}: {count, plural, one {# voorval} other {# voorvallen}} in het log van {workflow} in de afgelopen {unit, select, hours {{hours, plural, one {# uur} other {# uur}}} other {{minutes, plural, one {# minuut} other {# minuten}}}}.",
       "coalesced": {
@@ -12093,7 +12093,8 @@
         "backgroundTaskPaused": "Er zijn in één minuut meer soorten achtergrondtaken gepauzeerd dan deze inbox afzonderlijk toont. Ze staan allemaal op de pagina Achtergrondtaken."
       }
     },
-    "needsAttention": "Vraagt aandacht"
+    "needsAttention": "Vraagt aandacht",
+    "repeated": "{count} keer herhaald"
   },
   "workflows": {
     "pickerWebhookCredentials": "Webhook-inloggegevens",

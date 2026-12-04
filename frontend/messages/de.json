@@ -11820,7 +11820,7 @@
       },
       "securityEventOther": "Eine privilegierte Aktion wurde aufgezeichnet: {action}",
       "backgroundTaskPaused": "Hintergrundjobs der Art {kind} sind pausiert{scoped, select, yes { für {organization}} other {}}: {reason}. Setzen Sie sie auf der Seite Hintergrundjobs fort, sobald die Ursache behoben ist.",
-      "configurationChanged": "Die Einstellungen des Deployments wurden aktualisiert.",
+      "configurationChanged": "{by, select, yes {{actor} hat die Einstellungen des Deployments geändert} other {Die Einstellungen des Deployments wurden aktualisiert}}{listed, select, yes {: {fields}} other {}}.",
       "usageReport": "Nutzungsbericht für {name}",
       "workflowLogAlert": "{rule}: {count, plural, one {# Vorkommen} other {# Vorkommen}} im Log von {workflow} in {unit, select, hours {{hours, plural, one {der letzten Stunde} other {den letzten # Stunden}}} other {{minutes, plural, one {der letzten Minute} other {den letzten # Minuten}}}}.",
       "coalesced": {
@@ -11829,7 +11829,8 @@
         "backgroundTaskPaused": "In einer Minute wurden mehr Arten von Hintergrundjobs pausiert, als dieser Posteingang einzeln auflistet. Jede steht auf der Seite Hintergrundjobs."
       }
     },
-    "needsAttention": "Aufmerksamkeit erforderlich"
+    "needsAttention": "Aufmerksamkeit erforderlich",
+    "repeated": "{count} Mal wiederholt"
   },
   "workflows": {
     "pickerWebhookCredentials": "Webhook-Zugangsdaten",

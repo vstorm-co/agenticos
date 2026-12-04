@@ -165,7 +165,7 @@ _WORDINGS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "shared_change_applied": (("kind", "agent_name"), ("name",)),
     "security_event": (("action",), ()),
     "background_task_paused": (("kind", "reason"), ("organization_name",)),
-    "configuration_changed": ((), ()),
+    "configuration_changed": ((), ("actor_name", "fields")),
     "usage_report": (("org_name",), ()),
     "agent_usage_report": (("agent_name",), ()),
     "workflow_log_alert": (("rule_name", "count", "workflow_name", "window_minutes"), ()),

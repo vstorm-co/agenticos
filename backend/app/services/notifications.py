@@ -2498,25 +2498,43 @@ class NotificationService:
         )
         if not recipients:
             return
+        # The real administrator, for the reason `security_event` above gives
+        # in full: an impersonated settings change records the impersonated
+        # account as the actor, so the bare actor gives one human a fresh
+        # allowance per account they can act as - and it is that human the
+        # row names as the one who changed it.
+        actor_id = entry.impersonator_user_id or entry.actor_user_id
+        actor = None if actor_id is None else await user_repo.get_by_id(self.db, actor_id)
+        actor_name = None if actor is None else actor.full_name or actor.email
+        details = entry.details or {}
+        raw_fields = details.get("fields")
+        fields = (
+            ", ".join(str(field).replace("_", " ") for field in raw_fields)
+            if isinstance(raw_fields, list)
+            else None
+        ) or None
+        changed = (
+            "The deployment's settings were updated"
+            if actor_name is None
+            else f"{actor_name} changed the deployment's settings"
+        )
         link_path = "/admin/settings"
         await self._center.write(
             recipients=list(recipients),
             event_type=NotificationEventType.CONFIGURATION_CHANGED,
             occurrence_id=str(entry.id),
-            summary="The deployment's settings were updated.",
+            summary=f"{changed}: {fields}." if fields else f"{changed}.",
             context_url=link_path,
             render_context={
                 "wording": "configuration_changed",
                 "action": entry.action,
+                "actor_name": actor_name,
+                "fields": fields,
                 "app_name": settings.PROJECT_NAME,
                 "url": absolute_context_url(link_path),
             },
             organization_id=None,
-            # The real administrator, for the reason `security_event` above
-            # gives in full: an impersonated settings change records the
-            # impersonated account as the actor, so the bare actor gives one
-            # human a fresh allowance per account they can act as.
-            actor_user_id=entry.impersonator_user_id or entry.actor_user_id,
+            actor_user_id=actor_id,
             use_savepoint=True,
         )
 

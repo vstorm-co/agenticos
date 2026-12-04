@@ -12392,7 +12392,7 @@
       },
       "securityEventOther": "Zarejestrowano uprzywilejowaną akcję: {action}",
       "backgroundTaskPaused": "Zadania w tle rodzaju {kind} są wstrzymane{scoped, select, yes { dla {organization}} other {}}: {reason}. Wznów je na stronie Zadania w tle, gdy przyczyna zostanie usunięta.",
-      "configurationChanged": "Zaktualizowano ustawienia wdrożenia.",
+      "configurationChanged": "{by, select, yes {{actor} zmienił(a) ustawienia wdrożenia} other {Zaktualizowano ustawienia wdrożenia}}{listed, select, yes {: {fields}} other {}}.",
       "usageReport": "Raport użycia: {name}",
       "workflowLogAlert": "{rule}: {count, plural, one {# wystąpienie} few {# wystąpienia} many {# wystąpień} other {# wystąpienia}} w logu {workflow} w ciągu {unit, select, hours {{hours, plural, one {ostatniej godziny} few {ostatnich # godzin} many {ostatnich # godzin} other {ostatnich # godziny}}} other {{minutes, plural, one {ostatniej minuty} few {ostatnich # minut} many {ostatnich # minut} other {ostatnich # minuty}}}}.",
       "coalesced": {
@@ -12401,7 +12401,8 @@
         "backgroundTaskPaused": "W ciągu minuty wstrzymano więcej rodzajów zadań w tle, niż ta skrzynka pokazuje osobno. Każdy jest na stronie Zadania w tle."
       }
     },
-    "needsAttention": "Wymaga uwagi"
+    "needsAttention": "Wymaga uwagi",
+    "repeated": "Powtórzone {count, plural, one {# raz} few {# razy} many {# razy} other {# razy}}"
   },
   "workflows": {
     "pickerWebhookCredentials": "Dane logowania webhooka",

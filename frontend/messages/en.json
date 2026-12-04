@@ -12200,7 +12200,7 @@
       },
       "securityEventOther": "A privileged action was recorded: {action}",
       "backgroundTaskPaused": "Background jobs of the kind {kind} are paused{scoped, select, yes { for {organization}} other {}}: {reason}. Resume them on the Background jobs page once the cause is fixed.",
-      "configurationChanged": "The deployment's settings were updated.",
+      "configurationChanged": "{by, select, yes {{actor} changed the deployment's settings} other {The deployment's settings were updated}}{listed, select, yes {: {fields}} other {}}.",
       "usageReport": "Usage report for {name}",
       "workflowLogAlert": "{rule}: {count, plural, one {# occurrence} other {# occurrences}} in the log of {workflow} in the last {unit, select, hours {{hours, plural, one {# hour} other {# hours}}} other {{minutes, plural, one {# minute} other {# minutes}}}}.",
       "coalesced": {
@@ -12209,7 +12209,8 @@
         "backgroundTaskPaused": "More kinds of background job were paused in one minute than this inbox lists individually. Every one is on the Background jobs page."
       }
     },
-    "needsAttention": "Needs attention"
+    "needsAttention": "Needs attention",
+    "repeated": "Repeated {count} times"
   },
   "workflows": {
     "pickerWebhookCredentials": "Webhook credentials",

@@ -23,7 +23,7 @@ import { OutcomeActions } from "@/components/chat/outcome-cards";
 import { NotificationGlyph, NotificationMeta } from "@/components/layout/notification-glyph";
 import { useNotificationInbox, useUnreadNotificationCount } from "@/hooks";
 import { isInAppPath } from "@/lib/notification-link";
-import type { Notification } from "@/lib/notifications-api";
+import { groupRepeats, type NotificationGroup } from "@/lib/notification-repeats";
 import { useSidebarStore } from "@/stores";
 import { cn, timeAgo } from "@/lib/utils";
 
@@ -256,10 +256,10 @@ function NotificationPanel({
         ) : (
           <>
             <ul className="space-y-0.5">
-              {notifications.map((item) => (
+              {groupRepeats(notifications).map((group) => (
                 <NotificationRow
-                  key={item.id}
-                  item={item}
+                  key={group.item.id}
+                  group={group}
                   onRead={markRead}
                   onDismiss={dismiss}
                   onNavigate={onNavigate}
@@ -299,12 +299,12 @@ function PanelSkeleton() {
 }
 
 function NotificationRow({
-  item,
+  group,
   onRead,
   onDismiss,
   onNavigate,
 }: {
-  item: Notification;
+  group: NotificationGroup;
   onRead: (id: string) => Promise<void>;
   onDismiss: (id: string) => Promise<void>;
   onNavigate: () => void;
@@ -313,7 +313,9 @@ function NotificationRow({
   const tNotifications = useTranslations("notifications");
   const tStop = useTranslations("improvement.stop");
   const locale = useLocale();
-  const unread = item.read_at === null;
+  const { item, repeats } = group;
+  const unreadIds = repeats.filter((entry) => entry.read_at === null).map((entry) => entry.id);
+  const unread = unreadIds.length > 0;
   const rowClassName =
     "hover:bg-foreground/[0.04] focus-visible:ring-ring flex w-full items-start gap-2.5 rounded-lg px-3 py-2.5 pr-9 text-left outline-none focus-visible:ring-2";
 
@@ -321,8 +323,8 @@ function NotificationRow({
   // outcome, but an unhandled rejection (a row the read-time gate has since
   // hidden, a dropped connection) must not reach the console as one.
   const handleRead = () => {
-    if (unread) {
-      onRead(item.id).catch(() => {});
+    for (const id of unreadIds) {
+      onRead(id).catch(() => {});
     }
   };
 
@@ -350,7 +352,17 @@ function NotificationRow({
         >
           {notificationSummary(item, tNotifications, tStop, locale)}
         </span>
-        <NotificationMeta item={item}>{timeAgo(item.created_at, tTime, locale)}</NotificationMeta>
+        <NotificationMeta item={item}>
+          {timeAgo(item.created_at, tTime, locale)}
+          {repeats.length > 1 ? (
+            <span
+              aria-label={tNotifications("repeated", { count: repeats.length })}
+              className="bg-muted text-foreground/80 rounded px-1.5 font-medium tabular-nums"
+            >
+              ×{repeats.length}
+            </span>
+          ) : null}
+        </NotificationMeta>
       </span>
       <span
         aria-hidden
@@ -398,7 +410,9 @@ function NotificationRow({
       )}
       <button
         type="button"
-        onClick={() => void onDismiss(item.id).catch(() => {})}
+        onClick={() =>
+          void Promise.all(repeats.map((entry) => onDismiss(entry.id))).catch(() => {})
+        }
         aria-label={tNotifications("dismissRow")}
         // Revealed on hover, and on focus for anyone tabbing - kept mounted
         // either way, because a control that only exists on hover is one a

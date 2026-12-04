@@ -11780,7 +11780,7 @@
       },
       "securityEventOther": "Une action privilégiée a été enregistrée : {action}",
       "backgroundTaskPaused": "Les tâches d’arrière-plan de type {kind} sont en pause{scoped, select, yes { pour {organization}} other {}} : {reason}. Reprenez-les sur la page Tâches d’arrière-plan une fois la cause corrigée.",
-      "configurationChanged": "Les paramètres du déploiement ont été mis à jour.",
+      "configurationChanged": "{by, select, yes {{actor} a modifié les paramètres du déploiement} other {Les paramètres du déploiement ont été mis à jour}}{listed, select, yes { : {fields}} other {}}.",
       "usageReport": "Rapport d’utilisation de {name}",
       "workflowLogAlert": "{rule} : {count, plural, one {# occurrence} other {# occurrences}} dans le journal de {workflow} au cours {unit, select, hours {{hours, plural, one {de la dernière heure} other {des # dernières heures}}} other {{minutes, plural, one {de la dernière minute} other {des # dernières minutes}}}}.",
       "coalesced": {
@@ -11789,7 +11789,8 @@
         "backgroundTaskPaused": "Plus de types de tâches d’arrière-plan ont été mis en pause en une minute que cette boîte de réception n’en liste individuellement. Chacun figure sur la page Tâches d’arrière-plan."
       }
     },
-    "needsAttention": "Requiert votre attention"
+    "needsAttention": "Requiert votre attention",
+    "repeated": "Répété {count} fois"
   },
   "workflows": {
     "pickerWebhookCredentials": "Identifiants de webhook",
