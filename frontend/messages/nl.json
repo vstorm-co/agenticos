@@ -4678,7 +4678,9 @@
     "blockedMissingSettings": "Vul eerst de ontbrekende instellingen in.",
     "blockedRunTest": "Voer eerst de test uit; opslaan wordt mogelijk zodra die slaagt.",
     "deploymentWideCollection": "Elke organisatie (hele deployment)",
-    "deploymentWideCollectionHint": "Hoort bij de deployment, niet bij een organisatie: elke organisatie kan erin zoeken. Ze kan alleen deploymentbrede verbindingen en providers zonder sleutel gebruiken, geen vault-sleutels."
+    "deploymentWideCollectionHint": "Hoort bij de deployment, niet bij een organisatie: elke organisatie kan erin zoeken. Ze kan alleen deploymentbrede verbindingen en providers zonder sleutel gebruiken, geen vault-sleutels.",
+    "editDetails": "Details bewerken",
+    "editDetailsBody": "Wijzig de naam of de beschrijving van de kennisbank. Wat al geïndexeerd is, blijft ongewijzigd."
   },
   "knowledgeBases": {
     "active": "Actief",
@@ -8130,7 +8132,8 @@
       "settings": "Instellingen",
       "uploadOptions": "Uploadopties",
       "uploadWithDifferentSettings": "Uploaden met andere instellingen…",
-      "retryDocumentHint": "Probeert opnieuw met de huidige kennisbankinstellingen en wachtende uploadwijzigingen. Er kunnen providerkosten gelden."
+      "retryDocumentHint": "Probeert opnieuw met de huidige kennisbankinstellingen en wachtende uploadwijzigingen. Er kunnen providerkosten gelden.",
+      "editDetails": "Details bewerken"
     },
     "mcp-servers": {
       "catalogCompiledIntoBackend": "De catalogus is in de backend ingebouwd, en niemand heeft een eigen server toegevoegd. Een lege lijst hier betekent dat deze installatie er geen meelevert.",

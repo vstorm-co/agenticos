@@ -4678,7 +4678,9 @@
     "blockedMissingSettings": "Preencha primeiro as definições em falta.",
     "blockedRunTest": "Execute primeiro o teste; guardar fica disponível quando passar.",
     "deploymentWideCollection": "Todas as organizações (todo o deployment)",
-    "deploymentWideCollectionHint": "Pertence ao deployment, não a uma organização: todas as organizações podem pesquisá-la. Só pode usar conexões de todo o deployment e providers sem chave, sem chaves do vault."
+    "deploymentWideCollectionHint": "Pertence ao deployment, não a uma organização: todas as organizações podem pesquisá-la. Só pode usar conexões de todo o deployment e providers sem chave, sem chaves do vault.",
+    "editDetails": "Editar detalhes",
+    "editDetailsBody": "Mude o nome da base de conhecimento ou a sua descrição. Nada do que já está indexado é alterado."
   },
   "knowledgeBases": {
     "active": "Ativa",
@@ -8130,7 +8132,8 @@
       "settings": "Configurações",
       "uploadOptions": "Opções de envio",
       "uploadWithDifferentSettings": "Enviar com outras configurações…",
-      "retryDocumentHint": "Tenta novamente com as configurações atuais da base de conhecimento e alterações pendentes de upload. Podem existir custos do provedor."
+      "retryDocumentHint": "Tenta novamente com as configurações atuais da base de conhecimento e alterações pendentes de upload. Podem existir custos do provedor.",
+      "editDetails": "Editar detalhes"
     },
     "mcp-servers": {
       "catalogCompiledIntoBackend": "O catálogo está compilado no backend, e ninguém adicionou um servidor próprio. Uma lista vazia aqui significa que esta implantação não inclui nenhum.",

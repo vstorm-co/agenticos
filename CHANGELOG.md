@@ -19,6 +19,12 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Rename a knowledge base or change its description from its page: **More
+  actions → Edit details**. The header, the breadcrumb and the knowledge base
+  list update at once.
+
 ## [1.107.0] - 2026-12-04
 
 ### Added

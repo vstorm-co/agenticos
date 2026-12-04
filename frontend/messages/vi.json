@@ -4639,7 +4639,9 @@
     "blockedMissingSettings": "Điền các thiết lập còn thiếu trước.",
     "blockedRunTest": "Chạy kiểm tra trước; chỉ có thể lưu khi kiểm tra đạt.",
     "deploymentWideCollection": "Mọi tổ chức (toàn bộ triển khai)",
-    "deploymentWideCollectionHint": "Thuộc về bản triển khai, không thuộc riêng tổ chức nào: mọi tổ chức đều có thể tìm kiếm. Chỉ được dùng các kết nối cấp triển khai, provider không cần khóa và không dùng khóa từ vault."
+    "deploymentWideCollectionHint": "Thuộc về bản triển khai, không thuộc riêng tổ chức nào: mọi tổ chức đều có thể tìm kiếm. Chỉ được dùng các kết nối cấp triển khai, provider không cần khóa và không dùng khóa từ vault.",
+    "editDetails": "Sửa chi tiết",
+    "editDetailsBody": "Đổi tên kho tri thức hoặc thay đổi mô tả của nó. Những gì đã được lập chỉ mục không thay đổi."
   },
   "knowledgeBases": {
     "active": "Đang hoạt động",
@@ -8207,7 +8209,8 @@
       "settings": "Cài đặt",
       "uploadOptions": "Tuỳ chọn tải lên",
       "uploadWithDifferentSettings": "Tải lên với cài đặt khác…",
-      "retryDocumentHint": "Thử lại bằng cài đặt cơ sở tri thức hiện tại và các thay đổi tải lên đang chờ. Có thể phát sinh chi phí provider."
+      "retryDocumentHint": "Thử lại bằng cài đặt cơ sở tri thức hiện tại và các thay đổi tải lên đang chờ. Có thể phát sinh chi phí provider.",
+      "editDetails": "Sửa chi tiết"
     },
     "mcp-servers": {
       "catalogCompiledIntoBackend": "Danh mục được biên dịch sẵn vào backend, và chưa ai thêm máy chủ riêng. Danh sách trống ở đây nghĩa là hệ thống này không đi kèm máy chủ nào.",
