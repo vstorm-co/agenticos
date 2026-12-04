@@ -924,6 +924,14 @@ export const TOUR_STEPS: readonly TourStep[] = [
     permission: Perm.skillsEdit,
     optional: true,
   },
+  // Shown only once the start is priced; a line with nothing to learn from has no choice.
+  {
+    id: "skill-improvement-mode",
+    page: SKILL_IMPROVEMENT_START,
+    target: "improvement-mode",
+    permission: Perm.skillsEdit,
+    optional: true,
+  },
   // Drawn in place of the start above when the address merges a fork with main.
   {
     id: "skill-merge-start",

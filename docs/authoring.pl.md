@@ -1,5 +1,5 @@
 ---
-source_sha: "d5f5be95ac2f"
+source_sha: "81b218dbe224"
 title: "Asystent tworzenia"
 description: "Asystent tworzenia czyta, co ludzie ocenili negatywnie i jak kończyły się runy, i sugeruje zmiany w instrukcjach agenta, jego narzędziach, konfiguracji, skillach i plikach kontekstowych. O każdej decyduje człowiek."
 ---
@@ -620,12 +620,15 @@ wlicza się do jego wydatków. Wyszukiwanie bez postępu przez godzinę kończy 
 błędem `stalled` i można je ponowić.
 
 Domyślnie warianty ocenia sędzia datasetu na własnym modelu;
-`grading_model_profile_id` ocenia je zamiast tego na tańszym albo lokalnym
-modelu. Sprawdzenie po **Zmianach** zawsze ocenia sędzia datasetu. Odpowiedzi
-wariantów nie są ewaluacjami: nie pojawiają się ani na karcie **Ewaluacje**, ani w
-porównaniach, a sesja pokazuje, ile kosztowały. Zadania wyszukiwania działają po
-jednym naraz w organizacji i nie zajmują miejsc ewaluacji. Wyszukiwanie treści
-skilla nie jest jeszcze dostępne.
+`grading_model_profile_id` ocenia je zamiast tego na tańszym albo lokalnym modelu.
+Sprawdzenie po **Zmianach** zawsze ocenia sędzia datasetu. Odpowiedzi wariantów nie
+są ewaluacjami: nie pojawiają się ani na karcie **Ewaluacje**, ani w porównaniach, a
+sesja pokazuje, ile kosztowały.
+
+Zadania wyszukiwania działają po jednym naraz w organizacji i nie zajmują miejsc
+ewaluacji, a wyszukiwanie skilla dzieli to samo jedno miejsce. Treść skilla
+przeszukuje się tak samo, a odpowiada jeden agent jego linii: zobacz [Wyszukiwanie
+wariantów skilla](skills.md#searching-variants-of-a-skill).
 
 ### Propozycja nowego skilla { #proposing-a-new-skill }
 

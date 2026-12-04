@@ -6805,6 +6805,10 @@
       "chat-environments": {
         "title": "Open a live environment",
         "body": "Open Browser or Desktop from the workspace menu, then choose Open environment. You can use it before asking the agent. Closing the panel keeps the session; End environment releases it."
+      },
+      "skill-improvement-mode": {
+        "title": "Step by step or search",
+        "body": "Step by step proposes edits once per attempt. Search variants writes many versions of the skill text, scores them on one agent's training questions and brings the best to Changes."
       }
     },
     "chooseLanguage": "Language",
@@ -19491,7 +19495,23 @@
       "reads": "{runs, plural, =1 {It reads 1 answer that loaded this line and was rated down or failed.} other {It reads # answers that loaded this line and were rated down or failed.}} {agents, plural, =1 {The line serves 1 agent.} other {The line serves # agents.}}",
       "usageUnknown": "{count, plural, =1 {1 answer is from before skill loads were recorded and is not read.} other {# answers are from before skill loads were recorded and are not read.}}",
       "checkNamedLater": "Before the changes are checked, each agent they run on is named, and the ones they cannot run on, with the reason.",
-      "noEvidence": "No answer that loaded this line was rated down or failed yet, so there is nothing to learn from. Rate down an answer in chat where an agent used this skill, then start again."
+      "noEvidence": "No answer that loaded this line was rated down or failed yet, so there is nothing to learn from. Rate down an answer in chat where an agent used this skill, then start again.",
+      "search": {
+        "hint": "The helper writes many versions of the skill text and scores each on one agent's training questions. The best one comes to Changes and is then checked on every agent of the line.",
+        "agent": "Agent that answers",
+        "agentHint": "Its published version answers each variant's training questions, the way the check runs it. By default, the agent that used the skill most.",
+        "noAgents": "You can't see any agent this line serves, so no search can answer.",
+        "option": "{name} · {uses, plural, =1 {1 use} other {# uses}} · {questions, plural, =1 {1 training question} other {# training questions}}",
+        "unavailable": "{name} — {reason}",
+        "reason": {
+          "too_few_questions": "Fewer than ten training questions in the dataset its check uses.",
+          "no_run_access": "You can't run this agent.",
+          "no_dataset": "No dataset tests this agent.",
+          "no_dataset_access": "You can't run the dataset its check uses."
+        },
+        "needsBudget": "Set a search budget to see which agents of this line can answer.",
+        "pricing": "Finding the agents that can answer…"
+      }
     },
     "understand": {
       "title": "Understand",
@@ -19664,7 +19684,16 @@
       "hint": "A skill is shared. Check each agent below: applying a change does not mean it helped every agent.",
       "agents": "Impact on agents",
       "skillText": "Skill checked in this session"
-    }
+    },
+    "search": {
+      "scores": "Current skill text: {seed} of required checks passed · best variant: {best}.",
+      "notVerdict": "These scores come from one agent's training questions only. The verdict comes from the check on every agent of the line.",
+      "agent": "Scored with version {version} of {agent}, as published.",
+      "agentPending": "Answered by {agent}, as published.",
+      "agentHidden": "Scored with an agent you can't see."
+    },
+    "searchWorking": "Searching for a better skill text. You can close this page — we'll let you know when the best variant is ready to review.",
+    "textHidden": "A search wrote this text from questions of an agent and a dataset you can't run, so it isn't shown here, and you can't check or apply it."
   },
   "resourceAppearance": {
     "title": "Icon",

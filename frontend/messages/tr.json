@@ -9447,6 +9447,10 @@
       "flow-project-tracker-create": {
         "title": "Proje takibini yapılandırın",
         "body": "Görev tablosu seçenekleri menüsünü açın ve Görev güncellemelerini otomatikleştir seçeneğini seçin. Düzenleyebildiğiniz yayımlanmış ajanı ve hesaplarını inceleyin, ardından proje tablosunu zamanlanmış olarak denetleyen özel takip ajanını açıkça yayımlayın."
+      },
+      "skill-improvement-mode": {
+        "title": "Adım adım veya arama",
+        "body": "Adım adım, her denemede bir kez değişiklik önerir. Varyant arama, skill metninin birçok sürümünü yazar, bunları tek bir agent'ın eğitim sorularında puanlar ve en iyisini Değişiklikler'e getirir."
       }
     }
   },
@@ -20013,7 +20017,23 @@
       "reads": "{runs, plural, =1 {Bu sürüm hattını yükleyen ve olumsuz değerlendirilen ya da başarısız olan 1 yanıtı okur.} other {Bu sürüm hattını yükleyen ve olumsuz değerlendirilen ya da başarısız olan # yanıtı okur.}} {agents, plural, =1 {Sürüm hattı 1 agent'a hizmet ediyor.} other {Sürüm hattı # agent'a hizmet ediyor.}}",
       "usageUnknown": "{count, plural, =1 {1 yanıt, skill yüklemelerinin kaydedilmeye başlanmasından önceye ait ve okunmaz.} other {# yanıt, skill yüklemelerinin kaydedilmeye başlanmasından önceye ait ve okunmaz.}}",
       "checkNamedLater": "Değişiklikler kontrol edilmeden önce, üzerinde çalışacakları her agent ve çalışamayacakları agent'lar nedenleriyle birlikte belirtilir.",
-      "noEvidence": "Bu sürüm hattını yükleyen hiçbir yanıt henüz olumsuz değerlendirilmedi veya başarısız olmadı, bu yüzden öğrenilecek bir şey yok. Bir agent'ın bu skill'i kullandığı bir sohbette bir yanıtı olumsuz değerlendirin, ardından yeniden başlatın."
+      "noEvidence": "Bu sürüm hattını yükleyen hiçbir yanıt henüz olumsuz değerlendirilmedi veya başarısız olmadı, bu yüzden öğrenilecek bir şey yok. Bir agent'ın bu skill'i kullandığı bir sohbette bir yanıtı olumsuz değerlendirin, ardından yeniden başlatın.",
+      "search": {
+        "hint": "Yardımcı, skill metninin birçok sürümünü yazar ve her birini tek bir agent'ın eğitim sorularında puanlar. En iyisi Değişiklikler'e gelir ve ardından hattın her agent'ında kontrol edilir.",
+        "agent": "Yanıt veren agent",
+        "agentHint": "Yayımlanmış sürümü, her varyantın eğitim sorularını kontrolün çalıştırdığı şekilde yanıtlar. Varsayılan olarak skill'i en çok kullanan agent.",
+        "noAgents": "Bu hattın hiçbir agent'ını göremiyorsunuz, bu yüzden hiçbir arama yanıt veremez.",
+        "option": "{name} · {uses, plural, =1 {1 kullanım} other {# kullanım}} · {questions, plural, =1 {1 eğitim sorusu} other {# eğitim sorusu}}",
+        "unavailable": "{name} — {reason}",
+        "reason": {
+          "too_few_questions": "Kontrolünün kullandığı dataset'te ondan az eğitim sorusu var.",
+          "no_run_access": "Bu agent'ı çalıştıramazsınız.",
+          "no_dataset": "Bu agent'ı test eden bir dataset yok.",
+          "no_dataset_access": "Kontrolünün kullandığı dataset'i çalıştıramazsınız."
+        },
+        "needsBudget": "Bu hattın hangi agent'larının yanıt verebileceğini görmek için bir arama budget'ı belirleyin.",
+        "pricing": "Yanıt verebilecek agent'lar aranıyor…"
+      }
     },
     "understand": {
       "title": "Anlama",
@@ -20186,7 +20206,16 @@
       "hint": "Bir skill paylaşılır. Aşağıda her agent'ı kontrol edin: bir değişikliğin uygulanması, her agent'a yardımcı olduğu anlamına gelmez.",
       "agents": "Agent'lar üzerindeki etki",
       "skillText": "Bu oturumda kontrol edilen skill"
-    }
+    },
+    "search": {
+      "scores": "Mevcut skill metni: zorunlu kontrollerin {seed} kadarı geçti · en iyi varyant: {best}.",
+      "notVerdict": "Bu puanlar yalnızca tek bir agent'ın eğitim sorularından gelir. Karar, hattın her agent'ındaki kontrolden gelir.",
+      "agent": "{agent} agent'ının yayımlanmış {version}. sürümüyle puanlandı.",
+      "agentPending": "{agent} yayımlanmış sürümüyle yanıtlar.",
+      "agentHidden": "Göremediğiniz bir agent ile puanlandı."
+    },
+    "searchWorking": "Daha iyi bir skill metni aranıyor. Bu sayfayı kapatabilirsiniz — en iyi varyant incelemeye hazır olduğunda size haber vereceğiz.",
+    "textHidden": "Bu metni, çalıştıramadığınız bir agent ve dataset'in sorularından bir arama yazdı; bu yüzden burada gösterilmez ve onu kontrol edemez veya uygulayamazsınız."
   },
   "portability": {
     "exportTitle": "Ajanı dışa aktar",

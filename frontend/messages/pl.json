@@ -8443,6 +8443,10 @@
       "chat-environments": {
         "title": "Otwórz środowisko",
         "body": "W menu workspace wybierz Przeglądarkę lub Pulpit, a następnie otwórz środowisko. Możesz go używać przed wysłaniem wiadomości do agenta. Zamknięcie panelu zachowuje sesję; zakończenie środowiska ją zwalnia."
+      },
+      "skill-improvement-mode": {
+        "title": "Krok po kroku albo wyszukiwanie",
+        "body": "Krok po kroku proponuje zmiany raz na próbę. Wyszukiwanie wariantów pisze wiele wersji tekstu skilla, ocenia je na pytaniach treningowych jednego agenta i przenosi najlepszą do Zmian."
       }
     },
     "chooseLanguage": "Język",
@@ -19264,7 +19268,23 @@
       "reads": "{runs, plural, one {Czyta # odpowiedź, która wczytała tę linię i została oceniona negatywnie albo się nie udała.} few {Czyta # odpowiedzi, które wczytały tę linię i zostały ocenione negatywnie albo się nie udały.} many {Czyta # odpowiedzi, które wczytały tę linię i zostały ocenione negatywnie albo się nie udały.} other {Czyta # odpowiedzi, które wczytały tę linię i zostały ocenione negatywnie albo się nie udały.}} {agents, plural, one {Linia służy # agentowi.} few {Linia służy # agentom.} many {Linia służy # agentom.} other {Linia służy # agenta.}}",
       "usageUnknown": "{count, plural, one {# odpowiedź jest sprzed zapisywania wczytań skilli i nie jest czytana.} few {# odpowiedzi są sprzed zapisywania wczytań skilli i nie są czytane.} many {# odpowiedzi jest sprzed zapisywania wczytań skilli i nie są czytane.} other {# odpowiedzi jest sprzed zapisywania wczytań skilli i nie są czytane.}}",
       "checkNamedLater": "Zanim zmiany zostaną sprawdzone, każdy agent, na którym ruszą, jest wymieniony, a ci, na których nie mogą, z powodem.",
-      "noEvidence": "Żadna odpowiedź, która wczytała tę linię, nie została jeszcze oceniona negatywnie ani się nie udała, więc nie ma się z czego uczyć. Oceń negatywnie odpowiedź w czacie, w której agent użył tego skilla, i zacznij ponownie."
+      "noEvidence": "Żadna odpowiedź, która wczytała tę linię, nie została jeszcze oceniona negatywnie ani się nie udała, więc nie ma się z czego uczyć. Oceń negatywnie odpowiedź w czacie, w której agent użył tego skilla, i zacznij ponownie.",
+      "search": {
+        "hint": "Pomocnik pisze wiele wersji tekstu skilla i ocenia każdą na pytaniach treningowych jednego agenta. Najlepsza trafia do Zmian, a potem jest sprawdzana na każdym agencie tej linii.",
+        "agent": "Agent, który odpowiada",
+        "agentHint": "Jego opublikowana wersja odpowiada na pytania treningowe każdego wariantu, tak jak uruchamia ją sprawdzenie. Domyślnie agent, który najczęściej używał skilla.",
+        "noAgents": "Nie widzisz żadnego agenta tej linii, więc żadne wyszukiwanie nie może odpowiedzieć.",
+        "option": "{name} · {uses, plural, one {# użycie} few {# użycia} many {# użyć} other {# użycia}} · {questions, plural, one {# pytanie treningowe} few {# pytania treningowe} many {# pytań treningowych} other {# pytania treningowego}}",
+        "unavailable": "{name} — {reason}",
+        "reason": {
+          "too_few_questions": "Mniej niż dziesięć pytań treningowych w datasecie, którego używa jego sprawdzenie.",
+          "no_run_access": "Nie możesz uruchamiać tego agenta.",
+          "no_dataset": "Żaden dataset nie testuje tego agenta.",
+          "no_dataset_access": "Nie możesz uruchamiać datasetu, którego używa jego sprawdzenie."
+        },
+        "needsBudget": "Ustaw budget wyszukiwania, żeby zobaczyć, którzy agenci tej linii mogą odpowiadać.",
+        "pricing": "Szukamy agentów, którzy mogą odpowiadać…"
+      }
     },
     "understand": {
       "title": "Zrozumienie",
@@ -19437,7 +19457,16 @@
       "hint": "Skill jest współdzielony. Sprawdź każdego agenta poniżej — zastosowanie zmiany nie oznacza poprawy u wszystkich.",
       "agents": "Wpływ na agentów",
       "skillText": "Skill sprawdzony w tej sesji"
-    }
+    },
+    "search": {
+      "scores": "Obecny tekst skilla: {seed} spełnionych wymaganych kryteriów · najlepszy wariant: {best}.",
+      "notVerdict": "Te wyniki pochodzą wyłącznie z pytań treningowych jednego agenta. Werdykt daje sprawdzenie na każdym agencie tej linii.",
+      "agent": "Ocenione na opublikowanej wersji {version} agenta {agent}.",
+      "agentPending": "Odpowiada agent {agent} w opublikowanej wersji.",
+      "agentHidden": "Ocenione na agencie, którego nie widzisz."
+    },
+    "searchWorking": "Szukamy lepszego tekstu skilla. Możesz zamknąć tę stronę — damy znać, gdy najlepszy wariant będzie gotowy do przejrzenia.",
+    "textHidden": "Ten tekst napisało wyszukiwanie z pytań agenta i datasetu, których nie możesz uruchamiać, więc nie jest tu pokazany i nie możesz go sprawdzić ani zastosować."
   },
   "resourceAppearance": {
     "title": "Ikona",
