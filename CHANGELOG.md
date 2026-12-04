@@ -28,6 +28,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- Chat now saves the assistant’s reply and tool calls when a tool returns text containing a NUL character. Parked runs containing that text can be resumed.
 - Build sandbox runtimes on a production Compose host again. `sandboxd` sat on
   the internal `data` network only, so its BuildKit build could not fetch a
   registry token and every session failed on a host without a built runtime

@@ -37,6 +37,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.exceptions import ValidationError
 from app.db.base import Base, TimestampMixin
+from app.db.chat_json import ChatJSONB
 
 
 class RunStatus(enum.StrEnum):
@@ -459,7 +460,7 @@ class AgentRun(Base, TimestampMixin):
     # only while the status is `awaiting_approval` and cleared when the run
     # ends, because state left behind on a finished run is state somebody will
     # eventually replay.
-    paused_state: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    paused_state: Mapped[dict[str, Any] | None] = mapped_column(ChatJSONB, nullable=True)
 
     workspace_origins: Mapped[list[dict[str, str]]] = mapped_column(
         JSONB, nullable=False, default=list, server_default="[]"

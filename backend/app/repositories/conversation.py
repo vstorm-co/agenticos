@@ -2680,6 +2680,13 @@ async def create_message(
 ) -> Message:
     """Create a new message."""
     await _lock_message_order(db, conversation_id)
+    if role == "assistant":
+        # PostgreSQL text cannot store NULs an assistant echoes from tool output.
+        content = content.replace("\x00", "")
+        if model_content is not None:
+            model_content = model_content.replace("\x00", "")
+        if thinking is not None:
+            thinking = thinking.replace("\x00", "")
     message = Message(
         conversation_id=conversation_id,
         role=role,
@@ -2749,6 +2756,7 @@ async def save_workflow_message(
     row is inserted. An identical redelivery keeps its ordinal, so a terminal
     answer already compacted into a summary is not replayed a second time.
     """
+    content = content.replace("\x00", "")
     await _lock_message_order(db, conversation_id)
     statement = pg_insert(Message).values(
         id=uuid5(workflow_run_id, "workflow-chat-message"),
@@ -2806,6 +2814,8 @@ async def create_voice_turn(
     retried write after a timeout must not leave the turn twice. Like
     :func:`create_message`, a written turn moves the conversation up the list.
     """
+    if role == "assistant":
+        content = content.replace("\x00", "")
     await _lock_message_order(db, conversation_id)
     statement = (
         pg_insert(Message)
@@ -3124,7 +3134,7 @@ async def complete_tool_call(
     script_calls: ScriptCalls | None = None,
 ) -> ToolCall:
     """Mark a tool call as completed, with what its script called when it is `run_code`."""
-    db_tool_call.result = result
+    db_tool_call.result = result.replace("\x00", "")
     if mcp_app is not None:
         db_tool_call.mcp_app = dict(mcp_app)
     db_tool_call.completed_at = completed_at
