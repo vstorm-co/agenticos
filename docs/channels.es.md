@@ -1,5 +1,5 @@
 ---
-source_sha: "3293e7357ede"
+source_sha: "0736d366c6ac"
 ---
 
 # Poner un agent donde la gente ya está { #putting-an-agent-where-people-already-are }
@@ -1928,6 +1928,13 @@ lee según su última edición, y los archivos que publicó el propio bot se dej
 fuera. Donde la vinculación lo permite, el agent puede describir la sala, listar
 sus miembros y leer su historial.
 
+**Publicar desde una rutina.** Con las acciones
+[Desde cualquier ejecución](#connected-messaging-actions) concedidas, cualquier
+ejecución del agente, también la de una rutina, puede encontrar las salas de
+grupo a las que se unió el bot, leerlas y publicar en ellas. Los chats directos
+(dos miembros) y las salas cifradas no se listan, y una publicación en una sala
+cifrada se rechaza.
+
 **Quién habla** lo determinan conjuntamente el ID de Matrix (`@ada:example.org`)
 y la URL de cliente del homeserver configurado. `/link` confirma esa pareja;
 otro homeserver requiere un vínculo separado, aunque declare el mismo ID.
@@ -3307,7 +3314,7 @@ Las acciones de navegador y ordenador pueden mostrar un enlace autenticado duran
 
 ## Acciones en aplicaciones de chat conectadas { #connected-messaging-actions }
 
-Las casillas de **Lo que este agente puede hacer** conceden herramientas reales. Las herramientas de conversación solo usan el canal o hilo entrante; las instrucciones de vinculación son texto separado para esa superficie. El grupo **Desde cualquier ejecución** concede `find_chat_channels`, `read_chat_messages` y `send_chat_message` en un bot de Mattermost o Slack. Las nuevas vinculaciones activan estas acciones y las herramientas de conversación compatibles; las selecciones existentes se conservan. Una acción activa abarca todos los canales a los que pertenece el bot, también desde el chat web, otras conversaciones de usuarios vinculados y rutinas. `list_chat_connections` muestra bots autorizados y el destino actual verificado.
+Las casillas de **Lo que este agente puede hacer** conceden herramientas reales. Las herramientas de conversación solo usan el canal o hilo entrante; las instrucciones de vinculación son texto separado para esa superficie. El grupo **Desde cualquier ejecución** concede `find_chat_channels`, `read_chat_messages` y `send_chat_message` en un bot de Mattermost, Slack o Matrix. Las nuevas vinculaciones activan estas acciones y las herramientas de conversación compatibles; las selecciones existentes se conservan. Una acción activa abarca todos los canales a los que pertenece el bot, también desde el chat web, otras conversaciones de usuarios vinculados y rutinas. `list_chat_connections` muestra bots autorizados y el destino actual verificado.
 
 Cada operación vuelve a comprobar la pertenencia a la organización, acceso al agente, vinculación y bot activos, además de pertenencia al canal y correspondencia del hilo. No se une a canales ni utiliza bots de otros agentes. La búsqueda y el historial devuelven páginas limitadas con cursores; una página sin coincidencias no es el final si hay cursor. Los fallos del proveedor son rechazos, no resultados vacíos. Las demás plataformas conservan sus herramientas de conversación; las acciones entre canales solo se ofrecen donde el adaptador verifica la pertenencia.
 

@@ -13,7 +13,7 @@ from pydantic_ai.models.test import TestModel
 from pydantic_ai.usage import RunUsage
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.agents.capabilities.channel_actions._contract import TOOLS
+from app.agents.capabilities.channel_actions._contract import CROSS_CHANNEL_PLATFORMS, TOOLS
 from app.agents.capabilities.channel_actions._toolset import build_channel_actions
 from app.agents.capabilities.channel_tools._directory import (
     ChannelListPage,
@@ -626,3 +626,81 @@ async def test_an_unlinked_sender_can_react_to_older_messages_only_after_reading
         built["read_chat_messages"],
     )
     assert "message_id=older" in result
+
+
+@pytest.mark.parametrize("platform", sorted(CROSS_CHANNEL_PLATFORMS))
+def test_every_cross_channel_platform_implements_the_directory_it_needs(platform):
+    """Offering find, read and send on an adapter that refuses them is a broken grant."""
+    from app.services.channels.base import ChannelAdapter
+    from app.services.channels.matrix import MatrixAdapter
+    from app.services.channels.mattermost import MattermostAdapter
+    from app.services.channels.slack import SlackAdapter
+
+    adapter = {"mattermost": MattermostAdapter, "slack": SlackAdapter, "matrix": MatrixAdapter}[
+        platform
+    ]
+    for method in (
+        "joined_channels",
+        "require_joined_channel",
+        "require_channel_thread",
+        "channel_history_page",
+    ):
+        assert getattr(adapter, method) is not getattr(ChannelAdapter, method), method
+
+
+MATRIX_ROOM = "!report%3Aexample.org|s=" + "a" * 64
+
+
+@pytest.fixture
+def matrix(setup):
+    db, ctx, agent_id, bot, exposure, adapter, *_ = setup
+    bot.platform = exposure.surface = adapter.platform = "matrix"
+    adapter.react_to_message = AsyncMock()
+    return db, ctx, agent_id, bot, adapter
+
+
+async def test_a_matrix_binding_grants_every_action_on_its_native_ids(matrix):
+    db, ctx, agent_id, bot, adapter = matrix
+    service = ChannelActionService(ctx, agent_id)
+    assert await service.tools(db) == TOOLS
+    await service.send(bot.id, MATRIX_ROOM, text="Daily report", thread_id="$root")
+    assert adapter.send_message.await_args.args[1].platform_chat_id == f"{MATRIX_ROOM}:$root"
+    adapter.require_channel_thread.assert_awaited_once()
+    await service.read(
+        bot.id,
+        MATRIX_ROOM,
+        thread_id=None,
+        query="",
+        after=None,
+        before=None,
+        author_id="@ada:example.org",
+        cursor=None,
+        limit=20,
+    )
+    receipt = json.loads(
+        await service.react(bot.id, MATRIX_ROOM, "$Ev3nt_id-1", ["heart"], reaction_only=True)
+    )
+    assert receipt["applied"] == ["heart"]
+    assert adapter.require_joined_channel.await_count == 3
+
+
+@pytest.mark.security
+@pytest.mark.parametrize(
+    "channel,thread",
+    [
+        ("!report:example.org", None),
+        ("room", None),
+        (MATRIX_ROOM + "|x=1", None),
+        (MATRIX_ROOM, "root"),
+    ],
+)
+async def test_malformed_matrix_destinations_never_reach_the_homeserver(matrix, channel, thread):
+    _, ctx, agent_id, bot, adapter = matrix
+    service = ChannelActionService(ctx, agent_id)
+    with pytest.raises(BadRequestError):
+        await service.send(bot.id, channel, text="report", thread_id=thread)
+    with pytest.raises(BadRequestError):
+        await service.react(bot.id, MATRIX_ROOM, "question", ["heart"], reaction_only=True)
+    adapter.send_message.assert_not_awaited()
+    adapter.react_to_message.assert_not_awaited()
+    adapter.require_joined_channel.assert_not_awaited()

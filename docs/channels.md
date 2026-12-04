@@ -1834,6 +1834,12 @@ as on Slack and Mattermost. Each message is read as its latest edit says, and
 files the bot posted itself are left out. Where the binding allows it, the agent
 can describe the room, list its members and read its history.
 
+**Posting from a routine.** With the [From any run](#connected-messaging-actions)
+actions granted, any run of the agent, a routine's included, can find the group
+rooms the bot has joined, read them and post into them. Direct chats (two
+members) and encrypted rooms are not listed, and a post to an encrypted room is
+refused.
+
 **Who is speaking** is the Matrix user ID (`@ada:example.org`) together with the
 configured homeserver client URL. `/link` confirms that pair; another homeserver
 requires a separate link, even if it claims the same user ID. The confirmation
@@ -3138,7 +3144,7 @@ Browser and computer actions can show an authenticated live-view link during exe
 
 ## Connected messaging actions
 
-The checkboxes under **What this agent may do** grant real tools. Conversation tools operate only in the incoming channel/thread; binding instructions are separate text added to that surface. The **From any run** group grants `find_chat_channels`, `read_chat_messages` and `send_chat_message` on a selected Mattermost or Slack bot. New bindings enable these actions along with the supported conversation tools; existing selections are preserved. An enabled action reaches every channel that bot has joined, including when the agent runs in web chat, another linked channel conversation or a routine. `list_chat_connections` discovers granted bots and the verified current destination.
+The checkboxes under **What this agent may do** grant real tools. Conversation tools operate only in the incoming channel/thread; binding instructions are separate text added to that surface. The **From any run** group grants `find_chat_channels`, `read_chat_messages` and `send_chat_message` on a selected Mattermost, Slack or Matrix bot. New bindings enable these actions along with the supported conversation tools; existing selections are preserved. An enabled action reaches every channel that bot has joined, including when the agent runs in web chat, another linked channel conversation or a routine. `list_chat_connections` discovers granted bots and the verified current destination.
 
 The service rechecks organization membership, agent access, the active binding and bot, then destination membership and thread ownership on each operation. It never joins channels or borrows another agent’s bot. Search and history are bounded pages; follow their cursors and treat empty matches as one scanned page. Provider failures are refusals, not empty results. Other platforms retain their existing conversation tools; cross-channel actions are offered only where the adapter verifies membership.
 
