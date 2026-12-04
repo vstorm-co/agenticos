@@ -467,7 +467,7 @@ describe("DataTable client pagination", () => {
     expect(screen.queryByText("Record 00")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: messages.ui.previousPage })).toBeDisabled();
   });
-  it("clamps synchronously when filtering removes later pages and keeps an empty footer", async () => {
+  it("clamps when filtering removes later pages, and drops the pager for one page", async () => {
     const user = userEvent.setup();
     const view = renderTable({ clientPagination: true, rows });
     await user.click(screen.getByRole("button", { name: messages.ui.nextPage }));
@@ -475,16 +475,15 @@ describe("DataTable client pagination", () => {
       <NextIntlClientProvider locale="en" messages={messages}>
         <DataTable
           columns={[{ key: "name", header: "Name", cell: (row: Row) => row.name }]}
-          rows={[]}
+          rows={rows.slice(0, 3)}
           clientPagination
           getRowKey={(row) => row.id}
         />
       </NextIntlClientProvider>,
     );
-    expect(screen.getByText("1 / 1")).toBeInTheDocument();
-    expect(screen.getByText("0–0 of 0")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: messages.ui.nextPage })).toBeDisabled();
-    expect(screen.getByRole("button", { name: messages.ui.previousPage })).toBeDisabled();
+    expect(screen.getByText("Record 00")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: messages.ui.nextPage })).not.toBeInTheDocument();
+    expect(screen.queryByText("1 / 1")).not.toBeInTheDocument();
   });
   it("does not slice embedded or server-paged tables by default", () => {
     renderTable({ rows });
@@ -521,7 +520,7 @@ it("centers a full-height empty catalog inside the scroll body without moving it
   const message = screen.getByText("Empty catalog").parentElement;
   expect(scroller).toHaveClass("flex", "flex-col", "md:overflow-y-auto");
   expect(message).toHaveClass("flex-1", "flex-col", "justify-center");
-  expect(scroller).not.toContainElement(screen.getByRole("button", { name: "Next page" }));
+  expect(screen.queryByRole("button", { name: "Next page" })).not.toBeInTheDocument();
 });
 
 it("does not stretch inline empty tables or center populated catalog rows", () => {

@@ -503,10 +503,11 @@ export function DataTable<T>({
       </div>
       {/* Its own bar is under the last row; this one floats while that is off screen. */}
       <StickyScrollbar target={scrollRef} />
-      {clientPagination && !showError && (
+      {/* One page needs no pager: "1 / 1" and "0–0 of 0" under a short or
+      empty list are chrome that says nothing. */}
+      {clientPagination && !showError && recordCount > pageSize && (
         <div className="border-border shrink-0 border-t px-4 py-3 sm:px-5">
           <PaginationBar
-            showSinglePage
             page={currentPage}
             pageSize={pageSize}
             total={recordCount}

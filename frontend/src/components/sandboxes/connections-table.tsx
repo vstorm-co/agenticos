@@ -3,7 +3,7 @@
 import { useMemo, type ReactNode } from "react";
 import { Pencil, ShieldCheck, Star, Trash2 } from "lucide-react";
 
-import { Badge, Button, DataTable, PAGE_SIZE, type Column } from "@/components/ui";
+import { Badge, Button, DataTable, type Column } from "@/components/ui";
 import { ConnectionKindIcon } from "./connection-kind-icon";
 import type { SandboxConnectionRecord } from "@/lib/sandbox-connections-api";
 import { useTranslations } from "next-intl";
@@ -189,7 +189,7 @@ export function ConnectionsTable({
   return (
     <DataTable<SandboxConnectionRecord>
       // Paged only past one page: a "1-3 of 3 · 1/1" bar repeated the count.
-      clientPagination={rows.length > PAGE_SIZE}
+      clientPagination
       empty={empty}
       fillHeight
       columns={columns}
