@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
+import { Eye, PencilLine } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import {
@@ -11,21 +12,17 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   Button,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+  ChoiceGroup,
 } from "@/components/ui";
 import type { MentionAnswer, UnreachedPerson } from "@/hooks/use-people-mentions";
 import type { MentionShare } from "@/types/mention";
 import { MentionMark } from "./mention-chip";
 
+const LEVEL_ICONS = { view: Eye, edit: PencilLine } as const satisfies Record<
+  MentionShare,
+  unknown
+>;
 const LEVELS: readonly MentionShare[] = ["view", "edit"];
-
-function toLevel(value: string): MentionShare {
-  return value === "edit" ? "edit" : "view";
-}
 
 /**
  * Asked before a message naming people who cannot open the chat goes out
@@ -42,6 +39,7 @@ export function MentionShareDialog({
   const t = useTranslations("chat.mentions.share");
   const tChat = useTranslations("chat");
   const [level, setLevel] = useState<MentionShare>("view");
+  const levelLabel = useId();
   const shareable = people?.filter((one) => one.canShare) ?? [];
   const closed = people?.filter((one) => !one.canShare) ?? [];
   return (
@@ -71,18 +69,19 @@ export function MentionShareDialog({
         </ul>
         {shareable.length > 0 && (
           <div className="space-y-1.5">
-            <Select value={level} onValueChange={(value) => setLevel(toLevel(value))}>
-              <SelectTrigger className="h-10 w-full" aria-label={t("level")}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {LEVELS.map((one) => (
-                  <SelectItem key={one} value={one}>
-                    {tChat(one)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <span id={levelLabel} className="sr-only">
+              {t("level")}
+            </span>
+            <ChoiceGroup
+              labelledBy={levelLabel}
+              value={level}
+              options={LEVELS.map((one) => ({
+                value: one,
+                label: tChat(one),
+                icon: LEVEL_ICONS[one],
+              }))}
+              onChange={setLevel}
+            />
             <p className="text-muted-foreground text-xs">
               {level === "edit" ? tChat("editMeans") : tChat("viewMeans")}
             </p>

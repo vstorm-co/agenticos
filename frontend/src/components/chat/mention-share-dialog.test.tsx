@@ -158,8 +158,8 @@ describe("people from @", () => {
     expect(dialog).toHaveTextContent("1 person can't open this chat");
     expect(within(dialog).getByRole("list")).toHaveTextContent("Tom");
     expect(within(dialog).getByRole("list")).not.toHaveTextContent("Rita");
-    await userEvent.click(within(dialog).getByRole("combobox", { name: "Share as" }));
-    await userEvent.click(screen.getByRole("option", { name: "Edit" }));
+    expect(within(dialog).getByRole("radiogroup", { name: "Share as" })).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("radio", { name: "Edit" }));
     await userEvent.click(screen.getByRole("button", { name: "Share and send" }));
 
     expect(await sent()).toEqual([{ ...TOM, share: "edit" }, RITA]);
