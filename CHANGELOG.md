@@ -25,6 +25,9 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- Keep channel metadata stable during tool rounds so providers can reuse the
+  prompt cache. After history compaction, the metadata stays available on the
+  first request that uses the compacted history.
 - Stop Matrix bots from replying to bot notices and files sent by other
   AgenticOS bots. Bot replies and attachments remain part of the thread history.
 - Unlinking a chat account now holds on Microsoft Teams. Where Teams vouches for a sender's address, `/unlink`, unlinking in the account settings and revoking everything used to be undone by the next message; the account now stays unlinked until its owner links it again. Accounts unlinked before this release are marked as unlinked by the upgrade.
