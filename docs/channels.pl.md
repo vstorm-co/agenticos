@@ -1,5 +1,5 @@
 ---
-source_sha: "d87bdb81ef0b"
+source_sha: "3293e7357ede"
 ---
 
 # Postawić agenta tam, gdzie ludzie już są { #putting-an-agent-where-people-already-are }
@@ -1923,7 +1923,9 @@ użytkownika, która w wysłanej postaci nie jest poprawnym localpartem - `Ada`,
 Członkowie z własnym drugim składnikiem nadal używają `link`. Tak samo wszyscy,
 gdy każde logowanie wymaga drugiego składnika (polityka MFA wdrożenia albo
 `OIDC_REQUIRED_ACR_VALUES`). Logowanie na homeserverze nigdy nie pokazało
-AgenticOS tego składnika.
+AgenticOS tego składnika. Organizacje, które wymagają MFA, również wymagają
+ręcznego powiązania konta. Automatyczne powiązanie działa nadal w organizacjach,
+które je dopuszczają.
 
 !!! warning "Włączaj tylko tam, gdzie nazwy użytkowników są stałe"
 

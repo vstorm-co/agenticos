@@ -56,7 +56,7 @@ from app.services.channels.base import (
     read_press,
 )
 from app.services.channels.formatting import LINK_ACCOUNT_INSTRUCTION, PICTURE_DELIVERY_UNCONFIRMED
-from app.services.channels.identity_scope import identity_scope
+from app.services.channels.identity_scope import identity_scope, vouch_requires_manual_link
 from app.services.channels.live_reply import with_preview_links
 from app.services.channels.mentions import drawn_picture
 from app.services.channels.next_steps import offer_after_resume
@@ -145,7 +145,11 @@ async def linked_member(
     identity = await channel_identity_repo.get_by_platform_user(
         db, platform, platform_user_id, **identity_scope(bot)
     )
-    if identity is None or identity.user_id is None:
+    if (
+        identity is None
+        or identity.user_id is None
+        or await vouch_requires_manual_link(db, bot.organization_id, identity)
+    ):
         return None
     membership = await member_repo.get_active(
         db, organization_id=bot.organization_id, user_id=identity.user_id

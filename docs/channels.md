@@ -1865,7 +1865,8 @@ valid localpart exactly as sent - `Ada`, ` ada` - is recorded as no name.
 Members with a second factor of their own still use `link`. So does everybody
 when every sign-in needs a second factor (the deployment's MFA policy or
 `OIDC_REQUIRED_ACR_VALUES`). The homeserver's sign-in never showed AgenticOS
-that factor.
+that factor. Organizations that require MFA also require a manual link.
+An automatic link remains usable in organizations that allow it.
 
 !!! warning "Switch it on only where usernames are permanent"
 

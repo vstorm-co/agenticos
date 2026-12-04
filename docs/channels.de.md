@@ -1,5 +1,5 @@
 ---
-source_sha: "d87bdb81ef0b"
+source_sha: "3293e7357ede"
 ---
 
 # Einen Agent dorthin bringen, wo die Menschen schon sind { #putting-an-agent-where-people-already-are }
@@ -2062,7 +2062,9 @@ Localpart ist - `Ada`, ` ada` -, wird als kein Name erfasst.
 Mitglieder mit eigenem zweiten Faktor nutzen weiter `link`. Ebenso alle, wenn
 jede Anmeldung einen zweiten Faktor braucht (die MFA-Richtlinie der
 Bereitstellung oder `OIDC_REQUIRED_ACR_VALUES`). Die Anmeldung am Homeserver hat
-AgenticOS diesen Faktor nie gezeigt.
+AgenticOS diesen Faktor nie gezeigt. Auch in Organisationen mit MFA-Pflicht
+müssen Mitglieder ihr Konto manuell verknüpfen. Automatische Verknüpfungen
+gelten weiter in Organisationen, die sie zulassen.
 
 !!! warning "Nur einschalten, wo Benutzernamen dauerhaft sind"
 

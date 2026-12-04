@@ -1,5 +1,5 @@
 ---
-source_sha: "d87bdb81ef0b"
+source_sha: "3293e7357ede"
 ---
 
 # Poner un agent donde la gente ya está { #putting-an-agent-where-people-already-are }
@@ -1964,7 +1964,9 @@ tal como llega - `Ada`, ` ada` - se registra como ningún nombre.
 Los miembros con un segundo factor propio siguen usando `link`. También todos
 cuando cada inicio de sesión necesita un segundo factor (la política de MFA del
 despliegue o `OIDC_REQUIRED_ACR_VALUES`). El inicio de sesión del homeserver
-nunca mostró ese factor a AgenticOS.
+nunca mostró ese factor a AgenticOS. Las organizaciones que exigen MFA
+también requieren un vínculo manual. Los vínculos automáticos siguen vigentes
+en las organizaciones que los permiten.
 
 !!! warning "Actívelo solo donde los nombres de usuario son permanentes"
 

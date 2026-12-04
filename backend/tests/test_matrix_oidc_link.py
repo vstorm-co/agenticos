@@ -32,8 +32,9 @@ from app.core.oauth import sign_in_client, username_claim
 from app.main import app
 from app.repositories import oidc_username_repo
 from app.repositories import user as user_repo
-from app.services import channel_link
+from app.services import channel_link, mfa
 from app.services.channel_link import ChannelLinkService
+from app.services.channels import prompts as prompts_module
 from app.services.channels import router as router_module
 from app.services.channels.base import IncomingMessage
 from app.services.channels.exceptions import ChannelNotConfigured
@@ -464,6 +465,11 @@ class TestTheRouter:
             AsyncMock(return_value=declined_elsewhere),
         )
         monkeypatch.setattr(ChannelLinkService, "vouching_allowed", AsyncMock(return_value=True))
+        monkeypatch.setattr(
+            mfa.organization_repo,
+            "get_by_id",
+            AsyncMock(return_value=SimpleNamespace(require_mfa=False)),
+        )
         monkeypatch.setattr(router_module, "get_adapter", lambda _platform: adapter)
         monkeypatch.setattr(router_module, "unseal_bot_token", lambda _bot: "tok")
         monkeypatch.setattr(ChannelLinkService, "link_vouched", by_email)
@@ -505,6 +511,157 @@ class TestTheRouter:
         assert adapter.vouched_username.await_args.kwargs == {
             "api_base_url": "https://matrix.example.org"
         }
+
+    @pytest.mark.security
+    async def test_an_organization_requiring_mfa_never_auto_links_a_matrix_username(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        adapter = MagicMock(
+            vouched_email=AsyncMock(return_value=None),
+            vouched_username=AsyncMock(return_value="alice"),
+        )
+        by_email, by_username = self._route(monkeypatch, adapter)
+        organization = AsyncMock(return_value=SimpleNamespace(require_mfa=True))
+        monkeypatch.setattr(mfa.organization_repo, "get_by_id", organization)
+        bot = MagicMock(api_base_url=HOMESERVER, organization_id=uuid4())
+
+        await self._link(bot)
+
+        organization.assert_awaited_once()
+        assert organization.await_args.args[1] == bot.organization_id
+        by_email.assert_not_awaited()
+        by_username.assert_not_awaited()
+
+    @pytest.mark.security
+    async def test_an_existing_username_vouch_cannot_run_commands_or_start_a_turn_in_an_mfa_org(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from app.services.channels import observation
+
+        router = ChannelMessageRouter()
+        incoming = _incoming("@alice:example.org")
+        incoming.bot_id = str(uuid4())
+        incoming.text = "/new"
+        incoming.addressed = True
+        bot = MagicMock(platform="matrix", is_active=True, organization_id=uuid4())
+        identity = MagicMock(platform="matrix", vouched_username="alice", user_id=uuid4())
+        monkeypatch.setattr(
+            mfa.organization_repo,
+            "get_by_id",
+            AsyncMock(return_value=SimpleNamespace(require_mfa=True)),
+        )
+        monkeypatch.setattr(
+            router_module.channel_bot_repo, "get_for_inbound", AsyncMock(return_value=bot)
+        )
+        monkeypatch.setattr(observation, "observe", AsyncMock())
+        monkeypatch.setattr(router, "_check_access", MagicMock())
+        monkeypatch.setattr(router, "_resolve_identity", AsyncMock(return_value=identity))
+        monkeypatch.setattr(router, "_admits_unlinked", MagicMock(return_value=True))
+        monkeypatch.setattr(router, "_check_rate_limit", AsyncMock())
+        command = AsyncMock()
+        create_session = AsyncMock()
+        reply = AsyncMock()
+        monkeypatch.setattr(router, "_handle_command", command)
+        monkeypatch.setattr(router, "_resolve_session", create_session)
+        monkeypatch.setattr(router, "_refuse_if_named", reply)
+        monkeypatch.setattr(router, "_invite_to_link", AsyncMock(return_value="Link your account."))
+
+        await router._route_inner(incoming, MagicMock())
+
+        reply.assert_awaited_once_with(bot, incoming, "Link your account.")
+        command.assert_not_awaited()
+        create_session.assert_not_awaited()
+
+    @pytest.mark.security
+    async def test_an_existing_username_vouch_cannot_continue_a_run_in_an_mfa_org(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        router = ChannelMessageRouter()
+        incoming = _incoming("@alice:example.org")
+        incoming.bot_id = str(uuid4())
+        bot = MagicMock(
+            platform="matrix", is_active=True, organization_id=uuid4(), api_base_url=HOMESERVER
+        )
+        run = MagicMock(
+            organization_id=bot.organization_id,
+            surface="matrix",
+            channel_identity_id=uuid4(),
+            conversation_id=uuid4(),
+        )
+        session = MagicMock(
+            is_active=True, conversation_id=run.conversation_id, chat_type=incoming.chat_type
+        )
+        identity = MagicMock(
+            platform="matrix",
+            platform_user_id=incoming.platform_user_id,
+            server_url=HOMESERVER,
+            vouched_username="alice",
+            user_id=uuid4(),
+        )
+        monkeypatch.setattr(
+            mfa.organization_repo,
+            "get_by_id",
+            AsyncMock(return_value=SimpleNamespace(require_mfa=True)),
+        )
+        monkeypatch.setattr(
+            router_module.channel_bot_repo, "get_for_org", AsyncMock(return_value=bot)
+        )
+        monkeypatch.setattr(
+            router_module.channel_session_repo,
+            "get_by_bot_and_chat",
+            AsyncMock(return_value=session),
+        )
+        monkeypatch.setattr(
+            router_module.channel_identity_repo, "get_by_id", AsyncMock(return_value=identity)
+        )
+        exposure = AsyncMock()
+        monkeypatch.setattr(router_module.agent_exposure_repo, "get_for_bot", exposure)
+
+        assert await router._standing(MagicMock(), run, incoming, strict=True) == "mfa_required"
+        exposure.assert_not_awaited()
+
+    @pytest.mark.security
+    @pytest.mark.parametrize(
+        ("username", "mfa_required", "allowed"),
+        [
+            ("alice", True, False),
+            ("alice", False, True),
+            (None, True, True),
+        ],
+    )
+    async def test_prompt_actor_admission_distinguishes_a_manual_link_from_a_vouch(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        username: str | None,
+        mfa_required: bool,
+        allowed: bool,
+    ) -> None:
+        db = MagicMock()
+        bot = MagicMock(platform="matrix", organization_id=uuid4(), api_base_url=HOMESERVER)
+        identity = MagicMock(
+            platform="matrix", vouched_username=username, user_id=uuid4(), id=uuid4()
+        )
+        monkeypatch.setattr(
+            mfa.organization_repo,
+            "get_by_id",
+            AsyncMock(return_value=SimpleNamespace(require_mfa=mfa_required)),
+        )
+        monkeypatch.setattr(
+            prompts_module.channel_identity_repo,
+            "get_by_platform_user",
+            AsyncMock(return_value=identity),
+        )
+        membership = AsyncMock(return_value=SimpleNamespace(role="viewer"))
+        monkeypatch.setattr(prompts_module.member_repo, "get_active", membership)
+
+        actor = await prompts_module.linked_member(db, bot, "matrix", "@alice:example.org")
+
+        assert (actor is not None) is allowed
+        if allowed:
+            assert actor is not None
+            assert actor.user_id == identity.user_id
+        else:
+            membership.assert_not_awaited()
 
     async def test_a_link_made_by_a_vouch_is_logged(
         self, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture

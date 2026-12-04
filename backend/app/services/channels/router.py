@@ -65,7 +65,11 @@ from app.services.channels.discord_roles import PLATFORM as DISCORD_PLATFORM
 from app.services.channels.discord_roles import DiscordRoleSync
 from app.services.channels.exceptions import ChannelNotConfigured, PartlyDelivered
 from app.services.channels.formatting import LINK_ACCOUNT_INSTRUCTION, PICTURE_DELIVERY_UNCONFIRMED
-from app.services.channels.identity_scope import identity_scope, unlink_holds_everywhere
+from app.services.channels.identity_scope import (
+    identity_scope,
+    unlink_holds_everywhere,
+    vouch_requires_manual_link,
+)
 from app.services.channels.live_reply import (
     WORKING,
     AnswerSink,
@@ -84,6 +88,7 @@ from app.services.channels.prompts import ChannelPrompts
 from app.services.channels.steering import InFlight, answering_aside, aside_question, steerable
 from app.services.conversation import ConversationService
 from app.services.message_history import ModelHistory
+from app.services.mfa import organization_requires_mfa
 from app.services.ml import measure_audio_seconds
 from app.services.rate_limit import Limit
 from app.services.speech_to_text_settings import SpeechToTextSettingsService
@@ -431,6 +436,8 @@ class ChannelMessageRouter:
             )
         ):
             return "identity"
+        if await vouch_requires_manual_link(db, run.organization_id, identity):
+            return "mfa_required"
         exposure = await agent_exposure_repo.get_for_bot(
             db, agent_id=run.agent_id, channel_bot_id=bot.id
         )
@@ -673,16 +680,20 @@ class ChannelMessageRouter:
 
         admit_unlinked = self._admits_unlinked(incoming, bot)
 
-        # Commands are handled after the identity is known, so the state-changing
-        # ones can be gated on the same admission the turn takes (#1455).
-        command_reply = await self._handle_command(
-            incoming.text, incoming, bot, db, identity, admit_unlinked
-        )
-        if command_reply is not None:
-            await self._send_reply(bot, incoming, command_reply)
-            return
+        # A username vouch can follow a Matrix account across organizations.
+        # Require a manual link before executing a command or starting a turn.
+        relink = await vouch_requires_manual_link(db, bot.organization_id, identity)
+        if not relink:
+            command_reply = await self._handle_command(
+                incoming.text, incoming, bot, db, identity, admit_unlinked
+            )
+            if command_reply is not None:
+                await self._send_reply(bot, incoming, command_reply)
+                return
 
-        if not admit_unlinked and not await self._sender_is_active_member(db, bot, identity):
+        if relink or (
+            not admit_unlinked and not await self._sender_is_active_member(db, bot, identity)
+        ):
             # Through `_refuse_if_named`, not `_send_reply`: a room message that
             # names a colleague passes the overheard gate on its handle, and the
             # invitation must not interrupt two people talking to each other. A
@@ -2055,7 +2066,7 @@ class ChannelMessageRouter:
             return
         if email:
             linked, by = await links.link_vouched(identity, email), "email"
-        elif username:
+        elif username and not await organization_requires_mfa(db, bot.organization_id):
             linked, by = await links.link_vouched_username(identity, username), "username"
         else:
             return
