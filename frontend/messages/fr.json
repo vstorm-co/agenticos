@@ -18556,7 +18556,6 @@
     "team": "Préparer votre équipe",
     "teamHint": "Avant d’inviter : vérifiez qu’un membre peut exécuter l’agent partagé et que l’adresse de votre serveur est accessible depuis son ordinateur. Une adresse localhost ne fonctionne que sur votre ordinateur.",
     "localTeamWarning": "Ce lien utilise une adresse locale. Vos collègues sur d’autres ordinateurs ne peuvent pas l’utiliser. Demandez à l’administrateur du déploiement une adresse de serveur accessible avant de partager.",
-    "optionalHint": "Les tâches textuelles ne nécessitent ni accès à l’écran, ni micro, ni notifications, ni raccourcis. Vous pouvez activer ces fonctions facultatives au besoin.",
     "invitationFailure": "Impossible d’accepter cette invitation. Elle a peut-être expiré, été révoquée, déjà été acceptée ou appartenir à une autre adresse e-mail. Vérifiez le compte avec lequel vous êtes connecté et demandez un nouveau lien à l’expéditeur si nécessaire.",
     "examples": {
       "meeting": {

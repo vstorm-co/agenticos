@@ -19060,7 +19060,6 @@
     "team": "Chuẩn bị cho nhóm của bạn",
     "teamHint": "Trước khi mời: hãy kiểm tra rằng một thành viên có thể chạy agent dùng chung và địa chỉ máy chủ của bạn truy cập được từ máy của họ. Địa chỉ localhost chỉ hoạt động trên máy của bạn.",
     "localTeamWarning": "Liên kết này dùng địa chỉ cục bộ. Đồng đội trên máy tính khác không thể dùng nó. Hãy hỏi quản trị viên triển khai để có địa chỉ máy chủ truy cập được trước khi chia sẻ.",
-    "optionalHint": "Các tác vụ văn bản không cần quyền truy cập màn hình, micrô, thông báo hay phím tắt. Bạn có thể bật các tính năng tuỳ chọn này khi cần.",
     "examples": {
       "meeting": {
         "title": "Biến ghi chú cuộc họp thành kế hoạch hành động",

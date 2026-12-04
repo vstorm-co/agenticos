@@ -18765,7 +18765,6 @@
     "team": "Für Ihr Team vorbereiten",
     "teamHint": "Prüfen Sie vor Einladungen, ob ein Mitglied den Agenten ausführen kann und die Serveradresse von dessen Computer erreichbar ist. localhost funktioniert nur auf Ihrem Computer.",
     "localTeamWarning": "Dieser Link verwendet eine lokale Adresse und ist auf anderen Computern nicht erreichbar. Bitten Sie vor dem Teilen einen Deployment-Admin um eine erreichbare Serveradresse.",
-    "optionalHint": "Textaufgaben benötigen weder Bildschirmzugriff noch Mikrofon, Benachrichtigungen oder Tastenkürzel. Diese optionalen Funktionen können Sie bei Bedarf aktivieren.",
     "invitationFailure": "Die Einladung konnte nicht angenommen werden. Sie kann abgelaufen, widerrufen, bereits angenommen oder für eine andere E-Mail-Adresse sein. Prüfen Sie Ihr Konto und bitten Sie gegebenenfalls um einen neuen Link.",
     "examples": {
       "meeting": {

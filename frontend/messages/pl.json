@@ -18928,7 +18928,6 @@
     "team": "Przygotuj dla zespołu",
     "teamHint": "Przed zaproszeniem sprawdź, czy członek może uruchomić wspólnego agenta i czy adres serwera jest osiągalny z jego komputera. Adres localhost działa tylko u Ciebie.",
     "localTeamWarning": "Ten link używa lokalnego adresu. Osoby na innych komputerach nie będą mogły go użyć. Przed udostępnieniem poproś administratora wdrożenia o osiągalny adres serwera.",
-    "optionalHint": "Zadania tekstowe nie wymagają dostępu do ekranu, mikrofonu, powiadomień ani skrótów. Te opcjonalne funkcje włączysz w razie potrzeby.",
     "examples": {
       "meeting": {
         "title": "Zamień notatkę w plan działania",

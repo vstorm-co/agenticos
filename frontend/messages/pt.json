@@ -19038,7 +19038,6 @@
     "team": "Preparar para sua equipe",
     "teamHint": "Antes de convidar: verifique se um membro consegue executar o agente compartilhado e se o endereço do seu servidor está acessível a partir do computador dele. Um endereço localhost funciona apenas no seu computador.",
     "localTeamWarning": "Este link usa um endereço local. Colegas em outros computadores não conseguem usá-lo. Peça ao administrador da implantação um endereço de servidor acessível antes de compartilhar.",
-    "optionalHint": "Tarefas de texto não exigem acesso à tela, microfone, notificações ou atalhos. Você pode ativar esses recursos opcionais quando precisar.",
     "examples": {
       "meeting": {
         "title": "Transforme anotações de reunião em um plano de ação",

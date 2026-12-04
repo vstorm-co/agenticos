@@ -14714,7 +14714,6 @@
     "team": "Ekibiniz için hazırlayın",
     "teamHint": "Davet etmeden önce bir üyenin ajanı çalıştırabildiğini ve sunucu adresine kendi bilgisayarından erişebildiğini kontrol edin. localhost yalnızca sizin bilgisayarınızda çalışır.",
     "localTeamWarning": "Bu bağlantı yerel adres kullanır. Diğer bilgisayarlarda çalışmaz. Paylaşmadan önce dağıtım yöneticinizden erişilebilir bir sunucu adresi isteyin.",
-    "optionalHint": "Metin görevleri ekran, mikrofon, bildirim veya kısayol izni gerektirmez. Bu isteğe bağlı özellikleri gerektiğinde açabilirsiniz.",
     "invitationFailure": "Davet kabul edilemedi. Süresi dolmuş, geri alınmış, zaten kabul edilmiş veya başka bir e-posta adresine ait olabilir. Hesabınızı kontrol edin ve gerekirse yeni bağlantı isteyin.",
     "examples": {
       "meeting": {

@@ -19038,7 +19038,6 @@
     "team": "Voorbereiden voor je team",
     "teamHint": "Controleer vóór het uitnodigen dat een lid de gedeelde agent kan uitvoeren en dat je serveradres bereikbaar is vanaf hun computer. Een localhost-adres werkt alleen op je eigen computer.",
     "localTeamWarning": "Deze link gebruikt een lokaal adres. Teamgenoten op andere computers kunnen hem niet gebruiken. Vraag je installatiebeheerder om een bereikbaar serveradres voordat je deelt.",
-    "optionalHint": "Teksttaken vereisen geen schermtoegang, microfoon, meldingen of sneltoetsen. Je kunt deze optionele functies inschakelen wanneer je ze nodig hebt.",
     "examples": {
       "meeting": {
         "title": "Vergadernotities omzetten in een actieplan",
