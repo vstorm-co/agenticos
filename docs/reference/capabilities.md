@@ -130,7 +130,7 @@ across the sandbox boundary.
 | `code_execution` | Calculations | analysis | `run_python` | `code:execute` | — | as-is |
 | `mirage` | Virtual terminal | analysis | `mirage_ls`, `mirage_read_file`, `mirage_glob`, `mirage_grep`, `mirage_write_file`, `mirage_edit_file`, `mirage_execute` | — | per folder, via the `mirage` extra | handed off |
 | `charts` | Charts | analysis | `create_chart` | — | — | as-is |
-| `visuals` | Visuals | analysis | `draw`, `revise_visual`, `read_visual`, `preview_visual` | — | — | as-is |
+| `visuals` | Visuals | analysis | `draw`, `revise_visual`, `list_visuals`, `read_visual`, `preview_visual` | — | — | as-is |
 | `image_generation` | Image generation | analysis | `generate_image` | — | required | as-is |
 | `text_to_speech` | Text to speech | analysis | `generate_speech` | — | required | as-is |
 | `video_generation` | Video generation | analysis | `generate_video` | — | required | handed off |
@@ -1913,6 +1913,7 @@ Lets an agent start a command that runs for a long time - a test watcher, a log 
 `draw` — *Draw a picture in the conversation: a diagram, a map, a flow, an
 explainer, a 3D scene.*
 `revise_visual` — *Change a visual by exact replacements, without drawing it again.*
+`list_visuals` — *List the IDs and titles of visuals drawn in this conversation.*
 `read_visual` — *Read a visual in this conversation as it now is, revisions applied.*
 `preview_visual` — *Inspect a visual in this conversation: a screenshot and rendering diagnostics.*
 
@@ -1964,11 +1965,12 @@ and Mermaid redraws at each complete line. Scripts run once, when the call is
 complete: until then the markup is shown with every script and `on*` handler
 removed, so a half-written scene never starts.
 
-**It lives in the conversation.** Nothing is stored but the tool call, which the
-transcript already keeps, so a reload and a shared thread draw it again. An
-earlier turn reaches the model as its text alone, so the capability names the
-conversation's earlier visuals in its instructions, by id and title, and
-`read_visual` brings one back before a revision.
+**It lives in the conversation.** The transcript keeps the drawing's tool call
+so reloading or sharing the thread renders it again. The startup instructions name
+up to 20 recent visuals. Call `list_visuals` for the IDs and titles of all drawings
+and revisions in the conversation, including ones completed in the current run
+before context compaction. Use `read_visual` to retrieve the source before editing.
+An unknown ID returns guidance without using a tool retry.
 
 **The model hears how it rendered.** While somebody watches in the web chat, the
 console reports each drawing's script errors, failed loads and refused requests,
