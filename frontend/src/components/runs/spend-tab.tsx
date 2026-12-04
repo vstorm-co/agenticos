@@ -11,7 +11,7 @@ import { Activity, KeyRound } from "lucide-react";
 
 import { getErrorMessage } from "@/lib/api-error";
 import { AgentAvatar } from "@/components/agents/agent-avatar";
-import { EmptyState, ErrorState } from "@/components/states";
+import { ErrorState } from "@/components/states";
 import {
   Card,
   CardContent,
@@ -21,7 +21,9 @@ import {
   ChoiceGroup,
   DataTable,
   Figure,
+  ListCard,
   ListCardControlsRow,
+  ListCardEmpty,
   Select,
   SelectContent,
   SelectItem,
@@ -179,11 +181,13 @@ export function SpendTab({
 
   if (!canView) {
     return (
-      <EmptyState
-        icon={Activity}
-        title={t("noAccessToRuns")}
-        description={t("runsViewIsMissing")}
-      />
+      <ListCard namedByPage fill empty title={t("spend")}>
+        <ListCardEmpty
+          icon={Activity}
+          title={t("noAccessToRuns")}
+          description={t("runsViewIsMissing")}
+        />
+      </ListCard>
     );
   }
   if (isLoading) return <SpendSkeleton />;
