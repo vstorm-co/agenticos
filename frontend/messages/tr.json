@@ -8780,8 +8780,8 @@
         "body": "Mesajınızı buraya yazıp gönderin; ilk konuşmanız böyle başlar. Hazır olduğunuzda Bitir’i seçin."
       },
       "flow-chat-controls": {
-        "title": "Bu konuşmayı ayarlayın",
-        "body": "Kontroller’i açıp bu sohbet için başka bir model seçin veya düşünme düzeyini değiştirin. Agent’ın kendisi değişmez. İleri’yi seçin."
+        "title": "Modeli seçin",
+        "body": "Bu sohbeti başka bir modelle çalıştırmak için ajanın adını açın ve Model’i seçin - yalnızca bu konuşma, ajan olduğu gibi kalır. İleri’yi seçin."
       },
       "flow-chat-needs-agent": {
         "title": "Henüz sohbet edebileceğiniz yayımlanmış agent yok",

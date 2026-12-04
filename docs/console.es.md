@@ -1,5 +1,5 @@
 ---
-source_sha: "9b649bea0015"
+source_sha: "c615b6d8f490"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -159,7 +159,7 @@ Los agentes de una conversación se ordenan por su último mensaje o ejecución 
 
 Cuando **Approve everything** no está disponible, los ajustes del chat distinguen entre la falta de permiso para decidir aprobaciones y una política de la organización que desactiva el consentimiento permanente. Quien puede decidir aprobaciones recibe un enlace a **Presupuesto y aprobaciones** para cambiar esa política expresamente. El chat nunca modifica la política de la organización automáticamente.
 
-El área de mensaje muestra el modo de aprobación activo junto al selector del agente. Abre la etiqueta para cambiar el modo guardado antes de enviar. Se aplican los mismos permisos y la política de la organización que en Chat controls. Las llamadas aprobadas automáticamente conservan sus registros de auditoría aprobados; solo las llamadas realmente pendientes muestran controles para decidir.
+El área de mensaje muestra el modo de aprobación activo junto al agente en cualquier anchura, de modo que las aprobaciones quedan a la vista y no tras un menú. Ábrelo para cambiar el modo guardado antes de enviar. Se aplican los mismos permisos y la política de la organización que en Chat controls. Las llamadas aprobadas automáticamente conservan sus registros de auditoría aprobados; solo las llamadas realmente pendientes muestran controles para decidir.
 
 En el teléfono, los diálogos se abren como hojas desde abajo a todo el ancho, con un tirador arriba, y no enfocan ningún campo de texto al abrirse, así que el teclado no aparece hasta que tocas uno. Los encabezados compactos muestran título y acciones en una línea cuando caben. La descripción de Context se abre desde la barra del editor.
 
@@ -1539,6 +1539,8 @@ Los delegados conservan sus propias vistas de actividad del navegador y escritor
 
 ## Controles en chats estrechos y teléfonos { #narrow-chat-controls }
 
-En teléfonos, el botón flotante **Chat controls** sobre la conversación contiene el modelo, el modo de aprobación, el uso del contexto y las herramientas locales. El editor conserva adjuntos, agente, Workspace y Enviar en una fila; los chats anchos mantienen sus controles inferiores. En teléfonos, la biblioteca coloca el selector de proveedor encima de la lista de modelos para dejar toda la anchura a sus nombres.
+En el chat principal, el chip del agente nombra al agente y su modelo; su fila **Model** abre la biblioteca de modelos. Un anillo alrededor de Enviar se llena con el uso del contexto de la conversación y se vuelve ámbar o rojo cerca de un límite.
+
+**Chat controls** (⋯) empieza por las acciones de la conversación abierta (compartir, renombrar, favorita, archivar, eliminar) y sigue con herramientas locales, notificaciones y uso. En teléfonos flota sobre la conversación junto a Files, así que ninguna de estas acciones necesita la lista de conversaciones. El editor conserva adjuntos, agente, modo de aprobación y Enviar en una fila. En teléfonos, la biblioteca coloca el selector de proveedor encima de la lista de modelos para dejar toda la anchura a sus nombres.
 
 En teléfonos, los diseños y la personalización del dashboard pasan a **Más acciones de página**. La búsqueda de tablas comparte una fila con botones compactos de filtros, ordenación y ajustes de vista; **Agrupar por** está en los ajustes de vista. El onboarding usa etiquetas móviles breves y conserva sus nombres accesibles completos. Los diálogos de seguimiento del proyecto dejan espacio alrededor de los campos enfocados para que sus contornos permanezcan visibles.

@@ -5596,8 +5596,8 @@
         "body": "Escreva sua mensagem aqui e envie. Essa é a sua primeira conversa. Escolha Concluir quando estiver pronto."
       },
       "flow-chat-controls": {
-        "title": "Ajuste esta conversa",
-        "body": "Abra Controles para executar este chat com outro modelo ou mudar o quanto ele raciocina. Isso vale apenas para esta conversa, sem alterar o próprio agente. Escolha Próximo."
+        "title": "Escolha o modelo",
+        "body": "Abra o nome do agente e escolha Modelo para executar este chat noutro modelo - só esta conversa, o agente fica como está. Escolha Próximo."
       },
       "flow-chat-needs-agent": {
         "title": "Ainda não há agente publicado para conversar",

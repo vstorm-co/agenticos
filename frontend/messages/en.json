@@ -5712,8 +5712,8 @@
         "body": "Write your message here and send it - that's your first conversation. Choose Finish when you're ready."
       },
       "flow-chat-controls": {
-        "title": "Tune this conversation",
-        "body": "Open Controls to run this chat on a different model, or change how hard it thinks - just for this conversation, without touching the agent itself. Choose Next."
+        "title": "Pick the model",
+        "body": "Open the agent's name and choose Model to run this chat on another model - only this conversation, the agent stays as it is. Choose Next."
       },
       "flow-chat-needs-agent": {
         "title": "No published agent to chat with yet",

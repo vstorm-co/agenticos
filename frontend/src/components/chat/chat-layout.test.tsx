@@ -1,8 +1,9 @@
 import { render, screen, within } from "@testing-library/react";
+import type { ReactNode } from "react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { SubscriptionAccount } from "@/lib/subscription-accounts-api";
-import { ChatComposerControls } from "./chat-layout";
+import { ChatComposerControls, ComposerAnswerer } from "./chat-layout";
 
 const state = vi.hoisted(() => ({
   override: "chosen" as string | null,
@@ -44,9 +45,37 @@ vi.mock("@/stores", () => ({
   useAgentSelectionStore: (select: (value: { selectedAgentId: string }) => unknown) =>
     select({ selectedAgentId: "agent" }),
 }));
-vi.mock("./chat-approval-selector", () => ({
-  ChatApprovalSelector: ({ disabled }: { disabled: boolean }) => (
-    <button disabled={disabled}>Fixture approval settings</button>
+// The picker's own list and popover are covered in agent-picker.test.tsx; here
+// it only has to show what the composer hands it.
+vi.mock("./agent-picker", () => ({
+  AgentPicker: ({
+    detail,
+    footer,
+    view,
+    open,
+    onOpenChange,
+  }: {
+    detail?: string;
+    footer?: ReactNode;
+    view?: ReactNode;
+    open?: boolean;
+    onOpenChange?: (open: boolean) => void;
+  }) => (
+    <>
+      <button type="button" onClick={() => onOpenChange?.(!open)}>
+        Fixture answerer{detail ? ` · ${detail}` : ""}
+      </button>
+      {open && (
+        <div role="dialog" aria-label="Answerer">
+          {view ?? (
+            <>
+              <p>Fixture agents</p>
+              {footer}
+            </>
+          )}
+        </div>
+      )}
+    </>
   ),
 }));
 vi.mock("./chat-model-picker", () => ({
@@ -77,51 +106,67 @@ beforeEach(() => {
   state.accounts = [];
   vi.clearAllMocks();
 });
-it("restores the agent model, persists the cleared override and closes the picker", async () => {
+
+const openModelStep = async () => {
+  await userEvent.click(screen.getByRole("button", { name: /Fixture answerer/ }));
+  await userEvent.click(screen.getByRole("button", { name: "Model: gpt-test" }));
+};
+
+it("names the model beside the agent, and its provider under it in the panel", async () => {
+  render(<ComposerAnswerer />);
+  expect(screen.getByRole("button", { name: "Fixture answerer · gpt-test" })).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: /Fixture answerer/ }));
+  expect(screen.getByText("Fixture agents")).toBeVisible();
+  expect(screen.getByRole("button", { name: "Model: gpt-test" })).toHaveAccessibleDescription(
+    "OpenAI",
+  );
+  expect(state.subscriptions).toHaveBeenCalledWith({ enabled: false });
+});
+
+it("restores the agent model, persists the cleared override and closes the panel", async () => {
   const onChange = vi.fn();
-  render(<ChatComposerControls desktop={false} harnesses={[]} onModelProfileChange={onChange} />);
-  await userEvent.click(screen.getByRole("button", { name: "Model" }));
+  render(<ComposerAnswerer onModelProfileChange={onChange} />);
+  await openModelStep();
   const restore = screen.getByRole("button", { name: "Back to the agent's own model" });
   expect(
     restore.compareDocumentPosition(screen.getByText("Model catalog")) &
       Node.DOCUMENT_POSITION_FOLLOWING,
   ).toBeTruthy();
+  expect(restore).toHaveAttribute("title", "Back to the agent's own model");
   await userEvent.click(restore);
   expect(state.update).toHaveBeenCalledWith({ modelProfileId: null });
   expect(onChange).toHaveBeenCalledWith(null);
-  expect(screen.queryByText("Model catalog")).not.toBeInTheDocument();
+  expect(screen.queryByRole("dialog", { name: "Answerer" })).not.toBeInTheDocument();
 });
-it("lets inline model search handle Escape before the parent picker closes", async () => {
-  render(<ChatComposerControls desktop={false} harnesses={[]} />);
-  await userEvent.click(screen.getByRole("button", { name: "Model" }));
-  await userEvent.click(screen.getByRole("textbox", { name: "Fixture model search" }));
-  await userEvent.keyboard("{Escape}");
-  expect(screen.getByText("Model catalog")).toBeVisible();
-  screen.getByRole("button", { name: "Close" }).focus();
-  await userEvent.keyboard("{Escape}");
+
+it("steps back to the agents, and opens on them again after closing from the model", async () => {
+  render(<ComposerAnswerer />);
+  await openModelStep();
+  await userEvent.click(screen.getByRole("button", { name: "Back" }));
+  expect(screen.getByText("Fixture agents")).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Model: gpt-test" }));
+  await userEvent.click(screen.getByRole("button", { name: "Close" }));
   expect(screen.queryByText("Model catalog")).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: /Fixture answerer/ }));
+  expect(screen.getByText("Fixture agents")).toBeVisible();
+  expect(state.update).not.toHaveBeenCalled();
 });
+
 it.each(["no override", "no agent model"])(
   "does not offer an ineffective restore: %s",
   async (reason) => {
     if (reason === "no override") state.override = null;
     else state.hasDefault = false;
-    render(<ChatComposerControls desktop={false} harnesses={[]} />);
-    await userEvent.click(screen.getByRole("button", { name: "Model" }));
+    render(<ComposerAnswerer />);
+    await userEvent.click(screen.getByRole("button", { name: /Fixture answerer/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^Model/ }));
     expect(
       screen.queryByRole("button", { name: "Back to the agent's own model" }),
     ).not.toBeInTheDocument();
   },
 );
 
-it("shows the provider alongside the model without loading personal accounts for an API model", () => {
-  render(<ChatComposerControls desktop={false} harnesses={[]} />);
-  expect(screen.getByRole("button", { name: "Model" })).toHaveAccessibleDescription(
-    "gpt-test OpenAI",
-  );
-  expect(state.subscriptions).toHaveBeenCalledWith({ enabled: false });
-});
-it("identifies the selected subscription account without exposing its routing id", () => {
+it("identifies the selected subscription account without exposing its routing id", async () => {
   state.provider = "subscription_accounts";
   state.model = "account-0123456789abcdef01234567/claude-sonnet-test";
   state.accounts = [
@@ -146,26 +191,29 @@ it("identifies the selected subscription account without exposing its routing id
       unavailable: false,
     },
   ];
-  render(<ChatComposerControls desktop={false} harnesses={[]} />);
-  const trigger = screen.getByRole("button", { name: "Model" });
-  expect(trigger).toHaveAccessibleDescription("claude-sonnet-test selected@example.com");
-  expect(trigger).not.toHaveTextContent("account-");
-  expect(trigger).not.toHaveTextContent("other@example.com");
+  render(<ComposerAnswerer />);
+  const chip = screen.getByRole("button", { name: "Fixture answerer · claude-sonnet-test" });
+  expect(chip).not.toHaveTextContent("account-");
+  await userEvent.click(chip);
+  const row = screen.getByRole("button", { name: "Model: claude-sonnet-test" });
+  expect(row).toHaveAccessibleDescription("selected@example.com");
+  expect(row).not.toHaveTextContent("other@example.com");
   expect(state.update).not.toHaveBeenCalled();
 });
-it("uses a readable subscription description while account details are unavailable", () => {
+
+it("uses a readable subscription description while account details are unavailable", async () => {
   state.provider = "subscription_accounts";
   state.model = "account-0123456789abcdef01234567/gpt-test";
-  render(<ChatComposerControls desktop={false} harnesses={[]} />);
-  expect(screen.getByRole("button", { name: "Model" })).toHaveAccessibleDescription(
-    "gpt-test Your subscriptions",
+  render(<ComposerAnswerer />);
+  await userEvent.click(screen.getByRole("button", { name: /Fixture answerer/ }));
+  expect(screen.getByRole("button", { name: "Model: gpt-test" })).toHaveAccessibleDescription(
+    "Your subscriptions",
   );
 });
 
 it("separates optional coding accounts from the open tools and files section", async () => {
   render(
     <ChatComposerControls
-      settingsOnly
       desktop={false}
       harnesses={["claude_code", "codex"]}
       agentCapabilities={["sandbox", "projects"]}
@@ -183,35 +231,42 @@ it("separates optional coding accounts from the open tools and files section", a
   expect(accounts).toHaveAttribute("open");
 });
 
-it("keeps model, approval and context controls behind the floating entry point", async () => {
+it("puts the conversation's actions first and what it used last", async () => {
   render(
     <ChatComposerControls
-      floating
-      settingsOnly
-      approvalDisabled
       desktop={false}
       harnesses={[]}
-      usageSlot={<p>Context used: fixture</p>}
+      agentCapabilities={["sandbox"]}
+      conversationSlot={<p>Fixture conversation actions</p>}
+      usageSlot={<p>Fixture readings</p>}
     />,
   );
-  expect(screen.queryByRole("button", { name: "Model" })).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Chat controls" }));
-  expect(screen.getByRole("button", { name: "Model" })).toBeVisible();
-  expect(screen.getByRole("button", { name: "Fixture approval settings" })).toBeDisabled();
-  expect(screen.getByText("Context used: fixture")).toBeVisible();
-  expect(state.update).not.toHaveBeenCalled();
-  await userEvent.click(screen.getByRole("button", { name: "Model" }));
-  expect(screen.getByText("Model catalog")).toBeVisible();
-  const reset = screen.getByRole("button", { name: "Back to the agent's own model" });
-  expect(reset).toHaveAttribute("title", "Back to the agent's own model");
-  expect(reset.querySelector("span")).toHaveClass("hidden", "sm:inline");
+  const panel = screen.getByRole("dialog", { name: "Chat controls" });
+  const actions = within(panel).getByText("Fixture conversation actions");
+  const usage = within(panel).getByRole("region", { name: "Usage of this conversation" });
+  expect(usage).toHaveTextContent("Fixture readings");
+  const workspace = within(panel).getByText("Project workspace summary");
+  expect(
+    actions.compareDocumentPosition(workspace) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  expect(workspace.compareDocumentPosition(usage) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(within(panel).queryByText("Changes are saved automatically")).not.toBeInTheDocument();
 });
 
-it("restores the settings entry point after closing without changing saved preferences", async () => {
+it("marks the menu while a reading is near its limit, and leaves out readings it does not have", async () => {
+  const { rerender } = render(<ChatComposerControls desktop={false} harnesses={[]} />);
+  expect(screen.queryByTestId("usage-attention")).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Chat controls" }));
+  expect(screen.queryByRole("region", { name: "Usage of this conversation" })).toBeNull();
+  rerender(<ChatComposerControls attention desktop={false} harnesses={[]} />);
+  expect(screen.getByTestId("usage-attention")).toBeInTheDocument();
+});
+
+it("restores the menu's entry point after closing without changing saved preferences", async () => {
   render(
     <ChatComposerControls
       floating
-      settingsOnly
       desktop={false}
       harnesses={["codex"]}
       agentCapabilities={["sandbox"]}
@@ -223,7 +278,6 @@ it("restores the settings entry point after closing without changing saved prefe
   await userEvent.click(trigger);
   expect(trigger).not.toHaveAttribute("title");
   const panel = screen.getByRole("dialog", { name: "Chat controls" });
-  expect(within(panel).getByRole("button", { name: "Model" })).toBeVisible();
   expect(within(panel).getByText("Context used: fixture")).toBeVisible();
   expect(within(panel).getByText("Project workspace summary")).toBeVisible();
   await userEvent.click(within(panel).getByRole("button", { name: "Close" }));
@@ -231,16 +285,4 @@ it("restores the settings entry point after closing without changing saved prefe
   expect(trigger).toHaveFocus();
   expect(trigger).toHaveAttribute("title", "Chat controls");
   expect(state.update).not.toHaveBeenCalled();
-});
-
-it("suppresses a model trigger's native tooltip while its picker is open", async () => {
-  render(<ChatComposerControls desktop={false} harnesses={[]} />);
-  const trigger = screen.getByRole("button", { name: "Model" });
-  expect(trigger).toHaveAttribute("title", "gpt-test · OpenAI");
-  await userEvent.click(trigger);
-  expect(trigger).not.toHaveAttribute("title");
-  screen.getByRole("button", { name: "Close" }).focus();
-  await userEvent.keyboard("{Escape}");
-  expect(trigger).toHaveAttribute("title", "gpt-test · OpenAI");
-  expect(trigger).toHaveFocus();
 });

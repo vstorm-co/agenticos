@@ -200,6 +200,8 @@ interface ChatInputProps {
    * row has no room for them (#2066). The caller hides `actionsSlot` there.
    */
   phoneRows?: ReactNode;
+  /** Drawn round the primary button: how full the conversation's context is. */
+  primaryRing?: ReactNode;
   /**
    * Drawn in Send's place while there is nothing to send - the call button, so
    * an empty box offers a call and a written one sends it (#2301).
@@ -277,6 +279,7 @@ export function ChatInput({
   onProject,
   actionsSlot,
   phoneRows,
+  primaryRing,
   idleSlot,
   offline = false,
   dictation,
@@ -1150,8 +1153,9 @@ export function ChatInput({
               }
               aria-label={primaryLabel}
               title={primaryLabel}
-              className="chat-input-primary group size-9 shrink-0 rounded-full hover:bg-transparent active:bg-transparent"
+              className="chat-input-primary group relative size-9 shrink-0 rounded-full hover:bg-transparent active:bg-transparent"
             >
+              {primaryRing}
               <span
                 className={cn(PRIMARY_ACTION_FACE, "composer-action-face rounded-full")}
                 aria-hidden

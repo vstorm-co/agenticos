@@ -7344,8 +7344,8 @@
         "body": "Napisz tu swoją wiadomość i wyślij - to Twoja pierwsza rozmowa. Wybierz Zakończ, gdy zechcesz."
       },
       "flow-chat-controls": {
-        "title": "Dostrój tę rozmowę",
-        "body": "Otwórz Controls, żeby uruchomić ten czat na innym modelu albo zmienić, jak mocno myśli - tylko dla tej rozmowy, bez ruszania samego agenta. Wybierz Dalej."
+        "title": "Wybierz model",
+        "body": "Otwórz nazwę agenta i wybierz Model, aby ta rozmowa działała na innym modelu - tylko ta rozmowa, agent zostaje bez zmian. Wybierz Dalej."
       },
       "flow-chat-needs-agent": {
         "title": "Nie ma jeszcze opublikowanego agenta do rozmowy",

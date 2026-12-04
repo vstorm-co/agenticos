@@ -6,7 +6,10 @@ import { useId, useState, type ReactNode } from "react";
 import "./chat-layout.css";
 import {
   ChevronDown,
-  SlidersHorizontal,
+  ChevronLeft,
+  ChevronRight,
+  Cpu,
+  Ellipsis,
   ShieldCheck,
   SquareTerminal,
   RotateCcw,
@@ -26,8 +29,7 @@ import { PersonalCodingAccount } from "@/components/settings/coding-accounts";
 import { Perm } from "@/types/permissions";
 import { catalogModelName } from "@/lib/model-profiles";
 import { cn } from "@/lib/utils";
-import { ChatApprovalSelector } from "./chat-approval-selector";
-import type { ApprovalMode } from "@/stores/chat-controls-store";
+import { AgentPicker } from "./agent-picker";
 import { ChatModelPicker } from "./chat-model-picker";
 import { PersonalModelConnection } from "./personal-model-connection";
 import { ConversationNotifications, WorkOn } from "./work-on";
@@ -47,9 +49,10 @@ export function ChatLayout({ children }: { children: ReactNode }) {
   );
 }
 
-function ComposerModelControl({ onChange }: { onChange?: (id: string | null) => void }) {
+/** The model the next message runs on: this chat's override, else the agent's own. */
+function useComposerModel() {
   const t = useTranslations("chat.controls");
-  const common = useTranslations("common");
+  const sources = useTranslations("modelSources");
   const selectedAgentId = useAgentSelectionStore((state) => state.selectedAgentId);
   const { agents } = useAgents();
   const agent = agents.find((entry) => entry.id === selectedAgentId);
@@ -60,13 +63,6 @@ function ComposerModelControl({ onChange }: { onChange?: (id: string | null) => 
     modelProfileId === null
       ? (agent?.published_model ?? null)
       : (profiles.find((entry) => entry.id === modelProfileId) ?? null);
-  const [open, setOpen] = useState(false);
-  const change = (id: string | null) => {
-    update({ modelProfileId: id });
-    onChange?.(id);
-  };
-  const captionId = useId();
-  const sources = useTranslations("modelSources");
   const subscriptions = useSubscriptionAccounts({
     enabled: model?.provider === "subscription_accounts",
   });
@@ -84,249 +80,292 @@ function ComposerModelControl({ onChange }: { onChange?: (id: string | null) => 
         models.find((entry) => entry.id === model.model)?.name ?? model.model.split("/").at(-1),
       )
     : t("modelSection");
-  const library = !agent?.personal_model_key && (permissionsLoading || can(Perm.connectionsManage));
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
+  return {
+    selectedAgentId,
+    agent,
+    model,
+    caption,
+    identity,
+    modelProfileId,
+    save: (id: string | null) => update({ modelProfileId: id }),
+    permissionsLoading,
+    // The provider library needs to add connections; without that it is a list.
+    library: !agent?.personal_model_key && (permissionsLoading || can(Perm.connectionsManage)),
+  };
+}
+
+/**
+ * Who answers and on which model, as one chip: the agent's face, its name and
+ * the model's. One panel picks either - the agents first, the model a step in.
+ */
+export function ComposerAnswerer({
+  onModelProfileChange,
+}: {
+  onModelProfileChange?: (id: string | null) => void;
+}) {
+  const t = useTranslations("chat.controls");
+  const common = useTranslations("common");
+  const current = useComposerModel();
+  const identityId = useId();
+  const [open, setOpen] = useState(false);
+  const [step, setStep] = useState<"answerer" | "model">("answerer");
+  const openChange = (next: boolean) => {
+    setOpen(next);
+    if (!next) setStep("answerer");
+  };
+  const change = (id: string | null) => {
+    current.save(id);
+    onModelProfileChange?.(id);
+  };
+
+  const modelStep = (
+    <>
+      <div className="border-border bg-popover sticky top-0 z-10 flex shrink-0 items-center gap-1 border-b px-2 py-1.5 text-xs font-medium">
         <button
           type="button"
-          aria-label={t("modelSection")}
-          aria-describedby={model ? captionId : undefined}
-          data-chat-model
-          title={open ? undefined : [caption, identity].filter(Boolean).join(" · ")}
-          className="group/model focus-visible:ring-ring hover:bg-muted inline-flex min-h-10 min-w-0 items-center gap-2 rounded-lg px-2.5 text-sm outline-none focus-visible:ring-2"
+          aria-label={common("back")}
+          onClick={() => setStep("answerer")}
+          className="hover:bg-muted touch-hit grid size-8 shrink-0 place-items-center rounded-md"
         >
-          {model && <ModelIcon model={model.model} provider={model.provider} />}
-          <span id={captionId} className="chat-model-caption">
-            <span className="chat-model-name">{caption}</span>{" "}
-            {identity && <span className="chat-model-identity">{identity}</span>}
-          </span>
-          <ChevronDown
-            className="text-muted-foreground size-3 shrink-0 transition-transform duration-150 group-data-[state=open]/model:rotate-180 motion-reduce:transition-none"
-            aria-hidden
-          />
+          <ChevronLeft className="size-4" aria-hidden />
         </button>
-      </PopoverTrigger>
-      <PopoverContent
-        data-chat-popover
-        collisionPadding={12}
-        onEscapeKeyDown={(event) => {
-          if (event.target instanceof Element && event.target.closest("[data-model-search]"))
-            event.preventDefault();
-        }}
-        onInteractOutside={(event) => {
-          if (event.target instanceof Element && event.target.closest('[role="dialog"]'))
-            event.preventDefault();
-        }}
-        aria-label={t("modelSection")}
-        side="top"
-        align="end"
-        className={cn(
-          "max-h-[min(600px,var(--radix-popover-content-available-height))] w-[min(640px,calc(100vw-1.5rem))] overflow-y-auto rounded-2xl p-0",
-          // Keep the anchor stable while permissions and the catalog settle.
-          library &&
-            "flex h-[min(29rem,var(--radix-popover-content-available-height,29rem))] min-h-0 flex-col overflow-clip",
-        )}
-      >
-        <div className="border-border bg-popover sticky top-0 z-10 flex shrink-0 items-center justify-between gap-2 border-b px-4 py-2 text-xs font-medium">
-          {t("modelSection")}
-          <div className="ml-auto flex min-w-0 items-center gap-1">
-            {modelProfileId !== null && agent?.published_model && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="touch-hit min-w-0 px-2 text-xs"
-                aria-label={t("backAgentAposS")}
-                title={t("backAgentAposS")}
-                onClick={() => {
-                  change(null);
-                  setOpen(false);
-                }}
-              >
-                <RotateCcw aria-hidden className="size-3.5 shrink-0" />
-                <span className="hidden truncate sm:inline">{t("backAgentAposS")}</span>
-              </Button>
-            )}
-            <button
+        {t("modelSection")}
+        <div className="ml-auto flex min-w-0 items-center gap-1">
+          {current.modelProfileId !== null && current.agent?.published_model && (
+            <Button
               type="button"
-              aria-label={common("close")}
-              onClick={() => setOpen(false)}
-              className="hover:bg-muted touch-hit grid size-8 shrink-0 place-items-center rounded-md"
+              variant="ghost"
+              size="sm"
+              className="touch-hit min-w-0 px-2 text-xs"
+              aria-label={t("backAgentAposS")}
+              title={t("backAgentAposS")}
+              onClick={() => {
+                change(null);
+                openChange(false);
+              }}
             >
-              <X className="size-3.5" aria-hidden />
-            </button>
-          </div>
+              <RotateCcw aria-hidden className="size-3.5 shrink-0" />
+              <span className="hidden truncate sm:inline">{t("backAgentAposS")}</span>
+            </Button>
+          )}
+          <button
+            type="button"
+            aria-label={common("close")}
+            onClick={() => openChange(false)}
+            className="hover:bg-muted touch-hit grid size-8 shrink-0 place-items-center rounded-md"
+          >
+            <X className="size-3.5" aria-hidden />
+          </button>
         </div>
-        {agent?.personal_model_key ? (
-          <PersonalModelConnection agentId={selectedAgentId} manage />
-        ) : permissionsLoading ? (
-          <div aria-busy="true" className="grid gap-3 p-4">
-            <Skeleton className="h-8 w-1/3" />
-            <Skeleton className="h-36 w-full" />
-          </div>
-        ) : (
-          <ChatModelPicker
-            compact
-            presentation="library"
-            value={modelProfileId}
-            agentModel={agent?.published_model ?? null}
-            onChange={(id) => {
-              change(id);
-              setOpen(false);
-            }}
-          />
-        )}
-      </PopoverContent>
-    </Popover>
+      </div>
+      {current.agent?.personal_model_key ? (
+        <PersonalModelConnection agentId={current.selectedAgentId} manage />
+      ) : current.permissionsLoading ? (
+        <div aria-busy="true" className="grid gap-3 p-4">
+          <Skeleton className="h-8 w-1/3" />
+          <Skeleton className="h-36 w-full" />
+        </div>
+      ) : (
+        <ChatModelPicker
+          compact
+          presentation="library"
+          value={current.modelProfileId}
+          agentModel={current.agent?.published_model ?? null}
+          onChange={(id) => {
+            change(id);
+            openChange(false);
+          }}
+        />
+      )}
+    </>
+  );
+
+  return (
+    <AgentPicker
+      open={open}
+      onOpenChange={openChange}
+      detail={current.model ? current.caption : undefined}
+      footer={
+        <div className="border-foreground/8 mt-1 border-t pt-1">
+          <button
+            type="button"
+            data-chat-model
+            data-tour="chat-settings-model"
+            aria-label={t("modelTitle", { model: current.caption })}
+            aria-describedby={current.identity ? identityId : undefined}
+            onClick={() => setStep("model")}
+            className="hover:bg-accent/60 focus-visible:ring-ring flex w-full min-w-0 items-center gap-2.5 rounded-lg px-2 py-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset"
+          >
+            <span className="grid size-6 shrink-0 place-items-center">
+              {current.model ? (
+                <ModelIcon model={current.model.model} provider={current.model.provider} />
+              ) : (
+                <Cpu className="text-muted-foreground size-4" aria-hidden />
+              )}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[13px] font-medium">{current.caption}</span>
+              {current.identity && (
+                <span id={identityId} className="text-muted-foreground block truncate text-xs">
+                  {current.identity}
+                </span>
+              )}
+            </span>
+            <ChevronRight className="text-muted-foreground size-3.5 shrink-0" aria-hidden />
+          </button>
+        </div>
+      }
+      view={step === "model" ? modelStep : undefined}
+      viewClassName={cn(
+        "max-h-[min(600px,var(--radix-popover-content-available-height))] w-[min(640px,calc(100vw-1.5rem))] overflow-y-auto rounded-2xl p-0",
+        // Keep the anchor stable while permissions and the catalog settle.
+        current.library &&
+          "flex h-[min(29rem,var(--radix-popover-content-available-height,29rem))] min-h-0 flex-col overflow-clip",
+      )}
+    />
   );
 }
 
-/** Keep connection management; standing permissions already have Agent rules. */
+/**
+ * Everything else about this chat, behind one ⋯: what can be done to the
+ * conversation, where its agent works, the person's connections and
+ * notifications, remembered approvals, and what the chat has used so far.
+ */
 export function ChatComposerControls({
   usageSlot,
+  conversationSlot,
+  attention = false,
   desktop,
   harnesses,
   agentCapabilities,
-  onModelProfileChange,
-  settingsOnly = false,
   floating = false,
-  approvalDisabled = false,
-  onApprovalModeChange,
 }: {
+  /** What this chat has used, as readings. */
   usageSlot?: ReactNode;
+  /** What can be done to the open conversation. */
+  conversationSlot?: ReactNode;
+  /** A reading is near its limit: the ⋯ carries a dot. */
+  attention?: boolean;
   desktop: boolean;
   harnesses: readonly ("claude_code" | "codex")[];
   agentCapabilities?: readonly string[] | null;
-  onModelProfileChange?: (id: string | null) => void;
-  settingsOnly?: boolean;
   floating?: boolean;
-  approvalDisabled?: boolean;
-  onApprovalModeChange?: (mode: ApprovalMode) => void;
 }) {
   const t = useTranslations("chat.controls");
   const chat = useTranslations("chat");
+  const usage = useTranslations("chat.usage");
   const common = useTranslations("common");
   const coding = useTranslations("codingAccounts");
   const { can } = usePermissions();
   const [open, setOpen] = useState(false);
   return (
-    <div
-      className="chat-composer-controls flex min-w-0 items-center gap-1"
-      data-chat-location={settingsOnly ? "settings" : "model"}
-    >
-      {!settingsOnly && usageSlot && <div data-chat-usage>{usageSlot}</div>}
-      {!settingsOnly && <ComposerModelControl onChange={onModelProfileChange} />}
-      {settingsOnly && (
-        <Popover open={open} onOpenChange={setOpen}>
-          <PopoverTrigger asChild>
-            <button
-              type="button"
-              aria-label={t("label")}
-              title={open ? undefined : t("label")}
-              data-chat-settings
-              data-chat-settings-trigger
-              data-tour="chat-settings"
-              className={cn(
-                "focus-visible:ring-ring text-muted-foreground hover:bg-muted grid size-9 shrink-0 place-items-center rounded-lg outline-none focus-visible:ring-2",
-                floating && "size-11 rounded-full",
-              )}
-            >
-              <SlidersHorizontal className="size-4" aria-hidden />
-            </button>
-          </PopoverTrigger>
-          <PopoverContent
-            onInteractOutside={(event) => {
-              if (
-                document.querySelector(".driver-popover") ||
-                (event.target instanceof Element &&
-                  event.target.closest("[data-coding-account-connect]"))
-              )
-                event.preventDefault();
-            }}
-            data-chat-settings-panel
-            collisionPadding={12}
-            aria-label={t("label")}
-            side={floating ? "bottom" : "top"}
-            align={floating ? "start" : "end"}
-            className="chat-settings-panel w-[min(360px,calc(100vw-1.5rem))] rounded-2xl p-0"
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          aria-label={t("label")}
+          title={open ? undefined : t("label")}
+          data-chat-settings
+          data-chat-settings-trigger
+          data-tour="chat-settings"
+          className={cn(
+            "focus-visible:ring-ring text-muted-foreground hover:bg-muted relative grid size-9 shrink-0 place-items-center rounded-lg outline-none focus-visible:ring-2",
+            floating && "size-11 rounded-full",
+          )}
+        >
+          <Ellipsis className="size-4" aria-hidden />
+          {attention && (
+            <span
+              aria-hidden
+              data-testid="usage-attention"
+              className="bg-warning absolute top-1.5 right-1.5 size-1.5 rounded-full"
+            />
+          )}
+        </button>
+      </PopoverTrigger>
+      <PopoverContent
+        onInteractOutside={(event) => {
+          if (
+            document.querySelector(".driver-popover") ||
+            (event.target instanceof Element &&
+              event.target.closest("[data-coding-account-connect], [role='dialog']"))
+          )
+            event.preventDefault();
+        }}
+        data-chat-settings-panel
+        collisionPadding={12}
+        aria-label={t("label")}
+        side={floating ? "bottom" : "top"}
+        align={floating ? "start" : "end"}
+        className="chat-settings-panel w-[min(360px,calc(100vw-1.5rem))] rounded-2xl p-0"
+      >
+        <div className="chat-settings-heading">
+          {t("label")}
+          <button
+            type="button"
+            aria-label={common("close")}
+            onClick={() => setOpen(false)}
+            className="chat-settings-close grid size-9 shrink-0 place-items-center rounded-lg"
           >
-            <div className="chat-settings-heading">
-              <span className="inline-flex items-center gap-2">
-                <span className="chat-settings-heading-icon">
-                  <SlidersHorizontal className="size-4" aria-hidden />
-                </span>
-                {t("label")}
-              </span>
-              <button
-                type="button"
-                aria-label={common("close")}
-                onClick={() => setOpen(false)}
-                className="chat-settings-close grid size-11 shrink-0 place-items-center rounded-lg"
-              >
-                <X className="size-4" aria-hidden />
-              </button>
-            </div>
-            <div className="chat-settings-body">
-              {floating && (
-                <div className="chat-settings-primary">
-                  <ComposerModelControl onChange={onModelProfileChange} />
-                  <ChatApprovalSelector
-                    onChange={onApprovalModeChange}
-                    disabled={approvalDisabled}
-                  />
-                  {usageSlot && <div className="chat-settings-usage">{usageSlot}</div>}
-                </div>
-              )}
-              {(desktop ||
-                agentCapabilities?.some(
-                  (capability) => capability === "sandbox" || capability === "projects",
-                )) && (
-                <NativeDisclosure className="chat-settings-section" open>
-                  <summary data-plain>
-                    <SquareTerminal className="size-4" aria-hidden />
-                    <span>{t("toolsTab")}</span>
-                    <ChevronDown className="chat-settings-chevron size-3.5" aria-hidden />
-                  </summary>
-                  <div className="chat-settings-section-body">
-                    <WorkOn agentCapabilities={agentCapabilities} />
-                  </div>
-                </NativeDisclosure>
-              )}
-              <YourConnections />
-              {harnesses.length > 0 && (
-                <NativeDisclosure className="chat-settings-section">
-                  <summary data-plain>
-                    <SquareTerminal className="size-4" aria-hidden />
-                    <span>{coding("title")}</span>
-                    <ChevronDown className="chat-settings-chevron size-3.5" aria-hidden />
-                  </summary>
-                  <div className="chat-settings-section-body space-y-2">
-                    <p className="text-muted-foreground text-xs leading-5">{coding("chatHelp")}</p>
-                    {harnesses.map((harness) => (
-                      <PersonalCodingAccount compact key={harness} harness={harness} />
-                    ))}
-                  </div>
-                </NativeDisclosure>
-              )}
-              <ConversationNotifications />
-              {can(Perm.approvalsDecide) && (
-                <NativeDisclosure className="chat-settings-section">
-                  <summary data-plain>
-                    <ShieldCheck className="size-4" aria-hidden />
-                    <span>{chat("approvalRememberedTitle")}</span>
-                    <ChevronDown className="chat-settings-chevron size-3.5" aria-hidden />
-                  </summary>
-                  <div className="chat-settings-section-body">
-                    <RememberedApprovals showTitle={false} />
-                  </div>
-                </NativeDisclosure>
-              )}
-            </div>
-            <p className="chat-settings-footer">{t("savedAutomatically")}</p>
-          </PopoverContent>
-        </Popover>
-      )}
-    </div>
+            <X className="size-4" aria-hidden />
+          </button>
+        </div>
+        <div className="chat-settings-body">
+          {conversationSlot}
+          {(desktop ||
+            agentCapabilities?.some(
+              (capability) => capability === "sandbox" || capability === "projects",
+            )) && (
+            <NativeDisclosure className="chat-settings-section" open>
+              <summary data-plain>
+                <SquareTerminal className="size-4" aria-hidden />
+                <span>{t("toolsTab")}</span>
+                <ChevronDown className="chat-settings-chevron size-3.5" aria-hidden />
+              </summary>
+              <div className="chat-settings-section-body">
+                <WorkOn agentCapabilities={agentCapabilities} />
+              </div>
+            </NativeDisclosure>
+          )}
+          <YourConnections />
+          {harnesses.length > 0 && (
+            <NativeDisclosure className="chat-settings-section">
+              <summary data-plain>
+                <SquareTerminal className="size-4" aria-hidden />
+                <span>{coding("title")}</span>
+                <ChevronDown className="chat-settings-chevron size-3.5" aria-hidden />
+              </summary>
+              <div className="chat-settings-section-body space-y-2">
+                <p className="text-muted-foreground text-xs leading-5">{coding("chatHelp")}</p>
+                {harnesses.map((harness) => (
+                  <PersonalCodingAccount compact key={harness} harness={harness} />
+                ))}
+              </div>
+            </NativeDisclosure>
+          )}
+          <ConversationNotifications />
+          {can(Perm.approvalsDecide) && (
+            <NativeDisclosure className="chat-settings-section">
+              <summary data-plain>
+                <ShieldCheck className="size-4" aria-hidden />
+                <span>{chat("approvalRememberedTitle")}</span>
+                <ChevronDown className="chat-settings-chevron size-3.5" aria-hidden />
+              </summary>
+              <div className="chat-settings-section-body">
+                <RememberedApprovals showTitle={false} />
+              </div>
+            </NativeDisclosure>
+          )}
+          {usageSlot && (
+            <section className="chat-settings-usage" aria-label={usage("label")}>
+              <h3 className="text-muted-foreground px-2 pb-1 text-xs font-medium">
+                {usage("label")}
+              </h3>
+              {usageSlot}
+            </section>
+          )}
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }

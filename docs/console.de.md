@@ -1,5 +1,5 @@
 ---
-source_sha: "9b649bea0015"
+source_sha: "c615b6d8f490"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -153,7 +153,7 @@ Die Agenten einer Unterhaltung sind nach ihrer letzten Nachricht oder ihrem letz
 
 Ist **Approve everything** nicht verfügbar, unterscheiden die Chat-Einstellungen zwischen fehlender Entscheidungsberechtigung und einer Organisationsrichtlinie, die pauschale Zustimmung deaktiviert. Wer Genehmigungen entscheiden darf, erhält einen Link zu **Budget und Genehmigungen**, um die Richtlinie ausdrücklich zu ändern. Der Chat ändert die Organisationsrichtlinie niemals automatisch.
 
-Der Eingabebereich zeigt den aktiven Genehmigungsmodus neben der Agent-Auswahl. Über die Beschriftung lässt sich der gespeicherte Modus vor dem Senden ändern. Es gelten dieselben Berechtigungen und Organisationsrichtlinien wie in Chat controls. Automatisch genehmigte Aufrufe behalten ihre genehmigten Audit-Einträge; nur tatsächlich ausstehende Aufrufe zeigen eine Aufforderung zur Entscheidung.
+Der Eingabebereich zeigt den aktiven Genehmigungsmodus bei jeder Breite neben dem Agenten, sodass Genehmigungen sichtbar bleiben statt hinter einem Menü. Darüber lässt sich der gespeicherte Modus vor dem Senden ändern. Es gelten dieselben Berechtigungen und Organisationsrichtlinien wie in Chat controls. Automatisch genehmigte Aufrufe behalten ihre genehmigten Audit-Einträge; nur tatsächlich ausstehende Aufrufe zeigen eine Aufforderung zur Entscheidung.
 
 Auf dem Smartphone öffnen sich Dialoge als Sheets vom unteren Rand über die volle Breite, mit einem Griff oben, und fokussieren beim Öffnen kein Textfeld, sodass die Tastatur erst erscheint, wenn Sie ein Feld antippen. Kompakte Seitenköpfe zeigen Titel und Aktionen in einer Zeile, wenn genug Platz ist. Die Context-Beschreibung öffnet sich über die Editorleiste.
 
@@ -1568,6 +1568,8 @@ Delegierte behalten eigene Aktivitätsansichten für Browser und Desktop. Ein De
 
 ## Bedienelemente in schmalen Chats und auf Telefonen { #narrow-chat-controls }
 
-Auf Telefonen enthält die schwebende Schaltfläche **Chat controls** über dem Gespräch Modell, Freigabemodus, Kontextnutzung und lokale Werkzeuge. Anhänge, Agent, Workspace und Senden bleiben in einer Zeile; breite Chats behalten die unteren Bedienelemente. Auf Telefonen steht die Anbieterauswahl über der Modellliste, sodass die gesamte Breite für Modellnamen verfügbar bleibt.
+Im Hauptchat nennt der Agenten-Chip den Agenten und sein Modell; seine Zeile **Model** öffnet die Modellbibliothek. Ein Ring um Senden füllt sich mit der Kontextnutzung des Gesprächs und wird nahe einem Limit gelb oder rot.
+
+**Chat controls** (⋯) beginnt mit den Aktionen des offenen Gesprächs (teilen, umbenennen, Favorit, archivieren, löschen), danach lokale Werkzeuge, Benachrichtigungen und Nutzung. Auf Telefonen schwebt es neben Files über dem Gespräch, sodass keine dieser Aktionen die Gesprächsliste braucht. Anhänge, Agent, Freigabemodus und Senden bleiben in einer Zeile. Auf Telefonen steht die Anbieterauswahl über der Modellliste, sodass die gesamte Breite für Modellnamen verfügbar bleibt.
 
 Auf Telefonen befinden sich Dashboard-Layouts und Anpassung unter **Weitere Seitenaktionen**. Die Tabellensuche teilt sich eine Zeile mit kompakten Schaltflächen für Filter, Sortierung und Ansichtseinstellungen; **Gruppieren nach** steht in den Ansichtseinstellungen. Onboarding-Aktionen verwenden kurze mobile Beschriftungen und behalten ihre vollständigen zugänglichen Namen. Projektverfolgungsdialoge lassen Platz um fokussierte Felder, damit deren Fokusrahmen sichtbar bleiben.

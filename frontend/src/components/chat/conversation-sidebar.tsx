@@ -121,7 +121,7 @@ interface ConversationItemProps {
  *  its run: a turn that short is over by then, and the listing is right. */
 const HANDOFF_GRACE_MS = 20_000;
 
-function RenameConversationForm({
+export function RenameConversationForm({
   value,
   originalTitle,
   onChange,

@@ -1312,7 +1312,12 @@ export const FLOWS: Record<FlowId, CreationFlow> = {
       },
       { id: "flow-chat-start", page: ROUTES.CHAT, target: "chat-start" },
       { id: "flow-chat-agent", page: ROUTES.CHAT, target: "chat-agent-picker" },
-      { id: "flow-chat-controls", page: ROUTES.CHAT, target: "chat-model-picker" },
+      {
+        id: "flow-chat-controls",
+        page: ROUTES.CHAT,
+        target: "chat-settings-model",
+        activate: "chat-agent-picker",
+      },
       { id: "flow-chat-composer", page: ROUTES.CHAT, target: "chat-composer" },
     ],
   },

@@ -5432,8 +5432,8 @@
         "body": "Écrivez votre message ici et envoyez-le : c’est votre première conversation. Choisissez Terminer quand vous êtes prêt."
       },
       "flow-chat-controls": {
-        "title": "Ajustez cette conversation",
-        "body": "Ouvrez Contrôles pour exécuter ce chat sur un autre modèle, ou changer l’intensité de sa réflexion, uniquement pour cette conversation, sans toucher à l’agent lui-même. Choisissez Suivant."
+        "title": "Choisir le modèle",
+        "body": "Ouvrez le nom de l'agent et choisissez Modèle pour faire tourner ce chat sur un autre modèle - seulement cette conversation, l'agent reste tel quel. Choisissez Suivant."
       },
       "flow-chat-needs-agent": {
         "title": "Pas encore d’agent publié avec qui discuter",

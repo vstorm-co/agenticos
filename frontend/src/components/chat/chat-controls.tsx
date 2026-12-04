@@ -39,11 +39,14 @@ const APPROVAL_MODES: readonly ApprovalMode[] = ["follow_agent", "approve_all", 
 export type { ApprovalMode } from "@/stores/chat-controls-store";
 
 interface ChatControlsProps {
-  settingsOnly?: boolean;
   /** One compact entry point above a narrow main chat. */
   floating?: boolean;
-  approvalDisabled?: boolean;
+  /** The main chat's readings of what this conversation has used. */
   usageSlot?: ReactNode;
+  /** The main chat's actions on the open conversation. */
+  conversationSlot?: ReactNode;
+  /** A reading is near its limit. */
+  attention?: boolean;
   agentCapabilities?: readonly string[] | null;
   /** The model profile this conversation runs on, or null for the agent's own. */
   onModelProfileChange?: (profileId: string | null) => void;
@@ -87,10 +90,10 @@ interface ChatControlsProps {
  *   permission and no ceiling.
  */
 export function ChatControls({
-  settingsOnly = false,
   floating = false,
-  approvalDisabled = false,
   usageSlot,
+  conversationSlot,
+  attention = false,
   onModelProfileChange,
   onApprovalModeChange,
   agentModel = null,
@@ -158,15 +161,13 @@ export function ChatControls({
   if (mainChat)
     return (
       <ChatComposerControls
-        settingsOnly={settingsOnly || floating}
         floating={floating}
-        approvalDisabled={approvalDisabled}
-        onApprovalModeChange={onApprovalModeChange}
         usageSlot={usageSlot}
+        conversationSlot={conversationSlot}
+        attention={attention}
         desktop={desktop}
         harnesses={harnesses}
         agentCapabilities={agentCapabilities}
-        onModelProfileChange={onModelProfileChange}
       />
     );
 

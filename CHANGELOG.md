@@ -34,6 +34,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
+- The main chat's composer has one chip for the agent and its model: the agent list, then a Model row that opens the model library. The permission-mode shield stays in the row at every width, a ring round Send shows the conversation's context use and turns amber or red near a limit, and the ⋯ menu starts with the open conversation's own Share, Rename, Favourite, Archive and Delete, so on a phone none of them needs the conversation list.
 - Every expandable section opens the same way: a chevron right after its label turns over as it opens, where sections used the browser's triangle in front or one of four hand-drawn arrows. Searchable lists use the same down arrow as other selects.
 - Text fields grow with what is typed instead of showing a drag handle, focus draws on the field's own edge instead of a second glowing frame, an unavailable primary button is a quiet neutral control instead of a muddy grey one, a switched-on switch has a white dot, and dialog buttons line up with the fields above them.
 - The profile shows your photo or initials, like everywhere else, and no longer has a Fallback colour section; onboarding offers the colour swatches only to somebody without a photo. The agent menu's colour row is called Colour.

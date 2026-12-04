@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useWorkOnStore } from "@/stores/work-on-store";
 import { ChatControls } from "./chat-controls";
-import { ChatLayout } from "./chat-layout";
+import { ChatLayout, ComposerAnswerer } from "./chat-layout";
+import type { ReactNode } from "react";
 
 const state = vi.hoisted(() => ({
   desktop: false,
@@ -122,6 +123,37 @@ vi.mock("./chat-model-picker", () => ({
     <button type="button" data-presentation={presentation} onClick={() => onChange("p-1")}>
       pick a model ({value ?? "none"})
     </button>
+  ),
+}));
+
+// The answerer list and its popover are agent-picker.test.tsx's; the main
+// chat's model step only needs a panel to sit in.
+vi.mock("./agent-picker", () => ({
+  AgentPicker: ({
+    detail,
+    footer,
+    view,
+    viewClassName,
+    open,
+    onOpenChange,
+  }: {
+    detail?: string;
+    footer?: ReactNode;
+    view?: ReactNode;
+    viewClassName?: string;
+    open?: boolean;
+    onOpenChange?: (open: boolean) => void;
+  }) => (
+    <>
+      <button type="button" onClick={() => onOpenChange?.(!open)}>
+        Fixture answerer{detail ? ` · ${detail}` : ""}
+      </button>
+      {open && (
+        <div role="dialog" aria-label="Answerer" className={view ? viewClassName : undefined}>
+          {view ?? footer}
+        </div>
+      )}
+    </>
   ),
 }));
 
@@ -512,7 +544,12 @@ it("clears a saved model override when switching to a personal-key agent", async
 describe("main chat composition", () => {
   afterEach(() => vi.unstubAllEnvs());
 
-  it("names the active model and provider without repeating the saved profile label", () => {
+  const openModel = async () => {
+    await userEvent.click(screen.getByRole("button", { name: /Fixture answerer/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^Model: / }));
+  };
+
+  it("names the active model and provider without repeating the saved profile label", async () => {
     state.publishedModel = {
       provider: "openai_codex",
       model: "gpt-6.2-astra",
@@ -522,34 +559,36 @@ describe("main chat composition", () => {
 
     const { rerender } = render(
       <ChatLayout>
-        <ChatControls />
+        <ComposerAnswerer />
       </ChatLayout>,
     );
-    const control = screen.getByRole("button", { name: "Model" });
-    expect(control).toHaveTextContent(/^GPT-6.2 Astra ChatGPT \(Codex\)$/);
-    expect(control).toHaveAccessibleDescription("GPT-6.2 Astra ChatGPT (Codex)");
+    expect(screen.getByRole("button", { name: "Fixture answerer · GPT-6.2 Astra" })).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: /Fixture answerer/ }));
+    const row = screen.getByRole("button", { name: "Model: GPT-6.2 Astra" });
+    expect(row).toHaveAccessibleDescription("ChatGPT (Codex)");
+    expect(row).not.toHaveTextContent("subscription");
 
     state.catalog = [];
     rerender(
       <ChatLayout>
-        <ChatControls />
+        <ComposerAnswerer />
       </ChatLayout>,
     );
-    expect(control).toHaveTextContent(/^gpt-6.2-astra ChatGPT \(Codex\)$/);
-    expect(control).toHaveAttribute("title", "gpt-6.2-astra · ChatGPT (Codex)");
+    expect(screen.getByRole("button", { name: "Model: gpt-6.2-astra" })).toBeVisible();
   });
 
-  it("offers one model control without repeated permission choices", async () => {
+  it("keeps the model with the agent, out of the chat's menu, which has no permission choices", async () => {
     vi.stubEnv("NODE_ENV", "development");
     render(
       <ChatLayout>
+        <ComposerAnswerer />
         <ChatControls />
-        <ChatControls settingsOnly />
       </ChatLayout>,
     );
-    expect(screen.getAllByRole("button", { name: "Model" })).toHaveLength(1);
     await userEvent.click(trigger());
-    expect(screen.getByRole("dialog", { name: "Chat controls" })).toBeVisible();
+    const menu = screen.getByRole("dialog", { name: "Chat controls" });
+    expect(menu).toBeVisible();
+    expect(screen.queryByRole("button", { name: /^Model/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "Permissions" })).not.toBeInTheDocument();
     expect(screen.queryByRole("tab", { name: "Model" })).not.toBeInTheDocument();
   });
@@ -562,55 +601,26 @@ describe("main chat composition", () => {
       </ChatLayout>,
     );
     expect(screen.queryByRole("navigation", { name: "Chat design previews" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Model" })).toBeVisible();
+    expect(trigger()).toBeVisible();
   });
 
-  it("keeps actual context usage directly reachable outside the settings popover", () => {
+  it("keeps what the chat has used inside its menu", async () => {
     vi.stubEnv("NODE_ENV", "development");
     render(
       <ChatLayout>
-        <ChatControls usageSlot={<button type="button">Current context usage</button>} />
+        <ChatControls usageSlot={<p>Current context usage</p>} />
       </ChatLayout>,
     );
-    expect(screen.getByRole("button", { name: "Current context usage" })).toBeVisible();
-    expect(screen.queryByRole("dialog")).toBeNull();
-  });
-
-  it("puts context usage immediately before the model in Minimal", () => {
-    vi.stubEnv("NODE_ENV", "development");
-    render(
-      <ChatLayout>
-        <ChatControls usageSlot={<button type="button">Current context usage</button>} />
-      </ChatLayout>,
-    );
-    const buttons = screen.getAllByRole("button");
-    expect(buttons.indexOf(screen.getByRole("button", { name: "Current context usage" }))).toBe(
-      buttons.indexOf(screen.getByRole("button", { name: "Model" })) - 1,
-    );
-  });
-
-  it("keeps the model arrow tied to the open state", async () => {
-    vi.stubEnv("NODE_ENV", "development");
-    render(
-      <ChatLayout>
-        <ChatControls />
-      </ChatLayout>,
-    );
-    const model = screen.getByRole("button", { name: "Model" });
-    expect(model).toHaveAttribute("data-state", "closed");
-    expect(model.querySelector("svg.lucide-chevron-down")).toHaveClass(
-      "group-data-[state=open]/model:rotate-180",
-    );
-    await userEvent.click(model);
-    expect(model).toHaveAttribute("data-state", "open");
-    await userEvent.keyboard("{Escape}");
-    expect(model).toHaveAttribute("data-state", "closed");
+    expect(screen.queryByText("Current context usage")).toBeNull();
+    await userEvent.click(trigger());
+    expect(screen.getByText("Current context usage")).toBeVisible();
   });
 
   it("leaves the account palette unchanged in the main chat", () => {
     vi.stubEnv("NODE_ENV", "development");
     const view = render(
       <ChatLayout>
+        <ComposerAnswerer />
         <ChatControls />
       </ChatLayout>,
     );
@@ -639,10 +649,10 @@ describe("main chat composition", () => {
     );
     render(
       <ChatLayout>
-        <ChatControls />
+        <ComposerAnswerer />
       </ChatLayout>,
     );
-    await userEvent.click(screen.getByRole("button", { name: "Model" }));
+    await openModel();
     expect(screen.getByRole("button", { name: /pick a model/ })).toHaveAttribute(
       "data-presentation",
       "library",
@@ -654,10 +664,10 @@ describe("main chat composition", () => {
     state.mayDecide = false;
     render(
       <ChatLayout>
-        <ChatControls />
+        <ComposerAnswerer />
       </ChatLayout>,
     );
-    await userEvent.click(screen.getByRole("button", { name: "Model" }));
+    await openModel();
     expect(screen.getByRole("button", { name: /pick a model/ })).toHaveAttribute(
       "data-presentation",
       "library",
@@ -669,12 +679,12 @@ describe("main chat composition", () => {
     state.mayDecide = false;
     const chat = (
       <ChatLayout>
-        <ChatControls />
+        <ComposerAnswerer />
       </ChatLayout>
     );
     const { rerender } = render(chat);
-    await userEvent.click(screen.getByRole("button", { name: "Model" }));
-    const panel = screen.getByRole("dialog", { name: "Model" });
+    await openModel();
+    const panel = screen.getByRole("dialog", { name: "Answerer" });
     const size = "h-[min(29rem,var(--radix-popover-content-available-height,29rem))]";
     expect(panel).toHaveClass(size);
     expect(panel.querySelector('[aria-busy="true"]')).not.toBeNull();
@@ -684,10 +694,10 @@ describe("main chat composition", () => {
     state.mayDecide = true;
     rerender(
       <ChatLayout>
-        <ChatControls />
+        <ComposerAnswerer />
       </ChatLayout>,
     );
-    expect(screen.getByRole("dialog", { name: "Model" })).toBe(panel);
+    expect(screen.getByRole("dialog", { name: "Answerer" })).toBe(panel);
     expect(panel).toHaveClass(size);
     expect(screen.getByRole("button", { name: /pick a model/ })).toBeVisible();
   });
@@ -697,12 +707,13 @@ describe("main chat composition", () => {
     const changed = vi.fn();
     render(
       <ChatLayout>
-        <ChatControls onModelProfileChange={changed} />
+        <ComposerAnswerer onModelProfileChange={changed} />
       </ChatLayout>,
     );
-    await userEvent.click(screen.getByRole("button", { name: "Model" }));
+    await openModel();
     await userEvent.click(screen.getByRole("button", { name: /pick a model/ }));
     expect(changed).toHaveBeenCalledWith("p-1");
+    expect(screen.queryByRole("dialog", { name: "Answerer" })).not.toBeInTheDocument();
   });
 
   it("keeps personal model connections separate from organization overrides", async () => {
@@ -710,10 +721,10 @@ describe("main chat composition", () => {
     state.personalModel = true;
     render(
       <ChatLayout>
-        <ChatControls />
+        <ComposerAnswerer />
       </ChatLayout>,
     );
-    await userEvent.click(screen.getByRole("button", { name: "Model" }));
+    await openModel();
     expect(screen.getByText("Private model connection form")).toBeVisible();
     expect(screen.queryByRole("button", { name: /pick a model/ })).not.toBeInTheDocument();
   });
@@ -722,11 +733,12 @@ describe("main chat composition", () => {
     vi.stubEnv("NODE_ENV", "production");
     render(
       <ChatLayout>
+        <ComposerAnswerer />
         <ChatControls />
       </ChatLayout>,
     );
     expect(document.querySelector("[data-chat-layout]")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Model" })).toBeVisible();
+    expect(screen.getByRole("button", { name: /Fixture answerer/ })).toBeVisible();
     expect(screen.queryByRole("tab", { name: "Model" })).toBeNull();
   });
 });

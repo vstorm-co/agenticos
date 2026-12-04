@@ -31,23 +31,10 @@ for (const width of [1440, 390, 320]) {
       route.fulfill({ json: { items, total: items.length, source: "live" } }),
     );
     await page.goto("/chat?answerer=agenticos");
-    await expect(
-      page.getByRole("button", { name: `Agent: ${SEEDED_AGENT_NAME}`, exact: true }),
-    ).toBeVisible();
-    const model =
-      width < 768
-        ? page
-            .locator("[data-chat-settings-panel]")
-            .getByRole("button", { name: "Model", exact: true })
-        : page.locator("[data-chat-model]");
-    if (width < 768) {
-      await page
-        .locator("[data-chat-floating-controls]")
-        .getByRole("button", { name: "Chat controls", exact: true })
-        .click();
-      await expectSafeEdges(page.locator("[data-chat-settings-panel]"));
-    }
-    await model.click();
+    // The model is a step inside the agent's chip, at every width.
+    const chip = page.getByRole("button", { name: `Agent: ${SEEDED_AGENT_NAME}`, exact: true });
+    await chip.click();
+    await page.locator("[data-chat-model]").click();
     const picker = page.locator("[data-chat-popover]");
     if (width < 768) await expectSafeEdges(picker);
     const providers = picker.getByRole("group", { name: "Provider", exact: true });
@@ -104,6 +91,6 @@ for (const width of [1440, 390, 320]) {
     ).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(picker).toHaveCount(0);
-    await expect(model).toBeFocused();
+    await expect(chip).toBeFocused();
   });
 }

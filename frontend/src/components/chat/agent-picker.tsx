@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Bot, Check, ChevronDown, Star } from "lucide-react";
@@ -58,7 +58,24 @@ export const isChattable = (workflow: WorkflowRead): boolean =>
  * agent and version per turn, so a thread that changed hands says so rather
  * than relabelling everything above it.
  */
-export function AgentPicker() {
+export function AgentPicker({
+  detail,
+  footer,
+  view,
+  viewClassName,
+  open,
+  onOpenChange,
+}: {
+  /** Said after the answerer's name, quieter: what it runs on. */
+  detail?: string;
+  /** Below the answerers, in the same panel. */
+  footer?: ReactNode;
+  /** Shown in the panel in place of the answerers while set: a step into the footer. */
+  view?: ReactNode;
+  viewClassName?: string;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+} = {}) {
   const t = useTranslations("chat.agentPicker");
   // Archived agents included so a conversation that was had with one still
   // resolves its name; `isRunnable` is what decides who can be picked.
@@ -116,11 +133,12 @@ export function AgentPicker() {
   }, [wanted, runnable, selectAgent]);
 
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger asChild>
         <button
           type="button"
           data-tour="chat-agent-picker"
+          title={detail && answererName ? `${answererName} · ${detail}` : undefined}
           aria-label={
             isLoading && !selected && !selectedWorkflow
               ? t("loading")
@@ -160,90 +178,121 @@ export function AgentPicker() {
               (answererName ?? t("none"))
             )}
           </span>
+          {detail && (
+            <span
+              data-chat-answerer-detail
+              className="text-muted-foreground min-w-0 truncate text-sm before:mr-1.5 before:content-['·']"
+            >
+              {detail}
+            </span>
+          )}
           <ChevronDown
             aria-hidden
-            className="text-muted-foreground h-3 w-3 transition-transform group-data-[state=open]/agent:rotate-180 motion-reduce:transition-none"
+            className="text-muted-foreground h-3 w-3 shrink-0 transition-transform group-data-[state=open]/agent:rotate-180 motion-reduce:transition-none"
           />
         </button>
       </PopoverTrigger>
 
       <PopoverContent
+        data-chat-popover
         align="start"
         onOpenAutoFocus={(event) => {
           event.preventDefault();
           options.current?.focus();
         }}
-        sideOffset={8}
-        className="border-border bg-popover w-[300px] rounded-xl border p-1.5 shadow-md"
-      >
-        <div
-          ref={options}
-          tabIndex={-1}
-          onKeyDown={(event) => {
-            if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
-            const buttons = Array.from(
-              event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]'),
-            );
-            if (!buttons.length) return;
+        // The model step searches, and opens a dialog to add a model: neither
+        // closes the panel it was opened from.
+        onEscapeKeyDown={(event) => {
+          if (event.target instanceof Element && event.target.closest("[data-model-search]"))
             event.preventDefault();
-            const current = buttons.findIndex((button) => button === document.activeElement);
-            const next =
-              event.key === "Home"
-                ? 0
-                : event.key === "End"
-                  ? buttons.length - 1
-                  : current < 0
-                    ? event.key === "ArrowUp"
-                      ? buttons.length - 1
-                      : 0
-                    : (current + (event.key === "ArrowDown" ? 1 : -1) + buttons.length) %
-                      buttons.length;
-            buttons[next]?.focus();
-          }}
-          role="radiogroup"
-          aria-label={t("label")}
-          // Scrolls on its own, under the line that says what it is, so an
-          // organization with many agents does not run the menu off the screen.
-          className="max-h-[min(60vh,26rem)] scrollbar-thin space-y-px overflow-y-auto outline-none"
-        >
-          {runnable.map((agent) => (
-            <AgentOption
-              key={agent.id}
-              agent={agent}
-              selected={selectedWorkflow === null && selectedAgentId === agent.id}
-              isDefault={defaultAgentId === agent.id}
-              onSelect={() => selectAgent(agent.id)}
-              onToggleDefault={() => setDefaultAgent(defaultAgentId === agent.id ? null : agent.id)}
-            />
-          ))}
-        </div>
-
-        {chattable.length > 0 && (
+        }}
+        onInteractOutside={(event) => {
+          if (event.target instanceof Element && event.target.closest('[role="dialog"]'))
+            event.preventDefault();
+        }}
+        side="top"
+        sideOffset={8}
+        collisionPadding={12}
+        className={cn(
+          "border-border bg-popover rounded-xl border shadow-md",
+          view ? viewClassName : "w-[min(300px,calc(100vw-1.5rem))] p-1.5",
+        )}
+      >
+        {view ?? (
           <>
-            <p className="text-muted-foreground border-foreground/8 mt-1 border-t px-2 pt-2 pb-1 text-[11px]">
-              {t("workflows")}
-            </p>
-            <div role="radiogroup" aria-label={t("workflows")} className="space-y-px">
-              {chattable.map((workflow) => (
-                <WorkflowOption
-                  key={workflow.id}
-                  workflow={workflow}
-                  selected={selectedWorkflow?.id === workflow.id}
-                  onSelect={() => selectWorkflow(workflow.id)}
+            <div
+              ref={options}
+              tabIndex={-1}
+              onKeyDown={(event) => {
+                if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+                const buttons = Array.from(
+                  event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]'),
+                );
+                if (!buttons.length) return;
+                event.preventDefault();
+                const current = buttons.findIndex((button) => button === document.activeElement);
+                const next =
+                  event.key === "Home"
+                    ? 0
+                    : event.key === "End"
+                      ? buttons.length - 1
+                      : current < 0
+                        ? event.key === "ArrowUp"
+                          ? buttons.length - 1
+                          : 0
+                        : (current + (event.key === "ArrowDown" ? 1 : -1) + buttons.length) %
+                          buttons.length;
+                buttons[next]?.focus();
+              }}
+              role="radiogroup"
+              aria-label={t("label")}
+              // Scrolls on its own, under the line that says what it is, so an
+              // organization with many agents does not run the menu off the screen.
+              className="max-h-[min(60vh,26rem)] scrollbar-thin space-y-px overflow-y-auto outline-none"
+            >
+              {runnable.map((agent) => (
+                <AgentOption
+                  key={agent.id}
+                  agent={agent}
+                  selected={selectedWorkflow === null && selectedAgentId === agent.id}
+                  isDefault={defaultAgentId === agent.id}
+                  onSelect={() => selectAgent(agent.id)}
+                  onToggleDefault={() =>
+                    setDefaultAgent(defaultAgentId === agent.id ? null : agent.id)
+                  }
                 />
               ))}
             </div>
-          </>
-        )}
 
-        {isLoading && runnable.length === 0 ? (
-          <p className="text-muted-foreground px-2 py-3 text-xs">{t("loading")}</p>
-        ) : (
-          runnable.length === 0 && (
-            <p className="text-muted-foreground px-2 py-3 text-xs leading-relaxed">
-              {t("nonePublished")}
-            </p>
-          )
+            {chattable.length > 0 && (
+              <>
+                <p className="text-muted-foreground border-foreground/8 mt-1 border-t px-2 pt-2 pb-1 text-[11px]">
+                  {t("workflows")}
+                </p>
+                <div role="radiogroup" aria-label={t("workflows")} className="space-y-px">
+                  {chattable.map((workflow) => (
+                    <WorkflowOption
+                      key={workflow.id}
+                      workflow={workflow}
+                      selected={selectedWorkflow?.id === workflow.id}
+                      onSelect={() => selectWorkflow(workflow.id)}
+                    />
+                  ))}
+                </div>
+              </>
+            )}
+
+            {isLoading && runnable.length === 0 ? (
+              <p className="text-muted-foreground px-2 py-3 text-xs">{t("loading")}</p>
+            ) : (
+              runnable.length === 0 && (
+                <p className="text-muted-foreground px-2 py-3 text-xs leading-relaxed">
+                  {t("nonePublished")}
+                </p>
+              )
+            )}
+            {footer}
+          </>
         )}
       </PopoverContent>
     </Popover>

@@ -30,10 +30,13 @@ export function ChatApprovalSelector({
   onChange,
   disabled = false,
   iconOnly = false,
+  tour,
 }: {
   onChange?: (mode: ApprovalMode) => void;
   disabled?: boolean;
   iconOnly?: boolean;
+  /** The page tour's name for this control, where the tour points at it. */
+  tour?: string;
 }) {
   const t = useTranslations("chat.controls");
   const { can } = usePermissions();
@@ -51,6 +54,7 @@ export function ChatApprovalSelector({
         <button
           type="button"
           data-chat-permission-mode
+          data-tour={tour}
           data-icon-only={iconOnly}
           data-approval-mode={approvalMode}
           title={t("activeApprovalMode", { mode: t(`mode.${approvalMode}`) })}

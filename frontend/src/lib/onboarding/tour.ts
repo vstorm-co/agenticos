@@ -489,20 +489,18 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: "chat-model-picker",
     page: ROUTES.CHAT,
     target: "chat-model-picker",
-    activate: ["chat-settings", "chat-settings-model"],
+    // The model is a step inside the agent's chip: open the chip, then its model row.
+    activate: ["chat-agent-picker", "chat-settings-model"],
   },
   // The call button sits in the composer whenever an agent is selected - offered
   // or crossed out - but readiness loads after the page, so the stop is optional:
   // a slow read must not pin the caption to nothing (#54).
   { id: "chat-voice-call", page: ROUTES.CHAT, target: "chat-voice-call", optional: true },
-  // Inside the same popover as the model, so the walk opens it - `activate` on a
-  // popover's trigger clicks it - and the next stop finds it already open.
-  // `optional` because the section renders only for someone who may change it.
+  // The shield in the composer's row, always in sight, so nothing opens for it.
   {
     id: "chat-approval-mode",
     page: ROUTES.CHAT,
     target: "chat-approval-mode",
-    activate: ["chat-settings", "chat-settings-preferences"],
     optional: true,
   },
   // Same popover, and rendered only for an agent bound to each person's own

@@ -37,7 +37,9 @@ import { ChatInput, type ComposerDraft, type IncomingFiles } from "./chat-input"
 import { ComposerStatus } from "./composer-status";
 import { OutcomeCards } from "./outcome-cards";
 import { ProjectChip } from "./project-chip";
-import { UsageMeter } from "./usage-meter";
+import { UsageMeter, UsageReadings, UsageRing, useUsageReadings } from "./usage-meter";
+import { ComposerAnswerer } from "./chat-layout";
+import { OpenConversationActions } from "./open-conversation-actions";
 import { WorkspaceFiles } from "./workspace-files";
 import { FilePreviewDialog } from "./file-preview-dialog";
 import type { WorkspaceActivity } from "@/lib/workspace-activity";
@@ -77,6 +79,7 @@ import type {
   Compaction,
   ConnectionRequest,
   PersonalServiceGap,
+  Conversation,
   ConversationCost,
   ConversationForkOrigin,
   Decision,
@@ -919,6 +922,7 @@ export function ChatContainer({
           (currentConversationId !== null && isConversationLoading && messages.length === 0)
         }
         isArchived={isArchived}
+        ownConversation={listed !== undefined && listed.user_id === meId ? listed : null}
         readOnly={readOnly}
         viewOnly={viewOnly}
         accessState={
@@ -1072,6 +1076,8 @@ interface ChatUIProps {
   isLoadingConversation?: boolean;
   /** True for an archived conversation - the composer is closed with a notice. */
   isArchived?: boolean;
+  /** The open conversation when it is the reader's own: its actions are offered beside the chat. */
+  ownConversation?: Conversation | null;
   viewOnly?: boolean;
   readOnly: boolean;
   accessState?: "checking" | "error" | "routine";
@@ -1184,6 +1190,7 @@ function ChatUIContent({
   attachments,
   isLoadingConversation,
   isArchived,
+  ownConversation = null,
   viewOnly = false,
   readOnly,
   accessState,
@@ -1475,6 +1482,28 @@ function ChatUIContent({
   // input costs nothing extra - and appears when a conversation is *opened* rather than
   // after the next turn reports one.
   const { workspace } = useConversationWorkspace(conversationId);
+  const usageReadings = useUsageReadings({
+    usage: lastUsage,
+    workspace,
+    total: conversationCost,
+    contextWindow,
+  });
+  // Everything about this chat that is not who answers or how much to be asked:
+  // one ⋯ in the composer, and the same ⋯ floating above a phone's transcript.
+  const chatMenu = (floating: boolean) => (
+    <ChatControls
+      floating={floating}
+      agentCapabilities={agentCapabilities}
+      agentModel={agentModel}
+      attention={usageReadings.level !== "calm"}
+      usageSlot={usageReadings.empty ? undefined : <UsageReadings readings={usageReadings} />}
+      conversationSlot={
+        ownConversation && !viewOnly ? (
+          <OpenConversationActions key={ownConversation.id} conversation={ownConversation} />
+        ) : undefined
+      }
+    />
+  );
   // The composer floats over the transcript, which means the scroll area must
   // end where the dock begins or the last message hides behind it. The dock's height is not a constant - attachments,
   // banners and a growing textarea all change it - so it is measured.
@@ -1535,27 +1564,7 @@ function ChatUIContent({
           {mainChat && !viewOnly && !accessState && (
             <div className="chat-floating-controls" data-chat-floating-controls>
               <span ref={setFilesSlot} data-chat-files className="contents" />
-              <div className="chat-floating-settings">
-                <ChatControls
-                  floating
-                  agentCapabilities={agentCapabilities}
-                  agentModel={agentModel}
-                  onModelProfileChange={onModelProfileChange}
-                  onApprovalModeChange={onApprovalModeChange}
-                  approvalDisabled={isProcessing || readOnly}
-                  usageSlot={
-                    <div className="text-muted-foreground flex items-center gap-2 text-xs">
-                      <span>{t("input.contextUsed")}</span>
-                      <UsageMeter
-                        usage={lastUsage}
-                        workspace={workspace}
-                        total={conversationCost}
-                        contextWindow={contextWindow}
-                      />
-                    </div>
-                  }
-                />
-              </div>
+              <div className="chat-floating-settings">{chatMenu(true)}</div>
             </div>
           )}
           {!compact && <TurnRail entries={railEntries} />}
@@ -2030,7 +2039,11 @@ function ChatUIContent({
                               // consequential choice in the composer.
                               controlsSlot={
                                 <>
-                                  {!agentFixed && <AgentPicker />}
+                                  {mainChat ? (
+                                    <ComposerAnswerer onModelProfileChange={onModelProfileChange} />
+                                  ) : (
+                                    !agentFixed && <AgentPicker />
+                                  )}
                                   {!mainChat && (
                                     <ChatApprovalSelector
                                       onChange={onApprovalModeChange}
@@ -2098,56 +2111,62 @@ function ChatUIContent({
                                 )
                               }
                               actionsSlot={
-                                <span className={mainChat ? "contents" : "contents max-md:hidden"}>
-                                  {/* Embedded panels keep their viewport-sized controls. */}
-                                  {!mainChat && (
+                                mainChat ? (
+                                  <>
+                                    {/* Always in sight, a phone's row included: how much
+                                    the agent asks before it acts is the one setting a
+                                    person should never have to look for. */}
+                                    <div className="contents" data-chat-approval>
+                                      <ChatApprovalSelector
+                                        iconOnly
+                                        tour="chat-approval-mode"
+                                        onChange={onApprovalModeChange}
+                                        disabled={isProcessing || readOnly}
+                                      />
+                                    </div>
+                                    <span className="contents">
+                                      <div data-chat-actions>{chatMenu(false)}</div>
+                                      {/* The call stands in Send's place, as one that can
+                                      start or one that says why it cannot - except
+                                      during the call, when it waits here, hidden, for
+                                      focus to come back to. */}
+                                      {onCall && callButton}
+                                    </span>
+                                  </>
+                                ) : (
+                                  <span className="contents max-md:hidden">
+                                    {/* Embedded panels keep their viewport-sized controls. */}
                                     <span
                                       data-chat-files
                                       ref={setFilesSlot}
                                       className="hidden lg:contents"
                                     />
-                                  )}
-                                  <div data-chat-actions>
-                                    {mainChat && (
+                                    <div data-chat-actions>
                                       <ChatControls
-                                        settingsOnly
+                                        usageSlot={
+                                          <div className="text-muted-foreground flex items-center gap-2 text-xs">
+                                            <span>{t("input.contextUsed")}</span>{" "}
+                                            <UsageMeter
+                                              key={`${conversationId ?? "new"}:${messages.length === 0}`}
+                                              usage={lastUsage}
+                                              workspace={workspace}
+                                              total={conversationCost}
+                                              contextWindow={contextWindow}
+                                            />
+                                          </div>
+                                        }
+                                        onModelProfileChange={onModelProfileChange}
+                                        onApprovalModeChange={onApprovalModeChange}
+                                        agentModel={agentModel}
                                         agentCapabilities={agentCapabilities}
                                       />
-                                    )}
-                                    {mainChat && (
-                                      <ChatApprovalSelector
-                                        iconOnly
-                                        onChange={onApprovalModeChange}
-                                        disabled={isProcessing || readOnly}
-                                      />
-                                    )}
-                                    <ChatControls
-                                      usageSlot={
-                                        <div className="text-muted-foreground flex items-center gap-2 text-xs">
-                                          <span>{t("input.contextUsed")}</span>{" "}
-                                          <UsageMeter
-                                            key={`${conversationId ?? "new"}:${messages.length === 0}`}
-                                            iconOnly={mainChat}
-                                            beforeFirstMessage={mainChat && conversationId === null}
-                                            usage={lastUsage}
-                                            workspace={workspace}
-                                            total={conversationCost}
-                                            contextWindow={contextWindow}
-                                          />
-                                        </div>
-                                      }
-                                      onModelProfileChange={onModelProfileChange}
-                                      onApprovalModeChange={onApprovalModeChange}
-                                      agentModel={agentModel}
-                                      agentCapabilities={agentCapabilities}
-                                    />
-                                  </div>
-                                  {/* The call stands in Send's place, as one that can
-                                  start or one that says why it cannot - except
-                                  during the call, when it waits here, hidden, for
-                                  focus to come back to. */}
-                                  {onCall && callButton}
-                                </span>
+                                    </div>
+                                    {onCall && callButton}
+                                  </span>
+                                )
+                              }
+                              primaryRing={
+                                mainChat ? <UsageRing readings={usageReadings} /> : undefined
                               }
                               // Not during a call: the box is closed then, Send with it.
                               // Nor while readiness loads, when the button draws

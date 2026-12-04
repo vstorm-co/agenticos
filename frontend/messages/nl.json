@@ -5596,8 +5596,8 @@
         "body": "Schrijf hier je bericht en verstuur het - dat is je eerste gesprek. Kies Afronden als je klaar bent."
       },
       "flow-chat-controls": {
-        "title": "Stem dit gesprek af",
-        "body": "Open Bediening om deze chat op een ander model te laten draaien, of wijzig hoe hard het nadenkt - alleen voor dit gesprek, zonder de agent zelf aan te raken. Kies Volgende."
+        "title": "Kies het model",
+        "body": "Open de naam van de agent en kies Model om deze chat op een ander model te laten draaien - alleen dit gesprek, de agent blijft zoals hij is. Kies Volgende."
       },
       "flow-chat-needs-agent": {
         "title": "Nog geen gepubliceerde agent om mee te chatten",

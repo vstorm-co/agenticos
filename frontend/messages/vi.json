@@ -5669,8 +5669,8 @@
         "body": "Viết tin nhắn của bạn ở đây rồi gửi - đó là cuộc hội thoại đầu tiên của bạn. Chọn Hoàn tất khi bạn sẵn sàng."
       },
       "flow-chat-controls": {
-        "title": "Tinh chỉnh cuộc hội thoại này",
-        "body": "Mở Điều khiển để chạy cuộc trò chuyện này bằng mô hình khác, hoặc thay đổi mức độ suy nghĩ - chỉ áp dụng cho cuộc hội thoại này, không đụng đến agent. Chọn Tiếp theo."
+        "title": "Chọn mô hình",
+        "body": "Mở tên tác tử và chọn Mô hình để chạy cuộc trò chuyện này trên mô hình khác - chỉ cuộc trò chuyện này, tác tử giữ nguyên. Chọn Tiếp theo."
       },
       "flow-chat-needs-agent": {
         "title": "Chưa có agent đã xuất bản để trò chuyện",

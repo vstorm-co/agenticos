@@ -145,7 +145,7 @@ Conversation agents are ordered by their latest message or top-level run, newest
 
 When **Approve everything** is unavailable, chat settings distinguish missing approval-decision permission from an organization policy that disables standing consent. A person allowed to decide approvals gets a link to **Budget and approvals**, where that policy can be changed explicitly. The chat never changes organization policy automatically.
 
-On wide chats, the composer shows the active permission mode beside the agent picker. Open the label to change the saved mode before sending. The same permission and organization waiver checks apply as in Chat controls. Automatically granted calls retain approved audit entries; only genuinely pending calls show actionable approval prompts.
+The composer shows the active permission mode beside the agent at every width, so approvals stay in sight rather than behind a menu. Open it to change the saved mode before sending. The same permission and organization waiver checks apply as in Chat controls. Automatically granted calls retain approved audit entries; only genuinely pending calls show actionable approval prompts.
 
 On phones, dialogs open as bottom sheets across the full width, with a grabber at the top, and do not focus a text field on opening, so the keyboard stays down until you tap one. Compact page headers place the title and actions on one row when they fit. Context descriptions open from the editor toolbar.
 
@@ -1452,6 +1452,8 @@ Delegates keep their own browser and desktop activity views. A delegate using th
 
 ## Narrow chat and page controls { #narrow-chat-controls }
 
-On phones, the floating **Chat controls** button above the transcript holds the model, permission mode, context usage and local tools. The composer keeps attachments, agent, Workspace and Send in one row; wider chats retain their bottom controls. The model library puts its provider selector above the model list on phones, leaving the full width for model names.
+In the main chat, the agent chip names the agent and its model; its **Model** row opens the model library. A ring round Send fills with the conversation's context use and turns amber or red near a limit.
+
+**Chat controls** (⋯) starts with the open conversation's own actions (share, rename, favourite, archive, delete), then local tools, notifications and usage. On phones it floats above the transcript beside Files, so none of these needs the conversation list. The composer keeps attachments, agent, permission mode and Send in one row. The model library puts its provider selector above the model list on phones, leaving the full width for model names.
 
 On phones, dashboard layouts and customization move into **More page actions**. Table search shares a row with compact filter, sort and view-settings buttons; **Group by** is inside view settings. Onboarding keeps short mobile action labels with their full accessible names. Project tracking dialogs leave space around focused fields so their focus outlines remain visible.

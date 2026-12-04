@@ -5527,8 +5527,8 @@
         "body": "Schreiben Sie hier Ihre Nachricht und senden Sie sie - das ist Ihre erste Unterhaltung. Wählen Sie Fertigstellen, wenn Sie so weit sind."
       },
       "flow-chat-controls": {
-        "title": "Diese Unterhaltung einstellen",
-        "body": "Öffnen Sie Steuerung, um diesen Chat auf einem anderen Modell laufen zu lassen oder zu ändern, wie gründlich es denkt - nur für diese Unterhaltung, ohne den Agent selbst anzufassen. Wählen Sie Weiter."
+        "title": "Modell wählen",
+        "body": "Öffnen Sie den Namen des Agenten und wählen Sie Modell, um diesen Chat mit einem anderen Modell zu führen - nur dieses Gespräch, der Agent bleibt unverändert. Wählen Sie Weiter."
       },
       "flow-chat-needs-agent": {
         "title": "Noch kein veröffentlichter Agent zum Chatten",
