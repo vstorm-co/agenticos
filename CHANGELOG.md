@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- Chat now continues without the connection when you leave a conversation or the Connect card cannot be delivered.
+
 ## [1.106.0] - 2026-12-04
 
 ### Added
