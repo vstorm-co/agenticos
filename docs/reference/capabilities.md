@@ -3114,9 +3114,13 @@ into a link without breaking it, so a match there blocks. Because the bytes
 no longer decide, the check before the write predicts a turn with a picture as it
 does any other.
 
-**Tool-result screening is the reason this edge matters most.** It is the only guard
-on untrusted content entering the loop — a fetched page, a file, an MCP server's
-response — where a prompt-injection payload would otherwise reach the model unread.
+**Tool-result screening redacts and blocks; it does not detect instructions.** It
+scrubs secrets and personal data from what a tool returned and blocks on listed words.
+It does not recognise an instruction planted in a fetched page, a file or an MCP
+server's response. What stops such an instruction from acting is the
+[approval gate](../governance.md) on tools that change something. What reaches the
+model from outside - a document passage, a web search result, an outside MCP server's
+response, an attached file - is fenced and labelled as data, not instructions.
 
 One thing is deliberately out of scope: the harness's tool
 `approve` verdict is not ported: [approvals](../governance.md) already park a run per
