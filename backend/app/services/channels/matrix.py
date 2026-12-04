@@ -876,7 +876,8 @@ class MatrixAdapter(ChannelAdapter):
         for event in await self._thread_events(
             base_url, bot_token, self._room(channel_id), thread_id, limit
         ):
-            message = read_message(event)
+            # Another bot's file is part of the thread, as its words are in history.
+            message = read_message(event, notices=True)
             if message is None or message.sender == own.user_id:
                 continue
             attachment = attachment_of(message, base_url)

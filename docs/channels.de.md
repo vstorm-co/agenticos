@@ -1,5 +1,5 @@
 ---
-source_sha: "a832932c22ec"
+source_sha: "a64cd8d1b537"
 ---
 
 # Einen Agent dorthin bringen, wo die Menschen schon sind { #putting-an-agent-where-people-already-are }
@@ -1983,6 +1983,15 @@ Geschrieben wird nur Text, den die Guardrails schon geprüft haben. Nichts, was
 der Bot postet, kann jemanden benachrichtigen: Jede Nachricht trägt ein leeres
 `m.mentions`. Antworten werden als zu HTML gerendertes Markdown gesendet, und
 HTML in der Ausgabe des Modells wird escaped, nie als Markup gesendet.
+
+**Zwei Bots antworten einander nicht.** Der Bot postet seinen Text als
+`m.notice`, den Nachrichtentyp, auf den laut Spezifikation kein Bot antworten
+darf, und markiert jede Datei, die er postet, mit `co.vstorm.agenticos.bot`. Kein
+Bot antwortet auf eine Notice, und ein AgenticOS-Bot antwortet auch nicht auf
+eine markierte Datei, also starten zwei Bots, die in einem Thread genannt sind,
+keine Schleife. Manche Clients zeigen Notices blasser an. Das Verlaufs-Tool liest
+Notices und die Dateien anderer Bots weiterhin, also behält ein zurückgelesener
+Thread die Antworten der Bots.
 
 **Freigaben und Fragen sind nummeriert.** Matrix hat keine Schaltflächen, und
 Umfragen stehen nicht in der Spezifikation, also listet eine Anfrage ihre

@@ -300,6 +300,15 @@ class TestNoBotLoop:
         content = edit_content("final", target="$answer")
         assert content["msgtype"] == content["m.new_content"]["msgtype"] == "m.notice"
 
+    def test_a_file_the_bot_posts_starts_no_other_bots_turn(self):
+        """A chart in an answer cannot be a notice; its mark keeps the loop closed."""
+        posted = file_content("chart.png", "image/png", 3, "mxc://h/chart", root="$root")
+        event = _event(posted, sender="@other-bot:example.org")
+        assert read_message(event) is None
+        message = read_message(event, notices=True)
+        assert message is not None
+        assert message.attachment is not None
+
 
 class TestErrors:
     def test_the_errcode_is_read_from_the_body(self):

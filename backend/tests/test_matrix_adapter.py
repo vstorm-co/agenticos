@@ -29,7 +29,7 @@ from app.services.channels.base import (
 )
 from app.services.channels.exceptions import ChannelNotConfigured
 from app.services.channels.matrix import MatrixAdapter, _Account
-from app.services.channels.matrix_protocol import MESSAGE_LIMIT, room_key
+from app.services.channels.matrix_protocol import BOT_FILE, MESSAGE_LIMIT, room_key
 
 pytestmark = pytest.mark.anyio
 
@@ -861,6 +861,11 @@ class TestHistoryAndFiles:
                     "chunk": [
                         {**_event("chart.png", **file), "event_id": "$mine", "sender": OWN},
                         {**_event("data.csv", **file), "event_id": "$theirs"},
+                        {
+                            **_event("plot.png", **file, **{BOT_FILE: True}),
+                            "event_id": "$peer",
+                            "sender": "@other-bot:example.org",
+                        },
                     ]
                 },
             ),
@@ -869,7 +874,7 @@ class TestHistoryAndFiles:
         found = await adapter.thread_attachments(
             "tok", room_key(ROOM), thread_id="$root", api_base_url=BASE, limit=10
         )
-        assert [item.filename for item in found] == ["data.csv"]
+        assert [item.filename for item in found] == ["plot.png", "data.csv"]
 
     async def test_membership_is_the_rooms_joined_members(
         self, adapter: MatrixAdapter, server: _Homeserver

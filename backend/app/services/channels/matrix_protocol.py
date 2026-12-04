@@ -63,6 +63,9 @@ TEXT_TYPES = frozenset({"m.text", "m.emote"})
 NOTICE = "m.notice"
 """What the bot posts its words as: the type a bot must never answer (spec, `m.notice`),
 so two bots in one thread - ours or anybody's - do not answer each other for ever."""
+BOT_FILE = "co.vstorm.agenticos.bot"
+"""Marks a file the bot posts. A file cannot be a notice, so without the mark a
+chart in one bot's answer would start the next turn of another AgenticOS bot."""
 
 NO_MENTIONS: dict[str, Any] = {}
 """`m.mentions` on everything the bot posts: what it posts is model output, and
@@ -251,6 +254,7 @@ def file_content(
         "url": uri,
         "info": {"mimetype": mime_type, "size": size},
         "m.mentions": NO_MENTIONS,
+        BOT_FILE: True,
     }
     if root:
         content["m.relates_to"] = _thread(root)
@@ -299,11 +303,13 @@ def read_message(event: dict[str, Any], *, notices: bool = False) -> Message | N
 
     Not answered: an edit (the original was already read), a notice - the
     message type bots post, so two bots do not answer each other for ever - a
-    redacted message, and an encrypted file, which needs the keys of the second
-    stage (#2081).
+    file an AgenticOS bot posted (`BOT_FILE`), for the same reason, a redacted
+    message, and an encrypted file, which needs the keys of the second stage
+    (#2081).
 
-    `notices` reads a notice too, for history: a thread read back without the
-    bots' answers is half a conversation. Never for a message that may start a turn.
+    `notices` reads what bots post too, notices and their files, for history: a
+    thread read back without the bots' answers is half a conversation. Never for
+    a message that may start a turn.
     """
     if event.get("type") != "m.room.message":
         return None
@@ -327,6 +333,7 @@ def read_message(event: dict[str, Any], *, notices: bool = False) -> Message | N
         not _valid_text(body)
         or not isinstance(msgtype, str)
         or msgtype not in TEXT_TYPES | ATTACHMENT_TYPES | ({NOTICE} if notices else set())
+        or (content.get(BOT_FILE) is True and not notices)
     ):
         return None
     attachment = None

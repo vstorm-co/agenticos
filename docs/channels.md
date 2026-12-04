@@ -1796,6 +1796,14 @@ screened is written. Nothing the bot posts can notify anybody: every message
 carries an empty `m.mentions`. Answers are sent as Markdown rendered to HTML, and
 HTML in the model's output is escaped, never sent as markup.
 
+**Two bots do not answer each other.** The bot posts its words as `m.notice`,
+the message type the specification says a bot must never answer, and marks each
+file it posts with `co.vstorm.agenticos.bot`. No bot answers a notice, and an
+AgenticOS bot does not answer a marked file either, so two bots named in one
+thread do not start a loop. Some clients show notices in a lighter style. The
+history tool still reads notices and other bots' files, so a thread read back
+keeps the bots' answers.
+
 **Approvals and questions are numbered.** Matrix has no buttons, and polls are
 not in the specification, so a prompt lists its choices as numbered lines in the
 thread. A reply that is just the number decides it, as with

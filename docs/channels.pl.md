@@ -1,5 +1,5 @@
 ---
-source_sha: "a832932c22ec"
+source_sha: "a64cd8d1b537"
 ---
 
 # Postawić agenta tam, gdzie ludzie już są { #putting-an-agent-where-people-already-are }
@@ -1848,6 +1848,15 @@ tekst, który guardraile już sprawdziły. Nic, co publikuje bot, nie może niko
 powiadomić: każda wiadomość niesie puste `m.mentions`. Odpowiedzi są wysyłane
 jako Markdown wyrenderowany do HTML, a HTML w wyjściu modelu jest escapowany,
 nigdy nie jest wysyłany jako znaczniki.
+
+**Dwa boty nie odpowiadają sobie nawzajem.** Bot publikuje swój tekst jako
+`m.notice`, typ wiadomości, na który według specyfikacji bot nigdy nie może
+odpowiadać, a każdy publikowany plik oznacza kluczem `co.vstorm.agenticos.bot`.
+Żaden bot nie odpowiada na notice, a bot AgenticOS nie odpowiada też na
+oznaczony plik, więc dwa boty wskazane w jednym wątku nie zaczynają pętli.
+Niektórzy klienci pokazują notice jaśniejszym stylem. Narzędzie historii nadal
+czyta notice i pliki innych botów, więc wątek odczytany ponownie zachowuje
+odpowiedzi botów.
 
 **Zatwierdzenia i pytania są numerowane.** Matrix nie ma przycisków, a ankiet nie
 ma w specyfikacji, więc prośba wypisuje swoje opcje jako ponumerowane wiersze w

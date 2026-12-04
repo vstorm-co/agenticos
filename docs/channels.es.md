@@ -1,5 +1,5 @@
 ---
-source_sha: "a832932c22ec"
+source_sha: "a64cd8d1b537"
 ---
 
 # Poner un agent donde la gente ya está { #putting-an-agent-where-people-already-are }
@@ -1887,6 +1887,15 @@ que los guardrails ya han revisado. Nada de lo que publica el bot puede
 notificar a nadie: cada mensaje lleva un `m.mentions` vacío. Las respuestas se
 envían como Markdown renderizado a HTML, y el HTML de la salida del modelo se
 escapa, nunca se envía como marcado.
+
+**Dos bots no se responden entre sí.** El bot publica su texto como `m.notice`,
+el tipo de mensaje al que, según la especificación, un bot nunca debe responder,
+y marca cada archivo que publica con `co.vstorm.agenticos.bot`. Ningún bot
+responde a un aviso, y un bot de AgenticOS tampoco responde a un archivo
+marcado, así que dos bots nombrados en un hilo no empiezan un bucle. Algunos
+clientes muestran los avisos con un estilo más tenue. La herramienta de
+historial sigue leyendo los avisos y los archivos de otros bots, así que un hilo
+leído de nuevo conserva las respuestas de los bots.
 
 **Las aprobaciones y las preguntas van numeradas.** Matrix no tiene botones, y
 las encuestas no están en la especificación, así que una petición lista sus
