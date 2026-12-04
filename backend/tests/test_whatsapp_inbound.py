@@ -1633,6 +1633,48 @@ class TestReclaim:
         )
         claim.adapter.send_message.assert_not_awaited()
 
+    @pytest.mark.security
+    @pytest.mark.parametrize("reason", ["binding", "not_a_member"])
+    async def test_a_preview_waits_if_admission_is_revoked_before_delivery(
+        self, claim: World, reason: str
+    ) -> None:
+        store = claim.store([], window=False)
+
+        async def see_closed_window(bot_id: str, chat_id: str, *, now: datetime) -> bool:
+            claim.admission.side_effect = None
+            claim.admission.return_value = Admission("refused", reason)
+            return False
+
+        with (
+            patch.object(store, "window", side_effect=see_closed_window),
+            patch(
+                f"{MODULE}.conversation_repo.last_answer_message", new_callable=AsyncMock
+            ) as read,
+        ):
+            await self._reclaim(store)
+
+        assert store.held_new == [RUN]
+        claim.admission.assert_awaited_once()
+        read.assert_not_awaited()
+        claim.adapter.send_held_preview.assert_not_awaited()
+        claim.adapter.send_message.assert_not_awaited()
+
+    async def test_a_preview_stays_held_when_the_run_disappears_before_delivery(
+        self, claim: World
+    ) -> None:
+        store = claim.store([], window=False)
+
+        async def see_closed_window(bot_id: str, chat_id: str, *, now: datetime) -> bool:
+            claim.runs.pop(RUN)
+            return False
+
+        with patch.object(store, "window", side_effect=see_closed_window):
+            await self._reclaim(store)
+
+        assert store.held_new == [RUN]
+        claim.admission.assert_not_awaited()
+        claim.adapter.send_held_preview.assert_not_awaited()
+
     async def test_a_preview_with_no_saved_answer_says_done(self, claim):
         claim.answers[RUN] = None
         await self._reclaim(claim.store([], window=False))
@@ -1831,10 +1873,19 @@ class TestRoutingToTheNumbersOwner:
                         raise value
                     return value
 
+                async def owners(
+                    db: Any, *, organization_id: uuid.UUID, pairs: Any
+                ) -> list[MagicMock]:
+                    return [
+                        bot
+                        for bot in [*self.found, self.url_bot]
+                        if bot.organization_id == organization_id
+                    ]
+
                 with (
                     patch(
                         f"{MODULE}.channel_bot_repo.get_active_whatsapp_by_numbers",
-                        AsyncMock(return_value=[*self.found, self.url_bot]),
+                        AsyncMock(side_effect=owners),
                     ) as lookup,
                     patch(f"{MODULE}.unseal_webhook_secret", unseal),
                 ):
@@ -1866,7 +1917,10 @@ class TestRoutingToTheNumbersOwner:
         assert routed == 1
         assert world.received() == [(owner, ["wamid.B1"])]
         world.lookup.assert_awaited_once()
-        assert world.lookup.await_args.kwargs["pairs"] == (("WABA1", "PNID2"),)
+        assert world.lookup.await_args.kwargs == {
+            "organization_id": world.url_bot.organization_id,
+            "pairs": (("WABA1", "PNID2"),),
+        }
 
     @pytest.mark.security
     async def test_a_bot_whose_own_secret_does_not_verify_the_body_gets_nothing(
@@ -1923,11 +1977,12 @@ class TestRoutingToTheNumbersOwner:
         assert wrong not in [bot for bot, _ in world.received()]
 
     @pytest.mark.security
-    async def test_a_bot_of_another_organization_is_routed_when_its_secret_verifies(self, world):
-        owner = world.owner(self.URL_SECRET, organization_id=uuid.uuid4())
+    async def test_another_organizations_bot_is_outside_the_callback_scope(self, world) -> None:
+        world.owner(self.URL_SECRET, organization_id=uuid.uuid4())
 
-        assert await world.route() == 1
-        assert world.received() == [(owner, ["wamid.B1"])]
+        assert await world.route() == 0
+        assert world.lookup.await_args.kwargs["organization_id"] == ORG
+        world.service.receive.assert_not_awaited()
 
     @pytest.mark.security
     async def test_a_bot_whose_secret_cannot_be_read_is_unrouted_and_the_rest_goes_on(

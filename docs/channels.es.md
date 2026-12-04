@@ -1,5 +1,5 @@
 ---
-source_sha: "9070b26c1952"
+source_sha: "39befbf68ed4"
 ---
 
 # Poner un agent donde la gente ya está { #putting-an-agent-where-people-already-are }
@@ -2086,14 +2086,13 @@ aceptó. Si el estado es `failed`, revisa el código de error y el
 [estado](https://developers.facebook.com/documentation/business-messaging/whatsapp/support/health-status) del número y de la WABA para detectar
 restricciones de cuenta, perfil o pago.
 
-**Varios números en una misma app de Meta.** Una app de Meta tiene una sola callback
-URL, sirva los números que sirva. Registra un bot para cada número, cada uno con el
-app secret de la app, y pega en la app la callback URL de cualquiera de ellos. Cada
-mensaje llega al bot registrado para su número, y solo cuando el propio app secret de
-ese bot verifica la entrega. Mantén activo el bot cuya URL pegaste: una entrega a un
-bot desactivado se descarta. Si falla el registro de los clientes de un bot, falla
-toda la entrega y Meta la reintenta para todos los números. Para que un número tenga
-su propia URL, usa la sustitución de callback por número de Meta.
+**Varios números en una misma app de Meta.** Para compartir una URL de
+callback, registra todos sus bots en la misma organización de AgenticOS.
+Cada mensaje llega al bot de su número si el secreto de su app verifica la
+entrega. Mantén activo el bot al que pertenece la URL. Si falla el registro
+de clientes de un bot, Meta reintenta toda la entrega. Usa una app de Meta
+con su propio secreto para cada organización de AgenticOS. Dentro de una
+organización, puedes configurar un callback de Meta para un número concreto.
 
 **Cada POST se comprueba antes de leerse.** Meta firma cada entrega; la firma se
 compara con el app secret sobre los bytes en crudo antes de analizar o guardar nada,
@@ -2187,6 +2186,10 @@ que llegue su respuesta no cuenta como un mensaje nuevo.
 - Un aviso de que una solicitud caducó, se detuvo o no pudo continuar también sale
   dentro de la plantilla. Sin plantilla, espera y sale cuando el cliente vuelve a
   escribir.
+
+Antes de enviar una vista previa o una respuesta retenida, AgenticOS
+comprueba si el remitente original conserva acceso al chat y si la vinculación
+del agente con el canal sigue activa.
 
 **Sin plantilla, o con una que Meta rechaza,** no se envía nada. El run sigue
 esperando el siguiente mensaje del cliente, la página del run dice «Not delivered» y

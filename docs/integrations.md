@@ -97,6 +97,8 @@ Set a label such as Work when connecting; use the same label for each person’s
 
 Native triggers created through the API require `connection_id`. Filter edits recheck the account, permissions and conversation selection. Each distinct Slack/Teams conversation selection keeps its own cursor and only feeds its associated triggers; one selection can contain up to 20 conversations.
 
+With delegated Teams accounts, polling skips messages from the connected user. An agent's reply therefore does not trigger the same routine again.
+
 ## Connect without a browser
 
 IMAP and Odoo can be connected through the HTTP API. Copy the [IMAP payload](assets/setup/imap-account.example.json) or [Odoo payload](assets/setup/odoo-account.example.json) and [curl authentication template](assets/setup/agenticos-auth.example.conf) outside the repository. Replace every example value with the authorized test account and an [AgenticOS access token](api.md). Restrict both local files to the operator (`chmod 600 account.json auth.conf`); never commit filled credentials. The templates contain no working credentials.

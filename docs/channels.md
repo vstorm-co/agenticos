@@ -1987,14 +1987,13 @@ request. If the status is `failed`, use its error code and the
 [health status](https://developers.facebook.com/documentation/business-messaging/whatsapp/support/health-status) of the phone number and WABA to
 check for account, profile or payment restrictions.
 
-**Several numbers on one Meta app.** A Meta app has one callback URL however many
-numbers it serves. Register a bot for each number, each with the app's secret, and
-paste any one of their callback URLs into the app. Each message reaches the bot
-registered for its number, and only when that bot's own app secret verifies the
-delivery. Keep the bot whose URL you pasted active: a delivery to a disabled bot is
-dropped. If recording one bot's customers fails, the whole delivery fails and Meta
-retries it for every number. To give a number a URL of its own, use Meta's
-per-number callback override.
+**Several numbers on one Meta app.** To share a callback URL, register all its
+bots in the same AgenticOS organization. Each message reaches the bot for its
+number only if that bot's app secret verifies the delivery. Keep the bot that
+owns the callback URL active. If one bot's customer records cannot be saved,
+Meta retries the entire delivery. Use a separate Meta app with its own app
+secret for each AgenticOS organization. For a dedicated callback within one
+organization, you can use Meta's per-number callback override.
 
 **Every POST is checked before it is read.** Meta signs each delivery; the
 signature is compared against the app secret over the raw bytes before anything
@@ -2079,6 +2078,9 @@ message.
   their next message has been answered, and stays decidable in the console meanwhile.
 - A notice that a request expired, was stopped or could not continue goes in the
   template too. Without one, it waits and goes out when the customer next writes.
+
+Before sending a preview or a held answer, AgenticOS checks that the original
+sender still has access to the chat and that the agent's channel binding is active.
 
 **With no template, or one Meta refuses,** nothing is sent. The run still waits for
 the customer's next message, the run page says "Not delivered" and why, and the

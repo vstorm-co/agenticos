@@ -1,5 +1,5 @@
 ---
-source_sha: "9070b26c1952"
+source_sha: "39befbf68ed4"
 ---
 
 # Postawić agenta tam, gdzie ludzie już są { #putting-an-agent-where-people-already-are }
@@ -2040,15 +2040,13 @@ je przyjęła. Przy statusie `failed` sprawdź kod błędu i
 [stan](https://developers.facebook.com/documentation/business-messaging/whatsapp/support/health-status) numeru i konta WABA pod kątem ograniczeń konta,
 profilu lub płatności.
 
-**Kilka numerów w jednej aplikacji Mety.** Aplikacja Mety ma jeden callback URL,
-niezależnie od tego, ile numerów obsługuje. Zarejestruj bota dla każdego numeru,
-każdego z app secret tej aplikacji, i wklej do aplikacji callback URL dowolnego z
-nich. Każda wiadomość trafia do bota zarejestrowanego dla jej numeru, i tylko wtedy,
-gdy app secret tego bota potwierdza podpis dostawy. Bot, którego URL wkleiłeś, musi
-pozostać aktywny: dostawa do wyłączonego bota jest odrzucana. Jeśli zapisanie
-klientów jednego bota się nie uda, nie udaje się cała dostawa i Meta ponawia ją dla
-wszystkich numerów. Aby dać numerowi własny URL, użyj nadpisania callbacku dla
-numeru w Mecie.
+**Kilka numerów w jednej aplikacji Mety.** Aby współdzielić adres webhooka,
+zarejestruj wszystkie jego boty w tej samej organizacji AgenticOS. Wiadomość trafia
+do bota dla danego numeru, gdy jego sekret aplikacji potwierdzi podpis dostawy.
+Zostaw aktywnego bota, do którego należy wspólny adres. Jeśli zapis klientów
+jednego z botów się nie uda, Meta ponowi całą dostawę. Użyj osobnej aplikacji Mety
+z własnym sekretem dla każdej organizacji AgenticOS. W obrębie organizacji możesz
+ustawić osobny adres webhooka dla numeru w Mecie.
 
 **Każdy POST jest sprawdzany, zanim ktokolwiek go przeczyta.** Meta podpisuje
 każde dostarczenie; podpis jest porównywany z app secretem na surowych bajtach,
@@ -2139,6 +2137,10 @@ traktowane jako nowa wiadomość.
   następną wiadomość i do tego czasu można o nim zdecydować w konsoli.
 - Komunikat, że prośba wygasła, została zatrzymana albo nie mogła być kontynuowana,
   też wychodzi w szablonie. Bez szablonu czeka i wychodzi, gdy klient napisze.
+
+Przed wysłaniem zapowiedzi lub oczekującej odpowiedzi AgenticOS sprawdza,
+czy pierwotny nadawca nadal ma dostęp do czatu i czy powiązanie agenta z kanałem
+jest aktywne.
 
 **Bez szablonu albo z szablonem odrzuconym przez Meta** nic nie jest wysyłane. Run
 nadal czeka na następną wiadomość klienta, strona runa pisze „Not delivered” i

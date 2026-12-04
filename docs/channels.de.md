@@ -1,5 +1,5 @@
 ---
-source_sha: "9070b26c1952"
+source_sha: "39befbf68ed4"
 ---
 
 # Einen Agent dorthin bringen, wo die Menschen schon sind { #putting-an-agent-where-people-already-are }
@@ -2190,15 +2190,14 @@ Sendeanfrage bedeutet, dass Meta sie angenommen hat. Bei `failed` prüfen Sie de
 Fehlercode und den [Messaging-Status](https://developers.facebook.com/documentation/business-messaging/whatsapp/support/health-status) von Nummer
 und WABA auf Einschränkungen bei Konto, Profil oder Zahlung.
 
-**Mehrere Nummern in einer Meta-App.** Eine Meta-App hat eine Callback-URL, egal
-wie viele Nummern sie bedient. Registrieren Sie für jede Nummer einen Bot, jeden mit
-dem App Secret der App, und fügen Sie die Callback-URL eines beliebigen davon in die
-App ein. Jede Nachricht erreicht den Bot, der für ihre Nummer registriert ist, und
-nur, wenn das eigene App Secret dieses Bots die Zustellung bestätigt. Lassen Sie den
-Bot, dessen URL Sie eingefügt haben, aktiv: Eine Zustellung an einen deaktivierten
-Bot wird verworfen. Schlägt das Speichern der Kunden eines Bots fehl, schlägt die
-ganze Zustellung fehl, und Meta wiederholt sie für alle Nummern. Wenn eine Nummer
-eine eigene URL haben soll, nutzen Sie Metas Callback-Override pro Nummer.
+**Mehrere Nummern in einer Meta-App.** Registrieren Sie alle Bots, die sich
+eine Callback-URL teilen, in derselben AgenticOS-Organisation. Eine Nachricht
+erreicht den Bot für ihre Nummer, wenn dessen App Secret die Zustellung
+bestätigt. Lassen Sie den Bot aktiv, dem die Callback-URL gehört. Schlägt das
+Speichern der Kundendaten eines Bots fehl, wiederholt Meta die gesamte Zustellung.
+Verwenden Sie für jede AgenticOS-Organisation eine eigene Meta-App mit eigenem
+App Secret. Innerhalb einer Organisation können Sie bei Meta einen eigenen
+Callback für eine Nummer hinterlegen.
 
 **Jeder POST wird geprüft, bevor er gelesen wird.** Meta signiert jede Zustellung;
 die Signatur wird über die rohen Bytes mit dem App Secret verglichen, bevor
@@ -2297,6 +2296,10 @@ Nachricht.
 - Ein Hinweis, dass eine Anfrage abgelaufen ist, gestoppt wurde oder nicht
   weitergehen konnte, geht ebenfalls in der Vorlage hinaus. Ohne Vorlage wartet er und
   geht hinaus, wenn der Kunde das nächste Mal schreibt.
+
+Vor dem Senden einer Vorschau oder einer zurückgehaltenen Antwort prüft
+AgenticOS, ob der ursprüngliche Absender weiterhin Zugang zum Chat hat und die
+Kanalbindung des Agenten aktiv ist.
 
 **Ohne Vorlage oder mit einer, die Meta ablehnt,** wird nichts gesendet. Der Run wartet
 weiter auf die nächste Nachricht des Kunden, die Run-Seite nennt „Not delivered“ samt

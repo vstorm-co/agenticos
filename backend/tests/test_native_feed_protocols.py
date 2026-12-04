@@ -170,23 +170,32 @@ async def test_teams_new_or_invalid_timestamp_is_a_quiet_baseline(monkeypatch, p
     call.assert_not_awaited()
 
 
-async def test_teams_delegated_chats_page_with_the_supported_timestamp_query(monkeypatch):
-    stamp = "2026-11-07T10:00:00Z"
+async def test_teams_delegated_chats_page_past_own_messages_and_keep_mentions(monkeypatch):
     link = "https://graph.microsoft.com/v1.0/chats/chat/messages?$skiptoken=page"
     call = AsyncMock(
         side_effect=[
             {
                 "value": [
                     {
-                        "id": "one",
-                        "lastModifiedDateTime": stamp,
-                        "body": {"content": "hello"},
-                        "mentions": [{"mentioned": {"user": {"id": "me"}}}],
+                        "id": "own",
+                        "from": {"user": {"id": "me"}},
+                        "lastModifiedDateTime": "2026-11-07T11:00:00Z",
+                        "body": {"content": "Agent reply"},
                     }
                 ],
                 "@odata.nextLink": link,
             },
-            {"value": []},
+            {
+                "value": [
+                    {
+                        "id": "one",
+                        "from": {"user": {"id": "colleague"}},
+                        "lastModifiedDateTime": "2026-11-07T10:00:00Z",
+                        "body": {"content": "hello"},
+                        "mentions": [{"mentioned": {"user": {"id": "me"}}}],
+                    }
+                ]
+            },
             {"id": "me"},
         ]
     )
@@ -197,7 +206,7 @@ async def test_teams_delegated_chats_page_with_the_supported_timestamp_query(mon
     assert len(read.events) == 1
     assert read.events[0].payload["mentions_me"] is True
     assert read.events[0].payload["text"] == "hello"
-    assert read.cursor == {"chat": "2026-11-07T10:00:00+00:00"}
+    assert read.cursor == {"chat": "2026-11-07T11:00:00+00:00"}
     assert call.await_args_list[0].kwargs["query"]["$orderby"] == "lastModifiedDateTime desc"
     assert call.await_args_list[1].args[0].url == link
 
@@ -261,6 +270,38 @@ async def test_teams_channel_uses_its_own_delta_not_unsupported_list_filters(mon
     assert call.await_args.kwargs["query"] == {}
 
 
+async def test_teams_channel_consumes_a_reply_from_the_connected_user_without_emitting_it(
+    monkeypatch,
+):
+    channel = "channel/team/channel"
+    path = "https://graph.microsoft.com/v1.0/teams/team/channels/channel/messages/delta"
+    next_cursor = f"{path}?$deltatoken=after"
+    call = AsyncMock(
+        side_effect=[
+            {
+                "value": [
+                    {
+                        "id": "own",
+                        "from": {"user": {"id": "me"}},
+                        "replyToId": "parent",
+                        "lastModifiedDateTime": "2026-11-07T11:00:00Z",
+                    }
+                ],
+                "@odata.deltaLink": next_cursor,
+            },
+            {"id": "me"},
+        ]
+    )
+    monkeypatch.setattr(teams_feed.client, "execute", call)
+    read = await teams_feed.changes(
+        TOKEN,
+        {channel: {"link": f"{path}?$deltatoken=before", "baseline": False}},
+        channels=(channel,),
+    )
+    assert not read.events
+    assert read.cursor[channel]["link"] == next_cursor
+
+
 async def test_app_teams_mentions_compare_the_approved_directory_id(monkeypatch):
     user = str(uuid4())
     monkeypatch.setattr(
@@ -274,6 +315,7 @@ async def test_app_teams_mentions_compare_the_approved_directory_id(monkeypatch)
                         id="one",
                         payload={
                             "chatId": "chat",
+                            "from": {"user": {"id": user}},
                             "mentions": [{"mentioned": {"user": {"id": user}}}],
                         },
                     )

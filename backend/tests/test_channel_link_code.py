@@ -227,6 +227,16 @@ class TestConfirmingIssuesACode:
 
 
 class TestSendingTheCode:
+    @pytest.mark.parametrize("platform", ["matrix", "slack"])
+    async def test_platforms_without_confirmation_codes_skip_the_request_lookup(
+        self, platform: str
+    ) -> None:
+        incoming = _incoming("123456")
+        incoming.platform = platform
+        with patch(f"{REPO}.get_for_identity", new=AsyncMock()) as lookup:
+            assert await ChannelLinkService(_db()).complete_with_code(incoming) == "none"
+        lookup.assert_not_awaited()
+
     async def _complete(self, request: MagicMock | None, text: str, *, claimed: bool = True):
         identity = MagicMock(id=uuid.uuid4(), user_id=None)
         with (

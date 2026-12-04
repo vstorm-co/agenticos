@@ -21,18 +21,17 @@ async def get_for_inbound(db: AsyncSession, bot_id: UUID) -> ChannelBot | None:
 
 
 async def get_active_whatsapp_by_numbers(
-    db: AsyncSession, *, pairs: Sequence[tuple[str, str]]
+    db: AsyncSession, *, organization_id: UUID, pairs: Sequence[tuple[str, str]]
 ) -> list[ChannelBot]:
-    """The active WhatsApp bots that own any of the `(account id, phone-number id)` pairs.
+    """The active WhatsApp bots in this organization that own any of the `(account id, phone-number id)` pairs.
 
-    Deliberately unscoped for the same reason :func:`get_for_inbound` is: a webhook
-    batch names numbers, not organizations, and the bot row is where the
-    organization comes from. One query for the whole batch.
+    The verified callback bot supplies the organization for the entire batch.
     """
     if not pairs:
         return []
     result = await db.execute(
         select(ChannelBot).where(
+            ChannelBot.organization_id == organization_id,
             ChannelBot.platform == "whatsapp",
             ChannelBot.is_active.is_(True),
             tuple_(ChannelBot.whatsapp_account_id, ChannelBot.whatsapp_phone_number_id).in_(

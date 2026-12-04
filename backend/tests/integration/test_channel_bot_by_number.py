@@ -49,18 +49,19 @@ async def _bot(
     return bot
 
 
-async def test_active_whatsapp_bots_with_the_pair_are_returned_across_organizations(db) -> None:
+@pytest.mark.security
+async def test_matching_whatsapp_bots_are_limited_to_the_callback_organization(db) -> None:
     first, second = await _org(db), await _org(db)
     a = await _bot(db, first, account="WABA-1", number="PN-1")
-    b = await _bot(db, second, account="WABA-1", number="PN-1")
+    await _bot(db, second, account="WABA-1", number="PN-1")
     c = await _bot(db, first, account="WABA-2", number="PN-2")
     await _bot(db, first, account="WABA-3", number="PN-3")
 
     found = await channel_bot_repo.get_active_whatsapp_by_numbers(
-        db, pairs=[("WABA-1", "PN-1"), ("WABA-2", "PN-2")]
+        db, organization_id=first.id, pairs=[("WABA-1", "PN-1"), ("WABA-2", "PN-2")]
     )
 
-    assert {bot.id for bot in found} == {a.id, b.id, c.id}
+    assert {bot.id for bot in found} == {a.id, c.id}
 
 
 async def test_inactive_other_platform_and_half_matching_bots_are_not_returned(db) -> None:
@@ -71,12 +72,20 @@ async def test_inactive_other_platform_and_half_matching_bots_are_not_returned(d
     await _bot(db, org, account="WABA-other", number="PN-4")
 
     assert (
-        await channel_bot_repo.get_active_whatsapp_by_numbers(db, pairs=[("WABA-4", "PN-4")]) == []
+        await channel_bot_repo.get_active_whatsapp_by_numbers(
+            db, organization_id=org.id, pairs=[("WABA-4", "PN-4")]
+        )
+        == []
     )
 
 
 async def test_no_pairs_is_no_query(db) -> None:
     with patch.object(db, "execute", AsyncMock()) as execute:
-        assert await channel_bot_repo.get_active_whatsapp_by_numbers(db, pairs=[]) == []
+        assert (
+            await channel_bot_repo.get_active_whatsapp_by_numbers(
+                db, organization_id=uuid.uuid4(), pairs=[]
+            )
+            == []
+        )
 
     execute.assert_not_awaited()

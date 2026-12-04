@@ -4,7 +4,6 @@ import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-q
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
-import { getErrorMessage } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client";
 import { qk } from "@/lib/query-keys";
 import type { CustomerErasure, WhatsAppCustomer } from "@/types/channels";
@@ -26,7 +25,6 @@ interface CustomerList {
  * showing the confirmation rather than toasting it away.
  */
 export function useWhatsAppCustomers(botId: string | null) {
-  const tErrors = useTranslations("errors");
   const t = useTranslations("pages.channels");
   const queryClient = useQueryClient();
   const base = `/channels/bots/${botId}/whatsapp-customers`;
@@ -47,7 +45,6 @@ export function useWhatsAppCustomers(botId: string | null) {
   const search = useMutation({
     mutationFn: async (phone: string) =>
       (await apiClient.post<CustomerList>(`${base}/search`, { phone })).items,
-    onError: (error) => toast.error(getErrorMessage(error, tErrors)),
   });
 
   const forget = useMutation({

@@ -69,17 +69,6 @@ describe("a WhatsApp bot's customers", () => {
     expect(found).toHaveLength(1);
   });
 
-  it("shows why a search was refused", async () => {
-    const { toast } = await import("sonner");
-    vi.mocked(apiClient.get).mockResolvedValue({ items: [], total: 0 });
-    vi.mocked(apiClient.post).mockRejectedValue(new Error("Not a phone number"));
-    const { result } = renderHook(() => useWhatsAppCustomers("b1"), { wrapper });
-
-    await expect(result.current.search.mutateAsync("abc")).rejects.toThrow();
-
-    expect(toast.error).toHaveBeenCalledWith("Not a phone number");
-  });
-
   it("loads the next page from where the last one ended", async () => {
     const page = (ids: string[]) => ({ items: ids.map((id) => customer({ id })), total: 3 });
     vi.mocked(apiClient.get)

@@ -149,14 +149,11 @@ class WhatsAppInbound:
     ) -> int:
         """Hand each change for another number to the bot that owns it; returns the changes routed.
 
-        One Meta app serves several numbers through one callback URL, and each bot
-        keeps its own app secret. A bot is given a change only when *its own* secret
-        verifies the body, so the URL bot's signature never admits a change on its
-        own: routing takes bots on numbers of the same Meta app, which hold the same
-        app secret. Exactly one such bot may own a number: none, or several, and the
-        change is dropped and logged. A bot whose secret cannot be read is not
-        admitted, and does not fail the batch. The owner may belong to another
-        organization; the signature is the rule.
+        One Meta app serves several numbers through one callback URL. The URL bot
+        anchors the organization; each candidate in it must verify the body with
+        its own app secret. Exactly one such bot may own a number: none, or several,
+        and the change is dropped and logged. An unreadable candidate secret does
+        not fail the batch.
 
         Raises:
             Exception: Whatever `receive` raised for a routed bot. It fails the whole
@@ -164,7 +161,9 @@ class WhatsAppInbound:
         """
         if not parsed.others:
             return 0
-        owners = await channel_bot_repo.get_active_whatsapp_by_numbers(self.db, pairs=parsed.others)
+        owners = await channel_bot_repo.get_active_whatsapp_by_numbers(
+            self.db, organization_id=url_bot.organization_id, pairs=parsed.others
+        )
         routed = 0
         for account_id, phone_number_id in parsed.others:
             candidates = [
@@ -485,18 +484,20 @@ class _Owed:
     text: str
 
 
-async def _read_run(
-    db: AsyncSession, run: AgentRun, held: Held, *, bot_id: str, organization_id: UUID, chat_id: str
-) -> _Owed:
-    # The run's own sender, judged as a decision's continuation is: only a definite
-    # refusal keeps the answer held, never what the platform could not confirm.
+async def _run_is_admitted(db: AsyncSession, run: AgentRun, *, bot_id: str, chat_id: str) -> bool:
+    """Check current admission for the run's own sender and original destination."""
     incoming = await incoming_for_run(db, run, bot_id=UUID(bot_id), platform_chat_id=chat_id)
-    admitted = (
+    return (
         incoming is not None
         and (await ChannelMessageRouter().admission(db, run, incoming)).verdict != "refused"
     )
+
+
+async def _read_run(
+    db: AsyncSession, run: AgentRun, held: Held, *, bot_id: str, organization_id: UUID, chat_id: str
+) -> _Owed:
     return _Owed(
-        admitted=admitted,
+        admitted=await _run_is_admitted(db, run, bot_id=bot_id, chat_id=chat_id),
         parked=run.status in _PARKED,
         text=(await _owed_answer(db, run, held, organization_id) if held.answer else _NO_ANSWER),
     )
@@ -787,7 +788,6 @@ async def _reclaim(
                 "whatsapp_callback_ignored", extra={"bot_id": bot_id, "run_id": str(run_id)}
             )
             return
-        text = await _latest_answer(db, run)
     if at is not None:
         # A status with no time of its own cannot say it is newer than the customer's message.
         await store.close(bot_id, chat_id, at=at)
@@ -802,11 +802,17 @@ async def _reclaim(
                 await _offer_again(bot_id, organization_id, chat_id, owing, store)
             return
         token = await _bot_token(bot_id, organization_id)
-        if token is not None:
-            await whatsapp_adapter().send_held_preview(
-                token,
-                OutgoingMessage(platform_chat_id=chat_id, text=text, run_id=str(run_id)),
-            )
+        if token is None:
+            return
+        async with get_db_context() as db:
+            run = await agent_run_repo.get_run(db, run_id, organization_id=organization_id)
+            if run is None or not await _run_is_admitted(db, run, bot_id=bot_id, chat_id=chat_id):
+                return
+            text = await _latest_answer(db, run)
+        await whatsapp_adapter().send_held_preview(
+            token,
+            OutgoingMessage(platform_chat_id=chat_id, text=text, run_id=str(run_id)),
+        )
 
 
 async def process_channel_events_in_order(events: list[IncomingMessage | IncomingPress]) -> None:

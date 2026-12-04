@@ -31,7 +31,7 @@ async def changes(
                 )
             event.id = f"teams:{chat}:{event.id}"
             event.payload["channel"] = chat
-        return await _annotate(token, read, subject=subject)
+        return await _annotate(token, read, subject=subject, application=True)
     if not channels or len(channels) > 20:
         raise BadRequestError(message="Choose between one and twenty Teams chats or channels")
     now = datetime.now(UTC).isoformat()
@@ -125,7 +125,9 @@ async def changes(
                 message="Too many Teams changes to consume safely; narrow the selected conversations"
             )
         positions[target] = watermark.isoformat()
-    return await _annotate(token, Changes(events=found, cursor=positions), subject=subject)
+    return await _annotate(
+        token, Changes(events=found, cursor=positions), subject=subject, application=application
+    )
 
 
 async def _channel_delta(token: SecretStr, cursor: JsonValue, path: str) -> Changes:
@@ -136,7 +138,9 @@ async def _channel_delta(token: SecretStr, cursor: JsonValue, path: str) -> Chan
     )
 
 
-async def _annotate(token: SecretStr, read: Changes, *, subject: str | None) -> Changes:
+async def _annotate(
+    token: SecretStr, read: Changes, *, subject: str | None, application: bool
+) -> Changes:
     if not read.events:
         return read
     # Delegated identity is authoritative; application feeds are explicitly bound
@@ -158,7 +162,17 @@ async def _annotate(token: SecretStr, read: Changes, *, subject: str | None) -> 
         identity_id = subject
     if not isinstance(identity_id, str) or not identity_id:
         raise ExternalServiceError(message="Microsoft did not identify the connected member")
+    events: list[Change] = []
     for event in read.events:
+        # Delegated Graph writes are sent as the connected user. Filter their echoes
+        # after reading all pages so they still advance the provider cursor.
+        if (
+            not application
+            and isinstance(sender := event.payload.get("from"), dict)
+            and isinstance(sender_user := sender.get("user"), dict)
+            and sender_user.get("id") == identity_id
+        ):
+            continue
         body = event.payload.get("body")
         event.payload["text"] = body.get("content", "") if isinstance(body, dict) else ""
         mentions = event.payload.get("mentions")
@@ -169,4 +183,6 @@ async def _annotate(token: SecretStr, read: Changes, *, subject: str | None) -> 
             and user.get("id") == identity_id
             for mention in (mentions if isinstance(mentions, list) else [])
         )
+        events.append(event)
+    read.events = events
     return read

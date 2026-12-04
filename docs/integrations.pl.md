@@ -1,5 +1,5 @@
 ---
-source_sha: "408b7d589223"
+source_sha: "d9fa3f18fad0"
 ---
 
 # Wbudowane integracje { #built-in-integrations }
@@ -100,6 +100,8 @@ Zobacz [capabilities](reference/capabilities.md), [triggery](triggers.md), [zarz
 Przy łączeniu nadaj etykietę, np. Praca; używaj tej samej etykiety dla odpowiedniego konta każdej osoby.
 
 Tworząc natywny trigger przez API, podaj `connection_id`. Edycja filtrów ponownie sprawdza konto, uprawnienia i wybór rozmów. Każdy odrębny wybór rozmów Slack/Teams ma własny kursor i zasila tylko powiązane triggery; jeden wybór może zawierać do 20 rozmów.
+
+Przy delegowanych kontach Teams odpytywanie pomija wiadomości podłączonego użytkownika. Dzięki temu odpowiedź agenta nie uruchamia ponownie tej samej rutyny.
 
 ## Połączenie bez przeglądarki { #connect-without-a-browser }
 

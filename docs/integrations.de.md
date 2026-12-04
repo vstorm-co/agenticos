@@ -1,5 +1,5 @@
 ---
-source_sha: "408b7d589223"
+source_sha: "d9fa3f18fad0"
 ---
 
 # Integrierte Integrationen { #built-in-integrations }
@@ -100,6 +100,8 @@ Siehe [Capabilities](reference/capabilities.md), [Trigger](triggers.md), [Govern
 Vergeben Sie beim Verbinden ein Label wie Arbeit; verwenden Sie es für das entsprechende Konto jeder Person.
 
 Native Trigger benötigen beim Erstellen über die API `connection_id`. Filteränderungen prüfen Konto, Rechte und Gesprächsauswahl erneut. Jede eigene Slack-/Teams-Gesprächsauswahl hat einen eigenen Cursor und versorgt nur die zugehörigen Trigger; eine Auswahl kann bis zu 20 Gespräche umfassen.
+
+Bei delegierten Teams-Konten überspringt das Polling Nachrichten des verbundenen Benutzers. Die Antwort eines Agents löst die Routine dadurch nicht erneut aus.
 
 ## Verbindung ohne Browser { #connect-without-a-browser }
 

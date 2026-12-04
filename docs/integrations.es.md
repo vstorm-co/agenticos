@@ -1,5 +1,5 @@
 ---
-source_sha: "408b7d589223"
+source_sha: "d9fa3f18fad0"
 ---
 
 # Integraciones incorporadas { #built-in-integrations }
@@ -100,6 +100,8 @@ Consulte [capabilities](reference/capabilities.md), [triggers](triggers.md), [go
 Asigne una etiqueta como Trabajo al conectar; use la misma etiqueta para la cuenta correspondiente de cada persona.
 
 Los triggers nativos creados mediante API requieren `connection_id`. Las modificaciones de filtros vuelven a comprobar la cuenta, permisos y conversaciones seleccionadas. Cada selección distinta de conversaciones Slack/Teams conserva su propio cursor y solo alimenta sus triggers asociados; una selección admite hasta 20 conversaciones.
+
+Con cuentas delegadas de Teams, el sondeo omite los mensajes del usuario conectado. Así, la respuesta de un agente no vuelve a activar la misma rutina.
 
 ## Conexión sin navegador { #connect-without-a-browser }
 

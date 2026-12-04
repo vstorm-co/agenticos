@@ -245,16 +245,18 @@ class ChannelLinkService:
     ) -> Literal["linked", "awaiting", "none"]:
         """Finish a two-way link when the chat sends back the code its page showed.
 
-        Keyed on the request's state, not on a platform: only a request somebody
-        confirmed in the browser and that has not expired is waiting for a code,
-        and the request is keyed on this chat account, so the same digits sent
-        from any other chat find nothing.
+        Only platforms with two-way confirmation look up a request here.
+        A request can wait for a code after browser confirmation and before expiry.
+        It is keyed on this chat account, so the same digits from another chat
+        cannot complete it.
 
         `"linked"` - the text was the code. `"awaiting"` - something else, and
         the request stays. A wrong six-digit text cancels the request and answers
         `"none"`: a guess costs a fresh browser confirmation, so six digits are
         not a space to search. `"none"` - nothing was waiting.
         """
+        if incoming.platform not in CODE_CONFIRMED_PLATFORMS:
+            return "none"
         request = await channel_link_request_repo.get_for_identity(
             self.db, platform=incoming.platform, platform_user_id=incoming.platform_user_id
         )
