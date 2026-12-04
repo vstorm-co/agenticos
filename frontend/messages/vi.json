@@ -3910,7 +3910,6 @@
     },
     "edit": {
       "customize": "Tuỳ chỉnh",
-      "subtitle": "Sắp xếp bảng điều khiển của bạn - kéo thẻ để đổi thứ tự giữa các mục, đổi kích thước, tô màu và thu gọn các mục, hoặc thêm mới.",
       "banner": "Kéo, đổi kích thước và sắp xếp các thẻ, sau đó nhấn Lưu để giữ lại hoặc Huỷ để bỏ.",
       "addWidget": "Thêm tiện ích",
       "saveAsPreset": "Lưu thành…",
@@ -3972,7 +3971,8 @@
       "tempSaveAsTemplate": "Lưu thành mẫu",
       "tempSaveKeep": "Chỉ áp dụng lúc này",
       "alreadyPlaced": "{count, plural, =1 {Đã có trên trang} other {Đã có trên trang ×#}}",
-      "optionsFor": "Cài đặt cho {title}"
+      "optionsFor": "Cài đặt cho {title}",
+      "sectionColour": "Màu của {title}"
     },
     "presets": {
       "menu": "Bố cục",

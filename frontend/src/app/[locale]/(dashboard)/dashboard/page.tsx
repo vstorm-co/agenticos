@@ -89,6 +89,7 @@ import styles from "./dashboard.module.css";
 export default function DashboardPage() {
   const t = useTranslations("dashboard");
   const common = useTranslations("common");
+  const tNav = useTranslations("nav");
   const { can, role, isAppAdmin, isLoading } = usePermissions();
   const {
     storedEntries,
@@ -303,7 +304,9 @@ export default function DashboardPage() {
   if (editing) {
     return (
       <div className="space-y-4">
-        <PageHeader title={t("title")} description={t("edit.subtitle")} />
+        {/* The page's one name, the sidebar's: "Dashboard" here read as
+            another page, and the controls explain themselves. */}
+        <PageHeader title={tNav("dashboard")} />
         <DashboardEditor
           initialEntries={initialItems}
           catalog={widgetCatalog(can, isAppAdmin)}

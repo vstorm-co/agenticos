@@ -944,13 +944,13 @@ html:lang(uk) {
   /* Dashboard editor: a card in edit mode highlights and lifts slightly when
      hovered, so the whole grid reads as editable and grabbable. This replaces an
      earlier constant wobble, which made a card genuinely hard to catch and drag.
-     The highlight (a brand-tinted ring plus a soft shadow) shows on any device
+     The highlight (a neutral ring plus a soft shadow) shows on any device
      with a real pointer; the small scale-up is motion, so it is gated behind
      reduced motion and drops out with it. */
   @media (hover: hover) {
     .dash-editable:hover {
       box-shadow:
-        0 0 0 2px var(--color-brand-line),
+        0 0 0 2px color-mix(in oklch, var(--color-foreground) 25%, transparent),
         0 14px 34px -18px oklch(0% 0 0 / 0.28);
     }
   }

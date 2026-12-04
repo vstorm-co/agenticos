@@ -6114,7 +6114,6 @@
     },
     "edit": {
       "customize": "Dostosuj",
-      "subtitle": "Ułóż swój dashboard - przeciągaj karty, aby zmieniać ich kolejność między sekcjami, zmieniaj im rozmiar, koloruj i zwijaj sekcje albo dodaj kolejne.",
       "banner": "Przeciągaj, zmieniaj rozmiar i układaj karty, a potem Zapisz, aby zachować, lub Anuluj, aby odrzucić.",
       "addWidget": "Dodaj widget",
       "saveAsPreset": "Zapisz jako…",
@@ -6176,7 +6175,8 @@
       "tempSaveAsTemplate": "Zapisz jako szablon",
       "tempSaveKeep": "Zastosuj tylko na teraz",
       "alreadyPlaced": "{count, plural, =1 {Na stronie} other {Na stronie ×#}}",
-      "optionsFor": "Ustawienia karty {title}"
+      "optionsFor": "Ustawienia karty {title}",
+      "sectionColour": "Kolor sekcji {title}"
     },
     "presets": {
       "menu": "Układy",

@@ -3935,7 +3935,6 @@
     },
     "edit": {
       "customize": "Anpassen",
-      "subtitle": "Richten Sie Ihr Dashboard ein - ziehen Sie Karten, um sie über Abschnitte hinweg umzusortieren, ändern Sie ihre Größe, färben und klappen Sie Abschnitte ein oder fügen Sie weitere hinzu.",
       "banner": "Ziehen Sie Karten, ändern Sie ihre Größe und ordnen Sie sie an, dann Speichern zum Behalten oder Abbrechen zum Verwerfen.",
       "addWidget": "Widget hinzufügen",
       "saveAsPreset": "Speichern unter …",
@@ -3997,7 +3996,8 @@
       "tempSaveAsTemplate": "Als Vorlage speichern",
       "tempSaveKeep": "Vorerst nur anwenden",
       "alreadyPlaced": "{count, plural, =1 {Auf der Seite} other {Auf der Seite ×#}}",
-      "optionsFor": "Einstellungen für {title}"
+      "optionsFor": "Einstellungen für {title}",
+      "sectionColour": "Farbe von {title}"
     },
     "presets": {
       "menu": "Layouts",

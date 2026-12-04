@@ -7455,7 +7455,6 @@
   "dashboard": {
     "edit": {
       "customize": "Özelleştir",
-      "subtitle": "Kontrol panelinizi düzenleyin: kartları bölümler arasında sürükleyip sıralayın, boyutlarını ve rengini değiştirin, bölümleri daraltın veya yeni kartlar ekleyin.",
       "banner": "Kartları sürükleyip boyutlandırarak düzenleyin; saklamak için Kaydet’e, değişiklikleri atmak için İptal’e basın.",
       "addWidget": "Widget ekle",
       "saveAsPreset": "Farklı kaydet…",
@@ -7517,7 +7516,8 @@
       "tempSaveAsTemplate": "Şablon olarak kaydet",
       "tempSaveKeep": "Şimdilik uygula",
       "alreadyPlaced": "{count, plural, =1 {Sayfada} other {Sayfada ×#}}",
-      "optionsFor": "{title} ayarları"
+      "optionsFor": "{title} ayarları",
+      "sectionColour": "{title} rengi"
     },
     "startChecklist": {
       "title": "Başlayın",

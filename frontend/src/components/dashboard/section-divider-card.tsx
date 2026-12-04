@@ -3,7 +3,7 @@
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, GripVertical, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Button, Input } from "@/components/ui";
+import { Button, Input, Popover, PopoverContent, PopoverTrigger } from "@/components/ui";
 import type { DividerEntry } from "@/lib/dashboard/layouts";
 import {
   ACCENT_PRESETS,
@@ -38,8 +38,8 @@ const DEFAULT_CUSTOM = "#6366f1";
  * The drag is owned by the editor and delegated from the grid, so only the grip
  * carries `data-section-grip` (grab the band there) and everything else carries
  * `data-no-drag` — typing a name or picking a colour never starts a reorder.
- * The colour row offers no-colour, the named presets, and a native colour input
- * for any custom colour the person wants beyond them.
+ * The colour swatch opens no-colour, the named presets, and a native colour
+ * input for any custom colour the person wants beyond them.
  */
 export function SectionDividerCard({
   entry,
@@ -123,61 +123,89 @@ export function SectionDividerCard({
       />
 
       <div className="ml-auto flex items-center gap-1" data-no-drag>
-        <button
-          type="button"
-          aria-label={t("edit.accents.neutral")}
-          aria-pressed={!isAccentColour(entry.accent)}
-          onClick={() => onAccentChange("neutral")}
-          className={cn(
-            "border-muted-foreground/50 size-5 rounded-full border transition",
-            !isAccentColour(entry.accent)
-              ? "ring-foreground/40 ring-2 ring-offset-1"
-              : "opacity-70 hover:opacity-100",
-          )}
-        />
-        {ACCENT_PRESETS.map((accent) => (
-          <button
-            key={accent}
-            type="button"
-            aria-label={t(`edit.accents.${accent}`)}
-            aria-pressed={entry.accent === accent}
-            onClick={() => onAccentChange(accent)}
-            // i18n-exempt: CSS class name, not copy — the accent's colour swatch
-            className={cn(
-              "dash-swatch size-5 rounded-full transition",
-              `dash-accent-${accent}`,
-              entry.accent === accent
-                ? "ring-foreground/40 ring-2 ring-offset-1"
-                : "opacity-70 hover:opacity-100",
-            )}
-          />
-        ))}
-        <label
-          className={cn(
-            "relative size-5 cursor-pointer rounded-full transition",
-            customActive
-              ? "ring-foreground/40 ring-2 ring-offset-1"
-              : "opacity-80 hover:opacity-100",
-          )}
-          aria-label={t("edit.customColour")}
-          title={t("edit.customColour")}
-          style={
-            customActive
-              ? ({ background: customValue } as React.CSSProperties)
-              : {
-                  background:
-                    // i18n-exempt: CSS gradient value, not copy — the custom-colour swatch
-                    "conic-gradient(from 0deg, #ef4444, #f59e0b, #22c55e, #3b82f6, #a855f7, #ef4444)",
-                }
-          }
-        >
-          <input
-            type="color"
-            value={customValue}
-            onChange={(event) => onAccentChange(event.target.value)}
-            className="absolute inset-0 size-full cursor-pointer opacity-0"
-          />
-        </label>
+        {/* One swatch for the section's colour; the choices open from it.
+            Seven swatches on every bar made the editor a paint box. */}
+        <Popover>
+          <PopoverTrigger asChild>
+            <button
+              type="button"
+              aria-label={t("edit.sectionColour", { title: heading })}
+              title={t("edit.sectionColour", { title: heading })}
+              className={cn(
+                "flex size-7 items-center justify-center rounded-md transition",
+                "hover:bg-foreground/5",
+              )}
+            >
+              <span
+                aria-hidden
+                className={cn(
+                  "size-4 rounded-full",
+                  !isAccentColour(entry.accent) && "border-muted-foreground/50 border",
+                  // i18n-exempt: CSS class name, not copy — the accent's colour swatch
+                  isPresetAccent(entry.accent) && `dash-swatch dash-accent-${entry.accent}`,
+                )}
+                style={customActive ? { background: customValue } : undefined}
+              />
+            </button>
+          </PopoverTrigger>
+          <PopoverContent align="end" className="flex w-auto items-center gap-1.5 p-2">
+            <button
+              type="button"
+              aria-label={t("edit.accents.neutral")}
+              aria-pressed={!isAccentColour(entry.accent)}
+              onClick={() => onAccentChange("neutral")}
+              className={cn(
+                "border-muted-foreground/50 size-5 rounded-full border transition",
+                !isAccentColour(entry.accent)
+                  ? "ring-foreground/40 ring-2 ring-offset-1"
+                  : "opacity-70 hover:opacity-100",
+              )}
+            />
+            {ACCENT_PRESETS.map((accent) => (
+              <button
+                key={accent}
+                type="button"
+                aria-label={t(`edit.accents.${accent}`)}
+                aria-pressed={entry.accent === accent}
+                onClick={() => onAccentChange(accent)}
+                // i18n-exempt: CSS class name, not copy — the accent's colour swatch
+                className={cn(
+                  "dash-swatch size-5 rounded-full transition",
+                  `dash-accent-${accent}`,
+                  entry.accent === accent
+                    ? "ring-foreground/40 ring-2 ring-offset-1"
+                    : "opacity-70 hover:opacity-100",
+                )}
+              />
+            ))}
+            <label
+              className={cn(
+                "relative size-5 cursor-pointer rounded-full transition",
+                customActive
+                  ? "ring-foreground/40 ring-2 ring-offset-1"
+                  : "opacity-80 hover:opacity-100",
+              )}
+              aria-label={t("edit.customColour")}
+              title={t("edit.customColour")}
+              style={
+                customActive
+                  ? ({ background: customValue } as React.CSSProperties)
+                  : {
+                      background:
+                        // i18n-exempt: CSS gradient value, not copy — the custom-colour swatch
+                        "conic-gradient(from 0deg, #ef4444, #f59e0b, #22c55e, #3b82f6, #a855f7, #ef4444)",
+                    }
+              }
+            >
+              <input
+                type="color"
+                value={customValue}
+                onChange={(event) => onAccentChange(event.target.value)}
+                className="absolute inset-0 size-full cursor-pointer opacity-0"
+              />
+            </label>
+          </PopoverContent>
+        </Popover>
         <Button
           variant="outline"
           size="icon"

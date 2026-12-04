@@ -1436,3 +1436,21 @@ it("opens Customize and the saved layouts from one split control, writing nothin
   expect(await screen.findByText("dashboard.edit.addWidget")).toBeInTheDocument();
   expect(vi.mocked(apiClient.put).mock.calls).toHaveLength(before);
 });
+
+it("names edit mode Overview and shows each section's colour as one swatch", async () => {
+  auth.role = "owner";
+  params.set("view", "org");
+  render(<DashboardPage />, { wrapper });
+  await userEvent.click(await screen.findByRole("button", { name: "dashboard.edit.customize" }));
+  await screen.findByText("dashboard.edit.addWidget");
+  expect(screen.getByRole("heading", { name: "nav.dashboard" })).toBeInTheDocument();
+  expect(screen.queryByText("dashboard.edit.subtitle")).toBeNull();
+  // One colour control per section bar; the choices wait behind it.
+  const colours = screen.getAllByRole("button", { name: /dashboard\.edit\.sectionColour/ });
+  expect(colours.length).toBeGreaterThan(0);
+  expect(screen.queryByRole("button", { name: "dashboard.edit.accents.neutral" })).toBeNull();
+  await userEvent.click(colours[0] as HTMLElement);
+  expect(
+    await screen.findByRole("button", { name: "dashboard.edit.accents.neutral" }),
+  ).toBeInTheDocument();
+});

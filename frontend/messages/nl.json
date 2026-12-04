@@ -3949,7 +3949,6 @@
     },
     "edit": {
       "customize": "Aanpassen",
-      "subtitle": "Richt je dashboard in - sleep kaarten om ze over secties heen te herschikken, wijzig hun grootte, kleur en klap secties in, of voeg er meer toe.",
       "banner": "Sleep, verander de grootte en schik je kaarten, en kies dan Opslaan om het te bewaren of Annuleren om het te verwerpen.",
       "addWidget": "Een widget toevoegen",
       "saveAsPreset": "Opslaan als…",
@@ -4011,7 +4010,8 @@
       "tempSaveAsTemplate": "Opslaan als sjabloon",
       "tempSaveKeep": "Alleen nu toepassen",
       "alreadyPlaced": "{count, plural, =1 {Op de pagina} other {Op de pagina ×#}}",
-      "optionsFor": "Instellingen voor {title}"
+      "optionsFor": "Instellingen voor {title}",
+      "sectionColour": "Kleur van {title}"
     },
     "presets": {
       "menu": "Indelingen",

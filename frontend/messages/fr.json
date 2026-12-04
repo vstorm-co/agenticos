@@ -3868,7 +3868,6 @@
     },
     "edit": {
       "customize": "Personnaliser",
-      "subtitle": "Organisez votre tableau de bord : faites glisser les cartes pour les réordonner entre sections, redimensionnez-les, colorez et réduisez les sections, ou ajoutez-en.",
       "banner": "Faites glisser, redimensionnez et organisez vos cartes, puis Enregistrez pour conserver ou Annulez pour abandonner.",
       "addWidget": "Ajouter un widget",
       "saveAsPreset": "Enregistrer sous…",
@@ -3930,7 +3929,8 @@
       "tempSaveAsTemplate": "Enregistrer comme modèle",
       "tempSaveKeep": "Appliquer seulement pour l’instant",
       "alreadyPlaced": "{count, plural, =1 {Sur la page} other {Sur la page ×#}}",
-      "optionsFor": "Paramètres de {title}"
+      "optionsFor": "Paramètres de {title}",
+      "sectionColour": "Couleur de {title}"
     },
     "presets": {
       "menu": "Dispositions",

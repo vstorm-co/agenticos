@@ -3949,7 +3949,6 @@
     },
     "edit": {
       "customize": "Customize",
-      "subtitle": "Arrange your dashboard - drag cards to reorder across sections, resize them, colour and collapse sections, or add more.",
       "banner": "Drag, resize and arrange your cards, then Save to keep it or Cancel to discard.",
       "addWidget": "Add a widget",
       "saveAsPreset": "Save as…",
@@ -4011,7 +4010,8 @@
       "tempSaveAsTemplate": "Save as template",
       "tempSaveKeep": "Just apply for now",
       "alreadyPlaced": "{count, plural, =1 {On the page} other {On the page ×#}}",
-      "optionsFor": "Settings for {title}"
+      "optionsFor": "Settings for {title}",
+      "sectionColour": "Colour of {title}"
     },
     "presets": {
       "menu": "Layouts",

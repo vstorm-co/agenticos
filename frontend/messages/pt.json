@@ -3949,7 +3949,6 @@
     },
     "edit": {
       "customize": "Personalizar",
-      "subtitle": "Organize seu dashboard - arraste os cards para reordenar entre seções, redimensione-os, colorir e recolher seções, ou adicione mais.",
       "banner": "Arraste, redimensione e organize seus cards, depois clique em Salvar para mantê-los ou em Cancelar para descartar.",
       "addWidget": "Adicionar um widget",
       "saveAsPreset": "Salvar como…",
@@ -4011,7 +4010,8 @@
       "tempSaveAsTemplate": "Salvar como modelo",
       "tempSaveKeep": "Apenas aplicar por enquanto",
       "alreadyPlaced": "{count, plural, =1 {Na página} other {Na página ×#}}",
-      "optionsFor": "Configurações de {title}"
+      "optionsFor": "Configurações de {title}",
+      "sectionColour": "Cor de {title}"
     },
     "presets": {
       "menu": "Layouts",
