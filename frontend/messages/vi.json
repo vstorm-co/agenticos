@@ -3079,10 +3079,6 @@
       "usage": "Mức sử dụng và chi phí",
       "workspace": "Workspace của bạn"
     },
-    "sectionsFilter": {
-      "all": "Tất cả các mục",
-      "label": "Các mục"
-    },
     "seeAll": "Xem tất cả",
     "sessionRevoked": "Đã thu hồi phiên",
     "states": {
@@ -5578,8 +5574,8 @@
         "body": "Tuỳ chỉnh mở một trình chỉnh sửa: kéo một thẻ để di chuyển giữa các mục, kéo cạnh của nó để đổi kích thước từ một phần tư hàng đến toàn bộ chiều rộng, ẩn những thẻ bạn không bao giờ đọc, và Thêm tiện ích cho phần còn lại của danh mục - cùng một thẻ có thể thêm nhiều lần nếu bạn muốn theo từng agent. Các mục có thể được đổi tên, tô màu, thu gọn và thêm mới. Lưu để giữ lại, Huỷ để bỏ, và Đặt lại về mặc định sẽ khôi phục cách sắp xếp ban đầu. Bố cục lưu nhiều cách sắp xếp như vậy và chuyển đổi giữa chúng, nên bảng bạn đọc vào thứ Hai không nhất thiết là bảng bạn đọc khi có sự cố. Tất cả đều theo từng người - không ai khác thấy cách sắp xếp của bạn."
       },
       "dashboard-filters": {
-        "title": "Lọc bảng điều khiển",
-        "body": "Mọi con số trên trang này đều theo kỳ bạn chọn ở đây, và bạn có thể ẩn các mục không cần. Chế độ xem nằm trong URL, nên nó vẫn còn sau khi tải lại và có thể chia sẻ qua liên kết."
+        "title": "Chọn khoảng thời gian",
+        "body": "Mọi con số trên trang này đều theo khoảng thời gian bạn chọn ở đây. Nó nằm trong URL, nên vẫn còn sau khi tải lại và có thể chia sẻ qua liên kết."
       },
       "finish": {
         "title": "Bạn đã sẵn sàng",

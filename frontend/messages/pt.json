@@ -3118,10 +3118,6 @@
       "usage": "Uso e custo",
       "workspace": "Seu workspace"
     },
-    "sectionsFilter": {
-      "all": "Todas as seções",
-      "label": "Seções"
-    },
     "seeAll": "Ver todas",
     "sessionRevoked": "Sessão revogada",
     "states": {
@@ -5505,8 +5501,8 @@
         "body": "Personalizar abre um editor: arraste um card para movê-lo entre seções, arraste sua borda para redimensioná-lo de um quarto da linha até a largura total, oculte os que você nunca lê e use Adicionar widget para o restante do catálogo, inclusive o mesmo card mais de uma vez, se quiser um por agente. As seções podem ser renomeadas, coloridas, recolhidas e receber novos itens. Salvar mantém as alterações, Cancelar as descarta e Restaurar padrão volta à disposição com que você começou. Layouts reúne várias dessas disposições e alterna entre elas, para que o painel que você lê numa segunda-feira não precise ser o mesmo que você consulta durante uma crise. Tudo isso é pessoal: ninguém mais vê a sua disposição."
       },
       "dashboard-filters": {
-        "title": "Filtre o dashboard",
-        "body": "Todos os números desta página seguem o período que você escolher aqui, e você pode ocultar as seções que não precisa. A visualização fica na URL, então persiste ao recarregar a página e pode ser compartilhada em um link."
+        "title": "Escolha o período",
+        "body": "Todos os números desta página seguem o período que você escolher aqui. Ele fica na URL, então persiste ao recarregar a página e pode ser compartilhado em um link."
       },
       "finish": {
         "title": "Tudo pronto",

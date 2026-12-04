@@ -3118,10 +3118,6 @@
       "usage": "Gebruik en kosten",
       "workspace": "Je workspace"
     },
-    "sectionsFilter": {
-      "all": "Alle secties",
-      "label": "Secties"
-    },
     "seeAll": "Alles bekijken",
     "sessionRevoked": "Sessie ingetrokken",
     "states": {
@@ -5505,8 +5501,8 @@
         "body": "Aanpassen opent een editor: sleep een kaart om hem tussen secties te verplaatsen, sleep aan de rand om de grootte te wijzigen van een kwart van de rij tot de hele breedte, verberg de kaarten die je nooit leest, en kies Een widget toevoegen voor de rest van de catalogus - dezelfde kaart meer dan eens als je hem per agent wilt. Secties kun je hernoemen, kleuren, inklappen en aanvullen. Opslaan bewaart het, Annuleren verwerpt het, en Standaard herstellen zet de indeling terug waarmee je begon. Indelingen bevat meerdere van deze schikkingen en wisselt ertussen, zodat de indeling die je op maandag leest niet dezelfde hoeft te zijn als die je leest terwijl er iets in brand staat. Dit alles is per persoon - niemand anders ziet jouw schikking."
       },
       "dashboard-filters": {
-        "title": "Het dashboard opdelen",
-        "body": "Elk getal op deze pagina volgt de periode die je hier kiest, en je kunt secties verbergen die je niet nodig hebt. De weergave staat in de URL, dus ze overleeft een herlaadbeurt en reist mee in een link."
+        "title": "Kies de periode",
+        "body": "Elk getal op deze pagina volgt de periode die je hier kiest. Die staat in de URL, dus ze overleeft een herlaadbeurt en reist mee in een link."
       },
       "finish": {
         "title": "Je bent er klaar voor",

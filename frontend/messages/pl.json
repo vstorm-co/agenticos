@@ -5284,10 +5284,6 @@
       "workspace": "Twoja przestrzeń",
       "sandboxes": "Gdzie agenci uruchamiają kod"
     },
-    "sectionsFilter": {
-      "label": "Sekcje",
-      "all": "Wszystkie sekcje"
-    },
     "seeAll": "Zobacz wszystko",
     "sessionRevoked": "Sesja unieważniona",
     "states": {
@@ -7260,8 +7256,8 @@
         "body": "Customize otwiera edytor: przeciągnij kartę, żeby przenieść ją między sekcjami, pociągnij jej krawędź, żeby zmienić szerokość - od czwartej części rzędu do całej, ukryj te, których nigdy nie czytasz, a Add a widget daje resztę katalogu, tę samą kartę nawet kilka razy, jeśli chcesz ją mieć per agent. Sekcje można nazwać, pokolorować, zwinąć i dodać nowe. Save zapisuje, Cancel odrzuca, a Reset to default przywraca układ, od którego zaczynałeś. Layouts trzyma kilka takich układów i przełącza między nimi, więc ten czytany w poniedziałek nie musi być tym czytanym, kiedy się pali. Wszystko to jest per osoba - nikt inny nie widzi Twojego układu."
       },
       "dashboard-filters": {
-        "title": "Filtruj pulpit",
-        "body": "Każda liczba na tej stronie podąża za okresem, który tu wybierzesz, a sekcje, których nie potrzebujesz, możesz ukryć. Widok żyje w adresie URL, więc przetrwa odświeżenie i wędruje w linku."
+        "title": "Wybierz okres",
+        "body": "Każda liczba na tej stronie podąża za okresem, który tu wybierzesz. Okres żyje w adresie URL, więc przetrwa odświeżenie i wędruje w linku."
       },
       "finish": {
         "title": "Wszystko gotowe",

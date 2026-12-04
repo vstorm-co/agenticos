@@ -3104,10 +3104,6 @@
       "usage": "Nutzung & Kosten",
       "workspace": "Ihr Workspace"
     },
-    "sectionsFilter": {
-      "all": "Alle Abschnitte",
-      "label": "Abschnitte"
-    },
     "seeAll": "Alle ansehen",
     "sessionRevoked": "Sitzung widerrufen",
     "states": {
@@ -5435,8 +5431,8 @@
         "body": "Anpassen öffnet einen Editor: Ziehen Sie eine Karte, um sie zwischen Abschnitten zu bewegen, ziehen Sie ihren Rand, um sie von einem Viertel der Zeile auf die volle Breite zu bringen, blenden Sie aus, was Sie nie lesen, und holen Sie mit Widget hinzufügen den Rest des Katalogs – dieselbe Karte auch mehrfach, wenn Sie sie pro Agent möchten. Abschnitte lassen sich umbenennen, einfärben, einklappen und ergänzen. Speichern behält es, Abbrechen verwirft es, und Auf Standard zurücksetzen holt die Anordnung zurück, mit der Sie begonnen haben. Layouts hält mehrere solcher Anordnungen und wechselt zwischen ihnen, die eine, die Sie an einem Montag lesen, muss also nicht dieselbe sein, die Sie lesen, wenn es brennt. Das alles gilt pro Person – niemand sonst sieht Ihre Anordnung."
       },
       "dashboard-filters": {
-        "title": "Das Dashboard zuschneiden",
-        "body": "Jede Zahl auf dieser Seite folgt dem Zeitraum, den Sie hier wählen, und Sie können Abschnitte ausblenden, die Sie nicht brauchen. Die Ansicht steht in der URL, sie übersteht also ein Neuladen und reist in einem Link mit."
+        "title": "Den Zeitraum wählen",
+        "body": "Jede Zahl auf dieser Seite folgt dem Zeitraum, den Sie hier wählen. Er steht in der URL, übersteht also ein Neuladen und reist in einem Link mit."
       },
       "finish": {
         "title": "Alles bereit",

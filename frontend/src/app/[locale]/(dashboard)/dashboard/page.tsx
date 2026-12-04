@@ -3,13 +3,7 @@
 import { type CSSProperties, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import {
-  ChevronDown,
-  ChevronRight,
-  LayoutGrid,
-  MessageSquarePlus,
-  MoreHorizontal,
-} from "lucide-react";
+import { ChevronDown, ChevronRight, LayoutGrid, MessageSquarePlus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -18,7 +12,7 @@ import { useStart } from "@/hooks/use-start";
 import { useSuggestions } from "@/hooks/use-suggestions";
 import { DashboardEditor } from "@/components/dashboard/dashboard-editor";
 import { DashboardPresetMenu } from "@/components/dashboard/dashboard-preset-menu";
-import { FilterRow } from "@/components/dashboard/filter-row";
+import { PeriodControl } from "@/components/dashboard/period-control";
 import { DashboardHeader, MeHeader } from "@/components/dashboard/me-header";
 import { MeOpening } from "@/components/dashboard/me-opening";
 import { PageHeader } from "@/components/dashboard/page-header";
@@ -30,7 +24,7 @@ import { WIDGET_COMPONENTS } from "@/components/dashboard/widgets";
 import { MySummaryWidget } from "@/components/dashboard/widgets/my-summary";
 import { RECENT_VISUALS_SHOWN } from "@/components/dashboard/widgets/recent-visuals";
 import { useRecentVisuals } from "@/hooks/use-recent-visuals";
-import { Button, Popover, PopoverContent, PopoverTrigger } from "@/components/ui";
+import { Button } from "@/components/ui";
 import { useConsolePresentation } from "@/components/settings/console-experience-provider";
 import { ErrorState, EmptyState } from "@/components/states";
 import {
@@ -69,12 +63,7 @@ import {
   type Period,
 } from "@/lib/dashboard/period";
 import { BAND_GAP, HEADING_GAP } from "@/lib/dashboard/system";
-import {
-  applySectionsFilter,
-  formatSectionsParam,
-  parseSectionsParam,
-  sectionLabel,
-} from "@/lib/dashboard/sections";
+import { sectionLabel } from "@/lib/dashboard/sections";
 import { accentDecoration, isAccentColour, WIDGETS } from "@/lib/dashboard/registry";
 import { ROUTES } from "@/lib/constants";
 import { cn, setUrlParam } from "@/lib/utils";
@@ -115,7 +104,6 @@ export default function DashboardPage() {
   const searchParams = useSearchParams();
   const periodParam = searchParams.get("period");
   const period = useMemo(() => parsePeriodParam(periodParam), [periodParam]);
-  const sectionsParam = searchParams.get("sections");
   const [editing, setEditing] = useState(false);
   const [animatedPanel, setAnimatedPanel] = useState<{
     key: string;
@@ -246,8 +234,6 @@ export default function DashboardPage() {
         direction: available.indexOf(next) > available.indexOf(view) ? "forward" : "back",
       });
     setUrlParam("view", next === fallbackView ? null : next);
-    // A section chosen on one view names nothing on another.
-    setUrlParam("sections", null);
   };
   const changeGroup = (next: string) => {
     if (next !== group?.id)
@@ -260,10 +246,6 @@ export default function DashboardPage() {
             : "back",
       });
     setUrlParam("group", next);
-  };
-  const changeSections = (selected: string[] | null) => {
-    const value = formatSectionsParam(selected);
-    setUrlParam("sections", value);
   };
 
   const handleSave = async (entries: StoredEntry[]): Promise<boolean> => {
@@ -347,43 +329,19 @@ export default function DashboardPage() {
     onNewBlank: () => openEditor(true),
     onDelete: removePreset,
   };
+  // Customize, with the saved layouts behind its own chevron: one control for
+  // arranging the page rather than two buttons side by side.
   const arrangeActions = arrangeable ? (
-    <div data-tour="dashboard-customize">
-      <div className="hidden items-center gap-2 sm:flex">
-        <DashboardPresetMenu {...presetActions} />
-        <Button
-          variant="outline"
-          size="sm"
-          className="h-9 gap-1.5"
-          onClick={() => openEditor(false)}
-        >
-          <LayoutGrid className="size-4" aria-hidden />
-          {t("edit.customize")}
-        </Button>
-      </div>
-      <Popover>
-        <PopoverTrigger asChild>
-          <Button
-            variant="outline"
-            size="icon"
-            className="touch-hit size-9 sm:hidden"
-            aria-label={t("morePageActions")}
-          >
-            <MoreHorizontal className="size-4" aria-hidden />
-          </Button>
-        </PopoverTrigger>
-        {/* Rows of a menu, not a second set of toolbar buttons. */}
-        <PopoverContent
-          align="end"
-          className="w-56 space-y-0.5 p-1 [&_button]:w-full [&_button]:justify-start"
-        >
-          <DashboardPresetMenu {...presetActions} triggerVariant="ghost" />
-          <Button variant="ghost" size="sm" className="h-9" onClick={() => openEditor(false)}>
-            <LayoutGrid className="size-4" aria-hidden />
-            {t("edit.customize")}
-          </Button>
-        </PopoverContent>
-      </Popover>
+    <div
+      data-tour="dashboard-customize"
+      data-split-button
+      className="inline-flex items-stretch [&>button:first-child]:rounded-r-none [&>button:first-child]:border-r-0"
+    >
+      <Button variant="outline" size="sm" className="h-9 gap-1.5" onClick={() => openEditor(false)}>
+        <LayoutGrid className="size-4" aria-hidden />
+        {t("edit.customize")}
+      </Button>
+      <DashboardPresetMenu {...presetActions} />
     </div>
   ) : null;
 
@@ -401,8 +359,7 @@ export default function DashboardPage() {
     </div>
   );
 
-  const selectedSections = parseSectionsParam(sectionsParam, visible);
-  const sections = applySectionsFilter(visible, selectedSections);
+  const sections = visible;
 
   const personalSummary =
     view === "me"
@@ -541,13 +498,9 @@ export default function DashboardPage() {
         onGroupChange={changeGroup}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <FilterRow
-              period={period}
-              onPeriodChange={changePeriod}
-              sections={visible}
-              selectedSections={selectedSections}
-              onSectionsChange={changeSections}
-            />
+            <div data-tour="dashboard-filters">
+              <PeriodControl period={period} onChange={changePeriod} variant="menu" />
+            </div>
             {arrangeActions}
           </div>
         }

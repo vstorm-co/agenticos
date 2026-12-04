@@ -3118,10 +3118,6 @@
       "usage": "Usage & cost",
       "workspace": "Your workspace"
     },
-    "sectionsFilter": {
-      "all": "All sections",
-      "label": "Sections"
-    },
     "seeAll": "See all",
     "sessionRevoked": "Session revoked",
     "states": {
@@ -5621,8 +5617,8 @@
         "body": "Customize opens an editor: drag a card to move it between sections, drag its edge to resize it from a quarter of the row to the whole width, hide the ones you never read, and Add a widget for the rest of the catalog - the same card more than once if you want it per agent. Sections can be renamed, coloured, collapsed and added to. Save keeps it, Cancel discards it, and Reset to default puts back the arrangement you started with. Layouts holds several of these arrangements and switches between them, so the one you read on a Monday need not be the one you read while something is on fire. All of it is per person - nobody else sees your arrangement."
       },
       "dashboard-filters": {
-        "title": "Slice the dashboard",
-        "body": "Every number on this page follows the period you pick here, and you can hide sections you don't need. The view lives in the URL, so it survives a reload and travels in a link."
+        "title": "Pick the period",
+        "body": "Every number on this page follows the period you pick here. It lives in the URL, so it survives a reload and travels in a link."
       },
       "finish": {
         "title": "You're all set",

@@ -3056,10 +3056,6 @@
       "usage": "Utilisation et coût",
       "workspace": "Votre workspace"
     },
-    "sectionsFilter": {
-      "all": "Toutes les sections",
-      "label": "Sections"
-    },
     "seeAll": "Tout voir",
     "sessionRevoked": "Session révoquée",
     "states": {
@@ -5341,8 +5337,8 @@
         "body": "Personnaliser ouvre un éditeur : faites glisser une carte pour la déplacer entre sections, faites glisser son bord pour la redimensionner d’un quart de la ligne à toute la largeur, masquez celles que vous ne lisez jamais, et Ajouter un widget pour le reste du catalogue, la même carte plusieurs fois si vous la voulez par agent. Les sections peuvent être renommées, colorées, réduites et complétées. Enregistrer la conserve, Annuler l’abandonne, et Rétablir par défaut remet l’agencement de départ. Dispositions garde plusieurs de ces agencements et permet de passer de l’un à l’autre, pour que celui que vous lisez un lundi ne soit pas forcément celui que vous lisez quand tout brûle. Tout cela est propre à chaque personne : personne d’autre ne voit votre agencement."
       },
       "dashboard-filters": {
-        "title": "Découpez le tableau de bord",
-        "body": "Chaque chiffre de cette page suit la période que vous choisissez ici, et vous pouvez masquer les sections dont vous n’avez pas besoin. La vue vit dans l’URL, donc elle survit à un rechargement et voyage dans un lien."
+        "title": "Choisissez la période",
+        "body": "Chaque chiffre de cette page suit la période que vous choisissez ici. Elle vit dans l’URL, donc elle survit à un rechargement et voyage dans un lien."
       },
       "finish": {
         "title": "Vous êtes prêt",

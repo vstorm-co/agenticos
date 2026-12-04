@@ -8395,10 +8395,6 @@
       "usage": "Kullanım ve maliyet",
       "workspace": "Workspace’iniz"
     },
-    "sectionsFilter": {
-      "all": "Tüm bölümler",
-      "label": "Bölümler"
-    },
     "seeAll": "Tümünü gör",
     "sessionRevoked": "Oturum iptal edildi",
     "states": {
@@ -8662,8 +8658,8 @@
         "body": "Özelleştir düzenleyicisini açar. Kartı bölümler arasında taşımak için sürükleyin; genişliğini satırın dörtte biri ile tamamı arasında ayarlamak için kenarından sürükleyin. Okumadığınız kartları gizleyin, katalogdan widget ekleyin; isterseniz aynı kartı agent başına bir kez ekleyin. Bölümleri yeniden adlandırabilir, renklendirebilir, daraltabilir ve yenilerini ekleyebilirsiniz. Kaydet düzeni korur, İptal değişiklikleri atar, Varsayılana sıfırla başlangıç düzenini geri getirir. Düzenler birden fazla düzeni saklar ve aralarında geçiş yapar; böylece pazartesi okuduğunuz düzenle acil bir durumda kullandığınız düzen farklı olabilir. Düzen yalnızca size özeldir."
       },
       "dashboard-filters": {
-        "title": "Dashboard’u filtreleyin",
-        "body": "Bu sayfadaki tüm sayılar burada seçtiğiniz dönemi izler; ihtiyacınız olmayan bölümleri gizleyebilirsiniz. Görünüm URL’de saklanır, bu nedenle sayfayı yenilediğinizde kaybolmaz ve bağlantıyla paylaşılabilir."
+        "title": "Dönemi seçin",
+        "body": "Bu sayfadaki tüm sayılar burada seçtiğiniz dönemi izler. Dönem URL’de saklanır, bu nedenle sayfayı yenilediğinizde kaybolmaz ve bağlantıyla paylaşılabilir."
       },
       "finish": {
         "title": "Her şey hazır",
