@@ -4130,7 +4130,7 @@
     "pushOn": "Push",
     "pushOnHint": "Cet appareil reçoit les notifications push",
     "finishSetup": {
-      "hint": "Encore {left} sur {total}"
+      "progress": "{done} sur {total} terminés"
     },
     "moreActions": "Plus d'actions",
     "finishedFigure": {

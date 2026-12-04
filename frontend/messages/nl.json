@@ -4237,10 +4237,7 @@
     "pushOnHint": "Dit apparaat ontvangt pushmeldingen",
     "finishSetup": {
       "title": "Instellen afronden",
-      "hint": "Nog {left} van {total}",
       "hide": "Lijst verbergen",
-      "done": "Klaar",
-      "todo": "Te doen",
       "items": {
         "ai": "AI koppelen",
         "aiHint": "Agents antwoorden zodra er een model is gekoppeld",
@@ -4254,7 +4251,8 @@
         "budgetHint": "Een limiet op wat agents mogen uitgeven",
         "branding": "Je huisstijl toevoegen",
         "brandingHint": "Naam, logo en kleuren van deze installatie"
-      }
+      },
+      "progress": "{done} van {total} klaar"
     },
     "moreActions": "Meer acties",
     "finishedFigure": {

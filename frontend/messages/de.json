@@ -4222,7 +4222,7 @@
     "pushOn": "Push",
     "pushOnHint": "Dieses Gerät erhält Push-Benachrichtigungen",
     "finishSetup": {
-      "hint": "Noch {left} von {total}"
+      "progress": "{done} von {total} erledigt"
     },
     "moreActions": "Weitere Aktionen",
     "finishedFigure": {

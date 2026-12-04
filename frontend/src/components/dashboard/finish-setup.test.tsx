@@ -65,7 +65,11 @@ it("lists every default an application administrator may revisit, with where to 
   expect(item(/Invite your team/)).toHaveAttribute("href", "/orgs/o1/members");
   expect(item(/Decide who can join/)).toHaveAttribute("href", "/admin/settings?section=access");
   expect(item(/Add your branding/)).toHaveAttribute("href", "/admin/settings?section=identity");
-  expect(screen.getByText("6 of 6 left")).toBeVisible();
+  expect(screen.getByText("0 of 6 done")).toBeVisible();
+  expect(screen.getByRole("progressbar", { name: "0 of 6 done" })).toHaveAttribute(
+    "aria-valuenow",
+    "0",
+  );
 });
 
 it("leaves the deployment's own settings out for an organization's administrator", () => {
@@ -80,22 +84,24 @@ it("knows a connected model, a second member and required two-step verification 
   env.members = 2;
   env.requireMfa = true;
   render(<FinishSetup orgId="o1" />);
-  expect(item(/Connect AI/)).toHaveTextContent("Done");
-  expect(item(/Invite your team/)).toHaveTextContent("Done");
-  expect(item(/two-step verification/)).toHaveTextContent("Done");
-  expect(item(/Set the monthly budget/)).toHaveTextContent("To do");
-  expect(screen.getByText(/^3 of 6 left/)).toBeVisible();
+  // Only what is left is listed; the finished steps are the count.
+  const left = within(list()).queryByRole("link", { name: /Connect AI/ });
+  expect(left).toBeNull();
+  expect(within(list()).queryByRole("link", { name: /Invite your team/ })).toBeNull();
+  expect(within(list()).queryByRole("link", { name: /two-step verification/ })).toBeNull();
+  expect(item(/Set the monthly budget/)).toBeVisible();
+  expect(screen.getByText("3 of 6 done")).toBeVisible();
 });
 
 it("counts a decision as made once it is opened, and remembers it in this browser", async () => {
   const user = userEvent.setup();
   const { unmount } = render(<FinishSetup orgId="o1" />);
   await user.click(item(/Set the monthly budget/));
-  expect(item(/Set the monthly budget/)).toHaveTextContent("Done");
+  expect(within(list()).queryByRole("link", { name: /Set the monthly budget/ })).toBeNull();
   unmount();
   render(<FinishSetup orgId="o1" />);
-  expect(item(/Set the monthly budget/)).toHaveTextContent("Done");
-  expect(screen.getByText(/^5 of 6 left/)).toBeVisible();
+  expect(within(list()).queryByRole("link", { name: /Set the monthly budget/ })).toBeNull();
+  expect(screen.getByText("1 of 6 done")).toBeVisible();
 });
 
 it("stays hidden once closed, for this organization only", async () => {
@@ -117,7 +123,7 @@ it.each([
 ])("ignores %s read back from storage", (_what, stored) => {
   window.localStorage.setItem("agenticos:finish-setup:o1", stored);
   render(<FinishSetup orgId="o1" />);
-  expect(screen.getByText(/^6 of 6 left/)).toBeVisible();
+  expect(screen.getByText("0 of 6 done")).toBeVisible();
 });
 
 it.each([

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Check, ChevronRight, X } from "lucide-react";
+import { ChevronRight, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui";
 import { useMembers } from "@/hooks/use-members";
@@ -11,8 +11,12 @@ import { useOrganizations } from "@/hooks/use-organizations";
 import { usePermissions } from "@/hooks/use-permissions";
 import { useStart } from "@/hooks/use-start";
 import { ROUTES } from "@/lib/constants";
+import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores";
 import { Perm } from "@/types/permissions";
+
+/** How many steps a phone lists; the count above says how many there are. */
+const PHONE_ROWS = 3;
 
 type ItemId = "ai" | "team" | "access" | "mfa" | "budget" | "branding";
 
@@ -85,20 +89,38 @@ export function FinishSetup({ orgId }: { orgId: string }) {
     ...item,
     done: item.done || stored.opened.includes(item.id),
   }));
-  const left = items.filter((item) => !item.done).length;
-  if (left === 0) return null;
+  const open = items.filter((item) => !item.done);
+  if (open.length === 0) return null;
+  const done = items.length - open.length;
   const update = (next: Stored) => {
     setStored(next);
     write(orgId, next);
   };
+  // Only what is left, counted the way the sidebar's setup card counts it: a
+  // finished step kept as a ticked row was a row that asked for nothing.
   return (
     <section aria-label={t("title")} className="bg-card rounded-xl border p-5">
       <header className="flex items-start justify-between gap-3">
-        <div className="space-y-1">
+        <div className="min-w-0 flex-1 space-y-2">
           <h2 className="font-semibold">{t("title")}</h2>
-          <p className="text-muted-foreground text-sm">
-            {t("hint", { left, total: items.length })}
-          </p>
+          <div className="flex items-center gap-3">
+            <span
+              role="progressbar"
+              aria-label={t("progress", { done, total: items.length })}
+              aria-valuemin={0}
+              aria-valuemax={items.length}
+              aria-valuenow={done}
+              className="bg-muted block h-1 w-24 overflow-hidden rounded-full"
+            >
+              <span
+                className="bg-foreground block h-full rounded-full"
+                style={{ inlineSize: `${(100 * done) / items.length}%` }}
+              />
+            </span>
+            <span className="text-muted-foreground text-sm tabular-nums">
+              {t("progress", { done, total: items.length })}
+            </span>
+          </div>
         </div>
         <Button
           type="button"
@@ -112,8 +134,9 @@ export function FinishSetup({ orgId }: { orgId: string }) {
         </Button>
       </header>
       <ul className="mt-4 divide-y">
-        {items.map((item) => (
-          <li key={item.id}>
+        {open.map((item, index) => (
+          // Three on a phone, where six rows were a screen of reminders.
+          <li key={item.id} className={cn(index >= PHONE_ROWS && "max-sm:hidden")}>
             <Link
               href={item.href}
               className="hover:bg-muted/40 -mx-2 flex items-center gap-3 rounded-lg px-2 py-2.5"
@@ -122,29 +145,13 @@ export function FinishSetup({ orgId }: { orgId: string }) {
                   update({ ...stored, opened: [...stored.opened, item.id] });
               }}
             >
-              <span
-                className={
-                  item.done
-                    ? "bg-foreground text-background flex size-5 shrink-0 items-center justify-center rounded-full"
-                    : "border-border size-5 shrink-0 rounded-full border"
-                }
-                aria-hidden
-              >
-                {item.done && <Check className="size-3" />}
-              </span>
+              <span className="border-border size-5 shrink-0 rounded-full border" aria-hidden />
               <span className="min-w-0 flex-1">
-                <span
-                  className={item.done ? "text-muted-foreground text-sm" : "text-sm font-medium"}
-                >
-                  {t(`items.${item.id}`)}
+                <span className="text-sm font-medium">{t(`items.${item.id}`)}</span>
+                <span className="text-muted-foreground block text-xs">
+                  {t(`items.${item.id}Hint`)}
                 </span>
-                {!item.done && (
-                  <span className="text-muted-foreground block text-xs">
-                    {t(`items.${item.id}Hint`)}
-                  </span>
-                )}
               </span>
-              <span className="sr-only">{item.done ? t("done") : t("todo")}</span>
               <ChevronRight className="text-muted-foreground size-4 shrink-0" aria-hidden />
             </Link>
           </li>

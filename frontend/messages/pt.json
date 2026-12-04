@@ -4237,10 +4237,7 @@
     "pushOnHint": "Este dispositivo recebe notificações push",
     "finishSetup": {
       "title": "Concluir a configuração",
-      "hint": "Faltam {left} de {total}",
       "hide": "Ocultar a lista",
-      "done": "Concluído",
-      "todo": "A fazer",
       "items": {
         "ai": "Conectar IA",
         "aiHint": "Os agentes respondem assim que um modelo é conectado",
@@ -4254,7 +4251,8 @@
         "budgetHint": "Um limite para o que os agentes podem gastar",
         "branding": "Adicionar sua identidade visual",
         "brandingHint": "Nome, logotipo e cores desta implantação"
-      }
+      },
+      "progress": "{done} de {total} concluídos"
     },
     "moreActions": "Mais ações",
     "finishedFigure": {

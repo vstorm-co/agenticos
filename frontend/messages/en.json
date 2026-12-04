@@ -4237,10 +4237,7 @@
     "pushOnHint": "This device receives push notifications",
     "finishSetup": {
       "title": "Finish setup",
-      "hint": "{left} of {total} left",
       "hide": "Hide the list",
-      "done": "Done",
-      "todo": "To do",
       "items": {
         "ai": "Connect AI",
         "aiHint": "Agents answer once a model is connected",
@@ -4254,7 +4251,8 @@
         "budgetHint": "A cap on what agents may spend",
         "branding": "Add your branding",
         "brandingHint": "Name, logo and colours of this deployment"
-      }
+      },
+      "progress": "{done} of {total} done"
     },
     "moreActions": "More actions",
     "finishedFigure": {

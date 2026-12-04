@@ -4198,10 +4198,7 @@
     "pushOnHint": "Thiết bị này nhận thông báo đẩy",
     "finishSetup": {
       "title": "Hoàn tất thiết lập",
-      "hint": "Còn {left} trên {total}",
       "hide": "Ẩn danh sách",
-      "done": "Đã xong",
-      "todo": "Cần làm",
       "items": {
         "ai": "Kết nối AI",
         "aiHint": "Agent sẽ trả lời khi đã kết nối mô hình",
@@ -4215,7 +4212,8 @@
         "budgetHint": "Giới hạn số tiền agent được phép chi",
         "branding": "Thêm nhận diện thương hiệu",
         "brandingHint": "Tên, logo và màu sắc của hệ thống này"
-      }
+      },
+      "progress": "Đã xong {done}/{total}"
     },
     "moreActions": "Thêm thao tác",
     "finishedFigure": {

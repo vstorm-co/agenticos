@@ -6402,10 +6402,7 @@
     "pushOnHint": "To urządzenie otrzymuje powiadomienia push",
     "finishSetup": {
       "title": "Dokończ konfigurację",
-      "hint": "Zostało {left} z {total}",
       "hide": "Ukryj listę",
-      "done": "Gotowe",
-      "todo": "Do zrobienia",
       "items": {
         "ai": "Podłącz AI",
         "aiHint": "Agenci odpowiadają, gdy podłączony jest model",
@@ -6419,7 +6416,8 @@
         "budgetHint": "Limit tego, ile mogą wydać agenci",
         "branding": "Dodaj swój branding",
         "brandingHint": "Nazwa, logo i kolory tej instalacji"
-      }
+      },
+      "progress": "{done} z {total} gotowe"
     },
     "moreActions": "Więcej akcji",
     "finishedFigure": {

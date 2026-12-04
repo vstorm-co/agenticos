@@ -8453,7 +8453,7 @@
     "pushOn": "Push",
     "pushOnHint": "Bu cihaz push bildirimleri alır",
     "finishSetup": {
-      "hint": "{total} adımdan {left} kaldı"
+      "progress": "{total} adımdan {done} tamamlandı"
     },
     "moreActions": "Diğer işlemler",
     "finishedFigure": {
