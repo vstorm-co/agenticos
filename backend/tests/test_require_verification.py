@@ -389,6 +389,7 @@ class TestTheResultTrailer:
         ("result", "last"),
         [
             ("Command failed (exit code 1):\nF\n", "[exit code: 1]"),
+            ("Command failed (exit code -9):\n", "[exit code: -9]"),
             ("Command failed (exit code 124):\nError: Command timed out\n", "[exit code: 124]"),
             ("Command failed (exit code 2):\nlots\n\n... (output truncated)", "[exit code: 2]"),
             (

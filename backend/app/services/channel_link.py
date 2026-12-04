@@ -27,9 +27,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError, NotFoundError
+from app.core.oauth import required_authentication_contexts
 from app.core.permissions import AuthContext, Perm
 from app.db.models.channel_identity import ChannelIdentity
 from app.db.models.channel_link_request import ChannelLinkRequest
+from app.db.models.user import User
 from app.repositories import (
     agent_exposure_repo,
     channel_bot_repo,
@@ -38,6 +40,7 @@ from app.repositories import (
     channel_session_repo,
     member_repo,
     message_rating_repo,
+    oidc_username_repo,
     user_repo,
 )
 from app.schemas.channel_bot import LinkedAgent, LinkedPlace
@@ -45,8 +48,13 @@ from app.services.access import AGENT, resolve_access
 from app.services.channels.base import IncomingMessage
 from app.services.channels.discord_roles import PLATFORM as DISCORD_PLATFORM
 from app.services.channels.discord_roles import DiscordRoleSync
-from app.services.channels.identity_scope import IdentityScope, identity_scope
+from app.services.channels.identity_scope import (
+    IdentityScope,
+    identity_scope,
+    unlink_holds_everywhere,
+)
 from app.services.impersonation import refuse_binding_while_impersonating
+from app.services.mfa import deployment_requires_mfa
 
 REQUEST_TTL = timedelta(minutes=15)
 """How long a link URL lives.
@@ -202,15 +210,32 @@ class ChannelLinkService:
             user_id=user_id,
             **scope,
         )
-        if identity.user_id != user_id:
+        if (
+            identity.user_id != user_id
+            or identity.vouch_declined
+            or identity.vouched_username is not None
+        ):
             previous = identity.user_id
+            # Linked by the person themselves: a vouch may follow them again, and
+            # the link no longer rests on a username.
             await channel_identity_repo.update(
-                self.db, db_identity=identity, update_data={"user_id": user_id}
+                self.db,
+                db_identity=identity,
+                update_data={
+                    "user_id": user_id,
+                    "vouch_declined": False,
+                    "vouch_declined_everywhere": False,
+                },
             )
-            if identity.platform == DISCORD_PLATFORM and previous is not None:
+            if identity.platform == DISCORD_PLATFORM and previous not in (None, user_id):
                 # Re-linked to somebody else: the account no longer says who
                 # the previous person is, so its roles stop placing them.
                 await DiscordRoleSync(self.db).release(previous)
+
+        if unlink_holds_everywhere(identity):
+            # Confirmation on the trusted homeserver restores consent even
+            # when the global decline was recorded under a previous URL.
+            await channel_identity_repo.clear_global_declines(self.db, identity=identity)
 
         await message_rating_repo.adopt_channel_ratings(
             self.db, identity_id=identity.id, user_id=user_id
@@ -228,11 +253,63 @@ class ChannelLinkService:
         membership check, as for any link.
         """
         user = await user_repo.get_by_email(self.db, email)
-        if user is None or not user.is_active or user.oauth_provider != "oidc":
+        if user is None or not await self._vouchable(user):
             return False
-        await channel_identity_repo.update(
-            self.db, db_identity=identity, update_data={"user_id": user.id}
+        return await self._link(identity, user, username=None)
+
+    async def link_vouched_username(self, identity: ChannelIdentity, username: str) -> bool:
+        """Link a chat account to the one member `username` names (#3736).
+
+        The same refusals as `link_vouched`. A name that two accounts presented,
+        or that its holder stopped using, names nobody (`OidcUsername`). The link
+        records the name, so that a second account presenting it undoes the link.
+        """
+        holder = await oidc_username_repo.holder(self.db, username=username)
+        if holder is None:
+            return False
+        issuer, separator, subject = (holder.oauth_id or "").partition("#")
+        if (
+            not issuer
+            or not separator
+            or not subject
+            or issuer != settings.OIDC_ISSUER.rstrip("/")
+            or not await self._vouchable(holder)
+        ):
+            return False
+        # Read again under a lock only now that a link follows: a contest
+        # between the two reads leaves the name to nobody, and the vouch stops.
+        locked = await oidc_username_repo.holder(self.db, username=username, lock=True)
+        if locked is None or locked.id != holder.id:
+            return False
+        return await self._link(identity, holder, username=username)
+
+    async def vouching_allowed(self) -> bool:
+        """Whether a platform may vouch for anybody on this deployment.
+
+        Not where every sign-in needs a second factor - the deployment's MFA
+        policy, or the `acr` its OIDC sign-in must carry. The manual link is
+        confirmed from a session that passed it; the platform that vouched never
+        showed it to AgenticOS.
+        """
+        return not required_authentication_contexts("oidc") and not (
+            await deployment_requires_mfa(self.db)
         )
+
+    async def _vouchable(self, user: User) -> bool:
+        """Whether a vouch may link to `user`: an active OIDC account with no second factor to prove.
+
+        An account with a second factor of its own is left to the link flow, as
+        is everybody where `vouching_allowed` says no.
+        """
+        if not user.is_active or user.oauth_provider != "oidc" or user.totp_secret is not None:
+            return False
+        return await self.vouching_allowed()
+
+    async def _link(self, identity: ChannelIdentity, user: User, *, username: str | None) -> bool:
+        if not await channel_identity_repo.link_vouched(
+            self.db, identity=identity, user_id=user.id, vouched_username=username
+        ):
+            return False
         await message_rating_repo.adopt_channel_ratings(
             self.db, identity_id=identity.id, user_id=user.id
         )
@@ -336,8 +413,10 @@ class ChannelLinkService:
         """
         for identity in await self.linked(user_id):
             if identity.id == identity_id:
-                await channel_identity_repo.update(
-                    self.db, db_identity=identity, update_data={"user_id": None}
+                # Declined too, or a platform that vouches for the account
+                # would link it again at its next message (#3736).
+                await channel_identity_repo.unlink_declining(
+                    self.db, identity=identity, everywhere=unlink_holds_everywhere(identity)
                 )
                 if identity.platform == DISCORD_PLATFORM:
                     # The account no longer says who this is, so a role it holds

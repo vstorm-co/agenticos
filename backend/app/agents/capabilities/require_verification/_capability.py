@@ -48,7 +48,7 @@ EDIT_TOOL_KINDS: Mapping[str, str] = {
 """The sandbox's editing tools, by stable id, and the kind each one is."""
 
 _SHELL_METADATA = {"code_arg_language": "shell", "code_arg_name": "command"}
-_FAILED = re.compile(r"\ACommand failed \(exit code (\d+)\):")
+_FAILED = re.compile(r"\ACommand failed \(exit code (-?\d+)\):")
 _TRAILER = "[exit code:"
 
 

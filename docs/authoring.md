@@ -602,11 +602,14 @@ stalled and can be retried.
 
 By default the dataset's judge grades the variants on its own model;
 `grading_model_profile_id` grades them on a cheaper or local model instead. The
-check after **Changes** always grades with the dataset's judge. A variant's
-answers are not eval runs: they appear neither on the Evals tab nor in
-comparisons, and the session shows what they cost. The search's jobs run one at a
-time per organization, without taking the slots of eval runs. Searching a
-skill's content is not available yet.
+check after **Changes** always grades with the dataset's judge. A variant's answers
+are not eval runs: they appear neither on the Evals tab nor in comparisons, and the
+session shows what they cost.
+
+The search's jobs run one at a time per organization, without taking the slots of
+eval runs, and a skill's search shares that one slot. A skill's body is searched the
+same way, with one agent of its line answering: see [Searching variants of a
+skill](skills.md#searching-variants-of-a-skill).
 
 ### Proposing a new skill { #proposing-a-new-skill }
 

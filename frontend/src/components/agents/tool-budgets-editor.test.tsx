@@ -81,21 +81,22 @@ describe("the per-tool budget editor", () => {
 
     fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "0" } });
 
-    // Not kept at 3: the form would save a limit the field no longer shows.
-    expect(onChange).toHaveBeenLastCalledWith(undefined);
+    expect(onChange).not.toHaveBeenCalled();
     expect(screen.getByRole("spinbutton")).toHaveValue(0);
     expect(screen.getByRole("spinbutton")).toBeInvalid();
-    expect(screen.getByText("A limit must be a whole number of at least 1.")).toBeVisible();
+    expect(screen.getByRole("spinbutton")).toHaveAccessibleDescription(
+      "Enter a whole number of at least 1. The previous limit still applies.",
+    );
   });
 
-  it("drops a cleared entry from the value and keeps the others", () => {
+  it("does not remove a budget from the autosaved draft while its input is empty", () => {
     const onChange = show({ "email.send": 3, "web_search.search": 6 });
 
     fireEvent.change(screen.getAllByRole("spinbutton")[0]!, { target: { value: "" } });
 
-    expect(onChange).toHaveBeenLastCalledWith({ "web_search.search": 6 });
+    expect(onChange).not.toHaveBeenCalled();
     expect(screen.getAllByRole("spinbutton")[0]).toHaveValue(null);
-    expect(screen.getByText("A limit must be a whole number of at least 1.")).toBeVisible();
+    expect(screen.getAllByRole("spinbutton")[0]).toBeInvalid();
   });
 
   it("clears the error and sends the number once the entry is valid again", () => {

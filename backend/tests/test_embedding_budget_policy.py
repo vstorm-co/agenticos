@@ -119,20 +119,23 @@ async def test_unreadable_usage_is_partial_and_policy_refusal_under_cap(required
 
 
 @pytest.mark.parametrize(
-    "cap,source,required",
+    "provider,cap,source,required",
     [
-        (None, EmbeddingKeySource.CONNECTION, False),
-        (Decimal(1), EmbeddingKeySource.CONNECTION, True),
-        (Decimal(1), EmbeddingKeySource.KEYLESS, False),
-        (Decimal(1), EmbeddingKeySource.ORGANIZATION, False),
+        ("openai_compatible", None, EmbeddingKeySource.CONNECTION, False),
+        ("openai_compatible", Decimal(1), EmbeddingKeySource.CONNECTION, True),
+        ("openai_compatible", Decimal(1), EmbeddingKeySource.KEYLESS, False),
+        ("openai_compatible", Decimal(1), EmbeddingKeySource.ORGANIZATION, False),
+        ("bedrock", Decimal(1), EmbeddingKeySource.ORGANIZATION, True),
+        ("mistral", Decimal(1), EmbeddingKeySource.ORGANIZATION, True),
+        ("mistral", None, EmbeddingKeySource.ORGANIZATION, False),
     ],
 )
 async def test_async_resolution_derives_usage_policy_from_actual_payer_cap(
-    monkeypatch, cap, source, required
+    monkeypatch, provider, cap, source, required
 ):
     payer = uuid4()
     identity = TargetIdentity(
-        provider="openai_compatible",
+        provider=provider,
         connection_id=uuid4(),
         base_url="https://gateway.test/v1",
         secret_id=uuid4(),
@@ -143,7 +146,7 @@ async def test_async_resolution_derives_usage_policy_from_actual_payer_cap(
     get_org = AsyncMock(return_value=MagicMock(monthly_budget_usd=cap))
     monkeypatch.setattr(resolution.organization_repo, "get_by_id", get_org)
     assert await resolution._requires_reported_usage(MagicMock(), identity) is required
-    if source is EmbeddingKeySource.CONNECTION:
+    if source is EmbeddingKeySource.CONNECTION or provider in {"bedrock", "mistral"}:
         assert get_org.call_args.args[1] == payer
     else:
         get_org.assert_not_awaited()

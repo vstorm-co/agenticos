@@ -16,7 +16,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from pydantic import SecretStr
 
-from app.core.secret_kinds import ApiKeySecret, SecretKind, seal_secret
+from app.core.secret_kinds import ApiKeySecret, AwsCredentialsSecret, SecretKind, seal_secret
 from app.core.vault import VaultScope
 from app.db.vector_tables import VectorScope
 from app.services.embedding_resolution import (
@@ -283,6 +283,38 @@ class TestCredentialDegradation:
         assert resolved is not None
         assert resolved.api_key == ""
         assert resolved.key_source is EmbeddingKeySource.SECRET_WRONG_KIND
+
+    @pytest.mark.parametrize(
+        ("aws_key", "purpose", "usable"),
+        [(True, "bedrock", True), (False, "bedrock", False), (True, "s3", False)],
+    )
+    async def test_bedrock_resolves_only_its_aws_credentials(self, aws_key, purpose, usable):
+        value = AwsCredentialsSecret(
+            aws_access_key_id="test-access-id",
+            aws_secret_access_key=SecretStr("test-secret-key"),
+            region_name="eu-central-1",
+        )
+        sealed = seal_secret(
+            value if aws_key else ApiKeySecret(api_key=SecretStr("not-an-aws-key")),
+            scope=VaultScope.organization(_ORG),
+        )
+        row = MagicMock(
+            sealed_secret=sealed.ciphertext,
+            kind=SecretKind.AWS_CREDENTIALS.value if aws_key else SecretKind.API_KEY.value,
+            key_version=sealed.key_version,
+            purpose=purpose,
+        )
+        resolved, _ = await _resolve(_kb(provider="bedrock", secret_id=uuid.uuid4()), row)
+
+        assert resolved is not None
+        assert resolved.api_key == ""
+        if usable:
+            assert resolved.aws_credentials == value
+            assert resolved.key_source is EmbeddingKeySource.ORGANIZATION
+            assert "test-secret-key" not in repr(resolved)
+        else:
+            assert resolved.aws_credentials is None
+            assert resolved.key_source is EmbeddingKeySource.SECRET_WRONG_KIND
 
     async def test_a_collection_with_no_organization_never_looks_in_a_vault(self):
         """No organization, no vault scope to open an envelope with - and no

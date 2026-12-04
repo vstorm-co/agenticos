@@ -65,7 +65,11 @@ from app.services.channels.discord_roles import PLATFORM as DISCORD_PLATFORM
 from app.services.channels.discord_roles import DiscordRoleSync
 from app.services.channels.exceptions import ChannelNotConfigured, PartlyDelivered
 from app.services.channels.formatting import LINK_ACCOUNT_INSTRUCTION, PICTURE_DELIVERY_UNCONFIRMED
-from app.services.channels.identity_scope import identity_scope
+from app.services.channels.identity_scope import (
+    identity_scope,
+    unlink_holds_everywhere,
+    vouch_requires_manual_link,
+)
 from app.services.channels.live_reply import (
     WORKING,
     AnswerSink,
@@ -84,6 +88,7 @@ from app.services.channels.prompts import ChannelPrompts
 from app.services.channels.steering import InFlight, answering_aside, aside_question, steerable
 from app.services.conversation import ConversationService
 from app.services.message_history import ModelHistory
+from app.services.mfa import organization_requires_mfa
 from app.services.ml import measure_audio_seconds
 from app.services.rate_limit import Limit
 from app.services.speech_to_text_settings import SpeechToTextSettingsService
@@ -431,6 +436,8 @@ class ChannelMessageRouter:
             )
         ):
             return "identity"
+        if await vouch_requires_manual_link(db, run.organization_id, identity):
+            return "mfa_required"
         exposure = await agent_exposure_repo.get_for_bot(
             db, agent_id=run.agent_id, channel_bot_id=bot.id
         )
@@ -673,16 +680,20 @@ class ChannelMessageRouter:
 
         admit_unlinked = self._admits_unlinked(incoming, bot)
 
-        # Commands are handled after the identity is known, so the state-changing
-        # ones can be gated on the same admission the turn takes (#1455).
-        command_reply = await self._handle_command(
-            incoming.text, incoming, bot, db, identity, admit_unlinked
-        )
-        if command_reply is not None:
-            await self._send_reply(bot, incoming, command_reply)
-            return
+        # A username vouch can follow a Matrix account across organizations.
+        # Require a manual link before executing a command or starting a turn.
+        relink = await vouch_requires_manual_link(db, bot.organization_id, identity)
+        if not relink:
+            command_reply = await self._handle_command(
+                incoming.text, incoming, bot, db, identity, admit_unlinked
+            )
+            if command_reply is not None:
+                await self._send_reply(bot, incoming, command_reply)
+                return
 
-        if not admit_unlinked and not await self._sender_is_active_member(db, bot, identity):
+        if relink or (
+            not admit_unlinked and not await self._sender_is_active_member(db, bot, identity)
+        ):
             # Through `_refuse_if_named`, not `_send_reply`: a room message that
             # names a colleague passes the overheard gate on its handle, and the
             # invitation must not interrupt two people talking to each other. A
@@ -1957,8 +1968,10 @@ class ChannelMessageRouter:
             if not admitted:
                 return await self._invite_to_link(incoming, db)
             previous = identity.user_id
-            await channel_identity_repo.update(
-                db, db_identity=identity, update_data={"user_id": None}
+            # Declined as well as unlinked: a platform that vouches for the
+            # sender would otherwise link them again at their next message.
+            await channel_identity_repo.unlink_declining(
+                db, identity=identity, everywhere=unlink_holds_everywhere(identity)
             )
             if incoming.platform == DISCORD_PLATFORM and previous is not None:
                 await DiscordRoleSync(db).release(previous)
@@ -1990,7 +2003,7 @@ class ChannelMessageRouter:
             await channel_identity_repo.update(
                 db, db_identity=identity, update_data={"user_id": None}
             )
-        if identity.user_id is None:
+        if identity.user_id is None and not identity.vouch_declined:
             await self._link_vouched(incoming, bot, db, identity)
         return identity
 
@@ -2015,25 +2028,60 @@ class ChannelMessageRouter:
         db: AsyncSession,
         identity: ChannelIdentity,
     ) -> None:
-        """Link an unlinked sender the platform's directory vouches for, where it can (#1985).
+        """Link an unlinked sender the platform vouches for, where it can.
 
+        By address first (#1985), then by the OIDC provider's username (#3736).
         A platform that cannot say, or a lookup that fails, leaves the identity
         unlinked - the link flow is still there, and a failed lookup must not
-        cost the person their answer.
+        cost the person their answer. Not asked for an identity its owner
+        unlinked (`vouch_declined`), nor for one whose account they unlinked on
+        the mapped homeserver under another URL, nor where a second factor is
+        required (`vouching_allowed`) - asked first, before the platform is.
+
+        A link made here is logged rather than audited: an audit entry takes the
+        organization's audit chain, which has to be a transaction's last lock
+        (#1763), and this one goes on to write the session and conversation.
         """
+        links = ChannelLinkService(db)
+        if not await links.vouching_allowed():
+            return
         try:
-            email = await get_adapter(incoming.platform).vouched_email(
-                unseal_bot_token(bot), incoming
+            adapter = get_adapter(incoming.platform)
+            email = await adapter.vouched_email(unseal_bot_token(bot), incoming)
+            username = (
+                None
+                if email
+                else await adapter.vouched_username(incoming, api_base_url=bot.api_base_url)
             )
         except httpx.HTTPError, ChannelNotConfigured, ValueError:
             logger.warning(
-                "channel_vouched_email_failed",
+                "channel_vouch_failed",
                 extra={"platform": incoming.platform, "bot_id": incoming.bot_id},
                 exc_info=True,
             )
             return
-        if email is not None:
-            await ChannelLinkService(db).link_vouched(identity, email)
+        if (email or username) and await channel_identity_repo.declined_everywhere(
+            db, platform=incoming.platform, platform_user_id=incoming.platform_user_id
+        ):
+            return
+        if email:
+            linked, by = await links.link_vouched(identity, email), "email"
+        elif username and not await organization_requires_mfa(db, bot.organization_id):
+            linked, by = await links.link_vouched_username(identity, username), "username"
+        else:
+            return
+        if linked:
+            logger.info(
+                "channel_identity_vouched",
+                extra={
+                    "platform": incoming.platform,
+                    "bot_id": str(bot.id),
+                    "organization_id": str(bot.organization_id),
+                    "identity_id": str(identity.id),
+                    "user_id": str(identity.user_id),
+                    "by": by,
+                },
+            )
 
     async def _resolve_session(
         self,

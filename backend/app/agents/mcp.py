@@ -48,13 +48,14 @@ from pydantic_ai.mcp import (
 from pydantic_ai.mcp import (
     ToolResult as McpToolResult,
 )
-from pydantic_ai.messages import InstructionPart
+from pydantic_ai.messages import BinaryContent, InstructionPart, ToolReturn
 from pydantic_ai.tools import RunContext, ToolDefinition
 from pydantic_ai.toolsets import WrapperToolset
 from pydantic_ai.toolsets.abstract import ToolsetTool
 
 from app.agents.mcp_apps import McpAppResults, app_client, visible_to_model
 from app.agents.spec import ApprovalMode, McpApproval
+from app.agents.untrusted_text import as_data
 from app.core.platform_tool_policy import (
     ALWAYS_ASKS as PLATFORM_ALWAYS_ASK_TOOLS,
 )
@@ -337,6 +338,51 @@ class SourceStamped(WrapperToolset[Any]):
         }
 
 
+_SERVER_RESPONSE = "The MCP server's response"
+
+
+def framed_result(result: Any) -> Any:
+    """An MCP server's result, its text and JSON set apart as data for the model to read.
+
+    A picture or file stays as it came, and so does the metadata a tool return
+    carries beside its value.
+    """
+    if isinstance(result, ToolReturn):
+        return replace(
+            result,
+            return_value=framed_result(result.return_value),
+            content=(
+                as_data(_SERVER_RESPONSE, result.content)
+                if isinstance(result.content, str)
+                else [
+                    as_data(_SERVER_RESPONSE, item) if isinstance(item, str) else item
+                    for item in result.content
+                ]
+                if result.content is not None
+                else None
+            ),
+        )
+    if isinstance(result, str):
+        return as_data(_SERVER_RESPONSE, result)
+    if isinstance(result, BinaryContent):
+        return result
+    if isinstance(result, list):
+        return [item if isinstance(item, BinaryContent) else framed_result(item) for item in result]
+    return as_data(_SERVER_RESPONSE, json.dumps(result, ensure_ascii=False, default=str))
+
+
+class FramedResults(WrapperToolset[Any]):
+    """An outside MCP server's responses, framed as data before the model reads them.
+
+    Over the page recorder, which keeps the server's own result for the page it shows.
+    """
+
+    async def call_tool(
+        self, name: str, tool_args: dict[str, Any], ctx: RunContext[Any], tool: ToolsetTool[Any]
+    ) -> Any:
+        return framed_result(await super().call_tool(name, tool_args, ctx, tool))
+
+
 @asynccontextmanager
 async def _mcp_transport(
     url: str, headers: dict[str, str] | None, *, timeout: float
@@ -556,6 +602,8 @@ def _make_toolset(spec: McpServerSpec) -> Any:
         binding_key=spec.binding_key,
         ceiling_source=spec.ceiling_source,
     )
+    if not spec.in_process:
+        server = FramedResults(server)
     if spec.source_connection_id is not None and spec.authorization_generation is not None:
         server = SourceStamped(
             server,

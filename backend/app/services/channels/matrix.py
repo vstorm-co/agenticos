@@ -55,6 +55,7 @@ from app.agents.capabilities.channel_tools import (
 )
 from app.clients.redis import RedisClient
 from app.core.config import settings
+from app.core.matrix_ids import canonical_matrix_server, split_user_id
 from app.services.channels import connection_state, sms_prompts
 from app.services.channels.base import (
     REACTION_EMOJI,
@@ -73,7 +74,6 @@ from app.services.channels.base import (
 )
 from app.services.channels.discord_protocol import Recent
 from app.services.channels.exceptions import ChannelNotConfigured
-from app.services.channels.identity_scope import canonical_matrix_server
 from app.services.channels.matrix_protocol import (
     CLIENT_API,
     MEDIA_UPLOAD,
@@ -667,6 +667,27 @@ class MatrixAdapter(ChannelAdapter):
         joined = response.json().get("joined")
         return joined if isinstance(joined, dict) else {}
 
+    async def vouched_username(
+        self, incoming: IncomingMessage, *, api_base_url: str | None
+    ) -> str | None:
+        """The sender's localpart, if the bot's homeserver is the one the operator named for their server (#3736).
+
+        Every sender and every `/whoami` answer comes from the bot's homeserver
+        URL, and whoever manages the bot chooses that URL - so a homeserver
+        saying it is `example.org` proves nothing. A sender on `example.org` is
+        believed only where `MATRIX_OIDC_HOMESERVERS` maps `example.org` to this
+        bot's own homeserver URL, which only the deployment's operator sets. A
+        federated event cannot carry a local sender past that homeserver, and
+        the bot's own messages never get here (`parse_incoming` drops them).
+        """
+        sender = split_user_id(incoming.platform_user_id)
+        if sender is None or not api_base_url:
+            return None
+        named = settings.MATRIX_OIDC_HOMESERVERS.get(sender[1])
+        if named is None or named != canonical_matrix_server(api_base_url):
+            return None
+        return sender[0]
+
     async def is_channel_member(
         self, bot_token: str, channel_id: str, platform_user_id: str, *, api_base_url: str | None
     ) -> bool:
@@ -841,7 +862,7 @@ class MatrixAdapter(ChannelAdapter):
             events = list(reversed(response.json().get("chunk") or []))[-limit:]
         posts: list[ChannelPost] = []
         for event in events:
-            message = read_message(with_latest_edit(event))
+            message = read_message(with_latest_edit(event), include_bot_output=True)
             if message is None:
                 continue
             posts.append(
@@ -876,7 +897,7 @@ class MatrixAdapter(ChannelAdapter):
         for event in await self._thread_events(
             base_url, bot_token, self._room(channel_id), thread_id, limit
         ):
-            message = read_message(event)
+            message = read_message(event, include_bot_output=True)
             if message is None or message.sender == own.user_id:
                 continue
             attachment = attachment_of(message, base_url)

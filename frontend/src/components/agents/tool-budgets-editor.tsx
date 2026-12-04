@@ -65,11 +65,13 @@ export function ToolBudgetsEditor({
 
   const parsedNew = parseBudget(newCalls);
 
-  // An entry being typed that is not a valid number is taken out of the value, so
-  // the form can never save a limit its field no longer shows, and stays listed
-  // here with the error until it is fixed or removed.
-  const invalidIds = Object.keys(typed).filter((toolId) => parseBudget(typed[toolId]!) === null);
-  const rows = [...Object.keys(budgets), ...invalidIds.filter((toolId) => !(toolId in budgets))];
+  // An invalid edit stays local. Only the explicit Remove action may lift a limit
+  // from the Builder's autosaved draft.
+  const rows = Object.keys(budgets);
+  const invalidIds = rows.filter(
+    (toolId) => typed[toolId] !== undefined && parseBudget(typed[toolId]) === null,
+  );
+  const errorId = `${id}-invalid`;
 
   const free = choices.filter((choice) => !rows.includes(choice.id));
 
@@ -80,8 +82,7 @@ export function ToolBudgetsEditor({
   const edit = (toolId: string, raw: string) => {
     setTyped((current) => ({ ...current, [toolId]: raw }));
     const parsed = parseBudget(raw);
-    if (parsed === null) without(toolId);
-    else onChange({ ...budgets, [toolId]: parsed });
+    if (parsed !== null) onChange({ ...budgets, [toolId]: parsed });
   };
   const remove = (toolId: string) => {
     setTyped(({ [toolId]: _typed, ...rest }) => rest);
@@ -107,6 +108,7 @@ export function ToolBudgetsEditor({
                 className="w-24"
                 aria-label={t("callsFor", { tool: labelOf(toolId) })}
                 aria-invalid={invalidIds.includes(toolId)}
+                aria-describedby={invalidIds.includes(toolId) ? errorId : undefined}
                 value={typed[toolId] ?? String(budgets[toolId])}
                 disabled={disabled}
                 onChange={(event) => edit(toolId, event.target.value)}
@@ -126,7 +128,7 @@ export function ToolBudgetsEditor({
         </ul>
       )}
       {invalidIds.length > 0 && (
-        <p role="alert" className="text-destructive text-xs">
+        <p id={errorId} role="alert" className="text-destructive text-xs">
           {t("invalid")}
         </p>
       )}
