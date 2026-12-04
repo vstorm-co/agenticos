@@ -197,7 +197,7 @@ export function ComposerModel({
               type="button"
               aria-label={common("close")}
               onClick={() => setOpen(false)}
-              className="hover:bg-muted touch-hit grid size-8 shrink-0 place-items-center rounded-md"
+              className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring touch-hit grid size-8 shrink-0 place-items-center rounded-md transition-colors outline-none focus-visible:ring-2"
             >
               <X className="size-3.5" aria-hidden />
             </button>
