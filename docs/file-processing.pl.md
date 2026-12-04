@@ -1,5 +1,5 @@
 ---
-source_sha: "955ba90b3bce"
+source_sha: "4054e9e11d44"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -760,8 +760,8 @@ przez `app/services/embedding_resolution.py` w oparciu o katalog w
 
 | | |
 |---|---|
-| **Model i szerokość** | Zapisywane na bazie wiedzy przy tworzeniu (`embedding_model`, `embedding_dim`) i nigdy potem niezmieniane — `PgVectorStore` zapisuje `embedding vector(N)` raz, więc drugi model albo nie da się zapisać, albo jest po cichu porównywany z wektorami z innej przestrzeni. Nowa kolekcja wybiera jeden z modeli, które serwuje jej provider; nie ma wartości domyślnej wdrożenia. |
-| **Provider** | Który dostawca obsługuje ten model (`embedding_provider`). **Zmienialny**, inaczej niż model: ten sam model o tej samej szerokości produkuje wektory w tej samej przestrzeni niezależnie od tego, skąd jest serwowany, więc `PATCH /kb/{id}` przenosi kolekcję między providerami i zostawia wszystko, co już zaindeksowane, ważne. |
+| **Model i szerokość** | Wymiar wektorów (`embedding_dim`) ustala `PgVectorStore` przy tworzeniu kolekcji. `embedding_model` to identyfikator wywołania, który można zmienić po próbie embeddingów. Przy tworzeniu kolekcji wybierz model z katalogu. Zapisane wektory wymagają tej samej przestrzeni embeddingów. |
+| **Provider** | Provider serwujący model (`embedding_provider`). Zmień go przez `PATCH /kb/{id}` i użyj próby do porównania nowych ustawień z zapisanymi wektorami. |
 | **Poświadczenie** | Klucz z vault wybrany na kolekcji (`embedding_secret_id`), czyli to, za co organizacja jest rozliczana i co musi być kluczem **dla tego providera**. Nie ma klucza embeddingowego na poziomie wdrożenia: nowa kolekcja osobista albo organizacyjna musi wskazać klucz, a kolekcja bez używalnego klucza odmawia indeksowania i wyszukiwania, dopóki go nie dostanie. Provider `ollama` jest **bezkluczowy** — to Ollama w sieci samego wdrożenia — więc kolekcja u niego nie wskazuje żadnego klucza i zostaje odrzucona, jeśli spróbuje; zamiast tego wskazuje **połączenie usługi** (`embedding_endpoint_id`), wiersz w Knowledge → Integrations, który niesie adres, własny organizacji albo ogólnowdrożeniowy, zarejestrowany przez administratora aplikacji. Własny provider `openai_compatible` osiąga się tak samo, a jego klucz mieszka na połączeniu ([niżej](#a-custom-openai-compatible-endpoint-and-the-test)). Kolekcja **app-scoped** nie należy do żadnej organizacji, więc nie ma vaultu, z którego mogłaby wskazać klucz; może embedować wyłącznie przez providera bezkluczowego na połączeniu ogólnowdrożeniowym, a wybór providera z kluczem jest dla niej odrzucany tam, gdzie provider był wybierany. |
 
 #### Własny endpoint zgodny z OpenAI i Test { #a-custom-openai-compatible-endpoint-and-the-test }

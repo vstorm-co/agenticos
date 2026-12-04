@@ -1,5 +1,5 @@
 ---
-source_sha: "c57f1845adb8"
+source_sha: "0ad8575785e0"
 ---
 
 # Eine Knowledge Base einrichten { #set-up-a-knowledge-base }
@@ -19,15 +19,15 @@ der entscheidet, ob sie Ihnen gehört oder der Organisation. Sie können sie sp�
 ihrer Seite umbenennen oder ihre Beschreibung ändern: **More actions →
 Edit details**. Eine Umbenennung ändert nichts an dem, was indexiert ist.
 
-!!! danger "Das Embedding-Model ist bei der Erstellung eingefroren"
+!!! danger "Wählen Sie den Embedding-Raum bei der Erstellung"
 
-    Es ist die eine Wahl auf dieser Seite, die Sie danach nicht mehr ändern
-    können. Die Vektorspalte wird in der Breite dieses Models angelegt, und zwei
-    Models gleicher Breite schreiben trotzdem in *verschiedene* Räume — die Suche
-    würde also weiterhin Vektoren vergleichen, die nicht dasselbe bedeuten.
+    Die Datenbank legt die Vektorbreite bei der Erstellung fest. Für einen
+    anderen Embedding-Raum legen Sie eine neue Collection an und nehmen die
+    Dokumente erneut auf. In **Embeddings** können Sie eine andere Katalog-ID
+    desselben Models, etwa ein regionales Bedrock-Profil, mit den gespeicherten
+    Vektoren testen.
 
-    Es sich später anders zu überlegen heißt, eine neue Collection anzulegen und
-    alles neu aufzunehmen. Das Formular bietet die Models an, die der gewählte
+    Das Formular bietet die Models an, die der gewählte
     Provider bereitstellt, und wählt das erste vor; belassen Sie es dabei, sofern
     Sie keinen Grund dagegen haben, und wenn Sie einen haben, siehe
     [Ein Model wählen](../choosing-models.md#embeddings-are-a-separate-permanent-choice).
@@ -38,7 +38,7 @@ deploymentweiten Embedding-Schlüssel, also wird eine Collection ohne einen hier
 abgelehnt, statt angelegt zu werden und dann ihr erstes Dokument nicht
 indexieren zu können. Der Schlüssel muss einer für den gewählten Provider sein;
 hat die Organisation noch keinen, legt das Formular neben der Auswahl einen an.
-Provider und Schlüssel lassen sich später ändern, das Model nicht — siehe
+Provider, Schlüssel und Katalogalias desselben Models lassen sich später ändern. Siehe
 [Dateiverarbeitung](../file-processing.md#embeddings-the-model-whose-endpoint-answers-and-whose-key-pays).
 
 **Ollama** steht ebenfalls in der Provider-Liste. Sie nimmt keinen Schlüssel:
@@ -69,8 +69,8 @@ Gedanken wert.
 
 | | Was es ist | Wählen Sie es, wenn |
 |---|---|---|
-| `pymupdf` | Lokal, schnell, kostenlos — und der einzige, der eingebettete Bilder zur Beschreibung extrahiert | Dokumente, bei denen der Text im Vordergrund steht. Fangen Sie hier an |
-| `liteparse` | Lokal, layoutbewusst, behält Tabellen als ASCII-Raster, statt sie einzuebnen | Dokumente, deren Bedeutung in ihren Tabellen steckt |
+| `pymupdf` | Lokal, schnell, kostenlos, liest Tabellen mit Linien und platzierte Bilder | Dokumente, bei denen der Text im Vordergrund steht. Fangen Sie hier an |
+| `liteparse` | Lokal, layoutbewusst, liest Markdown-Tabellen und platzierte Bilder | Dokumente, deren Bedeutung in ihren Tabellen steckt |
 | `llamaparse` | Ein Cloud-Dienst, pro Seite abgerechnet, gibt Markdown zurück | Gescannte oder sperrige Dokumente, an denen die beiden lokalen scheitern — und Sie nehmen in Kauf, dass die Seiten das Haus verlassen |
 
 **Ob OCR verwendet wird.** An bei Scans und Fotografien von Dokumenten, sonst
@@ -169,8 +169,8 @@ Punkt die Ursache ist.
 
 ## Zusammenfassung { #recap }
 
-- Das **Embedding-Model ist bei der Erstellung eingefroren**. Es ist die einzige
-  unumkehrbare Wahl hier.
+- Wählen Sie **Embedding-Raum und Vektorbreite** bei der Erstellung. In
+  **Embeddings** können Sie eine andere Katalog-ID desselben Models testen und auswählen.
 - **Zuerst `pymupdf`**, `liteparse` für tabellenlastige Dokumente, `llamaparse`,
   wenn die Seiten das Haus verlassen dürfen und die anderen nicht zurechtkommen.
 - **Starten Sie `default_top_k` bei drei** und erhöhen Sie es nur, wenn Antworten

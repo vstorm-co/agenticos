@@ -1,5 +1,5 @@
 ---
-source_sha: "c57f1845adb8"
+source_sha: "0ad8575785e0"
 ---
 
 # Monta una base de conocimiento { #set-up-a-knowledge-base }
@@ -19,15 +19,15 @@ o de la organización. Más adelante puedes cambiarle el nombre o la descripció
 desde su página: **More actions → Edit details**. Renombrarla no cambia nada de
 lo que está indexado.
 
-!!! danger "El modelo de embeddings queda congelado al crearla"
+!!! danger "Elige el espacio de embeddings al crear la colección"
 
-    Es la única elección de esta página que no puedes cambiar después. La columna
-    vectorial se crea con la anchura de ese modelo, y dos modelos de la misma
-    anchura escriben aun así en espacios *distintos* — de modo que la búsqueda
-    seguiría comparando vectores que no significan lo mismo.
+    La base de datos fija la dimensión de los vectores al crear la colección.
+    Para cambiar de espacio de embeddings, crea otra colección y vuelve a
+    ingerir los documentos. En **Embeddings** puedes probar otro identificador
+    del mismo modelo del catálogo, como un perfil regional de Bedrock, con los
+    vectores almacenados.
 
-    Cambiar de idea más adelante significa crear una colección nueva y volver a
-    ingerirlo todo. El formulario ofrece los modelos que sirve el provider
+    El formulario ofrece los modelos que sirve el provider
     elegido y preselecciona el primero; déjalo así salvo que tengas un motivo
     para no hacerlo, y si lo tienes, consulta
     [Elegir un modelo](../choosing-models.md#embeddings-are-a-separate-permanent-choice).
@@ -37,8 +37,8 @@ que lo paga. Ambos son obligatorios: no hay clave de embeddings a nivel de
 deployment, así que una colección sin ella se rechaza aquí en lugar de crearse y
 quedarse sin poder indexar su primer documento. La clave tiene que ser una del
 provider elegido; si la organización todavía no tiene ninguna, el formulario
-junto al selector guarda una. El provider y la clave se pueden cambiar después,
-el modelo no — consulta [Procesamiento de archivos](../file-processing.md#embeddings-the-model-whose-endpoint-answers-and-whose-key-pays).
+junto al selector guarda una. Puedes cambiar el provider, la clave o el alias
+del mismo modelo más adelante. Consulta [Procesamiento de archivos](../file-processing.md#embeddings-the-model-whose-endpoint-answers-and-whose-key-pays).
 
 **Ollama** también está en la lista de providers. No toma clave: elígela, uno de
 sus modelos y el **servidor** donde responde — una conexión de servicio registrada en
@@ -66,8 +66,8 @@ una reflexión.
 
 | | Qué es | Elígelo cuando |
 |---|---|---|
-| `pymupdf` | Local, rápido, gratuito — y el único que extrae las imágenes incrustadas para describirlas | Documentos en los que manda el texto. Empieza aquí |
-| `liteparse` | Local, atento al diseño, mantiene las tablas como rejillas ASCII en vez de aplanarlas | Documentos cuyo significado está en sus tablas |
+| `pymupdf` | Local, rápido, gratuito, lee tablas con líneas e imágenes colocadas | Documentos en los que manda el texto. Empieza aquí |
+| `liteparse` | Local, atento al diseño, lee tablas Markdown e imágenes colocadas | Documentos cuyo significado está en sus tablas |
 | `llamaparse` | Un servicio en la nube, facturado por página, devuelve markdown | Documentos escaneados o difíciles que los dos locales destrozan — y aceptas que las páginas salgan de casa |
 
 **Si usar OCR o no.** Activado para escaneos y fotografías de documentos,
@@ -163,8 +163,8 @@ cada punto es la causa.
 
 ## Resumen { #recap }
 
-- El **modelo de embeddings queda congelado al crear la colección**. Es la única
-  elección irreversible de aquí.
+- Elige el **espacio y la dimensión de los embeddings** al crear la colección.
+  En **Embeddings** puedes probar y elegir otro identificador del mismo modelo.
 - **`pymupdf` primero**, `liteparse` para documentos cargados de tablas,
   `llamaparse` cuando las páginas puedan salir de casa y los otros no den abasto.
 - **Empieza `default_top_k` en tres** y súbelo solo si a las respuestas les falta

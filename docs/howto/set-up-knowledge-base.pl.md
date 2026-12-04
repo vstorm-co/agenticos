@@ -1,5 +1,5 @@
 ---
-source_sha: "c57f1845adb8"
+source_sha: "0ad8575785e0"
 ---
 
 # Zbuduj bazę wiedzy { #set-up-a-knowledge-base }
@@ -19,15 +19,14 @@ czy do organizacji. Później możesz zmienić jej nazwę albo opis na jej stron
 **More actions → Edit details**. Zmiana nazwy nie zmienia niczego, co jest
 zaindeksowane.
 
-!!! danger "Model embeddingowy jest zamrażany przy tworzeniu"
+!!! danger "Wybierz przestrzeń embeddingów przy tworzeniu"
 
-    To jedyny wybór na tej stronie, którego nie da się potem zmienić. Kolumna
-    wektorowa powstaje o szerokości tego modelu, a dwa modele o tej samej
-    szerokości i tak zapisują w *różnych* przestrzeniach — wyszukiwanie dalej
-    porównywałoby więc wektory, które nie znaczą tego samego.
+    Baza danych ustala wymiar wektorów przy tworzeniu kolekcji. Zmiana
+    przestrzeni embeddingów wymaga nowej kolekcji i ponownej ingestii.
+    W **Embeddings** możesz sprawdzić inny identyfikator tego samego modelu,
+    na przykład regionalny profil Bedrock, na zapisanych wektorach.
 
-    Zmiana zdania później oznacza utworzenie nowej kolekcji i zaingestowanie
-    wszystkiego od nowa. Formularz oferuje modele, które serwuje wybrany
+    Formularz oferuje modele, które serwuje wybrany
     provider, i preselekcjonuje pierwszy z nich; zostaw go, chyba że masz powód,
     by tego nie robić, a jeśli go masz, zobacz
     [Wybór modelu](../choosing-models.md#embeddings-are-a-separate-permanent-choice).
@@ -37,8 +36,8 @@ vault, który za niego płaci. Oba są wymagane: nie ma klucza embeddingowego na
 poziomie wdrożenia, więc kolekcja bez klucza jest tutaj odrzucana, zamiast
 powstać i zostać bez możliwości zaindeksowania pierwszego dokumentu. Klucz musi
 być kluczem wybranego providera; jeśli organizacja nie ma jeszcze żadnego,
-formularz obok listy go zapisze. Providera i klucz można zmienić później, modelu
-nie — zobacz [Przetwarzanie plików](../file-processing.md#embeddings-the-model-whose-endpoint-answers-and-whose-key-pays).
+formularz obok listy go zapisze. Później możesz zmienić providera, klucz lub alias
+tego samego modelu z katalogu. Zobacz [Przetwarzanie plików](../file-processing.md#embeddings-the-model-whose-endpoint-answers-and-whose-key-pays).
 
 Na liście providerów jest też **Ollama**. Nie bierze klucza: wybierz ją, jeden z
 jej modeli i **serwer**, pod którym odpowiada — połączenie usługi zarejestrowane w
@@ -64,8 +63,8 @@ Wartości domyślne są rozsądne; te trzy warte są zastanowienia.
 
 | | Czym jest | Wybierz go, gdy |
 |---|---|---|
-| `pymupdf` | Lokalny, szybki, darmowy — i jedyny, który wyciąga osadzone obrazy do opisania | Dokumenty oparte przede wszystkim na tekście. Zacznij tutaj |
-| `liteparse` | Lokalny, świadomy układu strony, zachowuje tabele jako siatki ASCII, zamiast je spłaszczać | Dokumenty, których sens siedzi w tabelach |
+| `pymupdf` | Lokalny, szybki, darmowy, odczytuje tabele z liniami i obrazy umieszczone na stronie | Dokumenty oparte przede wszystkim na tekście. Zacznij tutaj |
+| `liteparse` | Lokalny, uwzględnia układ strony, odczytuje tabele w Markdown i umieszczone obrazy | Dokumenty, których sens siedzi w tabelach |
 | `llamaparse` | Usługa w chmurze, rozliczana za stronę, zwraca markdown | Zeskanowane albo trudne dokumenty, które tamte dwa kaleczą — i godzisz się na to, że strony opuszczą twoje wdrożenie |
 
 **Czy stosować OCR.** Włączony dla skanów i zdjęć dokumentów, poza tym wyłączony.
@@ -162,8 +161,8 @@ każdy punkt bywa przyczyną.
 
 ## Podsumowanie { #recap }
 
-- **Model embeddingowy jest zamrażany przy tworzeniu.** To jedyny nieodwracalny
-  wybór w tym miejscu.
+- Wybierz **przestrzeń i wymiar embeddingów** przy tworzeniu. W **Embeddings**
+  możesz przetestować i wybrać inny identyfikator tego samego modelu z katalogu.
 - **Najpierw `pymupdf`**, `liteparse` do dokumentów naszpikowanych tabelami,
   `llamaparse`, gdy strony mogą opuścić wdrożenie, a tamte dwa sobie nie radzą.
 - **Zacznij `default_top_k` od trzech** i podnoś je tylko wtedy, gdy odpowiedziom

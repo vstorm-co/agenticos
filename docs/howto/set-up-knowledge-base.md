@@ -14,15 +14,14 @@ yours or the organization's. You can rename it or change its description later
 from its page: **More actions → Edit details**. A rename changes nothing that is
 indexed.
 
-!!! danger "The embedding model is frozen at creation"
+!!! danger "Choose the embedding space at creation"
 
-    It is the one choice on this page you cannot change afterwards. The vector
-    column is created at that model's width, and two models of equal width still
-    write into *different* spaces — so search would go on comparing vectors that
-    do not mean the same thing.
+    The database fixes the vector width when it creates a collection. Moving
+    to a different embedding space requires a new collection and re-ingestion.
+    **Embeddings** offers another catalog ID of the same model, such as a
+    Bedrock regional profile, with a test against the stored vectors.
 
-    Changing your mind later means creating a new collection and re-ingesting
-    everything. The form offers the models the chosen provider serves and
+    The form offers the models the chosen provider serves and
     preselects the first; take it unless you have a reason not to, and if you
     have one, see [Choosing a model](../choosing-models.md#embeddings-are-a-separate-permanent-choice).
 
@@ -31,7 +30,7 @@ key that pays for it. Both are required: there is no deployment-wide embedding
 key, so a collection without one is refused here rather than created and left
 unable to index its first document. The key has to be one for the chosen
 provider; if the organization has none yet, the form beside the picker stores
-one. The provider and the key can be changed later, the model cannot - see
+one. You can later change the provider, key or a catalog alias of the same model. See
 [File processing](../file-processing.md#embeddings-the-model-whose-endpoint-answers-and-whose-key-pays).
 
 **Ollama** is in the provider list too. It takes no key: choose it, one of its
@@ -58,8 +57,8 @@ override them. The defaults are sensible; these are the three worth a thought.
 
 | | What it is | Pick it when |
 |---|---|---|
-| `pymupdf` | Local, fast, free — and the only one that extracts embedded images for description | Text-first documents. Start here |
-| `liteparse` | Local, layout-aware, keeps tables as ASCII grids rather than flattening them | Documents whose meaning is in their tables |
+| `pymupdf` | Local, fast, free, with ruled tables and placed image extraction | Text-first documents. Start here |
+| `liteparse` | Local and layout-aware, with Markdown tables and placed image extraction | Documents whose meaning is in their tables |
 | `llamaparse` | A cloud service, billed per page, returns markdown | Scanned or awkward documents the local two mangle — and you accept the pages leaving |
 
 **Whether to OCR.** On for scans and photographs of documents, off otherwise. It
@@ -149,8 +148,8 @@ Work down this list; it is roughly in order of how often each is the cause.
 
 ## Recap
 
-- The **embedding model is frozen at creation**. It is the only irreversible
-  choice here.
+- Choose the **embedding space and width** at creation. Use **Embeddings**
+  to test and select another catalog ID of the same model.
 - **`pymupdf` first**, `liteparse` for table-heavy documents, `llamaparse` when
   the pages may leave and the others cannot cope.
 - **Start `default_top_k` at three** and raise it only if answers are actually
