@@ -22,6 +22,11 @@ Two things are versioned separately from this file and worth knowing about:
 ### Fixed
 
 - Chat now continues without the connection when you leave a conversation or the Connect card cannot be delivered.
+- Keep channel metadata stable during tool rounds so providers can reuse the
+  prompt cache. After history compaction, the metadata stays available on the
+  first request that uses the compacted history.
+- Stop Matrix bots from replying to bot notices and files sent by other
+  AgenticOS bots. Bot replies and attachments remain part of the thread history.
 
 ## [1.106.0] - 2026-12-04
 

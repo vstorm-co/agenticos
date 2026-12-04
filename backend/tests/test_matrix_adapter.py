@@ -29,7 +29,7 @@ from app.services.channels.base import (
 )
 from app.services.channels.exceptions import ChannelNotConfigured
 from app.services.channels.matrix import MatrixAdapter, _Account
-from app.services.channels.matrix_protocol import MESSAGE_LIMIT, room_key
+from app.services.channels.matrix_protocol import MESSAGE_LIMIT, file_content, room_key
 
 pytestmark = pytest.mark.anyio
 
@@ -847,11 +847,13 @@ class TestHistoryAndFiles:
             == b"ok"
         )
 
-    async def test_the_bots_own_uploads_are_left_out_of_a_threads_files(
+    async def test_thread_files_include_peer_bot_uploads_and_exclude_the_bots_own(
         self, adapter: MatrixAdapter, server: _Homeserver
     ):
         server.answer("GET", f"{API}/account/whoami", httpx.Response(200, json={"user_id": OWN}))
         file = {"msgtype": "m.file", "url": "mxc://example.org/f", "info": {"size": 1}}
+        own = file_content("chart.png", "image/png", 1, "mxc://example.org/mine", root="$root")
+        peer = file_content("peer.png", "image/png", 1, "mxc://example.org/peer", root="$root")
         server.answer(
             "GET",
             _relations(ROOM, "$root"),
@@ -859,8 +861,14 @@ class TestHistoryAndFiles:
                 200,
                 json={
                     "chunk": [
-                        {**_event("chart.png", **file), "event_id": "$mine", "sender": OWN},
+                        {**_event("chart.png"), "event_id": "$mine", "sender": OWN, "content": own},
                         {**_event("data.csv", **file), "event_id": "$theirs"},
+                        {
+                            **_event("peer.png"),
+                            "content": peer,
+                            "event_id": "$peer",
+                            "sender": "@peer:example.org",
+                        },
                     ]
                 },
             ),
@@ -869,7 +877,7 @@ class TestHistoryAndFiles:
         found = await adapter.thread_attachments(
             "tok", room_key(ROOM), thread_id="$root", api_base_url=BASE, limit=10
         )
-        assert [item.filename for item in found] == ["data.csv"]
+        assert {item.filename for item in found} == {"data.csv", "peer.png"}
 
     async def test_membership_is_the_rooms_joined_members(
         self, adapter: MatrixAdapter, server: _Homeserver
