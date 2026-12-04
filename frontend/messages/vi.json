@@ -1401,7 +1401,7 @@
     },
     "compacting": "Đang tóm tắt hội thoại đến hiện tại để giữ trong giới hạn của mô hình…",
     "sandboxPreparing": "Đang chuẩn bị sandbox. Run đầu tiên sau khi cập nhật sẽ dựng nó, có thể mất vài phút…",
-    "compactingCount": "{count, plural, other {Đang tóm tắt # tin nhắn trước đó…}}",
+    "compactingCount": "{count, plural, =1 {Đang tóm tắt 1 tin nhắn trước đó…} other {Đang tóm tắt # tin nhắn trước đó…}}",
     "compactionImpossible": "Quản lý ngữ cảnh đang tắt: hướng dẫn và công cụ dùng {overhead, number} trong cửa sổ {window, number} token. Hãy tăng cửa sổ hoặc tỷ lệ trong Toolbox.",
     "personalServices": {
       "intro": "Agent này làm việc trong các dịch vụ này qua tài khoản của chính bạn. Hãy kết nối chúng, rồi hỏi lại.",
@@ -2668,7 +2668,7 @@
         "summary": {
           "ended": "Cuộc gọi thoại đã kết thúc · {duration}",
           "timeLimit": "{minutes, plural, =1 {Cuộc gọi kết thúc ở giới hạn 1 phút} other {Cuộc gọi kết thúc ở giới hạn # phút}}",
-          "turns": "{count, plural, =0 {Không có lượt nào được lưu.} other {Đã lưu # lượt thành tin nhắn.}}",
+          "turns": "{count, plural, =0 {Không có lượt nào được lưu.} =1 {Đã lưu 1 lượt thành tin nhắn.} other {Đã lưu # lượt thành tin nhắn.}}",
           "newCall": "Bắt đầu cuộc gọi mới"
         },
         "mediaFailed": "<strong>Âm thanh của cuộc gọi không truyền được,</strong> nên cuộc gọi đã kết thúc. Có thể mạng của bạn đang chặn nó. Mọi điều đã nói cho đến lúc đó đều được lưu ở trên."

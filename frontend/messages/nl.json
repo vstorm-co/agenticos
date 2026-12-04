@@ -2696,7 +2696,7 @@
         "summary": {
           "ended": "Spraakgesprek beëindigd · {duration}",
           "timeLimit": "{minutes, plural, =1 {Gesprek beëindigd bij de limiet van 1 minuut} other {Gesprek beëindigd bij de limiet van # minuten}}",
-          "turns": "{count, plural, =0 {Geen beurten opgeslagen.} one {# beurt opgeslagen als bericht.} other {# beurten opgeslagen als berichten.}}",
+          "turns": "{count, plural, =0 {Geen beurten opgeslagen.} =1 {1 beurt opgeslagen als bericht.} other {# beurten opgeslagen als berichten.}}",
           "newCall": "Een nieuw gesprek starten"
         },
         "mediaFailed": "<strong>Het geluid van het gesprek kwam niet door,</strong> dus het gesprek is beëindigd. Misschien blokkeert je netwerk het. Alles wat tot dan is gezegd, staat hierboven opgeslagen."

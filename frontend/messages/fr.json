@@ -2659,7 +2659,7 @@
         "summary": {
           "ended": "Appel vocal terminé · {duration}",
           "timeLimit": "{minutes, plural, =1 {Appel terminé à la limite de 1 minute} other {Appel terminé à la limite de # minutes}}",
-          "turns": "{count, plural, =0 {Aucun échange enregistré.} one {# échange enregistré comme message.} other {# échanges enregistrés comme messages.}}",
+          "turns": "{count, plural, =0 {Aucun échange enregistré.} =1 {1 échange enregistré comme message.} other {# échanges enregistrés comme messages.}}",
           "newCall": "Démarrer un nouvel appel"
         },
         "mediaFailed": "<strong>L’audio de l’appel n’a pas pu passer,</strong> l’appel s’est donc terminé. Votre réseau le bloque peut-être. Tout ce qui a été dit jusque-là est enregistré ci-dessus."

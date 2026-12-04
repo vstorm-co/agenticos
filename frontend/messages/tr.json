@@ -9467,7 +9467,7 @@
     },
     "compacting": "Modelin sınırını aşmamak için şu ana kadarki konuşma özetleniyor…",
     "sandboxPreparing": "Sandbox hazırlanıyor. Güncellemeden sonraki ilk run sandbox'ı oluşturur; bu birkaç dakika sürebilir…",
-    "compactingCount": "{count, plural, other {# önceki mesaj özetleniyor…}}",
+    "compactingCount": "{count, plural, =1 {1 önceki mesaj özetleniyor…} other {# önceki mesaj özetleniyor…}}",
     "compactionImpossible": "Bağlam yönetimi kapalı: talimatlar ve araçlar {window, number} token’lık pencerenin {overhead, number} kadarını kullanıyor. Toolbox’ta pencereyi veya oranı artırın.",
     "personalServices": {
       "intro": "Bu Agent bu hizmetlerde sizin hesaplarınız üzerinden çalışır. Hesapları bağlayıp yeniden sorun.",
@@ -10710,7 +10710,7 @@
         "summary": {
           "ended": "Voice call bitti · {duration}",
           "timeLimit": "{minutes, plural, =1 {Çağrı 1 dakikalık süre sınırında bitti} other {Çağrı #-dakikalık süre sınırında bitti}}",
-          "turns": "{count, plural, =0 {Hiçbir konuşma kaydedilmedi.} other {# konuşma mesaj olarak kaydedildi.}}",
+          "turns": "{count, plural, =0 {Hiçbir konuşma kaydedilmedi.} =1 {1 konuşma mesaj olarak kaydedildi.} other {# konuşma mesaj olarak kaydedildi.}}",
           "newCall": "Yeni çağrı başlat"
         },
         "mediaFailed": "<strong>Çağrının sesi iletilemedi</strong> ve çağrı sona erdi. Ağınız bunu engelliyor olabilir. O ana kadar söylenen her şey yukarıda kaydedildi."

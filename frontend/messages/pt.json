@@ -2696,7 +2696,7 @@
         "summary": {
           "ended": "Chamada de voz encerrada · {duration}",
           "timeLimit": "{minutes, plural, =1 {Chamada encerrada no limite de 1 minuto} other {Chamada encerrada no limite de # minutos}}",
-          "turns": "{count, plural, =0 {Nenhuma fala foi salva.} one {# fala salva como mensagem.} other {# falas salvas como mensagens.}}",
+          "turns": "{count, plural, =0 {Nenhuma fala foi salva.} =1 {1 fala salva como mensagem.} other {# falas salvas como mensagens.}}",
           "newCall": "Iniciar uma nova chamada"
         },
         "mediaFailed": "<strong>O áudio da chamada não conseguiu passar,</strong> então a chamada foi encerrada. Sua rede pode estar bloqueando. Tudo o que foi dito até aqui está salvo acima."

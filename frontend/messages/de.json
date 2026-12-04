@@ -2703,7 +2703,7 @@
         "summary": {
           "ended": "Sprachanruf beendet · {duration}",
           "timeLimit": "{minutes, plural, one {Anruf beim Limit von # Minute beendet} other {Anruf beim Limit von # Minuten beendet}}",
-          "turns": "{count, plural, =0 {Keine Beiträge gespeichert.} one {# Beitrag als Nachricht gespeichert.} other {# Beiträge als Nachrichten gespeichert.}}",
+          "turns": "{count, plural, =0 {Keine Beiträge gespeichert.} =1 {1 Beitrag als Nachricht gespeichert.} other {# Beiträge als Nachrichten gespeichert.}}",
           "newCall": "Neuen Anruf starten"
         },
         "mediaFailed": "<strong>Die Audioverbindung kam nicht zustande,</strong> daher wurde der Anruf beendet. Möglicherweise blockiert Ihr Netzwerk sie. Alles bis dahin Gesagte ist oben gespeichert."

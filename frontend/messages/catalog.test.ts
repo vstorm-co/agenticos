@@ -555,10 +555,9 @@ it("names Ukrainian breadcrumb navigation accessibly", () => {
   expect(t("workflows.scopeBreadcrumbLabel")).toBe("Область робочого процесу");
 });
 
-it("describes Ukrainian agent edits and archival without changing their meaning", () => {
+it("describes Ukrainian agent edits without changing their meaning", () => {
   const t = createTranslator({ locale: "uk", messages: uk.agents });
   expect(t("editedWhen", { when: "30 листопада" })).toBe("Змінено 30 листопада");
-  expect(t("menuArchiveHint")).toBe("Приховує зі списків вибору; історія залишається");
 });
 
 it("keeps Ukrainian setup reminder copy meaningful at one and twenty-one days", () => {

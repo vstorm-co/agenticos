@@ -1770,9 +1770,9 @@ describe("the model the agent is already on", () => {
     await userEvent.click(screen.getByRole("option", { name: /Router key two/ }));
 
     // Said before it is pressed: the change is not this agent's alone.
-    expect(screen.getByText(/Every agent and job using this model switches with it/)).toHaveTextContent(
-      "OpenRouter · openai/gpt-5.5",
-    );
+    expect(
+      screen.getByText(/Every agent and job using this model switches with it/),
+    ).toHaveTextContent("OpenRouter · openai/gpt-5.5");
     await userEvent.click(screen.getByRole("button", { name: "Update model" }));
 
     expect(state.updateProfile.mutateAsync).toHaveBeenCalledWith({
