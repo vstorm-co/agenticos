@@ -124,6 +124,13 @@ it("closes without changing the model, and keeps the search's Escape to itself",
   expect(state.update).not.toHaveBeenCalled();
 });
 
+it("focuses the panel on open, so its close button shows no focus ring", async () => {
+  render(<ComposerModel />);
+  await openModel();
+  expect(screen.getByRole("dialog", { name: "Model" })).toHaveFocus();
+  expect(screen.getByRole("button", { name: "Close" })).not.toHaveFocus();
+});
+
 it.each(["no override", "no agent model"])(
   "does not offer an ineffective restore: %s",
   async (reason) => {

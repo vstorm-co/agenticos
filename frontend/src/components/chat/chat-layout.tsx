@@ -119,6 +119,7 @@ export function ComposerModel({
   const current = useComposerModel();
   const captionId = useId();
   const [open, setOpen] = useState(false);
+  const panel = useRef<HTMLDivElement>(null);
   const change = (id: string | null) => {
     current.save(id);
     onModelProfileChange?.(id);
@@ -163,11 +164,19 @@ export function ComposerModel({
           if (event.target instanceof Element && event.target.closest('[role="dialog"]'))
             event.preventDefault();
         }}
+        ref={panel}
+        tabIndex={-1}
+        // The panel itself takes focus, as the ⋯ panel does, so the close
+        // button shows no focus ring on a pointer's open.
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          panel.current?.focus({ preventScroll: true });
+        }}
         aria-label={t("modelSection")}
         side="top"
         align="end"
         className={cn(
-          "max-h-[min(600px,var(--radix-popover-content-available-height))] w-[min(640px,calc(100vw-1.5rem))] overflow-y-auto rounded-2xl p-0",
+          "max-h-[min(600px,var(--radix-popover-content-available-height))] w-[min(640px,calc(100vw-1.5rem))] overflow-y-auto rounded-2xl p-0 outline-none",
           // Keep the anchor stable while permissions and the catalog settle.
           current.library &&
             "flex h-[min(29rem,var(--radix-popover-content-available-height,29rem))] min-h-0 flex-col overflow-clip",
