@@ -10994,7 +10994,6 @@
     },
     "board": {
       "title": "Sohbet panosu",
-      "description": "Sohbetleriniz ve sizinle paylaşılanlar, duruma göre. Durumunu değiştirmek için bir sohbeti başka bir sütuna sürükleyin.",
       "list": "Liste",
       "empty": "Sohbet yok",
       "open": "{title} sohbetini aç",

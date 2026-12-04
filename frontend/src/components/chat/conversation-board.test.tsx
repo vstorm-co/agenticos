@@ -16,6 +16,8 @@ vi.mock("@/lib/api-client", async () => {
   return { ...actual, apiClient: { get: vi.fn(), patch: vi.fn() } };
 });
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+const layout = vi.hoisted(() => ({ phone: false }));
+vi.mock("@/hooks/use-phone-layout", () => ({ usePhoneLayout: () => layout.phone }));
 
 const ME = "u-me";
 
@@ -64,6 +66,7 @@ function lane(name: string) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  layout.phone = false;
   useAuthStore.setState({ user: { id: ME } as User });
   own = [];
   shared = [];
@@ -110,6 +113,24 @@ describe("ConversationBoard", () => {
       "/chat?id=c",
     );
     expect(within(lane("In progress")).getByText("No chats")).toBeInTheDocument();
+  });
+
+  it("orders the lanes as work goes, the chats with no status last", () => {
+    renderBoard();
+    expect(
+      screen.getAllByRole("region").map((region) => region.getAttribute("aria-label")),
+    ).toEqual(["To do", "In progress", "Done", "No status"]);
+  });
+
+  it("shows one lane at a time under tabs on a phone", async () => {
+    layout.phone = true;
+    own = [chat("a", "todo"), chat("c", "done")];
+    renderBoard();
+    expect(screen.getAllByRole("region")).toHaveLength(1);
+    expect(await within(lane("To do")).findByRole("link", { name: "Open Chat a" })).toBeVisible();
+    await userEvent.click(screen.getByRole("tab", { name: "Done" }));
+    expect(screen.queryByRole("region", { name: "To do" })).not.toBeInTheDocument();
+    expect(await within(lane("Done")).findByRole("link", { name: "Open Chat c" })).toBeVisible();
   });
 
   it("moves a card from its menu, at once, and asks the server to keep it", async () => {

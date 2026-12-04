@@ -2987,7 +2987,6 @@
     },
     "board": {
       "title": "Chat-Board",
-      "description": "Ihre Chats und die mit Ihnen geteilten, nach Status. Ziehen Sie einen Chat in eine andere Spalte, um seinen Status zu ändern.",
       "list": "Liste",
       "empty": "Keine Chats",
       "open": "{title} öffnen",

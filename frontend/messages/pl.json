@@ -1979,7 +1979,6 @@
     },
     "board": {
       "title": "Tablica czatów",
-      "description": "Twoje czaty i te udostępnione tobie, według statusu. Przeciągnij czat do innej kolumny, aby zmienić jego status.",
       "list": "Lista",
       "empty": "Brak czatów",
       "open": "Otwórz {title}",

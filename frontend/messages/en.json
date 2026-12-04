@@ -3001,7 +3001,6 @@
     },
     "board": {
       "title": "Chat board",
-      "description": "Your chats and those shared with you, by status. Drag a chat to another column to change its status.",
       "list": "List",
       "empty": "No chats",
       "open": "Open {title}",

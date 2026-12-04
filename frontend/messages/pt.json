@@ -3001,7 +3001,6 @@
     },
     "board": {
       "title": "Quadro de conversas",
-      "description": "As suas conversas e as partilhadas consigo, por estado. Arraste uma conversa para outra coluna para mudar o estado.",
       "list": "Lista",
       "empty": "Sem conversas",
       "open": "Abrir {title}",

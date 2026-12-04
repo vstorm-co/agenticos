@@ -2950,7 +2950,6 @@
     },
     "board": {
       "title": "Tableau des conversations",
-      "description": "Vos conversations et celles partagées avec vous, par statut. Faites glisser une conversation dans une autre colonne pour changer son statut.",
       "list": "Liste",
       "empty": "Aucune conversation",
       "open": "Ouvrir {title}",

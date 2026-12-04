@@ -2974,7 +2974,6 @@
     },
     "board": {
       "title": "Bảng trò chuyện",
-      "description": "Các cuộc trò chuyện của bạn và những cuộc được chia sẻ với bạn, theo trạng thái. Kéo một cuộc trò chuyện sang cột khác để đổi trạng thái.",
       "list": "Danh sách",
       "empty": "Không có cuộc trò chuyện",
       "open": "Mở {title}",

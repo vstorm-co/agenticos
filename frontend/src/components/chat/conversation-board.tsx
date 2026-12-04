@@ -4,7 +4,7 @@ import Link from "next/link";
 import { createPortal } from "react-dom";
 import { MoreHorizontal, Users } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import type { HTMLAttributes } from "react";
+import { useState, type HTMLAttributes } from "react";
 
 import { ConversationAgents } from "@/components/agents/conversation-agents";
 import {
@@ -18,9 +18,11 @@ import {
   IconButton,
   Skeleton,
 } from "@/components/ui";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useKanbanDrag } from "@/components/tables/use-kanban-drag";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import {
-  BOARD_COLUMNS,
+  WORK_STATUSES,
   mayChangeStatus,
   useBoardColumn,
   useSetWorkStatus,
@@ -36,6 +38,9 @@ import { WorkStatusIcon } from "./work-status";
 const CARD =
   "group border-border/60 bg-card hover:border-foreground/20 relative isolate space-y-2 rounded-xl border p-3 text-sm shadow-sm transition-[border-color,box-shadow] hover:shadow-md";
 
+/** Work in its order, and the chats nobody gave a status last. */
+const LANES: readonly BoardColumn[] = [...WORK_STATUSES, "none"];
+
 function statusOf(column: BoardColumn): WorkStatus | null {
   return column === "none" ? null : column;
 }
@@ -45,8 +50,14 @@ function statusOf(column: BoardColumn): WorkStatus | null {
  * nobody gave a status. Dragging a card to another column sets its status; so
  * does "Move to" on the card, for a keyboard or a screen reader. A chat the
  * reader may only view can be opened from here and not moved.
+ *
+ * The lanes share the width and are as tall as their cards. A phone has room
+ * for one, so it shows one at a time under a row of tabs.
  */
 export function ConversationBoard() {
+  const tStatus = useTranslations("chat.workStatus");
+  const phone = usePhoneLayout();
+  const [shown, setShown] = useState<BoardColumn>("todo");
   const userId = useAuthStore((state) => state.user?.id);
   const setStatus = useSetWorkStatus();
   const move = (conversation: Conversation, column: BoardColumn) => {
@@ -59,14 +70,26 @@ export function ConversationBoard() {
   );
   return (
     <>
+      {phone && (
+        <Tabs value={shown} onValueChange={(next) => setShown(next as BoardColumn)}>
+          <TabsList aria-label={tStatus("label")} className="w-full">
+            {LANES.map((column) => (
+              <TabsTrigger key={column} value={column} className="flex-1 px-1.5">
+                {tStatus(column)}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+      )}
       <div
         data-kanban-board
-        className="flex min-h-0 flex-1 items-stretch gap-4 overflow-x-auto pb-2"
+        className="flex min-h-0 flex-1 items-start gap-3 overflow-x-auto overflow-y-auto pb-2"
       >
-        {BOARD_COLUMNS.map((column) => (
+        {(phone ? [shown] : LANES).map((column) => (
           <BoardLane
             key={column}
             column={column}
+            titled={!phone}
             userId={userId}
             dropProps={laneProps(statusOf(column), true)}
             cardProps={cardProps}
@@ -100,12 +123,15 @@ export function ConversationBoard() {
 
 function BoardLane({
   column,
+  titled,
   userId,
   dropProps,
   cardProps,
   onMove,
 }: {
   column: BoardColumn;
+  /** False under a phone's tabs, which already name the lane. */
+  titled: boolean;
   userId: string | undefined;
   dropProps: HTMLAttributes<HTMLDivElement>;
   cardProps: (conversation: Conversation) => HTMLAttributes<HTMLDivElement>;
@@ -121,15 +147,24 @@ function BoardLane({
   return (
     <section
       aria-label={heading}
-      className="bg-foreground/[0.025] data-[drag-over=true]:bg-accent/70 data-[drag-over=true]:ring-ring/40 flex min-h-full w-72 shrink-0 flex-col gap-3 rounded-2xl p-3 transition-colors data-[drag-over=true]:ring-2 data-[drag-over=true]:ring-inset"
+      className={cn(
+        "data-[drag-over=true]:bg-accent/70 data-[drag-over=true]:ring-ring/40 flex min-w-56 flex-1 flex-col gap-3 rounded-2xl transition-colors data-[drag-over=true]:ring-2 data-[drag-over=true]:ring-inset",
+        // A lone lane is the page's list, not a box around the cards.
+        titled ? "bg-foreground/[0.025] p-3" : "gap-2",
+      )}
       {...dropProps}
     >
-      <h2 className="flex items-center gap-2 px-1 py-1 text-sm font-medium">
+      <h2
+        className={cn(
+          "flex items-center gap-2 px-1 py-1 text-sm font-medium",
+          !titled && "sr-only",
+        )}
+      >
         <WorkStatusIcon status={statusOf(column)} />
         <span className="min-w-0 flex-1 truncate">{heading}</span>
         {data && <Badge variant="secondary">{data.total}</Badge>}
       </h2>
-      <div className="min-h-24 flex-1 space-y-2">
+      <div className="space-y-2">
         {isLoading && <Skeleton className="h-16 w-full" />}
         {!isLoading && !error && items.length === 0 && (
           <p className="text-muted-foreground border-border/60 flex min-h-24 items-center justify-center rounded-xl border border-dashed px-3 text-xs">
@@ -164,7 +199,7 @@ function BoardLane({
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                       <DropdownMenuLabel>{t("moveTo")}</DropdownMenuLabel>
-                      {BOARD_COLUMNS.filter((target) => target !== column).map((target) => (
+                      {LANES.filter((target) => target !== column).map((target) => (
                         <DropdownMenuItem
                           key={target}
                           onSelect={() => onMove(conversation, target)}

@@ -3001,7 +3001,6 @@
     },
     "board": {
       "title": "Chatbord",
-      "description": "Je chats en de chats die met je zijn gedeeld, per status. Sleep een chat naar een andere kolom om de status te wijzigen.",
       "list": "Lijst",
       "empty": "Geen chats",
       "open": "{title} openen",
