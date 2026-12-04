@@ -1,5 +1,5 @@
 ---
-source_sha: "752d6c376974"
+source_sha: "83f4f4016a67"
 ---
 
 # El despliegue en sí { #the-deployment-itself }
@@ -570,8 +570,9 @@ describe [Gobernanza](governance.md#audit).
 
 ## Avisos, y cerrar el despliegue { #notices-and-closing-the-deployment }
 
-**El anuncio** es una frase con uno de tres estilos, mostrada encima de cada
-página a los usuarios con sesión hasta que la descartan. Es el único campo de esta
+**El anuncio** es una frase con uno de tres estilos, mostrada como una franja
+en la parte superior de la consola, encima de la navegación y de cada página, a
+los usuarios con sesión hasta que la descartan. Es el único campo de esta
 fila que *no* está en el endpoint público: un anuncio es un operador hablando con
 la gente que usa el despliegue —una ventana de actualización, a quién escribir—,
 así que tiene su propia ruta, `GET /api/v1/branding/notice`, detrás de una

@@ -113,6 +113,12 @@
   padding-inline-start: 6.5rem;
 }
 
+/* A strip across the top of the window (an announcement) sits under the
+   native controls: its text starts beyond them. */
+:root[data-shell="macos"][data-shell-window="main"] [data-shell-strip] {
+  padding-inline-start: 6.5rem;
+}
+
 /* The three native controls must still fit when navigation becomes a rail. */
 :root[data-shell="macos"][data-shell-window="main"] aside[data-collapsed] {
   width: 5.25rem;

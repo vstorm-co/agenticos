@@ -1,5 +1,5 @@
 ---
-source_sha: "752d6c376974"
+source_sha: "83f4f4016a67"
 ---
 
 # Das Deployment selbst { #the-deployment-itself }
@@ -603,7 +603,8 @@ Beginn als auch das Ende, mit der Session, zu der sie gehören — was
 ## Hinweise, und das Schließen des Deployments { #notices-and-closing-the-deployment }
 
 **Die Ankündigung** ist ein Satz in einem von drei Stilen, angemeldeten Nutzern
-über jeder Seite gezeigt, bis sie ihn ausblenden. Sie ist das eine Feld dieser
+als Leiste oben in der Konsole gezeigt, über der Navigation und jeder Seite, bis
+sie ihn ausblenden. Sie ist das eine Feld dieser
 Zeile, das *nicht* am öffentlichen Endpunkt hängt: eine Ankündigung ist ein
 Betreiber, der zu den Menschen spricht, die das Deployment nutzen — ein
 Wartungsfenster, wen man anpingt — sie hat also ihre eigene Route,

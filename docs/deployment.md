@@ -533,8 +533,9 @@ belong to — which is what [Governance](governance.md#audit) describes.
 
 ## Notices, and closing the deployment
 
-**The announcement** is one sentence with one of three styles, shown above every
-page to signed-in users until they dismiss it. It is the one field on this row that
+**The announcement** is one sentence with one of three styles, shown as a strip
+across the top of the console, above the navigation and every page, to signed-in
+users until they dismiss it. It is the one field on this row that
 is *not* on the public endpoint: an announcement is an operator talking to the
 people using the deployment — an upgrade window, who to ping — so it has its own
 route, `GET /api/v1/branding/notice`, behind a session.

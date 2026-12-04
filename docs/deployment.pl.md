@@ -1,5 +1,5 @@
 ---
-source_sha: "752d6c376974"
+source_sha: "83f4f4016a67"
 ---
 
 # Samo wdrożenie { #the-deployment-itself }
@@ -558,8 +558,9 @@ z sesją, do której należą — co opisuje [Nadzór](governance.md#audit).
 
 ## Komunikaty i zamykanie wdrożenia { #notices-and-closing-the-deployment }
 
-**Ogłoszenie** to jedno zdanie w jednym z trzech stylów, pokazywane nad każdą
-stroną zalogowanym użytkownikom, dopóki go nie zamkną. To jedyne pole w tym
+**Ogłoszenie** to jedno zdanie w jednym z trzech stylów, pokazywane jako pasek
+u góry konsoli, nad nawigacją i każdą stroną, zalogowanym użytkownikom, dopóki go
+nie zamkną. To jedyne pole w tym
 wierszu, którego *nie ma* na publicznym endpoincie: ogłoszenie to operator mówiący
 do ludzi korzystających z wdrożenia — okno aktualizacji, do kogo napisać — więc ma
 własną trasę, `GET /api/v1/branding/notice`, za sesją.
