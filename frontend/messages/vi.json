@@ -1868,7 +1868,7 @@
     "sidebar": {
       "active": "Đang hoạt động",
       "agentFilterHint": "Các luồng hội thoại mà agent này đã trả lời",
-      "agentFilterLabel": "Lọc theo agent",
+      "agentFilterLabel": "Agent",
       "allAgents": "Tất cả agent",
       "archived": "Đã lưu trữ",
       "archivedHint": "Các hội thoại bạn lưu trữ sẽ hiển thị ở đây.",
@@ -1881,7 +1881,7 @@
       "noMatches": "Không có kết quả phù hợp",
       "noMatchesHint": "Không có hội thoại nào khớp với tìm kiếm hoặc agent này.",
       "searchPlaceholder": "Tìm hội thoại",
-      "sortLabel": "Sắp xếp hội thoại",
+      "sortLabel": "Sắp xếp",
       "sortLeastRecent": "Hoạt động cũ nhất",
       "sortNewest": "Mới nhất trước",
       "sortRecent": "Hoạt động gần đây",

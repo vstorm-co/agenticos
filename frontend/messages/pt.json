@@ -1895,7 +1895,7 @@
     "sidebar": {
       "active": "Ativas",
       "agentFilterHint": "Conversas em que este agente respondeu",
-      "agentFilterLabel": "Filtrar por agente",
+      "agentFilterLabel": "Agente",
       "allAgents": "Todos os agentes",
       "archived": "Arquivadas",
       "archivedHint": "As conversas que você arquivar aparecerão aqui.",
@@ -1908,7 +1908,7 @@
       "noMatches": "Nada corresponde",
       "noMatchesHint": "Nenhuma conversa corresponde a esta busca ou agente.",
       "searchPlaceholder": "Buscar conversas",
-      "sortLabel": "Ordenar conversas",
+      "sortLabel": "Ordenar",
       "sortLeastRecent": "Atividade menos recente",
       "sortNewest": "Mais novas primeiro",
       "sortRecent": "Atividade recente",

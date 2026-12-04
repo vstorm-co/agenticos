@@ -1891,7 +1891,7 @@
     "sidebar": {
       "active": "Aktiv",
       "agentFilterHint": "Stränge, in denen dieser Agent geantwortet hat",
-      "agentFilterLabel": "Nach Agent filtern",
+      "agentFilterLabel": "Agent",
       "allAgents": "Alle Agents",
       "archived": "Archiviert",
       "archivedHint": "Unterhaltungen, die Sie archivieren, erscheinen hier.",
@@ -1904,7 +1904,7 @@
       "noMatches": "Nichts passt",
       "noMatchesHint": "Keine Unterhaltung passt zu dieser Suche oder diesem Agent.",
       "searchPlaceholder": "Unterhaltungen durchsuchen",
-      "sortLabel": "Unterhaltungen sortieren",
+      "sortLabel": "Sortierung",
       "sortLeastRecent": "Älteste Aktivität",
       "sortNewest": "Neueste zuerst",
       "sortRecent": "Neueste Aktivität",

@@ -9926,7 +9926,7 @@
     "sidebar": {
       "active": "Etkin",
       "agentFilterHint": "Bu Agent'ın yanıtladığı thread'ler",
-      "agentFilterLabel": "Agent'a göre filtrele",
+      "agentFilterLabel": "Agent",
       "allAgents": "Tüm Agent'lar",
       "archived": "Arşivlendi",
       "archivedHint": "Arşivlediğiniz konuşmalar burada görünür.",
@@ -9939,7 +9939,7 @@
       "noMatches": "Eşleşme yok",
       "noMatchesHint": "Bu arama veya Agent ile eşleşen konuşma yok.",
       "searchPlaceholder": "Konuşmalarda ara",
-      "sortLabel": "Konuşmaları sırala",
+      "sortLabel": "Sıralama",
       "sortLeastRecent": "En uzun süredir etkin olmayan",
       "sortNewest": "En yeniden başlayarak",
       "sortRecent": "Son etkinlik",

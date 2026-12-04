@@ -874,7 +874,7 @@
     "sidebar": {
       "active": "Aktywne",
       "agentFilterHint": "Wątki, w których odpowiadał ten agent",
-      "agentFilterLabel": "Filtruj według agenta",
+      "agentFilterLabel": "Agent",
       "allAgents": "Wszyscy agenci",
       "archived": "Zarchiwizowane",
       "archivedHint": "Tu pojawią się zarchiwizowane rozmowy.",
@@ -886,7 +886,7 @@
       "noArchived": "Brak zarchiwizowanych rozmów",
       "noMatches": "Nic nie pasuje",
       "noMatchesHint": "Żadna rozmowa nie pasuje do tego wyszukiwania lub agenta.",
-      "sortLabel": "Sortuj rozmowy",
+      "sortLabel": "Sortowanie",
       "sortLeastRecent": "Najdawniejsza aktywność",
       "sortNewest": "Najnowsze najpierw",
       "sortRecent": "Ostatnia aktywność",

@@ -3,7 +3,8 @@
 import { useId } from "react";
 import { ChoiceGroup } from "@/components/ui/choice-group";
 import { useTranslations } from "next-intl";
-import { ListFilter, ChevronDown, ArrowDownWideNarrow, Bot } from "lucide-react";
+import { ListFilter, ChevronDown } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 import {
   Button,
@@ -135,14 +136,23 @@ export function ConversationFilters({
           title={t("filters")}
           className={
             iconOnly
-              ? "size-8 p-0"
+              ? "relative size-8 p-0"
               : "text-muted-foreground hover:text-foreground h-8 w-full justify-start gap-2 rounded-lg text-xs"
           }
         >
           <ListFilter className="size-3.5" aria-hidden />
           {!iconOnly && <span className="min-w-0 flex-1 truncate text-left">{t("filters")}</span>}
+          {/* In the icon's corner, as the ⋯ carries its own: beside it, the dot
+              sat between two buttons and belonged to neither. */}
           {narrowed && (
-            <span aria-hidden className="bg-foreground size-1.5 shrink-0 rounded-full" />
+            <span
+              aria-hidden
+              data-testid="filters-narrowed"
+              className={cn(
+                "bg-foreground size-1.5 shrink-0 rounded-full",
+                iconOnly && "absolute top-1.5 right-1.5",
+              )}
+            />
           )}
           {!iconOnly && <ChevronDown className="text-muted-foreground size-3.5" aria-hidden />}
         </Button>
@@ -170,11 +180,7 @@ export function ConversationFilters({
                 mid-thread, so a thread can match two agents - which is why the
                 hint says what the filter means rather than leaving a reader to
                 infer ownership from a name. */}
-          <Label
-            htmlFor="conversation-agent"
-            className="text-muted-foreground flex items-center gap-2 text-xs"
-          >
-            <Bot className="size-3.5" aria-hidden />
+          <Label htmlFor="conversation-agent" className="text-muted-foreground text-xs">
             {t("agentFilterLabel")}
           </Label>
           <Select
@@ -212,11 +218,7 @@ export function ConversationFilters({
         </div>
         {onWorkStatusChange && (
           <div className="space-y-1.5">
-            <Label
-              htmlFor="conversation-status"
-              className="text-muted-foreground flex items-center gap-2 text-xs"
-            >
-              <WorkStatusIcon status={null} className="size-3.5" />
+            <Label htmlFor="conversation-status" className="text-muted-foreground text-xs">
               {tStatus("label")}
             </Label>
             <Select
@@ -247,11 +249,7 @@ export function ConversationFilters({
           </div>
         )}
         <div className="space-y-1.5">
-          <Label
-            htmlFor="conversation-sort"
-            className="text-muted-foreground flex items-center gap-2 text-xs"
-          >
-            <ArrowDownWideNarrow className="size-3.5" aria-hidden />
+          <Label htmlFor="conversation-sort" className="text-muted-foreground text-xs">
             {t("sortLabel")}
           </Label>
           <Select

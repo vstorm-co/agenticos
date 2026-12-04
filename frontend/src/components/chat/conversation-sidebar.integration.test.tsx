@@ -1110,9 +1110,7 @@ describe("who a row is with", () => {
       mount();
       expect(await within(list()).findByText("Quarterly numbers")).toBeVisible();
       await userEvent.click(within(list()).getByRole("button", { name: "Filter and sort" }));
-      expect(screen.getByRole("combobox", { name: "Filter by agent" })).toHaveTextContent(
-        "All agents",
-      );
+      expect(screen.getByRole("combobox", { name: "Agent" })).toHaveTextContent("All agents");
     },
   );
 

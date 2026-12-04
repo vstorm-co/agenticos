@@ -1895,7 +1895,7 @@
     "sidebar": {
       "active": "Active",
       "agentFilterHint": "Threads this agent answered in",
-      "agentFilterLabel": "Filter by agent",
+      "agentFilterLabel": "Agent",
       "allAgents": "All agents",
       "archived": "Archived",
       "archivedHint": "Conversations you archive will appear here.",
@@ -1908,7 +1908,7 @@
       "noMatches": "Nothing matches",
       "noMatchesHint": "No conversation matches this search or agent.",
       "searchPlaceholder": "Search conversations",
-      "sortLabel": "Sort conversations",
+      "sortLabel": "Sort",
       "sortLeastRecent": "Least recent activity",
       "sortNewest": "Newest first",
       "sortRecent": "Recent activity",

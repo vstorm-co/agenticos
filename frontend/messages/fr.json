@@ -1862,7 +1862,7 @@
     "sidebar": {
       "active": "Actives",
       "agentFilterHint": "Fils où cet agent a répondu",
-      "agentFilterLabel": "Filtrer par agent",
+      "agentFilterLabel": "Agent",
       "allAgents": "Tous les agents",
       "archived": "Archivées",
       "archivedHint": "Les conversations que vous archivez apparaîtront ici.",
@@ -1875,7 +1875,7 @@
       "noMatches": "Aucun résultat",
       "noMatchesHint": "Aucune conversation ne correspond à cette recherche ou à cet agent.",
       "searchPlaceholder": "Rechercher des conversations",
-      "sortLabel": "Trier les conversations",
+      "sortLabel": "Tri",
       "sortLeastRecent": "Activité la moins récente",
       "sortNewest": "Plus récentes d’abord",
       "sortRecent": "Activité récente",

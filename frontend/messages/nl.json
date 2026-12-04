@@ -1895,7 +1895,7 @@
     "sidebar": {
       "active": "Actief",
       "agentFilterHint": "Threads waarin deze agent antwoordde",
-      "agentFilterLabel": "Filteren op agent",
+      "agentFilterLabel": "Agent",
       "allAgents": "Alle agents",
       "archived": "Gearchiveerd",
       "archivedHint": "Gesprekken die je archiveert, verschijnen hier.",
@@ -1908,7 +1908,7 @@
       "noMatches": "Niets gevonden",
       "noMatchesHint": "Geen gesprekken gevonden voor deze zoekopdracht of agent.",
       "searchPlaceholder": "Gesprekken zoeken",
-      "sortLabel": "Gesprekken sorteren",
+      "sortLabel": "Sorteren",
       "sortLeastRecent": "Minst recente activiteit",
       "sortNewest": "Nieuwste eerst",
       "sortRecent": "Recente activiteit",
