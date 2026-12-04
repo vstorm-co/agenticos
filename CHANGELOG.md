@@ -21,11 +21,6 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
-- Open workflow runs by short ID from either run history, copy the full UUID
-  from history or run detail, and follow links to the source run when you have
-  access.
-- Search many variants of a skill's body in its Improve session, as an agent's session can search its instructions. One agent of the line answers: the person's pick, by default the agent that used the skill most. Its published version answers the stored training questions of the dataset its skill check uses, so the held-out questions and the skill's test set stay unseen. The best variant comes to Changes and goes through the unchanged skill check across every agent of the line. The search's own cost is kept apart from the check's.
-
 - Inspect BlueBubbles authentication and bot callback configuration from the
   terminal without sending messages, exposing passwords or reading conversations.
 
@@ -106,22 +101,24 @@ Two things are versioned separately from this file and worth knowing about:
 - Native account consent can use an API-only AgenticOS Bridge or the organization's own OAuth app. Managed tokens stay in the deployment's Vault, with PKCE handoff and token-bound refresh receipts. Disabled and hidden by default; reviewed deployments configure `OAUTH_BRIDGE_URL` and a console-issued `OAUTH_BRIDGE_ACCESS_KEY` requested from dev@vstorm.co. Provider app readiness is checked before consent.
 
 - A sync source whose credential the service refused now says so: its row in the knowledge base shows "The credential was refused on <date>. Fix it in the Vault." until a sync authenticates again (SharePoint and Dropbox).
+
 - Test a sync source's connection from the wizard before saving it (SharePoint and Dropbox).
+
 - Sync a knowledge base from Dropbox folders, from the account's personal space or its team's space: choose folders, include and exclude patterns, and a schedule; unchanged runs stop after one request per folder, unchanged files are not downloaded again, and Dropbox Paper documents are read as Markdown.
+
 - Replacing or deleting a Dropbox credential in the Vault revokes its earlier authorization at Dropbox. A background job does it after the change is saved, retries, and tells the organization's admins if it fails.
+
 - A Dropbox authorization that was completed but never saved is revoked about 5 minutes after its 15-minute hold expires.
+
 - Authorize a Dropbox app from the Vault instead of pasting a refresh token (it asks to read files, their metadata and the account's info): name the credential and save it after Dropbox approves, and authorize it again in place when Dropbox stops accepting it.
 
 ### Changed
 
-- `read_run_transcript`, `read_run_tool_call`, `read_conversation` and `read_conversation_tool_call` return a message's or a call's text under `untrusted.content` instead of `content`.
-
 - A renamed file in a synced folder shows its new name in the knowledge base.
+
 - The sync modes are renamed to say what they do: **New and changed** (the new default in the source wizard) adds new files and re-indexes changed ones, **Changed only** re-indexes changed files already in the knowledge base, and **Full** still re-indexes everything every run.
 
 ### Fixed
-
-- Chat now saves the assistant’s reply and tool calls when a tool returns text containing a NUL character. Parked runs containing that text can be resumed.
 
 - Show the destination, message preview and optional thread when approving a
   native Slack message, rather than its internal account identifier. Include
@@ -139,12 +136,43 @@ Two things are versioned separately from this file and worth knowing about:
   error, with token lengths checked against the bot API limits before registration.
 
 - A sync - connector, local directory, `rag-ingest` or `rag-sync-*` - no longer deletes a file's document when another file in the same collection has the same contents; each file replaces only a document at its own address.
+
 - Cancelling a connector sync now stops it before its next file and keeps it Cancelled: what it ingested stays, it removes nothing, and its source keeps its last finished result.
+
 - A knowledge base's sync source shows its newest run: Running while a sync is under way and then how it ended, and its sync history updates without reloading the page.
+
 - A synced file whose name the database cannot store, such as one with a NUL byte, no longer fails or strands the whole sync: a rename of an unchanged file is skipped, and a new one fails on its own.
+
 - A synced file that fails before it is read, for example one over the size limit, now names its reason on the sync log.
+
 - A synced file is indexed and searched under its own name, not its id, and follows a rename at the source; files indexed earlier take their name the next time a sync skips them as unchanged.
 
+### Upgrading
+
+- Migration `backend/alembic/versions/0393_sync_source_cred_refused.py` adds
+  `sync_sources.credential_refused_at`.
+
+- Run the Alembic upgrade to apply native integrations and WhatsApp. The merge revision
+  `backend/alembic/versions/0409_merge_skills_integrations.py` joins the integration
+  and released migration chains. Databases from early drafts of #2805 with unreleased
+  migration IDs may require a fresh database or a backup from a released version.
+
+## [1.106.0] - 2026-12-04
+
+### Added
+
+- Open workflow runs by short ID from either run history, copy the full UUID
+  from history or run detail, and follow links to the source run when you have
+  access.
+- Search many variants of a skill's body in its Improve session, as an agent's session can search its instructions. One agent of the line answers: the person's pick, by default the agent that used the skill most. Its published version answers the stored training questions of the dataset its skill check uses, so the held-out questions and the skill's test set stay unseen. The best variant comes to Changes and goes through the unchanged skill check across every agent of the line. The search's own cost is kept apart from the check's.
+
+### Changed
+
+- `read_run_transcript`, `read_run_tool_call`, `read_conversation` and `read_conversation_tool_call` return a message's or a call's text under `untrusted.content` instead of `content`.
+
+### Fixed
+
+- Chat now saves the assistant’s reply and tool calls when a tool returns text containing a NUL character. Parked runs containing that text can be resumed.
 - Build sandbox runtimes on a production Compose host again. `sandboxd` sat on
   the internal `data` network only, so its BuildKit build could not fetch a
   registry token and every session failed on a host without a built runtime
@@ -164,8 +192,6 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Migration `backend/alembic/versions/0408_skill_improvement_search.py` adds `skill_improvement_runs.mode` (existing sessions read `steps`), the `searching` stage for skill sessions, `skill_improvement_iterations.search` and `search_cost_usd`, and `skill_checks.evidence_run_ids`, `evidence_input_hashes` and `search_source`. Rows of `improvement_search_variants` may now belong to a skill attempt (`skill_iteration_id`) instead of an agent attempt. Its downgrade deletes skill searches' variants, reads a searching skill session as `proposing` and adds each attempt's search cost to its `cost_usd`, so an open session's spend still counts what its search spent.
 - Clients reading the run and conversation transcript tools read the text from `untrusted.content`.
-- Migration `backend/alembic/versions/0393_sync_source_cred_refused.py` adds
-  `sync_sources.credential_refused_at`.
 
 ## [1.105.0] - 2026-12-03
 
@@ -810,12 +836,6 @@ Two things are versioned separately from this file and worth knowing about:
 ### Changed
 
 - Refresh every comparison guide against 1.95: Microsoft Teams, Discord, Matrix, SMS, email, iMessage and telephone calls, evals, and the desktop and phone apps are no longer listed as gaps. Add guides for Kortix, LobeHub, Onyx, Open WebUI and LibreChat, Agno AgentOS, OpenAgents, OpenHuman, Langdock, Dust, Mistral, deepset and agents in Slack, plus a DIY stack comparison and a licence terms page, in all four languages.
-
-### Upgrading
-
-- Native integration triggers and WhatsApp apply after `0374_case_from_conversation.py`.
-  They retain existing Matrix bindings and reusable event sources. Databases used to
-  test earlier drafts of #2805 need a fresh database or a backup from released main.
 
 ## [1.95.0] - 2026-11-26
 
@@ -23852,7 +23872,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.105.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.106.0...HEAD
+[1.106.0]: https://github.com/vstorm-co/agenticos/compare/v1.105.0...v1.106.0
 [1.105.0]: https://github.com/vstorm-co/agenticos/compare/v1.104.0...v1.105.0
 [1.104.0]: https://github.com/vstorm-co/agenticos/compare/v1.103.1...v1.104.0
 [1.103.1]: https://github.com/vstorm-co/agenticos/compare/v1.103.0...v1.103.1
