@@ -280,7 +280,12 @@ class DeploymentSettingsService:
                 data.currency_settings or CurrencyService.environment()
             )
         enables_confirmation = data.email_confirmation_required is True
-        current = await deployment_settings_repo.get(self.db) if enables_confirmation else None
+        # Compare with the policy that this transaction can actually replace.
+        current = (
+            await deployment_settings_repo.get(self.db, for_update=True)
+            if enables_confirmation
+            else None
+        )
         needs_mail_check = enables_confirmation and (
             current is None or not current.email_confirmation_required
         )

@@ -16,9 +16,10 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy import update as sql_update
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.exc import DBAPIError
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from app.api import deps
 from app.core.config import settings
@@ -329,6 +330,26 @@ class RecordingMailRelay:
 
 
 class TestTurningItOn:
+    async def test_policy_check_reads_the_last_committed_setting(
+        self, db: AsyncSession, engine: AsyncEngine
+    ) -> None:
+        await deployment_settings_repo.upsert(db, update_data={"email_confirmation_required": True})
+        await db.commit()
+
+        async with AsyncSession(engine) as editor, AsyncSession(engine) as reader:
+            await deployment_settings_repo.upsert(
+                editor, update_data={"email_confirmation_required": False}
+            )
+            await reader.execute(text("SET LOCAL lock_timeout = '100ms'"))
+            with pytest.raises(DBAPIError) as waiting:
+                await deployment_settings_repo.get(reader, for_update=True)
+            assert getattr(waiting.value.orig, "sqlstate", None) == "55P03"
+            await reader.rollback()
+
+            await editor.commit()
+            row = await deployment_settings_repo.get(reader, for_update=True)
+            assert row is not None and row.email_confirmation_required is False
+
     async def test_is_refused_where_no_mail_is_delivered(self, db: AsyncSession):
         admin = await _person(db, confirmed=True, app_admin=True)
 
