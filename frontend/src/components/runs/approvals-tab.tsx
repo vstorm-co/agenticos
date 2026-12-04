@@ -9,8 +9,8 @@ import { CheckCircle2 } from "lucide-react";
 import { DecidedApproval, PendingApproval } from "@/components/runs/approval-cards";
 import { DecidedWorkflowApproval } from "@/components/runs/workflow-approvals-card";
 import { ExportMenu } from "@/components/runs/export-menu";
-import { EmptyState, ErrorState } from "@/components/states";
-import { ListCard, ListCardFootRow, Pager, Skeleton } from "@/components/ui";
+import { ErrorState } from "@/components/states";
+import { ListCard, ListCardEmpty, ListCardFootRow, Pager, Skeleton } from "@/components/ui";
 import {
   useApprovalHistory,
   useApprovals,
@@ -96,37 +96,41 @@ export function ApprovalsTab({
   // back rather than leaving them on a page that says nothing is waiting while
   // the badge says otherwise (the render-time adjustment pattern).
   const pageCount = Math.max(1, Math.ceil(total / APPROVALS_PAGE));
+  const quiet = total === 0 && !stepQueue.error && stepQueue.total === 0 && decided.length === 0;
   if (page >= pageCount) setPage(pageCount - 1);
 
   return (
     <ListCard
+      namedByPage
       fill
       title={t("approvalsTitle")}
+      // An empty queue with no record says so once, in the body; a count of
+      // "Nothing waiting" over "No approvals pending" said it twice.
       counted={
         isLoading || history.isLoading
           ? null
-          : t("approvalsCounted", { waiting: total + stepQueue.total, decided: history.total })
+          : quiet
+            ? undefined
+            : t("approvalsCounted", { waiting: total + stepQueue.total, decided: history.total })
       }
-      controls={
-        <div className="flex flex-wrap items-center gap-2">
-          {periodControl}
-          <ExportMenu
-            permission={Perm.approvalsDecide}
-            endpoint="/approvals/export"
-            kind="approvals"
-            // Every status the table shows, queue and record alike - absent, the
-            // route exports the pending queue alone. Pairs, because the
-            // parameter repeats.
-            params={[
-              ["status", "pending"],
-              ["status", "approved"],
-              ["status", "rejected"],
-              ["status", "expired"],
-            ]}
-            rangeParams={{ from: "created_from", to: "created_to" }}
-            range={range}
-          />
-        </div>
+      controls={periodControl}
+      action={
+        <ExportMenu
+          permission={Perm.approvalsDecide}
+          endpoint="/approvals/export"
+          kind="approvals"
+          // Every status the table shows, queue and record alike - absent, the
+          // route exports the pending queue alone. Pairs, because the
+          // parameter repeats.
+          params={[
+            ["status", "pending"],
+            ["status", "approved"],
+            ["status", "rejected"],
+            ["status", "expired"],
+          ]}
+          rangeParams={{ from: "created_from", to: "created_to" }}
+          range={range}
+        />
       }
       contentClassName="p-0"
     >
@@ -147,27 +151,13 @@ export function ApprovalsTab({
               <Skeleton className="h-24 w-full" />
               <Skeleton className="h-24 w-full" />
             </div>
-          ) : approvals.length === 0 &&
-            decided.length > 0 &&
-            !stepQueue.error &&
-            stepQueue.total === 0 ? (
-            <div className="flex items-center gap-3 px-5 py-5" role="status">
-              <CheckCircle2 className="text-muted-foreground h-5 w-5 shrink-0" aria-hidden />
-              <div>
-                <p className="text-sm font-medium">{t("nothingWaiting")}</p>
-                <p className="text-muted-foreground mt-0.5 text-xs">
-                  {t("agentsAreRunningWithout")}
-                </p>
-              </div>
-            </div>
           ) : approvals.length === 0 ? (
             // Not while the card above has steps waiting on the same person:
             // "nothing waiting" under "waiting on you" contradicts itself. Nor
-            // when that queue could not be read - then nobody knows.
-            !stepQueue.error &&
-            stepQueue.total === 0 && (
-              <EmptyState
-                className="flex-1 rounded-none border-0 bg-transparent shadow-none"
+            // when that queue could not be read - then nobody knows. With a
+            // record below, the count above already says nothing is waiting.
+            quiet && (
+              <ListCardEmpty
                 icon={CheckCircle2}
                 title={t("nothingWaiting")}
                 description={t("agentsAreRunningWithout")}
