@@ -18,6 +18,7 @@ export const MENTION_KIND_ORDER: readonly MentionKind[] = [
   "collection",
   "context",
   "conversation",
+  "member",
   "project",
 ];
 

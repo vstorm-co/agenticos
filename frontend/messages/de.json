@@ -2445,8 +2445,22 @@
         "collection": "Wissensbasen",
         "skill": "Skills",
         "context": "Kontextdateien",
+        "member": "Personen",
         "project": "Projekte",
         "conversation": "Gespräche"
+      },
+      "unreached": "{count, plural, one {{names} kann diesen Chat nicht öffnen und wurde nicht benachrichtigt.} other {{names} können diesen Chat nicht öffnen und wurden nicht benachrichtigt.}}",
+      "share": {
+        "title": "{count, plural, one {# Person kann diesen Chat nicht öffnen} other {# Personen können diesen Chat nicht öffnen}}",
+        "ask": "Teilen Sie ihn beim Senden mit ihnen, dann werden sie über Ihre Nachricht benachrichtigt. Sonst werden sie nur genannt.",
+        "cannot": "Nur der Eigentümer kann einen Chat teilen, und ein Projekt-Chat wird über sein Projekt geteilt. Wenn Sie senden, werden sie nur genannt und nicht benachrichtigt.",
+        "people": "Personen, die diesen Chat nicht öffnen können",
+        "notYours": "Kann nicht geteilt werden",
+        "level": "Teilen als",
+        "someNotTold": "Wer nicht geteilt werden kann, wird nur genannt und nicht benachrichtigt.",
+        "cancel": "Weiter bearbeiten",
+        "withoutSharing": "Ohne Teilen senden",
+        "shareAndSend": "Teilen und senden"
       }
     },
     "hints": {
@@ -8092,6 +8106,8 @@
       "prefArtifactVersionPublishedTrigger": "Eine App, der Sie folgen, erhält eine neue Version - vom Agent neu veröffentlicht oder von einer Person wiederhergestellt.",
       "prefResourceShared": "Mit Ihnen oder Ihrer Gruppe geteilt",
       "prefResourceSharedTrigger": "Etwas - ein Agent, ein Skill, Wissen, eine App - wird mit einer Gruppe geteilt, in der Sie sind.",
+      "prefMentioned": "Erwähnungen",
+      "prefMentionedTrigger": "Jemand nennt Sie mit @ in einem Chat, den Sie öffnen können.",
       "prefBudgetWarning": "Abteilungsbudget bei 80 %",
       "prefBudgetWarningTrigger": "Eine Abteilung, die Sie leiten, hat 80 % ihres monatlichen Budgets verbraucht. Administratoren werden über jede Abteilung informiert.",
       "prefMcpServerDown": "MCP-Server antwortet nicht",
@@ -11767,6 +11783,7 @@
       "artifactOwnerTaken": "{by} hat {owner} zum Eigentümer von {title} gemacht.",
       "resourceShared": "„{name}“ wurde mit {group} geteilt.",
       "conversationShared": "{by} hat {titled, select, yes {„{title}“} other {eine Unterhaltung}} mit Ihnen geteilt.",
+      "mentioned": "{by} hat Sie in {titled, select, yes {„{title}“} other {einer Unterhaltung}} erwähnt.",
       "mcpServerDown": "Der MCP-Server {server} antwortet nicht mehr. Daran gebundene Agents laufen ohne seine Tools, bis er wieder da ist.",
       "mcpServerRecovered": "Der MCP-Server {server} antwortet wieder.",
       "verdict": {

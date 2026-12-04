@@ -2421,8 +2421,22 @@
         "collection": "Kho tri thức",
         "skill": "Skill",
         "context": "Tệp ngữ cảnh",
+        "member": "Mọi người",
         "project": "Dự án",
         "conversation": "Hội thoại"
+      },
+      "unreached": "{names} không mở được cuộc trò chuyện này và chưa được báo.",
+      "share": {
+        "title": "{count} người không mở được cuộc trò chuyện này",
+        "ask": "Chia sẻ với họ khi gửi để họ được báo về tin nhắn của bạn. Nếu không, họ chỉ được nhắc tên.",
+        "cannot": "Chỉ chủ sở hữu mới chia sẻ được cuộc trò chuyện, còn cuộc trò chuyện của dự án được chia sẻ qua dự án. Nếu gửi, họ được nhắc tên nhưng không được báo.",
+        "people": "Những người không mở được cuộc trò chuyện này",
+        "notYours": "Không thể chia sẻ",
+        "level": "Chia sẻ với quyền",
+        "someNotTold": "Ai không thể được chia sẻ thì chỉ được nhắc tên, không được báo.",
+        "cancel": "Tiếp tục sửa",
+        "withoutSharing": "Gửi mà không chia sẻ",
+        "shareAndSend": "Chia sẻ và gửi"
       }
     },
     "hints": {
@@ -8851,6 +8865,8 @@
       "prefArtifactVersionPublishedTrigger": "Một ứng dụng bạn theo dõi có phiên bản mới - do agent xuất bản lại hoặc do một người khôi phục.",
       "prefResourceShared": "Được chia sẻ với bạn hoặc nhóm của bạn",
       "prefResourceSharedTrigger": "Có thứ gì đó - một agent, một skill, tri thức, một ứng dụng - được chia sẻ với một nhóm bạn thuộc về.",
+      "prefMentioned": "Lượt nhắc",
+      "prefMentionedTrigger": "Ai đó nhắc bạn bằng @ trong cuộc trò chuyện bạn mở được.",
       "prefBudgetWarning": "Budget phòng ban đạt 80%",
       "prefBudgetWarningTrigger": "Một phòng ban bạn phụ trách đã dùng 80% budget hằng tháng. Quản trị viên được thông báo về mọi phòng ban.",
       "prefMcpServerDown": "Máy chủ MCP không phản hồi",
@@ -12110,6 +12126,7 @@
       "artifactOwnerTaken": "{by} đã đặt {owner} làm chủ sở hữu của {title}.",
       "resourceShared": "“{name}” đã được chia sẻ với {group}.",
       "conversationShared": "{by} đã chia sẻ {titled, select, yes {“{title}”} other {một hội thoại}} với bạn.",
+      "mentioned": "{by} đã nhắc đến bạn trong {titled, select, yes {“{title}”} other {một cuộc trò chuyện}}.",
       "mcpServerDown": "MCP server {server} đã ngừng phản hồi. Các agent gắn với nó sẽ chạy mà không có công cụ của nó cho đến khi nó hoạt động lại.",
       "mcpServerRecovered": "MCP server {server} đã phản hồi trở lại.",
       "verdict": {

@@ -376,6 +376,14 @@ class TestTheFrame:
         with pytest.raises(BadRequestError, match="could not be read"):
             requested_mentions({"mentions": raw})
 
+    def test_a_person_carries_the_share_the_author_chose(self) -> None:
+        [ref] = requested_mentions({"mentions": [{"kind": "member", "id": "u-1", "share": "edit"}]})
+        assert (ref.kind, ref.id, ref.share) == ("member", "u-1", "edit")
+
+    def test_a_share_on_anything_but_a_person_is_refused(self) -> None:
+        with pytest.raises(BadRequestError, match="Only a mentioned person"):
+            requested_mentions({"mentions": [{"kind": "skill", "id": "s-1", "share": "view"}]})
+
     def test_more_than_anyone_points_at_is_refused(self) -> None:
         raw = [{"kind": "skill", "id": str(index)} for index in range(MAX_MENTIONS + 1)]
         with pytest.raises(BadRequestError, match="at most"):

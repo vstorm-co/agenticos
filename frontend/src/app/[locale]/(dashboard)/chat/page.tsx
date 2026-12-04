@@ -10,6 +10,7 @@ import { useMcpOAuthOutcome } from "@/hooks";
 import { useSuggestions } from "@/hooks/use-suggestions";
 import { suggestionChatPrompt } from "@/lib/suggestion-chat-prompt";
 import { useChatWith } from "@/hooks/use-chat-with";
+import { useLinkedMessage } from "@/hooks/use-linked-message";
 import { SAFE_AREA_CLEARANCE } from "@/lib/page-clearance";
 import { StartExample } from "@/components/onboarding/start-example";
 import { startGoal } from "@/lib/onboarding-api";
@@ -36,6 +37,8 @@ export default function ChatPage() {
   useMcpOAuthOutcome();
   // Projects, desktop New Chat, and pinned-agent links start a fresh conversation.
   useChatWith();
+  // A mention's notice opens the chat at the message that named the reader.
+  useLinkedMessage(params.get("message"));
   // The ?id= query param is read by useConversations.fetchConversations on mount;
   // it sets currentConversationId AND loads messages atomically. Pre-setting the
   // id here would short-circuit that loader and leave the chat empty on refresh.

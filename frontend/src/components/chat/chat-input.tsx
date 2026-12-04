@@ -244,6 +244,17 @@ interface ChatInputProps {
    */
   projects?: Mentionable[];
   onPickProject?: (projectId: string) => void;
+  /**
+   * Teammates `@` offers too (#3746): a message naming one is a note for them,
+   * which they are told about, and the agent is not.
+   */
+  people?: Mentionable[];
+  /**
+   * Asked before a message naming people goes out. Answers the mentions to send,
+   * with the shares the author chose for whoever cannot open the chat, or null to
+   * keep the message in the box unsent.
+   */
+  confirmMentions?: (mentions: Mentionable[]) => Promise<Mentionable[] | null>;
 }
 
 /** Files to attach from outside the composer, once per `id`, and words to go with them. */
@@ -294,6 +305,8 @@ export function ChatInput({
   onDraftChange,
   composerDraft,
   projects,
+  people,
+  confirmMentions,
   onPickProject,
 }: ChatInputProps) {
   const minimal = useMinimalComposer();
@@ -465,9 +478,9 @@ export function ChatInput({
   const mentionMatches = useMemo(
     () =>
       mentionOpen && mentionQuery
-        ? matching([...offered.items, ...(projects ?? [])], mentionQuery.query)
+        ? matching([...offered.items, ...(people ?? []), ...(projects ?? [])], mentionQuery.query)
         : [],
-    [mentionOpen, mentionQuery, offered.items, projects],
+    [mentionOpen, mentionQuery, offered.items, people, projects],
   );
   if (useChanged(`${mentionMatches.length}|${mentionQuery?.query ?? ""}`)) setMentionIndex(0);
   // Another agent's servers and knowledge are not this one's, so a switch drops
@@ -584,16 +597,27 @@ export function ChatInput({
 
     stopBrowserDictationForDraft();
     const files = attachedFiles.length > 0 ? attachedFiles.map((a) => a.file) : undefined;
-    onSend(
-      trimmed || t("analyzeFiles"),
-      files?.map((f) => f.id),
-      files,
-      mentions.length > 0 ? mentions : undefined,
-    );
-    setMessage("");
-    setAttachedFiles([]);
-    setPicked([]);
-    setMentionQuery(null);
+    const send = (sent: Mentionable[]) => {
+      onSend(
+        trimmed || t("analyzeFiles"),
+        files?.map((f) => f.id),
+        files,
+        sent.length > 0 ? sent : undefined,
+      );
+      setMessage("");
+      setAttachedFiles([]);
+      setPicked([]);
+      setMentionQuery(null);
+    };
+    if (confirmMentions && mentions.some((mention) => mention.kind === "member")) {
+      // Whoever cannot open the chat yet is asked about first; a cancel keeps
+      // the message where it was written.
+      void confirmMentions(mentions).then((sent) => {
+        if (sent !== null) send(sent);
+      });
+      return;
+    }
+    send(mentions);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {

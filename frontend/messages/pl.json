@@ -1427,8 +1427,22 @@
         "collection": "Bazy wiedzy",
         "skill": "Skille",
         "context": "Pliki kontekstu",
+        "member": "Osoby",
         "project": "Projekty",
         "conversation": "Rozmowy"
+      },
+      "unreached": "{count, plural, one {{names} nie może otworzyć tego czatu i nie dostaje powiadomienia.} other {{names} nie mogą otworzyć tego czatu i nie dostają powiadomienia.}}",
+      "share": {
+        "title": "{count, plural, one {# osoba nie może otworzyć tego czatu} few {# osoby nie mogą otworzyć tego czatu} other {# osób nie może otworzyć tego czatu}}",
+        "ask": "Udostępnij im czat przy wysyłce, a dostaną powiadomienie o Twojej wiadomości. Bez tego są tylko wymienieni.",
+        "cannot": "Czat może udostępnić tylko jego właściciel, a czat projektu udostępnia się przez projekt. Po wysłaniu te osoby są tylko wymienione, bez powiadomienia.",
+        "people": "Osoby, które nie mogą otworzyć tego czatu",
+        "notYours": "Nie da się udostępnić",
+        "level": "Udostępnij jako",
+        "someNotTold": "Komu nie da się udostępnić, ten jest tylko wymieniony, bez powiadomienia.",
+        "cancel": "Wróć do edycji",
+        "withoutSharing": "Wyślij bez udostępniania",
+        "shareAndSend": "Udostępnij i wyślij"
       }
     },
     "hints": {
@@ -3938,6 +3952,8 @@
       "prefArtifactVersionPublishedTrigger": "Aplikacja, którą obserwujesz, dostaje nową wersję - opublikowaną ponownie przez agenta albo przywróconą przez człowieka.",
       "prefResourceShared": "Udostępnione Tobie lub Twojej grupie",
       "prefResourceSharedTrigger": "Coś - agent, skill, wiedza, aplikacja - zostaje udostępnione grupie, w której jesteś.",
+      "prefMentioned": "Wzmianki",
+      "prefMentionedTrigger": "Ktoś oznacza Cię przez @ w czacie, który możesz otworzyć.",
       "prefBudgetWarning": "Budget działu na 80%",
       "prefBudgetWarningTrigger": "Dział, którym kierujesz, wykorzystał 80% miesięcznego budgetu. Administratorzy dostają informację o każdym dziale.",
       "prefMcpServerDown": "Serwer MCP nie odpowiada",
@@ -12342,6 +12358,7 @@
       "artifactOwnerTaken": "{by} uczynił(a) {owner} właścicielem {title}.",
       "resourceShared": "„{name}” udostępniono grupie {group}.",
       "conversationShared": "{by} udostępnia Ci {titled, select, yes {„{title}”} other {rozmowę}}.",
+      "mentioned": "{by} wspomina Cię w {titled, select, yes {„{title}”} other {rozmowie}}.",
       "mcpServerDown": "Serwer MCP {server} przestał odpowiadać. Agenci z nim powiązani działają bez jego narzędzi, dopóki nie wróci.",
       "mcpServerRecovered": "Serwer MCP {server} znów odpowiada.",
       "verdict": {

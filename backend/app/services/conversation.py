@@ -1046,6 +1046,24 @@ class ConversationService:
             shared_ids=[] if shared is None else shared,
         )
 
+    async def readers_among(
+        self, conversation: Conversation, user_ids: Sequence[UUID]
+    ) -> set[UUID]:
+        """Which of these people may open this conversation, each asked as themselves."""
+        return {user_id for user_id in user_ids if await self._may_read(conversation, user_id)}
+
+    async def project_readers_among(
+        self, *, organization_id: UUID, project_id: UUID, user_ids: Sequence[UUID]
+    ) -> set[UUID]:
+        """Which of these people may open a chat started in this project: its viewers."""
+        return {
+            user_id
+            for user_id in user_ids
+            if await self._project_permits(
+                project_id, organization_id, user_id, None, Perm.PROJECTS_VIEW
+            )
+        }
+
     async def _project_allows(
         self, conversation: Conversation, user_id: UUID, ctx: AuthContext | None, perm: Perm
     ) -> bool:
@@ -1062,12 +1080,22 @@ class ConversationService:
         project_id = getattr(conversation, "project_id", None)
         if project_id is None or conversation.organization_id is None:
             return False
-        ctx = ctx or await self._member_ctx(conversation.organization_id, user_id)
+        return await self._project_permits(
+            project_id, conversation.organization_id, user_id, ctx, perm
+        )
+
+    async def _project_permits(
+        self,
+        project_id: UUID,
+        organization_id: UUID,
+        user_id: UUID,
+        ctx: AuthContext | None,
+        perm: Perm,
+    ) -> bool:
+        ctx = ctx or await self._member_ctx(organization_id, user_id)
         if ctx is None:
             return False
-        project = await project_repo.get(
-            self.db, project_id, organization_id=conversation.organization_id
-        )
+        project = await project_repo.get(self.db, project_id, organization_id=organization_id)
         return project is not None and await resolve_access(
             self.db, ctx, project, perm, resource_type=PROJECT
         )

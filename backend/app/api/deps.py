@@ -105,6 +105,7 @@ from app.services.device_pairing import DevicePairingService
 from app.services.oauth_exchange import OAuthExchangeService
 from app.services.conversation import ConversationService
 from app.services.coding_task_changes import CodingTaskChangeService
+from app.services.conversation_mentions import ConversationMentionService
 from app.services.conversation_tasks import ConversationTaskService
 from app.services.tasks import TaskService
 from app.services.mcp_app import McpAppService
@@ -198,6 +199,15 @@ def get_conversation_task_service(db: DBSession) -> ConversationTaskService:
 
 
 ConversationTaskSvc = Annotated[ConversationTaskService, Depends(get_conversation_task_service)]
+
+
+def get_conversation_mention_service(db: DBSession) -> ConversationMentionService:
+    return ConversationMentionService(db)
+
+
+ConversationMentionSvc = Annotated[
+    ConversationMentionService, Depends(get_conversation_mention_service)
+]
 
 
 def get_coding_task_change_service(db: DBSession) -> CodingTaskChangeService:

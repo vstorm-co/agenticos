@@ -109,6 +109,12 @@ describe("wordedSummary", () => {
     expect(
       say({ wording: "conversation_shared", shared_by: "Ann", conversation_title: "Q3" }),
     ).toBe("Ann shared “Q3” with you.");
+    expect(say({ wording: "mentioned", mentioned_by: "Ann" })).toBe(
+      "Ann mentioned you in a conversation.",
+    );
+    expect(say({ wording: "mentioned", mentioned_by: "Ann", conversation_title: "Q3" })).toBe(
+      "Ann mentioned you in “Q3”.",
+    );
   });
 
   it("words ingestion and syncs", () => {
@@ -301,6 +307,7 @@ describe("every locale", () => {
     { wording: "briefing", count: "1" },
     { wording: "sync_failed", collection_name: "", error: "x" },
     { wording: "conversation_shared", shared_by: "Ann", conversation_title: "Q3" },
+    { wording: "mentioned", mentioned_by: "Ann", conversation_title: "Q3" },
     { wording: "shared_change_applied", kind: "context", name: "FAQ", agent_name: "Clerk" },
     { wording: "background_task_paused", kind: "k", organization_name: "Acme", reason: "r" },
     {

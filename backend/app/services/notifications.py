@@ -1890,6 +1890,46 @@ class NotificationService:
             use_savepoint=True,
         )
 
+    async def mentioned(
+        self,
+        *,
+        recipient: UUID,
+        organization_id: UUID,
+        conversation_id: UUID,
+        message_id: UUID,
+        title: str | None,
+        author: str,
+        excerpt: str,
+        actor_user_id: UUID,
+    ) -> None:
+        """Somebody named the recipient with `@` in a chat they can open (#3746).
+
+        One occurrence per message and recipient, so a message naming somebody
+        twice tells them once. The link opens the chat at that message, and the
+        row is read only while the recipient can still open the chat.
+        """
+        shown = title or "a conversation"
+        await self._center.write(
+            recipients=[recipient],
+            event_type=NotificationEventType.MENTIONED,
+            occurrence_id=f"message:{message_id}:{recipient}",
+            summary=f"{author} mentioned you in '{shown}'.",
+            context_url=self._link(
+                f"/chat?id={conversation_id}&message={message_id}", organization_id
+            ),
+            render_context={
+                "wording": "mentioned",
+                **({"conversation_title": title} if title else {}),
+                **({"excerpt": excerpt} if excerpt else {}),
+                "resource_kind": "conversation",
+                "resource_id": str(conversation_id),
+                "mentioned_by": author,
+            },
+            organization_id=organization_id,
+            actor_user_id=actor_user_id,
+            use_savepoint=True,
+        )
+
     async def mcp_server_down(
         self, connection: McpConnection, *, organization_id: UUID, since: datetime
     ) -> None:

@@ -1,5 +1,5 @@
 ---
-source_sha: "9c039cdf5879"
+source_sha: "74841c068416"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1181,6 +1181,20 @@ Das ist ausdrückliche Delegation, getrennt von Gedächtnis, Überwachungen und 
 ### Auf ein anderes Gespräch verweisen { #conversation-references }
 
 Ein Agent mit **Frühere Gespräche** bietet im `@`-Menü die dreißig jüngsten zugänglichen Gespräche an. Wähle eines und stelle eine konkrete Frage dazu. Die Erwähnung benennt das Thema, kopiert aber kein Protokoll und wechselt den antwortenden Agenten nicht. Der Agent liest passende Ausschnitte mit dem bestehenden Gesprächswerkzeug und dessen Zugriffs- und Empfängerprüfung. Einschränkungen für Gruppenchats bleiben bestehen. Für ältere Themen füge Link oder ID ein und bitte den Agenten, sie zu lesen.
+
+### Eine Person aus dem Team erwähnen { #mention-people }
+
+Tippen Sie `@` und wählen Sie eine Person aus Ihrer Organisation, um die Nachricht an sie zu richten. Die Erwähnung ist eine Notiz für diese Person. Der Agent erfährt nichts davon, und es antwortet derselbe Agent wie zuvor.
+
+Jede erwähnte Person, die den Chat öffnen kann, erhält eine **Mentions**-Benachrichtigung. Sie öffnet den Chat an Ihrer Nachricht. Unter **Settings → Notifications** schalten Sie sie aus oder ändern den Kanal.
+
+Bevor eine Nachricht hinausgeht, prüft die Konsole, wer den Chat öffnen kann. Kann es jemand nicht, fragt sie zuerst:
+
+- **Share and send** teilt den Chat als **View** oder **Edit** und sendet dann die Nachricht. Die Person erhält eine Benachrichtigung, für die Erwähnung.
+- **Send without sharing** sendet die Nachricht. Die Person wird darin genannt und erhält keine Benachrichtigung.
+- **Keep editing** behält die Nachricht im Eingabefeld.
+
+Nur der Eigentümer kann einen Chat teilen. Ein Projekt-Chat wird über sein Projekt geteilt, daher können Personen außerhalb des Projekts nur genannt werden. Schlägt das Teilen nach dem Senden fehl, nennt eine Warnung die Personen, die nicht benachrichtigt wurden.
 
 ### Status und das Chat-Board { #chat-board }
 

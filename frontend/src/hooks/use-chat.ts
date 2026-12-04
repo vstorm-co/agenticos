@@ -997,6 +997,13 @@ export function useChat(options: UseChatOptions = {}) {
           break;
         }
 
+        case "mentions_unreached": {
+          // The message went out; these people cannot open the chat and were not told.
+          const { names } = wsEvent.data as { names: string[] };
+          toast.warning(t("mentions.unreached", { names: names.join(", "), count: names.length }));
+          break;
+        }
+
         case "conversation_created": {
           const { conversation_id } = wsEvent.data as { conversation_id: string };
           // The settings popover may be closed: filing a draft's local target
@@ -2120,7 +2127,11 @@ export function useChat(options: UseChatOptions = {}) {
       if (!conversationId && projectId) payload.project_id = projectId;
       // Resolved again on the server as the person, against what the agent reaches.
       if (mentions?.length) {
-        payload.mentions = mentions.map((mention) => ({ kind: mention.kind, id: mention.id }));
+        payload.mentions = mentions.map((mention) => ({
+          kind: mention.kind,
+          id: mention.id,
+          ...(mention.share ? { share: mention.share } : {}),
+        }));
       }
       // A model profile from the vault - the agent runs on it for this turn
       // instead of the model its spec names, and the run records which.

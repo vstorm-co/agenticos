@@ -2449,8 +2449,22 @@
         "collection": "Bases de conhecimento",
         "skill": "Skills",
         "context": "Arquivos de contexto",
+        "member": "Pessoas",
         "project": "Projetos",
         "conversation": "Conversas"
+      },
+      "unreached": "{count, plural, one {{names} não pode abrir este chat e não foi avisado.} other {{names} não podem abrir este chat e não foram avisados.}}",
+      "share": {
+        "title": "{count, plural, one {# pessoa não pode abrir este chat} other {# pessoas não podem abrir este chat}}",
+        "ask": "Partilhe-o com elas ao enviar para que sejam avisadas da sua mensagem. Caso contrário, são apenas mencionadas.",
+        "cannot": "Só o dono pode partilhar um chat, e o chat de um projeto partilha-se pelo projeto. Se enviar, são mencionadas sem aviso.",
+        "people": "Pessoas que não podem abrir este chat",
+        "notYours": "Não é possível partilhar",
+        "level": "Partilhar como",
+        "someNotTold": "Quem não puder receber a partilha é mencionado sem aviso.",
+        "cancel": "Continuar a editar",
+        "withoutSharing": "Enviar sem partilhar",
+        "shareAndSend": "Partilhar e enviar"
       }
     },
     "hints": {
@@ -8774,6 +8788,8 @@
       "prefArtifactVersionPublishedTrigger": "Um app que você acompanha recebe uma nova versão - republicada pelo seu agente ou restaurada por uma pessoa.",
       "prefResourceShared": "Compartilhado com você ou com seu grupo",
       "prefResourceSharedTrigger": "Algo - um agente, uma skill, conhecimento ou um app - é compartilhado com um grupo do qual você faz parte.",
+      "prefMentioned": "Menções",
+      "prefMentionedTrigger": "Alguém o nomeia com @ num chat que pode abrir.",
       "prefBudgetWarning": "Orçamento do departamento em 80%",
       "prefBudgetWarningTrigger": "Um departamento que você lidera usou 80% do seu orçamento mensal. Administradores são informados sobre todos os departamentos.",
       "prefMcpServerDown": "Servidor MCP não responde",
@@ -12033,6 +12049,7 @@
       "artifactOwnerTaken": "{by} tornou {owner} o proprietário de {title}.",
       "resourceShared": "“{name}” foi compartilhado com {group}.",
       "conversationShared": "{by} compartilhou {titled, select, yes {“{title}”} other {uma conversa}} com você.",
+      "mentioned": "{by} mencionou-o em {titled, select, yes {“{title}”} other {uma conversa}}.",
       "mcpServerDown": "O servidor MCP {server} parou de responder. Os agentes vinculados a ele são executados sem as ferramentas dele até que volte.",
       "mcpServerRecovered": "O servidor MCP {server} voltou a responder.",
       "verdict": {

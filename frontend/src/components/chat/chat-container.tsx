@@ -31,6 +31,7 @@ import { ActionSheetRow } from "@/components/ui/action-sheet";
 import { ChatEmptyState } from "./chat-empty-state";
 import { ChatRoomBar } from "./chat-room-bar";
 import { TypingIndicator } from "./typing-indicator";
+import { usePeopleMentions } from "@/hooks/use-people-mentions";
 import { useProjectMentions } from "@/hooks/use-project-mentions";
 import type { PageComment } from "./browser-comment";
 import { ChatInput, type ComposerDraft, type IncomingFiles } from "./chat-input";
@@ -58,6 +59,7 @@ import { MessageList, coalesceActivity } from "./message-list";
 import { TurnRail } from "./turn-rail";
 import { DelegationPanels } from "./delegation-panel";
 import { LocalAccessDialog } from "./local-access-dialog";
+import { MentionShareDialog } from "./mention-share-dialog";
 import { useComputerAccessOnUse, useLocalAccessGate } from "@/hooks/use-local-access-gate";
 import { CompactionNotice } from "./compaction-notice";
 import { ForkedFrom } from "./forked-from";
@@ -1322,6 +1324,8 @@ function ChatUIContent({
   const [projectPickerOpen, setProjectPickerOpen] = useState(false);
   // Offered by `@` only while the chat can still choose its project, as the `+` is.
   const projectMentions = useProjectMentions(!agentFixed && conversationId === null);
+  // Teammates, whom a message can be for (#3746); a Builder test is nobody's to read.
+  const peopleMentions = usePeopleMentions(conversationId, !testingDraft);
   // What the composer is handed from outside it: the caller's files, or a
   // comment pointed at the browser's page. The newer wins, and a caller's new
   // files replace a comment the way a comment replaces them.
@@ -1542,6 +1546,7 @@ function ChatUIContent({
   const composeSuggestion = (text: string) => setIncoming({ id: Date.now(), files: [], text });
   return (
     <div className="chat-surface @container/sources-layout relative flex h-full min-h-0 w-full overflow-hidden">
+      <MentionShareDialog people={peopleMentions.question} onAnswer={peopleMentions.answer} />
       <div
         style={{ containerName: "browser-layout visual-layout" }}
         className="@container/browser-layout relative flex h-full min-h-0 min-w-0 flex-1"
@@ -2026,6 +2031,8 @@ function ChatUIContent({
                               offline={!isConnected}
                               projects={projectMentions.items}
                               onPickProject={projectMentions.pick}
+                              people={peopleMentions.items}
+                              confirmMentions={peopleMentions.confirm}
                               mic={mic}
                               onListeningChange={onListeningChange}
                               dictation={{

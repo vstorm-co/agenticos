@@ -46,6 +46,11 @@ export const PREFERENCE_EVENTS: readonly PreferenceEvent[] = [
     channels: ["in_app", "email", "push"],
   },
   {
+    eventType: "mentioned",
+    words: "prefMentioned",
+    channels: ["in_app", "email", "push"],
+  },
+  {
     eventType: "budget_warning",
     words: "prefBudgetWarning",
     channels: ["in_app", "email", "push"],

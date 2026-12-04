@@ -150,6 +150,7 @@ _WORDINGS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "artifact_owner_taken": (("by_name", "title", "new_owner_name"), ()),
     "resource_shared": (("resource_name", "group_name"), ()),
     "conversation_shared": (("shared_by",), ("conversation_title",)),
+    "mentioned": (("mentioned_by",), ("conversation_title", "excerpt")),
     "mcp_server_down": (("server_name",), ()),
     "mcp_server_recovered": (("server_name",), ()),
     "eval_suite_reevaluated": (("suite_name", "agent_name", "previous_verdict", "status"), ()),

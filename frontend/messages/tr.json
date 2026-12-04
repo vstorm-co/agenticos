@@ -546,6 +546,7 @@
       "artifactOwnerTaken": "{by}, {owner} kişisini {title} sayfasının sahibi yaptı.",
       "resourceShared": "“{name}”, {group} ile paylaşıldı.",
       "conversationShared": "{by} sizinle {titled, select, yes {“{title}”} other {bir sohbet}} paylaştı.",
+      "mentioned": "{by} sizi {titled, select, yes {“{title}”} other {bir sohbet}} içinde andı.",
       "mcpServerDown": "{server} MCP sunucusu yanıt vermeyi bıraktı. Ona bağlı agent'lar, geri gelene kadar araçları olmadan çalışır.",
       "mcpServerRecovered": "{server} MCP sunucusu yeniden yanıt veriyor.",
       "verdict": {
@@ -3922,6 +3923,8 @@
       "prefArtifactVersionPublishedTrigger": "Takip ettiğiniz uygulama yeni bir sürüm aldı; agentı yeniden yayımladı veya bir kullanıcı eski sürümü geri yükledi.",
       "prefResourceShared": "Sizinle veya grubunuzla paylaşıldı",
       "prefResourceSharedTrigger": "Bir şey (agent, skill, bilgi veya uygulama) üyesi olduğunuz grupla paylaşıldı.",
+      "prefMentioned": "Bahsetmeler",
+      "prefMentionedTrigger": "Biri, açabildiğiniz bir sohbette sizi @ ile anıyor.",
       "prefBudgetWarning": "Bölüm budgetı %80 seviyesinde",
       "prefBudgetWarningTrigger": "Yönettiğiniz bir bölüm aylık budgetının %80’ini kullandı. Yöneticilere tüm bölümler için bildirim gönderilir.",
       "prefMcpServerDown": "MCP sunucusu yanıt vermiyor",
@@ -10455,8 +10458,22 @@
         "collection": "Bilgi tabanları",
         "skill": "Skill'ler",
         "context": "Context dosyaları",
+        "member": "Kişiler",
         "project": "Project'ler",
         "conversation": "Konuşmalar"
+      },
+      "unreached": "{names} bu sohbeti açamıyor ve bilgilendirilmedi.",
+      "share": {
+        "title": "{count} kişi bu sohbeti açamıyor",
+        "ask": "Gönderirken onlarla paylaşın, mesajınızdan haberdar olsunlar. Aksi halde yalnızca adları geçer.",
+        "cannot": "Bir sohbeti yalnızca sahibi paylaşabilir, proje sohbeti ise projesi üzerinden paylaşılır. Gönderirseniz adları geçer ama bilgilendirilmezler.",
+        "people": "Bu sohbeti açamayan kişiler",
+        "notYours": "Paylaşılamaz",
+        "level": "Şu şekilde paylaş",
+        "someNotTold": "Paylaşılamayanların yalnızca adı geçer, bilgilendirilmezler.",
+        "cancel": "Düzenlemeye devam et",
+        "withoutSharing": "Paylaşmadan gönder",
+        "shareAndSend": "Paylaş ve gönder"
       }
     },
     "hints": {

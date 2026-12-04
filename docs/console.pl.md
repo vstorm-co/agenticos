@@ -1,5 +1,5 @@
 ---
-source_sha: "9c039cdf5879"
+source_sha: "74841c068416"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1106,6 +1106,20 @@ To jawna delegacja, oddzielona od pamięci, watchów i rutyn. Istniejące tryby 
 ### Odwołanie do innej rozmowy { #conversation-references }
 
 Agent z funkcją **Poprzednie rozmowy** oferuje w menu `@` trzydzieści najnowszych rozmów, do których masz dostęp. Wybierz rozmowę i zadaj konkretne pytanie. Wzmianka wskazuje temat; nie kopiuje transkryptu ani nie zmienia odpowiadającego agenta. Agent czyta odpowiedni fragment przez istniejące narzędzie rozmów, z tymi samymi kontrolami dostępu i odbiorców. Ograniczenia czatów grupowych nadal obowiązują. Przy starszym temacie wklej odnośnik lub identyfikator i poproś agenta o przeczytanie.
+
+### Wzmianka o osobie z zespołu { #mention-people }
+
+Wpisz `@` i wybierz osobę ze swojej organizacji, aby skierować do niej wiadomość. Wzmianka jest notatką dla tej osoby. Agent nic o niej nie wie, a odpowiada ten sam agent co wcześniej.
+
+Każda wspomniana osoba, która może otworzyć czat, dostaje powiadomienie **Mentions**. Otwiera ono czat przy Twojej wiadomości. Wyłączysz je albo zmienisz kanał w **Settings → Notifications**.
+
+Zanim wiadomość wyjdzie, konsola sprawdza, kto może otworzyć czat. Jeśli ktoś nie może, najpierw pyta:
+
+- **Share and send** udostępnia czat jako **View** albo **Edit**, a potem wysyła wiadomość. Osoba dostaje jedno powiadomienie, o wzmiance.
+- **Send without sharing** wysyła wiadomość. Osoba jest w niej wymieniona i nie dostaje powiadomienia.
+- **Keep editing** zostawia wiadomość w polu.
+
+Czat może udostępnić tylko jego właściciel. Czat projektu udostępnia się przez projekt, więc osoby spoza projektu można tylko wymienić. Jeśli udostępnienie nie powiedzie się po wysłaniu, ostrzeżenie wymienia osoby, które nie dostały powiadomienia.
 
 ### Status i tablica czatów { #chat-board }
 

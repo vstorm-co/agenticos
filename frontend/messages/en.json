@@ -2449,8 +2449,22 @@
         "collection": "Knowledge bases",
         "skill": "Skills",
         "context": "Context files",
+        "member": "People",
         "project": "Projects",
         "conversation": "Conversations"
+      },
+      "unreached": "{count, plural, one {{names} can't open this chat and wasn't told.} other {{names} can't open this chat and weren't told.}}",
+      "share": {
+        "title": "{count, plural, one {# person can't open this chat} other {# people can't open this chat}}",
+        "ask": "Share it with them as you send, so they're told about your message. Otherwise they're named and not told.",
+        "cannot": "Only the chat's owner can share it, and a project's chat is shared through its project. If you send it, they're named and not told.",
+        "people": "People who can't open this chat",
+        "notYours": "Can't be shared with",
+        "level": "Share as",
+        "someNotTold": "Whoever it can't be shared with is named and not told.",
+        "cancel": "Keep editing",
+        "withoutSharing": "Send without sharing",
+        "shareAndSend": "Share and send"
       }
     },
     "hints": {
@@ -8890,6 +8904,8 @@
       "prefArtifactVersionPublishedTrigger": "An app you follow gets a new version - republished by its agent or restored by a person.",
       "prefResourceShared": "Shared with you or your group",
       "prefResourceSharedTrigger": "Something - an agent, a skill, knowledge, an app - is shared with a group you are in.",
+      "prefMentioned": "Mentions",
+      "prefMentionedTrigger": "Somebody names you with @ in a chat you can open.",
       "prefBudgetWarning": "Department budget at 80%",
       "prefBudgetWarningTrigger": "A department you lead has used 80% of its monthly budget. Administrators hear about every department.",
       "prefMcpServerDown": "MCP server not answering",
@@ -12149,6 +12165,7 @@
       "artifactOwnerTaken": "{by} made {owner} the owner of {title}.",
       "resourceShared": "“{name}” was shared with {group}.",
       "conversationShared": "{by} shared {titled, select, yes {“{title}”} other {a conversation}} with you.",
+      "mentioned": "{by} mentioned you in {titled, select, yes {“{title}”} other {a conversation}}.",
       "mcpServerDown": "The MCP server {server} stopped answering. Agents bound to it run without its tools until it is back.",
       "mcpServerRecovered": "The MCP server {server} is answering again.",
       "verdict": {

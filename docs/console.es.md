@@ -1,5 +1,5 @@
 ---
-source_sha: "9c039cdf5879"
+source_sha: "74841c068416"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1152,6 +1152,20 @@ Es delegación explícita, separada de memoria, observaciones y rutinas. Los mod
 ### Referirse a otra conversación { #conversation-references }
 
 Un agente con **Conversaciones anteriores** ofrece las treinta conversaciones accesibles más recientes en el menú `@`. Elige una y plantea una pregunta concreta. La mención identifica el tema, sin copiar su transcripción ni cambiar al agente que responde. El agente lee el fragmento pertinente mediante la herramienta existente, con las mismas comprobaciones de acceso y audiencia. Siguen aplicándose las restricciones de los chats grupales. Para un tema anterior, pega su enlace o identificador y pide al agente que lo lea.
+
+### Mencionar a alguien del equipo { #mention-people }
+
+Escribe `@` y elige a una persona de tu organización para dirigirle el mensaje. La mención es una nota para esa persona. El agente no sabe nada de ella, y responde el mismo agente que antes.
+
+Cada persona mencionada que puede abrir el chat recibe una notificación **Mentions**. Abre el chat en tu mensaje. Puedes desactivarla o cambiar su canal en **Settings → Notifications**.
+
+Antes de enviar un mensaje, la consola comprueba quién puede abrir el chat. Si alguien no puede, primero te pregunta:
+
+- **Share and send** comparte el chat como **View** o **Edit** y después envía el mensaje. La persona recibe una sola notificación, la de la mención.
+- **Send without sharing** envía el mensaje. La persona aparece nombrada y no recibe notificación.
+- **Keep editing** deja el mensaje en el cuadro.
+
+Solo el propietario puede compartir un chat. El chat de un proyecto se comparte a través del proyecto, así que a quien esté fuera del proyecto solo se le puede nombrar. Si el uso compartido falla después del envío, un aviso nombra a las personas que no recibieron la notificación.
 
 ### Estado y el tablero de chats { #chat-board }
 

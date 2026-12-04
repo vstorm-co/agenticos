@@ -2449,8 +2449,22 @@
         "collection": "Kennisbanken",
         "skill": "Skills",
         "context": "Contextbestanden",
+        "member": "Personen",
         "project": "Projecten",
         "conversation": "Gesprekken"
+      },
+      "unreached": "{count, plural, one {{names} kan deze chat niet openen en kreeg geen melding.} other {{names} kunnen deze chat niet openen en kregen geen melding.}}",
+      "share": {
+        "title": "{count, plural, one {# persoon kan deze chat niet openen} other {# personen kunnen deze chat niet openen}}",
+        "ask": "Deel hem bij het versturen met hen, dan krijgen ze een melding van je bericht. Anders worden ze alleen genoemd.",
+        "cannot": "Alleen de eigenaar kan een chat delen, en een projectchat wordt via het project gedeeld. Als je verstuurt, worden ze genoemd zonder melding.",
+        "people": "Personen die deze chat niet kunnen openen",
+        "notYours": "Kan niet worden gedeeld",
+        "level": "Delen als",
+        "someNotTold": "Wie er niet mee gedeeld kan worden, wordt genoemd zonder melding.",
+        "cancel": "Verder bewerken",
+        "withoutSharing": "Versturen zonder delen",
+        "shareAndSend": "Delen en versturen"
       }
     },
     "hints": {
@@ -8774,6 +8788,8 @@
       "prefArtifactVersionPublishedTrigger": "Een app die je volgt, krijgt een nieuwe versie - opnieuw gepubliceerd door zijn agent of hersteld door een persoon.",
       "prefResourceShared": "Gedeeld met jou of je groep",
       "prefResourceSharedTrigger": "Iets - een agent, een skill, kennis, een app - wordt gedeeld met een groep waarin je zit.",
+      "prefMentioned": "Vermeldingen",
+      "prefMentionedTrigger": "Iemand noemt je met @ in een chat die je kunt openen.",
       "prefBudgetWarning": "Afdelingsbudget op 80%",
       "prefBudgetWarningTrigger": "Een afdeling die je leidt, heeft 80% van haar maandbudget gebruikt. Beheerders horen het over elke afdeling.",
       "prefMcpServerDown": "MCP-server antwoordt niet",
@@ -12033,6 +12049,7 @@
       "artifactOwnerTaken": "{by} heeft {owner} eigenaar gemaakt van {title}.",
       "resourceShared": "“{name}” is gedeeld met {group}.",
       "conversationShared": "{by} heeft {titled, select, yes {“{title}”} other {een gesprek}} met je gedeeld.",
+      "mentioned": "{by} noemde je in {titled, select, yes {‘{title}’} other {een gesprek}}.",
       "mcpServerDown": "De MCP-server {server} antwoordt niet meer. Agents die eraan zijn gekoppeld, draaien zonder zijn tools tot hij terug is.",
       "mcpServerRecovered": "De MCP-server {server} antwoordt weer.",
       "verdict": {

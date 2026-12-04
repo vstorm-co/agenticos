@@ -9,6 +9,7 @@ from app.api.deps import (
     Auth,
     ChatCostVisibilitySvc,
     CodingTaskChangeSvc,
+    ConversationMentionSvc,
     ConversationShareSvc,
     ConversationSvc,
     ConversationTaskSvc,
@@ -59,6 +60,7 @@ from app.schemas.mcp_app import (
     McpAppResourceRead,
     McpAppToolCall,
 )
+from app.schemas.mention import MentionAccessList, MentionAccessRequest
 from app.schemas.message_rating import (
     MessageRatingCreate,
     MessageRatingRead,
@@ -113,6 +115,31 @@ async def list_waiting_questions(
     the question; access to the approval queue is unrelated.
     """
     return await service.list_waiting_questions(ctx, skip=skip, limit=limit)
+
+
+@router.post("/mention-access", response_model=MentionAccessList, openapi_extra=INTERNAL)
+async def check_mention_access(
+    body: MentionAccessRequest,
+    service: ConversationMentionSvc,
+    current_user: CurrentUser,
+    ctx: Auth,
+) -> Any:
+    """Whether each member about to be `@`-mentioned can open the chat (#3746).
+
+    Asked by the composer before a message naming people is sent, so the author
+    can share the chat with whoever cannot open it yet. `can_share` says whether
+    the caller may: they own the chat and it is not a project's. Without a
+    `conversation_id` the answer is for the chat the message starts. Members of
+    other organizations are left out of the answer.
+    """
+    items = await service.access(
+        user_id=current_user.id,
+        organization_id=ctx.organization_id,
+        conversation_id=body.conversation_id,
+        project_id=body.project_id,
+        people=body.user_ids,
+    )
+    return {"items": items}
 
 
 @router.get("/background-tasks", response_model=list[ConversationTaskRead])

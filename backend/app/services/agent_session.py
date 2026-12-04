@@ -70,6 +70,7 @@ from app.schemas.conversation import (
     LocalMessageFileSource,
     MessagePart,
 )
+from app.schemas.mention import MentionRequest
 from app.services import chat_room, live_turn, redis_view
 from app.services.agent import (
     persist_assistant_turn,
@@ -97,6 +98,7 @@ from app.services.attachments import load_turn_attachments
 from app.services.chat_cost_visibility import ChatCostVisibilityService, cost_bearing_chat_frame
 from app.services.chat_timeline import TurnTimeline
 from app.services.conversation import ConversationService
+from app.services.conversation_mentions import ConversationMentionService
 from app.services.notifications import NotificationService
 from app.services.parked_runs import run_result
 from app.services.run_stream import RunFrames
@@ -970,6 +972,31 @@ class AgentSession:
             )
         await self._emit("complete", {"conversation_id": self.current_conversation_id})
 
+    async def _tell_mentioned(
+        self,
+        conversation_id: UUID,
+        message_id: UUID,
+        text: str,
+        refs: list[MentionRequest],
+    ) -> None:
+        """Notify the teammates a written turn names, sharing the chat where asked (#3746).
+
+        In a transaction of its own, after the turn's: the notice links to a
+        message that has to exist. Whoever could not be told is said to the
+        author, whose message already went out.
+        """
+        async with get_db_context() as db:
+            delivery = await ConversationMentionService(db).deliver(
+                author=self.user,
+                organization_id=self.organization_id,
+                conversation_id=conversation_id,
+                message_id=message_id,
+                text=text,
+                refs=refs,
+            )
+        if delivery.unreached:
+            await self._emit("mentions_unreached", {"names": delivery.unreached})
+
     async def _refuse_without_an_agent(self, ctx: AuthContext | None) -> None:
         """Refuse a frame naming no agent, in words fitting what the person may do.
 
@@ -1049,23 +1076,35 @@ class AgentSession:
             await self._refuse_without_an_agent(ctx)
             return
         # What the person pointed at with `@`, resolved as them against what the
-        # agent can reach (#2189). It never changes which agent answers.
+        # agent can reach (#2189). It never changes which agent answers. The
+        # teammates named among them are a note for those people (#3746): shown
+        # in the transcript and told about once the turn is written, never put
+        # in front of the model.
         try:
             mention_refs = requested_mentions(data)
-            if mention_refs and setup_agent is None:
+            people_refs = [ref for ref in mention_refs if ref.kind == "member"]
+            agent_refs = [ref for ref in mention_refs if ref.kind != "member"]
+            mentioned, mention_note = [], None
+            if agent_refs and setup_agent is None:
                 async with get_db_context() as db:
                     resolved = await ChatAgentRunner(db).mentions(
                         user=self.user,
                         organization_id=self.organization_id,
                         agent_id=agent_id,
-                        refs=mention_refs,
+                        refs=agent_refs,
                         # The test panel's draft, so a mention resolves against
                         # what that run reaches rather than the published version.
                         draft=requested_testing(data).draft,
                     )
                 mentioned, mention_note = resolved.mentions, resolved.note
-            else:
-                mentioned, mention_note = [], None
+            if people_refs:
+                async with get_db_context() as db:
+                    mentioned = [
+                        *mentioned,
+                        *await ConversationMentionService(db).people(
+                            self.organization_id, people_refs
+                        ),
+                    ]
         except AppException as exc:
             await send_event(self.websocket, "error", {"message": exc.message})
             return
@@ -1123,6 +1162,13 @@ class AgentSession:
             await self._emit(
                 "conversation_created",
                 {"conversation_id": self.current_conversation_id},
+            )
+        if people_refs and prompt.message_id is not None and self.current_conversation_id:
+            await self._tell_mentioned(
+                UUID(self.current_conversation_id),
+                prompt.message_id,
+                user_message if isinstance(user_message, str) else "",
+                people_refs,
             )
         if (
             prompt.newly_created

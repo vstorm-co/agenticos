@@ -490,6 +490,39 @@ async def test_the_notice_names_the_sharer_and_opens_the_conversation(title, nam
 
 
 @pytest.mark.anyio
+async def test_a_mention_of_an_untitled_chat_with_no_text_is_still_worded():
+    """#3746: an attachment sent with only a name in it has nothing to quote."""
+    from app.db.models.notification import NotificationEventType
+    from app.services.notifications import NotificationService
+
+    recipient, organization_id = uuid.uuid4(), uuid.uuid4()
+    conversation_id, message_id = uuid.uuid4(), uuid.uuid4()
+    write = AsyncMock()
+    with patch("app.services.notification_center.NotificationCenterService.write", new=write):
+        await NotificationService(MagicMock()).mentioned(
+            recipient=recipient,
+            organization_id=organization_id,
+            conversation_id=conversation_id,
+            message_id=message_id,
+            title=None,
+            author="Ada",
+            excerpt="",
+            actor_user_id=uuid.uuid4(),
+        )
+
+    kwargs = write.await_args.kwargs
+    assert kwargs["event_type"] is NotificationEventType.MENTIONED
+    assert kwargs["occurrence_id"] == f"message:{message_id}:{recipient}"
+    assert kwargs["summary"] == "Ada mentioned you in 'a conversation'."
+    assert kwargs["render_context"] == {
+        "wording": "mentioned",
+        "resource_kind": "conversation",
+        "resource_id": str(conversation_id),
+        "mentioned_by": "Ada",
+    }
+
+
+@pytest.mark.anyio
 async def test_leaving_ends_only_the_readers_own_share(service: ConversationShareService):
     reader, conversation_id = uuid.uuid4(), uuid.uuid4()
     share = MagicMock()

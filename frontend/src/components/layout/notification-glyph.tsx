@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import {
+  AtSign,
   CircleAlert,
   BarChart3,
   Bell,
@@ -50,6 +51,7 @@ const KINDS: Record<string, { icon: LucideIcon; attention?: "error" | "warning" 
   announcement: { icon: Megaphone },
   artifact_version_published: { icon: PanelsTopLeft },
   resource_shared: { icon: Share2 },
+  mentioned: { icon: AtSign },
   mcp_server_down: { icon: Unplug, attention: "error" },
   mcp_server_recovered: { icon: Plug },
   background_task_paused: { icon: BackgroundIcon, attention: "error" },

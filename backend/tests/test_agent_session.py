@@ -135,6 +135,7 @@ from app.services.agent_runner import (
 )
 from app.services.agent_session import AgentSession, _wire_text
 from app.services.chat_timeline import TurnTimeline
+from app.services.conversation_mentions import MentionDelivery
 from app.services.mentions import ResolvedMentions
 from app.services.message_history import build_message_history
 from app.services.run_stream import RunFrames
@@ -4251,6 +4252,80 @@ class TestMentions:
 
         assert chat.prompt.await_args.kwargs["mentions"] == []
         assert run.await_args.kwargs["user_input"] == "hi"
+
+
+class TestPeopleMentions:
+    """Teammates named with `@` (#3746): a note for them, told once the turn is written."""
+
+    def _people(self, delivery: MentionDelivery) -> tuple[MagicMock, Mentionable]:
+        tom = Mentionable(kind="member", id=str(uuid4()), name="Tom Teammate")
+        service = MagicMock()
+        service.people = AsyncMock(return_value=[tom])
+        service.deliver = AsyncMock(return_value=delivery)
+        return service, tom
+
+    async def test_a_person_is_shown_told_and_kept_from_the_model(self):
+        session = _session()
+        service, tom = self._people(MentionDelivery(told=[uuid4()], unreached=[]))
+        drive = Mentionable(kind="mcp", id="gdrive", name="Google Drive")
+        run = AsyncMock(return_value=_finished_turn())
+        saved = uuid4()
+        frame = _message(
+            "@Tom Teammate check the brief",
+            mentions=[
+                {"kind": "member", "id": tom.id, "share": "view"},
+                {"kind": "mcp", "id": "gdrive"},
+            ],
+        )
+
+        with (
+            _chat(run, prompt_message_id=saved) as chat,
+            patch("app.services.agent_session.ConversationMentionService", return_value=service),
+        ):
+            chat.runner.mentions = AsyncMock(
+                return_value=ResolvedMentions(mentions=[drive], note=None)
+            )
+            await session.process_message(frame)
+
+        # Only the agent's own mentions are resolved against the agent.
+        assert [ref.kind for ref in chat.runner.mentions.await_args.kwargs["refs"]] == ["mcp"]
+        assert chat.prompt.await_args.kwargs["mentions"] == [drive, tom]
+        delivered = service.deliver.await_args.kwargs
+        assert delivered["message_id"] == saved
+        assert delivered["conversation_id"] == UUID(_CONVERSATION)
+        assert [(ref.id, ref.share) for ref in delivered["refs"]] == [(tom.id, "view")]
+        assert run.await_args.kwargs["user_input"] == "@Tom Teammate check the brief"
+        assert "mentions_unreached" not in _frame_types(session)
+
+    async def test_the_author_hears_who_could_not_be_told(self):
+        session = _session()
+        service, tom = self._people(MentionDelivery(told=[], unreached=["Tom Teammate"]))
+        run = AsyncMock(return_value=_finished_turn())
+
+        with (
+            _chat(run, prompt_message_id=uuid4()),
+            patch("app.services.agent_session.ConversationMentionService", return_value=service),
+        ):
+            await session.process_message(
+                _message("@Tom Teammate", mentions=[{"kind": "member", "id": tom.id}])
+            )
+
+        assert ("mentions_unreached", {"names": ["Tom Teammate"]}) in _sent_events(session)
+        run.assert_awaited_once()
+
+    async def test_a_turn_that_was_not_saved_tells_nobody(self):
+        session = _session()
+        service, tom = self._people(MentionDelivery(told=[], unreached=[]))
+
+        with (
+            _chat(AsyncMock(return_value=_finished_turn()), prompt_message_id=None),
+            patch("app.services.agent_session.ConversationMentionService", return_value=service),
+        ):
+            await session.process_message(
+                _message("@Tom Teammate", mentions=[{"kind": "member", "id": tom.id}])
+            )
+
+        service.deliver.assert_not_awaited()
 
 
 class TestVisualReports:

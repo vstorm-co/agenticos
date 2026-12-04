@@ -1086,6 +1086,20 @@ This is explicit delegation, separate from memory, watches and routines. The exi
 
 An agent with **Past conversations** offers your thirty most recent accessible conversations in the `@` menu. Pick one and ask a specific question about it. The mention identifies the topic; it does not copy its transcript or change the answering agent. The agent reads the relevant part through its existing conversation tool, with the same access and audience checks. Group-chat restrictions still apply. For an older topic, paste its link or id and ask the agent to read it.
 
+### Mentioning a teammate { #mention-people }
+
+Type `@` and pick a person from your organization to address the message to them. The mention is a note for that person. The agent is told nothing about it, and the agent that answers stays the same.
+
+Each person you mention who can open the chat gets a **Mentions** notification. It opens the chat at your message. Turn it off, or change where it arrives, under **Settings → Notifications**.
+
+Before a message goes out, the console checks who can open the chat. If someone cannot, it asks you first:
+
+- **Share and send** shares the chat with them as **View** or **Edit**, then sends the message. They receive one notification, for the mention.
+- **Send without sharing** sends the message. They are named in it and get no notification.
+- **Keep editing** keeps the message in the box.
+
+Only the chat's owner can share it. A project's chat is shared through its project, so people outside the project can only be named. If a share fails after the message is sent, a warning lists the people who were not notified.
+
 ### Status and the chat board { #chat-board }
 
 A chat can carry a status: **To do**, **In progress** or **Done**. Set it from **Status** in the chat's menu in the list, or from the actions of the conversation you have open. The status belongs to the chat, not to you: everybody who can open it sees the same one. Its owner and the people it was shared with to edit can change it; somebody it was shared with to view sees the status and cannot change it. Choose **No status** to clear it.

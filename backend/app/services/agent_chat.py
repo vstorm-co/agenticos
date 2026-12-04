@@ -64,7 +64,7 @@ from app.db.models.organization import Organization
 from app.db.models.user import User
 from app.repositories import conversation_repo, member_repo
 from app.schemas.conversation import HistoryCheckpointFrontier, HistoryProvenance
-from app.schemas.mention import MentionRef
+from app.schemas.mention import MentionRef, MentionRequest
 from app.schemas.project_context import ProjectExecutionTarget
 from app.services import change_feed
 from app.services.agent_runner import (
@@ -232,10 +232,10 @@ def requested_local(frame: Mapping[str, Any]) -> LocalTarget | None:
 MAX_MENTIONS = 10
 """More than a person points at in one message; a frame past it is malformed."""
 
-_MENTIONS = TypeAdapter(list[MentionRef])
+_MENTIONS = TypeAdapter(list[MentionRequest])
 
 
-def requested_mentions(frame: Mapping[str, Any]) -> list[MentionRef]:
+def requested_mentions(frame: Mapping[str, Any]) -> list[MentionRequest]:
     """What the person pointed the agent at with `@`, as the frame names it (#2189).
 
     Only the shape is checked here; whether each one could have been picked is
@@ -259,6 +259,11 @@ def requested_mentions(frame: Mapping[str, Any]) -> list[MentionRef]:
         raise BadRequestError(
             message=f"A message can point at {MAX_MENTIONS} things at most",
             details={"mentions": len(mentions)},
+        )
+    if any(mention.share is not None and mention.kind != "member" for mention in mentions):
+        raise BadRequestError(
+            message="Only a mentioned person can be given a share",
+            details={"mentions": "share"},
         )
     return mentions
 
@@ -954,7 +959,7 @@ class ChatAgentRunner:
         user: User,
         organization_id: UUID,
         agent_id: UUID,
-        refs: list[MentionRef],
+        refs: Sequence[MentionRef],
         draft: bool = False,
     ) -> ResolvedMentions:
         """A turn's `@`-mentions, checked as the person typing - see `MentionService.resolve`."""
