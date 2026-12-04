@@ -42,7 +42,8 @@ const THINKING_MS = 650;
  */
 export function useConversation(resumed: boolean) {
   const reducedMotion = useReducedMotion();
-  const [thinking, setThinking] = useState(resumed);
+  const [restored] = useState(takeReload);
+  const [thinking, setThinking] = useState(resumed && !restored);
   const [turn, setTurn] = useState(0);
   const [leaving, setLeaving] = useState<string | null>(null);
   useEffect(() => {
@@ -56,6 +57,8 @@ export function useConversation(resumed: boolean) {
     thinking,
     leaving,
     reducedMotion,
+    /** The page was reloaded: its question is shown as it was, not typed again. */
+    restored,
     /** The person's message is in the thread; the scroll anchors on it. */
     sent,
     /** The question is answered and the agent types the next one. */
@@ -71,6 +74,26 @@ export function useConversation(resumed: boolean) {
   };
 }
 export type Conversation = ReturnType<typeof useConversation>;
+
+/** Whether this document's first conversation has already read the reload. */
+let reloadTaken = false;
+
+/**
+ * True once per document, for the first conversation on a page the browser
+ * reloaded. A reload is the person looking again at the question they were
+ * on: typing it out again, with the dock growing under it, replayed the whole
+ * turn on every refresh. Arriving another way - after choosing a language or
+ * creating the company - still continues the conversation with the agent
+ * typing, and a later conversation in the same document types as usual.
+ */
+function takeReload(): boolean {
+  if (reloadTaken || typeof performance === "undefined") return false;
+  reloadTaken = true;
+  // Read by shape: not every engine that renders this exposes the
+  // PerformanceNavigationTiming constructor.
+  const [entry] = performance.getEntriesByType("navigation");
+  return entry !== undefined && "type" in entry && entry.type === "reload";
+}
 
 /**
  * The page a setup conversation fills: the bar with its progress, the thread
@@ -101,8 +124,10 @@ export function ConversationFrame({
   const { appName } = useBranding();
   const [dock, setDock] = useState<HTMLDivElement | null>(null);
   const [typing, setTyping] = useState(0);
+  const instant = conversation.restored && conversation.turn === 0;
   const gate = useMemo(
     () => ({
+      instant,
       begin: () => {
         setTyping((count) => count + 1);
         let ended = false;
@@ -113,7 +138,7 @@ export function ConversationFrame({
         };
       },
     }),
-    [],
+    [instant],
   );
   const { scroller, thread } = useFollowingScroll(conversation.turn, !conversation.reducedMotion);
   // While the agent types, the answered question's controls have left and
@@ -149,7 +174,7 @@ export function ConversationFrame({
           aria-label={t("conversation")}
           // Opened mid-way, the agent's first typing turn continues the
           // loading view, which already showed it, rather than rising again.
-          data-still={(conversation.turn === 0 && conversation.thinking) || undefined}
+          data-still={(conversation.turn === 0 && (conversation.thinking || instant)) || undefined}
         >
           {history}
           {conversation.leaving !== null ? (
@@ -171,7 +196,11 @@ export function ConversationFrame({
       <div className={styles.dock}>
         {/* Zero until something is measured, so even the first controls -
             after a reload mid-conversation - grow in from the minimum. */}
-        <div className={styles.dockViewport} style={{ blockSize: dockHeight ?? 0 }}>
+        <div
+          className={styles.dockViewport}
+          data-still={instant || undefined}
+          style={{ blockSize: dockHeight ?? 0 }}
+        >
           <div ref={setDock} />
         </div>
       </div>
@@ -250,7 +279,11 @@ export const DockTarget = createContext<HTMLElement | null>(null);
  * calls `begin` as it starts and the returned function once the last letter is
  * in. Outside a conversation there is no dock to hold, and nothing happens.
  */
-export const TypingGate = createContext<{ begin: () => () => void } | null>(null);
+export const TypingGate = createContext<{
+  begin: () => () => void;
+  /** Show the message whole at once: the page was reloaded on this question. */
+  instant: boolean;
+} | null>(null);
 
 /** Whether the agent's current question is still being typed. */
 const Writing = createContext(false);

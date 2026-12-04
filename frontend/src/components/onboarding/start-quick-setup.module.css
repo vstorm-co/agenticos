@@ -299,6 +299,7 @@
   box-sizing: content-box;
   transition: block-size 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
+.dockViewport[data-still],
 :global(html[data-motion="reduce"]) .dockViewport {
   transition: none;
 }
