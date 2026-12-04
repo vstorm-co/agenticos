@@ -1,5 +1,5 @@
 ---
-source_sha: "1e04c48dddc8"
+source_sha: "07f2ce5a4bec"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -143,7 +143,7 @@ Un botón dibujado solo con un icono dice su nombre en una información emergent
 
 Los retratos generados son el blob de la landing: un cuerpo suave con un brillo y dos ojos en cápsula, algo distinto en cada persona y cada agente - más achatado, más alto o mirando hacia otro lado -, en uno de seis pasteles de atardecer (o el color elegido en **Color de reserva** / Fallback colour), sobre un disco teñido de ese color: claro en el tema claro y oscuro en el oscuro.
 
-Las caras inactivas parpadean y miran alrededor al señalar cualquier punto de su tarjeta o fila, y los agentes que trabajan se mueven solos y miran hacia arriba al pensar. Una persona sin foto es su blob en el color que eligió; las organizaciones conservan sus iniciales.
+Las caras inactivas parpadean y miran alrededor al señalar cualquier punto de su tarjeta o fila, y los agentes que trabajan se mueven solos y miran hacia arriba al pensar. Las personas y organizaciones sin foto muestran sus iniciales; una persona, en el color elegido en su perfil.
 
 La cara de un chat vacío y de la página «no encontrada» sigue el puntero con los ojos y da un salto al hacer clic. Acoplado al borde, el lanzador del asistente asoma lo justo para enseñar un ojo. Nada de esto se mueve con el movimiento reducido.
 

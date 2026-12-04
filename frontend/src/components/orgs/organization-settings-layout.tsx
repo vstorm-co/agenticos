@@ -173,7 +173,6 @@ export function OrganizationSettingsLayout({ id, children }: { id: string; child
           icon={
             org && (
               <EntityAvatar
-                kind="organization"
                 seed={org.id}
                 name={org.name}
                 imageSrc={`/api/orgs/${id}/avatar?v=${org.updated_at ?? ""}`}

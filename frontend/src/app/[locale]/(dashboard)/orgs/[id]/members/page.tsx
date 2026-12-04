@@ -122,7 +122,6 @@ export default function OrgMembersPage({ params }: PageProps) {
           return (
             <div className="flex min-w-0 items-center gap-3">
               <EntityAvatar
-                kind="person"
                 seed={m.user_id}
                 name={m.full_name || m.email}
                 imageSrc={`/api/users/avatar/${m.user_id}`}

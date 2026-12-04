@@ -7,7 +7,6 @@ import type { ChatPerson } from "@/types";
 export function PersonFace({ person, className }: { person: ChatPerson; className?: string }) {
   return (
     <EntityAvatar
-      kind="person"
       seed={person.user_id}
       name={person.name}
       imageSrc={`/api/users/avatar/${person.user_id}`}

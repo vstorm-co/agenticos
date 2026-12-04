@@ -1,5 +1,5 @@
 ---
-source_sha: "d0fdf3bf5646"
+source_sha: "2079d6ce52a0"
 ---
 
 # Der Code der Konsole { #the-consoles-code }
@@ -41,10 +41,10 @@ Formularfelder stammen aus `components/ui`: `Input`, `Textarea`, `SelectTrigger`
 
 Anmeldung und Registrierung beachten das gewählte Theme und den Stil; ihre Felder nehmen `AUTH_FIELD` aus `components/auth/auth-field.ts`, die Fläche der Seite mit heller Kante, denn diese Seiten sind eine Fläche, und ein gefülltes Feld wirkte schwerer als das Formular. Die Komponentengalerie im Entwicklungsmodus zeigt alle fünf Stile in Hell und Dunkel.
 
-Personen und Organisationen verwenden `EntityAvatar` mit `kind`: hochgeladene
-Fotos werden kreisförmig zugeschnitten; ohne Foto ist eine Person ihr generiertes
-Gesicht in der gewählten Farbe und eine Organisation ihre Initialen. Agenten
-verwenden `AgentAvatar`; `alive` lässt ein Gesicht dem Zeiger mit den Augen folgen
+Personen und Organisationen verwenden `EntityAvatar`: Fotos werden kreisförmig
+zugeschnitten; Initialen auf einer stabilen Farbe oder dem von der Person
+gewählten `colorSlot` dienen als Ersatz. Agenten verwenden `AgentAvatar` mit
+seinem generierten Gesicht; `alive` lässt ein Gesicht dem Zeiger mit den Augen folgen
 und beim Klicken hüpfen, nur für ein einzelnes, prominentes Gesicht. Ein `Button`
 nur mit Symbol zeigt `tooltip`, `title` oder `aria-label` als Tooltip, außer ein
 `TooltipTrigger` beschriftet ihn bereits; `IconTooltip` leistet dasselbe für

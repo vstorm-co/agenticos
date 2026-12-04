@@ -1,7 +1,6 @@
 "use client";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { AvatarFace } from "@/components/ui/avatar-face";
 import { avatarInitials, avatarPalette } from "@/lib/avatar-color";
 import { cn } from "@/lib/utils";
 
@@ -14,13 +13,7 @@ const SIZES = {
 } as const;
 
 export interface EntityAvatarProps {
-  /**
-   * Who is drawn. A person without a photo wears the face generated from their
-   * id, in the colour they picked - the one their profile shows them; an
-   * organization keeps its initials, so the two never look alike.
-   */
-  kind: "person" | "organization";
-  /** Stable id the fallback face or colour is derived from. */
+  /** Stable id the fallback colour is derived from. */
   seed: string;
   /** Name or address - the accessible name, and the fallback initials. */
   name: string;
@@ -41,12 +34,11 @@ export interface EntityAvatarProps {
 }
 
 /**
- * A person's or organization's photo. While it is absent or unavailable a
- * person shows their generated face (the colour picked in their profile, the
- * seeded shape) and an organization its initials on a stable colour.
+ * A person's or organization's photo, with stable colour and readable initials
+ * while it is absent or unavailable. Agents use their own generated faces, so
+ * a conversation distinguishes the people from the agents at a glance.
  */
 export function EntityAvatar({
-  kind,
   seed,
   name,
   imageSrc,
@@ -61,15 +53,9 @@ export function EntityAvatar({
   return (
     <Avatar aria-hidden={ariaHidden} className={cn(SIZES[size], className, "rounded-full")}>
       {showImage && <AvatarImage src={imageSrc} alt="" />}
-      {kind === "person" ? (
-        <AvatarFallback className="bg-transparent">
-          <AvatarFace seed={seed} colorSlot={colorSlot} />
-        </AvatarFallback>
-      ) : (
-        <AvatarFallback className={cn(bg, fg, "font-semibold")}>
-          {avatarInitials(name)}
-        </AvatarFallback>
-      )}
+      <AvatarFallback className={cn(bg, fg, "font-semibold")}>
+        {avatarInitials(name)}
+      </AvatarFallback>
     </Avatar>
   );
 }

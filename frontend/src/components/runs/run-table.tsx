@@ -121,7 +121,6 @@ export function RunTable({
     return (
       <span className="flex items-center gap-2 text-xs whitespace-nowrap">
         <EntityAvatar
-          kind="person"
           seed={member.user_id}
           name={member.full_name || member.email}
           imageSrc={`/api/users/avatar/${member.user_id}`}

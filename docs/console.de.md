@@ -1,5 +1,5 @@
 ---
-source_sha: "1e04c48dddc8"
+source_sha: "07f2ce5a4bec"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -137,7 +137,7 @@ zeigen Agentenporträts.
 
 Eine Schaltfläche, die nur aus einem Symbol besteht, nennt sich in einem Tooltip, wenn der Zeiger darauf liegt oder die Tastatur sie erreicht. Das ⓘ neben einem Seitentitel öffnet sich, wenn der Zeiger darauf ruht, und bleibt nach einem Klick offen; Übersicht, Einstellungen und Administration erklären dort, wofür die Seite da ist.
 
-Generierte Porträts sind der Blob der Landingpage: ein weicher Körper mit Glanzlicht und zwei kapselförmigen Augen, für jede Person und jeden Agenten etwas anders gestaucht, gestreckt und blickend, in einem von sechs Dämmerungspastellen (oder der unter **Ersatzfarbe** / Fallback colour gewählten Farbe), auf einer Scheibe in dieser Farbe - hell im hellen Design, dunkel im dunklen. Ruhende Gesichter blinzeln und schauen sich um, sobald der Zeiger irgendwo auf ihrer Karte oder Zeile liegt, arbeitende Agenten bewegen sich von selbst und blicken beim Nachdenken nach oben. Eine Person ohne Foto ist ihr Blob in der von ihr gewählten Farbe; Organisationen behalten ihre Initialen.
+Generierte Porträts sind der Blob der Landingpage: ein weicher Körper mit Glanzlicht und zwei kapselförmigen Augen, für jede Person und jeden Agenten etwas anders gestaucht, gestreckt und blickend, in einem von sechs Dämmerungspastellen (oder der unter **Ersatzfarbe** / Fallback colour gewählten Farbe), auf einer Scheibe in dieser Farbe - hell im hellen Design, dunkel im dunklen. Ruhende Gesichter blinzeln und schauen sich um, sobald der Zeiger irgendwo auf ihrer Karte oder Zeile liegt, arbeitende Agenten bewegen sich von selbst und blicken beim Nachdenken nach oben. Personen und Organisationen ohne Foto zeigen ihre Initialen, eine Person in der in ihrem Profil gewählten Farbe.
 
 Das Gesicht im leeren Chat und auf der Seite „nicht gefunden“ folgt dem Zeiger mit den Augen und hüpft beim Klicken. Am Rand angedockt, schaut der Starter des Assistenten so weit hervor, dass ein Auge zu sehen ist. Bei reduzierter Bewegung bewegt sich nichts davon.
 

@@ -34,7 +34,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
-- A person without a photo is their blob in the colour they picked, wherever they appear; organizations keep their initials. A face blinks when you point anywhere on its card or row, not only at the picture.
+- A member's initials take the colour picked in their profile in member lists, groups and version history. An agent's face blinks when you point anywhere on its card or row, not only at the picture.
 - Pointing at a card names its ring's state in a word under the picture; cards lift a little when pointed at and press in when clicked. The bell shows how many notifications are unread instead of a dot, and the docked assistant launcher peeks out far enough to show one eye.
 - The page-not-found screen follows your light or dark mode instead of always being light.
 - MCP server, app, table and dataset cards show their state as a ring round the picture instead of a badge or status line: green in use, amber needs attention or unfinished, dashed archived or off. MCP cards with accounts get a **Manage** button.

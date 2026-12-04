@@ -32,9 +32,9 @@ Form controls come from `components/ui`: `Input`, `Textarea`, `SelectTrigger`, `
 
 Sign-in and registration respect the selected theme and look; their fields take `AUTH_FIELD` from `components/auth/auth-field.ts`, the page's own surface with a light edge, since those pages are one surface and a filled well read heavier than the form. Use the development component gallery to compare all five looks in light and dark.
 
-People and organizations use `EntityAvatar` with a `kind`: uploaded photos are
-cropped into circles; without one, a person is their generated face in their
-picked colour and an organization is its initials. Agents use `AgentAvatar`;
+People and organizations use `EntityAvatar`: uploaded photos are cropped into
+circles, with initials in a stable colour, or the person's picked `colorSlot`,
+as the fallback. Agents use `AgentAvatar` and its generated face;
 `alive` makes a face follow the pointer and hop when clicked, for a single
 prominent face only. An icon-only `Button` shows its `tooltip`, `title` or
 `aria-label` in a tooltip, unless a `TooltipTrigger` already labels it;

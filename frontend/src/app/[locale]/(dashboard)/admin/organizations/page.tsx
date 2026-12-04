@@ -93,7 +93,6 @@ export default function AdminOrganizationsPage() {
         cell: (org) => (
           <div className="flex min-w-0 items-center gap-3">
             <EntityAvatar
-              kind="organization"
               seed={org.id}
               name={org.name}
               imageSrc={`/api/admin/organizations/${org.id}/avatar`}

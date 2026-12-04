@@ -92,7 +92,6 @@ export default function AdminUsersPage() {
         cell: (u) => (
           <div className="flex min-w-0 items-center gap-3">
             <EntityAvatar
-              kind="person"
               seed={u.id}
               name={u.full_name || u.email}
               imageSrc={`/api/users/avatar/${u.id}`}

@@ -926,7 +926,7 @@ describe("what a person attached", () => {
     expect(screen.queryByRole("link")).toBeNull();
   });
 
-  it("keeps their face beside a message while its picture loads or fails", () => {
+  it("keeps readable initials beside a message while its picture loads or fails", () => {
     // jsdom never loads an image, which is what a missing file looks like: a
     // bare <img> left an empty circle there (#2248).
     useAuthStore.setState({
@@ -941,19 +941,17 @@ describe("what a person attached", () => {
 
     item({ role: "user", content: "x" });
 
-    expect(screen.queryByText("KW")).toBeNull();
-    expect(document.querySelector("g.mo-root")).not.toBeNull();
+    expect(screen.getByText("KW")).toBeVisible();
   });
 
-  it("draws their face for a person who uploaded no picture", () => {
+  it("draws initials for a person who uploaded no picture", () => {
     useAuthStore.setState({
       user: { id: "u-1", full_name: "Kacper W", email: "k@example.com" } as never,
     });
 
     item({ role: "user", content: "x" });
 
-    expect(screen.queryByText("KW")).toBeNull();
-    expect(document.querySelector("g.mo-root")).not.toBeNull();
+    expect(screen.getByText("KW")).toBeVisible();
   });
 
   it("names a teammate's turn in a project's chat by them, not as You", () => {

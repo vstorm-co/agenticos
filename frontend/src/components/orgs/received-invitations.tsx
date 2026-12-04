@@ -93,7 +93,6 @@ export function ReceivedInvitations({
             }
           >
             <EntityAvatar
-              kind="organization"
               seed={invite.organization_id}
               name={invite.organization_name}
               imageSrc={`/api/invitations/received/${encodeURIComponent(invite.id)}/avatar`}

@@ -189,7 +189,6 @@ export function SharingPanel({
           {owner && (
             <li className="flex items-center gap-3 px-3 py-2.5">
               <EntityAvatar
-                kind="person"
                 seed={owner.user_id}
                 name={owner.full_name || owner.email}
                 imageSrc={`/api/users/avatar/${owner.user_id}`}

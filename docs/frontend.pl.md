@@ -1,5 +1,5 @@
 ---
-source_sha: "d0fdf3bf5646"
+source_sha: "2079d6ce52a0"
 ---
 
 # Kod konsoli { #the-consoles-code }
@@ -36,9 +36,9 @@ Kontrolki formularzy pochodzą z `components/ui`: `Input`, `Textarea`, `SelectTr
 
 Logowanie i rejestracja respektują wybrany motyw i styl; ich pola biorą `AUTH_FIELD` z `components/auth/auth-field.ts`, czyli tło strony z jasną krawędzią, bo te strony są jedną powierzchnią, a wypełnione pole wyglądało ciężej niż formularz. Galeria komponentów w trybie developerskim pozwala porównać pięć stylów w jasnym i ciemnym motywie.
 
-Osoby i organizacje korzystają z `EntityAvatar` z `kind`: wgrane zdjęcia są
-kadrowane do koła; bez zdjęcia osoba to jej generowana twarz w wybranym kolorze,
-a organizacja to jej inicjały. Agenci używają `AgentAvatar`; `alive` sprawia, że
+Osoby i organizacje korzystają z `EntityAvatar`: zdjęcia są kadrowane do koła,
+a zastępują je inicjały na stałym kolorze albo w wybranym przez osobę
+`colorSlot`. Agenci używają `AgentAvatar` i jego generowanej twarzy; `alive` sprawia, że
 twarz wodzi oczami za kursorem i podskakuje po kliknięciu - tylko dla jednej,
 wyeksponowanej twarzy. `Button` z samą ikoną pokazuje swój `tooltip`, `title`
 albo `aria-label` w podpowiedzi, chyba że podpisuje go już `TooltipTrigger`;

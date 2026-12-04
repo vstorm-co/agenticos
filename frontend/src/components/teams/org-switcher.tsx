@@ -67,7 +67,6 @@ export function OrganizationMenuItems({ onNavigate }: { onNavigate?: () => void 
             aria-current={org.id === activeOrg?.id ? "true" : undefined}
           >
             <EntityAvatar
-              kind="organization"
               seed={org.id}
               name={org.name}
               imageSrc={`/api/orgs/${org.id}/avatar?v=${org.updated_at ?? ""}`}

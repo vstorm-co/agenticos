@@ -182,7 +182,6 @@ export function VaultTable({
         ) : row.secret.created_by_email ? (
           <div className="flex items-center gap-2">
             <EntityAvatar
-              kind="person"
               seed={row.secret.created_by_user_id ?? row.secret.created_by_email}
               name={row.secret.created_by_email}
               imageSrc={row.secret.created_by_avatar_url ?? undefined}

@@ -130,7 +130,7 @@ Organization, agent builder and project tabs carry matching icons. Budget headro
 
 A button drawn as an icon alone names itself in a tooltip when you point at it or reach it with the keyboard. The ⓘ beside a page title opens when you rest the pointer on it and stays open when clicked; Overview, Settings and Administration say there what the page is for.
 
-Generated portraits are the landing's blob: one soft body with a sheen and two capsule eyes, squashed, stretched and glancing a little differently per person or agent, in one of six dusk pastels (or the colour chosen in **Fallback colour**), on a disc tinted from that colour - pale in the light theme, dark in the dark one. Idle faces blink and glance when you point anywhere on their card or row, while working agents move on their own and look up as they think. A person without a photo is their blob in the colour they picked; organizations keep initials.
+Generated portraits are the landing's blob: one soft body with a sheen and two capsule eyes, squashed, stretched and glancing a little differently per person or agent, in one of six dusk pastels (or the colour chosen in **Fallback colour**), on a disc tinted from that colour - pale in the light theme, dark in the dark one. Idle faces blink and glance when you point anywhere on their card or row, while working agents move on their own and look up as they think. People and organizations without a photo show their initials, in the colour picked in the person's profile.
 
 The face on an empty chat and on the page-not-found screen follows the pointer with its eyes and hops when clicked. Docked at the edge, the assistant's launcher peeks out far enough to show one eye. None of it moves when Motion is reduced.
 

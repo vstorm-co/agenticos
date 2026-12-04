@@ -107,7 +107,6 @@ function Publisher({
       title={member.email}
     >
       <EntityAvatar
-        kind="person"
         seed={member.user_id}
         colorSlot={member.avatar_color}
         name={member.full_name || member.email}

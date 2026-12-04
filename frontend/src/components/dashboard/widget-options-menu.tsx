@@ -163,7 +163,6 @@ export function WidgetOptionsMenu({
                   label: member.full_name || member.email,
                   mark: (
                     <EntityAvatar
-                      kind="person"
                       seed={member.user_id}
                       name={member.full_name || member.email}
                       imageSrc={`/api/users/avatar/${member.user_id}`}

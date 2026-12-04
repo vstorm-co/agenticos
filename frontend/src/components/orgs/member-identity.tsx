@@ -51,7 +51,6 @@ export function MemberIdentity({
   return (
     <span className={cn("flex min-w-0 items-center gap-2.5", className)}>
       <EntityAvatar
-        kind="person"
         seed={member.user_id}
         colorSlot={member.avatar_color}
         name={member.full_name || member.email}

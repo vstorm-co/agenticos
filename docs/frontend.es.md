@@ -1,5 +1,5 @@
 ---
-source_sha: "d0fdf3bf5646"
+source_sha: "2079d6ce52a0"
 ---
 
 # El código de la consola { #the-consoles-code }
@@ -40,9 +40,9 @@ Los controles de formulario proceden de `components/ui`: `Input`, `Textarea`, `S
 
 El acceso y el registro respetan el tema y estilo elegidos; sus campos toman `AUTH_FIELD` de `components/auth/auth-field.ts`, la superficie de la página con un borde claro, porque esas páginas son una sola superficie y un campo relleno pesaba más que el formulario. La galería de componentes en desarrollo permite comparar los cinco estilos en claro y oscuro.
 
-Las personas y organizaciones usan `EntityAvatar` con `kind`: las fotos subidas
-se recortan en círculos; sin foto, una persona es su cara generada en el color
-que eligió y una organización, sus iniciales. Los agentes usan `AgentAvatar`;
+Las personas y organizaciones usan `EntityAvatar`: las fotos se recortan en
+círculos, con iniciales sobre un color estable, o el `colorSlot` elegido por la
+persona, como alternativa. Los agentes usan `AgentAvatar` y su cara generada;
 `alive` hace que una cara siga el puntero con los ojos y salte al hacer clic,
 solo para una única cara destacada. Un `Button` solo con icono muestra su
 `tooltip`, `title` o `aria-label` en una información emergente, salvo que ya lo

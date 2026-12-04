@@ -141,7 +141,6 @@ export function UserDetailDrawer({
         <SheetHeader className="bg-card px-5 py-4">
           <SheetTitle className="flex min-w-0 items-center gap-3 text-base">
             <EntityAvatar
-              kind="person"
               seed={subject.id}
               name={subject.full_name || subject.email}
               imageSrc={`/api/users/avatar/${subject.id}`}

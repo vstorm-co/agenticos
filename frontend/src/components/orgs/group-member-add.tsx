@@ -45,7 +45,6 @@ export function GroupMemberAdd({ candidates, pending, onAdd }: GroupMemberAddPro
               <SelectItem key={member.user_id} value={member.user_id}>
                 <span className="flex min-w-0 items-center gap-2">
                   <EntityAvatar
-                    kind="person"
                     seed={member.user_id}
                     colorSlot={member.avatar_color}
                     name={member.full_name || member.email}
