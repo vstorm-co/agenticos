@@ -367,12 +367,24 @@ describe("the export beside the facets", () => {
   });
 });
 
-it("loads four figures, the spend chart and the breakdown in their own frames", () => {
+it("loads the summary card, the spend chart and the breakdown in their own frames", () => {
   vi.mocked(apiClient.get).mockReturnValue(new Promise(() => {}));
   const { container } = render(<SpendTab period={PERIOD} />, { wrapper });
   for (const title of ["Spend over time", "Where the money went"]) {
     expect(screen.getByText(title)).toBeInTheDocument();
   }
   expect(container.querySelector(".lg\\:grid-cols-4")?.children).toHaveLength(4);
-  expect(container.querySelectorAll(".bg-card")).toHaveLength(6);
+  // One summary card holding the four figures, not four boxes of one number.
+  expect(container.querySelectorAll(".bg-card")).toHaveLength(3);
+});
+
+it("puts the window in the summary card's toolbar, not among the breakdown's facets", async () => {
+  serve({});
+  render(<SpendTab period={PERIOD} periodControl={<button type="button">Window</button>} />, {
+    wrapper,
+  });
+  const window = await screen.findByRole("button", { name: "Window" });
+  const summary = window.closest<HTMLElement>(".bg-card");
+  expect(summary).toHaveTextContent("Month to date");
+  expect(summary).not.toHaveTextContent("Where the money went");
 });

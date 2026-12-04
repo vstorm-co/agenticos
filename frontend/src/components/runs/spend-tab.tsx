@@ -20,7 +20,7 @@ import {
   CardTitle,
   ChoiceGroup,
   DataTable,
-  FigureCard,
+  Figure,
   ListCardControlsRow,
   Select,
   SelectContent,
@@ -334,25 +334,28 @@ export function SpendTab({
     <div className="space-y-4">
       {/* The figures the tab was making a reader compute from its own table: what
           the window cost, what the month has cost so far, what one run costs on
-          average, and which agent is spending the most. The last two are the ones
-          worth a card - an average is the number a budget is set from, and the
-          dearest agent is where a bill is questioned first. */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <FigureCard label={t("spendWindow")} value={formatMoney(windowTotal, locale)} />
-        <FigureCard label={t("monthToDate")} value={formatMoney(spend.month_to_date_usd, locale)} />
-        <FigureCard
-          label={t("perRun")}
-          caption={t("overRunsInWindow", { count: runCount })}
-          value={runCount === 0 ? "\u2014" : formatMoney(windowTotal / runCount, locale)}
-        />
-        <FigureCard
-          label={t("dearestAgent")}
-          caption={
-            dearest === undefined ? t("noAgentHasSpent") : formatMoney(dearest.cost_usd, locale)
-          }
-          value={dearest?.agent_name ?? "\u2014"}
-        />
-      </div>
+          average, and which agent is spending the most. One card, as the
+          dashboard draws its summary, and the window that drives the whole tab
+          in its toolbar - where Runs keeps it - rather than in the third card. */}
+      <Card>
+        {periodControl ? <ListCardControlsRow>{periodControl}</ListCardControlsRow> : null}
+        <CardContent className="grid grid-cols-2 gap-5 p-5 lg:grid-cols-4">
+          <Figure label={t("spendWindow")} value={formatMoney(windowTotal, locale)} />
+          <Figure label={t("monthToDate")} value={formatMoney(spend.month_to_date_usd, locale)} />
+          <Figure
+            label={t("perRun")}
+            caption={t("overRunsInWindow", { count: runCount })}
+            value={runCount === 0 ? "\u2014" : formatMoney(windowTotal / runCount, locale)}
+          />
+          <Figure
+            label={t("dearestAgent")}
+            caption={
+              dearest === undefined ? t("noAgentHasSpent") : formatMoney(dearest.cost_usd, locale)
+            }
+            value={dearest?.agent_name ?? "\u2014"}
+          />
+        </CardContent>
+      </Card>
 
       {/* The bill's shape over the window, a bar a day: when the money went,
           which the totals above cannot say - a spike on one afternoon and a
@@ -409,7 +412,6 @@ export function SpendTab({
           {/* The facet switch lives inside the container it slices, like every
               list card's filters. One table below, four subjects. */}
           <ListCardControlsRow>
-            {periodControl}
             <span id={facetLabelId} className="sr-only">
               {t("spendFacet")}
             </span>
