@@ -1,6 +1,6 @@
 import { Suspense, type ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -391,7 +391,9 @@ describe("SkillPage", () => {
     );
     state.tab = "content";
     await mount();
-    expect(await screen.findByText("served m12")).toBeInTheDocument();
+    // Looked up and asserted in one step: the markdown renderer replaces its
+    // loading fallback's paragraph, so an element found earlier can be detached.
+    await waitFor(() => expect(screen.getByText("served m12")).toBeInTheDocument());
     expect(screen.getByText("v12")).toBeInTheDocument();
   });
 

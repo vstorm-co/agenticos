@@ -21,6 +21,10 @@ vi.mock("@/hooks/use-console-experience", () => ({
     refetch: vi.fn(),
   }),
 }));
+// The editor offers the Administer preset only to someone holding org settings.
+vi.mock("@/hooks/use-permissions", () => ({
+  usePermissions: () => ({ can: () => false, isLoading: false }),
+}));
 beforeEach(() => {
   owner.organizationId = "first";
   owner.userId = "one";

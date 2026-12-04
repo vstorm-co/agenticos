@@ -56,8 +56,30 @@ describe("icon buttons", () => {
     );
     const button = screen.getByRole("button", { name: "Copy" });
     expect(button).not.toHaveAttribute("title");
+    expect(button).toHaveAccessibleDescription("Copy the link");
     hover(button);
     expect(screen.getByRole("tooltip")).toHaveTextContent("Copy the link");
+  });
+
+  it("keeps a disabled button's title, its reason, without remounting the button", () => {
+    vi.useFakeTimers();
+    const { rerender } = render(
+      <Button size="icon" aria-label="Listen" title="Choose a key first" disabled>
+        <svg aria-hidden />
+      </Button>,
+    );
+    const button = screen.getByRole("button", { name: "Listen" });
+    expect(button).toHaveAttribute("title", "Choose a key first");
+    hover(button);
+    expect(screen.queryByRole("tooltip")).toBeNull();
+
+    rerender(
+      <Button size="icon" aria-label="Listen" title="Choose a key first">
+        <svg aria-hidden />
+      </Button>,
+    );
+    expect(screen.getByRole("button", { name: "Listen" })).toBe(button);
+    expect(button).not.toHaveAttribute("title");
   });
 
   it("leaves a button with words, an opted-out one and an already labelled one alone", () => {

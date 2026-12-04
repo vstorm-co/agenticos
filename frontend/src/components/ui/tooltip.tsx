@@ -69,7 +69,16 @@ TooltipContent.displayName = TooltipPrimitive.Content.displayName;
  * everybody else. Renders the child alone when there is no label, or when a
  * tooltip around it already says something - two would cover each other.
  */
-function IconTooltip({ label, children }: { label?: string | null; children: React.ReactElement }) {
+function IconTooltip({
+  label,
+  suppressed = false,
+  children,
+}: {
+  label?: string | null;
+  /** Keeps the wrapper but never opens - for a control that is disabled for now. */
+  suppressed?: boolean;
+  children: React.ReactElement;
+}) {
   const labelled = React.useContext(LabelledAbove);
   const shared = React.useContext(ProviderAbove);
   const [open, setOpen] = React.useState(false);
@@ -82,7 +91,7 @@ function IconTooltip({ label, children }: { label?: string | null; children: Rea
   if (!label || labelled) return children;
   const tooltip = (
     <TooltipPrimitive.Root
-      open={open}
+      open={open && !suppressed}
       onOpenChange={(next) => {
         if (!next || invited.current) setOpen(next);
       }}

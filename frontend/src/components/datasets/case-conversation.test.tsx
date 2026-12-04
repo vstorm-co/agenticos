@@ -20,7 +20,8 @@ it("leads with the question and labelled reference, with earlier context availab
   expect(screen.getByText("**A literal question**")).toBeVisible();
   expect(screen.getByRole("heading", { name: "Reference answer" })).toBeVisible();
   expect(await screen.findByText("30 days")).toHaveProperty("tagName", "STRONG");
-  expect(screen.getByText("Keep the receipt.")).toBeVisible();
+  // The loading fallback already draws the bold, so wait for the renderer's list.
+  expect(await screen.findByText("Keep the receipt.")).toBeVisible();
   expect(screen.queryByRole("img")).toBeNull();
   expect(screen.getByText("Earlier question")).not.toBeVisible();
   await userEvent.click(screen.getByText("2 earlier turns"));

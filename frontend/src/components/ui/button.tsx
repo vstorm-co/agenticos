@@ -12,8 +12,10 @@ const buttonVariants = cva(
     variants: {
       // Primary actions carry full contrast; repeated row actions use softer fills.
       variant: {
+        // Unavailable, the primary action is a quiet neutral control with
+        // muted text: half-transparent ink read as a muddy grey slab.
         default:
-          "border border-foreground/10 bg-action text-action-foreground hover:border-foreground/15 hover:bg-action-hover active:bg-action-active",
+          "border border-foreground/10 bg-action text-action-foreground hover:border-foreground/15 hover:bg-action-hover active:bg-action-active not-data-[loading=true]:disabled:border-transparent not-data-[loading=true]:disabled:bg-control not-data-[loading=true]:disabled:text-muted-foreground not-data-[loading=true]:disabled:opacity-100",
         destructive:
           "bg-destructive text-destructive-foreground hover:bg-destructive/90 active:bg-destructive/80",
         "destructive-ghost":
@@ -82,13 +84,23 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const Comp = asChild ? Slot : "button";
     const unavailable = disabled || loading;
     // An icon-only button shows its name in a tooltip rather than the
-    // browser's slow, unstyled title.
+    // browser's slow, unstyled title. A disabled one keeps the title: it gets
+    // no pointer events, so a tooltip would never open, and its title is
+    // usually the reason it cannot be used. The wrapper stays either way, so
+    // becoming disabled does not remount the button and lose its focus.
     const iconOnly = size != null && ICON_SIZES.has(size);
     const label = iconOnly && tooltip !== false ? (tooltip ?? title ?? props["aria-label"]) : null;
     const button = (
       <Comp
         {...props}
-        title={label ? undefined : title}
+        title={label && !unavailable ? undefined : title}
+        // A title that says more than the name - a shortcut, a caveat - stays
+        // readable to a screen reader while the tooltip is closed.
+        aria-description={
+          label && !unavailable && title && title !== props["aria-label"]
+            ? title
+            : props["aria-description"]
+        }
         className={cn(buttonVariants({ variant, size, className }), loading && "relative")}
         ref={ref}
         disabled={asChild ? undefined : unavailable}
@@ -117,7 +129,13 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         )}
       </Comp>
     );
-    return label ? <IconTooltip label={label}>{button}</IconTooltip> : button;
+    return label ? (
+      <IconTooltip label={label} suppressed={unavailable}>
+        {button}
+      </IconTooltip>
+    ) : (
+      button
+    );
   },
 );
 Button.displayName = "Button";
