@@ -38,7 +38,7 @@ const PHONE_MENU_ROWS = [
   "max-md:[&_:is(button,a):not([data-menu-content]_*)]:py-2",
   "max-md:[&_:is(button,a):not([data-menu-content]_*)]:text-left",
   "max-md:[&_:is(button,a):not([data-menu-content]_*)]:text-[13px]",
-  "max-md:[&_:is(button,a):not([data-menu-content]_*)]:border-transparent",
+  "max-md:[&_:is(button,a):not([data-menu-content]_*)]:border-0",
   "max-md:[&_:is(button,a):not([data-menu-content]_*)]:bg-transparent",
   "max-md:[&_:is(button,a):not([data-menu-content]_*)]:shadow-none",
 ].join(" ");
