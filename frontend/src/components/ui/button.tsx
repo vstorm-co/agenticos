@@ -101,6 +101,9 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
             ? title
             : props["aria-description"]
         }
+        // A layout can align by the drawn edge: a ghost button's text sits
+        // its padding in from where its box starts.
+        data-variant={variant ?? "default"}
         className={cn(buttonVariants({ variant, size, className }), loading && "relative")}
         ref={ref}
         disabled={asChild ? undefined : unavailable}

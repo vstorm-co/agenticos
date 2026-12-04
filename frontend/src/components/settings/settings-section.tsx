@@ -20,7 +20,12 @@ import { cn } from "@/lib/utils";
  * was squeezed to 150px and wrapped word by word beside a button.
  */
 const HEADER_WITH_ACTION = "flex justify-between gap-3 max-sm:flex-col sm:gap-x-4";
-const HEADER_ACTION = "flex shrink-0 flex-wrap items-center gap-2 max-sm:self-start";
+const HEADER_ACTION = cn(
+  "flex shrink-0 flex-wrap items-center gap-2 max-sm:self-start",
+  // Stacked, a ghost button's text lines up with the title above it rather
+  // than its padding's width in from it.
+  "max-sm:[&>[data-variant=ghost]:first-child]:-ms-3.5",
+);
 
 interface SectionCardProps {
   title: string;

@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it } from "vitest";
+import { Button } from "@/components/ui/button";
+
 import { SectionCard, SettingsRow, SettingsSection } from "./settings-section";
 
 it("keeps destructive-action warnings visible before any help is opened", () => {
@@ -144,4 +146,21 @@ it("puts a header's action under a full-width title on a phone, beside it from s
     expect(slot?.parentElement).toHaveClass("max-sm:flex-col");
     expect(slot?.parentElement).not.toHaveClass("flex-wrap");
   }
+});
+
+it("lines a stacked ghost action's text up with the title on a phone", () => {
+  render(
+    <SectionCard
+      framed
+      title="Chat home"
+      action={
+        <Button variant="ghost" size="sm">
+          Use workspace defaults
+        </Button>
+      }
+    />,
+  );
+  const button = screen.getByRole("button", { name: "Use workspace defaults" });
+  expect(button).toHaveAttribute("data-variant", "ghost");
+  expect(button.parentElement).toHaveClass("max-sm:[&>[data-variant=ghost]:first-child]:-ms-3.5");
 });
