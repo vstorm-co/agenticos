@@ -341,10 +341,10 @@ export function SlashCommandsManager() {
                   </p>
                 </div>
                 <div>
-                  <Label htmlFor="cmd-prompt">{t("prompt")}</Label>
                   <MarkdownEditor
                     id="cmd-prompt"
                     label={t("prompt")}
+                    toolbar={<Label htmlFor="cmd-prompt">{t("prompt")}</Label>}
                     value={draftPrompt}
                     onChange={setDraftPrompt}
                     placeholder={t("summarizeConversationAsChecklist")}

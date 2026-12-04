@@ -157,26 +157,33 @@ export function StepApprovalRow({
       {notYours && <p className="text-muted-foreground text-xs">{t("stepApprovalNotYours")}</p>}
       {approval.editable ? (
         <div className="space-y-2">
-          <h3 id={headingId} className="text-sm font-medium">
-            {heading}
-          </h3>
           {approval.proposal_format === "markdown" ? (
             <MarkdownEditor
               value={draft}
               onChange={setDraft}
               label={heading}
+              toolbar={
+                <h3 id={headingId} className="text-sm font-medium">
+                  {heading}
+                </h3>
+              }
               rows={8}
               disabled={notYours}
               inertImages
             />
           ) : (
-            <Textarea
-              aria-labelledby={headingId}
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-              rows={6}
-              disabled={notYours}
-            />
+            <>
+              <h3 id={headingId} className="text-sm font-medium">
+                {heading}
+              </h3>
+              <Textarea
+                aria-labelledby={headingId}
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+                rows={6}
+                disabled={notYours}
+              />
+            </>
           )}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <p

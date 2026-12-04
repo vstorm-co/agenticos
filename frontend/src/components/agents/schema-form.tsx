@@ -291,26 +291,34 @@ function SchemaField({
   const invalid =
     error === undefined ? undefined : { "aria-invalid": true, "aria-describedby": errorId };
 
+  const heading = (
+    <Label htmlFor={id} title={property["x-hint"]}>
+      {label}
+      {required && <span className="text-muted-foreground"> *</span>}
+      {property["x-hint"] !== undefined && (
+        <span className="sr-only">{`. ${property["x-hint"]}`}</span>
+      )}
+    </Label>
+  );
+  // Prose is edited in the Markdown editor, whose Preview shares the label's row.
+  const prose = kind === "string" && multiline;
+
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between gap-3">
-        <Label htmlFor={id} title={property["x-hint"]}>
-          {label}
-          {required && <span className="text-muted-foreground"> *</span>}
-          {property["x-hint"] !== undefined && (
-            <span className="sr-only">{`. ${property["x-hint"]}`}</span>
+      {!prose && (
+        <div className="flex items-center justify-between gap-3">
+          {heading}
+          {kind === "boolean" && (
+            <Switch
+              id={id}
+              checked={value === undefined ? fallback === true : value === true}
+              onCheckedChange={onChange}
+              disabled={disabled}
+              {...invalid}
+            />
           )}
-        </Label>
-        {kind === "boolean" && (
-          <Switch
-            id={id}
-            checked={value === undefined ? fallback === true : value === true}
-            onCheckedChange={onChange}
-            disabled={disabled}
-            {...invalid}
-          />
-        )}
-      </div>
+        </div>
+      )}
 
       {kind === "suggested" && (
         <>
@@ -513,6 +521,7 @@ function SchemaField({
         <MarkdownEditor
           id={id}
           label={label}
+          toolbar={heading}
           rows={10}
           value={typeof value === "string" ? value : typeof fallback === "string" ? fallback : ""}
           disabled={disabled}

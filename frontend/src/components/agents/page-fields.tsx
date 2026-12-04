@@ -143,7 +143,6 @@ export function PageFields({
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="hosted-welcome">{t("hostedWelcome")}</Label>
         {/* The same editor "Context for this placement" uses, and for a related
             reason: this is Markdown, and three rows of a plain textarea is a
             keyhole onto prose somebody is composing. The difference is who reads
@@ -155,6 +154,7 @@ export function PageFields({
           value={config.welcome}
           onChange={(next) => onChange({ ...config, welcome: next.slice(0, MAX_WELCOME) })}
           label={t("hostedWelcome")}
+          toolbar={<Label htmlFor="hosted-welcome">{t("hostedWelcome")}</Label>}
           rows={6}
           disabled={disabled}
         />
