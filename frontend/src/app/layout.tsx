@@ -148,6 +148,60 @@ const monoCyrillic = localFont({
   ],
 });
 
+const displayVi = localFont({
+  src: "./fonts/bricolage-grotesque-vietnamese.woff2",
+  variable: "--font-display-vi",
+  weight: "700 800",
+  display: "swap",
+  preload: false,
+  adjustFontFallback: false,
+  declarations: [
+    { prop: "font-family", value: "display" },
+    {
+      prop: "unicode-range",
+      value:
+        // i18n-exempt: a CSS unicode-range value, not copy.
+        "U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB",
+    },
+  ],
+});
+
+const bodyVi = localFont({
+  src: "./fonts/inter-vietnamese.woff2",
+  variable: "--font-body-vi",
+  weight: "400 700",
+  display: "swap",
+  preload: false,
+  adjustFontFallback: false,
+  declarations: [
+    { prop: "font-family", value: "body" },
+    {
+      prop: "unicode-range",
+      value:
+        // i18n-exempt: a CSS unicode-range value, not copy.
+        "U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB",
+    },
+  ],
+});
+
+const monoVi = localFont({
+  src: "./fonts/geist-mono-vietnamese.woff2",
+  variable: "--font-mono-vi",
+  weight: "400 500",
+  display: "swap",
+  preload: false,
+  adjustFontFallback: false,
+  declarations: [
+    { prop: "font-family", value: "mono" },
+    {
+      prop: "unicode-range",
+      value:
+        // i18n-exempt: a CSS unicode-range value, not copy.
+        "U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB",
+    },
+  ],
+});
+
 /**
  * The page's identity, as the deployment's administrator set it.
  *
@@ -247,7 +301,7 @@ export default async function RootLayout({
     <html
       lang={locale}
       suppressHydrationWarning
-      className={`${display.variable} ${displayExt.variable} ${body.variable} ${bodyExt.variable} ${bodyCyrillic.variable} ${mono.variable} ${monoExt.variable} ${monoCyrillic.variable}`}
+      className={`${display.variable} ${displayExt.variable} ${displayVi.variable} ${body.variable} ${bodyExt.variable} ${bodyVi.variable} ${bodyCyrillic.variable} ${mono.variable} ${monoExt.variable} ${monoVi.variable} ${monoCyrillic.variable}`}
     >
       <head>
         {/* Before the first paint, so a reduced-motion preference holds from frame one. */}

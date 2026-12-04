@@ -17,7 +17,7 @@ import pytest
 
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
 from app.core.permissions import AuthContext
-from app.repositories.conversation import ToolCallArgs
+from app.repositories.conversation import ToolCallArgs, VisualCallSummary
 from app.schemas.visual import VisualPublish
 from app.services import visual as visuals
 from app.services.artifact import PublishedArtifact
@@ -305,14 +305,14 @@ class TestReads:
 
     async def test_earlier_visuals_carry_their_base_s_title_and_kind(self) -> None:
         calls = [
-            ToolCallArgs("d", "draw", {"title": "Flow", "kind": "svg", "content": SVG}),
-            ToolCallArgs("r", "revise_visual", {"visual_id": "d", "edits": []}),
-            ToolCallArgs("x", "draw", {}),
+            VisualCallSummary("d", "draw", "Flow", "svg", "", len(SVG)),
+            VisualCallSummary("r", "revise_visual", "", "", "d", 0),
+            VisualCallSummary("x", "draw", "", "", "", 0),
         ]
         with (
             patch("app.services.visual.get_db_context", _db_context(MagicMock())),
             patch(
-                "app.services.visual.conversation_repo.tool_calls_named",
+                "app.services.visual.conversation_repo.visual_call_summaries",
                 new=AsyncMock(return_value=calls),
             ),
         ):

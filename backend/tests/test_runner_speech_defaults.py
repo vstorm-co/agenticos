@@ -168,6 +168,7 @@ async def test_resume_uses_the_recorded_voice_or_resolves_an_older_unpinned_run(
         resuming={},
         already_spent={},
         already_started={},
+        already_continuing={},
     )
     voice = prepared.spec.capabilities[0]
     assert voice.config["voice"] == ("coral" if snapshot else "alloy")
@@ -200,6 +201,7 @@ async def test_disabling_shared_speech_refuses_an_approved_run_before_factory_co
             resuming={},
             already_spent={},
             already_started={},
+            already_continuing={},
         )
     state.factory.assert_not_called()
     state.secrets.assert_not_awaited()

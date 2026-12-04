@@ -36,8 +36,8 @@ from app.core.memory_keys import person_owner_key
 from app.db.locks import LockScope, hold_subject
 from app.db.models.notification import Notification
 from app.db.models.virtual_table import VirtualTableSchemaVersion
+from app.repositories import oidc_username_repo, personal_data_repo, user_repo
 from app.repositories import personal_context as context_repo
-from app.repositories import personal_data_repo, user_repo
 from app.schemas.personal_data import (
     ChatGPTRegistrationRead,
     CodingTaskChangeExport,
@@ -367,6 +367,9 @@ class PersonalDataService:
         messages = await personal_data_repo.messages_in(self.db, conversation_ids, user_id=user_id)
         profile = personal_data_repo.as_rows([user], _PROFILE_FIELDS)[0]
         profile["id"] = str(user.id)
+        # The identity provider's username, which links their Matrix account
+        # (#3736): held about them, so theirs to see.
+        profile["oidc_username"] = await oidc_username_repo.current_of(self.db, user_id=user_id)
         ratings = await personal_data_repo.ratings_of(self.db, user_id)
         if content_mfa.required:
             provenance = await personal_data_repo.organizations_for_messages(
@@ -696,7 +699,13 @@ class PersonalDataService:
             self.db, user_id, placeholder=ANONYMISED_CASE_INPUT
         )
         case_copies = await personal_data_repo.purge_case_copies(self.db, [*anonymised, *scrubbed])
+        search_winners = await personal_data_repo.clear_agent_search_winners(
+            self.db, [*anonymised, *scrubbed]
+        )
         search_variants = await personal_data_repo.clear_search_variant_text(
+            self.db, [*anonymised, *scrubbed]
+        )
+        search_winners += await personal_data_repo.clear_skill_search_winners(
             self.db, [*anonymised, *scrubbed]
         )
         attempt_notes = await personal_data_repo.clear_attempt_notes_of(self.db, user_id)
@@ -735,6 +744,7 @@ class PersonalDataService:
             anonymised_cases=len(anonymised),
             case_copies=case_copies,
             search_variants=search_variants,
+            search_winners=search_winners,
             attempt_notes=attempt_notes,
             history_turns=len(scrubbed),
             case_notes=case_notes,

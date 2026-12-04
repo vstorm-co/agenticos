@@ -1,5 +1,5 @@
 ---
-source_sha: "7ed3d5deb240"
+source_sha: "783c5c307e82"
 ---
 
 # La app de escritorio { #the-desktop-app }
@@ -87,7 +87,7 @@ no son un requisito para elegir la conexión.
 
 Al conectar la aplicación de escritorio, puedes pegar el enlace original de invitación en lugar de solo la dirección del servidor. La aplicación se conecta al servidor del enlace y abre la invitación, conservando el destino durante el inicio de sesión. No acepta la invitación automáticamente ni guarda su token en los ajustes nativos. La revisión opcional de conexión espera a que termine la invitación.
 
-El inicio nativo admite inglés, polaco, alemán, turco, neerlandés, portugués de Brasil y ucraniano. La consola admite además
+El inicio nativo admite inglés, polaco, alemán, turco, neerlandés, portugués de Brasil ucraniano y vietnamita. La consola admite además
 francés. La elección
 se pasa a la consola; el idioma guardado en una cuenta existente sigue teniendo
 prioridad. La instalación local pide un nombre de espacio; un nombre de organización
@@ -707,11 +707,11 @@ arquitectura, compilador, target y perfil de build. Las versiones solo restauran
 las dependencias descargadas del caché compartido. Un build fallido impide publicar
 el manifiesto de actualización.
 
-La publicación móvil está desactivada actualmente. La variable del repositorio
-`AGENTICOS_MOBILE_RELEASES_ENABLED=true` habilita las versiones firmadas de Android;
-iOS requiere además la opción de TestFlight indicada abajo. Las compilaciones
-habituales de CI siguen activas. Hasta habilitar la distribución, consulta la
-[instalación móvil por tu cuenta](mobile.md#availability-and-self-installation).
+Las versiones firmadas de Android requieren la variable de repositorio
+`AGENTICOS_MOBILE_RELEASES_ENABLED=true`. TestFlight usa su propia variable y la
+configuración de firma que se indica abajo. Para subir solo la compilación de iOS,
+ejecuta **App release** de forma manual para una etiqueta estable publicada con
+`ios_only` activado. Las compilaciones habituales de CI se ejecutan con independencia de ambas opciones.
 
 Configura el entorno GitHub `apps-release` antes de publicar:
 
@@ -728,8 +728,10 @@ Configura el entorno GitHub `apps-release` antes de publicar:
 - Android: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
   `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Conserva el keystore para actualizar.
 - TestFlight: variable del repositorio `AGENTICOS_TESTFLIGHT_ENABLED=true`; secretos
-  `IOS_CERTIFICATE_BASE64`, `IOS_CERTIFICATE_PASSWORD`, `IOS_PROFILES_BASE64_JSON`
-  (array JSON de perfiles base64 para aplicación, widgets y extensión de compartir),
+  `IOS_CERTIFICATE_BASE64`, `IOS_CERTIFICATE_PASSWORD`, `IOS_PROFILES_GZIP_BASE64`
+  (un array JSON con perfiles en base64 para la aplicación, los widgets y la extensión
+  para compartir, comprimido con gzip y codificado en base64) o `IOS_PROFILES_BASE64_JSON`
+  para el JSON sin comprimir,
   `APP_STORE_CONNECT_KEY_P8`, `APP_STORE_CONNECT_KEY_ID`,
   `APP_STORE_CONNECT_ISSUER_ID`, `APPLE_TEAM_ID`. Crea primero los identificadores,
   el App Group compartido y la aplicación en App Store Connect. Push sigue

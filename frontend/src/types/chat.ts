@@ -526,6 +526,7 @@ export interface WSEvent {
 export interface ActionRequest {
   can_remember?: boolean;
   subagent_name?: string | null;
+  subagent_agent_id?: string | null;
   /** The `approvals` row. What a decision is recorded against. */
   id: string;
   /** The model's own id for the call, so the card drawn for it can be resolved. */

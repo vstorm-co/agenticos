@@ -700,6 +700,17 @@ class ChannelAdapter(ABC):
         """
         return None
 
+    async def vouched_username(
+        self, incoming: IncomingMessage, *, api_base_url: str | None
+    ) -> str | None:
+        """The sender's username at this deployment's OIDC provider, if the platform's accounts are its (#3736).
+
+        `None` by default, which leaves linking to the link flow. Asked only
+        when `vouched_email` had no answer. `api_base_url` is the bot's own
+        server, from its row - never from anything the platform sent.
+        """
+        return None
+
     async def welcome(
         self,
         bot_token: str,

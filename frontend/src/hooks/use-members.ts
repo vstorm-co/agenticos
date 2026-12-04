@@ -122,6 +122,19 @@ export function useMembers(orgId: string) {
     async (userId: string): Promise<boolean> => {
       try {
         await apiClient.post(`/orgs/${orgId}/transfer-ownership`, { new_owner_user_id: userId });
+        await queryClient.cancelQueries({ queryKey: qk.organizations.members(orgId) });
+        writeCache((prev) => ({
+          ...prev,
+          items: prev.items.map((member): OrganizationMember => {
+            if (member.user_id === userId) {
+              return { ...member, role: "owner", can_change_role: false, source: "manual" };
+            }
+            if (member.user_id === callerId) {
+              return { ...member, role: "admin", can_change_role: false };
+            }
+            return member;
+          }),
+        }));
         // Two roles moved, the caller's among them: the member list, the caller's
         // permissions, the organizations list and the deployment admin's views of
         // this organization and of both people all answer differently now. The
@@ -145,7 +158,7 @@ export function useMembers(orgId: string) {
         return false;
       }
     },
-    [orgId, callerId, queryClient, t, tErrors],
+    [orgId, callerId, queryClient, writeCache, t, tErrors],
   );
 
   return {

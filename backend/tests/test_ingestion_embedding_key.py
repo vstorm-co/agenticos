@@ -381,7 +381,7 @@ class TestWhenTheChosenKeyCannotBeUsed:
                 embedder.embed_query("anything")
 
         assert "'handbook'" in refusal.value.message
-        assert "does not hold an API key" in refusal.value.message
+        assert "does not hold the credential type the provider requires" in refusal.value.message
 
 
 class TestWhatTheWorkerLogSays:

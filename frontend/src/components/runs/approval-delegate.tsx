@@ -8,7 +8,6 @@ import { Badge } from "@/components/ui";
 import { usePermissions } from "@/hooks";
 import { ROUTES } from "@/lib/constants";
 import { Perm } from "@/types/permissions";
-import type { ToolApproval } from "@/types/runs";
 
 /**
  * Who is asking for this approval, when it is not the agent whose run it is.
@@ -35,22 +34,27 @@ import type { ToolApproval } from "@/types/runs";
  * the server refuses. The *name* stays either way - it is what the decision needs,
  * and hiding it would put them back to approving blind.
  */
-export function ApprovalDelegate({ approval }: { approval: ToolApproval }) {
+export function ApprovalDelegate({
+  name,
+  agentId,
+}: {
+  name: string | null | undefined;
+  agentId: string | null | undefined;
+}) {
   // `pages.runs` rather than a namespace of its own: this reads as part of the queue
   // it sits in, and a second namespace holding three keys would put the queue's copy
   // in two places for a translator to find.
   const t = useTranslations("pages.runs");
   const { can } = usePermissions();
 
-  if (approval.subagent_name === null) return null;
+  if (name === null || name === undefined) return null;
 
-  const asked = t("askedBy", { name: approval.subagent_name });
-  const agentId = approval.subagent_agent_id;
+  const asked = t("askedBy", { name });
 
   return (
     <span className="flex flex-wrap items-center gap-1.5 text-xs">
       <Users className="text-muted-foreground size-3.5 shrink-0" aria-hidden="true" />
-      {agentId !== null && can(Perm.agentsView) ? (
+      {agentId != null && can(Perm.agentsView) ? (
         <Link
           href={ROUTES.AGENT_DETAIL(agentId)}
           className="font-medium underline underline-offset-4"
@@ -60,7 +64,7 @@ export function ApprovalDelegate({ approval }: { approval: ToolApproval }) {
       ) : (
         <span className="font-medium">{asked}</span>
       )}
-      {agentId === null && (
+      {agentId == null && (
         <Badge variant="outline" title={t("specialistHasNoAgent")}>
           {t("inlineSpecialist")}
         </Badge>

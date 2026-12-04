@@ -656,7 +656,9 @@ class TestALinkedNumberExpires:
         from datetime import UTC, datetime, timedelta
 
         return SimpleNamespace(
-            updated_at=None, created_at=datetime.now(UTC) - timedelta(days=days_ago)
+            updated_at=None,
+            created_at=datetime.now(UTC) - timedelta(days=days_ago),
+            vouch_declined=False,
         )
 
     def test_only_an_old_sms_link_lapses(self) -> None:

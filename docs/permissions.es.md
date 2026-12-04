@@ -1,5 +1,5 @@
 ---
-source_sha: "765a2d48550e"
+source_sha: "aa78432a7039"
 ---
 
 # Permisos { #permissions }
@@ -284,7 +284,7 @@ nueva.
 
 **La consola calcula esa misma relación en vez de que se la digan.**
 
-Cada selector de rol — los dos diálogos de invitación y la tabla de miembros —
+Cada selector de rol — los dos diálogos de invitación y los detalles del miembro —
 ofrece lo que responde `assignableRoles` en
 `frontend/src/lib/assignable-roles.ts`, sobre el catálogo de roles que
 `GET /roles/catalog` ya devuelve con los permisos de cada rol.
@@ -294,13 +294,10 @@ selector que llevaba una _lista_ ofrecía todos los roles menos `owner` a
 quienquiera que preguntara, así que a un Admin se le ofrecía Admin y se le
 rechazaba después de teclear la dirección de correo (#1028).
 
-Un rol que quien llama no puede asignar es además un rol para el que la tabla de
-miembros no dibuja selector, porque el disparador muestra el texto del elemento
-elegido y un valor ausente de la lista se pinta en blanco.
+Los detalles del miembro permiten editar su rol cuando el servidor autoriza el cambio y el catálogo incluye un rol que el solicitante puede asignar. Cambiar un rol asignado por el directorio o Discord requiere confirmar que la pertenencia pasará a gestionarse manualmente.
 
-`owner` no está en ningún selector, así que la tabla de miembros ofrece la
-propiedad aparte: el Owner ve **Transfer ownership** (la corona) en la fila de
-cada otro miembro. El diálogo nombra a la persona y su dirección de correo, dice
+El Owner puede elegir **Transferir la propiedad** en los detalles de otro miembro.
+El diálogo nombra a la persona y su dirección de correo, dice
 que quien llama pasa a ser Admin y que solo el nuevo Owner puede devolver la
 propiedad, y al confirmar llama a `POST /orgs/{id}/transfer-ownership`. Una
 organización personal no tiene esa acción, porque no puede cambiar de owner. El
