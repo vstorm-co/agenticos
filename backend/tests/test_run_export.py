@@ -71,6 +71,7 @@ def _run(**overrides) -> SimpleNamespace:
         "cache_write_tokens": 20,
         "cost_usd": Decimal("0.1234"),
         "cost_is_partial": False,
+        "partial_reason": None,
         "started_at": _WINDOW[0],
         "ended_at": _WINDOW[1],
         "error": None,
@@ -185,6 +186,24 @@ class TestRunsExport:
         header, row = _parsed(result.content)[0], _parsed(result.content)[1]
         assert row[header.index("cost_usd")] == "0"
         assert row[header.index("cost_is_partial")] == "true"
+
+    async def test_a_partial_answer_exports_with_its_reason(self, monkeypatch):
+        service = _service(monkeypatch)
+        runs = [_run(partial_reason="request_limit"), _run()]
+        monkeypatch.setattr(agent_run_repo, "list_runs", AsyncMock(return_value=(runs, 2)))
+
+        result = await service.export_runs(
+            _ctx(Scope.ALL),
+            agent_id=None,
+            parent_run_id=None,
+            include_delegations=False,
+            filters=RunFilters(started_from=_WINDOW[0], started_to=_WINDOW[1]),
+        )
+
+        header, *rows = _parsed(result.content)
+        assert header[-1] == "partial_reason"
+        column = header.index("partial_reason")
+        assert [row[column] for row in rows] == ["request_limit", ""]
 
     async def test_a_negative_cost_exports_as_a_plain_summable_number(self, monkeypatch):
         """A credit or adjustment exports as `-1.50`, not the quoted `'-1.50` a

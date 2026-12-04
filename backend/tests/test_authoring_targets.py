@@ -188,6 +188,7 @@ def test_a_configuration_is_a_target_only_where_the_capability_opts_in():
         "knowledge",
         "media",
         "planning",
+        "run_limits",
         "system_reminders",
         "thinking",
         "tool_output_limits",

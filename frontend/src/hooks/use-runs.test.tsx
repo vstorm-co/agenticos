@@ -135,6 +135,20 @@ describe("useRuns", () => {
     });
   });
 
+  it("passes the partial-answer filter in both directions", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ items: [], total: 0 });
+    for (const partial of [true, false]) {
+      const { result } = renderHook(
+        () => useRuns(undefined, { statuses: ["completed"], partial }),
+        { wrapper },
+      );
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+      expect(apiClient.get).toHaveBeenCalledWith("/runs", {
+        params: { status: "completed", partial: String(partial) },
+      });
+    }
+  });
+
   it("asks for voice calls only", async () => {
     vi.mocked(apiClient.get).mockResolvedValue({ items: [], total: 0 });
     const { result } = renderHook(() => useRuns(undefined, { modality: "voice" }), { wrapper });

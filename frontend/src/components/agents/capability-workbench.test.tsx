@@ -229,6 +229,70 @@ function renderWorkbench(props: Partial<Parameters<typeof CapabilityWorkbench>[0
   );
 }
 
+const RUN_LIMITS: CapabilityCatalogEntry = {
+  ...CHARTS,
+  id: "run_limits",
+  name: "Run limits",
+  category: "safety",
+  description: "Hold one run to limits beyond the step limit.",
+  tools: [],
+  contracts: [],
+  config_schema: {
+    type: "object",
+    properties: {
+      per_tool: {
+        type: "object",
+        title: "Most calls per tool",
+        additionalProperties: { type: "integer" },
+        "x-widget": "tool-budgets",
+      },
+    },
+  },
+};
+
+describe("per-tool budgets in the capability workbench", () => {
+  it("names a tool of any capability the agent has on, by its stable id", async () => {
+    renderWorkbench({
+      catalog: [CHARTS, CONTEXT, RUN_LIMITS],
+      selected: [
+        binding("charts"),
+        binding("context"),
+        binding("run_limits", { config: { per_tool: { read_context: 2 } } }),
+      ],
+    });
+
+    await openCapability("Run limits");
+
+    expect(screen.getByText("Context · read_context")).toBeVisible();
+    expect(screen.getByRole("spinbutton")).toHaveValue(2);
+  });
+
+  it("does not offer the tools of a capability that is off", async () => {
+    renderWorkbench({
+      catalog: [CHARTS, CONTEXT, RUN_LIMITS],
+      selected: [binding("charts"), binding("context", { enabled: false }), binding("run_limits")],
+    });
+
+    await openCapability("Run limits");
+    await userEvent.click(screen.getByRole("combobox", { name: "Tool" }));
+
+    expect(await screen.findByRole("option", { name: "Charts · create_chart" })).toBeVisible();
+    expect(screen.queryByRole("option", { name: "Context · read_context" })).toBeNull();
+  });
+
+  it("leaves the editor inert for a reader who may not edit the spec", async () => {
+    renderWorkbench({
+      catalog: [CHARTS, RUN_LIMITS],
+      selected: [binding("run_limits", { config: { per_tool: { create_chart: 2 } } })],
+      disabled: true,
+    });
+
+    await openCapability("Run limits");
+
+    expect(screen.getByRole("spinbutton")).toBeDisabled();
+  });
+});
+
 describe("the capability workbench", () => {
   it("offers to clear an agent's notes from inside the capability that keeps them", async () => {
     // The only thing anybody does to memory from the console: there is no

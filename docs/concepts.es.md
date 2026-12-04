@@ -1,5 +1,5 @@
 ---
-source_sha: "54da4f204aeb"
+source_sha: "635845a5ed85"
 ---
 
 # Conceptos { #concepts }
@@ -391,6 +391,19 @@ correctamente:
 | `loop_stopped`      | siguió repitiendo las mismas llamadas tras el aviso y se [detuvo](governance.md#step-limits)                                                                       |
 | `cancelled`         | se detuvo: el botón de parar del compositor, un socket que se fue, una delegación cancelada desde arriba. En todas las superficies, no solo en la de streaming     |
 | `awaiting_approval` | quedó aparcado en una aprobación, y es **reanudable** — su historial de mensajes está guardado, así que la decisión se aplica a la conversación a la que pertenece |
+
+Un run con estado `completed` aún puede llevar un **motivo parcial**: su respuesta
+no es todo lo que se pidió. Los motivos, por orden de precedencia:
+
+| Motivo parcial | El run se completó, pero |
+|---|---|
+| `request_limit` | alcanzó su límite de pasos y respondió con lo que tenía |
+| `tool_calls_limit` | alcanzó su presupuesto de llamadas a herramientas y respondió con lo que tenía |
+| `goal_unmet` | la [comprobación de finalización](reference/capabilities.md#completion-check) nunca aceptó la respuesta |
+| `unverified` | la respuesta no está comprobada: las ediciones no se probaron o el juez no pudo ejecutarse |
+
+La consola lo muestra como una insignia **Partial**. Es una marca sobre un run
+completado, no un estado propio.
 
 Un run que se aparca _dentro de una delegación_ guarda un nivel por agent, cada
 uno con su propia conversación, así que aprobar continúa el delegado que se paró

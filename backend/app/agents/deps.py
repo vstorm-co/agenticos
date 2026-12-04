@@ -23,6 +23,7 @@ from app.agents.browser_events import BrowserEventSink
 from app.agents.code_checkpoint import CodeContinuations
 from app.agents.compaction_events import CompactionEvent
 from app.agents.named_urls import addresses_named_in
+from app.agents.run_counts import CarriedRunCounts
 from app.agents.runtime_questions import RuntimeQuestionsCallback
 from app.agents.steering import SteeringInbox
 from app.agents.subagent_events import SubagentEventSink
@@ -199,6 +200,8 @@ class AgentDeps:
     # starting from an image) reaches only these, never a leaf it was told.
     generated_files: set[str] = field(default_factory=set)
     metadata: dict[str, Any] = field(default_factory=dict)
+    carried_counts: CarriedRunCounts | None = None
+    """What the parked run this one continues had counted: steps, tool calls, limits."""
 
     def named_pages(self) -> frozenset[str] | None:
         """The person's pages, with those in corrections they sent while this run worked."""

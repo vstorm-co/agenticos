@@ -10,7 +10,12 @@ import { useUsageStats } from "@/hooks";
 import { useWaitingOnMe, waitingOn, type WaitingKind } from "@/hooks/use-waiting-on-me";
 import { ROUTES } from "@/lib/constants";
 import { bucketLabeller, timelineOf } from "@/lib/dashboard/timeline";
-import { completedShare, formatCompletedShare, statusTally } from "@/lib/run-outcomes";
+import {
+  completedSeries,
+  completedShare,
+  formatCompletedShare,
+  statusTally,
+} from "@/lib/run-outcomes";
 
 import { WidgetFrame } from "../widget-frame";
 import { WidgetErrorBody, WidgetSkeleton } from "../widget-states";
@@ -67,9 +72,11 @@ export function MySummaryWidget({ title, hint, period, seeAll, options }: Dashbo
           <Figure
             tone="teal"
             label={t("finished")}
-            value={formatCompletedShare(completedShare(statusTally(usage?.by_status ?? [])))}
+            value={formatCompletedShare(
+              completedShare(statusTally(usage?.by_status ?? [], usage?.partial_runs)),
+            )}
             caption={t("finishedOf", { total: usage?.total_runs ?? 0 })}
-            spark={timelineOf(usage).map((step) => step.completed)}
+            spark={completedSeries(timelineOf(usage))}
             sparkLabels={labels}
           />
           <Figure

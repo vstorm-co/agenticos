@@ -96,6 +96,48 @@ beforeEach(() => {
   vi.mocked(useAgentCard).mockReturnValue({ data: undefined } as ReturnType<typeof useAgentCard>);
 });
 
+describe("a window with partial answers", () => {
+  it("reads one completed share on the strip and the donut", () => {
+    // Four completed runs, two of them partial, and one failed: clean completions
+    // are two of five on every surface.
+    vi.mocked(useUsageStats).mockReturnValue({
+      usage: {
+        ...USAGE,
+        total_runs: 5,
+        by_status: [
+          { status: "completed" as const, runs: 4 },
+          { status: "failed" as const, runs: 1 },
+        ],
+        partial_runs: 2,
+      },
+      isLoading: false,
+      isStale: false,
+      error: null,
+      refetch: vi.fn(),
+    } as ReturnType<typeof useUsageStats>);
+    vi.mocked(useVersionUsage).mockReturnValue({
+      byVersion: [{ ...VERSION, runs: 5, completed_runs: 4, partial_runs: 2 }],
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    } as ReturnType<typeof useVersionUsage>);
+
+    render(
+      <>
+        <OutcomesWidget title="Outcomes" hint="" period={PERIOD} />
+        <VersionStrip agentId="a1" period={PERIOD} />
+      </>,
+    );
+
+    const donutShare = screen.getByTestId("donut-share").textContent;
+    const stripShare = screen
+      .getByText("completed")
+      .parentElement?.querySelector("dd")?.textContent;
+    expect(donutShare).toBe("40%");
+    expect(stripShare).toBe("40%");
+  });
+});
+
 describe("the version strip and the Outcomes donut, rendered from the same rows", () => {
   it("print the same completed share, with cancelled in both denominators", () => {
     render(

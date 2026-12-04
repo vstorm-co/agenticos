@@ -2745,3 +2745,128 @@ async def test_unpriced_run_notice_does_not_present_its_known_floor_as_a_complet
             scope=BudgetScope.AGENT,
         )
     assert written.calls[0]["render_context"]["reported_spent"] == "USD amount unavailable"
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(("reason", "alerts"), [(None, False), ("tool_calls_limit", True)])
+async def test_a_completed_trigger_run_with_a_partial_answer_needs_attention(
+    monkeypatch, reason, alerts
+):
+    from app.db.models.agent_run import AgentRun
+    from app.db.models.agent_trigger import AgentTrigger
+    from app.services.outcome import OutcomeService
+
+    org, owner, origin = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    now = datetime.now(UTC)
+    run = AgentRun(
+        id=uuid.uuid4(),
+        organization_id=org,
+        user_id=owner,
+        routine_origin_id=origin,
+        routine_kind="trigger",
+        status="completed",
+        partial_reason=reason,
+        started_at=now,
+        ended_at=now,
+        conversation_id=None,
+    )
+    trigger = AgentTrigger(
+        id=origin,
+        organization_id=org,
+        created_by_user_id=owner,
+        is_active=True,
+        name="Daily",
+        consecutive_failures=0,
+    )
+    monkeypatch.setattr(
+        "app.services.notifications.agent_trigger_repo.get_by_id", AsyncMock(return_value=trigger)
+    )
+    monkeypatch.setattr(
+        "app.services.notifications.agent_run_repo.latest_terminal_for_trigger",
+        AsyncMock(return_value=run.id),
+    )
+    resolved = AsyncMock()
+    monkeypatch.setattr(OutcomeService, "resolve_routine_failure", resolved)
+    service = NotificationService(MagicMock())
+    service.routine_blocked = AsyncMock()
+    await service._routine_result(run, origin_id=origin, budget_recipients=set())
+    assert service.routine_blocked.await_count == (1 if alerts else 0)
+    assert resolved.await_count == (0 if alerts else 1)
+    if alerts:
+        kwargs = service.routine_blocked.await_args.kwargs
+        assert kwargs["detail"] == "run_partial"
+        assert kwargs["partial_reason"] == reason
+
+
+@pytest.mark.anyio
+async def test_a_completed_watch_run_with_a_partial_answer_is_not_reported_as_not_completed(
+    monkeypatch,
+):
+    """The watch's own check delivers the summary and records the attention; the run's end must not."""
+    from app.db.models.agent_run import AgentRun
+    from app.db.models.watch import Watch
+
+    org, owner, origin = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    now = datetime.now(UTC)
+    run = AgentRun(
+        id=uuid.uuid4(),
+        organization_id=org,
+        user_id=owner,
+        routine_origin_id=origin,
+        routine_kind="watch",
+        status="completed",
+        partial_reason="request_limit",
+        started_at=now,
+        ended_at=now,
+    )
+    watch = Watch(id=origin, organization_id=org, user_id=owner, is_active=True, title="Reviews")
+    monkeypatch.setattr(
+        "app.services.notifications.watch_repo.get_by_id", AsyncMock(return_value=watch)
+    )
+    service = NotificationService(MagicMock())
+    service.watch_blocked = AsyncMock()
+
+    await service._routine_result(run, origin_id=origin, budget_recipients=set())
+
+    service.watch_blocked.assert_not_awaited()
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("reason", "said"),
+    [
+        ("request_limit", "it reached its step limit"),
+        ("tool_calls_limit", "it reached its tool-call limit"),
+        ("goal_unmet", "it did not meet its goal"),
+        ("unverified", "its work was not verified"),
+    ],
+)
+async def test_a_partial_routine_run_says_why_it_is_partial(monkeypatch, written, reason, said):
+    from app.services.outcome import OutcomeService
+
+    owner = uuid.uuid4()
+    monkeypatch.setattr(
+        OutcomeService, "routine_failure_occurrence", AsyncMock(return_value="current-case")
+    )
+    monkeypatch.setattr(
+        "app.services.notifications.member_repo.list_member_ids_for", _members(owner)
+    )
+
+    await NotificationService(MagicMock()).routine_blocked(
+        organization_id=uuid.uuid4(),
+        owner_user_id=owner,
+        routine_id=uuid.uuid4(),
+        routine_kind="trigger",
+        reason="run",
+        name="Daily",
+        detail="run_partial",
+        partial_reason=reason,
+        observed_at=datetime.now(UTC),
+    )
+
+    call = written.calls[0]
+    assert (
+        call["summary"] == f"Daily needs attention: The run finished with a partial answer: {said}."
+    )
+    assert call["render_context"]["routine_detail"] == "run_partial"
+    assert call["render_context"]["partial_reason"] == reason

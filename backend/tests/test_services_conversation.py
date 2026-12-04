@@ -1594,6 +1594,21 @@ class TestConversationServiceAddMessage:
             mock_repo.create_message.assert_called_once()
 
     @pytest.mark.anyio
+    async def test_the_partial_reason_reaches_the_row(self, service: ConversationService):
+        from app.schemas.conversation import MessageCreate
+
+        conv_id = uuid4()
+        data = MessageCreate(role="assistant", content="half", partial_reason="unverified")
+
+        with patch("app.services.conversation.conversation_repo") as mock_repo:
+            mock_repo.get_conversation_by_id = AsyncMock(return_value=MockConversation(id=conv_id))
+            mock_repo.create_message = AsyncMock(return_value=MockMessage())
+
+            await service.add_message(conv_id, data, organization_id=TEST_ORG_ID)
+
+        assert mock_repo.create_message.await_args.kwargs["partial_reason"] == "unverified"
+
+    @pytest.mark.anyio
     async def test_every_field_the_schema_carries_reaches_the_row(
         self, service: ConversationService
     ):
