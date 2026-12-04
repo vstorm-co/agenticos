@@ -1,5 +1,5 @@
 ---
-source_sha: "46dbe9c5ce36"
+source_sha: "d6bc842d043b"
 ---
 
 # Workflows { #workflows }
@@ -825,6 +825,10 @@ oder fehlschlägt. Einen Schritt verschieben und angeheftete Testdaten sind kein
 
 **Settings** gruppiert Zeitsteuerung und Fehlerbehandlung, Verlauf und Aufbewahrung sowie Limits in aufklappbare Bereiche. Bereiche mit geänderten Werten sind zunächst offen. Die Run-Seite beginnt mit dem Verlauf; **Live performance** zeigt Statistiken veröffentlichter Runs. Runs und Logs halten weitere Steuerelemente unter **Filters**. Ein abgelehnter Run-Filter aus einem Link öffnet sein Feld samt Fehlermeldung automatisch.
 
+Im Verlauf aller Workflows und im Verlauf eines einzelnen Workflows siehst du
+eine kurze Run-ID. Wähle sie aus, um den Run zu öffnen. Über die Kopierschaltfläche
+in der Verlaufszeile oder im Kopfbereich der Run-Details kopierst du die vollständige UUID.
+
 Für gespeicherte Inline-Ergebnisse gelten gemeinsame Grenzen: `WORKFLOW_RUN_MAX_INLINE_RESULT_BYTES` (64 MiB je Ausführung) und `WORKFLOW_ORG_MAX_INLINE_RESULT_BYTES` (1 GiB über aufbewahrte Ausführungen). Reservierungen zählen kompakte Versuchsergebnisse, einschließlich synthetischer Schleifenausgaben, und mögliche Ausführungs-, Webhook- und Fehlerkopien. Sie messen weder den physischen PostgreSQL-Speicher noch ersetzen sie eine Deployment-weite Speicherpolitik. Kleine abschließende Fehlerdatensätze dürfen das volle Limit überschreiten, damit die Ausführung enden kann. `WORKFLOW_INLINE_RESULT_LIMIT` lässt sich nicht durch Fehlerpfade umgehen; Kosten bleiben erhalten, Auswirkungen werden nicht automatisch wiederholt. Ein Handler kann vor Ablehnung seines Ergebnisses bereits gehandelt haben. Dateireferenzen oder Verlaufslöschung geben Reservierungen frei.
 
 Ein fortgesetzter Agent behält die engere Grenze: sein beim Pausieren gespeichertes Gesamtlimit oder bisherige Kosten plus aktuell verbleibendes Workflow-Budget. Ausgaben paralleler Zweige während einer Freigabe stellen den alten Spielraum nicht wieder her. Jeder Eval-Fall verbraucht ein Ausführungskontingent, auch innerhalb eines Stapels; erschöpfte Fälle werden als abgelehnt gespeichert. Die erste HTTP-Reservierung wird dem ersten Fall angerechnet.
@@ -1436,15 +1440,17 @@ Ort. Er deklariert seine Felder wie **Manual**, und der Schritt **Run a workflow
 eines anderen Workflows, der nur so veröffentlichte Workflows anbietet, startet ihn
 mit der gebundenen Eingabe, die zuerst gegen diese Felder geprüft wird.
 
-Der Schritt
-wartet auf den aufgerufenen Lauf und gibt dessen `output` weiter, oder geht sofort
-weiter, wenn **Wait for it to finish** aus ist. Der aufgerufene Lauf ist mit dem
-aufrufenden in beide Richtungen verknüpft - seine Seite sagt **Called by** diesen Lauf,
-und die Zeile des Schritts auf der Seite des Aufrufers öffnet den Lauf, den er gestartet
-hat - und erscheint auf den Laufseiten wie jeder andere. Ein von einem Fehler-Workflow
-gestarteter Lauf sagt, welcher fehlgeschlagene Lauf ihn gestartet hat. Ein Aufruf
-zurück in einen Workflow, der in der Kette schon läuft, oder tiefer als fünf Aufrufe,
-wird abgelehnt.
+Der Schritt wartet auf den aufgerufenen Run und gibt dessen `output` weiter.
+Wenn **Wait for it to finish** deaktiviert ist, fährt er sofort fort. Über den
+Schritt auf der Seite des Aufrufers kannst du den gestarteten Run öffnen. Im
+Verlauf und in den Run-Details verlinkt **Aufgerufen von (Called by)** auf den
+direkt aufrufenden Run und zeigt den Workflow-Namen und die kurze Run-ID an.
+Ein durch einen Fehler gestarteter Run verlinkt auf den fehlgeschlagenen Run.
+Die Links erscheinen, wenn du den jeweiligen Quell-Run öffnen kannst. Ein
+erneuter Versuch verlinkt separat auf den Run, den er wiederholt.
+
+Ein Aufruf wird abgelehnt, wenn der Workflow bereits in der Kette läuft oder
+die Aufrufkette tiefer als fünf Ebenen wird.
 
 Aufgerufene Workflows übernehmen das verbleibende Laufbudget des Aufrufers und
 die frühere Frist. Ihre Kosten zählen zum Gesamtbetrag des Aufrufers; `own_cost`

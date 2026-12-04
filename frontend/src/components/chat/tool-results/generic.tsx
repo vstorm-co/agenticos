@@ -3,6 +3,7 @@ import type { ToolCall } from "@/types";
 import { cn } from "@/lib/utils";
 import { CopyButton } from "../copy-button";
 import { useTranslations } from "next-intl";
+import { shownResult } from "@/lib/untrusted-text";
 
 /** Pretty-print tool args. Handles three shapes:
  *  - object → JSON.stringify with indent
@@ -32,12 +33,13 @@ function isEmptyArgs(args: unknown): boolean {
 
 /**
  * Raw view: arguments + the exact tool output, monospace, unparsed. Output that
- * is JSON text is indented for reading, as the arguments are; Copy still takes
- * it exactly as the tool returned it.
+ * is JSON text is indented for reading, as the arguments are. The fence an
+ * outside result is read by the model in is the model's, so it is not shown.
  */
 export function RawToolView({ toolCall, resultText }: { toolCall: ToolCall; resultText: string }) {
   const t = useTranslations("chat.tools");
   const failed = toolCall.status === "error";
+  const shown = shownResult(resultText);
   return (
     <div className="space-y-3">
       {isEmptyArgs(toolCall.args) ? (
@@ -70,7 +72,7 @@ export function RawToolView({ toolCall, resultText }: { toolCall: ToolCall; resu
               {failed ? t("errorResult") : t("result")}
             </p>
             <CopyButton
-              text={resultText}
+              text={shown}
               className="touch:opacity-100 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100"
             />
           </div>
@@ -80,7 +82,7 @@ export function RawToolView({ toolCall, resultText }: { toolCall: ToolCall; resu
               failed ? "border-destructive/30" : "border-foreground/10",
             )}
           >
-            {formatArgs(resultText)}
+            {formatArgs(shown)}
           </pre>
         </div>
       )}
@@ -90,7 +92,8 @@ export function RawToolView({ toolCall, resultText }: { toolCall: ToolCall; resu
 
 /** Default formatted view for any tool without a specialized renderer.
  *  Pretty-prints JSON output, otherwise shows readable wrapped text - so a
- *  newly added backend tool renders sensibly with no frontend changes. */
+ *  newly added backend tool renders sensibly with no frontend changes. An
+ *  outside server's result is shown without the fence the model read it in. */
 export function GenericToolResult({
   toolCall,
   resultText,
@@ -99,9 +102,10 @@ export function GenericToolResult({
   resultText: string;
 }) {
   const t = useTranslations("chat.tools");
+  const shown = shownResult(resultText);
   let prettyJson: string | null = null;
   try {
-    const parsed = JSON.parse(resultText);
+    const parsed = JSON.parse(shown);
     if (parsed && typeof parsed === "object") {
       prettyJson = JSON.stringify(parsed, null, 2);
     }
@@ -142,7 +146,7 @@ export function GenericToolResult({
           </pre>
         ) : (
           <p className="text-foreground/80 max-h-80 scrollbar-thin overflow-y-auto text-[13px] leading-relaxed break-words whitespace-pre-wrap">
-            {resultText}
+            {shown}
           </p>
         ))}
     </div>

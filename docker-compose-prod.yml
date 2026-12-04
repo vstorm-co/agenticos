@@ -409,10 +409,17 @@ services:
     group_add:
       - "${DOCKER_GID:-0}"
     networks:
-      # `data` only. `edge` is where the reverse proxy reaches the application,
+      # Never `edge`: that is where the reverse proxy reaches the application,
       # and a service whose token can start containers on this host has no
       # business on a network anything outside can route to.
+      #
+      # `sandbox-egress` is the way out and nothing else. `data` is internal, and
+      # building a runtime runs `docker buildx` in this container, which fetches
+      # the registry token itself before the daemon pulls anything. Without a
+      # route every build failed on `lookup auth.docker.io`, and a deployment
+      # that had no runtime image yet could not open a session.
       - data
+      - sandbox-egress
     restart: unless-stopped
 
   # Interactive browsing uses a separate browser with proxy-only public egress.
@@ -528,6 +535,9 @@ networks:
     driver: bridge
     internal: true
   browser-egress:
+    driver: bridge
+  # Only `sandboxd` joins it, and nothing publishes a port on it.
+  sandbox-egress:
     driver: bridge
   visuals:
     driver: bridge

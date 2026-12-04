@@ -741,6 +741,10 @@ changes. **Show this version** goes back to the version alone.
 
 **Settings** groups timing and error handling, run history and retention, and limits into expandable sections. Sections with non-default values start open. The runs page starts with history; **Live performance** expands statistics for published runs. Runs and Logs keep secondary controls under **Filters**. A refused run filter in a link opens its field and error automatically.
 
+Both the history across all workflows and the history for a single workflow
+show a short run ID. Select it to open the run. Use the copy button in a history
+row or in the run detail header to copy the full UUID.
+
 Retained inline results have shared ceilings: `WORKFLOW_RUN_MAX_INLINE_RESULT_BYTES` (64 MiB per run) and `WORKFLOW_ORG_MAX_INLINE_RESULT_BYTES` (1 GiB across retained runs). Reservations count compact attempt results, including synthetic loop outputs, and possible run/webhook/error copies. They do not measure physical PostgreSQL storage or replace deployment-wide storage policy. Small terminal failure records can exceed a full allowance so the run can close. `WORKFLOW_INLINE_RESULT_LIMIT` cannot be bypassed by error routing; incurred fees survive and effects are not automatically retried. A handler may already have acted when its result is refused. Use file references or configure history retention to release reservations.
 
 A resumed agent keeps the tighter of its parked lifetime ceiling and the amount already spent plus the workflow's current remaining funds. Spending by sibling branches while approval is pending cannot restore the old headroom. Each eval case consumes a workflow-run allowance, including cases within one batch; exhausted cases are recorded as refused. The HTTP request's first reservation is credited to its first case.
@@ -1292,12 +1296,15 @@ logic - enrich a lead, file a ticket - kept in one place. It declares its fields
 workflows published this way, starts it with the input it binds, checked against
 those fields first.
 
-The step waits for the called run and hands on its `output`, or
-goes on at once with **Wait for it to finish** off. The called run is linked to the
-calling run both ways - its page says **Called by** that run, and the step's line on
-the caller's page opens the run it started - and shows on the runs pages like any
-other. A run an error workflow started says which run's failure started it. A call back into a workflow
-already running in the chain, or more than five calls deep, is refused.
+The step waits for the called run and hands on its `output`, or continues at
+once with **Wait for it to finish** off. The step on the caller's page can open the
+run it started. In run history and run detail, **Called by** links back to the
+immediate caller by workflow name and short run ID. A run triggered by a failure
+links to the failed run. These links appear when you can open the source run.
+A retry links separately to the run it retries.
+
+A call back into a workflow already running in the chain, or more than five
+calls deep, is refused.
 
 Called workflows inherit the caller's remaining run budget and the earlier deadline.
 Their spend counts toward the caller's total; `own_cost` exposes the caller's direct

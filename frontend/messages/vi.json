@@ -2169,6 +2169,8 @@
       "drawVisual": "Đã vẽ một hình ảnh trực quan",
       "revisingVisual": "Đang sửa một hình ảnh trực quan",
       "reviseVisual": "Đã sửa một hình ảnh trực quan",
+      "listingVisuals": "Đang liệt kê hình ảnh trực quan",
+      "listVisuals": "Liệt kê hình ảnh trực quan",
       "readingVisual": "Đang đọc một hình ảnh trực quan",
       "readVisual": "Đã đọc một hình ảnh trực quan",
       "workingInText": "Đang xử lý bằng văn bản",
@@ -6217,7 +6219,7 @@
       },
       "workflows-runs": {
         "title": "Các run của mọi quy trình",
-        "body": "Những gì đã chạy, trên mọi quy trình bạn thấy được, mới nhất trước. Thu hẹp theo run lỗi, run kiểm thử của bản nháp hoặc những gì một trình kích hoạt đã khởi động. Mở một run để xem dữ liệu của từng bước, thử lại từ bước bị lỗi, hoặc đưa dữ liệu của nó vào trình chỉnh sửa."
+        "body": "Những gì đã chạy, trên mọi quy trình bạn thấy được, mới nhất trước. Thu hẹp theo run lỗi, run kiểm thử của bản nháp hoặc những gì một trình kích hoạt đã khởi động. Mở một run để xem dữ liệu của từng bước, thử lại từ bước bị lỗi, hoặc đưa dữ liệu của nó vào trình chỉnh sửa. Dùng ID để mở run hoặc sao chép ID đầy đủ. Cột Bắt đầu bởi liên kết tới run nguồn khi bạn có quyền truy cập."
       },
       "workflow-stats": {
         "title": "Tình hình gần đây",
@@ -6225,7 +6227,7 @@
       },
       "workflow-run-history": {
         "title": "Các run",
-        "body": "Mọi run của quy trình này, mới nhất trước. Thu hẹp theo run lỗi hoặc run kiểm thử, và mở một run để xem dữ liệu của từng bước hoặc thử lại từ bước bị lỗi."
+        "body": "Mọi run của quy trình này, mới nhất trước. Thu hẹp theo run lỗi hoặc run kiểm thử, và mở một run để xem dữ liệu của từng bước hoặc thử lại từ bước bị lỗi. Dùng ID để mở run hoặc sao chép ID đầy đủ. Cột Bắt đầu bởi liên kết tới run nguồn khi bạn có quyền truy cập."
       },
       "workflow-logs": {
         "title": "Nhật ký",
@@ -6623,6 +6625,10 @@
         "title": "Chọn tổ chức của bạn",
         "body": "Tên ở đây là tổ chức bạn đang làm việc. Mở menu để chuyển tổ chức, quản lý chúng hoặc tạo thêm. Agent, tri thức và hoạt động theo lựa chọn của bạn."
       },
+      "workflow-run-id": {
+        "title": "Nhận diện run này",
+        "body": "Sao chép ID đầy đủ để tìm run này trong nhật ký hoặc chia sẻ với nhóm."
+      },
       "workflow-run-questions": {
         "title": "Trả lời agent",
         "body": "Một agent trong quy trình này có thể hỏi để làm rõ. Trả lời tại đây để tiếp tục cuộc hội thoại đã lưu của nó và cho quy trình chạy tiếp."
@@ -6762,6 +6768,10 @@
       "chat-environments": {
         "title": "Mở môi trường trực tiếp",
         "body": "Mở Trình duyệt hoặc Máy tính từ menu workspace rồi chọn Mở môi trường. Bạn có thể sử dụng trước khi yêu cầu agent. Đóng bảng vẫn giữ phiên; Kết thúc môi trường sẽ giải phóng phiên."
+      },
+      "skill-improvement-mode": {
+        "title": "Từng bước hoặc tìm kiếm",
+        "body": "Từng bước đề xuất thay đổi một lần cho mỗi lần thử. Tìm kiếm biến thể viết nhiều phiên bản nội dung skill, chấm điểm chúng bằng câu hỏi huấn luyện của một agent và đưa bản tốt nhất vào Thay đổi."
       }
     },
     "chooseLanguage": "Ngôn ngữ",
@@ -6908,6 +6918,7 @@
       },
       "cancel": "Huỷ",
       "runColumns": {
+        "id": "ID run",
         "status": "Trạng thái",
         "mode": "Phiên bản",
         "trigger": "Bắt đầu bởi",
@@ -7230,7 +7241,9 @@
       "stepFailRun": "Cho run thất bại",
       "stepResolved": "Đã xử lý bước",
       "runStepFinishedLate": "Hoàn tất sau khi run đã dừng.",
-      "runRetryOf": "Lần thử lại",
+      "runRetryOf": "Thử lại <run>{id}</run>",
+      "runCopyId": "Sao chép ID đầy đủ của run {id}",
+      "runStartedBy": "Bắt đầu bởi {trigger}",
       "runDebug": "Gỡ lỗi trong trình chỉnh sửa",
       "runSeeInLogs": "Xem trong Nhật ký",
       "runDebugPinned": "{count, plural, =0 {Không có gì để ghim từ run này} other {Đã ghim dữ liệu của # bước từ run}}",
@@ -7275,11 +7288,10 @@
         "30d": "30 ngày qua"
       },
       "runCausedBy": {
-        "workflow_call": "Được gọi bởi",
-        "workflow_failed": "Được bắt đầu do lỗi của",
-        "other": "Bắt đầu bởi"
+        "workflow_call": "Được gọi bởi <run>{name}</run>",
+        "workflow_failed": "Bắt đầu do lỗi của <run>{name}</run>",
+        "other": "{trigger} · <run>{name}</run>"
       },
-      "runCausedByHidden": "một run bạn không mở được",
       "runOpenCalled": "Mở run {id}",
       "liveRunStale": "Đồ thị đã thay đổi kể từ run kiểm thử cuối.",
       "moreActions": "Thêm",
@@ -19645,7 +19657,23 @@
       "reads": "{runs, plural, =1 {Đọc 1 câu trả lời đã nạp nhánh này và bị đánh giá thấp hoặc thất bại.} other {Đọc # câu trả lời đã nạp nhánh này và bị đánh giá thấp hoặc thất bại.}} {agents, plural, =1 {Nhánh này phục vụ 1 agent.} other {Nhánh này phục vụ # agent.}}",
       "usageUnknown": "{count, plural, =1 {1 câu trả lời có từ trước khi việc nạp skill được ghi lại và không được đọc.} other {# câu trả lời có từ trước khi việc nạp skill được ghi lại và không được đọc.}}",
       "checkNamedLater": "Trước khi kiểm tra các thay đổi, từng agent mà chúng chạy trên đó sẽ được nêu tên, cùng với những agent chúng không chạy được và lý do.",
-      "noEvidence": "Chưa có câu trả lời nào đã nạp nhánh này bị đánh giá thấp hoặc thất bại, nên không có gì để học. Hãy đánh giá thấp một câu trả lời trong hội thoại nơi agent dùng skill này, rồi bắt đầu lại."
+      "noEvidence": "Chưa có câu trả lời nào đã nạp nhánh này bị đánh giá thấp hoặc thất bại, nên không có gì để học. Hãy đánh giá thấp một câu trả lời trong hội thoại nơi agent dùng skill này, rồi bắt đầu lại.",
+      "search": {
+        "hint": "Trợ lý viết nhiều phiên bản nội dung skill và chấm điểm từng bản bằng câu hỏi huấn luyện của một agent. Bản tốt nhất được đưa vào Thay đổi, rồi được kiểm tra trên mọi agent của nhánh.",
+        "agent": "Agent trả lời",
+        "agentHint": "Phiên bản đã xuất bản của agent này trả lời câu hỏi huấn luyện cho từng biến thể, giống cách kiểm tra chạy nó. Mặc định là agent dùng skill nhiều nhất.",
+        "noAgents": "Bạn không thấy agent nào mà nhánh này phục vụ, nên không có tìm kiếm nào trả lời được.",
+        "option": "{name} · {uses, plural, =1 {1 lượt dùng} other {# lượt dùng}} · {questions, plural, =1 {1 câu hỏi huấn luyện} other {# câu hỏi huấn luyện}}",
+        "unavailable": "{name} — {reason}",
+        "reason": {
+          "too_few_questions": "Dataset mà kiểm tra của agent này dùng có ít hơn mười câu hỏi huấn luyện.",
+          "no_run_access": "Bạn không thể chạy agent này.",
+          "no_dataset": "Không có dataset nào kiểm thử agent này.",
+          "no_dataset_access": "Bạn không thể chạy dataset mà kiểm tra của agent này dùng."
+        },
+        "needsBudget": "Đặt budget tìm kiếm để xem agent nào của nhánh này có thể trả lời.",
+        "pricing": "Đang tìm các agent có thể trả lời…"
+      }
     },
     "understand": {
       "title": "Tìm hiểu",
@@ -19818,7 +19846,16 @@
       "hint": "Skill được dùng chung. Kiểm tra từng agent bên dưới: áp dụng thay đổi không có nghĩa là giúp ích cho mọi agent.",
       "agents": "Tác động lên agent",
       "skillText": "Skill đã kiểm tra trong phiên này"
-    }
+    },
+    "search": {
+      "scores": "Nội dung skill hiện tại: đạt {seed} kiểm tra bắt buộc · biến thể tốt nhất: {best}.",
+      "notVerdict": "Điểm này chỉ đến từ câu hỏi huấn luyện của một agent. Kết luận đến từ kiểm tra trên mọi agent của nhánh.",
+      "agent": "Chấm điểm bằng phiên bản {version} của {agent}, như đã xuất bản.",
+      "agentPending": "Do {agent} trả lời, như đã xuất bản.",
+      "agentHidden": "Chấm điểm bằng một agent mà bạn không thấy."
+    },
+    "searchWorking": "Đang tìm nội dung skill tốt hơn. Bạn có thể đóng trang — chúng tôi sẽ thông báo khi biến thể tốt nhất sẵn sàng xem xét.",
+    "textHidden": "Một tìm kiếm đã viết nội dung này từ câu hỏi của một agent và một dataset mà bạn không thể chạy, nên nội dung không hiển thị ở đây và bạn không thể kiểm tra hay áp dụng nó."
   },
   "resourceAppearance": {
     "title": "Biểu tượng",

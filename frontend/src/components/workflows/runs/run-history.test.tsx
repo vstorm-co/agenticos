@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { fireEvent, render as renderRaw, screen } from "@testing-library/react";
+import { fireEvent, render as renderRaw, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -15,7 +15,10 @@ function render(ui: ReactNode) {
 }
 
 const push = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<typeof import("next/navigation")>()),
+  useRouter: () => ({ push }),
+}));
 
 const url = vi.hoisted(() => ({ values: {} as Record<string, string | null>, set: vi.fn() }));
 const history = vi.hoisted(() => ({
@@ -92,6 +95,83 @@ describe("RunHistory", () => {
     expect(screen.getByText("retry")).toBeTruthy();
     await userEvent.click(screen.getAllByText("Lead intake")[0] as HTMLElement);
     expect(push).toHaveBeenCalledWith("/workflows/wf/runs/r1");
+  });
+
+  it("shows an eight-character run ID and copies the full UUID without activating the row", async () => {
+    const id = "12345678-1234-4321-afed-123456789abc";
+    history.runs = [run({ id })];
+    const user = userEvent.setup();
+    render(<RunHistory workflowId="wf" />);
+
+    expect(screen.getByRole("columnheader", { name: "Run ID" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "12345678" })).toHaveAttribute(
+      "href",
+      `/workflows/wf/runs/${id}`,
+    );
+    await user.click(screen.getByRole("button", { name: "Copy full ID for run 12345678" }));
+
+    expect(await navigator.clipboard.readText()).toBe(id);
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("links to the originating workflow run without activating the child row", async () => {
+    const parent = "abcdef01-1234-4321-afed-123456789abc";
+    history.runs = [
+      run({
+        triggered_by: "workflow_call",
+        causation_run_id: parent,
+        causing_run: { run_id: parent, workflow_id: "caller", workflow_name: "Contact intake" },
+      }),
+    ];
+    render(<RunHistory />);
+
+    const source = screen.getByRole("link", { name: "Contact intake · abcdef01" });
+    expect(source).toHaveAttribute("href", `/workflows/caller/runs/${parent}`);
+    expect(source.closest("td")).toHaveTextContent("Called by Contact intake");
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+    click.preventDefault();
+    fireEvent(source, click);
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("distinguishes trigger types, unavailable origins and retried runs", () => {
+    history.runs = [
+      run({
+        id: "failure-child",
+        triggered_by: "workflow_failed",
+        causation_run_id: "failed-run",
+        causing_run: { run_id: "failed-run", workflow_id: "caller", workflow_name: "Intake" },
+      }),
+      run({ id: "missing", triggered_by: "workflow_call", causation_run_id: "hidden" }),
+      run({
+        id: "hidden",
+        triggered_by: "workflow_failed",
+        causation_run_id: "private-run",
+        causing_run: null,
+      }),
+      run({
+        id: "table-change",
+        triggered_by: "table_updated",
+        causation_run_id: "table-write",
+        causing_run: { run_id: "table-write", workflow_id: "table", workflow_name: "Update table" },
+      }),
+      run({ id: "retry", triggered_by: "workflow_call", retry_of_run_id: "old" }),
+    ];
+    render(<RunHistory workflowId="wf" />);
+
+    const failure = screen.getByRole("link", { name: "Intake · failed-r" });
+    expect(failure.closest("td")).toHaveTextContent("Started by the failure of Intake");
+    const tableSource = screen.getByRole("link", { name: "Update table · table-wr" });
+    expect(tableSource.closest("td")).toHaveTextContent("Record changed · Update table");
+    expect(screen.getByText("Another workflow")).toBeInTheDocument();
+    expect(screen.getByText("A failed run")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /private/ })).not.toBeInTheDocument();
+
+    const retryLink = screen.getByRole("link", { name: "Run old" });
+    const retryRow = retryLink.closest("tr") as HTMLElement;
+    expect(retryLink).toHaveAttribute("href", "/workflows/wf/runs/old");
+    expect(retryRow).toHaveTextContent("Retry of Run old");
+    expect(within(retryRow).queryByText("Another workflow")).not.toBeInTheDocument();
   });
 
   it("asks the server for what the address filters on, from the first page when one changes", async () => {
