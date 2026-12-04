@@ -2206,6 +2206,8 @@
       "drawVisual": "Een visual getekend",
       "revisingVisual": "Een visual herzien",
       "reviseVisual": "Een visual herzien",
+      "listingVisuals": "Visuals worden opgesomd",
+      "listVisuals": "Visuals weergeven",
       "readingVisual": "Een visual lezen",
       "readVisual": "Een visual gelezen",
       "workingInText": "Er in tekst aan werken",
@@ -6146,7 +6148,7 @@
       },
       "workflows-runs": {
         "title": "De runs van elke workflow",
-        "body": "Wat er draaide, over elke workflow die je kunt zien, nieuwste eerst. Beperk het tot mislukte runs, tot testruns van concepten of tot wat één trigger startte. Open een run om de gegevens van elke stap te zien, probeer hem opnieuw vanaf de mislukte stap, of haal de gegevens ervan naar de editor."
+        "body": "Wat er draaide, over elke workflow die je kunt zien, nieuwste eerst. Beperk het tot mislukte runs, tot testruns van concepten of tot wat één trigger startte. Open een run om de gegevens van elke stap te zien, probeer hem opnieuw vanaf de mislukte stap, of haal de gegevens ervan naar de editor. Gebruik de run-ID om de run te openen of de volledige ID te kopiëren. De kolom Gestart door bevat een link naar de oorspronkelijke run als je daar toegang toe hebt."
       },
       "workflow-stats": {
         "title": "Hoe het gaat",
@@ -6154,7 +6156,7 @@
       },
       "workflow-run-history": {
         "title": "De runs ervan",
-        "body": "Elke run van deze workflow, nieuwste eerst. Beperk het tot mislukte runs of testruns, en open er een om de gegevens van elke stap te zien of hem opnieuw te proberen vanaf de mislukte stap."
+        "body": "Elke run van deze workflow, nieuwste eerst. Beperk het tot mislukte runs of testruns, en open er een om de gegevens van elke stap te zien of hem opnieuw te proberen vanaf de mislukte stap. Gebruik de run-ID om de run te openen of de volledige ID te kopiëren. De kolom Gestart door bevat een link naar de oorspronkelijke run als je daar toegang toe hebt."
       },
       "workflow-logs": {
         "title": "Het log ervan",
@@ -6556,6 +6558,10 @@
         "title": "Kies je organisatie",
         "body": "De naam hier is de organisatie waarin je werkt. Open het menu om van organisatie te wisselen, ze te beheren of er nog een aan te maken. Agents, kennis en activiteit volgen je keuze."
       },
+      "workflow-run-id": {
+        "title": "Deze run identificeren",
+        "body": "Kopieer de volledige run-ID om deze run in de logs terug te vinden of met je team te delen."
+      },
       "workflow-run-questions": {
         "title": "Antwoord de agent",
         "body": "Een agent in deze workflow kan om verduidelijking vragen. Antwoord hier om zijn opgeslagen gesprek voort te zetten en de workflow verder te laten gaan."
@@ -6683,6 +6689,10 @@
       "chat-environments": {
         "title": "Liveomgeving openen",
         "body": "Kies Browser of Desktop in het workspace-menu en open de omgeving. Je kunt haar gebruiken voordat je de agent iets vraagt. Het paneel sluiten bewaart de sessie; de omgeving beëindigen geeft haar vrij."
+      },
+      "skill-improvement-mode": {
+        "title": "Stap voor stap of zoeken",
+        "body": "Stap voor stap stelt per poging één keer wijzigingen voor. Zoeken naar varianten schrijft veel versies van de skilltekst, beoordeelt ze op de trainingsvragen van één agent en brengt de beste naar Wijzigingen."
       }
     },
     "chooseLanguage": "Taal",
@@ -6829,6 +6839,7 @@
       },
       "cancel": "Annuleren",
       "runColumns": {
+        "id": "Run-ID",
         "status": "Status",
         "mode": "Versie",
         "trigger": "Gestart door",
@@ -7151,7 +7162,9 @@
       "stepFailRun": "De run laten mislukken",
       "stepResolved": "Stap afgehandeld",
       "runStepFinishedLate": "Klaar nadat de run stopte.",
-      "runRetryOf": "Nieuwe poging van",
+      "runRetryOf": "Nieuwe poging van <run>{id}</run>",
+      "runCopyId": "Volledige ID van run {id} kopiëren",
+      "runStartedBy": "Gestart door {trigger}",
       "runDebug": "Debuggen in de editor",
       "runSeeInLogs": "Bekijken in Logs",
       "runDebugPinned": "{count, plural, =0 {Geen testgegevens om uit deze run over te nemen} one {Gegevens van # stap uit de run als testgegevens bewaard} other {Gegevens van # stappen uit de run als testgegevens bewaard}}",
@@ -7196,11 +7209,10 @@
         "30d": "Afgelopen 30 dagen"
       },
       "runCausedBy": {
-        "workflow_call": "Aangeroepen door",
-        "workflow_failed": "Gestart door het mislukken van",
-        "other": "Gestart door"
+        "workflow_call": "Aangeroepen door <run>{name}</run>",
+        "workflow_failed": "Gestart doordat <run>{name}</run> mislukte",
+        "other": "{trigger} · <run>{name}</run>"
       },
-      "runCausedByHidden": "een run die je niet kunt openen",
       "runOpenCalled": "Run {id} openen",
       "liveRunStale": "De workflow is gewijzigd sinds de laatste testrun.",
       "moreActions": "Meer",
@@ -19367,7 +19379,23 @@
       "reads": "{runs, plural, =1 {De sessie leest 1 antwoord dat deze lijn laadde en negatief werd beoordeeld of mislukte.} other {De sessie leest # antwoorden die deze lijn laadden en negatief werden beoordeeld of mislukten.}} {agents, plural, =1 {De lijn bedient 1 agent.} other {De lijn bedient # agents.}}",
       "usageUnknown": "{count, plural, =1 {1 antwoord dateert van voordat het laden van skills werd vastgelegd en wordt niet gelezen.} other {# antwoorden dateren van voordat het laden van skills werd vastgelegd en worden niet gelezen.}}",
       "checkNamedLater": "Voordat de wijzigingen worden gecontroleerd, wordt elke agent waarop ze draaien genoemd, en de agents waarop ze niet kunnen draaien, met de reden.",
-      "noEvidence": "Nog geen antwoord dat deze lijn laadde, werd negatief beoordeeld of mislukte, dus er is niets om van te leren. Beoordeel in de chat een antwoord negatief waarin een agent deze skill gebruikte, en start dan opnieuw."
+      "noEvidence": "Nog geen antwoord dat deze lijn laadde, werd negatief beoordeeld of mislukte, dus er is niets om van te leren. Beoordeel in de chat een antwoord negatief waarin een agent deze skill gebruikte, en start dan opnieuw.",
+      "search": {
+        "hint": "De helper schrijft veel versies van de skilltekst en beoordeelt elke versie op de trainingsvragen van één agent. De beste komt bij Wijzigingen en wordt daarna gecontroleerd op elke agent van de lijn.",
+        "agent": "Agent die antwoordt",
+        "agentHint": "De gepubliceerde versie beantwoordt de trainingsvragen van elke variant, zoals de controle die uitvoert. Standaard de agent die de skill het vaakst gebruikte.",
+        "noAgents": "Je ziet geen enkele agent van deze lijn, dus geen zoekopdracht kan antwoorden.",
+        "option": "{name} · {uses, plural, =1 {1 keer gebruikt} other {# keer gebruikt}} · {questions, plural, =1 {1 trainingsvraag} other {# trainingsvragen}}",
+        "unavailable": "{name} — {reason}",
+        "reason": {
+          "too_few_questions": "Minder dan tien trainingsvragen in de dataset die de controle gebruikt.",
+          "no_run_access": "Je kunt deze agent niet uitvoeren.",
+          "no_dataset": "Geen dataset test deze agent.",
+          "no_dataset_access": "Je kunt de dataset die de controle gebruikt niet uitvoeren."
+        },
+        "needsBudget": "Stel een zoekbudget in om te zien welke agents van deze lijn kunnen antwoorden.",
+        "pricing": "Agents zoeken die kunnen antwoorden…"
+      }
     },
     "understand": {
       "title": "Begrijpen",
@@ -19540,7 +19568,16 @@
       "hint": "Een skill wordt gedeeld. Controleer elke agent hieronder: een wijziging toepassen betekent niet dat ze elke agent heeft geholpen.",
       "agents": "Impact op agents",
       "skillText": "Skill die in deze sessie is gecontroleerd"
-    }
+    },
+    "search": {
+      "scores": "Huidige skilltekst: {seed} van de vereiste controles geslaagd · beste variant: {best}.",
+      "notVerdict": "Deze scores komen alleen van de trainingsvragen van één agent. Het oordeel komt van de controle op elke agent van de lijn.",
+      "agent": "Beoordeeld met de gepubliceerde versie {version} van {agent}.",
+      "agentPending": "{agent} antwoordt, in de gepubliceerde versie.",
+      "agentHidden": "Beoordeeld met een agent die je niet ziet."
+    },
+    "searchWorking": "We zoeken naar een betere skilltekst. Je kunt deze pagina sluiten — we laten het weten zodra de beste variant klaar is om te bekijken.",
+    "textHidden": "Een zoekopdracht schreef deze tekst uit vragen van een agent en een dataset die je niet kunt uitvoeren. Daarom wordt hij hier niet getoond en kun je hem niet controleren of toepassen."
   },
   "resourceAppearance": {
     "title": "Pictogram",

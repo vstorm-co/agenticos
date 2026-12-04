@@ -1096,6 +1096,8 @@
       "drawVisual": "Narysował wizual",
       "revisingVisual": "Poprawia wizual",
       "reviseVisual": "Poprawił wizual",
+      "listingVisuals": "Wyświetlanie listy wizuali",
+      "listVisuals": "Wyświetl listę wizuali",
       "readingVisual": "Czyta wizual",
       "readVisual": "Przeczytał wizual",
       "previewingVisual": "Sprawdza wizualizację",
@@ -4241,6 +4243,7 @@
       },
       "cancel": "Anuluj",
       "runColumns": {
+        "id": "ID runu",
         "cost": "Koszt",
         "duration": "Czas",
         "mode": "Wersja",
@@ -4592,7 +4595,9 @@
       "stepFailRun": "Zakończ run błędem",
       "stepResolved": "Krok rozstrzygnięty",
       "runStepFinishedLate": "Zakończył się po zatrzymaniu runa.",
-      "runRetryOf": "Ponawia",
+      "runRetryOf": "Ponowienie <run>{id}</run>",
+      "runCopyId": "Skopiuj pełne ID runu {id}",
+      "runStartedBy": "Uruchomione przez {trigger}",
       "runDebug": "Debuguj w edytorze",
       "runSeeInLogs": "Zobacz w logach",
       "runDebugPinned": "{count, plural, =0 {Z tego runa nie ma czego przypiąć} one {Przypięto dane # kroku z runa} few {Przypięto dane # kroków z runa} many {Przypięto dane # kroków z runa} other {Przypięto dane # kroku z runa}}",
@@ -4637,11 +4642,10 @@
         "30d": "Ostatnie 30 dni"
       },
       "runCausedBy": {
-        "workflow_call": "Wywołane przez",
-        "workflow_failed": "Uruchomione po niepowodzeniu",
-        "other": "Uruchomione przez"
+        "workflow_call": "Wywołane przez <run>{name}</run>",
+        "workflow_failed": "Uruchomione po niepowodzeniu <run>{name}</run>",
+        "other": "{trigger} · <run>{name}</run>"
       },
-      "runCausedByHidden": "run, którego nie możesz otworzyć",
       "runOpenCalled": "Otwórz run {id}",
       "liveRunStale": "Graf zmienił się od ostatniego runa testowego.",
       "moreActions": "Więcej",
@@ -7910,7 +7914,7 @@
       },
       "workflows-runs": {
         "title": "Runy wszystkich workflow",
-        "body": "Co się uruchomiło we wszystkich workflow, które widzisz, od najnowszego. Zawęź do nieudanych runów, runów testowych wersji roboczych albo tego, co uruchomił jeden wyzwalacz. Otwórz run, żeby zobaczyć dane każdego kroku, ponowić go od nieudanego kroku albo przenieść jego dane do edytora."
+        "body": "Co się uruchomiło we wszystkich workflow, które widzisz, od najnowszego. Zawęź do nieudanych runów, runów testowych wersji roboczych albo tego, co uruchomił jeden wyzwalacz. Otwórz run, żeby zobaczyć dane każdego kroku, ponowić go od nieudanego kroku albo przenieść jego dane do edytora. Otwórz run za pomocą jego ID lub skopiuj pełne ID. Kolumna Uruchomione przez zawiera link do runu źródłowego, jeśli masz do niego dostęp."
       },
       "workflow-stats": {
         "title": "Jak to idzie",
@@ -7918,7 +7922,7 @@
       },
       "workflow-run-history": {
         "title": "Jego runy",
-        "body": "Każdy run tego workflow, od najnowszego. Zawęź listę do nieudanych lub testowych runów i otwórz jeden, by zobaczyć dane każdego kroku albo ponowić go od kroku, który zawiódł."
+        "body": "Każdy run tego workflow, od najnowszego. Zawęź listę do nieudanych lub testowych runów i otwórz jeden, by zobaczyć dane każdego kroku albo ponowić go od kroku, który zawiódł. Otwórz run za pomocą jego ID lub skopiuj pełne ID. Kolumna Uruchomione przez zawiera link do runu źródłowego, jeśli masz do niego dostęp."
       },
       "workflow-logs": {
         "title": "Jego log",
@@ -8332,6 +8336,10 @@
         "title": "Wybierz swoją organizację",
         "body": "Ta nazwa wskazuje organizację, w której pracujesz. Otwórz menu, aby zmienić organizację, zarządzać organizacjami lub utworzyć nową. Agenty, wiedza i aktywność zmieniają się wraz z wyborem."
       },
+      "workflow-run-id": {
+        "title": "Identyfikacja runu",
+        "body": "Skopiuj pełne ID runu, aby znaleźć go w logach lub udostępnić zespołowi."
+      },
       "workflow-run-questions": {
         "title": "Odpowiedz agentowi",
         "body": "Agent w tym workflow może poprosić o wyjaśnienie. Odpowiedz tutaj, aby wznowić zapisaną rozmowę i kontynuować workflow."
@@ -8435,6 +8443,10 @@
       "chat-environments": {
         "title": "Otwórz środowisko",
         "body": "W menu workspace wybierz Przeglądarkę lub Pulpit, a następnie otwórz środowisko. Możesz go używać przed wysłaniem wiadomości do agenta. Zamknięcie panelu zachowuje sesję; zakończenie środowiska ją zwalnia."
+      },
+      "skill-improvement-mode": {
+        "title": "Krok po kroku albo wyszukiwanie",
+        "body": "Krok po kroku proponuje zmiany raz na próbę. Wyszukiwanie wariantów pisze wiele wersji tekstu skilla, ocenia je na pytaniach treningowych jednego agenta i przenosi najlepszą do Zmian."
       }
     },
     "chooseLanguage": "Język",
@@ -19256,7 +19268,23 @@
       "reads": "{runs, plural, one {Czyta # odpowiedź, która wczytała tę linię i została oceniona negatywnie albo się nie udała.} few {Czyta # odpowiedzi, które wczytały tę linię i zostały ocenione negatywnie albo się nie udały.} many {Czyta # odpowiedzi, które wczytały tę linię i zostały ocenione negatywnie albo się nie udały.} other {Czyta # odpowiedzi, które wczytały tę linię i zostały ocenione negatywnie albo się nie udały.}} {agents, plural, one {Linia służy # agentowi.} few {Linia służy # agentom.} many {Linia służy # agentom.} other {Linia służy # agenta.}}",
       "usageUnknown": "{count, plural, one {# odpowiedź jest sprzed zapisywania wczytań skilli i nie jest czytana.} few {# odpowiedzi są sprzed zapisywania wczytań skilli i nie są czytane.} many {# odpowiedzi jest sprzed zapisywania wczytań skilli i nie są czytane.} other {# odpowiedzi jest sprzed zapisywania wczytań skilli i nie są czytane.}}",
       "checkNamedLater": "Zanim zmiany zostaną sprawdzone, każdy agent, na którym ruszą, jest wymieniony, a ci, na których nie mogą, z powodem.",
-      "noEvidence": "Żadna odpowiedź, która wczytała tę linię, nie została jeszcze oceniona negatywnie ani się nie udała, więc nie ma się z czego uczyć. Oceń negatywnie odpowiedź w czacie, w której agent użył tego skilla, i zacznij ponownie."
+      "noEvidence": "Żadna odpowiedź, która wczytała tę linię, nie została jeszcze oceniona negatywnie ani się nie udała, więc nie ma się z czego uczyć. Oceń negatywnie odpowiedź w czacie, w której agent użył tego skilla, i zacznij ponownie.",
+      "search": {
+        "hint": "Pomocnik pisze wiele wersji tekstu skilla i ocenia każdą na pytaniach treningowych jednego agenta. Najlepsza trafia do Zmian, a potem jest sprawdzana na każdym agencie tej linii.",
+        "agent": "Agent, który odpowiada",
+        "agentHint": "Jego opublikowana wersja odpowiada na pytania treningowe każdego wariantu, tak jak uruchamia ją sprawdzenie. Domyślnie agent, który najczęściej używał skilla.",
+        "noAgents": "Nie widzisz żadnego agenta tej linii, więc żadne wyszukiwanie nie może odpowiedzieć.",
+        "option": "{name} · {uses, plural, one {# użycie} few {# użycia} many {# użyć} other {# użycia}} · {questions, plural, one {# pytanie treningowe} few {# pytania treningowe} many {# pytań treningowych} other {# pytania treningowego}}",
+        "unavailable": "{name} — {reason}",
+        "reason": {
+          "too_few_questions": "Mniej niż dziesięć pytań treningowych w datasecie, którego używa jego sprawdzenie.",
+          "no_run_access": "Nie możesz uruchamiać tego agenta.",
+          "no_dataset": "Żaden dataset nie testuje tego agenta.",
+          "no_dataset_access": "Nie możesz uruchamiać datasetu, którego używa jego sprawdzenie."
+        },
+        "needsBudget": "Ustaw budget wyszukiwania, żeby zobaczyć, którzy agenci tej linii mogą odpowiadać.",
+        "pricing": "Szukamy agentów, którzy mogą odpowiadać…"
+      }
     },
     "understand": {
       "title": "Zrozumienie",
@@ -19429,7 +19457,16 @@
       "hint": "Skill jest współdzielony. Sprawdź każdego agenta poniżej — zastosowanie zmiany nie oznacza poprawy u wszystkich.",
       "agents": "Wpływ na agentów",
       "skillText": "Skill sprawdzony w tej sesji"
-    }
+    },
+    "search": {
+      "scores": "Obecny tekst skilla: {seed} spełnionych wymaganych kryteriów · najlepszy wariant: {best}.",
+      "notVerdict": "Te wyniki pochodzą wyłącznie z pytań treningowych jednego agenta. Werdykt daje sprawdzenie na każdym agencie tej linii.",
+      "agent": "Ocenione na opublikowanej wersji {version} agenta {agent}.",
+      "agentPending": "Odpowiada agent {agent} w opublikowanej wersji.",
+      "agentHidden": "Ocenione na agencie, którego nie widzisz."
+    },
+    "searchWorking": "Szukamy lepszego tekstu skilla. Możesz zamknąć tę stronę — damy znać, gdy najlepszy wariant będzie gotowy do przejrzenia.",
+    "textHidden": "Ten tekst napisało wyszukiwanie z pytań agenta i datasetu, których nie możesz uruchamiać, więc nie jest tu pokazany i nie możesz go sprawdzić ani zastosować."
   },
   "resourceAppearance": {
     "title": "Ikona",
