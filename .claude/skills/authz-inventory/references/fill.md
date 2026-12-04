@@ -45,9 +45,11 @@ renumber existing entries.
   the hits to it.
 - Before you write `duplicates_require`, find the route and its `require(...)`, and
   name the route in `note`.
-- `monotonic: false` is the important flag. Ask: "Can a higher role, a grant or
-  app admin get **less** here than someone with less authority?" If yes, write the
-  `forbid_condition` in one sentence.
+- `monotonic: false` is the important flag. Ask: "Is there a condition that
+  refuses even an owner or an app admin?" A refusal of every non-member, key,
+  impersonated session or missing subject counts. If yes, write the
+  `forbid_condition` in one sentence. If more authority only ever adds access,
+  it is `true`.
 - Hits in `backend/app/services/access.py` and `backend/app/core/permissions.py`
   are `core`, except type-specific branches inside `resolve_access`. Record those
   as rules with `kind: resolve_access_branch`.

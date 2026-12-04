@@ -278,7 +278,13 @@ class Rule(Reviewed):
     monotonic: bool
     forbid_condition: str | None = None
     on_refusal: Literal[
-        "authorization_error", "not_found", "tool_error", "filtered_out", "returns_false"
+        "authorization_error",
+        "not_found",
+        "tool_error",
+        "filtered_out",
+        "returns_false",
+        "conflict",
+        "invalid_input",
     ]
     target_milestone: Literal["M4", "M5", "none"]
     description: str = Field(min_length=1)

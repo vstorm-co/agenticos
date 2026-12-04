@@ -1737,11 +1737,12 @@ entries:
   - search: S-13
     file: backend/app/repositories/event_source.py
     line: 292
-    disposition: not_a_check
-    rule_id: null
-    note: "Lists the active event sources one person owns, in every organization, for account teardown; the owner is the subject of the cleanup, not a permission."
+    disposition: rule
+    rule_id: R-114
+    note: null
     filled_by: agent:data_layer-filler
-    status: draft
+    status: verified
+    verified_by: agent:data_layer-verifier
     disagreements:
       - by: agent:data_layer-verifier
         field: disposition
@@ -1756,15 +1757,16 @@ entries:
           me" and may then stop through revoke_all, with no role, permission or
           membership check (the query has no membership filter, so sources in an
           organization the person has left are listed too).
-        resolved: false
+        resolved: true
   - search: S-13
     file: backend/app/repositories/event_source.py
     line: 303
-    disposition: not_a_check
-    rule_id: null
-    note: "Deactivates every source one person owns, as part of member/account teardown; a write scope, not a permission decision."
+    disposition: rule
+    rule_id: R-114
+    note: null
     filled_by: agent:data_layer-filler
-    status: draft
+    status: verified
+    verified_by: agent:data_layer-verifier
     disagreements:
       - by: agent:data_layer-verifier
         field: disposition
@@ -1780,7 +1782,7 @@ entries:
           or membership is read, and the revoke_all docstring
           (backend/app/services/credential_revocation.py:187) states the ownership
           line deliberately ("a source somebody else owns is ... left as it is").
-        resolved: false
+        resolved: true
   - search: S-13
     file: backend/app/repositories/knowledge_base.py
     line: 128

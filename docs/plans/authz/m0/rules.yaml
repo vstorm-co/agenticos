@@ -135,7 +135,7 @@ entries:
           and a project grant only widens through resolve_access
           (backend/app/services/memory/_runtime.py:177). With true, forbid_condition
           would be dropped.
-        resolved: false
+        resolved: true
       - by: agent:proactive-verifier
         field: on_refusal
         note: >-
@@ -366,7 +366,7 @@ entries:
       The signed-in caller is not the user who started the account consent, or the
       request lacks that browser's nonce; no role or app admin flag completes
       someone else's consent.
-    on_refusal: authorization_error
+    on_refusal: returns_false
     target_milestone: M4
     description: >-
       Completing an OAuth consent for a connected account needs the initiating user
@@ -388,7 +388,7 @@ entries:
       - by: agent:sandbox-verifier
         field: on_refusal
         note: "Not authorization_error. The refusal is OAuthError (backend/app/agents/mcp_oauth.py:89, a plain Exception subclass, not AuthorizationError), and backend/app/api/routes/v1/me_mcp_connections.py:139 (`return McpOAuthCallbackResult(ok=False, error=str(exc))`) turns it into an HTTP 200 body with ok=false, as the entry's own description says. Closest enum value: returns_false (the caller sees a false result, not an error); otherwise the enum lacks a value for this."
-        resolved: false
+        resolved: true
       - by: agent:sandbox-verifier
         field: inputs
         note: "[other_relation, credential_type, role_perm, app_admin]. The authority is rebuilt with decider_context at backend/app/services/mcp_connection.py:2324, which accepts a non-member app admin (backend/app/services/access.py:371) and gives that context mcp:manage (backend/app/core/permissions.py:747), so an app admin initiator passes :2329 without membership."
@@ -2446,7 +2446,8 @@ entries:
     existing_tests:
       - backend/tests/test_group_service.py::test_a_key_without_members_manage_cannot_change_a_group_even_for_its_lead
     filled_by: agent:request-filler
-    status: draft
+    status: verified
+    verified_by: agent:request-verifier
     disagreements:
       - by: agent:request-verifier
         field: monotonic
@@ -2457,7 +2458,7 @@ entries:
           (backend/app/api/deps.py:1588), so adding the flag never turns an allowed
           caller into a refused one. It is a precondition that ignores the flag, an
           inconsistency already recorded as F-208, not more authority giving less access.
-        resolved: false
+        resolved: true
     evidence:
       - ref: "backend/app/services/group.py:116"
         shows: "_membership is read first; a missing membership row raises NotFoundError (line 73), app admin or not."
@@ -2495,7 +2496,8 @@ entries:
     finding_ids: [F-208]
     existing_tests: []
     filled_by: agent:request-filler
-    status: draft
+    status: verified
+    verified_by: agent:request-verifier
     disagreements:
       - by: agent:request-verifier
         field: monotonic
@@ -2507,7 +2509,7 @@ entries:
           members:manage is refused at the route gate (backend/app/api/routes/v1/groups.py:181).
           The flag adds nothing here rather than taking access away; the mismatch is the
           consistency issue F-208.
-        resolved: false
+        resolved: true
     evidence:
       - ref: "backend/app/services/group.py:283"
         shows: "members:manage is read from membership.role with role_has, not from ctx, so the app admin flag does not count."
@@ -3554,7 +3556,10 @@ entries:
     resource: sync_log
     action: cancel
     inputs: [app_admin, resource_state, scope, grant, ownership]
-    monotonic: true
+    monotonic: false
+    forbid_condition: >-
+      The run wrote into another person's personal base: no organization role,
+      grant or app admin may cancel it.
     on_refusal: not_found
     target_milestone: M5
     description: >-
@@ -3569,7 +3574,8 @@ entries:
       - backend/tests/test_collection_access.py::TestResolvingASyncRun::test_a_sources_run_is_the_writer_of_the_base_the_source_feeds
       - backend/tests/test_collection_access.py::test_a_source_less_log_with_an_exact_owned_base_can_be_cancelled_but_a_same_named_one_cannot
     filled_by: agent:knowledge-filler
-    status: draft
+    status: verified
+    verified_by: agent:knowledge-verifier
     disagreements:
       - by: agent:knowledge-verifier
         field: monotonic
@@ -3581,7 +3587,7 @@ entries:
           personal base only to its owner (backend/app/services/collection_access.py:96),
           so app admin, which passes lines 702 and 705, still gets not_found there.
           This is the same inheritance R-206 records as monotonic false.
-        resolved: false
+        resolved: true
     evidence:
       - ref: "backend/app/services/collection_access.py:702"
         shows: "A run with no organization is refused to a non-admin unless its source is reached."
@@ -3679,8 +3685,11 @@ entries:
     resource: collection
     action: claim_name
     inputs: [app_admin, scope, grant, ownership, resource_state]
-    monotonic: true
-    on_refusal: authorization_error
+    monotonic: false
+    forbid_condition: >-
+      A base holding the name is another person's personal base: no
+      organization role, grant or app admin may claim it.
+    on_refusal: conflict
     target_milestone: M5
     description: >-
       Claiming a collection name is refused when any base holding it is not writable
@@ -3693,7 +3702,8 @@ entries:
       - backend/tests/test_collection_access.py::TestClaimingACollectionName::test_a_name_holding_another_tenants_unfiled_documents_is_refused
       - backend/tests/test_collection_access.py::TestClaimingACollectionName::test_a_name_another_organization_owns_is_refused
     filled_by: agent:knowledge-filler
-    status: draft
+    status: verified
+    verified_by: agent:knowledge-verifier
     disagreements:
       - by: agent:knowledge-verifier
         field: monotonic
@@ -3704,7 +3714,7 @@ entries:
           (backend/app/services/collection_access.py:389), which admits a personal base
           only to its owner (backend/app/services/collection_access.py:96); the app
           admin bypass at line 394 comes after that loop. Same inheritance as R-206.
-        resolved: false
+        resolved: true
       - by: agent:knowledge-verifier
         field: on_refusal
         note: >-
@@ -3714,7 +3724,7 @@ entries:
           whose content it is - the entry's own description says so. No value in the
           README enum fits (closest in effect is not_found: it conceals, it does not
           say "forbidden"); the maintainer should pick one or extend the enum.
-        resolved: false
+        resolved: true
     evidence:
       - ref: "backend/app/services/collection_access.py:389"
         shows: "Each holder must be writable by the caller, else the name is taken."
@@ -4041,7 +4051,7 @@ entries:
     action: name_in_collection
     inputs: [role_perm, scope, resource_state]
     monotonic: true
-    on_refusal: authorization_error
+    on_refusal: invalid_input
     target_milestone: M5
     description: >-
       Naming a service connection that carries a Vault key (an embedding endpoint
@@ -4051,7 +4061,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:knowledge-filler
-    status: draft
+    status: verified
+    verified_by: agent:knowledge-verifier
     disagreements:
       - by: agent:knowledge-verifier
         field: on_refusal
@@ -4062,7 +4073,7 @@ entries:
           AuthorizationError, as the entry's own description says. No value in the
           README enum fits; the maintainer should pick one or extend the enum
           (e.g. a validation_error value).
-        resolved: false
+        resolved: true
     evidence:
       - ref: "backend/app/services/knowledge_base.py:1345"
         shows: "The docstring says a keyed connection spends its key, so naming one needs connections:view."
@@ -5090,6 +5101,53 @@ entries:
         shows: "export_runs applies the floor."
       - ref: "backend/app/core/permissions.py:376"
         shows: "Roles hold runs:view at Scope.ALL."
+  - id: R-114
+    name: credential self-revocation (event sources)
+    location:
+      file: backend/app/repositories/event_source.py
+      line: 303
+      symbol: deactivate_owned_by
+      anchor: ".where(EventSource.owner_user_id == user_id)"
+    area: data_layer
+    kind: composite
+    resource: event_source
+    action: revoke_own
+    inputs: [ownership, impersonation]
+    monotonic: false
+    forbid_condition: >-
+      The source is owned by someone else, or the caller is impersonating its
+      owner: no role, grant or app admin flag lists or stops it through the
+      person's own credentials page.
+    on_refusal: filtered_out
+    target_milestone: M5
+    description: >-
+      On the person's own credentials page, owning an event source is the whole
+      authority to see it as acting for them and to stop it, in every
+      organization: no role, permission or membership is read, so sources in an
+      organization the person has left are listed and stopped too. Sources
+      somebody else owns are left out. The revoke action refuses an impersonated
+      session.
+    finding_ids: []
+    existing_tests:
+      - backend/tests/integration/test_revocation_sources.py::test_a_source_the_person_owns_stops_admitting_anything
+      - backend/tests/integration/test_revocation_sources.py::test_a_routine_on_somebody_elses_source_is_paused_and_their_source_left_alone
+    filled_by: agent:coordinator
+    status: draft
+    evidence:
+      - ref: "backend/app/repositories/event_source.py:292"
+        shows: "The listing selects only sources the person owns, with no membership filter."
+      - ref: "backend/app/repositories/event_source.py:303"
+        shows: "The revoke deactivates every source the person owns, in every organization."
+      - ref: "backend/app/services/credential_revocation.py:139"
+        shows: "list_for is the only caller of list_active_owned_by."
+      - ref: "backend/app/services/credential_revocation.py:247"
+        shows: "revoke_all is the only caller of deactivate_owned_by."
+      - ref: "backend/app/services/credential_revocation.py:187"
+        shows: "The docstring draws the ownership line on purpose: a source somebody else owns is left as it is."
+      - ref: "backend/app/api/routes/v1/users.py:124"
+        shows: "GET /users/me/credentials lists them for the signed-in person's own id."
+      - ref: "backend/app/api/routes/v1/users.py:146"
+        shows: "POST /users/me/credentials/revoke refuses an impersonated session."
   - id: R-309
     name: ConsoleCatalogService.policies
     location:
@@ -6123,7 +6181,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:other-filler
-    status: draft
+    status: verified
+    verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/promotion_gate.py:686"
         shows: "A context with an API key is refused (the line above refuses one without a user)."
@@ -6145,7 +6204,7 @@ entries:
           as the target's context, so app admin never enters the decision. The filler
           recorded the same kind of session-only precondition as monotonic: true in
           R-330 (backend/app/services/onboarding.py:276) and R-302.
-        resolved: false
+        resolved: true
   - id: R-218
     name: skill run evidence needs runs:view
     location:
@@ -6294,8 +6353,7 @@ entries:
     resource: agent_run
     action: read_eval_answers
     inputs: [scope]
-    monotonic: false
-    forbid_condition: "The caller's datasets:view scope is below ALL: a grant on every dataset in question does not admit the eval answers."
+    monotonic: true
     on_refusal: filtered_out
     target_milestone: M5
     description: >-
@@ -6305,7 +6363,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:knowledge-filler
-    status: draft
+    status: verified
+    verified_by: agent:knowledge-verifier
     disagreements:
       - by: agent:knowledge-verifier
         field: monotonic
@@ -6316,7 +6375,7 @@ entries:
           answers away from a caller with more authority. A grant that is not
           consulted adds nothing, but it also removes nothing, which is not what
           monotonic false means in the README (more authority giving less access).
-        resolved: false
+        resolved: true
     evidence:
       - ref: "backend/app/services/skill_improvement.py:2758"
         shows: "The docstring says a run does not record which dataset it answered."
