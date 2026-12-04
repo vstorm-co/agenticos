@@ -25,11 +25,16 @@ entries:
         shows: "The route takes Auth, which returns a key caller's context as is, and has no require(...)."
   - id: F-202
     summary: >-
-      A key-started agent run can rewrite or share memory claims into the whole
-      organization or a project with the issuer's full role: _may_write_wide
-      rebuilds the run's person through acting_member, which carries no
-      key_scopes, so a key without context:edit or projects:edit is not narrowed
-      here, while memory extraction skips key-scoped runs altogether.
+      A latent gap, not reachable today: _may_write_wide decides whether a run
+      may rewrite or share memory claims into the whole organization or a
+      project from acting_member(run_person), which carries no key_scopes, so it
+      would not narrow a key-started run by its key. Today such a run cannot
+      reach it: a key-started run is admitted with no audience person
+      (agent_runner.py:5162, audience.py:167), so readable_claim_scopes is empty
+      and correct_memory and share_memory stop first (memory_scope.py:119). What
+      blocks it is the audience rule, not the authority check; if key runs ever
+      read organization claims, the issuer's whole role decides. Memory
+      extraction already skips key-scoped runs.
     source_ids: [R-003]
     severity: security
     issue: pending
@@ -37,6 +42,10 @@ entries:
     filled_by: agent:proactive-filler
     status: draft
     evidence:
+      - ref: "backend/app/services/agent_runner.py:5162"
+        shows: "A key-started run is admitted with via_api_key, which leaves the audience person empty."
+      - ref: "backend/app/services/memory_scope.py:119"
+        shows: "With no audience person and no room, no claim scope is readable."
       - ref: "backend/app/services/memory/_runtime.py:167"
         shows: "The deciding context comes from acting_member(run_person), not from the run's own (key-narrowed) context."
       - ref: "backend/app/services/access.py:343"
@@ -91,29 +100,32 @@ entries:
         shows: "The project copy cleanup builds a subject-less context with role \"owner\"."
   - id: F-102
     summary: >-
-      An app admin who is not a member is accepted by the request and refused by
-      the work it starts. get_auth_context accepts them (deps.py:1536), but
-      job_context returns None for them, so a job they queue is refused with
-      AuthorizationError when it starts (coding_tasks.py:62), and the live
-      browse socket, which checks membership itself, refuses them on a run they
-      may have started. Nothing says why. Maintainer decision (2026-12-04): work
-      with no person acting never carries the app admin bypass, so a non-member
-      app admin has no standing for background work and the request should
-      refuse at queue time. Structural fix: M2. The dropped is_app_admin flag on
-      rebuilds is F-646 and F-106, not this.
-    source_ids: [CS-007, CS-022]
+      An app admin who is a member, but whose role lacks a permission, is
+      accepted by a request through the is_app_admin bypass and refused by the
+      work it queues: job_context rebuilds the starter from the membership
+      alone, so the job is refused with AuthorizationError when it starts
+      (coding_tasks.py:62), or stops silently, as the knowledge gap
+      classification does when acting_as returns None
+      (knowledge_gap_tasks.py:128). An app admin who is not a member never
+      reaches these requests: get_active_organization refuses them first
+      (deps.py:888). Maintainer decision (2026-12-04): work with no person
+      acting never carries the bypass, so the request should check the
+      permission without it and refuse at once. Structural fix: M2.
+    source_ids: [CS-007]
     severity: consistency
     issue: pending
     fix_policy: separate_pr
     filled_by: agent:construction_sites-filler
     status: draft
     evidence:
-      - ref: "backend/app/api/deps.py:1536"
-        shows: "get_auth_context accepts an app admin without a membership."
-      - ref: "backend/app/services/api_key.py:533"
-        shows: "job_context returns None when the starter has no active membership, app admin or not."
-      - ref: "backend/app/services/live_browse.py:393"
-        shows: "The live browse socket returns None for a caller with no membership, even an app admin."
+      - ref: "backend/app/api/deps.py:888"
+        shows: "A request naming an organization the caller is not a member of is refused, app admin or not."
+      - ref: "backend/app/services/api_key.py:535"
+        shows: "job_context rebuilds the starter with the member role and no is_app_admin."
+      - ref: "backend/app/worker/tasks/coding_tasks.py:62"
+        shows: "A job whose context is None is refused when it starts."
+      - ref: "backend/app/worker/tasks/knowledge_gap_tasks.py:128"
+        shows: "The classification stops silently when acting_as returns None."
   - id: F-103
     summary: >-
       Several mid-run rechecks read the run person's role with member_repo.get
@@ -137,11 +149,14 @@ entries:
         shows: "The vault key export reads the membership with member_repo.get."
   - id: F-104
     summary: >-
-      A knowledge gap classification queued by an API key runs with the issuer's
-      whole role. The ClassifyGaps payload records no api_key_id and
-      KnowledgeGapService.acting_as builds a plain member context, while the
-      draft job in the same worker module uses job_context, which keeps the key's
-      scopes and the stand-in flag.
+      A knowledge gap classification started from an improvement session that
+      was started with an API key runs with the issuer's whole role. The direct
+      classify request refuses a key or an impersonation before queueing
+      (knowledge_gaps.py:1722), but an improvement session queues ClassifyGaps
+      with only the user id (improvement_pipeline.py:558), the payload records
+      no api_key_id, and KnowledgeGapService.acting_as builds a plain member
+      context, while the draft job in the same worker module uses job_context,
+      which keeps the key's scopes.
     source_ids: [CS-061]
     severity: security
     issue: pending
@@ -149,6 +164,10 @@ entries:
     filled_by: agent:construction_sites-filler
     status: draft
     evidence:
+      - ref: "backend/app/services/knowledge_gaps.py:1722"
+        shows: "The direct classify request refuses a key or an impersonation."
+      - ref: "backend/app/services/improvement_pipeline.py:558"
+        shows: "An improvement session queues ClassifyGaps with only the user id."
       - ref: "backend/app/worker/jobs.py:371"
         shows: "The ClassifyGaps payload carries user_id but no api_key_id."
       - ref: "backend/app/services/knowledge_gaps.py:1755"
@@ -175,25 +194,31 @@ entries:
         shows: "The test pins four setter files, api_key.py and eval_suite.py included."
   - id: F-106
     summary: >-
-      Four rebuilds on the web chat socket leave out is_app_admin, which the
-      signed-in caller holds: the run context, the session refresh before paid
-      work, the new chat's project check and project chat access.
-      get_auth_context and every other socket (voice, workflow run, change feed,
-      live browse, and the chat cost check on the same socket) carry it, so an
-      app admin who is a Viewer is refused in web chat what those surfaces
-      allow. The User row is in hand at three of the four; nothing says why the
-      flag is left out. Maintainer decision (2026-12-04): a live surface carries
-      what the authenticated principal holds. Stopgap: carry the flag.
-      Structural fix: M2, where these sites re-resolve the principal from the
-      socket's credential through the M1 principal service instead of building
-      AuthContext.
-    source_ids: [CS-025, CS-026, CS-028, CS-031]
+      Five live rebuilds leave out is_app_admin, which the signed-in caller
+      holds: four on the web chat socket (the run context, the session refresh
+      before paid work, the new chat's project check and project chat access)
+      and the /me chat-link listing. get_auth_context and every other socket
+      (voice, workflow run, change feed, live browse, and the chat cost check on
+      the same socket) carry it, so an app admin who is a Viewer is refused
+      there what those surfaces allow. The User row is in hand at four of the
+      five; nothing says why the flag is left out. Maintainer decision
+      (2026-12-04): a live surface carries what the authenticated principal
+      holds. Stopgap: carry the flag. For ConversationService._member_ctx only
+      on the socket caller (_project_allows, conversation.py:1064): the
+      conversation_search tool reaches it during runs with no person acting and
+      must not get the flag. Structural fix: M2, where these sites re-resolve
+      the principal from their credential through the M1 principal service
+      instead of building AuthContext.
+    source_ids: [CS-025, CS-026, CS-028, CS-031, CS-044]
     severity: consistency
     issue: pending
     fix_policy: separate_pr
     filled_by: agent:coordinator
-    status: draft
+    status: verified
+    verified_by: agent:authz-verifier
     evidence:
+      - ref: "backend/app/services/channel_link.py:306"
+        shows: "The /me chat-link listing builds the caller's context without is_app_admin."
       - ref: "backend/app/services/agent_chat.py:983"
         shows: "The web chat run context carries no is_app_admin."
       - ref: "backend/app/services/agent_session.py:679"
@@ -229,27 +254,38 @@ entries:
           finding's socket scope: CS-044 (backend/app/services/channel_link.py:306)
           is a live HTTP /me request that drops the flag, which F-646 records as
           correct; under the first maintainer rule it looks like a live surface.
-        resolved: false
+        resolved: true
   - id: F-107
     summary: >-
-      Eleven sites carry is_app_admin into work that runs with no person acting
+      Twelve sites carry is_app_admin into work that runs with no person acting
       at that moment, against the maintainer decision (2026-12-04) that such
-      work uses the member role and never the bypass: member_context itself, a
-      queued API run, a conversation environment's owner on its worker path,
-      post-run follow-ups, a table trigger fire, every workflow step dispatch,
-      an error workflow, an exposure fire, two queued transfers and a telephone
-      call's heartbeat. An app admin's scheduled or triggered work runs with
-      every permission in the organization, while job_context, trigger fires
-      through _creator_context and the sites in F-646 drop it. Fix: stop
-      carrying the flag on these paths. Structural fix: M2, through the M1
-      principal service's deferred-origin methods.
-    source_ids: [CS-003, CS-008, CS-021, CS-039, CS-043, CS-049, CS-051, CS-052, CS-053, CS-062, CS-066]
+      work uses the member role and never the bypass: member_context and
+      decider_context on their deferred callers (a resumed run continues under
+      decider_context), a queued API run, a conversation environment's owner on
+      its worker path, post-run follow-ups, a table trigger fire, every workflow
+      step dispatch, an error workflow, an exposure fire, two queued transfers
+      and a telephone call's heartbeat. An app admin's scheduled or triggered
+      work runs with every permission in the organization, while job_context,
+      trigger fires through _creator_context and the sites in F-646 drop it. The
+      fix is per deferred caller: member_context and decider_context also serve
+      live requests (approvals.py:645, mcp_app.py:176), which keep the flag.
+      Further deferred callers of member_context not recorded in M0 (task
+      execution, routine authority and delivery, memory extraction, credential
+      revocation, the dispatcher's publisher recheck) and the agent tools, which
+      rebuild the run's person through acting_member, need the same decision.
+      Notification recipient checks (CS-048, CS-055) decide what a recipient may
+      see, not the authority work runs with, and keep the flag. Structural fix:
+      M2, through the M1 principal service's deferred-origin methods.
+    source_ids: [CS-003, CS-004, CS-008, CS-021, CS-039, CS-043, CS-049, CS-051, CS-052, CS-053, CS-062, CS-066]
     severity: consistency
     issue: pending
     fix_policy: separate_pr
     filled_by: agent:coordinator
-    status: draft
+    status: verified
+    verified_by: agent:authz-verifier
     evidence:
+      - ref: "backend/app/services/channels/continuation.py:136"
+        shows: "A resumed run continues under decider_context, which carries the flag."
       - ref: "backend/app/services/access.py:347"
         shows: "member_context carries is_app_admin, and agent tools, routines and workers call it."
       - ref: "backend/app/services/workflow_execution/dispatcher.py:371"
@@ -277,7 +313,7 @@ entries:
           carries the recipient's flag; both decide what a recipient may see, not
           the authority the work runs with, so the summary should say whether the
           rule covers them.
-        resolved: false
+        resolved: true
       - by: agent:authz-verifier
         field: summary
         note: >-
@@ -297,7 +333,7 @@ entries:
           deferred paths are real (api_runs.py:196 worker, conversation_environment_tasks.py:63,
           follow_ups.py:60 spawn_after_commit, telephony/runtime.py:700 token-less
           caller); the evidence refs show what they say.
-        resolved: false
+        resolved: true
   - id: F-501
     summary: >-
       The coding agent capability still hands the bound API key (Anthropic or OpenAI) to
@@ -384,13 +420,14 @@ entries:
         shows: "The analysis re-checks channels:manage on that rebuilt context and refuses."
   - id: F-207
     summary: >-
-      The notification content gate for security events (ORG_ADMIN_OR_APP_ADMIN) and the
-      deleted-collection fallback of the ingestion gate read the org role by name
-      (owner/admin) instead of a permission. An API key's scopes therefore do not narrow
-      them: an owner's or admin's key with narrow scopes reads security-event notices in
-      full through the inbox routes, while the RUNS_VIEW and DEGRADE gates beside it use
-      ctx.has and do apply the key's scopes. A role-name check also bypasses the
-      permission catalog that the rest of the code reads.
+      The notification content gate for security events (ORG_ADMIN_OR_APP_ADMIN)
+      and the deleted-collection fallback of the ingestion gate read the org
+      role by name (owner/admin) instead of a permission, so an API key's scopes
+      do not narrow them, while the RUNS_VIEW and DEGRADE gates beside them use
+      ctx.has. The exposure is small: the inbox lists only the caller's own
+      notifications, which the owner or admin who issued the key sees in the
+      console anyway. The defect is the role-name check, which bypasses the
+      permission catalog and key scopes.
     source_ids: [R-039, R-042]
     severity: consistency
     issue: pending
@@ -589,16 +626,17 @@ entries:
         shows: "A telephone call's VoiceCaller has auth_token=None."
   - id: F-646
     summary: >-
-      Eight sites that rebuild a person's context with no person acting at that
+      Seven sites that rebuild a person's context with no person acting at that
       moment do not carry is_app_admin, and no comment says why: resuming a run
-      as its owner, a scheduled eval check, the /me chat-link listing, a linked
-      chat sender, a chat approval button, the proactive nightly look, the role
-      pack install and job_context. Maintainer decision (2026-12-04): work with
+      as its owner, a scheduled eval check, a linked chat sender, a chat
+      approval button, the proactive nightly look, the role pack install and
+      job_context's session branch. Maintainer decision (2026-12-04): work with
       no person acting uses the member role and never the app admin bypass, so
       leaving the flag out is correct. Stopgap: a comment at each site.
       Structural fix: M2, where each deferred origin is one documented method of
-      the M1 principal service. Deferred sites that do carry the flag are F-107.
-    source_ids: [CS-007, CS-027, CS-032, CS-044, CS-045, CS-046, CS-056, CS-059]
+      the M1 principal service. Deferred sites that do carry the flag are F-107;
+      the /me chat-link listing, a live request, moved to F-106.
+    source_ids: [CS-007, CS-027, CS-032, CS-045, CS-046, CS-056, CS-059]
     severity: consistency
     issue: pending
     fix_policy: separate_pr

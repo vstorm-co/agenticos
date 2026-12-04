@@ -5332,7 +5332,7 @@ entries:
       owner: no role, grant or app admin flag lists or stops it through the
       person's own credentials page.
     on_refusal: filtered_out
-    target_milestone: M5
+    target_milestone: M4
     description: >-
       On the person's own credentials page, owning an event source is the whole
       authority to see it as acting for them and to stop it, in every
@@ -5345,7 +5345,8 @@ entries:
       - backend/tests/integration/test_revocation_sources.py::test_a_source_the_person_owns_stops_admitting_anything
       - backend/tests/integration/test_revocation_sources.py::test_a_routine_on_somebody_elses_source_is_paused_and_their_source_left_alone
     filled_by: agent:coordinator
-    status: draft
+    status: verified
+    verified_by: agent:authz-verifier
     evidence:
       - ref: "backend/app/repositories/event_source.py:292"
         shows: "The listing selects only sources the person owns, with no membership filter."
@@ -5377,7 +5378,7 @@ entries:
           false with that forbid_condition, on_refusal filtered_out at the
           location (the impersonation half raises AuthorizationError at
           users.py:147), and every evidence ref shows what it says.
-        resolved: false
+        resolved: true
   - id: R-309
     name: ConsoleCatalogService.policies
     location:

@@ -109,15 +109,18 @@ entries:
     membership_rechecked: "yes"
     used_for: [decision, attribution, audit]
     equivalent_constructor: decider_context
-    verdict: matches_constructor
-    rationale: "The named constructor itself; it rebuilds the decider's context the way get_auth_context does (member_repo.get, app admin without membership accepted, inactive user refused)."
+    verdict: suspicious
+    rationale: "The named constructor itself; it rebuilds the decider's context the way get_auth_context does (member_repo.get, app admin without membership accepted, inactive user refused). Maintainer decision (2026-12-04): work with no person acting uses the member role, never the app admin bypass. A resumed run continues under this context (parked_runs.py:138, channels/continuation.py:136), carrying the flag and admitting a non-member app admin; live callers of the decision itself keep it (F-107)."
     evidence:
+      - ref: "backend/app/services/channels/continuation.py:136"
+        shows: "The channel continuation resumes the parked run as decider_context."
       - ref: "backend/app/services/access.py:368"
         shows: "A missing or inactive user gets no context."
       - ref: "backend/app/services/access.py:370"
         shows: "The membership is read with member_repo.get at the time of the call."
       - ref: "backend/app/services/access.py:371"
         shows: "A non-member who is not app admin gets no context."
+    finding_ids: [F-107]
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: verified
@@ -126,6 +129,10 @@ entries:
       - by: agent:construction_sites-verifier
         field: evidence
         note: "The values are right, but every ref is one line early. Use backend/app/services/access.py:368 (`if user is None or not user.is_active:`), :370 (`membership = await member_repo.get(...)`) and :371 (`if membership is None and not user.is_app_admin:`); :367 is only the user read and :369 is `return None`, which shows no membership read."
+        resolved: true
+      - by: agent:coordinator
+        field: verdict
+        note: "matches_constructor -> suspicious, for the resumed-run path only (F-107)."
         resolved: true
   - id: CS-005
     location:
@@ -207,8 +214,10 @@ entries:
     used_for: [decision, attribution, audit]
     equivalent_constructor: member_context
     verdict: suspicious
-    rationale: "Rebuilds a queued job's starter with get_active, like member_context, and sets the fallback flag on purpose (documented). But it never sets is_app_admin and returns None for an app admin who is not a member, although the request that queued the job (get_auth_context) accepted both; no comment explains that narrowing. Maintainer decision (2026-12-04): rebuilds do not carry is_app_admin, which is correct; the fix is a comment here saying so (F-646)."
+    rationale: "Rebuilds a queued job's starter with get_active, like member_context, and sets the fallback flag on purpose (documented). But it never sets is_app_admin so a member app admin whose role lacks a permission the request granted through the flag is refused when the job starts (F-102); an app admin who is not a member never reaches the request, which get_active_organization refuses (deps.py:888). No comment explains the narrowing. Maintainer decision (2026-12-04): rebuilds do not carry is_app_admin, which is correct; the fix is a comment here saying so (F-646)."
     evidence:
+      - ref: "backend/app/api/deps.py:888"
+        shows: "The request refuses a caller with no membership, app admin or not."
       - ref: backend/app/services/api_key.py:531
         shows: "The starter's membership is read with member_repo.get_active when the job starts."
       - ref: backend/app/services/api_key.py:533
@@ -550,8 +559,8 @@ entries:
     membership_rechecked: n/a
     used_for: [tenant_only]
     equivalent_constructor: null
-    verdict: intentional_difference
-    rationale: "Browser profile teardown refreshes an exact host's teardown credential after a sandboxd token rotation; the subject-less context only resolves the connection in the payload's organization, and the result is checked against the stored host identity."
+    verdict: suspicious
+    rationale: "Browser profile teardown refreshes an exact host's teardown credential after a sandboxd token rotation; the subject-less context only resolves the connection in the payload's organization, and the result is checked against the stored host identity. Maintainer decision (2026-12-04): a subject-less context must be built with AuthContext.anonymous; the teardown and the exact-host check stay as they are, only the constructor changes (F-101)."
     evidence:
       - ref: backend/app/services/browser_profile.py:301
         shows: "The docstring limits this to refreshing an exact host's teardown credential."
@@ -559,10 +568,16 @@ entries:
         shows: "The context is passed only to resolve_for_teardown."
       - ref: backend/app/services/browser_profile.py:311
         shows: "The resolved connection must match the stored id, organization and host, or cleanup is refused."
+    finding_ids: [F-101]
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: verified
     verified_by: agent:construction_sites-verifier
+    disagreements:
+      - by: agent:coordinator
+        field: verdict
+        note: "intentional_difference -> suspicious. The teardown is intentional, building the context by hand is not; F-101 already listed this site."
+        resolved: true
   - id: CS-019
     location:
       file: backend/app/services/chatgpt_plan.py
@@ -609,8 +624,8 @@ entries:
     membership_rechecked: n/a
     used_for: [tenant_only]
     equivalent_constructor: null
-    verdict: intentional_difference
-    rationale: "Ephemeral browser teardown after a sandboxd restart resolves the exact connection with a subject-less context; the comment says teardown can resolve the connection but never open it, and the result is checked against the stored host."
+    verdict: suspicious
+    rationale: "Ephemeral browser teardown after a sandboxd restart resolves the exact connection with a subject-less context; the comment says teardown can resolve the connection but never open it, and the result is checked against the stored host. Maintainer decision (2026-12-04): a subject-less context must be built with AuthContext.anonymous; the teardown and the exact-host check stay as they are, only the constructor changes (F-101)."
     evidence:
       - ref: backend/app/services/conversation_environment_managed_browser.py:99
         shows: "The comment says teardown can resolve this exact connection, but never open it."
@@ -618,10 +633,16 @@ entries:
         shows: "The context is passed only to resolve_for_teardown."
       - ref: backend/app/services/conversation_environment_managed_browser.py:106
         shows: "The resolved connection must match the stored id, organization and host."
+    finding_ids: [F-101]
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: verified
     verified_by: agent:construction_sites-verifier
+    disagreements:
+      - by: agent:coordinator
+        field: verdict
+        note: "intentional_difference -> suspicious. The teardown is intentional, building the context by hand is not; F-101 already listed this site."
+        resolved: true
   - id: CS-021
     location:
       file: backend/app/services/conversation_environment_policy.py
@@ -677,9 +698,11 @@ entries:
     membership_rechecked: "yes"
     used_for: [decision]
     equivalent_constructor: get_auth_context
-    verdict: suspicious
-    rationale: "A live browse socket rebuilds the session caller's context on every check, like get_auth_context (member_repo.get after an active-user check). Unlike get_auth_context it refuses an app admin who is not a member, and nothing says why. Copying is_app_admin is correct for a live socket. Its refusal of a non-member app admin is F-102: the live browse socket checks membership itself, not at an ActiveOrgWS handshake."
+    verdict: matches_constructor
+    rationale: "A live browse socket rebuilds the session caller's context on every check, like get_auth_context (member_repo.get after an active-user check, is_app_admin carried). It refuses an app admin who is not a member, but so does every request (get_active_organization, deps.py:888) and every other socket handshake (deps.py:2321), so such a person can start no run whose browse they would watch."
     evidence:
+      - ref: "backend/app/api/deps.py:888"
+        shows: "The request refuses a caller with no membership, app admin or not."
       - ref: backend/app/services/live_browse.py:390
         shows: "The membership is read with member_repo.get on each evaluation."
       - ref: backend/app/services/live_browse.py:393
@@ -688,11 +711,15 @@ entries:
         shows: "authenticate_socket_token refuses a deactivated account first."
       - ref: backend/app/api/deps.py:1536
         shows: "get_auth_context accepts an app admin without a membership."
-    finding_ids: [F-102]
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: verified
     verified_by: agent:construction_sites-verifier
+    disagreements:
+      - by: agent:coordinator
+        field: verdict
+        note: "suspicious -> matches_constructor. A non-member app admin is refused by every request and socket handshake, so refusing one here is not a difference (correction found while drafting the issues)."
+        resolved: true
   - id: CS-023
     location:
       file: backend/app/services/openai_codex.py
@@ -962,7 +989,7 @@ entries:
     used_for: [decision]
     equivalent_constructor: get_auth_context
     verdict: suspicious
-    rationale: "Builds a member's context from member_repo.get to decide project chat access, for the chat socket and, with no reader, for the conversation_search tool during a run (conversation_search.py:92). get does not check that the account is still active and nothing re-authenticates on the tool path, so a member deactivated mid-run still has their project chats searched (F-616). Like the other web chat socket rebuilds it drops is_app_admin, which the signed-in caller holds and every other socket keeps (F-106). Origin is other: requests and agent tools both reach it."
+    rationale: "Builds a member's context from member_repo.get to decide project chat access, for the chat socket and, with no reader, for the conversation_search tool during a run (conversation_search.py:92). get does not check that the account is still active and nothing re-authenticates on the tool path, so a member deactivated mid-run still has their project chats searched (F-616). Like the other web chat socket rebuilds it drops is_app_admin, which the signed-in caller holds and every other socket keeps (F-106). Origin is other: requests and agent tools both reach it. Under the maintainer rules (2026-12-04) the flag belongs only on the socket caller (_project_allows, conversation.py:1064), not on the conversation_search tool path, where no person is acting."
     evidence:
       - ref: "backend/app/services/conversation_search.py:92"
         shows: "The conversation_search tool reaches visible_project_ids with no reader during a run."
@@ -1402,7 +1429,7 @@ entries:
     used_for: [decision]
     equivalent_constructor: get_auth_context
     verdict: suspicious
-    rationale: "A /me request about the caller's chat links builds the caller's context in each organization they belong to rather than the header's one; the docstring explains it. The caller is signed in, so a deactivated account never reaches it; is_app_admin is not carried and a non-member gets None by design. Maintainer decision (2026-12-04): not carrying is_app_admin here is correct, but no comment says why; the fix is a comment at this site, not the flag (F-646)."
+    rationale: "A /me request about the caller's chat links builds the caller's context in each organization they belong to rather than the header's one; the docstring explains it. The caller is signed in, so a deactivated account never reaches it; is_app_admin is not carried and a non-member gets None by design. Maintainer decision (2026-12-04): a live request carries what the authenticated principal holds, is_app_admin included, as get_auth_context does; this /me request leaves it out (F-106)."
     evidence:
       - ref: "backend/app/services/access.py:351"
         shows: "member_context carries is_app_admin, so this site differs from it."
@@ -1412,7 +1439,7 @@ entries:
         shows: "The membership is read with member_repo.get at the time of the call."
       - ref: backend/app/services/channel_link.py:313
         shows: "The context decides AGENTS_VIEW on the agents a bot exposes."
-    finding_ids: [F-646]
+    finding_ids: [F-106]
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: verified
@@ -1421,6 +1448,10 @@ entries:
       - by: agent:construction_sites-verifier
         field: verdict
         note: "suspicious (extend F-102); backend/app/services/channel_link.py:306 drops is_app_admin, which get_auth_context carries (backend/app/api/deps.py:1541), and the docstring at :296 explains only the per-organization rebuild, not the dropped flag; an app admin's profile page lists fewer agents than the same admin sees elsewhere, the F-102 inconsistency."
+        resolved: true
+      - by: agent:coordinator
+        field: verdict
+        note: "Moved from F-646 to F-106: a /me request is a live surface, not work with no person acting."
         resolved: true
   - id: CS-045
     location:
