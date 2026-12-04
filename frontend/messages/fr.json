@@ -10384,7 +10384,11 @@
       "runsPermission": "Lire les résultats d’évals exige runs:view. Demandez l’accès à un propriétaire de l’organisation."
     },
     "couldNotLoad": "Impossible de charger cette liste",
-    "retry": "Réessayer"
+    "retry": "Réessayer",
+    "pageNotFound": {
+      "title": "Page introuvable",
+      "description": "Cette adresse ne mène à aucune page. Elle a peut-être été déplacée, ou le lien contient une faute de frappe."
+    }
   },
   "vault": {
     "webhookCredentials": "Identifiants de webhook",

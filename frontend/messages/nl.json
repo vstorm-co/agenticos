@@ -10582,7 +10582,11 @@
       "runsPermission": "Eval-resultaten lezen vereist runs:view. Vraag een eigenaar van de organisatie om toegang."
     },
     "couldNotLoad": "Deze lijst kon niet worden geladen",
-    "retry": "Opnieuw proberen"
+    "retry": "Opnieuw proberen",
+    "pageNotFound": {
+      "title": "Pagina niet gevonden",
+      "description": "Dit adres leidt niet naar een pagina. Misschien is die verplaatst, of bevat de link een typfout."
+    }
   },
   "vault": {
     "webhookCredentials": "Webhook-inloggegevens",

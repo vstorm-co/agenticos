@@ -481,7 +481,11 @@
     "backToOptions": "Seçeneklere dön",
     "clearSearch": "Aramayı temizle",
     "couldNotLoad": "Bu liste yüklenemedi",
-    "retry": "Tekrar dene"
+    "retry": "Tekrar dene",
+    "pageNotFound": {
+      "title": "Sayfa bulunamadı",
+      "description": "Bu adres bir sayfaya götürmüyor. Sayfa taşınmış olabilir ya da bağlantıda yazım hatası var."
+    }
   },
   "notifications": {
     "outcome": {

@@ -6487,7 +6487,11 @@
       "runsPermission": "Odczyt wyników ewaluacji wymaga runs:view. Poproś właściciela organizacji o dostęp."
     },
     "couldNotLoad": "Nie udało się wczytać listy",
-    "retry": "Spróbuj ponownie"
+    "retry": "Spróbuj ponownie",
+    "pageNotFound": {
+      "title": "Nie ma takiej strony",
+      "description": "Ten adres nie prowadzi do żadnej strony. Mogła zostać przeniesiona albo link ma literówkę."
+    }
   },
   "states": {
     "loading": "Wczytywanie"

@@ -10698,7 +10698,11 @@
       "runsPermission": "Reading eval results needs runs:view. Ask an organization owner for access."
     },
     "couldNotLoad": "Couldn't load this list",
-    "retry": "Try again"
+    "retry": "Try again",
+    "pageNotFound": {
+      "title": "Page not found",
+      "description": "This address does not lead to a page. It may have moved, or the link is mistyped."
+    }
   },
   "vault": {
     "webhookCredentials": "Webhook credentials",

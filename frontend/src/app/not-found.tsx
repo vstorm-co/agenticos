@@ -35,7 +35,7 @@ export default function NotFound() {
       <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
         <Button asChild>
           {/* i18n-exempt: rendered outside NextIntlClientProvider - see the docstring */}
-          <Link href={ROUTES.DASHBOARD}>Dashboard</Link>
+          <Link href={ROUTES.DASHBOARD}>Overview</Link>
         </Button>
         <NotFoundBackButton />
       </div>

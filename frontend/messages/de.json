@@ -10504,7 +10504,11 @@
       "runsPermission": "Zum Lesen von Eval-Ergebnissen ist runs:view erforderlich. Bitten Sie einen Organisationseigentümer um Zugriff."
     },
     "couldNotLoad": "Diese Liste konnte nicht geladen werden",
-    "retry": "Erneut versuchen"
+    "retry": "Erneut versuchen",
+    "pageNotFound": {
+      "title": "Seite nicht gefunden",
+      "description": "Diese Adresse führt zu keiner Seite. Sie wurde vielleicht verschoben, oder der Link enthält einen Tippfehler."
+    }
   },
   "vault": {
     "webhookCredentials": "Webhook-Zugangsdaten",

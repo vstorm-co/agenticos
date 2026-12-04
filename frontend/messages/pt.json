@@ -10582,7 +10582,11 @@
       "runsPermission": "Ler os resultados de avaliação exige runs:view. Peça acesso a um proprietário da organização."
     },
     "couldNotLoad": "Não foi possível carregar esta lista",
-    "retry": "Tentar novamente"
+    "retry": "Tentar novamente",
+    "pageNotFound": {
+      "title": "Página não encontrada",
+      "description": "Este endereço não leva a nenhuma página. Ela pode ter sido movida, ou o link tem um erro de digitação."
+    }
   },
   "vault": {
     "webhookCredentials": "Credenciais de webhook",

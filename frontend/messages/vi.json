@@ -10659,7 +10659,11 @@
     "runtimeNo": "Không",
     "pickBetween": "Chọn trong khoảng từ {minimum} đến {maximum}.",
     "couldNotLoad": "Không thể tải danh sách này",
-    "retry": "Thử lại"
+    "retry": "Thử lại",
+    "pageNotFound": {
+      "title": "Không tìm thấy trang",
+      "description": "Địa chỉ này không dẫn đến trang nào. Trang có thể đã được chuyển đi, hoặc liên kết bị gõ sai."
+    }
   },
   "vault": {
     "access": "Quyền truy cập",
