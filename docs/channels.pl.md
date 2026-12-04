@@ -1,5 +1,5 @@
 ---
-source_sha: "45ef69d65f9e"
+source_sha: "9070b26c1952"
 ---
 
 # Postawić agenta tam, gdzie ludzie już są { #putting-an-agent-where-people-already-are }
@@ -2006,13 +2006,14 @@ inna.
 
 1. W [Meta for Developers](https://developers.facebook.com) utwórz aplikację z
    przypadkiem użycia **WhatsApp** i podłącz ją do konta WhatsApp Business.
-2. Wybierz numer: **numer testowy** Mety nic nie kosztuje i nie wymaga metody
-   płatności; możesz też dodać własny. Zanotuj jego **phone number ID** i
-   **WhatsApp Business account ID**.
-3. W ustawieniach Meta Business utwórz **System User**, przyznaj mu aplikację i
-   konto i wygeneruj **stały token** z uprawnieniami `whatsapp_business_messaging`
-   i `whatsapp_business_management`. Tymczasowy token ze strony startowej
-   aplikacji wygasa w ciągu kilku godzin i bot przestanie działać.
+2. Wybierz numer i zapisz jego **phone number ID** oraz **WhatsApp Business
+   account ID (WABA ID)**. Jeśli korzystasz z numeru testowego Mety, dodaj telefon
+   odbiorcy testowego w **API Setup → To**. [Konfiguracja testu w Mecie](https://developers.facebook.com/documentation/business-messaging/whatsapp/get-started)
+3. Do stałej obsługi utwórz **System User** w ustawieniach Meta Business. Nadaj
+   mu dostęp do aplikacji i konta, a następnie wygeneruj
+   [token użytkownika systemowego](https://developers.facebook.com/documentation/business-messaging/whatsapp/access-tokens#system-user-access-tokens)
+   z uprawnieniami `whatsapp_business_messaging` i `whatsapp_business_management`.
+   Do krótkiego testu wystarczy tymczasowy token z **API Setup**.
 4. Skopiuj **app secret** aplikacji (*App settings → Basic*). Wybierz **verify
    token**: dowolny ciąg znany tylko tobie i Mecie.
 5. Zarejestruj go: **Channels → Add channel**, platforma `whatsapp`, z tokenem
@@ -2020,13 +2021,24 @@ inna.
    (`channel-add-bot --platform whatsapp --whatsapp-phone-number-id ...
    --whatsapp-account-id ... --whatsapp-verify-token ... --webhook-secret <app secret>`;
    zobacz [Polecenia](commands.md)). API nazywa app secret `webhook_secret`.
-6. Wklej **callback URL**, który pokazuje bot (`/api/v1/whatsapp/{bot_id}/webhook`
-   pod twoim publicznym adresem bazowym), oraz verify token do *WhatsApp →
-   Configuration* w aplikacji i zweryfikuj go.
-7. **Zasubskrybuj** pole `messages`.
-8. Przełącz aplikację Mety w tryb **Live**. Meta nie wysyła wszystkich webhooków
-   do aplikacji w trybie Development, więc bot może wyglądać na podłączonego i
-   milczeć.
+6. W Mecie, w **WhatsApp → Configuration** (lub **Use cases → Customize →
+   Configuration**), wpisz publiczny adres HTTPS webhooka bota
+   (`/api/v1/whatsapp/{bot_id}/webhook`) i token weryfikacyjny. Zweryfikuj adres
+   i zasubskrybuj pole `messages`. [Konfiguracja webhooka](https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/create-webhook-endpoint)
+7. [Zasubskrybuj zdarzenia konta WABA w aplikacji](https://developers.facebook.com/documentation/business-messaging/whatsapp/reference/whatsapp-business-account/subscribed-apps-api)
+   przez `POST /{WABA_ID}/subscribed_apps`. Sprawdź, czy `GET` na tym samym
+   adresie pokazuje aplikację. Powtórz dla każdego konta WABA, z którego mają
+   przychodzić zdarzenia.
+8. Przed uruchomieniem produkcyjnym przełącz aplikację na **Live** i użyj
+   zarejestrowanego numeru firmowego.
+
+**Sprawdź dostawę w obu kierunkach.** Wyślij wiadomość z telefonu testowego
+do bota i sprawdź, czy AgenticOS ją przetworzył. Potwierdź odpowiedź na telefonie
+lub sprawdź w [webhooku statusu](https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/reference/messages/status), czy
+Meta zgłosiła `delivered` albo `read`. Udane żądanie wysyłki oznacza, że Meta
+je przyjęła. Przy statusie `failed` sprawdź kod błędu i
+[stan](https://developers.facebook.com/documentation/business-messaging/whatsapp/support/health-status) numeru i konta WABA pod kątem ograniczeń konta,
+profilu lub płatności.
 
 **Kilka numerów w jednej aplikacji Mety.** Aplikacja Mety ma jeden callback URL,
 niezależnie od tego, ile numerów obsługuje. Zarejestruj bota dla każdego numeru,
@@ -2141,18 +2153,20 @@ Jedno okno dostaje co najwyżej jedną taką wiadomość.
 
 ### Ile to kosztuje { #what-it-costs }
 
-Wiadomości wysyłane przez klienta są bezpłatne. Każdy numer firmowy dostaje
-**1000 bezpłatnych wiadomości serwisowych miesięcznie**; za kolejne Meta pobiera
-opłatę. **Każda późna odpowiedź to jedna wiadomość szablonowa**, za którą Meta pobiera opłatę
-na prawdziwym numerze. Numer testowy nie wymaga metody płatności.
+Wiadomości przychodzące są bezpłatne. Meta obejmuje bezpłatnym limitem
+**1000 dostarczonych wiadomości serwisowych na numer firmowy miesięcznie**,
+a za kolejne pobiera opłatę. Późne odpowiedzi używają szablonów utility, których
+koszt zależy od dostarczenia, rynku odbiorcy i dostępnego bezpłatnego okna.
+[Cennik Mety](https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing)
 
 ### Ograniczenia { #limits }
 
 - **Tylko czaty bezpośrednie**; grup nie ma.
-- **Wykres ani plik nie mogą dojść po późnej odpowiedzi.** Dostarczona odpowiedź
-  mówi o tym.
-- **Meta ogranicza, ilu klientów nowy numer może zagadnąć poza oknem**: na początku
-  około 250 różnych klientów na 24 godziny.
+- **Szablon późnej odpowiedzi zawiera tylko tekst.** Wykres lub plik czeka,
+  aż klient napisze ponownie.
+- **Limit wiadomości Mety** jest wspólny dla numerów w portfolio firmowym.
+  Nowe portfolio może dotrzeć poza oknem obsługi do 250 różnych odbiorców
+  w ruchomym oknie 24 godzin. [Limity wiadomości](https://developers.facebook.com/documentation/business-messaging/whatsapp/messaging-limits)
 - **Pliki ogranicza `CHAT_MAX_UPLOAD_SIZE_MB`**, ten sam limit co na innych
   platformach, a **wiadomości głosowe 25 MB**. Plik ponad limit jest odrzucany z
   podaniem powodu.
@@ -2161,9 +2175,6 @@ na prawdziwym numerze. Numer testowy nie wymaga metody płatności.
   dowiaduje się, że nie udało się go pobrać.
 - **Długa odpowiedź przychodzi jako kilka wiadomości, które mogą dotrzeć w złej
   kolejności**: Meta nie gwarantuje kolejności wiadomości wysłanych jedna po drugiej.
-- Restart między potwierdzeniem odbioru Mecie a przetworzeniem wiadomości gubi
-  tę wiadomość, jak na każdym kanale. Ponowienia i duplikaty od Mety są
-  rozpoznawane przez 15 minut.
 - **Gdy Meta odrzuca token dostępu** (wygasły lub odwołany), bot jest pokazany
   jako **niedziałający** wraz z tym, co zrobić, a następna wysłana wiadomość to
   czyści. Status wygasa po 15 minutach bez ruchu.

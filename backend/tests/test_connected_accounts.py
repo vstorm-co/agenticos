@@ -1544,6 +1544,12 @@ async def test_entra_actual_roles_do_not_override_the_local_read_only_choice(
     read = next(op for op in product.operations if not op.side_effecting)
     change = next(op for op in product.operations if op.side_effecting)
     IntegrationService.check_operation_scopes(row, product, read)
+    search = next(op for op in product.operations if op.id == "search_files")
+    if role == "Sites.Selected":
+        with pytest.raises(AuthorizationError, match="permissions this operation requires"):
+            IntegrationService.check_operation_scopes(row, product, search)
+    else:
+        IntegrationService.check_operation_scopes(row, product, search)
     if write:
         IntegrationService.check_operation_scopes(row, product, change)
     else:

@@ -166,6 +166,25 @@ async def test_missing_scope_prevents_even_unsealing_the_token(monkeypatch):
     token.assert_not_awaited()
 
 
+@pytest.mark.parametrize("writes_enabled", [False, True])
+def test_gmail_compose_scope_allows_sending_only_with_local_write_opt_in(
+    monkeypatch: pytest.MonkeyPatch, writes_enabled: bool
+) -> None:
+    product = PRODUCTS["gmail"]
+    send = next(operation for operation in product.operations if operation.id == "send_message")
+    connected = account(
+        auth_type="oauth", granted_scopes=["https://www.googleapis.com/auth/gmail.compose"]
+    )
+    monkeypatch.setattr(
+        McpConnectionService, "integration_writes_enabled", lambda _account: writes_enabled
+    )
+    if writes_enabled:
+        IntegrationService.check_operation_scopes(connected, product, send)
+    else:
+        with pytest.raises(AuthorizationError, match="Writes were not enabled"):
+            IntegrationService.check_operation_scopes(connected, product, send)
+
+
 async def test_the_native_transport_encodes_identifiers_and_never_follows_redirects(monkeypatch):
     seen: list[httpx.Request] = []
 
@@ -228,6 +247,57 @@ async def test_bad_provider_responses_are_explicit_failures(monkeypatch, respons
         await client.execute(
             PRODUCTS["gmail"].operations[0], SecretStr("secret"), parameters={}, query={}, body=None
         )
+
+
+async def test_slack_message_search_keeps_message_matches_and_pagination(monkeypatch):
+    service = IntegrationService(AsyncMock())
+    monkeypatch.setattr(
+        service,
+        "account",
+        AsyncMock(return_value=account(catalog_key="slack", granted_scopes=["search:read"])),
+    )
+    monkeypatch.setattr(
+        McpConnectionService,
+        "integration_access_token",
+        AsyncMock(return_value=SecretStr("test-slack-user-token")),
+    )
+    response = {
+        "ok": True,
+        "query": "in:general rollout",
+        "messages": {
+            "matches": [{"text": "rollout", "channel": {"id": "C123"}, "ts": "123.000001"}],
+            "paging": {"count": 10, "total": 12, "page": 2, "pages": 2},
+        },
+    }
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        assert request.method == "GET"
+        assert request.url.host == "slack.com"
+        assert request.url.path == "/api/search.messages"
+        assert dict(request.url.params) == {
+            "query": "in:general rollout",
+            "count": "10",
+            "page": "2",
+        }
+        return httpx.Response(200, json=response)
+
+    real_client = httpx.AsyncClient
+    monkeypatch.setattr(
+        client.httpx,
+        "AsyncClient",
+        lambda **kw: real_client(transport=httpx.MockTransport(handle), **kw),
+    )
+    result = await service.run(
+        "slack",
+        "search_messages",
+        AccountSelection(),
+        organization_id=uuid4(),
+        person_id=uuid4(),
+        parameters={},
+        query={"query": "in:general rollout", "count": "10", "page": "2"},
+        body=None,
+    )
+    assert result == response
 
 
 async def test_slack_http_success_with_ok_false_is_still_a_failure(monkeypatch):

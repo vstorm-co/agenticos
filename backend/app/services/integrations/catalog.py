@@ -111,6 +111,7 @@ PRODUCTS: dict[str, Product] = {
                 (
                     "https://www.googleapis.com/auth/gmail.send",
                     "https://www.googleapis.com/auth/gmail.modify",
+                    "https://www.googleapis.com/auth/gmail.compose",
                 ),
                 (),
                 (),
@@ -621,7 +622,7 @@ PRODUCTS: dict[str, Product] = {
                 "search_messages",
                 "Search Slack messages using a Slack query.",
                 "GET",
-                "https://slack.com/api/search.all",
+                "https://slack.com/api/search.messages",
                 ("search:read",),
                 (),
                 ("query", "count", "page"),
@@ -824,6 +825,9 @@ def application_scopes(product_id: str, operation: Operation) -> tuple[str, ...]
     if product_id in {"outlook_mail", "outlook_calendar"}:
         return operation.scopes
     if product_id in {"microsoft_files", "word"}:
+        if operation.id == "search_files":
+            # Graph only accepts broad application permissions for drive search.
+            return ("Files.Read.All", "Sites.Read.All", "Files.ReadWrite.All")
         return (
             ("Files.ReadWrite.All", "Sites.Selected")
             if operation.side_effecting

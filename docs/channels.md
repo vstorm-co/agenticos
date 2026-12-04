@@ -1955,13 +1955,14 @@ duplicate and rate-limit checks as any other.
 
 1. In [Meta for Developers](https://developers.facebook.com), create an app with
    the **WhatsApp** use case, and attach it to a WhatsApp Business account.
-2. Choose the number: Meta's **test number** costs nothing and needs no payment
-   method, or add your own. Note its **phone number ID** and the **WhatsApp Business
-   account ID**.
-3. In Meta Business settings, create a **System User**, give it the app and the
-   account, and generate a **permanent token** with `whatsapp_business_messaging`
-   and `whatsapp_business_management`. The temporary token on the app's start page
-   expires within hours and will stop the bot.
+2. Choose a number and record its **phone number ID** and **WhatsApp Business
+   account ID (WABA ID)**. If you use Meta's test number, add your test recipient's
+   phone under **API Setup → To**. [Meta's test setup](https://developers.facebook.com/documentation/business-messaging/whatsapp/get-started)
+3. For ongoing use, create a **System User** in Meta Business settings, give it
+   access to the app and account, and generate a
+   [system user access token](https://developers.facebook.com/documentation/business-messaging/whatsapp/access-tokens#system-user-access-tokens)
+   with `whatsapp_business_messaging` and `whatsapp_business_management`.
+   Use the temporary token from **API Setup** for a short test.
 4. Copy the app's **app secret** (*App settings → Basic*). Choose a **verify
    token**: any string, which only you and Meta know.
 5. Register it: **Channels → Add channel**, platform `whatsapp`, with the access
@@ -1969,12 +1970,22 @@ duplicate and rate-limit checks as any other.
    (`channel-add-bot --platform whatsapp --whatsapp-phone-number-id ...
    --whatsapp-account-id ... --whatsapp-verify-token ... --webhook-secret <app secret>`;
    see [Commands](commands.md)). The API calls the app secret `webhook_secret`.
-6. Paste the **callback URL** the bot shows (`/api/v1/whatsapp/{bot_id}/webhook`,
-   under your public base URL) and the verify token into the app's *WhatsApp →
-   Configuration*, and verify it.
-7. **Subscribe** the `messages` field.
-8. Put the Meta app in **Live** mode. Meta does not send every webhook to an app in
-   Development mode, so a bot can look connected and stay silent.
+6. In Meta's **WhatsApp → Configuration** (or **Use cases → Customize →
+   Configuration**), enter the bot's public HTTPS **callback URL**
+   (`/api/v1/whatsapp/{bot_id}/webhook`) and verify token. Verify the callback
+   and subscribe to the `messages` field. [Webhook setup](https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/create-webhook-endpoint)
+7. [Subscribe the app to the WABA](https://developers.facebook.com/documentation/business-messaging/whatsapp/reference/whatsapp-business-account/subscribed-apps-api)
+   with `POST /{WABA_ID}/subscribed_apps`. Confirm that `GET` on the same
+   endpoint lists the app. Repeat for each WABA that should send events.
+8. For production, put the app in **Live** mode and use your registered business number.
+
+**Check delivery in both directions.** Send a message from the test handset to
+the bot and check that AgenticOS processes it. To verify the reply, check the
+handset or Meta's [status webhook](https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/reference/messages/status)
+for `delivered` or `read`. A successful send request means Meta accepted the
+request. If the status is `failed`, use its error code and the
+[health status](https://developers.facebook.com/documentation/business-messaging/whatsapp/support/health-status) of the phone number and WABA to
+check for account, profile or payment restrictions.
 
 **Several numbers on one Meta app.** A Meta app has one callback URL however many
 numbers it serves. Register a bot for each number, each with the app's secret, and
@@ -2082,18 +2093,19 @@ most one such message.
 
 ### What it costs
 
-Messages a customer sends are free. Each business number gets **1,000 free service
-messages a month**; Meta charges for the ones after that. **Each late answer is one
-template message**, which Meta charges for on a real number. The test number needs no
-payment method.
+Incoming messages are free. Meta includes **1,000 delivered service messages per
+business phone number per month** and charges for additional ones. Late replies
+use utility templates, whose cost depends on delivery, the recipient's market and
+any applicable free window. [Meta's pricing](https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing)
 
 ### Limits
 
 - **Direct chats only**; there are no groups.
-- **A chart or file cannot follow a late answer.** The answer that is delivered says
-  so.
-- **Meta limits how many customers a new number can reach outside the window**, about
-  250 different customers per 24 hours at first.
+- **A late template includes text only.** Any chart or file waits until the
+  customer writes again.
+- **Meta's messaging limit** applies across the business portfolio's numbers.
+  A new portfolio can reach up to 250 distinct recipients outside the service
+  window in a rolling 24-hour period. [Messaging limits](https://developers.facebook.com/documentation/business-messaging/whatsapp/messaging-limits)
 - **Files are capped by `CHAT_MAX_UPLOAD_SIZE_MB`**, the same limit as on the other
   platforms, and **voice notes by 25 MB**. A file over the cap is refused with a
   reason.
@@ -2102,9 +2114,6 @@ payment method.
   told it could not be downloaded.
 - **A long answer arrives as several messages, and they may arrive out of order**:
   Meta does not guarantee the order of messages sent in quick succession.
-- A restart between the moment AgenticOS acknowledges Meta and the moment it
-  processes a message loses that message, as on every channel. Meta's retries and
-  duplicates are recognised for 15 minutes.
 - **When Meta refuses the access token** (an expired or revoked token), the bot is
   shown as **down** with what to do, and the next message that sends clears it. The
   status lapses after 15 minutes without traffic.

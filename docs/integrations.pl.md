@@ -1,5 +1,5 @@
 ---
-source_sha: "ce72ae8886cc"
+source_sha: "1f0e98eb43b1"
 ---
 
 # Wbudowane integracje { #built-in-integrations }
@@ -12,6 +12,10 @@ Konta osobiste podłączysz w **Ustawienia czatu → Preferencje → Twoje konta
 Opcja **Kontynuuj z AgenticOS** jest domyślnie ukryta. Aby poprosić o dostęp, napisz na **dev@vstorm.co**, podając organizację, dokładny publiczny adres AgenticOS, potrzebnych dostawców i kontakt na wypadek incydentu. Vstorm rozpatruje wnioski indywidualnie; dostęp nie jest automatyczny. Po zatwierdzeniu ustaw w backendzie `OAUTH_BRIDGE_URL=https://bridge-agenticos.testapp.ovh` i otrzymany `OAUTH_BRIDGE_ACCESS_KEY`. Klucz przechowuj w sekretach serwera, nigdy w zmiennych frontendu, specyfikacji agenta ani repozytorium. Opcja pojawi się dopiero po zaakceptowaniu klucza, adresu instancji i dostawcy. **Użyj własnych credentials** pozostaje dostępne bez zgody Vstorm i bez klucza bridge’a.
 
 Przez bridge przechodzą tylko wymiana kodu OAuth i odświeżanie. Tokeny są szyfrowane w Vault tej instancji, przypisanym do właściciela; dane robocze trafiają bezpośrednio do Google, Microsoft lub Slacka. Bridge ma credentials aplikacji i klucz szyfrowania w konfiguracji serwera, bez bazy tokenów użytkowników. Szyfrowane bilety mają termin ważności i wymagają PKCE; odświeżanie wymaga potwierdzenia przypisanego do tokena i aplikacji OAuth. Operator bridge’a pozostaje zaufaną stroną, bo tokeny chwilowo są w pamięci jego procesu. Nadal obowiązują weryfikacja dostawcy, zasady dystrybucji i zgody administratorów tenantów.
+
+**Google:** Zewnętrzne użycie zakresów wrażliwych lub ograniczonych wymaga weryfikacji Google, chyba że obowiązuje wyjątek. Gmail i Drive mogą prosić o zakresy ograniczone. Jeśli aplikacja uzyskuje dostęp do danych objętych tymi zakresami z serwera strony trzeciej lub za jego pośrednictwem, Google wymaga corocznej oceny bezpieczeństwa (CASA). Zobacz [wymagania weryfikacji Google](https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification).
+
+**Slack:** Wspólna aplikacja jest dostępna do zatwierdzonych testów wewnętrznych. Dystrybucja komercyjna wymaga zgody Slacka. Dla nowych instalacji objętych ograniczeniem poza Slack Marketplace Slack pozwala odczytywać historię i wątki raz na minutę, po 15 elementów na żądanie. Slack ogranicza też masowy eksport przez strony trzecie. Sprawdź [warunki API Slacka](https://slack.com/terms/api) i [limity zapytań](https://docs.slack.dev/changelog/2025/05/29/rate-limit-changes-for-non-marketplace-apps/) przed włączeniem synchronizacji źródeł wiedzy lub pollingu w zewnętrznych obszarach roboczych.
 
 Bridge obsługuje natywne capabilities produktów oraz konta osobiste i organizacji, także kilka równocześnie. Mounty Mirage wymagające sekretu aplikacji OAuth nadal korzystają z własnych credentials. Ponowne połączenie zachowuje źródło credentials. Zmiana adresu bridge’a wymaga ponownego podłączenia kont; tokeny nigdy nie są przekazywane innemu brokerowi.
 
@@ -28,7 +32,13 @@ W **Podłącz konto** wybierz konkretną usługę, np. Gmail, Google Calendar, O
 
 Google: utwórz projekt Cloud, włącz wskazane API (kreator podaje polecenie `gcloud services enable`), skonfiguruj ekran zgody i klienta OAuth typu **Web application**. Skopiuj callback i zapisz `google_oauth_app`. Internal służy organizacji Workspace będącej właścicielem projektu. Tokeny odświeżania aplikacji External w trybie Testing mogą wygasać po siedmiu dniach. Zwykła integracja API nie wymaga klienta AI-powered-agent ani API hostowanego MCP.
 
-Microsoft: zarejestruj aplikację Entra, wybierz typy kont i tenant, dodaj przekierowanie Web oraz pokazane delegowane uprawnienia Graph i zapisz `microsoft_oauth_app`. Konta służbowe i osobiste działają tam, gdzie obsługuje je dany produkt Graph; Teams wymaga konta służbowego. Polityka tenanta może wymagać zgody administratora.
+Microsoft: zarejestruj aplikację Entra, wybierz typy kont i tenant, dodaj dokładny adres przekierowania typu Web oraz delegowane uprawnienia Graph wskazane w kreatorze i zapisz `microsoft_oauth_app`. Konta służbowe i osobiste mają dostęp do operacji, które Graph obsługuje dla danego typu konta. Teams i sprawdzanie dostępności w kalendarzu Outlook wymagają konta służbowego.
+
+Wybranie Teams dodaje `ChannelMessage.Read.All` do odczytu kanałów. Administrator tenanta musi zatwierdzić ten zakres także dla wspólnej aplikacji Bridge. Polityka tenanta może wymagać zgody na inne delegowane uprawnienia. Zobacz [uprawnienia Microsoft Graph](https://learn.microsoft.com/en-us/graph/permissions-reference#channelmessagereadall).
+
+Kreator prosi o dostęp do własnych plików zalogowanego użytkownika na potrzeby obsługi plików i dokumentów Word. Biblioteki współdzielone mogą wymagać szerszych uprawnień delegowanych, o które kreator nie prosi. Aby synchronizować jedną witrynę SharePoint, użyj aplikacji Entra z `Sites.Selected` i jawnym dostępem do tej witryny. Przy tym uprawnieniu można listować foldery lub używać znanych identyfikatorów elementów, bo wyszukiwanie na dysku wymaga szerszych uprawnień. [Zakresy OneDrive](https://learn.microsoft.com/en-us/onedrive/developer/rest-api/concepts/permissions_reference) · [Wyszukiwanie na dysku w Graph](https://learn.microsoft.com/en-us/graph/api/driveitem-search?view=graph-rest-1.0#permissions)
+
+Odczyt arkuszy Excel wymaga delegowanego `Files.ReadWrite` w Microsoft Graph. Konto podłączone w trybie tylko do odczytu może listować arkusze, a AgenticOS blokuje dopisywanie wierszy. [Uprawnienia do arkuszy Excel](https://learn.microsoft.com/en-us/graph/api/worksheet-list?view=graph-rest-1.0#permissions)
 
 Slack: przycisk konsoli dostawcy otwiera manifest z callbackiem wdrożenia i obsługiwanymi zakresami użytkownika. Sprawdź zakresy przed rejestracją aplikacji; zgoda każdego konta nadal obejmuje tylko wybrany dostęp do odczytu lub zapisu. Zapisz `slack_oauth_app`. Możesz wykorzystać aplikację bota kanałowego, dodając callback i zakresy użytkownika. Nadal obowiązują limity aplikacji workspace i zgoda administratora. **Agents → MCP Server** jest potrzebny tylko przy hostowanym MCP Slacka.
 

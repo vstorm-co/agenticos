@@ -129,6 +129,7 @@ async def test_a_direct_internal_call_still_requires_a_live_binding_author(monke
         ("slack", "slack", ["chat:write"], "bearer", None, False),
         ("microsoft", "teams", ["Chat.Read"], "oauth", (), True),
         ("microsoft", "teams", ["Chat.Read.All"], "application", (), True),
+        ("microsoft", "teams", ["Chat.ReadWrite.All"], "application", (), True),
         ("microsoft", "teams", ["ChannelMessage.Read.All"], "oauth", None, True),
         ("microsoft", "teams", ["ChannelMessage.Read.All"], "oauth", ("channel/t/c",), True),
         ("microsoft", "teams", ["ChannelMessage.Read.All"], "oauth", ("chat",), False),

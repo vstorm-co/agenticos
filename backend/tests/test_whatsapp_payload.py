@@ -150,6 +150,25 @@ def test_statuses_never_become_messages():
     ]
 
 
+@pytest.mark.security
+def test_group_messages_and_statuses_stay_out_of_direct_chat_delivery() -> None:
+    payload = _load("text")
+    value = payload["entry"][0]["changes"][0]["value"]
+    [direct_message] = value["messages"]
+    direct_statuses = _load("statuses")["entry"][0]["changes"][0]["value"]["statuses"]
+    value["messages"].append({**direct_message, "id": "wamid.GROUP", "group_id": "GROUP"})
+    value["statuses"] = [
+        *direct_statuses,
+        {**direct_statuses[1], "id": "wamid.GROUP_STATUS", "recipient_type": "group"},
+    ]
+
+    parsed = parse_webhook(payload, phone_number_id="PNID1", account_id="WABA1", now=NOW)
+
+    assert [message.wamid for message in parsed.messages] == [direct_message["id"]]
+    assert parsed.ignored == 1
+    assert [status.wamid for status in parsed.statuses] == ["wamid.S1", "wamid.S2"]
+
+
 def test_a_failed_status_names_its_run_customer_and_time():
     delivered, failed = _parse("statuses").statuses
 

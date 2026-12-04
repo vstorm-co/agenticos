@@ -188,7 +188,7 @@ def _message(raw: object, contacts: Mapping[str, Mapping[str, Any]]) -> WhatsApp
 def _status(raw: object) -> WhatsAppStatus | None:
     item = _mapping(raw)
     wamid, status = _str(item.get("id")), _str(item.get("status"))
-    if not (wamid and status):
+    if item.get("recipient_type") == "group" or not (wamid and status):
         return None
     errors = item.get("errors")
     codes = tuple(
@@ -221,7 +221,8 @@ def parse_webhook(
     Only `messages` changes are read. A change for another number or account is
     `foreign` (one app can serve several numbers); a message older than
     `MAX_MESSAGE_AGE` is `stale`; one with no business-scoped user id, or with a
-    malformed required field, is `unidentified` - never guessed at.
+    malformed required field, is `unidentified` - never guessed at. Group messages and
+    statuses are ignored by this direct-chat adapter.
     """
     messages: list[WhatsAppMessage] = []
     statuses: list[WhatsAppStatus] = []
@@ -250,7 +251,8 @@ def parse_webhook(
             }
             raw_messages = value.get("messages")
             for raw in raw_messages if isinstance(raw_messages, list) else []:
-                if _str(_mapping(raw).get("type")) in IGNORED_KINDS:
+                item = _mapping(raw)
+                if "group_id" in item or _str(item.get("type")) in IGNORED_KINDS:
                     ignored += 1
                     continue
                 parsed = _message(raw, contacts)

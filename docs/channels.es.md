@@ -1,5 +1,5 @@
 ---
-source_sha: "45ef69d65f9e"
+source_sha: "9070b26c1952"
 ---
 
 # Poner un agent donde la gente ya está { #putting-an-agent-where-people-already-are }
@@ -2050,13 +2050,15 @@ acceso, duplicados y límite de frecuencia que cualquier otro.
 
 1. En [Meta for Developers](https://developers.facebook.com), crea una app con el
    caso de uso **WhatsApp** y conéctala a una cuenta de WhatsApp Business.
-2. Elige el número: el **número de prueba** de Meta no cuesta nada y no necesita
-   método de pago, o añade el tuyo. Anota su **phone number ID** y el
-   **WhatsApp Business account ID**.
-3. En los ajustes de Meta Business, crea un **System User**, dale la app y la
-   cuenta, y genera un **token permanente** con `whatsapp_business_messaging` y
-   `whatsapp_business_management`. El token temporal de la página de inicio de la
-   app caduca en unas horas y el bot dejará de funcionar.
+2. Elige un número y apunta su **phone number ID** y el **WhatsApp Business
+   account ID (WABA ID)**. Si usas el número de prueba de Meta, añade el teléfono
+   del destinatario de prueba en **API Setup → To**.
+   [Configuración de prueba de Meta](https://developers.facebook.com/documentation/business-messaging/whatsapp/get-started)
+3. Para el uso habitual, crea un **System User** en los ajustes de Meta Business,
+   dale acceso a la app y a la cuenta, y genera un
+   [token de usuario del sistema](https://developers.facebook.com/documentation/business-messaging/whatsapp/access-tokens#system-user-access-tokens)
+   con `whatsapp_business_messaging` y `whatsapp_business_management`.
+   Para una prueba corta, usa el token temporal de **API Setup**.
 4. Copia el **app secret** de la app (*App settings → Basic*). Elige un **verify
    token**: cualquier cadena que solo conozcáis tú y Meta.
 5. Regístralo: **Channels → Add channel**, plataforma `whatsapp`, con el token de
@@ -2064,12 +2066,25 @@ acceso, duplicados y límite de frecuencia que cualquier otro.
    (`channel-add-bot --platform whatsapp --whatsapp-phone-number-id ...
    --whatsapp-account-id ... --whatsapp-verify-token ... --webhook-secret <app secret>`;
    mira [Comandos](commands.md)). La API llama al app secret `webhook_secret`.
-6. Pega la **callback URL** que muestra el bot (`/api/v1/whatsapp/{bot_id}/webhook`
-   bajo tu URL base pública) y el verify token en *WhatsApp → Configuration* de la
-   app, y verifícalo.
-7. **Suscribe** el campo `messages`.
-8. Pasa la app de Meta al modo **Live**. Meta no envía todos los webhooks a una app
-   en modo Development, así que un bot puede parecer conectado y seguir callado.
+6. En Meta, en **WhatsApp → Configuration** (o **Use cases → Customize →
+   Configuration**), introduce la **URL HTTPS pública** del bot
+   (`/api/v1/whatsapp/{bot_id}/webhook`) y el token de verificación.
+   Verifica la URL y suscribe el campo `messages`.
+   [Configuración del webhook](https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/create-webhook-endpoint)
+7. [Suscribe la app a la cuenta WABA](https://developers.facebook.com/documentation/business-messaging/whatsapp/reference/whatsapp-business-account/subscribed-apps-api)
+   con `POST /{WABA_ID}/subscribed_apps`. Comprueba con `GET` en la misma
+   ruta que la app aparece. Repite el paso para cada WABA que deba enviar eventos.
+8. Para producción, pon la app en modo **Live** y usa el número de empresa
+   registrado.
+
+**Comprueba la entrega en ambas direcciones.** Envía un mensaje desde el móvil
+de prueba al bot y comprueba que AgenticOS lo procese. Confirma la respuesta en
+el móvil o comprueba si el
+[webhook de estado](https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/reference/messages/status) devuelve
+`delivered` o `read`. Una solicitud de envío exitosa indica que Meta la
+aceptó. Si el estado es `failed`, revisa el código de error y el
+[estado](https://developers.facebook.com/documentation/business-messaging/whatsapp/support/health-status) del número y de la WABA para detectar
+restricciones de cuenta, perfil o pago.
 
 **Varios números en una misma app de Meta.** Una app de Meta tiene una sola callback
 URL, sirva los números que sirva. Registra un bot para cada número, cada uno con el
@@ -2187,18 +2202,21 @@ agradecimiento y no la pasa al agente. Cada ventana recibe como mucho un mensaje
 
 ### Lo que cuesta { #what-it-costs }
 
-Los mensajes que envía un cliente son gratuitos. Cada número de empresa recibe
-**1.000 mensajes de servicio gratuitos al mes**; después Meta cobra. **Cada respuesta tardía es un mensaje de plantilla**, que Meta cobra en un número real.
-El número de
-prueba no necesita método de pago.
+Los mensajes entrantes son gratuitos. Meta incluye **1.000 mensajes de
+servicio entregados gratis por número de empresa al mes** y cobra por
+los adicionales. Las respuestas tardías usan plantillas utility. El coste
+depende de la entrega, del mercado del destinatario y de si hay una ventana
+gratuita aplicable. [Precios de Meta](https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing)
 
 ### Límites { #limits }
 
 - **Solo chats directos**; no hay grupos.
-- **Un gráfico o un archivo no puede acompañar a una respuesta tardía.** La respuesta
-  entregada lo dice.
-- **Meta limita a cuántos clientes puede llegar un número nuevo fuera de la
-  ventana**: al principio unos 250 clientes distintos cada 24 horas.
+- **La plantilla de respuesta tardía solo contiene texto.** Los gráficos y
+  archivos esperan hasta que el cliente vuelva a escribir.
+- **El límite de mensajes de Meta** se comparte entre los números de una
+  cartera empresarial. Una cartera nueva puede llegar a 250 destinatarios
+  distintos fuera de la ventana de servicio en un período móvil de 24 horas.
+  [Límites de mensajes](https://developers.facebook.com/documentation/business-messaging/whatsapp/messaging-limits)
 - **Los archivos están limitados por `CHAT_MAX_UPLOAD_SIZE_MB`**, el mismo límite que en
   las demás plataformas, y **las notas de voz por 25 MB**. Un archivo por encima del
   límite se rechaza con su motivo.
@@ -2207,9 +2225,6 @@ prueba no necesita método de pago.
   rechaza y quien escribe sabe que no se pudo descargar.
 - **Una respuesta larga llega como varios mensajes, que pueden llegar desordenados**:
   Meta no garantiza el orden de los mensajes enviados en rápida sucesión.
-- Un reinicio entre el acuse de recibo a Meta y el procesamiento de un mensaje pierde
-  ese mensaje, como en cualquier canal. Los reintentos y duplicados de Meta se
-  reconocen durante 15 minutos.
 - **Cuando Meta rechaza el token de acceso** (caducado o revocado), el bot aparece
   como **caído** con lo que hay que hacer, y el siguiente mensaje enviado con éxito
   lo borra. El estado caduca tras 15 minutos sin tráfico.

@@ -1,5 +1,5 @@
 ---
-source_sha: "45ef69d65f9e"
+source_sha: "9070b26c1952"
 ---
 
 # Einen Agent dorthin bringen, wo die Menschen schon sind { #putting-an-agent-where-people-already-are }
@@ -2154,14 +2154,15 @@ dieselben Zugriffs-, Duplikat- und Rate-Limit-Prüfungen wie jede andere.
 1. Legen Sie in [Meta for Developers](https://developers.facebook.com) eine App mit
    dem Anwendungsfall **WhatsApp** an und verbinden Sie sie mit einem
    WhatsApp-Business-Konto.
-2. Wählen Sie die Nummer: Metas **Testnummer** kostet nichts und braucht keine
-   Zahlungsmethode, oder Sie fügen Ihre eigene hinzu. Notieren Sie ihre
-   **Phone Number ID** und die **WhatsApp Business Account ID**.
-3. Legen Sie in den Meta-Business-Einstellungen einen **System User** an, geben
-   Sie ihm die App und das Konto und erzeugen Sie ein **dauerhaftes Token** mit
-   `whatsapp_business_messaging` und `whatsapp_business_management`. Das temporäre
-   Token von der Startseite der App läuft innerhalb weniger Stunden ab, und der Bot
-   hört dann auf zu antworten.
+2. Wählen Sie eine Nummer und notieren Sie deren **Phone Number ID** und die
+   **WhatsApp Business Account ID (WABA ID)**. Wenn Sie Metas Testnummer verwenden,
+   fügen Sie die Nummer des Testempfängers unter **API Setup → To** hinzu.
+   [Testeinrichtung bei Meta](https://developers.facebook.com/documentation/business-messaging/whatsapp/get-started)
+3. Legen Sie für den laufenden Betrieb in den Meta-Business-Einstellungen einen
+   **System User** an und geben Sie ihm Zugriff auf App und Konto. Erstellen Sie
+   ein [Systemnutzer-Zugriffstoken](https://developers.facebook.com/documentation/business-messaging/whatsapp/access-tokens#system-user-access-tokens)
+   mit `whatsapp_business_messaging` und `whatsapp_business_management`.
+   Für einen kurzen Test genügt das temporäre Token aus **API Setup**.
 4. Kopieren Sie das **App Secret** der App (*App settings → Basic*). Wählen Sie ein
    **Verify Token**: eine beliebige Zeichenfolge, die nur Sie und Meta kennen.
 5. Registrieren Sie ihn: **Channels → Add channel**, Plattform `whatsapp`, mit dem
@@ -2169,13 +2170,25 @@ dieselben Zugriffs-, Duplikat- und Rate-Limit-Prüfungen wie jede andere.
    nimmt dasselbe (`channel-add-bot --platform whatsapp --whatsapp-phone-number-id ...
    --whatsapp-account-id ... --whatsapp-verify-token ... --webhook-secret <app secret>`;
    siehe [Befehle](commands.md)). Die API nennt das App Secret `webhook_secret`.
-6. Fügen Sie die **Callback-URL**, die der Bot anzeigt (`/api/v1/whatsapp/{bot_id}/webhook`
-   unter Ihrer öffentlichen Basis-URL), und das Verify Token unter *WhatsApp →
-   Configuration* der App ein und verifizieren Sie sie.
-7. **Abonnieren** Sie das Feld `messages`.
-8. Schalten Sie die Meta-App in den Modus **Live**. Meta sendet nicht jeden
-   Webhook an eine App im Modus Development, sodass ein Bot verbunden aussehen und
-   trotzdem stumm bleiben kann.
+6. Tragen Sie in Meta unter **WhatsApp → Configuration** (oder **Use cases →
+   Customize → Configuration**) die öffentliche HTTPS-**Callback-URL** des Bots
+   (`/api/v1/whatsapp/{bot_id}/webhook`) und das Verify Token ein. Verifizieren
+   Sie die URL und abonnieren Sie das Feld `messages`.
+   [Webhook einrichten](https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/create-webhook-endpoint)
+7. [Abonnieren Sie die WABA-Ereignisse für die App](https://developers.facebook.com/documentation/business-messaging/whatsapp/reference/whatsapp-business-account/subscribed-apps-api)
+   über `POST /{WABA_ID}/subscribed_apps`. Prüfen Sie mit `GET` am selben
+   Endpunkt, ob die App gelistet ist. Wiederholen Sie das für jedes WABA, das
+   Ereignisse senden soll.
+8. Schalten Sie die App für den Produktivbetrieb auf **Live** und verwenden Sie
+   Ihre registrierte Geschäftsnummer.
+
+**Prüfen Sie die Zustellung in beide Richtungen.** Senden Sie vom Testtelefon
+eine Nachricht an den Bot und prüfen Sie, ob AgenticOS sie verarbeitet. Bestätigen
+Sie die Antwort auf dem Telefon oder anhand von `delivered` oder `read` im
+[Status-Webhook](https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/reference/messages/status). Eine erfolgreiche
+Sendeanfrage bedeutet, dass Meta sie angenommen hat. Bei `failed` prüfen Sie den
+Fehlercode und den [Messaging-Status](https://developers.facebook.com/documentation/business-messaging/whatsapp/support/health-status) von Nummer
+und WABA auf Einschränkungen bei Konto, Profil oder Zahlung.
 
 **Mehrere Nummern in einer Meta-App.** Eine Meta-App hat eine Callback-URL, egal
 wie viele Nummern sie bedient. Registrieren Sie für jede Nummer einen Bot, jeden mit
@@ -2299,18 +2312,21 @@ solche Nachricht.
 
 ### Was es kostet { #what-it-costs }
 
-Nachrichten, die ein Kunde sendet, sind kostenlos. Jede Geschäftsnummer erhält
-**1.000 kostenlose Service-Nachrichten im Monat**; danach berechnet Meta. **Jede späte Antwort ist eine Vorlagennachricht**, die Meta auf einer echten Nummer
-berechnet. Die
-Testnummer braucht keine Zahlungsmethode.
+Eingehende Nachrichten sind kostenlos. Meta bietet **1.000 kostenlos zugestellte
+Service-Nachrichten pro Geschäftsnummer und Monat** und berechnet weitere.
+Späte Antworten verwenden Utility-Vorlagen. Die Kosten hängen von der Zustellung,
+dem Markt des Empfängers und einem möglichen kostenlosen Zeitfenster ab.
+[Preise von Meta](https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing)
 
 ### Grenzen { #limits }
 
 - **Nur Direktchats**; Gruppen gibt es nicht.
-- **Ein Diagramm oder eine Datei kann einer späten Antwort nicht folgen.** Die
-  zugestellte Antwort sagt das.
-- **Meta begrenzt, wie viele Kunden eine neue Nummer außerhalb des Fensters
-  erreichen kann**: anfangs etwa 250 verschiedene Kunden pro 24 Stunden.
+- **Eine Vorlage für späte Antworten enthält nur Text.** Diagramme und Dateien
+  warten, bis der Kunde erneut schreibt.
+- **Metas Nachrichtenlimit** gilt gemeinsam für alle Nummern eines
+  Unternehmensportfolios. Ein neues Portfolio kann außerhalb des Servicefensters
+  bis zu 250 verschiedene Empfänger in einem gleitenden 24-Stunden-Zeitraum
+  erreichen. [Nachrichtenlimits](https://developers.facebook.com/documentation/business-messaging/whatsapp/messaging-limits)
 - **Dateien begrenzt `CHAT_MAX_UPLOAD_SIZE_MB`**, dasselbe Limit wie auf den anderen
   Plattformen, und **Sprachnachrichten 25 MB**. Eine Datei über dem Limit wird mit
   Begründung abgewiesen.
@@ -2321,9 +2337,6 @@ Testnummer braucht keine Zahlungsmethode.
 - **Eine lange Antwort kommt als mehrere Nachrichten an, die in falscher Reihenfolge
   eintreffen können**: Meta garantiert die Reihenfolge kurz nacheinander gesendeter
   Nachrichten nicht.
-- Ein Neustart zwischen der Bestätigung gegenüber Meta und der Verarbeitung einer
-  Nachricht verliert diese Nachricht, wie auf jedem Kanal. Wiederholungen und
-  Duplikate von Meta werden 15 Minuten lang erkannt.
 - **Wenn Meta das Zugriffs-Token abweist** (abgelaufen oder widerrufen), wird der
   Bot als **ausgefallen** angezeigt, mit dem, was zu tun ist, und die nächste
   erfolgreich gesendete Nachricht hebt das auf. Der Status verfällt nach 15 Minuten

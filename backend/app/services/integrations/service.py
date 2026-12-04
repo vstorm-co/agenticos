@@ -489,7 +489,7 @@ def can_read_feed(
         return bool(scopes & {"channels:history", "groups:history", "im:history", "mpim:history"})
     if product_id == "teams":
         chat = (
-            {"Chat.Read.All"}
+            {"Chat.Read.All", "Chat.ReadWrite.All"}
             if account.auth_type == "application"
             else {"Chat.Read", "Chat.ReadWrite"}
         )
