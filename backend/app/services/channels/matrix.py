@@ -897,7 +897,7 @@ class MatrixAdapter(ChannelAdapter):
         for event in await self._thread_events(
             base_url, bot_token, self._room(channel_id), thread_id, limit
         ):
-            message = read_message(event)
+            message = read_message(event, include_bot_output=True)
             if message is None or message.sender == own.user_id:
                 continue
             attachment = attachment_of(message, base_url)
