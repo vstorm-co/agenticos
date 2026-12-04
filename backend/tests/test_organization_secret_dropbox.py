@@ -263,7 +263,21 @@ async def test_no_token_reaches_a_log_a_response_or_an_audit_entry(
     assert SecretKind.DROPBOX_APP.value in str(spies.audit.call_args)
 
 
-# -- the reader the authorization flow uses ---------------------------------------
+# -- the credential readers ------------------------------------------------------
+
+
+async def test_the_connector_reader_opens_the_requested_organizations_credential() -> None:
+    ctx = _ctx()
+    credential = _value()
+    row = _row(ctx, credential)
+    db = _db()
+    with patch(f"{_REPO}.get", new=AsyncMock(return_value=row)) as get:
+        opened = await OrganizationSecretService(db).connector_credential(
+            ctx, row.id, kind=SecretKind.DROPBOX_APP
+        )
+
+    get.assert_awaited_once_with(db, row.id, organization_id=ctx.organization_id)
+    assert opened == credential
 
 
 async def test_the_authorization_reader_opens_a_dropbox_credential_the_caller_may_edit() -> None:

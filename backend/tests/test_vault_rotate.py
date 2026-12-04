@@ -767,6 +767,27 @@ async def test_a_queued_dropbox_grant_is_rewrapped_with_the_vault(monkeypatch, d
     assert unseal(payload.sealed, scope=scope, key_version=payload.key_version) == "grant"
 
 
+@pytest.mark.parametrize("dry_run", [False, True])
+async def test_a_current_dropbox_grant_is_counted_without_rewrapping(
+    monkeypatch: pytest.MonkeyPatch, dry_run: bool
+) -> None:
+    monkeypatch.setattr(settings, "VAULT_MASTER_KEYS", {1: KEY_A, 2: KEY_B})
+    org = uuid.uuid4()
+    sealed = seal("grant", scope=VaultScope.organization(org))
+    row = _retire_row(org, sealed=sealed.ciphertext, key_version=sealed.key_version)
+    original_payload = row.payload.copy()
+    report = Report()
+
+    await sweep._rotate_dropbox_grants(
+        _db_returning([row]), target=2, dry_run=dry_run, report=report
+    )
+
+    assert report.current == 1
+    assert report.rotated == 0
+    assert not report.failures
+    assert row.payload == original_payload
+
+
 async def test_a_blanked_dropbox_grant_is_skipped_and_a_broken_one_is_reported(monkeypatch):
     monkeypatch.setattr(settings, "VAULT_MASTER_KEYS", {1: KEY_A})
     org = uuid.uuid4()

@@ -1656,7 +1656,7 @@ class TestTheRouteTreatsADepartedMemberAsAStranger:
         router._receive_files = AsyncMock(return_value=([], []))  # type: ignore[method-assign]
         router._transcribe = AsyncMock(return_value=([], []))  # type: ignore[method-assign]
         router._answer_mention = AsyncMock(return_value=False)  # type: ignore[method-assign]
-        router._load_history = AsyncMock(return_value=[])  # type: ignore[method-assign]
+        router._load_history = AsyncMock(return_value=ModelHistory([], revision=None))  # type: ignore[method-assign]
         router._deliver = AsyncMock()  # type: ignore[method-assign]
         incoming = IncomingMessage(
             platform="whatsapp",

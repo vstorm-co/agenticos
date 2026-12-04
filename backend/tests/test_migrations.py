@@ -4110,7 +4110,7 @@ def test_code_mode_calls_upgrade_from_the_released_history_and_downgrade_without
             ).all()
             assert any(isinstance(value, str) and "external" in value for value in constraints)
             assert (
-                connection.scalar(text("SELECT version_num FROM alembic_version"))
+                connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
                 == ScriptDirectory.from_config(Config("alembic.ini")).get_current_head()
             )
         for target in (
@@ -4128,7 +4128,10 @@ def test_code_mode_calls_upgrade_from_the_released_history_and_downgrade_without
             assert "holdout_share" in {
                 col["name"] for col in inspect(connection).get_columns("improvement_runs")
             }
-            assert connection.scalar(text("SELECT version_num FROM alembic_version")) == released
+            # A targeted downgrade preserves independent provider branches, which
+            # can leave several rows in alembic_version.
+            applied = set(connection.scalars(text("SELECT version_num FROM alembic_version")))
+            assert released in applied
         upgraded_again = _alembic("upgrade", "head")
         assert upgraded_again.returncode == 0, upgraded_again.stderr
     finally:

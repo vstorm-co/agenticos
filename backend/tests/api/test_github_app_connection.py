@@ -34,6 +34,8 @@ async def test_connect_returns_github_app_authorization_state(
         auth_type="none",
         is_enabled=True,
         include_instructions=False,
+        mcp_apps=False,
+        mcp_app_domains=[],
         is_default=False,
         trust_read_only_hints=False,
         created_at=now,
@@ -54,4 +56,6 @@ async def test_connect_returns_github_app_authorization_state(
     assert payload["authorized"] is True
     assert payload["has_auth_token"] is False
     assert payload["oauth_authorized"] is False
+    assert payload["mcp_apps"] is False
+    assert payload["mcp_app_domains"] == []
     connect.assert_awaited_once_with(context, installation_id="42")
