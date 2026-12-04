@@ -21,14 +21,14 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
-- Link a Matrix sender without `link` where the homeserver signs in only through the deployment's own OIDC provider (#3736). Map its server name to its client URL in `MATRIX_OIDC_HOMESERVERS`, and `@ada:example.org`, writing to a bot on that homeserver, is linked to the member whose sign-in carried the username `ada`, exactly as sent. A username belongs to the first account that presents it, so switch this on only for a provider that never reuses a username or lets people change their own. A username that a second account presents links nobody, and the links it made are undone; one its holder stops using links nobody new. A member with a second factor of their own keeps `link`, and so does everybody where every sign-in needs one (the MFA policy or `OIDC_REQUIRED_ACR_VALUES`).
+- Link a Matrix sender without `link` where the homeserver signs in only through the deployment's own OIDC provider (#3736). Map its server name to its client URL in `MATRIX_OIDC_HOMESERVERS`, and `@ada:example.org`, writing to a bot on that homeserver, is linked to the member whose sign-in carried the username `ada`, exactly as sent. A username belongs to the first account that presents it, so switch this on only for a provider that never reuses a username or lets people change their own. A username that a second account presents links nobody, and the links it made are undone; one its holder stops using links nobody new. A member with a second factor of their own keeps `link`, and so does everybody where every sign-in needs one (the MFA policy or `OIDC_REQUIRED_ACR_VALUES`). In organizations that require MFA, Matrix accounts must be linked manually.
 
 ### Fixed
 
-- Unlinking a chat account now holds on Microsoft Teams. Where Teams vouches for a sender's address, `/unlink`, unlinking in the account settings and revoking everything used to be undone by the next message; the account now stays unlinked until its owner links it again. Accounts unlinked before this release are marked as unlinked by the upgrade.
-- A Google sign-in no longer asks the provider's UserInfo endpoint for the groups claim `OIDC_GROUPS_CLAIM` names, and is no longer refused when that request fails: groups are read only from the deployment's own OIDC provider.
 - Stop Matrix bots from replying to bot notices and files sent by other
   AgenticOS bots. Bot replies and attachments remain part of the thread history.
+- Unlinking a chat account now holds on Microsoft Teams. Where Teams vouches for a sender's address, `/unlink`, unlinking in the account settings and revoking everything used to be undone by the next message; the account now stays unlinked until its owner links it again. Accounts unlinked before this release are marked as unlinked by the upgrade.
+- A Google sign-in no longer asks the provider's UserInfo endpoint for the groups claim `OIDC_GROUPS_CLAIM` names, and is no longer refused when that request fails: groups are read only from the deployment's own OIDC provider.
 
 ### Security
 
