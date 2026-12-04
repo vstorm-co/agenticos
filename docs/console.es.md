@@ -1,11 +1,10 @@
 ---
-source_sha: "7266e5e1ba23"
+source_sha: "1951e5806cfa"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
 
 La biblioteca de modelos del chat oculta inicialmente la búsqueda tras la lupa junto a Models y Account o Key. Escape vacía y cierra primero la búsqueda y después el selector. Actualizar y el contador compacto comparten la fila de pestañas; la fuente del catálogo está disponible con el contador y los datos de cuenta permanecen en Account. Los modelos de suscripción guardados restauran el servicio, la cuenta y el modelo concretos en vez de una selección conjunta de suscripciones.
-
 
 La tabla de suscripciones muestra los dos primeros límites informados en una vista compacta. **Detalles** despliega todas las ventanas, las fechas de restablecimiento y la hora de observación. Las acciones de la cuenta comparten una fila; Desconectar está en el menú de acciones.
 
@@ -267,7 +266,6 @@ La vista previa del rol filtra la navegación según el rol elegido y los permis
 
 **Sugerencias del producto** controla por separado la invitación de escritorio y las sugerencias automáticas de versiones e instalación móvil, en los niveles de despliegue, organización y miembro. Las preferencias personales no superan las restricciones superiores. Los avisos de mantenimiento, disponibilidad y seguridad mantienen su comportamiento; ocultar la invitación no desactiva una aplicación instalada.
 
-
 ### Catálogos y paneles por rol { #console-catalogs }
 
 **Consola para cada rol** también controla las galerías MCP y de Skills. Se pueden ofrecer todas las entradas disponibles, una lista explícita o solo servidores conectados por la organización / Skills instalados visibles. Los límites de la organización se aplican a roles sin gestión del catálogo; quienes lo gestionan siguen sujetos a los límites del despliegue y personales. Cada miembro puede restringir sus galerías en **Ajustes → Perfil → Catálogos**. Una lista vacía no ofrece entradas de forma intencionada.
@@ -283,7 +281,6 @@ La disposición configurada del rol pasa a ser su página inicial. Una disposici
 **Costes del chat** sigue una jerarquía más estricta: disponibilidad del despliegue → audiencia de la organización → elección personal. El despliegue puede ocultar costes en todo el chat. En **IA y servicios** de la organización, elige **Todos** (predeterminado), **Personas con acceso a gastos** (`budgets:manage` o `runs:view`) o **Nadie en el chat**. En **Ajustes → Perfil**, los miembros pueden ocultarlos para sí mismos, pero no superar una restricción superior.
 
 La regla cubre precios de respuestas, costes de delegaciones, totales de conversaciones y porcentajes de budget, incluidos historiales guardados, streams reconectados, chats compartidos y continuaciones Q&A. Los metadatos financieros ocultos se omiten de la respuesta del chat; los datos de tokens y contexto siguen disponibles. No se reescriben respuestas del agente ni contenidos arbitrarios de herramientas. La contabilidad y los límites de budget permanecen iguales. Los costes de Activity y del panel conservan sus permisos actuales.
-
 
 ## El dashboard { #the-dashboard }
 
@@ -1360,34 +1357,54 @@ conserva el destino y la cuenta ya creada.
 
 El inicio respeta los permisos y el trabajo que ya existe:
 
-| Persona                               | Inicio guiado                                                                                                                         |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Administrador de la aplicación        | Una conversación de configuración - empresa, idioma, rol, IA, herramientas y una primera tarea - que completa las tres etapas.          |
-| Administrador de organización         | La etapa de organización y su límite de gasto, sin controles del despliegue, y después la conversación del miembro.                   |
-| Cuenta nueva de miembro               | Una conversación corta: solo las preguntas que la cuenta aún no ha respondido, y después una primera tarea.                           |
-| Cuenta existente en otra organización | La misma conversación en esa organización; un nombre y un idioma guardados no se vuelven a preguntar.                                  |
+| Persona                               | Inicio guiado                                                                                               |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Administrador de la aplicación        | Una conversación de configuración en tres capítulos: el despliegue, la organización y su propio inicio.     |
+| Administrador de organización         | La misma conversación desde el capítulo de organización, sin preguntas sobre el despliegue.                 |
+| Cuenta nueva de miembro               | Una conversación corta: solo las preguntas que la cuenta aún no ha respondido, y después una primera tarea. |
+| Cuenta existente en otra organización | La misma conversación en esa organización; un nombre y un idioma guardados no se vuelven a preguntar.       |
 
-El primer inicio del administrador de la aplicación, mientras la etapa de
-despliegue o de organización sigue sin terminar, es una conversación con
-AgenticOS que se lee como `/chat`. El nombre de la empresa crea esa organización y
-cambia a ella, salvo que el administrador ya haya llegado a una organización de
-empresa. El idioma fija el de la consola y el de las respuestas. El rol - usar
-agentes, crear agentes o gestionar la plataforma - define la barra lateral, hasta
-donde llegan sus permisos.
+Quien configura el despliegue o una organización, mientras su etapa sigue sin
+terminar, mantiene una sola conversación con AgenticOS que se lee como `/chat`,
+en capítulos según su rol. La barra nombra el capítulo y la pregunta, por
+ejemplo **Deployment · Sign-up**.
 
-IA ofrece tres caminos hacia un modelo: **My
-subscription**, **API key** o **Local model**; un modelo conectado allí hace avanzar
-la conversación. Herramientas ofrece el catálogo MCP. Cada uno de los tres últimos
-pasos se puede omitir.
+- **Despliegue**, para un administrador de la aplicación. El nombre de la
+  empresa crea esa organización y cambia a ella, salvo que el administrador ya
+  haya llegado a una organización de empresa. El registro elige quién puede
+  crear una cuenta: solo las personas invitadas, cualquiera que llegue a la
+  dirección o nadie nuevo por ahora. El inicio de sesión en dos pasos elige si
+  todos necesitan un segundo paso; exigirlo configura primero el del propio
+  administrador si aún no está activo. Recién llegados elige dónde empiezan
+  quienes se unan a partir de ahora: en la empresa, en la empresa y en un
+  espacio propio, o solo en un espacio propio. Salir del capítulo registra la
+  etapa de despliegue como terminada.
+- **Organización**, donde empieza un administrador de organización. IA ofrece
+  tres caminos hacia un modelo: **My subscription**, **API key** o **Local
+  model**; un modelo conectado allí hace avanzar la conversación. Herramientas
+  ofrece el catálogo MCP. Equipo invita a personas por correo o con un enlace,
+  si la persona puede gestionar miembros. Cada uno de estos tres pasos se puede
+  omitir. Salir del capítulo registra la etapa de organización como terminada.
+- **Tú**. El idioma fija el de la consola y el de las respuestas. El rol - usar
+  agentes, crear agentes o gestionar la plataforma - define la barra lateral,
+  hasta donde llegan sus permisos. La última intervención ofrece una primera
+  tarea.
 
-Abrir la última intervención registra como terminadas las etapas de despliegue,
-organización y personal. Si la etapa de despliegue seguía abierta y cualquiera
-podía registrarse, el registro pasa a ser solo por invitación. Si aún no hay ningún
-agente y existe un modelo de chat compartido, AgenticOS se publica para la primera
-tarea; sin modelo, la intervención ofrece **Connect AI**, que vuelve a la pregunta
-de IA. Quién puede unirse, la verificación en dos pasos, el presupuesto, el equipo
-y la marca conservan un valor predeterminado que funciona y esperan en la lista
-**Finish setup** del dashboard.
+Abrir la última intervención registra como terminada cualquier etapa que siga
+abierta. Si la etapa de despliegue seguía abierta y cualquiera podía
+registrarse, el registro pasa a ser solo por invitación. Si aún no hay ningún
+agente y existe un modelo de chat compartido, AgenticOS se publica para la
+primera tarea; sin modelo, la intervención ofrece **Connect AI**, que vuelve a
+la pregunta de IA. El presupuesto y la marca conservan un valor predeterminado
+que funciona y esperan en la lista **Finish setup** del dashboard.
+
+**Get started** con la configuración terminada abre un resumen con el aspecto de
+la conversación: cada capítulo que la persona puede ajustar, con lo elegido y
+**Change** junto a cada respuesta. Change vuelve a hacer esa única pregunta y
+regresa al resumen. Sin un modelo conectado, el resumen lo dice: como la
+respuesta de IA que cambiar, para quien puede conectar uno, y como espera a un
+administrador para los demás. Los enlaces de la lista **Finish setup** siguen
+abriendo el formulario completo de una etapa.
 
 **Finish setup** aparece en el dashboard para quien tiene `org:settings` una vez
 terminado el inicio, fuera de una organización personal. Cada elemento - conectar
@@ -1511,7 +1528,6 @@ Las cuentas nuevas abren `/onboarding` tras registrarse con contraseña o inicia
 
 Cuando un agente hace una pregunta, su tarjeta y el editor normal permanecen visibles juntos. El editor conserva el borrador y los adjuntos; los mensajes nuevos esperan en la cola mientras respondes mediante la tarjeta. Detener una respuesta pausa los mensajes pendientes hasta que reanudes la cola explícitamente. La finalización normal sigue procesando la cola.
 
-
 ## Lista plana de chats recientes { #flat-recent-chat-list }
 
 La cabecera de Chats ofrece **Actividad más reciente (lista plana)**. Combina chats de proyectos y normales en una lista ordenada por última actividad, sin encabezados de proyectos, no leídos o favoritos. Los favoritos conservan sus estrellas, pero no se fijan por encima de actividad más reciente. La paginación utiliza este orden en el servidor, de modo que los favoritos antiguos no desplazan los chats recientes de la primera página. Se mantienen los filtros existentes de agente, archivo y API. La elección se guarda en este navegador por separado para cada usuario; **Agrupar chats por proyecto** restaura la vista agrupada predeterminada.
@@ -1537,7 +1553,6 @@ Consulta [duración de las sesiones](sandbox.es.md#conversation-environments) pa
 Los contextos del navegador se aíslan por propietario y conversación. El escritorio sigue el alcance configurado del workspace o proyecto: un executor con alcance de agente o compartido tiene una interfaz física común. La concesión serializa el control; no convierte ese escritorio compartido en privado. El menú exclusivo del propietario protege el acceso a la vista del chat, no el contenido de pantalla de un executor compartido deliberadamente.
 
 Los delegados conservan sus propias vistas de actividad del navegador y escritorio. Un delegado que use el mismo escritorio remoto debe obtener su control físico antes de iniciar o manejar esa pantalla; otro controlador activo impide el inicio. El navegador independiente de un delegado nunca se sustituye por el entorno guardado del agente principal.
-
 
 ## Controles en chats estrechos y teléfonos { #narrow-chat-controls }
 

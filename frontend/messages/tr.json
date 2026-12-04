@@ -14869,8 +14869,6 @@
       "position": "Aşama {current} / {total}",
       "completed": "Tamamlandı",
       "saveFailed": "Kurulum ilerlemen kaydedilemedi. Bu adımı tekrar dene.",
-      "allDoneTitle": "Kurulum tamamlandı",
-      "allDoneHint": "Ortak kurulum tamamlandı ve kişisel ilerlemen korundu. Bir aşamayı incele veya uygulamayı aç.",
       "openApp": "Uygulamayı aç",
       "workspaceTitle": "Bir kuruluş oluştur veya seç",
       "workspaceHint": "Dağıtım kurulumu tamamlandı. Ortak varsayılanları için bir şirket çalışma alanı seç, ardından kişisel kurulumuna devam et.",

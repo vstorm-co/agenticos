@@ -2,8 +2,6 @@
 
 import { useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
-import Link from "next/link";
-import { useTranslations } from "next-intl";
 import { useStart } from "@/hooks/use-start";
 import { useChanged } from "@/hooks/use-changed";
 import { useOrganizations, useOrganizationList } from "@/hooks/use-organizations";
@@ -15,17 +13,14 @@ import {
   scopeForStartStep,
 } from "@/lib/onboarding/scopes";
 import { setUrlParam } from "@/lib/utils";
-import { Button } from "@/components/ui";
-import { useModelProfiles } from "@/hooks/use-model-providers";
 import { usePermissions } from "@/hooks/use-permissions";
 import { Perm } from "@/types/permissions";
 import { quickStepFrom } from "@/lib/onboarding/quick-start";
 import { StartQuickSetup } from "./start-quick-setup";
+import { StartQuickReview } from "./start-quick-summary";
 import { StartScopeProvider } from "./start-scope-context";
-import { StartScopeProgress } from "./start-scope-progress";
 import { StartSharedJourney } from "./start-shared-journey";
 import { StartMember } from "./start-member";
-import styles from "./administration.module.css";
 import { StartSkeleton } from "./start-skeleton";
 
 /** Selection reviews earlier stages; server state determines which stage is still required. */
@@ -44,14 +39,18 @@ export function StartScopedHub({ data, children }: { data: Onboarding; children?
     requested && canReviewStartScope(scopes, requested) ? requested : required,
   );
   const appAdmin = useAuthStore((store) => store.user?.is_app_admin === true);
-  // The deployment owner's first run is the quick setup, not the three stages.
-  // Sticky once chosen: its last step records every stage finished and must
-  // stay on screen while the person picks a task. An explicit `start-scope`
-  // (the Finish setup list's links) opens the full stage instead.
+  const { can } = usePermissions();
+  // Whoever sets up the deployment or an organization has the conversation,
+  // in chapters by role, not the three stages. Sticky once chosen: its last
+  // step records every stage finished and must stay on screen while the
+  // person picks a task. An explicit `start-scope` (the Finish setup list's
+  // links) opens the full stage instead, and `change` is the finished
+  // setup's summary changing one answer.
   const [quick] = useState(
     () =>
-      appAdmin &&
+      (appAdmin || can(Perm.orgSettings)) &&
       !search.has("start-scope") &&
+      !search.has("change") &&
       (quickStepFrom(search.get("start-step")) !== null ||
         required === "deployment" ||
         required === "organization"),
@@ -113,11 +112,11 @@ export function StartScopedHub({ data, children }: { data: Onboarding; children?
       }}
     >
       {/* A conversation fills the screen, so it places the slot itself. */}
-      {!quick && current !== "personal" && children}
+      {!quick && current !== null && current !== "personal" && children}
       {quick ? (
         <StartQuickSetup data={data} notice={children} />
       ) : current === null ? (
-        <StartAllDone data={data} />
+        <StartQuickReview data={data} notice={children} />
       ) : current !== "personal" ? (
         <StartSharedJourney
           key={`${userId}:${data.organization_id}:${current}`}
@@ -133,34 +132,5 @@ export function StartScopedHub({ data, children }: { data: Onboarding; children?
         <StartMember key={`${userId}:${data.organization_id}`} data={data} notice={children} />
       )}
     </StartScopeProvider>
-  );
-}
-
-/**
- * The end of setup, which says so only when an agent can answer.
- *
- * Skipping the model step used to end on "Setup is complete" with no model
- * behind any agent, so the first message met a card instead of an answer. The
- * chat is where a model is connected in place, so the same button leads there -
- * for someone who may connect one. Anyone else is told it waits on an
- * administrator, never sent to a picker that refuses them.
- */
-function StartAllDone({ data }: { data: Onboarding }) {
-  const t = useTranslations("start.scopes");
-  const { can } = usePermissions();
-  const { profiles, loaded } = useModelProfiles({ enabled: can(Perm.agentsView) });
-  const needsModel = loaded && profiles.length === 0;
-  const state = !needsModel ? "allDone" : data.can_configure_model ? "connectAi" : "waitForAi";
-  return (
-    <div className={styles.shell}>
-      <div className={styles.frame}>
-        <StartScopeProgress />
-        <h1 className="text-2xl font-semibold">{t(`${state}Title`)}</h1>
-        <p className="text-muted-foreground mt-3">{t(`${state}Hint`)}</p>
-        <Button asChild className="mt-6">
-          <Link href="/chat">{t(state === "connectAi" ? "connectAi" : "openApp")}</Link>
-        </Button>
-      </div>
-    </div>
   );
 }

@@ -19337,14 +19337,7 @@
       "position": "Stage {current} of {total}",
       "completed": "Completed",
       "saveFailed": "Your setup progress could not be saved. Try this step again.",
-      "allDoneTitle": "Setup is complete",
-      "allDoneHint": "Shared setup is finished and your personal progress is preserved. Review any stage or open the app.",
       "openApp": "Open the app",
-      "connectAiTitle": "One step left: connect AI",
-      "connectAiHint": "No model is connected to this organization yet, so agents cannot answer. In the chat, use your own subscription, a provider key or a local model.",
-      "connectAi": "Connect AI in the chat",
-      "waitForAiTitle": "Setup is complete",
-      "waitForAiHint": "No agent can answer you yet: an administrator still has to connect an AI model. You can look around in the meantime.",
       "workspaceTitle": "Create or choose an organization",
       "workspaceHint": "Deployment setup is complete. Choose a company workspace for its shared defaults, then continue with your personal setup.",
       "loadFailed": "Could not load setup",
@@ -19390,18 +19383,26 @@
         "role": "Role",
         "ai": "AI",
         "tools": "Tools",
-        "task": "First task"
+        "task": "First task",
+        "access": "Sign-up",
+        "mfa": "Two-step sign-in",
+        "landing": "Newcomers",
+        "team": "Team"
       },
       "chat": {
         "agent": "AgenticOS",
         "company": "Hi! I'll set this up with you in a few quick questions. First: what is your company called?",
-        "language": "Which language should we use?",
+        "language": "Now a few things about you. Which language should we use?",
         "role": "Got it. What will you mostly do here?",
         "ai": "Now the important part: how should your agents reach a model?",
         "tools": "Should your agents reach any tools, like GitHub, Linear or Notion? This one is optional.",
         "task": "All set. Want to try a first task together?",
         "skipped": "Skipped for now",
-        "typing": "AgenticOS is typing"
+        "typing": "AgenticOS is typing",
+        "access": "Thanks. Who should be able to create an account here?",
+        "mfa": "Should everyone sign in with a second step, like an authenticator app?",
+        "landing": "Where should new people start when they join?",
+        "team": "Want to invite your team now?"
       },
       "company": {
         "hint": "It names the workspace your team joins. You can change it later.",
@@ -19418,7 +19419,8 @@
           "email": "That looks like an email address. I need the company's name, like Northwind. What is it called?",
           "url": "That looks like a web address. I need the company's name rather than its site. What is it called?",
           "server": "I couldn't create the workspace with that name. The server said: “{reason}”. Could you try another name?"
-        }
+        },
+        "renameFailed": "The company could not be renamed."
       },
       "language": {
         "hint": "The console and your agents’ answers follow it. You can change it any time in Settings.",
@@ -19472,6 +19474,62 @@
         "ownModel": "Your {model} subscription answers your own chats, so pick an example to try it. Teammates’ agents need a shared model; add one from Finish setup on the dashboard.",
         "connect": "Connect AI",
         "failed": "Something went wrong: {reason}"
+      },
+      "chapters": {
+        "deployment": "Deployment",
+        "organization": "Organization",
+        "you": "You"
+      },
+      "access": {
+        "hint": "You can change it any time in the deployment settings.",
+        "label": "Sign-up",
+        "invite_only": "Only people we invite",
+        "invite_onlyHint": "New people need an invitation",
+        "open": "Anyone who can reach this address",
+        "openHint": "Within your allowed email domains",
+        "closed": "Nobody new for now",
+        "closedHint": "Existing accounts keep their access"
+      },
+      "mfa": {
+        "hint": "It applies to every account on this deployment. You can change it later.",
+        "label": "Two-step sign-in",
+        "require": "Require it for everyone",
+        "requireHint": "Each person sets up an authenticator app",
+        "optional": "Leave it to each person",
+        "optionalHint": "Anyone can turn it on in their settings",
+        "yoursFirst": "Set up your own second step first, so you are not the one locked out. Then I'll turn it on for everyone.",
+        "back": "Back",
+        "turnOn": "Turn it on for everyone"
+      },
+      "landing": {
+        "hint": "This applies to accounts created from now on; nobody already here moves.",
+        "label": "Where new people start",
+        "company": "In {company}",
+        "companyHint": "With the company's agents from the first sign-in",
+        "both": "In {company}, with a space of their own",
+        "bothHint": "The company and a personal organization",
+        "personal": "In a space of their own",
+        "personalHint": "They join the company when invited"
+      },
+      "team": {
+        "hint": "They get an email with a link. You can invite more any time from Members.",
+        "email": "Invite by email",
+        "link": "Create an invite link",
+        "local": "This deployment runs on a local address, so nobody else can open an invitation yet. Invite your team once it has an address they can reach.",
+        "invited": "{count, plural, one {# person invited} other {# people invited}}",
+        "continue": "Continue",
+        "skip": "Not now"
+      },
+      "summary": {
+        "title": "Your setup",
+        "done": "Setup complete",
+        "intro": "Everything is set. This is what we chose; change anything you like.",
+        "change": "Change",
+        "notSet": "Not set",
+        "openApp": "Open the app",
+        "noAi": "One thing is left: no model is connected yet, so agents cannot answer. Change AI below to use your own subscription, a provider key or a local model.",
+        "waitForAi": "This is what we chose. No agent can answer you yet: an administrator still has to connect an AI model. You can look around in the meantime.",
+        "back": "Back to the summary"
       }
     },
     "member": {

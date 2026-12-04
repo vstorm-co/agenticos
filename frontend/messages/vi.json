@@ -19257,14 +19257,7 @@
       "position": "Giai đoạn {current} trên {total}",
       "completed": "Đã hoàn tất",
       "saveFailed": "Không thể lưu tiến độ thiết lập. Hãy thử lại bước này.",
-      "allDoneTitle": "Đã hoàn tất thiết lập",
-      "allDoneHint": "Thiết lập dùng chung đã hoàn tất và tiến độ cá nhân được giữ nguyên. Hãy xem lại bất kỳ giai đoạn nào hoặc mở ứng dụng.",
       "openApp": "Mở ứng dụng",
-      "connectAiTitle": "Chỉ còn một bước: kết nối AI",
-      "connectAiHint": "Tổ chức này chưa kết nối mô hình nào, nên agent chưa thể trả lời. Trong cuộc trò chuyện, hãy dùng gói đăng ký của riêng bạn, key của provider hoặc mô hình cục bộ.",
-      "connectAi": "Kết nối AI trong cuộc trò chuyện",
-      "waitForAiTitle": "Đã hoàn tất thiết lập",
-      "waitForAiHint": "Chưa agent nào có thể trả lời bạn: quản trị viên vẫn cần kết nối một mô hình AI. Trong lúc chờ, bạn có thể xem qua mọi thứ.",
       "workspaceTitle": "Tạo hoặc chọn tổ chức",
       "workspaceHint": "Đã hoàn tất thiết lập triển khai. Chọn workspace công ty để dùng các giá trị mặc định chung, rồi tiếp tục thiết lập cá nhân.",
       "loadFailed": "Không thể tải thiết lập",
@@ -19310,18 +19303,26 @@
         "role": "Vai trò",
         "ai": "AI",
         "tools": "Công cụ",
-        "task": "Tác vụ đầu tiên"
+        "task": "Tác vụ đầu tiên",
+        "access": "Đăng ký",
+        "mfa": "Đăng nhập hai bước",
+        "landing": "Người mới",
+        "team": "Nhóm"
       },
       "chat": {
         "agent": "AgenticOS",
         "company": "Xin chào! Tôi sẽ cùng bạn thiết lập qua vài câu hỏi nhanh. Trước tiên: công ty của bạn tên là gì?",
-        "language": "Chúng ta nên dùng ngôn ngữ nào?",
+        "language": "Giờ là vài điều về bạn. Chúng ta dùng ngôn ngữ nào?",
         "role": "Đã rõ. Bạn sẽ chủ yếu làm gì ở đây?",
         "ai": "Giờ đến phần quan trọng: các agent của bạn nên kết nối với mô hình bằng cách nào?",
         "tools": "Các agent của bạn có cần dùng công cụ nào không, như GitHub, Linear hoặc Notion? Bước này không bắt buộc.",
         "task": "Xong cả rồi. Bạn có muốn cùng thử một tác vụ đầu tiên không?",
         "skipped": "Tạm bỏ qua",
-        "typing": "AgenticOS đang nhập"
+        "typing": "AgenticOS đang nhập",
+        "access": "Cảm ơn. Ai được phép tạo tài khoản ở đây?",
+        "mfa": "Mọi người có nên đăng nhập với bước thứ hai, như ứng dụng xác thực không?",
+        "landing": "Người mới nên bắt đầu ở đâu khi tham gia?",
+        "team": "Bạn có muốn mời nhóm của mình ngay bây giờ không?"
       },
       "company": {
         "hint": "Đây sẽ là tên workspace mà nhóm của bạn tham gia. Bạn có thể đổi sau.",
@@ -19338,7 +19339,8 @@
           "email": "Đây có vẻ là một địa chỉ email. Tôi cần tên công ty, ví dụ Northwind. Công ty tên là gì?",
           "url": "Đây có vẻ là một địa chỉ web. Tôi cần tên công ty chứ không phải trang web. Công ty tên là gì?",
           "server": "Tôi không tạo được workspace với tên đó. Máy chủ báo: “{reason}”. Bạn thử tên khác được không?"
-        }
+        },
+        "renameFailed": "Không thể đổi tên công ty."
       },
       "language": {
         "hint": "Bảng điều khiển và câu trả lời của agent sẽ dùng ngôn ngữ này. Bạn có thể đổi bất cứ lúc nào trong Cài đặt.",
@@ -19392,6 +19394,62 @@
         "ownModel": "Gói {model} của bạn trả lời các cuộc trò chuyện của riêng bạn, nên hãy chọn một ví dụ để thử. Agent của nhóm cần một mô hình dùng chung; hãy thêm từ danh sách Hoàn tất thiết lập trên bảng điều khiển.",
         "connect": "Kết nối AI",
         "failed": "Đã xảy ra lỗi: {reason}"
+      },
+      "chapters": {
+        "deployment": "Triển khai",
+        "organization": "Tổ chức",
+        "you": "Bạn"
+      },
+      "access": {
+        "hint": "Bạn có thể đổi bất cứ lúc nào trong cài đặt triển khai.",
+        "label": "Đăng ký",
+        "invite_only": "Chỉ người được mời",
+        "invite_onlyHint": "Người mới cần lời mời",
+        "open": "Bất kỳ ai truy cập được địa chỉ này",
+        "openHint": "Trong các tên miền email được phép",
+        "closed": "Tạm thời không nhận người mới",
+        "closedHint": "Tài khoản hiện có vẫn giữ quyền truy cập"
+      },
+      "mfa": {
+        "hint": "Áp dụng cho mọi tài khoản trong triển khai này. Bạn có thể đổi sau.",
+        "label": "Đăng nhập hai bước",
+        "require": "Bắt buộc với mọi người",
+        "requireHint": "Mỗi người thiết lập một ứng dụng xác thực",
+        "optional": "Để mỗi người tự quyết",
+        "optionalHint": "Ai cũng có thể bật trong cài đặt của mình",
+        "yoursFirst": "Hãy thiết lập bước thứ hai của bạn trước để người bị khóa không phải là bạn. Sau đó tôi sẽ bật cho mọi người.",
+        "back": "Quay lại",
+        "turnOn": "Bật cho mọi người"
+      },
+      "landing": {
+        "hint": "Áp dụng cho tài khoản tạo từ bây giờ; không ai hiện có bị chuyển đi.",
+        "label": "Nơi người mới bắt đầu",
+        "company": "Trong {company}",
+        "companyHint": "Với các agent của công ty ngay từ lần đăng nhập đầu",
+        "both": "Trong {company}, kèm không gian riêng",
+        "bothHint": "Công ty và một tổ chức cá nhân",
+        "personal": "Trong không gian riêng",
+        "personalHint": "Họ tham gia công ty khi được mời"
+      },
+      "team": {
+        "hint": "Họ sẽ nhận email có liên kết. Bạn có thể mời thêm bất cứ lúc nào trong Thành viên.",
+        "email": "Mời qua email",
+        "link": "Tạo liên kết mời",
+        "local": "Triển khai này chạy trên địa chỉ cục bộ nên chưa ai khác mở được lời mời. Hãy mời nhóm khi có địa chỉ họ truy cập được.",
+        "invited": "{count, plural, other {Đã mời # người}}",
+        "continue": "Tiếp tục",
+        "skip": "Để sau"
+      },
+      "summary": {
+        "title": "Thiết lập của bạn",
+        "done": "Đã thiết lập xong",
+        "intro": "Mọi thứ đã sẵn sàng. Đây là những gì chúng ta đã chọn; đổi bất cứ điều gì bạn muốn.",
+        "change": "Đổi",
+        "notSet": "Chưa đặt",
+        "openApp": "Mở ứng dụng",
+        "noAi": "Chỉ còn một việc: chưa có mô hình nào được kết nối, nên agent chưa thể trả lời. Hãy đổi AI bên dưới để dùng gói đăng ký của riêng bạn, key của provider hoặc mô hình cục bộ.",
+        "waitForAi": "Đây là những gì đã chọn. Chưa agent nào có thể trả lời bạn: quản trị viên vẫn cần kết nối một mô hình AI. Trong lúc chờ, bạn có thể xem qua mọi thứ.",
+        "back": "Quay lại phần tóm tắt"
       }
     },
     "member": {

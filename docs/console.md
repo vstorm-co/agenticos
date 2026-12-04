@@ -6,7 +6,6 @@ The model picker keeps its header, provider tabs and search in place while the m
 
 The chat model library keeps search collapsed behind the magnifier beside the Models and Account or Key tabs. Escape clears and closes search before closing the picker. Refresh and the compact model count share the tab row; the catalog source is available with the count and account details stay under Account. Existing subscription models restore their concrete service, account and model instead of a combined subscriptions choice.
 
-
 The subscriptions table keeps the first two reported limits in a compact preview. **Details** expands all windows, reset dates and the observation time. Account actions share one row, with Disconnect in the actions menu.
 
 Page titles, list controls and table headers share a compact hierarchy. Tables embedded in lists use one outer frame and keep their row height while loading. Agent cards open Build even when Evals needs attention; its indicator stays visible. Run history remains in Activity instead of above the Builder. Run inspection shows the recorded failure reason and keeps complete raw events behind disclosures. Chat keeps the model name above its provider or personal account. Projects precede Build in navigation; Knowledge starts folded and opens for its active page or your explicit choice.
@@ -241,7 +240,6 @@ The inline role preview shows navigation filtered by the selected role and the a
 
 **Product prompts** independently controls the desktop invitation and automatic release/mobile-installation suggestions, at deployment, organization and membership levels. A personal preference cannot override an organization or deployment restriction. Maintenance, service-availability and security notices keep their existing behavior; an installed app is not disabled by hiding its invitation.
 
-
 ### Catalogs and role dashboards { #console-catalogs }
 
 **Console for each role** also controls the MCP and Skill galleries. Choose all available entries, an explicit allow-list, or only servers connected by the organization / visible installed skills. Organization gallery limits apply to roles without catalog management; managers still obey deployment and personal ceilings. Members can narrow their own galleries under **Settings → Profile → Catalogs**. Empty allow-lists deliberately offer no entries.
@@ -257,7 +255,6 @@ A configured role default becomes that role's home dashboard. A person's saved a
 **Chat costs** follows a stricter hierarchy: deployment availability → organization audience → personal choice. The deployment can hide costs everywhere in chat. In the organization’s **AI & services** settings, choose **Everyone** (the default), **People with access to spend** (`budgets:manage` or `runs:view`), or **Nobody in chat**. In **Settings → Profile**, members may hide costs for themselves, but cannot override a restriction above them.
 
 The rule applies to answer prices, delegation costs, conversation totals and budget percentages, including saved transcripts, live and reconnected streams, shared chats and Q&A continuations. Withheld financial metadata is omitted from the chat response; token and context readings remain available. This does not rewrite agent answers or arbitrary tool content. Accounting and budget enforcement continue unchanged. Activity and dashboard costs keep their existing permissions.
-
 
 ## The dashboard
 
@@ -1281,30 +1278,52 @@ fails, the sign-in form keeps the destination and the account already created.
 
 The start follows the person's authority and existing work:
 
-| Person                                        | Guided start                                                                                                     |
-| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Application administrator                     | A setup conversation - company, language, role, AI, tools and a first task - that finishes all three stages.     |
-| Organization administrator                    | The organization stage and its spending limit, with no deployment controls, then the member conversation.        |
-| New member account                            | A short conversation: only the questions the account has not answered, then a first task.                        |
-| Existing account joining another organization | The same conversation in that organization; a saved name and language are not asked again.                       |
+| Person                                        | Guided start                                                                                    |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Application administrator                     | One setup conversation in three chapters: the deployment, the organization and their own start. |
+| Organization administrator                    | The same conversation from its organization chapter, with no deployment questions.              |
+| New member account                            | A short conversation: only the questions the account has not answered, then a first task.       |
+| Existing account joining another organization | The same conversation in that organization; a saved name and language are not asked again.      |
 
-The application administrator's first run, while the deployment or organization
-stage is unfinished, is a conversation with AgenticOS that reads like `/chat`. The
-company name, unless they arrived in a company organization already, creates that
-organization and switches to it. Language sets the console and answer language.
-Role - use agents, build agents or run the platform - sets the sidebar, offered as
-far as their permissions reach. AI offers three ways to a model: **My
-subscription**, **API key** or **Local model**; a model connected there moves the
-conversation on. Tools offers the MCP catalog. Each of the last three can be
-skipped.
+Whoever sets up the deployment or an organization, while its stage is
+unfinished, has one conversation with AgenticOS that reads like `/chat`, in
+chapters by role. The bar names the chapter and the question, such as
+**Deployment · Sign-up**.
 
-Opening the last turn records the deployment, organization and personal stages as
-finished. If the deployment stage was still open and anyone could register,
-registration switches to invitation only. If there is no agent yet and a shared
-chat model exists, AgenticOS is published for the first task; without a model the
-turn offers **Connect AI**, which returns to the AI question. Who can join,
-two-step verification, the budget, the team and branding keep a working default
-and wait on the dashboard's **Finish setup** list.
+- **Deployment**, for an application administrator. The company name, unless
+  they arrived in a company organization already, creates that organization and
+  switches to it. Sign-up chooses who may create an account: only people
+  invited, anyone who can reach the address, or nobody new. Two-step sign-in
+  chooses whether everyone needs a second step; requiring it first sets up the
+  administrator's own when it is not on yet. Newcomers chooses where people
+  who join from now on start: in the company, in the company and a space of
+  their own, or only in a space of their own. Leaving the chapter records the
+  deployment stage as finished.
+- **Organization**, where an organization administrator starts. AI offers
+  three ways to a model: **My subscription**, **API key** or **Local model**; a
+  model connected there moves the conversation on. Tools offers the MCP
+  catalog. Team invites people by email or with a link, to whoever may manage
+  members. Each of the three can be skipped. Leaving the chapter records the
+  organization stage as finished.
+- **You**. Language sets the console and answer language. Role - use agents,
+  build agents or run the platform - sets the sidebar, offered as far as their
+  permissions reach. The last turn offers a first task.
+
+Opening the last turn records any stage still open as finished. If the
+deployment stage was still open and anyone could register, registration
+switches to invitation only. If there is no agent yet and a shared chat model
+exists, AgenticOS is published for the first task; without a model the turn
+offers **Connect AI**, which returns to the AI question. The budget and
+branding keep a working default and wait on the dashboard's **Finish setup**
+list.
+
+**Get started** after setup is finished opens a summary in the conversation's
+look: each chapter the person may set, with what was chosen and **Change**
+beside each answer. Change asks that one question again and returns to the
+summary. With no model connected the summary says so: as the AI answer to
+change, for somebody who may connect one, and as waiting on an administrator
+for anybody else. The **Finish setup** list's links still open a stage's full
+form.
 
 **Finish setup** shows on the dashboard to whoever holds `org:settings` once the
 start is finished, outside a personal organization. Each item - connecting AI,
@@ -1424,7 +1443,6 @@ New accounts open `/onboarding` after password registration or their first OAuth
 
 When an agent asks a question, its card and the normal composer stay visible together. The composer keeps your draft and attachments; new messages wait in the queue while you answer through the card. Stopping a response pauses queued messages until you explicitly resume the queue. Natural completion continues the queue normally.
 
-
 ## Flat recent chat list
 
 The Chats header offers **Most recent first (flat list)**. It combines project and ordinary chats in one list ordered by last activity, without project, unread or favourite headings. Favourites keep their stars but are not pinned above newer activity. Pagination uses this order on the server, so old favourites cannot displace recent chats from the first page. Existing agent, archive and API filters still apply. The choice is saved in this browser separately for each signed-in user; **Group chats by project** restores the default grouped view.
@@ -1450,7 +1468,6 @@ See [session lifetimes](sandbox.md#conversation-environments) for configuration 
 Browser contexts are isolated per owner and conversation. A desktop follows its configured workspace or project scope: an agent-scoped or otherwise shared executor has a shared physical GUI. The driver lease serializes control; it does not make that shared desktop private. An owner-only menu protects who can attach this chat's view, not the screen content of a deliberately shared executor.
 
 Delegates keep their own browser and desktop activity views. A delegate using the same remote desktop must acquire its physical driver before starting or driving that screen; another active driver prevents startup. An independent delegate browser is never substituted with the primary agent's saved environment.
-
 
 ## Narrow chat and page controls { #narrow-chat-controls }
 

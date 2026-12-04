@@ -1,16 +1,46 @@
 /**
- * The owner's first run: a short conversation, then the console.
+ * First run as one conversation, in chapters by what the person runs.
  *
- * A fresh deployment used to open on three stages and some twenty screens -
- * who may register, organization identity, models, tools, team, organization
- * policies, language, appearance, profile, context, subscriptions - before the
- * first answer. The owner now names the company, picks a language and a role,
- * connects AI, optionally connects tools and starts a task, each as one turn
- * of a conversation; the rest waits on the dashboard's Finish setup list with
- * defaults already in place.
+ * The deployment's owner answers for the deployment (the company, who may join,
+ * two-step sign-in, where newcomers land), then for the organization (AI,
+ * tools, the team), then for themselves (language, role, a first task). An
+ * organization's administrator starts at the organization; everybody else has
+ * their own conversation. Every question is one turn; the rest keeps a working
+ * default and waits on the dashboard's Finish setup list.
  */
-export const QUICK_STEPS = ["company", "language", "role", "ai", "tools", "task"] as const;
-export type QuickStep = (typeof QUICK_STEPS)[number];
+export const QUICK_CHAPTERS = {
+  deployment: ["company", "access", "mfa", "landing"],
+  organization: ["ai", "tools", "team"],
+  you: ["language", "role", "task"],
+} as const;
+export type QuickChapter = keyof typeof QUICK_CHAPTERS;
+export type QuickStep = (typeof QUICK_CHAPTERS)[QuickChapter][number];
+export const QUICK_STEPS: readonly QuickStep[] = Object.values(QUICK_CHAPTERS).flat();
+
+/** The chapter a step belongs to. */
+export function quickChapterOf(step: QuickStep): QuickChapter {
+  return (Object.keys(QUICK_CHAPTERS) as QuickChapter[]).find((chapter) =>
+    (QUICK_CHAPTERS[chapter] as readonly QuickStep[]).includes(step),
+  )!;
+}
+
+/**
+ * The questions a person is asked, in order: the deployment's chapter only for
+ * its administrator, the organization's for whoever may set it up, and the
+ * team only for somebody who may invite.
+ */
+export function quickStepsFor(may: {
+  deployment: boolean;
+  organization: boolean;
+  invite: boolean;
+}): QuickStep[] {
+  return QUICK_STEPS.filter((step) => {
+    const chapter = quickChapterOf(step);
+    if (chapter === "deployment") return may.deployment;
+    if (chapter === "organization") return may.organization && (step !== "team" || may.invite);
+    return true;
+  });
+}
 
 /** The step a `start-step` value names, if it names one of these. */
 export function quickStepFrom(value: string | null): QuickStep | null {

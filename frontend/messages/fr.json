@@ -18691,8 +18691,6 @@
       "position": "Étape {current} sur {total}",
       "completed": "Terminé",
       "saveFailed": "Impossible d’enregistrer votre progression. Réessayez cette étape.",
-      "allDoneTitle": "La configuration est terminée",
-      "allDoneHint": "La configuration partagée est terminée et votre progression personnelle est conservée. Consultez une étape ou ouvrez l’application.",
       "openApp": "Ouvrir l’application",
       "workspaceTitle": "Créer ou choisir une organisation",
       "workspaceHint": "Le déploiement est configuré. Choisissez un espace d’entreprise pour ses paramètres partagés, puis poursuivez votre configuration personnelle.",

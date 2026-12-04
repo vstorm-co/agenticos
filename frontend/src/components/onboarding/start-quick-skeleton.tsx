@@ -12,9 +12,13 @@ import {
   QUICK_STEPS,
   carriedQuickAnswers,
   carriedQuickAnswersRaw,
+  quickChapterOf,
   quickStepFrom,
+  quickStepsFor,
+  type QuickStep,
 } from "@/lib/onboarding/quick-start";
-import { PersonTurn, ThinkingTurn } from "./start-quick-chat";
+import { useAuthStore } from "@/stores";
+import { PersonTurn, StepProgress, ThinkingTurn } from "./start-quick-chat";
 import styles from "./start-quick-setup.module.css";
 
 /** The carried answers change only before the page goes; nothing to listen to. */
@@ -23,13 +27,22 @@ const subscribeToNothing = () => () => {};
 /** A member's questions when the address does not carry them: name, role, first task. */
 const MEMBER_SEGMENTS = 3;
 
-/** How many questions the conversation in the address has, and which one it is on. */
-function useShape(conversation: "quick" | "member"): { total: number; index: number } {
+/**
+ * The setup conversation's steps as its bar will draw them. Who may invite is
+ * not known before the permissions load, and an owner nearly always may; an
+ * address naming a step outside that guess draws every step instead.
+ */
+function useQuickShape(): { steps: readonly QuickStep[]; step: QuickStep } {
+  const appAdmin = useAuthStore((store) => store.user?.is_app_admin === true);
+  const step = quickStepFrom(useSearchParams().get("start-step"));
+  const mine = quickStepsFor({ deployment: appAdmin, organization: true, invite: true });
+  const steps = step === null || mine.includes(step) ? mine : QUICK_STEPS;
+  return { steps, step: step ?? steps[0]! };
+}
+
+/** How many questions a member's conversation in the address has, and which one it is on. */
+function useMemberShape(): { total: number; index: number } {
   const search = useSearchParams();
-  if (conversation === "quick") {
-    const step = quickStepFrom(search.get("start-step"));
-    return { total: QUICK_STEPS.length, index: step === null ? 0 : QUICK_STEPS.indexOf(step) };
-  }
   const plan = memberPlanFrom(search.get("start-plan"));
   const step = memberStepFrom(search.get("start-step"));
   if (plan === null) return { total: MEMBER_SEGMENTS, index: 0 };
@@ -46,18 +59,18 @@ function useShape(conversation: "quick" | "member"): { total: number; index: num
 export function StartQuickSkeleton({ conversation }: { conversation: "quick" | "member" }) {
   const t = useTranslations("states");
   const { appName } = useBranding();
-  const { total, index } = useShape(conversation);
   const quick = useTranslations("start.quick");
-  const search = useSearchParams();
-  const quickStep =
-    conversation === "quick" ? (quickStepFrom(search.get("start-step")) ?? QUICK_STEPS[0]) : null;
+  const shape = useQuickShape();
+  const member = useMemberShape();
+  const index = conversation === "quick" ? shape.steps.indexOf(shape.step) : member.index;
   // Storage only in the browser: the server's render, and the hydration that
   // matches it, draw the answers' bars, and the browser then fills them in.
   const carried = carriedQuickAnswers(
     useSyncExternalStore(subscribeToNothing, carriedQuickAnswersRaw, () => null),
   );
-  // The answer the resumed conversation anchors at the top of the view.
-  const answered = index > 0 ? QUICK_STEPS[index - 1] : undefined;
+  // The answer the resumed conversation anchors at the top of the view: the
+  // last one carried before this step, since only a reload carries one.
+  const answered = shape.steps.slice(0, index).findLast((step) => carried[step] !== undefined);
   return (
     <div
       role="status"
@@ -71,35 +84,26 @@ export function StartQuickSkeleton({ conversation }: { conversation: "quick" | "
           <BrandMark size={28} />
           <span>{appName}</span>
         </div>
-        <div className={styles.progress}>
-          {/* The owner's steps are known from the address, so the bar names
-              them as the conversation will; a member's plan is not. */}
-          {quickStep !== null ? (
-            <span className={styles.progressLabel}>
-              {quick(`steps.${quickStep}`)}
-              <span>
-                {index + 1}/{total}
-              </span>
-            </span>
-          ) : (
+        {/* The owner's steps are known from the address, so the bar names
+            them as the conversation will; a member's plan is not. */}
+        {conversation === "quick" ? (
+          <StepProgress
+            steps={shape.steps}
+            step={shape.step}
+            name={(step) => quick(`steps.${step}`)}
+            chapter={(step) => quick(`chapters.${quickChapterOf(step)}`)}
+          />
+        ) : (
+          <div className={styles.progress}>
             <Skeleton className="h-3.5 w-24" />
-          )}
-          <span className={styles.segments}>
-            {Array.from({ length: total }, (_, position) => (
-              <span
-                key={position}
-                data-state={
-                  position < index
-                    ? "done"
-                    : position === index && quickStep !== null
-                      ? "current"
-                      : undefined
-                }
-              />
-            ))}
-          </span>
-        </div>
-        {quickStep !== null ? (
+            <span className={styles.segments}>
+              {Array.from({ length: member.total }, (_, position) => (
+                <span key={position} data-state={position < index ? "done" : undefined} />
+              ))}
+            </span>
+          </div>
+        )}
+        {conversation === "quick" ? (
           <span className={styles.openApp}>
             <span>{quick("openApp")}</span>
             <ArrowUpRight className="size-4" aria-hidden />
@@ -109,19 +113,17 @@ export function StartQuickSkeleton({ conversation }: { conversation: "quick" | "
         )}
       </div>
       <div className={styles.scroller} aria-hidden>
-        {index > 0 && conversation === "quick" ? (
+        {index > 0 ? (
           // Between two turns - after the company is created, after a language
           // change - the conversation stands as it will resume: the last answer,
           // carried across the reload, at the top where the anchored scroll
           // puts it, and the agent typing under it. The same turns, still, so
           // neither swap shows.
           <div className={styles.thread} data-still data-resumed>
-            <PersonTurn answer={answered ? carried[answered] : undefined} fresh={false} />
-            <ThinkingTurn />
-          </div>
-        ) : index > 0 ? (
-          <div className={styles.thread} data-still data-resumed>
-            <PersonTurn answer={undefined} fresh={false} />
+            <PersonTurn
+              answer={conversation === "quick" && answered ? carried[answered] : undefined}
+              fresh={false}
+            />
             <ThinkingTurn />
           </div>
         ) : (

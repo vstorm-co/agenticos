@@ -19221,14 +19221,7 @@
       "position": "Etapa {current} de {total}",
       "completed": "Concluído",
       "saveFailed": "Não foi possível guardar o progresso da configuração. Tenta novamente esta etapa.",
-      "allDoneTitle": "A configuração está concluída",
-      "allDoneHint": "A configuração partilhada está concluída e o teu progresso pessoal foi preservado. Revê qualquer etapa ou abre a aplicação.",
       "openApp": "Abrir a aplicação",
-      "connectAiTitle": "Falta um passo: conectar IA",
-      "connectAiHint": "Ainda não há nenhum modelo conectado a esta organização, então os agentes não podem responder. No chat, use sua própria assinatura, uma chave de provedor ou um modelo local.",
-      "connectAi": "Conectar IA no chat",
-      "waitForAiTitle": "A configuração está concluída",
-      "waitForAiHint": "Nenhum agente pode responder a você ainda: um administrador ainda precisa conectar um modelo de IA. Enquanto isso, você pode dar uma olhada.",
       "workspaceTitle": "Criar ou escolher uma organização",
       "workspaceHint": "A instalação está configurada. Escolhe um espaço da empresa para as predefinições partilhadas e continua com a tua configuração pessoal.",
       "loadFailed": "Não foi possível carregar a configuração",
@@ -19274,18 +19267,26 @@
         "role": "Função",
         "ai": "IA",
         "tools": "Ferramentas",
-        "task": "Primeira tarefa"
+        "task": "Primeira tarefa",
+        "access": "Cadastro",
+        "mfa": "Login em duas etapas",
+        "landing": "Novas pessoas",
+        "team": "Equipe"
       },
       "chat": {
         "agent": "AgenticOS",
         "company": "Olá! Vou configurar tudo com você em algumas perguntas rápidas. Primeiro: qual é o nome da sua empresa?",
-        "language": "Qual idioma vamos usar?",
+        "language": "Agora algumas coisas sobre você. Qual idioma vamos usar?",
         "role": "Entendi. O que você vai fazer aqui na maior parte do tempo?",
         "ai": "Agora a parte importante: como seus agentes devem acessar um modelo?",
         "tools": "Seus agentes devem acessar alguma ferramenta, como GitHub, Linear ou Notion? Esta etapa é opcional.",
         "task": "Tudo pronto. Quer experimentar uma primeira tarefa juntos?",
         "skipped": "Pulado por enquanto",
-        "typing": "AgenticOS está digitando"
+        "typing": "AgenticOS está digitando",
+        "access": "Obrigado. Quem deve poder criar uma conta aqui?",
+        "mfa": "Todos devem entrar com uma segunda etapa, como um aplicativo autenticador?",
+        "landing": "Onde as novas pessoas devem começar ao entrar?",
+        "team": "Quer convidar sua equipe agora?"
       },
       "company": {
         "hint": "Ele dá nome ao workspace em que sua equipe vai entrar. Você pode alterá-lo depois.",
@@ -19302,7 +19303,8 @@
           "email": "Isso parece um endereço de e-mail. Preciso do nome da empresa, como Northwind. Qual é o nome dela?",
           "url": "Isso parece um endereço da web. Preciso do nome da empresa, não do site. Qual é o nome dela?",
           "server": "Não consegui criar o workspace com esse nome. O servidor disse: “{reason}”. Pode tentar outro nome?"
-        }
+        },
+        "renameFailed": "Não foi possível renomear a empresa."
       },
       "language": {
         "hint": "O console e as respostas dos seus agentes seguem este idioma. Você pode alterá-lo quando quiser em Configurações.",
@@ -19356,6 +19358,62 @@
         "ownModel": "A sua assinatura {model} responde às suas próprias conversas, então escolha um exemplo para experimentar. Os agentes da equipe precisam de um modelo compartilhado; adicione um em Concluir configuração no painel.",
         "connect": "Conectar IA",
         "failed": "Algo deu errado: {reason}"
+      },
+      "chapters": {
+        "deployment": "Implantação",
+        "organization": "Organização",
+        "you": "Você"
+      },
+      "access": {
+        "hint": "Você pode mudar isso a qualquer momento nas configurações da implantação.",
+        "label": "Cadastro",
+        "invite_only": "Só pessoas que convidarmos",
+        "invite_onlyHint": "Novas pessoas precisam de um convite",
+        "open": "Qualquer pessoa que acesse este endereço",
+        "openHint": "Dentro dos domínios de e-mail permitidos",
+        "closed": "Ninguém novo por enquanto",
+        "closedHint": "Contas existentes mantêm o acesso"
+      },
+      "mfa": {
+        "hint": "Vale para todas as contas desta implantação. Você pode mudar depois.",
+        "label": "Login em duas etapas",
+        "require": "Exigir de todos",
+        "requireHint": "Cada pessoa configura um aplicativo autenticador",
+        "optional": "Deixar a critério de cada um",
+        "optionalHint": "Qualquer pessoa pode ativar nas próprias configurações",
+        "yoursFirst": "Configure primeiro a sua própria segunda etapa, para não ser você quem fica bloqueado. Depois eu ativo para todos.",
+        "back": "Voltar",
+        "turnOn": "Ativar para todos"
+      },
+      "landing": {
+        "hint": "Vale para contas criadas a partir de agora; ninguém que já está aqui muda de lugar.",
+        "label": "Onde as novas pessoas começam",
+        "company": "Em {company}",
+        "companyHint": "Com os agentes da empresa desde o primeiro login",
+        "both": "Em {company}, com um espaço próprio",
+        "bothHint": "A empresa e uma organização pessoal",
+        "personal": "Em um espaço próprio",
+        "personalHint": "Entram na empresa quando convidadas"
+      },
+      "team": {
+        "hint": "Elas recebem um e-mail com um link. Você pode convidar mais pessoas a qualquer momento em Membros.",
+        "email": "Convidar por e-mail",
+        "link": "Criar link de convite",
+        "local": "Esta implantação roda em um endereço local, então ninguém mais consegue abrir um convite ainda. Convide sua equipe quando houver um endereço acessível.",
+        "invited": "{count, plural, one {# pessoa convidada} other {# pessoas convidadas}}",
+        "continue": "Continuar",
+        "skip": "Agora não"
+      },
+      "summary": {
+        "title": "Sua configuração",
+        "done": "Configuração concluída",
+        "intro": "Tudo pronto. Isto é o que escolhemos; mude o que quiser.",
+        "change": "Alterar",
+        "notSet": "Não definido",
+        "openApp": "Abrir o app",
+        "noAi": "Falta uma coisa: ainda não há nenhum modelo conectado, então os agentes não podem responder. Altere IA abaixo para usar sua própria assinatura, uma chave de provedor ou um modelo local.",
+        "waitForAi": "Foi isto que escolhemos. Nenhum agente pode responder a você ainda: um administrador ainda precisa conectar um modelo de IA. Enquanto isso, você pode dar uma olhada.",
+        "back": "Voltar ao resumo"
       }
     },
     "member": {

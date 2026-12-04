@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import {
+  ArrowLeft,
   ArrowRight,
   Check,
   HardDrive,
@@ -35,15 +36,17 @@ import {
   checkCompanyName,
   COMPANY_MAX,
   QUICK_ROLES,
-  QUICK_STEPS,
   carryQuickAnswer,
+  quickChapterOf,
   quickStepFrom,
+  quickStepsFor,
   roleFromNavigation,
   type QuickStep,
 } from "@/lib/onboarding/quick-start";
 import { setUrlParam } from "@/lib/utils";
 import { useAuthStore } from "@/stores";
 import { Perm } from "@/types/permissions";
+import type { Organization } from "@/types";
 import {
   AfterWriting,
   AgentTurn,
@@ -69,6 +72,15 @@ import {
 } from "@/lib/subscription-accounts-api";
 import { StartTypedMessage } from "./start-typed-message";
 import { AskedQuestion } from "./start-quick-question";
+import {
+  AccessStep,
+  LandingStep,
+  MfaStep,
+  TeamStep,
+  landingOf,
+  useDeploymentAnswers,
+} from "./start-quick-admin-steps";
+import { useInvitations } from "@/hooks/use-invitations";
 import styles from "./start-quick-setup.module.css";
 
 type AiWay = "subscription" | "key" | "local";
@@ -81,61 +93,105 @@ const AI_WAYS: { id: AiWay; icon: LucideIcon }[] = [
 const CONNECTED_PAUSE_MS = 700;
 
 /**
- * The deployment owner's first run, as a conversation with AgenticOS.
+ * First run as a conversation with AgenticOS, in chapters by role.
  *
  * It reads and moves as `/chat` does: each answer is sent as the person's
- * message and scrolls to the top, the agent types its next question under
- * it, and whatever answers that question - a message box, one-tap choices, a
- * form - sits in the dock where the chat keeps its composer. Everything the
- * old three stages asked first - who may register, two-step verification,
- * budgets, branding, the team - keeps a working default and waits on the
- * dashboard's Finish setup list. New accounts join by invitation until the
- * owner says otherwise there.
+ * message and rises to the top, the agent types its next question under it,
+ * and whatever answers that question - a message box, one-tap choices, a
+ * form - sits in the dock where the chat keeps its composer. The deployment's
+ * owner answers for the deployment, then the organization, then themselves;
+ * an organization's administrator starts at the organization. Each chapter is
+ * recorded as finished as the conversation leaves it. Everything not asked
+ * keeps a working default and waits on the dashboard's Finish setup list.
+ *
+ * `change` opens one question alone, from the finished setup's summary, and
+ * calls back once it is answered instead of moving on.
  */
-export function StartQuickSetup({ data, notice }: { data: Onboarding; notice?: ReactNode }) {
+export function StartQuickSetup({
+  data,
+  notice,
+  change,
+}: {
+  data: Onboarding;
+  notice?: ReactNode;
+  change?: { step: QuickStep; onDone: () => void };
+}) {
   const t = useTranslations("start.quick");
   const { appName } = useBranding();
   const search = useSearchParams();
   const { activeOrg } = useOrganizations();
+  const steps = useQuickSteps();
   // A company organization answers the first question already: an owner who
-  // arrives through one, or who has just created it, starts at the language.
+  // arrives through one, or who has just created it, carries on after it.
   const hasCompany = activeOrg?.is_personal === false;
   const requested = quickStepFrom(search.get("start-step"));
+  const first = steps.find((item) => item !== "company" || !hasCompany) ?? steps[0]!;
   const [step, setStep] = useState<QuickStep>(() =>
-    requested === null || (requested === "company" && hasCompany)
-      ? hasCompany
-        ? "language"
-        : "company"
-      : requested,
+    change
+      ? change.step
+      : requested === null || !steps.includes(requested) || (requested === "company" && hasCompany)
+        ? first
+        : requested,
   );
-  const index = QUICK_STEPS.indexOf(step);
+  const index = steps.indexOf(step);
+  const after = (item: QuickStep) => steps[steps.indexOf(item) + 1] ?? "task";
   // The later questions' data loads while the first ones are answered, so the
   // role's choices, the providers and the tools open ready rather than greyed
   // out or on a skeleton of another shape.
   useConsoleExperience();
   useProviderCatalog();
   useMcpServers();
+  const state = useStart();
   // A page that opens mid-conversation - after the company is created, or in
   // a newly chosen language - continues it: the agent is typing its next turn.
-  const conversation = useConversation(index > 0);
+  const conversation = useConversation(!change && index > 0);
   useEffect(() => {
-    setUrlParam("start-step", `quick.${step}`);
-  }, [step]);
+    if (!change) setUrlParam("start-step", `quick.${step}`);
+  }, [step, change]);
+  const finishChapter = (item: QuickStep) => {
+    const chapter = quickChapterOf(item);
+    if (chapter === "you") return;
+    const pending = (data.scopes ?? []).some(
+      (scope) => scope.scope === chapter && scope.applicable && !scope.completed,
+    );
+    if (pending) state.saveScope.mutate({ scope: chapter, data: { completed: true } });
+  };
   const go = (next: QuickStep) => {
+    if (change) {
+      change.onDone();
+      return;
+    }
+    if (quickChapterOf(next) !== quickChapterOf(step)) finishChapter(step);
     setStep(next);
     conversation.next();
   };
+  const name = (item: QuickStep) => t(`steps.${item}`);
+  const chapter = (item: QuickStep) => t(`chapters.${quickChapterOf(item)}`);
   return (
     <ConversationFrame
       title={t("title", { app: appName })}
       progress={
-        <StepProgress steps={QUICK_STEPS} step={step} name={(item) => t(`steps.${item}`)} />
+        change ? (
+          <ChangeProgress label={`${chapter(step)} · ${name(step)}`} onBack={change.onDone} />
+        ) : (
+          <StepProgress steps={steps} step={step} name={name} chapter={chapter} />
+        )
       }
       conversation={conversation}
       notice={notice}
-      history={QUICK_STEPS.slice(0, index).map((item, position) => (
-        <Exchange key={item} step={item} fresh={conversation.turn > 0 && position === index - 1} />
-      ))}
+      history={
+        change
+          ? null
+          : steps
+              .slice(0, index)
+              .map((item, position) => (
+                <Exchange
+                  key={item}
+                  step={item}
+                  fresh={conversation.turn > 0 && position === index - 1}
+                />
+              ))
+      }
     >
       <AgentTurn key={step}>
         <p className={styles.question}>
@@ -150,23 +206,65 @@ export function StartQuickSetup({ data, notice }: { data: Onboarding; notice?: R
         )}
       </AgentTurn>
       {step === "company" && (
-        <CompanyStep onSent={conversation.sent} onDone={() => go("language")} />
+        <CompanyStep
+          rename={hasCompany && change ? activeOrg : undefined}
+          next={after("company")}
+          onSent={conversation.sent}
+          onDone={() => go(after("company"))}
+        />
       )}
+      {step === "access" && <AccessStep onDone={() => go(after("access"))} />}
+      {step === "mfa" && <MfaStep onDone={() => go(after("mfa"))} />}
+      {step === "landing" && <LandingStep onDone={() => go(after("landing"))} />}
+      {step === "ai" && <AiStep onSent={conversation.sent} onDone={() => go(after("ai"))} />}
+      {step === "tools" && <ToolsStep onDone={() => go(after("tools"))} />}
+      {step === "team" && <TeamStep onDone={() => go(after("team"))} />}
       {step === "language" && (
         <LanguageStep
           onLeave={(answer) => {
             carryQuickAnswer("language", answer);
             conversation.leave(answer);
-            setUrlParam("start-step", "quick.role");
+            // The page reloads in the new language: back to the summary when
+            // it was changed from there, on to the next question otherwise.
+            setUrlParam("start-step", change ? null : `quick.${after("language")}`);
+            if (change) setUrlParam("change", null);
           }}
-          onDone={() => go("role")}
+          onDone={() => go(after("language"))}
         />
       )}
-      {step === "role" && <RoleStep roles={QUICK_ROLES} onDone={() => go("ai")} />}
-      {step === "ai" && <AiStep onSent={conversation.sent} onDone={() => go("tools")} />}
-      {step === "tools" && <ToolsStep onDone={() => go("task")} />}
+      {step === "role" && <RoleStep roles={QUICK_ROLES} onDone={() => go(after("role"))} />}
       {step === "task" && <TaskStep data={data} onConnect={() => go("ai")} />}
     </ConversationFrame>
+  );
+}
+
+/** The questions this person is asked, by what they run. */
+export function useQuickSteps(): QuickStep[] {
+  const appAdmin = useAuthStore((store) => store.user?.is_app_admin === true);
+  const { can } = usePermissions();
+  return quickStepsFor({
+    deployment: appAdmin,
+    organization: appAdmin || can(Perm.orgSettings),
+    invite: can(Perm.membersManage),
+  });
+}
+
+/**
+ * The bar's place while one question is changed: its name, without the steps
+ * around it, and the way back to the summary that leaves the answer as it was.
+ */
+export function ChangeProgress({ label, onBack }: { label: string; onBack?: () => void }) {
+  const t = useTranslations("start.quick.summary");
+  return (
+    <div className={styles.progress}>
+      <span className={styles.progressLabel}>{label}</span>
+      {onBack && (
+        <button type="button" className={styles.changeBack} onClick={onBack}>
+          <ArrowLeft className="size-3.5" aria-hidden />
+          {t("back")}
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -183,7 +281,7 @@ function Exchange({ step, fresh }: { step: QuickStep; fresh: boolean }) {
  * What a finished question is shown back as, read from where the answer was
  * saved: `null` when it was skipped, `undefined` while that is still loading.
  */
-function useAnswer(step: QuickStep): string | null | undefined {
+export function useAnswer(step: QuickStep): string | null | undefined {
   const t = useTranslations("start.quick");
   const current = useLocale();
   const { activeOrg } = useOrganizations();
@@ -192,7 +290,29 @@ function useAnswer(step: QuickStep): string | null | undefined {
   const { can } = usePermissions();
   const manages = can(Perm.mcpManage);
   const tools = useOrgMcpConnections({ enabled: step === "tools" && manages });
+  const deployment = useDeploymentAnswers(
+    step === "access" || step === "mfa" || step === "landing",
+  );
+  const { invitations, isLoading: invitationsLoading } = useInvitations(
+    step === "team" ? (activeOrg?.id ?? "") : "",
+  );
   if (step === "company") return activeOrg && !activeOrg.is_personal ? activeOrg.name : null;
+  if (step === "access" || step === "mfa" || step === "landing") {
+    const settings = deployment.settings;
+    if (!settings) return undefined;
+    if (step === "access") return t(`access.${settings.signup_mode}`);
+    if (step === "mfa") return t(settings.require_mfa ? "mfa.require" : "mfa.optional");
+    const company = activeOrg && !activeOrg.is_personal ? activeOrg : undefined;
+    const landing = landingOf(settings, company?.id);
+    return t(`landing.${landing}`, { company: company?.name ?? "" });
+  }
+  if (step === "team") {
+    if (invitationsLoading) return undefined;
+    const invited = invitations.filter(
+      (invitation) => invitation.status === "pending" && invitation.email !== null,
+    ).length;
+    return invited > 0 ? t("team.invited", { count: invited }) : null;
+  }
   if (step === "language") {
     const locale = locales.find((item) => item === current) ?? "en";
     return `${getLocaleFlag(locale)} ${getLocaleLabel(locale)}`;
@@ -222,11 +342,21 @@ function useAnswer(step: QuickStep): string | null | undefined {
 /**
  * The company name, typed into the chat's own composer and checked by the
  * agent before it is sent. A personal organization cannot hold a team, so the
- * company gets its own.
+ * company gets its own; changed from the summary, the company is renamed.
  */
-function CompanyStep({ onSent, onDone }: { onSent: () => void; onDone: () => void }) {
+function CompanyStep({
+  rename,
+  next,
+  onSent,
+  onDone,
+}: {
+  rename?: Organization | null;
+  next: QuickStep;
+  onSent: () => void;
+  onDone: () => void;
+}) {
   const t = useTranslations("start.quick.company");
-  const { createOrg, switchOrg } = useOrganizations();
+  const { createOrg, switchOrg, patchOrg } = useOrganizations();
   return (
     <TypedAnswer
       copy={{
@@ -249,11 +379,15 @@ function CompanyStep({ onSent, onDone }: { onSent: () => void; onDone: () => voi
             };
       }}
       save={async (name) => {
+        if (rename) {
+          if ((await patchOrg(rename.id, { name })) === null) throw new Error(t("renameFailed"));
+          return;
+        }
         const org = await createOrg({ name }, { announce: false });
         carryQuickAnswer("company", org.name);
         // The organization's own start loads after the switch and carries on
         // from the step in the address.
-        setUrlParam("start-step", "quick.language");
+        setUrlParam("start-step", `quick.${next}`);
         switchOrg(org.id);
       }}
       onSent={onSent}

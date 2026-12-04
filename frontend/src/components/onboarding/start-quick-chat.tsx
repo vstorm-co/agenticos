@@ -208,15 +208,21 @@ export function ConversationFrame({
   );
 }
 
-/** Where the conversation is, as a segment per question and the current one's name. */
+/**
+ * Where the conversation is, as a segment per question and the current one's
+ * name. With `chapter`, the segments fall into its groups, a little apart, and
+ * the label leads with the current chapter's name.
+ */
 export function StepProgress<T extends string>({
   steps,
   step,
   name,
+  chapter,
 }: {
   steps: readonly T[];
   step: T;
   name: (step: T) => string;
+  chapter?: (step: T) => string;
 }) {
   const t = useTranslations("start.quick");
   const index = steps.indexOf(step);
@@ -231,11 +237,11 @@ export function StepProgress<T extends string>({
       aria-valuetext={t("progressValue", {
         step: index + 1,
         total: steps.length,
-        name: name(step),
+        name: chapter ? `${chapter(step)} · ${name(step)}` : name(step),
       })}
     >
       <span className={styles.progressLabel} aria-hidden>
-        {name(step)}
+        {chapter ? `${chapter(step)} · ${name(step)}` : name(step)}
         <span>
           {index + 1}/{steps.length}
         </span>
@@ -245,6 +251,10 @@ export function StepProgress<T extends string>({
           <span
             key={item}
             data-state={position < index ? "done" : position === index ? "current" : undefined}
+            data-chapter-start={
+              (chapter && position > 0 && chapter(item) !== chapter(steps[position - 1]!)) ||
+              undefined
+            }
           />
         ))}
       </span>

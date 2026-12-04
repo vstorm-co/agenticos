@@ -19221,14 +19221,7 @@
       "position": "Fase {current} van {total}",
       "completed": "Voltooid",
       "saveFailed": "Je configuratievoortgang kon niet worden opgeslagen. Probeer deze stap opnieuw.",
-      "allDoneTitle": "De configuratie is voltooid",
-      "allDoneHint": "De gedeelde configuratie is voltooid en je persoonlijke voortgang blijft bewaard. Bekijk een fase of open de app.",
       "openApp": "Open de app",
-      "connectAiTitle": "Nog één stap: koppel AI",
-      "connectAiHint": "Er is nog geen model aan deze organisatie gekoppeld, dus agents kunnen niet antwoorden. Gebruik in de chat je eigen abonnement, een providersleutel of een lokaal model.",
-      "connectAi": "AI koppelen in de chat",
-      "waitForAiTitle": "De configuratie is voltooid",
-      "waitForAiHint": "Nog geen enkele agent kan je antwoorden: een beheerder moet eerst een AI-model koppelen. Je kunt intussen rondkijken.",
       "workspaceTitle": "Maak of kies een organisatie",
       "workspaceHint": "De implementatie is ingesteld. Kies een bedrijfswerkruimte voor de gedeelde standaardinstellingen en ga daarna door met je persoonlijke configuratie.",
       "loadFailed": "Configuratie kon niet worden geladen",
@@ -19274,18 +19267,26 @@
         "role": "Rol",
         "ai": "AI",
         "tools": "Tools",
-        "task": "Eerste taak"
+        "task": "Eerste taak",
+        "access": "Registratie",
+        "mfa": "Aanmelden in twee stappen",
+        "landing": "Nieuwkomers",
+        "team": "Team"
       },
       "chat": {
         "agent": "AgenticOS",
         "company": "Hoi! Ik zet dit samen met je op in een paar korte vragen. Eerst: hoe heet je bedrijf?",
-        "language": "Welke taal zullen we gebruiken?",
+        "language": "Nu een paar dingen over jou. Welke taal gebruiken we?",
         "role": "Duidelijk. Wat ga je hier vooral doen?",
         "ai": "Nu het belangrijke deel: hoe bereiken je agents een model?",
         "tools": "Moeten je agents tools kunnen gebruiken, zoals GitHub, Linear of Notion? Deze stap is optioneel.",
         "task": "Alles staat klaar. Zullen we samen een eerste taak proberen?",
         "skipped": "Voorlopig overgeslagen",
-        "typing": "AgenticOS typt"
+        "typing": "AgenticOS typt",
+        "access": "Bedankt. Wie mag hier een account aanmaken?",
+        "mfa": "Moet iedereen zich aanmelden met een tweede stap, zoals een authenticator-app?",
+        "landing": "Waar moeten nieuwe mensen beginnen als ze erbij komen?",
+        "team": "Wil je je team nu uitnodigen?"
       },
       "company": {
         "hint": "Dit wordt de naam van de workspace waar je team lid van wordt. Je kunt hem later wijzigen.",
@@ -19302,7 +19303,8 @@
           "email": "Dat lijkt op een e-mailadres. Ik heb de naam van het bedrijf nodig, zoals Northwind. Hoe heet het?",
           "url": "Dat lijkt op een webadres. Ik heb de naam van het bedrijf nodig, niet de website. Hoe heet het?",
           "server": "Ik kon de workspace met die naam niet aanmaken. De server zei: “{reason}”. Wil je een andere naam proberen?"
-        }
+        },
+        "renameFailed": "Het bedrijf kon niet worden hernoemd."
       },
       "language": {
         "hint": "De console en de antwoorden van je agents volgen deze taal. Je kunt hem altijd wijzigen in Instellingen.",
@@ -19356,6 +19358,62 @@
         "ownModel": "Je {model}-abonnement beantwoordt je eigen chats, dus kies een voorbeeld om het te proberen. Agents van je team hebben een gedeeld model nodig; voeg er een toe via Instellen afronden op het dashboard.",
         "connect": "AI koppelen",
         "failed": "Er ging iets mis: {reason}"
+      },
+      "chapters": {
+        "deployment": "Implementatie",
+        "organization": "Organisatie",
+        "you": "Jij"
+      },
+      "access": {
+        "hint": "Je kunt dit altijd wijzigen in de instellingen van de implementatie.",
+        "label": "Registratie",
+        "invite_only": "Alleen mensen die we uitnodigen",
+        "invite_onlyHint": "Nieuwe mensen hebben een uitnodiging nodig",
+        "open": "Iedereen die dit adres kan bereiken",
+        "openHint": "Binnen je toegestane e-maildomeinen",
+        "closed": "Voorlopig niemand nieuw",
+        "closedHint": "Bestaande accounts houden hun toegang"
+      },
+      "mfa": {
+        "hint": "Het geldt voor elk account in deze implementatie. Je kunt het later wijzigen.",
+        "label": "Aanmelden in twee stappen",
+        "require": "Verplicht voor iedereen",
+        "requireHint": "Iedereen stelt een authenticator-app in",
+        "optional": "Laat het aan ieder over",
+        "optionalHint": "Iedereen kan het in de eigen instellingen aanzetten",
+        "yoursFirst": "Stel eerst je eigen tweede stap in, zodat jij niet buitengesloten raakt. Daarna zet ik het voor iedereen aan.",
+        "back": "Terug",
+        "turnOn": "Voor iedereen aanzetten"
+      },
+      "landing": {
+        "hint": "Dit geldt voor accounts die vanaf nu worden aangemaakt; niemand die er al is, verhuist.",
+        "label": "Waar nieuwe mensen beginnen",
+        "company": "In {company}",
+        "companyHint": "Met de agents van het bedrijf vanaf de eerste aanmelding",
+        "both": "In {company}, met een eigen ruimte",
+        "bothHint": "Het bedrijf en een persoonlijke organisatie",
+        "personal": "In een eigen ruimte",
+        "personalHint": "Ze komen bij het bedrijf na een uitnodiging"
+      },
+      "team": {
+        "hint": "Ze krijgen een e-mail met een link. Je kunt altijd meer mensen uitnodigen via Leden.",
+        "email": "Uitnodigen per e-mail",
+        "link": "Uitnodigingslink maken",
+        "local": "Deze implementatie draait op een lokaal adres, dus nog niemand anders kan een uitnodiging openen. Nodig je team uit zodra er een bereikbaar adres is.",
+        "invited": "{count, plural, one {# persoon uitgenodigd} other {# mensen uitgenodigd}}",
+        "continue": "Doorgaan",
+        "skip": "Niet nu"
+      },
+      "summary": {
+        "title": "Je inrichting",
+        "done": "Inrichting voltooid",
+        "intro": "Alles staat klaar. Dit hebben we gekozen; wijzig wat je wilt.",
+        "change": "Wijzigen",
+        "notSet": "Niet ingesteld",
+        "openApp": "App openen",
+        "noAi": "Nog één ding: er is nog geen model gekoppeld, dus agents kunnen niet antwoorden. Wijzig AI hieronder om je eigen abonnement, een providersleutel of een lokaal model te gebruiken.",
+        "waitForAi": "Dit hebben we gekozen. Nog geen enkele agent kan je antwoorden: een beheerder moet eerst een AI-model koppelen. Je kunt intussen rondkijken.",
+        "back": "Terug naar het overzicht"
       }
     },
     "member": {

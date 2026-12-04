@@ -78,6 +78,11 @@ vi.mock("./start-member", () => ({
   ),
 }));
 vi.mock("./start-language", () => ({ StartLanguage: () => null }));
+vi.mock("./start-quick-summary", () => ({
+  StartQuickReview: ({ notice }: { notice?: ReactNode }) => (
+    <section aria-label="Setup summary">{notice}</section>
+  ),
+}));
 function sample(): Onboarding {
   return {
     organization_id: "org",
@@ -200,7 +205,7 @@ it("keeps the open shared draft after another administrator completes it, until 
   expect(screen.getByRole("textbox", { name: "Unsent workspace name" })).toBe(organizationDraft);
   expect(screen.queryByRole("heading", { name: /Personal start/ })).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Continue to the next stage" }));
-  expect(screen.getByRole("heading", { name: "Setup is complete" })).toBeVisible();
+  expect(screen.getByRole("region", { name: "Setup summary" })).toBeVisible();
   expect(env.save).not.toHaveBeenCalled();
   expect(env.saveScope).not.toHaveBeenCalled();
 });
@@ -294,30 +299,21 @@ it("starts the personal conversation only after applicable shared phases, with n
   expect(state().completed).toBe(false);
 });
 
-it("ends setup by asking for AI when no model is connected", async () => {
-  env.models = 0;
+it("opens a finished setup as its summary, not the stages", () => {
   for (const scope of START_SCOPES) complete(scope);
-  env.data = { ...state(), can_configure_model: true };
-  render(<StartScopedHub data={state()} />);
-  expect(await screen.findByRole("heading", { name: "One step left: connect AI" })).toBeVisible();
-  expect(screen.queryByRole("heading", { name: "Setup is complete" })).toBeNull();
-  expect(screen.getByRole("link", { name: "Connect AI in the chat" })).toHaveAttribute(
-    "href",
-    "/chat",
+  render(
+    <StartScopedHub data={state()}>
+      <aside>Invitation slot</aside>
+    </StartScopedHub>,
   );
+  expect(screen.getByRole("region", { name: "Setup summary" })).toContainElement(
+    screen.getByText("Invitation slot"),
+  );
+  expect(screen.queryByRole("navigation", { name: "Setup stages" })).toBeNull();
+  expect(screen.queryByRole("log", { name: "Setup conversation" })).toBeNull();
 });
 
-it("tells someone who may not connect a model that it waits on an administrator", async () => {
-  env.models = 0;
-  for (const scope of START_SCOPES) complete(scope);
-  render(<StartScopedHub data={state()} />);
-  expect(await screen.findByRole("heading", { name: "Setup is complete" })).toBeVisible();
-  expect(screen.getByText(/an administrator still has to connect an AI model/)).toBeVisible();
-  expect(screen.queryByRole("link", { name: "Connect AI in the chat" })).toBeNull();
-  expect(screen.getByRole("link", { name: "Open the app" })).toHaveAttribute("href", "/chat");
-});
-
-it("shows someone whose only stage is their own no stage counter", async () => {
+it("shows someone whose only stage is their own the summary, with no stage counter", () => {
   env.data = {
     ...state(),
     active_scope: null,
@@ -326,7 +322,7 @@ it("shows someone whose only stage is their own no stage counter", async () => {
     ),
   };
   render(<StartScopedHub data={state()} />);
-  expect(await screen.findByRole("heading", { name: "Setup is complete" })).toBeVisible();
+  expect(screen.getByRole("region", { name: "Setup summary" })).toBeVisible();
   expect(screen.queryByRole("navigation", { name: "Setup stages" })).toBeNull();
   expect(screen.queryByText(/Stage \d of \d/)).toBeNull();
 });

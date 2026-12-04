@@ -18953,8 +18953,6 @@
       "position": "Phase {current} von {total}",
       "completed": "Abgeschlossen",
       "saveFailed": "Dein Einrichtungsfortschritt konnte nicht gespeichert werden. Versuche diesen Schritt erneut.",
-      "allDoneTitle": "Die Einrichtung ist abgeschlossen",
-      "allDoneHint": "Die gemeinsame Einrichtung ist abgeschlossen und dein persönlicher Fortschritt bleibt erhalten. Überprüfe eine Phase oder öffne die App.",
       "openApp": "App öffnen",
       "workspaceTitle": "Organisation erstellen oder auswählen",
       "workspaceHint": "Die Bereitstellung ist eingerichtet. Wähle einen Unternehmensbereich für die gemeinsamen Standardwerte und fahre dann mit deiner persönlichen Einrichtung fort.",

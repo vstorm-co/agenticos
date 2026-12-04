@@ -1,8 +1,13 @@
+import type { ReactNode } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { Onboarding } from "@/lib/onboarding-api";
+import { useAuthStore } from "@/stores";
+import type { User } from "@/types";
 import { StartQuickSetup } from "./start-quick-setup";
+import { StartQuickReview } from "./start-quick-summary";
 
 const env = vi.hoisted(() => ({
   personal: true,
@@ -25,6 +30,11 @@ const env = vi.hoisted(() => ({
   saveControls: vi.fn(),
   savedModel: null as string | null,
   localAgents: [] as { name: string; signed_in: boolean | null }[],
+  settings: {} as Record<string, unknown>,
+  patchSettings: vi.fn(),
+  saveScope: vi.fn(),
+  canManageOrg: true,
+  invitations: [] as { status: string; email: string | null }[],
 }));
 
 vi.mock("next/navigation", () => ({
@@ -86,7 +96,7 @@ vi.mock("@/lib/locale-navigation", () => ({
 vi.mock("@/hooks/use-start", () => ({
   useStart: () => ({
     save: { mutateAsync: env.saveStart },
-    saveScope: { mutateAsync: vi.fn() },
+    saveScope: { mutateAsync: vi.fn(), mutate: env.saveScope },
     prepare: { mutateAsync: env.prepare },
   }),
 }));
@@ -110,9 +120,28 @@ vi.mock("@/components/agents/subscription-model-form", () => ({
   ),
 }));
 vi.mock("@/hooks/use-deployment-settings", () => ({
-  useDeploymentSettings: () => ({ settings: null }),
+  useDeploymentSettings: () => ({ settings: env.settings, isLoading: false }),
 }));
-vi.mock("@/hooks/use-permissions", () => ({ usePermissions: () => ({ can: () => true }) }));
+vi.mock("@/lib/local-server", () => ({ isLoopbackAddress: () => false }));
+vi.mock("@/hooks/use-permissions", () => ({
+  usePermissions: () => ({
+    can: (permission: string) => env.canManageOrg || !permission.startsWith("org:"),
+  }),
+}));
+vi.mock("@/hooks/use-invitations", () => ({
+  useInvitations: () => ({ invitations: env.invitations, isLoading: false }),
+}));
+vi.mock("@/components/teams", () => ({
+  InviteMemberDialog: () => null,
+  InviteLinkDialog: () => null,
+}));
+vi.mock("@/lib/api-client", async (original) => ({
+  ...(await original<typeof import("@/lib/api-client")>()),
+  apiClient: {
+    get: vi.fn(async () => env.settings),
+    patch: env.patchSettings,
+  },
+}));
 vi.mock("@/hooks/use-desktop", () => ({
   useLocalAgents: () => ({ state: { data: env.localAgents } }),
 }));
@@ -145,6 +174,21 @@ beforeEach(() => {
   env.savedModel = null;
   env.localAgents = [];
   env.createOrg.mockResolvedValue({ id: "created" });
+  env.settings = {
+    signup_mode: "open",
+    require_mfa: false,
+    default_organization_id: null,
+    personal_organizations: true,
+  };
+  env.patchSettings.mockImplementation(async (_path: string, patch: Record<string, unknown>) => {
+    env.settings = { ...env.settings, ...patch };
+    return env.settings;
+  });
+  env.canManageOrg = true;
+  env.invitations = [];
+  useAuthStore.setState({
+    user: { id: "owner", is_app_admin: true, mfa_verified: true } as User,
+  });
   // Saving updates the experience the conversation reads its answer back from.
   env.saveExperience.mockImplementation(
     async ({ console }: { console: { navigation: string[] | null } }) => {
@@ -153,6 +197,10 @@ beforeEach(() => {
   );
 });
 
+function wrapper({ children }: { children: ReactNode }) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+}
 const thread = () => screen.getByRole("log", { name: "Setup conversation" });
 const box = () => screen.getByRole("textbox", { name: "Company name" });
 const send = () => screen.getByRole("button", { name: "Send" });
@@ -161,7 +209,7 @@ const question = (text: string | RegExp) => screen.findByText(text, undefined, {
 
 it("answers a 5,000-character paste by asking again, and sends nothing", async () => {
   const user = userEvent.setup();
-  render(<StartQuickSetup data={data} />);
+  render(<StartQuickSetup data={data} />, { wrapper });
   await user.click(box());
   await user.paste("x".repeat(5000));
   expect(screen.getByText("5000 / 128")).toBeVisible();
@@ -179,7 +227,7 @@ it("answers a 5,000-character paste by asking again, and sends nothing", async (
 
 it("keeps asking until the answer can name a company, then creates it", async () => {
   const user = userEvent.setup();
-  render(<StartQuickSetup data={data} />);
+  render(<StartQuickSetup data={data} />, { wrapper });
   expect(send()).toBeDisabled();
   await user.type(box(), "ada@northwind.com{Enter}");
   expect(within(thread()).getByText("ada@northwind.com")).toBeVisible();
@@ -192,13 +240,13 @@ it("keeps asking until the answer can name a company, then creates it", async ()
   expect(env.createOrg).toHaveBeenCalledOnce();
   expect(env.createOrg).toHaveBeenCalledWith({ name: "Northwind Labs" }, { announce: false });
   expect(env.switchOrg).toHaveBeenCalledWith("created");
-  expect(await question("Which language should we use?")).toBeVisible();
+  expect(await question("Thanks. Who should be able to create an account here?")).toBeVisible();
 });
 
 it("passes on the server's refusal as the agent's reply and stays on the question", async () => {
   env.createOrg.mockRejectedValue(new Error("An organization with this name already exists"));
   const user = userEvent.setup();
-  render(<StartQuickSetup data={data} />);
+  render(<StartQuickSetup data={data} />, { wrapper });
   await user.type(box(), "Northwind{Enter}");
 
   expect(
@@ -208,29 +256,34 @@ it("passes on the server's refusal as the agent's reply and stays on the questio
   expect(box()).toBeEnabled();
 });
 
-it("starts at language when the owner already works in a company", async () => {
+it("starts at sign-up when the owner already works in a company, in the deployment's chapter", async () => {
   env.personal = false;
-  render(<StartQuickSetup data={data} />);
+  render(<StartQuickSetup data={data} />, { wrapper });
   expect(screen.queryByRole("textbox", { name: "Company name" })).toBeNull();
   expect(within(thread()).getByText("Northwind Labs")).toBeVisible();
-  expect(await question("Which language should we use?")).toBeVisible();
-  const languages = screen.getByRole("list", { name: "Languages" });
-  expect(within(languages).getByRole("button", { name: /English/ })).toHaveAttribute(
-    "aria-pressed",
-    "true",
+  expect(await question("Thanks. Who should be able to create an account here?")).toBeVisible();
+  expect(screen.getByRole("progressbar", { name: "Setup progress" })).toHaveAttribute(
+    "aria-valuetext",
+    "Step 2 of 10: Deployment · Sign-up",
   );
 });
 
 it("loads the later questions' providers and tools from the first question", () => {
-  render(<StartQuickSetup data={data} />);
+  render(<StartQuickSetup data={data} />, { wrapper });
   expect(warmed.providers).toHaveBeenCalled();
   expect(warmed.tools).toHaveBeenCalled();
 });
 
 it("names each language in its own words and the page's, and takes one by its number", async () => {
   env.personal = false;
-  render(<StartQuickSetup data={data} />);
-  await question("Which language should we use?");
+  env.search = "start-step=quick.language";
+  render(<StartQuickSetup data={data} />, { wrapper });
+  await question(/Which language should we use\?/);
+  expect(
+    within(screen.getByRole("list", { name: "Languages" })).getByRole("button", {
+      name: /English/,
+    }),
+  ).toHaveAttribute("aria-pressed", "true");
   const languages = screen.getByRole("list", { name: "Languages" });
   const german = within(languages).getByRole("button", { name: /Deutsch/ });
   expect(german).toHaveTextContent("German");
@@ -246,15 +299,13 @@ it("sets the sidebar from the role picked by its number", async () => {
   env.personal = false;
   env.search = "start-step=quick.role";
   const user = userEvent.setup();
-  render(<StartQuickSetup data={data} />);
+  render(<StartQuickSetup data={data} />, { wrapper });
   await question("Got it. What will you mostly do here?");
   await user.keyboard("1");
   expect(env.saveExperience).toHaveBeenCalledWith({
     console: { navigation: ["dashboard", "chat", "inbox"] },
   });
-  expect(
-    await question("Now the important part: how should your agents reach a model?"),
-  ).toBeVisible();
+  expect(await question("All set. Want to try a first task together?")).toBeVisible();
   expect(within(thread()).getByText("Use agents")).toBeVisible();
 });
 
@@ -263,7 +314,7 @@ it("says so when the role cannot be saved, and asks again", async () => {
   env.search = "start-step=quick.role";
   env.saveExperience.mockRejectedValue(new Error("Network down"));
   const user = userEvent.setup();
-  render(<StartQuickSetup data={data} />);
+  render(<StartQuickSetup data={data} />, { wrapper });
   await question("Got it. What will you mostly do here?");
   await user.click(screen.getByRole("button", { name: /Build agents/ }));
   expect(await within(thread()).findByText(/I couldn't save that/)).toBeVisible();
@@ -274,7 +325,7 @@ it("moves on by itself once the model asked for is connected", async () => {
   env.personal = false;
   env.search = "start-step=quick.ai";
   const user = userEvent.setup();
-  const { rerender } = render(<StartQuickSetup data={data} />);
+  const { rerender } = render(<StartQuickSetup data={data} />, { wrapper });
   await question("Now the important part: how should your agents reach a model?");
   expect(screen.getByRole("button", { name: "Skip for now" })).toBeVisible();
   await user.click(screen.getByRole("button", { name: /Local model/ }));
@@ -291,7 +342,7 @@ it("asks which model a connected subscription should answer with, and keeps it f
   env.personal = false;
   env.search = "start-step=quick.ai";
   const user = userEvent.setup();
-  const { rerender } = render(<StartQuickSetup data={data} />);
+  const { rerender } = render(<StartQuickSetup data={data} />, { wrapper });
   await question("Now the important part: how should your agents reach a model?");
   await user.click(screen.getByRole("button", { name: /My subscription/ }));
   // Before signing in there is no account to take a model from.
@@ -312,7 +363,7 @@ it("offers every connected subscription service, not only the first", async () =
     { name: "ada-codex", provider: "codex", disabled: false, unavailable: false },
   ];
   const user = userEvent.setup();
-  render(<StartQuickSetup data={data} />);
+  render(<StartQuickSetup data={data} />, { wrapper });
   await question("Now the important part: how should your agents reach a model?");
   await user.click(screen.getByRole("button", { name: /My subscription/ }));
   expect(within(thread()).getByRole("button", { name: "claude model form" })).toBeVisible();
@@ -330,7 +381,7 @@ it("names the plans already signed in on this computer once the subscription is 
     { name: "Codex", signed_in: false },
   ];
   const user = userEvent.setup();
-  render(<StartQuickSetup data={data} />);
+  render(<StartQuickSetup data={data} />, { wrapper });
   await question("Now the important part: how should your agents reach a model?");
   // Asking the computer may prompt for the keychain, so nothing is said before the choice.
   expect(screen.queryByText(/signed in on this computer/)).toBeNull();
@@ -348,7 +399,7 @@ it("says nothing about this computer when no coding agent is signed in on it", a
   env.search = "start-step=quick.ai";
   env.localAgents = [{ name: "Codex", signed_in: false }];
   const user = userEvent.setup();
-  render(<StartQuickSetup data={data} />);
+  render(<StartQuickSetup data={data} />, { wrapper });
   await question("Now the important part: how should your agents reach a model?");
   await user.click(screen.getByRole("button", { name: /My subscription/ }));
   expect(screen.queryByText(/signed in on this computer/)).toBeNull();
@@ -366,7 +417,7 @@ it("prepares the starter on a shared model, never on one reaching a subscription
     { id: "relay", label: "GPT relay", fallback_profile_ids: ["mine"] },
     { id: "shared", label: "GPT-5", fallback_profile_ids: [] },
   ];
-  render(<StartQuickSetup data={taskData} />);
+  render(<StartQuickSetup data={taskData} />, { wrapper });
   await waitFor(() => expect(env.prepare).toHaveBeenCalledWith("shared"));
   expect(env.prepare).toHaveBeenCalledTimes(1);
 });
@@ -376,7 +427,7 @@ it("opens the examples on a person's own subscription when it is the only model"
   env.search = "start-step=quick.task";
   env.profiles = [{ id: "mine", label: "Claude Sonnet", signs_in: true, fallback_profile_ids: [] }];
   const user = userEvent.setup();
-  render(<StartQuickSetup data={taskData} />);
+  render(<StartQuickSetup data={taskData} />, { wrapper });
   expect(
     await screen.findByText(/Your Claude Sonnet subscription answers your own chats/),
   ).toBeVisible();
@@ -404,7 +455,7 @@ it("opens the examples on the subscription model the person picked", async () =>
   ];
   env.savedModel = "sonnet";
   const user = userEvent.setup();
-  render(<StartQuickSetup data={taskData} />);
+  render(<StartQuickSetup data={taskData} />, { wrapper });
   expect(
     await screen.findByText(/Your Claude Sonnet subscription answers your own chats/),
   ).toBeVisible();
@@ -412,4 +463,150 @@ it("opens the examples on the subscription model the person picked", async () =>
   await user.click(screen.getByRole("button", { name: /Turn meeting notes into an action plan/ }));
   await waitFor(() => expect(env.push).toHaveBeenCalledTimes(1));
   expect(env.saveControls).toHaveBeenCalledWith({ modelProfileId: "sonnet" });
+});
+
+it("saves who may sign up and moves on to two-step sign-in", async () => {
+  env.personal = false;
+  env.search = "start-step=quick.access";
+  const user = userEvent.setup();
+  render(<StartQuickSetup data={data} />, { wrapper });
+  await question("Thanks. Who should be able to create an account here?");
+  await user.click(await screen.findByRole("button", { name: /Only people we invite/ }));
+  expect(env.patchSettings).toHaveBeenCalledWith("/admin/settings", {
+    signup_mode: "invite_only",
+  });
+  expect(await question(/Should everyone sign in with a second step/)).toBeVisible();
+  expect(within(thread()).getByText("Only people we invite")).toBeVisible();
+});
+
+it("sets up the person's own second step before requiring it for everyone", async () => {
+  env.personal = false;
+  env.search = "start-step=quick.mfa";
+  useAuthStore.setState({ user: { id: "owner", is_app_admin: true, mfa_verified: false } as User });
+  const user = userEvent.setup();
+  render(<StartQuickSetup data={data} />, { wrapper });
+  await question(/Should everyone sign in with a second step/);
+  await user.click(await screen.findByRole("button", { name: /Require it for everyone/ }));
+  expect(within(thread()).getByText(/Set up your own second step first/)).toBeVisible();
+  expect(screen.getByRole("button", { name: /Turn it on for everyone/ })).toBeDisabled();
+  expect(env.patchSettings).not.toHaveBeenCalled();
+});
+
+it("sends newcomers into the company and closes the deployment's chapter", async () => {
+  env.personal = false;
+  env.search = "start-step=quick.landing";
+  const pending: Onboarding = {
+    ...data,
+    scopes: [
+      { scope: "deployment", applicable: true, completed: false },
+      { scope: "organization", applicable: true, completed: false },
+    ] as Onboarding["scopes"],
+  };
+  const user = userEvent.setup();
+  render(<StartQuickSetup data={pending} />, { wrapper });
+  await question("Where should new people start when they join?");
+  await user.click(
+    await screen.findByRole("button", { name: /company's agents from the first sign-in/ }),
+  );
+  expect(env.patchSettings).toHaveBeenCalledWith("/admin/settings", {
+    default_organization_id: "company",
+    personal_organizations: false,
+  });
+  expect(
+    await question("Now the important part: how should your agents reach a model?"),
+  ).toBeVisible();
+  expect(env.saveScope).toHaveBeenCalledWith({
+    scope: "deployment",
+    data: { completed: true },
+  });
+  expect(env.saveScope).toHaveBeenCalledTimes(1);
+});
+
+it("offers the team's invitations and lets the question be passed", async () => {
+  env.personal = false;
+  env.search = "start-step=quick.team";
+  const user = userEvent.setup();
+  render(<StartQuickSetup data={data} />, { wrapper });
+  await question("Want to invite your team now?");
+  expect(await screen.findByRole("button", { name: "Invite by email" })).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "Not now" }));
+  expect(await question(/Which language should we use\?/)).toBeVisible();
+});
+
+it("starts an organization's administrator at the organization, without the deployment", async () => {
+  env.personal = false;
+  useAuthStore.setState({ user: { id: "admin", is_app_admin: false } as User });
+  render(<StartQuickSetup data={data} />, { wrapper });
+  expect(
+    await question("Now the important part: how should your agents reach a model?"),
+  ).toBeVisible();
+  expect(screen.getByRole("progressbar", { name: "Setup progress" })).toHaveAttribute(
+    "aria-valuetext",
+    "Step 1 of 6: Organization · AI",
+  );
+});
+
+it("changes one answer alone and calls back instead of moving on", async () => {
+  env.personal = false;
+  const onDone = vi.fn();
+  const user = userEvent.setup();
+  render(<StartQuickSetup data={data} change={{ step: "access", onDone }} />, { wrapper });
+  await question("Thanks. Who should be able to create an account here?");
+  expect(within(thread()).queryByText("Northwind Labs")).toBeNull();
+  await user.click(await screen.findByRole("button", { name: /Nobody new for now/ }));
+  await waitFor(() => expect(onDone).toHaveBeenCalledOnce());
+  expect(env.patchSettings).toHaveBeenCalledWith("/admin/settings", { signup_mode: "closed" });
+});
+
+it("sums a finished setup up by chapter and changes one answer in the conversation", async () => {
+  env.personal = false;
+  env.profiles = [{ id: "claude", label: "Claude Sonnet", chat_capable: true }];
+  const user = userEvent.setup();
+  render(<StartQuickReview data={data} />, { wrapper });
+  for (const chapter of ["Deployment", "Organization", "You"])
+    expect(screen.getByRole("heading", { name: chapter })).toBeVisible();
+  // The first task is something to try, not a setting.
+  expect(screen.queryByText("First task")).not.toBeInTheDocument();
+  expect(await screen.findByText("Anyone who can reach this address")).toBeVisible();
+  expect(
+    screen.getByText("Everything is set. This is what we chose; change anything you like."),
+  ).toBeVisible();
+
+  await user.click(screen.getByRole("button", { name: "Change: Sign-up" }));
+  await question("Thanks. Who should be able to create an account here?");
+  await user.click(await screen.findByRole("button", { name: /Only people we invite/ }));
+  expect(env.patchSettings).toHaveBeenCalledWith("/admin/settings", { signup_mode: "invite_only" });
+  expect(await screen.findByText("Only people we invite")).toBeVisible();
+  expect(screen.getByRole("button", { name: "Change: Sign-up" })).toBeVisible();
+  for (const link of screen.getAllByRole("link", { name: /Open the app/ }))
+    expect(link).toHaveAttribute("href", "/chat");
+});
+
+it("goes back to the summary from a question without changing its answer", async () => {
+  env.personal = false;
+  const user = userEvent.setup();
+  render(<StartQuickReview data={data} />, { wrapper });
+  await user.click(screen.getByRole("button", { name: "Change: Two-step sign-in" }));
+  await question(/Should everyone sign in with a second step/);
+  await user.click(screen.getByRole("button", { name: "Back to the summary" }));
+  expect(screen.getByRole("heading", { name: "Deployment" })).toBeVisible();
+  expect(env.patchSettings).not.toHaveBeenCalled();
+});
+
+it("says what is left when setup finished with no model connected", () => {
+  env.personal = false;
+  render(<StartQuickReview data={data} />, { wrapper });
+  expect(screen.getByText(/no model is connected yet, so agents cannot answer/)).toBeVisible();
+  expect(screen.getByRole("button", { name: "Change: AI" })).toBeVisible();
+});
+
+it("leaves the model to an administrator for someone who may not connect one", () => {
+  env.personal = false;
+  env.canManageOrg = false;
+  useAuthStore.setState({ user: { id: "member", is_app_admin: false } as User });
+  render(<StartQuickReview data={data} />, { wrapper });
+  expect(screen.getByText(/an administrator still has to connect an AI model/)).toBeVisible();
+  expect(screen.queryByRole("heading", { name: "Deployment" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("heading", { name: "Organization" })).not.toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "You" })).toBeVisible();
 });

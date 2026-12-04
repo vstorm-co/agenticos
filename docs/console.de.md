@@ -1,11 +1,10 @@
 ---
-source_sha: "7266e5e1ba23"
+source_sha: "1951e5806cfa"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
 
 Die Modellbibliothek im Chat blendet die Suche zunächst hinter der Lupe neben Models und Account oder Key aus. Escape leert und schließt zuerst die Suche, danach die Auswahl. Aktualisieren und die kompakte Modellanzahl stehen in der Tabzeile; die Katalogquelle ist bei der Anzahl verfügbar, Kontodetails unter Account. Gespeicherte Abonnementmodelle stellen den konkreten Dienst, das Konto und das Modell statt einer gemeinsamen Abonnementauswahl wieder her.
-
 
 Die Abonnementtabelle zeigt die ersten beiden gemeldeten Limits in einer kompakten Vorschau. **Details** öffnet alle Zeitfenster, Rücksetztermine und den Messzeitpunkt. Die Kontoaktionen stehen in einer Zeile; Trennen ist im Aktionsmenü verfügbar.
 
@@ -255,7 +254,6 @@ Die Rollenvorschau filtert die Navigation nach der ausgewählten Rolle und den e
 
 **Produkthinweise** steuert die Desktop-Einladung sowie automatische Versions- und mobile Installationshinweise getrennt, auf Deployment-, Organisations- und Mitgliedschaftsebene. Persönliche Einstellungen können übergeordnete Einschränkungen nicht aufheben. Wartungs-, Verfügbarkeits- und Sicherheitshinweise behalten ihr Verhalten; eine installierte App wird durch Ausblenden ihrer Einladung nicht deaktiviert.
 
-
 ### Kataloge und Rollen-Dashboards { #console-catalogs }
 
 **Konsole für jede Rolle** steuert auch die MCP- und Skill-Galerien. Zur Wahl stehen alle verfügbaren Einträge, eine ausdrückliche Positivliste oder nur von der Organisation verbundene Server / sichtbare installierte Skills. Organisationsgrenzen gelten für Rollen ohne Katalogverwaltung; verwaltende Personen beachten weiterhin Bereitstellungs- und persönliche Grenzen. Mitglieder können ihre Galerien unter **Einstellungen → Profil → Kataloge** weiter einschränken. Eine leere Positivliste bietet bewusst nichts an.
@@ -271,7 +269,6 @@ Ein konfigurierter Rollenstandard wird zur Startansicht. Persönlich gespeichert
 **Chatkosten** folgen einer strengeren Hierarchie: Deployment-Verfügbarkeit → Organisationszielgruppe → persönliche Auswahl. Das Deployment kann Kosten im gesamten Chat ausblenden. Unter **KI & Dienste** der Organisation wählst du **Alle** (Standard), **Personen mit Zugriff auf Ausgaben** (`budgets:manage` oder `runs:view`) oder **Niemand im Chat**. Unter **Einstellungen → Profil** können Mitglieder Kosten für sich ausblenden, aber keine übergeordnete Einschränkung aufheben.
 
 Die Regel gilt für Antwortpreise, Delegationskosten, Gesprächssummen und Budget-Prozentsätze, auch in gespeicherten Verläufen, laufenden und wiederverbundenen Streams, geteilten Chats und Q&A-Fortsetzungen. Verborgene Finanzmetadaten fehlen in der Chat-Antwort; Token- und Kontextwerte bleiben verfügbar. Agentenantworten und beliebige Tool-Inhalte werden nicht umgeschrieben. Abrechnung und Budget-Durchsetzung bleiben unverändert. Kosten in Activity und Dashboard behalten ihre bisherigen Berechtigungen.
-
 
 ## Das Dashboard { #the-dashboard }
 
@@ -1388,32 +1385,56 @@ fehl, bleiben das erstellte Konto und das Ziel im Anmeldeweg erhalten.
 
 Der Einstieg berücksichtigt Berechtigungen und bestehende Arbeit:
 
-| Person                                           | Geführter Einstieg                                                                                                               |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| Anwendungsadministrator                          | Ein Einrichtungsgespräch - Firma, Sprache, Rolle, KI, Werkzeuge und eine erste Aufgabe -, das alle drei Phasen abschließt.        |
-| Organisationsadministrator                       | Die Organisationsphase mit ihrem Ausgabenlimit, ohne Deployment-Steuerung, danach das Mitgliedergespräch.                         |
-| Neues Mitgliedskonto                             | Ein kurzes Gespräch: nur die Fragen, die das Konto noch nicht beantwortet hat, dann eine erste Aufgabe.                           |
-| Bestehendes Konto in einer weiteren Organisation | Dasselbe Gespräch in dieser Organisation; ein gespeicherter Name und eine gespeicherte Sprache werden nicht erneut abgefragt.     |
+| Person                                           | Geführter Einstieg                                                                                                            |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| Anwendungsadministrator                          | Ein Einrichtungsgespräch in drei Kapiteln: das Deployment, die Organisation und der eigene Start.                             |
+| Organisationsadministrator                       | Dasselbe Gespräch ab dem Organisationskapitel, ohne Fragen zum Deployment.                                                    |
+| Neues Mitgliedskonto                             | Ein kurzes Gespräch: nur die Fragen, die das Konto noch nicht beantwortet hat, dann eine erste Aufgabe.                       |
+| Bestehendes Konto in einer weiteren Organisation | Dasselbe Gespräch in dieser Organisation; ein gespeicherter Name und eine gespeicherte Sprache werden nicht erneut abgefragt. |
 
-Der erste Start des Anwendungsadministrators ist, solange die Deployment- oder
-Organisationsphase offen ist, ein Gespräch mit AgenticOS, das sich wie `/chat`
-liest. Der Firmenname legt diese Organisation an und wechselt in sie, sofern der
-Administrator nicht schon in einer Firmenorganisation angekommen ist. Die Sprache
-bestimmt Konsole und Antworten. Die Rolle - Agents nutzen, Agents bauen oder die
-Plattform betreiben - legt die Seitenleiste fest, so weit die Berechtigungen
-reichen. KI bietet drei Wege zu einem Modell: **My subscription**, **API key** oder
-**Local model**; ein dort verbundenes Modell führt das Gespräch von selbst weiter.
-Werkzeuge bietet den MCP-Katalog an. Jeder der letzten drei Schritte lässt sich
-überspringen.
+Wer das Deployment oder eine Organisation einrichtet, solange deren Phase offen
+ist, führt ein einziges Gespräch mit AgenticOS, das sich wie `/chat` liest, in
+Kapiteln nach Rolle. Die Leiste nennt Kapitel und Frage, etwa
+**Deployment · Sign-up**.
 
-Das Öffnen der letzten Runde speichert Deployment-, Organisations- und persönliche
-Phase als abgeschlossen. War die Deployment-Phase noch offen und durfte sich jeder
-registrieren, wechselt die Registrierung auf nur mit Einladung. Gibt es noch keinen
-Agent, aber ein gemeinsames Chatmodell, wird AgenticOS für die erste Aufgabe
-veröffentlicht; ohne Modell bietet die Runde **Connect AI** an, das zur KI-Frage
-zurückkehrt. Wer beitreten darf, Zwei-Schritt-Verifizierung, Budget, Team und
-Branding behalten funktionierende Standardwerte und warten auf der Liste **Finish
-setup** im Dashboard.
+- **Deployment**, für einen Anwendungsadministrator. Der Firmenname legt diese
+  Organisation an und wechselt in sie, sofern der Administrator nicht schon in
+  einer Firmenorganisation angekommen ist. Die Registrierung legt fest, wer ein
+  Konto anlegen darf: nur Eingeladene, jeder, der die Adresse erreicht, oder
+  vorerst niemand Neues. Die Zwei-Schritt-Anmeldung legt fest, ob jeder einen
+  zweiten Schritt braucht; wer sie verlangt, richtet zuerst den eigenen ein,
+  falls er noch nicht aktiv ist. Neue Personen legt fest, wo Menschen beginnen,
+  die ab jetzt beitreten: in der Firma, in der Firma und in einem eigenen
+  Bereich oder nur in einem eigenen Bereich. Das Verlassen des Kapitels
+  speichert die Deployment-Phase als abgeschlossen.
+- **Organisation**, wo ein Organisationsadministrator beginnt. KI bietet drei
+  Wege zu einem Modell: **My subscription**, **API key** oder **Local model**;
+  ein dort verbundenes Modell führt das Gespräch von selbst weiter. Werkzeuge
+  bietet den MCP-Katalog an. Team lädt Menschen per E-Mail oder Link ein, wenn
+  die Person Mitglieder verwalten darf. Jeder dieser drei Schritte lässt sich
+  überspringen. Das Verlassen des Kapitels speichert die Organisationsphase als
+  abgeschlossen.
+- **Du**. Die Sprache bestimmt Konsole und Antworten. Die Rolle - Agents
+  nutzen, Agents bauen oder die Plattform betreiben - legt die Seitenleiste
+  fest, so weit die Berechtigungen reichen. Die letzte Runde bietet eine erste
+  Aufgabe an.
+
+Das Öffnen der letzten Runde speichert jede noch offene Phase als
+abgeschlossen. War die Deployment-Phase noch offen und durfte sich jeder
+registrieren, wechselt die Registrierung auf nur mit Einladung. Gibt es noch
+keinen Agent, aber ein gemeinsames Chatmodell, wird AgenticOS für die erste
+Aufgabe veröffentlicht; ohne Modell bietet die Runde **Connect AI** an, das zur
+KI-Frage zurückkehrt. Budget und Branding behalten funktionierende
+Standardwerte und warten auf der Liste **Finish setup** im Dashboard.
+
+**Get started** nach abgeschlossener Einrichtung öffnet eine Zusammenfassung im
+Aussehen des Gesprächs: jedes Kapitel, das die Person einstellen darf, mit dem
+Gewählten und **Change** neben jeder Antwort. Change stellt diese eine Frage
+erneut und kehrt zur Zusammenfassung zurück. Ist kein Modell verbunden, sagt
+die Zusammenfassung das: als zu ändernde KI-Antwort für jemanden, der eines
+verbinden darf, und als Warten auf einen Administrator für alle anderen. Die
+Links der Liste **Finish setup** öffnen weiterhin das vollständige Formular
+einer Phase.
 
 **Finish setup** erscheint im Dashboard für Personen mit `org:settings`, sobald der
 Start abgeschlossen ist, außerhalb einer persönlichen Organisation. Jeder Punkt -
@@ -1540,7 +1561,6 @@ Neue Konten öffnen `/onboarding` nach der Passwortregistrierung oder der ersten
 
 Wenn ein Agent eine Frage stellt, bleiben seine Karte und der normale Editor gemeinsam sichtbar. Der Editor behält Entwurf und Anhänge; neue Nachrichten warten in der Warteschlange, während Sie über die Karte antworten. Das Stoppen einer Antwort pausiert wartende Nachrichten bis zum ausdrücklichen Fortsetzen. Ein regulärer Abschluss verarbeitet die Warteschlange weiter.
 
-
 ## Flache Liste der letzten Chats { #flat-recent-chat-list }
 
 Der Chats-Kopf bietet **Neueste Aktivität zuerst (flache Liste)**. Projektchats und gewöhnliche Chats erscheinen nach letzter Aktivität in einer Liste, ohne Überschriften für Projekte, ungelesene Chats oder Favoriten. Favoriten behalten ihre Sterne, werden aber nicht vor neueren Aktivitäten angeheftet. Die Paginierung verwendet diese Reihenfolge auf dem Server, sodass alte Favoriten aktuelle Chats nicht von der ersten Seite verdrängen. Bestehende Agenten-, Archiv- und API-Filter bleiben wirksam. Die Auswahl wird in diesem Browser für jeden angemeldeten Benutzer separat gespeichert; **Chats nach Projekt gruppieren** stellt die standardmäßige Gruppierung wieder her.
@@ -1566,7 +1586,6 @@ Konfiguration und Fehlerverhalten stehen unter [Sitzungslaufzeiten](sandbox.de.m
 Browserkontexte sind je Eigentümer und Unterhaltung isoliert. Ein Desktop folgt dagegen dem konfigurierten Workspace- oder Projektumfang: Ein agentenweiter oder sonst gemeinsam genutzter Executor besitzt eine gemeinsame physische Oberfläche. Die Steuerungslease serialisiert Eingaben und macht den Desktop nicht privat. Das Eigentümermenü schützt die Anbindung dieser Chatansicht, nicht den Bildschirminhalt eines bewusst gemeinsam genutzten Executors.
 
 Delegierte behalten eigene Aktivitätsansichten für Browser und Desktop. Ein Delegierter, der denselben Remote-Desktop nutzt, muss dessen physische Steuerung vor dem Start oder der Bedienung übernehmen; eine andere aktive Steuerung verhindert den Start. Ein unabhängiger Browser eines Delegierten wird niemals durch die gespeicherte Umgebung des Hauptagenten ersetzt.
-
 
 ## Bedienelemente in schmalen Chats und auf Telefonen { #narrow-chat-controls }
 

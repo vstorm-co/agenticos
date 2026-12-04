@@ -1,5 +1,5 @@
 ---
-source_sha: "7266e5e1ba23"
+source_sha: "1951e5806cfa"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -250,7 +250,6 @@ Podgląd roli pokazuje menu z uwzględnieniem uprawnień tej roli oraz administr
 
 **Podpowiedzi produktowe** osobno sterują zaproszeniem do aplikacji desktopowej i automatycznymi informacjami o wydaniach oraz instalacji na telefonie, na poziomie deploymentu, organizacji i członkostwa. Wybór osobisty nie omija nadrzędnych ograniczeń. Komunikaty o konserwacji, dostępności usługi i bezpieczeństwie działają jak dotychczas; ukrycie zaproszenia nie wyłącza zainstalowanej aplikacji.
 
-
 ### Katalogi i dashboardy ról { #console-catalogs }
 
 **Konsola dla każdej roli** obejmuje również galerie MCP i Skills. Można wybrać wszystkie dostępne pozycje, jawną listę dozwolonych albo tylko serwery podłączone przez organizację / widoczne zainstalowane Skills. Ograniczenia galerii organizacji dotyczą ról bez zarządzania katalogiem; zarządzających nadal ograniczają ustawienia wdrożenia i własne. Użytkownik zawęża swoje galerie w **Ustawienia → Profil → Katalogi**. Pusta lista celowo nie udostępnia pozycji.
@@ -266,7 +265,6 @@ Skonfigurowany układ roli staje się jej stroną główną. Własny zapisany uk
 **Koszty w chacie** mają ściślejszą hierarchię: dostępność w deploymencie → odbiorcy w organizacji → wybór użytkownika. Deployment może ukryć koszty w całym chacie. W ustawieniach **AI i usługi** organizacji wybierz **Wszyscy** (domyślnie), **Osoby z dostępem do wydatków** (`budgets:manage` lub `runs:view`) albo **Nikt w chacie**. W **Ustawienia → Profil** użytkownik może ukryć koszty u siebie, ale nie może obejść nadrzędnego ograniczenia.
 
 Reguła obejmuje ceny odpowiedzi, koszty delegacji, sumy rozmów i procent wykorzystanego budgetu, także w zapisanej historii, streamie po ponownym połączeniu, współdzielonych chatach i kontynuacjach Q&A. Ukryte metadane finansowe nie trafiają do odpowiedzi API chatu; odczyty tokenów i kontekstu pozostają dostępne. Reguła nie zmienia tekstu odpowiedzi agenta ani dowolnych wyników narzędzi. Księgowanie i egzekwowanie budgetów działają bez zmian. Koszty w Activity i dashboardzie zachowują własne uprawnienia.
-
 
 ## Dashboard { #the-dashboard }
 
@@ -1302,32 +1300,54 @@ powiedzie, formularz logowania zachowuje cel i już utworzone konto.
 
 Start uwzględnia uprawnienia osoby i jej dotychczasową pracę:
 
-| Osoba                                                | Prowadzony start                                                                                                        |
-| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Administrator aplikacji                              | Rozmowa konfiguracyjna - firma, język, rola, AI, narzędzia i pierwsze zadanie - która kończy wszystkie trzy etapy.      |
-| Administrator organizacji                            | Etap organizacji i jej limit wydatków, bez ustawień wdrożenia, a potem rozmowa członka.                                 |
-| Nowe konto członka                                   | Krótka rozmowa: tylko pytania, na które konto jeszcze nie odpowiedziało, a potem pierwsze zadanie.                      |
-| Istniejące konto dołączające do kolejnej organizacji | Ta sama rozmowa w tej organizacji; zapisane imię i język nie są pytane ponownie.                                        |
+| Osoba                                                | Prowadzony start                                                                                   |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Administrator aplikacji                              | Jedna rozmowa konfiguracyjna w trzech rozdziałach: wdrożenie, organizacja i jego własny start.     |
+| Administrator organizacji                            | Ta sama rozmowa od rozdziału organizacji, bez pytań o wdrożenie.                                   |
+| Nowe konto członka                                   | Krótka rozmowa: tylko pytania, na które konto jeszcze nie odpowiedziało, a potem pierwsze zadanie. |
+| Istniejące konto dołączające do kolejnej organizacji | Ta sama rozmowa w tej organizacji; zapisane imię i język nie są pytane ponownie.                   |
 
-Pierwsze uruchomienie administratora aplikacji, dopóki etap wdrożenia lub
-organizacji jest nieukończony, to rozmowa z AgenticOS, która wygląda jak `/chat`.
-Nazwa firmy, o ile administrator nie trafił już do organizacji firmowej, tworzy tę
-organizację i przełącza do niej. Język ustawia język konsoli i odpowiedzi. Rola -
-korzystanie z agentów, budowanie agentów albo prowadzenie platformy - ustawia
-sidebar w zakresie, na jaki pozwalają uprawnienia. AI proponuje trzy drogi do
-modelu: **Moja subskrypcja** (My subscription), **Klucz API** (API key) albo
-**Model lokalny** (Local model); model podłączony w tym miejscu sam przesuwa
-rozmowę dalej. Narzędzia pokazują katalog MCP. Każdy z trzech ostatnich kroków
-można pominąć.
+Kto konfiguruje wdrożenie albo organizację, dopóki jej etap jest nieukończony,
+prowadzi jedną rozmowę z AgenticOS, która wygląda jak `/chat`, w rozdziałach
+zależnych od roli. Pasek pokazuje rozdział i pytanie, na przykład
+**Wdrożenie · Rejestracja** (Deployment · Sign-up).
 
-Otwarcie ostatniej tury zapisuje etapy wdrożenia, organizacji i osobisty jako
-ukończone. Jeśli etap wdrożenia był jeszcze otwarty, a rejestracja była otwarta
-dla wszystkich, przełącza się na rejestrację tylko z zaproszeniem. Jeśli nie ma
-jeszcze agenta, a istnieje wspólny model czatu, AgenticOS zostaje opublikowany dla
-pierwszego zadania; bez modelu tura proponuje **Podłącz AI** (Connect AI), które
-wraca do pytania o AI. Kto może dołączyć, weryfikacja dwuetapowa, budżet, zespół i
-branding mają działające ustawienia domyślne i czekają na liście **Dokończ
-konfigurację** (Finish setup) na dashboardzie.
+- **Wdrożenie**, dla administratora aplikacji. Nazwa firmy, o ile administrator
+  nie trafił już do organizacji firmowej, tworzy tę organizację i przełącza do
+  niej. Rejestracja wybiera, kto może założyć konto: tylko zaproszeni, każdy,
+  kto dotrze pod ten adres, albo na razie nikt nowy. Logowanie dwuetapowe
+  wybiera, czy każdy potrzebuje drugiego kroku; wymaganie go najpierw
+  konfiguruje drugi krok samego administratora, jeśli nie jest jeszcze
+  włączony. Nowe osoby wybiera, gdzie zaczynają ludzie dołączający od teraz: w
+  firmie, w firmie i we własnej przestrzeni albo tylko we własnej przestrzeni.
+  Wyjście z rozdziału zapisuje etap wdrożenia jako ukończony.
+- **Organizacja**, od której zaczyna administrator organizacji. AI proponuje
+  trzy drogi do modelu: **Moja subskrypcja** (My subscription), **Klucz API**
+  (API key) albo **Model lokalny** (Local model); model podłączony w tym
+  miejscu sam przesuwa rozmowę dalej. Narzędzia pokazują katalog MCP. Zespół
+  zaprasza ludzi e-mailem albo linkiem, jeśli osoba może zarządzać członkami.
+  Każdy z tych trzech kroków można pominąć. Wyjście z rozdziału zapisuje etap
+  organizacji jako ukończony.
+- **Ty**. Język ustawia język konsoli i odpowiedzi. Rola - korzystanie z
+  agentów, budowanie agentów albo prowadzenie platformy - ustawia sidebar w
+  zakresie, na jaki pozwalają uprawnienia. Ostatnia tura proponuje pierwsze
+  zadanie.
+
+Otwarcie ostatniej tury zapisuje każdy wciąż otwarty etap jako ukończony. Jeśli
+etap wdrożenia był jeszcze otwarty, a rejestracja była otwarta dla wszystkich,
+przełącza się na rejestrację tylko z zaproszeniem. Jeśli nie ma jeszcze agenta,
+a istnieje wspólny model czatu, AgenticOS zostaje opublikowany dla pierwszego
+zadania; bez modelu tura proponuje **Podłącz AI** (Connect AI), które wraca do
+pytania o AI. Budżet i branding mają działające ustawienia domyślne i czekają na
+liście **Dokończ konfigurację** (Finish setup) na dashboardzie.
+
+**Pierwsze kroki** (Get started) po ukończonej konfiguracji otwiera podsumowanie w
+wyglądzie rozmowy: każdy rozdział, który osoba może ustawiać, z tym, co
+wybrano, i przyciskiem **Zmień** (Change) przy każdej odpowiedzi. Zmień zadaje
+to jedno pytanie ponownie i wraca do podsumowania. Bez podłączonego modelu
+podsumowanie mówi o tym: jako odpowiedź AI do zmiany dla kogoś, kto może go
+podłączyć, i jako oczekiwanie na administratora dla pozostałych. Linki z listy
+**Dokończ konfigurację** (Finish setup) nadal otwierają pełny formularz etapu.
 
 **Dokończ konfigurację** (Finish setup) pojawia się na dashboardzie dla osoby z
 `org:settings` po ukończeniu startu, poza organizacją osobistą. Każda pozycja -
@@ -1447,7 +1467,6 @@ Nowe konta otwierają `/onboarding` po rejestracji hasłem lub pierwszym logowan
 
 Gdy agent zadaje pytanie, karta i zwykły edytor pozostają widoczne razem. Edytor zachowuje szkic i załączniki; nowe wiadomości czekają w kolejce, a odpowiedź na pytanie wysyłasz przez kartę. Zatrzymanie odpowiedzi wstrzymuje kolejkę do jej świadomego wznowienia. Zwykłe zakończenie odpowiedzi nadal uruchamia kolejne wiadomości.
 
-
 ## Płaska lista ostatnich chatów { #flat-recent-chat-list }
 
 Nagłówek Chatów oferuje **Ostatnią aktywność (płaską listę)**. Łączy chaty projektowe i zwykłe w jedną listę według ostatniej aktywności, bez nagłówków projektów, nieprzeczytanych i ulubionych. Ulubione zachowują gwiazdki, ale nie są przypinane ponad nowszą aktywnością. Paginacja korzysta z tej kolejności na serwerze, więc stare ulubione nie wypychają ostatnich chatów z pierwszej strony. Dotychczasowe filtry agenta, archiwum i API nadal działają. Wybór jest zapisywany w tej przeglądarce osobno dla każdego zalogowanego użytkownika; **Grupuj chaty według projektu** przywraca domyślny widok grupowany.
@@ -1473,7 +1492,6 @@ Konfigurację i zachowanie przy awarii opisują [czasy życia sesji](sandbox.pl.
 Konteksty przeglądarki są izolowane dla właściciela i rozmowy. Pulpit ma zakres skonfigurowanego workspace lub projektu: executor o zakresie agenta albo inny współdzielony executor ma wspólny fizyczny interfejs. Dzierżawa serializuje sterowanie, ale nie zmienia wspólnego pulpitu w prywatny. Menu dostępne tylko właścicielowi ogranicza podłączenie podglądu czatu, a nie widoczność ekranu celowo współdzielonego executora.
 
 Delegaci zachowują własne widoki aktywności przeglądarki i pulpitu. Delegat używający tego samego zdalnego pulpitu musi przejąć jego fizyczne sterowanie przed uruchomieniem lub obsługą ekranu; inny aktywny sterownik blokuje start. Niezależna przeglądarka delegata nigdy nie jest zastępowana zapisanym środowiskiem głównego agenta.
-
 
 ## Kontrolki w wąskim czacie i na telefonie { #narrow-chat-controls }
 

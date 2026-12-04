@@ -19111,14 +19111,7 @@
       "position": "Etap {current} z {total}",
       "completed": "Ukończono",
       "saveFailed": "Nie udało się zapisać postępu konfiguracji. Spróbuj ponownie przejść ten krok.",
-      "allDoneTitle": "Konfiguracja jest gotowa",
-      "allDoneHint": "Wspólna konfiguracja jest gotowa, a Twój osobisty postęp został zachowany. Możesz przejrzeć dowolny etap lub otworzyć aplikację.",
       "openApp": "Otwórz aplikację",
-      "connectAiTitle": "Jeszcze jeden krok: podłącz AI",
-      "connectAiHint": "Ta organizacja nie ma jeszcze podłączonego modelu, więc agenci nie odpowiedzą. W czacie użyj własnej subskrypcji, klucza dostawcy albo modelu lokalnego.",
-      "connectAi": "Podłącz AI w czacie",
-      "waitForAiTitle": "Konfiguracja zakończona",
-      "waitForAiHint": "Żaden agent nie może Ci jeszcze odpowiedzieć: administrator musi najpierw podłączyć model AI. W międzyczasie możesz się rozejrzeć.",
       "workspaceTitle": "Utwórz lub wybierz organizację",
       "workspaceHint": "Konfiguracja wdrożenia jest gotowa. Wybierz przestrzeń firmy, aby ustawić wspólne wartości domyślne, a następnie przejdź do ustawień osobistych.",
       "loadFailed": "Nie udało się wczytać konfiguracji",
@@ -19164,18 +19157,26 @@
         "role": "Rola",
         "ai": "AI",
         "tools": "Narzędzia",
-        "task": "Pierwsze zadanie"
+        "task": "Pierwsze zadanie",
+        "access": "Rejestracja",
+        "mfa": "Logowanie dwuetapowe",
+        "landing": "Nowe osoby",
+        "team": "Zespół"
       },
       "chat": {
         "agent": "AgenticOS",
         "company": "Cześć! Skonfigurujemy to razem w kilku krótkich pytaniach. Najpierw: jak nazywa się Twoja firma?",
-        "language": "W jakim języku rozmawiamy?",
+        "language": "Teraz kilka rzeczy o Tobie. W jakim języku rozmawiamy?",
         "role": "Jasne. Czym będziesz się tu głównie zajmować?",
         "ai": "Teraz najważniejsze: jak Twoi agenci mają łączyć się z modelem?",
         "tools": "Czy Twoi agenci mają sięgać do jakichś narzędzi, np. GitHub, Linear albo Notion? To pytanie jest opcjonalne.",
         "task": "Gotowe. Spróbujemy razem pierwszego zadania?",
         "skipped": "Na razie pominięte",
-        "typing": "AgenticOS pisze"
+        "typing": "AgenticOS pisze",
+        "access": "Dzięki. Kto może tu założyć konto?",
+        "mfa": "Czy każdy ma się logować z drugim krokiem, np. aplikacją uwierzytelniającą?",
+        "landing": "Gdzie mają zaczynać nowe osoby, które dołączą?",
+        "team": "Chcesz teraz zaprosić zespół?"
       },
       "company": {
         "hint": "To nazwa przestrzeni, do której dołączy Twój zespół. Możesz ją później zmienić.",
@@ -19192,7 +19193,8 @@
           "email": "To wygląda na adres e-mail. Potrzebuję nazwy firmy, np. Northwind. Jak się nazywa?",
           "url": "To wygląda na adres strony. Potrzebuję nazwy firmy, nie jej strony. Jak się nazywa?",
           "server": "Nie udało mi się utworzyć przestrzeni o tej nazwie. Serwer odpowiedział: „{reason}”. Spróbujesz innej nazwy?"
-        }
+        },
+        "renameFailed": "Nie udało się zmienić nazwy firmy."
       },
       "language": {
         "hint": "Konsola i odpowiedzi agentów będą w tym języku. Zmienisz go w każdej chwili w ustawieniach.",
@@ -19246,6 +19248,62 @@
         "ownModel": "Subskrypcja {model} odpowiada w Twoich czatach, więc wybierz przykład i wypróbuj ją. Agenci zespołu potrzebują wspólnego modelu; dodasz go z listy Dokończ konfigurację na pulpicie.",
         "connect": "Podłącz AI",
         "failed": "Coś poszło nie tak: {reason}"
+      },
+      "chapters": {
+        "deployment": "Wdrożenie",
+        "organization": "Organizacja",
+        "you": "Ty"
+      },
+      "access": {
+        "hint": "Możesz to zmienić w każdej chwili w ustawieniach wdrożenia.",
+        "label": "Rejestracja",
+        "invite_only": "Tylko osoby, które zaprosimy",
+        "invite_onlyHint": "Nowe osoby potrzebują zaproszenia",
+        "open": "Każdy, kto ma dostęp do tego adresu",
+        "openHint": "W ramach dozwolonych domen e-mail",
+        "closed": "Na razie nikt nowy",
+        "closedHint": "Istniejące konta zachowują dostęp"
+      },
+      "mfa": {
+        "hint": "Dotyczy każdego konta w tym wdrożeniu. Możesz to później zmienić.",
+        "label": "Logowanie dwuetapowe",
+        "require": "Wymagaj od wszystkich",
+        "requireHint": "Każdy konfiguruje aplikację uwierzytelniającą",
+        "optional": "Zostaw to każdemu",
+        "optionalHint": "Każdy może to włączyć w swoich ustawieniach",
+        "yoursFirst": "Najpierw skonfiguruj własny drugi krok, żeby to nie Ciebie zablokowało. Potem włączę go dla wszystkich.",
+        "back": "Wróć",
+        "turnOn": "Włącz dla wszystkich"
+      },
+      "landing": {
+        "hint": "Dotyczy kont zakładanych od teraz; nikt z obecnych się nie przenosi.",
+        "label": "Gdzie zaczynają nowe osoby",
+        "company": "W {company}",
+        "companyHint": "Z agentami firmy od pierwszego logowania",
+        "both": "W {company} i we własnej przestrzeni",
+        "bothHint": "Firma i osobista organizacja",
+        "personal": "We własnej przestrzeni",
+        "personalHint": "Dołączają do firmy po zaproszeniu"
+      },
+      "team": {
+        "hint": "Dostaną e-mail z linkiem. Kolejne osoby zaprosisz w każdej chwili w Członkach.",
+        "email": "Zaproś e-mailem",
+        "link": "Utwórz link zaproszenia",
+        "local": "To wdrożenie działa pod lokalnym adresem, więc nikt inny nie otworzy jeszcze zaproszenia. Zaproś zespół, gdy będzie miało adres dostępny dla innych.",
+        "invited": "{count, plural, one {Zaproszono # osobę} few {Zaproszono # osoby} many {Zaproszono # osób} other {Zaproszono # osoby}}",
+        "continue": "Dalej",
+        "skip": "Nie teraz"
+      },
+      "summary": {
+        "title": "Twoja konfiguracja",
+        "done": "Konfiguracja gotowa",
+        "intro": "Wszystko gotowe. Oto co wybraliśmy; zmień, co chcesz.",
+        "change": "Zmień",
+        "notSet": "Nie ustawiono",
+        "openApp": "Otwórz aplikację",
+        "noAi": "Został jeszcze jeden krok: nie podłączono żadnego modelu, więc agenci nie odpowiedzą. Zmień AI poniżej, aby użyć własnej subskrypcji, klucza dostawcy albo modelu lokalnego.",
+        "waitForAi": "Tak to ustawiliśmy. Żaden agent nie może Ci jeszcze odpowiedzieć: administrator musi najpierw podłączyć model AI. W międzyczasie możesz się rozejrzeć.",
+        "back": "Wróć do podsumowania"
       }
     },
     "member": {
