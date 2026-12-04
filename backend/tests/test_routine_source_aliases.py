@@ -68,6 +68,10 @@ def test_starter_visibility_accepts_only_the_historical_presentation_hashes() ->
         ).hexdigest()
         assert snapshot.matches_restricted(policy.model_copy(update={"spec_hash": legacy}))
     assert spec_fingerprint(spec.model_copy(update={"show_starters": False})) == policy.spec_hash
+    assert (
+        spec_fingerprint(spec.model_copy(update={"skip_document_text_companions": True}))
+        == policy.spec_hash
+    )
     for changed in (
         policy.model_copy(update={"spec_hash": "f" * 64}),
         policy.model_copy(update={"scope_hash": "c" * 64}),
@@ -137,3 +141,27 @@ async def test_readiness_preserves_a_historical_review_without_writing(
     assert admitted == current
     assert trigger.approved_sources["spec_hash"] == current.spec_hash
     db.flush.assert_awaited_once()
+
+
+@pytest.mark.anyio
+async def test_attachment_preference_does_not_change_routine_behavior(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from unittest.mock import AsyncMock
+
+    from app.agents.spec import AgentSpec
+    from app.core.permissions import AuthContext
+    from app.services.context import ContextService
+    from app.services.routine_sources import RoutineSourceService
+    from app.services.skills import SkillService
+
+    monkeypatch.setattr(SkillService, "resolve_for_agent", AsyncMock(return_value=[]))
+    monkeypatch.setattr(ContextService, "resolve_for_agent", AsyncMock(return_value=[]))
+    service = RoutineSourceService(AsyncMock())
+    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    spec = AgentSpec(name="Worker", instructions="Review reports.")
+    changed = spec.model_copy(update={"skip_document_text_companions": True})
+
+    assert await service._behavior(ctx, [spec], ["root"]) == await service._behavior(
+        ctx, [changed], ["root"]
+    )

@@ -73,6 +73,15 @@
     "logout": "Wyloguj"
   },
   "nav": {
+    "members": "Członkowie",
+    "roles": "Role",
+    "directory": "Katalog",
+    "budgetAndApprovals": "Budżet i zgody",
+    "security": "Zabezpieczenia",
+    "dataRetention": "Retencja danych",
+    "aiAndServices": "AI i usługi",
+    "accountSecurity": "Konto i bezpieczeństwo",
+    "browserSignIns": "Logowania w przeglądarce",
     "searchUnavailable": "Nie udało się wczytać części wyników wyszukiwania.",
     "memory": "Pamięć",
     "account": "Konto",
@@ -142,7 +151,6 @@
     "connections": "Połączenia",
     "organization": "Organizacja",
     "documents": "Dokumenty",
-    "signIns": "Logowania",
     "projects": "Projekty",
     "allProjects": "Wszystkie projekty",
     "backgroundJobs": "Zadania w tle",
@@ -1975,6 +1983,9 @@
     "releaseCheckUnavailable": "Nie udało się sprawdzić nowych wydań. Spróbuj później."
   },
   "admin": {
+    "accountActions": "Działania na koncie",
+    "impersonateHint": "Otwórz sesję jako ten użytkownik, aby sprawdzić zgłoszony problem.",
+    "reactivateHint": "Pozwól temu użytkownikowi ponownie się zalogować.",
     "activeSessions": "Aktywne sesje",
     "passwordReset": "Resetuj hasło",
     "passwordResetHint": "Wyślij wiadomość na adres {email} lub skopiuj link i przekaż go bezpośrednio. Link jest ważny godzinę i można go użyć raz.",
@@ -1994,7 +2005,7 @@
     "title": "Tytuł",
     "owner": "Właściciel",
     "permanentlyRemovesUserTheir": "Trwale usuwa użytkownika, jego rozmowy i saldo kredytów. Tego nie da się cofnąć.",
-    "promoteAdmin": "Nadaj uprawnienia admina",
+    "promoteAdmin": "Nadaj uprawnienia administratora wdrożenia",
     "reactivate": "Przywróć",
     "recentConversations": "Ostatnie rozmowy",
     "messages": "Wiadomości",
@@ -2011,7 +2022,7 @@
     "failedImpersonateUser": "Nie udało się działać jako ten użytkownik",
     "failedLoadUsers": "Nie udało się wczytać użytkowników",
     "failedUpdateUser": "Nie udało się zaktualizować użytkownika",
-    "impersonate": "Działaj jako",
+    "impersonate": "Otwórz jako użytkownik",
     "nowActingAs": "Działasz teraz jako {email}",
     "name": "Imię",
     "joined": "Dołączył",
@@ -2022,7 +2033,7 @@
     "delete": "Usuń",
     "deleteUser": "Usuń użytkownika",
     "deleteUserNamed": "Usunąć {email}?",
-    "demote": "Odbierz uprawnienia",
+    "demote": "Odbierz uprawnienia administratora wdrożenia",
     "message": "Wiadomość",
     "messageCountShort": "{count} wiad.",
     "user": "Użytkownik",
@@ -2466,8 +2477,6 @@
   },
   "pages": {
     "retention": {
-      "title": "Retencja danych",
-      "description": "Jak długo ta organizacja trzyma każdą klasę danych i na co pozwala wdrożenie.",
       "organizations": "Organizacje",
       "members": "Członkowie",
       "notYours": "Retencja to ustawienie administratora",
@@ -2476,6 +2485,8 @@
       "dataClass": "Dane",
       "keepForDays": "Trzymaj przez (dni)",
       "whatSweeps": "Co się faktycznie dzieje",
+      "deploymentPeriod": "Domyślna wdrożenia",
+      "emptyPeriodHint": "Puste pole bez zmian korzysta z domyślnego okresu wdrożenia. Usunięcie ustawionego okresu oznacza prośbę o przechowywanie bez limitu czasu. Obok zobaczysz faktyczny okres stosowany przez wdrożenie.",
       "forEver": "na zawsze",
       "keptForEver": "Trzymane, dopóki ktoś nie usunie",
       "afterDays": "Usuwane po {days} dniach",
@@ -2499,8 +2510,6 @@
     "memory": {
       "showing": "Pokazane {from}–{to} z {total}",
       "older": "Starsze",
-      "title": "Twoja pamięć",
-      "description": "Sprawdź, co zapamiętali Twoi agenci, skąd to wiedzą i kto może z tego korzystać.",
       "writtenBy": "Zapisał {agent} · {when}",
       "anAgent": "agent",
       "suppressed": "Wyłączona",
@@ -2619,7 +2628,7 @@
       "everyStatusHereComes": "Bieżące kontrole tej instalacji. Wyniki odświeżają się co 30 sekund, gdy automatyczne odświeżanie jest włączone.",
       "failedFetchHealth": "Nie udało się pobrać stanu",
       "failingServices": "Niedziałające: {names}",
-      "inspect": "Sprawdź",
+      "inspect": "Otwórz szczegóły użytkownika {name}",
       "joined": "Dołączył(a)",
       "json": "JSON",
       "latencyMs": "{ms} ms",
@@ -2661,9 +2670,8 @@
       "totalCount": "Łącznie {count, number}",
       "tryAgain": "Spróbuj ponownie",
       "user": "Użytkownik",
-      "usersConversationsOrgsSystem": "Użytkownicy, rozmowy, organizacje i stan systemu.",
       "view": "Pokaż",
-      "workspaceAdministration": "Administracja",
+      "workspaceAdministration": "Administracja wdrożeniem",
       "usersCard": "Użytkownicy",
       "organizationsCouldNotBeRead": "Nie udało się odczytać organizacji.",
       "settingsSaved": "Ustawienia wdrożenia zapisane.",
@@ -2705,8 +2713,6 @@
       "domainsPlaceholder": "acme.com",
       "domainsAdd": "Dodaj",
       "domainsRemove": "Usuń {domain}",
-      "noticesTitle": "Komunikaty i konserwacja",
-      "noticesHint": "Co słyszy każdy, kto korzysta z tego wdrożenia, i czy jest ono otwarte.",
       "noticeAnnouncement": "Ogłoszenie",
       "noticeAnnouncementHint": "Pokazywane nad każdą stroną zalogowanym użytkownikom, dopóki go nie zamkną. Zostaw puste, aby je zdjąć.",
       "noticeLevel": "Styl ogłoszenia",
@@ -3286,6 +3292,7 @@
       "termsOfService": "Regulamin"
     },
     "orgs": {
+      "memberDetails": "Szczegóły: {name}",
       "searchOrganizations": "Szukaj organizacji…",
       "searchPermissions": "Szukaj uprawnień…",
       "noPermissionsMatch": "Brak uprawnień pasujących do wyszukiwania",
@@ -3310,10 +3317,7 @@
       "member": "Członek",
       "memberCount": "{count, plural, one {1 członek} few {# członków} many {# członków} other {# członka}}",
       "members": "Członkowie",
-      "members2": "Członkowie",
-      "members3": "Członkowie",
       "membersCard": "Członkowie",
-      "membersDescription": "{count, plural, one {1 osoba ma} few {# osoby mają} many {# osób ma} other {# osoby ma}} dostęp do tej organizacji. Właściciele i admini mogą zapraszać i zmieniać role.",
       "nameAvatarShownAcross": "Nazwa i awatar widoczne w całej aplikacji dla każdego w tej organizacji.",
       "newOrganization": "Nowa organizacja",
       "noMembersYet": "Brak członków",
@@ -3334,6 +3338,8 @@
       "roleFor": "Rola dla {email}",
       "roles": "Role",
       "rolesUnavailable": "Nie udało się wczytać listy ról, więc nie można tu ich zmieniać. Przeładuj stronę i spróbuj ponownie.",
+      "roleAccessHelp": "Jak działa dostęp",
+      "team": "zespół",
       "scopeDescription": "Uprawnienia do zasobów mają zakres - <strong>własne</strong> to to, co utworzyłeś, <strong>udostępnione</strong> dodaje to, co Ci udostępniono, <strong>wszystko</strong> to cała organizacja. Udostępnienie pojedynczego zasobu może rozszerzyć dostęp poza rolę, nigdy go zawęzić.",
       "scoped": "(zawężone)",
       "serverDidNotReturn": "Serwer nie zwrócił katalogu ról. Spróbuj przeładować stronę.",
@@ -3344,17 +3350,13 @@
       "switchBetweenWorkspacesManage": "Przełączaj się między organizacjami, zarządzaj członkami i twórz nowe do współpracy z zespołem.",
       "uploadFailed": "Wgrywanie nie powiodło się",
       "usedOfMax": "Wykorzystano {used} z {max}",
-      "usersRoles": "Użytkownicy i role",
       "waitingOnResponse": "{count, plural, one {1 czeka na odpowiedź} few {# czekają na odpowiedź} many {# czeka na odpowiedź} other {# czeka na odpowiedź}}",
-      "whatEachRoleMay": "Co może każda rola. Uprawnienia są zdefiniowane w kodzie i zebrane w role - rola nigdy nie może mieć uprawnienia, którego platforma nie definiuje.",
       "workspaceAvatarUpdated": "Awatar organizacji zaktualizowany",
       "workspaceName": "Nazwa organizacji",
       "workspaceProfile": "Profil organizacji",
       "workspaces": "Organizacje",
       "you": "(Ty)",
       "yourRoleHere": "Twoja rola tutaj to <badge>{role}</badge>",
-      "tabSecurity": "Zabezpieczenia",
-      "tabGovernance": "Budżet i zgody",
       "tabAssistant": "AI i usługi",
       "editWorkspace": "Edytuj workspace",
       "workspaceAppearanceHint": "Nazwa, avatar i kolor tego workspace.",
@@ -3366,9 +3368,7 @@
       "lastActionHint": "Działania z dziennika audytu tego workspace. Nie obejmuje wizyt ani działań przez impersonację.",
       "noRecordedAction": "Brak zapisanych działań",
       "assistantServices": "Asystent i rozmowy",
-      "assistantServicesHint": "Ustaw pomoc dla użytkowników, aktualizacje i rozmowy głosowe.",
       "backgroundServices": "Usługi w tle",
-      "backgroundServicesHint": "Modele i budgety do wewnętrznych zadań platformy.",
       "deploymentAdminHint": "Ma wszystkie uprawnienia w tej organizacji, niezależnie od przypisanej roli."
     },
     "rag": {
@@ -3790,7 +3790,6 @@
       "prefArtifactOwnerChangedTrigger": "Strona zmienia właściciela - przekazuje ją innemu członkowi jej właściciel lub administrator.",
       "prefArtifactShareRequested": "Prośby dotyczące stron",
       "prefArtifactShareRequestedTrigger": "Ktoś prosi o otwarcie lub udostępnienie Twojej strony albo zmienia dane, które pokazuje.",
-      "absencesWorthStatingBecause": "Braki warte wymienienia, bo strona ustawień sugeruje coś przeciwnego.",
       "accountDeleted": "Konto usunięte",
       "admin": "Administrator wdrożenia · ",
       "agentActivity": "Aktywność agentów",
@@ -3830,7 +3829,6 @@
       "howShouldWeCall": "Jak mamy się do Ciebie zwracać?",
       "inAppChannel": "W aplikacji",
       "irreversible": "Tego nie da się cofnąć",
-      "manageYourAccountIntegrations": "Zarządzaj kontem, integracjami, powiadomieniami i komendami slash.",
       "memberSince": "Członek od {date}",
       "newPassword": "Nowe hasło",
       "newPasswordMustBe": "Nowe hasło musi mieć co najmniej 8 znaków",
@@ -3885,14 +3883,13 @@
       "sentWelcome": "Powitanie",
       "sentWelcomeReason": "Jest wysyłane w trakcie tworzenia konta, zanim jest gdzie zapisać preferencję, a link logowania to sposób, by wejść.",
       "sentWelcomeTrigger": "Raz, przy tworzeniu konta - i ponownie dla każdego linku logowania, o który poprosisz.",
-      "settings": "Ustawienia",
+      "settings": "Ustawienia osobiste",
       "signOutEverywhere": "Wyloguj wszędzie",
       "signOutEverywhere2": "Wyloguj wszędzie",
       "signOutFromAll": "Wylogować ze wszystkich urządzeń?",
       "signedOutFromAll": "Wylogowano ze wszystkich urządzeń",
       "slashCommands": "Komendy slash",
       "squareImagesLookBest": "Twoje zdjęcie jest przycinane do koła.",
-      "transactionalEmailsWhatTriggers": "E-maile transakcyjne, co wywołuje każdy z nich i dlaczego żaden nie jest opcjonalny.",
       "updatePassword": "Zmień hasło",
       "uploadAvatar3": "Wgraj awatar",
       "uploadAvatar4": "Wgraj awatar",
@@ -4997,6 +4994,9 @@
       "title": "Logowania w przeglądarce"
     },
     "backgroundJobs": {
+      "workersAndSchedules": "Workery i harmonogramy",
+      "pausedKinds": "Wstrzymane typy zadań",
+      "noPausedKinds": "Żaden typ zadania nie jest wstrzymany.",
       "noSchedules": "Brak harmonogramów.",
       "status": {
         "queued": "W kolejce",
@@ -5095,15 +5095,10 @@
       "unsaved": "Masz niezapisane zmiany.",
       "discard": "Odrzuć zmiany",
       "identity": "Wygląd i nazwa",
-      "identityHint": "Nazwa, wygląd i odnośniki prawne widoczne w konsoli.",
       "access": "Dostęp i konta",
-      "accessHint": "Określ, kto może dołączyć, organizację początkową i limity użycia.",
       "notices": "Ogłoszenia i tryb konserwacji",
-      "noticesHint": "Wyświetl ogłoszenie lub skonfiguruj ekran prac serwisowych.",
       "services": "Usługi i koszty",
-      "servicesHint": "Nagrywanie dźwięku i powiadomienia push w aplikacji mobilnej.",
-      "operations": "Aktualizacje i diagnostyka",
-      "operationsHint": "Aktualizacje aplikacji i diagnostyka wdrożenia."
+      "operations": "Aktualizacje i diagnostyka"
     }
   },
   "rag": {
@@ -6475,9 +6470,7 @@
       "title": "Na początek",
       "carousel": "karuzela",
       "slide": "slajd",
-      "position": "{current} z {total}",
-      "previous": "Poprzednia karta",
-      "next": "Następna karta"
+      "position": "{current} z {total}"
     }
   },
   "teams": {
@@ -8081,7 +8074,15 @@
       },
       "workflow-python-actions": {
         "title": "Wywołuj narzędzia z Pythona",
-        "body": "Wybierz Python z akcjami, aby wywoływać dostępne narzędzia MCP i akcje przepływu bezpośrednio przez przestrzeń nazw. Każde wywołanie ma własne zatwierdzenia i wpis w historii wykonania."
+        "body": "Otwórz krok „Python z akcjami”, aby wywoływać narzędzia przez ich przestrzenie nazw. Wybierz „Powiąż funkcję”, aby przygotować wywołania wielokrotnego użytku, lub „Pełny widok”, aby powiększyć edytor skryptu."
+      },
+      "workflow-python-bind-function": {
+        "title": "Powiąż funkcję",
+        "body": "Wybierz akcję, nadaj jej nazwę w Pythonie i ustaw jej stałe parametry."
+      },
+      "workflow-python-full-view": {
+        "title": "Pełny widok",
+        "body": "Otwórz ten sam skrypt w większym widoku z numerami wierszy."
       },
       "improvement-check": {
         "title": "Sprawdzenie",
@@ -10519,6 +10520,10 @@
     "shareWithDelegatesDetail": "Delegat działa na własnej spec. Udostępnić można tylko to, z czym sam ten agent jest powiązany, więc delegat nigdy nie jest cichą drogą do capability, której nikt nie przyznał.",
     "sharedWithCount": "Udostępniono {count}",
     "shellCommands": "Polecenia shella",
+    "skipAttachmentText": "Pomijaj pliki z tekstem wyodrębnionym z dokumentów",
+    "skipAttachmentTextHint": "Włącz, jeśli agent potrafi czytać oryginalne dokumenty własnymi narzędziami. Oryginalny załącznik i krótki podgląd pozostają dostępne.",
+    "filesAttachmentTextHint": "W trybie Pliki kopie tekstowe pozwalają agentowi czytać treść dokumentów.",
+    "filesSkipAttachmentTextHint": "Ten agent pomija kopie tekstowe. Aby zmienić tu to ustawienie, wybierz Kontener lub Komputer.",
     "showNamed": "Pokaż {name}",
     "signedUsersOnly": "Tylko zalogowani użytkownicy",
     "signingSecret": "Sekret podpisujący",
@@ -12931,6 +12936,12 @@
       "unclosedQuote": "Cudzysłów w poleceniu nie został zamknięty."
     },
     "pythonActions": "Zapisane powiązania funkcji",
+    "pythonBindFunction": "Powiąż funkcję",
+    "pythonActionToBind": "Akcja do powiązania",
+    "pythonSelectAction": "Wybierz akcję",
+    "pythonFunctionName": "Nazwa funkcji w Pythonie",
+    "pythonInvalidName": "Wybierz unikalną nazwę w Pythonie. Nazwy zaczynające się od workflow__, mcp__ lub step__ są zarezerwowane.",
+    "pythonAddBinding": "Dodaj powiązanie",
     "pythonWorkflowToolsHint": "Wywołuj dostępne narzędzia przez przestrzeń nazw, np. mcp__github__search_issues(query=...). Dostępne nazwy zostaną zapisane przy publikacji.",
     "pythonInputGuide": "Wejście · Odczytaj powiązane wartości z args: {keys}",
     "pythonInputUnbound": "nie powiązano jeszcze pól wejściowych",
@@ -12948,6 +12959,7 @@
     "pythonOverrideFields": "Opcjonalne nadpisania: {fields}. Pomiń te argumenty, aby użyć skonfigurowanych wartości.",
     "pythonResultFields": "Pola wyniku: {fields}",
     "codeArgKeys": "Klucze args",
+    "codeFullView": "Pełny widok",
     "codeKeysHint": "Tab wcina, a Shift+Tab cofa wcięcie. Naciśnij Esc, a potem Tab, by opuścić edytor.",
     "validationConfigNotSet": "Pole wymagane.",
     "versionCompare": "Porównaj ze szkicem",
@@ -14017,7 +14029,6 @@
   },
   "groups": {
     "title": "Grupy",
-    "description": "Nazwane zbiory członków tej organizacji, którym udostępnia się jak jednej osobie.",
     "organizations": "Organizacje",
     "members": "Członkowie",
     "intro": "Grupa to zbiór członków, którym jednym ruchem udostępnisz agentów, skille, kolekcje i sekrety w vault. Każdy w grupie dostaje dostęp, który daje udostępnienie, a jego rola się nie zmienia. Mapowania katalogu mogą też umieszczać ludzi w grupie przy logowaniu.",
@@ -14178,9 +14189,9 @@
     "budgetOptions": "Limit budżetu"
   },
   "directory": {
-    "navLabel": "Katalog",
-    "title": "Mapowania katalogu",
-    "description": "Które grupy katalogu czynią kogoś kim w tej organizacji.",
+    "searchMappings": "Szukaj mapowań…",
+    "noMatchingMappings": "Żadne mapowanie nie pasuje do wyszukiwania",
+    "howSyncWorks": "Jak działa synchronizacja katalogu",
     "organizations": "Organizacje",
     "members": "Członkowie",
     "badge": "Katalog",
@@ -15162,8 +15173,6 @@
       "aboutTheApp": "O aplikacji desktopowej",
       "unreadable": "Aplikacja desktopowa nie podała swoich ustawień. Uruchom ją ponownie albo zaktualizuj, jeśli jest starsza niż ta konsola.",
       "blobby": {
-        "heading": "Blobby",
-        "headingHint": "Stworek na pulpicie, który pilnuje twoich agentów.",
         "title": "Na pulpicie",
         "description": "Przeciągnij go, gdzie chcesz. Kliknij, żeby pomachał, kliknij dwukrotnie, żeby otworzyć konsolę, prawy przycisk otwiera menu.",
         "shown": "Pokazuj blobby",
@@ -15195,8 +15204,6 @@
         "sizeHint": "Albo uszczypnij go na pulpicie, albo przewiń nad nim z wciśniętym ⌘."
       },
       "window": {
-        "heading": "Aplikacja desktopowa",
-        "headingHint": "Jak AgenticOS zachowuje się jako aplikacja na tym komputerze.",
         "title": "Okno",
         "description": "Styl i motyw konsoli są w Profilu, w sekcji Wygląd.",
         "launch_at_login": {
@@ -15213,7 +15220,6 @@
         }
       },
       "shortcuts": {
-        "heading": "Skróty",
         "headingHint": "Globalne: działają niezależnie od tego, która aplikacja jest z przodu.",
         "title": "Skróty globalne",
         "description": "Kliknij pole, przytrzymaj modyfikatory i naciśnij klawisz. Escape anuluje; kombinacja wymaga co najmniej jednego modyfikatora.",
@@ -15546,8 +15552,7 @@
   },
   "mobile": {
     "settings": {
-      "heading": "Aplikacja mobilna",
-      "headingHint": "AgenticOS na telefonie: akceptacje i pytania twoich agentów tam, gdzie jesteś."
+      "heading": "Aplikacja mobilna"
     },
     "addPhone": {
       "title": "Dodaj telefon",
@@ -18699,7 +18704,6 @@
       "manualHint": "Wróć do konfiguracji w dowolnym momencie, także przy wyłączonych przypomnieniach.",
       "manualAction": "Otwórz konfigurację",
       "snoozeDays": "{days, plural, one {Przypomnij mi jutro} few {Przypomnij mi za # dni} many {Przypomnij mi za # dni} other {Przypomnij mi za # dni}}",
-      "deploymentHint": "Skonfiguruj tę instalację.",
       "organizationHint": "Ustaw wspólne opcje dla zespołu."
     },
     "administration": {

@@ -1,5 +1,5 @@
 ---
-source_sha: "0e3f3c6c82f8"
+source_sha: "bacda2820f3d"
 ---
 
 # Configura las fuentes de sincronización { #configure-sync-sources }
@@ -218,6 +218,8 @@ por sí sola:
 | `30` | Cada 30 minutos |
 | `120` | Cada 2 horas |
 | `1440` | Una vez al día |
+
+La API guarda `0` como `null` y rechaza un valor negativo.
 
 !!! warning "Un horario necesita el worker"
 

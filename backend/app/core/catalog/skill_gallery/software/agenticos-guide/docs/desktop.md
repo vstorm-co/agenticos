@@ -664,11 +664,10 @@ Native CI caches build outputs by operating system, architecture, compiler,
 target and build profile. Releases only restore shared dependency downloads.
 A failed platform build prevents updater publication.
 
-Mobile publishing is currently disabled. Set the repository variable
-`AGENTICOS_MOBILE_RELEASES_ENABLED=true` to opt in to signed Android releases;
-iOS also requires the TestFlight flag below. This does not disable regular CI
-builds. Until distribution is enabled, follow
-[mobile self-installation](mobile.md#availability-and-self-installation).
+Signed Android releases require the repository variable
+`AGENTICOS_MOBILE_RELEASES_ENABLED=true`. TestFlight uses its own flag and signing
+configuration below. To upload only iOS, run **App release** manually for a published
+stable tag with `ios_only` enabled. Regular CI builds run regardless of either flag.
 
 Configure the `apps-release` GitHub environment before running a release:
 
@@ -688,8 +687,9 @@ Configure the `apps-release` GitHub environment before running a release:
 - Android: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
   `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. Keep the same keystore for updates.
 - TestFlight: repository variable `AGENTICOS_TESTFLIGHT_ENABLED=true`; secrets
-  `IOS_CERTIFICATE_BASE64`, `IOS_CERTIFICATE_PASSWORD`, `IOS_PROFILES_BASE64_JSON`
-  (JSON array of base64 profiles for the app, widgets and share extension),
+  `IOS_CERTIFICATE_BASE64`, `IOS_CERTIFICATE_PASSWORD`, `IOS_PROFILES_GZIP_BASE64`
+  (a base64-encoded gzip of a JSON array with base64 profiles for the app, widgets
+  and share extension) or `IOS_PROFILES_BASE64_JSON` for the uncompressed JSON,
   `APP_STORE_CONNECT_KEY_P8`, `APP_STORE_CONNECT_KEY_ID`,
   `APP_STORE_CONNECT_ISSUER_ID` and `APPLE_TEAM_ID`. Create the app identifiers,
   shared App Group and App Store Connect app first. Existing APNs deployment

@@ -1318,6 +1318,11 @@ class AgentSession:
                                 "tool_call_id": parked.tool_call_id,
                                 "tool_name": parked.tool_name,
                                 "subagent_name": parked.subagent,
+                                "subagent_agent_id": (
+                                    None
+                                    if parked.subagent_agent_id is None
+                                    else str(parked.subagent_agent_id)
+                                ),
                                 "can_remember": turn.agent_version_id is not None
                                 and parked.subagent is None
                                 and not parked.always_asks,

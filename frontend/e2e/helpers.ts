@@ -61,6 +61,18 @@ export const SEEDED_KB_NAME = "E2E Handbook";
 export const SEEDED_PROJECT_NAME = "E2E Workspace";
 export const SEEDED_CONTEXT_NAME = "e2e-company-guide.md";
 
+export const PYTHON_EDITOR_WORKFLOW = "E2E Python editor";
+export const PYTHON_EDITOR_STEP = "Python editor fixture";
+export const PYTHON_EDITOR_ARGS = Array.from(
+  { length: 60 },
+  (_, index) => `field_${String(index).padStart(2, "0")}_for_the_python_editor`,
+);
+export const PYTHON_EDITOR_CODE = [
+  `# ${"0123456789 ".repeat(12).trimEnd()}`,
+  ...Array.from({ length: 45 }, (_, index) => `# Line ${index + 2}`),
+  'result = args["field_"]',
+].join("\n");
+
 /**
  * The judge every organization is created with: a system agent, seeded by the
  * backend rather than by this suite, and found by its key, which no rename moves.
@@ -506,16 +518,19 @@ export async function gotoRoleMatrix(page: Page): Promise<void> {
 
   await open.click();
   // The card lands on the organization, whose own nav carries Roles.
-  await page.getByRole("link", { name: "Roles" }).click();
-  await expect(pageHeading(page, "Users & Roles")).toBeVisible();
+  await page
+    .getByRole("navigation", { name: "Organizations", exact: true })
+    .getByRole("link", { name: "Roles", exact: true })
+    .click();
+  await expect(page.getByRole("region", { name: "Permission matrix", exact: true })).toBeVisible();
 }
 
 /**
  * The scope the role catalog grants `role` for `permission`, read off the
  * matrix. Returns null when the permission or the role is not in the catalog.
  *
- * "-" is the catalog saying no; every other value ("yes", "own", "all", …) is
- * a grant.
+ * The accessible label "No" means there is no grant. Return "-" for this
+ * state so callers can distinguish it from a missing role or permission.
  */
 export async function scopeInMatrix(
   page: Page,
@@ -536,7 +551,11 @@ export async function scopeInMatrix(
     // The row header reads "agents:edit" or "agents:edit (scoped)".
     const name = (await label.innerText()).trim();
     if (name === permission || name.startsWith(`${permission} `)) {
-      return (await row.getByRole("cell").nth(column).innerText()).trim();
+      const cell = row.getByRole("cell").nth(column);
+      if (await cell.and(page.getByRole("cell", { name: "No", exact: true })).count()) {
+        return "-";
+      }
+      return (await cell.innerText()).trim();
     }
   }
   return null;

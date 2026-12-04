@@ -13,6 +13,7 @@ import asyncio
 import json
 import uuid
 from dataclasses import dataclass, replace
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -90,9 +91,17 @@ def _call(args: dict[str, Any]) -> ToolCallPart:
     return ToolCallPart(tool_name="send_email", args=args, tool_call_id="call-1")
 
 
+class _EchoManager:
+    """A tool manager whose validation accepts the arguments it is given, unchanged."""
+
+    async def validate_tool_call(self, call: ToolCallPart, **_kwargs: Any) -> SimpleNamespace:
+        return SimpleNamespace(validated_args=call.args, deferral=None)
+
+
 def _ctx(decision: ApprovalDecision | None) -> MagicMock:
     """A run context whose deps carry an approval channel, or none at all."""
     ctx = MagicMock()
+    ctx.tool_manager = _EchoManager()
     ctx.deps = AgentDeps(
         run_id=uuid.uuid4(),
         request_approval=None if decision is None else AsyncMock(return_value=decision),

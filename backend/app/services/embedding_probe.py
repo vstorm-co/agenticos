@@ -140,6 +140,8 @@ class EmbeddingProbeService:
                 keyless=target.keyless,
                 model=model,
                 text=text,
+                provider=target.identity.provider,
+                aws_credentials=target.aws_credentials,
             )
 
         return await run_probe_call(

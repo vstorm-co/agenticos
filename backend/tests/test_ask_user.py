@@ -7,12 +7,14 @@ shape the WebSocket client has actually been able to send.
 """
 
 import pytest
+from pydantic_ai import ToolReturn
 from pydantic_ai_harness.ask_user import (
     AskUserAnswer,
     AskUserRequest,
     AskUserResponse,
     Question,
     QuestionOption,
+    ask_user_result,
     check_response,
 )
 from subagents_pydantic_ai import SubAgentState
@@ -93,6 +95,19 @@ class TestFormatAnswers:
         rendered = format_answers([{"question": "Region?"}], ["eu"])  # type: ignore[list-item]
 
         assert rendered == "Q: Region?\nA: (no answer)"
+
+    def test_picks_with_typed_text_render_like_the_model_reads_them(self):
+        """The timeline must show what the agent acted on, not the labels alone."""
+        rendered = format_answers(
+            [{"question": "Region?"}], [{"selected": ["eu"], "answer": "EX_001"}]
+        )
+
+        assert rendered == "Q: Region?\nA: eu: EX_001"
+
+    def test_a_null_answer_renders_the_pick_without_text(self) -> None:
+        rendered = format_answers([{"question": "Region?"}], [{"selected": ["eu"], "answer": None}])
+
+        assert rendered == "Q: Region?\nA: eu"
 
     def test_a_non_string_answer_is_rendered_rather_than_dropped(self):
         rendered = format_answers([{"question": "How many?"}], [{"answer": 3}])
@@ -177,6 +192,40 @@ class TestTheAskUserCard:
             AskUserAnswer(header="Region", selected=("us", "eu")),
             AskUserAnswer(header="Size", custom_answer="medium"),
         )
+
+    def test_mixed_answer_reaches_the_model(self) -> None:
+        request = _request()
+        response = answers_to_response(
+            request,
+            [{"selected": ["eu"], "answer": "EX_001", "skipped": False}, {"answer": "medium"}],
+        )
+
+        check_response(request, response)
+        result = ask_user_result(request, response)
+        payload = result.return_value if isinstance(result, ToolReturn) else result
+
+        assert isinstance(payload, dict)
+        assert payload["Region"] == ["eu: EX_001"]
+        assert payload["Size"] == ["medium"]
+
+    def test_a_mixed_multi_select_answer_keeps_every_pick(self) -> None:
+        request = _request(multi=True)
+
+        response = answers_to_response(
+            request, [{"selected": ["us", "eu"], "answer": "both"}, {"answer": "medium"}]
+        )
+
+        check_response(request, response)
+        assert response.answers[0] == AskUserAnswer(header="Region", custom_answer="us, eu: both")
+
+    def test_a_null_answer_leaves_an_option_as_a_pick(self) -> None:
+        request = _request()
+        response = answers_to_response(
+            request, [{"selected": ["eu"], "answer": None}, {"answer": "medium"}]
+        )
+
+        check_response(request, response)
+        assert response.answers[0] == AskUserAnswer(header="Region", selected=("eu",))
 
     def test_a_label_not_offered_and_a_second_single_pick_are_dropped(self) -> None:
         request = _request()

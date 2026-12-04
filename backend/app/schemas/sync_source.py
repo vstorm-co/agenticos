@@ -22,6 +22,14 @@ def blank_is_absent(value: str | None) -> str | None:
     return (value or "").strip() or None
 
 
+def _manual_when_zero(value: int | None) -> int | None:
+    """`0` minutes is a source synced only when asked, stored as `None` like the console's."""
+    return value or None
+
+
+_SCHEDULE_DESCRIPTION = "Minutes between automatic syncs; 0 or null syncs only when asked"
+
+
 class ConnectorInfo(BaseSchema):
     """Metadata about an available connector type.
 
@@ -70,9 +78,10 @@ class SyncSourceCreate(BaseSchema):
     secret_id: UUID | None = None
     organizational_unit: str | None = Field(default=None, max_length=255)
     sync_mode: str = "new_only"
-    schedule_minutes: int | None = None
+    schedule_minutes: int | None = Field(default=None, ge=0, description=_SCHEDULE_DESCRIPTION)
 
     _unit_blank_is_absent = field_validator("organizational_unit")(blank_is_absent)
+    _zero_is_manual = field_validator("schedule_minutes")(_manual_when_zero)
 
 
 class SyncSourceClone(BaseSchema):
@@ -90,11 +99,12 @@ class SyncSourceUpdate(BaseSchema):
     secret_id: UUID | None = None
     organizational_unit: str | None = Field(default=None, max_length=255)
     sync_mode: str | None = None
-    schedule_minutes: int | None = None
+    schedule_minutes: int | None = Field(default=None, ge=0, description=_SCHEDULE_DESCRIPTION)
     is_active: bool | None = None
     collection_name: str | None = None
 
     _unit_blank_is_absent = field_validator("organizational_unit")(blank_is_absent)
+    _zero_is_manual = field_validator("schedule_minutes")(_manual_when_zero)
 
 
 class SyncSourceRead(BaseSchema):

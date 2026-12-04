@@ -73,6 +73,14 @@ const EMBEDDING_MODELS = {
       any_model: false,
       models: [{ model: "text-embedding-3-small", dim: 1536 }],
     },
+    {
+      provider: "bedrock",
+      name: "Amazon Bedrock",
+      keyless: false,
+      any_model: false,
+      secret_kind: "aws_credentials",
+      models: [{ model: "amazon.titan-embed-text-v2:0", dim: 1024 }],
+    },
     // An Ollama on the deployment's own network: offered only where the
     // deployment named its address, and paid by nobody.
     {
@@ -285,6 +293,7 @@ describe("deployment-wide resource boundaries", () => {
     await userEvent.click(screen.getByLabelText("Embedding provider"));
     expect(screen.queryByRole("option", { name: "OpenRouter" })).toBeNull();
     expect(screen.queryByRole("option", { name: "OpenAI" })).toBeNull();
+    expect(screen.queryByRole("option", { name: "Amazon Bedrock" })).toBeNull();
     await userEvent.click(screen.getByRole("option", { name: "Ollama" }));
     await userEvent.click(screen.getByLabelText("Server"));
     expect(screen.queryByRole("option", { name: /GPU box/ })).toBeNull();
@@ -533,6 +542,43 @@ describe("choosing the provider", () => {
 
     expect(await screen.findByRole("option", { name: /OpenAI prod/ })).toBeVisible();
     expect(screen.queryByRole("option", { name: /OpenRouter prod/ })).toBeNull();
+  });
+
+  it("uses the organization's AWS credential for a Bedrock collection", async () => {
+    state.secrets = {
+      items: [
+        ...SECRETS.items,
+        {
+          id: "aws",
+          name: "AWS Frankfurt",
+          hint: "1234",
+          purpose: "bedrock",
+          kind: "aws_credentials",
+        },
+        { id: "wrong", name: "Wrong kind", hint: "5678", purpose: "bedrock", kind: "api_key" },
+      ],
+      total: 4,
+    };
+    show();
+    await embeddingsShown();
+    await userEvent.click(screen.getByLabelText("Embedding provider"));
+    await userEvent.click(screen.getByRole("option", { name: "Amazon Bedrock" }));
+    await userEvent.click(screen.getByLabelText("Key"));
+    expect(screen.queryByRole("option", { name: /Wrong kind/ })).toBeNull();
+    await userEvent.click(await screen.findByRole("option", { name: /AWS Frankfurt/ }));
+    await userEvent.type(screen.getByLabelText("Name"), "Handbook");
+    vi.mocked(apiClient.post).mockResolvedValue({ id: "created" });
+    await userEvent.click(screen.getByRole("button", { name: "Create" }));
+    await waitFor(() =>
+      expect(apiClient.post).toHaveBeenCalledWith(
+        "/kb",
+        expect.objectContaining({
+          embedding_provider: "bedrock",
+          embedding_model: "amazon.titan-embed-text-v2:0",
+          embedding_secret_id: "aws",
+        }),
+      ),
+    );
   });
 
   it("asks for a server rather than a key on a keyless provider", async () => {

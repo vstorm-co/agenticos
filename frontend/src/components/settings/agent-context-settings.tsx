@@ -108,67 +108,71 @@ export function AgentContextSettings({
       </Button>
     </>
   );
+  const formActions = renderActions ? (
+    renderActions(actions)
+  ) : (
+    <div
+      data-profile-actions
+      className="flex flex-wrap items-center justify-end gap-3 border-t pt-4 sm:col-span-2"
+    >
+      {actions}
+    </div>
+  );
   return (
-    <SectionCard title={t("title")} description={t("description")}>
-      <form
-        id={targetFormId}
-        aria-label={t("title")}
-        onSubmit={(event) => {
-          event.preventDefault();
-          void submit();
-        }}
-      >
-        <fieldset disabled={saving || disabled} className="grid min-w-0 gap-5 sm:grid-cols-2">
-          <legend className="sr-only">{t("title")}</legend>
-          <FormField label={t("role")} htmlFor="agent-context-role">
-            <Input
-              id="agent-context-role"
-              data-guidance={(!!onSaved && !role.trim()) || undefined}
-              value={role}
-              maxLength={120}
-              placeholder={t("rolePlaceholder")}
-              onChange={(event) => setRole(event.target.value)}
-            />
-          </FormField>
-          <FormField label={t("timeZone")} htmlFor="agent-context-zone">
-            <TimeZonePicker
-              id="agent-context-zone"
-              data-guidance={(!!onSaved && !!role.trim() && !zone) || undefined}
-              value={zone}
-              onChange={setZone}
-              disabled={saving || disabled}
-            />
-          </FormField>
-          <FormField className="sm:col-span-2" label={t("about")} htmlFor="agent-context-about">
-            <Textarea
-              id="agent-context-about"
-              value={about}
-              maxLength={500}
-              rows={3}
-              placeholder={t("aboutPlaceholder")}
-              onChange={(event) => setAbout(event.target.value)}
-            />
-          </FormField>
-          <FormField
-            className="sm:col-span-2"
-            label={t("workingHours")}
-            htmlFor="agent-context-hours"
-            description={t("workingHoursHint")}
-          >
-            <WorkingHoursField value={hours} onChange={setHours} disabled={saving || disabled} />
-          </FormField>
-          {renderActions ? (
-            renderActions(actions)
-          ) : (
-            <div
-              data-profile-actions
-              className="flex flex-wrap items-center justify-end gap-3 border-t pt-4 sm:col-span-2"
+    <>
+      <SectionCard framed={formId !== undefined} title={t("title")} description={t("description")}>
+        <form
+          id={targetFormId}
+          aria-label={t("title")}
+          onSubmit={(event) => {
+            event.preventDefault();
+            void submit();
+          }}
+        >
+          <fieldset disabled={saving || disabled} className="grid min-w-0 gap-5 sm:grid-cols-2">
+            <legend className="sr-only">{t("title")}</legend>
+            <FormField label={t("role")} htmlFor="agent-context-role">
+              <Input
+                id="agent-context-role"
+                data-guidance={(!!onSaved && !role.trim()) || undefined}
+                value={role}
+                maxLength={120}
+                placeholder={t("rolePlaceholder")}
+                onChange={(event) => setRole(event.target.value)}
+              />
+            </FormField>
+            <FormField label={t("timeZone")} htmlFor="agent-context-zone">
+              <TimeZonePicker
+                id="agent-context-zone"
+                data-guidance={(!!onSaved && !!role.trim() && !zone) || undefined}
+                value={zone}
+                onChange={setZone}
+                disabled={saving || disabled}
+              />
+            </FormField>
+            <FormField className="sm:col-span-2" label={t("about")} htmlFor="agent-context-about">
+              <Textarea
+                id="agent-context-about"
+                value={about}
+                maxLength={500}
+                rows={3}
+                placeholder={t("aboutPlaceholder")}
+                onChange={(event) => setAbout(event.target.value)}
+              />
+            </FormField>
+            <FormField
+              className="sm:col-span-2"
+              label={t("workingHours")}
+              htmlFor="agent-context-hours"
+              description={t("workingHoursHint")}
             >
-              {actions}
-            </div>
-          )}
-        </fieldset>
-      </form>
-    </SectionCard>
+              <WorkingHoursField value={hours} onChange={setHours} disabled={saving || disabled} />
+            </FormField>
+            {formId === undefined && formActions}
+          </fieldset>
+        </form>
+      </SectionCard>
+      {formId !== undefined && <div className="col-span-full">{formActions}</div>}
+    </>
   );
 }

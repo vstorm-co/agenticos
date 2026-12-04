@@ -121,6 +121,10 @@ def _asks(explanation: ShellExplanation) -> bool:
 async def approve(ctx: RunContext[AgentDeps], tool_name: str, args: dict[str, Any]) -> str | None:
     """Put the call to the gate. `None` when it may go on; otherwise what the model reads.
 
+    Its approval is a per-path policy evaluated on the call's own arguments, so other
+    arguments could fall under another policy. A grant for different arguments is
+    therefore refused rather than validated and run, which is the safe answer.
+
     Raises:
         ApprovalRequired: Nobody has answered yet; the run parks the call.
     """

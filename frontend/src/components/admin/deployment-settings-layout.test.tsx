@@ -98,7 +98,7 @@ it("keeps the same save control disabled until a timing error is corrected", () 
 it("keeps a solid full-width sticky save surface while preserving guided insets", () => {
   const view = render(fixture());
   const header = screen
-    .getByRole("heading", { name: "Deployment settings" })
+    .getByRole("button", { name: "Save" })
     .closest('[data-slot="deployment-settings-header"]');
   expect(header).toHaveClass(
     "bg-background",

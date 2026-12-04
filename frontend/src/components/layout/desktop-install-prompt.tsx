@@ -17,32 +17,38 @@ export function DesktopInstallCard({
 }) {
   const t = useTranslations("layout.desktopInstall");
   return (
-    <aside className={cn(styles.card, embedded && styles.embedded)} aria-label={t("title")}>
-      <div className={styles.heading}>
-        <span className={styles.desktopArtwork} aria-hidden>
+    <article
+      className={cn(styles.card, styles.desktopCard, embedded && styles.embedded)}
+      aria-label={t("title")}
+    >
+      <div className={cn(styles.artwork, styles.desktopArtwork)} aria-hidden="true">
+        <span className={styles.artworkIcon}>
           <MonitorDown className="size-5" />
         </span>
-        <h3>{t("title")}</h3>
-        <button
-          type="button"
-          aria-label={t("dismiss")}
-          onClick={dismiss}
-          disabled={dismissing}
-          className={styles.dismiss}
-        >
-          <X className="size-3.5" aria-hidden />
-        </button>
       </div>
-      <p className={styles.hint}>{t("description")}</p>
-      <a
-        href="https://github.com/vstorm-co/agenticos/releases/latest"
-        target="_blank"
-        rel="noopener noreferrer"
-        className={styles.action}
+      <button
+        type="button"
+        aria-label={t("dismiss")}
+        title={t("dismiss")}
+        onClick={dismiss}
+        disabled={dismissing}
+        className={styles.dismiss}
       >
-        <span className={styles.actionLabel}>{t("download")}</span>
-        <ArrowUpRight className="size-3.5" aria-hidden />
-      </a>
-    </aside>
+        <X className="size-3.5" aria-hidden />
+      </button>
+      <div className={styles.content}>
+        <h3>{t("title")}</h3>
+        <p className={styles.hint}>{t("description")}</p>
+        <a
+          href="https://github.com/vstorm-co/agenticos/releases/latest"
+          target="_blank"
+          rel="noopener noreferrer"
+          className={styles.action}
+        >
+          <span className={styles.actionLabel}>{t("download")}</span>
+          <ArrowUpRight className="size-3.5" aria-hidden />
+        </a>
+      </div>
+    </article>
   );
 }

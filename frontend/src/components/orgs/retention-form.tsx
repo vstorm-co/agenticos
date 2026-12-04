@@ -119,9 +119,17 @@ export function RetentionForm({ policy, isSaving, saved, onSave }: RetentionForm
       {policy.conflicts.length > 0 ? (
         <p className="border-destructive/40 text-destructive m-4 flex items-start gap-2 rounded-md border p-3 text-xs">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-          {t("conflictingBounds", { classes: policy.conflicts.join(", ") })}
+          {t("conflictingBounds", {
+            classes: policy.conflicts.map((name) => t(`classes.${name}`)).join(", "),
+          })}
         </p>
       ) : null}
+      <p
+        id={`retention-${guardId}-hint`}
+        className="text-muted-foreground px-4 py-3 text-xs leading-5 sm:px-5"
+      >
+        {t("emptyPeriodHint")}
+      </p>
 
       <RetentionTable>
         {RETENTION_CLASSES.map((name) => (
@@ -138,14 +146,19 @@ export function RetentionForm({ policy, isSaving, saved, onSave }: RetentionForm
               </Label>
               <Input
                 id={`retention-${guardId}-${name}`}
-                aria-describedby={`retention-${guardId}-${name}-effective`}
+                name={name}
+                aria-describedby={`retention-${guardId}-hint retention-${guardId}-${name}-effective`}
                 disabled={isSaving}
                 type="number"
                 min={1}
                 inputMode="numeric"
-                className="h-9 w-28"
+                className="h-9 w-44 max-w-full placeholder:text-xs"
                 aria-label={t(`classes.${name}`)}
-                placeholder={t("forEver")}
+                placeholder={t(
+                  policy.requested[name] === undefined && !touched.has(name)
+                    ? "deploymentPeriod"
+                    : "forEver",
+                )}
                 value={draft[name] ?? ""}
                 onChange={(event) => edit(name, event.target.value)}
               />
@@ -158,7 +171,7 @@ export function RetentionForm({ policy, isSaving, saved, onSave }: RetentionForm
         ))}
       </RetentionTable>
 
-      <div className="space-y-3 border-t p-4 sm:p-5">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-t p-4 sm:px-5">
         <div className="flex items-center gap-3">
           <Button type="submit" disabled={isSaving || !dirty}>
             {isSaving ? t("saving") : t("save")}
@@ -169,8 +182,9 @@ export function RetentionForm({ policy, isSaving, saved, onSave }: RetentionForm
             </span>
           ) : null}
         </div>
-
-        <p className="text-muted-foreground text-xs">{t("hardDeleteNotice")}</p>
+        <p className="text-muted-foreground max-w-2xl flex-1 basis-64 text-xs leading-5">
+          {t("hardDeleteNotice")}
+        </p>
       </div>
     </form>
   );
@@ -196,7 +210,11 @@ function describe(
   if (effective === null || effective === undefined) return t("keptForEver");
   if (name === "audit") return t("atLeastDays", { days: effective });
   const ceiling = policy.ceilings[name];
-  if (typeof ceiling === "number" && ceiling === effective) {
+  const requested = policy.requested[name];
+  if (
+    ceiling === effective &&
+    (requested === null || (requested !== undefined && requested > effective))
+  ) {
     return t("cappedByDeployment", { days: effective });
   }
   return t("afterDays", { days: effective });

@@ -474,12 +474,7 @@ class AttachmentRouter:
         is named here rather than repeated: the history carries text, and paying
         for the image again on every turn is what the workspace path avoids for
         documents."""
-        # Whether the workspace can read a PDF, a `.docx` or a spreadsheet *itself*.
-        # True only for a runtime this deployment describes, which is the same
-        # condition as having told the model it has `lit` - so the caller passes
-        # `workspace.briefing is not None` rather than guessing from the backend
-        # kind. A `state` workspace is files with no shell; a Daytona sandbox and
-        # somebody's own runtime carry whatever their image carries.
+        # The runtime advertises lit, or the agent declares its own document parser.
         self._can_parse = can_parse
 
     async def build_prompt(self, user_message: str, files: list[ChatFile]) -> str | list[Any]:
@@ -740,12 +735,10 @@ class AttachmentRouter:
         return sibling if await workspace.exists(sibling) else None
 
     def _skips_sibling(self, chat_file: ChatFile) -> bool:
-        """Whether the extracted-text sibling is redundant for this file.
+        """Whether the agent can use the original instead of its extracted text.
 
-        Only where the runtime carries `lit` *and* `lit` can read the format
-        itself. An `email` (`.msg`) is never skipped: `lit` reads office documents
-        but not Outlook messages, so its extracted text is the only readable form
-        (#1591, §5 #7)."""
+        Email keeps its sibling because lit cannot read Outlook messages.
+        """
         return _skips_sibling(chat_file.file_type, can_parse=self._can_parse)
 
     async def _write_extracted_text(
