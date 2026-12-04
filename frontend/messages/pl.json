@@ -1995,7 +1995,9 @@
       "moveNamed": "Przenieś {title}",
       "newest": "Najnowsze {shown} z {total}",
       "shared": "Udostępniony tobie"
-    }
+    },
+    "runFailedNoAnswer": "Agent nie odpowiedział.",
+    "viewRun": "Zobacz run"
   },
   "errors": {
     "authorizationFailed": "Autoryzacja nie powiodła się",

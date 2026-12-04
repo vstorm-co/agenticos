@@ -3017,7 +3017,9 @@
       "moveNamed": "Mover {title}",
       "newest": "As {shown} mais recentes de {total}",
       "shared": "Partilhada consigo"
-    }
+    },
+    "runFailedNoAnswer": "O agente não respondeu.",
+    "viewRun": "Ver run"
   },
   "approvalFeedback": {
     "savedApproval": "Já aprovada: {action}",

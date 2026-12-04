@@ -3017,7 +3017,9 @@
       "moveNamed": "{title} verplaatsen",
       "newest": "De nieuwste {shown} van {total}",
       "shared": "Met je gedeeld"
-    }
+    },
+    "runFailedNoAnswer": "De agent heeft niet geantwoord.",
+    "viewRun": "Run bekijken"
   },
   "approvalFeedback": {
     "savedApproval": "Al goedgekeurd: {action}",

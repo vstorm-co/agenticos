@@ -3017,7 +3017,9 @@
       "moveNamed": "Move {title}",
       "newest": "The newest {shown} of {total}",
       "shared": "Shared with you"
-    }
+    },
+    "runFailedNoAnswer": "The agent did not answer.",
+    "viewRun": "View run"
   },
   "approvalFeedback": {
     "savedApproval": "Already approved: {action}",

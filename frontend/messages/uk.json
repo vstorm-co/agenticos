@@ -2990,7 +2990,9 @@
       "moveNamed": "Перемістити {title}",
       "newest": "Найновіші {shown} з {total}",
       "shared": "Поділилися з вами"
-    }
+    },
+    "runFailedNoAnswer": "Агент не відповів.",
+    "viewRun": "Переглянути запуск"
   },
   "approvalFeedback": {
     "savedApproval": "Вже схвалено: {action}",

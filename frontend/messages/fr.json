@@ -2966,7 +2966,9 @@
       "moveNamed": "Déplacer {title}",
       "newest": "Les {shown} plus récentes sur {total}",
       "shared": "Partagée avec vous"
-    }
+    },
+    "runFailedNoAnswer": "L'agent n'a pas répondu.",
+    "viewRun": "Voir le run"
   },
   "common": {
     "archiveNamedConfirm": "Archiver {name} ?",

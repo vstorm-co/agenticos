@@ -27,13 +27,13 @@ import { TURN_ACTION } from "./turn-action";
 import { SkillShortcut } from "./skill-shortcut";
 import { TurnShortcuts } from "./turn-shortcuts";
 import { RatingButtons } from "./rating-buttons";
+import { RunFailedNotice } from "./run-failed-notice";
 import { useChatStore, useFilePreviewStore, useWorkingStore } from "@/stores";
 import { useMcpToolServers } from "@/hooks";
 import { useInChatScope } from "@/stores/chat-scope-context";
 import { useSourcesPanelStore } from "@/stores/sources-panel-store";
 import {
   Bot,
-  CircleAlert,
   CornerUpLeft,
   GitBranch,
   Loader2,
@@ -417,18 +417,12 @@ export const MessageItem = memo(function MessageItem({
         />
 
         {!isUser && message.runFailed && endsTurn && (
-          <div
-            role="alert"
-            className="border-destructive/25 bg-destructive/5 flex max-w-2xl gap-3 rounded-xl border px-4 py-3 text-sm"
-          >
-            <CircleAlert aria-hidden className="text-destructive mt-0.5 size-4 shrink-0" />
-            <div className="min-w-0 space-y-1">
-              <p className="font-medium">{t("runFailedTitle")}</p>
-              <p className="text-muted-foreground break-words">
-                {message.runError || t("runFailedHint")}
-              </p>
-            </div>
-          </div>
+          <RunFailedNotice
+            error={message.runError}
+            answered
+            runId={message.runId}
+            onRetry={onRegenerate}
+          />
         )}
 
         {!isUser && <PlatformObjects calls={toolCallsOf(message)} />}

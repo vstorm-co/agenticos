@@ -2990,7 +2990,9 @@
       "moveNamed": "Chuyển {title}",
       "newest": "{shown} cuộc mới nhất trong {total}",
       "shared": "Được chia sẻ với bạn"
-    }
+    },
+    "runFailedNoAnswer": "Agent không trả lời.",
+    "viewRun": "Xem run"
   },
   "common": {
     "archiveNamedConfirm": "Lưu trữ {name}?",

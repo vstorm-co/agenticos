@@ -788,11 +788,13 @@ export function ChatContainer({
     sendMessage(...waiting);
   }, [holdSending, sendMessage]);
 
+  // Sends again the question an answer replied to - or, given the question
+  // itself (its run failed before answering), that question.
   const handleRegenerate = useCallback(
-    (assistantMessageId: string) => {
-      const idx = messages.findIndex((m) => m.id === assistantMessageId);
+    (messageId: string) => {
+      const idx = messages.findIndex((m) => m.id === messageId);
       if (idx < 0) return;
-      for (let i = idx - 1; i >= 0; i--) {
+      for (let i = idx; i >= 0; i--) {
         const m = messages[i];
         if (m?.role === "user") {
           sendMessage(m.content, m.fileIds, m.files, m.mentions);

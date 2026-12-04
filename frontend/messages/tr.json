@@ -11010,7 +11010,9 @@
       "moveNamed": "{title} sohbetini taşı",
       "newest": "{total} sohbetin en yeni {shown} tanesi",
       "shared": "Sizinle paylaşıldı"
-    }
+    },
+    "runFailedNoAnswer": "Agent yanıt vermedi.",
+    "viewRun": "Run'ı görüntüle"
   },
   "admin": {
     "accountActions": "Hesap işlemleri",

@@ -18,6 +18,7 @@ import type { ChatMessage, ChatMessageFile, MessagePart, ToolCall, TurnUsage } f
 // The MCP connections a step is named from. `MessageItem` reads them once per turn
 // and hands them to each step, so a public surface can render the same step without
 // a session - the fetch would need one, and a query client to run it in.
+vi.mock("@/hooks/use-permissions", () => ({ usePermissions: () => ({ can: () => true }) }));
 vi.mock("@/hooks", () => ({ useMcpToolServers: () => [] }));
 vi.mock("@/components/artifacts/artifact-thumbnail", () => ({
   ArtifactThumbnail: ({ title }: { title: string }) => <span>thumbnail of {title}</span>,
@@ -1899,4 +1900,9 @@ it("offers regeneration when a failed response contains only the failure notice"
   );
   await userEvent.click(screen.getByRole("button", { name: "Regenerate response" }));
   expect(onRegenerate).toHaveBeenCalledOnce();
+});
+
+it("links a failed run to its page", () => {
+  render(<MessageItem message={message({ content: "", runFailed: true, runId: "run-7" })} />);
+  expect(screen.getByRole("link", { name: "View run" })).toHaveAttribute("href", "/runs?run=run-7");
 });
