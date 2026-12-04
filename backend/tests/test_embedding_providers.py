@@ -265,3 +265,47 @@ class TestRequiringAServedModel:
             model="mistralai/mistral-embed-2312",
             field="embedding_model",
         )
+
+
+class TestOneModelUnderSeveralIds:
+    """Bedrock serves one model under a bare ID and its regional inference profiles."""
+
+    @pytest.mark.parametrize(
+        "model",
+        [
+            "cohere.embed-v4:0",
+            "eu.cohere.embed-v4:0",
+            "us.cohere.embed-v4:0",
+            "global.cohere.embed-v4:0",
+        ],
+    )
+    def test_every_inference_profile_is_the_foundation_model(self, model: str):
+        assert embedding_providers.model_family("bedrock", model) == "cohere.embed-v4:0"
+
+    def test_two_bedrock_models_are_two_families(self):
+        assert embedding_providers.model_family(
+            "bedrock", "cohere.embed-english-v3"
+        ) != embedding_providers.model_family("bedrock", "cohere.embed-multilingual-v3")
+
+    @pytest.mark.parametrize("provider", ["openai_compatible", "openrouter", "mistral"])
+    def test_another_providers_id_is_its_own_family(self, provider: str):
+        """A gateway may name a model `eu.anything`; only Bedrock's IDs are profiles."""
+        assert embedding_providers.model_family(provider, "eu.cohere.embed-v4:0") == (
+            "eu.cohere.embed-v4:0"
+        )
+
+    def test_the_ids_of_one_model_are_listed_together(self):
+        assert set(embedding_providers.family_ids("bedrock", "us.cohere.embed-v4:0")) == {
+            "cohere.embed-v4:0",
+            "eu.cohere.embed-v4:0",
+            "us.cohere.embed-v4:0",
+            "global.cohere.embed-v4:0",
+        }
+
+    def test_a_model_with_no_other_id_lists_itself(self):
+        assert embedding_providers.family_ids("bedrock", "cohere.embed-english-v3") == (
+            "cohere.embed-english-v3",
+        )
+
+    def test_a_typed_custom_model_lists_itself(self):
+        assert embedding_providers.family_ids("openai_compatible", "my-model") == ("my-model",)

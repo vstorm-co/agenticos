@@ -154,6 +154,8 @@ async def update_knowledge_base(
     or model - could move its vector space, so it needs proof: the `probe_token`
     a passing `POST /kb/{id}/embedding-probe` returned for exactly these
     settings, or `unverified: true`, which saves without a test and is audited.
+    `unverified` does not move a base to another model; only to another ID of
+    the same model, such as another Bedrock inference profile.
     """
     kb = await service.update(kb_id, data, ctx=ctx)
     return await service.describe(kb, ctx=ctx)

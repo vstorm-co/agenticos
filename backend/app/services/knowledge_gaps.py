@@ -127,6 +127,7 @@ from app.services.embedding_resolution import ResolvedEmbeddings, embeddings_for
 from app.services.improvement_data import input_hash
 from app.services.ml import pii
 from app.services.model_profile import ModelProfileService
+from app.services.rag import embedding_providers
 from app.services.rag.vectorstore import BaseVectorStore, embedder_for
 from app.services.rag_document import RAGDocumentService
 from app.services.system_agent_runner import SystemAgentRunner
@@ -2147,7 +2148,9 @@ class KnowledgeGapService:
             self.db,
             kb.id,
             organization_id=organization_id,
-            embedding_model=kb.embedding_model,
+            embedding_models=embedding_providers.family_ids(
+                kb.embedding_provider, kb.embedding_model
+            ),
         )
         width = len(next(iter(vectors.values())))
         clusters = _assign(

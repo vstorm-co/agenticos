@@ -679,6 +679,9 @@ class EmbeddingService:
         config = settings.embeddings_config
         self.expected_dim = expected_dim if expected_dim is not None else config.dim
         self.provider: BaseEmbeddingProvider
+        # Before the Bedrock return: its inference profiles are the IDs that
+        # `calls_same_model` has to read by the provider's own rule.
+        self.provider_name = provider
         if provider == "bedrock":
             self.provider = BedrockEmbeddingProvider(
                 config.model, aws_credentials, key_origin, require_usage
@@ -693,6 +696,12 @@ class EmbeddingService:
             require_usage=require_usage,
             pricing_provider=embedding_providers.pricing_provider(provider),
         )
+
+    def calls_same_model(self, model: str) -> bool:
+        """Whether `model` is this embedder's model, under this ID or another of its IDs."""
+        return embedding_providers.model_family(
+            self.provider_name, model
+        ) == embedding_providers.model_family(self.provider_name, self.provider.model)
 
     def embed_query(self, query: str) -> list[float]:
         result = self.provider.embed_queries([query])[0]

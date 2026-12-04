@@ -204,6 +204,58 @@ class TestARowJoiningAnOccupiedName:
 
         assert written["embedding_model"] == "text-embedding-3-large"
 
+    async def test_refuses_another_id_of_the_collections_model(
+        self, service: KnowledgeBaseService, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """One model, but embeddings resolve per collection: the row would say `us.`
+        while every request went through the held row's `global.`."""
+        _holders(
+            monkeypatch,
+            [
+                _held(
+                    embedding_provider="bedrock",
+                    embedding_model="global.cohere.embed-v4:0",
+                    embedding_dim=1536,
+                )
+            ],
+        )
+
+        with pytest.raises(BadRequestError) as refused:
+            await service.create(
+                KnowledgeBaseCreate(
+                    name="Second", collection_name="shared", embedding_model="us.cohere.embed-v4:0"
+                ),
+                ctx=_ctx(),
+            )
+
+        assert refused.value.details["fields"][0]["field"] == "embedding_model"
+
+    async def test_refuses_another_model_at_the_collections_width(
+        self, service: KnowledgeBaseService, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        _holders(
+            monkeypatch,
+            [
+                _held(
+                    embedding_provider="bedrock",
+                    embedding_model="global.cohere.embed-v4:0",
+                    embedding_dim=1536,
+                )
+            ],
+        )
+
+        with pytest.raises(BadRequestError) as refused:
+            await service.create(
+                KnowledgeBaseCreate(
+                    name="Second",
+                    collection_name="shared",
+                    embedding_model="amazon.titan-embed-text-v1",
+                ),
+                ctx=_ctx(),
+            )
+
+        assert refused.value.details["fields"][0]["field"] == "embedding_model"
+
 
 class TestAFirstRowOnAFreeName:
     async def test_keeps_the_callers_own_choice(

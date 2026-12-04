@@ -517,6 +517,27 @@ async def test_a_collection_moved_to_another_model_starts_new_topics(db) -> None
     assert len(await _topics(db, kb)) == 2
 
 
+async def test_a_collection_moved_to_another_id_of_its_model_keeps_its_topics(db) -> None:
+    """Bedrock's `global.` and `us.` profiles of one model answer with the same
+    vectors, so the topics found before the move are still the same space."""
+    ctx = await _owner(db)
+    kb = await _knowledge_base(db, ctx)
+    kb.embedding_provider, kb.embedding_model = "bedrock", "global.cohere.embed-v4:0"
+    await db.flush()
+    run, _ = await _turn(db, ctx, await _agent(db, ctx))
+    await _searched(db, ctx, run, kb, query="parking for visitors")
+    with _embedding():
+        await _group(db, ctx, kb)
+    kb.embedding_model = "us.cohere.embed-v4:0"
+    await db.flush()
+    await _searched(db, ctx, run, kb, query="parking for visitors")
+
+    with _embedding():
+        await _group(db, ctx, kb)
+
+    assert len(await _topics(db, kb)) == 1
+
+
 async def test_a_search_over_two_collections_is_grouped_in_each(db) -> None:
     ctx = await _owner(db)
     handbook = await _knowledge_base(db, ctx, "handbook")

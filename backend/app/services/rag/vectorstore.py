@@ -1044,7 +1044,10 @@ class PgVectorStore(BaseVectorStore):
         overlay_params: dict[str, str] = {}
         if documents:
             if any(
-                (doc.embedding_model is not None and doc.embedding_model != embedder.provider.model)
+                (
+                    doc.embedding_model is not None
+                    and not embedder.calls_same_model(doc.embedding_model)
+                )
                 or (doc.embedding_dim is not None and doc.embedding_dim != dim)
                 for doc in documents
             ):

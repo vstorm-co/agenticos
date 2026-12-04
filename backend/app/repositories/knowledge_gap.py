@@ -230,9 +230,17 @@ async def ungrouped_misses(
 
 
 async def topics_in_space(
-    db: AsyncSession, knowledge_base_id: UUID, *, organization_id: UUID, embedding_model: str
+    db: AsyncSession,
+    knowledge_base_id: UUID,
+    *,
+    organization_id: UUID,
+    embedding_models: Sequence[str],
 ) -> list[tuple[KnowledgeGapTopic, int]]:
-    """A knowledge base's topics on one embedding model, each with how many searches it holds."""
+    """A knowledge base's topics on one embedding model, each with how many searches it holds.
+
+    `embedding_models` is every ID the model is called by: topics recorded under
+    another ID of the same model are in the same space.
+    """
     members = (
         select(func.count())
         .select_from(KnowledgeGapMember)
@@ -243,7 +251,7 @@ async def topics_in_space(
         select(KnowledgeGapTopic, members).where(
             KnowledgeGapTopic.organization_id == organization_id,
             KnowledgeGapTopic.knowledge_base_id == knowledge_base_id,
-            KnowledgeGapTopic.embedding_model == embedding_model,
+            KnowledgeGapTopic.embedding_model.in_(embedding_models),
         )
     )
     return [(row[0], row[1]) for row in result.all()]

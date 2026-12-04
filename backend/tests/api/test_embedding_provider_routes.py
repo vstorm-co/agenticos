@@ -103,6 +103,24 @@ class TestWhatTheCatalogOffers:
         assert providers["bedrock"]["secret_kind"] == "aws_credentials"
         assert all(entry["models"] or entry["any_model"] for entry in body["providers"])
 
+    async def test_the_ids_of_one_model_share_a_family(self, client: AsyncClient):
+        """What the Embeddings dialog offers an existing collection: another ID of
+        its own model, and nothing else."""
+        body = (await client.get(f"{_V1}/rag/embedding-models")).json()
+
+        bedrock = next(entry for entry in body["providers"] if entry["provider"] == "bedrock")
+        family = {item["model"]: item["family"] for item in bedrock["models"]}
+        assert {
+            family[model]
+            for model in (
+                "cohere.embed-v4:0",
+                "eu.cohere.embed-v4:0",
+                "us.cohere.embed-v4:0",
+                "global.cohere.embed-v4:0",
+            )
+        } == {"cohere.embed-v4:0"}
+        assert family["cohere.embed-english-v3"] == "cohere.embed-english-v3"
+
     async def test_no_provider_is_offered_as_the_deployments_key(self, client: AsyncClient):
         """There is no deployment-wide embedding key, so the catalog carries
         nothing for the form to offer as one: every collection names a vault
@@ -212,7 +230,13 @@ class TestWhatAnEndpointServes:
         assert response.status_code == 200
         assert response.json() == {
             "provider": "openrouter",
-            "models": [{"model": "mistralai/mistral-embed-2312", "dim": 1024}],
+            "models": [
+                {
+                    "model": "mistralai/mistral-embed-2312",
+                    "dim": 1024,
+                    "family": "mistralai/mistral-embed-2312",
+                }
+            ],
             "source": "live",
         }
         assert asked.await_args.args[1] == "https://eu.openrouter.ai/api/v1"

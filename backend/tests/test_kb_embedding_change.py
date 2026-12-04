@@ -76,6 +76,24 @@ def _keyed(**overrides: Any) -> KnowledgeBase:
     )
 
 
+def _bedrock(**overrides: Any) -> KnowledgeBase:
+    """A base on Bedrock, on the global inference profile of Cohere Embed v4."""
+    return KnowledgeBase(
+        **{
+            "id": uuid.uuid4(),
+            "name": "Bedrock",
+            "scope": KBScope.ORG.value,
+            "collection_name": "shared",
+            "embedding_model": "global.cohere.embed-v4:0",
+            "embedding_dim": 1536,
+            "embedding_provider": "bedrock",
+            "embedding_secret_id": SECRET,
+            "organization_id": ORG,
+        }
+        | overrides
+    )
+
+
 def _identity(*, generation: uuid.UUID = GENERATION, **overrides: Any) -> TargetIdentity:
     return TargetIdentity(
         **{
@@ -193,6 +211,22 @@ class TestAMoveNeedsProof:
         await service.update(kb.id, KnowledgeBaseUpdate(name="Renamed"), ctx=_ctx())
 
         assert updated.await_args.kwargs["name"] == "Renamed"
+        identified.assert_not_awaited()
+
+    async def test_a_base_whose_model_left_the_catalog_can_still_be_renamed(
+        self, service, monkeypatch, updated, identified
+    ) -> None:
+        """A rename names no embedding setting, so nothing about them is re-checked."""
+        kb = _keyed(embedding_model="text-embedding-retired")
+        _hold(monkeypatch, service, kb)
+
+        await service.update(
+            kb.id, KnowledgeBaseUpdate(name="Renamed", description="Kept"), ctx=_ctx()
+        )
+
+        assert updated.await_args.kwargs["name"] == "Renamed"
+        assert updated.await_args.kwargs["set_embedding_base_url"] is False
+        assert updated.await_args.kwargs["clear_embedding_secret"] is False
         identified.assert_not_awaited()
 
     async def test_restating_what_the_base_already_has_is_not_a_move(
@@ -391,7 +425,6 @@ class TestAnUnverifiedMove:
                 {"embedding_endpoint_id": OTHER_ENDPOINT},
             ),
             ("embedding_secret_id", _keyed, {}, {"embedding_secret_id": OTHER_SECRET}),
-            ("embedding_model", _custom, {}, {"embedding_model": "m2"}),
             (
                 "embedding_base_url",
                 _keyed,
@@ -414,6 +447,26 @@ class TestAnUnverifiedMove:
         assert "shares its embedding configuration" in refused.value.message
         updated.assert_not_awaited()
 
+    async def test_an_untested_move_to_another_id_cannot_split_a_shared_collection(
+        self, service, monkeypatch, updated, identified
+    ) -> None:
+        """Embeddings resolve per collection, through its oldest base, so a sibling
+        left on `global.` would keep every request there while this row said `us.`."""
+        kb = _bedrock()
+        sibling = _bedrock()
+        _hold(monkeypatch, service, kb, sibling)
+
+        with pytest.raises(BadRequestError) as refused:
+            await service.update(
+                kb.id,
+                KnowledgeBaseUpdate(embedding_model="us.cohere.embed-v4:0", unverified=True),
+                ctx=_ctx(),
+            )
+
+        assert _field(refused) == "embedding_model"
+        assert "shares its embedding configuration" in refused.value.message
+        updated.assert_not_awaited()
+
     async def test_an_unverified_move_of_an_unshared_collection_is_saved(
         self, service, monkeypatch, updated, identified
     ) -> None:
@@ -421,7 +474,130 @@ class TestAnUnverifiedMove:
         _hold(monkeypatch, service, kb)
 
         await service.update(
-            kb.id, KnowledgeBaseUpdate(embedding_model="m2", unverified=True), ctx=_ctx()
+            kb.id,
+            KnowledgeBaseUpdate(embedding_endpoint_id=OTHER_ENDPOINT, unverified=True),
+            ctx=_ctx(),
+        )
+
+        assert updated.await_args.kwargs["embedding_endpoint_id"] == OTHER_ENDPOINT
+
+
+class TestAnUntestedMoveKeepsItsModel:
+    """Without a test, a collection may change only to another ID of the model it is on.
+
+    The Test is what proves two IDs answer with the same vectors; the catalog knows
+    that only for one model served under several IDs, such as Bedrock's regional
+    inference profiles. Anything else saved untested could leave search comparing
+    two embedding spaces.
+    """
+
+    async def test_another_inference_profile_of_the_same_model_is_saved_and_audited(
+        self, service, monkeypatch, updated, identified, audit
+    ) -> None:
+        kb = _bedrock()
+        _hold(monkeypatch, service, kb)
+
+        await service.update(
+            kb.id,
+            KnowledgeBaseUpdate(embedding_model="us.cohere.embed-v4:0", unverified=True),
+            ctx=_ctx(),
+        )
+
+        assert updated.await_args.kwargs["embedding_model"] == "us.cohere.embed-v4:0"
+        assert audit.await_args.kwargs["action"] == "knowledge_base.embedding_changed_unverified"
+        details = audit.await_args.kwargs["details"]
+        assert (details["previous"]["model"], details["new"]["model"]) == (
+            "global.cohere.embed-v4:0",
+            "us.cohere.embed-v4:0",
+        )
+
+    @pytest.mark.security
+    async def test_another_model_at_the_same_width_is_refused_on_embedding_model(
+        self, service, monkeypatch, updated, identified, audit
+    ) -> None:
+        kb = _bedrock(embedding_model="cohere.embed-multilingual-v3", embedding_dim=1024)
+        _hold(monkeypatch, service, kb)
+
+        with pytest.raises(BadRequestError) as refused:
+            await service.update(
+                kb.id,
+                KnowledgeBaseUpdate(
+                    embedding_model="amazon.titan-embed-text-v2:0", unverified=True
+                ),
+                ctx=_ctx(),
+            )
+
+        assert _field(refused) == "embedding_model"
+        updated.assert_not_awaited()
+        audit.assert_not_awaited()
+
+    @pytest.mark.security
+    async def test_a_custom_endpoints_typed_model_is_refused_without_a_test(
+        self, service, monkeypatch, updated, identified
+    ) -> None:
+        kb = _custom()
+        _hold(monkeypatch, service, kb)
+
+        with pytest.raises(BadRequestError) as refused:
+            await service.update(
+                kb.id, KnowledgeBaseUpdate(embedding_model="m2", unverified=True), ctx=_ctx()
+            )
+
+        assert _field(refused) == "embedding_model"
+        updated.assert_not_awaited()
+
+    @pytest.mark.security
+    async def test_each_side_is_read_by_its_own_providers_rule(
+        self, service, monkeypatch, updated, identified
+    ) -> None:
+        """A gateway's model typed as `global.cohere.embed-v4:0` is whatever the gateway
+        serves under that name: Bedrock's prefix rule says nothing about it."""
+        kb = _custom(embedding_model="global.cohere.embed-v4:0", embedding_dim=1536)
+        _hold(monkeypatch, service, kb)
+
+        with pytest.raises(BadRequestError) as refused:
+            await service.update(
+                kb.id,
+                KnowledgeBaseUpdate(
+                    embedding_provider="bedrock",
+                    embedding_secret_id=OTHER_SECRET,
+                    embedding_model="us.cohere.embed-v4:0",
+                    unverified=True,
+                ),
+                ctx=_ctx(),
+            )
+
+        assert _field(refused) == "embedding_model"
+        updated.assert_not_awaited()
+
+    async def test_a_provider_move_that_keeps_the_model_id_is_still_saved(
+        self, service, monkeypatch, updated, identified
+    ) -> None:
+        """Each provider's rule reads the ID differently, but the ID did not change."""
+        kb = _custom(embedding_model="global.cohere.embed-v4:0", embedding_dim=1536)
+        _hold(monkeypatch, service, kb)
+
+        await service.update(
+            kb.id,
+            KnowledgeBaseUpdate(
+                embedding_provider="bedrock", embedding_secret_id=OTHER_SECRET, unverified=True
+            ),
+            ctx=_ctx(),
+        )
+
+        assert updated.await_args.kwargs["embedding_provider"] == "bedrock"
+
+    async def test_a_tested_move_to_another_model_still_goes_by_its_token(
+        self, service, monkeypatch, updated, identified
+    ) -> None:
+        ctx = _ctx()
+        kb = _custom()
+        _hold(monkeypatch, service, kb)
+
+        await service.update(
+            kb.id,
+            KnowledgeBaseUpdate(embedding_model="m2", probe_token=_token(ctx, kb, model="m2")),
+            ctx=ctx,
         )
 
         assert updated.await_args.kwargs["embedding_model"] == "m2"
@@ -456,12 +632,14 @@ class TestAStaleKeyIsNotKept:
     async def test_a_stale_key_on_a_connection_base_is_not_a_difference_between_siblings(
         self, service, monkeypatch, updated, identified
     ) -> None:
-        kb = _custom(embedding_model="old")
-        sibling = _custom(embedding_model="m2", embedding_secret_id=SECRET)
+        kb = _custom()
+        sibling = _custom(embedding_endpoint_id=OTHER_ENDPOINT, embedding_secret_id=SECRET)
         _hold(monkeypatch, service, kb, sibling)
 
         await service.update(
-            kb.id, KnowledgeBaseUpdate(embedding_model="m2", unverified=True), ctx=_ctx()
+            kb.id,
+            KnowledgeBaseUpdate(embedding_endpoint_id=OTHER_ENDPOINT, unverified=True),
+            ctx=_ctx(),
         )
 
         updated.assert_awaited_once()
