@@ -830,8 +830,8 @@ describe("the collapsed rail", () => {
     expect(within(rail).getByRole("link", { name: "Board" })).toBeVisible();
     expect(within(rail).queryByRole("button", { name: "Filter and sort" })).toBeNull();
     expect(within(rail).queryByRole("button", { name: "New chat" })).toBeNull();
-    await userEvent.click(within(rail).getByRole("button", { name: "Search conversations" }));
-    expect(await screen.findByRole("dialog", { name: "Search conversations" })).toBeVisible();
+    await userEvent.click(within(rail).getByRole("button", { name: "Search chats" }));
+    expect(await screen.findByRole("dialog", { name: "Search chats" })).toBeVisible();
   });
 });
 
@@ -850,9 +850,9 @@ describe("the three icons over the list", () => {
     mount();
     await screen.findAllByText("Quarterly numbers");
 
-    await userEvent.click(within(list()).getByRole("button", { name: "Search conversations" }));
-    const dialog = await screen.findByRole("dialog", { name: "Search conversations" });
-    expect(within(dialog).getByText("Search conversation titles and messages.")).toBeVisible();
+    await userEvent.click(within(list()).getByRole("button", { name: "Search chats" }));
+    const dialog = await screen.findByRole("dialog", { name: "Search chats" });
+    expect(within(dialog).getByText("Search chat titles and messages.")).toBeVisible();
 
     serve([conversation("c-9", "Refund policy")]);
     await userEvent.type(within(dialog).getByRole("combobox"), "refund");
@@ -866,13 +866,13 @@ describe("the three icons over the list", () => {
   it("says when nothing matches the search", async () => {
     mount();
     await screen.findAllByText("Quarterly numbers");
-    await userEvent.click(within(list()).getByRole("button", { name: "Search conversations" }));
-    const dialog = await screen.findByRole("dialog", { name: "Search conversations" });
+    await userEvent.click(within(list()).getByRole("button", { name: "Search chats" }));
+    const dialog = await screen.findByRole("dialog", { name: "Search chats" });
 
     serve([]);
     await userEvent.type(within(dialog).getByRole("combobox"), "nothing");
 
-    expect(await within(dialog).findByText("No conversation matches.")).toBeVisible();
+    expect(await within(dialog).findByText("No chat matches.")).toBeVisible();
   });
 });
 
@@ -1081,7 +1081,7 @@ describe("conversations opened over the API (#2122)", () => {
 
     await waitFor(() => expect(listRequests().at(-1)).toContain("hide_api=true"));
     await userEvent.click(await within(list()).findByRole("button", { name: "Filter and sort" }));
-    const hide = screen.getByRole("switch", { name: "Hide conversations opened over the API" });
+    const hide = screen.getByRole("switch", { name: "Hide chats opened over the API" });
     expect(hide).toBeChecked();
     await userEvent.click(hide);
 
@@ -1133,8 +1133,8 @@ it("lets the chat header drag the desktop window while keeping its actions acces
   await screen.findAllByText("Quarterly numbers");
   const header = within(list()).getByRole("heading", { name: "Chats" }).parentElement;
   expect(header).toHaveAttribute("data-tauri-drag-region", "deep");
-  await userEvent.click(within(list()).getByRole("button", { name: "Search conversations" }));
-  expect(await screen.findByRole("dialog", { name: "Search conversations" })).toBeVisible();
+  await userEvent.click(within(list()).getByRole("button", { name: "Search chats" }));
+  expect(await screen.findByRole("dialog", { name: "Search chats" })).toBeVisible();
 });
 
 it("shows the coding harness kept by the list API after reopening the sidebar", async () => {
@@ -1394,15 +1394,15 @@ describe("one mobile conversation surface", () => {
     mount();
     const sheet = screen.getByRole("dialog", { name: "Chats" });
     await within(sheet).findByText("Quarterly numbers");
-    await user.click(within(sheet).getByRole("button", { name: "Search conversations" }));
-    const search = await screen.findByRole("dialog", { name: "Search conversations" });
+    await user.click(within(sheet).getByRole("button", { name: "Search chats" }));
+    const search = await screen.findByRole("dialog", { name: "Search chats" });
     await waitFor(() => expect(within(search).getByRole("combobox")).toHaveFocus());
     expect(screen.getAllByRole("dialog")).toHaveLength(1);
     expect(screen.queryByRole("dialog", { name: "Chats" })).not.toBeInTheDocument();
     await user.click(within(search).getByRole("button", { name: "Close" }));
     const returned = await screen.findByRole("dialog", { name: "Chats" });
     expect(screen.getAllByRole("dialog")).toHaveLength(1);
-    expect(within(returned).getByRole("button", { name: "Search conversations" })).toHaveFocus();
+    expect(within(returned).getByRole("button", { name: "Search chats" })).toHaveFocus();
   });
 });
 

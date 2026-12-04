@@ -171,7 +171,7 @@ describe("conversations opened over the API (#2122)", () => {
   it("hides them with one switch", async () => {
     const { onHideApiChange } = mount();
     await openFilters();
-    const toggle = screen.getByRole("switch", { name: "Hide conversations opened over the API" });
+    const toggle = screen.getByRole("switch", { name: "Hide chats opened over the API" });
 
     expect(toggle).toHaveAttribute("aria-checked", "false");
     await userEvent.click(toggle);
@@ -183,7 +183,7 @@ describe("conversations opened over the API (#2122)", () => {
     await openFilters();
 
     await userEvent.click(
-      screen.getByRole("switch", { name: "Hide conversations opened over the API" }),
+      screen.getByRole("switch", { name: "Hide chats opened over the API" }),
     );
     expect(onHideApiChange).toHaveBeenCalledWith(false);
   });

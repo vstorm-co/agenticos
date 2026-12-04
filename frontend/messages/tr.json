@@ -9948,7 +9948,7 @@
       "sortTitleDesc": "Başlık Z–A",
       "apiBadge": "API",
       "forkOf": "{title} konuşmasından dallandırıldı",
-      "hideApi": "API üzerinden açılan konuşmaları gizle",
+      "hideApi": "API üzerinden açılan chat'leri gizle",
       "filters": "Filtrele ve sırala",
       "show": "Göster",
       "backToActive": "Etkin konuşmalara dön",
@@ -9959,10 +9959,10 @@
         "month": "Önceki 30 gün",
         "older": "Daha eski"
       },
-      "searchLabel": "Konuşmalarda ara",
-      "searchHint": "Konuşma başlıklarında ve mesajlarda arayın.",
+      "searchLabel": "Chat'lerde ara",
+      "searchHint": "Chat başlıklarında ve mesajlarda arayın.",
       "searching": "Aranıyor…",
-      "noSearchResults": "Eşleşen konuşma yok.",
+      "noSearchResults": "Eşleşen chat yok.",
       "untitled": "Başlıksız",
       "title": "Chat'ler",
       "unread": "Yeni yanıt",
@@ -9971,13 +9971,14 @@
       "sharedHeading": "Sizinle paylaşılanlar",
       "sharedFailed": "Paylaşılan konuşmalar yüklenemedi.",
       "retryShared": "Paylaşılan konuşmaları yeniden yükle",
-      "searchFailed": "Konuşmalar aranamadı.",
+      "searchFailed": "Chat'ler aranamadı.",
       "searchMatches": "{count, plural, one {# eşleşen mesaj} other {# eşleşen mesaj}}",
       "searchKeys": "↑ ↓ gezin · Enter aç · Esc kapat",
       "groupedView": "Sohbetleri projeye göre grupla",
       "board": "Pano",
       "railWaiting": "Sizi bekliyor",
-      "railWorking": "Çalışıyor"
+      "railWorking": "Çalışıyor",
+      "apiFilterLabel": "API chat'lerini gizle"
     },
     "skipComment": "Yorumu atla",
     "sourceCount": "{count, plural, =1 {1 kaynak} other {# kaynak}}",
@@ -10457,7 +10458,7 @@
         "context": "Context dosyaları",
         "member": "Kişiler",
         "project": "Project'ler",
-        "conversation": "Konuşmalar"
+        "conversation": "Chat'ler"
       },
       "unreached": "{names} bu sohbeti açamıyor ve bilgilendirilmedi.",
       "share": {

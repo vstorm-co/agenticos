@@ -46,7 +46,7 @@ it("shows highlighted excerpts as safe text and opens a result with the keyboard
 it("keeps a failed search explicit and offers a retry", async () => {
   state.isError = true;
   render(<ConversationSearchDialog open onOpenChange={vi.fn()} onSelect={vi.fn()} />);
-  expect(screen.getByRole("alert")).toHaveTextContent("Could not search conversations");
+  expect(screen.getByRole("alert")).toHaveTextContent("Could not search chats");
   await userEvent.click(screen.getByRole("button", { name: "Retry" }));
   expect(state.refetch).toHaveBeenCalledOnce();
 });
