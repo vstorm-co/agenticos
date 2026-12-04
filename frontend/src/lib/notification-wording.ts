@@ -6,6 +6,7 @@ const ROUTINE_DETAILS = [
   "run_failed",
   "run_budget",
   "run_guardrail",
+  "run_partial",
   "trigger_auto_stopped",
   "computer_start_failed",
   "review_sources",
@@ -173,7 +174,10 @@ export function wordedSummary(
       return t("kind.routineBlocked", {
         named: named(v("routine_name")),
         routine: v("routine_name"),
-        detail: t(`kind.routineDetail.${code}`, { failures: Number(v("failures")) }),
+        detail: t(`kind.routineDetail.${code}`, {
+          failures: Number(v("failures")),
+          reason: v("partial_reason"),
+        }),
       });
     }
     case "capability_requested":

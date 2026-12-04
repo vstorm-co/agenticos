@@ -46,6 +46,7 @@ from app.agents.computer_on_use import (
 from app.agents.isolation import RunIsolation
 from app.agents.manifest import RecordedRequest, RunRecorder
 from app.agents.model_resolver import ModelRequestSpec
+from app.agents.run_counts import RUN_COUNTS_RESOURCE, LiveRunCounts
 from app.agents.spec import (
     AgentSpec,
     CapabilityBindingSpec,
@@ -1678,7 +1679,11 @@ class TestASpecialistTheModelInvents:
             [],
             [],
         )
-        assert built["resources"] == {
+        resources = dict(built["resources"])
+        # The run tree's live counts are bookkeeping, not something it was granted.
+        counts = resources.pop(RUN_COUNTS_RESOURCE)
+        assert isinstance(counts, LiveRunCounts)
+        assert resources == {
             "kb_collection_names": [],
             "kb_vector_scopes": {},
             "skills": [],

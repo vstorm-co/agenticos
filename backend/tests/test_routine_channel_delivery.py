@@ -44,6 +44,7 @@ class _Fired:
             status=RunStatus.COMPLETED.value,
             conversation_id=self.run_chat,
             routine_policy={} if chat_mode is None else {"chat_mode": chat_mode},
+            partial_reason=None,
         )
         self.answer = SimpleNamespace(id=uuid.uuid4(), role="assistant", guardrail_refused=False)
         self.run_messages: list[SimpleNamespace] = [
