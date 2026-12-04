@@ -3949,7 +3949,6 @@
     },
     "edit": {
       "customize": "Customize",
-      "banner": "Drag, resize and arrange your cards, then Save to keep it or Cancel to discard.",
       "addWidget": "Add a widget",
       "saveAsPreset": "Save as…",
       "addTitle": "Add a widget",

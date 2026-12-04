@@ -224,13 +224,14 @@ export function WidgetEditCard({
       </div>
 
       {/* Edit controls, above the widget and always shown: revealed on hover,
-          a touch screen showed none of them. */}
+          a touch screen showed none of them. Top right, beside remove, so
+          they cover the card's "See all" rather than its title. */}
       <div className="pointer-events-none absolute inset-0 rounded-xl">
         {/* The keyboard's path to what the drag and the grips do for the mouse:
             reorder up/down and a width/height stepper, each a real button. */}
         <div
           data-no-drag
-          className="border-border bg-card/90 pointer-events-auto absolute top-2 left-2 flex items-center gap-0.5 rounded-md border p-0.5 shadow-sm"
+          className="border-border bg-card pointer-events-auto absolute top-2 right-11 flex items-center gap-0.5 rounded-md border p-0.5 shadow-sm"
         >
           <Button
             variant="ghost"

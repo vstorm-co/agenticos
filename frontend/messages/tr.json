@@ -7455,7 +7455,6 @@
   "dashboard": {
     "edit": {
       "customize": "Özelleştir",
-      "banner": "Kartları sürükleyip boyutlandırarak düzenleyin; saklamak için Kaydet’e, değişiklikleri atmak için İptal’e basın.",
       "addWidget": "Widget ekle",
       "saveAsPreset": "Farklı kaydet…",
       "addTitle": "Widget ekle",
