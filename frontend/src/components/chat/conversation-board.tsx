@@ -51,8 +51,9 @@ function statusOf(column: BoardColumn): WorkStatus | null {
  * does "Move to" on the card, for a keyboard or a screen reader. A chat the
  * reader may only view can be opened from here and not moved.
  *
- * The lanes share the width and are as tall as their cards. A phone has room
- * for one, so it shows one at a time under a row of tabs.
+ * The lanes share the width and run to the bottom of the page, each scrolling
+ * on its own. A phone has room for one, so it shows one at a time under a row
+ * of tabs that carry the counts the lanes' headings carry at a desk.
  */
 export function ConversationBoard() {
   const tStatus = useTranslations("chat.workStatus");
@@ -74,8 +75,9 @@ export function ConversationBoard() {
         <Tabs value={shown} onValueChange={(next) => setShown(next as BoardColumn)}>
           <TabsList aria-label={tStatus("label")} className="w-full">
             {LANES.map((column) => (
-              <TabsTrigger key={column} value={column} className="flex-1 px-1.5">
+              <TabsTrigger key={column} value={column} className="flex-1 gap-1.5 px-1.5">
                 {tStatus(column)}
+                <LaneCount column={column} />
               </TabsTrigger>
             ))}
           </TabsList>
@@ -83,7 +85,7 @@ export function ConversationBoard() {
       )}
       <div
         data-kanban-board
-        className="flex min-h-0 flex-1 items-start gap-3 overflow-x-auto overflow-y-auto pb-2"
+        className="flex min-h-0 flex-1 items-stretch gap-3 overflow-x-auto pb-2"
       >
         {(phone ? [shown] : LANES).map((column) => (
           <BoardLane
@@ -148,7 +150,7 @@ function BoardLane({
     <section
       aria-label={heading}
       className={cn(
-        "data-[drag-over=true]:bg-accent/70 data-[drag-over=true]:ring-ring/40 flex min-w-56 flex-1 flex-col gap-3 rounded-2xl transition-colors data-[drag-over=true]:ring-2 data-[drag-over=true]:ring-inset",
+        "data-[drag-over=true]:bg-accent/70 data-[drag-over=true]:ring-ring/40 flex min-h-0 min-w-56 flex-1 flex-col gap-3 rounded-2xl transition-colors data-[drag-over=true]:ring-2 data-[drag-over=true]:ring-inset",
         // A lone lane is the page's list, not a box around the cards.
         titled ? "bg-foreground/[0.025] p-3" : "gap-2",
       )}
@@ -164,12 +166,10 @@ function BoardLane({
         <span className="min-w-0 flex-1 truncate">{heading}</span>
         {data && <Badge variant="secondary">{data.total}</Badge>}
       </h2>
-      <div className="space-y-2">
+      <div className="min-h-0 flex-1 scrollbar-thin space-y-2 overflow-y-auto overscroll-contain">
         {isLoading && <Skeleton className="h-16 w-full" />}
         {!isLoading && !error && items.length === 0 && (
-          <p className="text-muted-foreground border-border/60 flex min-h-24 items-center justify-center rounded-xl border border-dashed px-3 text-xs">
-            {t("empty")}
-          </p>
+          <p className="text-muted-foreground px-1 py-2 text-xs">{t("empty")}</p>
         )}
         {items.map((conversation) => {
           const movable = mayChangeStatus(conversation, userId);
@@ -233,6 +233,14 @@ function BoardLane({
       )}
     </section>
   );
+}
+
+/** A lane's total, for its tab on a phone: the same read its lane makes. */
+function LaneCount({ column }: { column: BoardColumn }) {
+  const { data } = useBoardColumn(column);
+  return data ? (
+    <span className="text-muted-foreground text-xs tabular-nums">{data.total}</span>
+  ) : null;
 }
 
 function CardBody({ conversation }: { conversation: Conversation }) {

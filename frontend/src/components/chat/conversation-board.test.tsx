@@ -128,7 +128,12 @@ describe("ConversationBoard", () => {
     renderBoard();
     expect(screen.getAllByRole("region")).toHaveLength(1);
     expect(await within(lane("To do")).findByRole("link", { name: "Open Chat a" })).toBeVisible();
-    await userEvent.click(screen.getByRole("tab", { name: "Done" }));
+    // The tabs carry the counts the lane headings carry at a desk.
+    await waitFor(() =>
+      expect(screen.getByRole("tab", { name: /Done/ })).toHaveTextContent("Done1"),
+    );
+    expect(screen.getByRole("tab", { name: /In progress/ })).toHaveTextContent("In progress0");
+    await userEvent.click(screen.getByRole("tab", { name: /Done/ }));
     expect(screen.queryByRole("region", { name: "To do" })).not.toBeInTheDocument();
     expect(await within(lane("Done")).findByRole("link", { name: "Open Chat c" })).toBeVisible();
   });
