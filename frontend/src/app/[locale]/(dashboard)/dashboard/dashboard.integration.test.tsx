@@ -782,6 +782,39 @@ describe("the member's dashboard", () => {
     expect(Boolean(follows)).toBe(place === "before");
   });
 
+  it("leaves Recent visuals out until something has been drawn", async () => {
+    auth.role = "member";
+    auth.can = holds("agents:view", "agents:edit", "agents:run", "collections:view");
+    let items: unknown[] = [];
+    vi.mocked(apiClient.get).mockImplementation((path: string, options?: unknown) =>
+      Promise.resolve(
+        path.startsWith("/visuals?")
+          ? { items }
+          : respond(path, options as { params?: Record<string, string> }),
+      ),
+    );
+
+    const { unmount } = render(<DashboardPage />, { wrapper });
+    await screen.findByText("dashboard.widgets.my-summary.title");
+    await waitFor(() => expect(callsTo("/visuals?limit=6").length).toBeGreaterThan(0));
+    expect(screen.queryByText("dashboard.widgets.recent-visuals.title")).toBeNull();
+    unmount();
+
+    items = [
+      {
+        id: "v1",
+        kind: "svg",
+        title: "Org chart",
+        conversation_id: "c1",
+        created_at: "2026-08-01T10:00:00Z",
+        has_thumbnail: true,
+        artifact_id: null,
+      },
+    ];
+    render(<DashboardPage />, { wrapper });
+    expect(await screen.findByText("dashboard.widgets.recent-visuals.title")).toBeInTheDocument();
+  });
+
   it("never asks who else is using it", async () => {
     auth.role = "member";
     auth.can = holds("agents:view", "agents:edit", "agents:run", "collections:view");

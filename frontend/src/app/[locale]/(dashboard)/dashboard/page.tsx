@@ -28,6 +28,8 @@ import { StartChecklist } from "@/components/dashboard/start-checklist";
 import { ViewSwitcher } from "@/components/dashboard/view-switcher";
 import { WIDGET_COMPONENTS } from "@/components/dashboard/widgets";
 import { MySummaryWidget } from "@/components/dashboard/widgets/my-summary";
+import { RECENT_VISUALS_SHOWN } from "@/components/dashboard/widgets/recent-visuals";
+import { useRecentVisuals } from "@/hooks/use-recent-visuals";
 import { Button, Popover, PopoverContent, PopoverTrigger } from "@/components/ui";
 import { useConsolePresentation } from "@/components/settings/console-experience-provider";
 import { ErrorState, EmptyState } from "@/components/states";
@@ -156,6 +158,10 @@ export default function DashboardPage() {
     { scope: "own", enabled: personal && can(Perm.agentsRun) },
   );
   const nothingRunYet = own.usage !== null && own.usage.total_runs === 0;
+  // The same question the Recent visuals card asks. Until something has been
+  // drawn the card is left out: empty, it was 600px saying so at the foot of Me.
+  const visuals = useRecentVisuals(RECENT_VISUALS_SHOWN, personal);
+  const noVisuals = !visuals.error && visuals.visuals.length === 0;
   const openingLoading =
     personal &&
     ((activeOrgId !== null && start.isLoading) || (can(Perm.agentsRun) && briefing.isLoading));
@@ -405,12 +411,19 @@ export default function DashboardPage() {
           .find((entry) => entry.widget === "my-summary")
       : undefined;
 
-  const bandSections = personalSummary
-    ? sections.map((section) => ({
-        ...section,
-        entries: section.entries.filter((entry) => entry.widget !== "my-summary"),
-      }))
-    : sections;
+  const bandSections =
+    view === "me"
+      ? sections
+          .map((section) => ({
+            ...section,
+            entries: section.entries.filter(
+              (entry) =>
+                !(personalSummary && entry.widget === "my-summary") &&
+                !(noVisuals && entry.widget === "recent-visuals"),
+            ),
+          }))
+          .filter((section) => section.entries.length > 0)
+      : sections;
 
   const bands = (
     <div className={cn(BAND_GAP, "mt-6")}>
