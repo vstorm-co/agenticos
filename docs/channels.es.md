@@ -1,5 +1,5 @@
 ---
-source_sha: "e65ff9c532b0"
+source_sha: "a4a6a0c984b1"
 ---
 
 # Poner un agent donde la gente ya está { #putting-an-agent-where-people-already-are }
@@ -1984,7 +1984,10 @@ mantiene: la cuenta no se vuelve a vincular hasta que su titular la vincule él
 mismo. Una desvinculación hecha en el homeserver asociado sigue valiendo después
 de que el bot pase a otra URL. Una desvinculación enviada a través de cualquier
 otro homeserver vale solo allí, porque cualquier homeserver puede reclamar el
-mismo id de usuario.
+mismo id de usuario. Confirmar el vínculo en el homeserver asociado en ese
+momento restablece el consentimiento para cambios de URL posteriores. La
+vinculación automática por nombre solo acepta cuentas del emisor OIDC
+configurado en ese momento.
 
 Cada
 vínculo hecho así se registra como `channel_identity_vouched`, y cada uno

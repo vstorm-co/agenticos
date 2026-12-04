@@ -232,6 +232,11 @@ class ChannelLinkService:
                 # the previous person is, so its roles stop placing them.
                 await DiscordRoleSync(self.db).release(previous)
 
+        if unlink_holds_everywhere(identity):
+            # Confirmation on the trusted homeserver restores consent even
+            # when the global decline was recorded under a previous URL.
+            await channel_identity_repo.clear_global_declines(self.db, identity=identity)
+
         await message_rating_repo.adopt_channel_ratings(
             self.db, identity_id=identity.id, user_id=user_id
         )
@@ -260,7 +265,16 @@ class ChannelLinkService:
         records the name, so that a second account presenting it undoes the link.
         """
         holder = await oidc_username_repo.holder(self.db, username=username)
-        if holder is None or not await self._vouchable(holder):
+        if holder is None:
+            return False
+        issuer, separator, subject = (holder.oauth_id or "").partition("#")
+        if (
+            not issuer
+            or not separator
+            or not subject
+            or issuer != settings.OIDC_ISSUER.rstrip("/")
+            or not await self._vouchable(holder)
+        ):
             return False
         # Read again under a lock only now that a link follows: a contest
         # between the two reads leaves the name to nobody, and the vouch stops.

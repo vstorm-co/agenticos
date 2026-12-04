@@ -1883,7 +1883,9 @@ Unlinking - `/unlink`, the account settings, revoking everything - holds: the
 account is not linked again until its owner links it themselves. An unlink made
 on the mapped homeserver still holds after the bot moves to another URL. An
 unlink sent through any other homeserver holds only there, because any
-homeserver can claim the same user id.
+homeserver can claim the same user id. Confirming a link on the currently
+mapped homeserver restores consent for later URL changes. Automatic linking by
+username accepts a holder only from the currently configured OIDC issuer.
 
 Each link made this way is logged as
 `channel_identity_vouched`, and each one undone as

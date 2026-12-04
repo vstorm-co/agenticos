@@ -1,5 +1,5 @@
 ---
-source_sha: "e65ff9c532b0"
+source_sha: "a4a6a0c984b1"
 ---
 
 # Einen Agent dorthin bringen, wo die Menschen schon sind { #putting-an-agent-where-people-already-are }
@@ -2082,7 +2082,10 @@ Eine Trennung - `/unlink`, die Kontoeinstellungen, alles widerrufen - hält: Das
 Konto wird erst wieder verknüpft, wenn sein Inhaber es selbst tut. Eine Trennung
 auf dem zugeordneten Homeserver gilt weiter, nachdem der Bot auf eine andere URL
 umgezogen ist. Eine Trennung über einen anderen Homeserver gilt nur dort, denn
-jeder Homeserver kann dieselbe Benutzer-ID beanspruchen.
+jeder Homeserver kann dieselbe Benutzer-ID beanspruchen. Wer die Verknüpfung
+auf dem aktuell zugeordneten Homeserver bestätigt, erlaubt sie auch bei
+späteren URL-Wechseln wieder. Automatisch per Benutzername verknüpft werden
+nur Konten des aktuell konfigurierten OIDC-Ausstellers.
 
 Jede so
 hergestellte Verknüpfung wird als `channel_identity_vouched` protokolliert, jede

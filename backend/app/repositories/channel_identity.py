@@ -238,6 +238,19 @@ async def declined_everywhere(db: AsyncSession, *, platform: str, platform_user_
     return result.first() is not None
 
 
+async def clear_global_declines(db: AsyncSession, *, identity: ChannelIdentity) -> None:
+    """Restore consent across homeserver URLs after a confirmed link on the mapped server."""
+    await db.execute(
+        sql_update(ChannelIdentity)
+        .where(
+            ChannelIdentity.platform == identity.platform,
+            ChannelIdentity.platform_user_id == identity.platform_user_id,
+            ChannelIdentity.vouch_declined_everywhere.is_(True),
+        )
+        .values(vouch_declined_everywhere=False)
+    )
+
+
 async def unlink_vouched_by(db: AsyncSession, *, username: str) -> list[UUID]:
     """Undo every link a vouch made by `username`; the ids of the identities unlinked.
 

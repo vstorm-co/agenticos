@@ -10,20 +10,28 @@ unit suite because every rule is Postgres's answer: the upsert's conflict, the
 
 import asyncio
 import uuid
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
+from app.core.config import settings
+from app.core.oauth import identity_key
 from app.db.models.channel_identity import ChannelIdentity
 from app.db.models.oidc_username import OidcUsername
 from app.db.models.user import User
-from app.repositories import channel_identity_repo, oidc_username_repo
+from app.repositories import channel_identity_repo, channel_link_request_repo, oidc_username_repo
 from app.services.channel_link import ChannelLinkService
 from app.services.user import UserService
 
 pytestmark = pytest.mark.anyio
+
+
+@pytest.fixture(autouse=True)
+def oidc_issuer(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "OIDC_ISSUER", "https://id.example.org/current")
 
 
 async def _user(db: AsyncSession) -> User:
@@ -32,7 +40,7 @@ async def _user(db: AsyncSession) -> User:
         email=f"{uuid.uuid4().hex}@example.com",
         is_active=True,
         oauth_provider="oidc",
-        oauth_id=uuid.uuid4().hex,
+        oauth_id=identity_key("oidc", uuid.uuid4().hex),
     )
     db.add(user)
     await db.flush()
@@ -255,6 +263,57 @@ async def test_only_an_unlink_on_the_mapped_homeserver_holds_under_every_url(
     assert not await channel_identity_repo.declined_everywhere(
         db, platform="matrix", platform_user_id="@bob:example.org"
     )
+
+
+@pytest.mark.security
+async def test_relink_on_mapped_homeserver_restores_global_consent(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    old_url = "https://old.example.org"
+    new_url = "https://matrix.example.org"
+    other_url = "https://unmapped.example.org"
+    monkeypatch.setattr(settings, "MATRIX_OIDC_HOMESERVERS", {"example.org": new_url})
+    old = await _matrix_identity(db, server_url=old_url)
+    await channel_identity_repo.unlink_declining(db, identity=old, everywhere=True)
+    unrelated = await _matrix_identity(db, "bob", server_url=old_url)
+    await channel_identity_repo.unlink_declining(db, identity=unrelated, everywhere=True)
+    user = await _user(db)
+    service = ChannelLinkService(db)
+
+    for homeserver in (other_url, new_url):
+        request = await channel_link_request_repo.create(
+            db,
+            token=uuid.uuid4().hex,
+            platform="matrix",
+            platform_user_id=old.platform_user_id,
+            platform_username=None,
+            platform_display_name=None,
+            expires_at=datetime.now(UTC) + timedelta(minutes=15),
+            server_url=homeserver,
+        )
+        assert await service.confirm(request.token, user.id) is not None
+        assert await channel_identity_repo.declined_everywhere(
+            db, platform="matrix", platform_user_id=old.platform_user_id
+        ) is (homeserver != new_url)
+
+    assert await channel_identity_repo.declined_everywhere(
+        db, platform="matrix", platform_user_id=unrelated.platform_user_id
+    )
+    await db.refresh(old)
+    assert old.vouch_declined
+
+
+@pytest.mark.security
+async def test_issuer_rotation_leaves_the_previous_holder_unlinked(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    old_holder = await _user(db)
+    await UserService(db).record_oidc_username(old_holder, "ada")
+    monkeypatch.setattr(settings, "OIDC_ISSUER", "https://id.example.org/next")
+    sender = await _matrix_identity(db)
+
+    assert not await ChannelLinkService(db).link_vouched_username(sender, "ada")
+    assert sender.user_id is None
 
 
 @pytest.mark.security

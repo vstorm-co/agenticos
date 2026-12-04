@@ -265,6 +265,7 @@ class TestLinkingByUsername:
     def _links(
         self, monkeypatch: pytest.MonkeyPatch, user: Any, *, mfa_required: bool = False
     ) -> tuple[AsyncMock, AsyncMock, AsyncMock]:
+        monkeypatch.setattr(settings, "OIDC_ISSUER", "https://id.example.org/current")
         lookup = AsyncMock(return_value=user)
         link, adopted = AsyncMock(return_value=True), AsyncMock()
         monkeypatch.setattr(channel_link.oidc_username_repo, "holder", lookup)
@@ -281,23 +282,37 @@ class TestLinkingByUsername:
         [
             (
                 SimpleNamespace(
-                    id=uuid4(), is_active=True, oauth_provider="oidc", totp_secret=None
+                    id=uuid4(),
+                    is_active=True,
+                    oauth_provider="oidc",
+                    oauth_id="https://id.example.org/current#subject",
+                    totp_secret=None,
                 ),
                 True,
             ),
             (
-                SimpleNamespace(id=uuid4(), is_active=True, oauth_provider=None, totp_secret=None),
-                False,
-            ),
-            (
                 SimpleNamespace(
-                    id=uuid4(), is_active=True, oauth_provider="google", totp_secret=None
+                    id=uuid4(), is_active=True, oauth_provider=None, oauth_id=None, totp_secret=None
                 ),
                 False,
             ),
             (
                 SimpleNamespace(
-                    id=uuid4(), is_active=False, oauth_provider="oidc", totp_secret=None
+                    id=uuid4(),
+                    is_active=True,
+                    oauth_provider="google",
+                    oauth_id="subject",
+                    totp_secret=None,
+                ),
+                False,
+            ),
+            (
+                SimpleNamespace(
+                    id=uuid4(),
+                    is_active=False,
+                    oauth_provider="oidc",
+                    oauth_id="https://id.example.org/current#subject",
+                    totp_secret=None,
                 ),
                 False,
             ),
@@ -327,6 +342,20 @@ class TestLinkingByUsername:
 
     @pytest.mark.security
     @pytest.mark.parametrize(
+        "oauth_id", ["https://id.example.org/previous#subject", "legacy-subject"]
+    )
+    async def test_a_username_links_only_to_a_holder_from_the_configured_issuer(
+        self, monkeypatch: pytest.MonkeyPatch, oauth_id: str
+    ) -> None:
+        holder = SimpleNamespace(
+            id=uuid4(), oauth_id=oauth_id, oauth_provider="oidc", is_active=True, totp_secret=None
+        )
+        _, link, _ = self._links(monkeypatch, holder)
+        assert not await ChannelLinkService(MagicMock()).link_vouched_username(MagicMock(), "alice")
+        link.assert_not_awaited()
+
+    @pytest.mark.security
+    @pytest.mark.parametrize(
         ("totp_secret", "mfa_required", "acr_values"),
         [("sealed", False, ""), (None, True, ""), (None, False, "mfa")],
     )
@@ -341,7 +370,11 @@ class TestLinkingByUsername:
         homeserver's sign-in never showed it to AgenticOS."""
         monkeypatch.setattr(settings, "OIDC_REQUIRED_ACR_VALUES", acr_values)
         user = SimpleNamespace(
-            id=uuid4(), is_active=True, oauth_provider="oidc", totp_secret=totp_secret
+            id=uuid4(),
+            is_active=True,
+            oauth_provider="oidc",
+            oauth_id="https://id.example.org/current#subject",
+            totp_secret=totp_secret,
         )
         _, link, _ = self._links(monkeypatch, user, mfa_required=mfa_required)
 
@@ -356,7 +389,13 @@ class TestLinkingByUsername:
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """The second read, under the lock, must still find the same holder."""
-        user = SimpleNamespace(id=uuid4(), is_active=True, oauth_provider="oidc", totp_secret=None)
+        user = SimpleNamespace(
+            id=uuid4(),
+            is_active=True,
+            oauth_provider="oidc",
+            oauth_id="https://id.example.org/current#subject",
+            totp_secret=None,
+        )
         lookup, link, _ = self._links(monkeypatch, user)
         lookup.side_effect = [user, None]
 
@@ -369,7 +408,13 @@ class TestLinkingByUsername:
     async def test_a_sender_another_message_linked_first_is_not_linked_again(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        user = SimpleNamespace(id=uuid4(), is_active=True, oauth_provider="oidc", totp_secret=None)
+        user = SimpleNamespace(
+            id=uuid4(),
+            is_active=True,
+            oauth_provider="oidc",
+            oauth_id="https://id.example.org/current#subject",
+            totp_secret=None,
+        )
         _, link, adopted = self._links(monkeypatch, user)
         link.return_value = False
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "e65ff9c532b0"
+source_sha: "a4a6a0c984b1"
 ---
 
 # Postawić agenta tam, gdzie ludzie już są { #putting-an-agent-where-people-already-are }
@@ -1943,7 +1943,10 @@ Odłączenie - `/unlink`, ustawienia konta, odwołanie wszystkiego - jest trwał
 konto nie zostanie ponownie połączone, dopóki właściciel sam tego nie zrobi.
 Odłączenie na przypisanym homeserverze obowiązuje dalej, gdy bot przejdzie na
 inny adres. Odłączenie wysłane przez inny homeserver obowiązuje tylko tam, bo
-każdy homeserver może podać ten sam identyfikator użytkownika.
+każdy homeserver może podać ten sam identyfikator użytkownika. Potwierdzenie
+powiązania na aktualnie przypisanym homeserverze przywraca zgodę także po
+kolejnych zmianach adresu. Automatyczne powiązanie według nazwy użytkownika
+obejmuje tylko konta obecnie skonfigurowanego wystawcy OIDC.
 
 Każde takie
 połączenie jest zapisywane w logu jako `channel_identity_vouched`, a każde
