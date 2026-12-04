@@ -1581,8 +1581,6 @@
         "agent": "Workspace de l’agent uniquement",
         "project": "Sandbox du projet uniquement",
         "overrideHint": "Facultatif : fixez la destination des commandes pour ce chat. Le mode automatique commence dans l’environnement propre de l’agent.",
-        "noProject": "L’agent utilise son workspace configuré. Demandez-lui d’utiliser un projet si nécessaire.",
-        "workspace": "Workspace de l’agent",
         "checkAgain": "Vérifier à nouveau",
         "readiness": {
           "checking": "Vérification des fichiers du projet en direct…",

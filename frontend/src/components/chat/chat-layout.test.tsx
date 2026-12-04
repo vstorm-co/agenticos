@@ -10,6 +10,8 @@ const state = vi.hoisted(() => ({
   provider: "openai",
   model: "gpt-test",
   accounts: [] as SubscriptionAccount[],
+  project: "p1" as string | null,
+  phone: false,
   subscriptions: vi.fn(),
   update: vi.fn(),
 }));
@@ -43,7 +45,14 @@ vi.mock("@/hooks/use-agents", () => ({
 vi.mock("@/stores", () => ({
   useAgentSelectionStore: (select: (value: { selectedAgentId: string }) => unknown) =>
     select({ selectedAgentId: "agent" }),
+  useConversationStore: (
+    select: (value: { currentConversationId: string; pendingProjectId: null }) => unknown,
+  ) => select({ currentConversationId: "c1", pendingProjectId: null }),
 }));
+vi.mock("@/hooks/use-projects", () => ({
+  useProjectOfConversation: () => ({ data: state.project }),
+}));
+vi.mock("@/hooks/use-phone-layout", () => ({ usePhoneLayout: () => state.phone }));
 vi.mock("./chat-model-picker", () => ({
   ChatModelPicker: () => (
     <>
@@ -70,6 +79,8 @@ beforeEach(() => {
   state.provider = "openai";
   state.model = "gpt-test";
   state.accounts = [];
+  state.project = "p1";
+  state.phone = false;
   vi.clearAllMocks();
 });
 
@@ -188,19 +199,30 @@ it("separates optional coding accounts from the open tools and files section", a
   expect(accounts).toHaveAttribute("open");
 });
 
-it("puts the conversation's actions first and what it used last", async () => {
+const quarterly = {
+  title: "Quarterly plan",
+  status: "in_progress" as const,
+  actions: (close: () => void, phone: boolean) => (
+    <button type="button" onClick={close}>
+      {phone ? "Fixture sheet action" : "Fixture action"}
+    </button>
+  ),
+};
+
+it("heads the panel with the chat, its actions first and what it used last", async () => {
   render(
     <ChatComposerControls
       desktop={false}
       harnesses={[]}
       agentCapabilities={["sandbox"]}
-      conversationSlot={<p>Fixture conversation actions</p>}
+      conversation={quarterly}
       usageSlot={<p>Fixture readings</p>}
     />,
   );
   await userEvent.click(screen.getByRole("button", { name: "Chat controls" }));
   const panel = screen.getByRole("dialog", { name: "Chat controls" });
-  const actions = within(panel).getByText("Fixture conversation actions");
+  expect(within(panel).getByRole("heading", { name: "Quarterly plan" })).toBeVisible();
+  const actions = within(panel).getByRole("button", { name: "Fixture action" });
   const usage = within(panel).getByRole("region", { name: "Usage of this conversation" });
   expect(usage).toHaveTextContent("Fixture readings");
   const workspace = within(panel).getByText("Project workspace summary");
@@ -209,6 +231,37 @@ it("puts the conversation's actions first and what it used last", async () => {
   ).toBeTruthy();
   expect(workspace.compareDocumentPosition(usage) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(within(panel).queryByText("Changes are saved automatically")).not.toBeInTheDocument();
+
+  // An action that opens a dialog closes the panel first, so nothing covers it.
+  await userEvent.click(actions);
+  expect(screen.queryByRole("dialog", { name: "Chat controls" })).not.toBeInTheDocument();
+});
+
+it("keeps the generic heading without a conversation, and no workspace outside a project", async () => {
+  state.project = null;
+  render(<ChatComposerControls desktop={false} harnesses={[]} agentCapabilities={["sandbox"]} />);
+  await userEvent.click(screen.getByRole("button", { name: "Chat controls" }));
+  const panel = screen.getByRole("dialog", { name: "Chat controls" });
+  expect(within(panel).getByRole("heading", { name: "Chat controls" })).toBeVisible();
+  expect(within(panel).queryByText("Project workspace summary")).not.toBeInTheDocument();
+});
+
+it("opens as a sheet from the bottom on a phone, titled with the chat", async () => {
+  state.phone = true;
+  render(
+    <ChatComposerControls
+      floating
+      desktop={false}
+      harnesses={[]}
+      agentCapabilities={["sandbox"]}
+      conversation={quarterly}
+    />,
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Chat controls" }));
+  const sheet = screen.getByRole("dialog", { name: "Quarterly plan" });
+  expect(within(sheet).getByText("Project workspace summary")).toBeVisible();
+  await userEvent.click(within(sheet).getByRole("button", { name: "Fixture sheet action" }));
+  expect(screen.queryByRole("dialog", { name: "Quarterly plan" })).not.toBeInTheDocument();
 });
 
 it("marks the menu while a reading is near its limit, and leaves out readings it does not have", async () => {

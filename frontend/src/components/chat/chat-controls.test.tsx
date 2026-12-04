@@ -82,6 +82,9 @@ vi.mock("@/stores", () => ({
   useAgentSelectionStore: (pick: (state: unknown) => unknown) =>
     pick({ selectedAgentId: "agent-1" }),
 }));
+vi.mock("@/hooks/use-projects", () => ({
+  useProjectOfConversation: () => ({ data: null }),
+}));
 vi.mock("@/hooks/use-subscription-accounts", () => ({
   useSubscriptionAccounts: () => ({ accounts: { data: { items: [] } } }),
 }));

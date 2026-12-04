@@ -40,7 +40,7 @@ import { OutcomeCards } from "./outcome-cards";
 import { ProjectChip } from "./project-chip";
 import { UsageMeter, UsageReadings, UsageRing, useUsageReadings } from "./usage-meter";
 import { ComposerModel } from "./chat-layout";
-import { OpenConversationActions } from "./open-conversation-actions";
+import { OpenConversationActions, useOpenConversationDialogs } from "./open-conversation-actions";
 import { WorkspaceFiles } from "./workspace-files";
 import { FilePreviewDialog } from "./file-preview-dialog";
 import type { WorkspaceActivity } from "@/lib/workspace-activity";
@@ -1497,6 +1497,8 @@ function ChatUIContent({
     total: conversationCost,
     contextWindow,
   });
+  const conversationActions = ownConversation && !viewOnly ? ownConversation : null;
+  const conversationDialogs = useOpenConversationDialogs(conversationActions);
   // Everything about this chat that is not who answers or how much to be asked:
   // one ⋯ in the composer, and the same ⋯ floating above a phone's transcript.
   const chatMenu = (floating: boolean) => (
@@ -1506,10 +1508,23 @@ function ChatUIContent({
       agentModel={agentModel}
       attention={usageReadings.level !== "calm"}
       usageSlot={usageReadings.empty ? undefined : <UsageReadings readings={usageReadings} />}
-      conversationSlot={
-        ownConversation && !viewOnly ? (
-          <OpenConversationActions key={ownConversation.id} conversation={ownConversation} />
-        ) : undefined
+      conversation={
+        conversationActions
+          ? {
+              title: conversationActions.title || t("newChat"),
+              status: conversationActions.work_status ?? null,
+              actions: (close, phone) => (
+                <OpenConversationActions
+                  key={conversationActions.id}
+                  conversation={conversationActions}
+                  onRename={conversationDialogs.rename}
+                  onShare={conversationDialogs.share}
+                  onDone={close}
+                  phone={phone}
+                />
+              ),
+            }
+          : undefined
       }
     />
   );
@@ -1593,6 +1608,7 @@ function ChatUIContent({
               <div className="chat-floating-settings">{chatMenu(true)}</div>
             </div>
           )}
+          {conversationDialogs.dialogs}
           {!compact && <TurnRail entries={railEntries} />}
           <BrowserPanelAutoOpen browses={browses} />
           <div

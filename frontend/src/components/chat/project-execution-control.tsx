@@ -53,14 +53,15 @@ export function ProjectExecutionControl({
     (conversationId !== null && project.isPending) || (Boolean(projectId) && details.isPending);
   const failed = project.isError || (Boolean(projectId) && details.isError);
   const executable = details.data?.backend === "service";
+  // Outside a project the agent works where it is configured to, and there is
+  // nothing here to choose.
+  if (!projectId && !pending && !failed) return null;
   return (
     <section aria-labelledby={`${id}-title`} className="space-y-2 py-1">
       <div className="flex items-center gap-2 text-xs font-medium" id={`${id}-title`}>
         <FolderOpen className="text-muted-foreground size-4 shrink-0" aria-hidden />
         <span className="min-w-0 break-words">
-          {projectId && details.data && !pending && !failed
-            ? details.data.name
-            : t(projectId || pending || failed ? "title" : "workspace")}
+          {projectId && details.data && !pending && !failed ? details.data.name : t("title")}
         </span>
       </div>
       {!failed && (
@@ -68,15 +69,13 @@ export function ProjectExecutionControl({
           {t(
             pending
               ? "loading"
-              : !projectId && !failed
-                ? "noProject"
-                : onComputer
-                  ? "local"
-                  : !hasCommands
-                    ? "filesOnly"
-                    : executable
-                      ? "hint"
-                      : "projectFilesOnly",
+              : onComputer
+                ? "local"
+                : !hasCommands
+                  ? "filesOnly"
+                  : executable
+                    ? "hint"
+                    : "projectFilesOnly",
           )}
         </p>
       )}

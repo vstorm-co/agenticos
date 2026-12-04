@@ -1604,8 +1604,6 @@
         "agent": "Agent workspace only",
         "project": "Project sandbox only",
         "overrideHint": "Optional: pin the command target for this chat. Automatic starts with the agent’s own environment.",
-        "noProject": "The agent uses its configured workspace. Ask it to use a project when needed.",
-        "workspace": "Agent workspace",
         "checkAgain": "Check again",
         "readiness": {
           "checking": "Checking live project files…",

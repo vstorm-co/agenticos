@@ -1577,8 +1577,6 @@
         "agent": "Chỉ workspace của agent",
         "project": "Chỉ sandbox của dự án",
         "overrideHint": "Không bắt buộc: cố định đích thực thi lệnh cho cuộc trò chuyện này. Chế độ Tự động bắt đầu bằng môi trường riêng của agent.",
-        "noProject": "Agent sử dụng workspace đã cấu hình. Hãy yêu cầu agent dùng dự án khi cần.",
-        "workspace": "Workspace của agent",
         "checkAgain": "Kiểm tra lại",
         "readiness": {
           "checking": "Đang kiểm tra tệp dự án trực tiếp…",

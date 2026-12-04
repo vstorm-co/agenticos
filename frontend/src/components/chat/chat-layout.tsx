@@ -8,6 +8,7 @@ import {
   ChevronDown,
   Cpu,
   Ellipsis,
+  KeyRound,
   ShieldCheck,
   SquareTerminal,
   RotateCcw,
@@ -32,6 +33,13 @@ import { PersonalModelConnection } from "./personal-model-connection";
 import { ConversationNotifications, WorkOn } from "./work-on";
 import { YourConnections } from "./your-connections";
 import { RememberedApprovals } from "./remembered-approvals";
+import { WorkStatusIcon } from "./work-status";
+import { ActionSheetHeader } from "@/components/ui/action-sheet";
+import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
+import { useProjectOfConversation } from "@/hooks/use-projects";
+import { useConversationStore } from "@/stores";
+import type { WorkStatus } from "@/types";
 
 import { MainChatContext } from "./main-chat-context";
 
@@ -214,14 +222,24 @@ export function ComposerModel({
   );
 }
 
+/** The open conversation, as the ⋯ panel heads and acts on it. */
+export interface ConversationMenu {
+  title: string;
+  status: WorkStatus | null;
+  /** Its actions; `close` shuts the panel, so a dialog one opens is not covered by it. */
+  actions: (close: () => void, phone: boolean) => ReactNode;
+}
+
 /**
  * Everything else about this chat, behind one ⋯: what can be done to the
  * conversation, where its agent works, the person's connections and
  * notifications, remembered approvals, and what the chat has used so far.
+ * Headed by the conversation's own title; on a phone, a sheet from the bottom
+ * edge like the composer's `+`.
  */
 export function ChatComposerControls({
   usageSlot,
-  conversationSlot,
+  conversation,
   attention = false,
   desktop,
   harnesses,
@@ -230,8 +248,8 @@ export function ChatComposerControls({
 }: {
   /** What this chat has used, as readings. */
   usageSlot?: ReactNode;
-  /** What can be done to the open conversation. */
-  conversationSlot?: ReactNode;
+  /** The open conversation, when the reader may act on it. */
+  conversation?: ConversationMenu;
   /** A reading is near its limit: the ⋯ carries a dot. */
   attention?: boolean;
   desktop: boolean;
@@ -245,32 +263,114 @@ export function ChatComposerControls({
   const common = useTranslations("common");
   const coding = useTranslations("codingAccounts");
   const { can } = usePermissions();
+  const phone = usePhoneLayout();
+  const inProject = useChatInProject();
   const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+  const title = conversation?.title ?? t("label");
+  const settings = (
+    <>
+      {(desktop ||
+        (inProject &&
+          agentCapabilities?.some(
+            (capability) => capability === "sandbox" || capability === "projects",
+          ))) && (
+        <NativeDisclosure className="chat-settings-section" open>
+          <summary data-plain>
+            <SquareTerminal className="size-4" aria-hidden />
+            <span>{t("toolsTab")}</span>
+            <ChevronDown className="chat-settings-chevron size-3.5" aria-hidden />
+          </summary>
+          <div className="chat-settings-section-body">
+            <WorkOn agentCapabilities={agentCapabilities} />
+          </div>
+        </NativeDisclosure>
+      )}
+      <YourConnections />
+      {harnesses.length > 0 && (
+        <NativeDisclosure className="chat-settings-section">
+          <summary data-plain>
+            <KeyRound className="size-4" aria-hidden />
+            <span>{coding("title")}</span>
+            <ChevronDown className="chat-settings-chevron size-3.5" aria-hidden />
+          </summary>
+          <div className="chat-settings-section-body space-y-2">
+            <p className="text-muted-foreground text-xs leading-5">{coding("chatHelp")}</p>
+            {harnesses.map((harness) => (
+              <PersonalCodingAccount compact key={harness} harness={harness} />
+            ))}
+          </div>
+        </NativeDisclosure>
+      )}
+      <ConversationNotifications />
+      {can(Perm.approvalsDecide) && (
+        <NativeDisclosure className="chat-settings-section">
+          <summary data-plain>
+            <ShieldCheck className="size-4" aria-hidden />
+            <span>{chat("approvalRememberedTitle")}</span>
+            <ChevronDown className="chat-settings-chevron size-3.5" aria-hidden />
+          </summary>
+          <div className="chat-settings-section-body">
+            <RememberedApprovals showTitle={false} />
+          </div>
+        </NativeDisclosure>
+      )}
+      {usageSlot && (
+        <section className="chat-settings-usage" aria-label={usage("label")}>
+          <h3 className="text-muted-foreground px-2 pb-1 text-xs font-medium">{usage("label")}</h3>
+          {usageSlot}
+        </section>
+      )}
+    </>
+  );
+  const trigger = (
+    <button
+      type="button"
+      aria-label={t("label")}
+      title={open ? undefined : t("label")}
+      onClick={phone ? () => setOpen(true) : undefined}
+      data-chat-settings
+      data-chat-settings-trigger
+      data-tour="chat-settings"
+      className={cn(
+        "focus-visible:ring-ring text-muted-foreground hover:bg-muted relative grid size-9 shrink-0 place-items-center rounded-lg outline-none focus-visible:ring-2",
+        floating && "size-11 rounded-full",
+      )}
+    >
+      <Ellipsis className="size-4" aria-hidden />
+      {attention && (
+        <span
+          aria-hidden
+          data-testid="usage-attention"
+          className="bg-warning absolute top-1.5 right-1.5 size-1.5 rounded-full"
+        />
+      )}
+    </button>
+  );
+
+  if (phone)
+    return (
+      <>
+        {trigger}
+        <Sheet open={open} onOpenChange={setOpen}>
+          <SheetContent side="bottom" className="bg-background rounded-t-3xl">
+            <div data-chat-settings-panel className="contents">
+              <ActionSheetHeader title={title} closeLabel={common("close")} onClose={close} />
+              <div className="flex flex-col gap-3 px-4 pt-2 pb-4">
+                {conversation?.actions(close, true)}
+                <div className="chat-settings-sheet-group chat-settings-body bg-card rounded-2xl">
+                  {settings}
+                </div>
+              </div>
+            </div>
+          </SheetContent>
+        </Sheet>
+      </>
+    );
+
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          aria-label={t("label")}
-          title={open ? undefined : t("label")}
-          data-chat-settings
-          data-chat-settings-trigger
-          data-tour="chat-settings"
-          className={cn(
-            "focus-visible:ring-ring text-muted-foreground hover:bg-muted relative grid size-9 shrink-0 place-items-center rounded-lg outline-none focus-visible:ring-2",
-            floating && "size-11 rounded-full",
-          )}
-        >
-          <Ellipsis className="size-4" aria-hidden />
-          {attention && (
-            <span
-              aria-hidden
-              data-testid="usage-attention"
-              className="bg-warning absolute top-1.5 right-1.5 size-1.5 rounded-full"
-            />
-          )}
-        </button>
-      </PopoverTrigger>
+      <PopoverTrigger asChild>{trigger}</PopoverTrigger>
       <PopoverContent
         onInteractOutside={(event) => {
           if (
@@ -288,72 +388,32 @@ export function ChatComposerControls({
         className="chat-settings-panel w-[min(360px,calc(100vw-1.5rem))] rounded-2xl p-0"
       >
         <div className="chat-settings-heading">
-          {t("label")}
+          <h2 className="chat-settings-title">
+            {conversation?.status && <WorkStatusIcon status={conversation.status} />}
+            <span>{title}</span>
+          </h2>
           <button
             type="button"
             aria-label={common("close")}
-            onClick={() => setOpen(false)}
+            onClick={close}
             className="chat-settings-close grid size-9 shrink-0 place-items-center rounded-lg"
           >
             <X className="size-4" aria-hidden />
           </button>
         </div>
         <div className="chat-settings-body">
-          {conversationSlot}
-          {(desktop ||
-            agentCapabilities?.some(
-              (capability) => capability === "sandbox" || capability === "projects",
-            )) && (
-            <NativeDisclosure className="chat-settings-section" open>
-              <summary data-plain>
-                <SquareTerminal className="size-4" aria-hidden />
-                <span>{t("toolsTab")}</span>
-                <ChevronDown className="chat-settings-chevron size-3.5" aria-hidden />
-              </summary>
-              <div className="chat-settings-section-body">
-                <WorkOn agentCapabilities={agentCapabilities} />
-              </div>
-            </NativeDisclosure>
-          )}
-          <YourConnections />
-          {harnesses.length > 0 && (
-            <NativeDisclosure className="chat-settings-section">
-              <summary data-plain>
-                <SquareTerminal className="size-4" aria-hidden />
-                <span>{coding("title")}</span>
-                <ChevronDown className="chat-settings-chevron size-3.5" aria-hidden />
-              </summary>
-              <div className="chat-settings-section-body space-y-2">
-                <p className="text-muted-foreground text-xs leading-5">{coding("chatHelp")}</p>
-                {harnesses.map((harness) => (
-                  <PersonalCodingAccount compact key={harness} harness={harness} />
-                ))}
-              </div>
-            </NativeDisclosure>
-          )}
-          <ConversationNotifications />
-          {can(Perm.approvalsDecide) && (
-            <NativeDisclosure className="chat-settings-section">
-              <summary data-plain>
-                <ShieldCheck className="size-4" aria-hidden />
-                <span>{chat("approvalRememberedTitle")}</span>
-                <ChevronDown className="chat-settings-chevron size-3.5" aria-hidden />
-              </summary>
-              <div className="chat-settings-section-body">
-                <RememberedApprovals showTitle={false} />
-              </div>
-            </NativeDisclosure>
-          )}
-          {usageSlot && (
-            <section className="chat-settings-usage" aria-label={usage("label")}>
-              <h3 className="text-muted-foreground px-2 pb-1 text-xs font-medium">
-                {usage("label")}
-              </h3>
-              {usageSlot}
-            </section>
-          )}
+          {conversation?.actions(close, false)}
+          {settings}
         </div>
       </PopoverContent>
     </Popover>
   );
+}
+
+/** Whether this chat, or the one about to start, belongs to a project. */
+function useChatInProject(): boolean {
+  const conversationId = useConversationStore((state) => state.currentConversationId);
+  const pendingProjectId = useConversationStore((state) => state.pendingProjectId);
+  const project = useProjectOfConversation(conversationId);
+  return conversationId === null ? pendingProjectId !== null : Boolean(project.data);
 }

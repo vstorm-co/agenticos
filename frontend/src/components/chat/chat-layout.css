@@ -270,37 +270,30 @@
   border-block-start: 1px solid var(--color-border);
   padding: 0.75rem 0.375rem 0.25rem;
 }
-/* The open conversation's actions, as one row of labelled icons at the top of
-   the chat's menu - the way a phone's share sheet lays out what it can do. */
+/* The open conversation's actions: the rows of its menu in the chat list. */
 .chat-conversation-actions {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(3.75rem, 1fr));
-  gap: 0.25rem;
-  padding: 0.125rem 0.125rem 0.625rem;
-}
-.chat-conversation-action {
   display: flex;
   flex-direction: column;
+  padding-block-end: 0.375rem;
+}
+.chat-conversation-separator {
+  margin: 0.25rem 0.625rem;
+  border-block-start: 1px solid var(--color-border);
+}
+.chat-settings-title {
+  display: flex;
+  min-inline-size: 0;
   align-items: center;
-  gap: 0.375rem;
-  border-radius: 0.75rem;
-  padding: 0.625rem 0.25rem 0.5rem;
-  font-size: 0.6875rem;
-  line-height: 1.2;
-  text-align: center;
+  gap: 0.5rem;
 }
-.chat-conversation-action > svg {
-  inline-size: 1.125rem;
-  block-size: 1.125rem;
+.chat-settings-title > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.chat-conversation-action:focus-visible {
-  outline: 2px solid var(--color-ring);
-  outline-offset: -2px;
-}
-@media (hover: hover) {
-  .chat-conversation-action:hover {
-    background: color-mix(in oklab, var(--color-foreground) 7%, transparent);
-  }
+/* A phone's sheet: the settings below the actions on one card of their own. */
+.chat-settings-sheet-group:empty {
+  display: none;
 }
 /* The context ring hugs the send button's circle; the empty chat's squarer
    button has no context to show yet. */

@@ -1600,8 +1600,6 @@
         "agent": "Nur Agent-Workspace",
         "project": "Nur Projekt-Sandbox",
         "overrideHint": "Optional: Befehlsziel für diesen Chat festlegen. Automatisch beginnt in der eigenen Umgebung des Agenten.",
-        "noProject": "Der Agent verwendet seinen konfigurierten Workspace. Bitte ihn bei Bedarf, ein Projekt zu verwenden.",
-        "workspace": "Agent-Workspace",
         "checkAgain": "Erneut prüfen",
         "readiness": {
           "checking": "Live-Projektdateien werden geprüft…",

@@ -1604,8 +1604,6 @@
         "agent": "Alleen agentworkspace",
         "project": "Alleen projectsandbox",
         "overrideHint": "Optioneel: stel het opdrachtdoel voor deze chat vast. Automatisch begint in de eigen omgeving van de agent.",
-        "noProject": "De agent gebruikt zijn ingestelde workspace. Vraag hem zo nodig een project te gebruiken.",
-        "workspace": "Agentworkspace",
         "checkAgain": "Opnieuw controleren",
         "readiness": {
           "checking": "Live projectbestanden controleren…",

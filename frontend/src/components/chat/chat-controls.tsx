@@ -11,7 +11,7 @@ import { useTranslations } from "next-intl";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PersonalCodingAccount } from "@/components/settings/coding-accounts";
 import { RememberedApprovals } from "./remembered-approvals";
-import { ChatComposerControls } from "./chat-layout";
+import { ChatComposerControls, type ConversationMenu } from "./chat-layout";
 import { useMainChat } from "./main-chat-context";
 import { ChatModelPicker } from "./chat-model-picker";
 import { WorkOn, ConversationNotifications } from "./work-on";
@@ -43,8 +43,8 @@ interface ChatControlsProps {
   floating?: boolean;
   /** The main chat's readings of what this conversation has used. */
   usageSlot?: ReactNode;
-  /** The main chat's actions on the open conversation. */
-  conversationSlot?: ReactNode;
+  /** The main chat's open conversation, heading the ⋯ panel with its actions. */
+  conversation?: ConversationMenu;
   /** A reading is near its limit. */
   attention?: boolean;
   agentCapabilities?: readonly string[] | null;
@@ -92,7 +92,7 @@ interface ChatControlsProps {
 export function ChatControls({
   floating = false,
   usageSlot,
-  conversationSlot,
+  conversation,
   attention = false,
   onModelProfileChange,
   onApprovalModeChange,
@@ -163,7 +163,7 @@ export function ChatControls({
       <ChatComposerControls
         floating={floating}
         usageSlot={usageSlot}
-        conversationSlot={conversationSlot}
+        conversation={conversation}
         attention={attention}
         desktop={desktop}
         harnesses={harnesses}

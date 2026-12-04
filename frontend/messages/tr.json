@@ -9649,8 +9649,6 @@
         "agent": "Yalnızca agent workspace’i",
         "project": "Yalnızca proje sandbox’ı",
         "overrideHint": "İsteğe bağlı: bu chat için komut hedefini sabitleyin. Otomatik mod agent’ın kendi ortamında başlar.",
-        "noProject": "Agent yapılandırılmış workspace’ini kullanır. Gerektiğinde bir proje kullanmasını isteyin.",
-        "workspace": "Agent workspace’i",
         "checkAgain": "Yeniden denetle",
         "readiness": {
           "checking": "Canlı proje dosyaları denetleniyor…",

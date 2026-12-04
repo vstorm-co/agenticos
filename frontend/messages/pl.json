@@ -583,8 +583,6 @@
         "agent": "Tylko workspace agenta",
         "project": "Tylko sandbox projektu",
         "overrideHint": "Opcjonalnie: ustal wykonawcę komend dla tego chatu. Tryb automatyczny zaczyna od własnego środowiska agenta.",
-        "noProject": "Agent używa workspace’u ze swojej konfiguracji. Możesz poprosić go o pracę z projektem.",
-        "workspace": "Workspace agenta",
         "checkAgain": "Sprawdź ponownie",
         "readiness": {
           "checking": "Sprawdzanie plików projektu na żywo…",
