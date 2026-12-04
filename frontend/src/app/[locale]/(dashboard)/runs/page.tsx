@@ -253,7 +253,7 @@ export default function RunsPage() {
                     data-tour="activity-approvals"
                     className="mt-0 min-h-0 flex-1 flex-col data-[state=active]:flex"
                   >
-                    <div className="space-y-4">
+                    <div className="flex min-h-0 flex-1 flex-col gap-4">
                       <WorkflowApprovalsCard />
                       <ApprovalsTab
                         period={period}
