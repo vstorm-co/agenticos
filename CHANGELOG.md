@@ -19,6 +19,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+## [1.108.0] - 2026-12-04
+
 ### Added
 
 - Administrators can require confirmed email addresses: *Require confirmed email addresses* in the deployment settings, off by default. With it on, an account whose address is not confirmed, other than an application administrator, is refused at sign-in, refresh, socket and with its API keys until it opens a sign-in link mailed to it. Turning the setting on requires local sign-in and a test message accepted by the configured mail relay. Application administrators can also mark one person's address confirmed or unconfirmed from the users list, and the change is audited.
@@ -23811,7 +23813,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.107.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.108.0...HEAD
+[1.108.0]: https://github.com/vstorm-co/agenticos/compare/v1.107.0...v1.108.0
 [1.107.0]: https://github.com/vstorm-co/agenticos/compare/v1.106.0...v1.107.0
 [1.106.0]: https://github.com/vstorm-co/agenticos/compare/v1.105.0...v1.106.0
 [1.105.0]: https://github.com/vstorm-co/agenticos/compare/v1.104.0...v1.105.0
