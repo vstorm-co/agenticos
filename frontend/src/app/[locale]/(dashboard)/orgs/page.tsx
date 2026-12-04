@@ -168,6 +168,7 @@ export default function OrgsPage() {
                         picture, or its initials in its colour - rather than one
                         building for every workspace. */}
                     <EntityAvatar
+                      kind="organization"
                       seed={org.id}
                       name={org.name}
                       imageSrc={`/api/orgs/${org.id}/avatar?v=${org.updated_at ?? ""}`}

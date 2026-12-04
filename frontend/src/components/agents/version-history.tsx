@@ -107,7 +107,9 @@ function Publisher({
       title={member.email}
     >
       <EntityAvatar
+        kind="person"
         seed={member.user_id}
+        colorSlot={member.avatar_color}
         name={member.full_name || member.email}
         imageSrc={`/api/users/avatar/${member.user_id}`}
         className="h-5 w-5 shrink-0 text-[9px]"

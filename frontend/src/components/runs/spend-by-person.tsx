@@ -65,6 +65,7 @@ export function SpendByPerson({ from, to }: { from: string; to: string }) {
           {/* The application's one way of drawing a person - the same face the
               member lists and the run filter show. */}
           <EntityAvatar
+            kind="person"
             seed={person.user_id}
             name={person.full_name || person.email}
             imageSrc={`/api/users/avatar/${person.user_id}`}

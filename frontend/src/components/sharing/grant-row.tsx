@@ -72,6 +72,7 @@ export function GrantRow({
         </>
       ) : (
         <EntityAvatar
+          kind="person"
           seed={subject.id}
           name={name}
           imageSrc={`/api/users/avatar/${subject.id}`}

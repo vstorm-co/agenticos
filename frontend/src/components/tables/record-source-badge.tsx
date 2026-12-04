@@ -28,6 +28,7 @@ export function RecordSourceBadge({
     <span className="inline-flex max-w-full min-w-0 items-center gap-2 align-middle" title={name}>
       {kind === "user" && id ? (
         <EntityAvatar
+          kind="person"
           size="xs"
           seed={id}
           name={name}

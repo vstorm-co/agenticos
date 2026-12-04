@@ -69,6 +69,7 @@ export function StartWorkspace({
               <li key={org.id}>
                 <Button variant="outline" onClick={() => onSelect(org.id)}>
                   <EntityAvatar
+                    kind="organization"
                     seed={org.id}
                     name={org.name}
                     imageSrc={`/api/orgs/${org.id}/avatar?v=${org.updated_at ?? ""}`}

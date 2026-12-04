@@ -43,6 +43,7 @@ export function OrganizationSwitcher({
         >
           {activeOrg ? (
             <EntityAvatar
+              kind="organization"
               seed={activeOrg.id}
               name={activeOrg.name}
               imageSrc={`/api/orgs/${activeOrg.id}/avatar?v=${activeOrg.updated_at ?? ""}`}

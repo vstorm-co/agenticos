@@ -18,6 +18,7 @@ export function YouFace() {
   if (!user) return <User className="h-4 w-4" />;
   return (
     <EntityAvatar
+      kind="person"
       seed={user.id}
       name={user.full_name || user.email}
       imageSrc={`/api/users/avatar/${user.id}?v=${avatarVersion}`}

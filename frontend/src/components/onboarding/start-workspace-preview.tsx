@@ -39,6 +39,7 @@ export function StartWorkspacePreview({
           >
             {organization ? (
               <EntityAvatar
+                kind="organization"
                 seed={organization.id}
                 name={organization.name}
                 imageSrc={`/api/orgs/${organization.id}/avatar?v=${organization.updated_at ?? ""}`}

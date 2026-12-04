@@ -42,11 +42,13 @@ describe("drawing a person", () => {
     expect(screen.getByText("(you)")).toBeVisible();
   });
 
-  it("falls back to initials when there is no picture or name", () => {
-    // An email still supplies a readable fallback for a nameless account.
-    render(<MemberIdentity member={{ user_id: "u-2", full_name: null, email: "bob@acme.test" }} />);
+  it("falls back to their face when there is no picture or name", () => {
+    const { container } = render(
+      <MemberIdentity member={{ user_id: "u-2", full_name: null, email: "bob@acme.test" }} />,
+    );
 
-    expect(screen.getByText("BA")).toBeVisible();
+    expect(container.querySelector("g.mo-root")).not.toBeNull();
+    expect(screen.queryByText("BA")).toBeNull();
   });
 
   it("prefers the name somebody gave over their address", () => {

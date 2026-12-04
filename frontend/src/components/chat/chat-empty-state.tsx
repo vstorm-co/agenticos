@@ -178,6 +178,7 @@ function Welcome({
             hasAvatar={agent.has_avatar}
             colorSlot={agent.avatar_color}
             size="lg"
+            alive
           />
         ) : loading ? (
           <Skeleton className="size-14 rounded-full" data-testid="welcome-agent-loading" />

@@ -62,6 +62,7 @@ export function SidebarUser({ compact = false }: { compact?: boolean }) {
           {/* Decoration: the initials repeat the address underneath, and read
               out first they bury the name they abbreviate. */}
           <EntityAvatar
+            kind="person"
             seed={user.id}
             name={user.full_name || user.email}
             imageSrc={`/api/users/avatar/${user.id}?v=${avatarVersion}`}
@@ -93,6 +94,7 @@ export function SidebarUser({ compact = false }: { compact?: boolean }) {
       >
         <div className="flex min-w-0 items-center gap-3 px-2.5 py-3">
           <EntityAvatar
+            kind="person"
             seed={user.id}
             name={user.full_name || user.email}
             imageSrc={`/api/users/avatar/${user.id}?v=${avatarVersion}`}

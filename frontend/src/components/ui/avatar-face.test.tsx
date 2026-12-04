@@ -1,7 +1,10 @@
-import { render } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { act, fireEvent, render } from "@testing-library/react";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { AvatarFace } from "./avatar-face";
+
+const motion = vi.hoisted(() => ({ reduced: false }));
+vi.mock("@/hooks/use-reduced-motion", () => ({ useReducedMotion: () => motion.reduced }));
 
 /**
  * The generated face itself: the landing's blob, seeded per entity.
@@ -88,5 +91,72 @@ describe("AvatarFace", () => {
     const { container } = render(<AvatarFace seed="u-1" />);
 
     expect(svg(container)).toHaveClass("h-full", "w-full");
+  });
+});
+
+describe("a living face", () => {
+  afterEach(() => {
+    motion.reduced = false;
+    vi.restoreAllMocks();
+  });
+
+  const place = (svg: SVGSVGElement) =>
+    vi.spyOn(svg, "getBoundingClientRect").mockReturnValue({
+      left: 100,
+      top: 100,
+      width: 56,
+      height: 56,
+      right: 156,
+      bottom: 156,
+      x: 100,
+      y: 100,
+      toJSON: () => ({}),
+    });
+
+  it("looks toward the pointer, no further than its eyes can go", () => {
+    const frames: FrameRequestCallback[] = [];
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
+      frames.push(callback);
+      return frames.length;
+    });
+    const { container } = render(<AvatarFace seed="u-1" alive />);
+    const svg = container.querySelector("svg")!;
+    place(svg);
+
+    fireEvent.pointerMove(window, { clientX: 2000, clientY: 128 });
+    act(() => frames.shift()?.(0));
+    expect(Number(svg.style.getPropertyValue("--gaze-x"))).toBeCloseTo(3.2);
+    expect(Number(svg.style.getPropertyValue("--gaze-y"))).toBeCloseTo(0);
+
+    fireEvent.pointerMove(window, { clientX: 128, clientY: 0 });
+    act(() => frames.shift()?.(0));
+    expect(Number(svg.style.getPropertyValue("--gaze-y"))).toBeLessThan(0);
+    expect(Number(svg.style.getPropertyValue("--gaze-y"))).toBeGreaterThanOrEqual(-2.2);
+  });
+
+  it("hops when clicked, and holds still for reduced motion", () => {
+    const animate = vi.fn();
+    const original = Element.prototype.animate;
+    Element.prototype.animate = animate;
+    onTestFinished(() => {
+      Element.prototype.animate = original;
+    });
+    const { container, rerender } = render(<AvatarFace seed="u-1" alive />);
+    fireEvent.pointerDown(container.querySelector("svg")!);
+    expect(animate).toHaveBeenCalledTimes(1);
+
+    motion.reduced = true;
+    rerender(<AvatarFace seed="u-1" alive />);
+    fireEvent.pointerDown(container.querySelector("svg")!);
+    fireEvent.pointerMove(window, { clientX: 2000, clientY: 128 });
+    expect(animate).toHaveBeenCalledTimes(1);
+  });
+
+  it("is only ever the face a screen is built around: a face in a list watches nothing", () => {
+    const { container } = render(<AvatarFace seed="u-1" />);
+    const svg = container.querySelector("svg")!;
+    fireEvent.pointerMove(window, { clientX: 2000, clientY: 128 });
+    expect(svg.style.getPropertyValue("--gaze-x")).toBe("");
+    fireEvent.pointerDown(svg);
   });
 });

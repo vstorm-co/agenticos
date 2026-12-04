@@ -48,6 +48,8 @@ export interface AgentAvatarProps {
   thinking?: boolean;
   /** Unframed portrait treatment shared across the console. */
   unframed?: boolean;
+  /** The one face a screen is built around: see `AvatarFace`'s `alive`. */
+  alive?: boolean;
   className?: string;
 }
 
@@ -75,6 +77,7 @@ export function AgentAvatar({
   thinking,
   className,
   unframed = true,
+  alive,
 }: AgentAvatarProps) {
   const organizationId = useOrgStore((state) => state.activeOrgId);
   return (
@@ -97,6 +100,7 @@ export function AgentAvatar({
           seed={slug}
           colorSlot={colorSlot}
           thinking={thinking}
+          alive={alive}
           background={!unframed}
           className={unframed ? "scale-110" : undefined}
         />

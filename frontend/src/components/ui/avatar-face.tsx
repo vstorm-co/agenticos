@@ -1,5 +1,9 @@
 "use client";
 
+import { useCallback, type PointerEvent } from "react";
+
+import { useBlobGaze } from "@/hooks/use-blob-gaze";
+import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import {
   BLOB_BODY,
   BLOB_INK,
@@ -26,8 +30,24 @@ export interface AvatarFaceProps {
   thinking?: boolean;
   /** Omit the backdrop for compact agent portraits in chat. */
   background?: boolean;
+  /**
+   * The one large face a screen is built around - the chat's welcome, the
+   * setup conversation: it blinks on its own, follows the pointer with its
+   * eyes, hops once when it appears and again when it is clicked. Never for a
+   * face in a list, where a row of them moving would read as notifications.
+   */
+  alive?: boolean;
   className?: string;
 }
+
+/** A small squash-and-stretch hop, the landing's, played once per click. */
+const HOP: Keyframe[] = [
+  { transform: "translateY(0) scale(1, 1)" },
+  { transform: "translateY(-6px) scale(0.94, 1.06)", offset: 0.3 },
+  { transform: "translateY(0) scale(1.07, 0.93)", offset: 0.55 },
+  { transform: "translateY(-1.5px) scale(0.99, 1.01)", offset: 0.75 },
+  { transform: "translateY(0) scale(1, 1)" },
+];
 
 /**
  * The face somebody wears when they never uploaded a picture: the landing's
@@ -41,8 +61,9 @@ export interface AvatarFaceProps {
  * white coin. Chat omits the disc and enlarges the body to use the portrait
  * area without another frame.
  *
- * Idle faces blink and glance on hover; only an agent doing work moves
- * continuously, and looks up a little, as somebody thinking does. Plain CSS
+ * Idle faces blink and glance on hover - of the face, or of the card, link or
+ * button it sits in; only an agent doing work, or the one face a screen is
+ * built around (`alive`), moves on its own. Plain CSS
  * animation, so no timer per avatar, and it holds still under reduced motion -
  * the system's setting or the console's.
  *
@@ -57,16 +78,29 @@ export function AvatarFace({
   colorSlot,
   thinking = false,
   background = true,
+  alive = false,
   className,
 }: AvatarFaceProps) {
   const look = blobLook(seed, colorSlot);
+  const gaze = useBlobGaze<SVGSVGElement>(alive);
+  const reduced = useReducedMotion();
+  const hop = useCallback(
+    (event: PointerEvent<SVGSVGElement>) => {
+      const body = event.currentTarget.querySelector(".mo-root");
+      if (reduced || !body) return;
+      body.animate(HOP, { duration: 650, easing: "ease-out" });
+    },
+    [reduced],
+  );
   const eyes = (
     <g fill={BLOB_INK} transform={eyeShiftTransform(look)}>
       <g transform={EYE_SIZE_TRANSFORM}>
-        <g className={styles.look}>
-          <g className={styles.eyes}>
-            <path d={BLOB_LEFT_EYE} />
-            <path d={BLOB_RIGHT_EYE} />
+        <g className={styles.gaze}>
+          <g className={styles.look}>
+            <g className={styles.eyes}>
+              <path d={BLOB_LEFT_EYE} />
+              <path d={BLOB_RIGHT_EYE} />
+            </g>
           </g>
         </g>
       </g>
@@ -75,12 +109,15 @@ export function AvatarFace({
 
   return (
     <svg
+      ref={alive ? gaze : undefined}
       viewBox="0 0 100 100"
       aria-hidden="true"
+      onPointerDown={alive ? hop : undefined}
       className={cn(
         "mo-avatar h-full w-full",
         styles.face,
         thinking && cn(styles.thinking, "mo-always"),
+        alive && styles.alive,
         className,
       )}
     >
