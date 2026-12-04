@@ -488,6 +488,8 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
     }),
   };
 
+  // Inside a project tab on a phone the actions share one row with New task.
+  const compactLabel = embedded ? "max-sm:sr-only" : undefined;
   const secondaryActions = (
     <>
       {canManage && (
@@ -501,7 +503,8 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
             setSchemaOpen(true);
           }}
         >
-          <Settings2 className="h-4 w-4" /> {t("columns")}
+          <Settings2 className="h-4 w-4" aria-hidden />
+          <span className={compactLabel}>{t("columns")}</span>
         </Button>
       )}
       <Button
@@ -510,7 +513,8 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
         data-tour="table-triggers"
         onClick={() => setTriggersOpen(true)}
       >
-        <Zap className="h-4 w-4" /> {tTriggers("button")}
+        <Zap className="h-4 w-4" aria-hidden />
+        <span className={compactLabel}>{tTriggers("button")}</span>
       </Button>
       {/* On a phone the header already folds these under its own "…", so
           they are rows of that menu rather than a second menu inside it. */}
