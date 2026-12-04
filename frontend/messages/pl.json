@@ -820,7 +820,6 @@
       "catalogGlobal": "Globalny",
       "catalogEu": "Unia Europejska",
       "catalogCustom": "Własny endpoint",
-      "catalogRegionHint": "Dostępność modeli zależy od regionu. Wybrany model zachowa ten region.",
       "searchCount": "Szukaj w {count, plural, one {# modelu} few {# modelach} many {# modelach} other {# modelu}}",
       "advanced": "Zaawansowane"
     },

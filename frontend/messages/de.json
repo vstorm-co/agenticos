@@ -1837,7 +1837,6 @@
       "catalogGlobal": "Global",
       "catalogEu": "Europäische Union",
       "catalogCustom": "Eigener Endpunkt",
-      "catalogRegionHint": "Die verfügbaren Modelle unterscheiden sich je nach Region. Ihre Auswahl behält diese Region.",
       "searchCount": "{count, plural, one {# Modell} other {# Modelle}} durchsuchen",
       "advanced": "Erweitert"
     },

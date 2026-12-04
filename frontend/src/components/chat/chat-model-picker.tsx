@@ -390,32 +390,29 @@ export function ChatModelPicker({
 
   const catalogConnection =
     providerId === "openrouter" ? (
-      <div className="space-y-1.5">
-        <div className="flex items-center justify-between gap-3">
-          <Label htmlFor={`${panelId}-catalog-region`}>{t("catalogRegion")}</Label>
-          <Select
-            value={endpointIdentity(endpoint)}
-            onValueChange={(next) => {
-              setPickedEndpoint({
-                source: sourceKey,
-                value: next === globalEndpoint ? null : next,
-              });
-              setFailure(null);
-            }}
-          >
-            <SelectTrigger id={`${panelId}-catalog-region`} className="h-8 w-auto min-w-32 text-xs">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={globalEndpoint}>{t("catalogGlobal")}</SelectItem>
-              <SelectItem value={euEndpoint}>{t("catalogEu")}</SelectItem>
-              {![globalEndpoint, euEndpoint].includes(endpointIdentity(endpoint)) && (
-                <SelectItem value={endpointIdentity(endpoint)}>{t("catalogCustom")}</SelectItem>
-              )}
-            </SelectContent>
-          </Select>
-        </div>
-        <p className="text-muted-foreground text-xs">{t("catalogRegionHint")}</p>
+      <div className="flex items-center justify-between gap-3">
+        <Label htmlFor={`${panelId}-catalog-region`}>{t("catalogRegion")}</Label>
+        <Select
+          value={endpointIdentity(endpoint)}
+          onValueChange={(next) => {
+            setPickedEndpoint({
+              source: sourceKey,
+              value: next === globalEndpoint ? null : next,
+            });
+            setFailure(null);
+          }}
+        >
+          <SelectTrigger id={`${panelId}-catalog-region`} className="h-8 w-auto min-w-32 text-xs">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={globalEndpoint}>{t("catalogGlobal")}</SelectItem>
+            <SelectItem value={euEndpoint}>{t("catalogEu")}</SelectItem>
+            {![globalEndpoint, euEndpoint].includes(endpointIdentity(endpoint)) && (
+              <SelectItem value={endpointIdentity(endpoint)}>{t("catalogCustom")}</SelectItem>
+            )}
+          </SelectContent>
+        </Select>
       </div>
     ) : undefined;
 
