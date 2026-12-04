@@ -27,6 +27,8 @@ Two things are versioned separately from this file and worth knowing about:
   image. It now also joins `sandbox-egress`, an outbound-only bridge of its own.
 - Recover drawing IDs after chat context compaction with `list_visuals`. An unknown
   drawing ID now returns guidance without spending a tool retry. (#3743)
+- Start a fresh chat in the selected project when clicking its sidebar plus,
+  including when another conversation is already open.
 
 ## [1.105.0] - 2026-12-03
 
