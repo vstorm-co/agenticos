@@ -9,13 +9,21 @@ the web - an address; and the person's browser's report reaches the model.
 import asyncio
 import base64
 import uuid
-from typing import Any
+from typing import Any, Literal
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx2
 import pytest
 from pydantic_ai import ModelRetry
-from pydantic_ai.messages import BinaryContent, ModelRequest, ModelResponse, TextPart, ToolCallPart
+from pydantic_ai.messages import (
+    BinaryContent,
+    ModelMessage,
+    ModelRequest,
+    ModelResponse,
+    ToolCallPart,
+    ToolReturnPart,
+    UserPromptPart,
+)
 from pydantic_ai.models.test import TestModel
 from pydantic_ai.tools import RunContext, ToolReturn
 from pydantic_ai.usage import RunUsage
@@ -23,6 +31,7 @@ from pydantic_ai.workspaces import WorkspaceError
 
 from app.agents.capabilities import _registry as registry
 from app.agents.capabilities.artifacts._toolset import ArtifactEdit
+from app.agents.capabilities.compaction import CompactionConfig, build_strategy
 from app.agents.capabilities.visuals import WEB_REACH_RESOURCE, Visuals, VisualsConfig, web_reach
 from app.agents.capabilities.visuals._capability import maps_line
 from app.agents.capabilities.visuals._reach import WebReach
@@ -35,13 +44,13 @@ from app.agents.capabilities.visuals._toolset import (
     image_problem,
     images_problem,
 )
-from app.agents.deps import AgentDeps
+from app.agents.deps import AgentDeps, CompletedVisualCall
 from app.agents.visual_reports import MAX_ERRORS, VisualReport, VisualReports
 from app.core.config import settings
 from app.core.exceptions import ConfigurationError, ExternalServiceError
 from app.repositories.conversation import ToolCallArgs
 from app.services import artifact_render, visual_render
-from app.services.visual import MAX_IMAGES, VisualSummary
+from app.services.visual import MAX_IMAGES, VisualKind, VisualSummary
 
 pytestmark = pytest.mark.anyio
 
@@ -75,7 +84,7 @@ def _ctx(
     *,
     retry: int = 0,
     call_id: str = "call-1",
-    messages: list[Any] | None = None,
+    messages: list[ModelMessage] | None = None,
     workspace: Any = None,
 ) -> RunContext[AgentDeps]:
     ctx = RunContext(
@@ -92,10 +101,23 @@ def _ctx(
     return ctx
 
 
-def _drawn_in_run(tools: VisualsToolset, call_id: str, **args: Any) -> ModelResponse:
-    """A `draw` call this run made, as its messages hold it."""
-    tools.drawn.add(call_id)
-    return ModelResponse(parts=[ToolCallPart(tool_name="draw", args=args, tool_call_id=call_id)])
+def _with_drawing(
+    call_id: str,
+    *,
+    title: str,
+    kind: VisualKind,
+    content: str,
+    images: list[dict[str, str]] | None = None,
+    deps: AgentDeps | None = None,
+) -> AgentDeps:
+    deps = deps or _deps()
+    deps.visual_calls[call_id] = CompletedVisualCall(
+        ToolCallArgs(
+            call_id, "draw", {"title": title, "kind": kind, "content": content, "images": images}
+        ),
+        title=title,
+    )
+    return deps
 
 
 def _reports(errors: list[str] | None) -> VisualReports:
@@ -116,12 +138,11 @@ class TestADelegatedRun:
 
     async def test_a_drawing_says_it_would_not_be_seen_and_keeps_nothing(self) -> None:
         tools = VisualsToolset()
-        result = await tools.draw(
-            _ctx(_deps(delegated=True)), title="Flow", kind="svg", height=480, content=SVG
-        )
+        deps = _deps(delegated=True)
+        result = await tools.draw(_ctx(deps), title="Flow", kind="svg", height=480, content=SVG)
 
         assert result == DELEGATED
-        assert tools.drawn == set()
+        assert deps.visual_calls == {}
 
     async def test_a_revision_says_the_same(self) -> None:
         tools = VisualsToolset()
@@ -139,14 +160,15 @@ class TestADelegatedRun:
 class TestDraw:
     async def test_a_drawing_names_its_visual_id_and_is_remembered(self) -> None:
         tools = VisualsToolset()
-        result = await tools.draw(_ctx(), title="Flow", kind="svg", height=480, content=SVG)
+        deps = _deps()
+        result = await tools.draw(_ctx(deps), title="Flow", kind="svg", height=480, content=SVG)
 
         assert "Drew 'Flow' as visual `call-1`" in result
         assert "Refer to it, do not repeat it." in result
         assert "kept with the conversation" in result
         assert "delivery is not confirmed" in result
         assert "shown where the person reads it" not in result
-        assert tools.drawn == {"call-1"}
+        assert set(deps.visual_calls) == {"call-1"}
 
     @pytest.mark.parametrize(
         ("kwargs", "said"),
@@ -231,10 +253,10 @@ class TestIndexing:
 
     async def test_a_revision_is_listed_as_one(self, _no_index: AsyncMock) -> None:
         tools = VisualsToolset()
-        messages = [_drawn_in_run(tools, "base", title="Flow", kind="svg", height=1, content=SVG)]
+        deps = _with_drawing("base", title="Flow", kind="svg", content=SVG)
         with patch(f"{SERVICE}.conversation_of_run", new=AsyncMock(return_value=uuid.uuid4())):
             await tools.revise_visual(
-                _ctx(messages=messages, call_id="rev"),
+                _ctx(deps, call_id="rev"),
                 visual_id="base",
                 edits=[ArtifactEdit(old="<rect", new="<g")],
             )
@@ -246,6 +268,7 @@ class TestIndexing:
     ) -> None:
         """A run stopped while the browser was still reporting never finished the
         call; a row for it would be a visual nothing can rebuild."""
+        deps = _deps(user_id=str(uuid.uuid4()))
         with (
             patch(f"{SERVICE}.conversation_of_run", new=AsyncMock(return_value=uuid.uuid4())),
             patch(
@@ -255,13 +278,14 @@ class TestIndexing:
             pytest.raises(asyncio.CancelledError),
         ):
             await VisualsToolset().draw(
-                _ctx(_deps(user_id=str(uuid.uuid4()))),
+                _ctx(deps),
                 title="Flow",
                 kind="svg",
                 height=480,
                 content=SVG,
             )
         _no_index.assert_not_awaited()
+        assert deps.visual_calls == {}
 
     async def test_a_run_outside_a_thread_lists_nothing(self, _no_index: AsyncMock) -> None:
         await VisualsToolset().draw(_ctx(), title="Flow", kind="svg", height=1, content=SVG)
@@ -540,29 +564,27 @@ class TestPictures:
 class TestRevise:
     async def test_a_revision_applies_its_edits_to_this_run_s_drawing(self) -> None:
         tools = VisualsToolset()
-        messages = [
-            ModelRequest.user_text_prompt("draw"),
-            _drawn_in_run(tools, "base", title="Flow", kind="svg", height=400, content=SVG),
-        ]
+        deps = _with_drawing("base", title="Flow", kind="svg", content=SVG)
         result = await tools.revise_visual(
-            _ctx(messages=messages, call_id="rev"),
+            _ctx(deps, call_id="rev"),
             visual_id="base",
             edits=[ArtifactEdit(old='width="100"', new='width="90"')],
         )
 
         assert result.startswith("Revised 'Flow' as visual `rev` (a revision of `base`).")
-        assert "rev" in tools.drawn
+        assert "rev" in deps.visual_calls
 
     async def test_a_new_title_is_the_revision_s(self) -> None:
         tools = VisualsToolset()
-        messages = [_drawn_in_run(tools, "base", title="Flow", kind="svg", height=1, content=SVG)]
+        deps = _with_drawing("base", title="Flow", kind="svg", content=SVG)
         result = await tools.revise_visual(
-            _ctx(messages=messages, call_id="rev"),
+            _ctx(deps, call_id="rev"),
             visual_id="base",
             edits=[ArtifactEdit(old="<rect", new="<rect rx='2'")],
             title="Rounded flow",
         )
         assert "Revised 'Rounded flow'" in result
+        assert "'Rounded flow'" in await tools.read_visual(_ctx(deps), "rev")
 
     async def test_no_edits_is_steered(self) -> None:
         with pytest.raises(ModelRetry, match="`edits` is empty"):
@@ -570,32 +592,30 @@ class TestRevise:
 
     async def test_an_edit_that_names_no_place_is_steered_to_read_it_first(self) -> None:
         tools = VisualsToolset()
-        messages = [_drawn_in_run(tools, "base", title="F", kind="svg", height=1, content=SVG)]
+        deps = _with_drawing("base", title="F", kind="svg", content=SVG)
         with pytest.raises(ModelRetry, match="Read it with `read_visual`"):
             await tools.revise_visual(
-                _ctx(messages=messages, call_id="rev"),
+                _ctx(deps, call_id="rev"),
                 visual_id="base",
                 edits=[ArtifactEdit(old="nowhere", new="x")],
             )
 
     async def test_an_edit_that_breaks_the_drawing_is_steered(self) -> None:
         tools = VisualsToolset()
-        messages = [_drawn_in_run(tools, "base", title="F", kind="svg", height=1, content=SVG)]
+        deps = _with_drawing("base", title="F", kind="svg", content=SVG)
         with pytest.raises(ModelRetry, match="one `<svg>` element"):
             await tools.revise_visual(
-                _ctx(messages=messages, call_id="rev"),
+                _ctx(deps, call_id="rev"),
                 visual_id="base",
                 edits=[ArtifactEdit(old="<svg", new="<div><svg")],
             )
 
     async def test_a_revision_keeps_its_base_s_pictures_and_adds_its_own(self) -> None:
         tools = VisualsToolset()
-        base = _drawn_in_run(
-            tools,
+        deps = _with_drawing(
             "base",
             title="F",
             kind="html",
-            height=1,
             content='<img src="{{image:logo}}">',
             images=[{"name": "logo", "source": "logo.png"}],
         )
@@ -605,51 +625,51 @@ class TestRevise:
             patch(f"{SERVICE}.save_image", new=AsyncMock()) as save,
         ):
             result = await tools.revise_visual(
-                _ctx(messages=[base], call_id="rev"),
+                _ctx(deps, call_id="rev"),
                 visual_id="base",
                 edits=[ArtifactEdit(old=">", new='><img src="{{image:team}}">')],
                 images=[VisualImage(name="team", source="team.png")],
             )
         assert "Revised" in result
         assert save.await_args.args[2:4] == ("rev", "team")
+        visual = await tools._resolve(_ctx(deps), "rev")
+        assert visual.images == {"logo": "base", "team": "rev"}
 
     async def test_a_revision_may_not_use_more_pictures_than_a_drawing(self) -> None:
         """Each revision may add pictures; the visual they make still carries at
         most as many as one drawing may."""
         tools = VisualsToolset()
         names = [f"p{i}" for i in range(MAX_IMAGES + 1)]
-        base = _drawn_in_run(
-            tools,
+        deps = _with_drawing(
             "base",
             title="F",
             kind="html",
-            height=1,
             content="<p>x</p>" + "".join(f"{{{{image:{n}}}}}" for n in names[:3]),
             images=[{"name": n, "source": "a.png"} for n in names[:3]],
         )
         with pytest.raises(ModelRetry, match=f"at most {MAX_IMAGES} images"):
             await tools.revise_visual(
-                _ctx(messages=[base], call_id="rev"),
+                _ctx(deps, call_id="rev"),
                 visual_id="base",
                 edits=[ArtifactEdit(old="x", new="".join(f"{{{{image:{n}}}}}" for n in names[3:]))],
                 images=[VisualImage(name=n, source="a.png") for n in names[3:]],
             )
-        assert "rev" not in tools.drawn
+        assert "rev" not in deps.visual_calls
 
     async def test_a_revision_whose_picture_is_refused_keeps_nothing(self) -> None:
         tools = VisualsToolset()
-        base = _drawn_in_run(tools, "base", title="F", kind="html", height=1, content="<p>x</p>")
+        deps = _with_drawing("base", title="F", kind="html", content="<p>x</p>")
         with (
             patch(f"{SERVICE}.conversation_of_run", new=AsyncMock(return_value=None)),
             pytest.raises(ModelRetry, match="need a conversation"),
         ):
             await tools.revise_visual(
-                _ctx(messages=[base], call_id="rev"),
+                _ctx(deps, call_id="rev"),
                 visual_id="base",
                 edits=[ArtifactEdit(old="x", new="y")],
                 images=[VisualImage(name="team", source="team.png")],
             )
-        assert "rev" not in tools.drawn
+        assert "rev" not in deps.visual_calls
 
     async def test_an_earlier_turn_s_drawing_is_found_in_the_conversation(self) -> None:
         conversation = uuid.uuid4()
@@ -702,46 +722,137 @@ class TestRevise:
         """Only a call that returned a visual is one - a refused `draw` is in the
         messages too, and revising it would build on something nobody saw."""
         tools = VisualsToolset()
-        refused = ModelResponse(
-            parts=[
-                TextPart(content="drawing"),
-                ToolCallPart(tool_name="draw", args={"content": SVG}, tool_call_id="refused"),
-            ]
-        )
+        deps = _deps()
         with (
             patch(f"{SERVICE}.conversation_of_run", new=AsyncMock(return_value=uuid.uuid4())),
             patch(f"{SERVICE}.stored_call", new=AsyncMock(return_value=None)),
-            pytest.raises(ModelRetry, match="no visual `refused`"),
+            patch(f"{SERVICE}.earlier_visuals", new=AsyncMock(return_value=[])),
         ):
-            await tools.revise_visual(
-                _ctx(messages=[refused]),
-                visual_id="refused",
-                edits=[ArtifactEdit(old="a", new="b")],
+            with pytest.raises(ModelRetry, match="`title` is empty"):
+                await tools.draw(
+                    _ctx(deps, call_id="refused"), title="", kind="svg", height=1, content=SVG
+                )
+            assert await tools.list_visuals(_ctx(deps)) == []
+            result = await tools.revise_visual(
+                _ctx(deps), visual_id="refused", edits=[ArtifactEdit(old="a", new="b")]
             )
+        assert result == "There are no visuals in this chat. Continue without reading one."
 
 
 class TestRead:
     async def test_a_visual_is_read_with_a_header(self) -> None:
         tools = VisualsToolset()
-        messages = [_drawn_in_run(tools, "base", title="Flow", kind="svg", height=1, content=SVG)]
-        result = await tools.read_visual(_ctx(messages=messages), visual_id="base")
+        deps = _with_drawing("base", title="Flow", kind="svg", content=SVG)
+        result = await tools.read_visual(_ctx(deps), visual_id="base")
         assert result.startswith(f"Visual `base` - 'Flow', svg, {len(SVG):,} characters.\n\n")
         assert result.endswith(SVG)
 
     async def test_a_long_visual_is_cut_and_says_so(self) -> None:
         tools = VisualsToolset()
         long = "<p>" + "x" * (READ_LIMIT + 10) + "</p>"
-        messages = [_drawn_in_run(tools, "big", title="B", kind="html", height=1, content=long)]
-        result = await tools.read_visual(_ctx(messages=messages), visual_id="big")
+        deps = _with_drawing("big", title="B", kind="html", content=long)
+        result = await tools.read_visual(_ctx(deps), visual_id="big")
         assert f"Showing the first {READ_LIMIT:,}" in result
 
-    async def test_an_unknown_id_is_steered(self) -> None:
-        with (
-            patch(f"{SERVICE}.conversation_of_run", new=AsyncMock(return_value=uuid.uuid4())),
-            patch(f"{SERVICE}.stored_call", new=AsyncMock(return_value=None)),
-            pytest.raises(ModelRetry, match="There is no visual `nope`"),
-        ):
-            await VisualsToolset().read_visual(_ctx(), visual_id="nope")
+
+@pytest.mark.parametrize("tool_name", ["read_visual", "preview_visual", "revise_visual"])
+@pytest.mark.parametrize("populated", [False, True])
+async def test_missing_visual_returns_guidance_without_retry(
+    tool_name: Literal["read_visual", "preview_visual", "revise_visual"], populated: bool
+) -> None:
+    summaries = (
+        [VisualSummary(id="base", title="Flow", kind="svg", characters=len(SVG), revision_of=None)]
+        if populated
+        else []
+    )
+    expected = (
+        "Visual `nope` was not found in this chat. Call `list_visuals` to find its ID."
+        if populated
+        else "There are no visuals in this chat. Continue without reading one."
+    )
+    tools = VisualsToolset()
+    ctx = _ctx(retry=0)
+    with (
+        patch(f"{SERVICE}.conversation_of_run", new=AsyncMock(return_value=uuid.uuid4())),
+        patch(f"{SERVICE}.stored_call", new=AsyncMock(return_value=None)),
+        patch(f"{SERVICE}.earlier_visuals", new=AsyncMock(return_value=summaries)),
+        patch.object(visual_render, "preview", new_callable=AsyncMock) as render,
+    ):
+        for _ in range(2):
+            if tool_name == "revise_visual":
+                result = await tools.revise_visual(
+                    ctx, visual_id="nope", edits=[ArtifactEdit(old="100", new="80")]
+                )
+            else:
+                result = await getattr(tools, tool_name)(ctx, visual_id="nope")
+            assert result == expected
+        render.assert_not_awaited()
+
+
+@pytest.mark.parametrize("in_conversation", [True, False])
+async def test_list_and_read_after_same_run_compaction(
+    monkeypatch: pytest.MonkeyPatch, in_conversation: bool
+) -> None:
+    conversation_id = uuid.uuid4() if in_conversation else None
+    monkeypatch.setattr(f"{SERVICE}.conversation_of_run", AsyncMock(return_value=conversation_id))
+    earlier = AsyncMock(return_value=[])
+    monkeypatch.setattr(f"{SERVICE}.earlier_visuals", earlier)
+    lookup = AsyncMock(return_value=None)
+    monkeypatch.setattr(f"{SERVICE}.stored_call", lookup)
+
+    capability = Visuals()
+    tools = capability.get_toolset()
+    ctx = _ctx()
+    initial = await capability.get_instructions()(ctx)
+    assert "Visuals already drawn" not in initial
+    assert "Call `list_visuals`" in initial
+    registered = await tools.get_tools(ctx)
+    history: list[ModelMessage] = [ModelRequest(parts=[UserPromptPart(content="Draw a flow.")])]
+    calls: list[ToolCallPart] = [
+        ToolCallPart(
+            "draw", {"title": "Flow", "kind": "svg", "height": 480, "content": SVG}, "base"
+        ),
+        ToolCallPart(
+            "revise_visual",
+            {"visual_id": "base", "edits": [{"old": 'width="100"', "new": 'width="80"'}]},
+            "revision",
+        ),
+    ]
+    for call in calls:
+        history.append(ModelResponse(parts=[call]))
+        tool = registered[call.tool_name]
+        call_ctx = _ctx(ctx.deps, call_id=call.tool_call_id, messages=history)
+        args = tool.args_validator.validate_python(call.args_as_dict())
+        result = await tools.call_tool(call.tool_name, args, call_ctx, tool)
+        assert f"as visual `{call.tool_call_id}`" in result
+        history.append(
+            ModelRequest(parts=[ToolReturnPart(call.tool_name, result, call.tool_call_id)])
+        )
+
+    history.extend(
+        ModelRequest(parts=[UserPromptPart(content="Keep going. " * 20)]) for _ in range(5)
+    )
+    strategy = build_strategy(
+        CompactionConfig(
+            strategy="sliding_window", keep_messages=1, max_fraction=0.05, context_window=1_000
+        )
+    )
+    compacted = await strategy.compact(history, _ctx(ctx.deps, messages=history))
+    assert all(
+        not isinstance(part, (ToolCallPart, ToolReturnPart))
+        for message in compacted
+        for part in message.parts
+    )
+    compacted_ctx = _ctx(ctx.deps, messages=compacted)
+    listed = await tools.call_tool("list_visuals", {}, compacted_ctx, registered["list_visuals"])
+    assert [(item.id, item.title) for item in listed] == [("base", "Flow"), ("revision", "Flow")]
+    if not in_conversation:
+        earlier.assert_not_awaited()
+    revised = await tools.call_tool(
+        "read_visual", {"visual_id": listed[1].id}, compacted_ctx, registered["read_visual"]
+    )
+    assert revised.endswith(SVG.replace('width="100"', 'width="80"'))
+    lookup.assert_not_awaited()
 
 
 class TestChecks:
@@ -775,8 +886,7 @@ class TestPreviewVisual:
 
         tools = VisualsToolset()
         secret = "confidential project forecast"
-        message = self._message(
-            tools,
+        deps = self._drawing(
             content=(
                 f"<script>const forecast = '{secret}'</script>"
                 '<script src="lib/agenticos-worldmap-1.js"></script>'
@@ -810,7 +920,7 @@ class TestPreviewVisual:
         proxy = AsyncMock(return_value=visual_render.Answer(body=b"tile", content_type="image/png"))
         monkeypatch.setattr(visual_render, "answer", proxy)
 
-        result = await tools.preview_visual(_ctx(messages=[message]), "drawing")
+        result = await tools.preview_visual(_ctx(deps), "drawing")
 
         assert isinstance(result, ToolReturn)
         page = next(
@@ -829,16 +939,22 @@ class TestPreviewVisual:
         assert all(url in result.return_value for url in addresses)
         proxy.assert_not_awaited()
 
-    def _message(self, tools: VisualsToolset, **args: Any) -> ModelResponse:
-        values = {"title": "Calculator", "kind": "html", "content": "<p>Revenue</p>"}
-        values.update(args)
-        return _drawn_in_run(tools, "drawing", **values)
+    def _drawing(
+        self,
+        *,
+        content: str = "<p>Revenue</p>",
+        images: list[dict[str, str]] | None = None,
+        deps: AgentDeps | None = None,
+    ) -> AgentDeps:
+        return _with_drawing(
+            "drawing", title="Calculator", kind="html", content=content, images=images, deps=deps
+        )
 
     async def test_the_agent_gets_the_picture_and_runtime_diagnostics(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         tools = VisualsToolset()
-        message = self._message(tools)
+        deps = self._drawing()
         render = AsyncMock(
             return_value=artifact_render.Rendered(
                 image=b"jpeg",
@@ -854,9 +970,7 @@ class TestPreviewVisual:
         )
         monkeypatch.setattr(visual_render, "preview", render)
 
-        result = await tools.preview_visual(
-            _ctx(messages=[message]), "drawing", width=390, appearance="dark"
-        )
+        result = await tools.preview_visual(_ctx(deps), "drawing", width=390, appearance="dark")
 
         assert isinstance(result, ToolReturn)
         assert result.content is not None
@@ -886,25 +1000,15 @@ class TestPreviewVisual:
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         tools = VisualsToolset()
-        messages = [self._message(tools)]
-        tools.drawn.add("revision")
-        messages.append(
-            ModelResponse(
-                parts=[
-                    ToolCallPart(
-                        tool_name="revise_visual",
-                        tool_call_id="revision",
-                        args={
-                            "visual_id": "drawing",
-                            "edits": [{"old": "Revenue", "new": "Monthly revenue"}],
-                        },
-                    )
-                ]
-            )
+        deps = self._drawing()
+        await tools.revise_visual(
+            _ctx(deps, call_id="revision"),
+            visual_id="drawing",
+            edits=[ArtifactEdit(old="Revenue", new="Monthly revenue")],
         )
         render = AsyncMock(return_value=artifact_render.Rendered(image=b"jpeg"))
         monkeypatch.setattr(visual_render, "preview", render)
-        result = await tools.preview_visual(_ctx(messages=messages), "revision")
+        result = await tools.preview_visual(_ctx(deps), "revision")
         assert isinstance(result, ToolReturn)
         assert render.await_args.args == ("html", "<p>Monthly revenue</p>")
 
@@ -913,20 +1017,18 @@ class TestPreviewVisual:
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         tools = VisualsToolset()
-        message = self._message(
-            tools,
+        deps = self._drawing(
             content='<img src="{{image:logo}}">',
             images=[{"name": "logo", "source": "logo.png"}],
         )
         conversation = uuid.uuid4()
-        deps = _deps()
         monkeypatch.setattr(f"{SERVICE}.conversation_of_run", AsyncMock(return_value=conversation))
         inline = AsyncMock(return_value='<img src="data:image/png;base64,cGlj">')
         monkeypatch.setattr(f"{SERVICE}.inlined", inline)
         render = AsyncMock(return_value=artifact_render.Rendered(image=b"jpeg"))
         monkeypatch.setattr(visual_render, "preview", render)
 
-        await tools.preview_visual(_ctx(deps, messages=[message]), "drawing")
+        await tools.preview_visual(_ctx(deps), "drawing")
 
         assert inline.await_args.args[1:] == (deps.organization_id, conversation)
         assert render.await_args.args[1] == '<img src="data:image/png;base64,cGlj">'
@@ -937,19 +1039,18 @@ class TestPreviewVisual:
         self, organization: bool, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         tools = VisualsToolset()
-        message = self._message(
-            tools,
+        deps = self._drawing(
             content='<img src="{{image:logo}}">',
             images=[{"name": "logo", "source": "logo.png"}],
+            deps=_deps() if organization else _deps(organization_id=None),
         )
-        deps = _deps() if organization else _deps(organization_id=None)
         if not organization:
             monkeypatch.setattr(
                 f"{SERVICE}.conversation_of_run", AsyncMock(return_value=uuid.uuid4())
             )
         render = AsyncMock()
         monkeypatch.setattr(visual_render, "preview", render)
-        result = await tools.preview_visual(_ctx(deps, messages=[message]), "drawing")
+        result = await tools.preview_visual(_ctx(deps), "drawing")
         assert "images require its own conversation and organization" in result
         render.assert_not_awaited()
 
@@ -961,6 +1062,7 @@ class TestPreviewVisual:
         monkeypatch.setattr(f"{SERVICE}.conversation_of_run", AsyncMock(return_value=conversation))
         lookup = AsyncMock(return_value=None)
         monkeypatch.setattr(f"{SERVICE}.stored_call", lookup)
+        monkeypatch.setattr(f"{SERVICE}.earlier_visuals", AsyncMock(return_value=[]))
         render = AsyncMock()
         monkeypatch.setattr(visual_render, "preview", render)
         result = await VisualsToolset().preview_visual(
@@ -968,8 +1070,20 @@ class TestPreviewVisual:
         )
         assert isinstance(result, str)
         assert lookup.await_args.kwargs["conversation_id"] == conversation
-        assert "another-conversations-visual" in result
+        assert result == "There are no visuals in this chat. Continue without reading one."
         render.assert_not_awaited()
+
+    @pytest.mark.parametrize("preview", [False, True])
+    async def test_a_revision_with_a_missing_ancestor_still_needs_a_new_drawing(
+        self, preview: bool, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        revision = ToolCallArgs("revision", "revise_visual", {"visual_id": "lost"})
+        monkeypatch.setattr(f"{SERVICE}.conversation_of_run", AsyncMock(return_value=uuid.uuid4()))
+        monkeypatch.setattr(f"{SERVICE}.stored_call", AsyncMock(side_effect=[revision, None]))
+        tools = VisualsToolset()
+        inspect_visual = tools.preview_visual if preview else tools.read_visual
+        with pytest.raises(ModelRetry, match=r"revises `lost`, which is gone\. Draw it again"):
+            await inspect_visual(_ctx(), "revision")
 
     @pytest.mark.parametrize(
         "error",
@@ -982,9 +1096,9 @@ class TestPreviewVisual:
         self, error: Exception, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         tools = VisualsToolset()
-        message = self._message(tools)
+        deps = self._drawing()
         monkeypatch.setattr(visual_render, "preview", AsyncMock(side_effect=error))
-        result = await tools.preview_visual(_ctx(messages=[message]), "drawing")
+        result = await tools.preview_visual(_ctx(deps), "drawing")
         assert isinstance(result, str)
         assert result.startswith("Preview unavailable:")
         assert "No screenshot was taken" in result
@@ -993,13 +1107,13 @@ class TestPreviewVisual:
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         tools = VisualsToolset(screenshot=False)
-        message = self._message(tools)
+        deps = self._drawing()
         monkeypatch.setattr(
             visual_render,
             "preview",
             AsyncMock(return_value=artifact_render.Rendered(image=b"jpeg")),
         )
-        result = await tools.preview_visual(_ctx(messages=[message]), "drawing")
+        result = await tools.preview_visual(_ctx(deps), "drawing")
         assert isinstance(result, str)
         assert "No rendering errors or warnings" in result
         assert "omitted by the capability's settings" in result
@@ -1008,13 +1122,13 @@ class TestPreviewVisual:
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         tools = VisualsToolset()
-        message = self._message(tools)
+        deps = self._drawing()
         monkeypatch.setattr(
             visual_render,
             "preview",
             AsyncMock(return_value=artifact_render.Rendered(timed_out=True)),
         )
-        result = await tools.preview_visual(_ctx(messages=[message]), "drawing")
+        result = await tools.preview_visual(_ctx(deps), "drawing")
         assert "preview timed out" in result
         assert "Screenshot: not taken" in result
         assert "No rendering errors" not in result
@@ -1115,7 +1229,7 @@ class TestWebReach:
 
     async def test_a_run_outside_a_conversation_is_told_of_no_earlier_visuals(self) -> None:
         instructions = Visuals().get_instructions()
-        assert await instructions(_ctx(_deps(run_id=None))) == maps_line()
+        assert "Call `list_visuals`" in await instructions(_ctx(_deps(run_id=None)))
 
     def test_without_map_tiles_the_model_is_told_to_draw_a_geographic_svg_map(
         self, monkeypatch: pytest.MonkeyPatch
@@ -1167,12 +1281,16 @@ class TestWebReach:
         assert second == first
         listed.assert_awaited_once()
 
-    async def test_a_conversation_with_no_visuals_adds_nothing(self) -> None:
+    async def test_a_run_without_a_conversation_has_no_visual_ids(self) -> None:
         with patch(
             "app.agents.capabilities.visuals._capability.visuals.conversation_of_run",
             new=AsyncMock(return_value=None),
         ):
-            assert await Visuals().get_instructions()(_ctx()) == maps_line()
+            ctx = _ctx()
+            instructions = await Visuals().get_instructions()(ctx)
+            assert "Call `list_visuals`" in instructions
+            assert "Visuals already drawn" not in instructions
+            assert await VisualsToolset().list_visuals(ctx) == []
 
 
 class TestReports:
@@ -1206,24 +1324,20 @@ class TestReports:
 
 
 async def test_a_renamed_drawing_can_be_read_and_revised_before_the_run_is_persisted() -> None:
-    from app.core.tool_identity import ToolIdentity
-
     tools = VisualsToolset()
-    tools.drawn.add("base")
-    messages = [
-        ModelResponse(
-            parts=[
-                ToolCallPart(
-                    "sketch", {"title": "Flow", "kind": "svg", "content": SVG}, tool_call_id="base"
-                )
-            ]
-        )
-    ]
-    deps = _deps(tool_identities={"base": ToolIdentity("draw")})
-    read = await tools.read_visual(_ctx(deps, messages=messages), visual_id="base")
+    renamed = tools.build().renamed({"sketch": "draw"})
+    deps = _deps()
+    ctx = _ctx(deps, call_id="base")
+    sketch = (await renamed.get_tools(ctx))["sketch"]
+    result = await renamed.call_tool(
+        "sketch", {"title": "Flow", "kind": "svg", "height": 480, "content": SVG}, ctx, sketch
+    )
+    assert "as visual `base`" in result
+    assert deps.visual_calls["base"].call.tool_name == "draw"
+    read = await tools.read_visual(_ctx(deps), visual_id="base")
     assert SVG in read
     revised = await tools.revise_visual(
-        _ctx(deps, messages=messages, call_id="revision"),
+        _ctx(deps, call_id="revision"),
         visual_id="base",
         edits=[ArtifactEdit(old="<rect", new="<g")],
     )
@@ -1231,10 +1345,32 @@ async def test_a_renamed_drawing_can_be_read_and_revised_before_the_run_is_persi
 
 
 @pytest.mark.security
-def test_an_external_call_in_the_run_cannot_claim_a_visual_by_name() -> None:
+async def test_an_external_call_in_the_run_cannot_claim_a_visual_by_name(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     from app.core.tool_identity import GENERIC_TOOL
 
     tools = VisualsToolset()
-    messages = [_drawn_in_run(tools, "external", title="Flow", kind="svg", content=SVG)]
-    deps = _deps(tool_identities={"external": GENERIC_TOOL})
-    assert tools._calls_in_run(_ctx(deps, messages=messages)) == {}
+    deps = _deps(tool_identities={"external": GENERIC_TOOL, "base": GENERIC_TOOL})
+    await tools.draw(_ctx(deps, call_id="base"), title="Flow", kind="svg", height=480, content=SVG)
+    messages: list[ModelMessage] = [
+        ModelResponse(
+            parts=[
+                ToolCallPart(
+                    "draw", {"title": "External", "kind": "svg", "content": "<svg/>"}, call_id
+                )
+                for call_id in ("external", "base")
+            ]
+        )
+    ]
+    monkeypatch.setattr(f"{SERVICE}.conversation_of_run", AsyncMock(return_value=uuid.uuid4()))
+    monkeypatch.setattr(f"{SERVICE}.earlier_visuals", AsyncMock(return_value=[]))
+    monkeypatch.setattr(f"{SERVICE}.stored_call", AsyncMock(return_value=None))
+
+    ctx = _ctx(deps, messages=messages)
+    listed = await tools.list_visuals(ctx)
+    assert [(item.id, item.title) for item in listed] == [("base", "Flow")]
+    assert (await tools.read_visual(ctx, "base")).endswith(SVG)
+    assert await tools.read_visual(ctx, "external") == (
+        "Visual `external` was not found in this chat. Call `list_visuals` to find its ID."
+    )

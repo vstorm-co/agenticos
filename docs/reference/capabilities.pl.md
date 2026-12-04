@@ -1,5 +1,5 @@
 ---
-source_sha: "3dd5cfd1b0ea"
+source_sha: "8aa93a5eba32"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -137,7 +137,7 @@ zatrzymania po przejściu przez granicę sandboxa.
 | `code_execution` | Obliczenia | analiza | `run_python` | `code:execute` | — | bez zmian |
 | `mirage` | Wirtualny terminal | analiza | `mirage_ls`, `mirage_read_file`, `mirage_glob`, `mirage_grep`, `mirage_write_file`, `mirage_edit_file`, `mirage_execute` | — | dla każdego folderu, przez extra `mirage` | przekazana |
 | `charts` | Wykresy | analiza | `create_chart` | — | — | bez zmian |
-| `visuals` | Wizualizacje | analiza | `draw`, `revise_visual`, `read_visual`, `preview_visual` | — | — | bez zmian |
+| `visuals` | Wizualizacje | analiza | `draw`, `revise_visual`, `list_visuals`, `read_visual`, `preview_visual` | — | — | bez zmian |
 | `image_generation` | Generowanie obrazów | analiza | `generate_image` | — | wymagany | bez zmian |
 | `text_to_speech` | Zamiana tekstu na mowę | analiza | `generate_speech` | — | wymagany | bez zmian |
 | `video_generation` | Generowanie wideo | analiza | `generate_video` | — | wymagany | przekazana |
@@ -1979,6 +1979,7 @@ Pozwala agentowi uruchomić polecenie, które działa długo - watcher testów, 
 
 `draw` — _Narysuj w rozmowie: diagram, mapę, przepływ, explainer, scenę 3D._
 `revise_visual` — _Zmień wizual dokładnymi zamianami, bez rysowania go od nowa._
+`list_visuals` — _Wyświetla identyfikatory i tytuły wizuali z tej rozmowy._
 `read_visual` — _Przeczytaj wizual z tej rozmowy w obecnej postaci, z naniesionymi poprawkami._
 `preview_visual` — _Sprawdź wizualizację z tej rozmowy: zrzut ekranu i raport renderowania._
 
@@ -2028,11 +2029,13 @@ i HTML rosną na ekranie, a Mermaid przerysowuje się po każdej pełnej linii. 
 startują raz, po zakończeniu wywołania: do tego czasu znaczniki są pokazywane bez
 skryptów i atrybutów `on*`, więc w połowie napisana scena nigdy nie rusza.
 
-**Żyje w rozmowie.** Zapisywane jest tylko wywołanie narzędzia, które transkrypt i tak
-przechowuje, więc przeładowanie i udostępniony wątek rysują je ponownie. Wcześniejsza
-tura trafia do modelu tylko jako tekst, dlatego capability wymienia w instrukcjach
-wcześniejsze wizuale rozmowy - po id i tytule - a `read_visual` przywraca jeden przed
-poprawką.
+**Żyje w rozmowie.** Transkrypt zachowuje wywołanie narzędzia, dzięki czemu
+rysunek wyświetla się ponownie po przeładowaniu lub udostępnieniu wątku.
+Instrukcje początkowe wymieniają do 20 najnowszych wizuali. `list_visuals`
+zwraca identyfikatory i tytuły wszystkich rysunków i poprawek w rozmowie,
+w tym ukończonych w bieżącym uruchomieniu przed skróceniem kontekstu. Użyj
+`read_visual`, aby pobrać kod źródłowy przed edycją. W przypadku nieznanego
+identyfikatora narzędzie zwraca wskazówkę bez zużywania ponownej próby.
 
 **Model słyszy, jak się wyrenderował.** Gdy ktoś patrzy w czacie, konsola zgłasza błędy
 skryptów, nieudane ładowania i odrzucone żądania każdego rysunku, a `draw` czeka na ten
