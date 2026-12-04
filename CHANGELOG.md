@@ -37,6 +37,7 @@ Two things are versioned separately from this file and worth knowing about:
   drawing ID now returns guidance without spending a tool retry. (#3743)
 - Start a fresh chat in the selected project when clicking its sidebar plus,
   including when another conversation is already open.
+- Show the AgenticOS icon on iPhone, iPad and the App Store.
 
 ### Upgrading
 
