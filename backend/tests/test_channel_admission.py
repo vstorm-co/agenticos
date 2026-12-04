@@ -37,7 +37,9 @@ def access(monkeypatch):
         access_policy={"mode": "open"},
     )
     session = SimpleNamespace(is_active=True, conversation_id=conversation, chat_type="group")
-    identity = SimpleNamespace(platform="slack", platform_user_id="U1", user_id=user)
+    identity = SimpleNamespace(
+        platform="slack", platform_user_id="U1", user_id=user, vouched_username=None
+    )
     exposure = SimpleNamespace(is_active=True)
     incoming = IncomingMessage(
         platform="slack",
