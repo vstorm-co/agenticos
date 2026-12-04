@@ -66,3 +66,9 @@ def test_every_built_agent_carries_recovery_guidance_without_a_spec_binding() ->
     built.agent.root_capability.apply(attached.append)
 
     assert len([capability for capability in attached if isinstance(capability, ToolRecovery)]) == 1
+
+
+def test_recovery_instructions_tell_the_model_to_stop_at_a_capacity_limit() -> None:
+    instructions = ToolRecovery().get_instructions()
+    assert "- capacity_reached: the platform is at a capacity limit. Nothing ran." in instructions
+    assert "do not retry or look for another tool" in instructions

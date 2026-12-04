@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Shield, Search } from "lucide-react";
+import { ChevronRight, Shield, Search } from "lucide-react";
 
 import { UserDetailDrawer } from "@/components/admin/user-detail-drawer";
 import { ErrorState } from "@/components/states";
@@ -138,6 +138,11 @@ export default function AdminUsersPage() {
               <p title={u.email} className="text-muted-foreground truncate text-xs">
                 {u.email}
               </p>
+              {!u.is_active && (
+                <Badge variant="warning" className="mt-1 font-normal sm:hidden">
+                  {t("suspended")}
+                </Badge>
+              )}
             </div>
           </div>
         ),
@@ -164,7 +169,7 @@ export default function AdminUsersPage() {
               {t("active")}
             </Badge>
           ) : (
-            <Badge variant="outline" className="border-border text-muted-foreground font-normal">
+            <Badge variant="warning" className="font-normal">
               {t("suspended")}
             </Badge>
           ),
@@ -206,20 +211,20 @@ export default function AdminUsersPage() {
       },
       {
         key: "actions",
-        hideBelow: "sm",
         header: "",
         align: "right",
-        className: "w-0 pr-5",
+        className: "w-0 px-1 sm:pe-5",
         cell: (u) => (
           <Button
-            variant="outline"
-            size="sm"
+            variant="ghost"
+            size="icon"
+            aria-label={t("inspect", { name: u.full_name || u.email })}
             onClick={(e) => {
               e.stopPropagation();
               handleOpenUser(u);
             }}
           >
-            {t("inspect")}
+            <ChevronRight className="rtl:rotate-180" aria-hidden />
           </Button>
         ),
       },
@@ -228,7 +233,7 @@ export default function AdminUsersPage() {
   );
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4">
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
       <ListCard
         fill
         namedByPage

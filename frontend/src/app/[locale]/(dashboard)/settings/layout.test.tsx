@@ -13,7 +13,7 @@ vi.mock("@/components/dashboard/page-header", () => ({
 }));
 vi.mock("@/components/dashboard/page-tabs", () => ({ PageTabs: () => <nav /> }));
 
-it("returns to the settings heading when the section changes, preserving the memory page title", () => {
+it("returns to the settings heading when the section changes, keeping a stable section title", () => {
   const scroll = vi.mocked(scrollWithin);
   const previous = HTMLElement.prototype.scrollIntoView;
 
@@ -23,7 +23,7 @@ it("returns to the settings heading when the section changes, preserving the mem
         <p>Account panel</p>
       </SettingsLayout>,
     );
-    expect(screen.getByRole("heading", { name: "Settings" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Personal settings" })).toBeVisible();
     expect(scroll).not.toHaveBeenCalled();
     scroll.mockClear();
     pathname = "/settings/memory";
@@ -32,7 +32,7 @@ it("returns to the settings heading when the section changes, preserving the mem
         <p>Memory panel</p>
       </SettingsLayout>,
     );
-    expect(screen.getByRole("heading", { name: "Your memory" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Personal settings" })).toBeVisible();
     expect(scroll).toHaveBeenCalledExactlyOnceWith(expect.any(HTMLElement), "start", "smooth");
   } finally {
     HTMLElement.prototype.scrollIntoView = previous;

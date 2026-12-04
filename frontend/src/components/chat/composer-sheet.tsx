@@ -23,6 +23,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { useShell } from "@/hooks/use-shell";
 import { useMainChat } from "./main-chat-context";
 import { ChatComposerMenu } from "./chat-composer-menu";
 import type { AttachSource } from "@/lib/mobile/attach";
@@ -72,6 +73,7 @@ export function ComposerSheet({
   disabled,
 }: ComposerSheetProps) {
   const mainChat = useMainChat();
+  const ios = useShell()?.platform === "ios";
   const t = useTranslations("chat.input");
   const [sheetOpen, setSheetOpen] = useState(false);
   const actions: Action[] = [
@@ -131,12 +133,24 @@ export function ComposerSheet({
     </Button>
   );
 
-  if (mainChat)
+  if (mainChat) {
+    const menuActions = ios
+      ? [
+          ...SOURCES.map(({ source, icon }) => ({
+            key: source,
+            icon,
+            label: t(`source.${source}`),
+            run: () => onAttach(source),
+          })),
+          ...actions.filter(({ key }) => key !== "attach"),
+        ]
+      : actions;
     return (
-      <ChatComposerMenu actions={actions} disabled={disabled}>
+      <ChatComposerMenu actions={menuActions} disabled={disabled}>
         {phoneRows}
       </ChatComposerMenu>
     );
+  }
 
   return (
     <>

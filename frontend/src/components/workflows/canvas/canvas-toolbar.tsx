@@ -138,6 +138,7 @@ export function CanvasToolbar({
                   variant="outline"
                   aria-label={t("toolbarAddStep")}
                   title={t("toolbarAddStep")}
+                  data-tour="workflow-add-step"
                   className="h-8 rounded-lg"
                 >
                   <Plus className="h-4 w-4" />
@@ -269,7 +270,7 @@ export function CanvasToolbar({
           {!readOnly && (
             <Popover open={startOpen} onOpenChange={setStartOpen}>
               <PopoverTrigger asChild>
-                <Button className="pointer-events-auto shadow-sm">
+                <Button className="pointer-events-auto shadow-sm" data-tour="workflow-add-step">
                   <Plus className="h-4 w-4" />
                   {t("toolbarAddStep")}
                 </Button>

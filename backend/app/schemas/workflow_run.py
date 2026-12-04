@@ -140,6 +140,14 @@ class WorkflowTestedStep(BaseSchema):
     )
 
 
+class WorkflowCausingRun(BaseSchema):
+    """The immediate source of this run, when the caller can view it."""
+
+    run_id: UUID
+    workflow_id: UUID
+    workflow_name: str
+
+
 class WorkflowRunRead(BaseSchema, TimestampSchema):
     id: UUID
     workflow_id: UUID
@@ -160,6 +168,10 @@ class WorkflowRunRead(BaseSchema, TimestampSchema):
     )
     root_run_id: UUID
     causation_run_id: UUID | None
+    causing_run: WorkflowCausingRun | None = Field(
+        default=None,
+        description="The run that caused this one and its workflow, when the caller can view it.",
+    )
     retry_of_run_id: UUID | None = Field(
         default=None,
         description="The run this one retries; its succeeded steps were not run again.",

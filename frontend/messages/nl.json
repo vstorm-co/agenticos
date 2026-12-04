@@ -6,6 +6,9 @@
     "ctaShort": "GitHub"
   },
   "admin": {
+    "accountActions": "Accountacties",
+    "impersonateHint": "Start een sessie als deze gebruiker om een probleem te onderzoeken.",
+    "reactivateHint": "Laat deze gebruiker weer inloggen.",
     "activeSessions": "Actieve sessies",
     "passwordReset": "Wachtwoord resetten",
     "passwordResetHint": "Stuur een resetmail naar {email} of kopieer een link die één uur geldig is om rechtstreeks te delen. De link werkt één keer.",
@@ -32,7 +35,7 @@
     "delete": "Verwijderen",
     "deleteUser": "Gebruiker verwijderen",
     "deleteUserNamed": "{email} verwijderen?",
-    "demote": "Degraderen",
+    "demote": "Installatiebeheer intrekken",
     "dislikes": "Negatieve beoordelingen",
     "displayName": "Weergavenaam",
     "email": "E-mail",
@@ -40,7 +43,7 @@
     "failedImpersonateUser": "Kon niet inloggen als deze gebruiker",
     "failedLoadUsers": "Gebruikers laden mislukt",
     "failedUpdateUser": "Gebruiker bijwerken mislukt",
-    "impersonate": "Inloggen als gebruiker",
+    "impersonate": "Openen als gebruiker",
     "nowActingAs": "Je gebruikt nu het account van {email}",
     "joined": "Lid sinds",
     "likes": "Positieve beoordelingen",
@@ -52,7 +55,7 @@
     "noConversationsFound": "Geen gesprekken.",
     "owner": "Eigenaar",
     "permanentlyRemovesUserTheir": "Verwijdert de gebruiker, diens gesprekken en het tegoed definitief. Dit kan niet ongedaan worden gemaakt.",
-    "promoteAdmin": "Promoveren tot beheerder",
+    "promoteAdmin": "Installatiebeheer verlenen",
     "reactivate": "Opnieuw activeren",
     "recentConversations": "Recente gesprekken",
     "search": "Zoeken...",
@@ -592,6 +595,10 @@
     "shareWithDelegatesDetail": "Een gedelegeerde draait op zijn eigen spec. Alleen waaraan deze agent zelf is gekoppeld, kan worden gedeeld, dus een gedelegeerde is nooit de stille route naar een capability die niemand heeft toegekend.",
     "sharedWithCount": "Gedeeld met {count}",
     "shellCommands": "Shellcommando's",
+    "skipAttachmentText": "Bestanden met geëxtraheerde documenttekst overslaan",
+    "skipAttachmentTextHint": "Schakel dit in als de agent originele documenten met eigen tools kan lezen. De originele bijlage en het korte voorbeeld blijven beschikbaar.",
+    "filesAttachmentTextHint": "In de modus Bestanden kan de agent documentinhoud lezen via tekstkopieën.",
+    "filesSkipAttachmentTextHint": "Deze agent slaat tekstkopieën over. Kies Container of Computer om deze instelling hier te wijzigen.",
     "showNamed": "{name} tonen",
     "signedUsersOnly": "Alleen ingelogde gebruikers",
     "signingSecret": "Ondertekeningsgeheim",
@@ -2213,6 +2220,8 @@
       "drawVisual": "Een visual getekend",
       "revisingVisual": "Een visual herzien",
       "reviseVisual": "Een visual herzien",
+      "listingVisuals": "Visuals worden opgesomd",
+      "listVisuals": "Visuals weergeven",
       "readingVisual": "Een visual lezen",
       "readVisual": "Een visual gelezen",
       "workingInText": "Er in tekst aan werken",
@@ -4764,9 +4773,7 @@
       "title": "Aan de slag",
       "carousel": "carrousel",
       "slide": "dia",
-      "position": "{current} van {total}",
-      "previous": "Vorige kaart",
-      "next": "Volgende kaart"
+      "position": "{current} van {total}"
     }
   },
   "legal": {
@@ -5120,6 +5127,15 @@
     "you": "(jij)"
   },
   "nav": {
+    "members": "Leden",
+    "roles": "Rollen",
+    "directory": "Directory",
+    "budgetAndApprovals": "Budget en goedkeuringen",
+    "security": "Beveiliging",
+    "dataRetention": "Bewaring van gegevens",
+    "aiAndServices": "AI en services",
+    "accountSecurity": "Account en beveiliging",
+    "browserSignIns": "Browseraanmeldingen",
     "searchUnavailable": "Sommige zoekresultaten konden niet worden geladen.",
     "memory": "Geheugen",
     "account": "Account",
@@ -5189,7 +5205,6 @@
     "connections": "Koppelingen",
     "organization": "Organisatie",
     "documents": "Documenten",
-    "signIns": "Logins",
     "projects": "Projecten",
     "allProjects": "Alle projecten",
     "backgroundJobs": "Achtergrondtaken",
@@ -6148,7 +6163,7 @@
       },
       "workflows-runs": {
         "title": "De runs van elke workflow",
-        "body": "Wat er draaide, over elke workflow die je kunt zien, nieuwste eerst. Beperk het tot mislukte runs, tot testruns van concepten of tot wat één trigger startte. Open een run om de gegevens van elke stap te zien, probeer hem opnieuw vanaf de mislukte stap, of haal de gegevens ervan naar de editor."
+        "body": "Wat er draaide, over elke workflow die je kunt zien, nieuwste eerst. Beperk het tot mislukte runs, tot testruns van concepten of tot wat één trigger startte. Open een run om de gegevens van elke stap te zien, probeer hem opnieuw vanaf de mislukte stap, of haal de gegevens ervan naar de editor. Gebruik de run-ID om de run te openen of de volledige ID te kopiëren. De kolom Gestart door bevat een link naar de oorspronkelijke run als je daar toegang toe hebt."
       },
       "workflow-stats": {
         "title": "Hoe het gaat",
@@ -6156,7 +6171,7 @@
       },
       "workflow-run-history": {
         "title": "De runs ervan",
-        "body": "Elke run van deze workflow, nieuwste eerst. Beperk het tot mislukte runs of testruns, en open er een om de gegevens van elke stap te zien of hem opnieuw te proberen vanaf de mislukte stap."
+        "body": "Elke run van deze workflow, nieuwste eerst. Beperk het tot mislukte runs of testruns, en open er een om de gegevens van elke stap te zien of hem opnieuw te proberen vanaf de mislukte stap. Gebruik de run-ID om de run te openen of de volledige ID te kopiëren. De kolom Gestart door bevat een link naar de oorspronkelijke run als je daar toegang toe hebt."
       },
       "workflow-logs": {
         "title": "Het log ervan",
@@ -6558,6 +6573,10 @@
         "title": "Kies je organisatie",
         "body": "De naam hier is de organisatie waarin je werkt. Open het menu om van organisatie te wisselen, ze te beheren of er nog een aan te maken. Agents, kennis en activiteit volgen je keuze."
       },
+      "workflow-run-id": {
+        "title": "Deze run identificeren",
+        "body": "Kopieer de volledige run-ID om deze run in de logs terug te vinden of met je team te delen."
+      },
       "workflow-run-questions": {
         "title": "Antwoord de agent",
         "body": "Een agent in deze workflow kan om verduidelijking vragen. Antwoord hier om zijn opgeslagen gesprek voort te zetten en de workflow verder te laten gaan."
@@ -6652,7 +6671,15 @@
       },
       "workflow-python-actions": {
         "title": "Tools aanroepen vanuit Python",
-        "body": "Kies Python met acties om beschikbare MCP-tools en workflowacties direct via hun naamruimte aan te roepen. Elke aanroep heeft eigen goedkeuringen en een eigen uitvoeringsrecord."
+        "body": "Open een stap Python met acties om tools via hun naamruimte aan te roepen. Kies ‘Functie koppelen’ voor herbruikbare aanroepen en ‘Volledige weergave’ voor een grotere scripteditor."
+      },
+      "workflow-python-bind-function": {
+        "title": "Functie koppelen",
+        "body": "Kies een actie, geef deze een Python-naam en stel de vaste instellingen in."
+      },
+      "workflow-python-full-view": {
+        "title": "Volledige weergave",
+        "body": "Open hetzelfde script in een grotere weergave met regelnummers."
       },
       "project-resources": {
         "title": "Houd gerelateerde bronnen bij elkaar",
@@ -6677,6 +6704,10 @@
       "chat-environments": {
         "title": "Liveomgeving openen",
         "body": "Kies Browser of Desktop in het workspace-menu en open de omgeving. Je kunt haar gebruiken voordat je de agent iets vraagt. Het paneel sluiten bewaart de sessie; de omgeving beëindigen geeft haar vrij."
+      },
+      "skill-improvement-mode": {
+        "title": "Stap voor stap of zoeken",
+        "body": "Stap voor stap stelt per poging één keer wijzigingen voor. Zoeken naar varianten schrijft veel versies van de skilltekst, beoordeelt ze op de trainingsvragen van één agent en brengt de beste naar Wijzigingen."
       }
     },
     "chooseLanguage": "Taal",
@@ -6823,6 +6854,7 @@
       },
       "cancel": "Annuleren",
       "runColumns": {
+        "id": "Run-ID",
         "status": "Status",
         "mode": "Versie",
         "trigger": "Gestart door",
@@ -7145,7 +7177,9 @@
       "stepFailRun": "De run laten mislukken",
       "stepResolved": "Stap afgehandeld",
       "runStepFinishedLate": "Klaar nadat de run stopte.",
-      "runRetryOf": "Nieuwe poging van",
+      "runRetryOf": "Nieuwe poging van <run>{id}</run>",
+      "runCopyId": "Volledige ID van run {id} kopiëren",
+      "runStartedBy": "Gestart door {trigger}",
       "runDebug": "Debuggen in de editor",
       "runSeeInLogs": "Bekijken in Logs",
       "runDebugPinned": "{count, plural, =0 {Geen testgegevens om uit deze run over te nemen} one {Gegevens van # stap uit de run als testgegevens bewaard} other {Gegevens van # stappen uit de run als testgegevens bewaard}}",
@@ -7190,11 +7224,10 @@
         "30d": "Afgelopen 30 dagen"
       },
       "runCausedBy": {
-        "workflow_call": "Aangeroepen door",
-        "workflow_failed": "Gestart door het mislukken van",
-        "other": "Gestart door"
+        "workflow_call": "Aangeroepen door <run>{name}</run>",
+        "workflow_failed": "Gestart doordat <run>{name}</run> mislukte",
+        "other": "{trigger} · <run>{name}</run>"
       },
-      "runCausedByHidden": "een run die je niet kunt openen",
       "runOpenCalled": "Run {id} openen",
       "liveRunStale": "De workflow is gewijzigd sinds de laatste testrun.",
       "moreActions": "Meer",
@@ -7326,8 +7359,6 @@
       "runPythonCall": "Aanroep {index}: {name}"
     },
     "retention": {
-      "title": "Bewaring van gegevens",
-      "description": "Hoe lang deze organisatie elke categorie gegevens bewaart, en wat de installatie toestaat.",
       "organizations": "Organisaties",
       "members": "Leden",
       "notYours": "Bewaring is een instelling van een beheerder",
@@ -7336,6 +7367,8 @@
       "dataClass": "Gegevens",
       "keepForDays": "Bewaren gedurende (dagen)",
       "whatSweeps": "Wat er echt gebeurt",
+      "deploymentPeriod": "Standaardinstelling",
+      "emptyPeriodHint": "Een leeg veld dat je ongemoeid laat gebruikt de standaardinstelling van de implementatie. Wis je een ingestelde termijn, dan vraag je om onbeperkte bewaring. Bij de effectieve termijn staat welke termijn geldt.",
       "forEver": "voor altijd",
       "keptForEver": "Bewaard tot iemand het verwijdert",
       "afterDays": "Verwijderd na {days} dagen",
@@ -7359,8 +7392,6 @@
     "memory": {
       "showing": "{from}–{to} van {total} getoond",
       "older": "Ouder",
-      "title": "Je geheugen",
-      "description": "Bekijk wat je agents onthouden, waar het vandaan kwam en wie het kan gebruiken.",
       "writtenBy": "Geschreven door {agent} · {when}",
       "anAgent": "een agent",
       "suppressed": "Onderdrukt",
@@ -7479,7 +7510,7 @@
       "everyStatusHereComes": "Live controles van deze installatie. Resultaten worden elke 30 seconden vernieuwd zolang automatisch vernieuwen aan staat.",
       "failedFetchHealth": "Status ophalen mislukt",
       "failingServices": "Falende services: {names}",
-      "inspect": "Inspecteren",
+      "inspect": "Bekijk details voor {name}",
       "joined": "Lid sinds",
       "json": "JSON",
       "latencyMs": "{ms} ms",
@@ -7521,9 +7552,8 @@
       "totalCount": "{count, number} totaal",
       "tryAgain": "Opnieuw proberen",
       "user": "Gebruiker",
-      "usersConversationsOrgsSystem": "Gebruikers, gesprekken, organisaties en systeemstatus.",
       "view": "Bekijken",
-      "workspaceAdministration": "Beheer",
+      "workspaceAdministration": "Implementatiebeheer",
       "usersCard": "Gebruikers",
       "organizationsCouldNotBeRead": "De organisaties konden niet worden gelezen.",
       "settingsSaved": "Installatie-instellingen opgeslagen.",
@@ -7565,8 +7595,6 @@
       "domainsPlaceholder": "acme.com",
       "domainsAdd": "Toevoegen",
       "domainsRemove": "{domain} verwijderen",
-      "noticesTitle": "Mededelingen en onderhoud",
-      "noticesHint": "Wat iedereen die deze installatie gebruikt te horen krijgt, en of ze open is.",
       "noticeAnnouncement": "Mededeling",
       "noticeAnnouncementHint": "Boven elke pagina getoond aan ingelogde gebruikers, tot ze haar sluiten. Laat leeg om haar weg te halen.",
       "noticeLevel": "Stijl van de mededeling",
@@ -7620,7 +7648,7 @@
       "passwordSignInEnabled": "Lokale aanmelding toestaan",
       "passwordSignInForced": "De herstelinstelling van de beheerder schakelt lokale aanmelding momenteel in.",
       "emailConfirmationRequired": "Bevestigde e-mailadressen vereisen",
-      "emailConfirmationRequiredHint": "Als dit aan staat, kan een account met een onbevestigd adres niet aanmelden of de API gebruiken totdat het de toegestuurde aanmeldlink opent. App-beheerders zijn uitgezonderd. Markeer eerst de mensen die je kent als bevestigd in de gebruikerslijst."
+      "emailConfirmationRequiredHint": "Als dit aan staat, kan een account met een onbevestigd adres niet aanmelden of de API gebruiken totdat het de toegestuurde aanmeldlink opent. App-beheerders zijn uitgezonderd. Markeer eerst de mensen die je kent als bevestigd in de gebruikerslijst. Als je deze instelling inschakelt, stuurt de implementatie je een testmail."
     },
     "agentDetail": {
       "perMonth": "${amount} per maand"
@@ -8148,6 +8176,7 @@
       "termsOfService": "Servicevoorwaarden"
     },
     "orgs": {
+      "memberDetails": "Gegevens van {name}",
       "searchOrganizations": "Organisaties zoeken…",
       "searchPermissions": "Rechten zoeken…",
       "noPermissionsMatch": "Geen rechten gevonden",
@@ -8172,10 +8201,7 @@
       "member": "Lid",
       "memberCount": "{count, plural, =1 {1 lid} other {# leden}}",
       "members": "Leden",
-      "members2": "Leden",
-      "members3": "Leden",
       "membersCard": "Leden",
-      "membersDescription": "{count, plural, =1 {1 persoon heeft} other {# personen hebben}} toegang tot deze organisatie. Eigenaren en beheerders kunnen teamgenoten uitnodigen en rollen aanpassen.",
       "nameAvatarShownAcross": "Naam en avatar die overal in de app worden getoond aan iedereen in deze organisatie.",
       "newOrganization": "Nieuwe organisatie",
       "noMembersYet": "Nog geen leden",
@@ -8196,6 +8222,8 @@
       "roleFor": "Rol voor {email}",
       "roles": "Rollen",
       "rolesUnavailable": "De lijst met rollen kon niet worden geladen, dus rollen kunnen hier niet worden gewijzigd. Herlaad de pagina en probeer het opnieuw.",
+      "roleAccessHelp": "Hoe toegang werkt",
+      "team": "team",
       "scopeDescription": "Rechten op resources hebben een bereik - <strong>eigen</strong> is wat jij hebt aangemaakt, <strong>gedeeld</strong> voegt toe wat met jou is gedeeld, <strong>alle</strong> is de hele organisatie. Het delen van één resource kan toegang verruimen voorbij de rol, nooit beperken.",
       "scoped": "(beperkt)",
       "serverDidNotReturn": "De server gaf de rollencatalogus niet terug. Probeer de pagina te herladen.",
@@ -8206,17 +8234,13 @@
       "switchBetweenWorkspacesManage": "Wissel tussen organisaties, beheer leden en zet nieuwe op om met je team samen te werken.",
       "uploadFailed": "Upload mislukt",
       "usedOfMax": "{used} van {max} gebruikt",
-      "usersRoles": "Gebruikers en rollen",
       "waitingOnResponse": "{count, plural, =1 {1 wacht op een antwoord} other {# wachten op een antwoord}}",
-      "whatEachRoleMay": "Wat elke rol mag doen. Rechten zijn in code gedefinieerd en in rollen gebundeld - een rol kan nooit een recht bevatten dat het platform niet definieert.",
       "workspaceAvatarUpdated": "Avatar van de organisatie bijgewerkt",
       "workspaceName": "Naam van de organisatie",
       "workspaceProfile": "Profiel van de organisatie",
       "workspaces": "Organisaties",
       "you": "(jij)",
       "yourRoleHere": "Je rol hier is <badge>{role}</badge>",
-      "tabSecurity": "Beveiliging",
-      "tabGovernance": "Budget en goedkeuringen",
       "tabAssistant": "AI en services",
       "editWorkspace": "Workspace bewerken",
       "workspaceAppearanceHint": "Naam, avatar en kleur voor deze workspace.",
@@ -8228,9 +8252,7 @@
       "lastActionHint": "Acties in deze workspace die in het auditlog staan. Bezoeken en acties van beheerders die het account van iemand anders gebruikten, tellen niet mee.",
       "noRecordedAction": "Geen vastgelegde actie",
       "assistantServices": "Assistent en gesprekken",
-      "assistantServicesHint": "Kies hoe mensen hulp krijgen, updates ontvangen en spraak gebruiken.",
       "backgroundServices": "Achtergrondservices",
-      "backgroundServicesHint": "Modellen en budgetten voor het interne werk van het platform.",
       "deploymentAdminHint": "Heeft alle rechten in deze organisatie, ongeacht de toegewezen rol."
     },
     "rag": {
@@ -8645,7 +8667,6 @@
       "strandedConfirm": "Ik heb ze verwijderd, verwijder de koppeling"
     },
     "settings": {
-      "absencesWorthStatingBecause": "Afwezigheden die het vermelden waard zijn, omdat een instellingenpagina het tegendeel suggereert.",
       "accountDeleted": "Account verwijderd",
       "admin": "Installatiebeheerder · ",
       "agentActivity": "Activiteit van agents",
@@ -8685,7 +8706,6 @@
       "howShouldWeCall": "Hoe mogen we je noemen?",
       "inAppChannel": "In de app",
       "irreversible": "Dit is onomkeerbaar",
-      "manageYourAccountIntegrations": "Beheer je account, integraties, meldingen en slash-commando's.",
       "memberSince": "Lid sinds {date}",
       "newPassword": "Nieuw wachtwoord",
       "newPasswordMustBe": "Nieuw wachtwoord moet minstens 8 tekens hebben",
@@ -8746,14 +8766,13 @@
       "sentWelcome": "Welkom",
       "sentWelcomeReason": "Ze wordt verstuurd terwijl het account wordt aangemaakt, voordat er een plek is om een voorkeur vast te leggen, en de inloglink is hoe je binnenkomt.",
       "sentWelcomeTrigger": "Eén keer, wanneer je account wordt aangemaakt - en opnieuw voor elke inloglink die je aanvraagt.",
-      "settings": "Instellingen",
+      "settings": "Persoonlijke instellingen",
       "signOutEverywhere": "Overal uitloggen",
       "signOutEverywhere2": "Overal uitloggen",
       "signOutFromAll": "Uitloggen op alle apparaten?",
       "signedOutFromAll": "Uitgelogd op alle apparaten",
       "slashCommands": "Slash-commando's",
       "squareImagesLookBest": "Je foto wordt bijgesneden tot een cirkel.",
-      "transactionalEmailsWhatTriggers": "De transactionele e-mails, waardoor elk wordt verstuurd, en waarom geen enkele optioneel is.",
       "updatePassword": "Wachtwoord bijwerken",
       "uploadAvatar3": "Avatar uploaden",
       "uploadAvatar4": "Avatar uploaden",
@@ -9002,6 +9021,9 @@
       "title": "Browserlogins"
     },
     "backgroundJobs": {
+      "workersAndSchedules": "Workers en planningen",
+      "pausedKinds": "Gepauzeerde taaktypen",
+      "noPausedKinds": "Er zijn geen taaksoorten gepauzeerd.",
       "noSchedules": "Geen planningen.",
       "status": {
         "queued": "In de wachtrij",
@@ -9349,15 +9371,10 @@
       "unsaved": "Je hebt niet-opgeslagen wijzigingen.",
       "discard": "Wijzigingen verwerpen",
       "identity": "Identiteit",
-      "identityHint": "Naam, uiterlijk en juridische links die overal in de console worden getoond.",
       "access": "Toegang en accounts",
-      "accessHint": "Bepaal wie lid kan worden, in welke organisatie nieuwe leden starten en welke gebruikslimieten gelden.",
       "notices": "Mededelingen en onderhoud",
-      "noticesHint": "Deel een mededeling of stel het onderhoudsscherm in.",
       "services": "Spraak en mobiel",
-      "servicesHint": "Voorkeuren voor audio-opnames en pushmeldingen voor de mobiele app.",
-      "operations": "Updates en diagnostiek",
-      "operationsHint": "Applicatie-updates en diagnostiek van de installatie."
+      "operations": "Updates en diagnostiek"
     }
   },
   "profile": {
@@ -11372,8 +11389,6 @@
       "aboutTheApp": "Over de desktop-app",
       "unreadable": "De desktop-app gaf zijn instellingen niet door. Herstart hem, of werk hem bij als hij ouder is dan deze console.",
       "blobby": {
-        "heading": "Blobby",
-        "headingHint": "Het wezentje op je bureaublad dat je agents in het oog houdt.",
         "title": "Op je bureaublad",
         "description": "Sleep het overal naartoe. Klik om te zwaaien, dubbelklik om de console te openen, rechtsklik voor het menu.",
         "shown": "Blobby tonen",
@@ -11405,8 +11420,6 @@
         "sizeHint": "Of gebruik een knijpgebaar op het bureaublad, of scrol erover terwijl je ⌘ ingedrukt houdt."
       },
       "window": {
-        "heading": "Desktop-app",
-        "headingHint": "Hoe AgenticOS zich gedraagt als applicatie op deze computer.",
         "title": "Venster",
         "description": "De stijl en het thema van de console vind je onder Profiel, Weergave.",
         "launch_at_login": {
@@ -11423,7 +11436,6 @@
         }
       },
       "shortcuts": {
-        "heading": "Sneltoetsen",
         "headingHint": "Globaal: ze werken ongeacht welke applicatie vooraan staat.",
         "title": "Globale sneltoetsen",
         "description": "Klik op een veld, houd de modificatietoetsen ingedrukt en druk op een toets. Escape annuleert; een combinatie heeft minstens één modificatietoets nodig.",
@@ -11756,8 +11768,7 @@
   },
   "mobile": {
     "settings": {
-      "heading": "Mobiele app",
-      "headingHint": "AgenticOS op je telefoon: goedkeuringen en de vragen van je agents, waar je ook bent."
+      "heading": "Mobiele app"
     },
     "addPhone": {
       "title": "Een telefoon toevoegen",
@@ -12648,6 +12659,7 @@
       "unclosedQuote": "Een aanhalingsteken in het commando wordt nooit gesloten."
     },
     "codeArgKeys": "Sleutels van args",
+    "codeFullView": "Volledige weergave",
     "codeKeysHint": "Tab springt in en Shift+Tab springt terug. Druk op Esc en dan op Tab om de editor te verlaten.",
     "validationConfigNotSet": "Verplicht.",
     "versionCompare": "Vergelijken met concept",
@@ -12943,6 +12955,12 @@
     "problemTableDependenciesChanged": "Verwijder of vervang gewijzigde filter-, sorteer- en waardekoppelingen in deze stap voordat je het tabelschema ervan bijwerkt.",
     "webhookSourceAudience": "Wie de runs van deze workflow kan bekijken, kan de gegevens zien die de gebeurtenisbron heeft geleverd. Als je de workflow later deelt, geldt dat ook voor eerdere runs. Een run bekijken geeft geen toegang tot de bron.",
     "pythonActions": "Opgeslagen functiekoppelingen",
+    "pythonBindFunction": "Functie koppelen",
+    "pythonActionToBind": "Te koppelen actie",
+    "pythonSelectAction": "Selecteer een actie",
+    "pythonFunctionName": "Naam van de Python-functie",
+    "pythonInvalidName": "Kies een unieke Python-naam. Namen die beginnen met workflow__, mcp__ of step__ zijn gereserveerd.",
+    "pythonAddBinding": "Koppeling toevoegen",
     "pythonWorkflowToolsHint": "Roep beschikbare tools aan via hun naamruimte, bijvoorbeeld mcp__github__search_issues(query=...). De beschikbare namen worden opgeslagen bij publicatie.",
     "pythonInputGuide": "Invoer · Lees gekoppelde waarden uit args: {keys}",
     "pythonInputUnbound": "nog geen invoervelden gekoppeld",
@@ -13735,7 +13753,6 @@
   },
   "groups": {
     "title": "Groepen",
-    "description": "Groepen leden van deze organisatie met een naam, waarmee je in één keer kunt delen.",
     "organizations": "Organisaties",
     "members": "Leden",
     "intro": "Een groep is een set leden waarmee je in één stap agents, skills, collecties en vault-geheimen kunt delen. Iedereen erin krijgt de toegang die de deling geeft, en er verandert niets aan hun rol. Directorykoppelingen kunnen mensen ook in een groep plaatsen wanneer ze inloggen.",
@@ -13896,9 +13913,9 @@
     "budgetOptions": "Budgetlimiet"
   },
   "directory": {
-    "navLabel": "Directory",
-    "title": "Directorykoppelingen",
-    "description": "Welke directorygroepen bepalen welke rol iemand in deze organisatie krijgt.",
+    "searchMappings": "Toewijzingen zoeken…",
+    "noMatchingMappings": "Geen toewijzingen voor deze zoekopdracht",
+    "howSyncWorks": "Hoe adreslijstsynchronisatie werkt",
     "organizations": "Organisaties",
     "members": "Leden",
     "badge": "Directory",
@@ -18828,7 +18845,6 @@
       "manualHint": "Keer terug naar de configuratie wanneer je wilt, ook met herinneringen uit.",
       "manualAction": "Configuratie openen",
       "snoozeDays": "{days, plural, one {Herinner me morgen} other {Herinner me over # dagen}}",
-      "deploymentHint": "Configureer deze installatie eenmalig.",
       "organizationHint": "Stel gedeelde voorkeuren voor je team in."
     },
     "administration": {
@@ -19381,7 +19397,23 @@
       "reads": "{runs, plural, =1 {De sessie leest 1 antwoord dat deze lijn laadde en negatief werd beoordeeld of mislukte.} other {De sessie leest # antwoorden die deze lijn laadden en negatief werden beoordeeld of mislukten.}} {agents, plural, =1 {De lijn bedient 1 agent.} other {De lijn bedient # agents.}}",
       "usageUnknown": "{count, plural, =1 {1 antwoord dateert van voordat het laden van skills werd vastgelegd en wordt niet gelezen.} other {# antwoorden dateren van voordat het laden van skills werd vastgelegd en worden niet gelezen.}}",
       "checkNamedLater": "Voordat de wijzigingen worden gecontroleerd, wordt elke agent waarop ze draaien genoemd, en de agents waarop ze niet kunnen draaien, met de reden.",
-      "noEvidence": "Nog geen antwoord dat deze lijn laadde, werd negatief beoordeeld of mislukte, dus er is niets om van te leren. Beoordeel in de chat een antwoord negatief waarin een agent deze skill gebruikte, en start dan opnieuw."
+      "noEvidence": "Nog geen antwoord dat deze lijn laadde, werd negatief beoordeeld of mislukte, dus er is niets om van te leren. Beoordeel in de chat een antwoord negatief waarin een agent deze skill gebruikte, en start dan opnieuw.",
+      "search": {
+        "hint": "De helper schrijft veel versies van de skilltekst en beoordeelt elke versie op de trainingsvragen van één agent. De beste komt bij Wijzigingen en wordt daarna gecontroleerd op elke agent van de lijn.",
+        "agent": "Agent die antwoordt",
+        "agentHint": "De gepubliceerde versie beantwoordt de trainingsvragen van elke variant, zoals de controle die uitvoert. Standaard de agent die de skill het vaakst gebruikte.",
+        "noAgents": "Je ziet geen enkele agent van deze lijn, dus geen zoekopdracht kan antwoorden.",
+        "option": "{name} · {uses, plural, =1 {1 keer gebruikt} other {# keer gebruikt}} · {questions, plural, =1 {1 trainingsvraag} other {# trainingsvragen}}",
+        "unavailable": "{name} — {reason}",
+        "reason": {
+          "too_few_questions": "Minder dan tien trainingsvragen in de dataset die de controle gebruikt.",
+          "no_run_access": "Je kunt deze agent niet uitvoeren.",
+          "no_dataset": "Geen dataset test deze agent.",
+          "no_dataset_access": "Je kunt de dataset die de controle gebruikt niet uitvoeren."
+        },
+        "needsBudget": "Stel een zoekbudget in om te zien welke agents van deze lijn kunnen antwoorden.",
+        "pricing": "Agents zoeken die kunnen antwoorden…"
+      }
     },
     "understand": {
       "title": "Begrijpen",
@@ -19554,7 +19586,16 @@
       "hint": "Een skill wordt gedeeld. Controleer elke agent hieronder: een wijziging toepassen betekent niet dat ze elke agent heeft geholpen.",
       "agents": "Impact op agents",
       "skillText": "Skill die in deze sessie is gecontroleerd"
-    }
+    },
+    "search": {
+      "scores": "Huidige skilltekst: {seed} van de vereiste controles geslaagd · beste variant: {best}.",
+      "notVerdict": "Deze scores komen alleen van de trainingsvragen van één agent. Het oordeel komt van de controle op elke agent van de lijn.",
+      "agent": "Beoordeeld met de gepubliceerde versie {version} van {agent}.",
+      "agentPending": "{agent} antwoordt, in de gepubliceerde versie.",
+      "agentHidden": "Beoordeeld met een agent die je niet ziet."
+    },
+    "searchWorking": "We zoeken naar een betere skilltekst. Je kunt deze pagina sluiten — we laten het weten zodra de beste variant klaar is om te bekijken.",
+    "textHidden": "Een zoekopdracht schreef deze tekst uit vragen van een agent en een dataset die je niet kunt uitvoeren. Daarom wordt hij hier niet getoond en kun je hem niet controleren of toepassen."
   },
   "resourceAppearance": {
     "title": "Pictogram",

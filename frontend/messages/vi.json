@@ -6,6 +6,9 @@
     "ctaShort": "GitHub"
   },
   "admin": {
+    "accountActions": "Thao tác tài khoản",
+    "impersonateHint": "Mở phiên dưới tên người dùng này để kiểm tra sự cố.",
+    "reactivateHint": "Cho phép người dùng này đăng nhập lại.",
     "activeSessions": "Phiên đang hoạt động",
     "passwordReset": "Đặt lại mật khẩu",
     "passwordResetHint": "Gửi email đặt lại tới {email} hoặc sao chép liên kết có hiệu lực một giờ để chia sẻ trực tiếp. Liên kết chỉ dùng được một lần.",
@@ -32,7 +35,7 @@
     "delete": "Xoá",
     "deleteUser": "Xoá người dùng",
     "deleteUserNamed": "Xoá {email}?",
-    "demote": "Hạ quyền",
+    "demote": "Thu hồi quyền quản trị hệ thống",
     "dislikes": "Lượt không thích",
     "displayName": "Tên hiển thị",
     "email": "Email",
@@ -40,7 +43,7 @@
     "failedImpersonateUser": "Không thể mạo danh người dùng",
     "failedLoadUsers": "Không thể tải danh sách người dùng",
     "failedUpdateUser": "Không thể cập nhật người dùng",
-    "impersonate": "Mạo danh",
+    "impersonate": "Mở dưới tên người dùng",
     "nowActingAs": "Đang thao tác với tư cách {email}",
     "joined": "Đã tham gia",
     "likes": "Lượt thích",
@@ -52,7 +55,7 @@
     "noConversationsFound": "Không có hội thoại.",
     "owner": "Chủ sở hữu",
     "permanentlyRemovesUserTheir": "Xoá vĩnh viễn người dùng, các hội thoại và số dư tín dụng của họ. Không thể hoàn tác.",
-    "promoteAdmin": "Nâng lên quản trị viên",
+    "promoteAdmin": "Cấp quyền quản trị hệ thống",
     "reactivate": "Kích hoạt lại",
     "recentConversations": "Hội thoại gần đây",
     "search": "Tìm kiếm...",
@@ -555,6 +558,10 @@
     "shareWithDelegatesDetail": "Delegate chạy theo spec riêng của nó. Chỉ những gì chính agent này được gắn mới có thể chia sẻ, nên delegate không bao giờ là đường vòng âm thầm tới capability chưa ai cấp.",
     "sharedWithCount": "Chia sẻ với {count}",
     "shellCommands": "Lệnh shell",
+    "skipAttachmentText": "Bỏ qua tệp văn bản trích xuất từ tài liệu",
+    "skipAttachmentTextHint": "Bật khi tác nhân có thể đọc tài liệu gốc bằng công cụ riêng. Tệp đính kèm gốc và bản xem trước ngắn vẫn khả dụng.",
+    "filesAttachmentTextHint": "Trong chế độ Tệp, bản sao văn bản giúp tác nhân đọc nội dung tài liệu.",
+    "filesSkipAttachmentTextHint": "Tác nhân này bỏ qua bản sao văn bản. Để đổi thiết lập tại đây, hãy chọn Container hoặc Máy tính.",
     "showNamed": "Hiện {name}",
     "signedUsersOnly": "Chỉ người dùng đã đăng nhập",
     "signingSecret": "Bí mật ký",
@@ -2186,6 +2193,8 @@
       "drawVisual": "Đã vẽ một hình ảnh trực quan",
       "revisingVisual": "Đang sửa một hình ảnh trực quan",
       "reviseVisual": "Đã sửa một hình ảnh trực quan",
+      "listingVisuals": "Đang liệt kê hình ảnh trực quan",
+      "listVisuals": "Liệt kê hình ảnh trực quan",
       "readingVisual": "Đang đọc một hình ảnh trực quan",
       "readVisual": "Đã đọc một hình ảnh trực quan",
       "workingInText": "Đang xử lý bằng văn bản",
@@ -4725,9 +4734,7 @@
       "title": "Bắt đầu",
       "carousel": "băng chuyền thẻ",
       "slide": "thẻ",
-      "position": "{current} trên {total}",
-      "previous": "Thẻ trước",
-      "next": "Thẻ tiếp theo"
+      "position": "{current} trên {total}"
     }
   },
   "legal": {
@@ -5197,6 +5204,15 @@
     "you": "(bạn)"
   },
   "nav": {
+    "members": "Thành viên",
+    "roles": "Vai trò",
+    "directory": "Danh bạ",
+    "budgetAndApprovals": "Budget và phê duyệt",
+    "security": "Bảo mật",
+    "dataRetention": "Lưu giữ dữ liệu",
+    "aiAndServices": "AI & dịch vụ",
+    "accountSecurity": "Tài khoản và bảo mật",
+    "browserSignIns": "Đăng nhập trên trình duyệt",
     "searchUnavailable": "Không tải được một số kết quả tìm kiếm.",
     "memory": "Bộ nhớ",
     "account": "Tài khoản",
@@ -5266,7 +5282,6 @@
     "connections": "Kết nối",
     "organization": "Tổ chức",
     "documents": "Tài liệu",
-    "signIns": "Đăng nhập",
     "projects": "Dự án",
     "allProjects": "Tất cả dự án",
     "backgroundJobs": "Tác vụ nền",
@@ -6213,7 +6228,7 @@
       },
       "workflows-runs": {
         "title": "Các run của mọi quy trình",
-        "body": "Những gì đã chạy, trên mọi quy trình bạn thấy được, mới nhất trước. Thu hẹp theo run lỗi, run kiểm thử của bản nháp hoặc những gì một trình kích hoạt đã khởi động. Mở một run để xem dữ liệu của từng bước, thử lại từ bước bị lỗi, hoặc đưa dữ liệu của nó vào trình chỉnh sửa."
+        "body": "Những gì đã chạy, trên mọi quy trình bạn thấy được, mới nhất trước. Thu hẹp theo run lỗi, run kiểm thử của bản nháp hoặc những gì một trình kích hoạt đã khởi động. Mở một run để xem dữ liệu của từng bước, thử lại từ bước bị lỗi, hoặc đưa dữ liệu của nó vào trình chỉnh sửa. Dùng ID để mở run hoặc sao chép ID đầy đủ. Cột Bắt đầu bởi liên kết tới run nguồn khi bạn có quyền truy cập."
       },
       "workflow-stats": {
         "title": "Tình hình gần đây",
@@ -6221,7 +6236,7 @@
       },
       "workflow-run-history": {
         "title": "Các run",
-        "body": "Mọi run của quy trình này, mới nhất trước. Thu hẹp theo run lỗi hoặc run kiểm thử, và mở một run để xem dữ liệu của từng bước hoặc thử lại từ bước bị lỗi."
+        "body": "Mọi run của quy trình này, mới nhất trước. Thu hẹp theo run lỗi hoặc run kiểm thử, và mở một run để xem dữ liệu của từng bước hoặc thử lại từ bước bị lỗi. Dùng ID để mở run hoặc sao chép ID đầy đủ. Cột Bắt đầu bởi liên kết tới run nguồn khi bạn có quyền truy cập."
       },
       "workflow-logs": {
         "title": "Nhật ký",
@@ -6619,6 +6634,10 @@
         "title": "Chọn tổ chức của bạn",
         "body": "Tên ở đây là tổ chức bạn đang làm việc. Mở menu để chuyển tổ chức, quản lý chúng hoặc tạo thêm. Agent, tri thức và hoạt động theo lựa chọn của bạn."
       },
+      "workflow-run-id": {
+        "title": "Nhận diện run này",
+        "body": "Sao chép ID đầy đủ để tìm run này trong nhật ký hoặc chia sẻ với nhóm."
+      },
       "workflow-run-questions": {
         "title": "Trả lời agent",
         "body": "Một agent trong quy trình này có thể hỏi để làm rõ. Trả lời tại đây để tiếp tục cuộc hội thoại đã lưu của nó và cho quy trình chạy tiếp."
@@ -6665,7 +6684,15 @@
       },
       "workflow-python-actions": {
         "title": "Gọi công cụ từ Python",
-        "body": "Chọn Python với các thao tác để gọi trực tiếp công cụ MCP và thao tác quy trình theo namespace. Mỗi lần gọi có phê duyệt và bản ghi thực thi riêng."
+        "body": "Mở bước Python với hành động để gọi công cụ theo namespace. Dùng «Liên kết hàm» để thiết lập các lệnh gọi có thể dùng lại và «Chế độ xem đầy đủ» để mở rộng trình chỉnh sửa mã."
+      },
+      "workflow-python-bind-function": {
+        "title": "Liên kết hàm",
+        "body": "Chọn một hành động, đặt tên Python và cấu hình các thiết lập cố định cho hành động đó."
+      },
+      "workflow-python-full-view": {
+        "title": "Chế độ xem đầy đủ",
+        "body": "Mở cùng một đoạn mã trong chế độ xem lớn hơn có số dòng."
       },
       "personal-subscription-accounts": {
         "title": "Tài khoản thuê bao",
@@ -6754,6 +6781,10 @@
       "chat-environments": {
         "title": "Mở môi trường trực tiếp",
         "body": "Mở Trình duyệt hoặc Máy tính từ menu workspace rồi chọn Mở môi trường. Bạn có thể sử dụng trước khi yêu cầu agent. Đóng bảng vẫn giữ phiên; Kết thúc môi trường sẽ giải phóng phiên."
+      },
+      "skill-improvement-mode": {
+        "title": "Từng bước hoặc tìm kiếm",
+        "body": "Từng bước đề xuất thay đổi một lần cho mỗi lần thử. Tìm kiếm biến thể viết nhiều phiên bản nội dung skill, chấm điểm chúng bằng câu hỏi huấn luyện của một agent và đưa bản tốt nhất vào Thay đổi."
       }
     },
     "chooseLanguage": "Ngôn ngữ",
@@ -6900,6 +6931,7 @@
       },
       "cancel": "Huỷ",
       "runColumns": {
+        "id": "ID run",
         "status": "Trạng thái",
         "mode": "Phiên bản",
         "trigger": "Bắt đầu bởi",
@@ -7222,7 +7254,9 @@
       "stepFailRun": "Cho run thất bại",
       "stepResolved": "Đã xử lý bước",
       "runStepFinishedLate": "Hoàn tất sau khi run đã dừng.",
-      "runRetryOf": "Lần thử lại",
+      "runRetryOf": "Thử lại <run>{id}</run>",
+      "runCopyId": "Sao chép ID đầy đủ của run {id}",
+      "runStartedBy": "Bắt đầu bởi {trigger}",
       "runDebug": "Gỡ lỗi trong trình chỉnh sửa",
       "runSeeInLogs": "Xem trong Nhật ký",
       "runDebugPinned": "{count, plural, =0 {Không có gì để ghim từ run này} other {Đã ghim dữ liệu của # bước từ run}}",
@@ -7267,11 +7301,10 @@
         "30d": "30 ngày qua"
       },
       "runCausedBy": {
-        "workflow_call": "Được gọi bởi",
-        "workflow_failed": "Được bắt đầu do lỗi của",
-        "other": "Bắt đầu bởi"
+        "workflow_call": "Được gọi bởi <run>{name}</run>",
+        "workflow_failed": "Bắt đầu do lỗi của <run>{name}</run>",
+        "other": "{trigger} · <run>{name}</run>"
       },
-      "runCausedByHidden": "một run bạn không mở được",
       "runOpenCalled": "Mở run {id}",
       "liveRunStale": "Đồ thị đã thay đổi kể từ run kiểm thử cuối.",
       "moreActions": "Thêm",
@@ -7403,8 +7436,6 @@
       "triggerSourceCredentials": "Quản lý thông tin xác thực trong Nguồn sự kiện"
     },
     "retention": {
-      "title": "Lưu giữ dữ liệu",
-      "description": "Tổ chức này giữ mỗi loại dữ liệu trong bao lâu, và hệ thống cho phép những gì.",
       "organizations": "Tổ chức",
       "members": "Thành viên",
       "notYours": "Lưu giữ là cài đặt của quản trị viên",
@@ -7413,6 +7444,8 @@
       "dataClass": "Dữ liệu",
       "keepForDays": "Giữ trong (ngày)",
       "whatSweeps": "Thực tế sẽ xảy ra gì",
+      "deploymentPeriod": "Mặc định của hệ thống",
+      "emptyPeriodHint": "Ô trống chưa chỉnh sửa dùng thời hạn mặc định của hệ thống. Xóa thời hạn đã đặt là yêu cầu lưu trữ không giới hạn. Thời hạn thực tế cho biết quy tắc hệ thống sẽ áp dụng.",
       "forEver": "vĩnh viễn",
       "keptForEver": "Được giữ cho đến khi ai đó xoá",
       "afterDays": "Xoá sau {days} ngày",
@@ -7436,8 +7469,6 @@
     "memory": {
       "showing": "Hiển thị {from}–{to} trên {total}",
       "older": "Cũ hơn",
-      "title": "Bộ nhớ của bạn",
-      "description": "Xem các agent của bạn nhớ gì, nhớ từ đâu và ai có thể dùng.",
       "writtenBy": "Được {agent} ghi · {when}",
       "anAgent": "một agent",
       "suppressed": "Đã ngừng dùng",
@@ -7556,7 +7587,7 @@
       "everyStatusHereComes": "Các kiểm tra trực tiếp từ hệ thống này. Kết quả làm mới mỗi 30 giây khi bật tự động làm mới.",
       "failedFetchHealth": "Không lấy được tình trạng hệ thống",
       "failingServices": "Lỗi: {names}",
-      "inspect": "Kiểm tra",
+      "inspect": "Xem chi tiết của {name}",
       "joined": "Đã tham gia",
       "json": "JSON",
       "latencyMs": "{ms} ms",
@@ -7598,9 +7629,8 @@
       "totalCount": "Tổng {count, number}",
       "tryAgain": "Thử lại",
       "user": "Người dùng",
-      "usersConversationsOrgsSystem": "Người dùng, hội thoại, tổ chức và tình trạng hệ thống.",
       "view": "Xem",
-      "workspaceAdministration": "Quản trị",
+      "workspaceAdministration": "Quản trị triển khai",
       "usersCard": "Người dùng",
       "organizationsCouldNotBeRead": "Không thể đọc danh sách tổ chức.",
       "settingsSaved": "Đã lưu cài đặt hệ thống.",
@@ -7642,8 +7672,6 @@
       "domainsPlaceholder": "acme.com",
       "domainsAdd": "Thêm",
       "domainsRemove": "Gỡ {domain}",
-      "noticesTitle": "Thông báo và bảo trì",
-      "noticesHint": "Những gì mọi người dùng hệ thống này được thông báo, và hệ thống có đang mở hay không.",
       "noticeAnnouncement": "Thông báo chung",
       "noticeAnnouncementHint": "Hiển thị phía trên mọi trang cho người dùng đã đăng nhập, cho đến khi họ đóng. Để trống để gỡ xuống.",
       "noticeLevel": "Kiểu thông báo",
@@ -7697,7 +7725,7 @@
       "passwordSignInEnabled": "Cho phép đăng nhập cục bộ",
       "passwordSignInForced": "Cơ chế khôi phục của người vận hành hiện đang bật đăng nhập cục bộ.",
       "emailConfirmationRequired": "Yêu cầu địa chỉ email đã xác nhận",
-      "emailConfirmationRequiredHint": "Khi bật, tài khoản có địa chỉ chưa được xác nhận không thể đăng nhập hay dùng API cho đến khi mở liên kết đăng nhập được gửi tới địa chỉ đó. Quản trị viên ứng dụng được miễn. Hãy đánh dấu những người bạn biết là đã xác nhận trong danh sách người dùng trước."
+      "emailConfirmationRequiredHint": "Khi bật, tài khoản có địa chỉ chưa được xác nhận không thể đăng nhập hay dùng API cho đến khi mở liên kết đăng nhập được gửi tới địa chỉ đó. Quản trị viên ứng dụng được miễn. Hãy đánh dấu những người bạn biết là đã xác nhận trong danh sách người dùng trước. Khi bật cài đặt này, hệ thống sẽ gửi cho bạn một email thử nghiệm."
     },
     "agentDetail": {
       "perMonth": "${amount} mỗi tháng"
@@ -8225,6 +8253,7 @@
       "termsOfService": "Điều khoản Dịch vụ"
     },
     "orgs": {
+      "memberDetails": "Chi tiết về {name}",
       "searchOrganizations": "Tìm tổ chức…",
       "searchPermissions": "Tìm quyền…",
       "noPermissionsMatch": "Không có quyền nào khớp với tìm kiếm của bạn",
@@ -8249,10 +8278,7 @@
       "member": "Thành viên",
       "memberCount": "{count, plural, =1 {1 thành viên} other {# thành viên}}",
       "members": "Thành viên",
-      "members2": "Thành viên",
-      "members3": "Thành viên",
       "membersCard": "Thành viên",
-      "membersDescription": "{count, plural, =1 {1 người có} other {# người có}} quyền truy cập tổ chức này. Chủ sở hữu và quản trị viên có thể mời đồng đội và điều chỉnh vai trò.",
       "nameAvatarShownAcross": "Tên và ảnh đại diện hiển thị trong toàn bộ ứng dụng cho mọi người trong tổ chức này.",
       "newOrganization": "Tổ chức mới",
       "noMembersYet": "Chưa có thành viên nào",
@@ -8273,6 +8299,8 @@
       "roleFor": "Vai trò của {email}",
       "roles": "Vai trò",
       "rolesUnavailable": "Không thể tải danh sách vai trò, nên không thể đổi vai trò tại đây. Hãy tải lại trang và thử lại.",
+      "roleAccessHelp": "Cách quyền truy cập hoạt động",
+      "team": "nhóm",
       "scopeDescription": "Các quyền đối với tài nguyên có phạm vi - <strong>của bạn</strong> là những gì bạn tạo, <strong>được chia sẻ</strong> thêm những gì được chia sẻ với bạn, <strong>tất cả</strong> là toàn bộ tổ chức. Chia sẻ một tài nguyên riêng lẻ có thể mở rộng quyền truy cập vượt quá vai trò, nhưng không bao giờ thu hẹp.",
       "scoped": "(theo phạm vi)",
       "serverDidNotReturn": "Máy chủ không trả về danh mục vai trò. Hãy thử tải lại trang.",
@@ -8283,16 +8311,13 @@
       "switchBetweenWorkspacesManage": "Chuyển đổi giữa các tổ chức, quản lý thành viên và tạo tổ chức mới để cộng tác với nhóm của bạn.",
       "uploadFailed": "Tải lên thất bại",
       "usedOfMax": "Đã dùng {used} trên {max}",
-      "usersRoles": "Người dùng & vai trò",
       "waitingOnResponse": "{count, plural, =1 {1 đang chờ phản hồi} other {# đang chờ phản hồi}}",
-      "whatEachRoleMay": "Mỗi vai trò được làm gì. Các quyền được định nghĩa trong mã và gom vào các vai trò - một vai trò không bao giờ có thể giữ quyền mà nền tảng không định nghĩa.",
       "workspaceAvatarUpdated": "Đã cập nhật ảnh đại diện tổ chức",
       "workspaceName": "Tên tổ chức",
       "workspaceProfile": "Hồ sơ tổ chức",
       "workspaces": "Tổ chức",
       "you": "(bạn)",
       "yourRoleHere": "Vai trò của bạn ở đây là <badge>{role}</badge>",
-      "tabGovernance": "Budget và phê duyệt",
       "tabAssistant": "AI & dịch vụ",
       "editWorkspace": "Sửa workspace",
       "workspaceAppearanceHint": "Tên, ảnh đại diện và màu sắc cho workspace này.",
@@ -8304,10 +8329,7 @@
       "lastActionHint": "Các hành động được kiểm toán trong workspace này. Không bao gồm lượt truy cập và các hành động thực hiện qua mạo danh.",
       "noRecordedAction": "Không có hành động nào được ghi nhận",
       "assistantServices": "Trợ lý và hội thoại",
-      "assistantServicesHint": "Chọn cách mọi người nhận hỗ trợ, nhận cập nhật và dùng giọng nói.",
       "backgroundServices": "Dịch vụ nền",
-      "backgroundServicesHint": "Các mô hình và budget cho công việc nội bộ của nền tảng.",
-      "tabSecurity": "Bảo mật",
       "deploymentAdminHint": "Có mọi quyền trong tổ chức này, bất kể vai trò được gán."
     },
     "rag": {
@@ -8722,7 +8744,6 @@
       "strandedConfirm": "Tôi đã xoá chúng, hãy xoá kết nối"
     },
     "settings": {
-      "absencesWorthStatingBecause": "Những điều không có đáng nêu rõ, vì một trang cài đặt thường ngầm ám chỉ điều ngược lại.",
       "accountDeleted": "Đã xoá tài khoản",
       "admin": "Quản trị · ",
       "agentActivity": "Hoạt động của agent",
@@ -8762,7 +8783,6 @@
       "howShouldWeCall": "Chúng tôi nên gọi bạn là gì?",
       "inAppChannel": "Trong ứng dụng",
       "irreversible": "Không thể hoàn tác",
-      "manageYourAccountIntegrations": "Quản lý tài khoản, tích hợp, thông báo và slash command của bạn.",
       "memberSince": "Thành viên từ {date}",
       "newPassword": "Mật khẩu mới",
       "newPasswordMustBe": "Mật khẩu mới phải có ít nhất 8 ký tự",
@@ -8823,14 +8843,13 @@
       "sentWelcome": "Chào mừng",
       "sentWelcomeReason": "Email này được gửi trong lúc tài khoản đang được tạo, trước khi có nơi nào để ghi tuỳ chọn, và liên kết đăng nhập là cách bạn vào được.",
       "sentWelcomeTrigger": "Một lần, khi tài khoản của bạn được tạo - và lại gửi cho mỗi liên kết đăng nhập bạn yêu cầu.",
-      "settings": "Cài đặt",
+      "settings": "Cài đặt cá nhân",
       "signOutEverywhere": "Đăng xuất khỏi mọi nơi",
       "signOutEverywhere2": "Đăng xuất khỏi mọi nơi",
       "signOutFromAll": "Đăng xuất khỏi tất cả thiết bị?",
       "signedOutFromAll": "Đã đăng xuất khỏi tất cả thiết bị",
       "slashCommands": "Lệnh gạch chéo",
       "squareImagesLookBest": "Ảnh của bạn được cắt thành hình tròn.",
-      "transactionalEmailsWhatTriggers": "Các email giao dịch, điều gì kích hoạt từng email, và vì sao không email nào là tuỳ chọn.",
       "updatePassword": "Cập nhật mật khẩu",
       "uploadAvatar3": "Tải ảnh đại diện lên",
       "uploadAvatar4": "Tải ảnh đại diện lên",
@@ -9079,6 +9098,9 @@
       "title": "Đăng nhập trình duyệt"
     },
     "backgroundJobs": {
+      "workersAndSchedules": "Tiến trình xử lý và lịch",
+      "pausedKinds": "Loại công việc đã tạm dừng",
+      "noPausedKinds": "Không có loại tác vụ nào đang tạm dừng.",
       "noSchedules": "Không có lịch nào.",
       "status": {
         "queued": "Đang chờ",
@@ -9426,15 +9448,10 @@
       "unsaved": "Bạn có thay đổi chưa lưu.",
       "discard": "Bỏ thay đổi",
       "identity": "Nhận diện",
-      "identityHint": "Tên, giao diện và các liên kết pháp lý hiển thị xuyên suốt bảng điều khiển.",
       "access": "Truy cập & tài khoản",
-      "accessHint": "Kiểm soát ai có thể tham gia, tổ chức ban đầu của họ và giới hạn mức sử dụng.",
       "notices": "Thông báo chung & bảo trì",
-      "noticesHint": "Chia sẻ một thông báo hoặc cấu hình màn hình bảo trì.",
       "services": "Giọng nói & di động",
-      "servicesHint": "Tuỳ chọn ghi âm và thông báo đẩy cho ứng dụng di động.",
-      "operations": "Cập nhật & chẩn đoán",
-      "operationsHint": "Cập nhật ứng dụng và chẩn đoán triển khai."
+      "operations": "Cập nhật & chẩn đoán"
     }
   },
   "profile": {
@@ -11449,8 +11466,6 @@
       "aboutTheApp": "Về ứng dụng desktop",
       "unreadable": "Ứng dụng desktop không báo cài đặt của nó là gì. Hãy khởi động lại, hoặc cập nhật nếu nó cũ hơn console này.",
       "blobby": {
-        "heading": "Blobby",
-        "headingHint": "Sinh vật trên màn hình của bạn, luôn để mắt đến các agent của bạn.",
         "title": "Trên màn hình của bạn",
         "description": "Kéo nó đến bất cứ đâu. Nhấp để vẫy tay, nhấp đúp để mở console, nhấp chuột phải để mở menu.",
         "shown": "Hiện blobby",
@@ -11482,8 +11497,6 @@
         "sizeHint": "Hoặc chụm hai ngón trên màn hình, hoặc cuộn trên nó khi giữ ⌘."
       },
       "window": {
-        "heading": "Ứng dụng máy tính",
-        "headingHint": "Cách AgenticOS hoạt động như một ứng dụng trên máy tính này.",
         "title": "Khoảng thời gian",
         "description": "Kiểu và giao diện của console nằm trong Hồ sơ, Giao diện.",
         "launch_at_login": {
@@ -11500,7 +11513,6 @@
         }
       },
       "shortcuts": {
-        "heading": "Phím tắt",
         "headingHint": "Toàn cục: hoạt động dù ứng dụng nào đang ở phía trước.",
         "title": "Phím tắt toàn cục",
         "description": "Nhấp vào một ô, rồi giữ các phím bổ trợ và nhấn một phím. Escape để huỷ; một tổ hợp cần ít nhất một phím bổ trợ.",
@@ -11833,8 +11845,7 @@
   },
   "mobile": {
     "settings": {
-      "heading": "Ứng dụng di động",
-      "headingHint": "AgenticOS trên điện thoại: phê duyệt và câu hỏi của các agent ngay nơi bạn đang ở."
+      "heading": "Ứng dụng di động"
     },
     "addPhone": {
       "title": "Thêm điện thoại",
@@ -12724,6 +12735,7 @@
       "unclosedQuote": "Có một dấu nháy trong lệnh chưa được đóng."
     },
     "codeArgKeys": "Các khoá của args",
+    "codeFullView": "Chế độ xem đầy đủ",
     "codeKeysHint": "Tab để thụt lề, Shift+Tab để lùi lề. Nhấn Esc rồi Tab để rời trình chỉnh sửa.",
     "validationConfigNotSet": "Bắt buộc.",
     "versionCompare": "So sánh với bản nháp",
@@ -13020,6 +13032,12 @@
     "pickerWebhookCredentials": "Thông tin xác thực webhook",
     "webhookSourceAudience": "Bất kỳ ai có thể xem run của quy trình này đều có thể thấy dữ liệu nguồn sự kiện gửi đến, kể cả run trước đây nếu bạn chia sẻ quy trình sau này. Xem run không cấp quyền truy cập nguồn.",
     "pythonActions": "Liên kết hàm đã lưu",
+    "pythonBindFunction": "Liên kết hàm",
+    "pythonActionToBind": "Hành động cần liên kết",
+    "pythonSelectAction": "Chọn hành động",
+    "pythonFunctionName": "Tên hàm Python",
+    "pythonInvalidName": "Chọn một tên Python duy nhất. Các tên bắt đầu bằng workflow__, mcp__ hoặc step__ được dành riêng.",
+    "pythonAddBinding": "Thêm liên kết",
     "pythonWorkflowToolsHint": "Gọi công cụ có sẵn theo namespace, ví dụ mcp__github__search_issues(query=...). Tên có sẵn được lưu khi phát hành.",
     "pythonInputGuide": "Đầu vào · Đọc giá trị được ánh xạ từ args: {keys}",
     "pythonInputUnbound": "chưa ánh xạ trường đầu vào",
@@ -13812,7 +13830,6 @@
   },
   "groups": {
     "title": "Nhóm",
-    "description": "Các tập thành viên có tên của tổ chức này, được chia sẻ như một đơn vị.",
     "organizations": "Tổ chức",
     "members": "Thành viên",
     "intro": "Nhóm là một tập thành viên mà bạn có thể chia sẻ agent, skill, bộ sưu tập và bí mật vault chỉ trong một bước. Mọi người trong nhóm nhận quyền truy cập mà lần chia sẻ cấp, và vai trò của họ không thay đổi. Ánh xạ thư mục cũng có thể đưa người vào một nhóm khi họ đăng nhập.",
@@ -13973,9 +13990,9 @@
     "budgetOptions": "Giới hạn budget"
   },
   "directory": {
-    "navLabel": "Danh bạ",
-    "title": "Ánh xạ danh bạ",
-    "description": "Nhóm nào trong danh bạ sẽ khiến một người có vai trò gì trong tổ chức này.",
+    "searchMappings": "Tìm ánh xạ…",
+    "noMatchingMappings": "Không có ánh xạ nào khớp với tìm kiếm",
+    "howSyncWorks": "Cách đồng bộ danh bạ hoạt động",
     "organizations": "Tổ chức",
     "members": "Thành viên",
     "badge": "Danh bạ",
@@ -18849,7 +18866,6 @@
       "manualHint": "Quay lại thiết lập bất cứ lúc nào, kể cả khi đã tắt lời nhắc.",
       "manualAction": "Mở thiết lập",
       "snoozeDays": "{days, plural, other {Nhắc tôi sau # ngày}}",
-      "deploymentHint": "Thiết lập bản cài đặt này một lần.",
       "organizationHint": "Đặt các giá trị mặc định dùng chung cho nhóm."
     },
     "administration": {
@@ -19416,7 +19432,23 @@
       "reads": "{runs, plural, =1 {Đọc 1 câu trả lời đã nạp nhánh này và bị đánh giá thấp hoặc thất bại.} other {Đọc # câu trả lời đã nạp nhánh này và bị đánh giá thấp hoặc thất bại.}} {agents, plural, =1 {Nhánh này phục vụ 1 agent.} other {Nhánh này phục vụ # agent.}}",
       "usageUnknown": "{count, plural, =1 {1 câu trả lời có từ trước khi việc nạp skill được ghi lại và không được đọc.} other {# câu trả lời có từ trước khi việc nạp skill được ghi lại và không được đọc.}}",
       "checkNamedLater": "Trước khi kiểm tra các thay đổi, từng agent mà chúng chạy trên đó sẽ được nêu tên, cùng với những agent chúng không chạy được và lý do.",
-      "noEvidence": "Chưa có câu trả lời nào đã nạp nhánh này bị đánh giá thấp hoặc thất bại, nên không có gì để học. Hãy đánh giá thấp một câu trả lời trong hội thoại nơi agent dùng skill này, rồi bắt đầu lại."
+      "noEvidence": "Chưa có câu trả lời nào đã nạp nhánh này bị đánh giá thấp hoặc thất bại, nên không có gì để học. Hãy đánh giá thấp một câu trả lời trong hội thoại nơi agent dùng skill này, rồi bắt đầu lại.",
+      "search": {
+        "hint": "Trợ lý viết nhiều phiên bản nội dung skill và chấm điểm từng bản bằng câu hỏi huấn luyện của một agent. Bản tốt nhất được đưa vào Thay đổi, rồi được kiểm tra trên mọi agent của nhánh.",
+        "agent": "Agent trả lời",
+        "agentHint": "Phiên bản đã xuất bản của agent này trả lời câu hỏi huấn luyện cho từng biến thể, giống cách kiểm tra chạy nó. Mặc định là agent dùng skill nhiều nhất.",
+        "noAgents": "Bạn không thấy agent nào mà nhánh này phục vụ, nên không có tìm kiếm nào trả lời được.",
+        "option": "{name} · {uses, plural, =1 {1 lượt dùng} other {# lượt dùng}} · {questions, plural, =1 {1 câu hỏi huấn luyện} other {# câu hỏi huấn luyện}}",
+        "unavailable": "{name} — {reason}",
+        "reason": {
+          "too_few_questions": "Dataset mà kiểm tra của agent này dùng có ít hơn mười câu hỏi huấn luyện.",
+          "no_run_access": "Bạn không thể chạy agent này.",
+          "no_dataset": "Không có dataset nào kiểm thử agent này.",
+          "no_dataset_access": "Bạn không thể chạy dataset mà kiểm tra của agent này dùng."
+        },
+        "needsBudget": "Đặt budget tìm kiếm để xem agent nào của nhánh này có thể trả lời.",
+        "pricing": "Đang tìm các agent có thể trả lời…"
+      }
     },
     "understand": {
       "title": "Tìm hiểu",
@@ -19589,7 +19621,16 @@
       "hint": "Skill được dùng chung. Kiểm tra từng agent bên dưới: áp dụng thay đổi không có nghĩa là giúp ích cho mọi agent.",
       "agents": "Tác động lên agent",
       "skillText": "Skill đã kiểm tra trong phiên này"
-    }
+    },
+    "search": {
+      "scores": "Nội dung skill hiện tại: đạt {seed} kiểm tra bắt buộc · biến thể tốt nhất: {best}.",
+      "notVerdict": "Điểm này chỉ đến từ câu hỏi huấn luyện của một agent. Kết luận đến từ kiểm tra trên mọi agent của nhánh.",
+      "agent": "Chấm điểm bằng phiên bản {version} của {agent}, như đã xuất bản.",
+      "agentPending": "Do {agent} trả lời, như đã xuất bản.",
+      "agentHidden": "Chấm điểm bằng một agent mà bạn không thấy."
+    },
+    "searchWorking": "Đang tìm nội dung skill tốt hơn. Bạn có thể đóng trang — chúng tôi sẽ thông báo khi biến thể tốt nhất sẵn sàng xem xét.",
+    "textHidden": "Một tìm kiếm đã viết nội dung này từ câu hỏi của một agent và một dataset mà bạn không thể chạy, nên nội dung không hiển thị ở đây và bạn không thể kiểm tra hay áp dụng nó."
   },
   "resourceAppearance": {
     "title": "Biểu tượng",

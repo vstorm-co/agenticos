@@ -660,74 +660,64 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
           </>
         }
         notices={
-          <>
-            <DeploymentSettingsPanel title={t("noticesTitle")} description={t("noticesHint")}>
-              <div className="grid gap-5 sm:grid-cols-2">
-                <FormField
-                  className="sm:col-span-2"
-                  label={t("noticeAnnouncement")}
-                  htmlFor="announcement"
-                  description={t("noticeAnnouncementHint")}
-                >
-                  <Textarea id="announcement" rows={2} maxLength={500} {...text("announcement")} />
-                </FormField>
+          <div className="bg-card grid gap-5 rounded-xl border p-4 sm:p-5 @min-[36rem]/deployment:grid-cols-2">
+            <FormField
+              className="@min-[36rem]/deployment:col-span-2"
+              label={t("noticeAnnouncement")}
+              htmlFor="announcement"
+              description={t("noticeAnnouncementHint")}
+            >
+              <Textarea id="announcement" rows={2} maxLength={500} {...text("announcement")} />
+            </FormField>
 
-                {timingField("announcement_expires_at")}
-                <FormField
-                  className="sm:col-span-2"
-                  label={t("noticeLevel")}
-                  htmlFor="announcement-level"
-                >
-                  <Select
-                    value={draft.announcement_level ?? "info"}
-                    onValueChange={(value) => set("announcement_level", value as NoticeLevel)}
-                    disabled={save.isPending}
-                  >
-                    <SelectTrigger id="announcement-level">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {NOTICE_LEVELS.map((level) => (
-                        <SelectItem key={level} value={level}>
-                          {t(`noticeLevelLabel_${level}`)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </FormField>
+            {timingField("announcement_expires_at")}
+            <FormField label={t("noticeLevel")} htmlFor="announcement-level">
+              <Select
+                value={draft.announcement_level ?? "info"}
+                onValueChange={(value) => set("announcement_level", value as NoticeLevel)}
+                disabled={save.isPending}
+              >
+                <SelectTrigger id="announcement-level">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {NOTICE_LEVELS.map((level) => (
+                    <SelectItem key={level} value={level}>
+                      {t(`noticeLevelLabel_${level}`)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </FormField>
 
-                <div className="bg-background/50 flex items-start justify-between gap-4 rounded-xl p-4 sm:col-span-2">
-                  <div className="min-w-0">
-                    <p className="text-foreground text-sm font-medium">{t("maintenanceToggle")}</p>
-                    <p className="text-muted-foreground mt-0.5 text-xs">
-                      {t("maintenanceToggleHint")}
-                    </p>
-                  </div>
-                  <Switch
-                    checked={draft.maintenance_mode ?? false}
-                    onCheckedChange={(checked) => set("maintenance_mode", checked)}
-                    disabled={save.isPending}
-                    aria-label={t("maintenanceToggle")}
-                  />
-                </div>
-
-                <FormField
-                  className="sm:col-span-2"
-                  label={t("maintenanceMessage")}
-                  htmlFor="maintenance-message"
-                  description={t("maintenanceMessageHint")}
-                >
-                  <Textarea
-                    id="maintenance-message"
-                    rows={2}
-                    maxLength={500}
-                    {...text("maintenance_message")}
-                  />
-                </FormField>
-                {timingField("maintenance_planned_end_at")}
+            <div className="bg-background/50 flex items-start justify-between gap-4 rounded-xl p-4 @min-[36rem]/deployment:col-span-2">
+              <div className="min-w-0">
+                <p className="text-foreground text-sm font-medium">{t("maintenanceToggle")}</p>
+                <p className="text-muted-foreground mt-0.5 text-xs">{t("maintenanceToggleHint")}</p>
               </div>
-            </DeploymentSettingsPanel>
-          </>
+              <Switch
+                checked={draft.maintenance_mode ?? false}
+                onCheckedChange={(checked) => set("maintenance_mode", checked)}
+                disabled={save.isPending}
+                aria-label={t("maintenanceToggle")}
+              />
+            </div>
+
+            <FormField
+              className="@min-[36rem]/deployment:col-span-2"
+              label={t("maintenanceMessage")}
+              htmlFor="maintenance-message"
+              description={t("maintenanceMessageHint")}
+            >
+              <Textarea
+                id="maintenance-message"
+                rows={2}
+                maxLength={500}
+                {...text("maintenance_message")}
+              />
+            </FormField>
+            {timingField("maintenance_planned_end_at")}
+          </div>
         }
         services={
           <>

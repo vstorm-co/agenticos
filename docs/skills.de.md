@@ -1,5 +1,5 @@
 ---
-source_sha: "6dc0fb368481"
+source_sha: "c92eb3a635a5"
 ---
 
 # Skills { #skills }
@@ -1080,6 +1080,52 @@ jetzt ist, zu einem Preis, der zuerst angezeigt wird. Verwerfen bleibt
 möglich; Weiterverbessern setzt voraus, dass die Änderungen erneut geprüft wurden. Ändert sich die Linie, während die Sitzung bei Changes
 wartet, wird neu bepreist: Der nächste Schritt prüft die Änderungen auf der
 neuesten Version.
+
+#### Varianten eines Skills suchen { #searching-variants-of-a-skill }
+
+Eine Sitzung kann viele Fassungen des Skill-Inhalts durchsuchen, statt pro Versuch
+einen Vorschlag zu machen, so wie [es eine Sitzung eines Agents
+kann](authoring.md#searching-many-variants). Wählen Sie beim Start **Varianten
+suchen**, oder senden Sie `mode: "search"`, `search`-Einstellungen und optional
+`search_agent_id` an die Schätzung und den Start. Die Suche ändert nur den
+Inhalt: Beschreibung und Dateien bleiben, wie sie sind, daher genügt eine
+schnelle Prüfung.
+
+Die eigenen Testfragen eines Skills sind vollständig für seine Prüfung
+zurückgehalten, daher lernt die Suche von einem Agent der Linie: dem, den Sie
+wählen, standardmäßig dem, der den Skill am häufigsten genutzt hat. Seine
+veröffentlichte Version, dieselbe, die die Prüfung ausführt, beantwortet jede
+Variante an den Trainingsfragen des Datasets, das seine Prüfung verwendet. Die
+zurückgehaltenen Fragen dieses Datasets, die Fragen aller anderen Agents und der
+Testsatz des Skills bleiben bis zur Prüfung ungesehen.
+
+Der Start listet jeden Agent, den Sie sehen, mit seinen Nutzungen und
+Trainingsfragen auf. Einer mit weniger als zehn, den Sie nicht ausführen können oder
+dessen Dataset Sie nicht ausführen können, steht mit dem Grund in der Liste und ist
+nicht wählbar; bei zu wenigen Fragen antwortet die API mit `422` auf `mode`. Ein
+Inhalt mit mehr als 60.000 Zeichen kann nicht durchsucht werden, da jede Variante
+ihn ganz neu schreibt; die API antwortet dann mit `400` auf `mode`.
+
+Die Suche läuft nach **Verstehen**, daher braucht die Sitzung zum Start weiterhin
+schlecht bewertete oder fehlgeschlagene Antworten. Ihr Budget, ihre Grenzen, ihr
+Ende und **Stattdessen zu den Änderungen bringen** funktionieren wie bei einem
+Agent, und ihre beste Variante kommt als Änderungen am Inhalt zu **Änderungen** und
+wird an jedem Agent der Linie geprüft.
+
+Was die Suche ausgibt - ihre Antworten, deren Bewertung und die Vorschläge des
+Helfers - wird am Versuch getrennt von den Kosten der Prüfung geführt und zählt zum
+Limit der Sitzung. Eine Antwort, deren Kosten sich nicht lesen lassen, zählt mit dem
+höchsten erlaubten Betrag. Ein späterer Versuch sucht erneut mit demselben Agent und
+wird mit dem Budget der Suche bepreist.
+
+Die Suche hält als veraltet an, wenn ihr Agent eine andere Version veröffentlicht
+oder die Linie verlässt oder wenn sich die Bewertung des Datasets ändert. Kann, wer
+den Schritt ausgelöst hat, den Agent oder sein Dataset nicht mehr ausführen, hält sie
+mangels Zugriff an, und derselbe Schritt läuft erneut, sobald der Zugriff zurück ist.
+Den Text
+der Varianten liest nur, wer sie starten könnte - mit Bearbeitungszugriff auf den
+Skill, `runs:view` und dem Recht, den Agent und sein Dataset auszuführen; alle
+anderen sehen die Zahlen, und ein Agent, den sie nicht sehen, wird nicht genannt.
 
 Der [Architekt](console.md#the-assistant) liest die Agents, Versionen und
 Sitzungen eines Skills und die festgesetzten Agents und Forks, an denen main

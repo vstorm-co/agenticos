@@ -8,7 +8,13 @@ import { apiClient } from "@/lib/api-client";
 vi.mock("@/components/dashboard/active-sessions", () => ({
   ActiveSessions: () => <div>Session list</div>,
 }));
-vi.mock("@/hooks", () => ({ useAuth: () => ({ user: { id: "u1" }, logout: vi.fn() }) }));
+const auth = vi.hoisted(() => ({ impersonation: false }));
+vi.mock("@/hooks", () => ({
+  useAuth: () => ({ user: { id: "u1", impersonation: auth.impersonation }, logout: vi.fn() }),
+}));
+vi.mock("@/components/settings/totp-settings", () => ({
+  TotpSettings: () => <div>Authenticator settings</div>,
+}));
 vi.mock("@/components/settings/account-activity", () => ({
   SecurityActivitySection: () => null,
 }));
@@ -24,7 +30,10 @@ vi.mock("@/lib/api-client", async () => ({
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  auth.impersonation = false;
+});
 
 function fill(next: string, confirmation = next) {
   fireEvent.change(screen.getByLabelText("Current password"), { target: { value: "old-secret" } });
@@ -38,6 +47,7 @@ describe("account security form", () => {
   it("keeps password guidance and session management visible", () => {
     render(<AccountSettingsPage />);
     expect(screen.getByText("Session list")).toBeVisible();
+    expect(screen.getByText("Authenticator settings")).toBeVisible();
     expect(screen.getByText("What acts as you")).toBeVisible();
     expect(screen.getByText("Set up before confirmation")).toBeVisible();
     expect(screen.getByRole("button", { name: "Update password" })).toBeDisabled();
@@ -45,6 +55,12 @@ describe("account security form", () => {
       "autocomplete",
       "current-password",
     );
+  });
+
+  it("does not allow authenticator management during impersonation", () => {
+    auth.impersonation = true;
+    render(<AccountSettingsPage />);
+    expect(screen.queryByText("Authenticator settings")).not.toBeInTheDocument();
   });
 
   it.each([

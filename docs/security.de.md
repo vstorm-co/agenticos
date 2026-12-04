@@ -1,5 +1,5 @@
 ---
-source_sha: "a3b39cd30dd3"
+source_sha: "b83bb8bbbf2f"
 ---
 
 # Sicherheit { #security }
@@ -146,6 +146,7 @@ nicht den Agenten löschen, von dem das Team abhängt.
 | `agent_workspaces` (`scope = user`) | **Ausdrücklich bereinigt** | Nein | `owner_ref` ist aus demselben Grund ein String wie `owner_key`, also folgt ihm keine Kaskade, und ein zustandsgestützter Workspace hält die Dateien selbst |
 | `organization_members` | Kaskade | Welche Organisationen, als was, seit wann | Eine Zeile, die sie direkt benennt und die eine Administratorin ohnehin sieht |
 | `channel_identities` | **Ausdrücklich bereinigt** | Ja | `SET NULL` ließ die Zeile mit einer Slack-ID, einem Benutzernamen und einem Anzeigenamen einer Person zurück, die es nicht mehr gibt, verknüpft mit niemandem |
+| `oidc_usernames` | `SET NULL` — der Benutzername bleibt, ohne Konto | Der Benutzername, den das Konto hält | Ein Homeserver behält `@ada` bei dem, der sich als `ada` registriert hat; ein durch eine Löschung frei gewordener Name würde das nächste Konto, das der Anbieter `ada` nennt, mit diesem Matrix-Konto verknüpfen. Nur erfasst, solange `MATRIX_OIDC_HOMESERVERS` gesetzt ist |
 | `agent_runs` | `SET NULL` — behalten | Runs, die sie gestartet haben, und was jeder kostete | Ausgaben sind die Aufzeichnung der Organisation; ein anonymer Run zählt weiter für den Monat |
 | `agents`, `knowledge_bases`, `skills`, `contexts`, `agent_triggers`, `agent_environments`, `agent_exposures`, `service_connections` | `SET NULL` — behalten | Nein | *Für die Organisation* erstellt. Sie zu entfernen nähme die Arbeit des Teams mit der Person mit |
 | `organization_secrets` | `SET NULL`, ein privates Secret steigt zur Organisation auf | Nein | Ein Credential, auf dem die Organisation läuft. Der Aufstieg ist, was ein herrenloses Secret daran hindert, die Löschung zu blockieren |
@@ -157,6 +158,11 @@ nicht den Agenten löschen, von dem das Team abhängt.
 !!! warning "Was die Löschung nicht erreicht — und die Doku sagt es, statt dass ein Deployment es herausfindet"
 
     **Erinnerungen in einer entfernten mem0-Integration.** Ein Deployment, das mem0 nutzte (in #2090 entfernt), kann diese Erinnerungen weiterhin im externen Dienst halten. Das Upgrade stoppt bei verbleibenden alten Bindungen und erhält Endpunkte und Zugangsdatenzuordnungen, bis der Betreiber die externe Löschung bestätigt und die Bindungen ausdrücklich entfernt. Es löscht weder Vault-Zugangsdaten noch Remote-Daten und importiert diese nicht. Das Vergessen einer Person oder Leeren eines Agents erreicht diesen Dienst nicht mehr. Prüfe ungenutzte Vault-Schlüssel, widerrufe ausgemusterte Anbieter-Zugangsdaten und behandle externe Erinnerungen getrennt. Siehe die [Upgrade-Checkliste](deploy.md#native-memory-upgrade).
+
+    **Benutzernamen des Identitätsanbieters.** Der Benutzername einer gelöschten
+    Person bleibt in `oidc_usernames`, ohne Konto, damit er nie jemand anderen mit
+    ihrem Matrix-Konto verknüpft. Er wird nur erfasst, solange
+    `MATRIX_OIDC_HOMESERVERS` gesetzt ist, und bleibt, nachdem es geleert wurde.
 
     **Backups.** Eine Löschung entfernt Zeilen aus der laufenden Datenbank. Der
     Backup-Zeitplan eines Deployments behält sie bis zu seiner Rotation, und

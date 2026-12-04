@@ -1,0 +1,251 @@
+"use client";
+
+import { createContext, useContext, useId, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import Link from "next/link";
+import { useTranslations } from "next-intl";
+import {
+  Archive,
+  Building2,
+  CreditCard,
+  LockKeyhole,
+  Network,
+  ShieldCheck,
+  Sparkles,
+  Users,
+  UsersRound,
+} from "lucide-react";
+
+import { PageHeader } from "@/components/dashboard/page-header";
+import { PageTabs, type PageTab } from "@/components/dashboard/page-tabs";
+import { SetupIndicator } from "@/components/settings/setup-indicator";
+import { OrganizationProfileSettings } from "@/components/teams/organization-profile-settings";
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  EntityAvatar,
+} from "@/components/ui";
+import { useAssistant } from "@/hooks/use-assistant";
+import { useOrganizationList, useTenantId } from "@/hooks/use-organizations";
+import { usePermissions } from "@/hooks/use-permissions";
+import { useSystemAgents } from "@/hooks/use-system-agents";
+import { useUrlState } from "@/hooks/use-url-state";
+import { stripLocale } from "@/lib/active-route";
+import { ROUTES } from "@/lib/constants";
+import { DIALOG_FORM, DIALOG_SCROLL } from "@/lib/dialog-sizes";
+import {
+  architectSetupHints,
+  proactivitySetupHints,
+  systemAgentSetupHints,
+  voiceSetupHints,
+} from "@/lib/setup-hints";
+import { useOrgStore } from "@/stores";
+import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
+import type { Organization } from "@/types";
+import { Perm } from "@/types/permissions";
+
+type MemberTab = "members" | "governance" | "security" | "assistant";
+
+const OrganizationSettingsContext = createContext<{
+  org: Organization | undefined;
+  tab: MemberTab;
+  tabParam: string | null;
+  canConfigureAssistant: boolean;
+  canSystemServices: boolean;
+} | null>(null);
+
+export function useOrganizationSettings() {
+  const settings = useContext(OrganizationSettingsContext);
+  // i18n-exempt: programmer error for a page rendered outside its required provider.
+  if (!settings) throw new Error("Organization settings must be rendered inside their layout");
+  return settings;
+}
+
+export function OrganizationSettingsLayout({ id, children }: { id: string; children: ReactNode }) {
+  const t = useTranslations("pages.orgs");
+  const tSetup = useTranslations("setupHints");
+  const setupId = useId();
+  const pathname = stripLocale(usePathname());
+  const { data: orgs } = useOrganizationList();
+  const org = orgs?.find((item) => item.id === id);
+  const { can } = usePermissions();
+  const activeOrgId = useOrgStore((state) => state.activeOrgId);
+  const tenantId = useTenantId();
+  const memberHref = ROUTES.ORG_MEMBERS(id);
+  const memberPage = pathname === memberHref;
+  const canManage = tenantId === id && can(Perm.membersManage);
+  const canSettings = tenantId === id && can(Perm.orgSettings);
+  const canBudget = tenantId === id && can(Perm.budgetsManage);
+  const canGovern = canBudget || (tenantId === id && can(Perm.approvalsDecide)) || canSettings;
+  const { assistant } = useAssistant({ enabled: activeOrgId === id });
+  const canConfigureAssistant =
+    activeOrgId === id && !!assistant?.can_configure && !!assistant.agent_id;
+  const canSystemServices = canBudget;
+  const canShowServices =
+    canConfigureAssistant || canSystemServices || canSettings || tenantId !== id;
+  const { roles: systemRoles, error: systemRolesError } = useSystemAgents(canSystemServices);
+  const [tabParam, setTabParam] = useUrlState("tab");
+
+  const routes = {
+    governance: `${memberHref}?tab=governance`,
+    security: `${memberHref}?tab=security`,
+    assistant: `${memberHref}?tab=assistant`,
+  };
+  const requestedTab = tabParam === "voice" || tabParam === "proactivity" ? "assistant" : tabParam;
+  const tab: MemberTab =
+    (requestedTab === "governance" && canGovern) ||
+    (requestedTab === "security" && canSettings) ||
+    (requestedTab === "assistant" && canShowServices)
+      ? requestedTab
+      : "members";
+
+  const hints = [
+    ...(org && canSettings ? voiceSetupHints(org) : []),
+    ...(org && canBudget ? proactivitySetupHints(org) : []),
+    ...(canConfigureAssistant && assistant ? architectSetupHints(assistant) : []),
+    ...(canSystemServices && !systemRolesError
+      ? (systemRoles ?? []).flatMap(systemAgentSetupHints)
+      : []),
+  ];
+  const tabs: PageTab[] = [
+    { href: memberHref, labelKey: "members", icon: Users, tour: "org-tab-members" },
+    { href: ROUTES.ORG_ROLES(id), labelKey: "roles", icon: ShieldCheck, tour: "org-tab-roles" },
+    { href: ROUTES.ORG_GROUPS(id), labelKey: "groups", icon: UsersRound, tour: "org-tab-groups" },
+  ];
+  if (canManage)
+    tabs.push({
+      href: ROUTES.ORG_DIRECTORY(id),
+      labelKey: "directory",
+      icon: Network,
+      tour: "org-tab-directory",
+    });
+  if (canGovern)
+    tabs.push({
+      href: routes.governance,
+      labelKey: "budgetAndApprovals",
+      icon: CreditCard,
+      tour: "org-tab-governance",
+    });
+  if (canSettings)
+    tabs.push(
+      { href: routes.security, labelKey: "security", icon: LockKeyhole, tour: "org-tab-security" },
+      {
+        href: ROUTES.ORG_RETENTION(id),
+        labelKey: "dataRetention",
+        icon: Archive,
+        tour: "org-tab-retention",
+      },
+    );
+  if (canShowServices)
+    tabs.push({
+      href: routes.assistant,
+      labelKey: "aiAndServices",
+      icon: Sparkles,
+      tour: "org-tab-assistant",
+      descriptionId: hints.length ? setupId : undefined,
+      indicator: <SetupIndicator hints={hints} className="-me-1.5" focusable={false} />,
+    });
+
+  const workspaceOpen = memberPage && tabParam === "profile";
+  const closeWorkspace = () =>
+    useUnsavedChangesStore.getState().leave(() => setTabParam(null), [`org-profile:${id}`]);
+  // These four views keep their forms and table filters mounted on the same route.
+  const switchTab = (next: string | null) => {
+    if (window.location.hash && next !== tabParam) {
+      const current = new URL(window.location.href);
+      current.hash = "";
+      window.history.replaceState(window.history.state, "", current);
+    }
+    setTabParam(next);
+  };
+
+  return (
+    <OrganizationSettingsContext
+      value={{ org, tab, tabParam, canConfigureAssistant, canSystemServices }}
+    >
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
+        <PageHeader
+          title={org?.name ?? t("organizations")}
+          icon={
+            org && (
+              <EntityAvatar
+                seed={org.id}
+                name={org.name}
+                imageSrc={`/api/orgs/${id}/avatar?v=${org.updated_at ?? ""}`}
+                hasImage={!!org.avatar_url}
+                colorSlot={org.avatar_color}
+                className="size-9"
+                ariaHidden
+              />
+            )
+          }
+          breadcrumbs={[
+            { label: t("organizations"), href: ROUTES.ORGS },
+            { label: org?.name ?? t("members") },
+          ]}
+          actions={
+            memberPage ? (
+              <Button
+                variant="outline"
+                data-tour="org-tab-profile"
+                onClick={() => setTabParam("profile")}
+              >
+                <Building2 aria-hidden />
+                {t("editWorkspace")}
+              </Button>
+            ) : (
+              org && (
+                <Button asChild variant="outline">
+                  <Link href={`${memberHref}?tab=profile`}>
+                    <Building2 aria-hidden />
+                    {t("editWorkspace")}
+                  </Link>
+                </Button>
+              )
+            )
+          }
+        />
+        <div data-tour="org-tabs" className="min-w-0 shrink-0">
+          <PageTabs
+            tabs={tabs.map((entry) =>
+              memberPage && (entry.href === memberHref || entry.href.startsWith(`${memberHref}?`))
+                ? {
+                    ...entry,
+                    onActivate: () =>
+                      switchTab(new URLSearchParams(entry.href.split("?")[1]).get("tab")),
+                  }
+                : entry,
+            )}
+            activeHref={memberPage && tab !== "members" ? routes[tab] : pathname}
+            overflow="scroll"
+            ariaLabel={t("organizations")}
+          />
+          {hints.length > 0 && (
+            <span id={setupId} className="sr-only">
+              {hints.map((hint) => tSetup(hint)).join(" ")}
+            </span>
+          )}
+        </div>
+        {children}
+      </div>
+      <Dialog
+        open={workspaceOpen}
+        onOpenChange={(open) => {
+          if (!open) closeWorkspace();
+        }}
+      >
+        <DialogContent className={`${DIALOG_FORM} ${DIALOG_SCROLL}`}>
+          <DialogHeader>
+            <DialogTitle>{t("editWorkspace")}</DialogTitle>
+            <DialogDescription>{t("workspaceAppearanceHint")}</DialogDescription>
+          </DialogHeader>
+          {org && <OrganizationProfileSettings org={org} inDialog />}
+        </DialogContent>
+      </Dialog>
+    </OrganizationSettingsContext>
+  );
+}

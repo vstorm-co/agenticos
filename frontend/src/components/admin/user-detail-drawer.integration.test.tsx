@@ -148,7 +148,9 @@ describe("the three privileged actions", () => {
   it("asks before suspending, and names what happens", async () => {
     mount();
     await screen.findByText("Acme");
-
+    expect(screen.queryByRole("button", { name: "Suspend" })).toBeNull();
+    await userEvent.click(screen.getByRole("tab", { name: "Account actions" }));
+    expect(screen.getByText(/signed out immediately/)).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: /Suspend/ }));
 
     const dialog = await screen.findByRole("alertdialog");
@@ -162,8 +164,9 @@ describe("the three privileged actions", () => {
   it("asks before granting deployment administration", async () => {
     mount();
     await screen.findByText("Acme");
+    await userEvent.click(screen.getByRole("tab", { name: "Account actions" }));
 
-    await userEvent.click(screen.getByRole("button", { name: /Promote|admin/i }));
+    await userEvent.click(screen.getByRole("button", { name: /Grant deployment admin/i }));
 
     const dialog = await screen.findByRole("alertdialog");
     expect(within(dialog).getByText(/every permission in every organization/)).toBeVisible();
@@ -174,6 +177,7 @@ describe("the three privileged actions", () => {
     // is a question about nothing.
     mount({ ...USER, is_active: false });
     await screen.findByText("Acme");
+    await userEvent.click(screen.getByRole("tab", { name: "Account actions" }));
 
     await userEvent.click(screen.getByRole("button", { name: /Reactivate/i }));
 
@@ -191,8 +195,9 @@ describe("acting as the person", () => {
     impersonate.mockResolvedValue(true);
     mount();
     await screen.findByText("Acme");
+    await userEvent.click(screen.getByRole("tab", { name: "Account actions" }));
 
-    await userEvent.click(screen.getByRole("button", { name: "Impersonate" }));
+    await userEvent.click(screen.getByRole("button", { name: "Open as user" }));
 
     await waitFor(() => expect(impersonate).toHaveBeenCalledWith("u-1"));
     expect(writeText).not.toHaveBeenCalled();
@@ -204,8 +209,9 @@ describe("acting as the person", () => {
     impersonate.mockResolvedValue(false);
     mount();
     await screen.findByText("Acme");
+    await userEvent.click(screen.getByRole("tab", { name: "Account actions" }));
 
-    await userEvent.click(screen.getByRole("button", { name: "Impersonate" }));
+    await userEvent.click(screen.getByRole("button", { name: "Open as user" }));
 
     await waitFor(() => expect(impersonate).toHaveBeenCalledWith("u-1"));
     expect(openChange).not.toHaveBeenCalled();

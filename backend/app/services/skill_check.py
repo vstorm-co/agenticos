@@ -54,7 +54,7 @@ from app.core.permissions import AuthContext, Perm
 from app.core.skill_files import ResourceEncoding
 from app.db.locks import LockScope, hold_subject
 from app.db.models.agent import Agent
-from app.db.models.dataset import Dataset
+from app.db.models.dataset import Dataset, DatasetCase
 from app.db.models.eval_run import EvalRunPurpose, EvalRunStatus
 from app.db.models.skill import Skill
 from app.db.models.skill_check import (
@@ -66,6 +66,7 @@ from app.db.models.skill_check import (
     CheckStatus,
     CheckVerdict,
     SampleKind,
+    SearchSource,
     SkillCheck,
     SkillCheckAgent,
     UnknownReason,
@@ -123,12 +124,13 @@ from app.services.criterion_access import readable_criterion_skill_ids
 from app.services.dataset import DatasetService
 from app.services.eval_comparison import CriterionMove
 from app.services.eval_run import EvalRunService, family_move
-from app.services.improvement_data import MIN_HOLDOUT_CASES
+from app.services.improvement_data import MIN_HOLDOUT_CASES, input_hash
 from app.services.improvement_states import criterion_details, family_details
 from app.services.notifications import NotificationService
 from app.services.scoring import ScoringService
 from app.services.skill_agents import LineAgent, SkillAgentService
 from app.services.skill_proposal import PROPOSAL_QUOTES_CREDENTIAL, proposal_quotes_credential
+from app.services.skill_search_access import may_read_text
 from app.services.skill_versions import SkillVersionService, manifest_of
 
 logger = logging.getLogger(__name__)
@@ -222,6 +224,18 @@ class Planned:
 
 
 @dataclass(frozen=True)
+class Learned:
+    """What a change learned from beyond its conversations: runs, and the hashed inputs of
+    questions from other datasets. A question from either is not measured."""
+
+    run_ids: set[UUID] = field(default_factory=set)
+    input_hashes: set[str] = field(default_factory=set)
+
+    def taught(self, case: DatasetCase) -> bool:
+        return case.source_run_id in self.run_ids or input_hash(case.input) in self.input_hashes
+
+
+@dataclass(frozen=True)
 class Plan:
     skill: Skill
     fork: SkillFork | None
@@ -235,6 +249,8 @@ class Plan:
     candidate_hash: str
     served: tuple[SkillBodyFile, ...]
     excluded: tuple[UUID, ...] = ()
+    evidence_run_ids: tuple[UUID, ...] = ()
+    evidence_input_hashes: tuple[str, ...] = ()
     skill_set_case_ids: list[UUID] | None = None
     agent_id: UUID | None = None
     candidate_version_id: UUID | None = None
@@ -386,6 +402,8 @@ class SkillCheckService:
         only: Sequence[UUID] | None = None,
         holdout: Mapping[UUID, Collection[UUID]] | None = None,
         exclude_conversations: Sequence[UUID] = (),
+        evidence_run_ids: Sequence[UUID] = (),
+        evidence_input_hashes: Sequence[str] = (),
         pinned: UUID | None = None,
         files: tuple[SkillBodyFile, ...] | None = None,
     ) -> Plan:
@@ -397,7 +415,9 @@ class SkillCheckService:
         `only` narrows the agents to those named, for a caller checking one pinned
         agent's update rather than a line. `holdout` limits a dataset, by its id, to
         the questions a session keeps aside for measuring; `exclude_conversations`
-        leaves out the questions taken from the conversations a change learned from.
+        leaves out the questions taken from the conversations a change learned from,
+        and `evidence_run_ids` and `evidence_input_hashes` those taken from its runs
+        and the copies of questions it learned from in other datasets.
         `files` is a text's whole set of files, which replaces the line's: a merge of
         two lines takes its files from either.
         """
@@ -506,6 +526,7 @@ class SkillCheckService:
                 holdout or {},
                 size,
                 excluded=exclude_conversations,
+                learned=Learned(set(evidence_run_ids), set(evidence_input_hashes)),
             )
             if not row.stages:
                 row.unknown = UnknownReason.NO_QUESTIONS
@@ -523,7 +544,11 @@ class SkillCheckService:
                         candidate_skills=body,
                         exclude_conversations=exclude_conversations,
                         proposal_check=ProposalCheckRecord(
-                            kind="skill", base_version=user.agent_version, suggestions=1
+                            kind="skill",
+                            base_version=user.agent_version,
+                            suggestions=1,
+                            evidence_run_ids=list(evidence_run_ids),
+                            evidence_input_hashes=list(evidence_input_hashes),
                         ),
                     )
                 except AuthorizationError, NotFoundError:
@@ -577,6 +602,8 @@ class SkillCheckService:
             proposal=proposal,
             candidate_hash=proposal_hash if proposal_hash is not None else candidate.digest(),
             excluded=tuple(exclude_conversations),
+            evidence_run_ids=tuple(evidence_run_ids),
+            evidence_input_hashes=tuple(evidence_input_hashes),
             skill_set_case_ids=_kept(test_set, holdout or {}),
             served=served,
             agent_id=pinned,
@@ -662,6 +689,7 @@ class SkillCheckService:
         size: int,
         *,
         excluded: Collection[UUID] = (),
+        learned: Learned,
     ) -> list[Stage]:
         """The skill's questions, then the agent's own, as far as each exists.
 
@@ -675,24 +703,7 @@ class SkillCheckService:
         kept = _kept(test_set, holdout)
         if test_set is not None and test_set.case_count and kept != []:
             stages.append(Stage("skill_set", test_set, kept, test_set.latest_version or None))
-        own = [
-            item
-            for item in await dataset_repo.testing_agent(
-                self.db, user.agent.id, organization_id=ctx.organization_id
-            )
-            if item.case_count and item.skill_id is None
-        ]
-        readable = await accessible_ids(
-            self.db, ctx, own, Perm.DATASETS_VIEW, resource_type=DATASET
-        )
-        sessions = await improvement_repo.list_for_agent(
-            self.db, organization_id=ctx.organization_id, agent_id=user.agent.id, limit=1
-        )
-        improving = sessions[0].dataset_id if sessions else None
-        dataset = next(
-            (item for item in own if item.id in readable and item.id == improving),
-            next((item for item in own if item.id in readable), None),
-        )
+        dataset = await self.own_dataset(ctx, user.agent.id)
         if dataset is None:
             if mode is CheckMode.QUICK:
                 row.sample = SampleKind.SKILL_SET_ONLY
@@ -711,6 +722,7 @@ class SkillCheckService:
             holdout.get(dataset.id),
             size=size,
             excluded=excluded,
+            learned=learned,
         )
         if picked:
             row.sample = SampleKind.OWN_QUESTIONS
@@ -718,6 +730,33 @@ class SkillCheckService:
         else:
             row.sample = SampleKind.SKILL_SET_ONLY
         return stages
+
+    async def own_dataset(self, ctx: AuthContext, agent_id: UUID) -> Dataset | None:
+        """The dataset a skill check asks an agent's own questions from, among those testing
+        it that the caller may read: the one its newest Improve session measures on, else
+        the first. A skill's own test set is never one.
+
+        A search on a skill learns from this dataset's training questions, so the questions
+        its check compares on - the same dataset's held-out ones - stay unseen.
+        """
+        own = [
+            item
+            for item in await dataset_repo.testing_agent(
+                self.db, agent_id, organization_id=ctx.organization_id
+            )
+            if item.case_count and item.skill_id is None
+        ]
+        readable = await accessible_ids(
+            self.db, ctx, own, Perm.DATASETS_VIEW, resource_type=DATASET
+        )
+        sessions = await improvement_repo.list_for_agent(
+            self.db, organization_id=ctx.organization_id, agent_id=agent_id, limit=1
+        )
+        improving = sessions[0].dataset_id if sessions else None
+        return next(
+            (item for item in own if item.id in readable and item.id == improving),
+            next((item for item in own if item.id in readable), None),
+        )
 
     async def _sample(
         self,
@@ -730,10 +769,11 @@ class SkillCheckService:
         *,
         size: int = rules.SAMPLE_SIZE,
         excluded: Collection[UUID] = (),
+        learned: Learned | None = None,
     ) -> list[UUID]:
         """Held-out questions whose newest answer loaded the skill, none taken from the
-        `excluded` conversations - the run leaves those out, so a sample of them would
-        ask fewer questions than it picked."""
+        `excluded` conversations nor `learned` from - the run leaves those out, so a sample
+        of them would ask fewer questions than it picked."""
         left_out = set(excluded)
         loaded = await skill_check_repo.loaded_cases(
             self.db,
@@ -757,6 +797,7 @@ class SkillCheckService:
             )
             if case.anonymised_at is None
             and case.source_conversation_id not in left_out
+            and (learned is None or not learned.taught(case))
             and (allowed is not None or case.improvement_partition == "holdout")
         }
         return rules.sample(
@@ -815,6 +856,8 @@ class SkillCheckService:
         only: Sequence[UUID] | None = None,
         holdout: Mapping[UUID, Collection[UUID]] | None = None,
         exclude_conversations: Sequence[UUID] = (),
+        evidence_run_ids: Sequence[UUID] = (),
+        evidence_input_hashes: Sequence[str] = (),
         files: tuple[SkillBodyFile, ...] | None = None,
     ) -> SkillCheckEstimate:
         """What a check would run on each agent, and what it would cost, as `start` takes it."""
@@ -825,6 +868,8 @@ class SkillCheckService:
             only=only,
             holdout=holdout,
             exclude_conversations=exclude_conversations,
+            evidence_run_ids=evidence_run_ids,
+            evidence_input_hashes=evidence_input_hashes,
             files=files,
         )
         return await self._estimate(ctx, plan)
@@ -870,10 +915,16 @@ class SkillCheckService:
         only: Sequence[UUID] | None = None,
         holdout: Mapping[UUID, Collection[UUID]] | None = None,
         exclude_conversations: Sequence[UUID] = (),
+        evidence_run_ids: Sequence[UUID] = (),
+        evidence_input_hashes: Sequence[str] = (),
+        search_source: SearchSource | None = None,
         pinned: UUID | None = None,
         files: tuple[SkillBodyFile, ...] | None = None,
     ) -> SkillCheckRead:
         """Write a check and start each agent's first stage.
+
+        `search_source` names the agent and dataset a skill search wrote the text from,
+        which a reader of the check must be able to run to read the text.
 
         A check with nothing to run is finished at once: one of a line nobody reads
         passes, since the change reaches no agent, and one whose every agent could
@@ -893,11 +944,18 @@ class SkillCheckService:
             only=only,
             holdout=holdout,
             exclude_conversations=exclude_conversations,
+            evidence_run_ids=evidence_run_ids,
+            evidence_input_hashes=evidence_input_hashes,
             pinned=pinned,
             files=files,
         )
         return await self._start(
-            ctx, skill_id, plan, source=source, narrowed=only is not None or bool(holdout)
+            ctx,
+            skill_id,
+            plan,
+            source=source,
+            narrowed=only is not None or bool(holdout),
+            search_source=search_source,
         )
 
     async def _start(
@@ -908,6 +966,7 @@ class SkillCheckService:
         *,
         source: CheckSource | None,
         narrowed: bool,
+        search_source: SearchSource | None = None,
     ) -> SkillCheckRead:
         """Write the check `plan` describes and start it; `narrowed` when it checks part
         of what a whole check would."""
@@ -985,6 +1044,9 @@ class SkillCheckService:
                 source=source.value,
                 proposal_id=None if plan.proposal is None else plan.proposal.id,
                 excluded_conversation_ids=list(plan.excluded),
+                evidence_run_ids=list(plan.evidence_run_ids),
+                evidence_input_hashes=list(plan.evidence_input_hashes),
+                search_source=search_source,
                 skill_set_case_ids=plan.skill_set_case_ids,
                 status=CheckStatus.RUNNING.value,
                 expected_usd=expected,
@@ -1075,6 +1137,8 @@ class SkillCheckService:
                     base_version=row.agent_version,
                     suggestions=1,
                     skill_check_id=check.id,
+                    evidence_run_ids=check.evidence_run_ids,
+                    evidence_input_hashes=check.evidence_input_hashes,
                 ),
                 hold_usd=max(row.at_most_usd - spent, Decimal(0)),
             )
@@ -1635,6 +1699,11 @@ class SkillCheckService:
         sessions = await skill_improvement_repo.sessions_of_checks(
             self.db, [check.id for check in checks], organization_id=ctx.organization_id
         )
+        searched_skills = await skill_repo.get_many(
+            self.db,
+            list({check.skill_id for check in checks if check.search_source is not None}),
+            organization_id=ctx.organization_id,
+        )
         by_check: dict[UUID, list[SkillCheckAgent]] = {}
         for row in rows:
             by_check.setdefault(row.check_id, []).append(row)
@@ -1670,6 +1739,9 @@ class SkillCheckService:
             agents, hidden, hidden_unknown = await self._agent_reads(ctx, mine, stages)
             status = CheckStatus(check.status)
             verdict = None if check.verdict is None else CheckVerdict(check.verdict)
+            text_hidden = check.search_source is not None and not await may_read_text(
+                self.db, ctx, searched_skills[check.skill_id], check.search_source
+            )
             reads.append(
                 SkillCheckRead(
                     id=check.id,
@@ -1680,9 +1752,10 @@ class SkillCheckService:
                     candidate_version_id=check.candidate_version_id,
                     candidate=CandidateText(
                         description=check.candidate_description,
-                        content=check.candidate_content,
+                        content="" if text_hidden else check.candidate_content,
                         manifest_metadata=check.candidate_manifest_metadata,
                     ),
+                    text_hidden=text_hidden,
                     status=status,
                     verdict=verdict,
                     warnings=["within_noise"]

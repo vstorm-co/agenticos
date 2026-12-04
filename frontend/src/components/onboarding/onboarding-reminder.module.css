@@ -1,89 +1,182 @@
 .card {
+  --illustration: var(--color-brand);
+  position: relative;
   display: flex;
+  flex: none;
   flex-direction: column;
-  gap: 8px;
+  min-inline-size: 0;
   margin: 0 12px 8px;
-  padding: 12px;
-  flex-shrink: 0;
-  border: 1px solid color-mix(in oklab, var(--color-brand) 20%, var(--color-border));
+  overflow: hidden;
+  border: 1px solid color-mix(in oklab, var(--illustration) 30%, var(--color-border));
   border-radius: 12px;
-  background: color-mix(in oklab, var(--color-brand) 4%, var(--color-popover));
+  background: var(--color-popover);
 }
-.heading {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+
+.desktopCard {
+  --illustration: oklch(from var(--color-foreground) calc(l * 0.53 + 0.315) 0.125 295);
 }
-.heading h3 {
-  min-width: 0;
-  flex: 1;
-  font-size: 13px;
-  font-weight: 550;
-  line-height: 1.4;
-}
+
 .artwork {
+  position: relative;
+  display: grid;
+  isolation: isolate;
+  flex: none;
+  place-items: center;
+  block-size: 58px;
+  overflow: hidden;
+  border-block-end: 1px solid color-mix(in oklab, var(--illustration) 25%, var(--color-border));
+  background:
+    radial-gradient(
+      ellipse at center,
+      color-mix(in oklab, var(--illustration) 23%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+        circle,
+        color-mix(in oklab, var(--illustration) 35%, transparent) 0.65px,
+        transparent 1px
+      )
+      center / 8px 8px,
+    color-mix(in oklab, var(--illustration) 5%, var(--color-popover));
+  color: var(--illustration);
+}
+
+.artwork::before,
+.artwork::after {
+  position: absolute;
+  grid-area: 1 / 1;
+  border: 1px solid color-mix(in oklab, var(--illustration) 43%, transparent);
+  content: "";
+}
+
+.setupArtwork::before,
+.setupArtwork::after {
+  inline-size: 96px;
+  block-size: 96px;
+  border-radius: 50%;
+}
+
+.setupArtwork::after {
+  inline-size: 128px;
+  block-size: 128px;
+  border-style: dashed;
+  opacity: 0.72;
+}
+
+.desktopArtwork::before,
+.desktopArtwork::after {
+  inline-size: 66px;
+  block-size: 33px;
+  border-radius: 9px;
+  background:
+    linear-gradient(
+        color-mix(in oklab, var(--illustration) 30%, transparent),
+        color-mix(in oklab, var(--illustration) 30%, transparent)
+      )
+      top 7px left / 100% 1px no-repeat,
+    color-mix(in oklab, var(--illustration) 9%, var(--color-popover));
+}
+
+.desktopArtwork::before {
+  transform: translateX(-46px) rotate(-12deg);
+}
+
+.desktopArtwork::after {
+  transform: translateX(46px) rotate(12deg);
+}
+
+.artworkIcon {
+  position: relative;
+  z-index: 1;
   display: grid;
   place-items: center;
-  flex-shrink: 0;
-  inline-size: 28px;
-  block-size: 28px;
-  border-radius: 8px;
-  background: color-mix(in oklab, var(--color-brand) 14%, var(--color-popover));
-  color: var(--color-brand);
+  inline-size: 38px;
+  block-size: 38px;
+  border: 1px solid color-mix(in oklab, var(--illustration) 58%, var(--color-border));
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--illustration) 12%, var(--color-popover));
+  box-shadow: 0 3px 12px color-mix(in oklab, #000 16%, transparent);
 }
+
+.content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+  padding: 9px 10px 8px;
+}
+
+.content h3 {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
 .hint {
   color: var(--color-muted-foreground);
   font-size: 12px;
-  line-height: 1.5;
+  line-height: 1.4;
 }
+
 .action {
-  margin-block-start: auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   inline-size: 100%;
-  min-block-size: 32px;
-  border: 1px solid color-mix(in oklab, var(--color-brand) 24%, transparent);
-  border-radius: 7px;
-  padding: 8px 10px;
-  background: color-mix(in oklab, var(--color-brand) 12%, var(--color-popover));
-  color: var(--color-brand);
+  min-block-size: 30px;
+  margin-block-start: auto;
+  padding: 6px 8px;
+  border: 1px solid color-mix(in oklab, var(--illustration) 28%, var(--color-border));
+  border-radius: 6px;
+  background: color-mix(in oklab, var(--illustration) 10%, var(--color-popover));
+  color: var(--illustration);
   font-size: 12px;
   font-weight: 550;
   line-height: 1.25;
 }
+
 .actionLabel {
-  text-box: trim-both cap alphabetic;
+  overflow-wrap: anywhere;
 }
+
 .action > svg {
   flex-shrink: 0;
 }
+
 .action:hover {
-  background: color-mix(in oklab, var(--color-brand) 20%, var(--color-popover));
+  background: color-mix(in oklab, var(--illustration) 19%, var(--color-popover));
 }
+
 .action:focus-visible,
 .dismiss:focus-visible {
   outline: 2px solid var(--color-ring);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
+
 .dismiss {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: 4px;
+  inset-inline-end: 4px;
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
-  margin: -4px -4px 0 0;
-  flex-shrink: 0;
+  inline-size: 28px;
+  block-size: 28px;
   border-radius: 6px;
   color: var(--color-muted-foreground);
 }
+
 .dismiss:hover {
   background: var(--color-accent);
   color: var(--color-foreground);
 }
+
 .dismiss:disabled {
   opacity: 0.5;
 }
+
 .railMark {
   position: relative;
   display: grid;
@@ -105,7 +198,7 @@
     min-block-size: 44px;
   }
   .dismiss {
-    min-width: 44px;
+    min-inline-size: 44px;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -128,15 +221,6 @@
   flex: 1;
   margin: 0;
   border: 0;
+  border-radius: 0;
   background: transparent;
-}
-.desktopArtwork {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  inline-size: 28px;
-  block-size: 28px;
-  border-radius: 8px;
-  background: color-mix(in oklab, var(--color-brand) 14%, var(--color-popover));
-  color: var(--color-brand);
 }

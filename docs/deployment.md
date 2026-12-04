@@ -155,7 +155,7 @@ replicas. The flag grants no account, role or session on its own.
 
 ## Two-step verification for local accounts { #local-two-step-verification }
 
-Go to **Settings → Profile → Two-step verification** and enter your current password. Scan the QR code with an authenticator or enter the setup key manually. Enter the first six-digit code and save the ten recovery codes somewhere safe. Each recovery code works once.
+Go to **Personal settings → Account & security → Two-step verification** and enter your current password. Scan the QR code with an authenticator or enter the setup key manually. Enter the first six-digit code and save the ten recovery codes somewhere safe. Each recovery code works once.
 
 Use **Download .txt** to save them as a plain-text file, or **Copy all codes** to put them on your clipboard. Both actions happen locally in your browser without another API request. Keep the file or copied codes somewhere safe before choosing **Done**; they cannot be displayed again.
 
@@ -371,9 +371,12 @@ account on *Administration → Users*, or the person confirms the address away f
 its password, which pauses them (below).
 
 Application administrators are never held to the requirement, so it cannot lock
-the people who manage it out of the console. The requirement cannot be turned on
-where the deployment sends no mail, because nobody unconfirmed could get in. The
-setting is read only for an unconfirmed account.
+the people who manage it out of the console. Before enabling the requirement,
+keep local sign-in enabled and configure the deployment SMTP relay. The relay
+must accept a test message to the acting administrator before the change is
+saved. New confirmation links are sent by the background worker, so keep its
+mail configuration in sync with the API. The setting is read only for an
+unconfirmed account.
 
 **An administrator can confirm one address by hand.** On *Administration → Users*,
 an unconfirmed account carries a badge, and its drawer has *Mark address confirmed*

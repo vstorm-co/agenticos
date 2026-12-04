@@ -6,11 +6,13 @@ account is refused at every way in until a sign-in link confirms its address,
 except an application administrator. Against a real database.
 """
 
+import re
 import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from unittest.mock import MagicMock, patch
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -32,11 +34,15 @@ from app.repositories import deployment_settings_repo, member_repo, organization
 from app.schemas.api_key import ApiKeyCreate
 from app.schemas.deployment_settings import DeploymentSettingsUpdate
 from app.schemas.user import UserCreate
+from app.services import deployment_settings as deployment_settings_module
 from app.services import user as user_module
 from app.services.api_key import ApiKeyService
 from app.services.deployment_settings import DeploymentSettingsService
+from app.services.email.providers.base import EmailMessage, SendResult
+from app.services.email.service import EmailService
 from app.services.user import UserService
 from app.worker import jobs
+from app.worker.tasks import account_mail_tasks
 from tests.integration.test_workflow_exposures import _ctx, _org
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -310,6 +316,18 @@ class TestAnAccountAlreadySignedInWhenItIsTurnedOn:
         assert (await ApiKeyService(db).authenticate(key.key)).user.id == user.id
 
 
+class RecordingMailRelay:
+    delivers = True
+
+    def __init__(self, *, accepts: bool = True) -> None:
+        self.accepts = accepts
+        self.messages: list[EmailMessage] = []
+
+    async def send(self, message: EmailMessage) -> SendResult:
+        self.messages.append(message)
+        return SendResult(provider_message_id="test-message", accepted=self.accepts)
+
+
 class TestTurningItOn:
     async def test_is_refused_where_no_mail_is_delivered(self, db: AsyncSession):
         admin = await _person(db, confirmed=True, app_admin=True)
@@ -329,17 +347,85 @@ class TestTurningItOn:
             "email_confirmation_required"
         ]
 
-    async def test_is_saved_where_mail_is_delivered(self, db: AsyncSession):
+    async def test_is_refused_when_the_relay_rejects_the_test(
+        self, db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
         admin = await _person(db, confirmed=True, app_admin=True)
+        relay = RecordingMailRelay(accepts=False)
+        monkeypatch.setattr(
+            deployment_settings_module, "get_email_service", lambda: EmailService(relay)
+        )
+        service = DeploymentSettingsService(db)
 
-        with patch("app.services.deployment_settings.get_email_service") as mail:
-            mail.return_value.delivers = True
-            saved = await DeploymentSettingsService(db).update(
+        with pytest.raises(BadRequestError, match="did not accept"):
+            async with db.begin_nested():
+                await service.update(
+                    actor_user_id=admin.id,
+                    data=DeploymentSettingsUpdate(email_confirmation_required=True),
+                )
+
+        assert [mail.to for mail in relay.messages] == [[admin.email]]
+        assert (await service.read()).email_confirmation_required is False
+
+    async def test_requires_an_enabled_sign_in_link_route(
+        self, db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        admin = await _person(db, confirmed=True, app_admin=True)
+        monkeypatch.setattr(
+            deployment_settings_module, "configured_sign_in_providers", lambda _: ["oidc"]
+        )
+        service = DeploymentSettingsService(db)
+        await service.update(
+            actor_user_id=admin.id, data=DeploymentSettingsUpdate(password_sign_in_enabled=False)
+        )
+
+        with pytest.raises(BadRequestError, match="emailed sign-in link"):
+            await service.update(
                 actor_user_id=admin.id,
                 data=DeploymentSettingsUpdate(email_confirmation_required=True),
             )
 
+    async def test_notification_and_confirmation_share_the_working_relay(
+        self, db: AsyncSession, api: AsyncClient, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        admin = await _person(db, confirmed=True, app_admin=True)
+        company = await _company(db)
+        relay = RecordingMailRelay()
+        mail = EmailService(relay)
+        monkeypatch.setattr(deployment_settings_module, "get_email_service", lambda: mail)
+        monkeypatch.setattr(account_mail_tasks, "get_email_service", lambda: mail)
+
+        @asynccontextmanager
+        async def worker_db() -> AsyncIterator[AsyncSession]:
+            yield db
+
+        monkeypatch.setattr(account_mail_tasks, "get_db_context", worker_db)
+        service = DeploymentSettingsService(db)
+        policy = DeploymentSettingsUpdate(email_confirmation_required=True)
+        saved = await service.update(actor_user_id=admin.id, data=policy)
         assert saved.email_confirmation_required is True
+        await service.update(actor_user_id=admin.id, data=policy)
+        [test_mail] = relay.messages
+        assert test_mail.to == [admin.email]
+        assert "Test email for address confirmation" in test_mail.subject
+
+        user = await UserService(db).register(
+            UserCreate(email=f"{uuid.uuid4().hex}@acme.com", password=_PASSWORD)
+        )
+        assert await _proof_links(db, user) == 1
+        assert await member_repo.get(db, organization_id=company.id, user_id=user.id) is None
+        await account_mail_tasks.send_address_proof(jobs.AddressProof(user_id=user.id))
+
+        verification = relay.messages[-1]
+        assert verification.to == [user.email]
+        url = re.search(r"https?://[^\s]+/auth/magic-link\?token=[^\s]+", verification.text)
+        assert url is not None
+        (token,) = parse_qs(urlsplit(url[0]).query)["token"]
+        response = await api.post(_url("/auth/magic-link/verify"), json={"token": token})
+
+        assert response.status_code == 200, response.text
+        assert user.email_verified_at is not None
+        assert await member_repo.get(db, organization_id=company.id, user_id=user.id)
 
     async def test_turning_it_off_needs_no_mail(self, db: AsyncSession):
         admin = await _person(db, confirmed=True, app_admin=True)

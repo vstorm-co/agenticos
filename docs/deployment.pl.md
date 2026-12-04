@@ -1,5 +1,5 @@
 ---
-source_sha: "568709241365"
+source_sha: "978ee1c04138"
 ---
 
 # Samo wdrożenie { #the-deployment-itself }
@@ -163,7 +163,7 @@ wymuszenie i ponownie uruchom repliki. Sama flaga nie nadaje konta, roli ani ses
 
 ## Weryfikacja dwuetapowa dla kont lokalnych { #local-two-step-verification }
 
-Wybierz **Ustawienia → Profil → Weryfikacja dwuetapowa** i podaj obecne hasło. Zeskanuj kod QR w aplikacji uwierzytelniającej lub wpisz klucz ręcznie. Podaj pierwszy sześciocyfrowy kod i zapisz dziesięć kodów odzyskiwania w bezpiecznym miejscu. Każdy kod odzyskiwania działa raz.
+Wybierz **Ustawienia osobiste → Konto i bezpieczeństwo → Weryfikacja dwuetapowa** i podaj obecne hasło. Zeskanuj kod QR w aplikacji uwierzytelniającej lub wpisz klucz ręcznie. Podaj pierwszy sześciocyfrowy kod i zapisz dziesięć kodów odzyskiwania w bezpiecznym miejscu. Każdy kod odzyskiwania działa raz.
 
 Wybierz **Pobierz .txt**, aby zapisać je w pliku tekstowym, lub **Kopiuj wszystkie kody**, aby umieścić je w schowku. Obie czynności odbywają się lokalnie w przeglądarce, bez dodatkowego żądania API. Zapisz plik lub skopiowane kody w bezpiecznym miejscu przed wybraniem **Gotowe** — nie będzie można ich ponownie wyświetlić.
 
@@ -389,9 +389,11 @@ czatu — dalej działa jako ono. Żeby zatrzymać i to, administrator zawiesza 
 konta, co je wstrzymuje (niżej).
 
 Administratorzy aplikacji nigdy nie podlegają wymaganiu, więc nie może ono odciąć
-od konsoli osób, które nim zarządzają. Wymagania nie da się włączyć tam, gdzie
-wdrożenie nie wysyła poczty, bo żadne niepotwierdzone konto nie mogłoby wejść.
-Ustawienie jest czytane tylko dla niepotwierdzonego konta.
+od konsoli osób, które nim zarządzają. Aby włączyć wymaganie, pozostaw aktywne
+logowanie lokalne i skonfiguruj serwer SMTP wdrożenia. Przed zapisem serwer
+musi przyjąć wiadomość testową do administratora. Linki potwierdzające wysyła
+proces obsługujący zadania w tle. Użyj w nim tej samej konfiguracji poczty co
+w API. Ustawienie jest odczytywane tylko dla niepotwierdzonego konta.
 
 **Administrator może ręcznie potwierdzić jeden adres.** W *Administration → Users*
 niepotwierdzone konto ma plakietkę, a jego panel boczny ma *Mark address confirmed*

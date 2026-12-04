@@ -1,5 +1,5 @@
 ---
-source_sha: "568709241365"
+source_sha: "978ee1c04138"
 ---
 
 # El despliegue en sí { #the-deployment-itself }
@@ -168,7 +168,7 @@ no concede ninguna cuenta, rol ni sesión.
 
 ## Verificación en dos pasos para cuentas locales { #local-two-step-verification }
 
-Ve a **Ajustes → Perfil → Verificación en dos pasos** e introduce tu contraseña actual. Escanea el código QR con la aplicación de autenticación o introduce la clave manualmente. Introduce el primer código de seis dígitos y guarda los diez códigos de recuperación en un lugar seguro. Cada código funciona una sola vez.
+Ve a **Ajustes personales → Cuenta y seguridad → Verificación en dos pasos** e introduce tu contraseña actual. Escanea el código QR con la aplicación de autenticación o introduce la clave manualmente. Introduce el primer código de seis dígitos y guarda los diez códigos de recuperación en un lugar seguro. Cada código funciona una sola vez.
 
 Usa **Descargar .txt** para guardarlos en un archivo de texto o **Copiar todos los códigos** para copiarlos al portapapeles. Ambas acciones se realizan localmente en el navegador, sin otra petición a la API. Guarda el archivo o los códigos en un lugar seguro antes de elegir **Listo**; no se podrán volver a mostrar.
 
@@ -396,9 +396,12 @@ confirma la dirección fuera de una sesión iniciada con la contraseña, lo que 
 pausa (abajo).
 
 Los administradores de la aplicación nunca quedan sujetos al requisito, así que no
-puede dejar fuera de la consola a quienes lo gestionan. El requisito no puede
-activarse donde el despliegue no envía correo, porque ninguna cuenta sin confirmar
-podría entrar. El ajuste solo se lee para una cuenta sin confirmar.
+puede dejar fuera de la consola a quienes lo gestionan. Para activar el requisito,
+mantén habilitado el inicio de sesión local y configura el servidor SMTP del
+despliegue. Antes de guardar, el servidor debe aceptar un mensaje de prueba para
+el administrador. El proceso de tareas en segundo plano envía los enlaces de
+confirmación y debe tener la misma configuración de correo que la API. El
+ajuste solo se lee para una cuenta sin confirmar.
 
 **Un administrador puede confirmar una dirección a mano.** En *Administration →
 Users*, una cuenta sin confirmar lleva una insignia, y su panel lateral tiene

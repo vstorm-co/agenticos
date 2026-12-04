@@ -85,8 +85,11 @@ describe("the dashboard guard, offline in the apps (#2097)", () => {
 });
 
 describe("a session check while the server is unavailable", () => {
-  it.each([429, 500, 503])("keeps the login cookie on a %i and offers a retry", async (status) => {
-    vi.mocked(apiClient.get).mockRejectedValueOnce(new ApiError(status, "Unavailable"));
+  it.each([
+    ...[429, 500, 503].map((status) => new ApiError(status, "Unavailable")),
+    new DOMException(undefined, "TimeoutError"),
+  ])("keeps the login cookie after %s and offers a retry", async (failure) => {
+    vi.mocked(apiClient.get).mockRejectedValueOnce(failure);
     renderGuard();
     expect(await screen.findByText("Your session could not be checked")).toBeInTheDocument();
     expect(replace).not.toHaveBeenCalled();

@@ -1,5 +1,5 @@
 ---
-source_sha: "568709241365"
+source_sha: "978ee1c04138"
 ---
 
 # Das Deployment selbst { #the-deployment-itself }
@@ -175,7 +175,7 @@ und keine Sitzung.
 
 ## Zwei-Schritt-Verifizierung für lokale Konten { #local-two-step-verification }
 
-Öffnen Sie **Einstellungen → Profil → Zwei-Schritt-Verifizierung** und geben Sie Ihr aktuelles Passwort ein. Scannen Sie den QR-Code mit einer Authenticator-App oder geben Sie den Schlüssel von Hand ein. Geben Sie den ersten sechsstelligen Code ein und bewahren Sie die zehn Wiederherstellungscodes sicher auf. Jeder Code ist einmal gültig.
+Öffnen Sie **Persönliche Einstellungen → Konto und Sicherheit → Zwei-Schritt-Verifizierung** und geben Sie Ihr aktuelles Passwort ein. Scannen Sie den QR-Code mit einer Authenticator-App oder geben Sie den Schlüssel von Hand ein. Geben Sie den ersten sechsstelligen Code ein und bewahren Sie die zehn Wiederherstellungscodes sicher auf. Jeder Code ist einmal gültig.
 
 Mit **.txt herunterladen** speichern Sie die Codes als Textdatei, mit **Alle Codes kopieren** in der Zwischenablage. Beides geschieht lokal im Browser, ohne weitere API-Anfrage. Bewahren Sie die Datei oder die kopierten Codes sicher auf, bevor Sie **Fertig** wählen; sie lassen sich danach nicht erneut anzeigen.
 
@@ -411,9 +411,11 @@ die Person bestätigt die Adresse außerhalb einer mit dem Passwort angemeldeten
 Sitzung, was sie pausiert (unten).
 
 App-Admins werden nie an die Anforderung gebunden, sodass sie die Personen, die
-sie verwalten, nicht aus der Konsole aussperren kann. Die Anforderung lässt sich
-nicht einschalten, wo das Deployment keine Mail verschickt, weil dann kein
-unbestätigtes Konto hineinkäme. Die Einstellung wird nur für ein unbestätigtes
+sie verwalten, nicht aus der Konsole aussperren kann. Lassen Sie die lokale
+Anmeldung aktiv und richten Sie den SMTP-Server des Deployments ein. Vor dem
+Speichern muss der Server eine Testnachricht an den Administrator annehmen. Der
+Hintergrundprozess verschickt die Bestätigungslinks und benötigt dieselbe
+Mail-Konfiguration wie die API. Die Einstellung wird nur für ein unbestätigtes
 Konto gelesen.
 
 **Ein Administrator kann eine Adresse von Hand bestätigen.** Unter

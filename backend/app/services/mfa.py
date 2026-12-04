@@ -157,13 +157,17 @@ def require_policy_session(*, verified: bool, organization_id: UUID | None = Non
         )
 
 
+async def organization_requires_mfa(db: AsyncSession, organization_id: UUID) -> bool:
+    """Whether the organization requires a verified second factor."""
+    org = await organization_repo.get_by_id(db, organization_id)
+    return org is not None and org.require_mfa is True
+
+
 async def require_organization_session(
     db: AsyncSession, organization_id: UUID, *, verified: bool
 ) -> None:
-    if not verified:
-        org = await organization_repo.get_by_id(db, organization_id)
-        if org is not None and org.require_mfa is True:
-            require_policy_session(verified=False, organization_id=organization_id)
+    if not verified and await organization_requires_mfa(db, organization_id):
+        require_policy_session(verified=False, organization_id=organization_id)
 
 
 def require_policy_editor(mfa_verified: bool) -> None:

@@ -28,6 +28,7 @@ from app.core.exceptions import (
     RateLimitError,
 )
 from app.core.field_errors import refused_field
+from app.core.matrix_ids import is_localpart
 from app.core.security import (
     create_email_change_cancel_token,
     create_email_change_token,
@@ -50,10 +51,12 @@ from app.db.models.user import User
 from app.db.session import get_db_context
 from app.db.updates import writable
 from app.repositories import (
+    channel_identity_repo,
     conversation_repo,
     invitation_repo,
     knowledge_base_repo,
     member_repo,
+    oidc_username_repo,
     organization_repo,
     organization_secret_repo,
     personal_data_repo,
@@ -518,6 +521,30 @@ class UserService:
         await user_repo.update(
             self.db, db_user=user, update_data={"oidc_mfa_verified_at": datetime.now(UTC)}
         )
+
+    async def record_oidc_username(self, user: User, username: str) -> None:
+        """Bind the provider's `preferred_username` to this account, if nobody else had it (#3736).
+
+        A name this account stops presenting links nobody new, and keeps the
+        links it made: the homeserver kept `@name` with this person. A name a
+        second account presents links nobody, and its links are undone: the
+        first account to present it need not be the person the homeserver gave
+        that localpart. A name that is not a Matrix localpart exactly as sent is
+        recorded as no name.
+        """
+        keep = username if is_localpart(username) else None
+        await oidc_username_repo.retire_others(self.db, user_id=user.id, keep=keep)
+        if keep is None or await oidc_username_repo.claim(self.db, user_id=user.id, username=keep):
+            return
+        unlinked = await channel_identity_repo.unlink_vouched_by(self.db, username=keep)
+        if unlinked:
+            logger.warning(
+                "channel_identity_vouch_revoked",
+                extra={
+                    "contested_by_user_id": str(user.id),
+                    "identity_ids": [str(identity_id) for identity_id in unlinked],
+                },
+            )
 
     async def lock_for_sign_in(self, user_id: UUID) -> User | None:
         """Read the credential version while holding the account through session creation."""

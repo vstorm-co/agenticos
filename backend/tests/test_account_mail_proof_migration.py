@@ -1,4 +1,4 @@
-"""`0401_account_mail_proof` confirms an existing address only from evidence already held.
+"""`0409_account_mail_proof` confirms an existing address only from evidence already held.
 
 Each kind of evidence confirms the account it belongs to, and nothing else does:
 an address merely typed at registration, a sign-in that proved another address,
@@ -26,7 +26,7 @@ from app.core.config import settings
 pytestmark = pytest.mark.security
 
 SCRATCH_DATABASE = f"agenticos_account_mail_proof_test_p{os.getpid()}"
-_MIGRATION = Path(__file__).parents[1] / "alembic" / "versions" / "0401_account_mail_proof.py"
+_MIGRATION = Path(__file__).parents[1] / "alembic" / "versions" / "0409_account_mail_proof.py"
 _TABLES = (
     "CREATE TABLE users (id uuid PRIMARY KEY, email varchar(255) NOT NULL, "
     "oauth_provider varchar(50), hashed_password varchar(255))",

@@ -149,9 +149,12 @@ export function EmbeddingProviderFields({
   const { can } = usePermissions();
   const entry = models.providers.find((item) => item.provider === provider);
   const anyModel = entry?.any_model === true;
+  const secretKind = entry?.secret_kind ?? "api_key";
   const viaConnection = entry?.keyless === true || anyModel;
   const { connections } = useServiceConnections(viaConnection);
-  const keys = secrets.filter((secret) => secret.purpose === provider);
+  const keys = secrets.filter(
+    (secret) => secret.purpose === provider && secret.kind === secretKind,
+  );
   const servers = connections.filter(
     (service) =>
       service.kind === "embedding" &&
@@ -255,7 +258,7 @@ export function EmbeddingProviderFields({
             chosen, show the placeholder", where `undefined` would flip the
             select to uncontrolled and leave the last key on the trigger. */}
           <Select value={secretId ?? ""} onValueChange={onSecretId}>
-            <SelectTrigger id={`${idPrefix}-key`}>
+            <SelectTrigger id={`${idPrefix}-key`} aria-describedby={`${idPrefix}-key-hint`}>
               <SelectValue placeholder={t("chooseKey")} />
             </SelectTrigger>
             <SelectContent>
@@ -266,14 +269,17 @@ export function EmbeddingProviderFields({
               ))}
             </SelectContent>
           </Select>
-          <p className="text-muted-foreground text-xs">{t("keyRequiredHere")}</p>
+          <p id={`${idPrefix}-key-hint`} className="text-muted-foreground text-xs">
+            {t("keyRequiredHere")}
+          </p>
           {/* Rather than only telling somebody to go and add one: a picker with
             nothing in it and no way to fill it is a dead end, and the answer to
             "add a key in the vault" is a form, not a sentence. Unconditional
             because the permission is its own decision to make - it says who has
             to add the key rather than rendering a gap. */}
           <InlineSecret
-            kind="api_key"
+            key={provider}
+            kind={secretKind}
             purpose={provider}
             suggestedName={t("embeddingsKeyName", { provider: entry?.name ?? provider })}
             endpoint={baseUrl}

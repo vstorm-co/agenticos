@@ -163,11 +163,12 @@ for (const platform of ["ios", "android"] as const) {
       await expect(page.getByRole("radiogroup")).toBeVisible();
       await page.keyboard.press("Escape");
       await page.getByRole("button", { name: "Add to message", exact: true }).tap();
-      await expect(
-        page
-          .locator("[data-chat-popover]")
-          .getByRole("button", { name: "Attach file", exact: true }),
-      ).toBeVisible();
+      const attachmentMenu = page.locator("[data-chat-popover]");
+      const attachmentActions =
+        platform === "ios" ? ["Camera", "Photos", "Files"] : ["Attach file"];
+      for (const name of attachmentActions) {
+        await expect(attachmentMenu.getByRole("button", { name, exact: true })).toBeVisible();
+      }
       await page.keyboard.press("Escape");
       await expectContained(page);
     });
@@ -223,9 +224,7 @@ for (const platform of ["ios", "android"] as const) {
       }
     });
 
-    test("keeps organization primary actions together while secondary actions remain reachable", async ({
-      page,
-    }) => {
+    test("keeps organization actions and sections reachable", async ({ page }) => {
       await page.goto("/orgs");
       const open = page.getByRole("link", { name: /^Open / }).first();
       await expect(open).toBeVisible();
@@ -241,28 +240,23 @@ for (const platform of ["ios", "android"] as const) {
         ).toBeVisible();
         const edit = page.getByRole("button", { name: "Edit workspace", exact: true });
         const invite = page.getByRole("button", { name: "Invite teammate", exact: true });
+        const inviteLink = page.getByRole("button", { name: "Invite link", exact: true });
+        const roles = page
+          .getByRole("navigation", { name: "Organizations", exact: true })
+          .getByRole("link", { name: "Roles", exact: true });
         await expectTouchTarget(edit);
         await expectTouchTarget(invite);
-        const primary = await page
-          .getByRole("button", { name: /^(Edit workspace|Invite teammate)$/ })
-          .evaluateAll((buttons) =>
-            buttons.map((button) => ({
-              top: button.getBoundingClientRect().top,
-              width: button.getBoundingClientRect().width,
-            })),
-          );
-        expect(primary).toHaveLength(2);
-        expect(primary[0]!.top).toBe(primary[1]!.top);
-        expect(primary[0]!.width).toBe(primary[1]!.width);
-        await expect(page.getByRole("link", { name: "Roles", exact: true })).toBeHidden();
-        await page.getByRole("button", { name: "More page actions", exact: true }).tap();
-        await expect(page.getByRole("link", { name: "Roles", exact: true })).toBeVisible();
-        await expect(edit).toBeVisible();
-        await expect(invite).toBeVisible();
+        await expectTouchTarget(inviteLink);
+        await expect(roles).toBeVisible();
         await expectContained(page);
         await page.screenshot({
           path: test.info().outputPath(`organization-actions-${width}.png`),
         });
+        await roles.tap();
+        await expect(
+          page.getByRole("region", { name: "Permission matrix", exact: true }),
+        ).toBeVisible();
+        await expectContained(page);
       }
     });
 

@@ -119,22 +119,24 @@ export function InlineSecret({
     return <p className="text-muted-foreground text-xs">{t("storingNeedsPermission")}</p>;
   }
 
-  if (!open) {
+  if (!open || kind !== "api_key") {
     return (
       <div className="flex flex-wrap items-center gap-3">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={disabled}
-          onClick={() => {
-            setName(suggestedName);
-            setOpen(true);
-          }}
-        >
-          <Plus className="h-3.5 w-3.5" />
-          {t("addKeyNamed", { name: suggestedName })}
-        </Button>
+        {kind === "api_key" && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={disabled}
+            onClick={() => {
+              setName(suggestedName);
+              setOpen(true);
+            }}
+          >
+            <Plus className="h-3.5 w-3.5" />
+            {t("addKeyNamed", { name: suggestedName })}
+          </Button>
+        )}
         {/* Beside it, always. This form takes one shape - an opaque `api_key` -
             and the vault takes every other: an AWS pair, a service-account JSON,
             an Azure deployment. A picker offering only what is already stored,
