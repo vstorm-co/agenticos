@@ -290,13 +290,16 @@ describe("InboxPage", () => {
     state.open = [item("f", { kind: "finding" }), item("r")];
     state.filter = "watches";
     const { unmount } = render(<InboxPage />);
-    expect(screen.getByRole("combobox", { name: "Show" })).toHaveTextContent("Routine results");
+    expect(screen.getByRole("tab", { name: "Routine results" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
     expect(state.shown.map((each) => each.id)).toEqual(["f"]);
     unmount();
 
     state.filter = "spam";
     render(<InboxPage />);
-    expect(screen.getByRole("combobox", { name: "Show" })).toHaveTextContent("All");
+    expect(screen.getByRole("tab", { name: "All" })).toHaveAttribute("aria-selected", "true");
   });
 
   it("lists what was answered and brings a declined one back", async () => {
@@ -377,30 +380,20 @@ it("keeps Done history in a loading state until its read finishes", () => {
 });
 
 async function chooseFilter(name: string) {
-  await userEvent.click(screen.getByRole("combobox", { name: "Show" }));
-  await userEvent.click(screen.getByRole("option", { name }));
+  await userEvent.click(screen.getByRole("tab", { name }));
 }
 
-it("changes the desktop filters without opening a duplicate select", async () => {
+it("draws the filters as the page's tabs, not as controls inside the card", async () => {
   render(<InboxPage />);
-  await userEvent.click(screen.getByRole("radio", { name: "Urgent" }));
-  expect(screen.getByRole("radio", { name: "Urgent" })).toHaveAttribute("aria-checked", "true");
-  await userEvent.click(screen.getByRole("radio", { name: "All" }));
-  expect(screen.getByRole("radio", { name: "All" })).toHaveAttribute("aria-checked", "true");
-});
-
-it("moves the animated filter selection with the keyboard and keeps one Tab stop", async () => {
-  render(<InboxPage />);
-  const all = screen.getByRole("radio", { name: "All" });
-  all.focus();
-  await userEvent.keyboard("{ArrowRight}");
-  const urgent = screen.getByRole("radio", { name: "Urgent" });
-  expect(urgent).toHaveFocus();
-  expect(urgent).toHaveAttribute("aria-checked", "true");
-  expect(all).toHaveAttribute("tabindex", "-1");
-  await userEvent.keyboard("{ArrowLeft}");
-  expect(all).toHaveFocus();
-  expect(all).toHaveAttribute("aria-checked", "true");
+  expect(screen.getByRole("tablist", { name: "Show" })).toBeInTheDocument();
+  expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+  expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+  await chooseFilter("Urgent");
+  expect(screen.getByRole("tab", { name: "Urgent" })).toHaveAttribute("aria-selected", "true");
+  expect(screen.getByRole("tabpanel")).toHaveAttribute(
+    "id",
+    screen.getByRole("tab", { name: "Urgent" }).getAttribute("aria-controls"),
+  );
 });
 
 describe("approvals waiting on the reader", () => {
