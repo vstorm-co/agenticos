@@ -19,6 +19,14 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- A chat no longer waits forever on a Connect card that is not on screen. Opening
+  another chat while the agent waits for an account to be connected (or for a
+  folder on the computer) now counts as skipping it, as it already did for a
+  question, and the agent carries on without the service. The same happens when
+  the card could not be sent.
+
 ## [1.106.0] - 2026-12-04
 
 ### Added

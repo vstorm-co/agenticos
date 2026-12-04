@@ -2250,6 +2250,62 @@ class TestConnectingAnAccount:
         await session.handle_frame({"type": "ask_user_response", "answers": [{"answer": "eu"}]})
         assert await question == "eu"
 
+    @pytest.mark.parametrize("state", ["closed", "detached", "send_failed"])
+    async def test_a_departed_client_cannot_leave_the_run_waiting(self, state: str):
+        """No card on screen, nobody to answer it: a skip, not a wait."""
+        session = _session()
+        session._closed = state == "closed"
+        session._question_detached = state == "detached"
+        with patch.object(session, "_emit", new=AsyncMock(return_value=False)) as emit:
+            async with asyncio.timeout(1):
+                assert await session._request_connection(self._NOTION) is False
+        assert session._connect_future is None
+        assert emit.await_count == int(state == "send_failed")
+
+    async def test_leaving_the_chat_releases_the_run(self):
+        """The client drops the card when the person opens another chat, and
+        nothing shows it again when they come back - so the run must not wait."""
+        session = _session()
+        session._live = _CONVERSATION
+        asked = _next_frame(session)
+        waiting = asyncio.create_task(session._request_connection(self._NOTION))
+        await _wait(asked)
+
+        session._detach_questions_when_leaving(str(uuid4()))
+
+        async with asyncio.timeout(1):
+            assert await waiting is False
+        assert session._connect_future is None
+
+    async def test_staying_in_the_chat_keeps_the_run_waiting(self):
+        session = _session()
+        session._live = _CONVERSATION
+        asked = _next_frame(session)
+        waiting = asyncio.create_task(session._request_connection(self._NOTION))
+        await _wait(asked)
+
+        session._detach_questions_when_leaving(_CONVERSATION)
+        await asyncio.sleep(0)
+
+        assert not waiting.done()
+        await session.handle_frame({"type": "connect_account_response", "connected": True})
+        assert await waiting is True
+
+    async def test_leaving_the_chat_releases_a_request_for_the_computer(self):
+        session = _session()
+        session._live = _CONVERSATION
+        asked = _next_frame(session)
+        waiting = asyncio.create_task(
+            session._request_computer_access(ComputerAccessRequest(reason="Files"))
+        )
+        await _wait(asked)
+
+        session._detach_questions_when_leaving(None)
+
+        async with asyncio.timeout(1):
+            assert await waiting is False
+        assert session._computer_future is None
+
 
 class TestAttachedFiles:
     async def test_a_frame_carrying_only_a_file_is_not_an_empty_message(self):

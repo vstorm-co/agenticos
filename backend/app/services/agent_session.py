@@ -1663,17 +1663,21 @@ class AgentSession:
         Emits `connect_account`, then awaits the future the frame dispatcher
         completes when `connect_account_response` arrives - `connected` true once
         the person says they connected it, false when they skip it. A socket that
-        goes away answers false. Under `_ask_lock`, like a question, so a prompt
-        from a delegate waits for this one rather than being drawn over it.
+        goes away answers false, and so does one that has left the chat or never
+        received the card. Under `_ask_lock`, like a question, so a prompt from a
+        delegate waits for this one rather than being drawn over it.
         """
         async with self._ask_lock:
+            if self._closed or self._question_detached:
+                return False
             waiting: asyncio.Future[bool] = asyncio.get_running_loop().create_future()
             self._connect_future = waiting
             try:
-                await self._emit(
+                if not await self._emit(
                     "connect_account",
                     {"catalog_key": request.catalog_key, "name": request.name, "gap": request.gap},
-                )
+                ):
+                    return False
                 return await waiting
             finally:
                 self._connect_future = None
@@ -1950,11 +1954,22 @@ class AgentSession:
         await self._follow_if_running(conversation_id)
 
     def _detach_questions_when_leaving(self, conversation_id: str | None) -> None:
-        """A chat switch leaves the socket open, but its delegate's card is no longer shown."""
+        """A chat switch leaves the socket open, but the turn's cards are no longer shown.
+
+        The client drops a question, a connection request and a request for the
+        computer when it leaves the chat, and nothing puts them back on return:
+        each is answered as a skip here, or its run would wait for an answer
+        nobody can give until the socket closes.
+        """
         self._question_detached = conversation_id != self._live
+        if not self._question_detached:
+            return
         pending = self._ask_user_future
-        if self._question_detached and pending is not None and not pending.done():
+        if pending is not None and not pending.done():
             pending.set_result([])
+        for waiting in (self._connect_future, self._computer_future):
+            if waiting is not None and not waiting.done():
+                waiting.set_result(False)
 
     async def _follow_if_running(self, conversation_id: str) -> None:
         """Follow the turn being written in the conversation, unless this socket writes it.
