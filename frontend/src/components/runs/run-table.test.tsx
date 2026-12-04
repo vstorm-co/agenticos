@@ -432,7 +432,7 @@ describe("a voice call's row", () => {
     );
     expect(within(row()).getByText("Voice call")).toHaveClass("sr-only");
     expect(within(row()).getByText("9:05")).toBeInTheDocument();
-    expect(within(row()).getByText(/\$0\.4200/)).toBeInTheDocument();
+    expect(within(row()).getByText(/\$0\.42/)).toBeInTheDocument();
     expect(within(row()).getByText("Reconnected 2 times")).toBeInTheDocument();
   });
 

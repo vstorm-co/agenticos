@@ -34,7 +34,7 @@ describe("MessageCost", () => {
     // a number that lies, which is the whole of #772.
     render(<MessageCost usage={usage({ cost_is_partial: true })} />);
 
-    expect(screen.getByText(/≥ \$0\.0421/)).toBeInTheDocument();
+    expect(screen.getByText(/≥ \$0\.04$/)).toBeInTheDocument();
   });
 
   it("says why in the tooltip, where there is room for a sentence", () => {

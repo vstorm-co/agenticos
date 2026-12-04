@@ -333,7 +333,7 @@ export function FocusedRun({
             {run.output_tokens.toLocaleString(locale)}
           </Fact>
           <Fact label={t("cost")}>
-            {formatMoney(run.cost_usd, locale, 4)}
+            {formatMoney(run.cost_usd, locale)}
             {run.cost_is_partial && (
               <span className="text-muted-foreground" title={t("modelRunHadNo")}>
                 {" +"}

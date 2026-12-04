@@ -519,7 +519,7 @@ describe("what the model was actually handed", () => {
 
     expect(screen.getByText("claude-sonnet-4-5")).toBeVisible();
     expect(screen.getByText(/1,200/)).toBeVisible();
-    expect(screen.getByText(/\$0\.0182/)).toBeVisible();
+    expect(screen.getByText(/\$0\.02/)).toBeVisible();
     expect(screen.getByText("8600 ctx")).toBeVisible();
   });
 

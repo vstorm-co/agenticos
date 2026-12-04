@@ -324,7 +324,7 @@ function History({ agent }: { agent: SystemAgent }) {
             {format.dateTime(new Date(run.started_at), { dateStyle: "medium", timeStyle: "short" })}
           </span>
           <span className="text-muted-foreground">{run.model_label ?? t("unknownModel")}</span>
-          <span>{money.format(run.cost_usd, locale, 4)}</span>
+          <span>{money.format(run.cost_usd, locale)}</span>
           <Badge variant={run.status === "completed" ? "outline" : "destructive"}>
             {run.status}
           </Badge>

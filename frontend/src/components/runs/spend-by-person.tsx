@@ -89,7 +89,7 @@ export function SpendByPerson({ from, to }: { from: string; to: string }) {
       className: "pr-5",
       cell: (person) => (
         <span className="font-mono text-xs tabular-nums">
-          {formatMoney(person.cost_usd, locale, 4)}
+          {formatMoney(person.cost_usd, locale)}
         </span>
       ),
     },

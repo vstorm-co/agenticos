@@ -91,9 +91,9 @@ describe("the vendor and key facets", () => {
     await facet("By provider");
 
     expect(await screen.findByText("openai")).toBeVisible();
-    expect(row("openai")).toHaveTextContent("$1.5000");
+    expect(row("openai")).toHaveTextContent("$1.50");
     expect(row("openai")).toHaveTextContent("12");
-    expect(row("anthropic")).toHaveTextContent("$0.2500");
+    expect(row("anthropic")).toHaveTextContent("$0.25");
   });
 
   it("keeps spend from before the vendor was recorded, and says so", async () => {
@@ -106,7 +106,7 @@ describe("the vendor and key facets", () => {
     await facet("By provider");
 
     expect(await screen.findByText("Not recorded")).toBeVisible();
-    expect(row("Not recorded")).toHaveTextContent("$0.4000");
+    expect(row("Not recorded")).toHaveTextContent("$0.40");
   });
 
   it("names the key each run was billed through", async () => {
@@ -123,7 +123,7 @@ describe("the vendor and key facets", () => {
     await facet("By key");
 
     expect(await screen.findByText("OpenAI · production")).toBeVisible();
-    expect(row("OpenAI · production")).toHaveTextContent("$2.0000");
+    expect(row("OpenAI · production")).toHaveTextContent("$2.00");
   });
 
   it("shows where the prompt cache did not hold, under the breakdown", async () => {
@@ -156,7 +156,7 @@ describe("the vendor and key facets", () => {
     await facet("By key");
 
     expect(await screen.findByText("Deleted key")).toBeVisible();
-    expect(row("Deleted key")).toHaveTextContent("$0.7500");
+    expect(row("Deleted key")).toHaveTextContent("$0.75");
   });
 
   it("says so when the request answered with no body at all", async () => {
@@ -247,7 +247,7 @@ describe("the agent facet, which is the tab's opening view", () => {
     await screen.findAllByText("Billing clerk");
     expect(row("Billing clerk")).toBeVisible();
     expect(row("Billing clerk")).toHaveTextContent("5");
-    expect(row("Billing clerk")).toHaveTextContent("$1.2500");
+    expect(row("Billing clerk")).toHaveTextContent("$1.25");
   });
 
   it("groups one agent into one row whatever it ran on", async () => {

@@ -207,8 +207,8 @@ describe("DelegationPanels - how a delegation ended", () => {
       />,
     );
 
-    expect(screen.getByText("$0.5000")).toHaveAttribute("title", "10 input · 0 output tokens");
-    expect(screen.getByText("$0.2500")).toHaveAttribute("title", "0 input · 0 output tokens");
+    expect(screen.getByText("$0.50")).toHaveAttribute("title", "10 input · 0 output tokens");
+    expect(screen.getByText("$0.25")).toHaveAttribute("title", "0 input · 0 output tokens");
   });
 
   it("says nothing about cost when nothing was measured", () => {

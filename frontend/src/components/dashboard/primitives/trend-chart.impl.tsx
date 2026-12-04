@@ -100,7 +100,7 @@ export function TrendChartImpl({
           contentStyle={CHART_TOOLTIP_CONTENT}
           itemStyle={CHART_TOOLTIP_ITEM}
           labelStyle={CHART_TOOLTIP_LABEL}
-          formatter={money ? (value) => formatMoney(Number(value), locale, 4) : undefined}
+          formatter={money ? (value) => formatMoney(Number(value), locale) : undefined}
         />
         <defs>
           <linearGradient id={washId} x1="0" y1="0" x2="0" y2="1">

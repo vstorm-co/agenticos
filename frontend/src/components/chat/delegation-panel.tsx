@@ -3,7 +3,8 @@
 import { useChatCostsVisible } from "@/components/settings/console-experience-provider";
 import { useState } from "react";
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { useMoney } from "@/components/providers/currency-provider";
 import { ChevronDown, CopyPlus } from "lucide-react";
 import { toast } from "sonner";
 
@@ -138,6 +139,8 @@ function DelegationPanel({
   agents: readonly DelegateRef[];
 }) {
   const t = useTranslations("chat.delegation");
+  const money = useMoney();
+  const locale = useLocale();
   const costsVisible = useChatCostsVisible();
   const tTools = useTranslations("chat.tools");
   const { can } = usePermissions();
@@ -213,7 +216,7 @@ function DelegationPanel({
               output: delegation.outputTokens ?? 0,
             })}
           >
-            ${delegation.costUsd.toFixed(4)}
+            {money.cost(delegation.costUsd, locale)}
           </span>
         )}
         <ChevronDown

@@ -81,7 +81,7 @@ function CostCell({ cost, partial, title }: { cost: string; partial?: boolean; t
   const { format: formatMoney } = useMoney();
   return (
     <span className="font-mono text-xs tabular-nums">
-      {formatMoney(cost, locale, 4)}
+      {formatMoney(cost, locale)}
       {partial && (
         <span className="text-muted-foreground" title={title}>
           {" +"}
@@ -325,9 +325,10 @@ export function SpendTab({
 
   const windowTotal = spend.by_agent.reduce((sum, row) => sum + Number(row.cost_usd), 0);
   const runCount = spend.by_agent.reduce((sum, row) => sum + row.run_count, 0);
-  const dearest = [...spend.by_agent].sort(
-    (left, right) => Number(right.cost_usd) - Number(left.cost_usd),
-  )[0];
+  // An agent that spent nothing is nobody's dearest: "$0.00" there named a winner of nothing.
+  const dearest = spend.by_agent
+    .filter((row) => Number(row.cost_usd) > 0)
+    .sort((left, right) => Number(right.cost_usd) - Number(left.cost_usd))[0];
 
   return (
     <div className="space-y-4">
@@ -342,7 +343,7 @@ export function SpendTab({
         <FigureCard
           label={t("perRun")}
           caption={t("overRunsInWindow", { count: runCount })}
-          value={runCount === 0 ? "\u2014" : formatMoney(windowTotal / runCount, locale, 4)}
+          value={runCount === 0 ? "\u2014" : formatMoney(windowTotal / runCount, locale)}
         />
         <FigureCard
           label={t("dearestAgent")}

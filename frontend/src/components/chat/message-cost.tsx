@@ -35,7 +35,7 @@ export function MessageCost({ usage }: MessageCostProps) {
   const visible = useChatCostsVisible();
   const locale = useLocale();
   if (!visible || usage.cost_usd == null) return null;
-  const cost = money.format(usage.cost_usd, locale, 4);
+  const cost = money.format(usage.cost_usd, locale);
   const tokens = { input: usage.input_tokens, output: usage.output_tokens };
   const detail = usage.cost_is_partial
     ? t("tokensDetailPartial", tokens)
@@ -81,6 +81,7 @@ export function RoundedCost({ usage }: MessageCostProps) {
   // A partial figure of nothing - a model with no price, a local one - says only
   // that the cost is unknown, and "≥ $0.00" under the answer says it as a number.
   if (usage.cost_is_partial && exact === 0) return null;
+  // The hover is the exact figure the rounded reading stands for.
   const precise = money.format(usage.cost_usd, locale, 4);
   const rounded =
     exact !== null && exact > 0 && exact < CENT
