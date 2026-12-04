@@ -14508,7 +14508,7 @@
         "action": "Przeprowadź mnie"
       },
       "failedRun": {
-        "say": "Jeden z Twoich runów się nie udał. Wyjaśnić, co się stało?",
+        "say": "Twój ostatni run się nie udał. Wyjaśnić dlaczego?",
         "ask": "Dlaczego mój run {run} się nie udał? Wyjaśnij to prostym językiem i powiedz, co mogę zmienić.",
         "action": "Wyjaśnij"
       }

@@ -14199,7 +14199,7 @@
         "action": "Leid me erdoorheen"
       },
       "failedRun": {
-        "say": "Een van je runs is mislukt. Zal ik uitleggen wat er gebeurde?",
+        "say": "Je laatste run is mislukt. Zal ik uitleggen waarom?",
         "ask": "Waarom is mijn run {run} mislukt? Leg het uit in eenvoudige woorden en vertel me wat ik kan veranderen.",
         "action": "Leg het uit"
       }

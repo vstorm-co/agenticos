@@ -40,6 +40,9 @@ const PAGES: readonly (readonly [RegExp, BubbleKey])[] = [
   [/^\/settings(\/|$)/, "settings"],
 ];
 
+/** The pages that show approvals and failed runs - the only ones that raise them. */
+const EVENT_PAGES = /^\/(dashboard|runs)(\/|$)/;
+
 export interface BubbleSignals {
   /** A form has been open, unfinished, for a while. */
   stuck: boolean;
@@ -71,10 +74,13 @@ export function pageOf(path: string): string {
  */
 export function bubbleFor(path: string, signals: BubbleSignals, visit: number): BubbleKey | null {
   if (signals.stuck) return "stuck";
-  if (signals.pendingApprovals > 0) return "approvals";
-  if (signals.failedRun) return "failedRun";
-  if (signals.noAgents && signals.builds) return "firstSteps";
   const page = pageOf(path);
+  // Something that happened is raised where it is shown, not on every page a
+  // person passes through while they are doing something else.
+  const showsEvents = EVENT_PAGES.test(page);
+  if (showsEvents && signals.pendingApprovals > 0) return "approvals";
+  if (showsEvents && signals.failedRun) return "failedRun";
+  if (signals.noAgents && signals.builds) return "firstSteps";
   const own = PAGES.find(([pattern]) => pattern.test(page));
   if (own && (own[1] !== "agents" || signals.builds)) return own[1];
   return visit % 4 === 0 ? TIPS[(visit / 4) % TIPS.length]! : null;

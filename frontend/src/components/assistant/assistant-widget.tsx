@@ -292,8 +292,10 @@ function ConversationWidget({
             heard();
             setSetAside(pathname);
           }}
+          // Once per event: a failed run or a batch of approvals left to fade
+          // has been said, and is not raised again on the next page.
           onFade={() => {
-            if (bubble === "approvals") setApprovalsHeard(signals.pendingApprovals);
+            heard();
             setSetAside(pathname);
           }}
           name={architectName(assistant, t("defaultName"))}

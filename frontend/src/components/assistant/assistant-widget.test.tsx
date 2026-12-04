@@ -521,7 +521,7 @@ describe("the Architect widget", () => {
     expect(screen.queryByText(/waiting for your approval/)).toBeNull();
 
     state.signals.pendingApprovals = 3;
-    state.pathname = "/agents";
+    state.pathname = "/dashboard";
     rerender(<AssistantWidget />);
     lookAtThePage();
     expect(screen.getByText(/waiting for your approval/)).toBeInTheDocument();
@@ -624,6 +624,7 @@ describe("the Architect widget", () => {
 
   it("raises a failed run once, asking about that run", () => {
     state.signals.failedRunId = "run-7";
+    state.pathname = "/dashboard";
     const { rerender } = render(<AssistantWidget />);
     lookAtThePage();
 
@@ -632,17 +633,34 @@ describe("the Architect widget", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Close", expanded: true }));
     rerender(<AssistantWidget />);
-    expect(screen.queryByText(/One of your runs failed/)).toBeNull();
+    expect(screen.queryByText(/Your latest run failed/)).toBeNull();
   });
 
   it("lets a failed run be waved away without asking", () => {
     state.signals.failedRunId = "run-8";
+    state.pathname = "/runs";
     render(<AssistantWidget />);
     lookAtThePage();
 
     fireEvent.click(screen.getByRole("button", { name: "Don't show tips on this page" }));
 
     expect(JSON.parse(localStorage.getItem("assistant-bubbles")!).seenRun).toBe("run-8");
+  });
+
+  it("raises a failed run only where runs are shown, and once when left to fade", () => {
+    state.signals.failedRunId = "run-9";
+    const { rerender } = render(<AssistantWidget />);
+    lookAtThePage();
+    expect(screen.queryByText(/Your latest run failed/)).toBeNull();
+
+    state.pathname = "/dashboard";
+    rerender(<AssistantWidget />);
+    lookAtThePage();
+    expect(screen.getByText(/Your latest run failed/)).toBeInTheDocument();
+    act(() => {
+      vi.advanceTimersByTime(BUBBLE_VISIBLE_MS);
+    });
+    expect(JSON.parse(localStorage.getItem("assistant-bubbles")!).seenRun).toBe("run-9");
   });
 
   it("sets the bubble aside for this visit with Not now, without silencing the page", () => {

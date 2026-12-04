@@ -13920,7 +13920,7 @@
         "action": "Führ mich durch"
       },
       "failedRun": {
-        "say": "Einer Ihrer Runs ist fehlgeschlagen. Soll ich erklären, was passiert ist?",
+        "say": "Ihr letzter Run ist fehlgeschlagen. Soll ich erklären, warum?",
         "ask": "Warum ist mein Run {run} fehlgeschlagen? Erklären Sie es in einfachen Worten und sagen Sie mir, was ich ändern kann.",
         "action": "Erklären"
       }

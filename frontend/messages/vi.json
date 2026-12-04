@@ -14276,7 +14276,7 @@
         "action": "Hướng dẫn tôi"
       },
       "failedRun": {
-        "say": "Một trong các run của bạn đã lỗi. Muốn tôi giải thích chuyện gì đã xảy ra không?",
+        "say": "Run gần nhất của bạn đã lỗi. Muốn tôi giải thích vì sao không?",
         "ask": "Vì sao run {run} của tôi bị lỗi? Hãy giải thích bằng lời dễ hiểu và cho tôi biết tôi có thể đổi gì.",
         "action": "Giải thích giúp tôi"
       }

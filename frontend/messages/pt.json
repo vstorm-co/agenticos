@@ -14199,7 +14199,7 @@
         "action": "Me guie"
       },
       "failedRun": {
-        "say": "Uma das suas execuções falhou. Quer que eu explique o que aconteceu?",
+        "say": "A sua última execução falhou. Quer que eu explique porquê?",
         "ask": "Por que minha execução {run} falhou? Explique em palavras simples e diga o que posso mudar.",
         "action": "Explicar"
       }

@@ -13880,7 +13880,7 @@
         "action": "Me guider"
       },
       "failedRun": {
-        "say": "Un de vos runs a échoué. Voulez-vous que j’explique ce qui s’est passé ?",
+        "say": "Votre dernier run a échoué. Voulez-vous que j’explique pourquoi ?",
         "ask": "Pourquoi mon run {run} a-t-il échoué ? Explique-le avec des mots simples et dis-moi ce que je peux modifier.",
         "action": "Expliquer"
       }

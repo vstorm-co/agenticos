@@ -13795,7 +13795,7 @@
         "action": "Adım adım açıkla"
       },
       "failedRun": {
-        "say": "Runlarınızdan biri başarısız oldu. Ne olduğunu açıklamamı ister misiniz?",
+        "say": "Son run'ınız başarısız oldu. Nedenini açıklamamı ister misiniz?",
         "ask": "{run} runım neden başarısız oldu? Sade bir dille açıkla ve neyi değiştirebileceğimi söyle.",
         "action": "Açıkla"
       }

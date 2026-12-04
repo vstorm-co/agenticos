@@ -14315,7 +14315,7 @@
         "action": "Walk me through it"
       },
       "failedRun": {
-        "say": "One of your runs failed. Want me to explain what happened?",
+        "say": "Your latest run failed. Want me to explain why?",
         "ask": "Why did my run {run} fail? Explain it in plain words and tell me what I can change.",
         "action": "Explain it"
       }
