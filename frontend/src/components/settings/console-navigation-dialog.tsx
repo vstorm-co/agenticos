@@ -39,7 +39,7 @@ export function ConsoleNavigationDialog({
   // the organization's default (`null`), which keeps the way back to
   // inheritance open to everyone; running the platform is offered, as
   // onboarding offers it, only to someone who holds the organization's settings.
-  const presets: NavigationPreset[] = [
+  const offered: NavigationPreset[] = [
     {
       id: "use",
       label: t("presetUse"),
@@ -63,6 +63,16 @@ export function ConsoleNavigationDialog({
         ]
       : []),
   ];
+  // Two roles that come out as the same pages are one choice: for an owner
+  // whose organization default is every page, Build and Administer were the
+  // same list under two names.
+  const inherited = presentation.navigation_default;
+  const pagesOf = (preset: NavigationPreset) =>
+    allowed.filter((entry) => (preset.apply ?? inherited ?? allowed).includes(entry));
+  const presets = offered.filter(
+    (preset, index) =>
+      !offered.slice(0, index).some((earlier) => sameSelection(pagesOf(earlier), pagesOf(preset))),
+  );
   return (
     <>
       <Button
@@ -111,6 +121,7 @@ export function ConsoleNavigationDialog({
               allowed={allowed}
               inherited={presentation.navigation_default}
               presets={presets}
+              onCancel={() => setOpen(false)}
               disabled={experience.save.isPending}
               onDirtyChange={setDirty}
               onSave={(navigation, saved) =>
@@ -127,3 +138,6 @@ export function ConsoleNavigationDialog({
     </>
   );
 }
+
+const sameSelection = (left: readonly string[], right: readonly string[]) =>
+  left.length === right.length && left.every((entry) => right.includes(entry));

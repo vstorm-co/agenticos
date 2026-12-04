@@ -25,6 +25,8 @@ const can = vi.fn<(permission: string) => boolean>();
 vi.mock("@/hooks/use-permissions", () => ({ usePermissions: () => ({ can }) }));
 
 const ALLOWED = ["dashboard", "chat", "inbox", "agents", "eventSources"];
+/** The organization's default for the role: narrower than everything offered. */
+const DEFAULT = ["dashboard", "chat", "inbox", "agents"];
 
 beforeEach(() => {
   mutate.mockClear();
@@ -32,7 +34,7 @@ beforeEach(() => {
   presentation.mockReturnValue({
     preferences: {},
     organization_navigation: ALLOWED,
-    navigation_default: ALLOWED,
+    navigation_default: DEFAULT,
   });
 });
 
@@ -78,7 +80,7 @@ describe("the role presets", () => {
     presentation.mockReturnValue({
       preferences: { navigation: ["chat"] },
       organization_navigation: ALLOWED,
-      navigation_default: ALLOWED,
+      navigation_default: DEFAULT,
     });
     await openDialog();
     expect(screen.getByRole("radio", { name: "Build" })).not.toBeChecked();
@@ -96,6 +98,19 @@ describe("the role presets", () => {
     expect(await saved()).toEqual({ console: { navigation: ALLOWED } });
   });
 
+  it("offers two roles that come out as the same pages once", async () => {
+    // An owner whose organization default is every page: Build and
+    // Administer were the same list under two names.
+    presentation.mockReturnValue({
+      preferences: {},
+      organization_navigation: ALLOWED,
+      navigation_default: ALLOWED,
+    });
+    await openDialog();
+    expect(screen.getByRole("radio", { name: "Build" })).toBeChecked();
+    expect(screen.queryByRole("radio", { name: "Administer" })).not.toBeInTheDocument();
+  });
+
   it("offers Administer only to someone holding the organization's settings", async () => {
     can.mockImplementation((permission) => permission !== Perm.orgSettings);
     await openDialog();
@@ -108,7 +123,7 @@ describe("the role presets", () => {
     presentation.mockReturnValue({
       preferences: { navigation: ["chat", "agents"] },
       organization_navigation: ALLOWED,
-      navigation_default: ALLOWED,
+      navigation_default: DEFAULT,
     });
     await openDialog();
     for (const name of ["Use", "Build", "Administer"])
@@ -123,5 +138,16 @@ it("offers the sections as checkboxes alone, without a preview of the sidebar", 
   expect(within(dialog).queryByRole("region", { name: "Navigation preview" })).toBeNull();
   await userEvent.click(within(dialog).getByRole("checkbox", { name: "Agents" }));
   expect(within(dialog).getByRole("checkbox", { name: "Agents" })).not.toBeChecked();
+  expect(mutate).not.toHaveBeenCalled();
+});
+
+it("says Cancel until something changes, then Discard changes", async () => {
+  await openDialog();
+  expect(screen.queryByRole("button", { name: "Discard changes" })).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("checkbox", { name: "Agents" }));
+  expect(screen.queryByRole("button", { name: "Cancel" })).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Discard changes" }));
+  await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   expect(mutate).not.toHaveBeenCalled();
 });

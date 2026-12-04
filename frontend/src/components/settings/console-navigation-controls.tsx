@@ -45,6 +45,7 @@ export function ConsoleNavigationControls({
   preview,
   previewAbove = false,
   onDirtyChange,
+  onCancel,
   showUnavailable = true,
   scrollable = false,
 }: {
@@ -58,6 +59,8 @@ export function ConsoleNavigationControls({
   preview?: (selection: readonly string[]) => ReactNode;
   previewAbove?: boolean;
   onDirtyChange?: (dirty: boolean) => void;
+  /** Closes the surface; offered as Cancel until something has changed. */
+  onCancel?: () => void;
   showUnavailable?: boolean;
   scrollable?: boolean;
 }) {
@@ -138,14 +141,22 @@ export function ConsoleNavigationControls({
           scrollable && "mt-4 shrink-0",
         )}
       >
-        <Button
-          type="button"
-          variant="ghost"
-          disabled={disabled || !dirty}
-          onClick={() => setDraft(undefined)}
-        >
-          {t("discard")}
-        </Button>
+        {/* Cancel while nothing has changed - a disabled "Discard changes"
+            beside a disabled Save left no way out but the corner. */}
+        {onCancel && !dirty ? (
+          <Button type="button" variant="ghost" disabled={disabled} onClick={onCancel}>
+            {common("cancel")}
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={disabled || !dirty}
+            onClick={() => setDraft(undefined)}
+          >
+            {t("discard")}
+          </Button>
+        )}
         <Button
           type="button"
           disabled={disabled || !dirty}
