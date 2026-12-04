@@ -148,13 +148,15 @@ export function PageHeader({
             </div>
           )}
         </div>
-        {/* Two lines on a phone, where a six-line summary pushed the first record
-            below the fold; a tap shows the rest. The clamp is visual only, so a
+        {/* Under the title and its actions on every width: on a phone a lone
+            action after the summary took a row of its own. Two lines on a
+            phone, where a six-line summary pushed the first record below the
+            fold; a tap shows the rest. The clamp is visual only, so a
             screen reader still reads the whole summary. */}
         {description && descriptionMode === "summary" && (
           <p
             className={cn(
-              "text-muted-foreground order-1 basis-full text-sm leading-relaxed md:order-2",
+              "text-muted-foreground order-2 basis-full text-sm leading-relaxed",
               !summaryOpen && "max-md:line-clamp-2 max-md:cursor-pointer",
             )}
             onClick={() => setSummaryOpen(true)}
@@ -166,7 +168,7 @@ export function PageHeader({
             sat past the screen's edge with nothing saying they were there. */}
         <div
           className={cn(
-            "page-actions relative order-2 flex w-auto max-w-full min-w-0 flex-wrap items-center gap-2 md:order-1 md:justify-end",
+            "page-actions relative order-1 flex w-auto max-w-full min-w-0 flex-wrap items-center gap-2 md:justify-end",
           )}
         >
           {secondaryActions && (
