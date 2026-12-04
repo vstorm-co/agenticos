@@ -27,6 +27,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Unlinking a chat account now holds on Microsoft Teams. Where Teams vouches for a sender's address, `/unlink`, unlinking in the account settings and revoking everything used to be undone by the next message; the account now stays unlinked until its owner links it again. Accounts unlinked before this release are marked as unlinked by the upgrade.
 - A Google sign-in no longer asks the provider's UserInfo endpoint for the groups claim `OIDC_GROUPS_CLAIM` names, and is no longer refused when that request fails: groups are read only from the deployment's own OIDC provider.
+- Stop Matrix bots from replying to bot notices and files sent by other
+  AgenticOS bots. Bot replies and attachments remain part of the thread history.
 
 ### Security
 

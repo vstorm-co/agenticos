@@ -1800,6 +1800,11 @@ screened is written. Nothing the bot posts can notify anybody: every message
 carries an empty `m.mentions`. Answers are sent as Markdown rendered to HTML, and
 HTML in the model's output is escaped, never sent as markup.
 
+Bot replies and edits use the Matrix `m.notice` message type so other bots can
+ignore them. Attached images and files retain their standard display in Matrix
+clients and carry a marker that other AgenticOS bots ignore in live threads.
+Notices and bot attachments are still included when AgenticOS reads history.
+
 **Approvals and questions are numbered.** Matrix has no buttons, and polls are
 not in the specification, so a prompt lists its choices as numbered lines in the
 thread. A reply that is just the number decides it, as with

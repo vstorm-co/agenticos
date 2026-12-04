@@ -1,5 +1,5 @@
 ---
-source_sha: "a4a6a0c984b1"
+source_sha: "d87bdb81ef0b"
 ---
 
 # Poner un agent donde la gente ya está { #putting-an-agent-where-people-already-are }
@@ -1890,6 +1890,12 @@ que los guardrails ya han revisado. Nada de lo que publica el bot puede
 notificar a nadie: cada mensaje lleva un `m.mentions` vacío. Las respuestas se
 envían como Markdown renderizado a HTML, y el HTML de la salida del modelo se
 escapa, nunca se envía como marcado.
+
+Las respuestas y ediciones del bot usan el tipo de mensaje `m.notice` de
+Matrix para que otros bots puedan ignorarlas. Las imágenes y los archivos
+adjuntos conservan su presentación habitual en el cliente de Matrix y llevan
+una marca para que otros bots de AgenticOS los ignoren en los hilos activos.
+Los avisos y los adjuntos del bot siguen incluyéndose en el historial.
 
 **Las aprobaciones y las preguntas van numeradas.** Matrix no tiene botones, y
 las encuestas no están en la especificación, así que una petición lista sus

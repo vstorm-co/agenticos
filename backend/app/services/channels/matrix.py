@@ -862,7 +862,7 @@ class MatrixAdapter(ChannelAdapter):
             events = list(reversed(response.json().get("chunk") or []))[-limit:]
         posts: list[ChannelPost] = []
         for event in events:
-            message = read_message(with_latest_edit(event), notices=True)
+            message = read_message(with_latest_edit(event), include_bot_output=True)
             if message is None:
                 continue
             posts.append(
