@@ -1,5 +1,5 @@
 ---
-source_sha: "cba6e5c400ac"
+source_sha: "955ba90b3bce"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -593,7 +593,7 @@ Per kolekcja, na `/rag`, z możliwością nadpisania per upload — nie przez zm
 
 | Parser | Najlepszy do |
 |--------|----------|
-| PyMuPDF (domyślny) | Szybkie przetwarzanie lokalne, dokumenty z dużą ilością tekstu; jedyny, który wyciąga osadzone obrazy do opisania |
+| PyMuPDF (domyślny) | Szybkie przetwarzanie lokalne z obrazami umieszczonymi na stronie, rysunkami wektorowymi i tabelami z liniami |
 | LiteParse | Lokalny, bez klucza, świadomy układu; czyta formaty biurowe i obrazy; wyjście w markdownie |
 | LlamaParse | Złożone układy i skanowane PDF-y; chmura, rozliczana za stronę |
 | Docling | Układ, tabele i strony zachowane wiernie, z OCR, na Docling Serve, który prowadzisz sam; czyta też Word, Excel, PowerPoint, HTML i obrazy |
@@ -603,6 +603,7 @@ Per kolekcja, na `/rag`, z możliwością nadpisania per upload — nie przez zm
 | Ustawienie | Domyślnie | Uwagi |
 |---------|---------|-------|
 | `liteparse_output_format` | `markdown` | Odtwarza nagłówki, tabele i listy — czyli to, po czym dzieli strategia chunkowania `markdown`. `text` zachowuje siatkę przestrzenną. |
+| `liteparse_keep_headers_footers` | `true` | Zachowuje powtarzające się wiersze w Markdown z LiteParse. Wyłącz, by użyć filtra powtarzających się nagłówków i stopek LiteParse. |
 | `auto_ocr` | `true` | Uruchamia tanie sprawdzenie warstwy tekstowej LiteParse dla każdego dokumentu i OCR-uje tylko to, co tego potrzebuje. OCR dominuje w koszcie parsowania. |
 | `ocr_language` | `eng` | Kody Tesseracta — trzy litery, łączone przez `+` dla kilku (`eng+pol`). Język bez zainstalowanej paczki nie przeczyta nic; dodaj `tesseract-ocr-<lang>` do Dockerfile'a. |
 | `liteparse_dpi` | `150` | Wyżej czyta blade skany, ale wolniej. |
@@ -671,6 +672,8 @@ Per kolekcja, obok parsera:
 | `chunk_size` | `2500` | Maksymalna liczba znaków na chunk |
 | `chunk_overlap` | `200` | Liczba znaków zachodzenia; musi być mniejsza niż `chunk_size` |
 | `chunking_strategy` | `recursive` | Strategia: `recursive`, `markdown`, `fixed` |
+| `embed_document_context` | `false` | Dodaje tytuł lub nazwę pliku do tekstu dla modelu embeddingów. Strategia Markdown przenosi również ścieżkę nagłówków między stronami. Cytaty pokazują oryginalny fragment. |
+| `skip_reference_matter` | `false` | Pomija osobne strony PDF ze spisem treści i historią zmian. Gdy dwa wyniki z włączonym ustawieniem mają identyczny tekst, zostawia wyżej oceniony wynik. |
 
 **Porównanie strategii:**
 
@@ -814,6 +817,13 @@ Co robi Test:
   szerokością i bazami wiedzy, które przeszły. Zmiana którejkolwiek wartości, rotacja
   klucza albo podpięcie kolejnej bazy wiedzy do połączenia go unieważnia. Serwer nie
   testuje ponownie przy zapisie, więc zapis nic nie kosztuje.
+
+W **Embeddings** możesz wybrać inny identyfikator wywołania tego samego modelu
+z katalogu. Na przykład przełącz kolekcję Bedrock z `global.cohere.embed-v4:0`
+na `us.cohere.embed-v4:0`. Test porównuje nowy identyfikator z zapisanymi
+wektorami. Katalog grupuje aliasy w obrębie dostawcy, a okno pokazuje tylko
+identyfikatory o wymiarze kolekcji. Zmiana na identyfikator spoza tej rodziny
+wymaga zaliczonego testu, także gdy klient wysyła `unverified: true`.
 
 **Save without testing** wysyła `unverified: true` po potwierdzeniu. Jest zapisywane w
 audycie jako `knowledge_base.embedding_changed_unverified` albo
@@ -2031,12 +2041,13 @@ wdrożenie bez żadnego profilu modelu nie jest ślepą uliczką. Czego nie ofer
 to usunięcie profilu: to należy tam, gdzie zarządza się modelami organizacji, a
 profilu, którego używają agenci, w ogóle nie da się usunąć.
 
-PyMuPDF pomija ekstrakcję osadzonych obrazów, gdy ich opisywanie jest wyłączone.
-Po włączeniu każdy xref obrazu jest wyodrębniany raz na dokument, powtórzone
-odwołania na stronie są scalane, a identyczne bajty obrazu są opisywane raz.
-Każda strona odwołująca się do obrazu nadal otrzymuje jego opis w tekście do
-wyszukiwania semantycznego. Chunki przenoszą ten tekst bez kopiowania osadzonych
-obrazów strony.
+PyMuPDF i LiteParse wyciągają obrazy, gdy opisywanie jest włączone. PyMuPDF
+odczytuje obrazy umieszczone na stronie w ich osadzonej rozdzielczości, renderuje
+obsługiwane rysunki wektorowe i scala powtarzające się wystąpienia obrazu na
+stronie. LiteParse korzysta z wykrytego układu strony. Docling i LlamaParse
+korzystają z obrazów osadzonych w odpowiedzi serwera. Opis zastępuje odwołanie do
+obrazu przed podziałem na fragmenty. Identyczne bajty są opisywane raz w
+dokumencie, a fragmenty zawierają opisy bez kopii obrazów.
 
 ## Z kanału { #from-a-channel }
 

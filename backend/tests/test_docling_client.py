@@ -230,7 +230,8 @@ def _once(status: int, body: object) -> httpx.MockTransport:
 
 async def _pages(body: dict[str, object]) -> list[tuple[int, str]]:
     async with _client(_once(200, body)) as client:
-        return await fetch_pages(client, _target(), "t1")
+        pages = await fetch_pages(client, _target(), "t1")
+        return [(page.page_num, page.content) for page in pages]
 
 
 def test_options_form_matches_contract() -> None:
@@ -711,3 +712,14 @@ async def test_deadline_wording_depends_on_whether_the_task_is_kept(
     assert raised.value.message == (
         "Docling did not finish within 10 minutes; it may still be queued or running." + ending
     )
+
+
+async def test_docling_inline_image_is_kept_in_order_without_base64_in_text() -> None:
+    body = _result("First\n\n![](data:image/png;base64,cGljdHVyZQ==)\n\nLast", pictures=(1,))
+    async with _client(_once(200, body)) as client:
+        (page,) = await fetch_pages(client, _target(), "t1", include_images=True)
+
+    (image,) = page.images
+    assert image.image_bytes == b"picture"
+    assert image.reference is not None
+    assert page.content == f"First\n\n{image.reference}\n\nLast"

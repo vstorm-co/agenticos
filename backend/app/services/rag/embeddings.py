@@ -227,7 +227,10 @@ def _probe_failure(outcome: str, error: Exception) -> EmbeddingProbeError:
 
 def _chunk_texts(document: Document) -> list[str]:
     return [
-        doc.chunk_content if doc.chunk_content else "" for doc in (document.chunked_pages or [])
+        f"{chunk.embedding_context}\n\n{chunk.chunk_content}"
+        if chunk.embedding_context
+        else chunk.chunk_content
+        for chunk in document.chunked_pages or []
     ]
 
 

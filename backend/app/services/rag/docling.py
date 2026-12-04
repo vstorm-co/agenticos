@@ -23,6 +23,7 @@ import anyio
 import httpx
 
 from app.core.exceptions import ExternalServiceError
+from app.services.rag._image_refs import page_with_inline_images
 from app.services.rag.config import DOCLING_PDF_FORMATS
 from app.services.rag.documents import BaseDocumentParser, has_indexable_text
 from app.services.rag.models import Document, DocumentPage
@@ -160,6 +161,7 @@ class DoclingOptions:
     table_mode: str
     max_pages: int
     timeout_seconds: float
+    include_images: bool = False
 
     @property
     def wait_seconds(self) -> float:
@@ -170,7 +172,8 @@ class DoclingOptions:
         return [
             ("to_formats", "md"),
             ("to_formats", "json"),
-            ("image_export_mode", "placeholder"),
+            ("image_export_mode", "embedded" if self.include_images else "placeholder"),
+            *([("include_images", "true")] if self.include_images else []),
             ("md_page_break_placeholder", PAGE_BREAK),
             ("do_ocr", _flag(self.do_ocr)),
             ("force_ocr", _flag(self.force_ocr)),
@@ -350,9 +353,9 @@ async def wait_until_done(
 
 
 async def fetch_pages(
-    client: httpx.AsyncClient, target: DoclingTarget, task_id: str
-) -> list[tuple[int, str]]:
-    """The text of each page that has any, as `(page number, markdown)`."""
+    client: httpx.AsyncClient, target: DoclingTarget, task_id: str, *, include_images: bool = False
+) -> list[DocumentPage]:
+    """Parse each page's Markdown and any pictures exported inline."""
     response = await _send(
         client, "GET", target, f"/v1/result/{task_id}", timeout=TRANSFER_TIMEOUT_SECONDS
     )
@@ -384,8 +387,11 @@ async def fetch_pages(
             "page_mismatch",
             f"Docling returned {len(parts)} blocks of text for {len(numbers)} pages.",
         )
-    cleaned = [(n, text.replace(IMAGE_PLACEHOLDER, "")) for n, text in pages]
-    readable = [(n, text) for n, text in cleaned if has_indexable_text(text)]
+    cleaned = [
+        page_with_inline_images(n, text.replace(IMAGE_PLACEHOLDER, ""), enabled=include_images)
+        for n, text in pages
+    ]
+    readable = [page for page in cleaned if page.images or has_indexable_text(page.content)]
     if not readable:
         # Raised here, as our own refusal, rather than left to `process_file`'s
         # generic no-text error: that one is a bare ValueError, which the queue
@@ -522,7 +528,9 @@ class DoclingParser(BaseDocumentParser):
                     budget_seconds=wait,
                     resumable=store is not None,
                 )
-                pages = await fetch_pages(client, self.target, task_id)
+                pages = await fetch_pages(
+                    client, self.target, task_id, include_images=self.options.include_images
+                )
             except DoclingTaskGone:
                 task_id = None
                 continue
@@ -532,7 +540,5 @@ class DoclingParser(BaseDocumentParser):
                 raise
             if store:
                 await store.clear()
-            return Document(
-                pages=[DocumentPage(page_num=n, content=text) for n, text in pages], metadata=meta
-            )
+            return Document(pages=pages, metadata=meta)
         raise _unavailable("task_gone", "Docling lost the task twice; it will be retried.")

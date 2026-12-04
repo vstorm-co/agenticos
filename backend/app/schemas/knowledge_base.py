@@ -194,11 +194,9 @@ class KnowledgeBaseRead(BaseSchema, TimestampSchema):
     is_default: bool = False
     visibility: VisibilityLiteral = "private"
     ingestion_config: IngestionConfig
-    # Read-only after creation: the vector column was created at this model's
-    # width, so the choice is frozen with the collection.
+    # The invocation ID can change after a probe. The vector width is fixed.
     embedding_model: str
     embedding_dim: int
-    # Editable, unlike the two above - see `KnowledgeBaseUpdate`.
     embedding_provider: str
     embedding_secret_id: UUID | None = None
     embedding_base_url: str | None = None

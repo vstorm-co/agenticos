@@ -265,12 +265,17 @@ class RetrievalService(BaseRetrievalService):
         filtered_results = [res for res in pipeline_results if res.score >= min_score]
 
         seen_keys: set[_ResultKey] = set()
+        seen_text: set[str] = set()
         deduped_results: list[SearchResult] = []
         for r in filtered_results:
             key = _result_key(r)
-            if key not in seen_keys:
-                seen_keys.add(key)
-                deduped_results.append(r)
+            collapse = r.metadata.get("deduplicate_text") is True
+            if key in seen_keys or (collapse and r.content in seen_text):
+                continue
+            seen_keys.add(key)
+            if collapse:
+                seen_text.add(r.content)
+            deduped_results.append(r)
 
         if len(deduped_results) < len(filtered_results):
             logger.info(

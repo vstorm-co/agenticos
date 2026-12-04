@@ -28,6 +28,8 @@ class DocumentImage(BaseModel):
     image_bytes: bytes = b""
     description: str = ""
     mime_type: str = "image/png"
+    reference: str | None = Field(default=None, exclude=True)
+    source_url: str | None = Field(default=None, exclude=True)
 
 
 class DocumentPage(BaseModel):
@@ -44,6 +46,7 @@ class DocumentPageChunk(DocumentPage):
     """Content of chunked document's page."""
 
     chunk_content: str
+    embedding_context: str | None = None
     chunk_id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     chunk_num: int = 0
     image_count: int | None = Field(
@@ -80,6 +83,7 @@ class DocumentMetadata(BaseModel):
     # Trusted worker correlation, excluded from public chunk metadata.
     rag_document_id: uuid.UUID | None = Field(default=None, exclude=True)
     writer_kind: VectorWriterKind = Field(default=VectorWriterKind.DOCUMENT, exclude=True)
+    deduplicate_text: bool = Field(default=False, exclude=True)
     source: str | None = None
     document_type: str | None = None
     organizational_unit: str | None = None

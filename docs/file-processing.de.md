@@ -1,5 +1,5 @@
 ---
-source_sha: "cba6e5c400ac"
+source_sha: "955ba90b3bce"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -631,7 +631,7 @@ Umgebungsvariable. Gespeichert auf `knowledge_bases.ingestion_config`.
 
 | Parser | Am besten für |
 |--------|----------|
-| PyMuPDF (Vorgabe) | Schnelle lokale Verarbeitung, textlastige Dokumente; der einzige, der eingebettete Bilder zur Beschreibung extrahiert |
+| PyMuPDF (Vorgabe) | Schnelle lokale Verarbeitung mit platzierten Bildern, Vektorzeichnungen und Tabellen mit sichtbaren Linien |
 | LiteParse | Lokal, ohne Schlüssel, layoutbewusst; liest Office-Formate und Bilder; Markdown-Ausgabe |
 | LlamaParse | Komplexe Layouts und gescannte PDFs; Cloud, seitenweise abgerechnet |
 | Docling | Layout, Tabellen und Seiten bleiben erhalten, mit OCR, auf einem Docling Serve, den Sie selbst betreiben; liest auch Word, Excel, PowerPoint, HTML und Bilder |
@@ -641,6 +641,7 @@ Umgebungsvariable. Gespeichert auf `knowledge_bases.ingestion_config`.
 | Einstellung | Vorgabe | Anmerkungen |
 |---------|---------|-------|
 | `liteparse_output_format` | `markdown` | Rekonstruiert Überschriften, Tabellen und Listen — genau das, woran die Chunking-Strategie `markdown` trennt. `text` behält das räumliche Raster. |
+| `liteparse_keep_headers_footers` | `true` | Behält laufende Zeilen in LiteParse-Markdown bei. Deaktivieren Sie den Schalter für den LiteParse-Filter für wiederholte Kopf- und Fußzeilen. |
 | `auto_ocr` | `true` | Führt LiteParse' günstige Prüfung der Textebene je Dokument aus und setzt OCR nur dort ein, wo es nötig ist. OCR dominiert die Kosten eines Parsevorgangs. |
 | `ocr_language` | `eng` | Tesseract-Codes — drei Buchstaben, mit `+` verbunden für mehrere (`eng+pol`). Eine Sprache ohne installiertes Paket liest nichts; fügen Sie `tesseract-ocr-<lang>` in das Dockerfile ein. |
 | `liteparse_dpi` | `150` | Höher liest blasse Scans, ist aber langsamer. |
@@ -712,6 +713,8 @@ Pro Collection, neben dem Parser:
 | `chunk_size` | `2500` | Höchstzahl der Zeichen pro Chunk |
 | `chunk_overlap` | `200` | Zeichen der Überlappung; muss kleiner sein als `chunk_size` |
 | `chunking_strategy` | `recursive` | Strategie: `recursive`, `markdown`, `fixed` |
+| `embed_document_context` | `false` | Stellt dem Embedding-Text den Dokumenttitel oder Dateinamen voran. Die Markdown-Strategie übernimmt den Überschriftenpfad auch über Seitenwechsel hinweg. Zitate zeigen den ursprünglichen Ausschnitt. |
+| `skip_reference_matter` | `false` | Überspringt eigenständige PDF-Inhalts- und Revisionsseiten. Haben zwei Treffer mit dieser Einstellung identischen Text, bleibt der besser bewertete Treffer. |
 
 **Vergleich der Strategien:**
 
@@ -862,6 +865,13 @@ Was ein Test tut:
   gemessene Breite und die bestandenen Wissensbasen. Jede geänderte Eingabe, eine
   Schlüsselrotation oder eine weitere an die Verbindung gehängte Wissensbasis macht es
   ungültig. Der Server testet beim Speichern nicht erneut, Speichern kostet also nichts.
+
+Wählen Sie unter **Embeddings** eine andere Aufruf-ID desselben Katalogmodells.
+Sie können eine Bedrock-Collection etwa von `global.cohere.embed-v4:0` auf
+`us.cohere.embed-v4:0` umstellen. Der Test vergleicht die neue ID mit den
+gespeicherten Vektoren. Der Katalog gruppiert Aliase pro Provider. Der Dialog
+zeigt IDs mit der Dimension der Collection. Ein Wechsel zu einer ID außerhalb
+dieser Familie erfordert einen erfolgreichen Test, auch bei `unverified: true`.
 
 **Save without testing** sendet nach einer Bestätigung `unverified: true`. Es wird als
 `knowledge_base.embedding_changed_unverified` oder `service_connection.updated_unverified`
@@ -2167,12 +2177,14 @@ sie nicht anbietet, ist das Löschen eines Profils: das gehört dorthin, wo die
 Modelle einer Organisation verwaltet werden, und ein Profil, das Agents nutzen,
 lässt sich gar nicht löschen.
 
-PyMuPDF überspringt die Extraktion eingebetteter Bilder, wenn die
-Bildbeschreibung ausgeschaltet ist. Ist sie eingeschaltet, wird jeder Bild-xref
-nur einmal pro Dokument extrahiert; wiederholte Verweise auf einer Seite werden
-zusammengefasst und identische Bildbytes nur einmal beschrieben. Jede Seite mit
-einem Bildverweis erhält dessen Beschreibung im Text für die semantische Suche.
-Chunks enthalten diesen Text, ohne die eingebetteten Bilder der Seite zu kopieren.
+PyMuPDF und LiteParse extrahieren Bilder bei aktivierter Bildbeschreibung.
+PyMuPDF liest platzierte Rasterbilder in ihrer eingebetteten Auflösung, rendert
+unterstützte Vektorzeichnungen und fasst wiederholte Platzierungen desselben
+Bildes pro Seite zusammen. LiteParse nutzt das erkannte Seitenlayout. Docling
+und LlamaParse nutzen Bilder, die der Server eingebettet ausgibt. Die
+Beschreibung ersetzt den Bildverweis vor dem Chunking. Identische Bildbytes
+werden pro Dokument einmal beschrieben, und Chunks erhalten die Beschreibungen
+ohne Bildkopien.
 
 ## Aus einem Kanal { #from-a-channel }
 

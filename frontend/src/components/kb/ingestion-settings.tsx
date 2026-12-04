@@ -611,6 +611,17 @@ export function IngestionSettings({
 
             {maxPagesField(t("whereLiteparseStopsWhat"))}
 
+            {value.liteparse_output_format === "markdown" && (
+              <Toggle
+                htmlFor={id("keep-headers-footers")}
+                label={t("keepHeadersFooters")}
+                description={t("keepHeadersFootersHint")}
+                checked={value.liteparse_keep_headers_footers ?? true}
+                disabled={disabled}
+                onChange={(next) => set("liteparse_keep_headers_footers", next)}
+              />
+            )}
+
             {value.ocr && (
               <>
                 <OptionalSetting
@@ -733,6 +744,22 @@ export function IngestionSettings({
             </Select>
           </OptionalSetting>
         </div>
+        <Toggle
+          htmlFor={id("embed-document-context")}
+          label={t("embedDocumentContext")}
+          description={t("embedDocumentContextHint")}
+          checked={value.embed_document_context ?? false}
+          disabled={disabled}
+          onChange={(next) => set("embed_document_context", next)}
+        />
+        <Toggle
+          htmlFor={id("skip-reference-matter")}
+          label={t("skipReferenceMatter")}
+          description={t("skipReferenceMatterHint")}
+          checked={value.skip_reference_matter ?? false}
+          disabled={disabled}
+          onChange={(next) => set("skip_reference_matter", next)}
+        />
       </Group>
 
       <Group label={t("images")}>

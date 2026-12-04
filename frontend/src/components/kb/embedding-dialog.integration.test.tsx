@@ -64,6 +64,17 @@ const MODELS = {
       any_model: false,
       models: [{ model: "text-embedding-3-small", dim: 3072 }],
     },
+    {
+      provider: "bedrock",
+      name: "Amazon Bedrock",
+      keyless: false,
+      any_model: false,
+      models: [
+        { model: "global.cohere.embed-v4:0", dim: 1536, family: "cohere.embed-v4:0" },
+        { model: "us.cohere.embed-v4:0", dim: 1536, family: "cohere.embed-v4:0" },
+        { model: "unrelated-model", dim: 1536, family: "unrelated-model" },
+      ],
+    },
     // A gateway that serves any model: it qualifies on the stored width alone.
     {
       provider: "openai_compatible",
@@ -635,4 +646,35 @@ it("keeps app collection moves on deployment-owned embedding connections", async
   expect(await screen.findByRole("option", { name: /Shared server/ })).toBeVisible();
   expect(screen.queryByRole("option", { name: /Organization server/ })).toBeNull();
   expect(screen.queryByRole("button", { name: "Add server" })).toBeNull();
+});
+
+describe("catalog model aliases", () => {
+  const bedrock = {
+    ...KB,
+    embedding_provider: "bedrock",
+    embedding_model: "global.cohere.embed-v4:0",
+    embedding_secret_id: "s-0",
+  };
+
+  it("only offers aliases and sends the selected ID with the probe and save", async () => {
+    show(bedrock);
+    await userEvent.click(await screen.findByLabelText("Model"));
+    expect(screen.queryByRole("option", { name: "unrelated-model" })).toBeNull();
+    await userEvent.click(screen.getByRole("option", { name: "us.cohere.embed-v4:0" }));
+    await testThenSave();
+
+    const proposal = {
+      embedding_provider: "bedrock",
+      embedding_model: "us.cohere.embed-v4:0",
+      embedding_secret_id: "s-0",
+    };
+    expect(apiClient.post).toHaveBeenCalledWith("/kb/kb-1/embedding-probe", proposal);
+    expect(save).toHaveBeenCalledWith({ ...proposal, probe_token: "tok" });
+  });
+
+  it("does not offer a selector for a model with no alias", async () => {
+    show({ ...bedrock, embedding_model: "unrelated-model" });
+    await screen.findByLabelText("Embedding provider");
+    expect(screen.queryByLabelText("Model")).toBeNull();
+  });
 });

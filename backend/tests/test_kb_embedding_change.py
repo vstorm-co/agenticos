@@ -431,17 +431,57 @@ class TestAnUnverifiedMove:
         assert "shares its embedding configuration" in refused.value.message
         updated.assert_not_awaited()
 
-    async def test_an_unverified_move_of_an_unshared_collection_is_saved(
-        self, service, monkeypatch, updated, identified
+    async def test_an_untested_change_to_a_different_model_is_refused(
+        self, service, monkeypatch, updated
     ) -> None:
         kb = _custom()
         _hold(monkeypatch, service, kb)
 
+        with pytest.raises(BadRequestError) as refused:
+            await service.update(
+                kb.id, KnowledgeBaseUpdate(embedding_model="m2", unverified=True), ctx=_ctx()
+            )
+
+        assert _field(refused) == "embedding_model"
+        updated.assert_not_awaited()
+
+    async def test_an_untested_change_within_a_catalog_family_is_saved(
+        self, service, monkeypatch, updated
+    ) -> None:
+        kb = _keyed(
+            embedding_provider="bedrock",
+            embedding_model="global.cohere.embed-v4:0",
+        )
+        _hold(monkeypatch, service, kb)
+
         await service.update(
-            kb.id, KnowledgeBaseUpdate(embedding_model="m2", unverified=True), ctx=_ctx()
+            kb.id,
+            KnowledgeBaseUpdate(embedding_model="us.cohere.embed-v4:0", unverified=True),
+            ctx=_ctx(),
         )
 
-        assert updated.await_args.kwargs["embedding_model"] == "m2"
+        assert updated.await_args.kwargs["embedding_model"] == "us.cohere.embed-v4:0"
+
+    async def test_a_custom_model_name_does_not_inherit_the_bedrock_alias(
+        self, service, monkeypatch, updated
+    ) -> None:
+        kb = _custom(embedding_model="cohere.embed-v4:0", embedding_dim=1536)
+        _hold(monkeypatch, service, kb)
+
+        with pytest.raises(BadRequestError) as refused:
+            await service.update(
+                kb.id,
+                KnowledgeBaseUpdate(
+                    embedding_provider="bedrock",
+                    embedding_model="us.cohere.embed-v4:0",
+                    embedding_secret_id=SECRET,
+                    unverified=True,
+                ),
+                ctx=_ctx(),
+            )
+
+        assert _field(refused) == "embedding_model"
+        updated.assert_not_awaited()
 
 
 class TestAStaleKeyIsNotKept:
@@ -473,12 +513,12 @@ class TestAStaleKeyIsNotKept:
     async def test_a_stale_key_on_a_connection_base_is_not_a_difference_between_siblings(
         self, service, monkeypatch, updated, identified
     ) -> None:
-        kb = _custom(embedding_model="old")
-        sibling = _custom(embedding_model="m2", embedding_secret_id=SECRET)
+        kb = _custom(embedding_endpoint_id=OTHER_ENDPOINT)
+        sibling = _custom(embedding_secret_id=SECRET)
         _hold(monkeypatch, service, kb, sibling)
 
         await service.update(
-            kb.id, KnowledgeBaseUpdate(embedding_model="m2", unverified=True), ctx=_ctx()
+            kb.id, KnowledgeBaseUpdate(embedding_endpoint_id=ENDPOINT, unverified=True), ctx=_ctx()
         )
 
         updated.assert_awaited_once()

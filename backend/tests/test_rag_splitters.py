@@ -107,7 +107,7 @@ MARKDOWN_CHUNKS = [
         "## Chunking  \nThree strategies ship. Each one is a different answer to the same "
         "question:\nwhere may a chunk end?  \n```python\n# not a heading - a comment inside a fence"
     ),
-    "def chunk(text: str) -> list[str]:\nreturn []\n```",
+    "def chunk(text: str) -> list[str]:\n    return []\n```",
     (
         "### Overlap  \nOverlap is a ceiling. A chunk repeats as much of the one before it as "
         "fits,\nwhich is frequently less than asked for and sometimes nothing at all."
@@ -128,14 +128,6 @@ class TestGoldenChunks:
         assert splitter.split_text(DOC) == FIXED_CHUNKS
 
     def test_the_markdown_strategy_chunks_a_document_this_way(self):
-        """Note the lost indentation on `return []`.
-
-        The header splitter strips every line before deciding whether it opens a
-        fence, so whitespace inside a fenced block does not survive it. That is
-        what the library did, it is what every markdown collection was ingested
-        with, and it is the argument for pinning the output rather than the
-        intent.
-        """
         splitter = MarkdownHeaderSplitter(chunk_size=200, chunk_overlap=40)
 
         assert splitter.split_text(DOC) == MARKDOWN_CHUNKS
@@ -320,6 +312,15 @@ class TestHeaderSections:
         """Which is what the markdown a parser produced actually looks like when
         a PDF page ends mid-listing, and is the library's behaviour too."""
         assert _split_on_headers("# T\n\n```\n# inside\n") == ["# T  \n```\n# inside\n"]
+
+    def test_markdown_preserves_nonbreaking_spaces_symbols_and_code_indents(self):
+        text = "# Measurements\n\nAdd 50\u00a0\uf06dL.\x00\n\n```sql\n  SELECT id\n\tFROM rows\n```"
+
+        chunks = MarkdownHeaderSplitter(chunk_size=200, chunk_overlap=0).split_text(text)
+
+        assert "50\u00a0\uf06dL." in chunks[0]
+        assert "\x00" not in chunks[0]
+        assert "\n  SELECT id\n\tFROM rows\n" in chunks[0]
 
     def test_a_title_stays_with_the_section_that_follows_it(self):
         """A lone `# Title` is a chunk nothing can ever retrieve."""

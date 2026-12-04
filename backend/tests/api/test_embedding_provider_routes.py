@@ -101,6 +101,10 @@ class TestWhatTheCatalogOffers:
             item["model"] for item in providers["openrouter"]["models"]
         }
         assert providers["bedrock"]["secret_kind"] == "aws_credentials"
+        bedrock = {item["model"]: item for item in providers["bedrock"]["models"]}
+        assert bedrock["global.cohere.embed-v4:0"]["family"] == "cohere.embed-v4:0"
+        assert bedrock["us.cohere.embed-v4:0"]["family"] == "cohere.embed-v4:0"
+        assert bedrock["cohere.embed-english-v3"]["family"] == "cohere.embed-english-v3"
         assert all(entry["models"] or entry["any_model"] for entry in body["providers"])
 
     async def test_no_provider_is_offered_as_the_deployments_key(self, client: AsyncClient):

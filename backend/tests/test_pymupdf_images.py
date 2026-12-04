@@ -147,7 +147,7 @@ async def test_image_cache_is_scoped_to_one_parse(illustrated_pdf: Path) -> None
     assert first.pages[0].images[0].image_id != second.pages[0].images[0].image_id
 
 
-@pytest.mark.parametrize("result", [None, {"image": b"tiny", "ext": "png"}])
+@pytest.mark.parametrize("result", [None, {"image": b"", "ext": "png"}])
 async def test_unusable_images_are_not_extracted_again(
     illustrated_pdf: Path, result: object
 ) -> None:

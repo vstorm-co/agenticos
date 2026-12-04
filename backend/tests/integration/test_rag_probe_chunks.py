@@ -71,8 +71,11 @@ async def _put(
     kb: KnowledgeBase | None = None,
     tenant: uuid.UUID | None = ORG,
     vector: str = "[0.1,0.2,0.3]",
+    embedding_context: str | None = None,
 ) -> None:
     meta: dict[str, str] = {}
+    if embedding_context is not None:
+        meta["embedding_context"] = embedding_context
     if tenant is not None:
         meta["organization_id"] = str(tenant)
     if kb is not None:
@@ -185,3 +188,19 @@ async def test_ties_are_broken_by_id_so_the_pick_is_reproducible(engine: AsyncEn
 
     # The two shortest are t1 and t2; the longest tie is t1 again, so it is not repeated.
     assert [chunk.embedding for chunk in chunks] == [[1.0, 0.0, 0.0], [2.0, 0.0, 0.0]]
+
+
+async def test_probe_replays_indexed_context_for_new_chunks_only(engine: AsyncEngine) -> None:
+    kb = _kb()
+    await _put(engine, "a", "terms", kb=kb, embedding_context="Hotel North > Your stay")
+    await _put(engine, "b", "legacy terms", kb=kb)
+
+    assert await _picked(engine, kb.vector_scope) == ["Hotel North > Your stay\n\nterms"]
+
+    chunks = await _store(engine).probe_chunks(
+        COLLECTION, kb.vector_scope, min_length=1, shortest=2
+    )
+    assert [chunk.content for chunk in chunks] == [
+        "legacy terms",
+        "Hotel North > Your stay\n\nterms",
+    ]

@@ -313,12 +313,16 @@ class EmbeddingModelEntry(BaseSchema):
     dim: int
 
 
+class CatalogEmbeddingModelEntry(EmbeddingModelEntry):
+    family: str = Field(description="Identity shared by aliases within this provider.")
+
+
 class EmbeddingProviderEntry(BaseSchema):
     """One provider a collection can embed through, and what it serves."""
 
     provider: str
     name: str
-    models: list[EmbeddingModelEntry]
+    models: list[CatalogEmbeddingModelEntry]
     # An endpoint on the deployment's own network that takes no key, so the form
     # asks for none - and the only kind an app-scoped collection may embed through.
     keyless: bool

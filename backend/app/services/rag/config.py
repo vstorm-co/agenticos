@@ -253,6 +253,7 @@ class PdfParser(BaseModel):
     liteparse_timeout_seconds: float = 600.0
     liteparse_auto_ocr: bool = True
     liteparse_output_format: str = "markdown"
+    liteparse_keep_headers_footers: bool = True
     liteparse_dpi: float = 150.0
     liteparse_max_pages: int = 1000
     # Docling Serve. Its page limit and deadline are the two `liteparse_*` values
@@ -292,6 +293,8 @@ class RAGSettings(BaseModel):
     chunk_size: int = 2500
     chunk_overlap: int = 200
     chunking_strategy: str = "recursive"
+    embed_document_context: bool = False
+    skip_reference_matter: bool = False
     enable_hybrid_search: bool = False
     enable_ocr: bool = False
 

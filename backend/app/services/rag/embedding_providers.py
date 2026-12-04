@@ -46,6 +46,7 @@ from app.core import catalog
 from app.core.field_errors import refused_field
 from app.core.secret_kinds import SecretKind
 from app.services import model_catalog
+from app.services.rag.bedrock_embedding_models import foundation_model
 
 MAX_MEASURED_DIM = 4000
 """The widest vector the vector store can index: HNSW over `halfvec` stops there."""
@@ -98,6 +99,23 @@ def providers() -> tuple[EmbeddingProviderEntry, ...]:
 def get(provider: str) -> EmbeddingProviderEntry | None:
     """One provider, or None for an id this deployment does not offer."""
     return next((entry for entry in providers() if entry.provider == provider), None)
+
+
+def model_family(provider: str, model: str) -> str:
+    """Identity within a provider's catalog, independent of the invocation ID."""
+    return foundation_model(model) if provider == "bedrock" else model
+
+
+def same_catalog_model(provider: str, current: str, proposed: str, dim: int) -> bool:
+    """Whether two listed IDs are interchangeable at the collection's width."""
+    entry = get(provider)
+    return (
+        entry is not None
+        and not entry.any_model
+        and entry.serves(current, dim)
+        and entry.serves(proposed, dim)
+        and model_family(provider, current) == model_family(provider, proposed)
+    )
 
 
 def first() -> EmbeddingProviderEntry:

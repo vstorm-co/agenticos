@@ -90,6 +90,7 @@ export interface IngestionConfig {
   /** Tesseract code - three letters, `+`-joined for several ("eng+pol"). */
   ocr_language: string;
   liteparse_output_format: LiteParseOutputFormat;
+  liteparse_keep_headers_footers?: boolean;
   liteparse_dpi: number;
   /** Pages LiteParse or Docling reads before it stops - what actually bounds the cost. */
   max_pages: number;
@@ -97,6 +98,8 @@ export interface IngestionConfig {
   chunk_size: number;
   chunk_overlap: number;
   chunking_strategy: ChunkingStrategy;
+  embed_document_context?: boolean;
+  skip_reference_matter?: boolean;
   describe_images: boolean;
   image_description: ImageDescriptionConfig;
 }
@@ -130,27 +133,10 @@ export interface KnowledgeBase {
   collection_name: string;
   is_default: boolean;
   ingestion_config: IngestionConfig;
-  /**
-   * What this collection's vectors were built with, recorded once at creation.
-   *
-   * Read-only, and not an oversight: the store writes `embedding vector(N)` when
-   * the collection is made, and two models of equal width write into different
-   * spaces that search would go on comparing. It is on no create or update
-   * schema, and sending it is silently ignored - so it is stated as fact here,
-   * never offered as a control.
-   */
+  /** Invocation ID, editable through the embedding probe. The width is fixed. */
   embedding_model: string;
   embedding_dim: number;
-  /**
-   * Whose endpoint serves that model - a provider id from
-   * `GET /rag/embedding-models`.
-   *
-   * Editable, unlike the model above, and the difference is the point: the same
-   * model at the same width produces vectors in the same space wherever it is
-   * served from, so moving a collection to another provider (a rotated key, an
-   * organization's own account) leaves everything already indexed valid, while
-   * moving it to another *model* would not.
-   */
+  /** Provider ID from `GET /rag/embedding-models`. */
   embedding_provider: string;
   embedding_secret_id: string | null;
   /**
@@ -235,7 +221,7 @@ export interface EmbeddingProviderInput {
   embedding_secret_id?: string;
   embedding_endpoint_id?: string;
   embedding_base_url?: string | null;
-  /** Only a custom provider may change the model. */
+  /** Another catalog ID for the same model, or a tested custom model. */
   embedding_model?: string;
   /** From a passing test of exactly these values. */
   probe_token?: string;
@@ -247,7 +233,7 @@ export interface EmbeddingProviderInput {
 export interface EmbeddingProvider {
   provider: string;
   name: string;
-  models: { model: string; dim: number }[];
+  models: { model: string; dim: number; family?: string }[];
   /**
    * An endpoint on the deployment's own network that takes no key - an Ollama.
    * The picker asks for no key, and it is the only kind of provider an

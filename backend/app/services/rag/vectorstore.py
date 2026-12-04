@@ -432,6 +432,10 @@ class BaseVectorStore(ABC):
         if scope.knowledge_base_id is not None:
             metadata["knowledge_base_id"] = str(scope.knowledge_base_id)
         metadata["writer_kind"] = writer_kind or document.metadata.writer_kind
+        if chunk.embedding_context:
+            metadata["embedding_context"] = chunk.embedding_context
+        if document.metadata.deduplicate_text:
+            metadata["deduplicate_text"] = True
         return metadata
 
     def _sanitize_id(self, document_id: str) -> str:
@@ -1591,7 +1595,9 @@ class PgVectorStore(BaseVectorStore):
         # Built from literals only; every value is bound. The vector is read back as
         # text (`[0.1,0.2]`, which is JSON) because it is compared in Python.
         scoped = (
-            f"SELECT id, content, embedding::text AS vector FROM {table} "
+            "SELECT id, COALESCE(NULLIF(metadata->>'embedding_context', '') "
+            "|| chr(10) || chr(10) || content, content) AS content, "
+            f"embedding::text AS vector FROM {table} "
             f"WHERE {clause} AND content IS NOT NULL AND content <> '' "
             "AND embedding IS NOT NULL"
         )

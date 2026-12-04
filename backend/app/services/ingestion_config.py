@@ -277,6 +277,10 @@ class IngestionConfig(BaseModel):
             "splits on; text keeps the spatial grid instead."
         ),
     )
+    liteparse_keep_headers_footers: bool = Field(
+        default=True,
+        description="Keep running page lines in LiteParse markdown to preserve section context.",
+    )
     liteparse_dpi: float = Field(
         default=150.0,
         ge=72.0,
@@ -337,6 +341,14 @@ class IngestionConfig(BaseModel):
         description="Characters each chunk repeats from the previous one.",
     )
     chunking_strategy: ChunkingStrategy = Field(default=ChunkingStrategy.RECURSIVE)
+    embed_document_context: bool = Field(
+        default=False,
+        description="Include the document title and available Markdown headings in embeddings.",
+    )
+    skip_reference_matter: bool = Field(
+        default=False,
+        description="Skip dedicated PDF contents or revision-history pages and collapse identical search hits.",
+    )
     describe_images: bool = Field(
         default=False,
         description=(
@@ -405,6 +417,7 @@ class IngestionOverride(BaseModel):
     auto_ocr: bool | None = None
     ocr_language: str | None = Field(default=None, pattern=r"^[a-z]{3}(\+[a-z]{3})*$")
     liteparse_output_format: LiteParseOutputFormat | None = None
+    liteparse_keep_headers_footers: bool | None = None
     liteparse_dpi: float | None = Field(default=None, ge=72.0, le=600.0)
     max_pages: int | None = Field(default=None, ge=1, le=10000)
     parse_timeout_seconds: float | None = Field(default=None, gt=0.0, le=3600.0)
@@ -416,6 +429,8 @@ class IngestionOverride(BaseModel):
     chunk_size: int | None = Field(default=None, ge=64, le=8192)
     chunk_overlap: int | None = Field(default=None, ge=0, le=4096)
     chunking_strategy: ChunkingStrategy | None = None
+    embed_document_context: bool | None = None
+    skip_reference_matter: bool | None = None
     describe_images: bool | None = None
     image_description: ImageDescriptionOverride | None = None
 
@@ -565,6 +580,8 @@ def rag_settings_for(
         chunk_size=config.chunk_size,
         chunk_overlap=config.chunk_overlap,
         chunking_strategy=config.chunking_strategy.value,
+        embed_document_context=config.embed_document_context,
+        skip_reference_matter=config.skip_reference_matter,
         enable_ocr=config.ocr,
         pdf_parser=PdfParser(
             method=config.pdf_parser.value,
@@ -575,6 +592,7 @@ def rag_settings_for(
             liteparse_timeout_seconds=config.parse_timeout_seconds,
             liteparse_auto_ocr=config.auto_ocr,
             liteparse_output_format=config.liteparse_output_format.value,
+            liteparse_keep_headers_footers=config.liteparse_keep_headers_footers,
             liteparse_dpi=config.liteparse_dpi,
             liteparse_max_pages=config.max_pages,
             docling_connection_id=docling.connection_id if docling else None,

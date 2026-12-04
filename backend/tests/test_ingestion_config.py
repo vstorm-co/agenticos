@@ -319,6 +319,9 @@ class TestTurningAConfigurationIntoPipelineSettings:
                 parse_timeout_seconds=30.0,
                 auto_ocr=False,
                 liteparse_output_format=LiteParseOutputFormat.TEXT,
+                liteparse_keep_headers_footers=False,
+                embed_document_context=True,
+                skip_reference_matter=True,
                 liteparse_dpi=300.0,
                 max_pages=25,
                 chunk_size=256,
@@ -333,6 +336,9 @@ class TestTurningAConfigurationIntoPipelineSettings:
         assert settings.pdf_parser.liteparse_timeout_seconds == 30.0
         assert settings.pdf_parser.liteparse_auto_ocr is False
         assert settings.pdf_parser.liteparse_output_format == "text"
+        assert not settings.pdf_parser.liteparse_keep_headers_footers
+        assert settings.embed_document_context
+        assert settings.skip_reference_matter
         assert settings.pdf_parser.liteparse_dpi == 300.0
         assert settings.pdf_parser.liteparse_max_pages == 25
         assert settings.enable_ocr is True

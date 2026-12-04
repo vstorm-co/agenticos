@@ -111,7 +111,14 @@ async def list_embedding_models() -> Any:
             {
                 "provider": entry.provider,
                 "name": entry.name,
-                "models": [{"model": model.model, "dim": model.dim} for model in entry.models],
+                "models": [
+                    {
+                        "model": model.model,
+                        "dim": model.dim,
+                        "family": embedding_providers.model_family(entry.provider, model.model),
+                    }
+                    for model in entry.models
+                ],
                 "keyless": entry.keyless,
                 "any_model": entry.any_model,
                 "secret_kind": None if entry.via_connection else entry.secret_kind,

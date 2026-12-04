@@ -25,6 +25,28 @@ Two things are versioned separately from this file and worth knowing about:
   actions → Edit details**. The header, the breadcrumb and the knowledge base
   list update at once.
 
+- Choose another ID of a catalog embedding model, such as a regional Bedrock
+  inference profile, without rebuilding the knowledge base.
+- Describe placed PDF images and supported drawings in their reading order.
+  Optionally include document and section context in embeddings and skip
+  dedicated contents and revision-history pages.
+
+### Fixed
+
+- Preserve PDF table rows and multiline cells, nonbreaking spaces, Symbol
+  letters and fenced code indentation during ingestion.
+- Ignore image resources that are absent from a PDF page and keep numbered page
+  furniture from hiding the section lines that accompany it.
+
+### Upgrading
+
+- Changes to a knowledge base's `embedding_model` now need a passing embedding
+  probe unless both IDs are catalog aliases served by the same provider.
+  Scripts using `unverified: true` for other model changes must run the probe
+  first and pass its token.
+- LiteParse Markdown keeps running page lines on new ingestion by default.
+  Turn off **Keep page headers and footers** to use the previous filter.
+
 ## [1.106.0] - 2026-12-04
 
 ### Added

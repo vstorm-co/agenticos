@@ -4,6 +4,7 @@ import logging
 import re
 import tempfile
 from abc import ABC, abstractmethod
+from collections import defaultdict
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -14,6 +15,16 @@ from app.core.office_convert import (
     soffice_command,
 )
 from app.services.office_archive import safe_unzip
+from app.services.rag._image_refs import IMAGE_REFERENCE, image_reference, page_with_inline_images
+from app.services.rag._liteparse_layout import restore_tables
+from app.services.rag._pdf_images import extract_images, native_liteparse_images
+from app.services.rag._pdf_layout import (
+    LayoutText,
+    page_tables,
+    page_text,
+    repeated_furniture,
+    vector_regions,
+)
 from app.services.rag._splitters import (
     MarkdownHeaderSplitter,
     RecursiveCharacterSplitter,
@@ -39,7 +50,8 @@ from app.services.rag.models import (
 )
 
 if TYPE_CHECKING:
-    from pymupdf import Document as PDFDocument
+    from liteparse import LiteParse
+    from liteparse.types import ParseResult
     from pymupdf import Page as PDFPage
 
     from app.services.rag.docling import ParserTaskStore
@@ -52,6 +64,18 @@ logger = logging.getLogger(__name__)
 # It is not whitespace, so a plain `.strip()` keeps it, and the page goes on to
 # be embedded as a chunk that says nothing and matches nothing.
 _MARKDOWN_NOISE = re.compile(r"```[a-z]*|`|\s+")
+
+_REFERENCE_HEADINGS = frozenset(
+    {"table of contents", "contents", "revision history", "revision log"}
+)
+
+
+def _reference_page(content: str) -> bool:
+    """Only whole pages starting with a recognizable reference heading."""
+    lines = [line.strip() for line in content.splitlines() if line.strip()]
+    if not lines or lines[0].strip("#* :").casefold() not in _REFERENCE_HEADINGS:
+        return False
+    return not any(1 <= len(line) - len(line.lstrip("#")) <= 3 for line in lines[1:])
 
 
 def has_indexable_text(content: str) -> bool:
@@ -241,48 +265,10 @@ class PyMuPDFParser(BaseDocumentParser):
         self.enable_ocr = enable_ocr
         self._image_describer = image_describer
 
-    def _detect_repeated_content(self, doc: Any) -> set[str]:
-        """Detect headers/footers -- text appearing on >70% of pages."""
-        if len(doc) < 3:
-            return set()
-        text_counts: dict[str, int] = {}
-        for page in doc:
-            for b in page.get_text("blocks"):
-                if b[6] != 0:  # skip image blocks
-                    continue
-                y_ratio = b[1] / page.rect.height if page.rect.height else 0
-                if y_ratio < 0.15 or y_ratio > 0.85:
-                    text = b[4].strip()
-                    if text and len(text) < 200:
-                        text_counts[text] = text_counts.get(text, 0) + 1
-        threshold = len(doc) * 0.7
-        return {t for t, c in text_counts.items() if c >= threshold}
-
-    def _extract_text(self, page: Any, repeated: set[str]) -> str:
-        """Extract text blocks, filtering headers/footers."""
-        texts = []
-        for b in page.get_text("blocks"):
-            if b[6] != 0:  # skip image blocks
-                continue
-            text = b[4].strip()
-            if text and text not in repeated:
-                texts.append(text)
-        return str("\n\n".join(texts))
-
-    def _extract_tables(self, page: Any) -> str:
-        """Extract tables as markdown."""
-        try:
-            tables = page.find_tables()
-            if not tables or not tables.tables:
-                return ""
-            parts = []
-            for table in tables.tables:
-                df = table.to_pandas()
-                if not df.empty:
-                    parts.append(df.to_markdown(index=False))
-            return "\n\n".join(parts)
-        except Exception:
-            return ""
+    def _extract_text(
+        self, page: PDFPage, repeated: set[tuple[str, str]], regions: list[LayoutText]
+    ) -> str:
+        return page_text(page, repeated, regions)
 
     async def _ocr_page(self, page: Any, image_describer: BaseImageDescriber | None = None) -> str:
         """OCR a scanned page by rendering it as an image and sending it to LLM vision.
@@ -301,45 +287,23 @@ class PyMuPDFParser(BaseDocumentParser):
             return ""
         return await image_describer.describe(image_bytes, "image/png")
 
-    def _extract_images(
-        self,
-        doc: PDFDocument,
-        page: PDFPage,
-        *,
-        image_cache: dict[int, tuple[bytes, str] | None],
-    ) -> list[DocumentImage]:
-        """Extract each xref once, sharing its bytes across page-local images."""
+    def _extract_drawings(self, page: PDFPage) -> tuple[list[DocumentImage], list[LayoutText]]:
         page_number = page.number
-        assert page_number is not None  # Pages are attached to the open PDF throughout extraction.
+        assert page_number is not None
         images: list[DocumentImage] = []
-        seen: set[int] = set()
-        for img_info in page.get_images(full=True):
-            xref = img_info[0]
-            if xref in seen:
+        regions: list[LayoutText] = []
+        for box in vector_regions(page):
+            try:
+                pix = page.get_pixmap(dpi=144, clip=box * page.rotation_matrix)
+                payload = pix.tobytes("png")
+            except RuntimeError, ValueError:
+                logger.warning("Could not render a drawing on PDF page %d", page_number + 1)
                 continue
-            seen.add(xref)
-            if xref not in image_cache:
-                # Cache refusals too: a broken or tiny shared logo must not be
-                # decoded (or logged) again on every page that references it.
-                image_cache[xref] = None
-                try:
-                    base = doc.extract_image(xref)
-                    if base and base["image"] and len(base["image"]) > 1000:
-                        ext = base.get("ext", "png")
-                        mime_map = {"png": "image/png", "jpeg": "image/jpeg", "jpg": "image/jpeg"}
-                        image_cache[xref] = (base["image"], mime_map.get(ext, f"image/{ext}"))
-                except Exception:
-                    # One unreadable embedded image should not fail the text.
-                    logger.warning("Skipping an unreadable image on page %d", page_number + 1)
-            cached = image_cache[xref]
-            if cached is not None:
-                image_bytes, mime_type = cached
-                images.append(
-                    DocumentImage(
-                        page_num=page_number + 1, image_bytes=image_bytes, mime_type=mime_type
-                    )
-                )
-        return images
+            image = DocumentImage(page_num=page_number + 1, image_bytes=payload)
+            image.reference = image_reference(image)
+            images.append(image)
+            regions.append(LayoutText((box.x0, box.y0, box.x1, box.y1), image.reference))
+        return images, regions
 
     async def _parse_pdf_file(self, filepath: Path) -> Document:
         """Parse PDF with smart extraction pipeline."""
@@ -352,27 +316,27 @@ class PyMuPDFParser(BaseDocumentParser):
             meta = doc.metadata or {}
             toc = doc.get_toc()
 
-            repeated = self._detect_repeated_content(doc)
+            repeated = repeated_furniture(doc)
 
             image_cache: dict[int, tuple[bytes, str] | None] = {}
             pages: list[DocumentPage] = []
             for page in doc:
-                text = self._extract_text(page, repeated)
-
-                tables_md = self._extract_tables(page)
-                if tables_md:
-                    text = text + "\n\n" + tables_md if text.strip() else tables_md
-
-                if self.enable_ocr and len(text.strip()) < self.MIN_TEXT_LENGTH:
+                images, regions = (
+                    extract_images(doc, page, image_cache=image_cache)
+                    if self._image_describer is not None
+                    else ([], [])
+                )
+                if self._image_describer is not None:
+                    drawings, drawing_regions = self._extract_drawings(page)
+                    images.extend(drawings)
+                    regions.extend(drawing_regions)
+                text = self._extract_text(page, repeated, page_tables(page) + regions)
+                readable = IMAGE_REFERENCE.sub("", text) if regions else text
+                if self.enable_ocr and len(readable.strip()) < self.MIN_TEXT_LENGTH:
                     ocr_text = await self._ocr_page(page, self._image_describer)
-                    if len(ocr_text.strip()) > len(text.strip()):
+                    if len(ocr_text.strip()) > len(readable.strip()):
                         text = ocr_text
                         logger.info("OCR fallback used for page %d", page.number + 1)
-                images = (
-                    self._extract_images(doc, page, image_cache=image_cache)
-                    if self._image_describer is not None
-                    else []
-                )
 
                 pages.append(
                     DocumentPage(
@@ -412,7 +376,7 @@ class LlamaParseParser(BaseDocumentParser):
 
     allowed = sorted(LLAMAPARSE_PDF_FORMATS)
 
-    def __init__(self, api_key: str, tier: str = "agentic"):
+    def __init__(self, api_key: str, tier: str = "agentic", *, describe_images: bool = False):
         """Initialize the LlamaParse parser.
 
         Args:
@@ -423,6 +387,7 @@ class LlamaParseParser(BaseDocumentParser):
 
         self.parser = AsyncLlamaCloud(api_key=api_key)
         self.tier = tier
+        self.describe_images = describe_images
 
     async def parse(self, filepath: Path) -> Document:
         """Parse a document using LlamaParse.
@@ -448,6 +413,10 @@ class LlamaParseParser(BaseDocumentParser):
             tier=self.tier,
             version="latest",
             expand=["text", "markdown"],
+            output_options={
+                "markdown": {"inline_images": self.describe_images},
+                "images_to_save": ["embedded"] if self.describe_images else [],
+            },
         )
         if result.markdown is None:
             raise ValueError(f"LlamaParse returned no markdown result for {filepath.name}")
@@ -459,7 +428,11 @@ class LlamaParseParser(BaseDocumentParser):
                     f"LlamaParse failed to parse page {page.page_number} of "
                     f"{filepath.name}: {page.error}"
                 )
-            pages.append(DocumentPage(page_num=page.page_number, content=page.markdown))
+            pages.append(
+                page_with_inline_images(
+                    page.page_number, page.markdown, enabled=self.describe_images
+                )
+            )
 
         return Document(pages=pages, metadata=self.get_document_metadata(filepath))
 
@@ -506,7 +479,10 @@ class LiteParseParser(BaseDocumentParser):
         dpi: float = 150.0,
         max_pages: int = 1000,
         num_workers: int | None = None,
+        describe_images: bool = False,
+        keep_headers_footers: bool = True,
     ) -> None:
+        self.describe_images = describe_images
         self.enable_ocr = enable_ocr
         self.auto_ocr = auto_ocr
         self.ocr_language = ocr_language
@@ -516,6 +492,7 @@ class LiteParseParser(BaseDocumentParser):
             "ocr_server_url": ocr_server_url,
             "ocr_language": ocr_language,
             "output_format": output_format,
+            "keep_headers_footers": keep_headers_footers,
             "dpi": dpi,
             "max_pages": max_pages,
             "num_workers": num_workers,
@@ -537,10 +514,17 @@ class LiteParseParser(BaseDocumentParser):
             cls._libreoffice = soffice_command() is not None
         return cls._libreoffice
 
-    def _build(self, *, ocr: bool) -> Any:
+    def _build(self, *, ocr: bool) -> LiteParse:
         from liteparse import LiteParse
 
-        return LiteParse(ocr_enabled=ocr, **self._options)
+        return LiteParse(
+            ocr_enabled=ocr,
+            extract_images=self.describe_images,
+            image_mode="reference" if self.describe_images else "none",
+            extract_annotations=self.describe_images,
+            extract_blocks=self.output_format == "markdown",
+            **self._options,
+        )
 
     async def _needs_ocr(self, filepath: Path, *, deadline: float) -> bool:
         """Ask the cheap text-layer pass whether OCR is worth running.
@@ -621,6 +605,49 @@ class LiteParseParser(BaseDocumentParser):
                 ) from e
             return await self._parse_pdf(pdf_path, source=filepath, deadline=deadline)
 
+    def _page_images(
+        self, result: ParseResult, native: dict[str, DocumentImage]
+    ) -> dict[int, list[DocumentImage]]:
+        by_page: dict[int, list[DocumentImage]] = defaultdict(list)
+        originals = {image.id: image for image in result.images}
+        pages = {page.page_num: page for page in result.pages}
+        for image in result.images:
+            raw = native.get(image.id) or native.get(image.duplicate_of or "")
+            original = originals.get(image.duplicate_of or "")
+            data = raw.image_bytes if raw else image.bytes or (original.bytes if original else b"")
+            if not data:
+                continue
+            page = pages[image.page]
+            box = image.bbox
+            url = next(
+                (
+                    annotation.uri
+                    for annotation in page.annotations or []
+                    if annotation.uri
+                    and annotation.uri.startswith(("http://", "https://"))
+                    and (rect := annotation.rect) is not None
+                    and rect.x <= box.x
+                    and rect.y <= box.y
+                    and box.x + box.width <= rect.x + rect.width
+                    and box.y + box.height <= rect.y + rect.height
+                ),
+                None,
+            )
+            by_page[image.page].append(
+                DocumentImage(
+                    page_num=image.page,
+                    image_bytes=data,
+                    mime_type=raw.mime_type
+                    if raw
+                    else (
+                        "image/jpeg" if image.format in {"jpg", "jpeg"} else f"image/{image.format}"
+                    ),
+                    reference=f"![]({image.name})",
+                    source_url=url or (raw.source_url if raw else None),
+                )
+            )
+        return by_page
+
     async def _parse_pdf(
         self, parse_target: Path, *, source: Path, deadline: float | None = None
     ) -> Document:
@@ -673,11 +700,37 @@ class LiteParseParser(BaseDocumentParser):
         # holds the spatial-layout rendering, so it is the fallback rather than
         # a competing choice.
         pages: list[DocumentPage] = []
+        tables: dict[int, str] = {}
+        native: dict[str, DocumentImage] = {}
+        try:
+            if self.output_format == "markdown":
+                tables = await asyncio.wait_for(
+                    asyncio.to_thread(restore_tables, parse_target, result.pages),
+                    timeout=max(deadline - loop.time(), 0.0),
+                )
+            if self.describe_images:
+                native = await asyncio.wait_for(
+                    asyncio.to_thread(native_liteparse_images, parse_target, result.images),
+                    timeout=max(deadline - loop.time(), 0.0),
+                )
+        except TimeoutError as e:
+            raise RuntimeError(
+                f"LiteParse: parse timed out after {self.timeout_seconds}s for {source.name}"
+            ) from e
+        images_by_page = self._page_images(result, native) if self.describe_images else {}
         for page in result.pages:
-            content = page.markdown if self.output_format == "markdown" and page.markdown else ""
+            content = (
+                tables.get(page.page_num, page.markdown) if self.output_format == "markdown" else ""
+            )
             content = content or page.text
-            if has_indexable_text(content):
-                pages.append(DocumentPage(page_num=page.page_num, content=content))
+            images = images_by_page.get(page.page_num, [])
+            references = {image.reference for image in images}
+            content = IMAGE_REFERENCE.sub(
+                lambda match, references=references: match[0] if match[0] in references else "",
+                content,
+            )
+            if images or has_indexable_text(content):
+                pages.append(DocumentPage(page_num=page.page_num, content=content, images=images))
 
         return Document(
             pages=pages,
@@ -695,7 +748,7 @@ class PdfParserFactory:
     def create(
         parser_name: str,
         settings: RAGSettings | None = None,
-        image_describer: Any = None,
+        image_describer: BaseImageDescriber | None = None,
         task_store: ParserTaskStore | None = None,
     ) -> BaseDocumentParser:
         if parser_name == "llamaparse":
@@ -706,6 +759,7 @@ class PdfParserFactory:
             return LlamaParseParser(
                 api_key=settings.pdf_parser.api_key,
                 tier=settings.pdf_parser.tier,
+                describe_images=image_describer is not None,
             )
         if parser_name == "liteparse":
             pdf = settings.pdf_parser if settings else PdfParser()
@@ -718,6 +772,8 @@ class PdfParserFactory:
                 output_format=pdf.liteparse_output_format,
                 dpi=pdf.liteparse_dpi,
                 max_pages=pdf.liteparse_max_pages,
+                describe_images=image_describer is not None,
+                keep_headers_footers=pdf.liteparse_keep_headers_footers,
             )
         if parser_name == "docling":
             # Imported here: `docling` builds on this module's parser base class.
@@ -738,6 +794,7 @@ class PdfParserFactory:
                     ocr_languages=tuple(pdf.docling_ocr_languages),
                     ocr_preset=pdf.docling_ocr_preset,
                     table_mode=pdf.docling_table_mode,
+                    include_images=image_describer is not None,
                     max_pages=pdf.liteparse_max_pages,
                     timeout_seconds=pdf.liteparse_timeout_seconds,
                 ),
@@ -821,23 +878,31 @@ class DocumentProcessor:
 
     async def _describe_images(self, document: Document) -> None:
         """Generate text descriptions for all images in document pages."""
-        if self.image_describer is None:
-            return
         descriptions: dict[bytes, str] = {}
         for page in document.pages:
-            if not page.images:
-                continue
+            replacements: dict[str, str] = {}
+            trailing: list[str] = []
             for image in page.images:
-                if image.image_bytes not in descriptions:
-                    descriptions[image.image_bytes] = await self.image_describer.describe(
-                        image.image_bytes, image.mime_type
-                    )
-                image.description = descriptions[image.image_bytes]
-            img_descriptions = [
-                f"[Image: {img.description}]" for img in page.images if img.description
-            ]
-            if img_descriptions:
-                page.content = f"{page.content}\n\n{chr(10).join(img_descriptions)}"
+                if self.image_describer is not None:
+                    if image.image_bytes not in descriptions:
+                        descriptions[image.image_bytes] = await self.image_describer.describe(
+                            image.image_bytes, image.mime_type
+                        )
+                    image.description = descriptions[image.image_bytes]
+                label = f"[Image: {image.description}]" if image.description else ""
+                if image.source_url and label:
+                    label += f" ({image.source_url})"
+                if image.reference and image.reference in page.content:
+                    replacements[image.reference] = label
+                elif label:
+                    trailing.append(label)
+            if replacements:
+                page.content = IMAGE_REFERENCE.sub(
+                    lambda match, replacements=replacements: replacements.get(match[0], match[0]),
+                    page.content,
+                ).strip("\n")
+            if trailing:
+                page.content = "\n\n".join(filter(None, (page.content, "\n".join(trailing))))
 
     async def process_file(self, filepath: Path) -> Document:
         """Main entry point: filepath -> Document with chunks.
@@ -877,16 +942,36 @@ class DocumentProcessor:
                 f"Unsupported file type: {suffix}. "
                 f"{type(self.pdf_parser).__name__} reads {', '.join(self.pdf_parser.allowed)}"
             )
+        if self.settings.skip_reference_matter:
+            document.metadata.deduplicate_text = True
+            if suffix == ".pdf":
+                document.pages = [
+                    page for page in document.pages if not _reference_page(page.content)
+                ]
         await self._describe_images(document)
 
         pages = document.pages
 
         chunked_pages: list[DocumentPageChunk] = []
+        headings: dict[int, str] = {}
+        title = (document.metadata.additional_info or {}).get("pdf_title")
+        title = title if isinstance(title, str) and title.strip() else document.metadata.filename
         for page in pages:
-            for chunk_num, chunk in enumerate(self.splitter.split_text(page.content)):
+            chunks = (
+                self.splitter.split_with_headings(page.content, headings)
+                if self.settings.embed_document_context
+                and isinstance(self.splitter, MarkdownHeaderSplitter)
+                else [(chunk, ()) for chunk in self.splitter.split_text(page.content)]
+            )
+            for chunk_num, (chunk, path) in enumerate(chunks):
+                context = None
+                if self.settings.embed_document_context:
+                    # Bound provenance independently of user-controlled document titles.
+                    context = " > ".join(dict.fromkeys((title, *path))).replace("\x00", "")[:256]
                 chunked_pages.append(
                     DocumentPageChunk(
                         chunk_content=chunk,
+                        embedding_context=context,
                         chunk_num=chunk_num,
                         parent_doc_id=document.id,
                         # Keep the page text by reference; serializing the page

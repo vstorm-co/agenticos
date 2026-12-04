@@ -566,7 +566,7 @@ variable. Stored on `knowledge_bases.ingestion_config`.
 
 | Parser | Best For |
 |--------|----------|
-| PyMuPDF (default) | Fast local processing, text-heavy documents; the only one that extracts embedded images for description |
+| PyMuPDF (default) | Fast local processing with placed images, vector drawings and ruled tables |
 | LiteParse | Local, no key, layout-aware; reads office formats and images; markdown output |
 | LlamaParse | Complex layouts and scanned PDFs; cloud, billed per page |
 | Docling | Layout, tables and pages kept faithfully, with OCR, on a Docling Serve you run yourself; reads Word, Excel, PowerPoint, HTML and images too |
@@ -576,6 +576,7 @@ variable. Stored on `knowledge_bases.ingestion_config`.
 | Setting | Default | Notes |
 |---------|---------|-------|
 | `liteparse_output_format` | `markdown` | Reconstructs headings, tables and lists — what the `markdown` chunking strategy splits on. `text` keeps the spatial grid. |
+| `liteparse_keep_headers_footers` | `true` | Keep running lines in LiteParse Markdown. Turn off to use LiteParse’s repeated header and footer filter. |
 | `auto_ocr` | `true` | Runs LiteParse's cheap text-layer check per document and OCRs only what needs it. OCR dominates the cost of a parse. |
 | `ocr_language` | `eng` | Tesseract codes — three letters, `+`-joined for several (`eng+pol`). A language with no pack installed reads nothing; add `tesseract-ocr-<lang>` to the Dockerfile. |
 | `liteparse_dpi` | `150` | Higher reads faint scans, slower. |
@@ -644,6 +645,8 @@ Per collection, alongside the parser:
 | `chunk_size` | `2500` | Maximum characters per chunk |
 | `chunk_overlap` | `200` | Characters of overlap; must be smaller than `chunk_size` |
 | `chunking_strategy` | `recursive` | Strategy: `recursive`, `markdown`, `fixed` |
+| `embed_document_context` | `false` | Prefix the embedding input with the document title or filename. Markdown chunking also carries the active heading path across page breaks. Citations show the original chunk. |
+| `skip_reference_matter` | `false` | Skip dedicated PDF contents and revision-history pages. When two opted-in search hits have identical text, keep the higher-ranked hit. |
 
 **Strategy comparison:**
 
@@ -776,6 +779,13 @@ What a Test does:
   knowledge bases that passed. Changing any value, rotating the key, or attaching another
   knowledge base to the connection voids it. The server does not test again on save, so
   saving costs nothing.
+
+Choose another invocation ID for the same catalog model in **Embeddings**. For
+example, move a Bedrock collection from `global.cohere.embed-v4:0` to
+`us.cohere.embed-v4:0`. The usual test compares the new ID against stored vectors.
+The catalog groups aliases within a provider and the dialog offers only IDs at
+the collection’s recorded width. Changing to a different model ID outside that
+family requires a passing test, including when a client sends `unverified: true`.
 
 **Save without testing** sends `unverified: true` after a confirmation. It is audited as
 `knowledge_base.embedding_changed_unverified` or `service_connection.updated_unverified`,
@@ -1914,11 +1924,13 @@ dead end. What it does not offer is deleting a profile: that belongs where an
 organization's models are managed, and a profile that agents use cannot be
 deleted at all.
 
-PyMuPDF skips embedded image extraction when image description is off. When it
-is on, each image xref is extracted once per document, repeated references on a
-page are collapsed, and identical image bytes are described once. Each page
-referencing an image still receives its description in the text for semantic
-search. Chunks carry that text without copying the page's embedded images.
+PyMuPDF and LiteParse extract images when image description is enabled. PyMuPDF
+reads placed raster images at their embedded resolution, renders supported vector
+drawings, and collapses repeated placements of the same image on each page.
+LiteParse places extracted images using its layout. Docling and LlamaParse use
+images the server exports inline. The description replaces the image reference
+before chunking. Identical image bytes are described once per document, and
+chunks carry the descriptions without copying the images.
 
 ## From a channel
 

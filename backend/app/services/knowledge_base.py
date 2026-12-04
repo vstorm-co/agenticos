@@ -1096,6 +1096,16 @@ class KnowledgeBaseService:
         moved = target != before
         if moved and data.unverified:
             await self._check_siblings_agree(kb, target)
+            if before.model != target.model and (
+                before.provider != target.provider
+                or not embedding_providers.same_catalog_model(
+                    before.provider, before.model, target.model, kb.embedding_dim
+                )
+            ):
+                raise refused_field(
+                    "embedding_model",
+                    "Test the embedding settings before changing to a different model",
+                )
         elif moved:
             await self._require_tested(
                 ctx,

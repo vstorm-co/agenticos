@@ -183,3 +183,17 @@ def test_legacy_and_incomplete_metadata_keep_their_identity_boundaries(
 
     assert len(results) == (2 if distinct else 1)
     assert results[0].content == first.content
+
+
+async def test_identical_opted_in_passages_share_a_result_without_dropping_legacy_hits() -> None:
+    metadata = {"page_num": 1, "chunk_num": 0, "deduplicate_text": True}
+    best = _hit("Annual notice", metadata)
+    repeated = _hit("Annual notice", metadata, parent="another-year")
+    legacy = _hit("Annual notice", {"page_num": 1, "chunk_num": 0}, parent="legacy")
+    distinct = _hit("2026 changes", metadata, parent="report")
+    store = MagicMock(spec=BaseVectorStore)
+    store.search = AsyncMock(return_value=[best, repeated, legacy, distinct])
+
+    results = await _service(store).retrieve("annual report", "reports", scope=UnscopedScope())
+
+    assert results == [best, legacy, distinct]
