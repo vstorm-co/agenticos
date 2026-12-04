@@ -1,5 +1,5 @@
 ---
-source_sha: "a832932c22ec"
+source_sha: "acf78fd5965a"
 ---
 
 # Postawić agenta tam, gdzie ludzie już są { #putting-an-agent-where-people-already-are }
@@ -1848,6 +1848,11 @@ tekst, który guardraile już sprawdziły. Nic, co publikuje bot, nie może niko
 powiadomić: każda wiadomość niesie puste `m.mentions`. Odpowiedzi są wysyłane
 jako Markdown wyrenderowany do HTML, a HTML w wyjściu modelu jest escapowany,
 nigdy nie jest wysyłany jako znaczniki.
+
+Odpowiedzi i edycje bota korzystają z typu wiadomości Matrix `m.notice`,
+dzięki czemu inne boty mogą je ignorować. Obrazy i pliki zachowują standardowy
+wygląd w kliencie Matrix. Ich oznaczenie pozwala innym botom AgenticOS pomijać
+je w aktywnych wątkach. Powiadomienia i załączniki bota pozostają w historii.
 
 **Zatwierdzenia i pytania są numerowane.** Matrix nie ma przycisków, a ankiet nie
 ma w specyfikacji, więc prośba wypisuje swoje opcje jako ponumerowane wiersze w
