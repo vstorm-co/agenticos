@@ -99,18 +99,17 @@ describe("the chat's agent picker", () => {
     expect(screen.getByRole("button", { name: "Agent: Support" })).toBeInTheDocument();
   });
 
-  it("shows the agent's face on the trigger", async () => {
+  it("shows the agent's face on the trigger", () => {
     // Radix only swaps in the <img> once the image has loaded, which jsdom
     // never does - so what is assertable here is that the avatar mounted for
-    // this agent, by the generated face it falls back to once the picture has
-    // had its moment to load.
+    // this agent on the trigger.
     listed.mockReturnValue([{ ...PUBLISHED[0]!, has_avatar: true }]);
     selectedId.mockReturnValue("a1");
 
     render(<AgentPicker />);
 
     const trigger = screen.getByRole("button", { name: "Agent: Support" });
-    await waitFor(() => expect(trigger.querySelector("g.mo-root")).not.toBeNull());
+    expect(trigger.querySelector('[data-agent-avatar="a1"]')).not.toBeNull();
   });
 
   it("does not offer a general assistant - only the published agents", async () => {
