@@ -2335,7 +2335,6 @@
     "room": {
       "here": "{count, plural, =1 {{name} cũng đang ở đây} other {# người đang ở đây cùng bạn}}",
       "more": "+{count}",
-      "share": "Mời",
       "typing": "{count, plural, =1 {{name} đang nhập} other {{name} đang nhập}}"
     },
     "rail": {

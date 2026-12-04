@@ -1,26 +1,19 @@
 "use client";
 
-import { useState } from "react";
-import { UserPlus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Button } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import type { ChatPerson } from "@/types";
 import { PersonFace } from "./person-face";
-import { ShareDialog } from "./share-dialog";
 
 /** Faces shown before the rest of the room folds into a count. */
 const FACES = 4;
 
 interface ChatRoomBarProps {
-  conversationId: string;
   /** Who has the conversation open, the reader included. */
   present: ChatPerson[];
   /** The reader's own id, so they are listed last and as "you". */
   meId: string | undefined;
-  /** Whether the reader may share the conversation - its owner may. */
-  canShare: boolean;
   className?: string;
 }
 
@@ -29,17 +22,11 @@ interface ChatRoomBarProps {
  *
  * Drawn only when somebody else is: a chat the reader has to themselves needs no
  * bar saying so. The faces carry a live dot, the way a shared document shows
- * who has it open, and the owner can invite somebody else in from here.
+ * who has it open. Sharing with somebody new is the chat menu's: an Invite
+ * beside the people already here read as inviting them again.
  */
-export function ChatRoomBar({
-  conversationId,
-  present,
-  meId,
-  canShare,
-  className,
-}: ChatRoomBarProps) {
+export function ChatRoomBar({ present, meId, className }: ChatRoomBarProps) {
   const t = useTranslations("chat.room");
-  const [sharing, setSharing] = useState(false);
   const others = present.filter((person) => person.user_id !== meId);
   if (others.length === 0) return null;
 
@@ -74,25 +61,6 @@ export function ChatRoomBar({
         {/* `name` is read only for one other person, when the list is their name. */}
         {t("here", { count: others.length, name: names.join(", ") })}
       </span>
-      {canShare && (
-        <>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-7 shrink-0 gap-1.5 px-2 text-xs"
-            onClick={() => setSharing(true)}
-          >
-            <UserPlus className="h-3.5 w-3.5" aria-hidden />
-            {t("share")}
-          </Button>
-          <ShareDialog
-            key={conversationId}
-            conversationId={conversationId}
-            open={sharing}
-            onOpenChange={setSharing}
-          />
-        </>
-      )}
     </div>
   );
 }

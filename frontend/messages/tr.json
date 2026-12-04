@@ -10375,7 +10375,6 @@
     "room": {
       "here": "{count, plural, =1 {{name} de burada} other {# kişi sizinle burada}}",
       "more": "+{count}",
-      "share": "Davet et",
       "typing": "{count, plural, =1 {{name} yazıyor} other {{name} yazıyor}}"
     },
     "rail": {

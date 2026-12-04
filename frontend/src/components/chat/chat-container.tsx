@@ -875,13 +875,6 @@ export function ChatContainer({
         present={present}
         typing={typing}
         onTyping={notifyTyping}
-        // Not a project's chat: who reads one is the project's to say, so a
-        // conversation share would invite nobody - the project's Share does.
-        ownsConversation={
-          openConversation !== undefined &&
-          openConversation.user_id === meId &&
-          !openConversation.project_id
-        }
         isConnected={isConnected}
         isProcessing={isProcessing}
         compacting={compacting}
@@ -1071,8 +1064,6 @@ interface ChatUIProps {
   typing: ChatPerson[];
   /** The reader typed - for the room to hear. */
   onTyping: () => void;
-  /** Whether the reader started it, and so may share it. */
-  ownsConversation: boolean;
   /**
    * How many turns have finished. Bumped so the file panel re-reads when the
    * files could have changed, rather than polling for a change it can be told
@@ -1173,7 +1164,6 @@ function ChatUIContent({
   present,
   typing,
   onTyping,
-  ownsConversation,
   isConnected,
   isProcessing,
   compacting,
@@ -1666,10 +1656,8 @@ function ChatUIContent({
                 a project's chat is several people's at once. */}
               {conversationId && !compact && (
                 <ChatRoomBar
-                  conversationId={conversationId}
                   present={present}
                   meId={authUser?.id}
-                  canShare={ownsConversation}
                   className="sticky top-2 z-20 mb-3"
                 />
               )}

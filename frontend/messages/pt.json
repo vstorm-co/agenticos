@@ -2362,7 +2362,6 @@
     "room": {
       "here": "{count, plural, =1 {{name} também está aqui} other {# pessoas estão aqui com você}}",
       "more": "+{count}",
-      "share": "Convidar",
       "typing": "{count, plural, =1 {{name} está digitando} other {{name} estão digitando}}"
     },
     "rail": {
