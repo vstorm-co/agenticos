@@ -131,26 +131,13 @@ export interface KnowledgeBase {
   is_default: boolean;
   ingestion_config: IngestionConfig;
   /**
-   * What this collection's vectors were built with, recorded once at creation.
-   *
-   * Read-only, and not an oversight: the store writes `embedding vector(N)` when
-   * the collection is made, and two models of equal width write into different
-   * spaces that search would go on comparing. It is on no create or update
-   * schema, and sending it is silently ignored - so it is stated as fact here,
-   * never offered as a control.
+   * The model ID used for this collection's vectors. The index width is fixed.
+   * Another ID of the same provider's model can be saved directly. Other model
+   * changes need a passing comparison against the collection's stored vectors.
    */
   embedding_model: string;
   embedding_dim: number;
-  /**
-   * Whose endpoint serves that model - a provider id from
-   * `GET /rag/embedding-models`.
-   *
-   * Editable, unlike the model above, and the difference is the point: the same
-   * model at the same width produces vectors in the same space wherever it is
-   * served from, so moving a collection to another provider (a rotated key, an
-   * organization's own account) leaves everything already indexed valid, while
-   * moving it to another *model* would not.
-   */
+  /** The provider serving the model, from `GET /rag/embedding-models`. */
   embedding_provider: string;
   embedding_secret_id: string | null;
   /**

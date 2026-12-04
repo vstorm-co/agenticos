@@ -67,9 +67,8 @@ export function KBDetailHeader({
       className="mb-4"
       breadcrumbs={[{ label: t("knowledgeBases"), href: ROUTES.RAG }, { label: kb.name }]}
       title={kb.name}
-      description={
-        kb.description || <span className="font-mono text-xs">{kb.collection_name}</span>
-      }
+      description={kb.description}
+      descriptionMode="summary"
       secondaryActions={
         <>
           <AddToAgent resource={{ kind: "collection", id: kb.id }} name={kb.name} size="default" />

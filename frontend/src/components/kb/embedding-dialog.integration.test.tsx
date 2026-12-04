@@ -676,6 +676,30 @@ describe("another ID of the same model", () => {
     );
   });
 
+  it("requires a test when a different provider serves another ID", async () => {
+    show({
+      ...BEDROCK,
+      embedding_provider: "openai_compatible",
+      embedding_endpoint_id: "endpoint-1",
+    });
+    await userEvent.click(await screen.findByLabelText("Embedding provider"));
+    await userEvent.click(await screen.findByRole("option", { name: "AWS Bedrock" }));
+    expect(screen.getByRole("button", { name: "Save without testing" })).toBeEnabled();
+
+    await userEvent.click(screen.getByLabelText("Model"));
+    await userEvent.click(await screen.findByRole("option", { name: "eu.cohere.embed-v4:0" }));
+
+    expect(screen.getByRole("button", { name: "Save without testing" })).toBeDisabled();
+    await testThenSave();
+    expect(save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        embedding_provider: "bedrock",
+        embedding_model: "eu.cohere.embed-v4:0",
+        probe_token: "tok",
+      }),
+    );
+  });
+
   it("states a model with no other ID rather than offering it", async () => {
     show({ ...BEDROCK, embedding_model: "cohere.embed-english-v3", embedding_dim: 1024 });
 

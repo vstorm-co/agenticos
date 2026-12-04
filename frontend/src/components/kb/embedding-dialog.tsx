@@ -157,9 +157,9 @@ export function EmbeddingDialog({
     endpointId !== kb.embedding_endpoint_id ||
     baseUrl.trim() !== (kb.embedding_base_url ?? "") ||
     model !== kb.embedding_model;
-  // The server saves another model untested only when it is another ID of the
-  // same one, and a typed custom model is never known to be.
-  const anotherModel = custom && typedModel !== kb.embedding_model;
+  // A catalog can vouch for two IDs only when both belong to that provider.
+  const anotherModel =
+    model !== kb.embedding_model && (custom || provider !== kb.embedding_provider);
 
   // A custom move needs its endpoint and model before it can be tested or saved.
   const incomplete = custom && (typedModel === "" || endpointId === null);
