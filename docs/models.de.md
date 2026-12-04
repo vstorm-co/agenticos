@@ -1,5 +1,5 @@
 ---
-source_sha: "31cb3e51de5a"
+source_sha: "620fce16821c"
 ---
 
 # Modelle und Provider { #models-and-providers }
@@ -473,7 +473,7 @@ Ein Planschlüssel ist nicht mit dem nutzungsabhängigen API-Schlüssel des Anbi
 
 OpenCode Go ist für typische Coding-Agent-Anfragen vorgesehen. Diese Routing-Header ändern die erlaubte Nutzung des Abonnements nicht; ein Go-Profil ist keine uneingeschränkte Inferenz-API für allgemeine Zwecke.
 
-**Weitere OpenAI-kompatible Konten.** Nous Portal, Inception, Cline, MartLLM, Requesty, Chutes und Synthetic nehmen den Schlüssel aus der Konsole des jeweiligen Dienstes. Ein leerer Endpoint verwendet die Standardadresse unten, und die Modellliste stammt aus dem Katalog des Schlüssels. Abos von Nous Portal, Chutes und Synthetic gelten als unbepreist; Cline-Guthaben sowie Inception- und Requesty-Nutzung werden nur bepreist, wo AgenticOS den Modellpreis kennt.
+**Weitere OpenAI-kompatible Konten.** Nous Portal, Inception, Cline, MartLLM, Requesty, Chutes und Synthetic nehmen den Schlüssel aus der Konsole des jeweiligen Dienstes. Ein leerer Endpoint verwendet die Standardadresse unten, und die Modellliste stammt aus dem Katalog des Schlüssels. Abos von Nous Portal, Chutes und Synthetic gelten als unbepreist. AgenticOS bepreist Cline-Guthaben und Inception-Nutzung, wenn der Modellpreis bekannt ist.
 
 | Provider | Standard-Endpunkt |
 |---|---|
@@ -486,6 +486,8 @@ OpenCode Go ist für typische Coding-Agent-Anfragen vorgesehen. Diese Routing-He
 | Synthetic | `https://api.synthetic.new/openai/v1` |
 
 **Requesty in der EU.** Mit dem Endpoint `https://router.eu.requesty.ai/v1` bleibt die Verarbeitung durch Requesty in der EU; die Inferenz bleibt dort nur mit einer EU-Modell-Id (Endung `@eu`).
+
+**Requesty-Preise.** Requesty kann auf den Tarif des Modellanbieters einen Aufschlag erheben. Lege für Läufe mit einem Kostenlimit eigene Tokenpreise im Profil fest. Ohne diese Preise bleiben Läufe ohne Kostenlimit verfügbar, und ihre Requesty-Kosten gelten als unbepreist. Siehe [Requesty-Preise](https://www.requesty.ai/pricing).
 
 **MartLLM-Preise.** Die Marktplatzpreise hängen von der Route ab. AgenticOS berechnet keine Rechnung aus der Preisliste des Modellherstellers oder dem gleitenden Katalogdurchschnitt. Lege für Runs mit einem Dollar-Limit eigene Tokenpreise im Profil fest; ohne diese bleiben Runs ohne Kostenlimit verfügbar und ihre Kosten unbepreist. Eigene Preise sind deine Abrechnungsregel, keine bestätigte Marktplatzrechnung. Siehe [MartLLM-Abrechnung und Preislimits](https://martllm.com/docs/pricing).
 

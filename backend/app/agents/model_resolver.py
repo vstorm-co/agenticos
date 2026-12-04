@@ -964,11 +964,16 @@ def build_model(credential: ResolvedCredential, model: str, session: str | None 
         BadRequestError: If the provider has no catalog entry.
     """
     model_client = _build_model(credential, model, session)
-    if credential.provider in {"llmtr", "martllm"} and credential.custom_pricing is None:
+    if (
+        credential.provider in {"llmtr", "martllm", "requesty"}
+        and credential.custom_pricing is None
+    ):
         from app.agents.profile_pricing import PriceRequiredModel
 
         return PriceRequiredModel(
-            model_client, credential.provider, unpriced=credential.provider == "martllm"
+            model_client,
+            credential.provider,
+            unpriced=credential.provider in {"martllm", "requesty"},
         )
     if credential.provider == "stav":
         from app.agents.stav_cost import StavCostModel
