@@ -4262,7 +4262,8 @@
         "branding": "Adicionar sua identidade visual",
         "brandingHint": "Nome, logotipo e cores desta implantação"
       }
-    }
+    },
+    "moreActions": "Mais ações"
   },
   "errors": {
     "authorizationFailed": "Falha na autorização",
@@ -7750,7 +7751,6 @@
       "modelSettings": "Configurações do modelo",
       "monthlyUsd": "Mensal ({currency})",
       "monthlyUsdHint": "As execuções são interrompidas quando este agente gasta esse valor em um mês do calendário. Deixar em branco mantém apenas o limite da organização.",
-      "moreActions": "Mais ações",
       "namedMissing": "{name} (ausente)",
       "agentUnavailable": "Agente indisponível",
       "backToAgents": "Voltar para agentes",
@@ -8103,7 +8103,6 @@
       "listFailedTitle": "Não foi possível carregar as bases de conhecimento",
       "loadMore": "Carregar mais",
       "loading": "Carregando…",
-      "moreActions": "Mais ações",
       "name": "Nome",
       "never": "Nunca",
       "newKnowledgeBase": "Nova base de conhecimento",
@@ -8953,11 +8952,10 @@
         "disconnectConfirm": "Desconectar",
         "reconnectNamed": "Reconectar {email}"
       },
-      "connectAccount": "Conectar conta",
-      "personalAccount": "Sua conta",
-      "organizationAccount": "Conta da organização",
       "emptyTitle": "Nenhuma credencial ainda",
-      "emptyDetail": "Adicione uma chave ou conecte uma conta para usá-la com seus agentes."
+      "emptyDetail": "Adicione uma chave ou conecte uma conta para usá-la com seus agentes.",
+      "connectYourAccount": "Conectar a sua conta",
+      "connectOrganizationAccount": "Conectar a conta da organização"
     },
     "workspaces": {
       "failedLoadWorkspaces": "Falha ao carregar as pastas de trabalho",
@@ -10173,7 +10171,6 @@
         "files": "Arquivos",
         "noFiles": "Nenhum arquivo."
       },
-      "more": "Mais ações",
       "checks": {
         "title": "Verificações",
         "count": "{count, plural, =1 {1 verificação} other {# verificações}}",

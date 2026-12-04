@@ -276,7 +276,7 @@ describe("a failed refresh says so instead of ageing the page silently", () => {
 
     // The refresh fails where the first load succeeded, so `kb` is already in hand.
     mockApi({ failing: "documents", documents: [DOC] });
-    await userEvent.click(screen.getByRole("button", { name: "pages.kb.moreActions" }));
+    await userEvent.click(screen.getByRole("button", { name: "dashboard.moreActions" }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "pages.kb.refresh" }));
 
     await waitFor(() =>
@@ -466,7 +466,7 @@ describe("write controls follow access to this base", () => {
       ],
     });
     await renderPage();
-    await userEvent.click(await screen.findByRole("button", { name: "pages.kb.moreActions" }));
+    await userEvent.click(await screen.findByRole("button", { name: "dashboard.moreActions" }));
     expect(await screen.findByRole("menuitem", { name: "pages.kb.refresh" })).toBeInTheDocument();
     const remove = screen.queryByRole("menuitem", { name: "pages.kb.deleteKnowledgeBase" });
     if (canEdit) expect(remove).toBeInTheDocument();

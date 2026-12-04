@@ -2922,7 +2922,6 @@
       "modelSettings": "Ustawienia modelu",
       "monthlyUsd": "Miesięcznie ({currency})",
       "monthlyUsdHint": "Runy zatrzymują się, gdy ten agent wyda tyle w miesiącu kalendarzowym. Puste zostawia tylko limit organizacji.",
-      "moreActions": "Więcej akcji",
       "namedMissing": "{name} (brak)",
       "agentUnavailable": "Agent niedostępny",
       "backToAgents": "Powrót do agentów",
@@ -3266,7 +3265,6 @@
       "listFailedTitle": "Nie udało się wczytać baz wiedzy",
       "loadMore": "Wczytaj więcej",
       "loading": "Wczytywanie…",
-      "moreActions": "Więcej akcji",
       "name": "Nazwa",
       "never": "Nigdy",
       "newKnowledgeBase": "Nowa baza wiedzy",
@@ -4977,11 +4975,10 @@
         "disconnectConfirm": "Odłącz",
         "reconnectNamed": "Połącz ponownie {email}"
       },
-      "connectAccount": "Połącz konto",
-      "personalAccount": "Twoje konto",
-      "organizationAccount": "Konto organizacji",
       "emptyTitle": "Brak poświadczeń",
-      "emptyDetail": "Dodaj klucz lub połącz konto, aby używać go ze swoimi agentami."
+      "emptyDetail": "Dodaj klucz lub połącz konto, aby używać go ze swoimi agentami.",
+      "connectYourAccount": "Połącz swoje konto",
+      "connectOrganizationAccount": "Połącz konto organizacji"
     },
     "workspaces": {
       "failedLoadWorkspaces": "Nie udało się wczytać workspace",
@@ -6430,7 +6427,8 @@
         "branding": "Dodaj swój branding",
         "brandingHint": "Nazwa, logo i kolory tej instalacji"
       }
-    }
+    },
+    "moreActions": "Więcej akcji"
   },
   "ui": {
     "selectEmpty": "Na razie nie ma tu nic do wyboru",
@@ -9135,7 +9133,6 @@
         "files": "Pliki",
         "noFiles": "Brak plików."
       },
-      "more": "Więcej akcji",
       "checks": {
         "title": "Sprawdzenia",
         "count": "{count, plural, one {1 sprawdzenie} few {# sprawdzenia} many {# sprawdzeń} other {# sprawdzenia}}",

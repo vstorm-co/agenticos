@@ -4235,7 +4235,8 @@
         "branding": "Додайте фірмовий стиль",
         "brandingHint": "Назва, логотип і кольори цього розгортання"
       }
-    }
+    },
+    "moreActions": "Інші дії"
   },
   "errors": {
     "authorizationFailed": "Спроба уповноваження зазнала невдачі",
@@ -7608,7 +7609,6 @@
       "modelSettings": "Параметри моделі",
       "monthlyUsd": "Щомісяця ({currency})",
       "monthlyUsdHint": "Запуски зупиняються, щойно агент витратить цю суму за календарний місяць. Якщо поле порожнє, діє лише ліміт організації.",
-      "moreActions": "Додаткові дії",
       "namedMissing": "{name} (відсутня)",
       "agentUnavailable": "Агент недоступний",
       "backToAgents": "Назад до агентів",
@@ -7961,7 +7961,6 @@
       "listFailedTitle": "Не вдалося завантажити бази знань",
       "loadMore": "Завантажити ще",
       "loading": "Завантаження…",
-      "moreActions": "Додаткові дії",
       "name": "Назва",
       "never": "Ніколи",
       "newKnowledgeBase": "Створити базу знань",
@@ -8811,11 +8810,10 @@
         "disconnectConfirm": "Відключитися",
         "reconnectNamed": "Повторне з’єднання {email}"
       },
-      "connectAccount": "З’єднати рахунок",
-      "personalAccount": "Ваш рахунок",
-      "organizationAccount": "Рахунок установи",
       "emptyTitle": "Ще немає документів",
-      "emptyDetail": "Додайте ключ або підключіть обліковий запис, щоб використовувати його з агентами."
+      "emptyDetail": "Додайте ключ або підключіть обліковий запис, щоб використовувати його з агентами.",
+      "connectYourAccount": "Підключити свій обліковий запис",
+      "connectOrganizationAccount": "Підключити обліковий запис організації"
     },
     "workspaces": {
       "failedLoadWorkspaces": "Не вдалося завантажити workspaces",
@@ -10031,7 +10029,6 @@
         "files": "Файли",
         "noFiles": "Немає файлів."
       },
-      "more": "Додаткові дії",
       "checks": {
         "title": "Перевірки",
         "count": "{count, plural, =1 {1 перевірка} other {# перевірка} one {# перевірка} few {# чеки} many {# перевірок}}",

@@ -4137,7 +4137,8 @@
     "pushOnHint": "Cet appareil reçoit les notifications push",
     "finishSetup": {
       "hint": "Encore {left} sur {total}"
-    }
+    },
+    "moreActions": "Plus d'actions"
   },
   "errors": {
     "authorizationFailed": "Échec de l’autorisation",
@@ -7567,7 +7568,6 @@
       "modelSettings": "Paramètres du modèle",
       "monthlyUsd": "Mensuel ({currency})",
       "monthlyUsdHint": "Les runs s’arrêtent dès que cet agent dépense ce montant sur un mois calendaire. Vide, seule la limite de l’organisation s’applique.",
-      "moreActions": "Plus d’actions",
       "namedMissing": "{name} (manquant)",
       "agentUnavailable": "Agent indisponible",
       "backToAgents": "Retour aux agents",
@@ -7923,7 +7923,6 @@
       "listFailedTitle": "Impossible de charger les bases de connaissances",
       "loadMore": "Charger plus",
       "loading": "Chargement…",
-      "moreActions": "Plus d’actions",
       "name": "Nom",
       "never": "Jamais",
       "newKnowledgeBase": "Nouvelle base de connaissances",
@@ -8769,11 +8768,10 @@
         "disconnectConfirm": "Déconnecter",
         "reconnectNamed": "Reconnecter {email}"
       },
-      "connectAccount": "Connecter un compte",
-      "personalAccount": "Votre compte",
-      "organizationAccount": "Compte de l’organisation",
       "emptyTitle": "Aucun identifiant pour l’instant",
-      "emptyDetail": "Ajoutez une clé ou connectez un compte pour l’utiliser avec vos agents."
+      "emptyDetail": "Ajoutez une clé ou connectez un compte pour l’utiliser avec vos agents.",
+      "connectYourAccount": "Connecter votre compte",
+      "connectOrganizationAccount": "Connecter le compte de l'organisation"
     },
     "workspaces": {
       "failedLoadWorkspaces": "Échec du chargement des workspaces",
@@ -9979,7 +9977,6 @@
         "files": "Fichiers",
         "noFiles": "Aucun fichier."
       },
-      "more": "Plus d’actions",
       "checks": {
         "title": "Vérifications",
         "count": "{count, plural, =1 {1 vérification} other {# vérifications}}",

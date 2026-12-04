@@ -29,7 +29,6 @@ import {
   FlaskConical,
   History,
   ImagePlus,
-  MoreHorizontal,
   Network,
   Plug,
   Trash2,
@@ -116,7 +115,6 @@ import { ThinkingSetting } from "@/components/agents/thinking-setting";
 import { EnvironmentsPanel } from "@/components/agents/environments-panel";
 import { useGuardedPromotion } from "@/components/agents/promotion-dialog";
 import { useAgentEvalSuites } from "@/hooks/use-eval-suites";
-import { useNarrowScreen } from "@/hooks/use-narrow-screen";
 import { DraftEvalNote } from "@/components/evals/draft-eval-note";
 import { EvalsPanel } from "@/components/evals/evals-panel";
 import { EvalSuitesCard } from "@/components/evals/suites/eval-suites-card";
@@ -149,12 +147,6 @@ import {
   DialogTitle,
   AvatarColorPicker,
   IconButton,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
   Card,
   CardContent,
   CardHeader,
@@ -273,7 +265,6 @@ export default function AgentPage({ params }: PageProps) {
 }
 
 function AgentBuilderPage({ params }: PageProps) {
-  const narrow = useNarrowScreen();
   const monetary = useMonetaryInputs();
   const money = useMoney();
   const t = useTranslations("pages.agents");
@@ -1338,134 +1329,6 @@ function AgentBuilderPage({ params }: PageProps) {
                 }}
                 disabled={!isPublished}
               />
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    ref={moreActions}
-                    aria-label={t("moreActions")}
-                    data-tour="agent-share"
-                  >
-                    <MoreHorizontal className="h-4 w-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  align="end"
-                  className="w-64"
-                  style={
-                    narrow
-                      ? {
-                          maxHeight:
-                            "min(18rem, var(--radix-dropdown-menu-content-available-height))",
-                        }
-                      : undefined
-                  }
-                >
-                  <DropdownMenuItem onSelect={() => setDetailsOpen(true)}>
-                    <Pencil className="size-4" />
-                    {tc("details")}
-                  </DropdownMenuItem>
-                  {isPublished && (
-                    <DropdownMenuItem onSelect={continueConversation}>
-                      <History className="size-4" />
-                      {t("continueConversation")}
-                    </DropdownMenuItem>
-                  )}
-                  <DropdownMenuItem onSelect={() => setMapOpen(true)}>
-                    <Network className="size-4" />
-                    {t("visualMap")}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => setShareOpen(true)}>
-                    <UserPlus className="size-4" />
-                    {tSharing("share")}
-                  </DropdownMenuItem>
-                  {agent.can_review_shipped_update && (
-                    <DropdownMenuItem
-                      disabled={isDirty || saveDraft.isPending}
-                      onSelect={() => setShippedUpdateOpen(true)}
-                    >
-                      <History className="h-4 w-4" />
-                      {t("shippedUpdate.review")}
-                    </DropdownMenuItem>
-                  )}
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem
-                    disabled={isDirty || saveDraft.isPending}
-                    onSelect={() => setExportOpen(true)}
-                  >
-                    <Download className="h-4 w-4" />
-                    {tPortability("exportTitle")}
-                  </DropdownMenuItem>
-                  {canDuplicate && (
-                    <DropdownMenuItem onSelect={duplicate}>
-                      <Copy className="h-4 w-4" />
-                      {t("duplicate")}
-                    </DropdownMenuItem>
-                  )}
-                  {canEdit && (
-                    <>
-                      {canDiscard && (
-                        <DropdownMenuItem
-                          disabled={storing || draftConflict || remote.held}
-                          onSelect={() =>
-                            setDiscardTarget({
-                              id: draftBase.id,
-                              version: draftBase.version,
-                              revision: draftRevision,
-                            })
-                          }
-                        >
-                          <RotateCcw className="h-4 w-4" />
-                          {t("discardDraft")}
-                        </DropdownMenuItem>
-                      )}
-                      <DropdownMenuItem onSelect={() => avatarInput.current?.click()}>
-                        <ImagePlus className="h-4 w-4" />
-                        {agent.has_avatar ? t("replaceAvatar2") : t("uploadAvatar2")}
-                      </DropdownMenuItem>
-                      <DropdownMenuLabel className="text-muted-foreground text-xs font-normal">
-                        {t("avatarColour")}
-                      </DropdownMenuLabel>
-                      {/* Not menu items: a swatch click picks a colour and leaves the
-                      menu open, where selecting an item would close it. */}
-                      <div className="px-2 pb-1.5">
-                        <AvatarColorPicker
-                          value={agent.avatar_color ?? null}
-                          onChange={(slot) => setColor.mutate(slot)}
-                          disabled={setColor.isPending}
-                        />
-                      </div>
-                      {/* A seeded system agent is the platform's own: archiving or
-                      deleting it is refused, whatever the caller holds. */}
-                      {!agent.system_key && (
-                        <>
-                          <DropdownMenuSeparator />
-                          {agent.status === "archived" ? (
-                            <DropdownMenuItem onSelect={() => unarchive.mutate(id)}>
-                              <ArchiveRestore className="h-4 w-4" />
-                              {t("restore")}
-                            </DropdownMenuItem>
-                          ) : (
-                            <DropdownMenuItem onSelect={() => setConfirming("archive")}>
-                              <Archive className="h-4 w-4" />
-                              {t("archive")}
-                            </DropdownMenuItem>
-                          )}
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem
-                            className="text-destructive focus:text-destructive"
-                            onSelect={() => setConfirming("delete")}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                            {t("deletePermanently")}
-                          </DropdownMenuItem>
-                        </>
-                      )}
-                    </>
-                  )}
-                </DropdownMenuContent>
-              </DropdownMenu>
               <input
                 ref={avatarInput}
                 type="file"
@@ -1475,6 +1338,115 @@ function AgentBuilderPage({ params }: PageProps) {
               />
             </>
           }
+          menu={[
+            {
+              kind: "item",
+              label: tc("details"),
+              icon: Pencil,
+              onSelect: () => setDetailsOpen(true),
+            },
+            isPublished && {
+              kind: "item",
+              label: t("continueConversation"),
+              icon: History,
+              onSelect: continueConversation,
+            },
+            {
+              kind: "item",
+              label: t("visualMap"),
+              icon: Network,
+              onSelect: () => setMapOpen(true),
+            },
+            {
+              kind: "item",
+              label: tSharing("share"),
+              icon: UserPlus,
+              onSelect: () => setShareOpen(true),
+            },
+            agent.can_review_shipped_update && {
+              kind: "item",
+              label: t("shippedUpdate.review"),
+              icon: History,
+              disabled: isDirty || saveDraft.isPending,
+              onSelect: () => setShippedUpdateOpen(true),
+            },
+            { kind: "separator" },
+            {
+              kind: "item",
+              label: tPortability("exportTitle"),
+              icon: Download,
+              disabled: isDirty || saveDraft.isPending,
+              onSelect: () => setExportOpen(true),
+            },
+            canDuplicate && {
+              kind: "item",
+              label: t("duplicate"),
+              icon: Copy,
+              onSelect: duplicate,
+            },
+            canEdit &&
+              canDiscard && {
+                kind: "item",
+                label: t("discardDraft"),
+                icon: RotateCcw,
+                disabled: storing || draftConflict || remote.held,
+                onSelect: () =>
+                  setDiscardTarget({
+                    id: draftBase.id,
+                    version: draftBase.version,
+                    revision: draftRevision,
+                  }),
+              },
+            canEdit && {
+              kind: "item",
+              label: agent.has_avatar ? t("replaceAvatar2") : t("uploadAvatar2"),
+              icon: ImagePlus,
+              onSelect: () => avatarInput.current?.click(),
+            },
+            canEdit && { kind: "label", label: t("avatarColour") },
+            // Not a menu item: a swatch click picks a colour and leaves the menu
+            // open, where selecting an item would close it.
+            canEdit && {
+              kind: "content",
+              id: "avatar-colour",
+              content: (
+                <AvatarColorPicker
+                  value={agent.avatar_color ?? null}
+                  onChange={(slot) => setColor.mutate(slot)}
+                  disabled={setColor.isPending}
+                />
+              ),
+            },
+            // A seeded system agent is the platform's own: archiving or deleting
+            // it is refused, whatever the caller holds.
+            canEdit && !agent.system_key && { kind: "separator" },
+            canEdit &&
+              !agent.system_key &&
+              (agent.status === "archived"
+                ? {
+                    kind: "item",
+                    label: t("restore"),
+                    icon: ArchiveRestore,
+                    onSelect: () => unarchive.mutate(id),
+                  }
+                : {
+                    kind: "item",
+                    label: t("archive"),
+                    icon: Archive,
+                    onSelect: () => setConfirming("archive"),
+                  }),
+            canEdit && !agent.system_key && { kind: "separator" },
+            canEdit &&
+              !agent.system_key && {
+                kind: "item",
+                label: t("deletePermanently"),
+                icon: Trash2,
+                destructive: true,
+                onSelect: () => setConfirming("delete"),
+              },
+          ]}
+          menuTriggerRef={moreActions}
+          menuTour="agent-share"
           actions={
             canPublish && (
               <Button

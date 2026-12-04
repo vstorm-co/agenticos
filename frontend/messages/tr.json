@@ -3034,7 +3034,6 @@
       "listFailedTitle": "Bilgi tabanları yüklenemedi",
       "loadMore": "Daha fazla yükle",
       "loading": "Yükleniyor…",
-      "moreActions": "Diğer işlemler",
       "name": "Ad",
       "never": "Hiçbir zaman",
       "newKnowledgeBase": "Yeni bilgi tabanı",
@@ -3583,7 +3582,6 @@
       "modelSettings": "Model ayarları",
       "monthlyUsd": "Aylık ({currency})",
       "monthlyUsdHint": "Agent bir takvim ayında bu tutarı harcadığında runlar durur. Boş bırakırsanız yalnızca kuruluş sınırı uygulanır.",
-      "moreActions": "Diğer işlemler",
       "namedMissing": "{name} (eksik)",
       "eachPersonsOwnNamed": "{name} (her kişinin kendi hesabı)",
       "namedPointersAtPublished": "Yayımlama bir sürüm oluşturur; bu sürümün nereye alınacağı ayrı bir karardır. Ortam, yeni sürümün kendisine yükseltilmesini bekleyebilir veya her yayımlamayı izleyebilir. Tek ortam varken Production her yayımlamayı izler; yanına dev ya da staging eklendiğinde sabitleyin. Ortama bağlı bot, o ortamın sürümünü sunar.",
@@ -4076,14 +4074,13 @@
       "storedCount": "{count, plural, =1 {1 anahtar saklandı} other {# anahtar saklandı}}",
       "vault": "Vault",
       "whoCanBindKey": "Bu anahtarı hangi kullanıcıların agenta bağlayıp yenileyebileceği veya silebileceği. Kimsenin erişemediği bir anahtarla hiçbir capability yapılandırılamaz.",
-      "connectAccount": "Hesap bağla",
-      "personalAccount": "Hesabınız",
-      "organizationAccount": "Kuruluş hesabı",
       "emptyTitle": "Henüz kimlik bilgisi yok",
       "emptyDetail": "Ajanlarınızla kullanmak için bir anahtar ekleyin veya hesap bağlayın.",
       "connectedAccounts": {
         "reconnectNamed": "{email} hesabını yeniden bağla"
-      }
+      },
+      "connectYourAccount": "Hesabını bağla",
+      "connectOrganizationAccount": "Kuruluş hesabını bağla"
     },
     "workspaces": {
       "failedLoadWorkspaces": "Workspace içerikleri yüklenemedi",
@@ -8459,7 +8456,8 @@
     "pushOnHint": "Bu cihaz push bildirimleri alır",
     "finishSetup": {
       "hint": "{total} adımdan {left} kaldı"
-    }
+    },
+    "moreActions": "Diğer işlemler"
   },
   "onboarding": {
     "pageHelp": "Bu sayfanın ipuçlarını göster",

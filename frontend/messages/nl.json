@@ -4262,7 +4262,8 @@
         "branding": "Je huisstijl toevoegen",
         "brandingHint": "Naam, logo en kleuren van deze installatie"
       }
-    }
+    },
+    "moreActions": "Meer acties"
   },
   "errors": {
     "authorizationFailed": "Autorisatie mislukt",
@@ -7750,7 +7751,6 @@
       "modelSettings": "Modelinstellingen",
       "monthlyUsd": "Maandelijks ({currency})",
       "monthlyUsdHint": "Runs stoppen zodra deze agent zoveel uitgeeft in een kalendermaand. Leeg laat alleen de limiet van de organisatie over.",
-      "moreActions": "Meer acties",
       "namedMissing": "{name} (ontbreekt)",
       "agentUnavailable": "Agent niet beschikbaar",
       "backToAgents": "Terug naar agents",
@@ -8103,7 +8103,6 @@
       "listFailedTitle": "Kon de kennisbanken niet laden",
       "loadMore": "Meer laden",
       "loading": "Laden…",
-      "moreActions": "Meer acties",
       "name": "Naam",
       "never": "Nooit",
       "newKnowledgeBase": "Nieuwe kennisbank",
@@ -8953,11 +8952,10 @@
         "disconnectConfirm": "Ontkoppelen",
         "reconnectNamed": "{email} opnieuw koppelen"
       },
-      "connectAccount": "Account koppelen",
-      "personalAccount": "Je account",
-      "organizationAccount": "Organisatieaccount",
       "emptyTitle": "Nog geen inloggegevens",
-      "emptyDetail": "Voeg een sleutel toe of koppel een account om het met je agents te gebruiken."
+      "emptyDetail": "Voeg een sleutel toe of koppel een account om het met je agents te gebruiken.",
+      "connectYourAccount": "Je account koppelen",
+      "connectOrganizationAccount": "Organisatieaccount koppelen"
     },
     "workspaces": {
       "failedLoadWorkspaces": "Workspaces laden mislukt",
@@ -10173,7 +10171,6 @@
         "files": "Bestanden",
         "noFiles": "Geen bestanden."
       },
-      "more": "Meer acties",
       "checks": {
         "title": "Controles",
         "count": "{count, plural, =1 {1 controle} other {# controles}}",

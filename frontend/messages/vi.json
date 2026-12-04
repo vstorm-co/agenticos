@@ -4223,7 +4223,8 @@
         "branding": "Thêm nhận diện thương hiệu",
         "brandingHint": "Tên, logo và màu sắc của hệ thống này"
       }
-    }
+    },
+    "moreActions": "Thêm thao tác"
   },
   "errors": {
     "authorizationFailed": "Ủy quyền thất bại",
@@ -7827,7 +7828,6 @@
       "modelSettings": "Cài đặt mô hình",
       "monthlyUsd": "Hằng tháng ({currency})",
       "monthlyUsdHint": "Các run dừng khi agent này chi đến mức này trong một tháng dương lịch. Để trống thì chỉ còn giới hạn của tổ chức.",
-      "moreActions": "Thao tác khác",
       "namedMissing": "{name} (bị thiếu)",
       "agentUnavailable": "Agent không khả dụng",
       "backToAgents": "Quay lại các agent",
@@ -8180,7 +8180,6 @@
       "listFailedTitle": "Không thể tải các kho tri thức",
       "loadMore": "Tải thêm",
       "loading": "Đang tải…",
-      "moreActions": "Thao tác khác",
       "name": "Tên",
       "never": "Không bao giờ",
       "newKnowledgeBase": "Kho tri thức mới",
@@ -9030,11 +9029,10 @@
         "disconnectConfirm": "Ngắt kết nối",
         "reconnectNamed": "Kết nối lại {email}"
       },
-      "connectAccount": "Kết nối tài khoản",
-      "personalAccount": "Tài khoản của bạn",
-      "organizationAccount": "Tài khoản của tổ chức",
       "emptyTitle": "Chưa có thông tin xác thực nào",
-      "emptyDetail": "Hãy thêm một key hoặc kết nối một tài khoản để dùng với các agent của bạn."
+      "emptyDetail": "Hãy thêm một key hoặc kết nối một tài khoản để dùng với các agent của bạn.",
+      "connectYourAccount": "Kết nối tài khoản của bạn",
+      "connectOrganizationAccount": "Kết nối tài khoản tổ chức"
     },
     "workspaces": {
       "failedLoadWorkspaces": "Không thể tải các workspace",
@@ -10250,7 +10248,6 @@
         "files": "Tệp",
         "noFiles": "Không có tệp."
       },
-      "more": "Thao tác khác",
       "checks": {
         "title": "Kiểm tra",
         "count": "{count, plural, =1 {1 lần kiểm tra} other {# lần kiểm tra}}",

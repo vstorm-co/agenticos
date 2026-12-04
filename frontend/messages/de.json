@@ -4230,7 +4230,8 @@
     "pushOnHint": "Dieses Gerät erhält Push-Benachrichtigungen",
     "finishSetup": {
       "hint": "Noch {left} von {total}"
-    }
+    },
+    "moreActions": "Weitere Aktionen"
   },
   "errors": {
     "authorizationFailed": "Autorisierung fehlgeschlagen",
@@ -7067,7 +7068,6 @@
       "modelSettings": "Modelleinstellungen",
       "monthlyUsd": "Monatlich ({currency})",
       "monthlyUsdHint": "Runs stoppen, sobald dieser Agent in einem Kalendermonat so viel ausgegeben hat. Leer lässt nur das Limit der Organisation gelten.",
-      "moreActions": "Weitere Aktionen",
       "namedMissing": "{name} (fehlt)",
       "agentUnavailable": "Agent nicht verfügbar",
       "backToAgents": "Zurück zu den Agents",
@@ -7421,7 +7421,6 @@
       "listFailedTitle": "Die Wissensdatenbanken konnten nicht geladen werden",
       "loadMore": "Mehr laden",
       "loading": "Wird geladen …",
-      "moreActions": "Weitere Aktionen",
       "name": "Name",
       "never": "Nie",
       "newKnowledgeBase": "Neue Wissensdatenbank",
@@ -8271,11 +8270,10 @@
         "disconnectConfirm": "Trennen",
         "reconnectNamed": "{email} erneut verbinden"
       },
-      "connectAccount": "Konto verbinden",
-      "personalAccount": "Dein Konto",
-      "organizationAccount": "Organisationskonto",
       "emptyTitle": "Noch keine Zugangsdaten",
-      "emptyDetail": "Füge einen Schlüssel hinzu oder verbinde ein Konto, um es mit deinen Agenten zu nutzen."
+      "emptyDetail": "Füge einen Schlüssel hinzu oder verbinde ein Konto, um es mit deinen Agenten zu nutzen.",
+      "connectYourAccount": "Eigenes Konto verbinden",
+      "connectOrganizationAccount": "Organisationskonto verbinden"
     },
     "workspaces": {
       "failedLoadWorkspaces": "Workspaces konnten nicht geladen werden",
@@ -10094,7 +10092,6 @@
         "files": "Dateien",
         "noFiles": "Keine Dateien."
       },
-      "more": "Weitere Aktionen",
       "checks": {
         "title": "Prüfungen",
         "count": "{count, plural, =1 {1 Prüfung} other {# Prüfungen}}",

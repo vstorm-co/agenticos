@@ -52,3 +52,51 @@ it("keeps secondary actions expanded while their portalled menu handles a tap", 
   expect(choose).toHaveBeenCalledOnce();
   expect(toggle).toHaveAttribute("aria-expanded", "true");
 });
+
+it("draws the page menu as a desktop '…' and as flat rows of the one phone menu", async () => {
+  const remove = vi.fn();
+  const exportSpec = vi.fn();
+  render(
+    <PageHeader
+      title="Support agent"
+      secondaryActions={<button>Test</button>}
+      menu={[
+        { kind: "item", label: "Export", onSelect: exportSpec },
+        false,
+        { kind: "separator" },
+        { kind: "item", label: "Delete", onSelect: remove, destructive: true },
+        { kind: "separator" },
+      ]}
+    />,
+  );
+  // Desktop: one dropdown, aligned to the end so it never opens off-screen.
+  await userEvent.click(screen.getByRole("button", { name: "More actions" }));
+  await userEvent.click(screen.getByRole("menuitem", { name: "Export" }));
+  expect(exportSpec).toHaveBeenCalledOnce();
+
+  // Phone: the same entries under the secondary actions, with no menu inside the menu.
+  const toggle = screen.getByRole("button", { name: "More page actions" });
+  expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
+  await userEvent.click(toggle);
+  const panel = document.querySelector("[data-secondary-actions]")!;
+  expect(panel.querySelector('[aria-haspopup="menu"]')).toBeNull();
+  // One separator after Test, one before Delete; the trailing one drops out.
+  expect(panel.querySelectorAll('[role="separator"]')).toHaveLength(2);
+  await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+  expect(remove).toHaveBeenCalledOnce();
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+});
+
+it("offers the phone menu for a page with only menu entries", () => {
+  render(<PageHeader title="Handbook" menu={[{ kind: "link", label: "Docs", href: "/docs" }]} />);
+  expect(screen.getByRole("button", { name: "More page actions" })).toBeInTheDocument();
+});
+
+it("refuses a menu nested in the secondary actions, in development", () => {
+  const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  render(
+    <PageHeader title="Vault" secondaryActions={<button aria-haspopup="menu">Connect</button>} />,
+  );
+  expect(error).toHaveBeenCalledWith(expect.stringContaining("pass it as `menu`"));
+  error.mockRestore();
+});

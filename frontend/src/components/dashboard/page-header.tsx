@@ -2,12 +2,25 @@
 
 import Link from "next/link";
 import { ChevronRight, MoreHorizontal, X } from "lucide-react";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type Ref,
+} from "react";
 import { Button } from "@/components/ui/button";
+
+import { PageMenuDropdown, PageMenuRows, presentEntries, type PageMenuEntries } from "./page-menu";
 
 import { PageHelp } from "@/components/onboarding/page-help";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
+
+/** The phone menu keeps this far from the screen's start. */
+const SCREEN_EDGE = 8;
 
 export interface Crumb {
   label: string;
@@ -35,8 +48,24 @@ interface PageHeaderProps {
   breadcrumbs?: Crumb[];
   /** Right-aligned actions (buttons, etc.). */
   actions?: ReactNode;
-  /** Secondary commands stay inline on desktop and fold behind one control on phones. */
+  /**
+   * Secondary commands: plain buttons, inline on a desktop and rows of the one
+   * ⋯ menu on a phone. Never a dropdown or a "…" of its own - a menu inside
+   * the phone's menu opened a third one over it. Rarely used actions go in
+   * `menu`.
+   */
   secondaryActions?: ReactNode;
+  /**
+   * The page's rarely used actions (details, export, archive, delete), as
+   * data: a "…" dropdown after the secondary actions on a desktop, and on a
+   * phone the same entries under them in the one flat ⋯ menu, parted by a
+   * separator.
+   */
+  menu?: PageMenuEntries;
+  /** The desktop "…" trigger, for returning focus to it after a dialog. */
+  menuTriggerRef?: Ref<HTMLButtonElement>;
+  /** A walkthrough anchor on the desktop "…" trigger. */
+  menuTour?: string;
   /** State of the thing on the page (status pills), set above the actions. */
   badges?: ReactNode;
   className?: string;
@@ -56,15 +85,41 @@ export function PageHeader({
   breadcrumbs,
   actions,
   secondaryActions,
+  menu,
+  menuTriggerRef,
+  menuTour,
   badges,
   className,
 }: PageHeaderProps) {
+  const menuEntries = presentEntries(menu);
+  const folded = Boolean(secondaryActions) || menuEntries.length > 0;
   const t = useTranslations("dashboard");
   const [secondaryOpen, setSecondaryOpen] = useState(false);
   const [summaryOpen, setSummaryOpen] = useState(false);
   const secondaryId = useId();
   const inside = useRef(new WeakSet<PointerEvent>());
   const secondaryButton = useRef<HTMLButtonElement>(null);
+  const secondaryPanel = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const panel = secondaryPanel.current;
+    if (!panel) return;
+    panel.style.translate = "";
+    const box = panel.getBoundingClientRect();
+    // Anchored to the actions' end, the menu ran off the screen's start when
+    // the actions wrapped under a long title and that end sat near the edge.
+    if (secondaryOpen && box.width > 0 && box.left < SCREEN_EDGE) {
+      panel.style.translate = `${SCREEN_EDGE - box.left}px 0`;
+    }
+  }, [secondaryOpen]);
+  useEffect(() => {
+    if (process.env.NODE_ENV === "production") return;
+    if (secondaryPanel.current?.querySelector('[aria-haspopup="menu"]')) {
+      // i18n-exempt: developer error for invalid composition, not interface copy
+      console.error(
+        "PageHeader: a menu inside secondaryActions nests on a phone; pass it as `menu`.",
+      );
+    }
+  });
   useEffect(() => {
     if (!secondaryOpen) return;
     const outside = (event: PointerEvent) => {
@@ -171,7 +226,7 @@ export function PageHeader({
             "page-actions relative order-1 flex w-auto max-w-full min-w-0 flex-wrap items-center gap-2 md:justify-end",
           )}
         >
-          {secondaryActions && (
+          {folded && (
             <>
               <Button
                 ref={secondaryButton}
@@ -190,6 +245,7 @@ export function PageHeader({
                 {secondaryOpen ? <X aria-hidden /> : <MoreHorizontal aria-hidden />}
               </Button>
               <div
+                ref={secondaryPanel}
                 id={secondaryId}
                 data-secondary-actions
                 // A menu under "…" on a phone, not a second grid of full-size
@@ -197,13 +253,30 @@ export function PageHeader({
                 // controls opens is not unmounted with it.
                 className={cn(
                   "md:contents",
-                  "max-md:bg-popover max-md:border-border max-md:absolute max-md:top-full max-md:right-0 max-md:z-30 max-md:mt-1.5 max-md:flex max-md:w-60 max-md:flex-col max-md:gap-0.5 max-md:rounded-2xl max-md:border max-md:p-1 max-md:shadow-[var(--shadow-dialog)]",
+                  "max-md:bg-popover max-md:border-border max-md:absolute max-md:top-full max-md:right-0 max-md:z-30 max-md:mt-1.5 max-md:flex max-md:max-h-[70dvh] max-md:w-60 max-md:flex-col max-md:gap-0.5 max-md:overflow-y-auto max-md:rounded-2xl max-md:border max-md:p-1 max-md:shadow-[var(--shadow-dialog)]",
                   "max-md:[&_:is(button,a)]:w-full max-md:[&_:is(button,a)]:justify-start max-md:[&_:is(button,a)]:border-transparent max-md:[&_:is(button,a)]:bg-transparent max-md:[&_:is(button,a)]:text-left max-md:[&_:is(button,a)]:shadow-none",
                   !secondaryOpen && "max-md:hidden",
                 )}
               >
                 {secondaryActions}
+                {/* Mounted only while open: unlike a secondary action, a menu
+                    entry owns no dialog that closing the menu would unmount. */}
+                {secondaryOpen && menuEntries.length > 0 && (
+                  <>
+                    {secondaryActions && (
+                      <div role="separator" className="bg-border mx-1 my-1 h-px md:hidden" />
+                    )}
+                    <PageMenuRows entries={menuEntries} onDone={() => setSecondaryOpen(false)} />
+                  </>
+                )}
               </div>
+              {menuEntries.length > 0 && (
+                <PageMenuDropdown
+                  entries={menuEntries}
+                  triggerRef={menuTriggerRef}
+                  tour={menuTour}
+                />
+              )}
             </>
           )}
           {actions}

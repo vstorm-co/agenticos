@@ -3,6 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { PageMenuEntries } from "@/components/dashboard/page-menu";
 import type { Skill } from "@/types/providers";
 import { SkillPageHeader, type Merges } from "./skill-page-header";
 
@@ -10,9 +11,20 @@ const state = vi.hoisted(() => ({ runsView: true }));
 vi.mock("@/hooks/use-permissions", () => ({
   usePermissions: () => ({ can: () => state.runsView, isLoading: false }),
 }));
-vi.mock("@/components/dashboard/page-header", () => ({
-  PageHeader: ({ actions }: { actions: ReactNode }) => <div>{actions}</div>,
-}));
+vi.mock("@/components/dashboard/page-header", async () => {
+  const { PageMenuDropdown, presentEntries } = await import("@/components/dashboard/page-menu");
+  return {
+    PageHeader: ({ actions, menu }: { actions: ReactNode; menu?: PageMenuEntries }) => {
+      const entries = presentEntries(menu);
+      return (
+        <div>
+          {actions}
+          {entries.length > 0 && <PageMenuDropdown entries={entries} />}
+        </div>
+      );
+    },
+  };
+});
 
 const SKILL = { id: "k1", name: "refunds", version: 7, can_edit: true } as Skill;
 const MERGES = {

@@ -1,14 +1,6 @@
 "use client";
 
-import {
-  ChevronDown,
-  Loader2,
-  MoreHorizontal,
-  RefreshCw,
-  SlidersHorizontal,
-  Trash2,
-  Upload,
-} from "lucide-react";
+import { ChevronDown, Loader2, RefreshCw, SlidersHorizontal, Trash2, Upload } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { AddToAgent } from "@/components/agents/add-to-agent";
@@ -22,7 +14,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui";
 import { ROUTES } from "@/lib/constants";
-import { cn } from "@/lib/utils";
 import type { KnowledgeBase } from "@/types";
 
 /**
@@ -72,38 +63,29 @@ export function KBDetailHeader({
             name={kb.name}
             canManage={mayEdit}
           />
-          {/* One menu for the rare actions. Settings is not here: the "How
-              documents are read" tab edits the same thing, beside what it shows. */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="icon" aria-label={t("moreActions")}>
-                <MoreHorizontal className="h-4 w-4" />
-                {/* Named in the phone's action list, where an icon alone is a
-                    blank row; beside the other buttons the icon says it. */}
-                <span className="md:sr-only">{t("moreActions")}</span>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={onRefresh} disabled={isLoading}>
-                <RefreshCw className={cn("h-4 w-4", isLoading && "animate-spin")} />
-                {t("refresh")}
-              </DropdownMenuItem>
-              {/* Not drawn for the default collection, which
-                  `KnowledgeBaseService.delete` refuses outright - offering it
-                  would be offering an action that can only answer 400. */}
-              {mayEdit && !kb.is_default && (
-                <DropdownMenuItem
-                  className="text-destructive focus:text-destructive"
-                  onSelect={onDelete}
-                >
-                  <Trash2 className="h-4 w-4" />
-                  {t("deleteKnowledgeBase")}
-                </DropdownMenuItem>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
         </>
       }
+      // The rare actions. Settings is not here: the "How documents are read"
+      // tab edits the same thing, beside what it shows.
+      menu={[
+        {
+          kind: "item",
+          label: t("refresh"),
+          icon: RefreshCw,
+          onSelect: onRefresh,
+          disabled: isLoading,
+        },
+        // Not offered for the default collection, which
+        // `KnowledgeBaseService.delete` refuses outright - it could only answer 400.
+        mayEdit &&
+          !kb.is_default && {
+            kind: "item",
+            label: t("deleteKnowledgeBase"),
+            icon: Trash2,
+            onSelect: onDelete,
+            destructive: true,
+          },
+      ]}
       actions={
         mayEdit && (
           // The per-upload departures sit on the action they modify, behind the

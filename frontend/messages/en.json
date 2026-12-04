@@ -4262,7 +4262,8 @@
         "branding": "Add your branding",
         "brandingHint": "Name, logo and colours of this deployment"
       }
-    }
+    },
+    "moreActions": "More actions"
   },
   "errors": {
     "authorizationFailed": "Authorization failed",
@@ -7866,7 +7867,6 @@
       "modelSettings": "Model settings",
       "monthlyUsd": "Monthly ({currency})",
       "monthlyUsdHint": "Runs stop once this agent spends this much in a calendar month. Blank leaves only the organization's limit.",
-      "moreActions": "More actions",
       "namedMissing": "{name} (missing)",
       "agentUnavailable": "Agent not available",
       "backToAgents": "Back to agents",
@@ -8219,7 +8219,6 @@
       "listFailedTitle": "Couldn't load the knowledge bases",
       "loadMore": "Load more",
       "loading": "Loading…",
-      "moreActions": "More actions",
       "name": "Name",
       "never": "Never",
       "newKnowledgeBase": "New knowledge base",
@@ -9069,11 +9068,10 @@
         "disconnectConfirm": "Disconnect",
         "reconnectNamed": "Reconnect {email}"
       },
-      "connectAccount": "Connect account",
-      "personalAccount": "Your account",
-      "organizationAccount": "Organization account",
       "emptyTitle": "No credentials yet",
-      "emptyDetail": "Add a key or connect an account to use it with your agents."
+      "emptyDetail": "Add a key or connect an account to use it with your agents.",
+      "connectYourAccount": "Connect your account",
+      "connectOrganizationAccount": "Connect organization account"
     },
     "workspaces": {
       "failedLoadWorkspaces": "Failed to load workspaces",
@@ -10289,7 +10287,6 @@
         "files": "Files",
         "noFiles": "No files."
       },
-      "more": "More actions",
       "checks": {
         "title": "Checks",
         "count": "{count, plural, =1 {1 check} other {# checks}}",
