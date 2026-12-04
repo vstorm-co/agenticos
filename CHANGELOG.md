@@ -25,6 +25,13 @@ Two things are versioned separately from this file and worth knowing about:
   from history or run detail, and follow links to the source run when you have
   access.
 
+### Fixed
+
+- Build sandbox runtimes on a production Compose host again. `sandboxd` sat on
+  the internal `data` network only, so its BuildKit build could not fetch a
+  registry token and every session failed on a host without a built runtime
+  image. It now also joins `sandbox-egress`, an outbound-only bridge of its own.
+
 ## [1.105.0] - 2026-12-03
 
 ### Added
