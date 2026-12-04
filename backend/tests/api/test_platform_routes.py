@@ -146,6 +146,10 @@ _SERVICE_DEPS = (
     deps.get_mcp_connection_service,
     deps.get_secret_service,
     deps.get_openai_codex_service,
+    # Authorizing a Dropbox app is a secret written another way: renewing one in
+    # place is the secret service's rotation, per-secret `secrets:edit` and grants
+    # included, and the callback is bound to whoever started it by its state.
+    deps.get_dropbox_authorization_service,
     deps.get_chatgpt_plan_service,
     deps.get_knowledge_base_service,
     deps.get_collection_access_service,
@@ -670,6 +674,16 @@ CALLS: tuple[Call, ...] = (
         Perm.CONNECTIONS_MANAGE,
         body={"name": "Drive", "connector_type": "gdrive", "config": {"folder_id": "abc"}},
     ),
+    Call(
+        "POST",
+        "/org/integrations/check",
+        Perm.CONNECTIONS_MANAGE,
+        body={
+            "connector_type": "sharepoint",
+            "config": {},
+            "secret_id": "00000000-0000-0000-0000-000000000001",
+        },
+    ),
     Call("DELETE", "/org/integrations/{source_id}", Perm.CONNECTIONS_MANAGE),
     Call("POST", "/org/integrations/{source_id}/trigger", Perm.CONNECTIONS_MANAGE),
     Call("GET", "/org/integrations/{source_id}/logs", Perm.CONNECTIONS_MANAGE),
@@ -699,6 +713,24 @@ CALLS: tuple[Call, ...] = (
         body={
             "name": "Weather API",
             "value": {"kind": "api_key", "api_key": "not-a-real-key"},
+        },
+    ),
+    Call("GET", "/secrets/dropbox/redirect-uri", Perm.SECRETS_EDIT),
+    Call(
+        "POST",
+        "/secrets/dropbox/held",
+        Perm.SECRETS_EDIT,
+        body={"hold": "h" * 43, "hold_id": "i" * 22, "name": "Dropbox"},
+    ),
+    Call(
+        "POST",
+        "/secrets/dropbox/authorize",
+        Perm.SECRETS_EDIT,
+        body={
+            "browser_nonce": "n" * 43,
+            "app_key": "abcdefghij12345",
+            "app_secret": "app-secret-value",
+            "name": "Dropbox",
         },
     ),
     Call(
@@ -2311,6 +2343,12 @@ UNAUTHENTICATED_ROUTES: frozenset[tuple[str, str]] = frozenset(
         # against the issuer's published keys, this bot's app id as audience and
         # the activity's own service before anything in the body is used.
         ("POST", f"{V1}/teams/{{bot_id}}/messages"),
+        # WhatsApp (#2076): the POST is believed only after Meta's HMAC-SHA256 over
+        # the raw body under the bot's own app secret, and refuses every request
+        # for a bot with no secret; the GET is Meta's subscription handshake and
+        # answers only to the bot's stored verify token, compared in constant time.
+        ("GET", f"{V1}/whatsapp/{{bot_id}}/webhook"),
+        ("POST", f"{V1}/whatsapp/{{bot_id}}/webhook"),
         # An event trigger's inbound webhook. Same arrangement as Slack: GitHub
         # and the email relay sign the body with the trigger's own secret, and the
         # service verifies that HMAC against the trigger named in the path. A

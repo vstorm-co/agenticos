@@ -17,6 +17,7 @@ The connector here is a real `BaseSyncConnector` subclass, so the hooks it does
 not override are the base's own answers rather than a mock's.
 """
 
+import hashlib
 import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -27,6 +28,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
+from app.core.exceptions import BadRequestError
 from app.core.secret_kinds import StorableSecret
 from app.db.models.rag_document import DocumentStatus
 from app.db.vector_tables import VectorScope
@@ -35,8 +37,10 @@ from app.services.rag.connectors import (
     ConnectorConfig,
     RemoteFile,
     RemoteListing,
+    SourceChangedDuringSync,
+    SourceCredentialRefused,
 )
-from app.services.rag.models import IngestionStatus
+from app.services.rag.models import DocumentInfo, IngestionStatus
 from app.services.sync_source import SyncState, sync_fingerprint
 from app.worker.tasks import rag_tasks
 
@@ -60,9 +64,20 @@ class _Connector(BaseSyncConnector):
         files: list[str],
         version: str | None = "sha-2",
         listing_error: Exception | None = None,
+        version_error: Exception | None = None,
+        fetch_error: Exception | None = None,
+        fetch_errors: dict[str, Exception] | None = None,
+        complete: bool = True,
+        revisions: dict[str, str] | None = None,
     ) -> None:
         self.files = files
+        self.revisions = revisions or {}
+        self.downloaded: list[str] = []
+        self.fetch_errors = fetch_errors or {}
+        self.complete = complete
         self.version = version
+        self.version_error = version_error
+        self.fetch_error = fetch_error
         self.listing_error = listing_error
         self.listed = 0
         self.closed = 0
@@ -72,6 +87,8 @@ class _Connector(BaseSyncConnector):
         self, config: ConnectorConfig, credential: StorableSecret | None, previous: str | None
     ) -> str | None:
         self.previous.append(previous)
+        if self.version_error is not None:
+            raise self.version_error
         return self.version
 
     async def list_files(
@@ -82,8 +99,15 @@ class _Connector(BaseSyncConnector):
             raise self.listing_error
         return RemoteListing(
             files=[
-                RemoteFile(id=name, name=name, source_path=f"{ROOT}{name}") for name in self.files
-            ]
+                RemoteFile(
+                    id=name,
+                    name=name,
+                    source_path=f"{ROOT}{name}",
+                    revision=self.revisions.get(name),
+                )
+                for name in self.files
+            ],
+            complete=self.complete,
         )
 
     async def aclose(self) -> None:
@@ -96,6 +120,10 @@ class _Connector(BaseSyncConnector):
         config: ConnectorConfig,
         credential: StorableSecret | None,
     ) -> None:
+        self.downloaded.append(file.id)
+        error = self.fetch_errors.get(file.id, self.fetch_error)
+        if error is not None:
+            raise error
         dest_path.write_text(f"contents of {file.id}")
 
 
@@ -138,7 +166,9 @@ class _Run:
     after: AsyncMock
     documents: MagicMock
     store: _Store
+    vector_store: MagicMock
     forgotten: list[str] = field(default_factory=list)
+    notifications: MagicMock = field(default_factory=lambda: MagicMock(sync_failed=AsyncMock()))
 
     @property
     def stored_state(self) -> dict[str, str] | None:
@@ -168,24 +198,39 @@ async def _sync(
     claimants: set[uuid.UUID] | None = None,
     queued_target: uuid.UUID | None = KB_ID,
     refreshed_target: uuid.UUID | None = None,
+    stored: DocumentInfo | None = None,
+    secret_id: uuid.UUID | None = None,
+    generations: tuple[uuid.UUID | None, ...] = (),
+    rebound_to: uuid.UUID | None = None,
+    active: bool = True,
+    rename_error: Exception | None = None,
+    row_rename_error: Exception | None = None,
+    complete_effect: list[Exception | None] | None = None,
+    cancelled_after: int | None = None,
+    cancel_checks: list[bool] | None = None,
+    queued_status: str = "running",
 ) -> _Run:
     source = MagicMock(
         id=SOURCE_ID,
         knowledge_base_id=KB_ID,
-        is_active=True,
+        is_active=active,
         connector_type="fake",
         config=dict(CONFIG),
         collection_name="docs",
         sync_mode=mode,
         organization_id=ORG_ID,
-        secret_id=None,
+        secret_id=secret_id,
         organizational_unit=None,
         sync_state=stored_state,
     )
     after = AsyncMock()
     sources = MagicMock(get_source=AsyncMock(return_value=source), update_after_sync=after)
-    complete = AsyncMock(return_value=None)
-    vector_store = MagicMock(find_existing_document=AsyncMock(return_value=None))
+    complete = AsyncMock(return_value=MagicMock(), side_effect=complete_effect)
+    vector_store = MagicMock(
+        find_existing_document=AsyncMock(return_value=stored),
+        set_source_revision=AsyncMock(),
+        set_filenames=AsyncMock(side_effect=rename_error),
+    )
     ingest = AsyncMock(
         return_value=MagicMock(
             status=ingest_status,
@@ -204,6 +249,7 @@ async def _sync(
         after=after,
         documents=MagicMock(),
         store=held,
+        vector_store=vector_store,
     )
 
     async def forget(row_id: str) -> None:
@@ -223,6 +269,7 @@ async def _sync(
         forget_document=AsyncMock(side_effect=forget),
         claimants=AsyncMock(return_value=claimants or set()),
         claim_listed=AsyncMock(),
+        refresh_names=AsyncMock(side_effect=row_rename_error),
         add_claims=AsyncMock(),
     )
 
@@ -243,7 +290,9 @@ async def _sync(
 
     @asynccontextmanager
     async def _db() -> AsyncIterator[MagicMock]:
-        yield MagicMock(execute=AsyncMock(), refresh=AsyncMock(side_effect=refresh))
+        yield MagicMock(
+            execute=AsyncMock(), refresh=AsyncMock(side_effect=refresh), rollback=AsyncMock()
+        )
 
     @asynccontextmanager
     async def _lock(_source_id: str) -> AsyncIterator[bool]:
@@ -254,18 +303,49 @@ async def _sync(
         patch.object(rag_tasks, "EmbeddingService", new=MagicMock()),
         patch.object(rag_tasks, "get_worker_db_context", new=_db),
         patch.object(rag_tasks, "_exclusive_source_run", new=_lock),
-        patch.object(rag_tasks, "_record_embedding_spend", new=AsyncMock()),
-        patch.object(
-            rag_tasks, "NotificationService", return_value=MagicMock(sync_failed=AsyncMock())
+        # One item for two: the `with` is at Python's limit of nested blocks.
+        patch.multiple(
+            rag_tasks,
+            _record_embedding_spend=AsyncMock(),
+            _sync_cancelled=AsyncMock(
+                side_effect=(
+                    cancel_checks
+                    if cancel_checks is not None
+                    else lambda _log_id: (
+                        cancelled_after is not None and run.ingest.await_count >= cancelled_after
+                    )
+                )
+            ),
         ),
+        patch.object(rag_tasks, "NotificationService", return_value=run.notifications),
         patch.object(rag_tasks, "assert_organization_within_budget", new=AsyncMock()),
+        # The first generation is the one the credential was read at; the second is
+        # what the vault holds when the run ends.
+        patch.object(
+            rag_tasks,
+            "_connector_credential",
+            new=AsyncMock(return_value=(None, generations[0] if generations else None)),
+        ),
+        patch.object(
+            rag_tasks.organization_secret_repo,
+            "authorization_generation",
+            new=AsyncMock(side_effect=list(generations[1:])),
+        ),
         patch.object(rag_tasks, "SyncSourceService", return_value=sources),
+        patch.object(
+            rag_tasks.sync_source_repo,
+            "get_by_id",
+            AsyncMock(return_value=MagicMock(secret_id=rebound_to or secret_id)),
+        ),
         patch.object(
             rag_tasks.sync_log_repo,
             "get_by_id",
             AsyncMock(
                 return_value=MagicMock(
-                    collection_name="docs", organization_id=ORG_ID, knowledge_base_id=queued_target
+                    collection_name="docs",
+                    organization_id=ORG_ID,
+                    knowledge_base_id=queued_target,
+                    status=queued_status,
                 )
             ),
         ),
@@ -383,6 +463,316 @@ class TestAnUnchangedSourceStopsEarly:
         await _sync(broken)
 
         assert (ok.closed, broken.closed) == (1, 1)
+
+
+class TestAFileThatFailsBeforeItIsReadSaysWhy:
+    async def test_our_own_refusal_is_named_with_the_file_it_was_about(self) -> None:
+        refusal = BadRequestError(message="big.pdf is larger than the 5 MB a synced file may be.")
+        run = await _sync(_Connector(files=["big.pdf"], fetch_error=refusal))
+
+        summary = run.complete.await_args.kwargs["error_message"]
+        assert summary == (
+            "1 files failed. big.pdf: big.pdf is larger than the 5 MB a synced file may be."
+        )
+
+    async def test_a_foreign_exception_names_only_its_type(self) -> None:
+        run = await _sync(
+            _Connector(files=["a.md"], fetch_error=KeyError("https://x?token=s3cret"))
+        )
+
+        summary = run.complete.await_args.kwargs["error_message"]
+        assert summary.startswith(
+            "1 files failed. a.md: The file could not be read from its source"
+        )
+        assert "s3cret" not in summary
+        assert "KeyError" in summary
+
+    async def test_the_note_does_not_displace_the_incomplete_listing_note(self) -> None:
+        run = await _sync(
+            _Connector(files=["a.md"], fetch_error=BadRequestError(message="no"), complete=False)
+        )
+
+        summary = run.complete.await_args.kwargs["error_message"]
+        assert summary.index("could not be listed completely") < summary.index("a.md:")
+
+
+def _stored(
+    *, revision: str | None, content: str = "contents of a.md", filename: str | None = None
+) -> DocumentInfo:
+    return DocumentInfo(
+        document_id="vector-a",
+        filename=filename or "",
+        additional_info={
+            "content_hash": hashlib.sha256(content.encode()).hexdigest(),
+            "source_revision": revision or "",
+        },
+    )
+
+
+class TestAFileTheSourceVouchesForIsNotDownloaded:
+    async def test_the_stored_revision_skips_the_download(self) -> None:
+        connector = _Connector(files=["a.md"], revisions={"a.md": "r1"})
+
+        run = await _sync(connector, stored=_stored(revision="r1"))
+
+        assert connector.downloaded == []
+        run.ingest.assert_not_awaited()
+        assert run.answer["skipped"] == 1
+
+    async def test_a_new_revision_downloads_and_stores_the_file_again(self) -> None:
+        connector = _Connector(files=["a.md"], revisions={"a.md": "r2"})
+
+        run = await _sync(connector, stored=_stored(revision="r1", content="older text"))
+
+        assert connector.downloaded == ["a.md"]
+        assert run.ingest.await_args.kwargs["source_revision"] == "r2"
+
+    async def test_a_full_run_downloads_whatever_the_revision(self) -> None:
+        connector = _Connector(files=["a.md"], revisions={"a.md": "r1"})
+
+        await _sync(connector, mode="full", stored=_stored(revision="r1"))
+
+        assert connector.downloaded == ["a.md"]
+
+    async def test_an_equal_revision_with_no_stored_document_is_downloaded(self) -> None:
+        connector = _Connector(files=["a.md"], revisions={"a.md": "r1"})
+
+        run = await _sync(connector)
+
+        assert connector.downloaded == ["a.md"]
+        assert run.ingest.await_args.kwargs["source_revision"] == "r1"
+
+    async def test_a_file_with_no_revision_is_downloaded_and_ingested_with_none(self) -> None:
+        connector = _Connector(files=["a.md"])
+
+        run = await _sync(connector)
+
+        assert connector.downloaded == ["a.md"]
+        assert run.ingest.await_args.kwargs["source_revision"] == ""
+
+    async def test_a_hash_skip_stores_the_new_revision(self) -> None:
+        connector = _Connector(files=["a.md"], revisions={"a.md": "r2"})
+
+        run = await _sync(connector, stored=_stored(revision="r1"))
+
+        assert connector.downloaded == ["a.md"]
+        run.ingest.assert_not_awaited()
+        run.vector_store.set_source_revision.assert_awaited_once()
+        kwargs = run.vector_store.set_source_revision.await_args.kwargs
+        assert (kwargs["document_id"], kwargs["revision"]) == ("vector-a", "r2")
+
+    async def test_a_hash_skip_with_no_revision_stores_nothing(self) -> None:
+        connector = _Connector(files=["a.md"])
+
+        run = await _sync(connector, stored=_stored(revision=None))
+
+        assert connector.downloaded == ["a.md"]
+        run.vector_store.set_source_revision.assert_not_awaited()
+
+
+class TestASkippedFileShowsItsCurrentName:
+    async def test_a_revision_skip_hands_over_the_name_by_stored_id(self) -> None:
+        connector = _Connector(files=["renamed.md"], revisions={"renamed.md": "r1"})
+
+        run = await _sync(connector, stored=_stored(revision="r1"))
+
+        assert connector.downloaded == []
+        assert run.documents.refresh_names.await_args.kwargs["names"] == {"vector-a": "renamed.md"}
+        assert run.documents.refresh_names.await_args.kwargs["sync_source_id"] == SOURCE_ID
+
+    async def test_a_hash_skip_hands_over_the_name_too(self) -> None:
+        connector = _Connector(files=["a.md"])
+
+        run = await _sync(connector, stored=_stored(revision=None))
+
+        assert run.documents.refresh_names.await_args.kwargs["names"] == {"vector-a": "a.md"}
+
+    async def test_a_file_that_was_ingested_is_not_renamed_by_the_refresh(self) -> None:
+        connector = _Connector(files=["a.md"], revisions={"a.md": "r2"})
+
+        run = await _sync(connector, stored=_stored(revision="r1", content="older text"))
+
+        assert run.documents.refresh_names.await_args.kwargs["names"] == {}
+
+
+class TestABadRemoteNameDoesNotFailTheSync:
+    async def test_a_row_rename_the_database_refuses_leaves_the_run_done(self) -> None:
+        """Postgres text refuses a NUL byte; a name is cosmetic, the run is not."""
+        connector = _Connector(files=["a\x00b.md"], revisions={"a\x00b.md": "r1"})
+
+        run = await _sync(
+            connector,
+            stored=_stored(revision="r1"),
+            row_rename_error=RuntimeError("invalid byte sequence 0x00"),
+        )
+
+        assert run.answer["status"] == "done"
+        assert (run.answer["skipped"], run.answer["failed"]) == (1, 0)
+        assert run.complete.await_args.kwargs["status"] == "done"
+        assert run.after.await_args.kwargs["error"] is None
+
+    async def test_a_new_file_whose_name_cannot_be_stored_fails_alone(self) -> None:
+        """The note naming it reaches `sync_logs`, whose text column refuses a NUL too."""
+        run = await _sync(_Connector(files=["a\x00b.md", "c.md"]))
+
+        assert (run.answer["failed"], run.answer["ingested"]) == (1, 1)
+        summary = run.complete.await_args.kwargs["error_message"]
+        assert summary.startswith("1 files failed. ab.md: ")
+        assert "\x00" not in run.after.await_args.kwargs["error"]
+
+
+class TestACancelledRunStops:
+    async def test_a_cancel_between_files_stops_and_stays_cancelled(self) -> None:
+        connector = _Connector(files=["a.md", "b.md", "c.md"], version="sha-2")
+
+        run = await _sync(connector, stored_state=_state("sha-1"), cancelled_after=1)
+
+        # What was ingested stays; the rest is not fetched.
+        assert run.ingest.await_count == 1
+        assert connector.downloaded == ["a.md"]
+        assert run.answer["status"] == "cancelled"
+        assert run.answer["ingested"] == 1
+        written = run.complete.await_args.kwargs
+        assert (written["status"], written["expected_status"]) == ("cancelled", "cancelled")
+        assert written["ingested"] == 1
+        # A partial listing is no evidence anything went upstream.
+        run.documents.unlisted_by_source.assert_not_awaited()
+        # The source keeps its last finished result and stores no state.
+        run.after.assert_not_awaited()
+        run.notifications.sync_failed.assert_not_awaited()
+
+    async def test_a_cancel_that_lands_during_the_final_write_is_kept(self) -> None:
+        """The compare-and-set finds the log no longer running, and it was a cancel."""
+        run = await _sync(
+            _Connector(files=["a.md"]),
+            complete_effect=[None, None],
+            cancel_checks=[False, False, True],
+        )
+
+        calls = [c.kwargs for c in run.complete.await_args_list]
+        assert [(c["status"], c["expected_status"]) for c in calls] == [
+            ("done", "running"),
+            ("cancelled", "cancelled"),
+        ]
+        run.after.assert_not_awaited()
+        assert run.answer["status"] == "cancelled"
+
+    async def test_an_uncancelled_run_completes_as_before(self) -> None:
+        run = await _sync(
+            _Connector(files=["a.md", "b.md"]), complete_effect=[MagicMock(started_at=None)]
+        )
+
+        assert run.ingest.await_count == 2
+        assert run.complete.await_args.kwargs["status"] == "done"
+        run.after.assert_awaited_once()
+
+
+class TestACancelIsTakenForWhatItIs:
+    async def test_a_log_settled_by_another_writer_is_left_as_it_is(self) -> None:
+        """`None` from the compare-and-set is not proof of a cancel."""
+        run = await _sync(
+            _Connector(files=["a.md"]), complete_effect=[None], cancel_checks=[False] * 3
+        )
+
+        assert run.complete.await_count == 1
+        run.after.assert_not_awaited()
+        assert run.answer["status"] == "skipped"
+
+    async def test_a_cancel_after_the_last_file_still_skips_the_removal_pass(self) -> None:
+        run = await _sync(_Connector(files=["a.md"]), cancel_checks=[False, True])
+
+        assert run.ingest.await_count == 1
+        run.documents.unlisted_by_source.assert_not_awaited()
+        assert run.answer["status"] == "cancelled"
+
+    async def test_a_queued_run_cancelled_before_it_starts_does_nothing(self) -> None:
+        """Not even a paused source's refusal: no notification, no source status."""
+        connector = _Connector(files=["a.md"])
+
+        run = await _sync(connector, queued_status="cancelled", active=False)
+
+        assert run.answer["status"] == "cancelled"
+        assert connector.listed == 0
+        run.notifications.sync_failed.assert_not_awaited()
+        run.after.assert_not_awaited()
+        run.complete.assert_not_awaited()
+
+
+class TestAnOutcomeThatCannotBeRecordedStillClosesTheLog:
+    async def test_a_failed_final_write_leaves_the_log_error_not_running(self) -> None:
+        """The job then returns, so nothing else would settle a log left running."""
+        run = await _sync(
+            _Connector(files=["a.md"]), complete_effect=[RuntimeError("deadlock"), None]
+        )
+
+        last = run.complete.await_args
+        assert last.kwargs["status"] == "error"
+        assert last.kwargs["error_message"] == "This sync's outcome could not be recorded."
+
+
+class TestAFileIsIndexedUnderTheNameItsSourceGivesIt:
+    async def test_the_ingest_is_told_the_name_the_source_reports(self) -> None:
+        run = await _sync(_Connector(files=["a.md"]))
+
+        assert run.ingest.await_args.kwargs["display_name"] == "a.md"
+
+    async def test_a_revision_skip_renames_the_chunks_when_the_name_moved(self) -> None:
+        connector = _Connector(files=["renamed.md"], revisions={"renamed.md": "r1"})
+
+        run = await _sync(connector, stored=_stored(revision="r1", filename="old.md"))
+
+        assert connector.downloaded == []
+        run.vector_store.set_filenames.assert_awaited_once()
+        assert run.vector_store.set_filenames.await_args.kwargs["names"] == {
+            "vector-a": "renamed.md"
+        }
+
+    async def test_a_hash_skip_renames_the_chunks_too(self) -> None:
+        run = await _sync(
+            _Connector(files=["a.md"]), stored=_stored(revision=None, filename="old.md")
+        )
+
+        assert run.vector_store.set_filenames.await_args.kwargs["names"] == {"vector-a": "a.md"}
+
+    async def test_every_skipped_file_is_renamed_in_one_update(self) -> None:
+        files = ["a.md", "b.md", "c.md"]
+        connector = _Connector(files=files, revisions=dict.fromkeys(files, "r1"))
+
+        run = await _sync(connector, stored=_stored(revision="r1", filename="old.md"))
+
+        assert run.answer["skipped"] == 3
+        run.vector_store.set_filenames.assert_awaited_once()
+
+    async def test_a_name_longer_than_the_column_is_left_off_the_chunks(self) -> None:
+        long_name = "x" * 256 + ".md"
+        connector = _Connector(files=[long_name], revisions={long_name: "r1"})
+
+        run = await _sync(connector, stored=_stored(revision="r1", filename="old.md"))
+
+        assert run.answer["skipped"] == 1
+        run.vector_store.set_filenames.assert_not_awaited()
+
+    async def test_a_file_that_was_ingested_is_not_renamed_separately(self) -> None:
+        connector = _Connector(files=["a.md"], revisions={"a.md": "r2"})
+
+        run = await _sync(
+            connector, stored=_stored(revision="r1", content="older text", filename="old.md")
+        )
+
+        run.vector_store.set_filenames.assert_not_awaited()
+
+    async def test_a_failed_rename_changes_nothing_the_run_reports(self) -> None:
+        connector = _Connector(files=["a.md"], revisions={"a.md": "r1"})
+        run = await _sync(
+            connector,
+            stored=_stored(revision="r1", filename="old.md"),
+            rename_error=RuntimeError("lock timeout on a.md"),
+        )
+
+        assert run.answer["status"] == "done"
+        assert (run.answer["skipped"], run.answer["failed"]) == (1, 0)
+        assert run.complete.await_args.kwargs["error_message"] is None
+        run.notifications.sync_failed.assert_not_awaited()
 
 
 class TestWhatADeadRunLeftIsSettledFirst:
@@ -528,3 +918,119 @@ async def test_a_deleted_queued_target_cannot_restore_detached_source_status() -
     run.ingest.assert_not_awaited()
     run.after.assert_not_awaited()
     run.complete.assert_awaited_once()
+
+
+class TestARefusedCredentialIsRecordedOnTheSource:
+    REFUSED = SourceCredentialRefused("The service refused the credential.")
+    SECRET = uuid.uuid4()
+    GENERATION = uuid.uuid4()
+
+    async def _refused(self, connector: _Connector, **kwargs: Any) -> _Run:
+        return await _sync(
+            connector,
+            secret_id=self.SECRET,
+            generations=(self.GENERATION, self.GENERATION),
+            **kwargs,
+        )
+
+    @pytest.mark.parametrize("where", ["version", "listing", "fetch"])
+    async def test_a_refusal_anywhere_in_the_run_sets_the_flag_and_removes_nothing(
+        self, where: str
+    ) -> None:
+        connector = _Connector(
+            files=["a.md"],
+            version_error=self.REFUSED if where == "version" else None,
+            listing_error=self.REFUSED if where == "listing" else None,
+            fetch_error=self.REFUSED if where == "fetch" else None,
+        )
+
+        run = await self._refused(connector)
+
+        assert run.after.await_args.kwargs["credential_refused"] is True
+        assert run.after.await_args.kwargs["status"] == "error"
+        assert run.store.removed == []
+        run.documents.unlisted_by_source.assert_not_called()
+
+    async def test_a_run_that_authenticated_clears_it(self) -> None:
+        run = await self._refused(_Connector(files=["a.md"]))
+
+        assert run.after.await_args.kwargs["credential_refused"] is False
+
+    async def test_a_connector_that_never_authenticates_leaves_it_alone(self) -> None:
+        run = await _sync(_Connector(files=["a.md"], version_error=RuntimeError("down")))
+
+        assert run.after.await_args.kwargs["credential_refused"] is None
+
+    async def test_a_paused_source_leaves_it_alone(self) -> None:
+        run = await _sync(_Connector(files=["a.md"]), active=False)
+
+        assert "credential_refused" not in run.after.await_args.kwargs
+
+    async def test_a_credential_replaced_during_the_run_is_not_flagged_and_says_so(self) -> None:
+        run = await _sync(
+            _Connector(files=["a.md"], version_error=self.REFUSED),
+            secret_id=self.SECRET,
+            generations=(self.GENERATION, uuid.uuid4()),
+        )
+
+        assert run.after.await_args.kwargs["credential_refused"] is None
+        assert "replaced while this sync ran" in run.complete.await_args.kwargs["error_message"]
+
+    async def test_a_source_pointed_at_another_credential_during_the_run_is_not_flagged(
+        self,
+    ) -> None:
+        run = await _sync(
+            _Connector(files=["a.md"], version_error=self.REFUSED),
+            secret_id=self.SECRET,
+            generations=(self.GENERATION, self.GENERATION),
+            rebound_to=uuid.uuid4(),
+        )
+
+        assert run.after.await_args.kwargs["credential_refused"] is None
+        assert "replaced while this sync ran" in run.complete.await_args.kwargs["error_message"]
+
+    async def test_a_failed_listing_does_not_clear_an_earlier_refusal(self) -> None:
+        run = await self._refused(_Connector(files=["a.md"], listing_error=RuntimeError("down")))
+
+        assert run.after.await_args.kwargs["credential_refused"] is None
+
+    async def test_an_unchanged_run_still_counts_as_authenticated(self) -> None:
+        state = SyncState(
+            version="sha-2",
+            fingerprint=sync_fingerprint(CONFIG, collection_name="docs", sync_mode="new_only"),
+        ).model_dump()
+
+        run = await self._refused(_Connector(files=["a.md"]), stored_state=state)
+
+        assert run.after.await_args.kwargs["credential_refused"] is False
+
+    async def test_the_reason_the_run_stopped_is_not_hidden_behind_file_failures(self) -> None:
+        connector = _Connector(
+            files=["a.md", "b.md", "c.md", "d.md"],
+            fetch_errors={
+                "a.md": RuntimeError("one"),
+                "b.md": RuntimeError("two"),
+                "c.md": RuntimeError("three"),
+                "d.md": self.REFUSED,
+            },
+        )
+
+        run = await self._refused(connector)
+
+        assert self.REFUSED.message in run.complete.await_args.kwargs["error_message"]
+
+
+class TestASourceThatChangedUnderTheRunStopsOnce:
+    CHANGED = SourceChangedDuringSync(message="The source changed while it was read.")
+
+    async def test_the_first_such_failure_ends_the_run_and_removes_nothing(self) -> None:
+        connector = _Connector(files=["a.md", "b.md", "c.md"], fetch_error=self.CHANGED)
+
+        run = await _sync(connector)
+
+        assert connector.downloaded == ["a.md"]
+        assert run.after.await_args.kwargs["status"] == "error"
+        assert run.store.removed == []
+        run.documents.unlisted_by_source.assert_not_called()
+        message = run.complete.await_args.kwargs["error_message"]
+        assert message.count(self.CHANGED.message) == 1

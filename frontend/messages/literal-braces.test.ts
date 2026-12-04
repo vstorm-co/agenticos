@@ -31,6 +31,8 @@ const protectedUkrainianCopy: Record<string, readonly string[]> = {
   "pages.channels.slackManifestWhy": ["/agent"],
   "pages.channels.mattermostCommandWhy": ["/agent", "agent"],
   "pages.channels.botTokenHintEmail": ["agent@mail.example.com"],
+  "pages.vault.connectedAccounts.setup.slack": ["Agents MCP Server"],
+  "pages.vault.connectedAccounts.setup.slackMcp": ["Agents → MCP Server"],
   "pages.runs.perPersonDisclosure": ["runs:view"],
   "pages.runs.runsViewIsMissing": ["runs:view"],
   "skills.package.description": ["SKILL.md"],

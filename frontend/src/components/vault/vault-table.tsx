@@ -3,10 +3,17 @@
 import { isChatGPTSignInKind } from "@/types/secrets";
 
 import type { ReactNode } from "react";
-import { RotateCw, Trash2, Users } from "lucide-react";
+import { LogIn, RotateCw, Trash2, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ProviderIcon } from "./provider-icon";
-import { Badge, Button, DataTable, EntityAvatar, type Column } from "@/components/ui";
+import {
+  ActionTooltip,
+  Badge,
+  Button,
+  DataTable,
+  EntityAvatar,
+  type Column,
+} from "@/components/ui";
 import type { Secret, SecretPurpose } from "@/types/secrets";
 import type { ConnectedAccount } from "@/types/mirage";
 
@@ -29,8 +36,31 @@ interface VaultTableProps {
   onShare: (secret: Secret) => void;
   onRotate: (secret: Secret) => void;
   onDelete: (secret: Secret) => void;
+  /** Authorize a Dropbox credential again at Dropbox, in place. */
+  onAuthorizeAgain?: (secret: Secret) => void;
   onReconnectAccount?: (account: ConnectedAccount) => void;
   onDisconnectAccount?: (account: ConnectedAccount) => void;
+}
+
+/** An icon-only row action: named on hover, and by its `aria-label` for everyone else. */
+function RowAction({
+  label,
+  onClick,
+  children,
+  variant = "ghost",
+}: {
+  label: string;
+  onClick: () => void;
+  children: ReactNode;
+  variant?: "ghost" | "destructive-ghost";
+}) {
+  return (
+    <ActionTooltip label={label}>
+      <Button variant={variant} size="icon" aria-label={label} onClick={onClick}>
+        {children}
+      </Button>
+    </ActionTooltip>
+  );
 }
 
 /** Keys and OAuth accounts share one inventory; actions still follow each entry's own authority. */
@@ -44,6 +74,7 @@ export function VaultTable({
   onShare,
   onRotate,
   onDelete,
+  onAuthorizeAgain,
   onReconnectAccount,
   onDisconnectAccount,
 }: VaultTableProps) {
@@ -60,7 +91,7 @@ export function VaultTable({
     ...accounts.map((account) => ({
       kind: "account" as const,
       id: `account:${account.owner}:${account.id}`,
-      name: account.email,
+      name: account.label || account.email,
       account,
     })),
   ];
@@ -88,13 +119,18 @@ export function VaultTable({
             brand={
               row.kind === "key"
                 ? purposes.find((p) => p.id === row.secret.purpose)?.icon || undefined
-                : "google"
+                : row.account.provider
             }
           />
           <div className="min-w-0 space-y-0.5">
             <p title={row.name} className="truncate text-sm font-medium">
               {row.name}
             </p>
+            {row.kind === "account" &&
+              row.account.label &&
+              row.account.label !== row.account.email && (
+                <p className="text-muted-foreground truncate text-xs">{row.account.email}</p>
+              )}
             {row.kind === "key" ? (
               <>
                 <p className="text-muted-foreground font-mono text-xs">····{row.secret.hint}</p>
@@ -110,14 +146,16 @@ export function VaultTable({
             ) : (
               <p
                 className={
-                  row.account.needs_reconnect
+                  row.account.needs_reconnect || row.account.polling_failed
                     ? "text-destructive text-xs"
                     : "text-muted-foreground text-xs"
                 }
               >
                 {row.account.needs_reconnect
                   ? ta("needsReconnect")
-                  : ta("scopes", { count: row.account.scopes.length })}
+                  : row.account.polling_failed
+                    ? ta("pollingFailed")
+                    : ta("scopes", { count: row.account.scopes.length })}
               </p>
             )}
             <span className="text-muted-foreground text-xs sm:hidden">{access(row)}</span>
@@ -132,7 +170,7 @@ export function VaultTable({
       cell: (row) => (
         <span className="text-muted-foreground text-sm">
           {row.kind === "account"
-            ? t("googleAccount")
+            ? ta(`setup.provider.${row.account.provider}`)
             : !row.secret.purpose || row.secret.purpose === "custom"
               ? t("customService")
               : (purposes.find((p) => p.id === row.secret.purpose)?.label ?? row.secret.purpose)}
@@ -221,19 +259,25 @@ export function VaultTable({
         row.kind === "key"
           ? row.secret.can_edit === true && (
               <div className="flex justify-end gap-1">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={t("manageAccessTo", { name: row.name })}
+                <RowAction
+                  label={t("manageAccessTo", { name: row.name })}
                   onClick={() => onShare(row.secret)}
                 >
                   <Users className="size-4" />
-                </Button>
+                </RowAction>
+                {row.secret.kind === "dropbox_app" &&
+                  row.secret.can_rotate !== false &&
+                  onAuthorizeAgain && (
+                    <RowAction
+                      label={t("dropboxAuthorizeAgainNamed", { name: row.name })}
+                      onClick={() => onAuthorizeAgain(row.secret)}
+                    >
+                      <LogIn className="size-4" />
+                    </RowAction>
+                  )}
                 {row.secret.can_rotate !== false && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={t(
+                  <RowAction
+                    label={t(
                       isChatGPTSignInKind(row.secret.kind)
                         ? "chatgptReconnectNamed"
                         : "rotateNamed",
@@ -242,39 +286,35 @@ export function VaultTable({
                     onClick={() => onRotate(row.secret)}
                   >
                     <RotateCw className="size-4" />
-                  </Button>
+                  </RowAction>
                 )}
-                <Button
+                <RowAction
                   variant="destructive-ghost"
-                  size="icon"
-                  aria-label={tc("deleteNamed", { name: row.name })}
+                  label={tc("deleteNamed", { name: row.name })}
                   onClick={() => onDelete(row.secret)}
                 >
                   <Trash2 className="size-4" />
-                </Button>
+                </RowAction>
               </div>
             )
           : canManageAccount?.(row.account) && (
               <div className="flex justify-end gap-1">
-                {row.account.needs_reconnect && onReconnectAccount && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={ta("reconnectNamed", { email: row.account.email })}
-                    onClick={() => onReconnectAccount(row.account)}
-                  >
-                    <RotateCw className="size-4" />
-                  </Button>
-                )}
+                {(row.account.needs_reconnect || row.account.polling_failed) &&
+                  onReconnectAccount && (
+                    <RowAction
+                      label={ta("reconnectNamed", { email: row.account.email })}
+                      onClick={() => onReconnectAccount(row.account)}
+                    >
+                      <RotateCw className="size-4" />
+                    </RowAction>
+                  )}
                 {onDisconnectAccount && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={ta("disconnect", { email: row.account.email })}
+                  <RowAction
+                    label={ta("disconnect", { email: row.account.email })}
                     onClick={() => onDisconnectAccount(row.account)}
                   >
                     <Trash2 className="size-4" />
-                  </Button>
+                  </RowAction>
                 )}
               </div>
             ),

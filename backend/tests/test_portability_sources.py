@@ -86,6 +86,18 @@ pytestmark = pytest.mark.anyio
             McpContent,
         ),
         (
+            "connected_account",
+            "McpConnectionService.get_org_account",
+            {"name": "work", "label": None, "oauth_payload": {"refresh_token": "POISON"}},
+            type(None),
+        ),
+        (
+            "connected_account",
+            "McpConnectionService.get_org_account",
+            {"name": "work", "label": "Workspace", "oauth_payload": {"refresh_token": "POISON"}},
+            type(None),
+        ),
+        (
             "secret",
             "OrganizationSecretService.get_metadata",
             {"name": "API key", "sealed_secret": "POISON"},
@@ -141,6 +153,9 @@ async def test_source_adapters_use_scoped_services_and_never_serialize_storage_r
     assert isinstance(result.content, content_type if with_content else type(None))
     assert "POISON" not in str(result.definition)
     assert "SEALED ENVELOPE" not in str(result.definition)
+    if kind == "connected_account":
+        assert result.name == (fields["label"] or fields["name"])
+        assert not result.copyable
     if kind == "model_profile":
         assert read.await_args.args[0] == ctx.organization_id
         assert read.await_args.kwargs["profile_id"] == identity
@@ -150,7 +165,9 @@ async def test_source_adapters_use_scoped_services_and_never_serialize_storage_r
         assert read.await_args.args[0] == ctx
 
 
-@pytest.mark.parametrize("kind", ["mcp_connection", "model_profile", "sandbox_connection"])
+@pytest.mark.parametrize(
+    "kind", ["mcp_connection", "connected_account", "model_profile", "sandbox_connection"]
+)
 @pytest.mark.security
 async def test_configuration_permissions_are_checked_before_the_resource_read(
     mock_db_session: AsyncMock, kind: str

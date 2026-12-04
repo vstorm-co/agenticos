@@ -45,7 +45,7 @@ no spec can redirect it.
 import hashlib
 import json
 import logging
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Literal
@@ -136,9 +136,22 @@ _SECURITY_EVENT_SUMMARY: dict[str, str] = {
     "secret.rotated": "A vault secret was rotated.",
     "secret.updated": "A vault secret was updated.",
     "secret.deleted": "A vault secret was deleted.",
+    "secret.dropbox_revocation_failed": (
+        "Dropbox did not revoke an authorization AgenticOS stopped using. "
+        "Disconnect the app under Connected apps in that Dropbox account."
+    ),
     "sandbox_connection.created": "A sandbox connection was created.",
     "sandbox_connection.deleted": "A sandbox connection was deleted.",
 }
+
+
+def approval_occurrence_id(approval_ids: Iterable[UUID]) -> str:
+    """The key of the approval-request notification for exactly this set of approvals.
+
+    A digest of the sorted ids, since `occurrence_id` is `String(255)` and a pause on
+    seven or more calls overflows the joined ids.
+    """
+    return hashlib.sha256(":".join(sorted(str(i) for i in approval_ids)).encode()).hexdigest()
 
 
 def agent_face(agent: Agent) -> dict[str, str | bool | int | None]:
@@ -563,9 +576,7 @@ class NotificationService:
             "approvals_url": absolute_context_url(approvals_path),
             "app_name": settings.PROJECT_NAME,
         }
-        occurrence_id = hashlib.sha256(
-            ":".join(sorted(str(approval.id) for approval in approvals)).encode()
-        ).hexdigest()
+        occurrence_id = approval_occurrence_id(approval.id for approval in approvals)
         if person is not None:
             # In the conversation the call was asked in its card comes back; a run asked
             # in none waits in their Inbox, which lists it with or without the permission.
@@ -2449,6 +2460,83 @@ class NotificationService:
                 render_context=render_context,
                 organization_id=artifact.organization_id,
             )
+
+    @staticmethod
+    def _binding_ask(kind: str, *, agent_name: str, bot_name: str) -> str:
+        """What a binding request asks, in the words a notification names it by."""
+        return {
+            "bind": f"bind {agent_name} to {bot_name}",
+            "environment": f"change the environment {agent_name} answers with on {bot_name}",
+            "resume": f"resume {agent_name} on {bot_name}",
+        }[kind]
+
+    async def channel_binding_requested(
+        self,
+        *,
+        organization_id: UUID,
+        request_id: UUID,
+        kind: str,
+        agent_name: str,
+        bot_name: str,
+        requester_name: str,
+        recipients: Sequence[UUID],
+    ) -> None:
+        """Somebody asked to put an agent behind a bot that answers people with no account.
+
+        Told to those who may decide it (see
+        :func:`app.services.channel_binding_requests.deciders`). Names the agent, the bot
+        and the requester, never a customer and never the note, which the deciders read in
+        the console.
+        """
+        path = self._link("/channels?requests=open", organization_id)
+        ask = self._binding_ask(kind, agent_name=agent_name, bot_name=bot_name)
+        render_context = {
+            "request_id": str(request_id),
+            "kind": kind,
+            "app_name": settings.PROJECT_NAME,
+            "page_url": absolute_context_url(path),
+        }
+        for user_id in recipients:
+            await self._center.write(
+                recipients=[user_id],
+                event_type=NotificationEventType.CHANNEL_BINDING_REQUESTED,
+                occurrence_id=str(request_id),
+                summary=f"{requester_name} asked to {ask}. The bot answers people with no account.",
+                context_url=path,
+                render_context=render_context,
+                organization_id=organization_id,
+            )
+
+    async def channel_binding_decided(
+        self,
+        *,
+        organization_id: UUID,
+        request_id: UUID,
+        kind: str,
+        approved: bool,
+        agent_id: UUID,
+        agent_name: str,
+        bot_name: str,
+        requester_id: UUID,
+    ) -> None:
+        """Tell the one who asked that their request to bind an agent was decided."""
+        path = self._link(f"/agents/{agent_id}", organization_id)
+        ask = self._binding_ask(kind, agent_name=agent_name, bot_name=bot_name)
+        await self._center.write(
+            recipients=[requester_id],
+            event_type=NotificationEventType.CHANNEL_BINDING_DECIDED,
+            occurrence_id=str(request_id),
+            summary=f"Your request to {ask} was {'approved' if approved else 'declined'}.",
+            context_url=path,
+            render_context={
+                "request_id": str(request_id),
+                "kind": kind,
+                "approved": approved,
+                "app_name": settings.PROJECT_NAME,
+                "page_url": absolute_context_url(path),
+            },
+            organization_id=organization_id,
+        )
 
     async def workflow_log_alert(
         self,

@@ -3,6 +3,7 @@ import { ProfileIdentitySettings } from "@/components/settings/profile-identity-
 import { ChatHomePreferences } from "@/components/settings/chat-home-preferences";
 import { OnboardingResumeLink } from "@/components/onboarding/onboarding-resume-link";
 import { AppearanceSettings } from "@/components/settings/appearance-settings";
+import { PersonalIntegrationAccounts } from "@/components/settings/personal-integration-accounts";
 import { CodingAccounts } from "@/components/settings/coding-accounts";
 import { PersonalModelKeys } from "@/components/settings/personal-model-keys";
 import { ChatAccounts } from "@/components/settings/chat-accounts";
@@ -20,6 +21,7 @@ export default function ProfileSettingsPage() {
         <OnboardingResumeLink />
       </div>
       <div className="bg-card min-w-0 self-start rounded-xl border px-4 pb-2">
+        <PersonalIntegrationAccounts />
         <ChatAccounts />
         <CodingAccounts />
       </div>
