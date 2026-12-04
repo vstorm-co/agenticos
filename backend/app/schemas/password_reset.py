@@ -96,6 +96,15 @@ class MagicLinkVerifyRequest(BaseSchema):
     """Step 2 - user clicked email link, exchange token for session."""
 
     token: str = Field(..., min_length=10)
+    current_refresh_token: str | None = Field(
+        default=None,
+        max_length=4096,
+        description=(
+            "The refresh token of a session already open in this browser, if any. A link "
+            "that confirms the account's address keeps its password only when this names "
+            "a live session of the same account signed in with that password"
+        ),
+    )
 
 
 class EmailChangeConfirm(BaseSchema):

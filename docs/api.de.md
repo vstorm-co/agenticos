@@ -1,5 +1,5 @@
 ---
-source_sha: "76a4a2422a81"
+source_sha: "5cd0d560af11"
 ---
 
 # Die HTTP-API { #the-http-api }
@@ -244,6 +244,16 @@ hier kein Passwort, also melden Sie sich erneut an. Ein Refresh zählt nicht als
 Anmeldung. Ein von einer anderen Session gekoppeltes Gerät und eine
 Impersonation werden abgelehnt, bis sie bestätigen. Ein API-Schlüssel kann nicht
 bestätigen und wird daher ebenfalls abgelehnt, außer beim Einladen von Personen.
+
+### Eine unbestätigte Adresse { #an-unconfirmed-address }
+
+Wo das Deployment [bestätigte E-Mail-Adressen
+verlangt](deployment.md#confirmed-email-addresses), wird ein Konto, dessen Adresse
+nicht bestätigt ist, mit `403` und `EMAIL_CONFIRMATION_REQUIRED` abgelehnt — bei der
+Anmeldung, bei einem Refresh, mit einem Access-Token und mit einem von ihm
+ausgestellten API-Schlüssel. Das Öffnen des an die Adresse gesendeten
+Anmeldelinks bestätigt sie; danach gelingen dieselben Anfragen.
+App-Admins werden nie auf diese Weise abgelehnt.
 
 ### Arbeit, die nach der Anfrage läuft { #work-that-runs-after-the-request }
 

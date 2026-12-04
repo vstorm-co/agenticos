@@ -1,0 +1,12 @@
+Subject: [[headline]] - [[app_name]]
+
+Hi [[name]],
+
+[[what_happened]]
+
+If this was not you, open your account settings, choose Revoke all and change
+your password:
+
+[[settings_url]]
+
+- The [[app_name]] Team

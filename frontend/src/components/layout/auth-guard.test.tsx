@@ -395,3 +395,32 @@ it.each([false, true])(
     expect(screen.queryByText("the dashboard")).not.toBeInTheDocument();
   },
 );
+
+describe("the dashboard guard, for an address that must be confirmed", () => {
+  const refusal = () =>
+    new ApiError(403, "Confirm your email address", { code: "EMAIL_CONFIRMATION_REQUIRED" });
+
+  it("sends the person to sign in with the reason and where they were", async () => {
+    window.history.replaceState(null, "", "/agents/a-1");
+    vi.mocked(apiClient.get).mockRejectedValue(refusal());
+
+    renderGuard();
+
+    await waitFor(() =>
+      expect(replace).toHaveBeenCalledWith(
+        `${ROUTES.LOGIN}?returnTo=${encodeURIComponent("/agents/a-1")}&reason=email-confirmation`,
+      ),
+    );
+  });
+
+  it("gives only the reason when the person is already on the sign-in page", async () => {
+    window.history.replaceState(null, "", "/login");
+    vi.mocked(apiClient.get).mockRejectedValue(refusal());
+
+    renderGuard();
+
+    await waitFor(() =>
+      expect(replace).toHaveBeenCalledWith(`${ROUTES.LOGIN}?reason=email-confirmation`),
+    );
+  });
+});

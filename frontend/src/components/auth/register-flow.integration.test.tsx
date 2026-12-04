@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
+import { ApiError } from "@/lib/api-error";
 import { RegisterForm } from "./register-form";
 const env = vi.hoisted(() => ({
   register: vi.fn(),
@@ -103,4 +104,19 @@ it("does not bypass onboarding for a new account with a chat return path", async
       "/onboarding?welcome=1&entry=account",
     ),
   );
+});
+
+it("tells a new account to open its sign-in link when its sign-in is refused for it", async () => {
+  env.login.mockRejectedValue(
+    new ApiError(403, "Confirm your email address to continue.", {
+      error: { code: "EMAIL_CONFIRMATION_REQUIRED", message: "Confirm your email address." },
+    }),
+  );
+  render(<RegisterForm />);
+  await submit();
+  expect(await screen.findByText(/Open it to confirm your address/)).toBeInTheDocument();
+  expect(screen.getByText("person@example.com")).toBeInTheDocument();
+  expect(env.push).not.toHaveBeenCalled();
+  await userEvent.click(screen.getByRole("button", { name: "Back to sign in" }));
+  expect(env.push).toHaveBeenCalledWith("/login");
 });

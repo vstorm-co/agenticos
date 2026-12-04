@@ -89,7 +89,17 @@
     "promoteUserNamed": "Conceder a administração do deployment a {email}?",
     "promoteGrantsEveryTenant": "A pessoa ganha acesso a todas as páginas /admin e a todas as permissões em todas as organizações deste deployment, inclusive aquelas das quais não é membro.",
     "sessions": "Sessões",
-    "sessionsCouldNotBeRead": "Não foi possível ler as sessões."
+    "sessionsCouldNotBeRead": "Não foi possível ler as sessões.",
+    "unconfirmed": "Não confirmado",
+    "emailAddressStatus": "Endereço de e-mail",
+    "emailNotConfirmed": "Ainda não confirmado",
+    "emailConfirmedAt": "Confirmado em {date}",
+    "markEmailConfirmed": "Marcar endereço como confirmado",
+    "markEmailUnconfirmed": "Marcar endereço como não confirmado",
+    "markEmailUnconfirmedNamed": "Marcar {email} como não confirmado?",
+    "markEmailUnconfirmedHint": "O próximo link de início de sessão que esta pessoa abrir passa a contar como a primeira confirmação do endereço. Essa confirmação pausa as rotinas, gatilhos, monitoramentos e conexões MCP que rodam como a conta até que a pessoa as revise.",
+    "emailMarkedConfirmed": "Endereço marcado como confirmado",
+    "emailMarkedUnconfirmed": "Endereço marcado como não confirmado"
   },
   "environmentConnection": {
     "needsSandbox": "Escolha uma ligação ao serviço e o runtime desktop nas definições Sandbox deste agente.",
@@ -1323,7 +1333,8 @@
       "success": "Sessão iniciada",
       "successHint": "Redirecionando para o seu workspace…",
       "verifying": "Entrando na sua conta…",
-      "verifyingHint": "Aguarde enquanto verificamos seu link mágico."
+      "verifyingHint": "Aguarde enquanto verificamos seu link mágico.",
+      "passwordCleared": "O seu endereço de e-mail está confirmado. Uma palavra-passe definida nesta conta antes disso já não funciona, e outras sessões e chaves foram terminadas: defina uma nova palavra-passe ao repô-la."
     },
     "n8Chars": "8+ caracteres",
     "n8Chars2": "8+ caracteres",
@@ -1398,7 +1409,10 @@
       "confirmHeading": "Cancelar a alteração do endereço de e-mail?",
       "confirmHint": "A sua conta mantém este endereço. A ligação funciona uma vez.",
       "confirm": "Cancelar a alteração"
-    }
+    },
+    "confirmEmailHeading": "Confirme <em>seu endereço.</em>",
+    "confirmEmailSent": "Enviamos um link de início de sessão para <strong>{email}</strong>. Abra-o para confirmar seu endereço e entrar.",
+    "confirmEmailToContinue": "Seu endereço de e-mail ainda não foi confirmado. Entre com sua senha e enviaremos um link de início de sessão para ele. Abrir o link confirma seu endereço."
   },
   "billing": {
     "description": "Gerencie sua assinatura de {org}.",
@@ -4259,7 +4273,8 @@
     "sessionExpired": "Sessão expirada",
     "unexpected": "Ocorreu um erro inesperado",
     "uploadFailed": "Falha no envio",
-    "releaseCheckUnavailable": "Não foi possível verificar se há uma nova versão. Tente novamente mais tarde."
+    "releaseCheckUnavailable": "Não foi possível verificar se há uma nova versão. Tente novamente mais tarde.",
+    "emailConfirmationRequired": "Confirme seu endereço de e-mail para continuar. Abra o link de início de sessão enviado para ele."
   },
   "files": {
     "couldNotBeFetched": "Não foi possível obter esse arquivo",
@@ -7653,7 +7668,9 @@
       "passwordSignInTitle": "Métodos de acesso",
       "passwordSignInHint": "O acesso local inclui senhas, cadastro, recuperação de senha e links de acesso por e-mail. Configure um provedor de identidade antes de desativá-lo.",
       "passwordSignInEnabled": "Permitir acesso local",
-      "passwordSignInForced": "A configuração de recuperação do operador está habilitando o acesso local."
+      "passwordSignInForced": "A configuração de recuperação do operador está habilitando o acesso local.",
+      "emailConfirmationRequired": "Exigir endereços de e-mail confirmados",
+      "emailConfirmationRequiredHint": "Quando ativado, uma conta cujo endereço não foi confirmado não pode iniciar sessão nem usar a API até abrir a ligação de início de sessão enviada por e-mail. Os administradores do app estão isentos. Marque primeiro como confirmadas as pessoas que você conhece na lista de usuários. Ao ativar esta opção, a implantação envia-lhe um e-mail de teste."
     },
     "agentDetail": {
       "perMonth": "${amount} por mês"
@@ -12095,7 +12112,8 @@
         "secret_updated": "Um segredo do cofre foi atualizado.",
         "secret_deleted": "Um segredo do cofre foi excluído.",
         "sandbox_connection_created": "Uma conexão de sandbox foi criada.",
-        "sandbox_connection_deleted": "Uma conexão de sandbox foi excluída."
+        "sandbox_connection_deleted": "Uma conexão de sandbox foi excluída.",
+        "admin_user_email_confirmation": "Um administrador alterou se o endereço de e-mail de um usuário está confirmado."
       },
       "securityEventOther": "Uma ação privilegiada foi registrada: {action}",
       "backgroundTaskPaused": "As tarefas em segundo plano do tipo {kind} estão pausadas{scoped, select, yes { para {organization}} other {}}: {reason}. Retome-as na página Tarefas em segundo plano assim que a causa for corrigida.",
@@ -23100,5 +23118,74 @@
     "revoked": "{count, plural, =0 {Nada para revogar} =1 {1 credencial revogada} other {# credenciais revogadas}}",
     "failedRevoke": "Não foi possível revogá-las. Tente novamente.",
     "failedLoad": "Não foi possível carregar o que age em seu nome."
+  },
+  "accountActivity": {
+    "title": "Atividade de segurança recente",
+    "description": "Inícios de sessão, alterações de palavra-passe e o que foi revogado na sua conta. Se algo aqui não foi você, revogue tudo acima e altere a sua palavra-passe.",
+    "membersTitle": "Atividade das contas dos membros",
+    "membersDescription": "Inícios de sessão, alterações de palavra-passe e revogações nas contas dos membros desta organização. Só os proprietários veem isto.",
+    "none": "Ainda nada.",
+    "failedLoad": "Não foi possível carregar a atividade.",
+    "byAdministrator": "por um administrador",
+    "action": {
+      "session": {
+        "signed_in": "Sessão iniciada",
+        "revoked": "Uma sessão terminada",
+        "revoked_all": "Sessão terminada em todo o lado",
+        "refresh_token_reused": "Uma sessão terminou porque um token de início de sessão antigo foi reutilizado",
+        "pairing_code_issued": "Código de emparelhamento mostrado",
+        "device_paired": "Dispositivo emparelhado"
+      },
+      "user": {
+        "password_changed": "Palavra-passe alterada",
+        "password_reset": "Palavra-passe reposta",
+        "email_change_requested": "Pedida a alteração do endereço de e-mail",
+        "email_change_cancelled": "Cancelada a alteração do endereço de e-mail",
+        "email_changed": "Endereço de e-mail alterado",
+        "email_verified": "Endereço de e-mail confirmado",
+        "credentials_revoked": "Revogadas as chaves, aplicações e contas de chat que agiam em seu nome"
+      },
+      "channel": {
+        "account_linked": "Conta de chat ligada",
+        "account_unlinked": "Conta de chat desligada"
+      },
+      "mcp_connection": {
+        "updated": "Ligação MCP pessoal alterada",
+        "created": "Ligação MCP pessoal adicionada",
+        "deleted": "Ligação MCP pessoal removida"
+      }
+    },
+    "method": {
+      "password": "com uma palavra-passe",
+      "sign_in_link": "com uma ligação de início de sessão",
+      "provider": "com um fornecedor de início de sessão",
+      "directory": "através do diretório",
+      "password_reset": "ao repor a palavra-passe",
+      "operator": "pelo operador da instalação"
+    }
+  },
+  "preConfirmation": {
+    "title": "Configurado antes de você confirmar este endereço",
+    "intro": "Estes itens foram configurados antes de seu endereço ser confirmado. O que roda sozinho foi pausado. Reative o que você reconhece e exclua o que não reconhece.",
+    "done": "Concluído",
+    "nothingLeft": "Nada mais para revisar.",
+    "kind": {
+      "routine": "Rotina",
+      "workflow_trigger": "Gatilho de workflow",
+      "table_trigger": "Gatilho de tabela",
+      "watch": "Monitoramento",
+      "mcp_connection": "Conexão MCP",
+      "agent": "Agent",
+      "organization": "Organização"
+    },
+    "paused": "Pausado",
+    "resume": "Reativar",
+    "delete": "Excluir",
+    "deleteNamed": "Excluir {name}?",
+    "deleteHint": "Esta ação não pode ser desfeita.",
+    "cancel": "Cancelar",
+    "reviewSources": "Revise as fontes desta rotina antes que ela possa rodar novamente. <link>Abrir a rotina</link>",
+    "resumed": "Reativado",
+    "deleted": "Excluído"
   }
 }

@@ -21,6 +21,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
+- Administrators can require confirmed email addresses: *Require confirmed email addresses* in the deployment settings, off by default. With it on, an account whose address is not confirmed, other than an application administrator, is refused at sign-in, refresh, socket and with its API keys until it opens a sign-in link mailed to it. Turning the setting on requires local sign-in and a test message accepted by the configured mail relay. Application administrators can also mark one person's address confirmed or unconfirmed from the users list, and the change is audited.
+- Account settings show **Recent security activity**: sign-ins with how and from where, signing out, password changes and resets, chat accounts linked and unlinked and personal MCP connection changes, recorded on the account's own trail. An organization's Owners see their current members' account activity on the members page, without details or sign-in addresses.
 - Run limits for an agent: answer with what it has at the step limit, tell the model how many steps are left, and cap calls per tool or in total.
 - Rename a knowledge base or change its description from its page: **More
   actions → Edit details**. The header, the breadcrumb and the knowledge base
@@ -49,12 +51,23 @@ Two things are versioned separately from this file and worth knowing about:
 - Limits no longer reset when a run is continued after an approval.
 - A model request cancelled mid-flight is booked unpriced, so the run's cost reads as a lower bound. Its money still doesn't count against spend caps.
 
+### Security
+
+- Act on an account's email address only once whoever holds it has confirmed it: a sign-in link, a completed password reset, a completed address change, an account a provider or the directory created, the operator vouching for the owner the bootstrap command made, or an application administrator. Until then a provider or the directory signing in with the same address is refused and a sign-in link is mailed to it, and an invitation link limited to a domain does not admit it.
+- When an address is first confirmed by somebody other than whoever set the account's password, end that password, every other session and what acts as the account, and pause the routines, schedules, workflow and table triggers, watches and personal MCP connections that run as it. Account settings list what was set up before the confirmation for the owner to turn back on or delete. Nothing is deleted without them.
+- Mail the account's address when its password is changed or reset, an API key is issued, an application is connected, a device is paired or everything acting as the person is revoked.
+
 ### Upgrading
 
 - Migration `0401_run_partial_reason` adds the partial reason to runs and to chat messages.
 - After upgrading to spec version 16, run `agenticos cmd mcp-approvals --dry-run` to see which stored MCP bindings still run changes unasked, then run it without `--dry-run` to move them to ask before writes. Promote any pinned environment it names, and tell the owners of routines with reviewed sources to review them again.
 - Runs continued after an approval now count toward `max_steps`.
 - Drain workers before a rolling deploy: older workers reject the new parked-run state.
+- Migration `backend/alembic/versions/0409_account_mail_proof.py` adds `users.email_verified_at`, a nullable registration invitation ID, deferred default-organization placement eligibility and `sessions.sign_in_method`. It marks an address confirmed only where the database already holds evidence: a provider or directory account, a sign-in that proved the address, an accepted invitation addressed to it, or a completed change to it. Other accounts with a password stay unconfirmed.
+- Migration `backend/alembic/versions/0410_account_confirmation_policy.py` adds `deployment_settings.email_confirmation_required` (off) and `users.pre_confirmation_cutoff`. Turning the requirement on refuses existing unconfirmed accounts at their next request, so mark known people confirmed from the users list first.
+- An unconfirmed account with a password keeps signing in with its password as before. The first time its address is confirmed - by a sign-in link, including the one mailed after a refused provider or directory sign-in, or by a password reset - the password set before it stops working, unless the link is opened in a browser that already holds a session signed in with that password, and the person sets a new one by resetting it. Every other session and the listed acting credentials end too, and what runs on its own as the account is paused and listed for review. Sessions opened before the upgrade do not record how they were signed in, so they never count as that session. An account that has both a password and a provider or directory identity starts unconfirmed, because a provider used to attach itself to any password account with the same address: its next provider or directory sign-in confirms the address and ends the same things, so its password is set again by resetting it and its API keys have to be issued again. Tell people who signed up with a password that confirming their address from another browser, or through a sign-in provider, will ask them to set their password again.
+- An invitation link limited to a domain needs a confirmed address. Where confirmed addresses are required, an account registered with a password joins the default organization once it confirms its address, not at registration.
+- **BREAKING:** Signing in with a provider or the directory no longer links an existing account whose address was never confirmed. The sign-in is refused with a message and a sign-in link is mailed to the address; once it is opened, the provider sign-in links.
 
 ## [1.107.0] - 2026-12-04
 

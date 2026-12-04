@@ -181,6 +181,15 @@ class DeploymentSettings(Base, TimestampMixin):
     )
     """`open`, `invite_only` or `closed`. See `app/services/signup_policy.py`."""
 
+    email_confirmation_required: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    """Whether an account must confirm its address before it may use the deployment.
+
+    Off by default. Application administrators are never held to it. See
+    `app/services/email_confirmation.py`.
+    """
+
     personal_organizations: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default=text("true")
     )

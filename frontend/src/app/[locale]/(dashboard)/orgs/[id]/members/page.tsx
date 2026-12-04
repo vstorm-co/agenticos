@@ -52,6 +52,7 @@ import { OrgChatHomeSettings } from "@/components/teams/org-chat-home-settings";
 import { OrgCurrency } from "@/components/teams/org-currency";
 import { MfaStatusBadge } from "@/components/settings/mfa-status-badge";
 import { OrgMfaPolicy } from "@/components/teams/org-mfa-policy";
+import { MemberAccountActivitySection } from "@/components/settings/account-activity";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -365,6 +366,7 @@ export default function OrgMembersPage({ params }: PageProps) {
             </ul>
           </section>
         )}
+        {can(Perm.orgDelete) && <MemberAccountActivitySection organizationId={id} />}
       </section>
       <section data-tour="org-governance" hidden={tab !== "governance"} className="space-y-4">
         {org && <OrgCurrency org={org} />}

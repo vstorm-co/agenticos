@@ -16,11 +16,13 @@ import { useBranding } from "@/components/branding/branding-provider";
 import { ProviderSignIn } from "@/components/auth/provider-sign-in";
 import { MfaChallengeForm } from "@/components/auth/mfa-challenge-form";
 import { AuthHeading } from "@/components/auth/auth-heading";
+import { ConfirmEmailSent } from "@/components/auth/confirm-email-sent";
 import { Button, Input, Label } from "@/components/ui";
 import { useAuth } from "@/hooks";
 import { ApiError } from "@/lib/api-client";
 import { credentialsRejected, getErrorMessage, isTimeout } from "@/lib/api-error";
 import { ROUTES } from "@/lib/constants";
+import { CONFIRMATION_REASON, confirmationRequired } from "@/lib/email-confirmation";
 import { registerHref } from "@/lib/invitation-links";
 import { EMAIL_RE } from "@/lib/utils";
 import { useRejectedFieldMotion } from "@/hooks/use-rejected-field-motion";
@@ -43,10 +45,12 @@ export function LoginForm() {
   // A sign-in that failed away from this page - a Kerberos ticket the backend
   // refused, or a browser with none to offer - lands back here with its reason.
   const [error, setError] = useState(search.get("error") ?? "");
+  const unconfirmedSession = search.get("reason") === CONFIRMATION_REASON;
   const [isLoading, setIsLoading] = useState(false);
   const [emailTouched, setEmailTouched] = useState(false);
   const [directory, setDirectory] = useState(false);
   const [rejectedAttempts, setRejectedAttempts] = useState(0);
+  const [linkSent, setLinkSent] = useState(false);
   const passwordRef = useRejectedFieldMotion(rejectedAttempts);
   const errorId = useId();
   const emailErrorId = useId();
@@ -80,6 +84,11 @@ export function LoginForm() {
       }
       toast.success(t("loginSuccess"));
     } catch (err) {
+      setIsLoading(false);
+      if (confirmationRequired(err)) {
+        setLinkSent(true);
+        return;
+      }
       if (credentialsRejected(err)) setRejectedAttempts((count) => count + 1);
       else setRejectedAttempts(0);
       const message =
@@ -90,7 +99,6 @@ export function LoginForm() {
             : t("loginFailedPleaseTry");
       setError(message);
       toast.error(message);
-      setIsLoading(false);
     }
   };
 
@@ -102,6 +110,18 @@ export function LoginForm() {
         onVerify={async (code) => {
           await completeMfa(challenge, code, search.get("returnTo"));
           toast.success(t("loginSuccess"));
+        }}
+      />
+    );
+  }
+
+  if (linkSent) {
+    return (
+      <ConfirmEmailSent
+        email={email}
+        onBack={() => {
+          setLinkSent(false);
+          setPassword("");
         }}
       />
     );
@@ -121,6 +141,15 @@ export function LoginForm() {
           </Link>
         </p>
       </div>
+
+      {unconfirmedSession && (
+        <p
+          role="status"
+          className="border-border bg-muted/50 text-foreground rounded-lg border px-3 py-2 text-sm"
+        >
+          {t("confirmEmailToContinue")}
+        </p>
+      )}
 
       {directory ? (
         <DirectoryLoginForm onBack={() => setDirectory(false)} />

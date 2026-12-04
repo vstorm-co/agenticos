@@ -71,6 +71,7 @@ function mount(user: AdminUser = USER) {
       onUpdate={update}
       onDelete={vi.fn()}
       onImpersonate={impersonate}
+      onEmailConfirmation={emailConfirmation}
     />,
     { wrapper },
   );
@@ -79,6 +80,7 @@ function mount(user: AdminUser = USER) {
 const update = vi.fn();
 const openChange = vi.fn();
 const impersonate = vi.fn();
+const emailConfirmation = vi.fn();
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -213,5 +215,35 @@ describe("acting as the person", () => {
 
     await waitFor(() => expect(impersonate).toHaveBeenCalledWith("u-1"));
     expect(openChange).not.toHaveBeenCalled();
+  });
+});
+
+describe("whether the address is confirmed", () => {
+  it("marks an unconfirmed address confirmed without asking", async () => {
+    mount({ ...USER, email_verified_at: null });
+
+    expect(screen.getByText("Not confirmed yet")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Mark address confirmed" }));
+
+    expect(emailConfirmation).toHaveBeenCalledWith("u-1", true);
+  });
+
+  it("asks before marking a confirmed address unconfirmed, and says what follows", async () => {
+    mount({ ...USER, email_verified_at: "2026-07-02T10:00:00Z" });
+
+    expect(screen.getByText(/^Confirmed /)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Mark address unconfirmed" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog).toHaveTextContent("Mark ada@example.com unconfirmed?");
+    expect(dialog).toHaveTextContent(/first confirmation of the address/);
+    expect(emailConfirmation).not.toHaveBeenCalled();
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "Mark address unconfirmed" }));
+    expect(emailConfirmation).toHaveBeenCalledWith("u-1", false);
+  });
+
+  it("says nothing about an address whose state the list did not carry", () => {
+    mount();
+    expect(screen.queryByRole("button", { name: /Mark address/ })).toBeNull();
   });
 });

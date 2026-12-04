@@ -89,7 +89,17 @@
     "promoteUserNamed": "Cấp quyền quản trị triển khai cho {email}?",
     "promoteGrantsEveryTenant": "Họ sẽ có mọi trang /admin và mọi quyền trong mọi tổ chức trên bản triển khai này, kể cả những tổ chức họ không phải thành viên.",
     "sessions": "Phiên",
-    "sessionsCouldNotBeRead": "Không thể đọc danh sách phiên."
+    "sessionsCouldNotBeRead": "Không thể đọc danh sách phiên.",
+    "unconfirmed": "Chưa xác nhận",
+    "emailAddressStatus": "Địa chỉ email",
+    "emailNotConfirmed": "Chưa được xác nhận",
+    "emailConfirmedAt": "Đã xác nhận {date}",
+    "markEmailConfirmed": "Đánh dấu địa chỉ đã xác nhận",
+    "markEmailUnconfirmed": "Đánh dấu địa chỉ chưa xác nhận",
+    "markEmailUnconfirmedNamed": "Đánh dấu {email} là chưa xác nhận?",
+    "markEmailUnconfirmedHint": "Liên kết đăng nhập tiếp theo mà người này mở sẽ được tính là lần xác nhận địa chỉ đầu tiên. Lần xác nhận đó tạm dừng các tác vụ định kỳ, trình kích hoạt, mục theo dõi và kết nối MCP chạy dưới tài khoản này cho đến khi người đó xem lại chúng.",
+    "emailMarkedConfirmed": "Đã đánh dấu địa chỉ đã xác nhận",
+    "emailMarkedUnconfirmed": "Đã đánh dấu địa chỉ chưa xác nhận"
   },
   "agents": {
     "buildSummary": {
@@ -1247,7 +1257,8 @@
       "success": "Đã đăng nhập",
       "successHint": "Đang chuyển đến workspace của bạn…",
       "verifying": "Đang đăng nhập cho bạn…",
-      "verifyingHint": "Vui lòng chờ trong khi chúng tôi xác minh magic link của bạn."
+      "verifyingHint": "Vui lòng chờ trong khi chúng tôi xác minh magic link của bạn.",
+      "passwordCleared": "Địa chỉ email của bạn đã được xác nhận. Mật khẩu đặt cho tài khoản này trước đó không còn dùng được, các phiên và khóa khác đã bị kết thúc: hãy đặt mật khẩu mới bằng cách đặt lại mật khẩu."
     },
     "n8Chars": "8+ ký tự",
     "n8Chars2": "8+ ký tự",
@@ -1371,7 +1382,10 @@
       "confirmHeading": "Hủy thay đổi địa chỉ email?",
       "confirmHint": "Tài khoản của bạn vẫn dùng địa chỉ này. Liên kết chỉ dùng được một lần.",
       "confirm": "Hủy thay đổi"
-    }
+    },
+    "confirmEmailHeading": "Xác nhận <em>địa chỉ của bạn.</em>",
+    "confirmEmailSent": "Chúng tôi đã gửi một liên kết đăng nhập tới <strong>{email}</strong>. Mở liên kết để xác nhận địa chỉ và đăng nhập.",
+    "confirmEmailToContinue": "Địa chỉ email của bạn chưa được xác nhận. Hãy đăng nhập bằng mật khẩu và chúng tôi sẽ gửi một liên kết đăng nhập tới địa chỉ đó. Mở liên kết sẽ xác nhận địa chỉ của bạn."
   },
   "billing": {
     "description": "Quản lý gói đăng ký của {org}.",
@@ -4220,7 +4234,8 @@
     "sessionExpired": "Phiên đã hết hạn",
     "unexpected": "Đã xảy ra lỗi không mong muốn",
     "uploadFailed": "Tải lên thất bại",
-    "releaseCheckUnavailable": "Không thể kiểm tra bản phát hành mới. Hãy thử lại sau."
+    "releaseCheckUnavailable": "Không thể kiểm tra bản phát hành mới. Hãy thử lại sau.",
+    "emailConfirmationRequired": "Hãy xác nhận địa chỉ email để tiếp tục. Mở liên kết đăng nhập đã được gửi tới địa chỉ đó."
   },
   "files": {
     "couldNotBeFetched": "Không thể lấy tệp đó",
@@ -7730,7 +7745,9 @@
       "passwordSignInTitle": "Phương thức đăng nhập",
       "passwordSignInHint": "Đăng nhập cục bộ bao gồm mật khẩu, đăng ký tài khoản, khôi phục mật khẩu và liên kết đăng nhập qua email. Cấu hình nhà cung cấp danh tính trước khi tắt.",
       "passwordSignInEnabled": "Cho phép đăng nhập cục bộ",
-      "passwordSignInForced": "Cơ chế khôi phục của người vận hành hiện đang bật đăng nhập cục bộ."
+      "passwordSignInForced": "Cơ chế khôi phục của người vận hành hiện đang bật đăng nhập cục bộ.",
+      "emailConfirmationRequired": "Yêu cầu địa chỉ email đã xác nhận",
+      "emailConfirmationRequiredHint": "Khi bật, tài khoản có địa chỉ chưa được xác nhận không thể đăng nhập hay dùng API cho đến khi mở liên kết đăng nhập được gửi tới địa chỉ đó. Quản trị viên ứng dụng được miễn. Hãy đánh dấu những người bạn biết là đã xác nhận trong danh sách người dùng trước. Khi bật cài đặt này, hệ thống sẽ gửi cho bạn một email thử nghiệm."
     },
     "agentDetail": {
       "perMonth": "${amount} mỗi tháng"
@@ -12172,7 +12189,8 @@
         "secret_updated": "Một bí mật trong vault đã được cập nhật.",
         "secret_deleted": "Một bí mật trong vault đã bị xoá.",
         "sandbox_connection_created": "Một kết nối sandbox đã được tạo.",
-        "sandbox_connection_deleted": "Một kết nối sandbox đã bị xoá."
+        "sandbox_connection_deleted": "Một kết nối sandbox đã bị xoá.",
+        "admin_user_email_confirmation": "Một quản trị viên đã thay đổi trạng thái xác nhận địa chỉ email của một người dùng."
       },
       "securityEventOther": "Đã ghi nhận một hành động đặc quyền: {action}",
       "backgroundTaskPaused": "Các tác vụ nền loại {kind} đã tạm dừng{scoped, select, yes { cho {organization}} other {}}: {reason}. Hãy tiếp tục chúng tại trang Tác vụ nền sau khi khắc phục nguyên nhân.",
@@ -23216,5 +23234,74 @@
     "desktopPageAlt": "Màn hình hiện tại của agent",
     "desktopWatching": "Màn hình của agent",
     "desktopHolding": "Màn hình của agent — bạn đang điều khiển: nhấp, nhập và cuộn tại đây"
+  },
+  "accountActivity": {
+    "title": "Hoạt động bảo mật gần đây",
+    "description": "Các lần đăng nhập, đổi mật khẩu và những gì đã bị thu hồi trên tài khoản của bạn. Nếu có điều gì ở đây không phải do bạn, hãy thu hồi mọi thứ ở trên và đổi mật khẩu.",
+    "membersTitle": "Hoạt động tài khoản của thành viên",
+    "membersDescription": "Các lần đăng nhập, đổi mật khẩu và thu hồi trên tài khoản của các thành viên trong tổ chức này. Chỉ Chủ sở hữu thấy mục này.",
+    "none": "Chưa có gì.",
+    "failedLoad": "Không thể tải hoạt động.",
+    "byAdministrator": "bởi một quản trị viên",
+    "action": {
+      "session": {
+        "signed_in": "Đã đăng nhập",
+        "revoked": "Đã đăng xuất một phiên",
+        "revoked_all": "Đã đăng xuất ở mọi nơi",
+        "refresh_token_reused": "Một phiên đã kết thúc vì một token đăng nhập cũ bị dùng lại",
+        "pairing_code_issued": "Đã hiển thị mã ghép nối",
+        "device_paired": "Đã ghép nối một thiết bị"
+      },
+      "user": {
+        "password_changed": "Đã đổi mật khẩu",
+        "password_reset": "Đã đặt lại mật khẩu",
+        "email_change_requested": "Đã yêu cầu đổi địa chỉ email",
+        "email_change_cancelled": "Đã huỷ việc đổi địa chỉ email",
+        "email_changed": "Đã đổi địa chỉ email",
+        "email_verified": "Đã xác nhận địa chỉ email",
+        "credentials_revoked": "Đã thu hồi các khóa, ứng dụng và tài khoản chat hoạt động thay mặt họ"
+      },
+      "channel": {
+        "account_linked": "Đã liên kết một tài khoản chat",
+        "account_unlinked": "Đã huỷ liên kết một tài khoản chat"
+      },
+      "mcp_connection": {
+        "updated": "Đã thay đổi một kết nối MCP cá nhân",
+        "created": "Đã thêm một kết nối MCP cá nhân",
+        "deleted": "Đã xoá một kết nối MCP cá nhân"
+      }
+    },
+    "method": {
+      "password": "bằng mật khẩu",
+      "sign_in_link": "bằng liên kết đăng nhập",
+      "provider": "qua provider đăng nhập",
+      "directory": "qua thư mục",
+      "password_reset": "bằng cách đặt lại mật khẩu",
+      "operator": "bởi người vận hành bản triển khai"
+    }
+  },
+  "preConfirmation": {
+    "title": "Thiết lập trước khi bạn xác nhận địa chỉ này",
+    "intro": "Những mục này được thiết lập trước khi địa chỉ của bạn được xác nhận. Những gì tự chạy đã bị tạm dừng. Hãy bật lại những gì bạn nhận ra và xoá những gì bạn không nhận ra.",
+    "done": "Xong",
+    "nothingLeft": "Không còn gì để xem lại.",
+    "kind": {
+      "routine": "Tác vụ định kỳ",
+      "workflow_trigger": "Trình kích hoạt quy trình",
+      "table_trigger": "Trình kích hoạt bảng",
+      "watch": "Theo dõi",
+      "mcp_connection": "Kết nối MCP",
+      "agent": "Agent",
+      "organization": "Tổ chức"
+    },
+    "paused": "Đã tạm dừng",
+    "resume": "Bật lại",
+    "delete": "Xoá",
+    "deleteNamed": "Xoá {name}?",
+    "deleteHint": "Không thể hoàn tác thao tác này.",
+    "cancel": "Huỷ",
+    "reviewSources": "Hãy xem lại nguồn của tác vụ định kỳ này trước khi nó có thể chạy lại. <link>Mở tác vụ định kỳ</link>",
+    "resumed": "Đã bật lại",
+    "deleted": "Đã xoá"
   }
 }

@@ -1,5 +1,5 @@
 ---
-source_sha: "5b7909f5abc7"
+source_sha: "978ee1c04138"
 ---
 
 # Das Deployment selbst { #the-deployment-itself }
@@ -362,6 +362,124 @@ existiert, und liest die Ablehnung als ein kaputtes Produkt. Auch deshalb werden
 die erlaubten Domains veröffentlicht: sie sind kein Geheimnis, und das Deployment
 läuft auf dem eigenen Host des Unternehmens.
 
+## Bestätigte E-Mail-Adressen { #confirmed-email-addresses }
+
+Ein mit Passwort angelegtes Konto hat eine Adresse, die jemand eingetippt hat. Die
+Adresse ist **bestätigt** (`users.email_verified_at`), wenn wer sie hält, sie
+vorweist: mit einem Anmeldelink, einem abgeschlossenen Zurücksetzen des Passworts,
+einer abgeschlossenen Adressänderung, einem Konto, das ein Anbieter oder das
+Verzeichnis angelegt hat, dem Betreiber, der für das von `bootstrap` angelegte
+Konto bürgt, oder einem Administrator.
+
+**Standardmäßig ist keine Bestätigung nötig.** Ein Konto funktioniert ab der
+ersten Anmeldung und tritt sofort der Standardorganisation bei. Drei Dinge warten
+trotzdem auf eine bestätigte Adresse, weil es bei keinem davon um die Person geht,
+die das Deployment nutzt:
+
+- **Ein Anbieter oder das Verzeichnis hängt sich nicht an ein unbestätigtes
+  Passwortkonto.** Eine Anmeldung mit Google, OIDC oder dem Verzeichnis unter dieser
+  Adresse wird abgewiesen, und ein Anmeldelink geht an die Adresse. Ihn zu öffnen
+  bestätigt die Adresse; die nächste Anmeldung über den Anbieter verknüpft. Ohne das
+  würde jemand, der die Adresse einer anderen Person mit Passwort registriert hat,
+  das Konto nach deren erster Anmeldung über den Anbieter mit ihr teilen.
+- **Ein auf eine Domain beschränkter Einladungslink braucht eine bestätigte
+  Adresse.** Er ist das Vertrauen einer anderen Organisation in die Domain. Eine
+  Einladung auf einen Namen braucht keine.
+- **Die erste Bestätigung beendet, was vorher da war,** es sei denn, sie kommt aus
+  einem Browser, der schon eine mit dem Passwort angemeldete Sitzung des Kontos
+  hat. Siehe [was ein Konto vor der Bestätigung seiner Adresse eingerichtet hat](#what-an-account-set-up-before-its-address-was-confirmed).
+
+**Ein Administrator kann sie verlangen:** *Require confirmed email addresses* in
+den Deployment-Einstellungen (`email_confirmation_required`). Ist die Einstellung
+an, kann ein Konto mit unbestätigter Adresse das Deployment nicht nutzen:
+
+- eine Passwortanmeldung wird mit `403 EMAIL_CONFIRMATION_REQUIRED` abgewiesen, und
+  ein Anmeldelink geht an die Adresse; ihn zu öffnen bestätigt die Adresse und
+  meldet an;
+- ein Refresh, ein Access-Token, ein Socket und ein API-Schlüssel, den das Konto
+  ausgestellt hat, werden genauso abgewiesen, sodass ein Konto, das beim
+  Einschalten der Anforderung schon angemeldet ist, bei seiner nächsten Anfrage
+  stoppt;
+- eine Registrierung schickt den Link sofort, und das Konto tritt der
+  Standardorganisation bei, wenn die Adresse bestätigt ist.
+
+Die Anforderung regelt, wie sich das Konto anmeldet und die API aufruft. Was es vor
+dem Einschalten der Anforderung eingerichtet hat — Routinen, Trigger,
+Beobachtungen, verknüpfte Chat-Konten — läuft weiter als das Konto. Um auch das zu
+stoppen, sperrt ein Administrator das Konto unter *Administration → Users*, oder
+die Person bestätigt die Adresse außerhalb einer mit dem Passwort angemeldeten
+Sitzung, was sie pausiert (unten).
+
+App-Admins werden nie an die Anforderung gebunden, sodass sie die Personen, die
+sie verwalten, nicht aus der Konsole aussperren kann. Lassen Sie die lokale
+Anmeldung aktiv und richten Sie den SMTP-Server des Deployments ein. Vor dem
+Speichern muss der Server eine Testnachricht an den Administrator annehmen. Der
+Hintergrundprozess verschickt die Bestätigungslinks und benötigt dieselbe
+Mail-Konfiguration wie die API. Die Einstellung wird nur für ein unbestätigtes
+Konto gelesen.
+
+**Ein Administrator kann eine Adresse von Hand bestätigen.** Unter
+*Administration → Users* trägt ein unbestätigtes Konto ein Badge, und sein
+Seitenpanel hat *Mark address confirmed*
+(`PUT /admin/users/{id}/email-confirmation`, `{"confirmed": true}`). Damit bürgt
+der Administrator für die Adresse: nichts, was das Konto hat, endet, und es tritt
+der Standardorganisation bei, falls es darauf gewartet hat. *Mark address
+unconfirmed* hebt das wieder auf, und der nächste Anmeldelink der Person ist eine
+erste Bestätigung, mit allem, was diese auslöst. Beides wird auditiert
+(`admin.user.email_confirmation`), und jeder Administrator wird benachrichtigt.
+
+### Was ein Konto vor der Bestätigung seiner Adresse eingerichtet hat { #what-an-account-set-up-before-its-address-was-confirmed }
+
+Solange eine Adresse nicht bestätigt ist, hätte jeder sie registrieren und das
+Passwort setzen können. Kommt die erste Bestätigung von jemandem, der dieses
+Passwort nicht hält, behandelt das Deployment, was vorher da war, als
+möglicherweise fremd:
+
+- das frühere Passwort wird gelöscht (die Person setzt auf der Seite zum
+  Zurücksetzen ein neues), jede Sitzung endet, und API-Schlüssel, verbundene
+  Anwendungen, verknüpfte Chat-Konten und Ereignisquellen, die dem Konto gehören,
+  werden widerrufen oder gestoppt;
+- alles, was von selbst als das Konto läuft, wird **pausiert**: Routinen und
+  Zeitpläne, die es angelegt hat, Workflow- und Tabellen-Trigger, die als es
+  laufen, Beobachtungen und seine eigenen MCP-Verbindungen;
+- die Adresse wird benachrichtigt.
+
+Ein Konto aus einem früheren Release, das sowohl ein Passwort als auch eine
+Identität bei einem Anbieter oder im Verzeichnis hat, beginnt unbestätigt, weil
+sich ein Anbieter früher an jedes Passwortkonto mit derselben Adresse gehängt hat.
+Seine nächste Anmeldung über den Anbieter oder das Verzeichnis ist seine erste
+Bestätigung mit allem oben Beschriebenen, daher müssen seine API-Schlüssel neu
+ausgestellt werden.
+
+Die Pause gilt für das ganze Konto, in jeder Organisation, auch in einer, die die
+Person inzwischen verlassen hat. Die Administratoren dieser Organisation werden
+nicht benachrichtigt; sie sehen die Routine oder den Trigger auf dessen eigener
+Seite als pausiert und können ihn dort wieder einschalten.
+
+Nichts wird gelöscht. Nach der Anmeldung findet die Person *Set up before you
+confirmed this address* in ihren Kontoeinstellungen
+(`GET /users/me/pre-confirmation`). Dort steht, was vor der Bestätigung
+eingerichtet wurde und was sie noch erreichen kann:
+
+| Aufgeführt | Kann |
+|---|---|
+| Routinen und Zeitpläne | Wieder eingeschaltet oder gelöscht werden |
+| Workflow- und Tabellen-Trigger | Wieder eingeschaltet werden |
+| Beobachtungen | Wieder eingeschaltet oder gelöscht werden |
+| Eigene MCP-Verbindungen | Wieder eingeschaltet oder gelöscht werden |
+| Agents | Gelöscht oder behalten werden |
+| Organisationen, die die Person angelegt hat, und Organisations-MCP-Verbindungen, die sie hinzugefügt hat | Angezeigt werden, damit die Person weiß, dass es sie gibt |
+
+Jede Aktion läuft durch denselben Service, mit derselben Zugriffsprüfung, wie auf
+der eigenen Seite des Elements. Eine Routine braucht weiterhin eine Prüfung ihrer
+Quellen, bevor sie wieder läuft, und eine Beobachtung einen Agenten, der sie
+ausführt. Was in einer Organisation liegt, die die Person verlassen hat, oder was
+sie nicht mehr sehen kann, wird nicht aufgeführt. *Done* schließt die Durchsicht;
+was noch pausiert ist, bleibt pausiert.
+
+Eine Bestätigung aus dem Browser mit dem Passwort, von einem Administrator oder vom
+Betreiber hält nichts an: Es ist dieselbe Person oder jemand, der für sie bürgt.
+
 ## Wo ein neues Konto beginnt { #where-a-new-account-starts }
 
 Zwei Einstellungen neben dem Anmeldemodus entscheiden das, beide unter **Neue
@@ -389,6 +507,13 @@ Standardorganisation registriert oder für dessen Adresse eine aussteht, tritt i
 bei der Registrierung nicht bei. Der Beitritt erfolgt beim Annehmen, mit der Rolle
 der Einladung.
 
+Wo das Deployment [bestätigte Adressen verlangt](#confirmed-email-addresses),
+bewahrt die Registrierung bis zur Adressbestätigung die Einladungs-ID auf, nie
+deren Zugriffstoken. Die Bestätigung prüft die Einladung und die aktuelle
+Bereitstellungsregel erneut; die Annahme prüft weiterhin Rolle, Ablauf, Widerruf
+und Nutzungslimit. Die ID allein gewährt keine Mitgliedschaft. Das Upgrade stellt
+den Einladungskontext früherer Registrierungen nicht wieder her.
+
 **Nur die eigene Regel des Deployments lässt jemanden beitreten.** Ein Konto,
 das der Anmeldemodus selbst zulässt — ein offenes Deployment, eine Adresse unter
 einer erlaubten Domain — tritt der Standardorganisation bei. Eines, das nur durch
@@ -396,6 +521,18 @@ die Einladung oder Verzeichniszuordnung einer anderen Organisation zugelassen
 wurde, nicht: Deren Manager haben für die Person bei ihrer eigenen Organisation
 gebürgt, und ein Beitritt zur Standardorganisation ließe sie Personen zu einer
 Organisation hinzufügen, die sie nicht verwalten.
+
+**Wo das Deployment bestätigte Adressen verlangt, erst, wenn die Adresse bestätigt
+ist.** Standardmäßig tritt ein mit Passwort angelegtes Konto bei der Registrierung
+bei. Mit eingeschalteter [Anforderung](#confirmed-email-addresses) tritt es bei,
+wenn es den Anmeldelink öffnet, der ihm bei der Registrierung geschickt wurde, oder
+seine Adresse anders bestätigt: mit einem späteren Anmeldelink, einem
+zurückgesetzten Passwort, einer Adressänderung oder durch einen Administrator. Die
+Regel des Deployments wird dann erneut gelesen, sodass ein Konto, das sie nicht
+mehr zulässt, nicht beitritt. Ein Konto, das gewartet hat und sich nach dem
+Abschalten der Anforderung anmeldet, tritt dann bei. Ein Konto, das ein
+Anmeldeanbieter oder das Verzeichnis anlegt, tritt sofort bei, weil der Anbieter
+die Adresse schon bestätigt hat.
 
 **Die Standardorganisation ist auch, wo eine Sitzung landet.** Eine Anfrage mit
 Sitzungs-Token und ohne `X-Organization-Id` handelt in der Standardorganisation,

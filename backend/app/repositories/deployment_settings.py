@@ -19,14 +19,17 @@ from app.db.models.credential import ModelProfile
 from app.db.models.deployment_settings import SIGNUP_CONSTRAINT, DeploymentSettings
 
 
-async def get(db: AsyncSession) -> DeploymentSettings | None:
+async def get(db: AsyncSession, *, for_update: bool = False) -> DeploymentSettings | None:
     """The settings row, or `None` when nothing has ever been configured.
 
     `None` is not an error. It is the state of every deployment before an
     administrator first saves, and it means "every built-in default" - which is
     why no read path here creates a row.
     """
-    result = await db.execute(select(DeploymentSettings).execution_options(populate_existing=True))
+    statement = select(DeploymentSettings).execution_options(populate_existing=True)
+    if for_update:
+        statement = statement.with_for_update()
+    result = await db.execute(statement)
     return result.scalar_one_or_none()
 
 

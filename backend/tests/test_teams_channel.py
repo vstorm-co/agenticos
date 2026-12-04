@@ -347,7 +347,10 @@ class TestLinkingWhoTheDirectoryVouchesFor:
     async def test_only_an_account_that_signs_in_through_the_directory_is_linked(
         self, user: MagicMock | None, linked: bool
     ) -> None:
-        identity = MagicMock(user_id=None)
+        if user is not None:
+            user.id = uuid.uuid4()
+        db = MagicMock()
+        identity = MagicMock(id=uuid.uuid4(), user_id=None, platform="teams")
         with (
             patch(
                 "app.services.channel_link.user_repo.get_by_email", new=AsyncMock(return_value=user)
@@ -364,13 +367,24 @@ class TestLinkingWhoTheDirectoryVouchesFor:
                 "app.services.channel_link.message_rating_repo.adopt_channel_ratings",
                 new=AsyncMock(),
             ) as adopted,
+            patch("app.services.channel_link.record_audit", new=AsyncMock()) as audit,
         ):
-            assert (
-                await ChannelLinkService(MagicMock()).link_vouched(identity, "ada@acme.com")
-                is linked
-            )
+            assert await ChannelLinkService(db).link_vouched(identity, "ada@acme.com") is linked
         assert update.await_count == int(linked)
         assert adopted.await_count == int(linked)
+
+        if linked:
+            assert user is not None
+            audit.assert_awaited_once_with(
+                db,
+                actor_user_id=user.id,
+                action="channel.account_linked",
+                target_type="channel_identity",
+                target_id=str(identity.id),
+                details={"platform": "teams"},
+            )
+        else:
+            audit.assert_not_awaited()
 
     async def test_the_router_links_whom_the_platform_vouches_for(self) -> None:
         adapter = MagicMock(vouched_email=AsyncMock(return_value="ada@acme.com"))

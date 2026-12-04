@@ -26,6 +26,8 @@ import {
 import { getErrorMessage } from "@/lib/api-error";
 import { ActiveSessions } from "@/components/dashboard/active-sessions";
 import { ActingCredentialsSection } from "@/components/settings/acting-credentials";
+import { SecurityActivitySection } from "@/components/settings/account-activity";
+import { PreConfirmationReview } from "@/components/settings/pre-confirmation-review";
 import { TotpSettings } from "@/components/settings/totp-settings";
 import { SectionCard } from "@/components/settings/settings-section";
 import { useAuth } from "@/hooks";
@@ -195,6 +197,8 @@ export default function AccountSettingsPage() {
       </SectionCard>
 
       <ActingCredentialsSection />
+      <PreConfirmationReview />
+      <SecurityActivitySection />
       <SectionCard
         framed
         icon={Smartphone}
