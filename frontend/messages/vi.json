@@ -10665,7 +10665,9 @@
     "runtimeRejectPlan": "Từ chối kế hoạch",
     "runtimeYes": "Có",
     "runtimeNo": "Không",
-    "pickBetween": "Chọn trong khoảng từ {minimum} đến {maximum}."
+    "pickBetween": "Chọn trong khoảng từ {minimum} đến {maximum}.",
+    "couldNotLoad": "Không thể tải danh sách này",
+    "retry": "Thử lại"
   },
   "vault": {
     "access": "Quyền truy cập",

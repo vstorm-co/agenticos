@@ -10588,7 +10588,9 @@
       "switchOrganization": "Als je bij een andere organisatie hoort, wissel er dan naartoe in het organisatiemenu.",
       "runsTitle": "Recht nodig",
       "runsPermission": "Eval-resultaten lezen vereist runs:view. Vraag een eigenaar van de organisatie om toegang."
-    }
+    },
+    "couldNotLoad": "Deze lijst kon niet worden geladen",
+    "retry": "Opnieuw proberen"
   },
   "vault": {
     "webhookCredentials": "Webhook-inloggegevens",

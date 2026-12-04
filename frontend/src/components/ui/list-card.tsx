@@ -1,12 +1,7 @@
 "use client";
 
-import { Search, type LucideIcon } from "lucide-react";
-import { useTranslations } from "next-intl";
 import type { HTMLAttributes, ReactNode } from "react";
 
-import { EmptyIllustration } from "@/components/illustrations/empty-illustration";
-
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -18,6 +13,19 @@ import { cn } from "@/lib/utils";
  * Android draw it, instead of a short box scrolling inside a page.
  */
 const FILL = "flex flex-col md:min-h-0 md:flex-1";
+
+/**
+ * A `fill` card stops stretching while it holds a `ListCardEmpty`: an empty
+ * list is a short card under the header, not a screen-tall slab with one
+ * sentence in it.
+ */
+const FILL_UNLESS_EMPTY = cn(FILL, "md:has-[[data-slot=list-empty]]:flex-none");
+
+export {
+  ListCardEmpty,
+  type ListCardEmptyAction,
+  type ListCardEmptyProps,
+} from "./list-card-empty";
 
 /** Table lists keep a shared frame; galleries place their cards directly on the page. */
 export function ListCard({
@@ -50,7 +58,8 @@ export function ListCard({
   /**
    * The list's primary action - Invite member, New group, Create key - at the
    * header's right end, the one place every list page keeps it. An `empty` list
-   * drops it with the rest of the toolbar; its empty state offers the action.
+   * drops it with the rest of the toolbar; its `ListCardEmpty` then carries the
+   * action as `cta`, unless the page header already offers it.
    */
   action?: ReactNode;
   /**
@@ -83,7 +92,11 @@ export function ListCard({
     const gallery = layout === "grid";
     const Frame = gallery ? "div" : Card;
     return (
-      <Frame data-list-layout={layout} className={cn("min-w-0", fill && FILL, className)} {...rest}>
+      <Frame
+        data-list-layout={layout}
+        className={cn("min-w-0", fill && FILL_UNLESS_EMPTY, className)}
+        {...rest}
+      >
         <CardHeader
           hidden={empty || (counted === undefined && !controls && !action)}
           data-tour={headerTour}
@@ -129,7 +142,7 @@ export function ListCard({
     );
   }
   return (
-    <Card className={cn(fill && FILL, className)} {...rest}>
+    <Card className={cn(fill && FILL_UNLESS_EMPTY, className)} {...rest}>
       {/* A column on a phone: beside a search box and three filters the title
           was squeezed to "Catalo", and it is the one thing in the header that
           says what the card is. */}
@@ -235,65 +248,6 @@ export function ListCardFootRow({
       )}
     >
       {children}
-    </div>
-  );
-}
-
-/**
- * The empty state for content *inside* a `ListCard`.
- *
- * Not `EmptyState`: that component draws its own bordered box, and inside a
- * card it would frame one message twice - the reason four pages each carried
- * this block inline before it was shared.
- */
-export function ListCardEmpty({
-  icon: Icon,
-  onClearFilters,
-  title,
-  description,
-  cta,
-  alternative,
-  className,
-}: {
-  icon: LucideIcon;
-  className?: string;
-  /** Filtered absence shares a search icon and a clear action across catalogs. */
-  onClearFilters?: () => void;
-  title: string;
-  description?: ReactNode;
-  cta?: { label: ReactNode; onClick: () => void };
-  /** Another way to the first item, beside `cta`: a template, say, rather than a blank one. */
-  alternative?: { label: ReactNode; onClick: () => void };
-}) {
-  const t = useTranslations("ui");
-  const action = onClearFilters ? { label: t("clearFilters"), onClick: onClearFilters } : cta;
-  return (
-    <div
-      className={cn(
-        "flex min-h-56 shrink-0 flex-col items-center justify-center px-5 py-8 text-center",
-        !onClearFilters && "flex-1",
-        className,
-      )}
-    >
-      <EmptyIllustration icon={onClearFilters ? Search : Icon} />
-      <p className="text-foreground mt-4 text-base font-semibold tracking-tight">{title}</p>
-      {description && (
-        <p className="text-muted-foreground mx-auto mt-1.5 max-w-sm text-sm leading-relaxed">
-          {description}
-        </p>
-      )}
-      {action && (
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-          <Button variant="outline" size="sm" onClick={action.onClick}>
-            {action.label}
-          </Button>
-          {!onClearFilters && alternative && (
-            <Button variant="ghost" size="sm" onClick={alternative.onClick}>
-              {alternative.label}
-            </Button>
-          )}
-        </div>
-      )}
     </div>
   );
 }

@@ -479,7 +479,9 @@
     "skipped": "Atlandı",
     "sendAnswers": "Yanıtları gönder",
     "backToOptions": "Seçeneklere dön",
-    "clearSearch": "Aramayı temizle"
+    "clearSearch": "Aramayı temizle",
+    "couldNotLoad": "Bu liste yüklenemedi",
+    "retry": "Tekrar dene"
   },
   "notifications": {
     "outcome": {

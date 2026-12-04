@@ -10387,7 +10387,9 @@
       "switchOrganization": "Si vous appartenez à une autre organisation, passez-y depuis le menu des organisations.",
       "runsTitle": "Permission requise",
       "runsPermission": "Lire les résultats d’évals exige runs:view. Demandez l’accès à un propriétaire de l’organisation."
-    }
+    },
+    "couldNotLoad": "Impossible de charger cette liste",
+    "retry": "Réessayer"
   },
   "vault": {
     "webhookCredentials": "Identifiants de webhook",

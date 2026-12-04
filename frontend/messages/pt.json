@@ -10588,7 +10588,9 @@
       "switchOrganization": "Se você pertence a outra organização, troque para ela no menu de organizações.",
       "runsTitle": "Permissão necessária",
       "runsPermission": "Ler os resultados de avaliação exige runs:view. Peça acesso a um proprietário da organização."
-    }
+    },
+    "couldNotLoad": "Não foi possível carregar esta lista",
+    "retry": "Tentar novamente"
   },
   "vault": {
     "webhookCredentials": "Credenciais de webhook",

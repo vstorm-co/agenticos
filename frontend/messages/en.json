@@ -10704,7 +10704,9 @@
       "switchOrganization": "If you belong to another organization, switch to it in the organization menu.",
       "runsTitle": "Permission needed",
       "runsPermission": "Reading eval results needs runs:view. Ask an organization owner for access."
-    }
+    },
+    "couldNotLoad": "Couldn't load this list",
+    "retry": "Try again"
   },
   "vault": {
     "webhookCredentials": "Webhook credentials",

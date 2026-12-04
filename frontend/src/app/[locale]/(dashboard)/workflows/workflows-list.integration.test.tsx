@@ -111,9 +111,10 @@ describe("the workflows list", () => {
   it("shows a load failure with retry instead of an empty catalog", async () => {
     vi.mocked(apiClient.get).mockRejectedValue(new Error("network unavailable"));
     render(<WorkflowsPage />, { wrapper });
-    expect(await screen.findByText("Something went wrong")).toBeVisible();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load this list");
+    expect(screen.getByText("network unavailable")).toBeVisible();
     serve(WORKFLOWS);
-    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("link", { name: "Open Live" })).toBeVisible();
   });
 
@@ -185,21 +186,15 @@ describe("the workflows list", () => {
     expect(apiClient.get).not.toHaveBeenCalledWith("/workflows");
   });
 
-  it("offers a first workflow inside the empty catalog, only to a caller who may create", async () => {
+  it("leaves creating a first workflow to the header, only for a caller who may create", async () => {
     serve([]);
     const { unmount } = render(<WorkflowsPage />, { wrapper });
     await screen.findByText("No workflows yet");
-    // The header's, and the empty catalog's own.
-    const offered = screen.getAllByRole("button", { name: "New workflow" });
-    expect(offered).toHaveLength(2);
-    await userEvent.click(offered[1]!);
+    // The header offers both ways in; the empty catalog does not repeat them.
+    expect(screen.getAllByRole("button", { name: "New workflow" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Workflow templates" })).toHaveLength(1);
+    await userEvent.click(screen.getByRole("button", { name: "New workflow" }));
     expect(await screen.findByText("How does it start?")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    // A template beside it, the quicker way to a first run.
-    const templates = screen.getAllByRole("button", { name: "Workflow templates" });
-    expect(templates).toHaveLength(2);
-    await userEvent.click(templates[1]!);
-    expect(await screen.findByRole("button", { name: /Examples/ })).toBeInTheDocument();
     unmount();
 
     perms.can = (permission: string) => permission === "workflows:view";

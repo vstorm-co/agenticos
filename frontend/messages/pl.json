@@ -6492,7 +6492,9 @@
       "switchOrganization": "Jeśli należysz do innej organizacji, przełącz ją w menu organizacji.",
       "runsTitle": "Potrzebne uprawnienie",
       "runsPermission": "Odczyt wyników ewaluacji wymaga runs:view. Poproś właściciela organizacji o dostęp."
-    }
+    },
+    "couldNotLoad": "Nie udało się wczytać listy",
+    "retry": "Spróbuj ponownie"
   },
   "states": {
     "loading": "Wczytywanie"

@@ -206,6 +206,44 @@ describe("ListCardEmpty", () => {
 
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
+
+  it("offers Clear filters instead of the create action while filters hide every row", () => {
+    render(
+      <ListCardEmpty
+        icon={BookOpen}
+        title="No matches"
+        cta={{ label: "New skill", onClick: vi.fn() }}
+        onClearFilters={vi.fn()}
+      />,
+    );
+
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Clear filters" })).toBeVisible();
+  });
+
+  it("says a failed request failed, with its error and a retry, never 'nothing yet'", async () => {
+    const onRetry = vi.fn();
+    render(<ListCardEmpty error={new Error("Gateway timeout")} onRetry={onRetry} />);
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Couldn't load this list");
+    expect(screen.getByText("Gateway timeout")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(onRetry).toHaveBeenCalledOnce();
+  });
+
+  it("is as tall as its text, and stops a filling card from stretching", () => {
+    const { container } = render(
+      <ListCard fill namedByPage empty title="Skills">
+        <ListCardEmpty icon={BookOpen} title="No skills yet" />
+      </ListCard>,
+    );
+
+    const empty = screen.getByText("No skills yet").parentElement;
+    expect(empty).toHaveAttribute("data-slot", "list-empty");
+    expect(empty).not.toHaveClass("flex-1");
+    expect(empty?.className).not.toMatch(/min-h-/);
+    expect(container.firstElementChild).toHaveClass("md:has-[[data-slot=list-empty]]:flex-none");
+  });
 });
 
 it("keeps pagination outside the table scrollport at the panel bottom", () => {

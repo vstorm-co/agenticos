@@ -12,7 +12,6 @@ import { ArrowDownWideNarrow, Activity, Library, Plus, Upload } from "lucide-rea
 import { WorkflowIcon as Workflow } from "@/components/icons/product-icons";
 import { useTranslations } from "next-intl";
 
-import { ErrorState } from "@/components/states";
 import { PageHeader } from "@/components/dashboard/page-header";
 import {
   Button,
@@ -78,7 +77,6 @@ function compare(sort: Sort): (a: WorkflowRead, b: WorkflowRead) => number {
 export default function WorkflowsPage() {
   const t = useTranslations("pages.workflows");
   const router = useRouter();
-  const tc = useTranslations("common");
   const { can, isLoading: permissionsLoading } = usePermissions();
   const canCreate = can(Perm.workflowsCreate);
   const [projectId, setProjectId] = useUrlState("project");
@@ -306,7 +304,7 @@ export default function WorkflowsPage() {
         {loading ? (
           <CatalogLoading kind="resource" />
         ) : error && workflows.length === 0 ? (
-          <ErrorState cta={{ label: tc("retry"), onClick: () => void refetch() }} />
+          <ListCardEmpty error={error} onRetry={() => void refetch()} />
         ) : list.matched === 0 ? (
           <ListCardEmpty
             onClearFilters={filtersActive ? clearFilters : undefined}
@@ -318,24 +316,6 @@ export default function WorkflowsPage() {
                 : canCreate
                   ? t("createFirst")
                   : t("nobodyHasShared")
-            }
-            cta={
-              filtersActive
-                ? { label: t("clearFilter"), onClick: clearFilters }
-                : canCreate
-                  ? {
-                      label: t("newWorkflow"),
-                      onClick: () => {
-                        setInitial(undefined);
-                        setCreateOpen(true);
-                      },
-                    }
-                  : undefined
-            }
-            alternative={
-              canCreate && !filtersActive
-                ? { label: t("templateLibrary"), onClick: () => setTemplatesOpen(true) }
-                : undefined
             }
           />
         ) : (

@@ -10508,7 +10508,9 @@
       "switchOrganization": "Wenn Sie einer anderen Organisation angehören, wechseln Sie im Organisationsmenü dorthin.",
       "runsTitle": "Berechtigung erforderlich",
       "runsPermission": "Zum Lesen von Eval-Ergebnissen ist runs:view erforderlich. Bitten Sie einen Organisationseigentümer um Zugriff."
-    }
+    },
+    "couldNotLoad": "Diese Liste konnte nicht geladen werden",
+    "retry": "Erneut versuchen"
   },
   "vault": {
     "webhookCredentials": "Webhook-Zugangsdaten",
