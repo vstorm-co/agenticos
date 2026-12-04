@@ -1,59 +1,53 @@
 "use client";
 
-import { Fragment, type ReactNode } from "react";
-import { useTranslations } from "next-intl";
 import { OnboardingReminderCard } from "@/components/onboarding/onboarding-reminder";
 import { useOnboardingResume } from "@/components/onboarding/onboarding-resume-link";
-import { useSidebarPromotions } from "@/hooks/use-sidebar-promotions";
-import type { SidebarPromotion } from "@/lib/sidebar-promotions-api";
-import cardStyles from "@/components/onboarding/onboarding-reminder.module.css";
-import { DesktopInstallCard } from "./desktop-install-prompt";
+import type { useSidebarPromotions } from "@/hooks/use-sidebar-promotions";
+import { DesktopInstallButton } from "./desktop-install-prompt";
 
-/** One server decision supplies the cards and their order; unresolved optional data renders nothing. */
+type Promotions = ReturnType<typeof useSidebarPromotions>;
+
+/**
+ * The setup card above the sidebar's footer. One server decision says whether it
+ * shows, and how far the setup has got; unresolved, it renders nothing.
+ */
 export function SidebarPromotions({
+  promotions,
   collapsed = false,
   onNavigate,
 }: {
+  promotions: Promotions;
   collapsed?: boolean;
   onNavigate?: () => void;
 }) {
-  const promotions = useSidebarPromotions();
   const { href } = useOnboardingResume();
-  const t = useTranslations("layout.sidebarPromotions");
-  if (!promotions.data) return null;
-  const items = collapsed
-    ? promotions.data.items.filter((item) => item.kind === "onboarding")
-    : promotions.data.items;
-  const card = (item: SidebarPromotion, embedded: boolean): ReactNode =>
-    item.kind === "onboarding" ? (
-      <OnboardingReminderCard
-        reminder={{
-          href,
-          scope: item.scope,
-          snoozeDays: item.snooze_days,
-          dismiss: promotions.dismissOnboarding,
-          dismissing: promotions.dismissingOnboarding,
-          failed: promotions.onboardingError,
-        }}
-        collapsed={collapsed}
-        onNavigate={onNavigate}
-        embedded={embedded}
-      />
-    ) : (
-      <DesktopInstallCard
-        dismiss={promotions.dismissDesktop}
-        dismissing={promotions.dismissingDesktop}
-        embedded={embedded}
-      />
-    );
-  if (items.length < 2) return items[0] ? card(items[0], false) : null;
-  // Stacked rows in one card rather than a carousel: two rows are shorter than
-  // one illustrated slide, and nothing is hidden behind a dot.
+  const item = promotions.data?.items.find((entry) => entry.kind === "onboarding");
+  if (item?.kind !== "onboarding") return null;
   return (
-    <section aria-label={t("title")} className={cardStyles.card}>
-      {items.map((item) => (
-        <Fragment key={item.kind}>{card(item, true)}</Fragment>
-      ))}
-    </section>
+    <OnboardingReminderCard
+      reminder={{
+        href,
+        scope: item.scope,
+        snoozeDays: item.snooze_days,
+        progress:
+          item.steps_total != null ? { done: item.steps_done ?? 0, total: item.steps_total } : null,
+        dismiss: promotions.dismissOnboarding,
+        dismissing: promotions.dismissingOnboarding,
+        failed: promotions.onboardingError,
+      }}
+      collapsed={collapsed}
+      onNavigate={onNavigate}
+    />
+  );
+}
+
+/** The desktop app, as one icon in the footer row while the server offers it. */
+export function SidebarDesktopOffer({ promotions }: { promotions: Promotions }) {
+  if (!promotions.data?.items.some((entry) => entry.kind === "desktop")) return null;
+  return (
+    <DesktopInstallButton
+      dismiss={promotions.dismissDesktop}
+      dismissing={promotions.dismissingDesktop}
+    />
   );
 }

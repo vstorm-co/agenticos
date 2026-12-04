@@ -4791,10 +4791,7 @@
       "download": "Get the desktop app",
       "dismiss": "Remind me in 14 days"
     },
-    "signInAgain": "Sign in again",
-    "sidebarPromotions": {
-      "title": "Getting started"
-    }
+    "signInAgain": "Sign in again"
   },
   "legal": {
     "acceptAll": "Accept all",
@@ -18960,7 +18957,8 @@
       "manualTitle": "Guided setup",
       "manualHint": "Return to setup whenever you need, even with reminders turned off.",
       "manualAction": "Open setup",
-      "snoozeDays": "{days, plural, one {Remind me tomorrow} other {Remind me in # days}}"
+      "snoozeDays": "{days, plural, one {Remind me tomorrow} other {Remind me in # days}}",
+      "progress": "{done} of {total}"
     },
     "administration": {
       "title": "Prepare your organization for your team",

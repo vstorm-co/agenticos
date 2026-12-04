@@ -4752,10 +4752,7 @@
       "dismiss": "Nhắc lại sau 14 ngày"
     },
     "signInAgain": "Đăng nhập lại",
-    "staleRead": "Một phần trang này đã ngừng cập nhật và có thể lỗi thời. {reason}",
-    "sidebarPromotions": {
-      "title": "Bắt đầu"
-    }
+    "staleRead": "Một phần trang này đã ngừng cập nhật và có thể lỗi thời. {reason}"
   },
   "legal": {
     "acceptAll": "Chấp nhận tất cả",
@@ -18866,7 +18863,8 @@
       "manualTitle": "Thiết lập có hướng dẫn",
       "manualHint": "Quay lại thiết lập bất cứ lúc nào, kể cả khi đã tắt lời nhắc.",
       "manualAction": "Mở thiết lập",
-      "snoozeDays": "{days, plural, other {Nhắc tôi sau # ngày}}"
+      "snoozeDays": "{days, plural, other {Nhắc tôi sau # ngày}}",
+      "progress": "{done}/{total}"
     },
     "administration": {
       "title": "Chuẩn bị tổ chức cho nhóm của bạn",

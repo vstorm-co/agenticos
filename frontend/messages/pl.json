@@ -6495,10 +6495,7 @@
       "download": "Pobierz aplikację",
       "dismiss": "Przypomnij za 14 dni"
     },
-    "signInAgain": "Zaloguj się ponownie",
-    "sidebarPromotions": {
-      "title": "Na początek"
-    }
+    "signInAgain": "Zaloguj się ponownie"
   },
   "teams": {
     "organizationLabel": "Organizacja",
@@ -18734,7 +18731,8 @@
       "manualTitle": "Konfiguracja z przewodnikiem",
       "manualHint": "Wróć do konfiguracji w dowolnym momencie, także przy wyłączonych przypomnieniach.",
       "manualAction": "Otwórz konfigurację",
-      "snoozeDays": "{days, plural, one {Przypomnij mi jutro} few {Przypomnij mi za # dni} many {Przypomnij mi za # dni} other {Przypomnij mi za # dni}}"
+      "snoozeDays": "{days, plural, one {Przypomnij mi jutro} few {Przypomnij mi za # dni} many {Przypomnij mi za # dni} other {Przypomnij mi za # dni}}",
+      "progress": "{done} z {total}"
     },
     "administration": {
       "title": "Przygotuj organizację dla swojego zespołu",

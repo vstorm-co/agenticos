@@ -10,6 +10,8 @@ const promotion = z.discriminatedUnion("kind", [
     kind: z.literal("onboarding"),
     scope: z.enum(["deployment", "organization", "personal"]),
     snooze_days: z.union([z.literal(1), z.literal(3), z.literal(7)]),
+    steps_done: z.number().int().nonnegative().nullable().optional(),
+    steps_total: z.number().int().min(2).nullable().optional(),
   }),
   z.object({ kind: z.literal("desktop") }),
 ]);

@@ -14,7 +14,11 @@ vi.mock("@/components/settings/console-navigation-dialog", () => ({
  * full: a long nav that scrolls the organization out of reach, or pushes
  * signing out past the bottom of the screen.
  */
-vi.mock("./sidebar-promotions", () => ({ SidebarPromotions: () => null }));
+vi.mock("./sidebar-promotions", () => ({
+  SidebarPromotions: () => null,
+  SidebarDesktopOffer: () => null,
+}));
+vi.mock("@/hooks/use-sidebar-promotions", () => ({ useSidebarPromotions: () => ({}) }));
 vi.mock("@/hooks/use-release-update", () => ({
   useReleaseUpdate: () => ({ data: { latest: null } }),
 }));

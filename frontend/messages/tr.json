@@ -424,12 +424,6 @@
       "description": "Hızlı soru, ses ve yerel araçlarınız tek bir kısayolda.",
       "download": "Masaüstü uygulamasını indir",
       "dismiss": "14 gün sonra hatırlat"
-    },
-    "sidebarPromotions": {
-      "title": "Başlangıç",
-      "carousel": "karusel",
-      "slide": "slayt",
-      "position": "{current} / {total}"
     }
   },
   "ui": {
@@ -14522,7 +14516,8 @@
       "manualHint": "Hatırlatıcılar kapalıyken bile istediğiniz zaman kuruluma dönebilirsiniz.",
       "manualAction": "Kurulumu aç",
       "snoozeDays": "{days, plural, one {Yarın hatırlat} other {# gün sonra hatırlat}}",
-      "organizationHint": "Ekibiniz için ortak varsayılanları belirleyin."
+      "organizationHint": "Ekibiniz için ortak varsayılanları belirleyin.",
+      "progress": "{done}/{total}"
     },
     "administration": {
       "title": "Organizasyonu ekibiniz için hazırlayın",

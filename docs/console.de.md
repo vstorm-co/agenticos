@@ -1,5 +1,5 @@
 ---
-source_sha: "c615b6d8f490"
+source_sha: "0bbdace736ec"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -24,6 +24,8 @@ Die Standarddesigns unterscheiden Seitenfläche, Seitenleiste, Karten und schweb
 Nutzungs- und Ausgabenaggregate des Dashboards verwenden dieselbe Antwort im Arbeitsspeicher für dasselbe Zeitfenster bis zu 30 Minuten lang. Sie sind keine Live-Zähler: Ausführungsereignisse aktualisieren diese Aggregate nicht nach jeder Ausführung. Ein vollständiges Neuladen des Browsers beginnt mit leerem Cache und fragt die API erneut ab. Gespeicherte Layout-Vorlagen werden nur in der Organisationsansicht geladen, in der die Anordnungssteuerung verfügbar ist.
 
 Ist die Einrichtung Ihrer aktuellen Organisation noch nicht abgeschlossen, führt die Zeile **Einrichtung abschließen** (Finish setup) am Fuß der Seitenleiste zu ihr zurück: zu Ihrem eigenen Start oder zur Deployment- beziehungsweise Organisationsphase, solange eine davon offen ist, wie ihr Tooltip sagt. Ihr × pausiert Ihren eigenen Start für das wirksame Intervall von 1, 3 oder 7 Tagen (standardmäßig einen Tag); die Zeilen für Deployment und Organisation haben kein × und bleiben, bis ihre Phase abgeschlossen ist. Ihre eigene Zeile verschwindet außerdem, sobald Sie in dieser Organisation eine Nachricht in einem Chat gesendet haben.
+
+Hat die Stufe mehr als einen Schritt, zählt die Karte die Schritte, die hinter Ihnen liegen, etwa **2 von 6**, und füllt einen schmalen Balken entsprechend. Eine Stufe mit einem Schritt oder ein Schritt außerhalb der üblichen Reihenfolge zeigt keine Zahl.
 
 Abschluss und Aufschub werden für Ihre Mitgliedschaft auf dem Server gespeichert. Während des Ladens oder bei fehlgeschlagenen Fortschrittsabfragen wird die Einrichtung nicht als unvollständig bezeichnet.
 

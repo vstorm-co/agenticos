@@ -1,5 +1,5 @@
 ---
-source_sha: "c615b6d8f490"
+source_sha: "0bbdace736ec"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -24,6 +24,8 @@ Los temas predeterminados distinguen el fondo, la barra lateral, las tarjetas y 
 Los agregados de uso y gasto del dashboard reutilizan la misma respuesta en memoria para el mismo periodo durante un máximo de 30 minutos. No son contadores en directo: los eventos de ejecución no actualizan estos agregados después de cada ejecución. Una recarga completa del navegador parte de una caché vacía y consulta de nuevo la API. Los diseños guardados solo se solicitan en la vista de organización, donde están disponibles los controles de distribución.
 
 Si la configuración de tu organización actual no está terminada, una fila **Finish setup** al pie de la barra lateral vuelve a ella: a tu propio inicio, o a la etapa de despliegue u organización mientras alguna siga sin terminar, como indica su descripción emergente. Su × pospone tu propio inicio durante el intervalo efectivo de 1, 3 o 7 días (un día de forma predeterminada); las filas de despliegue y organización no tienen × y permanecen hasta que su etapa termina. Tu propia fila también desaparece en cuanto envías un mensaje en un chat de esa organización.
+
+Si la etapa tiene más de un paso, la tarjeta cuenta los pasos que ya dejaste atrás, por ejemplo **2 de 6**, y llena una barra fina en proporción. Una etapa de un solo paso, o un paso fuera de su orden habitual, no muestra recuento.
 
 La finalización y el aplazamiento se guardan en el servidor para tu pertenencia a la organización. Una consulta de progreso pendiente o fallida no presenta la configuración como incompleta.
 

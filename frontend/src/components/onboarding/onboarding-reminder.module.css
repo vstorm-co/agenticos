@@ -3,20 +3,37 @@
   flex: none;
   flex-direction: column;
   min-inline-size: 0;
-  margin: 0 12px 8px;
+  margin: 4px 12px 8px;
+  padding: 4px 0 6px;
   overflow: hidden;
   border: 1px solid var(--color-border);
-  padding-block: 4px;
-  border-radius: 10px;
-  background: var(--color-popover);
+  border-radius: 12px;
+  background: var(--color-card);
 }
 
-.embedded {
-  margin: 0;
-  padding-block: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
+/* How far the setup has got: a hairline under the row, filled to the steps
+   behind. Decoration only; the link's name says the count. */
+.track {
+  display: block;
+  block-size: 4px;
+  margin: 2px 12px 4px;
+  border-radius: 2px;
+  background: var(--color-muted);
+}
+
+.fill {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--color-foreground);
+}
+
+.count {
+  flex: none;
+  color: var(--color-muted-foreground);
+  font-size: 12px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Each offer is one line drawn like the navigation above it: an icon, a
@@ -74,14 +91,6 @@
   white-space: nowrap;
 }
 
-.rowArrow {
-  flex: none;
-  inline-size: 14px;
-  block-size: 14px;
-  color: var(--color-muted-foreground);
-}
-
-.rowLink:hover .rowArrow,
 .rowLink:hover .rowIcon {
   color: var(--color-foreground);
 }
@@ -127,7 +136,7 @@
     pointer-events: none;
   }
 
-  .row:has(.dismiss):is(:hover, :focus-within) .rowArrow {
+  .row:has(.dismiss):is(:hover, :focus-within) .count {
     opacity: 0;
   }
 }

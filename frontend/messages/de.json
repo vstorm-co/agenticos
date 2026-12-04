@@ -4724,13 +4724,7 @@
       "download": "Desktop-App herunterladen",
       "dismiss": "In 14 Tagen erinnern"
     },
-    "signInAgain": "Erneut anmelden",
-    "sidebarPromotions": {
-      "title": "Erste Schritte",
-      "carousel": "Karussell",
-      "slide": "Folie",
-      "position": "{current} von {total}"
-    }
+    "signInAgain": "Erneut anmelden"
   },
   "legal": {
     "acceptAll": "Alle akzeptieren",
@@ -18571,7 +18565,8 @@
       "manualHint": "Kehren Sie jederzeit zur Einrichtung zurück, auch bei ausgeschalteten Erinnerungen.",
       "manualAction": "Einrichtung öffnen",
       "snoozeDays": "{days, plural, one {Morgen erinnern} other {In # Tagen erinnern}}",
-      "organizationHint": "Lege gemeinsame Vorgaben für dein Team fest."
+      "organizationHint": "Lege gemeinsame Vorgaben für dein Team fest.",
+      "progress": "{done} von {total}"
     },
     "administration": {
       "title": "Bereiten Sie die Organisation für Ihr Team vor",

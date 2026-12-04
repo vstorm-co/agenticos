@@ -1,5 +1,5 @@
 ---
-source_sha: "c615b6d8f490"
+source_sha: "0bbdace736ec"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -23,6 +23,8 @@ Domyślne motywy rozróżniają tło strony, sidebar, karty i panele pływające
 Agregaty użycia i wydatków dashboardu korzystają z tej samej odpowiedzi w pamięci dla tego samego okresu przez maksymalnie 30 minut. Nie są licznikami na żywo: zdarzenia wykonań nie odświeżają agregatów po każdym wykonaniu. Pełne przeładowanie przeglądarki zaczyna od pustego cache i ponownie pyta API. Zapisane presety układu są pobierane wyłącznie w widoku organizacji, gdzie dostępne są kontrolki układu.
 
 Jeśli konfiguracja bieżącej organizacji nie jest ukończona, wiersz **Dokończ konfigurację** (Finish setup) u dołu sidebara prowadzi z powrotem do niej: do twojego własnego startu albo do etapu wdrożenia lub organizacji, dopóki któryś z nich jest nieukończony, co mówi jego podpowiedź. Jego × odkłada twój własny start na obowiązujący okres 1, 3 lub 7 dni (domyślnie jeden dzień); wiersze wdrożenia i organizacji nie mają × i zostają do ukończenia swojego etapu. Twój własny wiersz znika też, gdy wyślesz wiadomość w czacie w tej organizacji. Ukończenie i odroczenie są zapisane na serwerze dla twojego członkostwa; ładowanie lub błąd odczytu postępu nie oznacza konfiguracji jako nieukończonej.
+
+Jeśli etap ma więcej niż jeden krok, karta liczy kroki, które masz za sobą, na przykład **2 z 6**, i wypełnia cienki pasek w tej samej proporcji. Etap z jednym krokiem albo krok spoza zwykłej kolejności nie pokazuje licznika.
 
 **Ustawienia → Profil** zawsze zachowują ręczny link do konfiguracji, również po wyłączeniu przypomnień. Przypomnienie to zwykły wiersz: ikona, tytuł i strzałka. Wracasz z własnej inicjatywy: przewodnik nie uruchamia się automatycznie. W tej samej przeglądarce link pamięta ostatni dozwolony krok dla tego konta i organizacji, bez zapisywania wartości formularza.
 

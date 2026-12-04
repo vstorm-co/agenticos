@@ -202,3 +202,31 @@ async def test_activity_is_read_only_when_the_personal_card_would_show(scenario)
         0
     ].scope == "deployment"
     module.onboarding_repo.has_activity.assert_not_awaited()
+
+
+async def test_the_setup_card_counts_the_steps_before_the_one_last_visited(scenario):
+    actor, org, member, deployment, service = scenario
+    actor.is_app_admin = True
+    member.role = "owner"
+    # The deployment's setup is one screen: nothing to count.
+    first = (await service.sidebar_promotions(actor, org.id, "native")).items[0]
+    assert (first.scope, first.steps_done, first.steps_total) == ("deployment", None, None)
+
+    deployment.onboarding_completed_at = datetime.now(UTC)
+    org.onboarding_current_step = "admin.models"
+    shared = (await service.sidebar_promotions(actor, org.id, "native")).items[0]
+    # Workspace and identity are behind it; the models step is open, not done.
+    assert (shared.scope, shared.steps_done, shared.steps_total) == ("organization", 2, 6)
+
+    org.onboarding_completed_at = datetime.now(UTC)
+    member.onboarding_current_step = "member.welcome"
+    personal = (await service.sidebar_promotions(actor, org.id, "native")).items[0]
+    assert (personal.scope, personal.steps_done, personal.steps_total) == ("personal", 2, 5)
+
+
+def test_setup_progress_counts_nothing_it_cannot_place():
+    assert module.setup_progress("organization", None) == (0, 6)
+    assert module.setup_progress("personal", "member.task") == (4, 5)
+    # A retired personal screen has no place in the conversation's order.
+    assert module.setup_progress("personal", "member.context") is None
+    assert module.setup_progress("deployment", "admin.deployment") is None

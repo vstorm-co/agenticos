@@ -8,7 +8,8 @@ import { SquarePen } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
-import { SidebarPromotions } from "./sidebar-promotions";
+import { SidebarDesktopOffer, SidebarPromotions } from "./sidebar-promotions";
+import { useSidebarPromotions } from "@/hooks/use-sidebar-promotions";
 import { ConsoleVersion } from "@/components/layout/console-version";
 
 import { NotificationBell } from "@/components/layout/notification-bell";
@@ -28,6 +29,9 @@ export function SidebarShell({
   onNavigate?: () => void;
 }) {
   const t = useTranslations("workspaceHome");
+  // Read once here for the setup card and the desktop icon: two readers would
+  // be two requests for one decision.
+  const promotions = useSidebarPromotions();
   return (
     <>
       <div className={cn("shrink-0 pt-1", collapsed ? "flex justify-center px-1 pb-2" : "px-3")}>
@@ -53,7 +57,7 @@ export function SidebarShell({
         {children}
       </div>
 
-      <SidebarPromotions collapsed={collapsed} onNavigate={onNavigate} />
+      <SidebarPromotions promotions={promotions} collapsed={collapsed} onNavigate={onNavigate} />
       <div
         className={cn(
           "flex shrink-0 flex-col gap-1 py-2",
@@ -67,6 +71,7 @@ export function SidebarShell({
         <div className={cn("flex items-center gap-0.5", collapsed && "flex-col")}>
           <NotificationBell variant="icon" />
           <ConsoleNavigationDialog compact sidebar />
+          <SidebarDesktopOffer promotions={promotions} />
           <ConsoleVersion collapsed={collapsed} />
         </div>
         <SidebarUser compact={collapsed} />

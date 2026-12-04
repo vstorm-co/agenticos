@@ -4791,10 +4791,7 @@
       "download": "Baixar o aplicativo de desktop",
       "dismiss": "Lembrar em 14 dias"
     },
-    "signInAgain": "Entrar novamente",
-    "sidebarPromotions": {
-      "title": "Primeiros passos"
-    }
+    "signInAgain": "Entrar novamente"
   },
   "legal": {
     "acceptAll": "Aceitar tudo",
@@ -18844,7 +18841,8 @@
       "manualTitle": "Configuração guiada",
       "manualHint": "Volte à configuração sempre que precisar, mesmo com os lembretes desativados.",
       "manualAction": "Abrir configuração",
-      "snoozeDays": "{days, plural, one {Lembrar amanhã} other {Lembrar em # dias}}"
+      "snoozeDays": "{days, plural, one {Lembrar amanhã} other {Lembrar em # dias}}",
+      "progress": "{done} de {total}"
     },
     "administration": {
       "title": "Prepare sua organização para sua equipe",

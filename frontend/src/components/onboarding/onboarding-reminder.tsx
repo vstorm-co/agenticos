@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Compass, X } from "lucide-react";
+import { Compass, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import type { StartScope } from "@/lib/onboarding-api";
@@ -12,6 +12,8 @@ export interface OnboardingReminderView {
   href: string;
   scope: StartScope;
   snoozeDays: ReminderDays;
+  /** Steps behind and in all, from the server; absent where the setup is one screen. */
+  progress?: { done: number; total: number } | null;
   dismiss: () => void;
   dismissing: boolean;
   failed: boolean;
@@ -21,18 +23,18 @@ export function OnboardingReminderCard({
   collapsed = false,
   onNavigate,
   reminder,
-  embedded = false,
 }: {
   collapsed?: boolean;
   onNavigate?: () => void;
   reminder: OnboardingReminderView;
-  embedded?: boolean;
 }) {
   const { href } = reminder;
   const t = useTranslations("start.sidebarReminder");
   const scopes = useTranslations("start.scopes");
   const shared = reminder.scope === "personal" ? null : reminder.scope;
   const title = shared ? scopes(`${shared}.title`) : t("title");
+  const { progress } = reminder;
+  const count = progress ? t("progress", { done: progress.done, total: progress.total }) : null;
   if (collapsed)
     return (
       <Link
@@ -51,14 +53,14 @@ export function OnboardingReminderCard({
   // The same row as the desktop app's offer, so the sidebar's foot reads as
   // one list rather than two cards in two styles.
   return (
-    <article aria-label={title} className={cn(styles.card, embedded && styles.embedded)}>
+    <article aria-label={title} className={styles.card}>
       <div className={styles.row}>
         {/* One short label for every stage, so it fits the sidebar's width;
             which stage is left is the link's name and its tooltip. */}
         <Link
           href={href}
           onClick={onNavigate}
-          aria-label={title}
+          aria-label={count ? `${title}, ${count}` : title}
           title={title}
           className={styles.rowLink}
         >
@@ -66,7 +68,11 @@ export function OnboardingReminderCard({
             <Compass />
           </span>
           <span className={styles.rowTitle}>{t("title")}</span>
-          <ArrowRight className={styles.rowArrow} aria-hidden />
+          {count && (
+            <span className={styles.count} aria-hidden>
+              {count}
+            </span>
+          )}
         </Link>
         {!shared && (
           <button
@@ -81,6 +87,14 @@ export function OnboardingReminderCard({
           </button>
         )}
       </div>
+      {progress && (
+        <span className={styles.track} aria-hidden>
+          <span
+            className={styles.fill}
+            style={{ inlineSize: `${(100 * progress.done) / progress.total}%` }}
+          />
+        </span>
+      )}
       {!shared && reminder.failed && (
         <p role="alert" className={styles.failure}>
           {t("saveFailed")}

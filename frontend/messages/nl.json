@@ -4791,10 +4791,7 @@
       "download": "De desktop-app downloaden",
       "dismiss": "Herinner me over 14 dagen"
     },
-    "signInAgain": "Opnieuw inloggen",
-    "sidebarPromotions": {
-      "title": "Aan de slag"
-    }
+    "signInAgain": "Opnieuw inloggen"
   },
   "legal": {
     "acceptAll": "Alles accepteren",
@@ -18844,7 +18841,8 @@
       "manualTitle": "Begeleide configuratie",
       "manualHint": "Keer terug naar de configuratie wanneer je wilt, ook met herinneringen uit.",
       "manualAction": "Configuratie openen",
-      "snoozeDays": "{days, plural, one {Herinner me morgen} other {Herinner me over # dagen}}"
+      "snoozeDays": "{days, plural, one {Herinner me morgen} other {Herinner me over # dagen}}",
+      "progress": "{done} van {total}"
     },
     "administration": {
       "title": "Je organisatie klaarmaken voor je team",

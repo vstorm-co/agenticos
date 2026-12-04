@@ -4631,13 +4631,7 @@
       "download": "Obtenir l’app de bureau",
       "dismiss": "Me le rappeler dans 14 jours"
     },
-    "signInAgain": "Se reconnecter",
-    "sidebarPromotions": {
-      "title": "Pour commencer",
-      "carousel": "carrousel",
-      "slide": "diapositive",
-      "position": "{current} sur {total}"
-    }
+    "signInAgain": "Se reconnecter"
   },
   "legal": {
     "acceptAll": "Tout accepter",
@@ -18363,7 +18357,8 @@
       "manualHint": "Revenez à la configuration quand vous le souhaitez, même avec les rappels désactivés.",
       "manualAction": "Ouvrir la configuration",
       "snoozeDays": "{days, plural, one {Me le rappeler demain} other {Me le rappeler dans # jours}}",
-      "organizationHint": "Définissez les paramètres communs de votre équipe."
+      "organizationHint": "Définissez les paramètres communs de votre équipe.",
+      "progress": "{done} sur {total}"
     },
     "administration": {
       "title": "Préparez votre organisation pour votre équipe",
