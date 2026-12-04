@@ -532,8 +532,8 @@ export function BrowserWindow({
         </p>
       )}
       {browse.needs && running && (
-        <div className="border-border border-b bg-amber-500/15 px-3 py-2 text-sm">
-          <span className="font-medium text-amber-800 dark:text-amber-300">{tb("needsYou")}</span>{" "}
+        <div className="border-border bg-warning/15 border-b px-3 py-2 text-sm">
+          <span className="text-warning-ink font-medium">{tb("needsYou")}</span>{" "}
           {/* Model-written - rendered as text. */}
           <span className="text-foreground/80">{browse.needs}</span>
         </div>

@@ -115,10 +115,10 @@ const TONE: Record<DelegationStatus, string> = {
   completed: "text-muted-foreground",
   failed: "text-destructive",
   cancelled: "text-muted-foreground",
-  // The amber a parked tool call uses (`AgentStep`'s `parked` state): waiting for a
+  // The warning colour a parked tool call uses (`AgentStep`'s `parked` state): waiting for a
   // person, not working and not done - and never a spinner, which is a lie that
   // does not resolve until somebody decides.
-  awaiting_approval: "text-amber-600",
+  awaiting_approval: "text-warning-ink",
 };
 
 /**
