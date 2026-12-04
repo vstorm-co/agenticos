@@ -19,6 +19,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+## [1.106.0] - 2026-12-04
+
 ### Added
 
 - Open workflow runs by short ID from either run history, copy the full UUID
@@ -23732,7 +23734,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.105.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.106.0...HEAD
+[1.106.0]: https://github.com/vstorm-co/agenticos/compare/v1.105.0...v1.106.0
 [1.105.0]: https://github.com/vstorm-co/agenticos/compare/v1.104.0...v1.105.0
 [1.104.0]: https://github.com/vstorm-co/agenticos/compare/v1.103.1...v1.104.0
 [1.103.1]: https://github.com/vstorm-co/agenticos/compare/v1.103.0...v1.103.1
