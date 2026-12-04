@@ -1,5 +1,5 @@
 ---
-source_sha: "3293e7357ede"
+source_sha: "2f447b6a25dc"
 ---
 
 # Einen Agent dorthin bringen, wo die Menschen schon sind { #putting-an-agent-where-people-already-are }
@@ -2026,6 +2026,12 @@ Bearbeitung sie zeigt, und Dateien, die der Bot selbst gepostet hat, bleiben
 außen vor. Wo die Anbindung es erlaubt, kann der Agent den Raum beschreiben,
 seine Mitglieder auflisten und seinen Verlauf lesen.
 
+**Aus einer Routine posten.** Sind die Aktionen
+[Aus jedem Lauf](#connected-messaging-actions) gewährt, kann jeder Lauf des Agenten,
+auch der einer Routine, die Gruppenräume finden, denen der Bot beigetreten ist,
+sie lesen und in sie posten. Diese Aktionen erfordern einen unverschlüsselten
+Raum mit mindestens drei beigetretenen Mitgliedern, einschließlich des Bots.
+
 **Wer spricht**, bestimmen die Matrix-Benutzer-ID (`@ada:example.org`) und die
 konfigurierte Client-URL des Homeservers gemeinsam. `/link` bestätigt dieses
 Paar; ein anderer Homeserver erfordert eine eigene Verknüpfung, auch bei gleicher
@@ -3478,7 +3484,7 @@ Browser- und Computeraktionen können während der Ausführung einen authentifiz
 
 ## Aktionen in verbundenen Chat-Apps { #connected-messaging-actions }
 
-Die Kontrollkästchen unter **Was dieser Agent tun darf** gewähren echte Werkzeuge. Gesprächswerkzeuge gelten nur für den eingehenden Kanal oder Thread; Bindungsanweisungen sind separater Text für diese Oberfläche. Die Gruppe **Aus jedem Lauf** gewährt `find_chat_channels`, `read_chat_messages` und `send_chat_message` auf einem ausgewählten Mattermost- oder Slack-Bot. Neue Bindungen aktivieren diese Aktionen und die unterstützten Gesprächswerkzeuge; vorhandene Einstellungen bleiben erhalten. Eine aktivierte Aktion umfasst alle Kanäle, denen der Bot beigetreten ist, auch aus Webchat, anderen Unterhaltungen verknüpfter Benutzer oder Routinen. `list_chat_connections` liefert freigegebene Bots und das verifizierte aktuelle Ziel.
+Die Kontrollkästchen unter **Was dieser Agent tun darf** gewähren echte Werkzeuge. Gesprächswerkzeuge gelten nur für den eingehenden Kanal oder Thread; Bindungsanweisungen sind separater Text für diese Oberfläche. Die Gruppe **Aus jedem Lauf** gewährt `find_chat_channels`, `read_chat_messages` und `send_chat_message` auf einem ausgewählten Mattermost-, Slack- oder Matrix-Bot. Neue Bindungen aktivieren diese Aktionen und die unterstützten Gesprächswerkzeuge; vorhandene Einstellungen bleiben erhalten. Eine aktivierte Aktion umfasst alle Kanäle, denen der Bot beigetreten ist, auch aus Webchat, anderen Unterhaltungen verknüpfter Benutzer oder Routinen. `list_chat_connections` liefert freigegebene Bots und das verifizierte aktuelle Ziel.
 
 Jede Operation prüft erneut Organisationsmitgliedschaft, Agentenzugriff, aktive Bindung und Bot sowie anschließend Kanalmitgliedschaft und Thread-Zugehörigkeit. Sie tritt keinen Kanälen bei und verwendet keine Bots anderer Agenten. Suche und Verlauf liefern begrenzte Seiten mit Cursorn; eine leere Trefferseite ist nicht das Ende, solange ein Cursor besteht. Anbieterfehler sind Ablehnungen, keine leeren Ergebnisse. Andere Plattformen behalten ihre Gesprächswerkzeuge; kanalübergreifende Aktionen werden nur bei überprüfbarer Mitgliedschaft angeboten.
 

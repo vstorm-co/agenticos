@@ -23,6 +23,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Run limits for an agent: answer with what it has at the step limit, tell the model how many steps are left, and cap calls per tool or in total.
 - Required verification: an agent that edited code in its sandbox is sent back to test it before the run may end.
+- Matrix bots offer the **From any run** actions. An agent can find the
+  unencrypted group rooms its bot has joined, read them and post into them, so
+  a routine can deliver its report to a Matrix room. Existing Matrix bindings
+  keep their selection; tick the actions to grant them.
 - Completion check: an unattended answer is judged against the agent's criteria before it is returned.
 - A completed run whose answer is partial records why and shows a Partial badge in run history, trigger runs, chats and the dashboard.
 - Move stored MCP bindings that run changes unasked to ask before writes with `agenticos cmd mcp-approvals`. `--dry-run` reports what would change, and a run that writes shows that report and asks first unless given `--yes`; `--org`, `--published-before` and `--skip-agent` narrow it. A published agent gets a new version and its draft the same change, other members' private agents included. The report names the routines that start waiting for approval, those with reviewed sources that stop until their owner reviews them again, the pinned environments that still need a promotion and archived agents it leaves alone; the audit entry holds counts only.
@@ -34,6 +38,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- **React with emoji** on Matrix accepts real Matrix event IDs. Before, every
+  reaction was refused as a malformed message ID.
 - Chat continues without the requested connection or computer folder when you
   leave the conversation or the corresponding card cannot be delivered.
 - Limits no longer reset when a run is continued after an approval.
