@@ -91,27 +91,27 @@ entries:
         shows: "The project copy cleanup builds a subject-less context with role \"owner\"."
   - id: F-102
     summary: >-
-      Rebuilds of a person's context disagree on is_app_admin. get_auth_context,
-      member_context, the voice socket and the workflow sockets carry it, while
-      the web chat socket (ChatAgentRunner._context, AgentSession._chat_context,
-      _project_to_start_in, ConversationService._member_ctx), job_context and
-      routine delivery drop it; job_context and live browse also refuse an app
-      admin who is not a member, which the request that queued the work accepted.
-      An app admin gets different answers for the same action depending on the
-      surface. No comment explains the dropped flag.
-    source_ids: [CS-007, CS-022, CS-025, CS-026, CS-028, CS-031]
+      An app admin who is not a member is accepted by the request and refused by
+      the work it starts. get_auth_context accepts them (deps.py:1536), but
+      job_context returns None for them, so a job they queue is refused with
+      AuthorizationError when it starts (coding_tasks.py:62), and the live
+      browse socket, which checks membership itself, refuses them on a run they
+      may have started. Nothing says why. Structural fix: M1, where the
+      principal service decides per origin whether a non-member app admin is
+      admitted. The dropped is_app_admin flag on rebuilds is F-646, not this.
+    source_ids: [CS-007, CS-022]
     severity: consistency
     issue: pending
     fix_policy: separate_pr
     filled_by: agent:construction_sites-filler
     status: draft
     evidence:
-      - ref: "backend/app/services/voice/session.py:217"
-        shows: "The voice socket says it builds the same context as get_auth_context, app-admin flag included."
-      - ref: "backend/app/services/agent_chat.py:983"
-        shows: "The web chat run context carries no is_app_admin."
+      - ref: "backend/app/api/deps.py:1536"
+        shows: "get_auth_context accepts an app admin without a membership."
       - ref: "backend/app/services/api_key.py:533"
-        shows: "job_context returns None for an app admin with no membership and never sets is_app_admin."
+        shows: "job_context returns None when the starter has no active membership, app admin or not."
+      - ref: "backend/app/services/live_browse.py:393"
+        shows: "The live browse socket returns None for a caller with no membership, even an app admin."
   - id: F-103
     summary: >-
       Several mid-run rechecks read the run person's role with member_repo.get
@@ -171,6 +171,30 @@ entries:
         shows: "The docstring says the flag is set in exactly two places."
       - ref: "backend/tests/integration/test_publisher_standing.py:158"
         shows: "The test pins four setter files, api_key.py and eval_suite.py included."
+  - id: F-106
+    summary: >-
+      Five socket rebuilds of a signed-in caller copy is_app_admin, against the
+      maintainer decision (2026-12-04) that rebuilds do not carry it: the voice
+      socket, the workflow run socket, the change feed, live browse and the chat
+      cost check, which runs on the same web chat socket whose other rebuilds
+      drop the flag. An app admin who is a Viewer can do on these sockets what
+      the web chat socket refuses them. The fix is to drop the flag here with a
+      comment, so every rebuild agrees. Structural fix: M1.
+    source_ids: [CS-022, CS-030, CS-050, CS-054, CS-063]
+    severity: consistency
+    issue: pending
+    fix_policy: separate_pr
+    filled_by: agent:coordinator
+    status: draft
+    evidence:
+      - ref: "backend/app/services/voice/session.py:217"
+        shows: "The voice socket copies the flag on purpose, to match get_auth_context."
+      - ref: "backend/app/services/chat_cost_visibility.py:126"
+        shows: "The chat cost check on the web chat socket carries is_app_admin."
+      - ref: "backend/app/services/agent_chat.py:983"
+        shows: "The run context on the same socket does not."
+      - ref: "backend/app/core/permissions.py:747"
+        shows: "The flag replaces the role with every permission."
   - id: F-501
     summary: >-
       The coding agent capability still hands the bound API key (Anthropic or OpenAI) to
@@ -462,20 +486,26 @@ entries:
         shows: "A telephone call's VoiceCaller has auth_token=None."
   - id: F-646
     summary: >-
-      Seven sites rebuild a member's context like member_context but do not
-      carry is_app_admin, and no comment says why: resuming a run as its owner,
-      a scheduled eval check, the /me chat-link listing, a linked chat sender, a
-      chat approval button, the proactive nightly look and the role pack
-      install. Maintainer decision (2026-12-04): not carrying the flag is
-      correct on these paths; the fix is a comment at each site saying so, not
-      the flag. It only narrows authority for an app admin who is also a member.
-    source_ids: [CS-027, CS-032, CS-044, CS-045, CS-046, CS-056, CS-059]
+      Twelve sites rebuild a person's context but do not carry is_app_admin, and
+      no comment says why: resuming a run as its owner, a scheduled eval check,
+      the /me chat-link listing, a linked chat sender, a chat approval button,
+      the proactive nightly look, the role pack install, job_context, and the
+      web chat socket (the run context, the session refresh, the new chat's
+      project and project chat access). Maintainer decision (2026-12-04): not
+      carrying the flag on rebuilds is correct; the fix is a comment at each
+      site saying so, not the flag. It only narrows authority for an app admin
+      who is also a member. Structural fix: M1, where the principal service
+      decides once per origin whether superadmin authority is carried. Rebuilds
+      that do copy the flag are F-106.
+    source_ids: [CS-007, CS-025, CS-026, CS-027, CS-028, CS-031, CS-032, CS-044, CS-045, CS-046, CS-056, CS-059]
     severity: consistency
     issue: pending
     fix_policy: separate_pr
     filled_by: agent:construction_sites-verifier
     status: draft
     evidence:
+      - ref: "backend/app/services/agent_chat.py:983"
+        shows: "The web chat run context carries no is_app_admin."
       - ref: "backend/app/services/proactive/_nightly.py:468"
         shows: "The nightly look builds the person's context without is_app_admin."
       - ref: "backend/app/services/proactive/_role_pack.py:32"

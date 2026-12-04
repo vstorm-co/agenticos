@@ -439,3 +439,10 @@ go.
 4. Should denial decisions be audited, and at what volume?
 5. Does tenant isolation (≈2200 `organization_id` uses) belong in scope? For example, a
    repository-level guard or Postgres row-level security as a later milestone.
+6. Should the deployment admin bypass stay a bool on `AuthContext`, or become a named,
+   audited policy in the decision engine? Today every constructor decides whether to
+   copy `is_app_admin`, and `held()` turns the flag into every permission. M0 found
+   rebuilds that copy it and rebuilds that drop it (F-646, F-106), and work accepted for a
+   non-member app admin that is refused once it starts (F-102). As a policy, the engine
+   would decide where the bypass applies (personal data, organizations the admin is not a
+   member of) and `Decision.reason` would show when it was used.

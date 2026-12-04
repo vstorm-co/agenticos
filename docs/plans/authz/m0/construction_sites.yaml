@@ -201,7 +201,7 @@ entries:
     used_for: [decision, attribution, audit]
     equivalent_constructor: member_context
     verdict: suspicious
-    rationale: "Rebuilds a queued job's starter with get_active, like member_context, and sets the fallback flag on purpose (documented). But it never sets is_app_admin and returns None for an app admin who is not a member, although the request that queued the job (get_auth_context) accepted both; no comment explains that narrowing."
+    rationale: "Rebuilds a queued job's starter with get_active, like member_context, and sets the fallback flag on purpose (documented). But it never sets is_app_admin and returns None for an app admin who is not a member, although the request that queued the job (get_auth_context) accepted both; no comment explains that narrowing. Maintainer decision (2026-12-04): rebuilds do not carry is_app_admin, which is correct; the fix is a comment here saying so (F-646)."
     evidence:
       - ref: backend/app/services/api_key.py:531
         shows: "The starter's membership is read with member_repo.get_active when the job starts."
@@ -211,7 +211,7 @@ entries:
         shows: "The docstring explains the fallback flag: a job is not the starter talking, so it touches none of their personal memory."
       - ref: backend/tests/integration/test_publisher_standing.py:146
         shows: "The grep-pin test lists api_key.py as a legitimate setter of the fallback flag for queued requester contexts."
-    finding_ids: [F-102]
+    finding_ids: [F-102, F-646]
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: verified
@@ -661,7 +661,7 @@ entries:
     used_for: [decision]
     equivalent_constructor: get_auth_context
     verdict: suspicious
-    rationale: "A live browse socket rebuilds the session caller's context on every check, like get_auth_context (member_repo.get after an active-user check). Unlike get_auth_context it refuses an app admin who is not a member, and nothing says why."
+    rationale: "A live browse socket rebuilds the session caller's context on every check, like get_auth_context (member_repo.get after an active-user check). Unlike get_auth_context it refuses an app admin who is not a member, and nothing says why. Maintainer decision (2026-12-04): rebuilds, sockets included, do not carry is_app_admin; this one copies it, so it should drop it with a comment (F-106). Its refusal of a non-member app admin is F-102: the live browse socket checks membership itself, not at an ActiveOrgWS handshake."
     evidence:
       - ref: backend/app/services/live_browse.py:390
         shows: "The membership is read with member_repo.get on each evaluation."
@@ -671,7 +671,7 @@ entries:
         shows: "authenticate_socket_token refuses a deactivated account first."
       - ref: backend/app/api/deps.py:1536
         shows: "get_auth_context accepts an app admin without a membership."
-    finding_ids: [F-102]
+    finding_ids: [F-102, F-106]
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: verified
@@ -752,7 +752,7 @@ entries:
     used_for: [decision]
     equivalent_constructor: get_auth_context
     verdict: suspicious
-    rationale: "The web chat socket checks a new chat's project with a context rebuilt from member_repo.get; the socket re-authenticates each frame, so a deactivated account is refused. Unlike get_auth_context it drops is_app_admin and refuses an app admin who is not a member, and nothing says why."
+    rationale: "The web chat socket checks a new chat's project with a context rebuilt from member_repo.get; the socket re-authenticates each frame, so a deactivated account is refused. Unlike get_auth_context it drops is_app_admin and refuses an app admin who is not a member, and nothing says why. Its refusal of an app admin who is not a member changes nothing: the socket handshake already requires a membership (deps.py:2321). Maintainer decision (2026-12-04): rebuilds do not carry is_app_admin, which is correct; the fix is a comment here saying so (F-646)."
     evidence:
       - ref: backend/app/services/agent.py:195
         shows: "The membership is read with member_repo.get for the socket's user."
@@ -762,7 +762,7 @@ entries:
         shows: "The caller is the web chat socket session."
       - ref: backend/app/services/agent_session.py:528
         shows: "The socket re-runs authenticate_socket_token on each inbound frame, which refuses a deactivated account."
-    finding_ids: [F-102]
+    finding_ids: [F-646]
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: verified
@@ -783,7 +783,7 @@ entries:
     used_for: [decision, attribution, audit]
     equivalent_constructor: get_auth_context
     verdict: suspicious
-    rationale: "The web chat run context is rebuilt from member_repo.get for the socket's user; the docstring explains requiring a membership, but not why is_app_admin is dropped where get_auth_context carries it, nor why an app admin who is not a member is refused."
+    rationale: "The web chat run context is rebuilt from member_repo.get for the socket's user; the docstring explains requiring a membership, but not why is_app_admin is dropped where get_auth_context carries it, nor why an app admin who is not a member is refused. Its refusal of an app admin who is not a member changes nothing: the socket handshake already requires a membership (deps.py:2321). Maintainer decision (2026-12-04): rebuilds do not carry is_app_admin, which is correct; the fix is a comment here saying so (F-646)."
     evidence:
       - ref: backend/app/services/agent_chat.py:971
         shows: "The docstring says the context is read from the membership row so the subject is the person who typed."
@@ -791,7 +791,7 @@ entries:
         shows: "The membership is read with member_repo.get on every call."
       - ref: backend/app/services/agent_session.py:528
         shows: "The socket re-runs authenticate_socket_token on each inbound frame, which refuses a deactivated account."
-    finding_ids: [F-102]
+    finding_ids: [F-646]
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: verified
@@ -848,7 +848,7 @@ entries:
     used_for: [decision, attribution]
     equivalent_constructor: get_auth_context
     verdict: suspicious
-    rationale: "The web chat socket refreshes the caller's membership before paid work or an answer; the socket session is re-checked each frame. Like the other socket rebuilds it drops is_app_admin and refuses an app admin who is not a member, unlike get_auth_context, with no explanation."
+    rationale: "The web chat socket refreshes the caller's membership before paid work or an answer; the socket session is re-checked each frame. Like the other socket rebuilds it drops is_app_admin and refuses an app admin who is not a member, unlike get_auth_context, with no explanation. Its refusal of an app admin who is not a member changes nothing: the socket handshake already requires a membership (deps.py:2321). Maintainer decision (2026-12-04): rebuilds do not carry is_app_admin, which is correct; the fix is a comment here saying so (F-646)."
     evidence:
       - ref: "backend/app/services/agent_runner.py:4003"
         shows: "The resumed run uses this context as its own when the answerer is the run's person."
@@ -858,7 +858,7 @@ entries:
         shows: "No membership is refused."
       - ref: backend/app/services/agent_session.py:528
         shows: "The socket re-runs authenticate_socket_token on each inbound frame, which refuses a deactivated account."
-    finding_ids: [F-102]
+    finding_ids: [F-646]
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: verified
@@ -911,8 +911,8 @@ entries:
     membership_rechecked: "yes"
     used_for: [decision]
     equivalent_constructor: get_auth_context
-    verdict: matches_constructor
-    rationale: "Before disclosing spend on a chat socket, the reader's context is rebuilt like get_auth_context: active user, membership, app admin accepted without a membership, is_app_admin carried."
+    verdict: suspicious
+    rationale: "Before disclosing spend on a chat socket, the reader's context is rebuilt like get_auth_context: active user, membership, app admin accepted without a membership, is_app_admin carried. Maintainer decision (2026-12-04): rebuilds, sockets included, do not carry is_app_admin; this one copies it, so it should drop it with a comment (F-106)."
     evidence:
       - ref: backend/app/services/chat_cost_visibility.py:119
         shows: "A missing or inactive user is refused."
@@ -920,10 +920,16 @@ entries:
         shows: "The membership is read with member_repo.get_active at the time of the call."
       - ref: backend/app/services/chat_cost_visibility.py:124
         shows: "A non-member who is not app admin is refused; an app admin is accepted with no role, as in get_auth_context."
+    finding_ids: [F-106]
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: verified
     verified_by: agent:construction_sites-verifier
+    disagreements:
+      - by: agent:coordinator
+        field: verdict
+        note: "matches_constructor -> suspicious. Maintainer decision (2026-12-04): rebuilds, sockets included, do not carry is_app_admin; this one copies it, so it should drop it with a comment (F-106)."
+        resolved: true
   - id: CS-031
     location:
       file: backend/app/services/conversation.py
@@ -940,7 +946,7 @@ entries:
     used_for: [decision]
     equivalent_constructor: get_auth_context
     verdict: suspicious
-    rationale: "Builds a member's context from member_repo.get to decide project chat access, for the chat socket and, with no reader, for the conversation_search tool during a run (conversation_search.py:92). get does not check that the account is still active and nothing re-authenticates on the tool path, so a member deactivated mid-run still has their project chats searched (F-616). Like the other socket rebuilds it drops is_app_admin and refuses an app admin who is not a member (F-102). Origin is other: requests and agent tools both reach it."
+    rationale: "Builds a member's context from member_repo.get to decide project chat access, for the chat socket and, with no reader, for the conversation_search tool during a run (conversation_search.py:92). get does not check that the account is still active and nothing re-authenticates on the tool path, so a member deactivated mid-run still has their project chats searched (F-616). Like the other socket rebuilds it drops is_app_admin, which is correct but needs a comment (F-646). Origin is other: requests and agent tools both reach it."
     evidence:
       - ref: "backend/app/services/conversation_search.py:92"
         shows: "The conversation_search tool reaches visible_project_ids with no reader during a run."
@@ -952,7 +958,7 @@ entries:
         shows: "The docstring says a caller with no ctx, the chat socket, is given their membership's context."
       - ref: backend/app/services/conversation.py:1064
         shows: "The context decides whether the person may read or continue a project chat."
-    finding_ids: [F-102, F-616]
+    finding_ids: [F-646, F-616]
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: verified
@@ -1592,8 +1598,8 @@ entries:
     membership_rechecked: "yes"
     used_for: [decision, attribution, audit]
     equivalent_constructor: get_auth_context
-    verdict: matches_constructor
-    rationale: "A console voice socket builds the same context get_auth_context does, app-admin flag included, as the comment says; the socket handshake already requires a membership, so refusing a non-member here changes nothing."
+    verdict: suspicious
+    rationale: "A console voice socket builds the same context get_auth_context does, app-admin flag included, as the comment says; the socket handshake already requires a membership, so refusing a non-member here changes nothing. Maintainer decision (2026-12-04): rebuilds, sockets included, do not carry is_app_admin; this one copies it, so it should drop it with a comment (F-106)."
     evidence:
       - ref: backend/app/services/voice/session.py:217
         shows: "The comment says this is the same context get_auth_context builds, app-admin flag included."
@@ -1601,10 +1607,16 @@ entries:
         shows: "The membership is read with member_repo.get at the time of the call."
       - ref: backend/app/api/deps.py:2321
         shows: "The socket organization dependency refuses a caller with no membership at the handshake."
+    finding_ids: [F-106]
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: verified
     verified_by: agent:construction_sites-verifier
+    disagreements:
+      - by: agent:coordinator
+        field: verdict
+        note: "matches_constructor -> suspicious. Maintainer decision (2026-12-04): rebuilds, sockets included, do not carry is_app_admin; this one copies it, so it should drop it with a comment (F-106)."
+        resolved: true
   - id: CS-051
     location:
       file: backend/app/services/workflow_execution/dispatcher.py
@@ -1704,8 +1716,8 @@ entries:
     membership_rechecked: "yes"
     used_for: [decision]
     equivalent_constructor: member_context
-    verdict: matches_constructor
-    rationale: "A workflow run socket re-derives the session caller's authority on each check from the session token and get_active, carrying is_app_admin, as member_context does; a key caller gets its key context instead."
+    verdict: suspicious
+    rationale: "A workflow run socket re-derives the session caller's authority on each check from the session token and get_active, carrying is_app_admin, as member_context does; a key caller gets its key context instead. Maintainer decision (2026-12-04): rebuilds, sockets included, do not carry is_app_admin; this one copies it, so it should drop it with a comment (F-106)."
     evidence:
       - ref: backend/app/services/workflow_run_socket.py:235
         shows: "The session token is re-checked, which refuses a suspended account."
@@ -1713,10 +1725,16 @@ entries:
         shows: "The membership is read with member_repo.get_active at the time of the check."
       - ref: backend/app/services/access.py:347
         shows: "member_context builds the same four fields from the same reads."
+    finding_ids: [F-106]
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: verified
     verified_by: agent:construction_sites-verifier
+    disagreements:
+      - by: agent:coordinator
+        field: verdict
+        note: "matches_constructor -> suspicious. Maintainer decision (2026-12-04): rebuilds, sockets included, do not carry is_app_admin; this one copies it, so it should drop it with a comment (F-106)."
+        resolved: true
   - id: CS-055
     location:
       file: backend/app/workflows/nodes/notification_send/_handler.py
@@ -2014,8 +2032,8 @@ entries:
     membership_rechecked: "yes"
     used_for: [decision]
     equivalent_constructor: get_auth_context
-    verdict: matches_constructor
-    rationale: "The change feed socket re-derives its holder's access from the session token (which refuses a deactivated account) and member_repo.get, with the same four fields get_auth_context builds; a key holder gets its key context. Socket handshakes already require a membership, so refusing a non-member here matches."
+    verdict: suspicious
+    rationale: "The change feed socket re-derives its holder's access from the session token (which refuses a deactivated account) and member_repo.get, with the same four fields get_auth_context builds; a key holder gets its key context. Socket handshakes already require a membership, so refusing a non-member here matches. Maintainer decision (2026-12-04): rebuilds, sockets included, do not carry is_app_admin; this one copies it, so it should drop it with a comment (F-106)."
     evidence:
       - ref: "backend/app/api/deps.py:2321"
         shows: "The socket handshake closes with 4003 for a caller with no membership."
@@ -2025,6 +2043,7 @@ entries:
         shows: "The membership is read with member_repo.get at the time of the check."
       - ref: backend/app/services/ws_auth.py:111
         shows: "authenticate_socket_token refuses an inactive user."
+    finding_ids: [F-106]
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: verified
@@ -2033,6 +2052,10 @@ entries:
       - by: agent:construction_sites-verifier
         field: verdict
         note: "matches_constructor agreed, but the claim it rests on, that the handshake already requires a membership (so refusing an app admin who is not a member matches), has no evidence. backend/app/api/deps.py:2321 shows get_active_organization_ws closing the socket with 4003 for a non-member; add it."
+        resolved: true
+      - by: agent:coordinator
+        field: verdict
+        note: "matches_constructor -> suspicious. Maintainer decision (2026-12-04): rebuilds, sockets included, do not carry is_app_admin; this one copies it, so it should drop it with a comment (F-106)."
         resolved: true
   - id: CS-064
     location:
