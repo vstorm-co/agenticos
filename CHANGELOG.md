@@ -19,6 +19,11 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- Chat continues without the requested connection or computer folder when you
+  leave the conversation or the corresponding card cannot be delivered.
+
 ## [1.107.0] - 2026-12-04
 
 ### Added
