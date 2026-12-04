@@ -113,14 +113,18 @@ export function StartModels({
               {provider.name}
             </span>
           </div>
-          <ChatModelPicker
-            key={provider.id}
-            presentation="library"
-            providerView={{ id: provider.id, component: StartProviderSetup }}
-            value={controls.modelProfileId}
-            agentModel={null}
-            onChange={(modelProfileId) => controls.update({ modelProfileId })}
-          />
+          {/* A box of the chat popover's height, so the catalog's hundreds of
+              models scroll in their list rather than lengthening the page. */}
+          <div className={styles.library}>
+            <ChatModelPicker
+              key={provider.id}
+              presentation="library"
+              providerView={{ id: provider.id, component: StartProviderSetup }}
+              value={controls.modelProfileId}
+              agentModel={null}
+              onChange={(modelProfileId) => controls.update({ modelProfileId })}
+            />
+          </div>
         </>
       ) : (
         <>
