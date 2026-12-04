@@ -61,8 +61,8 @@ SYNC_FILTER = json.dumps(
 ATTACHMENT_TYPES = frozenset({"m.image", "m.file", "m.audio", "m.video"})
 TEXT_TYPES = frozenset({"m.text", "m.emote"})
 NOTICE = "m.notice"
-"""What the bot posts its words as: the type a bot must never answer (spec, `m.notice`),
-so two bots in one thread - ours or anybody's - do not answer each other for ever."""
+BOT_ATTACHMENT = "io.agenticos.bot_attachment"
+"""A bot file keeps its standard type for Matrix clients and carries this marker for peer bots."""
 
 NO_MENTIONS: dict[str, Any] = {}
 """`m.mentions` on everything the bot posts: what it posts is model output, and
@@ -251,6 +251,7 @@ def file_content(
         "url": uri,
         "info": {"mimetype": mime_type, "size": size},
         "m.mentions": NO_MENTIONS,
+        BOT_ATTACHMENT: True,
     }
     if root:
         content["m.relates_to"] = _thread(root)
@@ -294,16 +295,11 @@ class Message:
     origin_server_ts: int | None
 
 
-def read_message(event: dict[str, Any], *, notices: bool = False) -> Message | None:
-    """The message an event carries, or `None` for one the bot never answers.
+def read_message(event: dict[str, Any], *, include_bot_output: bool = False) -> Message | None:
+    """Read a room message, excluding events that should never start a turn.
 
-    Not answered: an edit (the original was already read), a notice - the
-    message type bots post, so two bots do not answer each other for ever - a
-    redacted message, and an encrypted file, which needs the keys of the second
-    stage (#2081).
-
-    `notices` reads a notice too, for history: a thread read back without the
-    bots' answers is half a conversation. Never for a message that may start a turn.
+    Edits, redactions and encrypted attachments are skipped. History also
+    includes notices and marked bot attachments to keep the conversation intact.
     """
     if event.get("type") != "m.room.message":
         return None
@@ -321,12 +317,16 @@ def read_message(event: dict[str, Any], *, notices: bool = False) -> Message | N
     relation = relation if isinstance(relation, dict) else {}
     if relation.get("rel_type") == "m.replace":
         return None
+    if not include_bot_output and (
+        content.get("msgtype") == NOTICE or content.get(BOT_ATTACHMENT) is True
+    ):
+        return None
     msgtype = content.get("msgtype")
     body = content.get("body")
     if (
         not _valid_text(body)
         or not isinstance(msgtype, str)
-        or msgtype not in TEXT_TYPES | ATTACHMENT_TYPES | ({NOTICE} if notices else set())
+        or msgtype not in TEXT_TYPES | ATTACHMENT_TYPES | {NOTICE}
     ):
         return None
     attachment = None
