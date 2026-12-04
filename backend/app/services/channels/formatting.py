@@ -386,6 +386,14 @@ class ChannelReference(AbstractCapability[AgentDeps]):
     has_current_prompt: bool = True
     authors_by_timestamp: dict[str, UUID] = field(default_factory=dict)
     lookup_authors: Callable[[list[UUID]], Awaitable[dict[UUID, ChannelIdentity]]] = _lookup_authors
+    _anchor: int | None = field(default=None, init=False, repr=False)
+    """Which request of the run carries the channel metadata.
+
+    Fixed at the run's first model request and kept for every later one. Moving
+    the metadata to each new tail changed the start of every tool round's
+    request, so the provider's prompt cache never matched past the turn's prompt
+    and the whole turn was written to the cache again on every request.
+    """
 
     async def wrap_model_request(
         self,
@@ -397,6 +405,13 @@ class ChannelReference(AbstractCapability[AgentDeps]):
         messages = request_context.messages
         if not messages or not isinstance(messages[-1], ModelRequest):
             return await handler(request_context)
+        # A compaction can shorten the history: anchor again on what remains.
+        if (
+            self._anchor is None
+            or self._anchor >= len(messages)
+            or not isinstance(messages[self._anchor], ModelRequest)
+        ):
+            self._anchor = len(messages) - 1
         current_prompt = (
             next(
                 (
@@ -466,7 +481,7 @@ class ChannelReference(AbstractCapability[AgentDeps]):
                         ),
                     )
                 parts.append(original)
-            if index == len(messages) - 1:
+            if index == self._anchor:
                 current_author = self.author_context
                 if (
                     not current_author
