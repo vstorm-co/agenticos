@@ -4,7 +4,7 @@ import { ProjectAvatar } from "@/components/projects/project-avatar";
 
 import { use, useId } from "react";
 import Link from "next/link";
-import { Plus, AppWindow, FileText, Layers, ListTodo } from "lucide-react";
+import { Plus, AppWindow, Layers, ListTodo, Settings } from "lucide-react";
 import { DocumentIcon as Files, ChatIcon as MessageSquare } from "@/components/icons/product-icons";
 import { useTranslations } from "next-intl";
 
@@ -29,7 +29,7 @@ import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
 import { ApiError, getErrorMessage } from "@/lib/api-error";
 import { ROUTES } from "@/lib/constants";
 
-const TABS = ["chats", "tasks", "resources", "files", "apps", "instructions"] as const;
+const TABS = ["chats", "tasks", "resources", "files", "apps", "settings"] as const;
 type Tab = (typeof TABS)[number];
 
 /**
@@ -175,9 +175,9 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
             <AppWindow className="size-4 shrink-0" aria-hidden />
             {t("apps")}
           </TabsTrigger>
-          <TabsTrigger disabled={isLoading} value="instructions">
-            <FileText className="size-4 shrink-0" aria-hidden />
-            {t("instructions")}
+          <TabsTrigger disabled={isLoading} value="settings">
+            <Settings className="size-4 shrink-0" aria-hidden />
+            {tNav("settings")}
           </TabsTrigger>
         </TabsList>
         <TabsContent value="tasks" className="flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -214,7 +214,7 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
             />
           )}
         </TabsContent>
-        <TabsContent value="instructions" className="min-h-0 flex-1 overflow-auto">
+        <TabsContent value="settings" className="min-h-0 flex-1 overflow-auto">
           {/* Keyed on the saved row, so a save that comes back re-seeds the form. */}
           {project ? (
             <ProjectSettings key={project.updated_at ?? project.id} project={project} />

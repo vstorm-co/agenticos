@@ -7847,7 +7847,7 @@
       },
       "project-tabs": {
         "title": "Czaty, pliki i instrukcje",
-        "body": "W Zasobach grupuj istniejących agentów, workflowy, aplikacje i tabele. Najpierw otwierają się Chaty; Pliki i Instrukcje przechowują wspólną przestrzeń chatów projektu."
+        "body": "W Zasobach grupuj istniejących agentów, workflowy, aplikacje i tabele. Najpierw otwierają się Czaty; Zadania zawierają tabelę zadań projektu; Pliki i Ustawienia przechowują wspólną przestrzeń czatów projektu."
       },
       "chat-mcp-app": {
         "title": "Pracuj ze stroną serwera",

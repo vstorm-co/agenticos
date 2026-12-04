@@ -6161,7 +6161,7 @@
       },
       "project-tabs": {
         "title": "Trò chuyện, tệp và hướng dẫn",
-        "body": "Bắt đầu cuộc trò chuyện trong dự án, thêm các tệp và thư mục mà agent làm việc trong đó, và đặt những gì mọi agent ở đây được cho biết. Trong ứng dụng desktop, bạn cũng có thể kết nối một thư mục cục bộ mà không cần tải tệp lên."
+        "body": "Nhóm các agent, workflow, ứng dụng và bảng hiện có trong Tài nguyên. Trò chuyện mở trước tiên; Tác vụ chứa bảng tác vụ của dự án; Tệp và Cài đặt chứa không gian làm việc chung của các cuộc trò chuyện trong dự án."
       },
       "chat-visual": {
         "title": "Bản vẽ",

@@ -6212,7 +6212,7 @@
       },
       "project-tabs": {
         "title": "Chats, files and instructions",
-        "body": "Group existing agents, workflows, apps and tables in Resources. Chats opens first; Files and Instructions hold the workspace shared by project chats."
+        "body": "Group existing agents, workflows, apps and tables in Resources. Chats opens first; Tasks holds the project’s task table; Files and Settings hold the workspace shared by project chats."
       },
       "chat-mcp-app": {
         "title": "Interact with a server page",

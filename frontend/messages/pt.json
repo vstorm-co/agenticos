@@ -6092,7 +6092,7 @@
       },
       "project-tabs": {
         "title": "Chats, arquivos e instruções",
-        "body": "Agrupe agentes, workflows, aplicações e tabelas existentes em Recursos. Chats abre primeiro; Ficheiros e Instruções contêm o espaço partilhado dos chats do projeto."
+        "body": "Agrupe agentes, workflows, aplicações e tabelas existentes em Recursos. Chats abre primeiro; Tarefas contém a tabela de tarefas do projeto; Arquivos e Configurações contêm o espaço partilhado dos chats do projeto."
       },
       "chat-mcp-app": {
         "title": "Interagir com uma página do servidor",

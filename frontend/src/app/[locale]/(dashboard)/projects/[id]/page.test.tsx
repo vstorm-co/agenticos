@@ -80,7 +80,7 @@ beforeEach(() => {
 });
 
 describe("project loading layout", () => {
-  it.each(["files", "chats", "tasks", "apps", "instructions"])(
+  it.each(["files", "chats", "tasks", "apps", "settings"])(
     "keeps the selected %s tab while the project loads",
     async (selected) => {
       tab = selected;

@@ -6026,7 +6026,7 @@
       },
       "project-tabs": {
         "title": "Chats, Dateien und Anweisungen",
-        "body": "Gruppiere vorhandene Agenten, Workflows, Apps und Tabellen unter Ressourcen. Chats öffnet zuerst; Dateien und Anweisungen enthalten den gemeinsamen Arbeitsbereich der Projektchats."
+        "body": "Gruppiere vorhandene Agenten, Workflows, Apps und Tabellen unter Ressourcen. Chats öffnet zuerst; Aufgaben enthält die Aufgabentabelle des Projekts; Dateien und Einstellungen enthalten den gemeinsamen Arbeitsbereich der Projektchats."
       },
       "chat-mcp-app": {
         "title": "Mit einer Serverseite arbeiten",

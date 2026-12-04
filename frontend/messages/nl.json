@@ -6092,7 +6092,7 @@
       },
       "project-tabs": {
         "title": "Chats, bestanden en instructies",
-        "body": "Groepeer bestaande agents, workflows, apps en tabellen onder Bronnen. Chats opent eerst; Bestanden en Instructies bevatten de gedeelde werkruimte van projectchats."
+        "body": "Groepeer bestaande agents, workflows, apps en tabellen onder Bronnen. Chats opent eerst; Taken bevat de takentabel van het project; Bestanden en Instellingen bevatten de gedeelde werkruimte van projectchats."
       },
       "chat-mcp-app": {
         "title": "Werken met een serverpagina",

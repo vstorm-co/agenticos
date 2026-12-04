@@ -9120,7 +9120,7 @@
       },
       "project-tabs": {
         "title": "Sohbetler, dosyalar ve talimatlar",
-        "body": "Mevcut ajanları, iş akışlarını, uygulamaları ve tabloları Kaynaklar altında gruplayın. Önce Sohbetler açılır; Dosyalar ve Talimatlar proje sohbetlerinin ortak çalışma alanını içerir."
+        "body": "Mevcut ajanları, iş akışlarını, uygulamaları ve tabloları Kaynaklar altında gruplayın. Önce Sohbetler açılır; Görevler projenin görev tablosunu içerir; Dosyalar ve Ayarlar proje sohbetlerinin ortak çalışma alanını içerir."
       },
       "chat-mcp-app": {
         "title": "Bir server sayfasıyla etkileşim kurun",

@@ -5928,7 +5928,7 @@
       },
       "project-tabs": {
         "title": "Chats, fichiers et instructions",
-        "body": "Regroupez agents, workflows, applications et tables existants dans Ressources. Chats s’ouvre en premier ; Fichiers et Instructions contiennent l’espace partagé des chats du projet."
+        "body": "Regroupez agents, workflows, applications et tables existants dans Ressources. Chats s’ouvre en premier ; Tâches contient le tableau des tâches du projet ; Fichiers et Paramètres contiennent l’espace partagé des chats du projet."
       },
       "chat-mcp-app": {
         "title": "Interagir avec une page du serveur",
