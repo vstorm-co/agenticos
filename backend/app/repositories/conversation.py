@@ -2746,6 +2746,7 @@ async def save_workflow_message(
     row is inserted. An identical redelivery keeps its ordinal, so a terminal
     answer already compacted into a summary is not replayed a second time.
     """
+    content = content.replace("\x00", "")
     await _lock_message_order(db, conversation_id)
     statement = pg_insert(Message).values(
         id=uuid5(workflow_run_id, "workflow-chat-message"),
@@ -2803,6 +2804,8 @@ async def create_voice_turn(
     retried write after a timeout must not leave the turn twice. Like
     :func:`create_message`, a written turn moves the conversation up the list.
     """
+    if role == "assistant":
+        content = content.replace("\x00", "")
     await _lock_message_order(db, conversation_id)
     statement = (
         pg_insert(Message)

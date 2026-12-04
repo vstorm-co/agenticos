@@ -257,6 +257,68 @@ async def test_tool_result_with_nul_survives_reload(db: AsyncSession, field: str
         assert part.content == expected
 
 
+@pytest.mark.parametrize("writer", ["workflow", "voice"])
+async def test_alternate_assistant_writers_save_text_with_nul(
+    db: AsyncSession, writer: str
+) -> None:
+    org, agent, version = await _org_and_agent(db)
+    conversation = Conversation(organization_id=org.id, title="Tool output")
+    db.add(conversation)
+    await db.flush()
+    raw = "A\x00B " + r"\u0000"
+    if writer == "workflow":
+        workflow_run_id = uuid.uuid4()
+        message = await conversation_repo.save_workflow_message(
+            db,
+            conversation_id=conversation.id,
+            workflow_run_id=workflow_run_id,
+            content=raw,
+            parts=[],
+        )
+        ordinal = message.ordinal
+        repeated = await conversation_repo.save_workflow_message(
+            db,
+            conversation_id=conversation.id,
+            workflow_run_id=workflow_run_id,
+            content=r"AB \u0000",
+            parts=[],
+        )
+        assert repeated.id == message.id
+        assert repeated.ordinal == ordinal
+    else:
+        run = AgentRun(
+            organization_id=org.id,
+            agent_id=agent.id,
+            agent_version_id=version.id,
+            conversation_id=conversation.id,
+            status=RunStatus.RUNNING.value,
+            surface=RunSurface.WEB.value,
+        )
+        db.add(run)
+        await db.flush()
+        spoken = await conversation_repo.create_voice_turn(
+            db,
+            conversation_id=conversation.id,
+            role="assistant",
+            content=raw,
+            turn_id="assistant-1",
+            interrupted=False,
+            run_id=run.id,
+            agent_id=agent.id,
+            agent_version_id=version.id,
+            parts=None,
+        )
+        assert spoken is not None
+        message = spoken
+
+    message_id = message.id
+    await db.commit()
+    db.expire_all()
+    saved = await db.get(Message, message_id)
+    assert saved is not None
+    assert saved.content == r"AB \u0000"
+
+
 async def test_checkpoint_json_preserves_escapes_and_scalars(db: AsyncSession) -> None:
     org, _, _ = await _org_and_agent(db)
     conversation = Conversation(organization_id=org.id, title="Tool checkpoint")
