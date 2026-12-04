@@ -21,6 +21,8 @@ import {
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { useAgents } from "@/hooks";
 import type { ConversationSortDir, ConversationSortKey } from "@/hooks/use-conversations";
+import { BOARD_COLUMNS, type BoardColumn } from "@/hooks/use-conversation-board";
+import { WorkStatusIcon } from "./work-status";
 
 /** The sort control's value: one string, because a `Select` carries one. */
 export type ConversationSort = `${ConversationSortKey}:${ConversationSortDir}`;
@@ -57,6 +59,9 @@ interface ConversationFiltersProps {
   /** Leave out conversations an API key's runs opened. */
   hideApi: boolean;
   onHideApiChange: (hide: boolean) => void;
+  /** One work status, `none` for chats without one, or null for every chat. */
+  workStatus?: BoardColumn | null;
+  onWorkStatusChange?: (status: BoardColumn | null) => void;
   /** The active threads or the archive. */
   view: "active" | "archived";
   onViewChange: (view: "active" | "archived") => void;
@@ -97,6 +102,8 @@ export function ConversationFilters({
   onSortChange,
   hideApi,
   onHideApiChange,
+  workStatus = null,
+  onWorkStatusChange,
   view,
   onViewChange,
   grouped,
@@ -108,8 +115,14 @@ export function ConversationFilters({
   const iconOnly = compact || beside;
   const t = useTranslations("chat.sidebar");
   const { agents } = useAgents({ includeArchived: true });
+  const tStatus = useTranslations("chat.workStatus");
   const narrowed =
-    agentId !== null || !hideApi || sort !== DEFAULT_SORT || view === "archived" || !grouped;
+    agentId !== null ||
+    workStatus !== null ||
+    !hideApi ||
+    sort !== DEFAULT_SORT ||
+    view === "archived" ||
+    !grouped;
 
   return (
     <Popover>
@@ -197,6 +210,42 @@ export function ConversationFilters({
             <p className="text-muted-foreground text-xs">{t("agentFilterHint")}</p>
           )}
         </div>
+        {onWorkStatusChange && (
+          <div className="space-y-1.5">
+            <Label
+              htmlFor="conversation-status"
+              className="text-muted-foreground flex items-center gap-2 text-xs"
+            >
+              <WorkStatusIcon status={null} className="size-3.5" />
+              {tStatus("label")}
+            </Label>
+            <Select
+              value={workStatus ?? "all"}
+              onValueChange={(value) =>
+                onWorkStatusChange(value === "all" ? null : (value as BoardColumn))
+              }
+            >
+              <SelectTrigger
+                className="w-full"
+                id="conversation-status"
+                aria-label={tStatus("label")}
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{tStatus("all")}</SelectItem>
+                {BOARD_COLUMNS.map((column) => (
+                  <SelectItem key={column} value={column}>
+                    <span className="flex items-center gap-2">
+                      <WorkStatusIcon status={column === "none" ? null : column} />
+                      {tStatus(column)}
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
         <div className="space-y-1.5">
           <Label
             htmlFor="conversation-sort"

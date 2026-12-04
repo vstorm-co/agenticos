@@ -4,12 +4,24 @@ import { useState, type ReactNode } from "react";
 import { Archive, ArchiveRestore, Pencil, Share2, Star, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui";
 import { useConversations } from "@/hooks";
+import { BOARD_COLUMNS, useSetWorkStatus } from "@/hooks/use-conversation-board";
 import { cn } from "@/lib/utils";
-import type { Conversation } from "@/types";
+import type { Conversation, WorkStatus } from "@/types";
 import { RenameConversationForm } from "./conversation-sidebar";
 import { ShareDialog } from "./share-dialog";
+import { WorkStatusIcon } from "./work-status";
 
 /**
  * What can be done to the open conversation, from the chat itself: on a phone
@@ -38,6 +50,8 @@ export function OpenConversationActions({
   const [title, setTitle] = useState(conversation.title ?? "");
   const [sharing, setSharing] = useState(false);
   const favourite = conversation.is_favourite === true;
+  const setStatus = useSetWorkStatus();
+  const status = conversation.work_status ?? null;
 
   const rename = () => {
     const next = title.trim();
@@ -61,6 +75,33 @@ export function OpenConversationActions({
           setRenaming(true);
         }}
       />
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button type="button" className="chat-conversation-action">
+            <WorkStatusIcon status={status} />
+            <span>{status ? t(`workStatus.${status}`) : t("workStatus.label")}</span>
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="center">
+          <DropdownMenuRadioGroup
+            value={status ?? "none"}
+            onValueChange={(next) => {
+              setStatus.mutate({
+                id: conversation.id,
+                status: next === "none" ? null : (next as WorkStatus),
+              });
+              onDone?.();
+            }}
+          >
+            {BOARD_COLUMNS.map((column) => (
+              <DropdownMenuRadioItem key={column} value={column} indicator="check">
+                <WorkStatusIcon status={column === "none" ? null : column} />
+                {t(`workStatus.${column}`)}
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
       <Action
         icon={<Star className={cn(favourite && "text-warning fill-current")} />}
         label={favourite ? t("unfavourite") : t("favourite")}

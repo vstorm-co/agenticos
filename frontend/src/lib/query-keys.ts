@@ -800,6 +800,11 @@ export const qk = {
     inProject: (projectId: string) => ["conversations", "project", projectId] as const,
     /** Which project a conversation is in - fixed once it exists. */
     projectOf: (id: string) => ["conversations", "project-of", id] as const,
+    /** Every column of the chat board; a status change moves a chat between them. */
+    board: () => ["conversations", "board"] as const,
+    /** One column of the chat board: the caller's chats and those shared with them. */
+    boardColumn: (column: string, orgId: string | null) =>
+      ["conversations", "board", column, orgId] as const,
   },
   conversationShares: {
     all: () => ["conversation-shares"] as const,

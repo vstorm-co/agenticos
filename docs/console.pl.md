@@ -1,5 +1,5 @@
 ---
-source_sha: "1951e5806cfa"
+source_sha: "9c039cdf5879"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1106,6 +1106,14 @@ To jawna delegacja, oddzielona od pamięci, watchów i rutyn. Istniejące tryby 
 ### Odwołanie do innej rozmowy { #conversation-references }
 
 Agent z funkcją **Poprzednie rozmowy** oferuje w menu `@` trzydzieści najnowszych rozmów, do których masz dostęp. Wybierz rozmowę i zadaj konkretne pytanie. Wzmianka wskazuje temat; nie kopiuje transkryptu ani nie zmienia odpowiadającego agenta. Agent czyta odpowiedni fragment przez istniejące narzędzie rozmów, z tymi samymi kontrolami dostępu i odbiorców. Ograniczenia czatów grupowych nadal obowiązują. Przy starszym temacie wklej odnośnik lub identyfikator i poproś agenta o przeczytanie.
+
+### Status i tablica czatów { #chat-board }
+
+Czat może mieć status: **Do zrobienia**, **W toku** lub **Gotowe**. Ustawisz go w **Status** w menu czatu na liście albo w akcjach otwartej rozmowy. Status należy do czatu, nie do ciebie: każdy, kto może go otworzyć, widzi ten sam. Zmienić go może właściciel i osoby, którym czat udostępniono do edycji; ktoś z dostępem tylko do podglądu widzi status, ale go nie zmieni. **Bez statusu** go czyści.
+
+Znak statusu stoi przed tytułem czatu na liście. Gotowe czaty opuszczają pasma dat i trafiają do zwiniętego pasma **Gotowe** na dole listy, więc skończona praca da się znaleźć, a nie zasłania tego, co otwarte. Nieprzeczytane, ulubione i projektowe czaty zostają w swoich pasmach. Płaska lista nie ma pasm, więc gotowy czat zostaje tam na swoim miejscu. Żeby zobaczyć jeden status, wybierz go w **Status** w **Filtruj i sortuj**; **Bez statusu** pokazuje czaty, którym nikt go nie nadał. Pasmo **Udostępnione Tobie** znika, gdy filtr statusu jest włączony.
+
+Przycisk tablicy u góry listy otwiera **Tablicę czatów**: kolumnę na każdy status i jedną na czaty bez statusu, z twoimi czatami i tymi udostępnionymi tobie, od najnowszych. Przeciągnij kartę do innej kolumny, żeby zmienić status, albo użyj **Przenieś do** w menu karty z klawiatury. Czat udostępniony tobie do podglądu otworzysz z tablicy, ale go nie przeniesiesz. Każda kolumna pokazuje 100 najnowszych czatów i podaje, ile ma ich w sumie; zarchiwizowane czaty są pominięte.
 
 ## Aktywność { #activity }
 

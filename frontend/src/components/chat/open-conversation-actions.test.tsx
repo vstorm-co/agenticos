@@ -13,6 +13,11 @@ const actions = vi.hoisted(() => ({
   deleteConversation: vi.fn(),
 }));
 vi.mock("@/hooks", () => ({ useConversations: () => actions }));
+const setStatus = vi.hoisted(() => vi.fn());
+vi.mock("@/hooks/use-conversation-board", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/hooks/use-conversation-board")>()),
+  useSetWorkStatus: () => ({ mutate: setStatus }),
+}));
 vi.mock("./share-dialog", () => ({
   ShareDialog: ({ conversationId }: { conversationId: string }) => (
     <div role="dialog" aria-label="Fixture share">
@@ -112,4 +117,22 @@ it("offers no share for a project's chat, and an unstar for a starred one", () =
     "aria-pressed",
     "true",
   );
+});
+
+it("sets the open conversation's status and clears it again", async () => {
+  const onDone = vi.fn();
+  const { rerender } = render(
+    <OpenConversationActions conversation={conversation()} onDone={onDone} />,
+  );
+
+  await userEvent.click(screen.getByRole("button", { name: "Status" }));
+  await userEvent.click(screen.getByRole("menuitemradio", { name: "In progress" }));
+  expect(setStatus).toHaveBeenCalledWith({ id: "c1", status: "in_progress" });
+  expect(onDone).toHaveBeenCalledTimes(1);
+
+  rerender(<OpenConversationActions conversation={conversation({ work_status: "in_progress" })} />);
+  await userEvent.click(screen.getByRole("button", { name: "In progress" }));
+  expect(screen.getByRole("menuitemradio", { name: "In progress" })).toBeChecked();
+  await userEvent.click(screen.getByRole("menuitemradio", { name: "No status" }));
+  expect(setStatus).toHaveBeenLastCalledWith({ id: "c1", status: null });
 });

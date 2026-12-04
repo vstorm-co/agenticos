@@ -1948,7 +1948,8 @@
       "searchFailed": "Kon de gesprekken niet doorzoeken.",
       "searchMatches": "{count, plural, one {# overeenkomend bericht} other {# overeenkomende berichten}}",
       "searchKeys": "↑ ↓ om te navigeren · Enter om te openen · Esc om te sluiten",
-      "groupedView": "Chats groeperen per project"
+      "groupedView": "Chats groeperen per project",
+      "board": "Bord"
     },
     "skipComment": "Opmerking overslaan",
     "sourceCount": "{count, plural, =1 {1 bron} other {# bronnen}}",
@@ -2981,6 +2982,27 @@
     "mcpApp": {
       "title": "Pagina van {tool}",
       "unavailable": "De pagina bij dit resultaat kon niet worden geladen."
+    },
+    "workStatus": {
+      "label": "Status",
+      "all": "Alle statussen",
+      "none": "Geen status",
+      "todo": "Te doen",
+      "in_progress": "Bezig",
+      "done": "Klaar",
+      "mark": "Status: {status}"
+    },
+    "board": {
+      "title": "Chatbord",
+      "description": "Je chats en de chats die met je zijn gedeeld, per status. Sleep een chat naar een andere kolom om de status te wijzigen.",
+      "list": "Lijst",
+      "empty": "Geen chats",
+      "open": "{title} openen",
+      "untitled": "Chat zonder titel",
+      "moveTo": "Verplaatsen naar",
+      "moveNamed": "{title} verplaatsen",
+      "newest": "De nieuwste {shown} van {total}",
+      "shared": "Met je gedeeld"
     }
   },
   "approvalFeedback": {

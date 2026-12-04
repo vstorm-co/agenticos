@@ -22,7 +22,12 @@ import {
   useOrgStore,
   useWorkingStore,
 } from "@/stores";
-import type { Conversation, ConversationListResponse, ConversationMessagesResponse } from "@/types";
+import type {
+  Conversation,
+  ConversationListResponse,
+  ConversationMessagesResponse,
+  WorkStatus,
+} from "@/types";
 
 /** Own and shared list windows hold the same row shape, unlike metadata and share grants. */
 function isConversationList(key: QueryKey): boolean {
@@ -102,6 +107,8 @@ export interface ConversationQuery {
   hideApi: boolean;
   projectScope: "include" | "only" | "exclude";
   favouritesFirst: boolean;
+  /** One work status, or `none` for chats without one; null for every chat (#3745). */
+  workStatus: WorkStatus | "none" | null;
 }
 
 const DEFAULT_QUERY: ConversationQuery = {
@@ -113,6 +120,7 @@ const DEFAULT_QUERY: ConversationQuery = {
   hideApi: false,
   projectScope: "include",
   favouritesFirst: true,
+  workStatus: null,
 };
 
 /**
@@ -147,6 +155,7 @@ function listParams(query: ConversationQuery): string {
   if (query.projectScope !== "include") params.set("project_scope", query.projectScope);
   if (!query.favouritesFirst) params.set("favourites_first", "false");
   if (query.hideApi) params.set("hide_api", "true");
+  if (query.workStatus) params.set("work_status", query.workStatus);
   return params.toString();
 }
 
@@ -154,7 +163,17 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
   const tErrors = useTranslations("errors");
   const t = useTranslations("chat");
   const queryClient = useQueryClient();
-  const { view, search, agentId, sortBy, sortDir, hideApi, projectScope, favouritesFirst } = {
+  const {
+    view,
+    search,
+    agentId,
+    sortBy,
+    sortDir,
+    hideApi,
+    projectScope,
+    favouritesFirst,
+    workStatus,
+  } = {
     ...DEFAULT_QUERY,
     ...query,
   };
@@ -173,8 +192,9 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
         hideApi,
         projectScope,
         favouritesFirst,
+        workStatus,
       }),
-    [view, search, agentId, sortBy, sortDir, hideApi, projectScope, favouritesFirst],
+    [view, search, agentId, sortBy, sortDir, hideApi, projectScope, favouritesFirst, workStatus],
   );
   const listKey = useMemo(() => qk.conversations.list(params), [params]);
   const {

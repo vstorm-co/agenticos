@@ -43,6 +43,7 @@ from app.schemas.conversation import (
     MessageList,
     MessageRead,
     WaitingChatQuestionList,
+    WorkStatusFilter,
 )
 from app.schemas.conversation_share import (
     ConversationShareCreate,
@@ -160,6 +161,9 @@ async def list_shared_with_me(
     skip: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=100),
     include_archived: bool = True,
+    work_status: WorkStatusFilter | None = Query(
+        default=None, description="Only chats with this status; `none` for chats without one"
+    ),
 ) -> Any:
     """List shares in the active organization; filter archives before paging/counting.
 
@@ -171,6 +175,7 @@ async def list_shared_with_me(
         skip=skip,
         limit=limit,
         include_archived=include_archived,
+        work_status=work_status,
     )
     return ConversationList(items=items, total=total)
 
@@ -219,6 +224,9 @@ async def list_conversations(
     project_scope: Literal["include", "only", "exclude"] = Query(
         "include", description="Include, isolate or exclude project chats from pagination"
     ),
+    work_status: WorkStatusFilter | None = Query(
+        default=None, description="Only chats with this status; `none` for chats without one"
+    ),
 ) -> Any:
     """List conversations for the current user.
 
@@ -254,6 +262,7 @@ async def list_conversations(
         project_scope=project_scope,
         reader=auth,
         for_model=for_model,
+        work_status=work_status,
     )
     return ConversationList(items=items, total=total)  # ty: ignore[invalid-argument-type]
 

@@ -1921,7 +1921,8 @@
       "searchFailed": "Không thể tìm hội thoại.",
       "searchMatches": "{count, plural, other {# tin nhắn khớp}}",
       "searchKeys": "↑ ↓ để di chuyển · Enter để mở · Esc để đóng",
-      "groupedView": "Nhóm cuộc trò chuyện theo dự án"
+      "groupedView": "Nhóm cuộc trò chuyện theo dự án",
+      "board": "Bảng"
     },
     "skipComment": "Bỏ qua nhận xét",
     "sourceCount": "{count, plural, =1 {1 nguồn} other {# nguồn}}",
@@ -2954,6 +2955,27 @@
     "mcpApp": {
       "title": "Trang từ {tool}",
       "unavailable": "Không thể tải trang của kết quả này."
+    },
+    "workStatus": {
+      "label": "Trạng thái",
+      "all": "Mọi trạng thái",
+      "none": "Chưa có trạng thái",
+      "todo": "Cần làm",
+      "in_progress": "Đang làm",
+      "done": "Xong",
+      "mark": "Trạng thái: {status}"
+    },
+    "board": {
+      "title": "Bảng trò chuyện",
+      "description": "Các cuộc trò chuyện của bạn và những cuộc được chia sẻ với bạn, theo trạng thái. Kéo một cuộc trò chuyện sang cột khác để đổi trạng thái.",
+      "list": "Danh sách",
+      "empty": "Không có cuộc trò chuyện",
+      "open": "Mở {title}",
+      "untitled": "Cuộc trò chuyện chưa có tiêu đề",
+      "moveTo": "Chuyển sang",
+      "moveNamed": "Chuyển {title}",
+      "newest": "{shown} cuộc mới nhất trong {total}",
+      "shared": "Được chia sẻ với bạn"
     }
   },
   "common": {

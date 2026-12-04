@@ -1,5 +1,5 @@
 ---
-source_sha: "1951e5806cfa"
+source_sha: "9c039cdf5879"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1152,6 +1152,14 @@ Es delegación explícita, separada de memoria, observaciones y rutinas. Los mod
 ### Referirse a otra conversación { #conversation-references }
 
 Un agente con **Conversaciones anteriores** ofrece las treinta conversaciones accesibles más recientes en el menú `@`. Elige una y plantea una pregunta concreta. La mención identifica el tema, sin copiar su transcripción ni cambiar al agente que responde. El agente lee el fragmento pertinente mediante la herramienta existente, con las mismas comprobaciones de acceso y audiencia. Siguen aplicándose las restricciones de los chats grupales. Para un tema anterior, pega su enlace o identificador y pide al agente que lo lea.
+
+### Estado y el tablero de chats { #chat-board }
+
+Un chat puede tener un estado: **To do**, **In progress** o **Done**. Se establece desde **Status** en el menú del chat en la lista, o desde las acciones de la conversación abierta. El estado pertenece al chat, no a ti: todas las personas que pueden abrirlo ven el mismo. Pueden cambiarlo su propietario y las personas con las que se compartió para editar; quien solo tiene acceso de lectura ve el estado pero no puede cambiarlo. **No status** lo borra.
+
+Una marca de estado aparece delante del título del chat en la lista. Los chats terminados salen de sus grupos por fecha y pasan a un grupo **Done** plegado al final de la lista, de modo que el trabajo terminado sigue localizable sin ocupar el sitio de lo pendiente. Los chats no leídos, favoritos y de proyecto conservan sus propios grupos. La lista plana no tiene grupos, así que allí un chat terminado se queda en su lugar. Para ver un solo estado, elígelo en **Status** dentro de **Filter and sort**; **No status** muestra los chats a los que nadie asignó uno. El grupo **Shared with you** se oculta mientras hay un filtro de estado activo.
+
+El botón del tablero, en la parte superior de la lista, abre el **Chat board**: una columna por estado y otra para los chats sin estado, cada una con tus chats y los compartidos contigo, primero los más recientes. Arrastra una tarjeta a otra columna para cambiar su estado, o usa **Move to** en el menú de la tarjeta desde el teclado. Un chat compartido contigo solo para leer se puede abrir desde el tablero, pero no mover. Cada columna muestra sus 100 chats más recientes e indica cuántos tiene en total; los chats archivados quedan fuera.
 
 ## Activity { #activity }
 

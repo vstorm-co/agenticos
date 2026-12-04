@@ -9975,7 +9975,8 @@
       "searchFailed": "Konuşmalar aranamadı.",
       "searchMatches": "{count, plural, one {# eşleşen mesaj} other {# eşleşen mesaj}}",
       "searchKeys": "↑ ↓ gezin · Enter aç · Esc kapat",
-      "groupedView": "Sohbetleri projeye göre grupla"
+      "groupedView": "Sohbetleri projeye göre grupla",
+      "board": "Pano"
     },
     "skipComment": "Yorumu atla",
     "sourceCount": "{count, plural, =1 {1 kaynak} other {# kaynak}}",
@@ -10971,6 +10972,27 @@
     "mcpApp": {
       "title": "{tool} sayfası",
       "unavailable": "Bu sonucun sayfası yüklenemedi."
+    },
+    "workStatus": {
+      "label": "Durum",
+      "all": "Tüm durumlar",
+      "none": "Durum yok",
+      "todo": "Yapılacak",
+      "in_progress": "Devam ediyor",
+      "done": "Bitti",
+      "mark": "Durum: {status}"
+    },
+    "board": {
+      "title": "Sohbet panosu",
+      "description": "Sohbetleriniz ve sizinle paylaşılanlar, duruma göre. Durumunu değiştirmek için bir sohbeti başka bir sütuna sürükleyin.",
+      "list": "Liste",
+      "empty": "Sohbet yok",
+      "open": "{title} sohbetini aç",
+      "untitled": "Başlıksız sohbet",
+      "moveTo": "Şuraya taşı",
+      "moveNamed": "{title} sohbetini taşı",
+      "newest": "{total} sohbetin en yeni {shown} tanesi",
+      "shared": "Sizinle paylaşıldı"
     }
   },
   "admin": {

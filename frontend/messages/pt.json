@@ -1948,7 +1948,8 @@
       "searchFailed": "Não foi possível buscar conversas.",
       "searchMatches": "{count, plural, one {# mensagem correspondente} other {# mensagens correspondentes}}",
       "searchKeys": "↑ ↓ para navegar · Enter para abrir · Esc para fechar",
-      "groupedView": "Agrupar chats por projeto"
+      "groupedView": "Agrupar chats por projeto",
+      "board": "Quadro"
     },
     "skipComment": "Pular comentário",
     "sourceCount": "{count, plural, =1 {1 fonte} other {# fontes}}",
@@ -2981,6 +2982,27 @@
     "mcpApp": {
       "title": "Página de {tool}",
       "unavailable": "Não foi possível carregar a página deste resultado."
+    },
+    "workStatus": {
+      "label": "Estado",
+      "all": "Todos os estados",
+      "none": "Sem estado",
+      "todo": "A fazer",
+      "in_progress": "Em curso",
+      "done": "Concluído",
+      "mark": "Estado: {status}"
+    },
+    "board": {
+      "title": "Quadro de conversas",
+      "description": "As suas conversas e as partilhadas consigo, por estado. Arraste uma conversa para outra coluna para mudar o estado.",
+      "list": "Lista",
+      "empty": "Sem conversas",
+      "open": "Abrir {title}",
+      "untitled": "Conversa sem título",
+      "moveTo": "Mover para",
+      "moveNamed": "Mover {title}",
+      "newest": "As {shown} mais recentes de {total}",
+      "shared": "Partilhada consigo"
     }
   },
   "approvalFeedback": {

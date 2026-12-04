@@ -926,7 +926,8 @@
       "searchFailed": "Nie udało się przeszukać rozmów.",
       "searchMatches": "{count, plural, one {# pasująca wiadomość} few {# pasujące wiadomości} many {# pasujących wiadomości} other {# pasującej wiadomości}}",
       "searchKeys": "↑ ↓ nawigacja · Enter otwiera · Esc zamyka",
-      "groupedView": "Grupuj chaty według projektu"
+      "groupedView": "Grupuj chaty według projektu",
+      "board": "Tablica"
     },
     "skipComment": "Pomiń komentarz",
     "sourceCount": "{count, plural, one {1 źródło} few {# źródła} many {# źródeł} other {# źródła}}",
@@ -1959,6 +1960,27 @@
     "mcpApp": {
       "title": "Strona z {tool}",
       "unavailable": "Nie udało się wczytać strony tego wyniku."
+    },
+    "workStatus": {
+      "label": "Status",
+      "all": "Wszystkie statusy",
+      "none": "Bez statusu",
+      "todo": "Do zrobienia",
+      "in_progress": "W toku",
+      "done": "Gotowe",
+      "mark": "Status: {status}"
+    },
+    "board": {
+      "title": "Tablica czatów",
+      "description": "Twoje czaty i te udostępnione tobie, według statusu. Przeciągnij czat do innej kolumny, aby zmienić jego status.",
+      "list": "Lista",
+      "empty": "Brak czatów",
+      "open": "Otwórz {title}",
+      "untitled": "Czat bez tytułu",
+      "moveTo": "Przenieś do",
+      "moveNamed": "Przenieś {title}",
+      "newest": "Najnowsze {shown} z {total}",
+      "shared": "Udostępniony tobie"
     }
   },
   "errors": {

@@ -31,6 +31,9 @@ export interface ChatPerson {
   avatar_color: number | null;
 }
 
+/** Where the work a chat holds stands, for everyone who reads it (#3745). */
+export type WorkStatus = "todo" | "in_progress" | "done";
+
 export interface Conversation {
   id: string;
   user_id?: string;
@@ -39,6 +42,8 @@ export interface Conversation {
   /** Null until the conversation is first changed after it was created. */
   updated_at: string | null;
   is_archived: boolean;
+  /** To do, In progress or Done; null while nobody set one. */
+  work_status?: WorkStatus | null;
   /**
    * Whether **the caller** has starred it. A property of the reader rather than
    * of the row - a thread can be shared, and one person's star must not decide

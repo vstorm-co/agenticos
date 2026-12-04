@@ -211,3 +211,28 @@ describe("the list's layout", () => {
     expect(onGroupedChange).toHaveBeenCalledWith(false);
   });
 });
+
+describe("the status filter", () => {
+  it("narrows to one status, to chats without one, or back to every chat", async () => {
+    const onWorkStatusChange = vi.fn();
+    mount({ workStatus: "done", onWorkStatusChange });
+    await openFilters();
+
+    const status = screen.getByRole("combobox", { name: "Status" });
+    expect(status).toHaveTextContent("Done");
+    await userEvent.click(status);
+    await userEvent.click(screen.getByRole("option", { name: "No status" }));
+    expect(onWorkStatusChange).toHaveBeenLastCalledWith("none");
+
+    await userEvent.click(status);
+    await userEvent.click(screen.getByRole("option", { name: "All statuses" }));
+    expect(onWorkStatusChange).toHaveBeenLastCalledWith(null);
+  });
+
+  it("is left out where the list cannot filter by status", async () => {
+    mount();
+    await openFilters();
+
+    expect(screen.queryByRole("combobox", { name: "Status" })).not.toBeInTheDocument();
+  });
+});

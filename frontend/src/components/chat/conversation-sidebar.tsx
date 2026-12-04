@@ -75,9 +75,12 @@ import {
   Search,
   SearchX,
   Share2,
+  SquareKanban,
   SquarePen,
   Trash2,
 } from "lucide-react";
+import Link from "next/link";
+import { ROUTES } from "@/lib/constants";
 import { InboxIcon as Inbox, ChatIcon as MessageSquare } from "@/components/icons/product-icons";
 import type { Conversation } from "@/types";
 import {
@@ -88,6 +91,8 @@ import {
   type ConversationSort,
 } from "./conversation-filters";
 import { ShareDialog } from "./share-dialog";
+import { WorkStatusIcon, WorkStatusSubmenu } from "./work-status";
+import { BOARD_COLUMNS, mayChangeStatus, type BoardColumn } from "@/hooks/use-conversation-board";
 import { useTurnElapsed } from "./work-fold";
 import { formatElapsed } from "@/lib/elapsed";
 
@@ -193,6 +198,8 @@ function ConversationItem({
   const t = useTranslations("chat");
   const tTime = useTranslations("time");
   const inSheet = useContext(ConversationSheetContext);
+  const userId = useAuthStore((state) => state.user?.id);
+  const statusEditable = mayChangeStatus(conversation, userId);
   const locale = useLocale();
   const [isEditing, setIsEditing] = useState(false);
   const [editTitle, setEditTitle] = useState(conversation.title || "");
@@ -369,6 +376,18 @@ function ConversationItem({
               <GitBranch className="h-3 w-3" aria-hidden />
             </span>
           )}
+          {conversation.work_status && (
+            <span
+              role="img"
+              aria-label={t("workStatus.mark", {
+                status: t(`workStatus.${conversation.work_status}`),
+              })}
+              title={t(`workStatus.${conversation.work_status}`)}
+              className="shrink-0"
+            >
+              <WorkStatusIcon status={conversation.work_status} className="size-3.5" />
+            </span>
+          )}
           {/* Medium, and semibold only while it holds something unread - the
                 weight is the second half of the mark, as in a mail client. */}
           <span
@@ -446,6 +465,7 @@ function ConversationItem({
               deleting are theirs, and leaving is the reader's own. */}
           {shared ? (
             <>
+              {statusEditable && <WorkStatusSubmenu conversation={conversation} />}
               {favouriteItem}
               <DropdownMenuItem
                 className="text-destructive focus:text-destructive"
@@ -476,6 +496,7 @@ function ConversationItem({
                   {t("share")}
                 </DropdownMenuItem>
               )}
+              {statusEditable && <WorkStatusSubmenu conversation={conversation} />}
               {/* In the menu as well as on the row: the hover control does not
                   exist on a touch screen until something is long-pressed. */}
               {favouriteItem}
@@ -613,7 +634,7 @@ export function byAge(
 interface Band {
   key: string;
   heading: string | null;
-  icon: "star" | "unread" | "shared" | "project" | null;
+  icon: "star" | "unread" | "shared" | "project" | "done" | null;
   rows: Conversation[];
 }
 
@@ -720,10 +741,23 @@ function useBands(
       ...ownStarred,
       ...sharedRemaining.filter((conversation) => conversation.is_favourite === true),
     ];
+    const isDone = (conversation: Conversation) => conversation.work_status === "done";
+    // Finished work goes to the bottom, folded, rather than out of the list: it
+    // is still there to be found. Unread, starred and project chats keep their
+    // bands, which say more about them than that they are done (#3745).
     const ordinaryShared = sharedRemaining.filter(
-      (conversation) => conversation.is_favourite !== true,
+      (conversation) => conversation.is_favourite !== true && !isDone(conversation),
     );
-    const rest = remaining.slice(ownStarred.length);
+    const ownRest = remaining.slice(ownStarred.length);
+    const rest = isArchivedView ? ownRest : ownRest.filter((conversation) => !isDone(conversation));
+    const done = isArchivedView
+      ? []
+      : [
+          ...ownRest.filter(isDone),
+          ...sharedRemaining.filter(
+            (conversation) => conversation.is_favourite !== true && isDone(conversation),
+          ),
+        ];
     return [
       ...inProjects,
       ...(unread.length > 0
@@ -757,6 +791,9 @@ function useBands(
         : rest.length > 0
           ? [{ key: "rest", heading: null, icon: null, rows: rest }]
           : []),
+      ...(done.length > 0
+        ? [{ key: "done", heading: t("workStatus.done"), icon: "done" as const, rows: done }]
+        : []),
     ];
   }, [
     conversations,
@@ -811,6 +848,8 @@ function useBandFolds(bands: Band[], loaded: number, scroller: RefObject<HTMLEle
   const autoOpened = useFillChatBands(scroller, candidates, alreadyVisible);
   const isFolded = (key: string): boolean => {
     if (folded.includes(key)) return true;
+    // Finished chats stay folded until somebody opens them, on any length of list.
+    if (key === "done") return !opened.includes(key);
     if (opened.includes(key) || autoOpened.includes(key)) return false;
     return candidates.includes(key);
   };
@@ -1021,6 +1060,7 @@ function ConversationList({
                     {icon === "star" && <Star className="h-3.5 w-3.5" aria-hidden />}
                     {icon === "unread" && <Inbox className="h-3.5 w-3.5" aria-hidden />}
                     {icon === "shared" && <Users className="h-3.5 w-3.5" aria-hidden />}
+                    {icon === "done" && <WorkStatusIcon status="done" className="size-3.5" />}
                     {icon === "project" && <ProjectAvatar name={heading} />}
                     <span>{heading}</span>
                     {isFolded(key) && (
@@ -1118,6 +1158,10 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
     const fromUrl = searchParams.get("sort");
     return isConversationSort(fromUrl) ? fromUrl : DEFAULT_SORT;
   });
+  const [workStatus, setWorkStatus] = useState<BoardColumn | null>(() => {
+    const fromUrl = searchParams.get("status");
+    return BOARD_COLUMNS.find((column) => column === fromUrl) ?? null;
+  });
 
   const {
     conversations,
@@ -1139,6 +1183,7 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
     hideApi,
     projectScope: grouped && view === "active" ? "exclude" : "include",
     favouritesFirst: grouped,
+    workStatus,
     ...splitSort(grouped ? sort : DEFAULT_SORT),
   });
   const projectList = useConversations(
@@ -1147,6 +1192,7 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
       agentId,
       hideApi,
       projectScope: "only",
+      workStatus,
       ...splitSort(sort),
     },
     view === "active" && grouped,
@@ -1172,9 +1218,11 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
     return () => controller.abort();
   }, [fetchConversations]);
 
-  // Only on the plain active list: an agent filter narrows the reader's own
-  // threads, and a shared band beside it would ignore that filter.
-  const sharedState = useSharedConversations(view === "active" && agentId === null);
+  // Only on the plain active list: an agent or status filter narrows the
+  // reader's own threads, and a shared band beside it would ignore that filter.
+  const sharedState = useSharedConversations(
+    view === "active" && agentId === null && workStatus === null,
+  );
   const shared = sharedState.items;
   const leaveShared = useLeaveSharedConversation();
   const leave = async (id: string) => {
@@ -1211,8 +1259,13 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
     setHideApi(next);
     setUrlParam("api", next ? null : "show");
   };
+  const changeWorkStatus = (next: BoardColumn | null) => {
+    setWorkStatus(next);
+    setUrlParam("status", next);
+  };
   const clearFilters = () => {
     changeAgent(null);
+    changeWorkStatus(null);
     // Back to the default, which hides them - not to "everything".
     changeHideApi(true);
   };
@@ -1227,7 +1280,7 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
     // The sort is not a filter: it reorders the same threads, so an empty list
     // under it is empty for some other reason and "clear the filters" would do
     // nothing a reader could see.
-    isFiltered: agentId !== null,
+    isFiltered: agentId !== null || workStatus !== null,
     onClearFilters: clearFilters,
     currentConversationId,
     isLoading: isLoading || (view === "active" && grouped && projectList.isLoading),
@@ -1259,6 +1312,8 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
       onSortChange={changeSort}
       hideApi={hideApi}
       onHideApiChange={changeHideApi}
+      workStatus={workStatus}
+      onWorkStatusChange={changeWorkStatus}
       view={view}
       onViewChange={changeView}
       grouped={grouped}
@@ -1294,6 +1349,17 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
         <Search />
       </IconButton>
       {filters(column)}
+      <IconButton
+        asChild
+        size="icon"
+        aria-label={ts("board")}
+        title={ts("board")}
+        className={HEADER_ICON}
+      >
+        <Link href={ROUTES.CHAT_BOARD}>
+          <SquareKanban />
+        </Link>
+      </IconButton>
       {column && sharedState.failed && (
         <IconButton
           size="icon"
@@ -1521,6 +1587,8 @@ function CollapsedSidebar({
                     <Inbox className="h-3.5 w-3.5" aria-hidden />
                   ) : icon === "shared" ? (
                     <Users className="h-3.5 w-3.5" aria-hidden />
+                  ) : icon === "done" ? (
+                    <WorkStatusIcon status="done" className="size-3.5" />
                   ) : icon === "project" ? (
                     <ProjectAvatar name={heading} />
                   ) : (

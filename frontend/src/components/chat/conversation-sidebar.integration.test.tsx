@@ -23,6 +23,7 @@ import de from "@/../messages/de.json";
 import tr from "@/../messages/tr.json";
 
 import type { Conversation } from "@/types/conversation";
+import type { User } from "@/types";
 import { MainChatContext } from "./main-chat-context";
 import { ResponsiveChatShell } from "@/components/layout/responsive-chat-shell";
 import { ConversationSidebar } from "./conversation-sidebar";
@@ -1571,4 +1572,82 @@ it("keeps an unfinished rename when a resize automatically folds the list", asyn
     bounds.mockRestore();
     vi.unstubAllGlobals();
   }
+});
+
+describe("a chat's work status", () => {
+  // The reader the list preferences above hold open.
+  const ME = "reader";
+  const chat = (id: string, title: string, status: Conversation["work_status"]) => ({
+    ...conversation(id, title),
+    user_id: ME,
+    work_status: status,
+  });
+
+  beforeEach(() => {
+    useAuthStore.setState({ user: { id: ME } as User });
+  });
+  afterEach(() => {
+    urlParams = new URLSearchParams();
+  });
+
+  it("marks a row with its status and folds the finished ones into a Done band", async () => {
+    serve([chat("c-1", "Offer letter", "in_progress"), chat("c-2", "Old invoice", "done")]);
+    mount();
+
+    expect(
+      await within(list()).findByRole("img", { name: "Status: In progress" }),
+    ).toBeInTheDocument();
+    const band = within(list()).getByRole("button", { name: /Done/ });
+    expect(band).toHaveAttribute("aria-expanded", "false");
+    expect(band).toHaveTextContent("1");
+    expect(within(list()).queryByText("Old invoice")).toBeNull();
+
+    await userEvent.click(band);
+    expect(within(list()).getByText("Old invoice")).toBeInTheDocument();
+  });
+
+  it("sets the status from the row's menu", async () => {
+    serve([chat("c-1", "Offer letter", null)]);
+    vi.mocked(apiClient.patch).mockResolvedValue({});
+    mount();
+    await within(list()).findByText("Offer letter");
+
+    await userEvent.click(within(list()).getByRole("button", { name: "Conversation actions" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Status" }));
+    await userEvent.click(await screen.findByRole("menuitemradio", { name: "To do" }));
+
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenCalledWith("/conversations/c-1", { work_status: "todo" }),
+    );
+  });
+
+  it("offers no status to a reader the chat was shared with to view", async () => {
+    serve([]);
+    shared = [
+      { ...conversation("s-1", "Their plan"), user_id: "u-olga", share_permission: "view" },
+    ];
+    mount();
+    await within(list()).findByText("Their plan");
+
+    await userEvent.click(within(list()).getByRole("button", { name: "Conversation actions" }));
+    expect(screen.queryByRole("menuitem", { name: "Status" })).toBeNull();
+    shared = [];
+  });
+
+  it("lists only the status picked in the URL", async () => {
+    urlParams = new URLSearchParams("status=in_progress");
+    serve([chat("c-1", "Offer letter", "in_progress")]);
+    mount();
+    await within(list()).findByText("Offer letter");
+
+    const lists = listRequests().filter((path) => path.startsWith("/conversations?"));
+    expect(lists.length).toBeGreaterThan(0);
+    expect(lists.every((path) => path.includes("work_status=in_progress"))).toBe(true);
+    // The shared band would list every status, so it is not asked for under a filter.
+    expect(
+      vi
+        .mocked(apiClient.get)
+        .mock.calls.some(([path]) => String(path).startsWith("/conversations/shared-with-me")),
+    ).toBe(false);
+  });
 });

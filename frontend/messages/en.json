@@ -1948,7 +1948,8 @@
       "searchFailed": "Could not search conversations.",
       "searchMatches": "{count, plural, one {# matching message} other {# matching messages}}",
       "searchKeys": "↑ ↓ to navigate · Enter to open · Esc to close",
-      "groupedView": "Group chats by project"
+      "groupedView": "Group chats by project",
+      "board": "Board"
     },
     "skipComment": "Skip comment",
     "sourceCount": "{count, plural, =1 {1 source} other {# sources}}",
@@ -2981,6 +2982,27 @@
     "mcpApp": {
       "title": "Page from {tool}",
       "unavailable": "This result's page could not be loaded."
+    },
+    "workStatus": {
+      "label": "Status",
+      "all": "All statuses",
+      "none": "No status",
+      "todo": "To do",
+      "in_progress": "In progress",
+      "done": "Done",
+      "mark": "Status: {status}"
+    },
+    "board": {
+      "title": "Chat board",
+      "description": "Your chats and those shared with you, by status. Drag a chat to another column to change its status.",
+      "list": "List",
+      "empty": "No chats",
+      "open": "Open {title}",
+      "untitled": "Untitled chat",
+      "moveTo": "Move to",
+      "moveNamed": "Move {title}",
+      "newest": "The newest {shown} of {total}",
+      "shared": "Shared with you"
     }
   },
   "approvalFeedback": {

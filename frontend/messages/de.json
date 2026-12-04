@@ -1944,7 +1944,8 @@
       "searchFailed": "Die Unterhaltungen konnten nicht durchsucht werden.",
       "searchMatches": "{count, plural, one {# passende Nachricht} other {# passende Nachrichten}}",
       "searchKeys": "↑ ↓ navigieren · Enter öffnen · Esc schließen",
-      "groupedView": "Chats nach Projekt gruppieren"
+      "groupedView": "Chats nach Projekt gruppieren",
+      "board": "Board"
     },
     "skipComment": "Kommentar überspringen",
     "sourceCount": "{count, plural, =1 {1 Quelle} other {# Quellen}}",
@@ -2967,6 +2968,27 @@
     "mcpApp": {
       "title": "Seite von {tool}",
       "unavailable": "Die Seite zu diesem Ergebnis konnte nicht geladen werden."
+    },
+    "workStatus": {
+      "label": "Status",
+      "all": "Alle Status",
+      "none": "Kein Status",
+      "todo": "Zu erledigen",
+      "in_progress": "In Arbeit",
+      "done": "Erledigt",
+      "mark": "Status: {status}"
+    },
+    "board": {
+      "title": "Chat-Board",
+      "description": "Ihre Chats und die mit Ihnen geteilten, nach Status. Ziehen Sie einen Chat in eine andere Spalte, um seinen Status zu ändern.",
+      "list": "Liste",
+      "empty": "Keine Chats",
+      "open": "{title} öffnen",
+      "untitled": "Chat ohne Titel",
+      "moveTo": "Verschieben nach",
+      "moveNamed": "{title} verschieben",
+      "newest": "Die neuesten {shown} von {total}",
+      "shared": "Mit Ihnen geteilt"
     }
   },
   "approvalFeedback": {

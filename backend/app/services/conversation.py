@@ -77,6 +77,7 @@ from app.schemas.conversation import (
     ToolCallCreate,
     WaitingChatQuestion,
     WaitingChatQuestionList,
+    WorkStatusFilter,
 )
 from app.schemas.conversation_share import AdminConversationList, AdminConversationRead
 from app.services import chat_room
@@ -1388,6 +1389,7 @@ class ConversationService:
         reader: AuthContext | None = None,
         for_model: bool = False,
         project_scope: Literal["include", "only", "exclude"] = "include",
+        work_status: WorkStatusFilter | None = None,
     ) -> tuple[list[Conversation], int]:
         """One page of the organization's conversations, each naming who answered.
 
@@ -1466,6 +1468,7 @@ class ConversationService:
             project_id=project_id,
             for_model=for_model,
             project_scope=project_scope,
+            work_status=work_status,
         )
         total = await conversation_repo.count_conversations(
             self.db,
@@ -1483,6 +1486,7 @@ class ConversationService:
             project_id=project_id,
             for_model=for_model,
             project_scope=project_scope,
+            work_status=work_status,
         )
         await self.attach_agents(items)
         await self._attach_favourites(items, user_id=user_id)

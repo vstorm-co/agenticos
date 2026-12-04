@@ -26,6 +26,7 @@ from app.repositories import (
     organization_repo,
     user_repo,
 )
+from app.schemas.conversation import WorkStatusFilter
 from app.schemas.conversation_share import (
     SharedConversationBody,
     SharedConversationRead,
@@ -349,6 +350,7 @@ class ConversationShareService:
         skip: int = 0,
         limit: int = 50,
         include_archived: bool = True,
+        work_status: WorkStatusFilter | None = None,
     ) -> tuple[list, int]:
         """List the conversations shared with the current user in one organization.
 
@@ -370,9 +372,14 @@ class ConversationShareService:
             skip=skip,
             limit=limit,
             include_archived=include_archived,
+            work_status=work_status,
         )
         total = await conversation_share_repo.count_conversations_shared_with_user(
-            self.db, user_id, organization_id=organization_id, include_archived=include_archived
+            self.db,
+            user_id,
+            organization_id=organization_id,
+            include_archived=include_archived,
+            work_status=work_status,
         )
         starred = await conversation_repo.favourite_ids(
             self.db, user_id=user_id, conversation_ids=[item.id for item in items]

@@ -1915,7 +1915,8 @@
       "searchFailed": "Impossible de rechercher dans les conversations.",
       "searchMatches": "{count, plural, one {# message correspondant} other {# messages correspondants}}",
       "searchKeys": "↑ ↓ pour naviguer · Entrée pour ouvrir · Échap pour fermer",
-      "groupedView": "Grouper les chats par projet"
+      "groupedView": "Grouper les chats par projet",
+      "board": "Tableau"
     },
     "skipComment": "Passer le commentaire",
     "sourceCount": "{count, plural, =1 {1 source} other {# sources}}",
@@ -2930,6 +2931,27 @@
     "mcpApp": {
       "title": "Page de {tool}",
       "unavailable": "La page de ce résultat n’a pas pu être chargée."
+    },
+    "workStatus": {
+      "label": "Statut",
+      "all": "Tous les statuts",
+      "none": "Sans statut",
+      "todo": "À faire",
+      "in_progress": "En cours",
+      "done": "Terminé",
+      "mark": "Statut : {status}"
+    },
+    "board": {
+      "title": "Tableau des conversations",
+      "description": "Vos conversations et celles partagées avec vous, par statut. Faites glisser une conversation dans une autre colonne pour changer son statut.",
+      "list": "Liste",
+      "empty": "Aucune conversation",
+      "open": "Ouvrir {title}",
+      "untitled": "Conversation sans titre",
+      "moveTo": "Déplacer vers",
+      "moveNamed": "Déplacer {title}",
+      "newest": "Les {shown} plus récentes sur {total}",
+      "shared": "Partagée avec vous"
     }
   },
   "common": {
