@@ -1,5 +1,5 @@
 ---
-source_sha: "17cae7b4b5e7"
+source_sha: "ebb3ddde4367"
 ---
 
 # Postawić agenta tam, gdzie ludzie już są { #putting-an-agent-where-people-already-are }
@@ -2220,8 +2220,9 @@ ustawieniach bota:
   Naciśnięcie to ocena odpowiedzi tego runu przez naciskającego, ta sama, którą
   zapisuje konsola, a ponowne naciśnięcie ją zmienia. Kciuk w dół pyta potem **co
   było nie tak?** w modalu Slacka albo dialogu Mattermost; odpowiedź zostaje jako
-  komentarz do oceny. Telegram i Teams przyjmują głosy bez otwierania
-  formularza komentarza.
+  komentarz do oceny. W Teams kciuki są małą kartą wysłaną po odpowiedzi, a kciuk
+  w dół zamienia tę kartę w pole tekstowe na komentarz. Telegram przyjmuje kciuki
+  bez pytania.
 
 **Ocena w Mattermost nie wymaga konta AgenticOS.** Głos należy do uczestnika,
 którego tożsamość potwierdził podpisem serwer Mattermost. Każdy może zmienić swój
