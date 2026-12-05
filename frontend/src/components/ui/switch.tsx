@@ -16,7 +16,7 @@ const Switch = React.forwardRef<
       onCheckedChange?.(checked);
     }}
     className={cn(
-      `${CONTROL_FOCUS} ${CONTROL_DISABLED} ${CONTROL_INVALID} peer group/switch touch:h-10 touch:w-11 inline-flex h-5 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full`,
+      `${CONTROL_FOCUS} ${CONTROL_DISABLED} ${CONTROL_INVALID} peer group/switch touch-hit touch:h-10 touch:w-11 inline-flex h-5 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full`,
       className,
     )}
     {...props}

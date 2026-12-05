@@ -287,7 +287,7 @@ export function ViewSelect({
               aria-label={t("newView")}
               title={t("newView")}
               className={cn(
-                "border-input text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring touch:min-w-10 flex w-9 shrink-0 touch-manipulation items-center justify-center rounded-r-lg border border-l-0 outline-none focus-visible:ring-2",
+                "border-input text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring touch-hit touch:min-w-10 flex w-9 shrink-0 touch-manipulation items-center justify-center rounded-r-lg border border-l-0 outline-none focus-visible:ring-2",
                 (active?.can_manage || active?.can_delete) && "max-sm:hidden",
               )}
             >
