@@ -1,5 +1,5 @@
 ---
-source_sha: "84538e59786a"
+source_sha: "ef29180cf46d"
 title: "Sandboxes auf einer eigenen Maschine betreiben"
 description: "Verlagern Sie die Codeausführung der Agents auf einen eigenen sandboxd-Host hinter TLS und einer IP-Allowlist und registrieren Sie ihn als docker-Verbindung."
 ---
@@ -46,11 +46,13 @@ kann bleiben: Jeder Agent wählt seine Verbindung.
     - `SANDBOXD_TOKEN`: ein neuer Wert aus `openssl rand -hex 32`. Verwenden Sie
       nicht den Token einer anderen Sandbox.
     - `DOCKER_GID`: die Ausgabe von `stat -c %g /var/run/docker.sock`.
-    - `SANDBOX_MAX_SESSIONS`: etwa eine Session je 2 GB freiem Speicher.
+    - `SANDBOX_MAX_SESSIONS`: die Höchstzahl laufender Sessions auf dem Host
+      über alle Organisationen hinweg. Rechnen Sie mit bis zu 2 GiB pro Session
+      und reservieren Sie Speicher für den Host und seine Dienste. Standard sind drei.
 4. Halten Sie Sessions vom Metadatendienst der Cloud fern. Auf einer Cloud-VM
    könnte eine Session sonst `169.254.169.254` nach den Zugangsdaten der VM
-   fragen. Verwerfen Sie diesen Verkehr aus Containern, bevor Docker ihn
-   weiterleitet:
+   fragen. Bei Docker mit iptables verwerfen Sie diesen Verkehr, bevor Docker
+   ihn weiterleitet:
 
     ```bash
     sudo iptables -I DOCKER-USER -d 169.254.0.0/16 -j DROP
@@ -59,6 +61,12 @@ kann bleiben: Jeder Agent wählt seine Verbindung.
     Die Regel geht beim Neustart verloren. Machen Sie sie mit dem Werkzeug Ihrer
     Distribution dauerhaft, zum Beispiel `iptables-persistent` unter Debian und
     Ubuntu. Verlangen Sie auf AWS zusätzlich IMDSv2 mit einem Hop-Limit von 1.
+
+    Docker mit nftables hat keine `DOCKER-USER`-Kette. Sperren Sie dasselbe Ziel
+    in einer Weiterleitungskette des Hosts nach der
+    [nftables-Anleitung von Docker](https://docs.docker.com/engine/network/firewall-nftables/).
+    Deaktivieren Sie den Metadatendienst, wenn die VM ihn nicht benötigt. Prüfen
+    Sie die Sperre aus einer Sandbox mit Netzwerkzugang, bevor Sie Agenten starten.
 5. Starten Sie sie:
 
     ```bash

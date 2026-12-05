@@ -79,13 +79,10 @@ services:
       SANDBOXD_FILESYSTEM_GATEWAY_URL: ${API_URL:?API_URL is required, e.g. https://api.example.com}/api/v1/project-filesystem
       SANDBOXD_FILESYSTEM_EXPORT_IMAGE: ghcr.io/vstorm-co/sandboxd:0.3.0
       SANDBOXD_CONTAINER_TTL: "86400"
-      # A session may take up to 2G while it builds and very little while it
-      # waits, so size this by how many build at once: 4 on a 4-core 8G host.
-      # The same number caps the whole machine and each organization: sandboxd's
-      # own pool (`SANDBOXD_MAX_SESSIONS`) defaults to 20, which two deployments
-      # or organizations sharing this host would otherwise fill past its memory.
-      SANDBOXD_MAX_SESSIONS: ${SANDBOX_MAX_SESSIONS:-4}
-      SANDBOXD_MAX_SESSIONS_PER_TENANT: ${SANDBOX_MAX_SESSIONS:-4}
+      # Bound resident sessions across all tenants. Leave memory for the host
+      # and its services as well as up to 2 GiB per active build.
+      SANDBOXD_MAX_SESSIONS: ${SANDBOX_MAX_SESSIONS:-3}
+      SANDBOXD_MAX_SESSIONS_PER_TENANT: ${SANDBOX_MAX_SESSIONS:-3}
       SANDBOXD_NETWORK_MODE: none
       SANDBOXD_UI_ENABLED: "0"
     volumes:

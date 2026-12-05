@@ -43,10 +43,12 @@ well: each agent chooses its connection.
     - `SANDBOXD_TOKEN`: a new value from `openssl rand -hex 32`. Do not reuse
       the token of another sandbox.
     - `DOCKER_GID`: the output of `stat -c %g /var/run/docker.sock`.
-    - `SANDBOX_MAX_SESSIONS`: about one session for each 2 GB of free memory.
+    - `SANDBOX_MAX_SESSIONS`: the maximum running sessions across the host,
+      shared by all organizations. Allow up to 2 GiB each after leaving room
+      for the host and its services. The default is three.
 4. Keep sessions away from the cloud's metadata service. On a cloud VM, a
    session can otherwise ask `169.254.169.254` for the VM's own credentials.
-   Drop that traffic from containers before Docker forwards it:
+   For Docker using iptables, drop that traffic before Docker forwards it:
 
     ```bash
     sudo iptables -I DOCKER-USER -d 169.254.0.0/16 -j DROP
@@ -55,6 +57,12 @@ well: each agent chooses its connection.
     The rule is lost on reboot. Persist it with your distribution's tool, for
     example `iptables-persistent` on Debian and Ubuntu. On AWS, also require
     IMDSv2 with a hop limit of 1.
+
+    Docker using nftables has no `DOCKER-USER` chain. Follow
+    [Docker’s nftables firewall guide](https://docs.docker.com/engine/network/firewall-nftables/)
+    to block the same destination in a host forwarding chain. Disable the
+    metadata endpoint if the VM does not need it. Verify the block from a
+    network-enabled sandbox before running agents.
 5. Start it:
 
     ```bash

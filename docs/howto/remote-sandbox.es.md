@@ -1,5 +1,5 @@
 ---
-source_sha: "84538e59786a"
+source_sha: "ef29180cf46d"
 title: "Ejecutar los sandboxes en una máquina propia"
 description: "Lleva la ejecución de código de los agentes a un host sandboxd propio, tras TLS y una lista de IP permitidas, y regístralo como conexión docker."
 ---
@@ -45,12 +45,13 @@ sandbox local: cada agente elige su conexión.
     - `SANDBOXD_TOKEN`: un valor nuevo de `openssl rand -hex 32`. No reutilices el
       token de otro sandbox.
     - `DOCKER_GID`: la salida de `stat -c %g /var/run/docker.sock`.
-    - `SANDBOX_MAX_SESSIONS`: aproximadamente una sesión por cada 2 GB de memoria
-      libre.
+    - `SANDBOX_MAX_SESSIONS`: el máximo de sesiones activas en el host, entre
+      todas las organizaciones. Reserva espacio para el host y sus servicios y
+      calcula hasta 2 GiB por sesión. El valor predeterminado es tres.
 4. Aleja las sesiones del servicio de metadatos de la nube. En una VM en la
    nube, una sesión podría pedir a `169.254.169.254` las credenciales de la
-   propia VM. Descarta ese tráfico de los contenedores antes de que Docker lo
-   reenvíe:
+   propia VM. Si Docker usa iptables, descarta ese tráfico antes de que Docker
+   lo reenvíe:
 
     ```bash
     sudo iptables -I DOCKER-USER -d 169.254.0.0/16 -j DROP
@@ -59,6 +60,12 @@ sandbox local: cada agente elige su conexión.
     La regla se pierde al reiniciar. Hazla persistente con la herramienta de tu
     distribución, por ejemplo `iptables-persistent` en Debian y Ubuntu. En AWS,
     exige además IMDSv2 con un límite de saltos de 1.
+
+    Con nftables, Docker carece de la cadena `DOCKER-USER`. Bloquea el mismo
+    destino en una cadena de reenvío del host según la
+    [guía de nftables de Docker](https://docs.docker.com/engine/network/firewall-nftables/).
+    Deshabilita el endpoint de metadatos si la VM puede prescindir de él. Verifica
+    el bloqueo desde un sandbox con red antes de ejecutar agentes.
 5. Inícialo:
 
     ```bash

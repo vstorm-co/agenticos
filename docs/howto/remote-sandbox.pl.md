@@ -1,5 +1,5 @@
 ---
-source_sha: "84538e59786a"
+source_sha: "ef29180cf46d"
 title: "Uruchamianie sandboxów na osobnej maszynie"
 description: "Przenieś wykonywanie kodu agentów na osobny host sandboxd za TLS i listą dozwolonych adresów IP, a potem zarejestruj go jako połączenie docker."
 ---
@@ -44,10 +44,12 @@ wybiera swoje połączenie.
     - `SANDBOXD_TOKEN`: nowa wartość z `openssl rand -hex 32`. Nie używaj tokenu
       innego sandboxa.
     - `DOCKER_GID`: wynik `stat -c %g /var/run/docker.sock`.
-    - `SANDBOX_MAX_SESSIONS`: mniej więcej jedna sesja na każde 2 GB wolnej pamięci.
+    - `SANDBOX_MAX_SESSIONS`: maksymalna liczba działających sesji na hoście dla
+      wszystkich organizacji łącznie. Zostaw pamięć dla hosta i jego usług oraz do
+      2 GiB na sesję. Domyślna wartość to trzy.
 4. Odetnij sesje od usługi metadanych chmury. Na maszynie wirtualnej w chmurze
    sesja mogłaby inaczej poprosić `169.254.169.254` o poświadczenia samej
-   maszyny. Odrzucaj ten ruch z kontenerów, zanim Docker go przekaże:
+   maszyny. Gdy Docker używa iptables, odrzucaj ten ruch przed przekazaniem:
 
     ```bash
     sudo iptables -I DOCKER-USER -d 169.254.0.0/16 -j DROP
@@ -56,6 +58,12 @@ wybiera swoje połączenie.
     Reguła znika po restarcie. Utrwal ją narzędziem swojej dystrybucji, na
     przykład `iptables-persistent` w Debianie i Ubuntu. Na AWS wymagaj też
     IMDSv2 z limitem przeskoków 1.
+
+    Docker z nftables nie tworzy łańcucha `DOCKER-USER`. Zablokuj ten sam adres
+    w łańcuchu przekazywania ruchu na hoście zgodnie z
+    [instrukcją Dockera dla nftables](https://docs.docker.com/engine/network/firewall-nftables/).
+    Wyłącz usługę metadanych, jeśli maszyna może działać bez niej. Przed
+    uruchomieniem agentów zweryfikuj blokadę z sandboxa z dostępem do sieci.
 5. Uruchom:
 
     ```bash

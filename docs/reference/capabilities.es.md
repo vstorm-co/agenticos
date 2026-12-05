@@ -1,5 +1,5 @@
 ---
-source_sha: "9d50bb8af0d4"
+source_sha: "02dcadc7d297"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -2869,6 +2869,11 @@ de un trigger de eventos de un agente) no inicia ninguno.
 Sin herramientas. Pone la fecha y la hora actuales en las instrucciones del agent,
 para que deje de suponerlas; el fallo que arregla es un agent razonando con
 seguridad sobre «este trimestre» a partir de su fecha de corte de entrenamiento.
+
+La hora se lee una vez, al empezar un run, y no cambia en ninguna petición de ese
+run, así que las instrucciones quedan idénticas byte a byte y la caché de prompts
+del proveedor se mantiene durante un run largo. El siguiente mensaje de la
+conversación es un run nuevo y vuelve a leer la hora.
 
 | Configuración | Valor por defecto |  |
 | --- | --- | --- |

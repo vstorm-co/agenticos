@@ -84,6 +84,12 @@ class TestEveryAwaitedHealthcheckHasAGrace:
             )
 
 
+def test_the_remote_sandbox_limit_caps_the_whole_host() -> None:
+    environment = _services("docker-compose.sandbox-host.yml")["sandboxd"]["environment"]
+    assert environment["SANDBOXD_MAX_SESSIONS"] == "${SANDBOX_MAX_SESSIONS:-3}"
+    assert environment["SANDBOXD_MAX_SESSIONS_PER_TENANT"] == environment["SANDBOXD_MAX_SESSIONS"]
+
+
 def _function(name: str) -> str:
     """One function verbatim out of `deploy.sh`.
 
