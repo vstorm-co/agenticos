@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- An organization API key can add an agent's answer to an evaluation dataset. A scheduled workflow can collect answers rated down in Activity as counterexamples, including the feedback comment. The key must be allowed to edit the dataset and read the answer. A repeated submission returns `409`.
+
 ## [1.109.1] - 2026-12-05
 
 ### Fixed
