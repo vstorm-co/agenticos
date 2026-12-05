@@ -38,6 +38,7 @@ from app.core.field_errors import refused_field
 from app.core.permissions import AuthContext, Perm
 from app.core.secret_kinds import (
     NOT_STORED_FOR_ADDRESS,
+    NOT_STORED_FOR_ADDRESS_REASON,
     ApiKeySecret,
     SecretKind,
     may_send,
@@ -548,4 +549,6 @@ def _check_provider_fits(*, kind: str, provider: str) -> None:
 def _refuse_unstored(key: OrganizationSecret, base_url: str) -> None:
     """Refuse an address the key is not stored for, on the form's `base_url`."""
     if not may_send(key.endpoints, base_url):
-        raise refused_field("base_url", NOT_STORED_FOR_ADDRESS)
+        raise refused_field(
+            "base_url", NOT_STORED_FOR_ADDRESS, reason=NOT_STORED_FOR_ADDRESS_REASON
+        )

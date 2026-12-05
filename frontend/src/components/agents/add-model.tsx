@@ -6,7 +6,7 @@ import { Check, KeyRound, Pencil, Plus, Save } from "lucide-react";
 
 import { canonicalJson } from "@/lib/canonical-json";
 import { cn } from "@/lib/utils";
-import { NO_FAILURE, fieldProblems, submitFailure } from "@/lib/api-error";
+import { ApiError, NO_FAILURE, fieldProblems, submitFailure } from "@/lib/api-error";
 import { hasKey, LISTED_AT_ENDPOINT, LISTED_WITH_KEY, runsAgents } from "@/lib/model-profiles";
 import { useCurrencies } from "@/hooks/use-currencies";
 import { ModelPricing, sameTokenPricing, validTokenPricing } from "./model-pricing";
@@ -272,6 +272,22 @@ export function endpointProfileLabel(
     result = `${desired.slice(0, 128 - suffix.length)}${suffix}`;
   }
   return result;
+}
+
+/**
+ * What to say when listing a provider's models was refused.
+ *
+ * Two refusals name the endpoint field. One is the key stored for other
+ * addresses, which retrying can never fix: say so in the reader's language. The
+ * other is the address itself - no scheme, no host, credentials in it - whose
+ * own sentence says what to correct. Anything else is the generic failure.
+ */
+function listingMessage(error: unknown, keyNotStored: string, failed: string): string {
+  if (error instanceof ApiError && error.details?.reason === "not_stored_for_address") {
+    return keyNotStored;
+  }
+  const endpoint = fieldProblems(error).find((problem) => problem.field === "base_url");
+  return endpoint?.message ?? failed;
 }
 
 export function AddModel({
@@ -899,11 +915,11 @@ export function AddModel({
       </div>
       {listingError && (
         <p role="alert" className="text-destructive text-xs">
-          {/* The one refusal a person can fix from here: the key was stored for other
-            addresses, so retrying the same pair can never succeed. */}
-          {fieldProblems(listingError).some((problem) => problem.field === "base_url")
-            ? t("keyNotStoredForEndpoint")
-            : tRoot("chat.modelPicker.catalogFailed")}
+          {listingMessage(
+            listingError,
+            t("keyNotStoredForEndpoint"),
+            tRoot("chat.modelPicker.catalogFailed"),
+          )}
         </p>
       )}
 

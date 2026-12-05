@@ -2198,13 +2198,34 @@ describe("a custom endpoint", () => {
       error: {
         code: "BAD_REQUEST",
         message,
-        details: { fields: [{ field: "base_url", message }] },
+        details: { reason: "not_stored_for_address", fields: [{ field: "base_url", message }] },
       },
     });
     mount();
     await pickProvider("Custom \\(OpenAI-compatible\\)");
 
     expect(screen.getByRole("alert")).toHaveTextContent("This key is not stored for this endpoint");
+  });
+
+  it("names what is wrong with a malformed endpoint, not the key's addresses", async () => {
+    // The same field is refused for an address with no scheme or host; that is
+    // fixed in the endpoint field, so the key must not be blamed for it.
+    customEndpointProvider();
+    state.secrets = [secret({ id: "s-custom", name: "Gateway key", purpose: "openai_compatible" })];
+    const message = "A model endpoint must be an http or https URL";
+    state.listingError = new ApiError(400, message, {
+      error: {
+        code: "BAD_REQUEST",
+        message,
+        details: { fields: [{ field: "base_url", message }] },
+      },
+    });
+    mount();
+    await pickProvider("Custom \\(OpenAI-compatible\\)");
+
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent(message);
+    expect(alert).not.toHaveTextContent("This key is not stored for this endpoint");
   });
 
   it("says what an Anthropic-compatible endpoint is, and asks for no API", async () => {
