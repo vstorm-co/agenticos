@@ -104,6 +104,7 @@ import {
 import { DIALOG_FORM, DIALOG_SCROLL } from "@/lib/dialog-sizes";
 import { CreateTaskDialog } from "@/components/tasks/create-task-dialog";
 import { useDurableTasks } from "@/hooks/use-durable-tasks";
+import { useNarrowScreen } from "@/hooks/use-narrow-screen";
 import { useUrlState } from "@/hooks/use-url-state";
 import { COMPUTED_TYPES, MAX_TABLE_LABEL, emptyViewConfig } from "@/types/tables";
 import type {
@@ -149,6 +150,7 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
   const taskBoards = useDurableTasks().boards;
   const taskBoard = taskBoards.data?.find((board) => board.table_id === id);
   const tMenu = useTranslations("tables.columnMenu");
+  const narrowScreen = useNarrowScreen();
 
   const [tabParam, setTabParam] = useUrlState("view");
   const setTab = (next: ViewKind) => setTabParam(next);
@@ -205,7 +207,10 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
   const defaultView = useTableDefaultView(id);
   const effectiveViewId = viewIdParam ?? table?.default_view_id;
   const requestedView = views.find((view) => view.id === effectiveViewId) ?? null;
-  const tab = tabParam === null && requestedView ? requestedView.kind : parseTab(tabParam);
+  const tab =
+    tabParam === null
+      ? (requestedView?.kind ?? (narrowScreen ? "list" : "table"))
+      : parseTab(tabParam);
   const activeView = requestedView?.kind === tab ? requestedView : null;
   const [sort, setSort] = useState<RecordSort>(activeView?.config.sort ?? DEFAULT_SORT);
   const [filters, setFilters] = useState<RecordFilter[]>(activeView?.config.filters ?? []);
@@ -757,13 +762,13 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
           </div>
           <div
             data-table-view-toolbar
-            className="grid w-full grid-cols-[minmax(0,1fr)_auto_auto_auto] items-center gap-2 sm:flex sm:flex-wrap [&>button]:min-h-9 sm:[&>button]:min-h-9"
+            className="flex w-full flex-wrap items-center gap-2 [&>button]:min-h-9"
           >
             <SearchInput
               value={searchDraft}
               onChange={setSearchDraft}
               placeholder={t("search")}
-              className="min-w-0 sm:w-56 sm:flex-none"
+              className="min-w-0 max-sm:basis-full sm:w-56 sm:flex-none max-sm:[&>input]:h-11"
             />
             <RecordFiltersPopover
               columns={liveColumns.filter(filterable)}

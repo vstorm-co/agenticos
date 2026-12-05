@@ -1,5 +1,5 @@
 import { test, expect } from "./fixtures";
-import { AUTH_STATE, nowListed, submitDialog } from "./helpers";
+import { AUTH_STATE, PYTHON_EDITOR_WORKFLOW, nowListed, submitDialog } from "./helpers";
 import { expectTouchTarget } from "./touch-hit";
 
 test.use({ storageState: AUTH_STATE, hasTouch: true, isMobile: true, reducedMotion: "reduce" });
@@ -19,9 +19,13 @@ test("phone table controls fit, switch formats and persist a default view", asyn
   await nowListed(page.request, "/api/tables", "name", name);
   await expect(page).toHaveURL(/\/tables\/[^/?]+$/);
   const path = new URL(page.url()).pathname;
+  await page.setViewportSize({ width: 320, height: 844 });
+  const format = page.getByRole("combobox", { name: "Format", exact: true });
+  await expect(format).toHaveText("List");
+  await page.goto(`${path}?view=table`);
+  await expect(format).toHaveText("Table");
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 844 });
-    const format = page.getByRole("combobox", { name: "Format", exact: true });
     const view = page.getByRole("combobox", { name: "Select a table view", exact: true });
     const create = page.getByRole("button", { name: "Save as a new view", exact: true });
     const bounds = await Promise.all([format, view, create].map((item) => item.boundingBox()));
@@ -49,13 +53,16 @@ test("phone table controls fit, switch formats and persist a default view", asyn
     );
     for (const button of buttons) await expectTouchTarget(button);
     const row = await Promise.all(buttons.map((button) => button.boundingBox()));
+    const search = actions.getByRole("textbox");
+    const field = await search.boundingBox();
+    expect(field!.height).toBeGreaterThanOrEqual(44);
+    expect(field!.width).toBeGreaterThan(width - 80);
+    expect(field!.y + field!.height).toBeLessThan(row[0]!.y);
     for (const box of row) {
       expect(box).not.toBeNull();
       expect(box?.y).toBeCloseTo(row[0]!.y, 0);
     }
   }
-  await page.getByRole("combobox", { name: "Format", exact: true }).click();
-  await page.getByRole("option", { name: "List", exact: true }).click();
   await page.getByRole("button", { name: "View settings", exact: true }).click();
   await page
     .getByRole("dialog")
@@ -70,13 +77,18 @@ test("phone table controls fit, switch formats and persist a default view", asyn
     })
     .toBeTruthy();
   await page.goto(path);
-  await expect(page.getByRole("combobox", { name: "Format", exact: true })).toHaveText("List");
+  await expect(format).toHaveText("Table");
+  await format.click();
+  await page.getByRole("option", { name: "List", exact: true }).click();
+  await expect(format).toHaveText("List");
+  await page.goto(path);
+  await expect(format).toHaveText("Table");
   await page.setViewportSize({ width: 320, height: 844 });
-  const format = await page.getByRole("combobox", { name: "Format", exact: true }).boundingBox();
+  const formatBox = await format.boundingBox();
   const picker = await page
-    .getByRole("combobox", { name: "Select a list view", exact: true })
+    .getByRole("combobox", { name: "Select a table view", exact: true })
     .boundingBox();
-  expect(picker?.y).toBeCloseTo(format!.y, 0);
+  expect(picker?.y).toBeCloseTo(formatBox!.y, 0);
   await page.getByRole("button", { name: "Views", exact: true }).click();
   await page.getByRole("menuitem", { name: "Rename", exact: true }).click();
   const rename = page.getByRole("dialog");
@@ -89,7 +101,10 @@ test("phone table controls fit, switch formats and persist a default view", asyn
   });
   // The trigger also carries the view's record count; the name is its first span.
   await expect(
-    page.getByRole("combobox", { name: "Select a list view", exact: true }).locator("span").first(),
+    page
+      .getByRole("combobox", { name: "Select a table view", exact: true })
+      .locator("span")
+      .first(),
   ).toHaveText("Phone view");
   expect((await page.request.post(`/api${path}/archive`)).ok()).toBe(true);
 });
@@ -114,13 +129,13 @@ test("phone catalog filters leave room for search and keep their accessible stat
       const box = await filters.boundingBox();
       const input = await search.boundingBox();
       expect(input?.height).toBeCloseTo(box!.height, 0);
-      await expect
-        .poll(async () => {
-          const [field, button] = await Promise.all([search.boundingBox(), filters.boundingBox()]);
-          return Math.abs(field!.y - button!.y);
-        })
-        .toBeLessThan(0.5);
-      expect(input?.width).toBeGreaterThan(path === "/agents" ? 80 : 120);
+      if (path === "/agents") {
+        expect(input!.y + input!.height).toBeLessThan(box!.y);
+        expect(input!.width).toBeGreaterThan(width - 80);
+      } else {
+        expect(input!.y).toBeCloseTo(box!.y, 0);
+        expect(input!.width).toBeGreaterThan(120);
+      }
       expect(box!.x + box!.width).toBeLessThanOrEqual(width - 12);
     }
     await filters.click();
@@ -139,4 +154,24 @@ test("phone catalog filters leave room for search and keep their accessible stat
     await filters.click();
     await expect(filters).toHaveAttribute("aria-expanded", "false");
   }
+});
+
+test("phone workflow cards and canvas give actions separate touch targets", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto("/workflows");
+  const card = page
+    .locator('[data-slot="resource-card"]')
+    .filter({ has: page.getByRole("heading", { name: PYTHON_EDITOR_WORKFLOW, exact: true }) });
+  const actions = [
+    card.getByRole("link", { name: `Runs of ${PYTHON_EDITOR_WORKFLOW}` }),
+    card.getByRole("button", { name: `Duplicate ${PYTHON_EDITOR_WORKFLOW}` }),
+    card.getByRole("button", { name: `More for ${PYTHON_EDITOR_WORKFLOW}` }),
+  ];
+  for (const action of actions) await expectTouchTarget(action);
+  const [runs, duplicate, more] = await Promise.all(actions.map((action) => action.boundingBox()));
+  expect(runs!.x + runs!.width).toBeLessThanOrEqual(duplicate!.x);
+  expect(duplicate!.x + duplicate!.width).toBeLessThanOrEqual(more!.x);
+  await card.getByRole("link", { name: `Open ${PYTHON_EDITOR_WORKFLOW}`, exact: true }).click();
+  await expectTouchTarget(page.locator('[data-tour="workflow-add-step"]'));
+  await expectTouchTarget(page.getByRole("button", { name: "Canvas options", exact: true }));
 });

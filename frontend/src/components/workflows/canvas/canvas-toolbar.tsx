@@ -129,7 +129,7 @@ export function CanvasToolbar({ catalog, problems, readOnly, empty, onAdd }: Can
                   aria-label={t("toolbarAddStep")}
                   title={t("toolbarAddStep")}
                   data-tour="workflow-add-step"
-                  className="h-8 rounded-lg"
+                  className="touch:min-h-11 h-8 rounded-lg"
                 >
                   <Plus className="h-4 w-4" />
                   {t("toolbarAddStep")}
@@ -143,7 +143,7 @@ export function CanvasToolbar({ catalog, problems, readOnly, empty, onAdd }: Can
               <Button
                 size="icon"
                 variant="outline"
-                className="size-8 rounded-lg border-transparent bg-transparent shadow-none"
+                className="touch:size-11 size-8 rounded-lg border-transparent bg-transparent shadow-none"
                 aria-label={t("toolbarDisplay")}
               >
                 <Settings2 className="size-4" />
@@ -187,7 +187,7 @@ export function CanvasToolbar({ catalog, problems, readOnly, empty, onAdd }: Can
                   <button
                     type="button"
                     className={cn(
-                      "bg-background/90 border-border hover:bg-accent flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium shadow-sm backdrop-blur",
+                      "bg-background/90 border-border hover:bg-accent touch:min-h-11 flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium shadow-sm backdrop-blur",
                       problemsRevealed ? "text-destructive" : "text-muted-foreground",
                     )}
                   >
@@ -255,7 +255,10 @@ export function CanvasToolbar({ catalog, problems, readOnly, empty, onAdd }: Can
           {!readOnly && (
             <Popover open={startOpen} onOpenChange={setStartOpen}>
               <PopoverTrigger asChild>
-                <Button className="pointer-events-auto shadow-sm" data-tour="workflow-add-step">
+                <Button
+                  className="touch:min-h-11 pointer-events-auto shadow-sm"
+                  data-tour="workflow-add-step"
+                >
                   <Plus className="h-4 w-4" />
                   {t("toolbarAddStep")}
                 </Button>

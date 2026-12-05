@@ -1,5 +1,5 @@
 ---
-source_sha: "f14b11b65413"
+source_sha: "3bccaa9d016e"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -20,6 +20,8 @@ OpenAPI-Dokument ist ihr Vertrag.
 
 
 Der Tabellenbereich füllt den verfügbaren Platz automatisch, ohne Vergrößerungsknopf. Ein Datensatz öffnet sich in einem Seitenpanel, das auf dem Smartphone den Bildschirm füllt. Zeilen liegen direkt unter der Leiste, ohne zweiten Rahmen oder leeres gepolstertes Panel. Der Katalog füllt den verfügbaren Seitenbereich und zeigt Seitennavigation nur bei mehreren Seiten.
+
+Auf dem Smartphone öffnet sich die Tabelle als **Liste**, wenn keine Standardansicht gespeichert und kein Format im Link gewählt ist. Wähle unter **Format** die Option **Tabelle**, um zum bearbeitbaren Raster zu wechseln.
 
 Jede Tabelle zeigt die gesperrten Datensatzfelder `created_at`, `updated_at`, `created_by` und `updated_by`. Es sind dieselben Eigenschaften wie über Markdown, keine bearbeitbaren Kopien in Zellen. Vor der ersten Aktualisierung zeigt `updated_at` das Erstellungsdatum. Die Felder bleiben sichtbar, wenn eigene Spalten ausgeblendet werden. Ihre Namen sind beim Hinzufügen und Umbenennen von Spalten reserviert; bestehende ältere Namen bleiben lesbar.
 

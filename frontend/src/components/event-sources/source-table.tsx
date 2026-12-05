@@ -134,6 +134,7 @@ export function SourceTable({
                 <Button
                   variant="ghost"
                   size="icon-sm"
+                  className="touch:size-11"
                   aria-label={t("listenTo", { name: source.name })}
                   title={t("listen")}
                 >
@@ -185,11 +186,12 @@ function SourceActions({ source, onEdit }: { source: EventSource; onEdit: () => 
         name={source.name}
         canManage
         compact
-        className="size-8 border-transparent bg-transparent p-0 [&>span]:sr-only"
+        className="touch:size-11 size-8 border-transparent bg-transparent p-0 [&>span]:sr-only"
       />
       <Button
         variant="ghost"
         size="icon-sm"
+        className="touch:size-11"
         aria-label={common("editNamed", { name: source.name })}
         title={t("edit")}
         onClick={onEdit}
@@ -201,6 +203,7 @@ function SourceActions({ source, onEdit }: { source: EventSource; onEdit: () => 
           <Button
             variant="ghost"
             size="icon-sm"
+            className="touch:size-11"
             aria-label={common("resourceActions", { name: source.name })}
           >
             <Ellipsis className="size-4" aria-hidden />
