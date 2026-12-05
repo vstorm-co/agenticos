@@ -3915,7 +3915,7 @@
       "revokesEveryActiveSession": "Bu işlem tüm etkin oturumları iptal eder ve bu cihazdaki oturumunuzu da kapatır.",
       "saveChanges": "Değişiklikleri kaydet",
       "saving2": "Kaydediliyor…",
-      "selfDeleteNotEnabled": "Kendi hesabınızı silme özelliği etkin değil. Destek ekibiyle iletişime geçin.",
+
       "sentInvitation": "Kuruluş daveti",
       "sentInvitationTrigger": "Bir üye bir e-posta adresini kuruluşa davet ettiğinde.",
       "sentPasswordReset": "Parola sıfırlama",
@@ -13749,7 +13749,7 @@
       "loading": "Taranan hesap denetleniyor"
     },
     "activity": {
-      "approvalTitle": "{agent}, {tool} çalıştırmak istiyor",
+      "approvalTitle": "{agent} onayınızı bekliyor",
       "anAgent": "Bir Agent",
       "approve": "Onayla",
       "reject": "Reddet",

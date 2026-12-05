@@ -8795,7 +8795,7 @@
       "revokesEveryActiveSession": "Dit trekt elke actieve sessie in en logt je ook op dit apparaat uit.",
       "saveChanges": "Wijzigingen opslaan",
       "saving2": "Opslaan…",
-      "selfDeleteNotEnabled": "Zelf verwijderen is niet ingeschakeld. Neem contact op met support.",
+
       "sentInvitation": "Uitnodiging voor een organisatie",
       "sentInvitationTrigger": "Wanneer een lid een e-mailadres uitnodigt voor een organisatie.",
       "sentPasswordReset": "Wachtwoord resetten",
@@ -11831,7 +11831,7 @@
       "loading": "Het gescande account controleren"
     },
     "activity": {
-      "approvalTitle": "{agent} wil {tool} uitvoeren",
+      "approvalTitle": "{agent} wacht op je goedkeuring",
       "anAgent": "Een agent",
       "approve": "Goedkeuren",
       "reject": "Afwijzen",

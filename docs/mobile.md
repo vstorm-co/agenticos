@@ -77,12 +77,16 @@ locks behind Face ID, Touch ID or the fingerprint after five minutes away.
 "AgenticOS for iOS 0.2.0" for the app, the browser otherwise, and which of them
 receive push. Revoking one there signs that app out at once.
 
+To erase a regular account, open **Settings → Account & security → Delete account**. Confirm that it is you if you signed in a while ago.
+
 If an initial connection or sign-in return has not finished loading after 30
 seconds, the app returns to the server form with the saved address and a
 connection message. Retry or enter another address. A cached offline page that
 loads successfully stays open.
 
 ## Connection readiness and saved servers
+
+From sign-in or registration, tap **Switch server** to open saved connections.
 
 After signing in, **Finish setting up this phone** checks the account, an available
 published agent, app lock and notifications. Existing accounts receive the same
@@ -116,6 +120,8 @@ Switching servers also removes pinned agents from the iOS app-icon quick actions
 
 
 ## Notification privacy
+
+Approval Live Activities show the action and the agent requesting it. Open the approval to see its arguments and decide.
 
 Phone notification preferences belong to the current sign-in. **Settings →
 Notifications** can hide notification text; chat settings can mute a conversation.
@@ -186,11 +192,7 @@ while the app is locked.
 
 ## In the app
 
-- **A chat like a messenger.** The composer's `+` opens Camera, Photos and Files,
-  then voice input and commands, the call, the model and approvals. Opening the
-  chat offers a photo taken a moment ago; only the photos you tap reach the
-  message. Tap an attached photo in the composer to open its preview before
-  sending.
+- **Chat on a phone.** Use `+` to choose Camera, Photos or Files. On iPhone the system photo picker shares only the items you choose. Tap an attachment to preview it before sending. The microphone dictates into the draft. When voice calls are available, Call is the primary action on an empty draft and becomes Send after you add text or an attachment. Inbox and suggested prompts step aside while you focus the editor.
 - **Gestures.** Swipe a waiting approval right to approve it or left to reject it,
   and pull a page down to read it again, with a haptic tap when letting go would
   act.

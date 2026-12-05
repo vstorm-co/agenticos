@@ -13,6 +13,8 @@ struct InterfaceStyleArgs: Decodable {
 /// scrolls back to the top, and the keyboard opens without a browser's form bar.
 class NativeChromePlugin: Plugin, UIScrollViewDelegate {
   private weak var webview: WKWebView?
+  private var interfaceStyle: UIUserInterfaceStyle = .unspecified
+  private var windowObserver: NSObjectProtocol?
   /// The status bar's scroll-to-top goes to the one scroll view in the window
   /// that asks for it. The console scrolls `#main`, never the document, so the
   /// webview's own scroll view is turned off and this one stands in for it:
@@ -26,6 +28,17 @@ class NativeChromePlugin: Plugin, UIScrollViewDelegate {
     webview.scrollView.scrollsToTop = false
     installStatusBarTap(in: webview)
     NativeChromePlugin.hideFormAccessoryBar()
+    if windowObserver == nil {
+      windowObserver = NotificationCenter.default.addObserver(
+        forName: UIWindow.didBecomeKeyNotification, object: nil, queue: .main
+      ) { [weak self] _ in
+        self?.applyInterfaceStyle()
+      }
+    }
+  }
+
+  deinit {
+    if let windowObserver { NotificationCenter.default.removeObserver(windowObserver) }
   }
 
   /// The status bar, the keyboard, alerts and the attach sheet are drawn by the
@@ -42,10 +55,17 @@ class NativeChromePlugin: Plugin, UIScrollViewDelegate {
       invoke.reject("Unknown interface style: \(args.mode)")
       return
     }
-    DispatchQueue.main.async { [weak self] in
-      self?.webview?.window?.overrideUserInterfaceStyle = style
+    DispatchQueue.main.async {
+      self.interfaceStyle = style
+      self.applyInterfaceStyle()
       invoke.resolve()
     }
+  }
+
+  private func applyInterfaceStyle() {
+    guard let window = webview?.window else { return }
+    window.overrideUserInterfaceStyle = interfaceStyle
+    window.rootViewController?.setNeedsStatusBarAppearanceUpdate()
   }
 
   private func installStatusBarTap(in webview: WKWebView) {

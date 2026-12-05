@@ -6,4 +6,4 @@
  * control's. 36px from `md`, as the buttons beside it.
  */
 export const AUTH_FIELD =
-  "bg-card border-input enabled:hover:bg-card enabled:hover:border-foreground/30 md:h-9";
+  "bg-card border-input enabled:hover:bg-card enabled:hover:border-foreground/30 max-md:min-h-11 md:h-9";

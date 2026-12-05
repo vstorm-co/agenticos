@@ -1,13 +1,14 @@
 """Tests for user routes."""
 # ruff: noqa: I001 - Imports structured for Jinja2 template conditionals
 
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 # UserService methods are async for every database, so mock them with AsyncMock.
 ServiceMock = AsyncMock
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -142,6 +143,30 @@ async def test_read_current_user(auth_client: AsyncClient, mock_user: MockUser):
     assert response.status_code == 200
     data = response.json()
     assert data["email"] == mock_user.email
+
+
+@pytest.mark.anyio
+async def test_delete_own_account_targets_the_signed_in_user(
+    auth_client: AsyncClient,
+    mock_user: MockUser,
+    mock_user_service: MagicMock,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    proof = AsyncMock()
+    monkeypatch.setattr("app.api.routes.v1.users.require_recent_sign_in", proof)
+
+    async def erase(user_id: UUID, *, verify_sign_in: Callable[[], Awaitable[None]]) -> None:
+        assert user_id == mock_user.id
+        await verify_sign_in()
+
+    mock_user_service.delete_own = AsyncMock(side_effect=erase)
+    response = await auth_client.delete(f"{settings.API_V1_STR}/users/me")
+
+    assert response.status_code == 204
+    assert response.content == b""
+    proof.assert_awaited_once()
+    assert proof.await_args.args[0] == mock_user
+    mock_user_service.admin_delete.assert_not_awaited()
 
 
 @pytest.mark.anyio

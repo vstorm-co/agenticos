@@ -472,7 +472,7 @@ export function TextBubble({
     <div
       className={cn(
         "prose-sm max-w-none leading-relaxed",
-        compact ? "text-[13.5px]" : "text-[15px]",
+        compact ? "text-[13.5px]" : "chat-answer-copy text-[0.9375rem]",
         // A little more air after the steps than between two rows of them: the
         // answer starts here, and set as tight as a step it read as one more.
         afterWork && !compact && "pt-1",

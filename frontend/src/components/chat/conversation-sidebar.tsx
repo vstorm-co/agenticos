@@ -38,6 +38,7 @@ import {
 } from "@/components/ui";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetClose } from "@/components/ui";
 import { IconButton } from "@/components/ui";
+import { IconTooltip } from "@/components/ui/tooltip";
 import { useConversationAgentLabel } from "@/hooks/use-conversation-agent-label";
 import { ConversationAgents } from "@/components/agents/conversation-agents";
 import { cn, setUrlParam, timeAgo } from "@/lib/utils";
@@ -1485,26 +1486,20 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
   );
 }
 
-/**
- * The sidebar as a 48px rail: its controls, and a face for each chat that wants
- * the reader - an answer they have not seen, a run still working, or one waiting
- * on them.
- *
- * It used to carry the whole list with the titles taken away, so every row was the
- * same face and a band was a lone mark: nothing to tell one chat from the next.
- * Expanding the list is one click for everything else; the rail says what moved.
- */
+/** The narrow rail keeps the loaded chats and reveals each title on focus or hover. */
 function CollapsedSidebar({
   conversations,
   shared = [],
   currentConversationId,
+  isLoading,
+  onLoadMore,
   onSelect,
   toolbar,
   onExpand,
   className,
 }: Pick<
   ConversationListProps,
-  "conversations" | "shared" | "currentConversationId" | "onSelect"
+  "conversations" | "shared" | "currentConversationId" | "isLoading" | "onLoadMore" | "onSelect"
 > & {
   toolbar: ReactNode;
   onExpand: () => void;
@@ -1535,7 +1530,13 @@ function CollapsedSidebar({
         </IconButton>
       </div>
       <div className="flex shrink-0 justify-center py-2">{toolbar}</div>
-      <div className="flex flex-1 scrollbar-none flex-col items-center gap-0.5 overflow-y-auto py-1">
+      <div
+        className="flex min-h-0 flex-1 scrollbar-none flex-col items-center gap-0.5 overflow-y-auto py-1"
+        onScroll={(event) => {
+          const { scrollHeight, scrollTop, clientHeight } = event.currentTarget;
+          if (!isLoading && scrollHeight - scrollTop - clientHeight < 100) onLoadMore?.();
+        }}
+      >
         {rows.map((conversation) => (
           <RailFace
             key={conversation.id}
@@ -1549,7 +1550,7 @@ function CollapsedSidebar({
   );
 }
 
-/** One chat's face on the rail, drawn only while the chat wants the reader. */
+/** One chat's face and its current status, if there is one. */
 function RailFace({
   conversation,
   active,
@@ -1569,57 +1570,57 @@ function RailFace({
   const running =
     workingHere || (conversation.running_run_ids ?? []).some((id) => !finishedRuns?.[id]);
   const unread = conversation.unread === true && !active;
-  if (!unread && !running && !waiting) return null;
   const title = conversation.title || t("newConversation");
   return (
-    <button
-      type="button"
-      onClick={() => onSelect(conversation.id)}
-      title={title}
-      aria-label={title}
-      aria-current={active ? "true" : undefined}
-      className={cn(
-        "relative flex h-10 w-10 shrink-0 items-center justify-center rounded-lg transition-colors",
-        active ? "bg-accent" : "hover:bg-foreground/5",
-      )}
-    >
-      <span className="relative">
-        {conversation.agents?.length || conversation.coding_agents?.length ? (
-          <ConversationAgents
-            agents={conversation.agents}
-            codingAgents={conversation.coding_agents}
-            showName={false}
-            size="md"
-            compact
-            unframed
-          />
-        ) : (
-          <span className="flex size-6 items-center justify-center">
-            <MessageSquare className="text-muted-foreground h-4 w-4" aria-hidden />
-          </span>
+    <IconTooltip label={title}>
+      <button
+        type="button"
+        onClick={() => onSelect(conversation.id)}
+        aria-label={title}
+        aria-current={active ? "true" : undefined}
+        className={cn(
+          "relative flex h-10 w-10 shrink-0 items-center justify-center rounded-lg transition-colors",
+          active ? "bg-accent" : "hover:bg-foreground/5",
         )}
-        {unread ? (
-          <span
-            role="status"
-            aria-label={ts("unread")}
-            className="unread-dot ring-sidebar absolute -top-px -right-px h-2 w-2 rounded-full ring-2"
-          />
-        ) : waiting ? (
-          <span
-            role="status"
-            aria-label={ts("railWaiting")}
-            className="bg-warning ring-sidebar absolute -top-px -right-px h-2 w-2 rounded-full ring-2"
-          />
-        ) : (
-          <span
-            role="status"
-            aria-label={ts("railWorking")}
-            className="bg-sidebar absolute -right-1 -bottom-1 grid size-3.5 place-items-center rounded-full"
-          >
-            <Loader2 className="text-muted-foreground size-3 animate-spin" aria-hidden />
-          </span>
-        )}
-      </span>
-    </button>
+      >
+        <span className="relative">
+          {conversation.agents?.length || conversation.coding_agents?.length ? (
+            <ConversationAgents
+              agents={conversation.agents}
+              codingAgents={conversation.coding_agents}
+              showName={false}
+              size="md"
+              compact
+              unframed
+            />
+          ) : (
+            <span className="flex size-6 items-center justify-center">
+              <MessageSquare className="text-muted-foreground h-4 w-4" aria-hidden />
+            </span>
+          )}
+          {unread ? (
+            <span
+              role="status"
+              aria-label={ts("unread")}
+              className="unread-dot ring-sidebar absolute -top-px -right-px h-2 w-2 rounded-full ring-2"
+            />
+          ) : waiting ? (
+            <span
+              role="status"
+              aria-label={ts("railWaiting")}
+              className="bg-warning ring-sidebar absolute -top-px -right-px h-2 w-2 rounded-full ring-2"
+            />
+          ) : running ? (
+            <span
+              role="status"
+              aria-label={ts("railWorking")}
+              className="bg-sidebar absolute -right-1 -bottom-1 grid size-3.5 place-items-center rounded-full"
+            >
+              <Loader2 className="text-muted-foreground size-3 animate-spin" aria-hidden />
+            </span>
+          ) : null}
+        </span>
+      </button>
+    </IconTooltip>
   );
 }

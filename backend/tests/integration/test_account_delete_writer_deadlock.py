@@ -26,6 +26,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.core.background import discard_deferred
+from app.core.permissions import AuthContext
 from app.db.locks import LockScope, hold_name
 from app.db.models.knowledge_base import KnowledgeBase
 from app.db.models.organization import Organization
@@ -33,6 +34,7 @@ from app.db.models.rag_document import DocumentStatus, RAGDocument
 from app.db.models.user import User
 from app.repositories import organization_repo, user_repo
 from app.services import rag_document as rag_document_service
+from app.services.assistant import AssistantService
 from app.services.rag_document import RAGDocumentService
 from app.services.user import UserService
 from tests.integration.test_deletion_reconciliation import (
@@ -168,6 +170,31 @@ def _then_let_the_deletion_in[**P, R](
         return result
 
     return written
+
+
+async def test_opening_the_assistant_serializes_with_account_deletion(
+    account: _Account, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The widget's refresh writes inside the personal organization it is reading."""
+    ctx = AuthContext(
+        user_id=account.user_id, organization_id=account.organization_id, role="owner"
+    )
+    async with account.factory() as setup:
+        await AssistantService(setup).state(ctx)
+        await setup.commit()
+
+    deleting: list[asyncio.Task[None]] = []
+    monkeypatch.setattr(
+        AssistantService,
+        "_installed",
+        _then_let_the_deletion_in(AssistantService._installed, account, deleting),
+    )
+    async with account.factory() as reader:
+        state = await AssistantService(reader).state(ctx)
+        assert state.agent_id is not None
+        await reader.commit()
+    await asyncio.wait_for(deleting[0], timeout=15)
+    assert await account.gone()
 
 
 class _FailedIngest:

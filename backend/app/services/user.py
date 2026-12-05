@@ -3,6 +3,7 @@ import contextlib
 import logging
 import secrets
 import time
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Literal, NamedTuple
@@ -1113,6 +1114,23 @@ class UserService:
                 was deleted; the caller retries.
         """
         return await self._delete_locked(await self._lock_account(user_id))
+
+    async def delete_own(
+        self, user_id: UUID, *, verify_sign_in: Callable[[], Awaitable[None]]
+    ) -> None:
+        """Erase a regular account after its own session confirms the request."""
+        locked = await self._lock_account(user_id)
+        # Authentication loaded the user before the row was locked. A concurrent
+        # promotion has to be read from the locked row before allowing deletion.
+        await self.db.refresh(locked.user, attribute_names=["is_app_admin"])
+        if locked.user.is_app_admin:
+            raise AuthorizationError(
+                message="An app administrator must ask another app administrator to delete their account."
+            )
+        # Step-up also locks the user's row. Do it after deletion has acquired
+        # the account and organization locks in its established order.
+        await verify_sign_in()
+        await self._delete_locked(locked)
 
     async def _delete_locked(self, locked: _LockedAccount) -> User:
         """`delete`, once `_lock_account` holds what the deletion locks."""

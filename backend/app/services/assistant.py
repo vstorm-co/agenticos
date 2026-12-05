@@ -42,6 +42,7 @@ from app.repositories import (
     credential_repo,
     member_repo,
     organization_assistant_repo,
+    organization_repo,
     skill_repo,
 )
 from app.repositories.agent_run import RunFilters
@@ -132,6 +133,10 @@ class AssistantService:
         """
         can_configure = ctx.has(Perm.ORG_SETTINGS)
         can_use = ctx.has(Perm.AGENTS_RUN)
+        # A refresh writes agents and versions. Take the organization's lock
+        # before those rows, in the same order as personal-account teardown.
+        await organization_assistant_repo.lock_for_install(self.db, ctx.organization_id)
+        await organization_repo.hold_key_share(self.db, ctx.organization_id)
         try:
             # A savepoint, so a failed first install leaves nothing behind: the
             # gallery skills and the sandbox connection it set up before the agent
@@ -150,7 +155,7 @@ class AssistantService:
                 can_configure=can_configure,
             )
         # The console asks on every install, including organizations created by
-        # older releases. One tenant lock serializes installs and refreshes.
+        # older releases. The install lock also serializes these refreshes.
         from app.services.shipped_agents import ShippedAgentService
 
         installer = await self._installer(ctx.organization_id)
@@ -158,7 +163,6 @@ class AssistantService:
         for key in (TEMPLATE_KEY, agent_templates.STARTER_TEMPLATE):
             try:
                 async with self.db.begin_nested():
-                    await organization_assistant_repo.lock_for_install(self.db, ctx.organization_id)
                     if key == TEMPLATE_KEY:
                         agent = await shipped.refresh(
                             installer,

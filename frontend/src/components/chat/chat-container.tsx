@@ -1410,10 +1410,16 @@ function ChatUIContent({
   // person has since put it.
   const callButtonRef = useRef<HTMLSpanElement>(null);
   const continueInText = useRef(false);
+  const phoneLayout = usePhoneLayout();
   useFocusAfterCall(onCall, (lost) => {
     if (continueInText.current) {
       dockRef.current?.querySelector<HTMLElement>('[role="textbox"]')?.focus();
-    } else if (lost) callButtonRef.current?.querySelector("button")?.focus();
+    } else if (lost) {
+      const target =
+        callButtonRef.current?.querySelector("button") ??
+        dockRef.current?.querySelector<HTMLButtonElement>("[data-chat-attach-trigger]");
+      target?.focus({ preventScroll: true });
+    }
     continueInText.current = false;
   });
   const endForText = () => {
@@ -1495,7 +1501,6 @@ function ChatUIContent({
   const conversationActions = ownConversation && !viewOnly ? ownConversation : null;
   // On a phone the ⋯ sits in the bar over the transcript, and the workspace is a
   // row in it: the folder button stays mounted, hidden, as the one that opens it.
-  const phoneLayout = usePhoneLayout();
   const barSlot = usePhoneChatBarSlot();
   const menuInBar = mainChat && phoneLayout && barSlot !== null;
   const hasWorkspace = conversationId !== null && messages.length > 0;
@@ -1507,6 +1512,7 @@ function ChatUIContent({
   const chatMenu = (floating: boolean) => (
     <ChatControls
       floating={floating}
+      onModelProfileChange={onModelProfileChange}
       onOpenWorkspace={(menuInBar || architect) && hasWorkspace ? openWorkspace : undefined}
       agentCapabilities={agentCapabilities}
       agentModel={agentModel}
@@ -1648,6 +1654,7 @@ function ChatUIContent({
             <div
               ref={transcriptRef}
               data-transcript
+              data-main-transcript={mainChat || undefined}
               className={cn(
                 compact ? "px-3 py-3 text-sm" : "mx-auto max-w-5xl px-2 py-4 sm:px-4 sm:py-6",
               )}
@@ -1892,7 +1899,9 @@ function ChatUIContent({
                 )}
               >
                 {showDailyBriefing && homeOptions.inbox && (
-                  <ChatHomeInbox onDiscuss={composeSuggestion} />
+                  <div data-chat-home-secondary>
+                    <ChatHomeInbox onDiscuss={composeSuggestion} />
+                  </div>
                 )}
                 <InterruptedNotice
                   interrupted={interrupted}
@@ -1931,6 +1940,7 @@ function ChatUIContent({
                 {showDailyBriefing && phoneLayout && (
                   <div
                     ref={setHomeHintsSlot}
+                    data-chat-home-secondary
                     className="chat-home-starters chat-home-hints chat-composer-width mb-3 empty:hidden"
                   />
                 )}
@@ -2247,7 +2257,11 @@ function ChatUIContent({
                               // Not during a call: the box is closed then, Send with it.
                               // Nor while readiness loads, when the button draws
                               // nothing and the slot would leave no Send at all.
-                              idleSlot={callShown && !onCall ? callButton : undefined}
+                              idleSlot={
+                                !onCall && (mainChat ? callReady : callShown)
+                                  ? callButton
+                                  : undefined
+                              }
                             />
                           </div>
                         </div>
