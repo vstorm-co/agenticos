@@ -22,6 +22,7 @@ Two things are versioned separately from this file and worth knowing about:
 ### Fixed
 
 - **A Custom (Anthropic-compatible) model no longer fails once a run calls a tool behind a gateway that sets its own cache breakpoints.** Its conversation was cached with Anthropic's automatic breakpoint, the request's top-level `cache_control`. A gateway such as 9router replaces every other breakpoint with four of its own and forwards that one, so Anthropic counted five and refused the request with "A maximum of 4 blocks with cache_control may be provided". Such an endpoint now marks the last message instead. A profile set to `cache: {"messages": false}` to work around it can drop that setting.
+- **The Clock capability keeps the prompt cache warm in a long run.** It put the current time, to the second, into the instructions on every model request, and the instructions head the provider's prompt cache, so every step of a run cache-wrote its whole history again: a 36-minute run wrote 5.6M cache tokens and read back 1.5M. The time is now the run's own start, kept for every request in that run, including after it parks on an approval or a question and resumes; the next message reads it again.
 
 ## [1.109.0] - 2026-12-05
 

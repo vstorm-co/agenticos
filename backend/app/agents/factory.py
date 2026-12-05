@@ -15,6 +15,7 @@ import json
 import logging
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
+from datetime import datetime
 from decimal import Decimal
 from functools import partial
 from typing import Any
@@ -253,6 +254,7 @@ def build_agent(
     organization_id: UUID,
     agent_id: UUID | None = None,
     run_id: UUID | None = None,
+    run_started_at: datetime | None = None,
     conversation_id: UUID | None = None,
     provider_session_scope: tuple[str, ...] | None = None,
     user_id: str | None = None,
@@ -303,6 +305,9 @@ def build_agent(
             `AgentDeps` unchanged.
         impersonated: The run was started while an administrator impersonated its
             person. Handed to `AgentDeps` unchanged.
+        run_started_at: When the platform run started, from its row. Handed to
+            `AgentDeps` unchanged, so the clock reads the same moment after a
+            parked run resumes.
         granted_scopes: Scopes the organization allows. Passing `None` skips
             the check and is for internal runs only.
         gate_every_tool: Ask about every tool the agent can reach, not only the
@@ -490,6 +495,7 @@ def build_agent(
         organization_id=organization_id,
         agent_id=agent_id,
         run_id=run_id,
+        run_started_at=run_started_at,
         conversation_id=conversation_id,
         user_id=user_id,
         user_name=user_name,
