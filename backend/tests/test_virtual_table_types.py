@@ -244,6 +244,7 @@ def test_a_contact_or_a_rating_is_kept_as_given(type_, value):
         ("url", "https://", "http"),
         ("url", "https://exa mple.com", "http"),
         ("phone", "call me", "phone number"),
+        ("phone", 5, "Expected text"),
         ("phone", "+1 23", "at least 5 digits"),
         ("rating", 0, "1 to 5"),
         ("rating", 6, "1 to 5"),
