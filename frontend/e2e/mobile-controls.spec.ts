@@ -114,40 +114,43 @@ test("phone catalog filters leave room for search and keep their accessible stat
 }) => {
   test.setTimeout(90_000);
   for (const path of ["/agents", "/skills", "/context", "/workflows", "/tables"]) {
+    await page.setViewportSize({ width: 320, height: 844 });
     await page.goto(path);
     const response = await page.request.get(`/api${path}`);
     expect(response.ok(), `${path} must load its real resource`).toBe(true);
     const search = page.locator("[data-search-input]").first();
     await expect(search).toBeVisible();
-    const filters =
-      path === "/agents"
-        ? page.getByRole("combobox", { name: "Filter by status" })
-        : page.getByRole("button", { name: /^Filters/ }).first();
+    const filters = page.getByRole("button", { name: /^Filters/ }).first();
+    const icon = filters.locator("svg").first();
     for (const width of [320, 390]) {
       await page.setViewportSize({ width, height: 844 });
       await expectTouchTarget(filters);
       const box = await filters.boundingBox();
       const input = await search.boundingBox();
       expect(input?.height).toBeCloseTo(box!.height, 0);
-      if (path === "/agents") {
-        expect(input!.y + input!.height).toBeLessThan(box!.y);
-        expect(input!.width).toBeGreaterThan(width - 80);
-      } else {
-        expect(input!.y).toBeCloseTo(box!.y, 0);
-        expect(input!.width).toBeGreaterThan(120);
-      }
+      expect(input!.y).toBeCloseTo(box!.y, 0);
+      expect(input!.width).toBeGreaterThan(120);
       expect(box!.x + box!.width).toBeLessThanOrEqual(width - 12);
+      const mark = await icon.boundingBox();
+      expect(mark!.y + mark!.height / 2).toBeCloseTo(box!.y + box!.height / 2, 0);
     }
     await filters.click();
-    if (path === "/agents") {
-      const published = page.getByRole("option", { name: "published", exact: true });
-      await expect(published).toBeVisible();
-      await published.click();
-      await expect(filters).toHaveAttribute("aria-expanded", "false");
-      await expect(filters).toContainText("published");
-      continue;
-    }
     await expect(filters).toHaveAttribute("aria-expanded", "true");
+    if (path === "/agents") {
+      const panel = page.getByRole("dialog", { name: "Filters" });
+      await panel.getByRole("combobox", { name: "Filter by status" }).click();
+      const published = page.getByRole("option", { name: "published", exact: true });
+      await published.click();
+      await expect(filters).toHaveAccessibleName("Filters 1");
+      const [buttonBox, iconBox, countBox] = await Promise.all([
+        filters.boundingBox(),
+        icon.boundingBox(),
+        filters.getByText("1", { exact: true }).boundingBox(),
+      ]);
+      const centerY = buttonBox!.y + buttonBox!.height / 2;
+      expect(iconBox!.y + iconBox!.height / 2).toBeCloseTo(centerY, 0);
+      expect(countBox!.y + countBox!.height / 2).toBeCloseTo(centerY, 0);
+    }
     const panelId = await filters.getAttribute("aria-controls");
     expect(panelId).toBeTruthy();
     await expect(page.locator(`[id="${panelId}"]`)).not.toHaveAttribute("hidden");

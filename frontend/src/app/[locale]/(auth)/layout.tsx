@@ -23,7 +23,10 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
 
   return (
     <div className="bg-card text-foreground grid h-[calc(var(--app-height,100dvh)-var(--shell-inset-top,0px))] lg:grid-cols-[minmax(26rem,1fr)_minmax(0,2fr)]">
-      <main id="main" className="flex min-h-0 flex-col overflow-y-auto pb-[var(--safe-bottom)]">
+      <main
+        id="main"
+        className="flex min-h-0 flex-col overflow-y-auto pb-[var(--safe-bottom)] max-md:pb-[max(var(--safe-bottom),var(--cookie-banner-height,0px))]"
+      >
         {/* The desktop app's title bar on every width. Below `lg` it also names
             the product; beside the panel the mark sits over the form instead. */}
         <header

@@ -11,6 +11,8 @@ import { NATIVE_CHOICE } from "@/components/ui/control-styles";
 import { canonicalJson, sameJson } from "@/lib/canonical-json";
 import { BuildSection } from "@/components/agents/build-section";
 import { MoreOptions } from "@/components/ui/more-options";
+import { SectionPicker } from "@/components/ui/section-picker";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 
 import { useResourceCreation, mergeResourceChoices } from "@/components/agents/resource-creation";
 import { use, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
@@ -265,6 +267,7 @@ export default function AgentPage({ params }: PageProps) {
 }
 
 function AgentBuilderPage({ params }: PageProps) {
+  const phone = usePhoneLayout();
   const monetary = useMonetaryInputs();
   const money = useMoney();
   const t = useTranslations("pages.agents");
@@ -1208,6 +1211,21 @@ function AgentBuilderPage({ params }: PageProps) {
     setAvatarVersion((version) => version + 1);
   }
 
+  const sections = [
+    { id: "build", label: t("build"), icon: SlidersHorizontal },
+    { id: "toolbox", label: t("toolbox"), icon: Wrench },
+    { id: "mcp", label: t("mcpServers"), icon: Plug },
+    { id: "limits", label: t("limits"), icon: ShieldCheck },
+    { id: "availability", label: t("availability"), icon: Radio },
+    ...(canViewRuns || tab === "evals"
+      ? [{ id: "evals", label: t("evals"), icon: FlaskConical, attention: evalsReason }]
+      : []),
+    ...(canViewRuns
+      ? [{ id: "gaps", label: tGaps("tab"), icon: SearchX, attention: gapsReason }]
+      : []),
+    { id: "history", label: t("history"), icon: History },
+  ];
+
   return (
     // Beside the Builder rather than over it: the test panel shares the width
     // (#2074), so the Builder stays usable while the agent is being tried.
@@ -1803,7 +1821,17 @@ function AgentBuilderPage({ params }: PageProps) {
           </span>
         )}
         <Tabs value={tab} onValueChange={setTab} className="flex flex-1 flex-col">
-          <TabsList>
+          {phone && (
+            <SectionPicker
+              label={tc("chooseSection", {
+                section: sections.find(({ id }) => id === tab)?.label ?? t("build"),
+              })}
+              active={tab}
+              sections={sections}
+              onChange={setTab}
+            />
+          )}
+          <TabsList hidden={phone}>
             <TabsTrigger value="build" data-tour="agent-tab-build">
               <SlidersHorizontal className="size-4 shrink-0" aria-hidden />
               {t("build")}

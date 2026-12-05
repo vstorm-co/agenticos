@@ -32,9 +32,11 @@ Two things are versioned separately from this file and worth knowing about:
 - The console’s page error screen shows a static Blobby illustration and a retry button.
 - The mobile Chats drawer makes search and New chat easy to find, with filters, sorting and the board under the options button.
 - On phones, Agents, Workflows, Apps and Tables keep search beside one options button. Table creation stays in the header, with the task board under More actions.
+- Mobile Inbox, Agent Builder and deployment settings use a section picker. Skills, Context and Run History move their filters into a popover. The phone's server form labels both fields and keeps its Back control easy to reach.
 
 ### Fixed
 
+- Mobile catalog filter icons stay centered with or without a filter count, and sign-up controls can scroll clear of the browser cookie notice.
 - The collapsed conversation sidebar keeps older chats selectable and shows their agent avatars, with the console logo for general-assistant chats. The iPhone status bar refreshes when the console changes appearance or the window becomes active.
 - Members can delete their own account from Account & security after confirming their identity.
 - Conversation actions stay available to the owner when the open chat has yet to reach the conversation list.

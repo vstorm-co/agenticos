@@ -90,26 +90,31 @@
       <h1 class="large-title">Your server</h1>
       <form id="address-form">
         <div class="group">
-          <input
-            id="server-name"
-            name="name"
-            maxlength="80"
-            placeholder="Name (Work, Personal…)"
-            aria-label="Server name"
-          />
-          <input
-            id="server"
-            name="server"
-            type="url"
-            inputmode="url"
-            autocapitalize="off"
-            autocorrect="off"
-            spellcheck="false"
-            placeholder="agenticos.example.com"
-            aria-label="Server address"
-          />
+          <label class="server-field">
+            <span>Server address</span>
+            <input
+              id="server"
+              name="server"
+              type="url"
+              inputmode="url"
+              autocapitalize="off"
+              autocorrect="off"
+              spellcheck="false"
+              placeholder="agenticos.example.com"
+              aria-describedby="server-address-hint"
+            />
+          </label>
+          <label class="server-field">
+            <span>Server name <small>(optional)</small></span>
+            <input
+              id="server-name"
+              name="name"
+              maxlength="80"
+              placeholder="Work or Personal"
+            />
+          </label>
         </div>
-        <p class="footnote">
+        <p class="footnote" id="server-address-hint">
           The address you open AgenticOS at in a browser. You sign in on the
           next screen.
         </p>

@@ -182,6 +182,9 @@ form .footnote {
 }
 
 .back {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
   background: none;
   color: var(--label);
   font-size: 17px;
@@ -193,7 +196,6 @@ form .footnote {
   font-size: 28px;
   line-height: 0;
   margin-inline-end: 0.3rem;
-  vertical-align: -3px;
 }
 
 .large-title {
@@ -240,6 +242,39 @@ input {
 
 input:focus {
   outline: none;
+}
+
+.server-field {
+  display: grid;
+}
+
+.server-field + .server-field {
+  border-top: 1px solid var(--fill);
+}
+
+.server-field > span {
+  padding: 0.75rem 1rem 0;
+  color: var(--label);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.server-field small {
+  color: var(--secondary);
+  font-size: inherit;
+  font-weight: 400;
+}
+
+.server-field:focus-within {
+  box-shadow: inset 0 0 0 2px var(--secondary);
+}
+
+.server-field:first-child {
+  border-radius: 12px 12px 0 0;
+}
+
+.server-field:last-child {
+  border-radius: 0 0 12px 12px;
 }
 
 .saved-servers {

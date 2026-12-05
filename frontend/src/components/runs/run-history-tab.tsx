@@ -222,7 +222,10 @@ export function RunHistoryTab({
             {canView && (
               <>
                 {periodControl}
-                <ListFilters active={activeFilterCount(filters) + (agentId === null ? 0 : 1)}>
+                <ListFilters
+                  mobilePopover
+                  active={activeFilterCount(filters) + (agentId === null ? 0 : 1)}
+                >
                   <RunFilterBar
                     filters={filters}
                     period={period}

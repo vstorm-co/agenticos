@@ -58,10 +58,10 @@ export function ListFilters({
             type="button"
             className={cn(
               FILTER_CONTROL,
-              "touch-hit data-[state=open]:bg-accent inline-flex h-11 min-w-11 shrink-0 touch-manipulation justify-center gap-1 border px-2.5",
+              "touch-hit data-[state=open]:bg-accent inline-flex h-11 min-w-11 shrink-0 touch-manipulation items-center justify-center gap-1 border px-2.5",
             )}
           >
-            <SlidersHorizontal className="size-4" aria-hidden />
+            <SlidersHorizontal className="size-4 shrink-0" aria-hidden />
             <span className="sr-only">{t("filters")}</span>
             {badge}
           </button>
