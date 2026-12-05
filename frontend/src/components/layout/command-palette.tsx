@@ -229,7 +229,7 @@ export function CommandPalette() {
           aria-label={common("close")}
           onClick={() => changeOpen(false)}
           onKeyDown={keepButtonActivation}
-          className="text-muted-foreground hover:bg-control hover:text-foreground focus-visible:outline-ring inline-flex min-h-10 min-w-11 shrink-0 items-center justify-center rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 md:hidden"
+          className="text-muted-foreground hover:bg-control hover:text-foreground focus-visible:outline-ring touch-hit inline-flex min-h-10 min-w-11 shrink-0 items-center justify-center rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 md:hidden"
         >
           <X className="size-4" aria-hidden />
         </button>
