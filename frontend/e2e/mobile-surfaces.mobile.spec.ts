@@ -1,9 +1,17 @@
 import type { Page } from "@playwright/test";
 import type { ArtifactDetail } from "../src/types/artifact";
+import type { KBDocument } from "../src/types/knowledge-base";
 import type { AgentRun, CostSummary, ToolApproval } from "../src/types/runs";
 
 import { expect, test } from "./fixtures";
-import { AUTH_STATE, OWNER_EMAIL, SEEDED_CONTEXT_NAME, SEEDED_SKILL_NAME } from "./helpers";
+import {
+  AUTH_STATE,
+  OWNER_EMAIL,
+  SEEDED_CONTEXT_NAME,
+  SEEDED_KB_NAME,
+  SEEDED_PROJECT_NAME,
+  SEEDED_SKILL_NAME,
+} from "./helpers";
 import { contentFits, expectTouchTarget } from "./touch-hit";
 
 async function expectContained(page: Page) {
@@ -433,6 +441,105 @@ for (const platform of ["ios", "android"] as const) {
         await expectContained(page);
         await page.screenshot({ path: test.info().outputPath(`project-actions-${width}.png`) });
       }
+    });
+
+    test("keeps long project file names and their actions together on a phone", async ({
+      page,
+    }) => {
+      await page.goto("/projects");
+      const card = page
+        .getByRole("main")
+        .getByRole("link")
+        .filter({ hasText: SEEDED_PROJECT_NAME });
+      await expect(card).toBeVisible();
+      const href = await card.getAttribute("href");
+      if (!href) throw new Error("Expected the seeded project's link");
+      const id = href.split("/").at(-1);
+      const name = "Customer-renewal-briefing-with-regional-terms-and-approval-checklist.md";
+      await page.route(`**/api/projects/${id}/files`, (route) =>
+        route.fulfill({
+          json: {
+            scope: "project",
+            backend: "state",
+            owner_label: "This project",
+            items: [{ path: name, size: 1024, is_dir: false, modified_at: null }],
+            total: 1,
+            bytes_total: 1024,
+            unreadable_reason: null,
+            truncated: false,
+          },
+        }),
+      );
+      await page.setViewportSize({ width: 320, height: 844 });
+      await page.goto(href);
+      await page.getByRole("tab", { name: "Files", exact: true }).tap();
+      const file = page.getByRole("button", { name, exact: true });
+      await expectTouchTarget(file);
+      expect(
+        await file
+          .locator("span")
+          .last()
+          .evaluate((node) => getComputedStyle(node).webkitLineClamp),
+      ).toBe("2");
+      await expect(page.getByRole("button", { name: `Download ${name}` })).toBeHidden();
+      const actions = page.getByRole("button", { name: `Actions for ${name}` });
+      await expectTouchTarget(actions);
+      await actions.tap();
+      await expectTouchTarget(page.getByRole("menuitem", { name: "Download", exact: true }));
+      await page.keyboard.press("Escape");
+      await page.getByRole("textbox", { name: "Search files by name" }).fill("checklist");
+      await expect(file).toBeVisible();
+      await actions.tap();
+      await expect(page.getByRole("menuitem", { name: "Download", exact: true })).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expectContained(page);
+    });
+
+    test("fits stored knowledge documents and their actions at 320px", async ({ page }) => {
+      await page.goto("/rag");
+      const base = page.getByRole("link", { name: `Open ${SEEDED_KB_NAME}` });
+      const href = await base.getAttribute("href");
+      if (!href) throw new Error("Expected the seeded knowledge base's link");
+      const id = href.split("/").at(-1);
+      const filename = "Customer-renewal-briefing-with-regional-terms-and-approval-checklist.pdf";
+      const document: KBDocument = {
+        id: "00000000-0000-4000-8000-000000000022",
+        collection_name: "mobile-fixture",
+        filename,
+        filetype: "pdf",
+        filesize: 2048,
+        status: "stored",
+        error_message: null,
+        vector_document_id: null,
+        chunk_count: 0,
+        has_file: true,
+        has_parsed_content: false,
+        created_at: "2026-11-25T10:00:00Z",
+        completed_at: null,
+        parser: null,
+        image_description_model: null,
+        embedding_model: null,
+        was_overridden: false,
+        organizational_unit: null,
+      };
+      await page.route(new RegExp(`/api/kb/${id}/documents(?:\\?|$)`), (route) =>
+        route.fulfill({ json: { items: [document], total: 1 } }),
+      );
+      await page.setViewportSize({ width: 320, height: 844 });
+      await page.goto(href);
+      const row = page.getByRole("row").filter({ hasText: filename });
+      await expect(row.getByText(filename, { exact: true })).toBeVisible();
+      await expect(row.getByText("2.0 KB", { exact: true })).toBeVisible();
+      await expect(page.getByText("drag files anywhere to add", { exact: true })).toBeHidden();
+      const index = row.getByRole("button", { name: `Index ${filename}` });
+      await expectTouchTarget(index);
+      const menu = row.getByRole("button", { name: `More actions for ${filename}` });
+      await expectTouchTarget(menu);
+      await menu.tap();
+      await expectTouchTarget(page.getByRole("menuitem", { name: "Download file", exact: true }));
+      await expectTouchTarget(page.getByRole("menuitem", { name: "Remove document", exact: true }));
+      await page.keyboard.press("Escape");
+      await expectContained(page);
     });
 
     test("floats app controls above the preview and discloses sharing actions", async ({

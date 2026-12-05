@@ -359,7 +359,10 @@ export function DataTable<T>({
                       )}
                     >
                       {stackOnNarrow && col.header && (
-                        <span className="text-muted-foreground mb-1 hidden text-xs font-medium @max-md/table:block">
+                        <span
+                          data-slot="stacked-column-label"
+                          className="text-muted-foreground mb-1 hidden text-xs font-medium @max-md/table:block"
+                        >
                           {col.header}
                         </span>
                       )}
@@ -428,7 +431,10 @@ export function DataTable<T>({
                       )}
                     >
                       {stackOnNarrow && col.header && (
-                        <span className="text-muted-foreground mb-1 hidden text-xs font-medium @max-md/table:block">
+                        <span
+                          data-slot="stacked-column-label"
+                          className="text-muted-foreground mb-1 hidden text-xs font-medium @max-md/table:block"
+                        >
                           {col.header}
                         </span>
                       )}

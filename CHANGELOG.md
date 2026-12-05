@@ -25,6 +25,7 @@ Two things are versioned separately from this file and worth knowing about:
 - Mobile sign-in can open the saved server picker. The iPhone app uses the system photo picker without requesting library access, and approval Live Activities show the action label without exposing its arguments.
 - On phones, longer chat titles can wrap in the conversation list. Chat actions, navigation links, tabs and the settings section picker have larger touch targets, and compact switches sit beside their labels.
 - Mobile agent cards take up less space, with a full-width search field above the filters. Run History shows the request preview and its channel on phones, and Inbox approvals give their summaries and actions more room.
+- Project and knowledge-base cards take up less space on phones. Long file names can use two lines, and the per-file menu keeps secondary actions within reach in project files and knowledge-base documents.
 
 ### Fixed
 
