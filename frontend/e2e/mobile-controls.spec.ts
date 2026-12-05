@@ -1,8 +1,76 @@
 import { test, expect } from "./fixtures";
-import { AUTH_STATE, PYTHON_EDITOR_WORKFLOW, nowListed, submitDialog } from "./helpers";
+import {
+  AUTH_STATE,
+  PYTHON_EDITOR_WORKFLOW,
+  SEEDED_KB_NAME,
+  nowListed,
+  submitDialog,
+} from "./helpers";
 import { expectTouchTarget } from "./touch-hit";
 
 test.use({ storageState: AUTH_STATE, hasTouch: true, isMobile: true, reducedMotion: "reduce" });
+
+test("phone knowledge base shows every section without scrolling the tabs", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto("/rag");
+  await page.getByRole("link", { name: `Open ${SEEDED_KB_NAME}`, exact: true }).click();
+  await expect(page.getByRole("heading", { name: SEEDED_KB_NAME, exact: true })).toBeVisible();
+  const sections = page.getByRole("tablist").filter({
+    has: page.getByRole("tab", { name: "How documents are read", exact: true }),
+  });
+  const tabs = sections.getByRole("tab");
+  await expect(tabs).toHaveCount(4);
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    const bounds = await sections.boundingBox();
+    expect(bounds).not.toBeNull();
+    for (const tab of await tabs.all()) {
+      const box = await tab.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.x).toBeGreaterThanOrEqual(bounds!.x - 1);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(bounds!.x + bounds!.width + 1);
+      expect(box!.height).toBeGreaterThanOrEqual(44);
+    }
+  }
+  const sources = sections.getByRole("tab", { name: "Sync sources", exact: true });
+  await sources.tap();
+  await expect(sources).toHaveAttribute("aria-selected", "true");
+  await expect(page).toHaveURL(/[?&]tab=sync/);
+});
+
+test("phone browser preview fits the final frame after a browse ends", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const image = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 750;
+    canvas.height = 400;
+    return canvas.toDataURL("image/jpeg");
+  });
+  const callId = "mobile-preview";
+  await page.routeWebSocket("**/api/v1/ws/browse/mobile-audit/mobile-preview", (socket) => {
+    socket.send(
+      JSON.stringify({
+        type: "browser_snapshot",
+        task: "Read the handoff",
+        can_control: false,
+        trace: [
+          { kind: "browser_opened", call_id: callId, step: 0 },
+          { kind: "browser_finished", call_id: callId, step: 1, outcome: "done" },
+        ],
+        frame: { kind: "browser_frame", call_id: callId, step: 1, image },
+      }),
+    );
+  });
+  await page.goto("/browse/mobile-audit/mobile-preview");
+  await expect(page.getByText("Read the handoff")).toBeVisible();
+  const frame = page.getByRole("img", { name: "The agent's browser, as it is now" });
+  await expect(frame).toBeVisible();
+  const panel = page.getByRole("region").filter({ has: frame });
+  const [panelBox, frameBox] = await Promise.all([panel.boundingBox(), frame.boundingBox()]);
+  expect(panelBox).not.toBeNull();
+  expect(frameBox).not.toBeNull();
+  expect(panelBox!.y + panelBox!.height).toBeCloseTo(frameBox!.y + frameBox!.height, 0);
+});
 
 test("phone table controls fit, switch formats and persist a default view", async ({ page }) => {
   test.setTimeout(90_000);

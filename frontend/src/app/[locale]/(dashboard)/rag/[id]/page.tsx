@@ -334,7 +334,10 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
         onValueChange={(next) => setTab(next as KBTab)}
         className="flex min-h-0 flex-1 flex-col"
       >
-        <TabsList data-tour="kb-tabs">
+        <TabsList
+          className="max-md:gap-0 max-md:[&_svg]:hidden max-md:[&>button]:min-h-11 max-md:[&>button]:min-w-0 max-md:[&>button]:flex-1 max-md:[&>button]:px-1 max-md:[&>button]:text-xs max-md:[&>button]:leading-tight max-md:[&>button]:whitespace-normal max-md:[&>button:nth-child(2)]:flex-[1.6]"
+          data-tour="kb-tabs"
+        >
           <TabsTrigger value="documents" data-tour="kb-tab-documents">
             <Files className="size-4 shrink-0" aria-hidden />
             {t("documents")}

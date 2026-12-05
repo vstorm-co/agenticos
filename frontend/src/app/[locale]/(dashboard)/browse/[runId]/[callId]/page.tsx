@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/states";
 import { useLiveBrowse } from "@/hooks/use-live-browse";
 import { isRunning } from "@/lib/browse";
+import { cn } from "@/lib/utils";
 
 interface PageProps {
   params: Promise<{ runId: string; callId: string }>;
@@ -60,11 +61,17 @@ export default function LiveBrowsePage({ params }: PageProps) {
     );
   }
 
+  const running = isRunning(browse);
   return (
     // `w-full` is load-bearing: the window asks the browser to lay the page out
     // at its own size, so a wrapper that shrank to its content shrank to the
     // last picture - and a page once opened narrow stayed a phone layout.
-    <div className="mx-auto flex h-[calc(100dvh-7rem)] w-full max-w-7xl min-w-0 flex-col gap-4">
+    <div
+      className={cn(
+        "mx-auto flex w-full max-w-7xl min-w-0 flex-col gap-4 md:h-[calc(100dvh-7rem)]",
+        running && "h-[calc(100dvh-7rem)]",
+      )}
+    >
       <PageHeader
         className="mb-0 md:mb-0"
         title={t("title")}
@@ -74,9 +81,7 @@ export default function LiveBrowsePage({ params }: PageProps) {
         description={
           <>
             <span className="line-clamp-2">{task || browse.goal}</span>
-            {isRunning(browse) && !canControl && (
-              <span className="mt-1 block text-xs">{t("watchOnly")}</span>
-            )}
+            {running && !canControl && <span className="mt-1 block text-xs">{t("watchOnly")}</span>}
           </>
         }
       />
