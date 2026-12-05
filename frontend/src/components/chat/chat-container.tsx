@@ -2033,7 +2033,7 @@ function ChatUIContent({
                           )}
                           <div
                             className={cn(
-                              "px-2.5 pt-1 pb-0.5",
+                              "chat-composer-body px-2.5 pt-1 pb-0.5",
                               !compact && "sm:px-4 sm:pb-1",
                               !compact && (showDailyBriefing ? "sm:pt-3" : "sm:pt-4"),
                             )}

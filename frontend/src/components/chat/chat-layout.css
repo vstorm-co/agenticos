@@ -565,6 +565,12 @@
     min-inline-size: 44px;
     min-block-size: 44px;
   }
+  /* A phone's inset, whatever the window: with the model beside the shield
+     and the microphone, a 300px column's wider desktop inset pushed the row
+     past its edge. */
+  .chat-layout .chat-composer-body {
+    padding-inline: 0.625rem;
+  }
 }
 @media (max-width: 767px) {
   .chat-floating-controls {
