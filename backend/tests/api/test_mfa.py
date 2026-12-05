@@ -388,7 +388,9 @@ async def test_an_installation_policy_leaves_the_setup_screen_its_own_settings(
         return await deps.get_current_user(
             request,
             "a-session-token",
-            MagicMock(get_by_id=AsyncMock(return_value=user)),
+            MagicMock(
+                get_by_id=AsyncMock(return_value=user), require_confirmed_address=AsyncMock()
+            ),
             MagicMock(verify=AsyncMock()),
             MagicMock(verify_access_session=AsyncMock(return_value=None), db=AsyncMock()),
             MagicMock(),
