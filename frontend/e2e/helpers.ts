@@ -279,9 +279,16 @@ export function pageHeading(page: Page, name?: string | RegExp): Locator {
   return page.getByRole("heading", { level: 1, name });
 }
 
-/** The status pills a page header sets above its actions - an agent's `published`, say. */
+/**
+ * The state a page header shows as the ring round the page's picture - an
+ * agent's `published`, say. The ring replaced the status word under the title;
+ * its word stays in the DOM for a screen reader (and shows under the pointer),
+ * so `toContainText("published")` still reads it. The "Status" group under the
+ * title now holds only what the draft is against production ("Up to date with
+ * agent v1"), never the agent's own state.
+ */
 export function pageStatus(page: Page): Locator {
-  return page.getByRole("group", { name: "Status" });
+  return page.getByRole("main").locator("div:has(> h1) > [data-status-ring]");
 }
 
 /**
