@@ -19,6 +19,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+## [1.109.0] - 2026-12-05
+
 ### Added
 
 - Type `@` in a chat to mention a teammate. Each person mentioned who can open the chat gets a **Mentions** notification that opens the chat at that message, and the answering agent stays the same. If someone cannot open the chat, its owner is asked to share it as View or Edit before the message goes out, or to send it without notifying them. **Mentions** can be turned off or redirected under **Settings → Notifications**.
@@ -23934,7 +23936,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.108.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.109.0...HEAD
+[1.109.0]: https://github.com/vstorm-co/agenticos/compare/v1.108.0...v1.109.0
 [1.108.0]: https://github.com/vstorm-co/agenticos/compare/v1.107.0...v1.108.0
 [1.107.0]: https://github.com/vstorm-co/agenticos/compare/v1.106.0...v1.107.0
 [1.106.0]: https://github.com/vstorm-co/agenticos/compare/v1.105.0...v1.106.0
