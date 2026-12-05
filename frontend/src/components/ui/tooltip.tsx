@@ -104,8 +104,10 @@ function IconTooltip({
         onPointerLeave={() => {
           invited.current = false;
         }}
+        // Focus decides alone: a pointer resting on the control when a script
+        // returns focus to it - closing the search it opened - is no invitation.
         onFocus={() => {
-          invited.current = invited.current || keyboardFocus();
+          invited.current = keyboardFocus();
         }}
         onBlur={() => {
           invited.current = false;
@@ -122,6 +124,8 @@ function IconTooltip({
 /**
  * How the person last reached for the page: focus right after a key press is
  * the keyboard's, focus after a pointer press is a script's or a click's.
+ * Escape counts with the pointer: it closes something, and the focus that
+ * follows is the script handing it back, not the person moving it.
  * One pair of listeners for the whole page, added by the first icon tooltip.
  */
 let modality: "keyboard" | "pointer" = "pointer";
@@ -129,7 +133,11 @@ let watching = false;
 function watchModality() {
   if (watching || typeof document === "undefined") return;
   watching = true;
-  document.addEventListener("keydown", () => (modality = "keyboard"), true);
+  document.addEventListener(
+    "keydown",
+    (event) => (modality = event.key === "Escape" ? "pointer" : "keyboard"),
+    true,
+  );
   document.addEventListener("pointerdown", () => (modality = "pointer"), true);
 }
 

@@ -128,4 +128,27 @@ describe("icon buttons", () => {
     act(() => vi.advanceTimersByTime(400));
     expect(screen.getByRole("tooltip")).toHaveTextContent("Next tip");
   });
+
+  it("stays closed for focus handed back after Escape, under a resting pointer too", () => {
+    vi.useFakeTimers();
+    render(
+      <TooltipProvider>
+        <IconTooltip label="Search models">
+          <button type="button" aria-label="Search models" />
+        </IconTooltip>
+      </TooltipProvider>,
+    );
+    const button = screen.getByRole("button", { name: "Search models" });
+    // Clicked open a search, and the pointer stays where it clicked.
+    fireEvent.pointerEnter(button, { pointerType: "mouse" });
+    fireEvent.pointerDown(button, { pointerType: "mouse" });
+    fireEvent.pointerUp(document, { pointerType: "mouse" });
+    act(() => button.blur());
+    // Escape closes the search and its handler returns focus to the button.
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    act(() => button.focus());
+    act(() => vi.advanceTimersByTime(400));
+    // Open, the tooltip would take the next Escape meant for the panel.
+    expect(screen.queryByRole("tooltip")).toBeNull();
+  });
 });
