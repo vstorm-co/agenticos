@@ -1,5 +1,6 @@
 import { test, expect } from "./fixtures";
 import { AUTH_STATE, confirmItIsYou, nowMatching, submitDialog } from "./helpers";
+import { expectTouchTarget } from "./touch-hit";
 import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 
@@ -120,9 +121,10 @@ test("phone knowledge forms preserve a refused save, then index and search a fil
   await expect(page.getByRole("dialog")).toContainText(policy);
   await page.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
   for (const label of ["Preview file", "Download file", "Remove document"]) {
-    const action = await fileRow.getByRole("button", { name: label, exact: true }).boundingBox();
+    const control = fileRow.getByRole("button", { name: label, exact: true });
+    const action = await control.boundingBox();
     expect(action!.x + action!.width).toBeLessThanOrEqual(320);
-    expect(action?.width).toBeGreaterThanOrEqual(43.99);
+    await expectTouchTarget(control);
   }
   const downloadPath = `**/api/kb/${kbId}/documents/*/download`;
   await page.route(downloadPath, (route) =>
@@ -311,7 +313,7 @@ test("phone member actions stay in view and removal waits for confirmation", asy
     for (const control of [remove, forget, role]) {
       const bounds = await control.boundingBox();
       expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width);
-      expect(bounds?.height).toBeGreaterThanOrEqual(43.99);
+      await expectTouchTarget(control);
     }
   }
   await forget.click();
