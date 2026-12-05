@@ -4,7 +4,7 @@ import type { CostSummary } from "../src/types/runs";
 
 import { expect, test } from "./fixtures";
 import { AUTH_STATE, OWNER_EMAIL, SEEDED_CONTEXT_NAME, SEEDED_SKILL_NAME } from "./helpers";
-import { expectTouchTarget } from "./touch-hit";
+import { contentFits, expectTouchTarget } from "./touch-hit";
 
 async function expectContained(page: Page) {
   expect(
@@ -570,9 +570,7 @@ for (const platform of ["ios", "android"] as const) {
           const csv = page.getByRole("button", { name: "Export CSV", exact: true });
           await csv.scrollIntoViewIfNeeded();
           await expectTouchTarget(csv);
-          expect(await csv.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
-            true,
-          );
+          expect(await contentFits(csv)).toBe(true);
           const bounds = await csv.boundingBox();
           if (!bounds) throw new Error("Expected the export button bounds");
           expect(bounds.x).toBeGreaterThanOrEqual(12);

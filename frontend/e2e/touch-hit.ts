@@ -49,3 +49,20 @@ export async function expectTouchTarget(control: Locator, minimum = 44) {
   expect(Math.round(area.width * 1000) / 1000, message).toBeGreaterThanOrEqual(minimum);
   expect(Math.round(area.height * 1000) / 1000, message).toBeGreaterThanOrEqual(minimum);
 }
+
+/**
+ * Whether a control's own content fits its box. The `touch-hit` ring is an
+ * absolute child of the control, so it counts as the control's overflow; the
+ * control stops being its containing block while this measures, and only what
+ * it draws is compared.
+ */
+export async function contentFits(control: Locator) {
+  return control.evaluate((element) => {
+    if (!(element instanceof HTMLElement)) return element.scrollWidth <= element.clientWidth;
+    const position = element.style.position;
+    element.style.position = "static";
+    const fits = element.scrollWidth <= element.clientWidth;
+    element.style.position = position;
+    return fits;
+  });
+}
