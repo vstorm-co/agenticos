@@ -19,6 +19,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+## [1.109.1] - 2026-12-05
+
 ### Fixed
 
 - **The shipped agents keep their own name behind a gateway that names another assistant.** Served through a subscription proxy, the Architect answered that it was Claude Code, made by Anthropic, because the proxy puts that identity before the agent's prompt. Both shipped prompts now say such text describes how the model is served; the agent answers under its own name and names the model only when asked which model it runs on. The rule covers only how the agent describes itself; comparing model prices or recommending a model still names vendors.
@@ -23942,7 +23944,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.109.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.109.1...HEAD
+[1.109.1]: https://github.com/vstorm-co/agenticos/compare/v1.109.0...v1.109.1
 [1.109.0]: https://github.com/vstorm-co/agenticos/compare/v1.108.0...v1.109.0
 [1.108.0]: https://github.com/vstorm-co/agenticos/compare/v1.107.0...v1.108.0
 [1.107.0]: https://github.com/vstorm-co/agenticos/compare/v1.106.0...v1.107.0
