@@ -195,6 +195,9 @@ async def test_filing_an_answer_in_a_dataset_is_the_one_public_dataset_route(
 
     assert "datasets:edit" in operation["description"]
     assert "409" in operation["description"]
+    assert operation["responses"]["409"]["content"]["application/json"]["schema"] == {
+        "$ref": "#/components/schemas/ErrorEnvelope"
+    }
     assert [path for path in paths if path.startswith(prefix)] == [
         f"{prefix}/{{dataset_id}}/cases/from-message"
     ]

@@ -236,6 +236,11 @@ async def add_dataset_case(
     dependencies=[PUBLIC],
     response_model=DatasetCaseRead,
     status_code=status.HTTP_201_CREATED,
+    openapi_extra={
+        "x-error-responses": {
+            "409": "The dataset's newest version already holds a case made from this answer.",
+        }
+    },
 )
 async def add_dataset_case_from_message(
     dataset_id: UUID, data: DatasetCaseFromMessage, service: DatasetSvc, ctx: Auth
