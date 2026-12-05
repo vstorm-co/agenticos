@@ -21,7 +21,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
-- **Sandboxes on a machine of their own.** `docker-compose.sandbox-host.yml` and `sandbox-host.env.example` run `sandboxd` alone on another host, behind Caddy with TLS and with live Project files, to register as a `docker` connection beside the local one. Each agent picks its connection, so heavy builds can leave the host that runs the API and database. Caddy answers only the addresses in `SANDBOX_ALLOWED_IPS`, so a leaked token is no use from elsewhere, and the how-to blocks sessions from the cloud's metadata service and says to recopy the files on every upgrade. See [Run sandboxes on their own machine](docs/howto/remote-sandbox.md).
+- **Sandboxes on a machine of their own.** `docker-compose.sandbox-host.yml` and `sandbox-host.env.example` run `sandboxd` alone on another host, behind Caddy with TLS and with live Project files, to register as a `docker` connection beside the local one. Each agent picks its connection, so heavy builds can leave the host that runs the API and database. Caddy answers only the addresses in `SANDBOX_ALLOWED_IPS`, so a leaked token is no use from elsewhere, and the how-to blocks sessions from the cloud's metadata service and says to recopy the files on every upgrade. `SANDBOX_MAX_SESSIONS` caps the whole machine, not only each organization, so tenants sharing it cannot start more sessions than its memory holds. Busybox and Caddy are in the licence inventory. See [Run sandboxes on their own machine](docs/howto/remote-sandbox.md).
 
 ## [1.109.0] - 2026-12-05
 
