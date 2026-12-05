@@ -22,6 +22,7 @@ Two things are versioned separately from this file and worth knowing about:
 ### Fixed
 
 - **The shipped agents keep their own name behind a gateway that names another assistant.** Served through a subscription proxy, the Architect answered that it was Claude Code, made by Anthropic, because the proxy puts that identity before the agent's prompt. Both shipped prompts now say such text describes how the model is served; the agent answers under its own name and names the model only when asked which model it runs on. The rule covers only how the agent describes itself; comparing model prices or recommending a model still names vendors.
+- **A Custom (Anthropic-compatible) model no longer fails once a run calls a tool behind a gateway that sets its own cache breakpoints.** Its conversation was cached with Anthropic's automatic breakpoint, the request's top-level `cache_control`. A gateway such as 9router replaces every other breakpoint with four of its own and forwards that one, so Anthropic counted five and refused the request with "A maximum of 4 blocks with cache_control may be provided". Such an endpoint now marks the last message instead. A profile set to `cache: {"messages": false}` to work around it can drop that setting.
 
 ## [1.109.0] - 2026-12-05
 
