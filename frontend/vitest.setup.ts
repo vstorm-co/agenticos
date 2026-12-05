@@ -119,6 +119,15 @@ if (inBrowser) {
   });
 }
 
+// jsdom has no idle callback, so a page's idle-time prefetch (the markdown
+// renderer) would fall back to a timer and import its module graph after the
+// test file finished, failing the run as an unhandled teardown error. A test
+// run is never idle: deferred prefetches simply do not run; a component that
+// renders still loads what it needs.
+if (typeof window !== "undefined" && !("requestIdleCallback" in window)) {
+  Object.defineProperty(window, "requestIdleCallback", { writable: true, value: () => 0 });
+}
+
 // Observers jsdom does not implement.
 //
 // Classes rather than `vi.fn().mockImplementation(() => ({...}))`: an arrow
