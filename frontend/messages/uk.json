@@ -11979,7 +11979,7 @@
       }
     },
     "needsAttention": "Потрібен увага",
-    "repeated": "Повторено {count, plural, one {# раз} few {# рази} many {# разів} other {# разу}}"
+    "repeated": "Повторів: {count}"
   },
   "workflows": {
     "pickerWebhookCredentials": "Реєстраційні дані веб- kicker",

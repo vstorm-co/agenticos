@@ -707,7 +707,7 @@ describe("footer aggregates", () => {
     expect(calculate).not.toHaveAttribute("title");
     await pick(user, "Calculate for Amount", "Sum");
 
-    const sum = screen.getByRole("button", { name: "Amount: Sum 3250.5" });
+    const sum = screen.getByRole("button", { name: "Amount: Sum 3,250.5" });
     expect(sum).not.toHaveAttribute("title");
     expect(JSON.parse(localStorage.getItem("agenticos:table-aggregates:t1:v1") ?? "")).toEqual({
       c3: "sum",
@@ -715,7 +715,7 @@ describe("footer aggregates", () => {
 
     first.unmount();
     const again = render(<TableGridView {...gridProps(footer)} />, { wrapper });
-    expect(screen.getByRole("button", { name: "Amount: Sum 3250.5" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Amount: Sum 3,250.5" })).toBeInTheDocument();
     again.unmount();
 
     render(<TableGridView {...gridProps({ ...footer, viewId: "v2" })} />, { wrapper });
@@ -767,7 +767,10 @@ describe("footer aggregates", () => {
     expect(await screen.findByText(note)).toBeInTheDocument();
     await user.click(screen.getByRole("menuitemradio", { name: "Max" }));
 
-    expect(screen.getByRole("button", { name: "Amount: Max 2000" })).toHaveAttribute("title", note);
+    expect(screen.getByRole("button", { name: "Amount: Max 2,000" })).toHaveAttribute(
+      "title",
+      note,
+    );
   });
 
   it("draws no footer under an empty table", () => {

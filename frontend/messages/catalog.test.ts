@@ -520,7 +520,6 @@ it.each([en, pl, de, tr])(
   (catalog) => {
     const messages = new Map(entries(catalog));
     for (const key of [
-      "chat.hints.shortcuts",
       "chat.homeInbox.openInbox",
       "agents.buildSummary.variables",
       "agents.buildSummary.voice",

@@ -10553,9 +10553,9 @@
         "project": "Project'ler",
         "conversation": "Chat'ler"
       },
-      "unreached": "{names} bu sohbeti açamıyor ve bilgilendirilmedi.",
+      "unreached": "{count, plural, other {{names} bu sohbeti açamıyor ve bilgilendirilmedi.}}",
       "share": {
-        "title": "{count} kişi bu sohbeti açamıyor",
+        "title": "{count, plural, other {# kişi bu sohbeti açamıyor}}",
         "ask": "Gönderirken onlarla paylaşın, mesajınızdan haberdar olsunlar. Aksi halde yalnızca adları geçer.",
         "cannot": "Bir sohbeti yalnızca sahibi paylaşabilir, proje sohbeti ise projesi üzerinden paylaşılır. Gönderirseniz adları geçer ama bilgilendirilmezler.",
         "people": "Bu sohbeti açamayan kişiler",

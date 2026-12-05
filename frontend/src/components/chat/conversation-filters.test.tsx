@@ -182,9 +182,7 @@ describe("conversations opened over the API (#2122)", () => {
     const { onHideApiChange } = mount({ hideApi: true });
     await openFilters();
 
-    await userEvent.click(
-      screen.getByRole("switch", { name: "Hide chats opened over the API" }),
-    );
+    await userEvent.click(screen.getByRole("switch", { name: "Hide chats opened over the API" }));
     expect(onHideApiChange).toHaveBeenCalledWith(false);
   });
 });

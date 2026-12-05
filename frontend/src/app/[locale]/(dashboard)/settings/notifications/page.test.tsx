@@ -175,7 +175,9 @@ describe("the notifications settings page", () => {
     ]) {
       expect(available.has(`${event} - Push`)).toBe(true);
     }
-    expect(available.size).toBe(104);
+    // Mentions (#3746) adds one event with all four switches: 104 + 4.
+    expect(available.has("Mentions - In-app")).toBe(true);
+    expect(available.size).toBe(108);
   });
 
   it("renders the stored preference, not a hardcoded on", () => {

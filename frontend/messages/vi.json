@@ -2437,9 +2437,9 @@
         "project": "Dự án",
         "conversation": "Trò chuyện"
       },
-      "unreached": "{names} không mở được cuộc trò chuyện này và chưa được báo.",
+      "unreached": "{count, plural, other {{names} không mở được cuộc trò chuyện này và chưa được báo.}}",
       "share": {
-        "title": "{count} người không mở được cuộc trò chuyện này",
+        "title": "{count, plural, other {# người không mở được cuộc trò chuyện này}}",
         "ask": "Chia sẻ với họ khi gửi để họ được báo về tin nhắn của bạn. Nếu không, họ chỉ được nhắc tên.",
         "cannot": "Chỉ chủ sở hữu mới chia sẻ được cuộc trò chuyện, còn cuộc trò chuyện của dự án được chia sẻ qua dự án. Nếu gửi, họ được nhắc tên nhưng không được báo.",
         "people": "Những người không mở được cuộc trò chuyện này",
@@ -3311,7 +3311,7 @@
         "bySurface": "{surface}: {percent}% tích cực"
       },
       "outcomes": {
-        "attention": "{count} trên {total, plural, other {# run}} cần chú ý trong kỳ này",
+        "attention": "{count} trên {total, plural, =1 {1 run} other {# run}} cần chú ý trong kỳ này",
         "completed": "đã hoàn tất",
         "empty": {
           "description": "Phân bố kết quả sẽ xuất hiện cùng run đầu tiên.",
@@ -4231,8 +4231,8 @@
     },
     "moreActions": "Thêm thao tác",
     "finishedFigure": {
-      "ofRuns": "{total, plural, other {trên # run}}",
-      "ofRunsFailed": "{total, plural, other {trên # run}} · <link>{failed} thất bại</link>"
+      "ofRuns": "{total, plural, =1 {trên 1 run} other {trên # run}}",
+      "ofRunsFailed": "{total, plural, =1 {trên 1 run} other {trên # run}} · <link>{failed} thất bại</link>"
     }
   },
   "errors": {

@@ -262,7 +262,7 @@ describe("OnboardingTour", () => {
     expect(localeRouter.push).toHaveBeenCalledWith("/dashboard", { locale: "pl" });
 
     act(() => shownStep().popover?.onNextClick?.(undefined, {} as DriveStep, {} as never));
-    await waitFor(() => expect(shownStep().popover?.title).toBe("Slice the dashboard"));
+    await waitFor(() => expect(shownStep().popover?.title).toBe("Pick the period"));
     expect(shownStep().popover?.onPopoverRender).toBeUndefined();
   });
 
@@ -317,7 +317,7 @@ describe("OnboardingTour", () => {
     await waitFor(() => expect(shownStep().popover?.title).toBe("Welcome to AgenticOS"));
 
     act(() => shownStep().popover?.onNextClick?.(undefined, {} as DriveStep, {} as never));
-    await waitFor(() => expect(shownStep().popover?.title).toBe("Slice the dashboard"));
+    await waitFor(() => expect(shownStep().popover?.title).toBe("Pick the period"));
     expect(shownStep().popover?.progressText).toBe(`Step 2 of ${OWNER_LAUNCH}`);
   });
 

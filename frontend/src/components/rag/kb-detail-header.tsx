@@ -1,6 +1,14 @@
 "use client";
 
-import { ChevronDown, Loader2, Pencil, RefreshCw, SlidersHorizontal, Trash2, Upload } from "lucide-react";
+import {
+  ChevronDown,
+  Loader2,
+  Pencil,
+  RefreshCw,
+  SlidersHorizontal,
+  Trash2,
+  Upload,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { AddToAgent } from "@/components/agents/add-to-agent";

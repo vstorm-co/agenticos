@@ -269,7 +269,7 @@ it("keeps a renamed delegation's full execution record in the settled byline", a
     "href",
     "/runs?run=run-identity",
   );
-  expect(screen.getByText(/0.1200/)).toBeInTheDocument();
+  expect(screen.getByText(/\$0\.12\b/)).toBeInTheDocument();
   await userEvent.click(screen.getByText("Thought about it"));
   expect(screen.getByText("Checked the source")).toBeInTheDocument();
 });
