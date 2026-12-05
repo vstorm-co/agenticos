@@ -738,4 +738,7 @@ def test_the_shipped_agents_do_not_answer_as_the_serving_tool():
     for key in (agent_templates.STARTER_TEMPLATE, agent_templates.ARCHITECT_KEY):
         instructions = agent_templates.get(key).instructions
         assert "describes how the model is served, not who you are" in instructions
-        assert "name the model or its vendor only when asked which model you run on" in instructions
+        assert "only when asked which model you run on" in instructions
+        # Scoped to self-description: research and model recommendations still
+        # name vendors, so the rule must say it reaches no further than that.
+        assert "This limits how you describe yourself, nothing else" in instructions
