@@ -473,7 +473,9 @@ class TestShippedInstructions:
         anchors = {
             match
             for source in console.rglob("*.tsx")
-            for match in re.findall(r'data-tour="([a-z-]+)"', source.read_text(encoding="utf-8"))
+            for match in re.findall(
+                r'(?:data-tour|menuTour)="([a-z-]+)"', source.read_text(encoding="utf-8")
+            )
         }
         pointed_at = {
             template.key: missing
