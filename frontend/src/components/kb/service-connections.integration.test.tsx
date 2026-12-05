@@ -33,6 +33,7 @@ function service(overrides: Partial<ServiceConnectionRecord> = {}): ServiceConne
     is_active: true,
     secret_id: null,
     requires_key: false,
+    price_per_million_tokens: null,
     created_at: "2026-09-01T00:00:00Z",
     updated_at: null,
     ...overrides,
@@ -328,6 +329,83 @@ describe("ServiceConnections", () => {
         provider: "openai_compatible",
         base_url: "https://gw.example/v1",
         secret_id: "sec-1",
+      }),
+    );
+  });
+
+  it("registers a keyed embedding endpoint with the price it charges", async () => {
+    serve({ manage: true });
+    render(<KnowledgeIntegrations targets={[]} />, { wrapper });
+    await screen.findByText("GPU box");
+
+    await userEvent.click(screen.getByRole("button", { name: "Add server" }));
+    // An Ollama is keyless and bills nobody, so it is asked no price.
+    expect(screen.queryByLabelText("Price (USD per 1M tokens)")).toBeNull();
+    await userEvent.type(screen.getByLabelText("Name"), "Gateway");
+    await userEvent.click(screen.getByLabelText("API style"));
+    await userEvent.click(await screen.findByRole("option", { name: "OpenAI-compatible" }));
+    await userEvent.type(screen.getByLabelText("Address"), "https://gw.example/v1");
+    await userEvent.type(screen.getByLabelText("Price (USD per 1M tokens)"), "0.02");
+    await userEvent.click(screen.getByRole("button", { name: "Register" }));
+
+    await waitFor(() =>
+      expect(apiClient.post).toHaveBeenCalledWith("/service-connections", {
+        name: "Gateway",
+        kind: "embedding",
+        provider: "openai_compatible",
+        base_url: "https://gw.example/v1",
+        price_per_million_tokens: "0.02",
+      }),
+    );
+  });
+
+  it.each([
+    ["0.02", "0.02"],
+    ["", null],
+  ])("saves a price edit of %j without a test", async (typed, sent) => {
+    const gateway = service({
+      provider: "openai_compatible",
+      secret_id: "sec-1",
+      requires_key: true,
+      price_per_million_tokens: "0.500000",
+    });
+    serve({ manage: true, services: [gateway] });
+    vi.mocked(apiClient.patch).mockResolvedValue(gateway);
+    render(<KnowledgeIntegrations targets={[]} />, { wrapper });
+    await userEvent.click(await screen.findByRole("button", { name: "Edit GPU box" }));
+    const price = screen.getByLabelText("Price (USD per 1M tokens)");
+    expect(price).toHaveValue(0.5);
+    // The stored "0.500000" read back as 0.5 is no change.
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+
+    await userEvent.clear(price);
+    if (typed) await userEvent.type(price, typed);
+    expect(screen.queryByRole("button", { name: "Test" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenCalledWith("/service-connections/ls-1", {
+        price_per_million_tokens: sent,
+      }),
+    );
+  });
+
+  it("adds a price to a connection that had none", async () => {
+    const gateway = service({
+      provider: "openai_compatible",
+      secret_id: "sec-1",
+      requires_key: true,
+    });
+    serve({ manage: true, services: [gateway] });
+    vi.mocked(apiClient.patch).mockResolvedValue(gateway);
+    render(<KnowledgeIntegrations targets={[]} />, { wrapper });
+    await userEvent.click(await screen.findByRole("button", { name: "Edit GPU box" }));
+    await userEvent.type(screen.getByLabelText("Price (USD per 1M tokens)"), "0");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenCalledWith("/service-connections/ls-1", {
+        price_per_million_tokens: "0",
       }),
     );
   });

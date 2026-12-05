@@ -1,5 +1,6 @@
 """Data access for service connections."""
 
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
@@ -83,6 +84,7 @@ async def create(
     created_by_user_id: UUID | None,
     secret_id: UUID | None,
     requires_key: bool,
+    price_per_million_tokens: Decimal | None = None,
 ) -> ServiceConnection:
     row = ServiceConnection(
         organization_id=organization_id,
@@ -93,6 +95,7 @@ async def create(
         created_by_user_id=created_by_user_id,
         secret_id=secret_id,
         requires_key=requires_key,
+        price_per_million_tokens=price_per_million_tokens,
     )
     db.add(row)
     await db.flush()

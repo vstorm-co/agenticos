@@ -7,6 +7,7 @@ takes - because the worker POSTs document pages and query text to whatever is
 stored here.
 """
 
+from decimal import Decimal
 from typing import Annotated, Literal
 from urllib.parse import urlparse
 from uuid import UUID
@@ -14,6 +15,7 @@ from uuid import UUID
 from pydantic import AfterValidator, ConfigDict, Field
 
 from app.schemas.base import BaseSchema, TimestampSchema
+from app.schemas.token_pricing import TokenRate
 from app.schemas.urls import ServiceAddress
 
 
@@ -32,6 +34,14 @@ def _no_query(value: str) -> str:
 ConnectionAddress = Annotated[ServiceAddress, AfterValidator(_no_query)]
 
 ServiceConnectionKindLiteral = Literal["embedding", "ocr", "document_parser"]
+
+_PRICE_DESCRIPTION = (
+    "What an `embedding` endpoint charges, in US dollars per million input tokens, "
+    "for a model with no published price - a self-hosted or gateway model. `0` says "
+    "it is free. Null uses the published price, if there is one; an organization "
+    "with a monthly dollar budget cannot embed through an unpriced model. Only an "
+    "`embedding` connection may carry one."
+)
 
 
 class ServiceConnectionCreate(BaseSchema):
@@ -79,6 +89,7 @@ class ServiceConnectionCreate(BaseSchema):
             "it. Only the deployment's administrator may set this."
         ),
     )
+    price_per_million_tokens: TokenRate | None = Field(default=None, description=_PRICE_DESCRIPTION)
 
 
 class ServiceConnectionUpdate(BaseSchema):
@@ -96,6 +107,9 @@ class ServiceConnectionUpdate(BaseSchema):
             "Replace the vault key. A keyed connection cannot be set back to no key; "
             "delete it and register another."
         ),
+    )
+    price_per_million_tokens: TokenRate | None = Field(
+        default=None, description=f"{_PRICE_DESCRIPTION} Send null to remove it."
     )
     probe_token: str | None = Field(
         default=None,
@@ -126,6 +140,7 @@ class ServiceConnectionRead(BaseSchema, TimestampSchema):
     is_active: bool
     secret_id: UUID | None = None
     requires_key: bool
+    price_per_million_tokens: Decimal | None = None
 
 
 class ServiceConnectionList(BaseSchema):

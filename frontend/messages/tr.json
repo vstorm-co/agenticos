@@ -11675,7 +11675,9 @@
     "deploymentWideCollection": "Her kuruluş (tüm dağıtım)",
     "deploymentWideCollectionHint": "Bir kuruluşa değil, dağıtıma aittir: her kuruluş içinde arama yapabilir. Yalnızca dağıtım genelindeki bağlantıları ve anahtarsız provider'ları kullanabilir, vault anahtarı kullanamaz.",
     "editDetails": "Ayrıntıları düzenle",
-    "editDetailsBody": "Bilgi tabanını yeniden adlandırın veya açıklamasını değiştirin. Zaten dizine eklenmiş hiçbir şey değişmez."
+    "editDetailsBody": "Bilgi tabanını yeniden adlandırın veya açıklamasını değiştirin. Zaten dizine eklenmiş hiçbir şey değişmez.",
+    "endpointPrice": "Fiyat (1 milyon token başına USD)",
+    "endpointPriceHint": "Bu uç noktanın model için aldığı ücret; model için yayımlanmış bir fiyat yoksa - kendi barındırılan bir model ya da bir ağ geçidinin kendi adı. Ücretsizse 0. Fiyat olmadan, aylık dolar bütçesi olan bir kuruluş yayımlanmış fiyatı olmayan bir modelle embedding yapamaz."
   },
   "rag": {
     "addSyncSource": "Eşitleme kaynağı ekle",

@@ -124,6 +124,11 @@ export function ServiceConnectionDialog({
   );
   const [baseUrl, setBaseUrl] = useState(connection?.base_url ?? "");
   const [secretId, setSecretId] = useState<string | null>(connection?.secret_id ?? null);
+  const [price, setPrice] = useState(
+    connection?.price_per_million_tokens == null
+      ? ""
+      : String(Number(connection.price_per_million_tokens)),
+  );
   const [deploymentWide, setDeploymentWide] = useState(false);
   const [active, setActive] = useState(connection?.is_active ?? true);
   const [saving, setSaving] = useState(false);
@@ -134,6 +139,16 @@ export function ServiceConnectionDialog({
   const keyed = isKeyedStyle(style) && !deploymentOwned;
   const keyPurpose = isKeyedStyle(style) ? KEY_PURPOSE_BY_STYLE[style] : null;
   const keys = secrets.filter((secret) => secret.purpose === keyPurpose);
+  // Only a keyed embedding endpoint bills anyone: a deployment's own is keyless.
+  const priced = kind === "embedding" && keyed;
+  const trimmedPrice = price.trim();
+  const storedPrice = connection?.price_per_million_tokens ?? null;
+  const priceChanged =
+    editing &&
+    priced &&
+    (trimmedPrice === ""
+      ? storedPrice !== null
+      : storedPrice === null || Number(trimmedPrice) !== Number(storedPrice));
   const [testing, setTesting] = useState(false);
   const [tested, setTested] = useState<{
     values: string;
@@ -172,6 +187,7 @@ export function ServiceConnectionDialog({
       setStyle(defaults?.style ?? FIRST_STYLE.embedding);
       setBaseUrl("");
       setSecretId(null);
+      setPrice("");
       setDeploymentWide(false);
     }
     setErrors({});
@@ -183,7 +199,16 @@ export function ServiceConnectionDialog({
     const failure = submitFailure(
       error,
       {
-        fields: ["name", "base_url", "kind", "provider", "secret_id", "probe_token", "service_id"],
+        fields: [
+          "name",
+          "base_url",
+          "kind",
+          "provider",
+          "secret_id",
+          "price_per_million_tokens",
+          "probe_token",
+          "service_id",
+        ],
       },
       tErrors,
     );
@@ -237,6 +262,9 @@ export function ServiceConnectionDialog({
     ...(connection && name.trim() !== connection.name ? { name: name.trim() } : {}),
     ...(addressChanged ? { base_url: trimmedUrl } : {}),
     ...(keyChanged && secretId !== null ? { secret_id: secretId } : {}),
+    ...(priceChanged
+      ? { price_per_million_tokens: trimmedPrice === "" ? null : trimmedPrice }
+      : {}),
   });
 
   const submit = async (extra: ServiceConnectionPatch = {}) => {
@@ -252,6 +280,7 @@ export function ServiceConnectionDialog({
           base_url: trimmedUrl,
           ...(deploymentWide ? { deployment_wide: true } : {}),
           ...(keyed && secretId !== null ? { secret_id: secretId } : {}),
+          ...(priced && trimmedPrice !== "" ? { price_per_million_tokens: trimmedPrice } : {}),
         });
       }
       close();
@@ -414,6 +443,25 @@ export function ServiceConnectionDialog({
             ) : (
               <p className="text-muted-foreground text-xs">{t("deploymentWideKeyless")}</p>
             ))}
+          {priced && (
+            <FormField
+              label={t("endpointPrice")}
+              htmlFor="service-connection-price"
+              description={t("endpointPriceHint")}
+              error={errors.price_per_million_tokens}
+            >
+              <Input
+                id="service-connection-price"
+                type="number"
+                inputMode="decimal"
+                min={0}
+                step="any"
+                value={price}
+                onChange={(e) => setPrice(e.target.value)}
+                placeholder="0"
+              />
+            </FormField>
+          )}
           {editing && (
             <div className="flex items-center justify-between gap-4">
               <Label htmlFor="service-connection-active">{t("connectionActive")}</Label>

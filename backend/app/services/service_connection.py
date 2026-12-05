@@ -23,6 +23,7 @@ would otherwise be called bare by every collection naming it.
 
 import logging
 from collections.abc import Sequence
+from decimal import Decimal
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -113,6 +114,7 @@ class ServiceConnectionService:
         """
         owner = self._owner_for(ctx, deployment_wide=data.deployment_wide)
         _check_provider_fits(kind=data.kind, provider=data.provider)
+        _check_price_fits(kind=data.kind, price=data.price_per_million_tokens)
         if data.secret_id is not None:
             await self._check_key(
                 ctx, data.secret_id, owner=owner, provider=data.provider, base_url=data.base_url
@@ -128,6 +130,7 @@ class ServiceConnectionService:
             created_by_user_id=ctx.subject_id,
             secret_id=data.secret_id,
             requires_key=data.secret_id is not None,
+            price_per_million_tokens=data.price_per_million_tokens,
         )
         await record_audit(
             self.db,
@@ -141,6 +144,7 @@ class ServiceConnectionService:
                 "kind": row.kind,
                 "provider": row.provider,
                 "has_key": row.requires_key,
+                "priced": row.price_per_million_tokens is not None,
             },
         )
         return row
@@ -157,6 +161,8 @@ class ServiceConnectionService:
         """
         row = await self._editable(ctx, service_id)
         changes = writable(data, over=ServiceConnection, exclude={"probe_token", "unverified"})
+        if changes.get("price_per_million_tokens") is not None:
+            _check_price_fits(kind=row.kind, price=changes["price_per_million_tokens"])
         if "secret_id" in changes:
             new_key = changes["secret_id"]
             if new_key is None:
@@ -517,6 +523,14 @@ def _address_and_key(base_url: str, secret_id: UUID | None) -> dict[str, str | N
         "base_url": public_address(base_url),
         "secret_id": None if secret_id is None else str(secret_id),
     }
+
+
+def _check_price_fits(*, kind: str, price: Decimal | None) -> None:
+    if price is not None and kind != ServiceConnectionKind.EMBEDDING.value:
+        raise refused_field(
+            "price_per_million_tokens",
+            "Only an embedding connection is billed by the token, so only one carries a price.",
+        )
 
 
 def _check_provider_fits(*, kind: str, provider: str) -> None:

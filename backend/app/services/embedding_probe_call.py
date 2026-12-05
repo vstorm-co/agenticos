@@ -89,9 +89,9 @@ async def run_probe_call(
             await assert_organization_within_budget(db, payer)
             organization = await organization_repo.get_by_id(db, payer)
             capped = organization is not None and organization.monthly_budget_usd is not None
-            if capped and not embedding_price_is_known(identity.provider, model):
+            if capped and not embedding_price_is_known(identity.provider, model, identity.pricing):
                 raise BadRequestError(
-                    message="This Test cannot enforce the organization's dollar budget because the model's price is unknown. Choose a priced model or remove the dollar cap explicitly.",
+                    message="This Test cannot enforce the organization's dollar budget because the model's price is unknown. Set the endpoint's price on its connection, choose a priced model, or remove the dollar cap explicitly.",
                     details={"model": model},
                 )
     ledger = SpendLedger()

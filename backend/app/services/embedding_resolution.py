@@ -63,6 +63,7 @@ from app.repositories import (
     organization_secret_repo,
     service_connection_repo,
 )
+from app.schemas.token_pricing import TokenPricing
 from app.services.rag import embedding_providers
 
 logger = logging.getLogger(__name__)
@@ -211,6 +212,8 @@ class ResolvedEmbeddings:
     vector_scope: VectorScope
     # A capped payer can require verifiable usage before another batch.
     require_usage: bool = False
+    # The price the endpoint's connection states, for a model nobody publishes one for.
+    pricing: TokenPricing | None = None
     aws_credentials: AwsCredentialsSecret | None = None
 
     def __repr__(self) -> str:
@@ -279,6 +282,7 @@ async def embeddings_for_collection(
             provider=kb.embedding_provider,
             vector_scope=kb.vector_scope,
             require_usage=require_usage,
+            pricing=target.identity.pricing,
             aws_credentials=target.aws_credentials,
         )
 
@@ -361,6 +365,9 @@ class TargetIdentity:
     key_generation: UUID | None
     key_organization_id: UUID | None
     key_source: EmbeddingKeySource
+    pricing: TokenPricing | None = field(default=None, compare=False)
+    """The price the connection states. Left out of equality and of a Test's
+    token: a price moves no vector, so changing it needs no new Test."""
 
 
 @dataclass(frozen=True, repr=False)
@@ -489,6 +496,7 @@ async def identify_connection(
     `row`. Only the row's owner and id are taken from it. A keyed connection whose
     key is not in its owner's vault resolves to the reason, never to a bare call.
     """
+    pricing = connection_pricing(row)
     if not requires_key:
         return TargetIdentity(
             provider=provider,
@@ -498,6 +506,7 @@ async def identify_connection(
             key_generation=None,
             key_organization_id=None,
             key_source=EmbeddingKeySource.KEYLESS,
+            pricing=pricing,
         )
     generation = (
         None
@@ -517,7 +526,18 @@ async def identify_connection(
         key_generation=generation,
         key_organization_id=row.organization_id,
         key_source=EmbeddingKeySource.CONNECTION,
+        pricing=pricing,
     )
+
+
+def connection_pricing(row: ServiceConnection) -> TokenPricing | None:
+    """The connection's stated price as token rates, or None where it states none.
+
+    An embedding request bills input alone, so output takes the same rate and
+    never applies.
+    """
+    rate = row.price_per_million_tokens
+    return None if rate is None else TokenPricing(input=rate, output=rate)
 
 
 async def open_target(

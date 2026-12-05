@@ -61,6 +61,11 @@ export interface ServiceConnectionRecord {
   /** The Vault key the connection sends, or null for a keyless one. */
   secret_id: string | null;
   requires_key: boolean;
+  /**
+   * What an embedding endpoint charges, in US dollars per million input tokens, as
+   * a decimal string. Null uses the model's published price, if it has one.
+   */
+  price_per_million_tokens: string | null;
   created_at: string;
   updated_at: string | null;
 }
@@ -78,6 +83,8 @@ export interface ServiceConnectionInput {
   /** Register for the whole deployment. Refused for anyone but the app admin. */
   deployment_wide?: boolean;
   secret_id?: string;
+  /** US dollars per million input tokens, for an embedding model with no published price. */
+  price_per_million_tokens?: string;
 }
 
 export interface ServiceConnectionPatch {
@@ -85,6 +92,8 @@ export interface ServiceConnectionPatch {
   base_url?: string;
   is_active?: boolean;
   secret_id?: string;
+  /** A new price, or null to use the published one. Needs no test: it moves no vector. */
+  price_per_million_tokens?: string | null;
   /** From a passing test of exactly these values. */
   probe_token?: string;
   /** Save without a test; the server audits it. */

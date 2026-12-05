@@ -785,11 +785,18 @@ collection is shared with other knowledge bases; an unverified move is refused w
 collection is shared and its settings would differ from the others'.
 
 Paid embeddings under a run cap, and keyed custom endpoints paid by an organization with a dollar cap,
-require a catalog-priced model and valid usage reporting. If an endpoint later omits or corrupts usage,
+require a priced model and valid usage reporting. If an endpoint later omits or corrupts usage,
 the partial receipt is retained and the job stops before another batch or file; the policy refusal is
 not automatically retried. Uncapped and keyless endpoints can still return valid vectors with partial
 cost information. Ingestion and sync budgets still admit a job/window of work, so already admitted
 work can overshoot a cap; partial receipts cannot reveal unknown provider fees.
+
+A model the catalog does not price - a self-hosted `bge-m3`, or a gateway's own name for one - is
+priced on its connection: **Price (USD per 1M tokens)** when adding or editing the server,
+`price_per_million_tokens` in the API, `0` for an endpoint that charges nothing. The price is
+applied to input tokens, takes precedence over the catalog price, holds for every collection on the
+connection and the Test, and can be changed without a Test because it moves no vector. Only an
+embedding connection carries one.
 
 An indexed embedding response must identify each input exactly once. Shuffled indices are put back
 in input order; duplicate, mixed, null or out-of-range indices are refused. Compatible endpoints
@@ -801,7 +808,7 @@ Limitations:
   existing index onto another model.
 - Each keyed Test call checks the paying organization's monthly cap and records its reported
   embedding usage before returning or retrying, including a failed comparison or a cancelled
-  request. Unknown prices cannot run under a dollar cap; missing usage remains explicitly
+  request. A model with neither a catalog price nor a connection price cannot run under a dollar cap; missing usage remains explicitly
   partial and stops further capped calls. Concurrent calls already admitted may overshoot the
   cap. Cancellation waits for bounded settlement; a lost provider response or process failure
   cannot reveal unknown fees. Settlement never replays a request after cancellation or a receipt failure.

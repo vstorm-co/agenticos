@@ -642,6 +642,7 @@ def embedder_for(collection_name: str, resolved: ResolvedEmbeddings) -> Embeddin
         base_url=resolved.base_url,
         keyless=resolved.key_source is EmbeddingKeySource.KEYLESS,
         require_usage=resolved.require_usage,
+        pricing=resolved.pricing,
         provider=resolved.provider,
         aws_credentials=resolved.aws_credentials,
     )

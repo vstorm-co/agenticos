@@ -8,6 +8,7 @@ a lookup that lands on another tenant's host.
 """
 
 import uuid
+from decimal import Decimal
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -52,6 +53,7 @@ def _row(**overrides: object) -> MagicMock:
         is_active=True,
         secret_id=None,
         requires_key=False,
+        price_per_million_tokens=None,
     )
     row.name = "GPU box"
     for key, value in overrides.items():
@@ -91,7 +93,27 @@ class TestRegistering:
             "kind": "embedding",
             "provider": "ollama",
             "has_key": row.requires_key,
+            "priced": False,
         }
+
+    async def test_an_embedding_server_is_registered_with_its_stated_price(self):
+        with (
+            patch(f"{_REPO}.get_by_name", new=AsyncMock(return_value=None)),
+            patch(f"{_REPO}.create", new=AsyncMock(return_value=_row())) as create,
+            patch(_AUDIT, new=AsyncMock()),
+        ):
+            await _service().create(_ctx(), _embedding(price_per_million_tokens="0.02"))
+
+        assert create.call_args.kwargs["price_per_million_tokens"] == Decimal("0.02")
+
+    async def test_an_ocr_server_is_refused_a_price(self):
+        with pytest.raises(BadRequestError) as refused:
+            await _service().create(
+                _ctx(),
+                _embedding(kind="ocr", provider="liteparse", price_per_million_tokens="1"),
+            )
+
+        assert refused.value.details["fields"][0]["field"] == "price_per_million_tokens"
 
     async def test_a_deployment_wide_row_is_the_administrators_alone(self):
         """Every organization may name it, so only the person running the
@@ -513,6 +535,36 @@ class TestEditingAndRemoving:
             )
 
         assert update.call_args.kwargs["update_data"] == {"name": "Bigger box", "is_active": False}
+
+    @pytest.mark.parametrize("price", [Decimal("0.02"), None])
+    async def test_an_embedding_connection_states_or_clears_its_price_without_a_test(self, price):
+        """A price moves no vector, so it is saved without a Test; null takes it away."""
+        row = _row(price_per_million_tokens=Decimal("0.5"))
+        with (
+            patch(f"{_REPO}.get_visible", new=AsyncMock(return_value=row)),
+            patch(f"{_REPO}.update", new=AsyncMock(return_value=row)) as update,
+            patch(_AUDIT, new=AsyncMock()) as audit,
+        ):
+            await _service().update(
+                _ctx(), row.id, ServiceConnectionUpdate(price_per_million_tokens=price)
+            )
+
+        assert update.call_args.kwargs["update_data"] == {"price_per_million_tokens": price}
+        assert audit.call_args.kwargs["details"] == {"fields": ["price_per_million_tokens"]}
+
+    async def test_only_an_embedding_connection_carries_a_price(self):
+        row = _row(kind="ocr", provider="liteparse")
+        with (
+            patch(f"{_REPO}.get_visible", new=AsyncMock(return_value=row)),
+            patch(f"{_REPO}.update", new=AsyncMock()) as update,
+            pytest.raises(BadRequestError) as refused,
+        ):
+            await _service().update(
+                _ctx(), row.id, ServiceConnectionUpdate(price_per_million_tokens=Decimal(1))
+            )
+
+        assert refused.value.details["fields"][0]["field"] == "price_per_million_tokens"
+        update.assert_not_awaited()
 
     async def test_a_visible_deployment_wide_row_is_not_an_editable_one(self):
         """Every organization sees the deployment's rows; none of them may move
