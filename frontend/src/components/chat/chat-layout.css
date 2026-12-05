@@ -340,26 +340,6 @@
     background: color-mix(in oklab, var(--color-foreground) 9%, transparent);
   }
 }
-/* A phone's sheet: the same tiles on one card, large enough for a thumb. */
-.chat-conversation-actions-sheet {
-  gap: 0;
-  padding: 0.25rem;
-  border-radius: 1rem;
-  background: var(--color-card);
-}
-.chat-conversation-actions-sheet .chat-conversation-action {
-  min-block-size: 5rem;
-  justify-content: center;
-  gap: 0.5rem;
-  font-size: 0.875rem;
-}
-.chat-conversation-actions-sheet .chat-conversation-action-icon {
-  inline-size: 1.5rem;
-  block-size: 1.5rem;
-}
-.chat-conversation-actions-sheet .chat-conversation-action:active {
-  background: color-mix(in oklab, var(--color-foreground) 4%, transparent);
-}
 .chat-settings-title {
   display: flex;
   min-inline-size: 0;
@@ -370,10 +350,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-/* A phone's sheet: the settings below the actions on one card of their own. */
-.chat-settings-sheet-group:empty {
-  display: none;
 }
 /* The context ring hugs the send button's circle; the empty chat's squarer
    button has no context to show yet. */
@@ -993,24 +969,30 @@
     margin-block-end: 8px;
   }
 }
-.chat-settings-sheet-group > :first-child {
-  border-block-start: 0;
-}
-/* On a phone the same, as the action sheet's rows draw them. */
+/* Use one row rhythm for immediate actions and the sections they open. */
 .chat-settings-sheet-group {
   padding: 0;
 }
-.chat-settings-sheet-group > * {
-  border-color: color-mix(in oklab, var(--color-border) 60%, transparent);
+.chat-settings-sheet-options:has(> .chat-settings-section-body:empty) {
+  display: none;
 }
-.chat-settings-sheet-group .chat-settings-section > summary {
-  gap: 0.75rem;
-  min-block-size: 3.5rem;
-  padding: 0 1rem;
-  border-radius: 0;
-  font-size: 1rem;
+.chat-settings-sheet-group :is(.chat-conversation-action, .chat-settings-section > summary) {
+  inline-size: 100%;
+  min-block-size: 2.75rem;
+  flex-direction: row;
+  gap: 0.625rem;
+  padding: 0.375rem 0.75rem;
+  font-size: 0.875rem;
+  text-align: start;
 }
-.chat-settings-sheet-group .chat-settings-section > summary > svg:first-child {
-  inline-size: 1.25rem;
-  block-size: 1.25rem;
+.chat-settings-sheet-group .chat-conversation-action-icon {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+.chat-settings-sheet-group .chat-settings-section > summary > .chat-settings-attention {
+  flex: none;
+  inline-size: 0.375rem;
+  block-size: 0.375rem;
+  border-radius: 50%;
+  background: var(--color-warning);
 }

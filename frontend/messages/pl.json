@@ -448,6 +448,7 @@
       "escToClose": "esc, aby zamknąć",
       "howMuchToBeAsked": "Ile pytań przed uruchomieniem narzędzia?",
       "label": "Ustawienia czatu",
+      "moreActions": "Więcej akcji",
       "mode": {
         "follow_agent": "Zgodnie z agentem",
         "approve_all": "Zatwierdzaj wszystko",

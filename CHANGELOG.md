@@ -28,6 +28,7 @@ Two things are versioned separately from this file and worth knowing about:
 - Project and knowledge-base cards take up less space on phones. Long file names can use two lines, and the per-file menu keeps secondary actions within reach in project files and knowledge-base documents.
 - On phones, tables without a saved default open in List format and record search uses its own row. Overview sections toggle from their whole heading, and workflow cards and the canvas toolbar use larger touch targets.
 - The actions on event sources have larger touch targets.
+- The phone chat menu now opens as a short list. More actions, settings, and conversation usage expand on demand.
 
 ### Fixed
 

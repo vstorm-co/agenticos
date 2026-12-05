@@ -1496,6 +1496,7 @@
       "escToClose": "esc om te sluiten",
       "howMuchToBeAsked": "Wanneer wil je dat de agent je om goedkeuring vraagt voor een toolaanroep?",
       "label": "Chatbediening",
+      "moreActions": "Meer acties",
       "mode": {
         "follow_agent": "De agent volgen",
         "approve_all": "Alles goedkeuren",

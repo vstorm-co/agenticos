@@ -253,7 +253,7 @@ it("keeps the generic heading without a conversation, and no workspace outside a
   expect(within(panel).queryByText("Project workspace summary")).not.toBeInTheDocument();
 });
 
-it("opens as a sheet from the bottom on a phone, titled with the chat", async () => {
+it("opens a phone sheet with settings and usage collapsed", async () => {
   state.phone = true;
   render(
     <ChatComposerControls
@@ -262,11 +262,27 @@ it("opens as a sheet from the bottom on a phone, titled with the chat", async ()
       harnesses={[]}
       agentCapabilities={["sandbox"]}
       conversation={quarterly}
+      usageSlot={<p>Fixture readings</p>}
+      attention
     />,
   );
   await userEvent.click(screen.getByRole("button", { name: "Chat controls" }));
   const sheet = screen.getByRole("dialog", { name: "Quarterly plan" });
+  const settings = within(sheet).getByText("Settings");
+  const usage = within(sheet).getByText("Usage of this conversation");
+  expect(settings.closest("details")).not.toHaveAttribute("open");
+  expect(usage.closest("details")).not.toHaveAttribute("open");
+  expect(usage.closest("summary")).toHaveAccessibleName(
+    "Usage of this conversation - near a limit",
+  );
+  await userEvent.click(settings);
+  expect(settings.closest("details")).toHaveAttribute("open");
   expect(within(sheet).getByText("Project workspace summary")).toBeVisible();
+  await userEvent.click(usage);
+  expect(usage.closest("details")).toHaveAttribute("open");
+  expect(
+    within(sheet).getByRole("region", { name: "Usage of this conversation" }),
+  ).toHaveTextContent("Fixture readings");
   await userEvent.click(within(sheet).getByRole("button", { name: "Fixture sheet action" }));
   expect(screen.queryByRole("dialog", { name: "Quarterly plan" })).not.toBeInTheDocument();
 });

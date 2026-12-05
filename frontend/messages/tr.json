@@ -9616,6 +9616,7 @@
       "escToClose": "kapatmak için Esc",
       "howMuchToBeAsked": "Bir tool çalışmadan önce ne sıklıkta size sorulsun?",
       "label": "Chat kontrolleri",
+      "moreActions": "Diğer işlemler",
       "mode": {
         "follow_agent": "Agent'ı izle",
         "approve_all": "Her şeye izin ver",

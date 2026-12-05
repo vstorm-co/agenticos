@@ -1,5 +1,5 @@
 ---
-source_sha: "07424c709fba"
+source_sha: "bb35e1861eb7"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1529,5 +1529,7 @@ Delegaci zachowują własne widoki aktywności przeglądarki i pulpitu. Delegat 
 W głównym czacie chip agenta wybiera agenta. Przycisk **Model** obok tarczy pokazuje model i otwiera bibliotekę modeli; w wąskim czacie widać samo logo modelu. Pierścień wokół Wyślij wypełnia się zgodnie z użyciem kontekstu rozmowy i robi się bursztynowy lub czerwony przy limicie.
 
 **Chat controls** (⋯) zaczyna się od akcji otwartej rozmowy (udostępnij, zmień nazwę, ulubione, archiwizuj, usuń), potem lokalne narzędzia, powiadomienia i użycie. Na telefonie unosi się nad rozmową obok Files, więc żadna z tych akcji nie wymaga listy rozmów. Pole wiadomości zachowuje załączniki, agenta, tryb zatwierdzania i Wyślij w jednym wierszu. Biblioteka modeli na telefonie umieszcza wybór dostawcy nad listą modeli, zostawiając pełną szerokość na ich nazwy.
+
+Na telefonie menu czatu pokazuje od razu obszar roboczy, udostępnianie i status, jeśli są dostępne. Rozwiń **Więcej akcji**, aby zmienić nazwę, dodać do ulubionych, archiwizować lub usunąć rozmowę. W **Ustawieniach** są narzędzia, połączenia, powiadomienia i zapamiętane zgody. Sekcja użycia rozmowy zawiera kontekst i koszty.
 
 Na telefonie układy i dostosowanie dashboardu przechodzą do **Więcej akcji strony**. Wyszukiwanie w tabeli dzieli wiersz z kompaktowymi przyciskami filtrowania, sortowania i ustawień widoku; **Grupuj według** jest w ustawieniach widoku. Onboarding ma krótkie etykiety mobilne z pełnymi nazwami dostępnymi dla czytników ekranu. Modal śledzenia projektu zostawia miejsce wokół pól z fokusem, aby ich obrys pozostawał widoczny.

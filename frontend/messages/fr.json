@@ -1499,6 +1499,7 @@
       "escToClose": "esc pour fermer",
       "howMuchToBeAsked": "Dans quelle mesure voulez-vous être sollicité avant l’exécution d’un outil ?",
       "label": "Contrôles du chat",
+      "moreActions": "Plus d’actions",
       "mode": {
         "follow_agent": "Suivre l’agent",
         "approve_all": "Tout approuver",

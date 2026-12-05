@@ -173,9 +173,15 @@ it("sets the open conversation's status and clears it again", async () => {
   expect(setStatus).toHaveBeenLastCalledWith({ id: "c1", status: null });
 });
 
-it("lays the tiles out in two rows of three on a phone", () => {
+it("keeps phone sharing and status in reach and reveals other actions on demand", async () => {
   render(<Actions phone />);
-  const tiles = document.querySelector("[data-open-conversation-actions]");
-  expect(tiles).toHaveAttribute("data-columns", "3");
-  expect(tiles).toHaveClass("chat-conversation-actions-sheet");
+  expect(screen.getByRole("button", { name: "Share" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "Status" })).toBeVisible();
+  const more = screen.getByText("More actions");
+  expect(more.closest("details")).not.toHaveAttribute("open");
+  await userEvent.click(more);
+  expect(more.closest("details")).toHaveAttribute("open");
+  expect(screen.getByRole("button", { name: "Rename" })).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Archive" }));
+  expect(actions.archiveConversation).toHaveBeenCalledWith("c1");
 });

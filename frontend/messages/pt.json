@@ -1496,6 +1496,7 @@
       "escToClose": "esc para fechar",
       "howMuchToBeAsked": "Quanto você quer ser consultado antes de uma ferramenta ser executada?",
       "label": "Controles do chat",
+      "moreActions": "Mais ações",
       "mode": {
         "follow_agent": "Seguir o agente",
         "approve_all": "Aprovar tudo",

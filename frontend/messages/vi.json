@@ -1469,6 +1469,7 @@
       "escToClose": "nhấn esc để đóng",
       "howMuchToBeAsked": "Bạn muốn được hỏi nhiều đến mức nào trước khi công cụ chạy?",
       "label": "Điều khiển chat",
+      "moreActions": "Thao tác khác",
       "mode": {
         "follow_agent": "Theo agent",
         "approve_all": "Phê duyệt tất cả",

@@ -9,8 +9,10 @@ import {
   Cpu,
   Ellipsis,
   FolderOpen,
+  Gauge,
   KeyRound,
   ShieldCheck,
+  SlidersHorizontal,
   SquareTerminal,
   RotateCcw,
   X,
@@ -35,11 +37,7 @@ import { ConversationNotifications, WorkOn } from "./work-on";
 import { YourConnections } from "./your-connections";
 import { RememberedApprovals } from "./remembered-approvals";
 import { WorkStatusIcon } from "./work-status";
-import {
-  ActionSheetButton,
-  ActionSheetGroup,
-  ActionSheetHeader,
-} from "@/components/ui/action-sheet";
+import { ActionSheetHeader } from "@/components/ui/action-sheet";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { useProjectOfConversation } from "@/hooks/use-projects";
@@ -279,6 +277,7 @@ export function ChatComposerControls({
   const usage = useTranslations("chat.usage");
   const common = useTranslations("common");
   const coding = useTranslations("codingAccounts");
+  const nav = useTranslations("nav");
   const { can } = usePermissions();
   const phone = usePhoneLayout();
   const inProject = useChatInProject();
@@ -333,13 +332,24 @@ export function ChatComposerControls({
           </div>
         </NativeDisclosure>
       )}
-      {usageSlot && (
-        <section className="chat-settings-usage" aria-label={usage("label")}>
-          <h3 className="text-muted-foreground px-2 pb-1 text-xs font-medium">{usage("label")}</h3>
-          {usageSlot}
-        </section>
-      )}
     </>
+  );
+  const workspace = onOpenWorkspace && (
+    <button
+      type="button"
+      onClick={() => {
+        close();
+        onOpenWorkspace();
+      }}
+      className={
+        phone
+          ? "chat-conversation-action"
+          : "hover:bg-muted focus-visible:ring-ring flex min-h-9 w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-[13px] outline-none focus-visible:ring-2"
+      }
+    >
+      <FolderOpen className="text-muted-foreground size-4 shrink-0" aria-hidden />
+      <span>{chat("workspace.title")}</span>
+    </button>
   );
   const trigger = (
     <button
@@ -374,22 +384,34 @@ export function ChatComposerControls({
           <SheetContent side="bottom" focusContent className="bg-background rounded-t-3xl">
             <div data-chat-settings-panel className="contents">
               <ActionSheetHeader title={title} closeLabel={common("close")} onClose={close} />
-              <div className="flex flex-col gap-3 px-4 pt-2 pb-4">
-                {onOpenWorkspace && (
-                  <ActionSheetGroup>
-                    <ActionSheetButton
-                      icon={FolderOpen}
-                      label={chat("workspace.title")}
-                      onClick={() => {
-                        close();
-                        onOpenWorkspace();
-                      }}
-                    />
-                  </ActionSheetGroup>
-                )}
-                {conversation?.actions(close, true)}
-                <div className="chat-settings-sheet-group chat-settings-body bg-card rounded-2xl">
-                  {settings}
+              <div className="px-3 pt-1 pb-3">
+                <div className="chat-settings-sheet-group chat-settings-body">
+                  {workspace}
+                  {conversation?.actions(close, true)}
+                  <NativeDisclosure className="chat-settings-section chat-settings-sheet-options">
+                    <summary data-plain>
+                      <SlidersHorizontal className="size-4" aria-hidden />
+                      <span>{nav("settings")}</span>
+                      <ChevronDown className="chat-settings-chevron size-3.5" aria-hidden />
+                    </summary>
+                    <div className="chat-settings-section-body">{settings}</div>
+                  </NativeDisclosure>
+                  {usageSlot && (
+                    <NativeDisclosure className="chat-settings-section">
+                      <summary
+                        data-plain
+                        aria-label={attention ? usage("labelNearLimit") : undefined}
+                      >
+                        <Gauge className="size-4" aria-hidden />
+                        <span>{usage("label")}</span>
+                        {attention && <span className="chat-settings-attention" aria-hidden />}
+                        <ChevronDown className="chat-settings-chevron size-3.5" aria-hidden />
+                      </summary>
+                      <section className="chat-settings-section-body" aria-label={usage("label")}>
+                        {usageSlot}
+                      </section>
+                    </NativeDisclosure>
+                  )}
                 </div>
               </div>
             </div>
@@ -440,21 +462,17 @@ export function ChatComposerControls({
           </button>
         </div>
         <div className="chat-settings-body">
-          {onOpenWorkspace && (
-            <button
-              type="button"
-              onClick={() => {
-                close();
-                onOpenWorkspace();
-              }}
-              className="hover:bg-muted focus-visible:ring-ring flex min-h-9 w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-[13px] outline-none focus-visible:ring-2"
-            >
-              <FolderOpen className="text-muted-foreground size-4 shrink-0" aria-hidden />
-              <span className="flex-1">{chat("workspace.title")}</span>
-            </button>
-          )}
+          {workspace}
           {conversation?.actions(close, false)}
           {settings}
+          {usageSlot && (
+            <section className="chat-settings-usage" aria-label={usage("label")}>
+              <h3 className="text-muted-foreground px-2 pb-1 text-xs font-medium">
+                {usage("label")}
+              </h3>
+              {usageSlot}
+            </section>
+          )}
         </div>
       </PopoverContent>
     </Popover>

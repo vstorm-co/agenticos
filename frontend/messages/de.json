@@ -1492,6 +1492,7 @@
       "escToClose": "Esc zum Schließen",
       "howMuchToBeAsked": "Wie oft möchten Sie gefragt werden, bevor ein Tool läuft?",
       "label": "Chat-Steuerung",
+      "moreActions": "Weitere Aktionen",
       "mode": {
         "follow_agent": "Dem Agent folgen",
         "approve_all": "Alles freigeben",

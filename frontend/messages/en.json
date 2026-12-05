@@ -1496,6 +1496,7 @@
       "escToClose": "esc to close",
       "howMuchToBeAsked": "How much do you want to be asked before a tool runs?",
       "label": "Chat controls",
+      "moreActions": "More actions",
       "mode": {
         "follow_agent": "Follow the agent",
         "approve_all": "Approve everything",
