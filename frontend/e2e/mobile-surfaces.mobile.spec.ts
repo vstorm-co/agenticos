@@ -177,10 +177,24 @@ for (const platform of ["ios", "android"] as const) {
       await theme.tap();
       await expect(theme).toBeChecked();
       await expectContained(page);
-      await page.goto("/settings/notifications");
+      await page.setViewportSize({ width: 320, height: 844 });
+      const section = page.getByRole("button", { name: "Section: Profile" });
+      await expectTouchTarget(section);
+      await section.tap();
+      const notifications = page.getByRole("menuitem", { name: "Notifications", exact: true });
+      await expectTouchTarget(notifications);
+      await notifications.tap();
+      await expect(page).toHaveURL(/\/settings\/notifications$/);
       const switches = page.getByRole("switch");
       await expect(switches.first()).toBeVisible();
       for (const control of await switches.all()) await expectTouchTarget(control);
+      const description = await page
+        .getByText("An agent run stops because a spending limit was reached.", { exact: true })
+        .boundingBox();
+      const toggle = await page.getByRole("switch", { name: "Budget alerts" }).boundingBox();
+      expect(toggle).not.toBeNull();
+      expect(description).not.toBeNull();
+      expect(toggle!.x).toBeGreaterThanOrEqual(description!.x + description!.width);
       await expectContained(page);
       await page.goto("/settings/mcp");
       const browser = page.getByRole("radio", { name: "Through the browser", exact: true });

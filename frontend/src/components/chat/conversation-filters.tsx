@@ -136,7 +136,7 @@ export function ConversationFilters({
           title={t("filters")}
           className={
             iconOnly
-              ? "relative size-8 p-0"
+              ? "touch:size-11 relative size-8 shrink-0 p-0"
               : "text-muted-foreground hover:text-foreground h-8 w-full justify-start gap-2 rounded-lg text-xs"
           }
         >

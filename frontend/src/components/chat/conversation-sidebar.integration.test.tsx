@@ -50,17 +50,15 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 // The trigger split menu gates on whether any agent is runnable (`can_run`), not
 // on the role - so a runnable one in this list is what makes the menu render. A
 // gating suite below flips it to prove the menu tracks that signal.
-let mockAgents: Array<{ id: string; name: string; status: string; can_run: boolean }> = [];
+let mockAgents: Array<{
+  id: string;
+  name: string;
+  slug: string;
+  status: string;
+  can_run: boolean;
+}> = [];
 vi.mock("@/hooks/use-agents", () => ({
   useAgents: () => ({ agents: mockAgents }),
-}));
-vi.mock("@/components/agents/agent-avatar", () => ({
-  AgentAvatar: ({ name }: { name: string }) => <span>{name}</span>,
-}));
-vi.mock("@/components/agents/conversation-agents", () => ({
-  ConversationAgents: ({ agents }: { agents: Array<{ name: string }> }) => (
-    <span data-testid="row-agents">{agents.map((agent) => agent.name).join(", ")}</span>
-  ),
 }));
 // The event path is the portal grid, covered by the portal tests; stubbed here so
 // the sidebar menu's own job - opening it - is what this suite checks.
@@ -191,7 +189,9 @@ beforeEach(() => {
   useWorkingStore.getState().reset();
   useChatBandsStore.setState({ folded: [], opened: [] });
   shared = [];
-  mockAgents = [{ id: "a-1", name: "Analyst", status: "published", can_run: true }];
+  mockAgents = [
+    { id: "a-1", name: "Analyst", slug: "analyst", status: "published", can_run: true },
+  ];
   serve([conversation("c-1", "Quarterly numbers")]);
 });
 
@@ -802,6 +802,33 @@ describe("the collapsed rail", () => {
     await waitFor(() => expect(older).toHaveAttribute("aria-current", "true"));
   });
 
+  it("uses the listed agent avatars and coding logo, and the brand mark for a general chat", async () => {
+    serve([
+      {
+        ...conversation("c-1", "Research notes"),
+        agents: [
+          { id: "researcher", slug: "researcher", name: "Researcher", has_avatar: true },
+          { id: "writer", slug: "writer", name: "Writer", has_avatar: false },
+        ],
+        coding_agents: ["codex"],
+      },
+      conversation("c-2", "General notes"),
+    ]);
+    useAgentSelectionStore.setState({ selectedAgentId: "a-1" });
+
+    const rail = await collapse();
+    const research = await within(rail).findByRole("button", { name: "Research notes" });
+    expect(
+      Array.from(research.querySelectorAll("[data-agent-avatar]"), (face) =>
+        face.getAttribute("data-agent-avatar"),
+      ),
+    ).toEqual(["researcher", "writer"]);
+    expect(within(research).getByRole("img", { name: "Codex" })).toBeVisible();
+    const general = within(rail).getByRole("button", { name: "General notes" });
+    expect(within(general).getByTestId("brand-glyph")).toBeVisible();
+    expect(general.querySelector("[data-agent-avatar]")).toBeNull();
+  });
+
   it("shows a shared chat with a new answer too", async () => {
     shared = [{ ...conversation("c-shared", "Their pricing plan"), unread: true } as never];
 
@@ -1126,8 +1153,8 @@ describe("who a row is with", () => {
     mount();
 
     await screen.findAllByText("Quarterly numbers");
-    const faces = within(list()).getAllByTestId("row-agents");
-    expect(faces.map((face) => face.textContent)).toEqual(["Analyst"]);
+    expect(list().querySelectorAll("[data-agent-avatar]")).toHaveLength(1);
+    expect(list().querySelector("[data-agent-avatar]")).toHaveAttribute("data-agent-avatar", "a-1");
   });
 });
 
@@ -1247,7 +1274,7 @@ describe("sidebar layout previews", () => {
       expect(
         within(list()).getByRole("button", { name: "Conversation actions" }),
       ).toBeInTheDocument();
-      expect(within(list()).queryAllByTestId("row-agents").length > 0).toBe(layout !== "compact");
+      expect(list().querySelector("[data-agent-avatar]") !== null).toBe(layout !== "compact");
     },
   );
   it.each(["", "sidebar=unknown"])("uses the project layout by default for %j", async (query) => {

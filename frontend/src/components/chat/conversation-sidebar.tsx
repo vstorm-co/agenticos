@@ -41,6 +41,7 @@ import { IconButton } from "@/components/ui";
 import { IconTooltip } from "@/components/ui/tooltip";
 import { useConversationAgentLabel } from "@/hooks/use-conversation-agent-label";
 import { ConversationAgents } from "@/components/agents/conversation-agents";
+import { BrandMark } from "@/components/branding/brand-mark";
 import { cn, setUrlParam, timeAgo } from "@/lib/utils";
 import {
   useAuthStore,
@@ -234,6 +235,7 @@ function ConversationItem({
             slug: addressed.slug,
             name: addressed.name,
             has_avatar: addressed.has_avatar ?? false,
+            avatar_color: addressed.avatar_color,
           },
         ];
   // The server's word, or this tab's own when it is the one waiting: a short turn
@@ -318,6 +320,7 @@ function ConversationItem({
         isActive ? "bg-accent" : "hover:bg-foreground/5",
         layout === "compact" && "gap-2 rounded-lg py-2",
         layout === "comfortable" && "my-1 gap-3 rounded-xl py-3",
+        inSheet && "min-h-12 py-1",
       )}
       onClick={onSelect}
     >
@@ -329,7 +332,7 @@ function ConversationItem({
       />
       {/* Agent faces identify who took part; the title leads the text. */}
       <span className="relative shrink-0">
-        {layout === "compact" ? (
+        {layout === "compact" && !inSheet ? (
           <MessageSquare className="text-muted-foreground size-4" aria-hidden />
         ) : (
           <>
@@ -339,8 +342,11 @@ function ConversationItem({
                 codingAgents={conversation.coding_agents}
                 showName={false}
                 size="md"
+                compact={inSheet}
                 unframed
               />
+            ) : inSheet ? (
+              <BrandMark size={36} />
             ) : (
               // A box the size of a face, so every title starts at the same x.
               <span className="block size-9" aria-hidden />
@@ -397,7 +403,7 @@ function ConversationItem({
           <span
             className={cn(
               "text-[13px] leading-5",
-              layout === "compact" || layout === "workspace" ? "truncate" : "line-clamp-2",
+              layout === "comfortable" || inSheet ? "line-clamp-2" : "truncate",
               unread ? "text-foreground font-semibold" : "font-medium",
               !unread && (isActive ? "text-foreground" : "text-foreground/80"),
             )}
@@ -447,6 +453,7 @@ function ConversationItem({
               "text-muted-foreground hover:text-foreground relative h-7 w-7 shrink-0 p-0 opacity-0 transition-opacity duration-[var(--duration-fast)]",
               "touch:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100",
               "data-[state=open]:opacity-100",
+              inSheet && "size-11",
             )}
             onClick={(e) => e.stopPropagation()}
           >
@@ -601,7 +608,7 @@ export function RunningFor({ since }: { since: string }) {
 
 /** An icon in the list's header: square, quiet until pointed at. */
 const HEADER_ICON =
-  "text-foreground/85 hover:text-foreground touch-hit size-8 shrink-0 rounded-lg [&_svg]:size-4";
+  "text-foreground/85 hover:text-foreground size-8 shrink-0 rounded-lg touch:size-11 [&_svg]:size-4";
 
 /** The bands a dated list falls into, newest first. */
 const AGES = ["today", "yesterday", "week", "month", "older"] as const;
@@ -1457,7 +1464,7 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
       <Sheet open={isOpen && !searchOpen} onOpenChange={close}>
         <SheetContent
           side="left"
-          className="w-80 p-0"
+          className="w-96 max-w-[calc(100%_-_1rem)] px-0"
           restoreFocus={!searchOpen}
           onEscapeKeyDown={(event) => {
             // Let the inline editor cancel before the parent sheet handles Escape.
@@ -1469,12 +1476,12 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
             }
           }}
         >
-          <SheetHeader className="h-12 px-4">
+          <SheetHeader className="min-h-12 shrink-0 gap-1 py-0 ps-4 pe-2">
             <SheetTitle className="min-w-0 flex-1 truncate">{ts("title")}</SheetTitle>
             {toolbar(close)}
-            <SheetClose onClick={close} />
+            <SheetClose onClick={close} className="size-11" />
           </SheetHeader>
-          <div className="flex h-[calc(100%-48px)] flex-col">
+          <div className="flex min-h-0 flex-1 flex-col">
             {sharedNotice}
             <ConversationSheetContext.Provider value={true}>
               <ConversationList {...listProps} onNavigate={close} />
@@ -1579,11 +1586,11 @@ function RailFace({
         aria-label={title}
         aria-current={active ? "true" : undefined}
         className={cn(
-          "relative flex h-10 w-10 shrink-0 items-center justify-center rounded-lg transition-colors",
+          "relative flex size-11 shrink-0 items-center justify-center rounded-lg transition-colors",
           active ? "bg-accent" : "hover:bg-foreground/5",
         )}
       >
-        <span className="relative">
+        <span className="relative flex">
           {conversation.agents?.length || conversation.coding_agents?.length ? (
             <ConversationAgents
               agents={conversation.agents}
@@ -1594,9 +1601,7 @@ function RailFace({
               unframed
             />
           ) : (
-            <span className="flex size-6 items-center justify-center">
-              <MessageSquare className="text-muted-foreground h-4 w-4" aria-hidden />
-            </span>
+            <BrandMark size={36} />
           )}
           {unread ? (
             <span

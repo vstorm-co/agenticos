@@ -23,10 +23,11 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Made the chat easier to read with shorter lines, lighter headings and a smaller composer. Dictation has its own button, and Call becomes Send as soon as there is a draft. On phones, focusing the editor clears the Inbox preview and suggested prompts from the writing area.
 - Mobile sign-in can open the saved server picker. The iPhone app uses the system photo picker without requesting library access, and approval Live Activities show the action label without exposing its arguments.
+- On phones, longer chat titles can wrap in the conversation list. Chat actions, navigation links, tabs and the settings section picker have larger touch targets, and compact switches sit beside their labels.
 
 ### Fixed
 
-- The collapsed conversation sidebar keeps older chats selectable. The iPhone status bar refreshes when the console changes appearance or the window becomes active.
+- The collapsed conversation sidebar keeps older chats selectable and shows their agent avatars, with the console logo for general-assistant chats. The iPhone status bar refreshes when the console changes appearance or the window becomes active.
 - Members can delete their own account from Account & security after confirming their identity.
 
 ## [1.109.0] - 2026-12-05
