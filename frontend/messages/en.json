@@ -2346,7 +2346,13 @@
       "selectingExecutionTarget": "Selecting command target…",
       "selectedExecutionTarget": "Command target selected",
       "transferringProjectFile": "Transferring project file…",
-      "transferredProjectFile": "Project file transferred"
+      "transferredProjectFile": "Project file transferred",
+      "cloneRepository": "Clone a repository",
+      "cloningRepository": "Cloning a repository",
+      "fetchRepository": "Fetch from GitHub",
+      "fetchingRepository": "Fetching from GitHub",
+      "pushBranch": "Push a branch",
+      "pushingBranch": "Pushing a branch"
     },
     "turnWasStopped": "stopped",
     "unfavourite": "Remove from favourites",
@@ -14747,6 +14753,14 @@
       "example2": "An intake routine that must not finish without a source for each claim",
       "needs": "For the check, a judge model and its reasoning effort. Used on API, schedule and workflow runs, not in chat.",
       "never": "Never blocks a run: a judge that cannot answer leaves the answer as it is, marked unverified. A judge at low effort refuses correct answers."
+    },
+    "github_git": {
+      "name": "Git for GitHub",
+      "does": "Clones, fetches and pushes GitHub repositories with git in the agent's sandbox, as the person talking to it, so a whole branch moves in one call and the code never passes through the model.",
+      "example1": "Clone our private repository, fix the failing test and push a branch",
+      "example2": "Push the app you just built to a new branch and open a pull request",
+      "needs": "The Sandbox capability on a server sandbox, and the person's own GitHub connection on the MCP servers page, with a token that may write the repositories.",
+      "never": "Never uses a GitHub account other than the person's own, never shows the token to the model, and does not work in a sandbox other people share."
     }
   },
   "capabilityCategories": {
@@ -15496,6 +15510,16 @@
       "effort": {
         "title": "Judge effort",
         "description": "How hard the judge reasons. Required to publish when the check is on: a judge at low effort refuses correct answers"
+      }
+    },
+    "github_git": {
+      "push_approval": {
+        "title": "Which pushes ask first",
+        "description": "With Human approval on for git_push: every push asks, or only a push to a protected branch, and every force push, asks while other branches go ahead."
+      },
+      "protected_branches": {
+        "title": "Protected branches",
+        "description": "Branch names whose pushes always ask when only protected branches ask."
       }
     }
   },

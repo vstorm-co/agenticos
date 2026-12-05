@@ -890,6 +890,7 @@ def load_builtins() -> None:
         drafts,
         external_acp,
         follow_ups,
+        github_git,
         guardrails,
         image_generation,
         knowledge,

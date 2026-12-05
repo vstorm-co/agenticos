@@ -2342,7 +2342,13 @@
       "selectingExecutionTarget": "Ausführungsziel auswählen…",
       "selectedExecutionTarget": "Ausführungsziel ausgewählt",
       "transferringProjectFile": "Projektdatei wird übertragen…",
-      "transferredProjectFile": "Projektdatei übertragen"
+      "transferredProjectFile": "Projektdatei übertragen",
+      "cloneRepository": "Repository klonen",
+      "cloningRepository": "Repository wird geklont",
+      "fetchRepository": "Von GitHub holen",
+      "fetchingRepository": "Wird von GitHub geholt",
+      "pushBranch": "Branch pushen",
+      "pushingBranch": "Branch wird gepusht"
     },
     "turnWasStopped": "gestoppt",
     "unfavourite": "Aus den Favoriten entfernen",
@@ -14355,6 +14361,14 @@
       "example2": "Eine Erfassungsroutine, die nicht ohne Quelle für jede Aussage enden darf",
       "needs": "Für die Prüfung ein Prüfmodell und dessen Denkaufwand. Gilt für API-, Zeitplan- und Workflow-Läufe, nicht im Chat.",
       "never": "Blockiert nie einen Lauf: Kann das Prüfmodell nicht antworten, bleibt die Antwort wie sie ist und wird als ungeprüft markiert. Ein Prüfmodell mit geringem Aufwand lehnt richtige Antworten ab."
+    },
+    "github_git": {
+      "name": "Git für GitHub",
+      "does": "Klont, holt und pusht GitHub-Repositories mit git in der Sandbox des Agenten, als die Person, die mit ihm spricht, sodass ein ganzer Branch in einem Aufruf übertragen wird und der Code nie durch das Modell läuft.",
+      "example1": "Klone unser privates Repository, behebe den fehlschlagenden Test und pushe einen Branch",
+      "example2": "Pushe die gerade gebaute App auf einen neuen Branch und öffne einen Pull Request",
+      "needs": "Die Fähigkeit Sandbox auf einer Server-Sandbox und die eigene GitHub-Verbindung der Person auf der Seite MCP-Server, mit einem Token, das in die Repositories schreiben darf.",
+      "never": "Verwendet nie ein anderes GitHub-Konto als das eigene der Person, zeigt dem Modell nie das Token und arbeitet nicht in einer Sandbox, die andere mitbenutzen."
     }
   },
   "capabilityCategories": {
@@ -15104,6 +15118,16 @@
       "effort": {
         "title": "Prüfaufwand",
         "description": "Wie intensiv das Prüfmodell nachdenkt. Zum Veröffentlichen erforderlich, wenn die Prüfung aktiv ist: Bei geringem Aufwand lehnt es richtige Antworten ab"
+      }
+    },
+    "github_git": {
+      "push_approval": {
+        "title": "Welche Pushes zuerst fragen",
+        "description": "Wenn git_push menschliche Freigabe braucht: Jeder Push fragt, oder nur ein Push auf einen geschützten Branch und jeder Force-Push fragt, während andere Branches ohne Rückfrage laufen."
+      },
+      "protected_branches": {
+        "title": "Geschützte Branches",
+        "description": "Branch-Namen, deren Pushes immer fragen, wenn nur geschützte Branches fragen."
       }
     }
   },

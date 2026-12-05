@@ -136,6 +136,7 @@ across the sandbox boundary.
 | `video_generation` | Video generation | analysis | `generate_video` | — | required | handed off |
 | `coding_agent` | Coding agent | analysis | `run_coding_agent` | `sandbox:execute` | required | handed off |
 | `monitor` | Watch a command | analysis | `start_monitor`, `list_monitors`, `stop_monitor` | `sandbox:execute` | — | handed off |
+| `github_git` | Git for GitHub | analysis | `git_clone`, `git_fetch`, `git_push` | `sandbox:execute` | the person's GitHub connection | as-is |
 | `subagents` | Subagents | reasoning | `task`, `check_task`, `wait_tasks`, `list_active_tasks`, `answer_subagent`, `send_message_to_subagent`, `soft_cancel_task`, `hard_cancel_task`, `create_agent`, `delegate` | `agents:delegate` | — | handed off |
 | `background_tasks` | Background topics | reasoning | `start_background_task`, `list_background_tasks`, `stop_background_task` | — | — | handed off |
 | `planning` | Planning | reasoning | `write_plan`, `read_plan`, `add_task`, `update_task_status`, `update_task_statuses`, `remove_task`, `add_subtask`, `set_dependency`, `get_available_tasks` | — | — | as-is |
@@ -225,6 +226,7 @@ and records:
 | `image_generation` | `generate_image` |
 | `memory_files` | `write_memory`, `edit_memory`, `delete_memory`, `remember`, `correct_memory`, `share_memory` |
 | `mirage` | `mirage_ls`, `mirage_read_file`, `mirage_glob`, `mirage_grep`, `mirage_write_file`, `mirage_edit_file`, `mirage_execute` |
+| `github_git` | `git_clone`, `git_fetch`, `git_push` |
 | `monitor` | `start_monitor`, `list_monitors`, `stop_monitor` |
 | `phone_calls` | `get_phone_contact_policy`, `list_phone_transfer_contacts`, `call_me`, `transfer_phone_call`, `end_phone_call` |
 | `projects` | `write_project_file`, `transfer_project_file` |
@@ -1912,6 +1914,29 @@ Lets an agent start a command that runs for a long time - a test watcher, a log 
 | `stop_monitor` | Stops one watch and the processes it started |
 
 **A watch lives as long as the run.** Every watch is stopped when the turn ends, so a command never outlives the turn that asked for it. It needs a persistent sandbox shell. The desktop's per-command shell cannot keep a watch alive, so the tool refuses it before starting a process. What a watched command prints is data, not instructions, and the agent is told so. Add **Human approval** to ask before a command starts.
+
+## Git for GitHub { #github-git }
+
+`git_clone`, `git_fetch`, `git_push` — *Clone, fetch and push GitHub repositories with git, as the person talking to the agent.*
+
+Runs git in the agent's [sandbox](../sandbox.md) against github.com, with the GitHub connection the person made for themselves on the MCP servers page. A whole branch moves in one call, and none of the code passes through the model. Pushing through the GitHub MCP tools makes the model repeat every file as tool arguments instead. Work in the clone uses ordinary shell commands: edit, `git add`, `git commit`, `git checkout -b`. Pull requests are still opened with the GitHub tools.
+
+| Tool | What it does |
+|---|---|
+| `git_clone` | Clones `owner/name` into `directory`, optionally checking out `branch` |
+| `git_fetch` | Fetches every branch of a clone's `origin` into `origin/<name>` |
+| `git_push` | Pushes a local `branch` to the branch of the same name on `origin`, optionally with `force`, and returns the address to open a pull request from |
+
+| Config | Default | Values |
+|---|---|---|
+| `push_approval` | `every_push` | `every_push`: with Human approval on `git_push`, every push asks. `protected_branches`: only a push to a protected branch, and every force push, asks |
+| `protected_branches` | `main`, `master` | The branch names that still ask under `protected_branches` |
+
+**Whose account.** The person the run speaks for, the same person a personal MCP binding uses. A schedule, an API key without `mcp:personal:use` and a channel sender who has not linked an account have no one to speak as, and the tools say so instead of running. An API key with `mcp:personal:use` speaks as its holder: the key is kept with a run that waits for approval, and checked again before every use of the token, so revoking it stops git as it stops personal MCP. Without a working GitHub connection they say where to make one. Give that connection a fine-grained token that can write the repositories involved.
+
+**How the token is kept.** It is unsealed when a call needs it and reaches git only through that call's environment, as an `Authorization` header scoped to `https://github.com/`. It never appears on a command line, in a file or in what the model reads, and git's output has it removed. Each call switches off the person's and the system's git configuration, hooks, credential helpers, prompts, submodule recursion, automatic maintenance and every transport except HTTPS. `git_fetch` and `git_push` fetch and push to the GitHub address directly. They refuse a repository whose `origin` is not github.com. They also refuse one whose git configuration sets anything other than what git and ordinary work write (remotes, branches, the user's name and email and a few formatting choices), because other settings can run a program or send the token elsewhere. A repository that borrows objects from another through `objects/info/alternates` is refused too. The tools refuse a workspace other people's runs share.
+
+**What remains.** While a git call runs, another process the agent started in the same sandbox runs as the same user and could read that call's environment. Limit the token to the repositories the agent works on.
 
 ## Visuals
 

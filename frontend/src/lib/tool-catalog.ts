@@ -596,6 +596,27 @@ export const TOOL_CATALOG: Record<string, ToolEntry> = {
     displayNameKey: "stopMonitor",
   },
 
+  // github_git - git against GitHub in the sandbox. Each is one command whose output
+  // reads as plain text.
+  git_clone: {
+    kind: "shell",
+    render: "generic",
+    captionKey: "cloningRepository",
+    displayNameKey: "cloneRepository",
+  },
+  git_fetch: {
+    kind: "shell",
+    render: "generic",
+    captionKey: "fetchingRepository",
+    displayNameKey: "fetchRepository",
+  },
+  git_push: {
+    kind: "shell",
+    render: "generic",
+    captionKey: "pushingBranch",
+    displayNameKey: "pushBranch",
+  },
+
   // code_execution
   run_python: {
     kind: "code",

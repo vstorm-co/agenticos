@@ -17,6 +17,7 @@ export const DRAWN_HUE: Readonly<Record<string, number>> = {
   phone_calls: 195,
 
   monitor: 55,
+  github_git: 250,
   drafts: 36,
   run_limits: 18,
   require_verification: 140,
@@ -83,6 +84,21 @@ const MONITOR =
   '<circle cx="9" cy="39" r="1.6" class="dk blink" /></g>' +
   '<g class="bob"><g transform="translate(176 32)"><rect x="-21" y="-9" width="42" height="16" rx="8" class="pp" />' +
   '<text x="0" y="2.4" class="tx mono s7 mid b" >error</text></g></g>' +
+  "</svg>";
+
+/** Git for GitHub: a branch of commits on the base, its tip lifting off as `git push`. */
+const GITHUB_GIT =
+  '<svg viewBox="0 0 240 135" aria-hidden="true" preserveAspectRatio="xMidYMid meet">' +
+  '<polygon class="ishb" points="120,46.5 195.7,90.2 120,133.8 44.3,90.2"/>' +
+  '<g><polygon class="ict" points="120,33.1 195.7,76.8 120,120.5 44.3,76.8"/>' +
+  '<polygon class="icl" points="44.3,82 120,125.7 120,120.5 44.3,76.8"/>' +
+  '<polygon class="icr" points="195.7,82 120,125.7 120,120.5 195.7,76.8"/></g>' +
+  '<path class="igrid" d="M70 77L120 106L170 77M120 106L120 62"/>' +
+  '<circle cx="70" cy="77" r="5" class="mu" /><circle cx="120" cy="106" r="5" class="mu" />' +
+  '<circle cx="170" cy="77" r="5" class="ac" />' +
+  '<g class="bob"><circle cx="120" cy="62" r="5" class="ac" />' +
+  '<g transform="translate(120 36)"><rect x="-27" y="-9" width="54" height="16" rx="8" class="pp" />' +
+  '<text x="0" y="2.4" class="tx mono s7 mid b" >git push</text></g></g>' +
   "</svg>";
 
 /**
@@ -373,6 +389,7 @@ export const DRAWN_ART: Readonly<Record<string, string>> = {
   workflows: WORKFLOWS,
   projects: PROJECTS,
   monitor: MONITOR,
+  github_git: GITHUB_GIT,
   text_to_speech: TEXT_TO_SPEECH,
   computer_use: COMPUTER_USE,
   video_generation: VIDEO_GENERATION,

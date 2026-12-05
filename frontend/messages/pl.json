@@ -1297,7 +1297,13 @@
       "selectingExecutionTarget": "Wybieranie miejsca wykonania poleceń…",
       "selectedExecutionTarget": "Wybrano miejsce wykonania poleceń",
       "transferringProjectFile": "Przesyłanie pliku projektu…",
-      "transferredProjectFile": "Plik projektu przesłany"
+      "transferredProjectFile": "Plik projektu przesłany",
+      "cloneRepository": "Sklonuj repozytorium",
+      "cloningRepository": "Klonowanie repozytorium",
+      "fetchRepository": "Pobierz z GitHuba",
+      "fetchingRepository": "Pobieranie z GitHuba",
+      "pushBranch": "Wypchnij gałąź",
+      "pushingBranch": "Wypychanie gałęzi"
     },
     "turnWasStopped": "zatrzymano",
     "unfavourite": "Usuń z ulubionych",
@@ -11941,6 +11947,16 @@
         "title": "Wysiłek oceniającego",
         "description": "Jak intensywnie model oceniający rozumuje. Wymagany do publikacji, gdy kontrola jest włączona: przy niskim wysiłku odrzuca poprawne odpowiedzi"
       }
+    },
+    "github_git": {
+      "push_approval": {
+        "title": "Które wypchnięcia pytają najpierw",
+        "description": "Gdy git_push wymaga zatwierdzenia przez człowieka: pyta każde wypchnięcie albo tylko wypchnięcie do chronionej gałęzi i każde wymuszone wypchnięcie, a pozostałe gałęzie idą bez pytania."
+      },
+      "protected_branches": {
+        "title": "Chronione gałęzie",
+        "description": "Nazwy gałęzi, których wypchnięcia zawsze pytają, gdy pytają tylko chronione gałęzie."
+      }
     }
   },
   "apiReference": {
@@ -14985,6 +15001,14 @@
       "example2": "Rutyna przyjmowania zgłoszeń, która nie może skończyć bez źródła dla każdego twierdzenia",
       "needs": "Do kontroli model oceniający i jego wysiłek rozumowania. Działa w przebiegach z API, harmonogramu i przepływów pracy, nie w czacie.",
       "never": "Nigdy nie blokuje przebiegu: gdy model oceniający nie odpowie, odpowiedź zostaje bez zmian i jest oznaczona jako niezweryfikowana. Model o niskim wysiłku odrzuca poprawne odpowiedzi."
+    },
+    "github_git": {
+      "name": "Git dla GitHuba",
+      "does": "Klonuje, pobiera i wypycha repozytoria GitHub za pomocą git w sandboxie agenta, jako osoba, która z nim rozmawia, więc cała gałąź przechodzi jednym wywołaniem, a kod nigdy nie przechodzi przez model.",
+      "example1": "Sklonuj nasze prywatne repozytorium, napraw nieprzechodzący test i wypchnij gałąź",
+      "example2": "Wypchnij aplikację, którą właśnie zbudowałeś, na nową gałąź i otwórz pull request",
+      "needs": "Umiejętność Sandbox na serwerowym sandboxie oraz własne połączenie GitHub tej osoby na stronie serwerów MCP, z tokenem, który może zapisywać w repozytoriach.",
+      "never": "Nigdy nie używa konta GitHub innego niż własne konto tej osoby, nigdy nie pokazuje tokenu modelowi i nie działa w sandboxie współdzielonym z innymi."
     }
   },
   "capabilityCategories": {
