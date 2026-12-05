@@ -8,11 +8,13 @@ import httpx
 import pytest
 from pydantic import BaseModel, JsonValue, TypeAdapter
 from pydantic_ai import Agent, RunContext
+from pydantic_ai.capabilities import AbstractCapability, ValidatedToolArgs
 from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart, ToolCallPart, ToolReturnPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.tools import ToolDefinition
 from pydantic_ai.toolsets import AbstractToolset
 from pydantic_ai.toolsets.abstract import ToolsetTool
+from pydantic_ai_backends.permissions import PermissionDeniedError, PermissionRule
 from pydantic_core import SchemaValidator
 
 from app.agents.capabilities.approval import ApprovalGate
@@ -201,6 +203,49 @@ async def test_environment_capacity_refusal_is_a_known_unstarted_action(tool_nam
     assert calls == [tool_name]
     (part,) = [p for m in result.all_messages() for p in m.parts if isinstance(p, ToolReturnPart)]
     assert (part.metadata or {}).get(TOOL_ERROR_METADATA) is True
+
+
+class _RefusePath(AbstractCapability[AgentDeps]):
+    """Refuses the way the workspace ruleset does: before the tool runs."""
+
+    async def before_tool_execute(
+        self,
+        ctx: RunContext[AgentDeps],
+        *,
+        call: ToolCallPart,
+        tool_def: ToolDefinition,
+        args: ValidatedToolArgs,
+    ) -> ValidatedToolArgs:
+        raise PermissionDeniedError(
+            "write",
+            str(args["path"]),
+            PermissionRule(pattern="**/.env", action="deny", description="a credential"),
+        )
+
+
+async def test_a_refused_path_lets_the_model_choose_another_and_keeps_the_run_going() -> None:
+    """A denied path once ended a run 40 minutes in. The model is told instead,
+    and the run reaches its answer."""
+    writes: list[str] = []
+    agent = Agent[AgentDeps, str](
+        _model(ToolCallPart("write_file", {"path": "/app/.env"}, "call")),
+        capabilities=[ToolErrors(), _RefusePath()],
+    )
+
+    @agent.tool_plain
+    def write_file(path: str) -> str:
+        writes.append(path)
+        return "written"
+
+    result = await agent.run("write the config", deps=AgentDeps())
+
+    assert result.output == "done"
+    assert writes == []
+    (envelope,) = _errors(result.all_messages())
+    assert envelope.error.code == "permission_denied"
+    assert envelope.error.execution == "not_started"
+    assert envelope.error.recovery == "correct_arguments"
+    assert "`/app/.env` (a credential)" in envelope.error.message
 
 
 async def test_raw_provider_rate_limit_after_a_real_action_keeps_its_outcome_unknown() -> None:

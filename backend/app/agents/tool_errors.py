@@ -31,6 +31,7 @@ from pydantic_ai.capabilities import (
 from pydantic_ai.exceptions import ToolFailed, UnexpectedModelBehavior, UsageLimitExceeded
 from pydantic_ai.messages import ModelMessage, ToolCallPart, ToolReturnPart
 from pydantic_ai.tools import ToolDefinition
+from pydantic_ai_backends.permissions import PermissionDeniedError
 
 from app.agents.capabilities.budget import BudgetExceeded
 from app.agents.capabilities.guardrails import GuardrailBlocked
@@ -548,6 +549,27 @@ class ToolErrors(AbstractCapability[AgentDeps]):
                 # must leave the sandbox before the script can dispatch more work.
                 raise ToolRunStopped(error) from error
             raise
+        except PermissionDeniedError as error:
+            # The workspace ruleset checks a path in `before_tool_execute`, which
+            # runs outside the span `on_tool_execute_error` covers. Unanswered,
+            # the refusal ended the whole run; the model can pick another path.
+            raise ToolFailed(self._denied_path(call.tool_name, error)) from error
+
+    @staticmethod
+    def _denied_path(tool: str, error: PermissionDeniedError) -> ControlledToolError:
+        reason = f" ({error.rule.description})" if error.rule and error.rule.description else ""
+        return tool_error(
+            tool=tool,
+            code="permission_denied",
+            execution="not_started",
+            message=(
+                f"The workspace refuses to {error.operation} `{error.target}`{reason}."
+                " Nothing was changed. Use another path or file name: credentials such as"
+                " `.env`, keys and certificates, and system directories are off limits."
+            ),
+            recovery="correct_arguments",
+            exception_type=type(error).__name__,
+        )
 
     async def on_tool_execute_error(
         self,
