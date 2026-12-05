@@ -48,7 +48,8 @@ test("case editing keeps fields and save reachable on narrow and short screens",
   await page.setViewportSize({ width: 1440, height: 1000 });
   const initialBounds = await dialog.boundingBox();
   if (!initialBounds) throw new Error("The case form has no bounds");
-  expect(initialBounds.width).toBeLessThanOrEqual(1024);
+  // Chromium reports a transformed box a few hundred-thousandths of a pixel wide.
+  expect(Math.round(initialBounds.width * 100) / 100).toBeLessThanOrEqual(1024);
   expect(initialBounds.height).toBeLessThan(900);
   await expect(
     dialog.getByRole("textbox", { name: "Reference answer", exact: true }),

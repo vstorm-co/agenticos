@@ -87,9 +87,10 @@ test("phone table controls fit, switch formats and persist a default view", asyn
     path: `/api${path}/views`,
     method: "PATCH",
   });
-  await expect(page.getByRole("combobox", { name: "Select a list view", exact: true })).toHaveText(
-    "Phone view",
-  );
+  // The trigger also carries the view's record count; the name is its first span.
+  await expect(
+    page.getByRole("combobox", { name: "Select a list view", exact: true }).locator("span").first(),
+  ).toHaveText("Phone view");
   expect((await page.request.post(`/api${path}/archive`)).ok()).toBe(true);
 });
 
