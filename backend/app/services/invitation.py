@@ -326,10 +326,9 @@ class InvitationService:
         """Describe a live invitation to whoever holds its staged handle.
 
         Refuses exactly as `ensure_stageable` does, with one message for every
-        reason, because the caller has not signed in yet. Whether the invited
-        address already has an account is answered only for an email invitation:
-        the holder was sent that address, and the answer only picks sign-up over
-        sign-in for them.
+        reason, because the caller has not signed in yet. The person who issued
+        the invitation can hold the handle too, so it only reveals the terms
+        of the invitation.
         """
         invite = await invitation_repo.get_by_token(self.db, token)
         if invite is None or not admits_anyone(invite):
@@ -337,17 +336,11 @@ class InvitationService:
         organization = await organization_repo.get_by_id(self.db, invite.organization_id)
         if organization is None:
             raise NotFoundError(message="Invitation not found or no longer valid")
-        account_exists = (
-            await user_repo.get_by_email(self.db, invite.email) is not None
-            if invite.email is not None
-            else None
-        )
         return StagedInvitationPreview(
             organization_name=organization.name,
             organization_avatar_color=organization.avatar_color,
             role=invite.role,
             email=invite.email,
-            account_exists=account_exists,
         )
 
     async def accept(self, token: str, accepting_user_id: UUID) -> Invitation:

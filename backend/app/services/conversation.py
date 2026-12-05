@@ -1057,9 +1057,13 @@ class ConversationService:
         return {user_id for user_id in user_ids if await self._may_read(conversation, user_id)}
 
     async def project_readers_among(
-        self, *, organization_id: UUID, project_id: UUID, user_ids: Sequence[UUID]
+        self, *, organization_id: UUID, project_id: UUID, caller_id: UUID, user_ids: Sequence[UUID]
     ) -> set[UUID]:
-        """Which of these people may open a chat started in this project: its viewers."""
+        """Which people may open chats in a project the caller can see."""
+        if not await self._project_permits(
+            project_id, organization_id, caller_id, None, Perm.PROJECTS_VIEW
+        ):
+            raise NotFoundError(message="Project not found", details={"project_id": project_id})
         return {
             user_id
             for user_id in user_ids

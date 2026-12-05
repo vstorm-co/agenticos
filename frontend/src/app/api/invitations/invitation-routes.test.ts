@@ -136,7 +136,6 @@ describe("previewing a staged invitation", () => {
     organization_name: "Acme",
     role: "member",
     email: "invitee@example.com",
-    account_exists: false,
   };
 
   it("reads the flow's cookie and forwards its handle, leaving the cookie in place", async () => {

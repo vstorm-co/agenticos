@@ -14,7 +14,6 @@ const PREVIEW = {
   organization_name: "Acme",
   role: "member",
   email: "invitee@acme.test",
-  account_exists: false,
 };
 
 function wrapper({ children }: { children: ReactNode }) {

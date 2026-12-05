@@ -258,7 +258,6 @@ export interface StagedInvitationPreview {
   /** The address it was sent to; null for a shareable link. */
   email: string | null;
   /** Whether that address has an account; null for a link, which names none. */
-  account_exists: boolean | null;
 }
 
 export interface InvitationAccepted {

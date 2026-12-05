@@ -135,7 +135,6 @@ it("names the organization and takes the address the invitation was sent to", as
     organization_name: "Acme",
     role: "builder",
     email: "invitee@acme.com",
-    account_exists: false,
   });
   render(<RegisterForm />);
 

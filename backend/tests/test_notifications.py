@@ -1143,9 +1143,9 @@ class TestTheApprovalEmailQuotesTheDecidingArguments:
             _parked("fetch", url="https://bot:pa55word@api.example.com/x?token=abc123")
         )
 
-        assert "pa55word" not in fields["Url"]
-        assert "abc123" not in fields["Url"]
-        assert "api.example.com" in fields["Url"]
+        assert fields["Url"] == (
+            "https://[redacted:url_credentials]@api.example.com/x?[redacted:query_secret]"
+        )
 
     @pytest.mark.security
     def test_invisible_and_direction_changing_characters_are_written_out(self) -> None:

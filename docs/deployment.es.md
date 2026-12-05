@@ -1,5 +1,5 @@
 ---
-source_sha: "51d64b365e2c"
+source_sha: "762675566014"
 ---
 
 # El despliegue en sí { #the-deployment-itself }
@@ -291,17 +291,13 @@ La consola nunca lleva el token a través del rodeo por el inicio de sesión. Un
 invitado sin cuenta abre `/invitations/<token>`; `AuthGuard` canjea el token en
 el servidor por un identificador opaco que guarda en una cookie `httpOnly` que el
 navegador no puede leer, y lo envía a
-`/register?returnTo=/invitations/pending?flow=…`: un destino sin credencial, así que
+`/login?returnTo=/invitations/pending?flow=…`: un destino sin credencial, así que
 el token no está ni en el `returnTo`, ni en el historial del navegador, ni en el
 almacenamiento de sesión.
 
-El registro va primero porque la mayoría de los
-invitados aún no tiene cuenta; `/login` se abre en su lugar solo cuando la
-invitación nombra una dirección que ya tiene cuenta. El guard lo sabe por
-`GET /api/v1/invitations/staged`, que consulta el handle sin gastarlo y devuelve
-la organización, el rol, la dirección invitada y si ya tiene cuenta. Ambos
-formularios muestran esa vista previa como «Join *organización*», y el de
-registro toma la dirección invitada como dada.
+La página de inicio de sesión ofrece el registro con la misma dirección de
+retorno. Ambos formularios muestran «Join *organización*» con la organización,
+el rol y la dirección de la vista previa. El registro rellena la dirección invitada.
 
 Si el canje falla —servidor inalcanzable, un rate
 limit—, el guard se queda en el enlace de invitación y ofrece reintentar en lugar

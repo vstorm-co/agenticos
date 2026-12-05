@@ -1,5 +1,5 @@
 ---
-source_sha: "51d64b365e2c"
+source_sha: "762675566014"
 ---
 
 # Samo wdrożenie { #the-deployment-itself }
@@ -290,17 +290,13 @@ trasie.
 Konsola nigdy nie przenosi tokena przez obieg logowania. Zaproszony bez konta
 otwiera `/invitations/<token>`; `AuthGuard` wymienia token po stronie serwera na
 nieprzezroczysty uchwyt, który trzyma w ciasteczku `httpOnly`, nieczytelnym dla
-przeglądarki, a potem odsyła go na `/register?returnTo=/invitations/pending?flow=…` —
+przeglądarki, a potem odsyła go na `/login?returnTo=/invitations/pending?flow=…` —
 stronę bez poświadczenia, więc tokena nie ma ani w `returnTo`, ani w historii
 przeglądarki, ani w session storage.
 
-Rejestracja jest pierwsza, bo większość
-zaproszonych nie ma jeszcze konta; `/login` otwiera się zamiast niej tylko wtedy,
-gdy zaproszenie wskazuje adres, który ma już konto. Guard dowiaduje się tego z
-`GET /api/v1/invitations/staged`, które podgląda uchwyt i zwraca organizację, rolę,
-zaproszony adres i to, czy ma on konto. Oba formularze pokazują ten podgląd jako
-„Dołącz do *organizacji*”, a formularz rejestracji przyjmuje zaproszony adres
-jako dany.
+Na stronie logowania można wybrać rejestrację z tym samym adresem powrotu.
+Oba formularze pokazują „Dołącz do *organizacji*” na podstawie organizacji, roli
+i adresu z podglądu. Formularz rejestracji uzupełnia zaproszony adres.
 
 Jeśli wymiana się nie uda — serwer
 nieosiągalny, limit żądań — guard zostaje przy linku z zaproszeniem i proponuje

@@ -44,7 +44,6 @@ describe("closing a staged invitation after sign-in", () => {
       organization_name: "Acme",
       role: "member",
       email: null,
-      account_exists: null,
     });
     render(<AcceptStagedInvitation presentation="inline" onAccepted={accepted} />);
     expect(document.querySelector(".min-h-screen")).not.toBeInTheDocument();

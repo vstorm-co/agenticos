@@ -25,7 +25,6 @@ vi.mock("@/lib/invitation-staging", async (original) => ({
     organization_name: "Northwind",
     role: "member",
     email: null,
-    account_exists: null,
   })),
 }));
 const query = new URLSearchParams({ returnTo: "/projects/project-one" });

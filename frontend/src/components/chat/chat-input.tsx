@@ -330,6 +330,8 @@ export function ChatInput({
     composerDraft?.consume();
   }, [composerDraft]);
   const [editing, setEditing] = useState(false);
+  const [confirmingMentions, setConfirmingMentions] = useState(false);
+  const pendingMentionSubmission = useRef(false);
   const drafting = message.length > 0;
   useEffect(() => onDraftChange?.(drafting), [drafting, onDraftChange]);
   const [attachedFiles, setAttachedFiles] = useState<Attachment[]>([]);
@@ -515,6 +517,7 @@ export function ChatInput({
   };
 
   const typed = (text: string, at: number) => {
+    if (pendingMentionSubmission.current) return;
     stopBrowserDictationForDraft();
     setMessage(text);
     setMentionQuery(mentionAt(text, at));
@@ -591,7 +594,7 @@ export function ChatInput({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (dictating) return;
+    if (dictating || pendingMentionSubmission.current) return;
     if (showPalette && filteredCommands[paletteIndex]) {
       runSlashCommand(filteredCommands[paletteIndex]);
       return;
@@ -618,15 +621,23 @@ export function ChatInput({
     if (confirmMentions && mentions.some((mention) => mention.kind === "member")) {
       // Whoever cannot open the chat yet is asked about first; a cancel keeps
       // the message where it was written.
-      void confirmMentions(mentions).then((sent) => {
-        if (sent !== null) send(sent);
-      });
+      pendingMentionSubmission.current = true;
+      setConfirmingMentions(true);
+      void confirmMentions(mentions)
+        .then((sent) => {
+          if (sent !== null) send(sent);
+        })
+        .finally(() => {
+          pendingMentionSubmission.current = false;
+          setConfirmingMentions(false);
+        });
       return;
     }
     send(mentions);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (pendingMentionSubmission.current) return;
     // The note under the box saying the text landed goes with the next key.
     if (server?.state.inserted && movesOn(e.key)) server.actions.dismissInserted();
     if (dictating) {
@@ -842,11 +853,11 @@ export function ChatInput({
 
   const attachedIncoming = useRef<number | null>(null);
   useEffect(() => {
-    if (incoming === null || attachedIncoming.current === incoming.id) return;
+    if (confirmingMentions || incoming === null || attachedIncoming.current === incoming.id) return;
     attachedIncoming.current = incoming.id;
     void uploadFiles(incoming.files);
     if (incoming.text) editorRef.current?.focus({ preventScroll: true });
-  }, [incoming, uploadFiles]);
+  }, [confirmingMentions, incoming, uploadFiles]);
 
   // The phone app (#2097): a tile in "+" opens the app's own picker for it,
   // and opening the chat offers a photo taken a moment ago - both drawn by the
@@ -899,7 +910,7 @@ export function ChatInput({
   // The words that came with them, once per hand-off and after whatever is
   // already typed - written during render, as state that follows a prop is.
   const [wroteIncoming, setWroteIncoming] = useState<number | null>(null);
-  if (incoming?.text && wroteIncoming !== incoming.id) {
+  if (!confirmingMentions && incoming?.text && wroteIncoming !== incoming.id) {
     const text = incoming.text;
     setWroteIncoming(incoming.id);
     setMessage((typed) => (typed.trim() ? `${typed.trimEnd()}\n${text}` : text));
@@ -919,6 +930,10 @@ export function ChatInput({
    */
   const handlePaste = useCallback(
     (e: React.ClipboardEvent<HTMLElement>) => {
+      if (pendingMentionSubmission.current) {
+        e.preventDefault();
+        return;
+      }
       const pastedFiles = Array.from(e.clipboardData.files);
       if (pastedFiles.length > 0) {
         e.preventDefault();
@@ -962,7 +977,7 @@ export function ChatInput({
   // appearing is what says so.
   const { isDragging } = useFileDrop({
     onFiles: (files) => void uploadFiles(files),
-    disabled,
+    disabled: disabled || confirmingMentions,
   });
 
   const removeFile = (fileId: string) => {
@@ -976,7 +991,7 @@ export function ChatInput({
   const micLabel = isListening ? t("stopRecording") : t("voiceInput");
   const primaryLabel =
     primary === "mic" ? micLabel : primary === "stop" ? t("stopGenerating") : t("send");
-  const sendDisabled = disabled || isUploading || !hasDraft;
+  const sendDisabled = disabled || isUploading || confirmingMentions || !hasDraft;
 
   const stopButtonRef = useRef<HTMLButtonElement>(null);
   const sendHadFocus = useRef(false);
@@ -997,6 +1012,7 @@ export function ChatInput({
   return (
     <form
       onSubmit={handleSubmit}
+      aria-busy={confirmingMentions || undefined}
       onKeyDown={(e) => {
         // From the box or from the bar, wherever focus is while dictating.
         if (dictating && e.key === "Escape") {
@@ -1107,7 +1123,7 @@ export function ChatInput({
             offline ? t("reconnecting") : t("placeholder", { agent: agentName ?? "none" })
           }
           disabled={disabled}
-          readOnly={dictating}
+          readOnly={dictating || confirmingMentions}
           // What a phone's keyboard offers: a return key that reads as a line
           // break where Enter makes one. 16px text, never less: iOS zooms the
           // page into any field smaller than that when it is focused (#2066).
@@ -1136,7 +1152,7 @@ export function ChatInput({
           onProject={onProject}
           call={call}
           phoneRows={phoneRows}
-          disabled={disabled || isUploading}
+          disabled={disabled || isUploading || confirmingMentions}
         />
         {controlsSlot ? (
           <div className="chat-input-selection flex min-w-0 items-center gap-1">{controlsSlot}</div>
@@ -1246,9 +1262,7 @@ export function ChatInput({
                   size="icon"
                   variant="ghost"
                   className="chat-input-primary group shrink-0 hover:bg-transparent active:bg-transparent"
-                  disabled={
-                    disabled || isUploading || (!message.trim() && attachedFiles.length === 0)
-                  }
+                  disabled={sendDisabled}
                 >
                   <span className={PRIMARY_ACTION_FACE} aria-hidden>
                     {isProcessing ? (

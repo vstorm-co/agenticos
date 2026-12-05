@@ -104,7 +104,7 @@ from app.services.parked_runs import run_result
 from app.services.run_stream import RunFrames
 from app.services.shipped_agents import ShippedAgentService
 from app.services.usage_report import usage_frame
-from app.services.ws_auth import authenticate_socket_token
+from app.services.ws_auth import authenticate_socket_session, authenticate_socket_token
 
 logger = logging.getLogger(__name__)
 
@@ -986,6 +986,14 @@ class AgentSession:
         author, whose message already went out.
         """
         async with get_db_context() as db:
+            mfa_verified = False
+            if self._auth_token is not None and any(ref.share is not None for ref in refs):
+                try:
+                    _, mfa_verified = await authenticate_socket_session(
+                        db, self._auth_token, allow_expired=True
+                    )
+                except AuthenticationError:
+                    return
             delivery = await ConversationMentionService(db).deliver(
                 author=self.user,
                 organization_id=self.organization_id,
@@ -993,6 +1001,7 @@ class AgentSession:
                 message_id=message_id,
                 text=text,
                 refs=refs,
+                mfa_verified=mfa_verified,
             )
         if delivery.unreached:
             await self._emit("mentions_unreached", {"names": delivery.unreached})

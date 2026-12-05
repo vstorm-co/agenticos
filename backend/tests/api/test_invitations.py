@@ -75,7 +75,6 @@ def service() -> MagicMock:
             "organization_name": "Acme",
             "role": "member",
             "email": "invitee@example.com",
-            "account_exists": False,
         }
     )
     stub.accept = AsyncMock(return_value=invitation)
@@ -360,7 +359,6 @@ class TestStagingKeepsTheTokenOffTheSignInTrip:
             "organization_avatar_color": None,
             "role": "member",
             "email": "invitee@example.com",
-            "account_exists": False,
         }
         assert staging.peek.await_args.args[0] == "an-opaque-handle"
         staging.redeem.assert_not_awaited()

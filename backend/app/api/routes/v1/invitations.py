@@ -282,8 +282,7 @@ async def preview_staged_invitation(
     """Describe the invitation a staged handle stands for, without consuming it.
 
     Public like the staging it follows: the sign-in and sign-up pages read it to
-    name the organization and to send someone with no account to sign-up rather
-    than sign-in. The handle is peeked, so the acceptance after sign-in still
+    name the organization. The handle is peeked, so the acceptance after sign-in still
     redeems it. An unknown, expired or spent handle is a 404 that names nothing.
     """
     await enforce_auth_limit(request, surface="invitation_preview")

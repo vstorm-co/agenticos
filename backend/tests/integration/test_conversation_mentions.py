@@ -18,6 +18,7 @@ from app.db.models.conversation_share import ConversationShare
 from app.db.models.notification import Notification, NotificationEventType
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.project import Project
+from app.db.models.resource_grant import Visibility
 from app.db.models.user import User
 from app.repositories import conversation_share as conversation_share_repo
 from app.schemas.mention import MentionRequest
@@ -161,7 +162,12 @@ async def test_a_new_chat_is_the_authors_alone_and_a_projects_is_its_viewers(
     db: AsyncSession,
 ) -> None:
     org, author, teammate, _reader = await _team(db)
-    project = Project(organization_id=org.id, owner_user_id=teammate.id, name="Launch")
+    project = Project(
+        organization_id=org.id,
+        owner_user_id=teammate.id,
+        name="Launch",
+        visibility=Visibility.ORG.value,
+    )
     db.add(project)
     await db.flush()
     service = ConversationMentionService(db)
@@ -183,6 +189,24 @@ async def test_a_new_chat_is_the_authors_alone_and_a_projects_is_its_viewers(
 
     assert (fresh.can_open, fresh.can_share) == (False, True)
     assert (in_project.can_open, in_project.can_share) == (True, False)
+
+
+async def test_project_mention_access_requires_the_callers_own_project_access(
+    db: AsyncSession,
+) -> None:
+    org, author, teammate, _reader = await _team(db)
+    project = Project(organization_id=org.id, owner_user_id=teammate.id, name="Private launch")
+    db.add(project)
+    await db.flush()
+
+    with pytest.raises(NotFoundError, match="Project not found"):
+        await ConversationMentionService(db).access(
+            user_id=author.id,
+            organization_id=org.id,
+            conversation_id=None,
+            project_id=project.id,
+            people=[teammate.id],
+        )
 
 
 async def test_a_mention_tells_a_reader_once_with_a_link_to_the_message(db: AsyncSession) -> None:
@@ -212,10 +236,12 @@ async def test_a_mention_tells_a_reader_once_with_a_link_to_the_message(db: Asyn
     assert await _mentions(db, author) == []
 
 
+@pytest.mark.parametrize("required, verified", [(False, False), (True, True), (True, False)])
 async def test_the_owner_shares_the_chat_with_who_could_not_open_it_then_tells_them(
-    db: AsyncSession,
+    db: AsyncSession, required: bool, verified: bool
 ) -> None:
     org, author, teammate, _reader = await _team(db)
+    org.require_mfa = required
     chat = await _chat(db, org, author)
 
     delivery = await ConversationMentionService(db).deliver(
@@ -225,10 +251,17 @@ async def test_the_owner_shares_the_chat_with_who_could_not_open_it_then_tells_t
         message_id=uuid.uuid4(),
         text="@Tom Teammate over to you",
         refs=[_ref(teammate, share="edit")],
+        mfa_verified=verified,
     )
 
-    assert delivery.told == [teammate.id]
     share = await conversation_share_repo.get_share(db, chat.id, teammate.id)
+    if required and not verified:
+        assert share is None
+        assert delivery.told == []
+        assert delivery.unreached == ["Tom Teammate"]
+        assert await _mentions(db, teammate) == []
+        return
+    assert delivery.told == [teammate.id]
     assert isinstance(share, ConversationShare)
     assert share.permission == "edit"
     # One notice, about the message: the share is not announced separately.

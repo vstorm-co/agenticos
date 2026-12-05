@@ -5,6 +5,7 @@ from uuid import uuid4
 
 import pytest
 
+from app.core.exceptions import NotFoundError
 from app.db.models.user import User
 from app.schemas.mention import MentionRef, MentionRequest
 from app.services import conversation_mentions as module
@@ -33,11 +34,8 @@ async def test_nobody_is_told_without_a_chat_or_a_named_member(
     tells no one and fails nothing."""
     named = {uuid4(): "Anna"} if not chat_exists else {}
     monkeypatch.setattr(module.member_repo, "get_names_for_users", AsyncMock(return_value=named))
-    monkeypatch.setattr(
-        module.conversation_repo,
-        "get_conversation_by_id",
-        AsyncMock(return_value=object() if chat_exists else None),
-    )
+    read_chat = AsyncMock(side_effect=NotFoundError(message="Conversation not found"))
+    monkeypatch.setattr(module.ConversationService, "get_conversation", read_chat)
     author = User(id=uuid4(), email="author@example.com")
 
     delivery = await ConversationMentionService(AsyncMock()).deliver(
@@ -50,3 +48,4 @@ async def test_nobody_is_told_without_a_chat_or_a_named_member(
     )
 
     assert delivery.told == [] and delivery.unreached == []
+    assert read_chat.await_count == (0 if chat_exists else 1)

@@ -9,8 +9,7 @@ import { ROUTES } from "@/lib/constants";
 import { isSignInPage } from "@/lib/auth-landing";
 import { CONFIRMATION_REASON, confirmationRequired } from "@/lib/email-confirmation";
 import { invitationTokenFrom, pendingLandingFor } from "@/lib/invitation-links";
-import { previewStagedInvitation, stageInvitation } from "@/lib/invitation-staging";
-import { useBranding } from "@/components/branding/branding-provider";
+import { stageInvitation } from "@/lib/invitation-staging";
 import type { User } from "@/types";
 import { MfaSetupGate } from "@/components/layout/mfa-policy-gate";
 import { ErrorState } from "@/components/states";
@@ -22,7 +21,6 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   const auth = useTranslations("auth");
   const invitationFailure = useTranslations("invitations.failure");
   const router = useRouter();
-  const signupOpen = useBranding().signupMode !== "closed";
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const user = useAuthStore((state) => state.user);
   // Through the same door as every other sign-in. This guard wraps the whole
@@ -52,19 +50,14 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   // answer - unreachable, or rate limiting - keeps the invitee here to try again
   // rather than sending them to sign in with nothing staged to come back to.
   //
-  // Most invitees have no account yet, so the form they need first is sign-up: only
-  // an address the invitation names and an account already holds opens sign-in. A
-  // preview that cannot be read falls back to sign-in, which links to sign-up.
+  // The sign-in page offers registration with the same staged return address.
   const stageAndGo = useCallback(
     async (token: string) => {
       const staging = await stageInvitation(token);
       if (staging.status === "staged") {
-        const preview = await previewStagedInvitation(staging.flow);
-        const firstForm =
-          preview && preview.account_exists !== true && signupOpen ? ROUTES.REGISTER : ROUTES.LOGIN;
         setUnstagedToken(null);
         router.replace(
-          `${firstForm}?returnTo=${encodeURIComponent(pendingLandingFor(staging.flow))}`,
+          `${ROUTES.LOGIN}?returnTo=${encodeURIComponent(pendingLandingFor(staging.flow))}`,
         );
       } else if (staging.status === "refused") {
         setUnstagedToken(null);
@@ -73,7 +66,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
         setUnstagedToken(token);
       }
     },
-    [router, signupOpen],
+    [router],
   );
 
   const signInAgain = useCallback(

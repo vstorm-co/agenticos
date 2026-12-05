@@ -250,6 +250,16 @@ describe("a person from @", () => {
 
     expect(confirmMentions).toHaveBeenCalledWith([TOM]);
     expect(onSend).not.toHaveBeenCalled();
+    expect(box).toHaveAttribute("contenteditable", "false");
+    const form = box.closest("form");
+    if (!form) throw new Error("Missing composer form");
+    fireEvent.submit(form);
+    fireEvent.keyDown(box, { key: "Enter" });
+    expect(
+      fireEvent.paste(box, { clipboardData: { files: [], getData: () => "extra text" } }),
+    ).toBe(false);
+    fireEvent.input(box);
+    expect(confirmMentions).toHaveBeenCalledTimes(1);
     answer([{ ...TOM, share: "view" }]);
     await vi.waitFor(() =>
       expect(onSend).toHaveBeenCalledWith("over to @Tom Teammate", undefined, undefined, [
@@ -257,10 +267,15 @@ describe("a person from @", () => {
       ]),
     );
     expect(messageOf(box)).toBe("");
+    expect(onSend).toHaveBeenCalledTimes(1);
+    expect(box).toHaveAttribute("contenteditable", "true");
   });
 
   it("keeps the message in the box when the author goes back to it", async () => {
-    const confirmMentions = vi.fn(async () => null);
+    const confirmMentions = vi
+      .fn<(mentions: Mentionable[]) => Promise<Mentionable[] | null>>()
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce([TOM]);
     const { box, onSend } = composer({ people: [TOM], confirmMentions });
     await userEvent.type(box, "@tom");
     await userEvent.keyboard("{Enter}");
@@ -269,6 +284,9 @@ describe("a person from @", () => {
     await vi.waitFor(() => expect(confirmMentions).toHaveBeenCalled());
     expect(onSend).not.toHaveBeenCalled();
     expect(messageOf(box)).toBe("@Tom Teammate look");
+    await vi.waitFor(() => expect(box).toHaveAttribute("contenteditable", "true"));
+    fireEvent.keyDown(box, { key: "Enter" });
+    await vi.waitFor(() => expect(onSend).toHaveBeenCalledTimes(1));
   });
 
   it("sends a message naming nobody without asking", async () => {

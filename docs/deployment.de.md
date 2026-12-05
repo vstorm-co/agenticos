@@ -1,5 +1,5 @@
 ---
-source_sha: "51d64b365e2c"
+source_sha: "762675566014"
 ---
 
 # Das Deployment selbst { #the-deployment-itself }
@@ -301,17 +301,13 @@ Die Konsole trägt den Token nie über den Anmelde-Roundtrip. Eine eingeladene
 Person ohne Konto öffnet `/invitations/<token>`; `AuthGuard` tauscht den Token
 serverseitig gegen einen undurchsichtigen Handle, den er in einem
 `httpOnly`-Cookie hält, das der Browser nicht lesen kann, und schickt sie dann zu
-`/register?returnTo=/invitations/pending?flow=…` — eine Landeseite ohne Credential
+`/login?returnTo=/invitations/pending?flow=…` — eine Landeseite ohne Credential
 darin, der Token steht also weder im `returnTo` noch im Browserverlauf noch im
 Session Storage.
 
-Die Registrierung kommt zuerst, weil die meisten Eingeladenen
-noch kein Konto haben; `/login` öffnet sich stattdessen nur, wenn die Einladung
-eine Adresse nennt, zu der es schon ein Konto gibt. Das erfährt der Guard von
-`GET /api/v1/invitations/staged`, das den Handle nur ansieht und Organisation,
-Rolle, eingeladene Adresse und das Bestehen eines Kontos zurückgibt. Beide
-Formulare zeigen diese Vorschau als „Join *Organisation*“, und das
-Registrierungsformular übernimmt die eingeladene Adresse fest.
+Die Anmeldeseite bietet die Registrierung mit derselben Rücksprungadresse an.
+Beide Formulare zeigen „Join *Organisation*“ anhand von Organisation, Rolle
+und Adresse aus der Vorschau. Die Registrierung übernimmt die eingeladene Adresse.
 
 Schlägt der Tausch fehl — Server nicht erreichbar, ein Rate
 Limit — bleibt der Guard auf dem Einladungslink und bietet einen neuen Versuch

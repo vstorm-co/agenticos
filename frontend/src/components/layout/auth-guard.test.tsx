@@ -168,34 +168,6 @@ describe("the dashboard guard, refusing", () => {
     );
   });
 
-  it.each([
-    ["no account yet", false, ROUTES.REGISTER],
-    ["a shareable link", null, ROUTES.REGISTER],
-    ["an account already", true, ROUTES.LOGIN],
-  ])("opens the form an invitee with %s needs first", async (_case, accountExists, form) => {
-    window.history.replaceState(null, "", "/invitations/a-live-token");
-    vi.mocked(apiClient.get).mockImplementation((endpoint: string) =>
-      endpoint.startsWith("/invitations/stage")
-        ? Promise.resolve({
-            organization_name: "Acme",
-            role: "member",
-            email: accountExists === null ? null : "invitee@example.com",
-            account_exists: accountExists,
-          })
-        : Promise.reject(new Error("401")),
-    );
-    vi.mocked(apiClient.post).mockResolvedValue({ staged: true, flow: FLOW });
-
-    renderGuard();
-
-    await waitFor(() =>
-      expect(replace).toHaveBeenCalledWith(
-        `${form}?returnTo=${encodeURIComponent(PENDING_FOR_FLOW)}`,
-      ),
-    );
-    expect(apiClient.get).toHaveBeenCalledWith(`/invitations/stage?flow=${FLOW}`);
-  });
-
   it("stays on the invitation when staging fails, and offers to try again", async () => {
     // The token in the URL is the only credential the invitee holds. Leaving for the
     // credential-free landing with nothing staged - on a transient failure or a rate

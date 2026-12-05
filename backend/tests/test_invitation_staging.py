@@ -146,19 +146,19 @@ class TestTheStagingGate:
 
 
 class TestThePreview:
-    """What the sign-in pages show and which of them opens first."""
+    """What the sign-in pages show before the recipient has authenticated."""
 
     @pytest.fixture(autouse=True)
     def _organization(self, monkeypatch) -> None:
         org = SimpleNamespace(name="Acme", avatar_color=3)
         monkeypatch.setattr(organization_repo, "get_by_id", AsyncMock(return_value=org))
 
-    @pytest.mark.parametrize("existing", [True, False])
-    async def test_an_email_invitation_says_whether_its_address_has_an_account(
-        self, monkeypatch, mock_db_session, existing: bool
+    @pytest.mark.security
+    async def test_an_email_invitation_previews_its_terms_without_looking_up_an_account(
+        self, monkeypatch, mock_db_session
     ) -> None:
         monkeypatch.setattr(invitation_repo, "get_by_token", AsyncMock(return_value=_pending()))
-        lookup = AsyncMock(return_value=object() if existing else None)
+        lookup = AsyncMock()
         monkeypatch.setattr(user_repo, "get_by_email", lookup)
 
         preview = await InvitationService(mock_db_session).preview("tok")
@@ -167,8 +167,8 @@ class TestThePreview:
         assert preview.organization_avatar_color == 3
         assert preview.role == "member"
         assert preview.email == "invitee@example.com"
-        assert preview.account_exists is existing
-        assert lookup.await_args.args[1] == "invitee@example.com"
+        assert "account_exists" not in preview.model_dump()
+        lookup.assert_not_awaited()
 
     async def test_a_link_names_no_address_and_looks_nobody_up(
         self, monkeypatch, mock_db_session
@@ -182,7 +182,6 @@ class TestThePreview:
         preview = await InvitationService(mock_db_session).preview("tok")
 
         assert preview.email is None
-        assert preview.account_exists is None
         lookup.assert_not_awaited()
 
     async def test_a_dead_invitation_is_refused_like_staging(

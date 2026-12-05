@@ -83,7 +83,6 @@ describe("somebody who is signed in", () => {
       organization_name: "Acme",
       role: "member",
       email: "invitee@acme.test",
-      account_exists: true,
     });
     acceptStaged.mockResolvedValue("org-acme");
     useOrgStore.setState({ activeOrgId: "org-personal" });

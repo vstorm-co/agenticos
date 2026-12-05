@@ -18,9 +18,8 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import AppException
+from app.core.exceptions import AppException, NotFoundError
 from app.db.models.user import User
-from app.repositories import conversation as conversation_repo
 from app.repositories import member as member_repo
 from app.schemas.mention import Mentionable, MentionAccess, MentionRef, MentionRequest
 from app.services.conversation import ConversationService
@@ -92,7 +91,7 @@ class ConversationMentionService:
         chat is the caller's alone until they share it.
 
         Raises:
-            NotFoundError: If the caller cannot open the conversation.
+            NotFoundError: If the caller cannot see the conversation or project.
         """
         names = await member_repo.get_names_for_users(
             self.db,
@@ -112,7 +111,10 @@ class ConversationMentionService:
             can_share = conversation.user_id == user_id and conversation.project_id is None
         elif project_id is not None:
             readers = await conversations.project_readers_among(
-                organization_id=organization_id, project_id=project_id, user_ids=members
+                organization_id=organization_id,
+                project_id=project_id,
+                caller_id=user_id,
+                user_ids=members,
             )
             can_share = False
         else:
@@ -135,6 +137,7 @@ class ConversationMentionService:
         message_id: UUID,
         text: str,
         refs: Sequence[MentionRequest],
+        mfa_verified: bool = False,
     ) -> MentionDelivery:
         """Share the chat where the author said to, then tell each person who can open it.
 
@@ -146,10 +149,18 @@ class ConversationMentionService:
         names = await member_repo.get_names_for_users(
             self.db, organization_id=organization_id, user_ids=ids
         )
-        conversation = await conversation_repo.get_conversation_by_id(self.db, conversation_id)
-        if conversation is None or not names:
+        if not names:
             return MentionDelivery(told=[], unreached=[])
         conversations = ConversationService(self.db)
+        try:
+            conversation = await conversations.get_conversation(
+                conversation_id,
+                organization_id=organization_id,
+                user_id=author.id,
+                include_favourite=False,
+            )
+        except NotFoundError:
+            return MentionDelivery(told=[], unreached=[])
         readers = await conversations.readers_among(conversation, list(names))
         asked = {
             user_id: ref.share
@@ -168,6 +179,7 @@ class ConversationMentionService:
                     author.id,
                     shared_with=user_id,
                     permission=permission,
+                    mfa_verified=mfa_verified,
                     announce=False,
                 )
             except AppException:

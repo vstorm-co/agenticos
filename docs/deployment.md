@@ -278,16 +278,13 @@ on a public route.
 The console never carries the token across the sign-in round trip. An invitee with
 no account opens `/invitations/<token>`; `AuthGuard` exchanges the token server-side
 for an opaque handle it keeps in an `httpOnly` cookie the browser cannot read, then
-sends them to `/register?returnTo=/invitations/pending?flow=…` — a landing with no
+sends them to `/login?returnTo=/invitations/pending?flow=…` — a landing with no
 credential in it, so the token is not in the `returnTo`, in browser history, or in
 session storage.
 
-Sign-up comes first because most invitees have no account yet;
-`/login` opens instead only when the invitation names an address that already has
-one. The guard learns that from `GET /api/v1/invitations/staged`, which peeks the
-handle and answers the organization, the role, the invited address and whether it
-has an account. Both forms show the same preview as "Join *organization*", and the
-sign-up form takes the invited address as given.
+The sign-in page offers registration with the same staged return address.
+Both forms show “Join *organization*” using the organization, role and invited
+address from the preview. The registration form prefills the invited address.
 
 If the exchange fails — the server unreachable, a rate limit — the
 guard stays on the invitation link and offers to try again rather than leaving with

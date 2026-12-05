@@ -531,13 +531,12 @@ async function capture(page: Page, info: TestInfo, name: string) {
         const bounds = await dialog.boundingBox();
         expect(bounds, `${name}: the editor must have visible bounds`).not.toBeNull();
         if (bounds) {
-          // Compared at a hundredth of a pixel: a sheet's transform leaves
-          // sub-pixel remainders such as -0.001.
-          for (const key of ["x", "y", "width", "height"] as const)
-            bounds[key] = Math.round(bounds[key] * 100) / 100;
-          expect(bounds.x, `${name}: editor left edge`).toBeGreaterThanOrEqual(0);
-          expect(bounds.x + bounds.width, `${name}: editor right edge`).toBeLessThanOrEqual(width);
-          expect(bounds.y, `${name}: editor top edge`).toBeGreaterThanOrEqual(0);
+          // A sheet's transform can leave a fraction of a rendered pixel at its edge.
+          expect(bounds.x, `${name}: editor left edge`).toBeGreaterThanOrEqual(-0.5);
+          expect(bounds.x + bounds.width, `${name}: editor right edge`).toBeLessThanOrEqual(
+            width + 0.5,
+          );
+          expect(bounds.y, `${name}: editor top edge`).toBeGreaterThanOrEqual(-0.5);
           expect(bounds.y + bounds.height, `${name}: editor bottom edge`).toBeLessThanOrEqual(1001);
         }
         if (width < 768) {
@@ -551,7 +550,7 @@ async function capture(page: Page, info: TestInfo, name: string) {
             ).toBeGreaterThanOrEqual(16);
             const fieldBounds = await field.boundingBox();
             if (fieldBounds && bounds) {
-              expect(fieldBounds.x).toBeGreaterThanOrEqual(bounds.x);
+              expect(fieldBounds.x).toBeGreaterThanOrEqual(bounds.x - 0.5);
               expect(fieldBounds.x + fieldBounds.width).toBeLessThanOrEqual(
                 bounds.x + bounds.width + 1,
               );
