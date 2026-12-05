@@ -901,6 +901,7 @@
       "forkOf": "Rozgałęzienie rozmowy {title}",
       "hideApi": "Ukryj czaty otwarte przez API",
       "filters": "Filtruj i sortuj",
+      "listOptions": "Opcje listy rozmów",
       "show": "Pokaż",
       "backToActive": "Wróć do aktywnych",
       "age": {

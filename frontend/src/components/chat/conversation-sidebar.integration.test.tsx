@@ -1377,6 +1377,33 @@ it.each([
 );
 
 describe("one mobile conversation surface", () => {
+  it("keeps search and a new chat visible and puts the board and filters under options", async () => {
+    const user = userEvent.setup();
+    useConversationStore.getState().setCurrentConversationId("c-1");
+    act(() => useChatSidebarStore.getState().open());
+    mount();
+    const sheet = within(screen.getByRole("dialog", { name: "Chats" }));
+    await sheet.findByText("Quarterly numbers");
+    expect(sheet.getByRole("button", { name: "Search chats" })).toHaveTextContent("Search chats");
+    const newChat = sheet.getByRole("button", { name: "New chat" });
+    expect(newChat).toHaveTextContent("New chat");
+    expect(sheet.queryByRole("link", { name: "Board" })).not.toBeInTheDocument();
+    expect(sheet.queryByRole("button", { name: "Filter and sort" })).not.toBeInTheDocument();
+
+    const options = sheet.getByRole("button", { name: "Chat list options" });
+    options.focus();
+    await user.keyboard("{Enter}");
+    const popover = within(await screen.findByRole("dialog", { name: "Chat list options" }));
+    expect(popover.getByRole("link", { name: "Board" })).toHaveAttribute("href", "/chat/board");
+    expect(popover.getByRole("combobox", { name: "Sort" })).toBeVisible();
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(options).toHaveFocus());
+
+    await user.click(newChat);
+    expect(screen.queryByRole("dialog", { name: "Chats" })).not.toBeInTheDocument();
+    expect(useConversationStore.getState().currentConversationId).toBeNull();
+  });
+
   it("replaces the list with sharing and restores the invoking action without a write", async () => {
     const user = userEvent.setup();
     act(() => useChatSidebarStore.getState().open());

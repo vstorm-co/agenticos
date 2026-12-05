@@ -1946,6 +1946,7 @@
       "forkOf": "Abgezweigt aus {title}",
       "hideApi": "Über die API eröffnete Chats ausblenden",
       "filters": "Filtern und sortieren",
+      "listOptions": "Optionen für die Chatliste",
       "show": "Anzeigen",
       "backToActive": "Zurück zu aktiven",
       "age": {

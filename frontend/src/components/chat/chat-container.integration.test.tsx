@@ -7,6 +7,7 @@ import {
   render as renderView,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextIntlClientProvider } from "next-intl";
@@ -211,6 +212,14 @@ function mount(requestedConversationId?: string, mainChat = false) {
       </MainChatContext.Provider>
     </QueryClientProvider>,
   );
+}
+
+function openChatMenu(container: HTMLElement) {
+  const floating = container.querySelector<HTMLElement>("[data-chat-floating-controls]");
+  if (!floating) throw new Error("Expected the chat’s floating controls");
+  const trigger = within(floating).getByRole("button", { name: "Chat controls" });
+  fireEvent.click(trigger);
+  return within(screen.getByRole("dialog"));
 }
 
 /** A delegated turn, from the delegate starting to the parent finishing. */
@@ -2029,13 +2038,16 @@ describe("the chat container - a conversation shared with the reader", () => {
 
   it("keeps the message box for somebody it was shared with to edit", async () => {
     openShared({ share_permission: "edit", is_archived: false });
-    mount();
+    const { container } = mount(undefined, true);
 
     await waitFor(
       () => expect(screen.getByRole("textbox")).not.toHaveAttribute("aria-disabled", "true"),
       SETTLE,
     );
     expect(screen.queryByText("Shared with you as read-only")).toBeNull();
+    const menu = openChatMenu(container);
+    expect(menu.queryByRole("button", { name: "Share" })).toBeNull();
+    expect(menu.queryByRole("button", { name: "Status" })).toBeNull();
   });
 
   it("says an archived shared thread is archived, even to somebody who may edit it", async () => {
@@ -2105,19 +2117,23 @@ describe("the chat container - a conversation shared with the reader", () => {
     );
   });
 
-  it("offers fork controls and lineage for an owned chat beyond the sidebar page", async () => {
+  it("offers actions and lineage for an owned chat beyond the sidebar page", async () => {
     openShared({
       user_id: SIGNED_IN.id,
       share_permission: null,
       is_archived: false,
       forked_from: { conversation_id: "c-source", message_id: "m-source", title: "Earlier plan" },
     });
-    mount();
+    const { container } = mount(undefined, true);
 
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Fork into a new conversation" })).toBeVisible();
       expect(screen.getByRole("button", { name: "Earlier plan" })).toBeVisible();
     }, SETTLE);
+    const menu = openChatMenu(container);
+    expect(menu.getByRole("heading", { name: "Their plan" })).toBeVisible();
+    expect(menu.getByRole("button", { name: "Share" })).toBeVisible();
+    expect(menu.getByRole("button", { name: "Status" })).toBeVisible();
   });
 });
 
@@ -2421,6 +2437,28 @@ it("keeps the same composer when the first turn learns its new conversation id",
   receive("conversation_created", { conversation_id: "c-created" });
   expect(screen.queryByText("Checking conversation access…")).toBeNull();
   expect(screen.getByRole("textbox")).toBe(composer);
+});
+
+it("offers the owner actions on a new chat before its first list refresh", async () => {
+  const previous = get.getMockImplementation()!;
+  get.mockImplementation((url: string) =>
+    url === "/conversations/c-created/metadata"
+      ? Promise.resolve({
+          id: "c-created",
+          title: "Newly titled chat",
+          user_id: SIGNED_IN.id,
+          is_archived: false,
+        })
+      : previous(url),
+  );
+  const { container } = mount(undefined, true);
+  await screen.findByRole("textbox");
+  receive("conversation_created", { conversation_id: "c-created" });
+  const menu = openChatMenu(container);
+  await waitFor(() => {
+    expect(menu.getByRole("heading", { name: "Newly titled chat" })).toBeVisible();
+    expect(menu.getByRole("button", { name: "Share" })).toBeVisible();
+  }, SETTLE);
 });
 
 // The live environment is a private main-chat control, not a Builder/test tool.

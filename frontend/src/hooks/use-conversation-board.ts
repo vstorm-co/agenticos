@@ -80,6 +80,7 @@ export function useSetWorkStatus() {
     mutationFn: ({ id, status }: { id: string; status: WorkStatus | null }) =>
       apiClient.patch<Conversation>(`/conversations/${id}`, { work_status: status }),
     onMutate: async ({ id, status }) => {
+      const orgId = useOrgStore.getState().activeOrgId;
       await queryClient.cancelQueries({ queryKey: qk.conversations.board() });
       const columns = queryClient.getQueriesData<BoardColumnData>({
         queryKey: qk.conversations.board(),
@@ -97,16 +98,20 @@ export function useSetWorkStatus() {
           total: data.total + items.length - data.items.length,
         });
       }
-      return { columns };
+      return { columns, orgId };
     },
     onError: (error, _change, context) => {
       for (const [key, data] of context?.columns ?? []) queryClient.setQueryData(key, data);
       toast.error(getErrorMessage(error, tErrors));
     },
-    onSettled: () => {
+    onSettled: (_conversation, _error, { id }, context) => {
       void queryClient.invalidateQueries({ queryKey: qk.conversations.board() });
       void queryClient.invalidateQueries({ queryKey: qk.conversations.list() });
       void queryClient.invalidateQueries({ queryKey: qk.conversationShares.sharedLists() });
+      if (context)
+        void queryClient.invalidateQueries({
+          queryKey: qk.conversationShares.access(id, context.orgId),
+        });
     },
   });
 }

@@ -284,20 +284,23 @@ export function ChatContainer({
   const listed = conversations.find((conversation) => conversation.id === currentConversationId);
   const notListed = currentConversationId !== null && listed === undefined;
   const meId = useAuthStore((state) => state.user?.id);
-  // Naming the first turn is not opening an unknown thread: the socket has
-  // just confirmed creation, before its row reaches the sidebar's query.
+  // The socket has confirmed creation. Read the new chat's metadata without
+  // making the first turn wait for either metadata or the sidebar.
   const newlyCreated = notListed && createdConversationId === currentConversationId;
   const executionTarget = useWorkOnStore(
     (state) =>
       state.executionFor(currentConversationId, listed?.project_id ?? pendingProjectId) ?? "agent",
   );
-  const needsAccess =
-    currentConversationId !== null && !newlyCreated && (notListed || listed?.user_id !== meId);
+  const needsAccess = currentConversationId !== null && (notListed || listed?.user_id !== meId);
   const access = useConversationAccess(currentConversationId, needsAccess);
+  const accessKnown = newlyCreated || access.known;
+  const openConversation = access.conversation ?? listed;
+  const ownsOpenConversation =
+    openConversation?.user_id != null && openConversation.user_id === meId;
   const sharedConversation = useSharedConversation(currentConversationId);
   const isArchived = listed?.is_archived ?? access.archived;
   const viewOnly = access.viewOnly;
-  const readOnly = isArchived || viewOnly || !access.known;
+  const readOnly = isArchived || viewOnly || !accessKnown;
 
   // The one agent a conversation used, when it used exactly one. Recovered from the
   // conversation rather than the message, which is the only source history has left.
@@ -335,10 +338,7 @@ export function ChatContainer({
   // opening whether or not it was unread, because a read is also who has seen
   // it - a project chat lists its readers - and a teammate's chat is in nobody's
   // list but its owner's, so it never reads as unread to anyone else.
-  const openConversation = conversations.find(
-    (conversation) => conversation.id === currentConversationId,
-  );
-  const openIsUnread = openConversation?.unread === true || sharedConversation?.unread === true;
+  const openIsUnread = listed?.unread === true || sharedConversation?.unread === true;
   const readOnOpen = useRef<string | null>(null);
   useEffect(() => {
     if (!currentConversationId) return;
@@ -549,7 +549,7 @@ export function ChatContainer({
   const sendMessage = useLocalAccessGate(sendChatMessage, selectedAgent, {
     selectedAgentId,
     metadataPending: agentsLoading,
-    projectId: openConversation?.project_id,
+    projectId: listed?.project_id,
   });
   useComputerAccessOnUse({
     pending: readOnly ? null : pendingComputerAccess,
@@ -810,11 +810,9 @@ export function ChatContainer({
     [messages, sendMessage],
   );
 
-  const forkableConversation = access.conversation ?? openConversation;
-  const ownsOpenConversation =
-    (forkableConversation?.user_id != null && forkableConversation.user_id === meId) ||
-    forkableConversation?.can_fork_routine_log === true;
-  const openId = forkableConversation?.id;
+  const canForkOpenConversation =
+    ownsOpenConversation || openConversation?.can_fork_routine_log === true;
+  const openId = openConversation?.id;
   const forking = useRef(false);
   const [forkingMessageId, setForkingMessageId] = useState<string | null>(null);
   const handleFork = useCallback(
@@ -924,13 +922,13 @@ export function ChatContainer({
           (currentConversationId !== null && isConversationLoading && messages.length === 0)
         }
         isArchived={isArchived}
-        ownConversation={listed !== undefined && listed.user_id === meId ? listed : null}
+        ownConversation={ownsOpenConversation ? openConversation : null}
         readOnly={readOnly}
         viewOnly={viewOnly}
         accessState={
-          access.failed
+          access.failed && !newlyCreated
             ? "error"
-            : !access.known
+            : !accessKnown
               ? "checking"
               : (listed?.origin ?? access.conversation?.origin) === "routine"
                 ? "routine"
@@ -950,9 +948,9 @@ export function ChatContainer({
         // context gauge the model switch has to move.
         onApprovalModeChange={setApprovalMode}
         onRegenerate={readOnly ? undefined : handleRegenerate}
-        onFork={ownsOpenConversation && access.known ? handleFork : undefined}
+        onFork={canForkOpenConversation && accessKnown ? handleFork : undefined}
         forkingMessageId={forkingMessageId}
-        forkedFrom={forkableConversation?.forked_from ?? null}
+        forkedFrom={openConversation?.forked_from ?? null}
         onOpenForkSource={(id) => void selectConversation(id)}
         pins={pins}
         slashContext={slashContext}

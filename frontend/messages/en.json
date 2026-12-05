@@ -1950,6 +1950,7 @@
       "forkOf": "Fork of {title}",
       "hideApi": "Hide chats opened over the API",
       "filters": "Filter and sort",
+      "listOptions": "Chat list options",
       "show": "Show",
       "backToActive": "Back to active",
       "age": {

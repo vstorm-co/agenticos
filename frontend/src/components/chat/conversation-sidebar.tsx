@@ -1148,6 +1148,7 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
   );
   const setExpanded = useChatListPreferencesStore((state) => state.setExpanded);
   const [searchOpen, setSearchOpen] = useState(false);
+  const mobileSearch = useRef<HTMLButtonElement>(null);
   const collapse = () => setExpanded(reader, false);
   const expand = () => setExpanded(reader, true);
   const { isOpen, close } = useChatSidebarStore();
@@ -1311,13 +1312,7 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
     onLeaveShared: (id: string) => void leave(id),
   };
 
-  // The list's own controls, in its header beside the title the way a chat
-  // app heads its list: search in a window of its own, the filters, and a new
-  // chat. A row of them under the header, and a search box and a New chat
-  // button before that, sat between the title and the first conversation.
-  // The rail stands the same three in a column, in the same order, so collapsing
-  // the list changes its width and nothing a hand has learned.
-  const filters = () => (
+  const filters = (onBoardNavigate?: () => void) => (
     <ConversationFilters
       agentId={agentId}
       onAgentChange={changeAgent}
@@ -1332,6 +1327,7 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
       onViewChange={changeView}
       grouped={grouped}
       onGroupedChange={userId ? (next) => setGrouped(userId, next) : undefined}
+      onBoardNavigate={onBoardNavigate}
       compact
     />
   );
@@ -1350,7 +1346,7 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
       </button>
     </p>
   ) : null;
-  const toolbar = (afterNewChat?: () => void, column = false) => (
+  const toolbar = (column = false) => (
     <div className={cn("flex shrink-0 items-center gap-0.5", column && "flex-col")}>
       <IconButton
         size="icon"
@@ -1390,10 +1386,7 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
           data-tour="chat-start"
           aria-label={ts("newChat")}
           title={ts("newChat")}
-          onClick={() => {
-            startNewChat();
-            afterNewChat?.();
-          }}
+          onClick={() => startNewChat()}
           className={HEADER_ICON}
         >
           <SquarePen />
@@ -1405,6 +1398,14 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
     <ConversationSearchDialog
       open={searchOpen}
       onOpenChange={setSearchOpen}
+      onCloseAutoFocus={(event) => {
+        // The returning drawer can mount while the search dialog is still
+        // closing. Restore focus after the search focus scope releases it.
+        if (isOpen && mobileSearch.current) {
+          event.preventDefault();
+          mobileSearch.current.focus({ preventScroll: true });
+        }
+      }}
       onSelect={(id) => {
         selectConversation(id);
         close();
@@ -1417,7 +1418,7 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
       {(isCollapsed || automatic) && (
         <CollapsedSidebar
           {...listProps}
-          toolbar={toolbar(undefined, true)}
+          toolbar={toolbar(true)}
           onExpand={() => (automatic ? useChatSidebarStore.getState().open() : expand())}
           className={className}
         />
@@ -1465,6 +1466,7 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
         <SheetContent
           side="left"
           className="w-96 max-w-[calc(100%_-_1rem)] px-0"
+          initialFocusRef={mobileSearch}
           restoreFocus={!searchOpen}
           onEscapeKeyDown={(event) => {
             // Let the inline editor cancel before the parent sheet handles Escape.
@@ -1476,10 +1478,37 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
             }
           }}
         >
-          <SheetHeader className="min-h-12 shrink-0 gap-1 py-0 ps-4 pe-2">
-            <SheetTitle className="min-w-0 flex-1 truncate">{ts("title")}</SheetTitle>
-            {toolbar(close)}
-            <SheetClose onClick={close} className="size-11" />
+          <SheetHeader className="block shrink-0 space-y-2 px-3 pt-1.5 pb-3">
+            <div className="flex items-center gap-0.5">
+              <SheetTitle className="min-w-0 flex-1 truncate ps-1">{ts("title")}</SheetTitle>
+              {filters(close)}
+              <SheetClose onClick={close} className="size-11" />
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                ref={mobileSearch}
+                type="button"
+                variant="outline"
+                aria-haspopup="dialog"
+                className="text-muted-foreground h-11 min-w-0 flex-1 justify-start gap-2 rounded-xl px-3 text-start font-normal"
+                onClick={() => setSearchOpen(true)}
+              >
+                <Search aria-hidden />
+                <span className="truncate">{ts("searchLabel")}</span>
+              </Button>
+              <Button
+                type="button"
+                data-tour="chat-start"
+                className="h-11 shrink-0 gap-1.5 rounded-xl px-3"
+                onClick={() => {
+                  startNewChat();
+                  close();
+                }}
+              >
+                <SquarePen aria-hidden />
+                {ts("newChat")}
+              </Button>
+            </div>
           </SheetHeader>
           <div className="flex min-h-0 flex-1 flex-col">
             {sharedNotice}

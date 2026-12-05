@@ -29,11 +29,14 @@ Two things are versioned separately from this file and worth knowing about:
 - On phones, tables without a saved default open in List format and record search uses its own row. Overview sections toggle from their whole heading, and workflow cards and the canvas toolbar use larger touch targets.
 - The actions on event sources have larger touch targets.
 - The phone chat menu now opens as a short list. More actions, settings, and conversation usage expand on demand.
+- The console’s page error screen shows a static Blobby illustration and a retry button.
+- The mobile Chats drawer makes search and New chat easy to find, with filters, sorting and the board under the options button.
 
 ### Fixed
 
 - The collapsed conversation sidebar keeps older chats selectable and shows their agent avatars, with the console logo for general-assistant chats. The iPhone status bar refreshes when the console changes appearance or the window becomes active.
 - Members can delete their own account from Account & security after confirming their identity.
+- Conversation actions stay available to the owner when the open chat has yet to reach the conversation list.
 
 ## [1.109.0] - 2026-12-05
 
