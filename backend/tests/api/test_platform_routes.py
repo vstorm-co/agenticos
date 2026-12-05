@@ -2318,6 +2318,10 @@ UNAUTHENTICATED_ROUTES: frozenset[tuple[str, str]] = frozenset(
         # against the issuer's published keys, this bot's app id as audience and
         # the activity's own service before anything in the body is used.
         ("POST", f"{V1}/teams/{{bot_id}}/messages"),
+        # Google Chat: every event carries a Google-signed ID token, verified
+        # against Google's published keys with this bot's own endpoint as audience
+        # and Chat's service account as subject before anything in the body is read.
+        ("POST", f"{V1}/google-chat/{{bot_id}}/events"),
         # An event trigger's inbound webhook. Same arrangement as Slack: GitHub
         # and the email relay sign the body with the trigger's own secret, and the
         # service verifies that HMAC against the trigger named in the path. A

@@ -57,6 +57,23 @@ a call to Google.
 """
 
 
+REFUSALS = frozenset(
+    {
+        "no bearer token",
+        "a malformed token",
+        "a token not signed with RS256 by a named key",
+        "Google's signing keys could not be read",
+        "a token signed with a key Google does not publish",
+        "a token issued for another endpoint",
+        "a token from an issuer this bot does not trust",
+        "an expired token",
+        "a token whose signature does not verify",
+        "a token not issued to Google Chat",
+    }
+)
+"""Every reason a request is refused, fixed here so a log can name one safely."""
+
+
 class GoogleChatAuthError(Exception):
     """An inbound request this bot must not believe. The message says which check failed."""
 

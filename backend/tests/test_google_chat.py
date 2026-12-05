@@ -46,6 +46,7 @@ from app.services.channels.google_chat_auth import (
     CHAT_ISSUER_EMAIL,
     GOOGLE_CERTS_URL,
     MISS_COOLDOWN_SECONDS,
+    REFUSALS,
     TOKEN_URL,
     GoogleChatAuth,
     GoogleChatAuthError,
@@ -156,8 +157,11 @@ class TestWhichTokensAreBelieved:
     async def test_every_other_token_is_refused_naming_why(
         self, authorization: str | None, why: str
     ) -> None:
-        with pytest.raises(GoogleChatAuthError, match=why):
+        with pytest.raises(GoogleChatAuthError, match=why) as refused:
             await _auth().verify(authorization, audience=AUDIENCE)
+        # The webhook logs only reasons from this set; one missing would read
+        # "unrecognised" exactly when a deployment needs to know why.
+        assert str(refused.value) in REFUSALS
 
     @pytest.mark.security
     async def test_a_token_not_signed_with_rs256_is_refused_before_any_key_is_fetched(self) -> None:
@@ -581,6 +585,7 @@ class TestAnswering:
 
 
 class TestNothingToPoll:
+    @pytest.mark.security
     async def test_the_endpoint_is_set_by_hand_and_no_shared_secret_is_believed(self) -> None:
         adapter = GoogleChatAdapter()
         await adapter.start_polling("b", TOKEN)
@@ -684,6 +689,24 @@ class TestTheEndpoint:
         with pytest.raises(HTTPException) as refused:
             await _post(_event(), bot=_bot(), refuse="a token issued for another endpoint")
         assert refused.value.status_code == 401
+
+    @pytest.mark.security
+    @pytest.mark.parametrize(
+        ("refuse", "logged"),
+        [
+            ("a token issued for another endpoint", "a token issued for another endpoint"),
+            ("Bearer eyJ-caller-text\nforged line", "unrecognised"),
+        ],
+    )
+    async def test_a_refusal_is_logged_only_by_its_fixed_reason(
+        self, refuse: str, logged: str, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        """A known reason helps whoever set the endpoint up; anything else could
+        carry the caller's own text, so the log never repeats it."""
+        with caplog.at_level("WARNING", logger=ROUTE), pytest.raises(HTTPException):
+            await _post(_event(), bot=_bot(), refuse=refuse)
+        [record] = [r for r in caplog.records if r.getMessage() == "google_chat_event_refused"]
+        assert record.why == logged
 
     @pytest.mark.security
     async def test_the_token_must_be_for_this_bots_own_endpoint(self) -> None:

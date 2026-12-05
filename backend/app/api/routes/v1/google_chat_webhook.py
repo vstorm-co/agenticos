@@ -22,7 +22,7 @@ from fastapi import APIRouter, HTTPException, Request
 from app.api.deps import ChannelBotSvc
 from app.core.background import spawn
 from app.services.channels.google_chat import google_chat_adapter
-from app.services.channels.google_chat_auth import GoogleChatAuthError
+from app.services.channels.google_chat_auth import REFUSALS, GoogleChatAuthError
 from app.services.channels.webhooks import inbound_webhook_url
 from app.worker.background.channel import process_channel_press
 
@@ -49,9 +49,11 @@ async def google_chat_events(bot_id: UUID, request: Request, bot_service: Channe
             audience=inbound_webhook_url("google_chat", bot_id),
         )
     except GoogleChatAuthError as refused:
-        logger.warning(
-            "google_chat_event_refused", extra={"bot_id": str(bot_id), "why": str(refused)}
-        )
+        # The reason only when it is one of the fixed sentences: what failed to
+        # verify came from the caller, so nothing of it reaches the log by accident.
+        reason = str(refused)
+        why = reason if reason in REFUSALS else "unrecognised"
+        logger.warning("google_chat_event_refused", extra={"bot_id": str(bot_id), "why": why})
         raise HTTPException(status_code=401, detail="Unauthorized") from None
 
     event: dict[str, Any] = await request.json()
