@@ -2094,8 +2094,8 @@ settings:
 **Mattermost does not require an AgenticOS account to rate.** The server-signed
 participant identity owns the vote. Each participant can change their vote;
 buttons stay available to everybody, and confirmation is private. A thumbs-down
-comment belongs to the same participant. Slack and Telegram retain their
-linked-member requirement; approving a tool call still requires membership.
+comment belongs to the same participant. Slack, Telegram and Teams require a
+linked member to rate. Approving a tool call still requires membership.
 Channel-authored ratings have a null `user_id` in API responses, rather than
 being attributed to the bot owner. Upgrade the database before enabling this
 version. A downgrade removes channel-authored ratings and keeps account votes.

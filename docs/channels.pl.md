@@ -1,5 +1,5 @@
 ---
-source_sha: "0f43bad926ea"
+source_sha: "fa395d40d47e"
 ---
 
 # Postawić agenta tam, gdzie ludzie już są { #putting-an-agent-where-people-already-are }
@@ -2159,8 +2159,9 @@ ustawieniach bota:
 **Ocena w Mattermost nie wymaga konta AgenticOS.** Głos należy do uczestnika,
 którego tożsamość potwierdził podpisem serwer Mattermost. Każdy może zmienić swój
 głos; przyciski pozostają dla pozostałych osób, a potwierdzenie jest prywatne.
-Komentarz do negatywnej oceny należy do tego samego uczestnika. Slack i Telegram
-nadal wymagają powiązanego członka; akceptacja narzędzia także wymaga członkostwa.
+Komentarz do negatywnej oceny należy do tego samego uczestnika. Ocena w Slacku,
+Telegramie i Teams wymaga powiązanego konta członka. Akceptacja narzędzia nadal
+wymaga członkostwa.
 Oceny kanałowe zwracają w API `user_id: null`, zamiast przypisywać głos
 właścicielowi bota. Przed uruchomieniem tej wersji zaktualizuj bazę. Cofnięcie
 migracji usuwa oceny kanałowe i zachowuje oceny kont aplikacji.

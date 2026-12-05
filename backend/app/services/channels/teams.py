@@ -58,7 +58,7 @@ from app.services.channels.base import (
     split_thread,
     thread_key,
 )
-from app.services.channels.exceptions import ChannelNotConfigured
+from app.services.channels.exceptions import ChannelNotConfigured, PartlyDelivered
 from app.services.channels.teams_auth import TeamsAuth, TeamsCredentials, is_connector_url
 from app.services.transcription import MAX_BYTES as TRANSCRIPTION_MAX_BYTES
 
@@ -507,12 +507,27 @@ class TeamsAdapter(ChannelAdapter):
         )
 
     async def update_reply(self, bot_token: str, msg: OutgoingMessage, handle: str) -> None:
+        credentials = TeamsCredentials.decode(bot_token)
+        first, *rest = _chunks(msg.text)
         await self._put_activity(
-            TeamsCredentials.decode(bot_token),
+            credentials,
             msg.platform_chat_id,
             handle,
-            {"type": "message", "text": _chunks(msg.text)[0], "textFormat": "markdown"},
+            {"type": "message", "text": first, "textFormat": "markdown"},
         )
+        if not msg.final:
+            return
+        for delivered, piece in enumerate(rest, start=1):
+            try:
+                await self._post_activity(
+                    credentials,
+                    msg.platform_chat_id,
+                    {"type": "message", "text": piece, "textFormat": "markdown"},
+                )
+            except httpx.HTTPError as error:
+                raise PartlyDelivered(
+                    details={"platform": "teams", "delivered": delivered, "pieces": 1 + len(rest)}
+                ) from error
 
     async def typing(self, bot_id: str, msg: OutgoingMessage) -> None:
         credentials = self._credentials.get(bot_id)
@@ -544,7 +559,7 @@ class TeamsAdapter(ChannelAdapter):
             bot_token,
             PromptMessage(
                 platform_chat_id=msg.platform_chat_id,
-                text="Was this answer helpful?",
+                text="Was this answer helpful? A linked AgenticOS account is required to rate.",
                 choices=[
                     ChannelChoice("👍", feedback_value(run_id, helpful=True)),
                     ChannelChoice("👎", feedback_value(run_id, helpful=False)),

@@ -30,7 +30,7 @@ from app.services.channels.base import (
     PromptMessage,
     read_feedback,
 )
-from app.services.channels.exceptions import ChannelNotConfigured
+from app.services.channels.exceptions import ChannelNotConfigured, PartlyDelivered
 from app.services.channels.teams import (
     FILE_CONSENT_CARD,
     FILE_DOWNLOAD_INFO,
@@ -495,6 +495,41 @@ class TestAnswering:
         )
 
 
+class TestLongFinalReplies:
+    async def test_only_the_final_edit_posts_continuations(
+        self, adapter: TeamsAdapter, connector: _Connector
+    ) -> None:
+        chat = conversation_key(PERSONAL)
+        text = "a" * MESSAGE_LIMIT_BYTES + "continuation"
+        await adapter.update_reply(TOKEN, OutgoingMessage(platform_chat_id=chat, text=text), "a1")
+        (preview,) = connector.posts()
+        assert preview.method == "PUT"
+        assert connector.body(preview)["text"] == text[:MESSAGE_LIMIT_BYTES]
+
+        await adapter.update_reply(
+            TOKEN, OutgoingMessage(platform_chat_id=chat, text=text, final=True), "a1"
+        )
+
+        _, final, continuation = connector.posts()
+        assert (final.method, continuation.method) == ("PUT", "POST")
+        assert connector.body(final)["text"] + connector.body(continuation)["text"] == text
+
+    async def test_failed_continuation_keeps_the_delivered_edit(
+        self, adapter: TeamsAdapter, connector: _Connector
+    ) -> None:
+        chat = conversation_key(PERSONAL)
+        text = "a" * MESSAGE_LIMIT_BYTES + "continuation"
+        connector.answers["/activities/a1"] = httpx.Response(200)
+        connector.answers["/activities"] = httpx.Response(503)
+
+        with pytest.raises(PartlyDelivered) as refusal:
+            await adapter.update_reply(
+                TOKEN, OutgoingMessage(platform_chat_id=chat, text=text, final=True), "a1"
+            )
+
+        assert refusal.value.details == {"platform": "teams", "delivered": 1, "pieces": 2}
+
+
 class TestApprovalsAsCards:
     async def test_each_choice_is_a_button_that_posts_back(
         self, adapter: TeamsAdapter, connector: _Connector
@@ -559,7 +594,9 @@ class TestAnswerRatings:
         (attachment,) = connector.body(post)["attachments"]
         assert attachment["contentType"] == "application/vnd.microsoft.card.adaptive"
         card = attachment["content"]
-        assert card["body"][0]["text"] == "Was this answer helpful?"
+        assert card["body"][0]["text"] == (
+            "Was this answer helpful? A linked AgenticOS account is required to rate."
+        )
         actions = card["actions"]
         assert [(action["type"], action["title"]) for action in actions] == [
             ("Action.Execute", "👍"),
