@@ -243,6 +243,25 @@ describe("the look", () => {
     expect(desktop).not.toHaveBeenCalled();
   });
 
+  it("reports a phone whose chrome would not follow the theme", async () => {
+    window.__AGENTICOS_SHELL__ = {
+      platform: "ios",
+      version: "0.2.0",
+      window: "main",
+      vibrancy: false,
+    };
+    const refusal = new Error("refused");
+    vi.spyOn(chrome, "setInterfaceStyle").mockRejectedValue(refusal);
+    const report = vi.spyOn(shell, "reportShellFailure").mockImplementation(() => {});
+    render(<ThemeProvider>{null}</ThemeProvider>);
+    await vi.waitFor(() =>
+      expect(report).toHaveBeenCalledWith(
+        "could not dress the phone's chrome in the chosen theme",
+        refusal,
+      ),
+    );
+  });
+
   it("leaves the phone's chrome alone everywhere but the iPhone app", () => {
     const set = vi.spyOn(chrome, "setInterfaceStyle").mockResolvedValue();
     render(<ThemeProvider>{null}</ThemeProvider>);

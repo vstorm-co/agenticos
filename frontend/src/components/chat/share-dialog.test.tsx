@@ -389,6 +389,18 @@ describe("sharing by link", () => {
     expect(toast.success).toHaveBeenCalledWith("Share link generated");
   });
 
+  it("says so when the clipboard refuses the link", async () => {
+    const { toast } = await import("sonner");
+    shareConversation.mockResolvedValue({ id: "s-1", share_token: "tok-123" });
+    copySpy.mockResolvedValueOnce(false);
+    renderDialog();
+
+    await setGeneralAccess("Anyone with the link can view");
+    await userEvent.click(await screen.findByRole("button", { name: "Copy link" }));
+
+    expect(toast.error).toHaveBeenCalledWith("Copy failed");
+  });
+
   it("offers a copy only once there is a link to copy", () => {
     renderDialog();
 

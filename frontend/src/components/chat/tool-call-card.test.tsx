@@ -200,6 +200,21 @@ describe("a tool call in the transcript", () => {
     expect(screen.queryByText("repo:northwind/checkout-web timeout")).toBeNull();
   });
 
+  it.each([
+    ["a structured result", { code: 401 }],
+    ["an error with no reason after its preamble", "MCP error -32001:  \nstack"],
+  ])("keeps the call's own detail when a failure carries %s", (_, result) => {
+    servers.list = [{ name: "github", url: "https://api.githubcopilot.com/mcp/" }];
+    card({
+      name: "github_search_code",
+      args: { query: "repo:northwind/checkout-web timeout" },
+      status: "error",
+      result,
+    });
+    servers.list = [];
+    expect(screen.getByText("repo:northwind/checkout-web timeout")).toBeVisible();
+  });
+
   it("labels a failed call's output as the error it is", async () => {
     card({ status: "error", result: "MCP error -32001: 401 Bad credentials" });
     await open();

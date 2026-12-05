@@ -171,6 +171,33 @@ describe("the vendor and key facets", () => {
     expect(await screen.findByText("Spend could not be read")).toBeVisible();
   });
 
+  it("asks for the summary again when a failed read is retried", async () => {
+    vi.mocked(apiClient.get).mockRejectedValueOnce(new Error("unreachable"));
+    serve({
+      by_provider: [{ provider: "openai", cost_usd: "1.5000", run_count: 12 }],
+    });
+
+    render(<SpendTab period={PERIOD} />, { wrapper });
+    await userEvent.click(await screen.findByRole("button", { name: "Try again" }));
+
+    await facet("By provider");
+    expect(await screen.findByText("openai")).toBeVisible();
+    expect(apiClient.get).toHaveBeenCalledTimes(2);
+  });
+
+  it("slices by the facet picked from the phone's select", async () => {
+    serve({
+      by_provider: [{ provider: "openai", cost_usd: "1.5000", run_count: 12 }],
+    });
+
+    render(<SpendTab period={PERIOD} />, { wrapper });
+    await userEvent.click(await screen.findByRole("combobox", { name: "Slice spend by" }));
+    await userEvent.click(await screen.findByRole("option", { name: "By provider" }));
+
+    expect(await screen.findByText("openai")).toBeVisible();
+    expect(row("openai")).toHaveTextContent("$1.50");
+  });
+
   it("says nothing spent when a facet genuinely has no rows", async () => {
     serve({});
 

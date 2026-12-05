@@ -1904,6 +1904,30 @@ describe("record values from a table's columns", () => {
     expect(screen.getByLabelText("Source ID")).toHaveValue("By id");
   });
 
+  it("keys a column by its id, whatever key another step's value uses", () => {
+    tableColumns.columns = [column({ id: "title-col", label: "Title", type: "text" })];
+    const { upsertBinding } = renderForm({
+      folded: true,
+      config: { table: { table_id: "table-id", schema_version: 1, column_ids: null } },
+      bindings: [
+        {
+          target_node_id: "Other",
+          target_field: "values/Title",
+          source: { kind: "literal", value: "Elsewhere" },
+        } as Binding,
+      ],
+      definition: recordStep("table.record.upsert"),
+    });
+
+    const title = screen.getByLabelText("Title");
+    expect(title).toHaveValue("");
+    fireEvent.change(title, { target: { value: "Mine" } });
+    fireEvent.blur(title);
+    expect(upsertBinding).toHaveBeenLastCalledWith(
+      expect.objectContaining({ target_node_id: "N", target_field: "values/title-col" }),
+    );
+  });
+
   it("falls back to one untyped values field once the whole object is bound", () => {
     tableColumns.columns = [column({ id: "title", label: "Title", type: "text" })];
     renderForm({
