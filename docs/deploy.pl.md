@@ -1,5 +1,5 @@
 ---
-source_sha: "f2aed7ebed0e"
+source_sha: "bea7bc691289"
 ---
 
 # Wdrożenie na serwer { #deploy-to-a-server }
@@ -552,6 +552,10 @@ w środowisku lub w wierszu polecenia `make` ma pierwszeństwo. Nic więcej w `.
 potrzebne: backend sięga do demona przez *połączenie* sandboksa, które ktoś tworzy
 w konsoli, a `http://sandboxd:8080` jest rozpoznawane jako własne tego
 deploymentu.
+
+Aby ciężkie buildy nie obciążały tego hosta, uruchom sandbox na osobnej maszynie,
+zamiast tego lub obok:
+[Uruchamianie sandboxów na osobnej maszynie](howto/remote-sandbox.md).
 
 !!! warning "Profil, o którym Compose nie wie, to usługa, którą Compose zatrzymuje"
 
