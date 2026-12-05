@@ -16,7 +16,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, File, Query, UploadFile, status
 
 from app.api.deps import Auth, CaseKeyDraftSvc, DatasetSvc, KeyCoverageSvc, ScoringSvc, require
-from app.api.public_api import ASSISTANT
+from app.api.public_api import ASSISTANT, PUBLIC
 from app.api.responses import csv_response, jsonl_response
 from app.core.config import settings
 from app.core.permissions import Perm
@@ -233,6 +233,7 @@ async def add_dataset_case(
 
 @router.post(
     "/{dataset_id}/cases/from-message",
+    dependencies=[PUBLIC],
     response_model=DatasetCaseRead,
     status_code=status.HTTP_201_CREATED,
 )
@@ -243,6 +244,12 @@ async def add_dataset_case_from_message(
 
     The answer is kept as the counter-example unless `answer_as` says it is the
     reference answer, and the newest thumbs-down comment on it becomes the note.
+
+    Public, so a scheduled workflow can file the answers people rated down
+    without somebody opening each run. A key is checked as its issuer is:
+    `datasets:edit` on the dataset, and `runs:view` - or access to the
+    conversation - to read the answer. A second call for the same answer is
+    refused with 409, so a job may send the whole list again.
     """
     return await service.add_from_message(ctx, dataset_id, data)
 

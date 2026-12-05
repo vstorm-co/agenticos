@@ -182,3 +182,20 @@ async def test_a_workflows_log_is_readable_with_a_key_and_documented(
     assert "IANA time zone" in summary["description"]
     assert "tz" in {parameter["name"] for parameter in summary["parameters"]}
     assert f"{prefix}/workflows/{{workflow_id}}/log-alerts" not in paths
+
+
+async def test_filing_an_answer_in_a_dataset_is_the_one_public_dataset_route(
+    document: dict[str, Any],
+) -> None:
+    """A scheduled workflow files the answers people rated down with a key; the
+    rest of the datasets stay the console's."""
+    prefix = f"{settings.API_V1_STR}/datasets"
+    paths = document["paths"]
+    operation = paths[f"{prefix}/{{dataset_id}}/cases/from-message"]["post"]
+
+    assert "datasets:edit" in operation["description"]
+    assert "409" in operation["description"]
+    assert [path for path in paths if path.startswith(prefix)] == [
+        f"{prefix}/{{dataset_id}}/cases/from-message"
+    ]
+    assert list(paths[f"{prefix}/{{dataset_id}}/cases/from-message"]) == ["post"]
