@@ -120,13 +120,14 @@ export default function ArtifactsPage() {
                   setPage(0);
                 }}
                 placeholder={t("search")}
-                className="min-w-0 flex-1 sm:w-56 sm:flex-none"
+                className="min-w-0 flex-1 md:w-56 md:flex-none max-md:[&_input]:h-11"
               />
             )}
             {/* Group, agent and archived behind one control, as on the other
                 catalogs: three selects in a row wrapped to three lines on a phone. */}
             <ListFilters
               compact
+              mobilePopover
               active={Number(groupId !== null) + Number(agentId !== null) + Number(shown === "all")}
             >
               {(isFiltering || total > 0) && (

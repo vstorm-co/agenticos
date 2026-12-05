@@ -31,6 +31,7 @@ Two things are versioned separately from this file and worth knowing about:
 - The phone chat menu now opens as a short list. More actions, settings, and conversation usage expand on demand.
 - The console’s page error screen shows a static Blobby illustration and a retry button.
 - The mobile Chats drawer makes search and New chat easy to find, with filters, sorting and the board under the options button.
+- On phones, Agents, Workflows, Apps and Tables keep search beside one options button. Table creation stays in the header, with the task board under More actions.
 
 ### Fixed
 

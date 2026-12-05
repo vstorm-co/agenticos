@@ -74,6 +74,8 @@ export default function TablesPage() {
   const attempted = useRef(new Set<string>());
   const ensureBoard = ensure.mutate;
   const canCreate = can(Perm.tablesCreate);
+  const canOpenTaskBoard =
+    canCreate || boards.data?.some((board) => board.scope_kind === "private");
   const [createOpen, setCreateOpen] = useState(false);
   const [importing, setImporting] = useState<{ table: TableRead; preset: CsvPreset } | null>(null);
   const router = useRouter();
@@ -94,15 +96,13 @@ export default function TablesPage() {
       <PageHeader
         title={t("title")}
         description={t("description")}
+        secondaryActions={canOpenTaskBoard && <TaskBoardButton scope="private" fullLabel />}
         actions={
-          <>
-            <TaskBoardButton scope="private" />
-            {canCreate && (
-              <Button data-tour="tables-new" onClick={() => setCreateOpen(true)}>
-                <Plus className="h-4 w-4" /> {t("newTable")}
-              </Button>
-            )}
-          </>
+          canCreate && (
+            <Button data-tour="tables-new" onClick={() => setCreateOpen(true)}>
+              <Plus className="h-4 w-4" /> {t("newTable")}
+            </Button>
+          )
         }
       />
 
@@ -116,7 +116,7 @@ export default function TablesPage() {
         controls={
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <SearchInput
-              className="min-w-0 flex-1 sm:flex-none"
+              className="min-w-0 flex-1 md:flex-none max-md:[&_input]:h-11"
               value={query}
               onChange={(next) => {
                 setQuery(next);
@@ -124,7 +124,7 @@ export default function TablesPage() {
               }}
               placeholder={t("searchPlaceholder")}
             />
-            <ListFilters compact active={Number(shown !== "live")}>
+            <ListFilters compact mobilePopover active={Number(shown !== "live")}>
               <Select
                 value={shown}
                 onValueChange={(value) => {
