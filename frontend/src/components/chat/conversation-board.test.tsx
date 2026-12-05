@@ -173,6 +173,33 @@ describe("ConversationBoard", () => {
     expect(within(lane("Done")).queryByRole("link")).not.toBeInTheDocument();
   });
 
+  it("moves a card while a column it is not going to could not be read", async () => {
+    own = [chat("a", null)];
+    serve();
+    const read = vi.mocked(apiClient.get).getMockImplementation()!;
+    vi.mocked(apiClient.get).mockImplementation(async (url: string) => {
+      if (columnOf(url) === "done") throw new ApiError(500, "Database unavailable");
+      return read(url);
+    });
+    vi.mocked(apiClient.patch).mockImplementation(async () => {
+      own = [chat("a", "todo")];
+      return own[0];
+    });
+    const user = userEvent.setup();
+    renderBoard();
+    expect(await within(lane("Done")).findByRole("alert")).toHaveTextContent(
+      "Database unavailable",
+    );
+
+    await user.click(await screen.findByRole("button", { name: "Move Chat a" }));
+    await user.click(screen.getByRole("menuitem", { name: "To do" }));
+
+    expect(
+      await within(lane("To do")).findByRole("link", { name: "Open Chat a" }),
+    ).toBeInTheDocument();
+    expect(within(lane("Done")).getByRole("alert")).toBeInTheDocument();
+  });
+
   it("lets a chat shared to view be opened and not moved", async () => {
     shared = [chat("v", "todo", { user_id: "u-olga", share_permission: "view" })];
     renderBoard();

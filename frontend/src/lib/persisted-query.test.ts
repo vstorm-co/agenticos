@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { persistedQuery } from "./persisted-query";
+import { forgetPersisted, keepPersisted, persistedQuery } from "./persisted-query";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -37,5 +37,57 @@ describe("persistedQuery", () => {
     await expect(options.queryFn()).resolves.toBe("fresh");
     expect(options.initialData()).toBeUndefined();
     vi.restoreAllMocks();
+  });
+
+  it("reads a stored answer it cannot parse as nothing stored", () => {
+    window.localStorage.setItem('agenticos:query:["d"]', "{not json");
+    expect(persistedQuery(["d"], async () => "", DAY).initialData()).toBeUndefined();
+  });
+
+  it("keeps nothing and reads nothing where there is no browser, as on the server", async () => {
+    vi.stubGlobal("window", undefined);
+    try {
+      const options = persistedQuery(["e"], async () => "fresh", DAY);
+      await expect(options.queryFn()).resolves.toBe("fresh");
+      expect(options.initialData()).toBeUndefined();
+      expect(() => forgetPersisted(() => true)).not.toThrow();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(window.localStorage.length).toBe(0);
+  });
+});
+
+describe("keepPersisted and forgetPersisted", () => {
+  it("keeps an answer read elsewhere, and forgets only the keys that match", () => {
+    keepPersisted(["providers", "models", "key-1"], ["m-1"]);
+    keepPersisted(["providers", "models", "key-2"], ["m-2"]);
+    window.localStorage.setItem("unrelated", "kept");
+    expect(
+      persistedQuery(["providers", "models", "key-1"], async () => [], DAY).initialData(),
+    ).toEqual(["m-1"]);
+
+    forgetPersisted((key) => key[2] === "key-1");
+
+    expect(
+      persistedQuery(["providers", "models", "key-1"], async () => [], DAY).initialData(),
+    ).toBeUndefined();
+    expect(
+      persistedQuery(["providers", "models", "key-2"], async () => [], DAY).initialData(),
+    ).toEqual(["m-2"]);
+    expect(window.localStorage.getItem("unrelated")).toBe("kept");
+  });
+
+  it("forgets nothing when the store cannot be read", () => {
+    keepPersisted(["f"], "kept");
+    vi.spyOn(window.localStorage, "key").mockImplementation(() => {
+      throw new DOMException("Storage disabled", "SecurityError");
+    });
+    try {
+      expect(() => forgetPersisted(() => true)).not.toThrow();
+    } finally {
+      vi.restoreAllMocks();
+    }
+    expect(persistedQuery(["f"], async () => "", DAY).initialData()).toBe("kept");
   });
 });

@@ -264,6 +264,23 @@ describe("a wait deadline", () => {
     expect(work).toHaveBeenCalledWith(undefined);
   });
 
+  it("refuses at once when the caller or the deadline has already given up", async () => {
+    vi.stubGlobal("navigator", {});
+    const work = vi.fn(async () => "never");
+    const cancelled = new AbortController();
+    cancelled.abort(new DOMException("Cancelled", "AbortError"));
+    const expired = new AbortController();
+    expired.abort(new DOMException("Timed out", "TimeoutError"));
+
+    await expect(
+      withAuthLock(work, cancelled.signal, { waitDeadline: new AbortController().signal }),
+    ).rejects.toBe(cancelled.signal.reason);
+    await expect(
+      withAuthLock(work, new AbortController().signal, { waitDeadline: expired.signal }),
+    ).rejects.toBe(expired.signal.reason);
+    expect(work).not.toHaveBeenCalled();
+  });
+
   it("asks Web Locks to stop waiting when either the caller or the deadline gives up", async () => {
     const request = vi.fn(
       (_name: string, options: { signal: AbortSignal }, fn: () => Promise<string>) =>

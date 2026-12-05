@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   carriedQuickAnswers,
+  carriedQuickAnswersRaw,
   carryQuickAnswer,
   checkCompanyName,
   checkPersonName,
@@ -8,7 +9,9 @@ import {
   offeredRoles,
   PERSON_NAME_MAX,
   QUICK_ROLES,
+  quickChapterOf,
   quickStepFrom,
+  quickStepsFor,
   roleFromNavigation,
   roleNavigation,
 } from "./quick-start";
@@ -142,6 +145,63 @@ describe("carried answers", () => {
     expect(carriedQuickAnswers()).toEqual({ company: "Northwind", language: "🇵🇱 Polski" });
     expect(carriedQuickAnswers('{"company":"A","bogus":"B","role":3}')).toEqual({ company: "A" });
     expect(carriedQuickAnswers("not json")).toEqual({});
+    expect(carriedQuickAnswers("null")).toEqual({});
+    expect(carriedQuickAnswers('"company"')).toEqual({});
     sessionStorage.clear();
+  });
+});
+
+describe("carried answers without storage", () => {
+  it("reads none where session storage refuses, as on the server", () => {
+    const getItem = vi.spyOn(sessionStorage, "getItem").mockImplementation(() => {
+      throw new DOMException("Storage disabled", "SecurityError");
+    });
+    try {
+      expect(carriedQuickAnswersRaw()).toBeNull();
+      expect(carriedQuickAnswers()).toEqual({});
+    } finally {
+      getItem.mockRestore();
+    }
+  });
+});
+
+describe("quickStepsFor", () => {
+  it("asks the deployment's owner every chapter, in order", () => {
+    expect(quickStepsFor({ deployment: true, organization: true, invite: true })).toEqual([
+      "company",
+      "access",
+      "mfa",
+      "landing",
+      "ai",
+      "tools",
+      "team",
+      "language",
+      "role",
+      "task",
+    ]);
+  });
+
+  it("skips the team for somebody who may set the organization up but not invite", () => {
+    expect(quickStepsFor({ deployment: false, organization: true, invite: false })).toEqual([
+      "ai",
+      "tools",
+      "language",
+      "role",
+      "task",
+    ]);
+  });
+
+  it("asks everybody else only about themselves", () => {
+    expect(quickStepsFor({ deployment: false, organization: false, invite: true })).toEqual([
+      "language",
+      "role",
+      "task",
+    ]);
+  });
+
+  it("names the chapter each step belongs to", () => {
+    expect(quickChapterOf("mfa")).toBe("deployment");
+    expect(quickChapterOf("team")).toBe("organization");
+    expect(quickChapterOf("task")).toBe("you");
   });
 });

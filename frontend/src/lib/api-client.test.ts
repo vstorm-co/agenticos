@@ -442,6 +442,47 @@ describe("recovering from an expired token", () => {
     expect(fetchMock.mock.calls[1]![0]).toBe("/api/auth/logout");
   });
 
+  it("still revokes a writer's late session when the browser refuses the shared mark", async () => {
+    // A locked-down profile: the mark cannot be shared, so this tab's own count fences it.
+    const MARK = "agenticos:forced-sign-out";
+    const storage = window.localStorage;
+    const read = storage.getItem.bind(storage);
+    const write = storage.setItem.bind(storage);
+    const refuse = () => {
+      throw new DOMException("Storage disabled", "SecurityError");
+    };
+    useAuthStore.setState({ isAuthenticated: true });
+    const getItem = vi
+      .spyOn(storage, "getItem")
+      .mockImplementation((key) => (key === MARK ? refuse() : read(key)));
+    const setItem = vi
+      .spyOn(storage, "setItem")
+      .mockImplementation((key, value) => (key === MARK ? refuse() : write(key, value)));
+    try {
+      let answer: (response: Response) => void = () => undefined;
+      fetchMock.mockImplementationOnce(
+        () => new Promise<Response>((resolve) => (answer = resolve)),
+      );
+
+      const confirming = apiClient
+        .post("/auth/mfa/totp/confirm", { enrollment: "e", code: "012345" })
+        .catch((error: unknown) => error);
+      await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+      await forceSignOut();
+      answer(ok({ access_token: "late" }));
+
+      expect(await confirming).toBeInstanceOf(SessionChangedError);
+      expect(fetchMock.mock.calls.map((call) => call[0])).toEqual([
+        "/api/auth/mfa/totp/confirm",
+        "/api/auth/logout",
+        "/api/auth/logout",
+      ]);
+    } finally {
+      getItem.mockRestore();
+      setItem.mockRestore();
+    }
+  });
+
   it("leaves a writer that started after a forced sign-out alone", async () => {
     useAuthStore.setState({ isAuthenticated: true });
     await forceSignOut();

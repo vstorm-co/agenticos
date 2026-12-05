@@ -4,9 +4,14 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiClient } from "@/lib/api-client";
+import { useAgentSelectionStore } from "@/stores";
 import { useModelPickerPrefetch } from "./use-model-picker-prefetch";
 
-const state = vi.hoisted(() => ({ granted: ["agents:view", "secrets:view"], saved: "p-key-2" }));
+const state = vi.hoisted(() => ({
+  granted: ["agents:view", "secrets:view"],
+  saved: "p-key-2" as string | null,
+  agents: [] as { id: string; published_model: { profile_id: string } | null }[],
+}));
 
 vi.mock("@/lib/api-client", () => ({ apiClient: { get: vi.fn() } }));
 vi.mock("@/hooks/use-permissions", () => ({
@@ -15,7 +20,7 @@ vi.mock("@/hooks/use-permissions", () => ({
 vi.mock("@/hooks/use-saved-chat-controls", () => ({
   useSavedChatControls: () => ({ modelProfileId: state.saved }),
 }));
-vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents: [] }) }));
+vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents: state.agents }) }));
 
 function wrapper({ children }: { children: ReactNode }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -26,6 +31,9 @@ const paths = () => vi.mocked(apiClient.get).mock.calls.map(([path]) => path);
 
 describe("useModelPickerPrefetch", () => {
   beforeEach(() => {
+    state.saved = "p-key-2";
+    state.agents = [];
+    useAgentSelectionStore.setState({ selectedAgentId: null });
     vi.mocked(apiClient.get).mockReset();
     vi.mocked(apiClient.get).mockImplementation(async (path: string) => {
       if (path === "/providers/model-profiles")
@@ -52,6 +60,19 @@ describe("useModelPickerPrefetch", () => {
         ]),
       ),
     );
+  });
+
+  it("reads the selected agent's published model when the chat has no model of its own", async () => {
+    state.granted = ["agents:view", "secrets:view"];
+    state.saved = null;
+    state.agents = [
+      { id: "a-other", published_model: null },
+      { id: "a-1", published_model: { profile_id: "p-key-2" } },
+    ];
+    useAgentSelectionStore.setState({ selectedAgentId: "a-1" });
+    renderHook(() => useModelPickerPrefetch(), { wrapper });
+
+    await waitFor(() => expect(paths()).toContain("/providers/openrouter/models?secret_id=key-2"));
   });
 
   it("reads no keys or listing for someone who cannot see the vault", async () => {

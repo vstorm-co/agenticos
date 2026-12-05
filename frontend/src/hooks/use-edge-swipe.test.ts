@@ -12,8 +12,16 @@ function touch(
   y: number,
   target: EventTarget = document.body,
 ) {
+  fingers(type, [{ clientX: x, clientY: y }], target);
+}
+
+function fingers(
+  type: "touchstart" | "touchmove" | "touchend" | "touchcancel",
+  touches: { clientX: number; clientY: number }[],
+  target: EventTarget = document.body,
+) {
   const event = new Event(type, { bubbles: true }) as TouchEvent;
-  Object.defineProperty(event, "touches", { value: [{ clientX: x, clientY: y }] });
+  Object.defineProperty(event, "touches", { value: touches });
   target.dispatchEvent(event);
 }
 
@@ -77,6 +85,38 @@ describe("useEdgeSwipe", () => {
     phone(false);
     const open = vi.fn();
     renderHook(() => useEdgeSwipe({ isOpen: false, open, close: vi.fn() }));
+    touch("touchstart", 4, 300);
+    touch("touchmove", 4 + PULL + 4, 300);
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it("forgets a drag once the finger lifts, so a later move alone opens nothing", () => {
+    const open = vi.fn();
+    renderHook(() => useEdgeSwipe({ isOpen: false, open, close: vi.fn() }));
+    for (const end of ["touchend", "touchcancel"] as const) {
+      touch("touchstart", 4, 300);
+      fingers(end, []);
+      touch("touchmove", 4 + PULL + 4, 300);
+    }
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it("leaves a two-finger gesture to the page", () => {
+    const open = vi.fn();
+    renderHook(() => useEdgeSwipe({ isOpen: false, open, close: vi.fn() }));
+    fingers("touchstart", [
+      { clientX: 4, clientY: 300 },
+      { clientX: 60, clientY: 300 },
+    ]);
+    touch("touchmove", 4 + PULL + 4, 300);
+    fingers("touchstart", []);
+    touch("touchmove", 4 + PULL + 4, 300);
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it("listens to nothing without a document, as on the server", () => {
+    const open = vi.fn();
+    renderHook(() => useEdgeSwipe({ isOpen: false, open, close: vi.fn(), target: null }));
     touch("touchstart", 4, 300);
     touch("touchmove", 4 + PULL + 4, 300);
     expect(open).not.toHaveBeenCalled();
