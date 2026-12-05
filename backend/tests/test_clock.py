@@ -24,6 +24,14 @@ def _instruction(clock: Clock) -> str:
     return clock.get_instructions()(ctx)
 
 
+def _platform_context(run_id: str, started: datetime) -> MagicMock:
+    """A request inside a platform run, whose deps carry the run's stored start."""
+    ctx = MagicMock()
+    ctx.run_id = run_id
+    ctx.deps.run_started_at = started
+    return ctx
+
+
 class TestInstructions:
     def test_the_agent_is_told_the_time_without_having_to_ask(self):
         """The whole point: no tool call, no round trip, no chance to skip it."""
@@ -143,6 +151,27 @@ class TestPerRun:
 
         assert len(clock._lines) == clock_module._RUNS_REMEMBERED
         assert "run-0" not in clock._lines
+
+    def test_a_parked_run_resumed_on_a_new_agent_keeps_its_line(self):
+        """A run parked on an approval is rebuilt on resume, with a new Clock and a
+        new model run id, maybe in another process. The platform run's stored
+        start keeps the instructions identical, so the cached prefix still holds."""
+        started = datetime(2026, 7, 27, 9, 0, tzinfo=UTC)
+        before_park = Clock().get_instructions()(_platform_context("model-run-1", started))
+
+        resumed = Clock()
+        with pytest.MonkeyPatch.context() as patched:
+            patched.setattr(resumed, "now", lambda: datetime(2026, 7, 27, 11, 45, tzinfo=UTC))
+            after_resume = resumed.get_instructions()(_platform_context("model-run-2", started))
+
+        assert after_resume == before_park
+        assert "09:00:00" in after_resume
+
+    def test_the_stored_start_is_shown_in_the_configured_zone(self):
+        started = datetime(2026, 7, 27, 22, 30, tzinfo=UTC)
+        line = Clock(timezone="Europe/Warsaw").get_instructions()(_platform_context("run", started))
+
+        assert "2026-07-28 00:30:00 +0200" in line
 
     def test_the_module_reads_a_real_clock(self):
         """Guards the substitution the test above relies on being a substitution."""
