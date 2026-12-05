@@ -7,6 +7,7 @@ from uuid import uuid4
 
 import pytest
 
+from app.core.exceptions import AuthorizationError
 from app.services import github_git
 from app.services.github_git import GITHUB_CATALOG_KEY, PersonalGithubToken
 
@@ -74,6 +75,35 @@ async def test_a_person_with_no_working_connection_has_no_token(owned: dict[str,
     owned["rows"] = [connection("tokenless")]
     owned["headers"] = {"tokenless": {}}
     assert await PersonalGithubToken(user_id=uuid4()).token() is None
+
+
+async def test_a_delegated_key_is_rechecked_before_every_token_read(owned: dict[str, Any]) -> None:
+    owned["rows"] = [connection("works")]
+    owned["headers"] = {"works": {"Authorization": "Bearer works-token"}}
+    checks: list[str] = []
+
+    async def authority() -> None:
+        checks.append("checked")
+
+    credentials = PersonalGithubToken(user_id=uuid4(), authority=authority)
+    assert await credentials.token() is not None
+    assert await credentials.token() is not None
+    assert checks == ["checked", "checked"]
+
+
+async def test_a_revoked_delegation_is_refused_before_any_connection_is_read(
+    owned: dict[str, Any],
+) -> None:
+    """Codex on #3791: an unparked git call read the token without the per-use check."""
+    owned["rows"] = [connection("works")]
+    owned["headers"] = {"works": {"Authorization": "Bearer works-token"}}
+
+    async def revoked() -> None:
+        raise AuthorizationError(message="Revoked")
+
+    with pytest.raises(AuthorizationError):
+        await PersonalGithubToken(user_id=uuid4(), authority=revoked).token()
+    assert owned["asked"] == []
 
 
 def test_the_token_never_shows_in_a_repr() -> None:

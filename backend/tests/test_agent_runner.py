@@ -989,6 +989,54 @@ class TestPrepare:
         assert terminal.await_args.kwargs["person_id"] is None
 
     @pytest.mark.anyio
+    @pytest.mark.security
+    async def test_a_key_delegating_git_alone_keeps_its_key_and_rechecks_each_token_read(self):
+        """Codex on #3791: `github_git` without a personal MCP binding stored no key,
+        so a git call parked for approval resumed with nobody to speak as."""
+        from app.agents.capabilities.github_git import GITHUB_CREDENTIALS
+
+        ctx = replace(_ctx(), api_key_id=uuid.uuid4(), key_scopes=frozenset(Perm))
+        check = AsyncMock()
+        service = AgentRunnerService(_db())
+        agent = MagicMock(
+            id=uuid.uuid4(), current_version_id=uuid.uuid4(), system_key=None, kind="agent"
+        )
+        spec = AgentSpec(name="Coder", capabilities=[CapabilityBindingSpec(id="github_git")])
+        with (
+            patch("app.services.agent_runner._personal_mcp_check", return_value=check),
+            patch.object(service, "_add_mirage_terminal", new=AsyncMock()),
+            patch.object(
+                service.registry,
+                "get_runnable_spec",
+                new=AsyncMock(return_value=(agent, spec, agent.current_version_id)),
+            ),
+            patch.object(
+                service.models, "resolve", new=AsyncMock(return_value=_resolved_model("gpt-4.1"))
+            ),
+            patch.object(service.skills, "resolve_for_agent", new=AsyncMock(return_value=[])),
+            patch(
+                "app.services.agent_runner.agent_run_repo.create_run",
+                new=AsyncMock(return_value=MagicMock(id=uuid.uuid4())),
+            ),
+            patch(
+                "app.services.agent_runner.build_toolsets_for_agent",
+                new=AsyncMock(return_value=ResolvedMcpToolsets([], [])),
+            ),
+            patch("app.services.agent_runner.build_agent") as build,
+            patch.object(service.workspaces, "open", new=AsyncMock(return_value=None)),
+        ):
+            prepared = await service.prepare(ctx, agent.id)
+
+        assert prepared.admitted_as.personal_mcp_key_id == ctx.api_key_id
+        assert check.await_count == 1
+        credentials = build.call_args.kwargs["resources"][GITHUB_CREDENTIALS]
+        assert credentials.user_id == ctx.user_id
+        with patch("app.services.github_git.get_db_context", side_effect=AssertionError):
+            check.side_effect = AuthorizationError(message="Revoked")
+            with pytest.raises(AuthorizationError):
+                await credentials.token()
+
+    @pytest.mark.anyio
     @pytest.mark.parametrize("scope", ["conversation", "agent", "user", "channel"])
     async def test_an_eval_gets_a_disposable_workspace_without_a_conversation(
         self, scope: str
@@ -5382,6 +5430,65 @@ class TestResume:
                 },
             )
         assert tools.await_count == int(not personal_binding)
+
+    @pytest.mark.anyio
+    @pytest.mark.security
+    async def test_a_parked_git_call_resumes_with_the_owners_github_credential(self):
+        """Codex on #3791: the resumed run lends git the run owner's connection,
+        rechecked through the original key, never the approver's."""
+        from app.agents.capabilities.github_git import GITHUB_CREDENTIALS
+
+        key_id = uuid.uuid4()
+        check = AsyncMock()
+        with (
+            patch("app.services.agent_runner._personal_mcp_check", return_value=check) as factory,
+            patch(
+                "app.services.agent_runner.build_toolsets_for_agent",
+                new=AsyncMock(return_value=ResolvedMcpToolsets([], [])),
+            ),
+        ):
+            build = await self._resumed(
+                surface=RunSurface.API,
+                spec=AgentSpec(name="API", capabilities=[CapabilityBindingSpec(id="github_git")]),
+                run_key_scopes=[Perm.AGENTS_RUN.value, Perm.MCP_PERSONAL_USE.value],
+                paused_state={
+                    "messages": [],
+                    "tool_call_ids": {},
+                    "admitted_as": {"personal_mcp_key_id": str(key_id)},
+                },
+            )
+        assert factory.call_args.args == (key_id,)
+        credentials = build.call_args.kwargs["resources"][GITHUB_CREDENTIALS]
+        assert credentials.user_id == self.resumed_run.user_id != self.resumer.user_id
+        assert credentials.authority is not None
+        assert check.await_count == 1
+
+    @pytest.mark.anyio
+    @pytest.mark.security
+    async def test_a_revoked_delegation_stops_a_parked_git_call_from_resuming(self):
+        from app.core.exceptions import AuthenticationError
+
+        with (
+            patch(
+                "app.services.agent_runner._personal_mcp_check",
+                return_value=AsyncMock(side_effect=AuthenticationError(message="Revoked")),
+            ),
+            patch(
+                "app.services.agent_runner.build_toolsets_for_agent",
+                new=AsyncMock(return_value=ResolvedMcpToolsets([], [])),
+            ) as tools,
+            pytest.raises(AuthenticationError),
+        ):
+            await self._resumed(
+                surface=RunSurface.API,
+                spec=AgentSpec(name="API", capabilities=[CapabilityBindingSpec(id="github_git")]),
+                paused_state={
+                    "messages": [],
+                    "tool_call_ids": {},
+                    "admitted_as": {"personal_mcp_key_id": str(uuid.uuid4())},
+                },
+            )
+        assert tools.await_count == 0
 
     @pytest.mark.anyio
     async def test_the_audience_is_the_runs_own_not_the_approvers(self):

@@ -37,15 +37,27 @@ network access and `git`; it only lacks a credential the model never sees.
     plus `GIT_CONFIG_GLOBAL=/dev/null`, `GIT_CONFIG_NOSYSTEM=1`,
     `core.hooksPath=/dev/null`, empty `credential.helper` and `core.askPass`,
     `GIT_TERMINAL_PROMPT=0`.
-  - Before a network operation in an existing repository, refuse when
-    `git config --local --list` has `url.*`, `http.*`, `include*`,
-    `credential.*`, `core.askpass`, `core.sshcommand` or `core.hookspath` keys.
+  - Before a network operation in an existing repository, refuse any key in
+    `git config --list --name-only` (includes and `config.worktree` with it)
+    outside an allowlist of what git and ordinary work write, and refuse a
+    repository with alternates (`git count-objects -v`). Revised after review
+    on #3791: the first cut was a blocklist that let
+    `core.alternateRefsCommand` run a shell command with the token in the
+    environment. Every call also overrides `core.alternateRefsCommand`,
+    submodule recursion, push signing and automatic maintenance, and sets
+    `protocol.allow=never` with only HTTPS allowed.
+  - An API key with `mcp:personal:use` that binds `github_git` retains its
+    key id in `AdmittedAs` exactly as a personal MCP binding does, so a git
+    call parked for approval resumes as the same person, and the key is
+    rechecked before every token read (also from review on #3791).
   - Output passed through `coding_agent/_redaction.redact_text` with the token;
     consider adding `ghp_`/`github_pat_` patterns to `app/core/redaction.py`.
   - Refuse in a shared workspace (`WORKSPACE_SHARED_RESOURCE`), as the coding
     agent does.
   - Residual risk to document: while the git command runs, another process in
-    the same sandbox could read its environment.
+    the same sandbox could read its environment, or rewrite `.git/config`
+    between the check and the call; the overrides cover settings that run a
+    program, not a URL-scoped `http.<url>.*` written in that window.
 - Work owed with it: README, registry entry in `load_builtins()`, 100% coverage
   (pyproject coverage and ty include lists), Builder copy in
   `frontend/messages/{en,pl,de}.json`, `docs/reference/capabilities.md` and its

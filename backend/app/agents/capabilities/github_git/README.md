@@ -18,8 +18,15 @@ The person's own GitHub connection on the MCP servers page (catalog key
 `GithubCredentials` under `GITHUB_CREDENTIALS` only when the run has a person to
 speak as - the same `personal_mcp_user_id` personal MCP bindings use - and the
 token is unsealed when a git call needs it, not when the run starts. A schedule,
-an API key or an unlinked channel sender gets no credential and the tools say so.
-Revoking the connection stops both the GitHub tools and git.
+an API key without `mcp:personal:use` or an unlinked channel sender gets no
+credential and the tools say so. Revoking the connection stops both the GitHub
+tools and git.
+
+An API key with `mcp:personal:use` speaks as its holder, as it does for personal
+MCP: binding `github_git` marks `_PersonalMcpDelegation.required`, so the key id
+is kept in `AdmittedAs` and a git call parked for approval resumes as the same
+person, and `PersonalGithubToken.authority` rechecks the key before every token
+read, so a revoked key or scope refuses the next call.
 
 ## How the token stays out of reach
 
@@ -27,19 +34,31 @@ Revoking the connection stops both the GitHub tools and git.
   command-line configuration: an `extraheader` scoped to `https://github.com/`.
   It is never on an argument list (the sandbox recorder logs command lines), in a
   file, or in what the model reads; git's output has it removed.
-- The person's and the system's git configuration, hooks, credential helpers,
-  `fsmonitor` and prompts are switched off for the call.
-- `git_fetch` and `git_push` refuse a repository whose `.git/config` sets
-  `url.*`, `http.*`, `include*`, `credential.*`, `filter.*`, `protocol.*` or the
-  `core` settings that run a program, and one whose `origin` is not github.com.
-  They push and fetch to the GitHub URL explicitly, never to the remote's name.
+- The person's and the system's git configuration are switched off for every
+  call, and command-line configuration (`_HARDENING` in `_git.py`) overrides
+  hooks, credential helpers, prompts, `fsmonitor`, `core.alternateRefsCommand`,
+  submodule recursion, push signing and automatic maintenance, and allows no
+  transport but HTTPS, so no `ext::` remote or `git-remote-*` helper runs.
+- `git_fetch` and `git_push` read every setting git would read in the repository
+  (`git config --list --name-only`, include files and `config.worktree` with it)
+  and refuse anything outside an allowlist of what git and ordinary work write:
+  remotes' `url`/`fetch`, branches' tracking, `user.name`/`user.email` and a few
+  formatting choices. An allowlist, because git keeps adding settings that run a
+  program (`core.alternateRefsCommand`, `diff.*.textconv`, `filter.*`,
+  `remote.*.uploadpack`, `gc.*`, `maintenance.*`, ...). They also refuse a
+  repository with alternates (`git count-objects -v`), since git runs in the
+  borrowed repository during negotiation, and one whose `origin` is not
+  github.com. They push and fetch to the GitHub URL explicitly, never to the
+  remote's name.
 - It never runs in a workspace other people's runs share
   (`WORKSPACE_SHARED_RESOURCE`).
 
 What remains: while one git call runs, another process the agent started in the
-same sandbox runs as the same user and could read that call's environment. Give
-the connection a fine-grained token limited to the repositories the agent works
-on.
+same sandbox runs as the same user and could read that call's environment, or
+change `.git/config` between the check and the call. The command-line overrides
+cover the settings that run a program; a URL-scoped `http.<url>.*` written in
+that window is not covered. Give the connection a fine-grained token limited to
+the repositories the agent works on.
 
 ## Approval
 

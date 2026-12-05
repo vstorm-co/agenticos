@@ -3436,8 +3436,22 @@ class _PersonalMcpDelegation:
     required: bool = False
     discovered_agents: set[UUID] = field(default_factory=set)
 
-    async def require_for(self, refs: Sequence[McpServerRef]) -> None:
-        self.required = self.required or any(isinstance(ref, PersonalMcpServerRef) for ref in refs)
+    async def require_for(
+        self, refs: Sequence[McpServerRef], capabilities: Sequence[CapabilityBindingSpec]
+    ) -> None:
+        """Retain the credential when a level binds personal MCP or git.
+
+        git speaks through the same person's own GitHub connection, so it needs
+        the delegation as much as a personal binding does: unretained, a git call
+        parked for approval resumed with nobody to speak as (Codex on #3791).
+        """
+        from app.agents.capabilities.github_git import GITHUB_GIT_CAPABILITY_ID
+
+        self.required = (
+            self.required
+            or any(isinstance(ref, PersonalMcpServerRef) for ref in refs)
+            or any(binding.id == GITHUB_GIT_CAPABILITY_ID for binding in capabilities)
+        )
         await self.check()
 
     async def check(self) -> None:
@@ -5159,7 +5173,7 @@ class AgentRunnerService:
                     agent_id=agent.id,
                 )
             )
-            await personal_mcp.require_for(spec.mcp_servers)
+            await personal_mcp.require_for(spec.mcp_servers, spec.capabilities)
             personal_mcp_user_id = person
         # Whether a signed-in person is behind this run even where a personal
         # binding may not speak through their account - true on the API, where a
@@ -5837,7 +5851,10 @@ class AgentRunnerService:
             from app.agents.capabilities.github_git import GITHUB_CREDENTIALS
             from app.services.github_git import PersonalGithubToken
 
-            resources[GITHUB_CREDENTIALS] = PersonalGithubToken(user_id=personal_mcp_user_id)
+            resources[GITHUB_CREDENTIALS] = PersonalGithubToken(
+                user_id=personal_mcp_user_id,
+                authority=personal_mcp.check if personal_mcp is not None else None,
+            )
 
         resources["background_tasks.model_profile_id"] = model_spec.profile_id
         if local is not None and local.coding_agent is not None:
@@ -7158,7 +7175,7 @@ class AgentRunnerService:
         delegation.attribution[ref.agent_version_id] = model
         runnable, test_bindings = _with_test_secrets(runnable, delegation.test_connections.secrets)
         if delegation.personal_mcp is not None:
-            await delegation.personal_mcp.require_for(runnable.mcp_servers)
+            await delegation.personal_mcp.require_for(runnable.mcp_servers, runnable.capabilities)
         resolved = await build_toolsets_for_agent(
             self.db,
             organization_id=ctx.organization_id,

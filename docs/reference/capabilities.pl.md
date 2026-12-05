@@ -1,5 +1,5 @@
 ---
-source_sha: "93232f28b669"
+source_sha: "149c3bcac42c"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -1999,9 +1999,9 @@ Uruchamia git w [sandboxie](../sandbox.md) agenta wobec github.com, przez połą
 | `push_approval` | `every_push` | `every_push`: gdy `git_push` wymaga zatwierdzenia przez człowieka, pyta każde wypchnięcie. `protected_branches`: pyta tylko wypchnięcie do chronionej gałęzi i każde wymuszone wypchnięcie |
 | `protected_branches` | `main`, `master` | Nazwy gałęzi, które nadal pytają przy `protected_branches` |
 
-**Czyje konto.** Osoby, w której imieniu działa uruchomienie, tej samej, której używa osobiste powiązanie MCP. Harmonogram, klucz API i nadawca z kanału, który nie połączył konta, nie mają w czyim imieniu mówić, więc narzędzia mówią to zamiast działać. Bez działającego połączenia GitHub mówią, gdzie je utworzyć. Daj temu połączeniu szczegółowy token, który może zapisywać w potrzebnych repozytoriach.
+**Czyje konto.** Osoby, w której imieniu działa uruchomienie, tej samej, której używa osobiste powiązanie MCP. Harmonogram, klucz API bez `mcp:personal:use` i nadawca z kanału, który nie połączył konta, nie mają w czyim imieniu mówić, więc narzędzia mówią to zamiast działać. Klucz API z `mcp:personal:use` mówi w imieniu swojego właściciela: klucz zostaje przy uruchomieniu czekającym na zatwierdzenie i jest sprawdzany ponownie przed każdym użyciem tokenu, więc jego odwołanie zatrzymuje git tak samo jak osobiste MCP. Bez działającego połączenia GitHub mówią, gdzie je utworzyć. Daj temu połączeniu szczegółowy token, który może zapisywać w potrzebnych repozytoriach.
 
-**Jak chroniony jest token.** Jest odpieczętowywany, gdy wywołanie go potrzebuje, i trafia do git tylko przez środowisko tego wywołania, jako nagłówek `Authorization` ograniczony do `https://github.com/`. Nigdy nie pojawia się w wierszu poleceń, w pliku ani w tym, co czyta model, a z wyjścia git jest usuwany. Każde wywołanie wyłącza konfigurację git osoby i systemu, hooki, pomocników poświadczeń i monity. `git_fetch` i `git_push` pobierają i wypychają bezpośrednio na adres GitHub. Odmawiają repozytorium, którego `origin` nie jest na github.com, oraz takiego, którego `.git/config` ustawia `url.*`, `http.*`, `include*`, `credential.*`, `filter.*`, `protocol.*` lub ustawienie `core` uruchamiające program. Narzędzia odmawiają pracy w przestrzeni roboczej współdzielonej z uruchomieniami innych osób.
+**Jak chroniony jest token.** Jest odpieczętowywany, gdy wywołanie go potrzebuje, i trafia do git tylko przez środowisko tego wywołania, jako nagłówek `Authorization` ograniczony do `https://github.com/`. Nigdy nie pojawia się w wierszu poleceń, w pliku ani w tym, co czyta model, a z wyjścia git jest usuwany. Każde wywołanie wyłącza konfigurację git osoby i systemu, hooki, pomocników poświadczeń, monity, rekurencję w podmodułach, automatyczną konserwację i każdy transport poza HTTPS. `git_fetch` i `git_push` pobierają i wypychają bezpośrednio na adres GitHub. Odmawiają repozytorium, którego `origin` nie jest na github.com. Odmawiają też takiego, którego konfiguracja git ustawia cokolwiek poza tym, co zapisują git i zwykła praca (zdalne repozytoria, gałęzie, imię i e-mail osoby oraz kilka opcji formatowania), bo inne ustawienia mogą uruchomić program lub wysłać token gdzie indziej. Odmawiają również repozytorium, które pożycza obiekty z innego przez `objects/info/alternates`. Narzędzia odmawiają pracy w przestrzeni roboczej współdzielonej z uruchomieniami innych osób.
 
 **Co pozostaje.** Gdy działa wywołanie git, inny proces uruchomiony przez agenta w tym samym sandboxie działa jako ten sam użytkownik i mógłby odczytać środowisko tego wywołania. Ogranicz token do repozytoriów, na których pracuje agent.
 
