@@ -1,5 +1,5 @@
 ---
-source_sha: "9d50bb8af0d4"
+source_sha: "02dcadc7d297"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -2790,6 +2790,11 @@ niczego nie uruchamia.
 Bez narzędzi. Wstawia bieżącą datę i godzinę do instrukcji agenta, żeby przestał
 ich zgadywać — porażką, którą to naprawia, jest agent pewnie rozumujący o „tym
 kwartale" na podstawie daty odcięcia swojego treningu.
+
+Godzina jest odczytywana raz, na początku runu, i pozostaje taka sama w każdym
+żądaniu tego runu, więc instrukcje są identyczne bajt w bajt, a cache promptu
+dostawcy działa przez cały długi run. Kolejna wiadomość w rozmowie to nowy run,
+który odczytuje godzinę ponownie.
 
 | Konfiguracja | Domyślnie |  |
 | --- | --- | --- |
