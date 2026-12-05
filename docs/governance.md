@@ -2246,6 +2246,23 @@ privileged mutation land unaudited.
 `audit:read` gates reading it. An app admin's bypass is exactly what the trail
 exists to hold to account.
 
+**What happens to an account is recorded against the account.** These entries
+carry no organization and join the deployment-wide chain:
+- signing in, with how and the address the sign-in came from;
+- signing a session or every session out, and a reused refresh token;
+- changing or resetting the password, and confirming the email address;
+- an address change asked for, cancelled and made;
+- a pairing code shown and a device paired;
+- everything acting as the person revoked;
+- a chat account linked or unlinked, and a personal MCP connection added, changed or removed.
+
+The person reads their own at Settings → Account (`GET /users/me/security-activity`),
+with the address of each sign-in. An organization's Owners read those of its current
+members on the members page (`GET /audit/member-accounts`). `org:delete` gates it,
+because no other role holds it. An Owner sees the action, when and how, from when the
+member joined, and never an entry's details or a sign-in's address. A failed sign-in is not recorded: the rate
+limit answers it.
+
 The trail keeps itself honest, too. Every entry joins a per-organization hash
 chain — each carries a hash over its own contents with the previous entry's hash
 folded in — so editing, reordering or inserting an entry, or deleting one from the

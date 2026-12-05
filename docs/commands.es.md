@@ -1,5 +1,5 @@
 ---
-source_sha: "afcd6f47f8d5"
+source_sha: "416796ddf3b9"
 ---
 
 # Comandos { #commands }
@@ -470,7 +470,14 @@ Un resultado de herramienta permanece en el historial del run, así que cada pet
 
 Las cifras son una estimación, y el informe lo dice. Los tokens son caracteres divididos entre cuatro y, cuando una herramienta se ejecutó varias veces en un run, las posiciones de sus resultados se promedian. Un run queda fuera de la estimación cuando no tiene manifiesto, no tiene una conversación donde registrar los resultados de herramientas o esperó una aprobación o una respuesta a una pregunta.
 
-Un run posterior puede arrastrar resultados de runs anteriores de la misma conversación, y el informe los muestra aparte, como cota superior. Un delegado nunca se suma a su padre, y el trabajo de la plataforma no se cuenta al agente que lo inició. El informe no puede decir cómo cambiaría la caché del prompt al sustituir resultados, y marca los agentes con cualquier compaction, porque su cifra está sobrestimada.
+Un run posterior puede arrastrar resultados de runs anteriores de la misma conversación, y el informe los muestra aparte, como cota superior. Un delegado nunca se suma a su padre, y el trabajo de la plataforma no se cuenta al agente que lo inició. Marca los agentes con cualquier compaction, porque su cifra está sobrestimada.
+
+El informe también valora la proyección con la caché del prompt, a partir de las lecturas y escrituras de caché que registró cada petición y del precio de catálogo del modelo que respondió. Compara dos reglas, cada una con 10.000 y con 30.000 caracteres:
+
+- `in_run` empaqueta un resultado dentro de su run tras dos envíos completos. La petición que lo empaqueta por primera vez vuelve a escribir la caché desde el resultado en adelante.
+- `cold_turns` empaqueta los resultados de turnos anteriores de la conversación, y solo los anteriores a una pausa entre turnos de más de una hora, la retención de caché que `pack` supone cuando un proveedor no documenta ninguna. Los runs no registran su proveedor, así que con uno que conserva su caché menos tiempo, como los cinco minutos de Anthropic, habría más pausas frías y esta proyección es una cota inferior. Solo la sobrestima para un modelo cuyos ajustes piden una retención de más de una hora.
+
+Un ahorro negativo significa que empaquetar habría costado más de lo que ahorra. No se valoran la salida ni las llamadas adicionales a `read_tool_result` que un modelo puede hacer después de empaquetar.
 
 ### Levantar un despliegue { #getting-a-deployment-up }
 

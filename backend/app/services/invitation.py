@@ -426,6 +426,13 @@ class InvitationService:
                     code=WRONG_ACCOUNT,
                     details={"email_domain": invite.email_domain},
                 )
+            if invite.email_domain and accepting_user.email_verified_at is None:
+                raise AuthenticationError(
+                    message=(
+                        "Confirm your address first: sign in with a link sent to it, "
+                        "then open this invitation again."
+                    )
+                )
 
         await self._refuse_a_member(invite, accepting_user_id)
         org = await organization_repo.get_by_id(self.db, invite.organization_id)

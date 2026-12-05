@@ -1,5 +1,5 @@
 ---
-source_sha: "1dcd4bdc97f4"
+source_sha: "9d50bb8af0d4"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -3018,8 +3018,9 @@ redukcja to `ToolOutputLimits` z
 
 | Konfiguracja | Domyślnie |  |
 | --- | --- | --- |
-| `action` | `spill` | `spill`, `truncate`, `summarize` |
+| `action` | `spill` | `spill`, `truncate`, `summarize`, `pack` |
 | `threshold` | 60000 | rozmiar, od którego zwrot jest redukowany; 15000, gdy ustawione jest `over_tokens` |
+| `pack_threshold` | 10000 | dla `pack`: liczba znaków, powyżej której wynik z wcześniejszej tury idzie jako fragment; mniej niż limit rozmiaru |
 | `over_tokens` | `false` | mierz próg w szacowanych tokenach, nie w znakach |
 | `max_chars` | 20000 | znaki zachowane przy przycięciu zwrotu albo gdy zrzut cofa się do przycięcia; nieustawione, nigdy więcej niż próg |
 | `truncation_strategy` | `head_tail` | `head`, `tail`, `head_tail` — który koniec (lub końce) zachować |
@@ -3067,6 +3068,41 @@ idzie przez `Agent`, którego harness buduje sam, poza strażnikiem budżetu, wi
 tokeny są księgowane w rejestrze runa tą samą ścieżką zużycia otoczkowego — zobacz
 [jak liczony jest koszt runa](../governance.md). `spill` i `truncate` nie wołają
 żadnego modelu i nie kosztują nic.
+
+**`pack` wysyła duże wyniki z wcześniejszych tur jako fragmenty.** Rozmowa trzyma
+w historii każdy wynik narzędzia, więc każdy request każdej kolejnej tury wysyła duży
+wynik ponownie. `pack` robi zrzut przy `threshold` dokładnie tak jak `spill`, a do
+tego zastępuje wyniki powyżej `pack_threshold` z _wcześniejszych tur_ placeholderem:
+uchwytem, rozmiarem i całymi liniami z obu końców. Resztę model czyta przez
+`read_tool_result`, tak jak czyta zrzut. Zmienia się tylko kopia, którą niesie
+request; historia runa, transkrypt i zapisana rozmowa zachowują cały wynik.
+
+Pakuje dopiero po wygaśnięciu cache promptu u dostawcy. Zastąpienie wyniku przesuwa
+zcache'owany prefiks, więc następny request zapisuje wszystko za nim od nowa. W cenach
+Anthropic odczyt z cache kosztuje 0,1, a zapis 1,25 ceny inputu. Spakowanie wyniku
+o 2 500 tokenach (około 10 000 znaków) do placeholdera o 350 tokenach oszczędza
+0,1 × 2 150 ≈ 215 cen tokena na każdym kolejnym requeście.
+
+Gdy cache jest ciepły, request, który pakuje wynik, zapisuje też od nowa tokeny za nim,
+zamiast je odczytać, co kosztuje około 1,15 razy ich liczbę więcej. Przy 10 000 tokenów
+historii za wynikiem to około 11 500, co zwraca się dopiero po ponad 50 kolejnych
+requestach. Gdy cache już wygasł, ten request i tak zapisuje swój prefiks, więc
+pakowanie tylko oszczędza. Wyższy próg tego nie zmienia; zmienia to wybór momentu.
+
+Wynik jest więc pakowany dopiero wtedy, gdy leży przed ostatnią przerwą między dwoma
+runami dłuższą niż retencja cache: tą, o którą proszą ustawienia modelu, a jeśli nie
+proszą — tą, którą podaje dostawca, a jeśli nie podaje — godzina. Brak identyfikatora
+runa albo znacznika czasu, jak w historii odtworzonej z transkryptu, liczy się jako
+przerwa, którą cache przetrwał. Run nigdy nie pakuje własnych wyników, więc delegat,
+który zaczyna z pustą historią, nic nie pakuje; wznowiony po zatwierdzeniu dłuższym
+niż retencja pakuje to, co było przed nim.
+
+Wyniki zakończone błędem, niosące plik, o typowanym kształcie albo odczytane przez
+`read_tool_result` zawsze idą w całości. Uchwyt nazywa wynik, nie plik: działa tylko
+w runie, który go spakował, i nic nie jest zapisywane w backendzie agenta. Manifest
+runa zapisuje przy każdym requeście, ile tokenów usunęło pakowanie (`packed_tokens`),
+a [`agenticos cmd tool-output-report`](../commands.md) wycenia obie reguły pakowania
+na prawdziwych runach, zanim je włączysz.
 
 Harness składa redukcje z uporządkowanej listy _pasm_ rozmiaru; tutaj autor wybiera
 jedno `action` przy jednym `threshold`, bo formularz Buildera nie umie narysować

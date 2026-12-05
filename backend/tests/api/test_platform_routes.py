@@ -565,6 +565,7 @@ CALLS: tuple[Call, ...] = (
     ),
     Call("DELETE", "/providers/model-profiles/{profile_id}", Perm.CONNECTIONS_MANAGE),
     Call("GET", "/audit", Perm.AUDIT_READ),
+    Call("GET", "/audit/member-accounts", Perm.ORG_DELETE),
     Call(
         "GET",
         "/audit/export",

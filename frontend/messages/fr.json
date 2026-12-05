@@ -89,7 +89,17 @@
     "promoteUserNamed": "Donner l’administration du déploiement à {email} ?",
     "promoteGrantsEveryTenant": "L’utilisateur obtient toutes les pages /admin et toutes les permissions dans chaque organisation de ce déploiement, y compris celles dont il n’est pas membre.",
     "sessions": "Sessions",
-    "sessionsCouldNotBeRead": "Les sessions n’ont pas pu être lues."
+    "sessionsCouldNotBeRead": "Les sessions n’ont pas pu être lues.",
+    "unconfirmed": "Non confirmée",
+    "emailAddressStatus": "Adresse e-mail",
+    "emailNotConfirmed": "Pas encore confirmée",
+    "emailConfirmedAt": "Confirmée le {date}",
+    "markEmailConfirmed": "Marquer l’adresse comme confirmée",
+    "markEmailUnconfirmed": "Marquer l’adresse comme non confirmée",
+    "markEmailUnconfirmedNamed": "Marquer {email} comme non confirmée ?",
+    "markEmailUnconfirmedHint": "Le prochain lien de connexion que cette personne ouvrira comptera alors comme la première confirmation de l’adresse. Cette confirmation met en pause les routines, déclencheurs, veilles et connexions MCP qui s’exécutent sous ce compte jusqu’à ce que la personne les examine.",
+    "emailMarkedConfirmed": "Adresse marquée comme confirmée",
+    "emailMarkedUnconfirmed": "Adresse marquée comme non confirmée"
   },
   "environmentConnection": {
     "needsSandbox": "Choisissez une connexion au service et le runtime desktop dans les paramètres Sandbox de cet agent.",
@@ -1317,7 +1327,8 @@
       "success": "Connecté",
       "successHint": "Redirection vers votre workspace…",
       "verifying": "Connexion en cours…",
-      "verifyingHint": "Patientez pendant que nous vérifions votre lien magique."
+      "verifyingHint": "Patientez pendant que nous vérifions votre lien magique.",
+      "passwordCleared": "Votre adresse e-mail est confirmée. Un mot de passe défini sur ce compte avant cela ne fonctionne plus, et les autres sessions et clés ont été arrêtées : définissez un nouveau mot de passe en le réinitialisant."
     },
     "n8Chars": "8+ car.",
     "n8Chars2": "8+ car.",
@@ -1390,7 +1401,10 @@
       "confirmHeading": "Annuler le changement d’adresse e-mail ?",
       "confirmHint": "Votre compte garde cette adresse. Le lien ne fonctionne qu’une fois.",
       "confirm": "Annuler le changement"
-    }
+    },
+    "confirmEmailHeading": "Confirmez <em>votre adresse.</em>",
+    "confirmEmailSent": "Nous avons envoyé un lien de connexion à <strong>{email}</strong>. Ouvrez-le pour confirmer votre adresse et vous connecter.",
+    "confirmEmailToContinue": "Votre adresse e-mail n’est pas encore confirmée. Connectez-vous avec votre mot de passe et nous lui enverrons un lien de connexion. Ouvrir ce lien confirme votre adresse."
   },
   "billing": {
     "description": "Gérez votre abonnement pour {org}.",
@@ -4172,7 +4186,8 @@
     "sessionExpired": "Session expirée",
     "unexpected": "Une erreur inattendue s’est produite",
     "uploadFailed": "Échec du téléversement",
-    "releaseCheckUnavailable": "Impossible de rechercher une nouvelle version. Réessayez plus tard."
+    "releaseCheckUnavailable": "Impossible de rechercher une nouvelle version. Réessayez plus tard.",
+    "emailConfirmationRequired": "Confirmez votre adresse e-mail pour continuer. Ouvrez le lien de connexion qui lui a été envoyé."
   },
   "files": {
     "couldNotBeFetched": "Ce fichier n’a pas pu être récupéré",
@@ -7496,6 +7511,8 @@
       "passwordSignInHint": "La connexion locale comprend les mots de passe, l’inscription, la récupération du mot de passe et les liens de connexion par e-mail. Configurez un fournisseur d’identité avant de la désactiver.",
       "passwordSignInEnabled": "Autoriser la connexion locale",
       "passwordSignInForced": "Le paramètre de récupération de l’opérateur active actuellement la connexion locale.",
+      "emailConfirmationRequired": "Exiger des adresses e-mail confirmées",
+      "emailConfirmationRequiredHint": "Une fois activé, un compte dont l’adresse n’est pas confirmée ne peut ni se connecter ni utiliser l’API avant d’ouvrir le lien de connexion qui lui est envoyé. Les administrateurs de l’application en sont exemptés. Marquez d’abord comme confirmées les personnes que vous connaissez dans la liste des utilisateurs. Lorsque vous activez ce réglage, le déploiement vous envoie un e-mail de test.",
       "help": "Tout le déploiement, toutes organisations confondues : les comptes, les organisations, l'état du système, les tâches en arrière-plan et les réglages qui s'appliquent partout. Seuls les administrateurs du déploiement le voient."
     },
     "agentDetail": {
@@ -11803,7 +11820,8 @@
         "secret_updated": "Un secret du vault a été mis à jour.",
         "secret_deleted": "Un secret du vault a été supprimé.",
         "sandbox_connection_created": "Une connexion sandbox a été créée.",
-        "sandbox_connection_deleted": "Une connexion sandbox a été supprimée."
+        "sandbox_connection_deleted": "Une connexion sandbox a été supprimée.",
+        "admin_user_email_confirmation": "Un administrateur a modifié la confirmation de l’adresse e-mail d’un utilisateur."
       },
       "securityEventOther": "Une action privilégiée a été enregistrée : {action}",
       "backgroundTaskPaused": "Les tâches d’arrière-plan de type {kind} sont en pause{scoped, select, yes { pour {organization}} other {}} : {reason}. Reprenez-les sur la page Tâches d’arrière-plan une fois la cause corrigée.",
@@ -14686,6 +14704,10 @@
       "threshold": {
         "title": "Limite de taille",
         "description": "Taille à partir de laquelle un retour est réduit. En caractères par défaut ; en tokens estimés quand « over tokens » est activé, auquel cas la valeur par défaut est 15 000"
+      },
+      "pack_threshold": {
+        "title": "Empaqueter au-delà de",
+        "description": "Pour « pack » : nombre de caractères au-delà duquel un résultat d'un tour précédent est envoyé sous forme d'extrait, avec un identifiant qui permet au modèle de le relire, une fois le cache du fournisseur expiré. Inférieur à la limite de taille"
       },
       "over_tokens": {
         "title": "Mesurer en tokens",
@@ -22584,5 +22606,74 @@
     "revoked": "{count, plural, =0 {Rien à révoquer} =1 {1 identifiant révoqué} other {# identifiants révoqués}}",
     "failedRevoke": "Impossible de les révoquer. Réessayez.",
     "failedLoad": "Impossible de charger ce qui agit en votre nom."
+  },
+  "accountActivity": {
+    "title": "Activité de sécurité récente",
+    "description": "Connexions, changements de mot de passe et ce qui a été révoqué sur votre compte. Si quelque chose ici ne vient pas de vous, révoquez tout ci-dessus et changez votre mot de passe.",
+    "membersTitle": "Activité des comptes des membres",
+    "membersDescription": "Connexions, changements de mot de passe et révocations sur les comptes des membres de cette organisation. Seuls les propriétaires voient ceci.",
+    "none": "Rien pour l’instant.",
+    "failedLoad": "Impossible de charger l’activité.",
+    "byAdministrator": "par un administrateur",
+    "action": {
+      "session": {
+        "signed_in": "Connexion",
+        "revoked": "Une session déconnectée",
+        "revoked_all": "Déconnexion partout",
+        "refresh_token_reused": "Une session a pris fin parce qu’un ancien jeton de connexion a été réutilisé",
+        "pairing_code_issued": "Code d’association affiché",
+        "device_paired": "Appareil associé"
+      },
+      "user": {
+        "password_changed": "Mot de passe modifié",
+        "password_reset": "Mot de passe réinitialisé",
+        "email_change_requested": "Changement d’adresse e-mail demandé",
+        "email_change_cancelled": "Changement d’adresse e-mail annulé",
+        "email_changed": "Adresse e-mail modifiée",
+        "email_verified": "Adresse e-mail confirmée",
+        "credentials_revoked": "Clés, applications et comptes de chat agissant en son nom révoqués"
+      },
+      "channel": {
+        "account_linked": "Compte de chat lié",
+        "account_unlinked": "Compte de chat délié"
+      },
+      "mcp_connection": {
+        "updated": "Connexion MCP personnelle modifiée",
+        "created": "Connexion MCP personnelle ajoutée",
+        "deleted": "Connexion MCP personnelle supprimée"
+      }
+    },
+    "method": {
+      "password": "avec un mot de passe",
+      "sign_in_link": "avec un lien de connexion",
+      "provider": "avec un fournisseur de connexion",
+      "directory": "avec l’annuaire",
+      "password_reset": "en réinitialisant le mot de passe",
+      "operator": "par l’opérateur du déploiement"
+    }
+  },
+  "preConfirmation": {
+    "title": "Configuré avant que vous confirmiez cette adresse",
+    "intro": "Ces éléments ont été configurés avant la confirmation de votre adresse. Ce qui s’exécute tout seul a été mis en pause. Réactivez ce que vous reconnaissez et supprimez le reste.",
+    "done": "Terminé",
+    "nothingLeft": "Plus rien à examiner.",
+    "kind": {
+      "routine": "Routine",
+      "workflow_trigger": "Déclencheur de workflow",
+      "table_trigger": "Déclencheur de table",
+      "watch": "Veille",
+      "mcp_connection": "Connexion MCP",
+      "agent": "Agent",
+      "organization": "Organisation"
+    },
+    "paused": "En pause",
+    "resume": "Réactiver",
+    "delete": "Supprimer",
+    "deleteNamed": "Supprimer {name} ?",
+    "deleteHint": "Cette action est irréversible.",
+    "cancel": "Annuler",
+    "reviewSources": "Examinez les sources de cette routine avant qu’elle puisse s’exécuter de nouveau. <link>Ouvrir la routine</link>",
+    "resumed": "Réactivé",
+    "deleted": "Supprimé"
   }
 }

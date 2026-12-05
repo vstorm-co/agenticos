@@ -88,6 +88,7 @@ from app.agents.capabilities.system_reminders import (
     ReminderState,
     SystemReminders,
 )
+from app.agents.capabilities.tool_output_limits import MeteredToolOutputLimits
 from app.agents.capabilities.tool_search import ConfiguredToolSearch, ToolSearchConfig
 from app.agents.capabilities.visuals import WEB_REACH_RESOURCE, web_reach
 from app.agents.code_mode import CodeCallArguments, CodeCalls, code_mode
@@ -233,6 +234,16 @@ class BuiltAgent:
     # How many of the run's tool calls arrived malformed and were repaired, read
     # by whoever persists the run - see `app/agents/tool_repair.py`.
     repairs: RepairTally = field(default_factory=RepairTally)
+
+
+def _after_compaction(capability: AbstractCapability[AgentDeps]) -> tuple[bool, bool, bool]:
+    """Sort key placing what rewrites a request after what rebuilds it from history."""
+    inner = capability.wrapped if isinstance(capability, ToolOverrides) else capability
+    return (
+        isinstance(capability, SystemReminders),
+        isinstance(inner, WebBrowser),
+        isinstance(inner, MeteredToolOutputLimits) and inner.pack_threshold is not None,
+    )
 
 
 def build_agent(
@@ -446,16 +457,9 @@ def build_agent(
     # Before hooks run in list order, and a compaction strategy rebuilds the
     # request from the run's history in its own: reminders appended before it
     # would be dropped (see `SystemReminders.before_model_request`).
-    # Browser tables must also be pruned after compaction rebuilds the request.
-    configured.sort(
-        key=lambda capability: (
-            isinstance(capability, SystemReminders),
-            isinstance(
-                capability.wrapped if isinstance(capability, ToolOverrides) else capability,
-                WebBrowser,
-            ),
-        )
-    )
+    # Browser tables must also be pruned after compaction rebuilds the request,
+    # and packed results placed after it, or the rebuild sends them whole.
+    configured.sort(key=_after_compaction)
     if any(binding.enabled and binding.capability_id == "skills" for binding in bindings) and (
         resources or {}
     ).get("skills"):

@@ -1,5 +1,5 @@
 ---
-source_sha: "727afae110e3"
+source_sha: "c53251c0b4e8"
 ---
 
 # Governance { #governance }
@@ -2390,6 +2390,24 @@ aterrizar sin auditar una mutación privilegiada.
 
 `audit:read` protege su lectura. Que un app admin se salte las reglas es exactamente
 lo que el rastro existe para exigir cuentas.
+
+**Lo que le pasa a una cuenta se registra en la cuenta.** Estas entradas no tienen
+organización y van a la cadena de todo el despliegue:
+- un inicio de sesión, con cómo fue y la dirección de la que vino;
+- cerrar una sesión o todas, y un refresh token reutilizado;
+- cambiar o restablecer la contraseña, y confirmar la dirección de correo;
+- un cambio de dirección pedido, cancelado y hecho;
+- un código de emparejamiento mostrado y un dispositivo emparejado;
+- revocar todo lo que actúa en nombre de la persona;
+- una cuenta de chat vinculada o desvinculada, y una conexión MCP personal añadida, cambiada o eliminada.
+
+La persona lee las suyas en Ajustes → Cuenta (`GET /users/me/security-activity`), con
+la dirección de cada inicio de sesión. Los propietarios de una organización leen las
+de sus miembros actuales en la página de miembros (`GET /audit/member-accounts`).
+`org:delete` lo protege, porque ningún otro rol lo tiene. Un propietario ve la
+acción, cuándo y cómo, desde que el miembro se unió, nunca los detalles de una entrada ni la dirección de un inicio
+de sesión. Un inicio de sesión fallido no se registra: lo responde el límite de
+intentos.
 
 El rastro también se mantiene honesto consigo mismo. Cada entrada se suma a una
 cadena de hashes por organización — lleva un hash sobre su propio contenido con el

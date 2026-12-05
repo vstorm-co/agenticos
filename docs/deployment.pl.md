@@ -1,5 +1,5 @@
 ---
-source_sha: "83f4f4016a67"
+source_sha: "51d64b365e2c"
 ---
 
 # Samo wdrożenie { #the-deployment-itself }
@@ -222,6 +222,13 @@ jest polityką wdrożenia wobec obcych, a nie prawem weta wobec świadomej decyz
 `closed` nie jest omijane przez nic, bo „zamknięte”, które przepuszcza część
 rejestracji, nie jest zamknięte.
 
+Tam, gdzie wdrożenie [wymaga potwierdzonych adresów](#confirmed-email-addresses),
+rejestracja zachowuje identyfikator zaproszenia, nigdy jego token, do potwierdzenia
+adresu. Potwierdzenie ponownie sprawdza zaproszenie i aktualną regułę wdrożenia;
+przyjęcie nadal sprawdza aktualną rolę, ważność, odwołanie i limit użyć. Sam
+identyfikator nie nadaje członkostwa. Aktualizacja nie odtwarza kontekstu zaproszeń
+dla wcześniejszych rejestracji.
+
 **Mapowanie grupy katalogowej liczy się jako zaproszenie.** Pierwsze logowanie
 przez katalog (LDAP albo Kerberos) albo przez OIDC z claimem grup, którego grupy
 pasują do mapowania jakiejś organizacji, jest wpuszczane przez `invite_only` i
@@ -400,6 +407,112 @@ który kłamie; odwiedzający nie ma jak wiedzieć, że reguła istnieje, i czyt
 odrzucenie jako zepsuty produkt. To także powód, dla którego dozwolone domeny są
 publikowane: nie są tajemnicą, a wdrożenie stoi na własnym hoście firmy.
 
+## Potwierdzone adresy e-mail { #confirmed-email-addresses }
+
+Konto założone z hasłem ma adres, który ktoś wpisał. Adres jest **potwierdzony**
+(`users.email_verified_at`), gdy ten, kto go ma, to pokaże: linkiem logowania,
+ukończonym resetem hasła, ukończoną zmianą adresu, kontem utworzonym przez dostawcę
+albo katalog, poręczeniem operatora za konto utworzone przez `bootstrap` albo
+decyzją administratora.
+
+**Domyślnie potwierdzenie nie jest wymagane.** Konto działa od pierwszego
+logowania i od razu dołącza do domyślnej organizacji. Trzy rzeczy nadal czekają na
+potwierdzony adres, bo w żadnej z nich nie chodzi o samą osobę korzystającą z
+wdrożenia:
+
+- **Dostawca ani katalog nie dołącza się do niepotwierdzonego konta z hasłem.**
+  Logowanie przez Google, OIDC albo katalog z tym adresem jest odrzucane, a na adres
+  wysyłany jest link logowania. Otwarcie go potwierdza adres; następne logowanie
+  przez dostawcę łączy konta. Bez tego ktoś, kto zarejestrował cudzy adres z hasłem,
+  dzieliłby konto z właścicielem adresu po jego pierwszym logowaniu przez dostawcę.
+- **Link zaproszenia ograniczony do domeny wymaga potwierdzonego adresu.** To
+  zaufanie innej organizacji do domeny. Zaproszenie imienne go nie wymaga.
+- **Pierwsze potwierdzenie kończy to, co było przed nim,** chyba że przychodzi z
+  przeglądarki, która ma już sesję tego konta zalogowaną jego hasłem. Zobacz
+  [co konto ustawiło przed potwierdzeniem adresu](#what-an-account-set-up-before-its-address-was-confirmed).
+
+**Administrator może go wymagać:** *Require confirmed email addresses* w
+ustawieniach wdrożenia (`email_confirmation_required`). Gdy to ustawienie jest
+włączone, konto z niepotwierdzonym adresem nie może korzystać z wdrożenia:
+
+- logowanie hasłem jest odrzucane z `403 EMAIL_CONFIRMATION_REQUIRED`, a na adres
+  wysyłany jest link logowania; otwarcie go potwierdza adres i loguje;
+- odświeżenie, token dostępu, socket i klucz API wydany przez konto są odrzucane w
+  ten sam sposób, więc konto zalogowane już w chwili włączenia wymagania zatrzymuje
+  się przy następnym żądaniu;
+- rejestracja od razu wysyła link, a konto dołącza do domyślnej organizacji, gdy
+  adres zostanie potwierdzony.
+
+Wymaganie rządzi tym, jak konto się loguje i wywołuje API. To, co konto ustawiło
+przed włączeniem wymagania — rutyny, wyzwalacze, obserwacje, powiązane konta
+czatu — dalej działa jako ono. Żeby zatrzymać i to, administrator zawiesza konto w
+*Administration → Users* albo osoba potwierdza adres poza sesją zalogowaną hasłem
+konta, co je wstrzymuje (niżej).
+
+Administratorzy aplikacji nigdy nie podlegają wymaganiu, więc nie może ono odciąć
+od konsoli osób, które nim zarządzają. Aby włączyć wymaganie, pozostaw aktywne
+logowanie lokalne i skonfiguruj serwer SMTP wdrożenia. Przed zapisem serwer
+musi przyjąć wiadomość testową do administratora. Linki potwierdzające wysyła
+proces obsługujący zadania w tle. Użyj w nim tej samej konfiguracji poczty co
+w API. Ustawienie jest odczytywane tylko dla niepotwierdzonego konta.
+
+**Administrator może ręcznie potwierdzić jeden adres.** W *Administration → Users*
+niepotwierdzone konto ma plakietkę, a jego panel boczny ma *Mark address confirmed*
+(`PUT /admin/users/{id}/email-confirmation`, `{"confirmed": true}`). To
+administrator poręcza za adres: nic, co konto ma, się nie kończy, a konto dołącza
+do domyślnej organizacji, jeśli na to czekało. *Mark address unconfirmed* znów to
+czyści, a następny link logowania tej osoby jest pierwszym potwierdzeniem, ze
+wszystkim, co ono robi. Obie akcje są audytowane (`admin.user.email_confirmation`),
+a każdy administrator dostaje powiadomienie.
+
+### Co konto ustawiło przed potwierdzeniem adresu { #what-an-account-set-up-before-its-address-was-confirmed }
+
+Dopóki adres nie jest potwierdzony, każdy mógł go zarejestrować i ustawić hasło.
+Gdy pierwsze potwierdzenie przychodzi od kogoś, kto nie ma tego hasła, wdrożenie
+traktuje to, co było wcześniej, jako możliwie cudze:
+
+- wcześniejsze hasło jest czyszczone (osoba ustawia nowe na stronie resetu hasła),
+  każda sesja się kończy, a klucze API, połączone aplikacje, powiązane konta czatu
+  i źródła zdarzeń należące do konta są unieważniane albo zatrzymywane;
+- wszystko, co samo działa jako konto, jest **wstrzymywane**: utworzone przez nie
+  rutyny i harmonogramy, wyzwalacze workflow i tabel działające jako ono,
+  obserwacje i jego własne połączenia MCP;
+- adres jest powiadamiany.
+
+Konto przeniesione z wcześniejszego wydania, które ma zarówno hasło, jak i
+tożsamość u dostawcy tożsamości albo w katalogu, zaczyna jako niepotwierdzone,
+bo dostawca podpinał się wcześniej do każdego konta z hasłem o tym samym adresie.
+Jego następne logowanie przez dostawcę albo katalog jest pierwszym potwierdzeniem
+ze wszystkim, co opisano wyżej, więc jego klucze API trzeba wydać ponownie.
+
+Wstrzymanie obejmuje całe konto, w każdej organizacji, także w takiej, z której
+osoba już odeszła. Nic nie powiadamia administratorów tej organizacji; widzą
+rutynę albo wyzwalacz jako wstrzymane na stronie tego elementu i mogą go tam
+ponownie włączyć.
+
+Nic nie jest usuwane. Po zalogowaniu osoba znajduje *Set up before you confirmed
+this address* w ustawieniach konta (`GET /users/me/pre-confirmation`). Lista
+pokazuje, co zostało ustawione przed potwierdzeniem i do czego osoba wciąż ma
+dostęp:
+
+| Na liście | Można |
+|---|---|
+| Rutyny i harmonogramy | Włączyć ponownie albo usunąć |
+| Wyzwalacze workflow i tabel | Włączyć ponownie |
+| Obserwacje | Włączyć ponownie albo usunąć |
+| Własne połączenia MCP | Włączyć ponownie albo usunąć |
+| Agenci | Usunąć albo zachować |
+| Organizacje, które osoba utworzyła, i dodane przez nią połączenia MCP organizacji | Zobaczyć, żeby osoba wiedziała, że istnieją |
+
+Każda akcja przechodzi przez tę samą usługę, z tym samym sprawdzeniem dostępu, co
+na własnej stronie danego elementu. Rutyna nadal wymaga przeglądu źródeł, zanim
+znów się uruchomi, a obserwacja — agenta, który ją wykona. To, co jest w
+organizacji, z której osoba odeszła, albo czego już nie widzi, nie trafia na listę.
+*Done* zamyka przegląd; to, co wciąż jest wstrzymane, zostaje wstrzymane.
+
+Potwierdzenie z przeglądarki, która ma hasło, od administratora albo od operatora
+niczego nie wstrzymuje: to ta sama osoba albo ktoś, kto za nią poręcza.
+
 ## Gdzie zaczyna nowe konto { #where-a-new-account-starts }
 
 Decydują o tym dwa ustawienia obok trybu rejestracji, oba w sekcji **Nowe konta**
@@ -431,6 +544,16 @@ domyślnej organizacji. Konto wpuszczone wyłącznie przez zaproszenie albo
 mapowanie katalogu innej organizacji nie dołącza: menedżerowie tamtej organizacji
 poręczyli za tę osobę wobec własnej organizacji, a dołączenie do domyślnej
 pozwoliłoby im dodawać ludzi do organizacji, którą nie zarządzają.
+
+**Tam, gdzie wdrożenie wymaga potwierdzonych adresów, tylko wtedy, gdy adres jest
+potwierdzony.** Domyślnie konto założone z hasłem dołącza przy rejestracji. Przy
+włączonym [wymaganiu](#confirmed-email-addresses) dołącza, gdy otworzy link
+logowania wysłany mu przy rejestracji albo potwierdzi adres w inny sposób:
+późniejszym linkiem logowania, resetem hasła, zmianą adresu albo przez
+administratora. Reguła wdrożenia jest wtedy czytana ponownie, więc konto, którego
+reguła już nie przyjmuje, nie dołącza. Konto, które czekało i loguje się po
+wyłączeniu wymagania, dołącza wtedy. Konto utworzone przez dostawcę logowania albo
+katalog dołącza od razu, bo dostawca już potwierdził adres.
 
 **Domyślna organizacja to także miejsce, w którym ląduje sesja.** Żądanie z tokenem
 sesji i bez `X-Organization-Id` działa w domyślnej organizacji, gdy osoba do niej

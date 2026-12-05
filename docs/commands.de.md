@@ -1,5 +1,5 @@
 ---
-source_sha: "afcd6f47f8d5"
+source_sha: "416796ddf3b9"
 ---
 
 # Befehle { #commands }
@@ -472,7 +472,14 @@ Ein Tool-Ergebnis bleibt im Verlauf eines Runs, also sendet jeder spätere Reque
 
 Die Zahlen sind eine Schätzung, und der Bericht sagt das. Tokens sind Zeichen geteilt durch vier, und wo ein Tool in einem Run mehrmals lief, werden die Positionen seiner Ergebnisse gemittelt. Ein Run fehlt in der Schätzung, wenn er kein Manifest hat, keine Unterhaltung, in der er Tool-Ergebnisse speichert, oder auf eine Freigabe oder eine Antwort gewartet hat.
 
-Ein Folge-Run kann Ergebnisse früherer Runs derselben Unterhaltung mitführen, und der Bericht zeigt sie getrennt, als Obergrenze. Ein Delegat wird nie zum Eltern-Run addiert, und Arbeit der Plattform zählt nicht für den Agent, der sie gestartet hat. Der Bericht kann nicht sagen, wie das Ersetzen das Prompt-Caching verändern würde, und markiert Agents mit irgendeiner Compaction, weil ihre Zahl zu hoch ist.
+Ein Folge-Run kann Ergebnisse früherer Runs derselben Unterhaltung mitführen, und der Bericht zeigt sie getrennt, als Obergrenze. Ein Delegat wird nie zum Eltern-Run addiert, und Arbeit der Plattform zählt nicht für den Agent, der sie gestartet hat. Er markiert Agents mit irgendeiner Compaction, weil ihre Zahl zu hoch ist.
+
+Der Bericht bepreist die Schätzung außerdem mit Prompt-Caching, aus den Cache-Lese- und Schreibvorgängen, die jeder Request aufgezeichnet hat, und dem Katalogpreis des Modells, das geantwortet hat. Er vergleicht zwei Regeln, jede bei 10.000 und bei 30.000 Zeichen:
+
+- `in_run` packt ein Ergebnis innerhalb seines Runs nach zwei vollen Sendungen. Der Request, der es zuerst packt, schreibt den Cache ab dem Ergebnis neu.
+- `cold_turns` packt Ergebnisse aus früheren Runden der Unterhaltung, und nur die vor einer Pause zwischen zwei Runden von mehr als einer Stunde, der Cache-Aufbewahrung, die `pack` annimmt, wenn ein Anbieter keine dokumentiert. Runs zeichnen ihren Anbieter nicht auf, also wären bei einem, der seinen Cache kürzer hält, etwa Anthropic mit fünf Minuten, mehr Pausen kalt, und diese Schätzung ist eine Untergrenze. Zu hoch ist sie nur für ein Modell, dessen Einstellungen eine Aufbewahrung von mehr als einer Stunde verlangen.
+
+Eine negative Ersparnis bedeutet, dass das Packen mehr gekostet als gespart hätte. Die Ausgabe und zusätzliche Aufrufe von `read_tool_result`, die ein Modell nach dem Packen machen kann, werden nicht bepreist.
 
 ### Ein Deployment zum Laufen bringen { #getting-a-deployment-up }
 

@@ -36,6 +36,8 @@ class ReportRun(NamedTuple):
     conversation_id: UUID | None
     system_role: str | None
     test_capabilities: list[JsonValue] | None
+    #: The provider the run resolved; decides whether its tokens have a price at all.
+    provider: str | None = None
 
 
 class CallSize(NamedTuple):
@@ -57,6 +59,26 @@ class RecordedRequest(NamedTuple):
     cache_read_tokens: int
     cache_write_tokens: int
     tool_calls: list[str]
+    #: The model the response named, which is what was billed; `None` for a failed request.
+    model: str | None = None
+    #: Estimated tokens `tool_output_limits` packed out of this request; 0 before it recorded any.
+    packed_tokens: int = 0
+
+
+class ConversationTurn(NamedTuple):
+    """One top-level run of a conversation, and when it ran."""
+
+    run_id: UUID
+    conversation_id: UUID | None
+    started_at: datetime | None
+    ended_at: datetime | None
+
+
+class LargeResult(NamedTuple):
+    """One tool result over a size, measured rather than read."""
+
+    run_id: UUID
+    size: int
 
 
 async def list_runs(
@@ -92,6 +114,7 @@ async def list_runs(
             AgentRun.conversation_id,
             AgentRun.system_role,
             AgentRun.test_spec["capabilities"],
+            AgentRun.provider,
         )
         .join(Agent, Agent.id == AgentRun.agent_id)
         .where(*where)
@@ -99,8 +122,9 @@ async def list_runs(
     )
     return [
         ReportRun(
-            *row[:-1],
-            None if row[-1] is None else _CAPABILITIES.validate_python(row[-1]),
+            *row[:-2],
+            None if row[-2] is None else _CAPABILITIES.validate_python(row[-2]),
+            row[-1],
         )
         for row in rows.all()
     ]
@@ -233,6 +257,8 @@ async def list_requests(
             func.coalesce(value["cache_read_tokens"].astext.cast(Integer), 0),
             func.coalesce(value["cache_write_tokens"].astext.cast(Integer), 0),
             value["tool_calls"],
+            value["model"].astext,
+            func.coalesce(value["packed_tokens"].astext.cast(Integer), 0),
         )
         .select_from(RunManifest)
         .join(request, true())
@@ -244,9 +270,52 @@ async def list_requests(
         .order_by(RunManifest.run_id, value["index"].astext.cast(Integer))
     )
     return [
-        RecordedRequest(run_id, index, inputs, cache_read, cache_write, list(calls or []))
-        for run_id, index, inputs, cache_read, cache_write, calls in rows.all()
+        RecordedRequest(
+            run_id, index, inputs, cache_read, cache_write, list(calls or []), model, packed
+        )
+        for run_id, index, inputs, cache_read, cache_write, calls, model, packed in rows.all()
     ]
+
+
+async def list_conversation_turns(
+    db: AsyncSession, *, organization_id: UUID, conversation_ids: Sequence[UUID]
+) -> list[ConversationTurn]:
+    """Every top-level run of these conversations, oldest first, whenever it started.
+
+    Not bounded by the report's window: a run inside it carries results from
+    earlier turns, and whether those could have been packed depends on when each
+    of those turns ended. Delegates start from an empty history, so they are not
+    turns of the conversation.
+    """
+    rows = await db.execute(
+        select(AgentRun.id, AgentRun.conversation_id, AgentRun.started_at, AgentRun.ended_at)
+        .where(
+            AgentRun.organization_id == organization_id,
+            AgentRun.conversation_id.in_(conversation_ids),
+            AgentRun.parent_run_id.is_(None),
+        )
+        .order_by(AgentRun.conversation_id, AgentRun.started_at, AgentRun.id)
+    )
+    return [ConversationTurn(*row) for row in rows.all()]
+
+
+async def list_large_results(
+    db: AsyncSession, *, organization_id: UUID, run_ids: Sequence[UUID], over: int
+) -> list[LargeResult]:
+    """The sizes of these runs' tool results longer than `over` characters, never their text."""
+    size = func.length(ToolCall.result)
+    rows = await db.execute(
+        select(AgentRun.id, size)
+        .select_from(ToolCall)
+        .join(Message, Message.id == ToolCall.message_id)
+        .join(AgentRun, AgentRun.id == Message.run_id)
+        .where(
+            AgentRun.organization_id == organization_id,
+            Message.run_id.in_(run_ids),
+            size > over,
+        )
+    )
+    return [LargeResult(*row) for row in rows.all()]
 
 
 async def list_version_capabilities(

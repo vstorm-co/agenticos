@@ -7,8 +7,8 @@ list filters and groups by it, and its board draws one column per status.
 
 The downgrade drops the column and its check; the statuses set are lost.
 
-Revision ID: 0409_conversation_work_status
-Revises: 0401_run_partial_reason
+Revision ID: 0411_conversation_work_status
+Revises: 0410_account_confirmation_policy
 Create Date: 2026-12-04
 """
 
@@ -16,8 +16,8 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision: str = "0409_conversation_work_status"
-down_revision: str = "0401_run_partial_reason"
+revision: str = "0411_conversation_work_status"
+down_revision: str = "0410_account_confirmation_policy"
 branch_labels: None = None
 depends_on: None = None
 

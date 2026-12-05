@@ -48,6 +48,7 @@ from app.services.mfa import require_policy_editor, require_policy_session
 from app.services.model_outputs import model_outputs, not_chat_refusal
 from app.services.monetary import MonetaryService
 from app.services.proactive import ProactiveService
+from app.services.signup_policy import admitted_by_policy
 from app.services.skills import SkillService
 from app.services.speech_to_text_settings import SpeechToTextSettingsService
 from app.services.text_to_speech_settings import TextToSpeechSettingsService
@@ -347,7 +348,8 @@ class OrganizationService:
         *,
         invitation_token: str | None = None,
         admitted_by_policy: bool = True,
-    ) -> None:
+        address_proved: bool = True,
+    ) -> bool:
         """Give an account created just now the organizations the deployment says it starts in.
 
         Its own, unless the deployment has turned personal organizations off, and
@@ -360,18 +362,57 @@ class OrganizationService:
         directory mapping was vouched for by that organization's managers, and
         joining it to the default one would let them add people to an
         organization they cannot manage.
+
+        An account the deployment holds back until its address is confirmed
+        (`address_proved=False`) joins later, through `settle_proved_account`.
+
+        Returns:
+            Whether a default organization waits for the address to be shown.
         """
         placement = await DeploymentSettingsService(self.db).new_account_placement()
         if placement.personal:
             await self.create_personal_org(user_id, email)
-        if placement.default_organization_id is not None and admitted_by_policy:
-            await self._join_default(
-                user_id,
-                email,
-                placement.default_organization_id,
-                role=placement.role,
-                invitation_token=invitation_token,
-            )
+        if placement.default_organization_id is None or not admitted_by_policy:
+            return False
+        if not address_proved:
+            return True
+        if await self._invitation_stands_in(
+            email, placement.default_organization_id, invitation_token=invitation_token
+        ):
+            return False
+        await self._join_default(
+            user_id,
+            email,
+            placement.default_organization_id,
+            role=placement.role,
+            invitation_token=invitation_token,
+        )
+        return False
+
+    async def settle_proved_account(
+        self, user_id: UUID, email: str, *, pending_invitation_id: UUID | None = None
+    ) -> None:
+        """Join the default organization an account waited for until its address was shown.
+
+        The deployment's rule is read again rather than remembered: what it admits
+        now decides, as it would for an account created now.
+        """
+        placement = await DeploymentSettingsService(self.db).new_account_placement()
+        organization_id = placement.default_organization_id
+        if (
+            organization_id is None
+            or not await admitted_by_policy(self.db, email=email)
+            or await member_repo.get(self.db, organization_id=organization_id, user_id=user_id)
+        ):
+            return
+        await self._join_default(
+            user_id,
+            email,
+            organization_id,
+            role=placement.role,
+            invitation_token=None,
+            pending_invitation_id=pending_invitation_id,
+        )
 
     async def _join_default(
         self,
@@ -381,6 +422,7 @@ class OrganizationService:
         *,
         role: str,
         invitation_token: str | None,
+        pending_invitation_id: UUID | None = None,
     ) -> None:
         """Join the default organization, unless an invitation to it is about to.
 
@@ -390,7 +432,34 @@ class OrganizationService:
         that no longer works. The invitation wins: the person joins when they
         accept it.
         """
+        if await self._invitation_stands_in(
+            email,
+            organization_id,
+            invitation_token=invitation_token,
+            pending_invitation_id=pending_invitation_id,
+        ):
+            return
+        await member_repo.create(
+            self.db, organization_id=organization_id, user_id=user_id, role=role
+        )
+        await ProactiveService(self.db).queue_welcome(organization_id, user_id)
+
+    async def _invitation_stands_in(
+        self,
+        email: str,
+        organization_id: UUID,
+        *,
+        invitation_token: str | None,
+        pending_invitation_id: UUID | None = None,
+    ) -> bool:
+        """Whether an invitation the person can still accept will join them instead."""
         invitations = [
+            # This ID only defers default placement. Acceptance rechecks and
+            # locks the invitation before granting anything. Taking its lock
+            # under the user's proof lock would invert invitation deletion's FK.
+            await invitation_repo.get_by_id(self.db, pending_invitation_id, fresh=True)
+            if pending_invitation_id is not None
+            else None,
             await invitation_repo.get_by_token(self.db, invitation_token)
             if invitation_token is not None
             else None,
@@ -400,17 +469,12 @@ class OrganizationService:
         ]
         # Only an invitation the person can still accept stands in for the join:
         # one past its expiry, used up or revoked would leave them in nothing.
-        if any(
+        return any(
             invitation is not None
             and invitation.organization_id == organization_id
             and admits(invitation, email=email)
             for invitation in invitations
-        ):
-            return
-        await member_repo.create(
-            self.db, organization_id=organization_id, user_id=user_id, role=role
         )
-        await ProactiveService(self.db).queue_welcome(organization_id, user_id)
 
     async def fallback_for(self, user_id: UUID) -> Organization | None:
         """The organization a session acts in when the request names none.

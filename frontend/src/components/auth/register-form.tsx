@@ -16,11 +16,13 @@ import { SignupPolicyNotice } from "@/components/auth/signup-policy-notice";
 import { LegalAnchor } from "@/components/legal/legal-anchor";
 import { ProviderSignIn } from "@/components/auth/provider-sign-in";
 import { AuthHeading } from "@/components/auth/auth-heading";
+import { ConfirmEmailSent } from "@/components/auth/confirm-email-sent";
 import { Button, Input, Label } from "@/components/ui";
 import { AUTH_FIELD } from "@/components/auth/auth-field";
 import { useAuth } from "@/hooks";
 import { ApiError } from "@/lib/api-client";
 import { ROUTES } from "@/lib/constants";
+import { confirmationRequired } from "@/lib/email-confirmation";
 import { postRegistrationDestination } from "@/lib/auth-landing";
 import { invitationFlowFrom } from "@/lib/invitation-links";
 import { useStagedInvitation } from "@/hooks/use-staged-invitation";
@@ -59,6 +61,7 @@ export function RegisterForm() {
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [emailTouched, setEmailTouched] = useState(false);
+  const [linkSent, setLinkSent] = useState(false);
 
   const emailValid = !email || EMAIL_RE.test(email);
   const strength = useMemo(() => getPasswordStrength(password), [password]);
@@ -99,7 +102,11 @@ export function RegisterForm() {
       const destination = postRegistrationDestination(returnTo);
       try {
         await login({ email, password }, destination);
-      } catch {
+      } catch (signInError) {
+        if (confirmationRequired(signInError)) {
+          setLinkSent(true);
+          return;
+        }
         // Account creation succeeded. A failed session must lead to sign-in,
         // not invite the person to register the same account a second time.
         router.push(`${ROUTES.LOGIN}?registered=true&returnTo=${encodeURIComponent(destination)}`);
@@ -123,6 +130,8 @@ export function RegisterForm() {
   if (branding.signupMode === "closed") {
     return <SignupClosed invited={invited} returnTo={returnTo} />;
   }
+
+  if (linkSent) return <ConfirmEmailSent email={email} onBack={() => router.push(ROUTES.LOGIN)} />;
 
   return (
     <div className="space-y-6">

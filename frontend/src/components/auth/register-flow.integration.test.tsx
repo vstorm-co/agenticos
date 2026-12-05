@@ -3,6 +3,7 @@ import { render as renderBare, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiError } from "@/lib/api-error";
 import { RegisterForm } from "./register-form";
 import { BrandingProvider } from "@/components/branding/branding-provider";
 import { BUILT_IN_BRANDING } from "@/lib/branding";
@@ -181,4 +182,19 @@ describe("a deployment that has closed sign-up", () => {
     expect(screen.getByRole("heading", { name: "Sign-up is closed" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login");
   });
+});
+
+it("tells a new account to open its sign-in link when its sign-in is refused for it", async () => {
+  env.login.mockRejectedValue(
+    new ApiError(403, "Confirm your email address to continue.", {
+      error: { code: "EMAIL_CONFIRMATION_REQUIRED", message: "Confirm your email address." },
+    }),
+  );
+  render(<RegisterForm />);
+  await submit();
+  expect(await screen.findByText(/Open it to confirm your address/)).toBeInTheDocument();
+  expect(screen.getByText("person@example.com")).toBeInTheDocument();
+  expect(env.push).not.toHaveBeenCalled();
+  await userEvent.click(screen.getByRole("button", { name: "Back to sign in" }));
+  expect(env.push).toHaveBeenCalledWith("/login");
 });

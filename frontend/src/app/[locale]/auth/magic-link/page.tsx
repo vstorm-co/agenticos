@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import { useTranslations } from "next-intl";
+import { toast } from "sonner";
 
 import { MfaChallengeForm } from "@/components/auth/mfa-challenge-form";
 import { AuthStatus, linkRefusal } from "@/components/auth/auth-status";
@@ -18,6 +19,7 @@ import { ROUTES } from "@/lib/constants";
 
 interface MagicLinkVerified {
   return_to?: string | null;
+  password_cleared?: boolean;
 }
 
 /**
@@ -61,6 +63,7 @@ export default function MagicLinkVerifyPage() {
         await reauthenticate();
         if (!active) return;
         setState("success");
+        if (verified?.password_cleared) toast.warning(t("passwordCleared"));
         // The path travels in the token rather than in `sessionStorage`, which
         // is what the OAuth round trip uses and which is empty here: a magic
         // link is followed from an email, in another tab and often another
@@ -68,7 +71,14 @@ export default function MagicLinkVerifyPage() {
         // is safe to honour, and `goToDestination` picks the navigation that
         // survives a fragment - the two halves the password form and the OAuth
         // callback already share.
-        goToDestination(postSignInDestination(verified?.return_to), (href) => router.replace(href));
+        // A password set before the address was confirmed was ended with it; the
+        // reset page is where the person sets one again.
+        goToDestination(
+          verified?.password_cleared
+            ? ROUTES.FORGOT_PASSWORD
+            : postSignInDestination(verified?.return_to),
+          (href) => router.replace(href),
+        );
       })
       .catch((err: unknown) => {
         if (!active) return;
@@ -95,8 +105,12 @@ export default function MagicLinkVerifyPage() {
                 code,
               });
               await reauthenticate();
-              goToDestination(postSignInDestination(result.return_to), (href) =>
-                router.replace(href),
+              if (result.password_cleared) toast.warning(t("passwordCleared"));
+              goToDestination(
+                result.password_cleared
+                  ? ROUTES.FORGOT_PASSWORD
+                  : postSignInDestination(result.return_to),
+                (href) => router.replace(href),
               );
             }}
           />

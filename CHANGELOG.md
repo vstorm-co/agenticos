@@ -21,6 +21,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
+- Administrators can require confirmed email addresses: *Require confirmed email addresses* in the deployment settings, off by default. With it on, an account whose address is not confirmed, other than an application administrator, is refused at sign-in, refresh, socket and with its API keys until it opens a sign-in link mailed to it. Turning the setting on requires local sign-in and a test message accepted by the configured mail relay. Application administrators can also mark one person's address confirmed or unconfirmed from the users list, and the change is audited.
+- Account settings show **Recent security activity**: sign-ins with how and from where, signing out, password changes and resets, chat accounts linked and unlinked and personal MCP connection changes, recorded on the account's own trail. An organization's Owners see their current members' account activity on the members page, without details or sign-in addresses.
 - Run limits for an agent: answer with what it has at the step limit, tell the model how many steps are left, and cap calls per tool or in total.
 - Rename a knowledge base or change its description from its page: **More
   actions → Edit details**. The header, the breadcrumb and the knowledge base
@@ -48,6 +50,8 @@ Two things are versioned separately from this file and worth knowing about:
 - The iPhone app draws its status bar, keyboard and system sheets in the console's theme, so a dark console on a light phone no longer has dark text on a dark status bar. A tap on the status bar scrolls the page back to the top, the keyboard opens without the browser's previous, next and Done bar, and dragging the page puts the keyboard away.
 - On a phone, a page's title moves into the top bar once it scrolls up under it, and in the phone apps a switch ticks under the finger as it flips.
 - On a phone, a swipe in from the left edge opens the navigation and a swipe back closes it. The top bar's buttons are round and float over the page, sheets put a round close button on the left and centre their title, and the line above an answer opens its steps in a sheet, on a timeline.
+- Pack large tool results from earlier turns with the new `pack` action of `tool_output_limits`: once the provider's prompt cache has expired, results over `pack_threshold` reach the model as an excerpt and a handle that `read_tool_result` pages back, and each request in the run manifest records the tokens packing removed.
+- Price the packing projection of `agenticos cmd tool-output-report` with prompt caching: each agent's input cost at catalog prices, and the projected saving of packing within a run or only after the cache expired between turns.
 
 ### Changed
 
@@ -154,6 +158,12 @@ Two things are versioned separately from this file and worth knowing about:
 - A question whose run failed before answering says so instead of waiting without an answer.
 - A chat switches to the key picked for its model, and the run panel hides the tokens figure for a run that used none.
 
+### Security
+
+- Act on an account's email address only once whoever holds it has confirmed it: a sign-in link, a completed password reset, a completed address change, an account a provider or the directory created, the operator vouching for the owner the bootstrap command made, or an application administrator. Until then a provider or the directory signing in with the same address is refused and a sign-in link is mailed to it, and an invitation link limited to a domain does not admit it.
+- When an address is first confirmed by somebody other than whoever set the account's password, end that password, every other session and what acts as the account, and pause the routines, schedules, workflow and table triggers, watches and personal MCP connections that run as it. Account settings list what was set up before the confirmation for the owner to turn back on or delete. Nothing is deleted without them.
+- Mail the account's address when its password is changed or reset, an API key is issued, an application is connected, a device is paired or everything acting as the person is revoked.
+
 ### Upgrading
 
 - Migration `0401_run_partial_reason` adds the partial reason to runs and to chat messages.
@@ -162,8 +172,13 @@ Two things are versioned separately from this file and worth knowing about:
 - Drain workers before a rolling deploy: older workers reject the new parked-run state.
 - On a deployment whose administrator never finished the deployment setup stage, the new first-run conversation switches open sign-up to invitation only when it reaches its last question. If registration should stay open, set it again under **Admin → Deployment → Access & accounts**.
 - API clients accepting an invitation: a wrong account now answers 403 `INVITATION_WRONG_ACCOUNT` instead of 401, and every refusal carries a code - 400 `INVITATION_EXPIRED`, `INVITATION_REVOKED`, `INVITATION_ALREADY_USED` or `INVITATION_USED_UP`, and 409 `INVITATION_ALREADY_MEMBER` with the organization.
-- Migration `backend/alembic/versions/0409_conversation_work_status.py` adds the nullable `conversations.work_status`, limited to `todo`, `in_progress` and `done`. Existing chats start with no status; the downgrade drops the column.
-- Migration `backend/alembic/versions/0410_mention_notifications.py` allows the `mentioned` event type in the `notifications` and `notification_preferences` check constraints. The downgrade deletes `mentioned` notifications and preferences before restoring the previous constraints.
+- Migration `backend/alembic/versions/0411_conversation_work_status.py` adds the nullable `conversations.work_status`, limited to `todo`, `in_progress` and `done`. Existing chats start with no status; the downgrade drops the column.
+- Migration `backend/alembic/versions/0412_mention_notifications.py` allows the `mentioned` event type in the `notifications` and `notification_preferences` check constraints. The downgrade deletes `mentioned` notifications and preferences before restoring the previous constraints.
+- Migration `backend/alembic/versions/0409_account_mail_proof.py` adds `users.email_verified_at`, a nullable registration invitation ID, deferred default-organization placement eligibility and `sessions.sign_in_method`. It marks an address confirmed only where the database already holds evidence: a provider or directory account, a sign-in that proved the address, an accepted invitation addressed to it, or a completed change to it. Other accounts with a password stay unconfirmed.
+- Migration `backend/alembic/versions/0410_account_confirmation_policy.py` adds `deployment_settings.email_confirmation_required` (off) and `users.pre_confirmation_cutoff`. Turning the requirement on refuses existing unconfirmed accounts at their next request, so mark known people confirmed from the users list first.
+- An unconfirmed account with a password keeps signing in with its password as before. The first time its address is confirmed - by a sign-in link, including the one mailed after a refused provider or directory sign-in, or by a password reset - the password set before it stops working, unless the link is opened in a browser that already holds a session signed in with that password, and the person sets a new one by resetting it. Every other session and the listed acting credentials end too, and what runs on its own as the account is paused and listed for review. Sessions opened before the upgrade do not record how they were signed in, so they never count as that session. An account that has both a password and a provider or directory identity starts unconfirmed, because a provider used to attach itself to any password account with the same address: its next provider or directory sign-in confirms the address and ends the same things, so its password is set again by resetting it and its API keys have to be issued again. Tell people who signed up with a password that confirming their address from another browser, or through a sign-in provider, will ask them to set their password again.
+- An invitation link limited to a domain needs a confirmed address. Where confirmed addresses are required, an account registered with a password joins the default organization once it confirms its address, not at registration.
+- **BREAKING:** Signing in with a provider or the directory no longer links an existing account whose address was never confirmed. The sign-in is refused with a message and a sign-in link is mailed to the address; once it is opened, the provider sign-in links.
 
 ## [1.107.0] - 2026-12-04
 

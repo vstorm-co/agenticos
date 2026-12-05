@@ -89,7 +89,17 @@
     "promoteUserNamed": "Give {email} deployment administration?",
     "promoteGrantsEveryTenant": "They gain every /admin page and every permission in every organization on this deployment, including ones they are not a member of.",
     "sessions": "Sessions",
-    "sessionsCouldNotBeRead": "The sessions could not be read."
+    "sessionsCouldNotBeRead": "The sessions could not be read.",
+    "unconfirmed": "Unconfirmed",
+    "emailAddressStatus": "Email address",
+    "emailNotConfirmed": "Not confirmed yet",
+    "emailConfirmedAt": "Confirmed {date}",
+    "markEmailConfirmed": "Mark address confirmed",
+    "markEmailUnconfirmed": "Mark address unconfirmed",
+    "markEmailUnconfirmedNamed": "Mark {email} unconfirmed?",
+    "markEmailUnconfirmedHint": "The next sign-in link this person opens then counts as the first confirmation of the address. That confirmation pauses the routines, triggers, watches and MCP connections that run as the account until the person reviews them.",
+    "emailMarkedConfirmed": "Address marked confirmed",
+    "emailMarkedUnconfirmed": "Address marked unconfirmed"
   },
   "environmentConnection": {
     "needsSandbox": "Choose a service connection and the desktop runtime in this agent’s Sandbox settings.",
@@ -1313,7 +1323,8 @@
       "success": "Signed in",
       "successHint": "Redirecting to your workspace…",
       "verifying": "Signing you in…",
-      "verifyingHint": "Hold tight while we verify your magic link."
+      "verifyingHint": "Hold tight while we verify your magic link.",
+      "passwordCleared": "Your email address is confirmed. A password set on this account before it no longer works, and other sessions and keys were ended: set a new password by resetting it."
     },
     "n8Chars": "8+ chars",
     "n8Chars2": "8+ chars",
@@ -1388,7 +1399,10 @@
       "confirmHeading": "Cancel the email address change?",
       "confirmHint": "Your account keeps this address. The link works once.",
       "confirm": "Cancel the change"
-    }
+    },
+    "confirmEmailHeading": "Confirm your <em>address.</em>",
+    "confirmEmailSent": "We sent a sign-in link to <strong>{email}</strong>. Open it to confirm your address and sign in.",
+    "confirmEmailToContinue": "Your email address is not confirmed yet. Sign in with your password and we will send a sign-in link to it. Opening the link confirms your address."
   },
   "billing": {
     "description": "Manage your subscription for {org}.",
@@ -4294,7 +4308,8 @@
     "sessionExpired": "Session expired",
     "unexpected": "An unexpected error occurred",
     "uploadFailed": "Upload failed",
-    "releaseCheckUnavailable": "Could not check for a new release. Try again later."
+    "releaseCheckUnavailable": "Could not check for a new release. Try again later.",
+    "emailConfirmationRequired": "Confirm your email address to continue. Open the sign-in link sent to it."
   },
   "files": {
     "couldNotBeFetched": "That file could not be fetched",
@@ -7792,6 +7807,8 @@
       "passwordSignInHint": "Local sign-in includes passwords, account registration, password recovery and email sign-in links. Configure an identity provider before turning it off.",
       "passwordSignInEnabled": "Allow local sign-in",
       "passwordSignInForced": "The operator recovery override currently enables local sign-in.",
+      "emailConfirmationRequired": "Require confirmed email addresses",
+      "emailConfirmationRequiredHint": "When on, an account whose address is not confirmed cannot sign in or use the API until it opens the sign-in link mailed to it. Application administrators are exempt. Mark the people you know as confirmed in the users list first. When you enable this setting, the deployment sends you a test email.",
       "help": "The whole deployment, across every organization on it: its accounts, its organizations, system health, background jobs and the settings that apply everywhere. Only deployment administrators see this."
     },
     "agentDetail": {
@@ -12223,7 +12240,8 @@
         "secret_updated": "A vault secret was updated.",
         "secret_deleted": "A vault secret was deleted.",
         "sandbox_connection_created": "A sandbox connection was created.",
-        "sandbox_connection_deleted": "A sandbox connection was deleted."
+        "sandbox_connection_deleted": "A sandbox connection was deleted.",
+        "admin_user_email_confirmation": "An administrator changed whether a user's email address is confirmed."
       },
       "securityEventOther": "A privileged action was recorded: {action}",
       "backgroundTaskPaused": "Background jobs of the kind {kind} are paused{scoped, select, yes { for {organization}} other {}}: {reason}. Resume them on the Background jobs page once the cause is fixed.",
@@ -15136,6 +15154,10 @@
       "threshold": {
         "title": "Size limit",
         "description": "Size at or above which a return is reduced. Characters by default; estimated tokens when 'over tokens' is set, where it defaults to 15,000"
+      },
+      "pack_threshold": {
+        "title": "Pack above",
+        "description": "For 'pack': characters above which a result from an earlier turn is sent as an excerpt and a handle the model can read it back with, once the provider's cache has expired. Below the size limit"
       },
       "over_tokens": {
         "title": "Measure in tokens",
@@ -23499,5 +23521,74 @@
     "revoked": "{count, plural, =0 {Nothing to revoke} =1 {Revoked 1 credential} other {Revoked # credentials}}",
     "failedRevoke": "Couldn't revoke them. Try again.",
     "failedLoad": "Couldn't load what acts as you."
+  },
+  "accountActivity": {
+    "title": "Recent security activity",
+    "description": "Sign-ins, password changes and what was revoked on your account. If something here was not you, revoke everything above and change your password.",
+    "membersTitle": "Members' account activity",
+    "membersDescription": "Sign-ins, password changes and revocations on the accounts of this organization's members. Only Owners see this.",
+    "none": "Nothing yet.",
+    "failedLoad": "Could not load the activity.",
+    "byAdministrator": "by an administrator",
+    "action": {
+      "session": {
+        "signed_in": "Signed in",
+        "revoked": "Signed out a session",
+        "revoked_all": "Signed out everywhere",
+        "refresh_token_reused": "A session ended because an old sign-in token was reused",
+        "pairing_code_issued": "Showed a pairing code",
+        "device_paired": "Paired a device"
+      },
+      "user": {
+        "password_changed": "Changed the password",
+        "password_reset": "Reset the password",
+        "email_change_requested": "Asked to change the email address",
+        "email_change_cancelled": "Cancelled an email address change",
+        "email_changed": "Changed the email address",
+        "email_verified": "Confirmed the email address",
+        "credentials_revoked": "Revoked the keys, applications and chat accounts acting as them"
+      },
+      "channel": {
+        "account_linked": "Linked a chat account",
+        "account_unlinked": "Unlinked a chat account"
+      },
+      "mcp_connection": {
+        "updated": "Changed a personal MCP connection",
+        "created": "Added a personal MCP connection",
+        "deleted": "Removed a personal MCP connection"
+      }
+    },
+    "method": {
+      "password": "with a password",
+      "sign_in_link": "with a sign-in link",
+      "provider": "with a sign-in provider",
+      "directory": "with the directory",
+      "password_reset": "by resetting the password",
+      "operator": "by the deployment operator"
+    }
+  },
+  "preConfirmation": {
+    "title": "Set up before you confirmed this address",
+    "intro": "These were set up before your address was confirmed. Things that run on their own were paused. Turn back on what you recognise and delete what you do not.",
+    "done": "Done",
+    "nothingLeft": "Nothing left to review.",
+    "kind": {
+      "routine": "Routine",
+      "workflow_trigger": "Workflow trigger",
+      "table_trigger": "Table trigger",
+      "watch": "Watch",
+      "mcp_connection": "MCP connection",
+      "agent": "Agent",
+      "organization": "Organization"
+    },
+    "paused": "Paused",
+    "resume": "Turn back on",
+    "delete": "Delete",
+    "deleteNamed": "Delete {name}?",
+    "deleteHint": "This cannot be undone.",
+    "cancel": "Cancel",
+    "reviewSources": "Review this routine's sources before it can run again. <link>Open the routine</link>",
+    "resumed": "Turned back on",
+    "deleted": "Deleted"
   }
 }

@@ -389,3 +389,41 @@ it.each([
     { signal: expect.any(AbortSignal) },
   );
 });
+
+describe("signing in with an unconfirmed address", () => {
+  it("explains why a session ended before the person signs in again", () => {
+    query.current = new URLSearchParams({ reason: "email-confirmation" });
+    mount();
+    expect(screen.getByRole("status")).toHaveTextContent(/not confirmed yet/);
+  });
+
+  it("says nothing about confirmation on an ordinary visit", () => {
+    mount();
+    expect(screen.queryByText(/not confirmed yet/)).not.toBeInTheDocument();
+  });
+
+  it("says a sign-in link is on its way instead of reporting an error", async () => {
+    const { toast } = await import("sonner");
+    vi.mocked(apiClient.post).mockRejectedValue(
+      new ApiError(403, "Confirm your email address to continue.", {
+        error: {
+          code: "EMAIL_CONFIRMATION_REQUIRED",
+          message: "Confirm your email address to continue.",
+        },
+      }),
+    );
+    mount();
+    await userEvent.type(screen.getByLabelText("Email"), "ada@example.com");
+    await userEvent.type(screen.getByLabelText("Password"), "s3cret-pass");
+    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(await screen.findByText(/Open it to confirm your address/)).toBeInTheDocument();
+    expect(screen.getByText("ada@example.com")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(toast.error).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole("button", { name: "Back to sign in" }));
+    expect(screen.getByLabelText("Email")).toHaveValue("ada@example.com");
+    expect(screen.getByLabelText("Password")).toHaveValue("");
+  });
+});

@@ -3,6 +3,7 @@
 import asyncio
 import threading
 from contextlib import AbstractContextManager
+from datetime import UTC, datetime
 from typing import cast
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import UUID, uuid4
@@ -42,6 +43,7 @@ class MockUser:
         is_active=True,
         role="user",
         credential_version=0,
+        email_verified_at: datetime | None = datetime(2026, 1, 1, tzinfo=UTC),
     ):
         self.id = id or uuid4()
         self.email = email
@@ -50,6 +52,9 @@ class MockUser:
         self.is_active = is_active
         self.role = role
         self.credential_version = credential_version
+        self.email_verified_at = email_verified_at
+        self.joins_default_on_confirmation = False
+        self.pending_registration_invitation_id = None
 
 
 class TestUserServicePostgresql:

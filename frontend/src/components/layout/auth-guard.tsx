@@ -7,6 +7,7 @@ import { useAuthStore } from "@/stores";
 import { readSession, sessionUnavailable, stayOffline, useAdoptSession } from "@/hooks/use-auth";
 import { ROUTES } from "@/lib/constants";
 import { isSignInPage } from "@/lib/auth-landing";
+import { CONFIRMATION_REASON, confirmationRequired } from "@/lib/email-confirmation";
 import { invitationTokenFrom, pendingLandingFor } from "@/lib/invitation-links";
 import { previewStagedInvitation, stageInvitation } from "@/lib/invitation-staging";
 import { useBranding } from "@/components/branding/branding-provider";
@@ -75,22 +76,27 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     [router, signupOpen],
   );
 
-  const signInAgain = useCallback(async () => {
-    const { pathname, search, hash } = window.location;
-    const invitationToken = invitationTokenFrom(pathname);
-    if (invitationToken) {
-      await stageAndGo(invitationToken);
-    } else {
+  const signInAgain = useCallback(
+    async (unconfirmed = false) => {
+      const { pathname, search, hash } = window.location;
+      const invitationToken = invitationTokenFrom(pathname);
+      if (invitationToken) {
+        await stageAndGo(invitationToken);
+        return;
+      }
       // Already on a sign-in page - the login page a sign-out just opened - there
       // is nowhere to come back to: a returnTo of the login page itself sent the
       // next sign-in back to the form.
-      router.replace(
-        isSignInPage(pathname)
-          ? ROUTES.LOGIN
-          : `${ROUTES.LOGIN}?returnTo=${encodeURIComponent(pathname + search + hash)}`,
-      );
-    }
-  }, [router, stageAndGo]);
+      const params = [
+        ...(isSignInPage(pathname)
+          ? []
+          : [`returnTo=${encodeURIComponent(pathname + search + hash)}`]),
+        ...(unconfirmed ? [`reason=${CONFIRMATION_REASON}`] : []),
+      ];
+      router.replace(params.length > 0 ? `${ROUTES.LOGIN}?${params.join("&")}` : ROUTES.LOGIN);
+    },
+    [router, stageAndGo],
+  );
 
   useEffect(
     () => () => {
@@ -139,7 +145,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
           setUnavailable(true);
           return;
         }
-        await signInAgain();
+        await signInAgain(confirmationRequired(error));
       } finally {
         if (check.active) setChecking(false);
       }

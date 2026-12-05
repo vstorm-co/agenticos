@@ -5,15 +5,15 @@ the chat at that message. Its event type joins the checks on `notifications`
 and `notification_preferences`. The downgrade deletes those rows first, since
 the narrower checks would refuse them.
 
-Revision ID: 0410_mention_notifications
-Revises: 0409_conversation_work_status
+Revision ID: 0412_mention_notifications
+Revises: 0411_conversation_work_status
 Create Date: 2026-12-04
 """
 
 from alembic import op
 
-revision: str = "0410_mention_notifications"
-down_revision: str = "0409_conversation_work_status"
+revision: str = "0412_mention_notifications"
+down_revision: str = "0411_conversation_work_status"
 branch_labels: None = None
 depends_on: None = None
 
