@@ -112,7 +112,7 @@ export function InboxPage() {
                   link the widest thing on the screen. */}
               <Button
                 variant="outline"
-                className="max-sm:w-10 max-sm:px-0"
+                className="max-sm:size-11 max-sm:px-0"
                 title={t("preferences")}
               >
                 <SlidersHorizontal className="size-4" aria-hidden />
@@ -143,7 +143,7 @@ export function InboxPage() {
           {FILTERS.map((value) => {
             const Icon = FILTER_ICONS[value];
             return (
-              <TabsTrigger key={value} value={value}>
+              <TabsTrigger key={value} value={value} className="gap-1 px-2.5 sm:gap-2 sm:px-3">
                 <Icon className="size-4 shrink-0 max-sm:hidden" aria-hidden />
                 {t(`filter.${value}`)}
                 {/* What waits, on the tab that shows all of it - the card
@@ -151,7 +151,7 @@ export function InboxPage() {
                 {value === "all" && counted ? (
                   <span
                     aria-label={t("waiting", { count: waiting })}
-                    className="bg-foreground/10 text-foreground/80 ml-1 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums"
+                    className="bg-foreground/10 text-foreground/80 rounded-full px-1.5 py-0.5 text-xs font-medium tabular-nums sm:ms-1 sm:px-2"
                   >
                     {waiting}
                   </span>
@@ -163,7 +163,7 @@ export function InboxPage() {
         {/* One panel whose value is always the active one, so every tab's
             `aria-controls` names the list it narrows. */}
         <TabsContent value={filter} className="mt-2 flex min-h-0 flex-1 flex-col">
-          <ListCard fill namedByPage title={t("title")} contentClassName="p-0">
+          <ListCard fill namedByPage title={t("title")} contentClassName="@container/inbox p-0">
             {showsQuestions && <QuestionsWaiting questions={questions} />}
             {showsApprovals && (
               <ApprovalsWaiting
@@ -266,7 +266,7 @@ function Decided() {
               <Button
                 size="sm"
                 variant="outline"
-                className="h-8"
+                className="touch:min-h-11 h-8"
                 onClick={() => bringBack(item.id)}
               >
                 {tStatus("restore")}

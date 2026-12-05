@@ -181,16 +181,19 @@ export default function AgentsPage() {
   // container's own controls slot, like every list card's.
   const galleryControls = (
     <div data-tour="agents-filters" className="flex min-w-0 flex-wrap items-center gap-2">
-      <ProjectFilter value={projectId} onChange={setProjectId} />
       <SearchInput
         value={query}
         onChange={setQuery}
         placeholder={t("searchAgents2")}
-        className="min-w-0 flex-1 sm:flex-none"
+        className="min-w-0 max-sm:basis-full max-sm:[&_input]:h-11"
       />
-
+      <ProjectFilter value={projectId} onChange={setProjectId} />
       <Select value={filter} onValueChange={(value) => setFilter(value as Filter)}>
-        <SelectTrigger size="sm" className="w-32 sm:w-36" aria-label={t("filterByStatus")}>
+        <SelectTrigger
+          size="sm"
+          className="touch:min-h-11 w-32 sm:w-36"
+          aria-label={t("filterByStatus")}
+        >
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

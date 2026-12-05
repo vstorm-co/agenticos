@@ -29,7 +29,12 @@ export function QuestionsWaiting({
       {questions.error && (
         <div className="flex flex-wrap items-center gap-2 px-4 pb-3 text-sm sm:px-5">
           <span>{t("failed")}</span>
-          <Button variant="outline" size="sm" onClick={() => void questions.refetch()}>
+          <Button
+            variant="outline"
+            size="sm"
+            className="touch:min-h-11"
+            onClick={() => void questions.refetch()}
+          >
             {t("retry")}
           </Button>
         </div>
@@ -74,6 +79,7 @@ export function QuestionsWaiting({
           <Button
             variant="outline"
             size="sm"
+            className="touch:min-h-11"
             disabled={questions.isFetching}
             onClick={() => void questions.fetchNextPage()}
           >

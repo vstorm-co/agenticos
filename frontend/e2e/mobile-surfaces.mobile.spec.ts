@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import type { ArtifactDetail } from "../src/types/artifact";
-import type { CostSummary } from "../src/types/runs";
+import type { AgentRun, CostSummary, ToolApproval } from "../src/types/runs";
 
 import { expect, test } from "./fixtures";
 import { AUTH_STATE, OWNER_EMAIL, SEEDED_CONTEXT_NAME, SEEDED_SKILL_NAME } from "./helpers";
@@ -205,7 +205,7 @@ for (const platform of ["ios", "android"] as const) {
       await expectContained(page);
     });
 
-    test("keeps the phone status filter visible and preserves its selection", async ({ page }) => {
+    test("fits the search and status filter on the phone agent catalog", async ({ page }) => {
       for (const width of [320, 390]) {
         await page.setViewportSize({ width, height: 844 });
         await page.goto("/agents");
@@ -214,8 +214,15 @@ for (const platform of ["ios", "android"] as const) {
         await expect(
           page.getByRole("heading", { name: "AgenticOS", exact: true, level: 3 }),
         ).toBeVisible();
+        const search = page.getByRole("textbox", { name: "Search agents" });
+        await expectTouchTarget(search);
         const status = page.getByRole("combobox", { name: "Filter by status" });
         await expectTouchTarget(status);
+        const searchBox = await search.boundingBox();
+        const statusBox = await status.boundingBox();
+        if (!searchBox || !statusBox) throw new Error("Expected the agent toolbar bounds");
+        expect(searchBox.width).toBeGreaterThanOrEqual(width - 72);
+        expect(statusBox.y).toBeGreaterThanOrEqual(searchBox.y + searchBox.height);
         await status.tap();
         await page.getByRole("option", { name: "published", exact: true }).tap();
         await expect(status).toBeVisible();
@@ -228,6 +235,39 @@ for (const platform of ["ios", "android"] as const) {
         await expectContained(page);
         await page.screenshot({ path: test.info().outputPath(`agent-filters-${width}.png`) });
       }
+    });
+
+    test("fits approval summaries and touch actions on a narrow Inbox", async ({ page }) => {
+      const message =
+        "The renewal proposal is ready. Could the account team check the updated terms before we share it with the customer?";
+      const approval: ToolApproval = {
+        id: "00000000-0000-4000-8000-000000000003",
+        run_id: "00000000-0000-4000-8000-000000000002",
+        agent_id: "00000000-0000-4000-8000-000000000001",
+        agent_name: "Account agent",
+        tool_id: "send_chat_message",
+        tool_args: { text: message },
+        may_approve: true,
+        subagent_name: null,
+        subagent_agent_id: null,
+        status: "pending",
+        decided_by_user_id: null,
+        decided_at: null,
+        decided_via: "click",
+        note: null,
+      };
+      await page.route(/\/api\/approvals(?:\?|$)/, (route) =>
+        route.fulfill({ json: { items: [approval], total: 1 } }),
+      );
+      await page.setViewportSize({ width: 320, height: 844 });
+      await page.goto("/inbox");
+      const queue = page.getByRole("region", { name: "Approval requests" });
+      const summary = queue.getByText(message, { exact: true });
+      await expect(summary).toBeVisible();
+      expect(await summary.evaluate((node) => getComputedStyle(node).webkitLineClamp)).toBe("2");
+      await expectTouchTarget(queue.getByRole("button", { name: "Approve", exact: true }));
+      await expectTouchTarget(queue.getByRole("button", { name: "Reject", exact: true }));
+      await expectContained(page);
     });
 
     test("keeps organization actions and sections reachable", async ({ page }) => {
@@ -551,6 +591,35 @@ for (const platform of ["ios", "android"] as const) {
 
     test("contains CSV exports inside every Activity tab header", async ({ page }) => {
       // This layout probe must not depend on a journey in another CI shard creating spend.
+      const request = "Compare the renewal terms for the next quarter.";
+      const run: AgentRun = {
+        id: "00000000-0000-4000-8000-000000000002",
+        agent_id: "00000000-0000-4000-8000-000000000001",
+        agent_version_id: null,
+        user_id: null,
+        surface: "slack",
+        status: "completed",
+        model_label: null,
+        provider: null,
+        input_tokens: 40,
+        output_tokens: 10,
+        cost_usd: "0.05",
+        cost_is_partial: false,
+        logfire_trace_id: null,
+        error: null,
+        preview: request,
+        down_rated: false,
+        conversation_id: null,
+        modality: "text",
+        voice_chain: null,
+        started_at: "2026-11-01T10:00:00Z",
+        ended_at: "2026-11-01T10:00:01Z",
+        parent_run_id: null,
+        subagent_task_id: null,
+      };
+      await page.route(/\/api\/runs(?:\?|$)/, (route) =>
+        route.fulfill({ json: { items: [run], total: 1 } }),
+      );
       const spend: CostSummary = {
         period_days: 30,
         from_date: "2026-11-01T00:00:00Z",
@@ -590,6 +659,18 @@ for (const platform of ["ios", "android"] as const) {
           expect(bounds.x).toBeGreaterThanOrEqual(12);
           expect(bounds.x + bounds.width).toBeLessThanOrEqual(width - 12);
           await expectContained(page);
+          if (name.source === "^Runs") {
+            const row = page.getByRole("row").filter({ hasText: request });
+            await expect(
+              row.getByText(request, { exact: true }).filter({ visible: true }),
+            ).toBeVisible();
+            await expect(
+              row.getByText("Slack", { exact: true }).filter({ visible: true }),
+            ).toBeVisible();
+            const cost = await row.getByRole("cell", { name: "$0.05", exact: true }).boundingBox();
+            if (!cost) throw new Error("Expected the run cost to be visible");
+            expect(cost.x + cost.width).toBeLessThanOrEqual(width);
+          }
           if (name.source === "^Spend") {
             const cost = await page
               .getByRole("columnheader", { name: "Cost", exact: true })
