@@ -387,6 +387,22 @@ class TestFactory:
         assert built.model_label == "GPT-4.1 (prod)"
         assert [type(c).__name__ for c in built.capabilities] == ["Clock", "Knowledge"]
 
+    def test_the_runs_stored_start_reaches_the_deps_and_its_delegates(self):
+        """The clock reads the run's start from its deps, so it must arrive there
+        from the runner and survive the clone a delegate is handed."""
+        from datetime import UTC, datetime
+
+        started = datetime(2026, 7, 27, 9, 0, tzinfo=UTC)
+        built = build_agent(
+            AgentSpec(name="Support", capabilities=[{"id": "clock"}]),
+            _model_spec(),
+            organization_id=uuid.uuid4(),
+            run_started_at=started,
+        )
+
+        assert built.deps.run_started_at == started
+        assert built.deps.clone_for_subagent().run_started_at == started
+
     def test_the_workflows_an_agent_binds_reach_page_publishing(self):
         """A page's actions are checked against what the spec binds, never what the model
         says: the factory hands the Workflows binding's ids to the Artifacts capability."""

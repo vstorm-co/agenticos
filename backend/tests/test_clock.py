@@ -3,7 +3,8 @@
 It stopped being a tool and became instructions, and the tests changed shape
 with it. What is worth pinning now is not that a function returns a dictionary
 but that the line reaching the model is correct, is in the caller's timezone,
-and is rebuilt for each request rather than frozen when the agent was built.
+and is read once per run: fixed for the run so the prompt cache holds, and
+read again by the next one rather than frozen when the agent was built.
 """
 
 from datetime import UTC, datetime
@@ -18,7 +19,17 @@ from app.agents.capabilities.clock import _capability as clock_module
 
 def _instruction(clock: Clock) -> str:
     """The line as the model would receive it."""
-    return clock.get_instructions()(MagicMock())
+    ctx = MagicMock()
+    ctx.run_id = None
+    return clock.get_instructions()(ctx)
+
+
+def _platform_context(run_id: str, started: datetime) -> MagicMock:
+    """A request inside a platform run, whose deps carry the run's stored start."""
+    ctx = MagicMock()
+    ctx.run_id = run_id
+    ctx.deps.run_started_at = started
+    return ctx
 
 
 class TestInstructions:
@@ -82,22 +93,85 @@ class TestTimezone:
             Clock(timezone="../../etc/passwd")
 
 
-class TestPerRequest:
-    def test_the_time_is_read_when_the_request_runs_not_when_the_agent_was_built(self):
-        """A conversation open for an hour must not keep repeating its first minute."""
+def _context(run_id: str | None) -> MagicMock:
+    ctx = MagicMock()
+    ctx.run_id = run_id
+    return ctx
+
+
+class TestPerRun:
+    def test_every_request_in_a_run_sees_the_same_line_so_the_prompt_cache_holds(self):
+        """The instructions head the prompt cache; a line that moved every
+        second rewrote the whole cached history on every step of a long run."""
         clock = Clock()
-        first = datetime(2026, 7, 27, 9, 0, tzinfo=UTC)
-        second = datetime(2026, 7, 27, 10, 30, tzinfo=UTC)
         line = clock.get_instructions()
 
         with pytest.MonkeyPatch.context() as patched:
-            patched.setattr(clock, "now", lambda: first)
-            early = line(MagicMock())
-            patched.setattr(clock, "now", lambda: second)
-            late = line(MagicMock())
+            patched.setattr(clock, "now", lambda: datetime(2026, 7, 27, 9, 0, tzinfo=UTC))
+            first = line(_context("run-1"))
+            patched.setattr(clock, "now", lambda: datetime(2026, 7, 27, 9, 36, 12, tzinfo=UTC))
+            later = line(_context("run-1"))
+
+        assert first == later
+        assert "09:00:00" in later
+
+    def test_the_next_run_reads_the_time_again(self):
+        """A conversation open for an hour must not keep repeating its first minute."""
+        clock = Clock()
+        line = clock.get_instructions()
+
+        with pytest.MonkeyPatch.context() as patched:
+            patched.setattr(clock, "now", lambda: datetime(2026, 7, 27, 9, 0, tzinfo=UTC))
+            early = line(_context("run-1"))
+            patched.setattr(clock, "now", lambda: datetime(2026, 7, 27, 10, 30, tzinfo=UTC))
+            late = line(_context("run-2"))
 
         assert "09:00:00" in early
         assert "10:30:00" in late
+
+    def test_a_request_with_no_run_id_reads_the_time_itself(self):
+        clock = Clock()
+        line = clock.get_instructions()
+
+        with pytest.MonkeyPatch.context() as patched:
+            patched.setattr(clock, "now", lambda: datetime(2026, 7, 27, 9, 0, tzinfo=UTC))
+            early = line(_context(None))
+            patched.setattr(clock, "now", lambda: datetime(2026, 7, 27, 10, 30, tzinfo=UTC))
+            late = line(_context(None))
+
+        assert "09:00:00" in early
+        assert "10:30:00" in late
+
+    def test_a_long_lived_agent_remembers_only_its_recent_runs(self):
+        clock = Clock()
+        line = clock.get_instructions()
+
+        for index in range(clock_module._RUNS_REMEMBERED + 5):
+            line(_context(f"run-{index}"))
+
+        assert len(clock._lines) == clock_module._RUNS_REMEMBERED
+        assert "run-0" not in clock._lines
+
+    def test_a_parked_run_resumed_on_a_new_agent_keeps_its_line(self):
+        """A run parked on an approval is rebuilt on resume, with a new Clock and a
+        new model run id, maybe in another process. The platform run's stored
+        start keeps the instructions identical, so the cached prefix still holds."""
+        started = datetime(2026, 7, 27, 9, 0, tzinfo=UTC)
+        before_park = Clock().get_instructions()(_platform_context("model-run-1", started))
+
+        resumed = Clock()
+        with pytest.MonkeyPatch.context() as patched:
+            patched.setattr(resumed, "now", lambda: datetime(2026, 7, 27, 11, 45, tzinfo=UTC))
+            after_resume = resumed.get_instructions()(_platform_context("model-run-2", started))
+
+        assert after_resume == before_park
+        assert "09:00:00" in after_resume
+
+    def test_the_stored_start_is_shown_in_the_configured_zone(self):
+        started = datetime(2026, 7, 27, 22, 30, tzinfo=UTC)
+        line = Clock(timezone="Europe/Warsaw").get_instructions()(_platform_context("run", started))
+
+        assert "2026-07-28 00:30:00 +0200" in line
 
     def test_the_module_reads_a_real_clock(self):
         """Guards the substitution the test above relies on being a substitution."""

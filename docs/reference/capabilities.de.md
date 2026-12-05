@@ -1,5 +1,5 @@
 ---
-source_sha: "9d50bb8af0d4"
+source_sha: "02dcadc7d297"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -3000,6 +3000,11 @@ Keine Tools. Legt das aktuelle Datum und die aktuelle Uhrzeit in die Instruktion
 des Agents, damit er aufhört, eines anzunehmen — das Versagen, das dies behebt, ist
 ein Agent, der selbstbewusst über „dieses Quartal“ von seinem Trainingsstand aus
 nachdenkt.
+
+Die Uhrzeit wird einmal beim Start eines Runs gelesen und bleibt für jede Anfrage
+dieses Runs gleich, sodass die Instruktionen Byte für Byte identisch bleiben und
+der Prompt-Cache des Providers über einen langen Run hinweg hält. Die nächste
+Nachricht im Gespräch ist ein neuer Run und liest die Uhrzeit erneut.
 
 | Konfiguration | Standard |  |
 | --- | --- | --- |
