@@ -1,5 +1,5 @@
 ---
-source_sha: "183900007c6b"
+source_sha: "e93d9eb0d9f9"
 ---
 
 # Modelle und Provider { #models-and-providers }
@@ -304,6 +304,12 @@ Ein Profil schaltet es mit
 `cache: false` ab oder cacht mit `cache: {"messages": false}` nur Anweisungen und
 Tools. Andere anbieterspezifische Flags, die ein Profil schon setzt, etwa
 `anthropic_cache_messages`, haben für dieses Profil weiter Vorrang.
+
+Ein Endpunkt **Custom (Anthropic-compatible)** cacht die Unterhaltung mit einem
+Breakpoint auf der letzten Nachricht statt mit Anthropics automatischem Breakpoint
+auf Anfrageebene. Ein Gateway wie 9router ersetzt alle Breakpoints in Systemprompt,
+Tools und Nachrichten durch vier eigene, leitet den auf Anfrageebene aber weiter, und
+Anthropic lehnt eine Anfrage mit fünf ab.
 
 Tägliches Briefing, Vorschläge und Speicherpflege bieten diese Vorgaben zusammen
 mit dem Reasoning-Aufwand in der Modellauswahl der Organisation an. Änderungen
