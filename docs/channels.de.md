@@ -1,5 +1,5 @@
 ---
-source_sha: "2f447b6a25dc"
+source_sha: "0f43bad926ea"
 ---
 
 # Einen Agent dorthin bringen, wo die Menschen schon sind { #putting-an-agent-where-people-already-are }
@@ -2307,7 +2307,7 @@ Bots schaltbar:
   Person, dieselbe Bewertung, die die Konsole speichert, und erneutes Drücken
   ändert sie. Ein Daumen runter fragt dann **was war falsch?** in einem Slack-Modal
   oder Mattermost-Dialog; die Antwort wird als Kommentar der Bewertung gespeichert.
-  Telegram nimmt die Daumen ohne die Frage.
+  Telegram und Teams nehmen Bewertungen an, ohne ein Kommentarformular zu öffnen.
 
 **Bewertungen in Mattermost benötigen kein AgenticOS-Konto.** Die vom Server
 signierte Teilnehmeridentität ist der Autor. Jeder kann seine Stimme ändern;

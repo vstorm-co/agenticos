@@ -54,6 +54,7 @@ from app.services.channels.base import (
     OutgoingAttachment,
     OutgoingMessage,
     PromptMessage,
+    feedback_value,
     split_thread,
     thread_key,
 )
@@ -533,6 +534,22 @@ class TeamsAdapter(ChannelAdapter):
                     {"contentType": ADAPTIVE_CARD, "content": _card(prompt.text, prompt.choices)}
                 ],
             },
+        )
+
+    async def offer_feedback(
+        self, bot_token: str, msg: OutgoingMessage, handle: str, run_id: str, *, bot_id: str
+    ) -> None:
+        """Post a rating card in the finished answer's thread."""
+        await self.send_prompt(
+            bot_token,
+            PromptMessage(
+                platform_chat_id=msg.platform_chat_id,
+                text="Was this answer helpful?",
+                choices=[
+                    ChannelChoice("👍", feedback_value(run_id, helpful=True)),
+                    ChannelChoice("👎", feedback_value(run_id, helpful=False)),
+                ],
+            ),
         )
 
     async def settle_prompt(self, bot_token: str, press: IncomingPress, text: str) -> None:

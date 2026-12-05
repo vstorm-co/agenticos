@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- Microsoft Teams now shows thumbs-up and thumbs-down buttons after a completed reply when answer ratings are enabled (#3780).
+
 ## [1.109.0] - 2026-12-05
 
 ### Added

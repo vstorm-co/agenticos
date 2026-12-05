@@ -1,5 +1,5 @@
 ---
-source_sha: "2f447b6a25dc"
+source_sha: "0f43bad926ea"
 ---
 
 # Poner un agent donde la gente ya está { #putting-an-agent-where-people-already-are }
@@ -2206,8 +2206,8 @@ bot:
   otro abajo. Pulsar uno es la valoración de la respuesta de ese run por quien
   pulsa, la misma que registra la consola, y pulsar de nuevo la cambia. Un pulgar
   abajo pregunta luego **¿qué estuvo mal?** en un modal de Slack o un diálogo de
-  Mattermost; la respuesta queda como comentario de la valoración. Telegram acepta
-  los pulgares sin la pregunta.
+  Mattermost; la respuesta queda como comentario de la valoración. Telegram y
+  Teams aceptan votos sin abrir un formulario de comentarios.
 
 **Valorar en Mattermost no requiere una cuenta de AgenticOS.** La identidad del
 participante, firmada por el servidor, es la autora del voto. Cada persona puede
