@@ -10,7 +10,11 @@ import pytest
 
 from app.services.channels.base import FeedbackComment, IncomingPress, feedback_value
 from app.services.channels.feedback import ChannelFeedback, FeedbackOutcome
-from app.worker.background.channel import process_channel_press, process_feedback_comment
+from app.worker.background.channel import (
+    process_channel_press,
+    process_feedback_comment,
+    process_teams_feedback_comment,
+)
 
 pytestmark = pytest.mark.anyio
 
@@ -194,6 +198,31 @@ async def test_a_comment_is_kept_in_the_background_and_a_failure_only_logged() -
         assert await process_feedback_comment(_said()) is False
 
     assert feedback.return_value.comment.await_count == 2
+
+
+@pytest.mark.parametrize("saved", [True, False])
+async def test_a_teams_comment_says_on_its_card_whether_it_was_kept(saved: bool) -> None:
+    module = "app.worker.background.channel"
+    adapter = MagicMock(settle_feedback_comment=AsyncMock())
+    with (
+        patch(f"{module}.process_feedback_comment", AsyncMock(return_value=saved)),
+        patch(f"{module}.teams_adapter", return_value=adapter),
+    ):
+        await process_teams_feedback_comment(_said(), "token", "chat", "card-1")
+
+    adapter.settle_feedback_comment.assert_awaited_once_with("token", "chat", "card-1", saved=saved)
+
+
+async def test_a_teams_card_that_cannot_be_settled_is_only_logged() -> None:
+    module = "app.worker.background.channel"
+    adapter = MagicMock(settle_feedback_comment=AsyncMock(side_effect=RuntimeError("gone")))
+    with (
+        patch(f"{module}.process_feedback_comment", AsyncMock(return_value=True)),
+        patch(f"{module}.teams_adapter", return_value=adapter),
+    ):
+        await process_teams_feedback_comment(_said(), "token", "chat", None)
+
+    adapter.settle_feedback_comment.assert_awaited_once()
 
 
 @pytest.mark.parametrize(
