@@ -279,6 +279,8 @@ class ChannelBotCreate(BaseSchema):
         No webhook secret either - an event is verified by Google's signed token.
         """
         if self.platform == "google_chat":
+            if self.webhook_url is not None:
+                raise ValueError("Use the Google Chat endpoint displayed in the bot settings")
             if self.webhook_secret is not None:
                 raise ValueError(
                     "A Google Chat bot is verified by Google's token and takes no webhook secret"

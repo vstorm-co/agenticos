@@ -1,5 +1,5 @@
 ---
-source_sha: "442e1828d361"
+source_sha: "d33d3caac38b"
 ---
 
 # Postawić agenta tam, gdzie ludzie już są { #putting-an-agent-where-people-already-are }
@@ -1642,9 +1642,8 @@ należy do kogoś.
 
 ## Google Chat { #google-chat }
 
-Bot Google Chat to **aplikacja Chat** w projekcie Google Cloud, obsługiwana przez
-HTTP i Chat REST API, a nie przez SDK. Wymaga konta Google Workspace: aplikacje
-Chat nie są dostępne dla prywatnych kont Gmail.
+Zarejestruj samodzielną aplikację Chat w projekcie Google Cloud z kontem
+Google Workspace. Wybierz konfigurację aplikacji Chat bez dodatku Google Workspace.
 
 1. W konsoli Google Cloud wybierz lub utwórz projekt, włącz **Google Chat API**
    i utwórz w nim **konto usługi**. Dodaj do konta usługi **klucz JSON** i pobierz go.
@@ -1656,7 +1655,9 @@ Chat nie są dostępne dla prywatnych kont Gmail.
    widoczny w ustawieniach bota. Ustaw też **Authentication Audience** na **HTTP
    endpoint URL**. W sekcji *Visibility* wybierz, kto w Twojej domenie może dodać
    aplikację.
-4. Dodaj aplikację do pokoju albo napisz do niej bezpośrednio.
+4. Opublikuj agenta i powiąż go z botem w **Kanały → Powiąż agenta** lub
+   na karcie **Dostępność** agenta. Dodaj aplikację Chat do pokoju albo
+   otwórz z nią wiadomość bezpośrednią.
 
 **Każde zdarzenie jest weryfikowane, zanim zostanie odczytane.** Google podpisuje
 każde z nich tokenem identyfikacyjnym OpenID Connect: podpis jest sprawdzany
@@ -1667,9 +1668,14 @@ musi być wystawiony dla konta usługi samego Chat (`chat@system.gserviceaccount
 zostanie użyte jakiekolwiek pole treści. Odbiorca *Project number* podpisuje
 inaczej i nie jest akceptowany, więc odbiorcą musi być adres punktu końcowego.
 
-Zdarzenie dostaje odpowiedź od razu, a odpowiedź agenta jest publikowana przez
-Chat API jako konto usługi: run trwa dłużej niż trzydzieści sekund, przez które
-Chat czeka na odpowiedź synchroniczną.
+Użyj publicznego adresu HTTPS z ustawień bota. Jego domena i schemat
+pochodzą z `PUBLIC_BASE_URL`. Używaj tego endpointu wyłącznie dla tej aplikacji.
+Po jego zmianie zaktualizuj też konfigurację Google Cloud, aby adres webhooka
+i odbiorca tokena nadal się zgadzały.
+
+Wiadomości trafiają do kolejki agenta, a konto usługi publikuje odpowiedź przez
+Chat API. Dzięki temu run może trwać dłużej niż 30 sekund, przez które Chat
+czeka na odpowiedź synchroniczną.
 
 | Gdzie | Kiedy odpowiada |
 |---|---|
@@ -1677,11 +1683,12 @@ Chat czeka na odpowiedź synchroniczną.
 | Pokój z wątkami | Gdy zostanie oznaczony przez @ albo użyto jego polecenia ukośnikowego, w wątku, w którym padło pytanie — każdy wątek to osobna rozmowa |
 | Pokój bez wątków | Gdy zostanie oznaczony przez @ albo użyto jego polecenia ukośnikowego. Pokój jest jedną rozmową |
 
-**Kto mówi** to identyfikator użytkownika Chat nadawcy, taki sam w każdym pokoju.
-Tam, gdzie to wdrożenie loguje ludzi przez Google — logowaniem Google albo
-wystawcą OIDC `https://accounts.google.com` — niepowiązane konto Chat jest
-wiązane z członkiem, który loguje się adresem podanym przez Google, bez klikania
-w link; wszędzie indziej obowiązuje przepływ łączenia, jak na każdej platformie.
+Tematy w starszych pokojach grupowanych również mają osobne rozmowy.
+Odpowiedź do wątku, który stał się niedostępny, zostaje w konsoli.
+
+**Kto mówi**, wynika z identyfikatora nadawcy w Chat. Aby użyć bota jako
+członek AgenticOS, wyślij `/link` w wiadomości bezpośredniej i potwierdź
+powiązanie własnym kontem w konsoli. Dotyczy to również logowania przez Google.
 
 **Zatwierdzenia i pytania to karty.** Naciśnięcie jest rozstrzygane jako członek,
 który nacisnął, a karta zostaje zastąpiona tym, co wybrano. Odpowiedzi są

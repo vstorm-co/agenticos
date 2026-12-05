@@ -19,16 +19,16 @@ import pytest
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi import HTTPException
-from pydantic import ValidationError
+from pydantic import SecretStr, ValidationError
 
 from app.api.routes.v1.google_chat_webhook import google_chat_events
 from app.core.exceptions import BadRequestError
-from app.schemas.channel_bot import ChannelBotCreate
-from app.services.channel_bot import ChannelBotService
+from app.db.models.channel_bot import ChannelBot
+from app.schemas.channel_bot import ChannelBotCreate, ChannelBotUpdate
+from app.services.channel_bot import ChannelBotService, seal_bot_token, unseal_bot_token
 from app.services.channels.base import (
     ChannelChoice,
     IncomingAttachment,
-    IncomingMessage,
     IncomingPress,
     OutgoingAttachment,
     OutgoingMessage,
@@ -46,7 +46,6 @@ from app.services.channels.google_chat_auth import (
     CHAT_ISSUER_EMAIL,
     GOOGLE_CERTS_URL,
     MISS_COOLDOWN_SECONDS,
-    REFUSALS,
     TOKEN_URL,
     GoogleChatAuth,
     GoogleChatAuthError,
@@ -157,11 +156,8 @@ class TestWhichTokensAreBelieved:
     async def test_every_other_token_is_refused_naming_why(
         self, authorization: str | None, why: str
     ) -> None:
-        with pytest.raises(GoogleChatAuthError, match=why) as refused:
+        with pytest.raises(GoogleChatAuthError, match=why):
             await _auth().verify(authorization, audience=AUDIENCE)
-        # The webhook logs only reasons from this set; one missing would read
-        # "unrecognised" exactly when a deployment needs to know why.
-        assert str(refused.value) in REFUSALS
 
     @pytest.mark.security
     async def test_a_token_not_signed_with_rs256_is_refused_before_any_key_is_fetched(self) -> None:
@@ -208,8 +204,49 @@ class TestSigningInToAnswer:
             form["assertion"], SIGNER.public_key(), algorithms=["RS256"], audience=TOKEN_URL
         )
         assert assertion["iss"] == SERVICE_ACCOUNT["client_email"]
+        assert "sub" not in assertion
         assert assertion["scope"] == "https://www.googleapis.com/auth/chat.bot"
         assert jwt.get_unverified_header(form["assertion"])["kid"] == "k1"
+
+    @pytest.mark.security
+    @pytest.mark.parametrize("changed", ["organization_id", "id", "authorization_generation"])
+    async def test_cached_tokens_stay_with_the_organization_bot_and_generation(
+        self, changed: str
+    ) -> None:
+        row = ChannelBot(
+            id=uuid.uuid4(),
+            platform="google_chat",
+            organization_id=uuid.uuid4(),
+            authorization_generation=uuid.uuid4(),
+        )
+
+        def credentials() -> GoogleChatCredentials:
+            sealed = seal_bot_token(TOKEN, organization_id=row.organization_id)
+            row.token_encrypted = sealed.ciphertext
+            row.secret_key_version = sealed.key_version
+            return GoogleChatCredentials.decode(unseal_bot_token(row))
+
+        calls: list[httpx.Request] = []
+        auth = _auth(calls)
+        assert await auth.access_token(credentials()) == "at"
+        assert await auth.access_token(credentials()) == "at"
+        assert len(calls) == 1
+
+        setattr(row, changed, uuid.uuid4())
+        assert await auth.access_token(credentials()) == "at"
+        assert len(calls) == 2
+
+    @pytest.mark.security
+    async def test_an_invalid_signer_cannot_use_another_keys_cached_token(self) -> None:
+        auth = _auth()
+        credentials = GoogleChatCredentials.decode(TOKEN)
+        assert await auth.access_token(credentials) == "at"
+
+        broken = GoogleChatCredentials(
+            credentials.client_email, SecretStr(_NOT_A_KEY), credentials.private_key_id
+        )
+        with pytest.raises(ValueError, match="cannot sign"):
+            await auth.access_token(broken)
 
     async def test_a_refused_assertion_raises(self) -> None:
         auth = GoogleChatAuth(
@@ -219,7 +256,7 @@ class TestSigningInToAnswer:
             await auth.access_token(GoogleChatCredentials.decode(TOKEN))
 
     async def test_a_key_that_cannot_sign_is_named(self) -> None:
-        broken = GoogleChatCredentials("bot@p", _NOT_A_KEY)
+        broken = GoogleChatCredentials("bot@p", SecretStr(_NOT_A_KEY))
         with pytest.raises(ValueError, match="cannot sign"):
             await _auth().access_token(broken)
 
@@ -277,13 +314,14 @@ class TestReadingAnEvent:
         assert incoming.platform_chat_id == "AAA"
         assert incoming.chat_type == "private"
         assert incoming.platform_user_id == "42"
-        assert incoming.platform_username == "Ada@Example.com"
+        assert incoming.platform_username is None
         assert incoming.platform_display_name == "Ada"
         assert incoming.message_id == "spaces/AAA/messages/M1.M1"
         assert incoming.addressed is None
 
-    def test_a_threaded_space_keys_each_thread_and_reads_past_the_mention(self) -> None:
-        event = _event(space=_space(spaceThreadingState="THREADED_MESSAGES"))
+    @pytest.mark.parametrize("state", ["THREADED_MESSAGES", "GROUPED_MESSAGES"])
+    def test_a_threaded_space_keys_each_thread_and_reads_past_the_mention(self, state: str) -> None:
+        event = _event(space=_space(spaceThreadingState=state))
         event["message"]["text"] = "@Helper what changed?"
         event["message"]["argumentText"] = " what changed? "
         incoming = GoogleChatAdapter().parse_incoming(event, "bot")
@@ -293,8 +331,16 @@ class TestReadingAnEvent:
         assert incoming.text == "what changed?"
 
     def test_an_unthreaded_space_is_one_conversation(self) -> None:
-        event = _event(space=_space(spaceThreadingState="GROUPED_MESSAGES"))
+        event = _event(space=_space(spaceThreadingState="UNTHREADED_MESSAGES"))
         assert chat_id_of(event) == "AAA"
+
+    def test_an_event_can_name_its_thread_outside_the_message(self) -> None:
+        event = _event(
+            space=_space(spaceThreadingState="THREADED_MESSAGES"),
+            thread={"name": "spaces/AAA/threads/T2"},
+        )
+        del event["message"]["thread"]
+        assert chat_id_of(event) == "AAA:T2"
 
     @pytest.mark.parametrize(
         "change",
@@ -343,12 +389,14 @@ class TestReadingAnEvent:
         event["message"]["sender"] = {"name": "users/42", "displayName": "Ada"}
         incoming = GoogleChatAdapter().parse_incoming(event, "bot")
         assert incoming is not None
-        assert incoming.platform_username == "Ada"
+        assert incoming.platform_display_name == "Ada"
+        assert incoming.platform_username is None
 
-    def test_a_thread_of_another_space_is_not_this_ones(self) -> None:
+    @pytest.mark.security
+    def test_a_thread_from_another_space_does_not_fall_back_to_the_space(self) -> None:
         event = _event(space=_space(spaceThreadingState="THREADED_MESSAGES"))
         event["message"]["thread"] = {"name": "spaces/OTHER/threads/T1"}
-        assert chat_id_of(event) == ["AAA", "M1.M1"][0]
+        assert GoogleChatAdapter().parse_incoming(event, "bot") is None
 
     def test_space_ids_are_read_strictly(self) -> None:
         assert space_id("spaces/AAA") == "AAA"
@@ -376,7 +424,6 @@ class TestReadingAPress:
             platform_user_id="42",
             platform_chat_id="AAA",
             value="aos:p:0",
-            platform_username="ada@example.com",
             message_id="spaces/AAA/messages/P1",
         )
 
@@ -445,7 +492,7 @@ class TestAnswering:
         (post,) = chat.api()
         assert name == "spaces/AAA/messages/N1"
         assert post.url.path == "/v1/spaces/AAA/messages"
-        assert post.url.params["messageReplyOption"] == "REPLY_MESSAGE_FALLBACK_TO_NEW_THREAD"
+        assert post.url.params["messageReplyOption"] == "REPLY_MESSAGE_OR_FAIL"
         assert json.loads(post.content) == {
             "text": "done",
             "thread": {"name": "spaces/AAA/threads/T1"},
@@ -513,6 +560,31 @@ class TestAnswering:
         assert calls[1].url.path == "/v1/spaces/AAA/messages/N1"
         assert calls[1].url.params["updateMask"] == "text"
         assert last == "spaces/AAA/messages/N2"
+
+    @pytest.mark.parametrize("delivered", [1, 2])
+    async def test_a_failed_continuation_does_not_repeat_the_final_edit(
+        self, delivered: int
+    ) -> None:
+        chat = _Chat(fail_after=delivered)
+        adapter = _adapter(chat)
+        handle = await adapter.begin_reply(TOKEN, OutgoingMessage("AAA:T1", "working"))
+        assert handle is not None
+
+        with pytest.raises(PartlyDelivered) as caught:
+            await adapter.update_reply(
+                TOKEN,
+                OutgoingMessage("AAA:T1", "y" * (MESSAGE_LIMIT_CHARS * 3), final=True),
+                handle,
+            )
+
+        assert caught.value.details == {
+            "platform": "google_chat",
+            "delivered": delivered,
+            "pieces": 3,
+        }
+        assert [request.method for request in chat.api()] == ["POST", "PATCH"] + [
+            "POST"
+        ] * delivered
 
     async def test_a_handle_that_is_not_a_message_is_refused(self) -> None:
         with pytest.raises(ValueError, match="message name"):
@@ -602,46 +674,22 @@ class TestNothingToPoll:
         assert google_chat_adapter() is google_chat_adapter()
 
 
-class TestLinkingWhomGoogleVouchesFor:
-    def _incoming(
-        self, username: str | None = "Ada@Example.com", platform: str = "google_chat"
-    ) -> IncomingMessage:
-        return IncomingMessage(
-            platform=platform,
-            bot_id="b",
-            platform_user_id="42",
-            platform_chat_id="AAA",
-            chat_type="private",
-            text="hi",
-            platform_username=username,
-        )
-
-    @pytest.mark.security
-    @pytest.mark.parametrize(
-        ("client_id", "issuer", "expected"),
-        [
-            ("cid", "", "ada@example.com"),
-            ("", "https://accounts.google.com/", "ada@example.com"),
-            ("", "https://login.microsoftonline.com/t/v2.0", None),
-            ("", "", None),
-        ],
-    )
-    async def test_only_a_deployment_signing_in_with_google_links_by_address(
-        self, client_id: str, issuer: str, expected: str | None
-    ) -> None:
-        with patch("app.services.channels.google_chat.settings") as settings:
-            settings.GOOGLE_CLIENT_ID = client_id
-            settings.OIDC_ISSUER = issuer
-            assert await GoogleChatAdapter().vouched_email(TOKEN, self._incoming()) == expected
-
-    @pytest.mark.security
-    async def test_a_name_or_another_platform_is_never_an_address(self) -> None:
+@pytest.mark.security
+async def test_profile_email_or_display_name_does_not_auto_link_a_google_chat_sender() -> None:
+    event = _event()
+    event["message"]["sender"]["displayName"] = "member@example.com"
+    event["message"]["sender"]["email"] = "member@example.com"
+    adapter = GoogleChatAdapter()
+    try:
+        incoming = adapter.parse_incoming(event, "bot")
+        assert incoming is not None
         with patch("app.services.channels.google_chat.settings") as settings:
             settings.GOOGLE_CLIENT_ID = "cid"
-            settings.OIDC_ISSUER = ""
-            adapter = GoogleChatAdapter()
-            assert await adapter.vouched_email(TOKEN, self._incoming("Ada")) is None
-            assert await adapter.vouched_email(TOKEN, self._incoming(platform="teams")) is None
+            settings.OIDC_ISSUER = "https://accounts.google.com"
+            assert await adapter.vouched_email(TOKEN, incoming) is None
+            assert await adapter.vouched_username(incoming, api_base_url=None) is None
+    finally:
+        await adapter.aclose()
 
 
 def _bot(**overrides: Any) -> MagicMock:
@@ -691,22 +739,13 @@ class TestTheEndpoint:
         assert refused.value.status_code == 401
 
     @pytest.mark.security
-    @pytest.mark.parametrize(
-        ("refuse", "logged"),
-        [
-            ("a token issued for another endpoint", "a token issued for another endpoint"),
-            ("Bearer eyJ-caller-text\nforged line", "unrecognised"),
-        ],
-    )
-    async def test_a_refusal_is_logged_only_by_its_fixed_reason(
-        self, refuse: str, logged: str, caplog: pytest.LogCaptureFixture
+    async def test_a_refused_bearer_value_is_left_out_of_logs(
+        self, caplog: pytest.LogCaptureFixture
     ) -> None:
-        """A known reason helps whoever set the endpoint up; anything else could
-        carry the caller's own text, so the log never repeats it."""
         with caplog.at_level("WARNING", logger=ROUTE), pytest.raises(HTTPException):
-            await _post(_event(), bot=_bot(), refuse=refuse)
+            await _post(_event(), bot=_bot(), refuse="unexpected verifier text")
         [record] = [r for r in caplog.records if r.getMessage() == "google_chat_event_refused"]
-        assert record.why == logged
+        assert "unexpected verifier text" not in str(record.__dict__)
 
     @pytest.mark.security
     async def test_the_token_must_be_for_this_bots_own_endpoint(self) -> None:
@@ -756,8 +795,38 @@ class TestRegisteringABot:
             )
 
     def test_the_key_is_sealed_reduced_to_what_signs(self) -> None:
-        sealed = ChannelBotService._checked_token("google_chat", TOKEN)
+        supplied = json.dumps({**SERVICE_ACCOUNT, "cache_scope": "request-supplied"})
+        sealed = ChannelBotService._checked_token("google_chat", supplied)
         assert json.loads(sealed) == json.loads(GoogleChatCredentials.decode(TOKEN).encode())
+
+    def test_a_google_chat_bot_uses_its_generated_endpoint(self) -> None:
+        with pytest.raises(ValidationError, match="endpoint displayed in the bot settings"):
+            ChannelBotCreate(
+                platform="google_chat",
+                name="Helper",
+                token=TOKEN,
+                webhook_url="https://other.example",
+            )
+
+    @pytest.mark.parametrize(
+        ("fields", "field"),
+        [
+            ({"webhook_mode": False}, "webhook_mode"),
+            ({"webhook_secret": "s" * 16}, "webhook_secret"),
+            ({"webhook_url": "https://other.example"}, "webhook_url"),
+        ],
+    )
+    async def test_update_cannot_override_the_google_chat_transport(
+        self, fields: dict[str, object], field: str
+    ) -> None:
+        bot = _bot()
+        service = ChannelBotService(AsyncMock(), organization_id=bot.organization_id)
+        with (
+            patch.object(service, "get", new_callable=AsyncMock, return_value=bot),
+            pytest.raises(BadRequestError) as refused,
+        ):
+            await service.update(bot.id, ChannelBotUpdate.model_validate(fields), MagicMock())
+        assert refused.value.details["fields"][0]["field"] == field
 
     def test_a_token_that_is_not_a_service_account_key_is_refused_on_its_field(self) -> None:
         with pytest.raises(BadRequestError) as refused:

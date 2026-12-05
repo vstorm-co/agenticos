@@ -113,6 +113,10 @@ makes the *other* modes refuse in a channel too (#639).
   which needs the network and so is not `verify_webhook_signature`).
 - **Google Chat is push only** too - `/api/v1/google-chat/{bot_id}/events`, verified by
   `GoogleChatAuth.verify` against the bot's own endpoint URL as the audience.
+  Members link explicitly in a direct message. Bind cached Chat API access tokens
+  to the bot row and its sealed credential. A reply for an existing thread must
+  stay in that thread, and a failed continuation after the final edit is partial
+  delivery.
 - **Teams is push only** - there is nothing to poll, and a reply needs the
   conversation's `serviceUrl`, which the route records on every activity.
 - **Discord is stream only** - everything, interactions included, arrives over

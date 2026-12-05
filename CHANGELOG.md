@@ -21,7 +21,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
-- **Google Chat** is a channel. Register a Chat app's service account key under Channels → Add channel, paste the HTTP endpoint URL the bot's settings show into the Chat API's configuration with the authentication audience set to that URL, and the bound agent answers in direct messages and, when mentioned, in spaces, one conversation per thread. Every event is verified against Google's signed ID token before it is read. Approvals and questions are cards, and answers stream into one message. Files and charts the agent makes are named rather than attached, because the Chat API takes files from an app only with a person's credentials. See [Google Chat](docs/channels.md#google-chat).
+- **Google Chat** is a channel. Register a Chat app's service account key under Channels → Add channel, paste the HTTP endpoint URL the bot's settings show into the Chat API's configuration with the authentication audience set to that URL, and the bound agent answers in direct messages and, when mentioned, in spaces, one conversation per thread. Every event is verified against Google's signed ID token before it is read. Link your account with `/link` in a direct message. Approvals and questions are cards, and answers stream into one message. Files and charts the agent makes are named rather than attached, because the Chat API takes files from an app only with a person's credentials. See [Google Chat](docs/channels.md#google-chat).
 
 ### Upgrading
 

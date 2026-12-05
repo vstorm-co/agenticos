@@ -23,6 +23,7 @@ calls.
 """
 
 import asyncio
+import hashlib
 import json
 import logging
 import time
@@ -31,6 +32,7 @@ from typing import Any
 
 import httpx
 import jwt
+from pydantic import SecretStr
 
 logger = logging.getLogger(__name__)
 
@@ -57,23 +59,6 @@ a call to Google.
 """
 
 
-REFUSALS = frozenset(
-    {
-        "no bearer token",
-        "a malformed token",
-        "a token not signed with RS256 by a named key",
-        "Google's signing keys could not be read",
-        "a token signed with a key Google does not publish",
-        "a token issued for another endpoint",
-        "a token from an issuer this bot does not trust",
-        "an expired token",
-        "a token whose signature does not verify",
-        "a token not issued to Google Chat",
-    }
-)
-"""Every reason a request is refused, fixed here so a log can name one safely."""
-
-
 class GoogleChatAuthError(Exception):
     """An inbound request this bot must not believe. The message says which check failed."""
 
@@ -88,17 +73,24 @@ class GoogleChatCredentials:
     """
 
     client_email: str
-    private_key: str
+    private_key: SecretStr
     private_key_id: str | None = None
+    cache_scope: str = ""
 
-    def encode(self) -> str:
-        return json.dumps(
-            {
-                "client_email": self.client_email,
-                "private_key": self.private_key,
-                "private_key_id": self.private_key_id,
-            }
-        )
+    def encode(self, *, cache_scope: str = "") -> str:
+        """Serialize the credential. Only the trusted bot row supplies a cache scope."""
+        data = {
+            "client_email": self.client_email,
+            "private_key": self.private_key.get_secret_value(),
+            "private_key_id": self.private_key_id,
+        }
+        if cache_scope:
+            data["cache_scope"] = cache_scope
+        return json.dumps(data)
+
+    def cache_key(self) -> str:
+        """Bind cached access to both the bot's authorization and the exact signer."""
+        return hashlib.sha256(self.encode(cache_scope=self.cache_scope).encode()).hexdigest()
 
     @classmethod
     def decode(cls, token: str) -> GoogleChatCredentials:
@@ -123,10 +115,12 @@ class GoogleChatCredentials:
         if "PRIVATE KEY-----" not in key:
             raise ValueError("The service account key's private_key is not a PEM key")
         key_id = data.get("private_key_id")
+        cache_scope = data.get("cache_scope")
         return cls(
             client_email=email,
-            private_key=key,
+            private_key=SecretStr(key),
             private_key_id=key_id if isinstance(key_id, str) and key_id else None,
+            cache_scope=cache_scope if isinstance(cache_scope, str) else "",
         )
 
 
@@ -165,7 +159,7 @@ class GoogleChatAuth:
         Raises:
             GoogleChatAuthError: Naming the first check that failed - a missing
                 or malformed header, an unknown key, a bad signature, the wrong
-                issuer, audience, time or sender. The route answers 401 and logs which.
+                issuer, audience, time or sender. The route answers 401.
         """
         if not authorization or not authorization.startswith("Bearer "):
             raise GoogleChatAuthError("no bearer token")
@@ -213,11 +207,12 @@ class GoogleChatAuth:
             httpx.HTTPStatusError: If Google refuses the service account's assertion.
             ValueError: If the private key cannot sign.
         """
-        cached = self._tokens.get(credentials.client_email)
+        cache_key = credentials.cache_key()
+        cached = self._tokens.get(cache_key)
         if cached is not None and cached[1] > time.monotonic():
             return cached[0]
         async with self._token_lock:
-            cached = self._tokens.get(credentials.client_email)
+            cached = self._tokens.get(cache_key)
             if cached is not None and cached[1] > time.monotonic():
                 return cached[0]
             now = int(time.time())
@@ -225,13 +220,12 @@ class GoogleChatAuth:
                 assertion = jwt.encode(
                     {
                         "iss": credentials.client_email,
-                        "sub": credentials.client_email,
                         "aud": TOKEN_URL,
                         "scope": CHAT_BOT_SCOPE,
                         "iat": now,
                         "exp": now + 3600,
                     },
-                    credentials.private_key,
+                    credentials.private_key.get_secret_value(),
                     algorithm="RS256",
                     headers={"kid": credentials.private_key_id}
                     if credentials.private_key_id
@@ -250,17 +244,15 @@ class GoogleChatAuth:
                 # Status only: the request carried a signed assertion.
                 logger.warning(
                     "google_chat_token_refused",
-                    extra={
-                        "status": response.status_code,
-                        "client_email": credentials.client_email,
-                    },
+                    extra={"status": response.status_code},
                 )
             response.raise_for_status()
             body = response.json()
             token = str(body["access_token"])
             lifetime = int(body.get("expires_in", 3600))
-            self._tokens[credentials.client_email] = (
-                token,
-                time.monotonic() + max(lifetime - 300, 60),
-            )
+            now_mono = time.monotonic()
+            self._tokens = {
+                key: value for key, value in self._tokens.items() if value[1] > now_mono
+            }
+            self._tokens[cache_key] = (token, now_mono + max(lifetime - 300, 0))
             return token

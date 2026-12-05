@@ -1,5 +1,5 @@
 ---
-source_sha: "442e1828d361"
+source_sha: "d33d3caac38b"
 ---
 
 # Einen Agent dorthin bringen, wo die Menschen schon sind { #putting-an-agent-where-people-already-are }
@@ -1759,9 +1759,9 @@ gehört jemandem.
 
 ## Google Chat { #google-chat }
 
-Ein Google-Chat-Bot ist eine **Chat-App** in einem Google-Cloud-Projekt, erreicht
-über HTTP und die Chat-REST-API statt über ein SDK. Er braucht ein Google-Workspace-Konto:
-Chat-Apps stehen privaten Gmail-Konten nicht zur Verfügung.
+Registrieren Sie eine eigenständige Chat-App in einem Google-Cloud-Projekt mit einem
+Google-Workspace-Konto. Wählen Sie die Konfiguration für Chat-Apps, die keine
+Google-Workspace-Add-ons sind.
 
 1. Wählen oder erstellen Sie in der Google Cloud Console ein Projekt, aktivieren
    Sie die **Google Chat API** und legen Sie darin ein **Dienstkonto** an. Fügen
@@ -1775,7 +1775,9 @@ Chat-Apps stehen privaten Gmail-Konten nicht zur Verfügung.
    **HTTP-Endpunkt-URL** ein, die die Einstellungen des Bots zeigen. Setzen Sie
    auch **Authentication Audience** auf **HTTP endpoint URL**. Wählen Sie unter
    *Visibility*, wer in Ihrer Domain die App hinzufügen darf.
-4. Fügen Sie die App einem Bereich hinzu oder schreiben Sie ihr direkt.
+4. Veröffentlichen Sie den Agenten und verknüpfen Sie ihn unter **Kanäle →
+   Agenten verknüpfen** oder im Tab **Verfügbarkeit** mit dem Bot. Fügen Sie die
+   Chat-App einem Bereich hinzu oder öffnen Sie eine Direktnachricht.
 
 **Jedes Ereignis wird geprüft, bevor es gelesen wird.** Google signiert jedes mit
 einem OpenID-Connect-ID-Token: Die Signatur wird gegen die Schlüssel geprüft,
@@ -1787,9 +1789,14 @@ dieser Prüfungen nicht besteht, erhält 401, bevor ein Feld des Inhalts verwend
 wird. Die Zielgruppe *Project number* signiert anders und wird nicht akzeptiert;
 die Zielgruppe muss daher die Endpunkt-URL sein.
 
-Das Ereignis wird sofort beantwortet, und die Antwort wird über die Chat API als
-Dienstkonto gepostet: Ein Run dauert länger als die dreißig Sekunden, die Chat
-auf eine synchrone Antwort wartet.
+Verwenden Sie den öffentlichen HTTPS-Endpunkt aus den Bot-Einstellungen.
+Sein Ursprung wird aus `PUBLIC_BASE_URL` gebildet. Verwenden Sie diesen Endpunkt
+nur für diese App. Ändern Sie den Endpunkt auch in Google Cloud, damit Webhook
+und Token-Audience weiterhin übereinstimmen.
+
+Nachrichten werden für den Agenten in eine Warteschlange gestellt. Die Antwort
+postet das Dienstkonto über die Chat API. Dadurch kann der Run länger als das
+30-Sekunden-Zeitfenster für synchrone Antworten dauern.
 
 | Wo | Wann er antwortet |
 |---|---|
@@ -1797,12 +1804,12 @@ auf eine synchrone Antwort wartet.
 | Ein Bereich mit Threads | Wenn er @erwähnt oder sein Slash-Befehl verwendet wird, im Thread, in dem gefragt wurde — jeder Thread eine eigene Unterhaltung |
 | Ein Bereich ohne Threads | Wenn er @erwähnt oder sein Slash-Befehl verwendet wird. Der Bereich ist eine Unterhaltung |
 
-**Wer spricht**, ist die Chat-Benutzer-ID des Absenders, in jedem Bereich
-dieselbe. Wo diese Bereitstellung Personen mit Google anmeldet — über die
-Google-Anmeldung oder einen OIDC-Aussteller `https://accounts.google.com` —,
-wird ein nicht verknüpftes Chat-Konto ohne Klick auf einen Link mit dem Mitglied
-verknüpft, das sich mit der von Google genannten Adresse anmeldet; überall sonst
-gilt der Verknüpfungsablauf wie auf jeder Plattform.
+Auch Themen in älteren gruppierten Bereichen haben getrennte Unterhaltungen.
+Die Antwort auf einen nicht mehr verfügbaren Thread bleibt in der Konsole.
+
+**Wer spricht**, ergibt sich aus der Chat-Benutzer-ID des Absenders. Senden
+Sie `/link` in einer Direktnachricht und bestätigen Sie die Verknüpfung in der
+Konsole mit Ihrem eigenen AgenticOS-Konto. Das gilt auch bei der Anmeldung mit Google.
 
 **Freigaben und Fragen sind Karten.** Ein Klick wird als das Mitglied
 entschieden, das geklickt hat, und die Karte wird durch die getroffene Wahl

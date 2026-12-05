@@ -1600,9 +1600,8 @@ trigger's name. A personal chat is never offered — it is somebody's own.
 
 ## Google Chat { #google-chat }
 
-A Google Chat bot is a **Chat app** in a Google Cloud project, reached over HTTP
-and the Chat REST API rather than an SDK. It needs a Google Workspace account:
-Chat apps are not available to personal Gmail accounts.
+Register a standalone Chat app in a Google Cloud project with a Google Workspace
+account. Choose the setup for Chat apps that are not Google Workspace add-ons.
 
 1. In the Google Cloud console, pick or create a project, enable the **Google
    Chat API**, and create a **service account** in it. Add a **JSON key** to the
@@ -1614,7 +1613,9 @@ Chat apps are not available to personal Gmail accounts.
    **HTTP endpoint URL** as the connection, and paste the **HTTP endpoint URL**
    the bot's settings show. Set **Authentication Audience** to **HTTP endpoint
    URL** as well. Under *Visibility*, choose who in your domain may add the app.
-4. Add the app to a space, or message it directly.
+4. Publish the agent and bind it to the bot under **Channels → Bind agent** or
+   the agent's **Availability** tab. Add the Chat app to a space or open a direct
+   message with it.
 
 **Every event is verified before it is read.** Google signs each one with an
 OpenID Connect ID token: its signature is checked against the keys Google
@@ -1625,9 +1626,13 @@ any of these is a 401, before a field of the body is used. The *Project number*
 audience signs differently and is not accepted, so the audience must be the
 endpoint URL.
 
-The event is answered at once and the reply is posted through the Chat API as
-the service account: a run takes longer than the thirty seconds Chat waits for a
-synchronous answer.
+Use the public HTTPS endpoint shown in the bot settings. Its origin comes from
+`PUBLIC_BASE_URL`. Keep that endpoint dedicated to this app. If it changes,
+update the URL in Google Cloud so the webhook and token audience still agree.
+
+Ordinary messages are queued for the agent, and the reply is posted through the
+Chat API as the service account. Runs can continue past Chat's 30-second
+synchronous response window.
 
 | Where | When it answers |
 |---|---|
@@ -1635,11 +1640,12 @@ synchronous answer.
 | A space with threads | When it is @mentioned or its slash command is used, in the thread it was asked in — each thread its own conversation |
 | A space without threads | When it is @mentioned or its slash command is used. The space is one conversation |
 
-**Who is speaking** is the sender's Chat user ID, the same in every space. Where
-this deployment signs people in with Google — Google sign-in, or an OIDC issuer
-that is `https://accounts.google.com` — an unlinked Chat account is linked to the
-member who signs in with the address Google gives it, with no link to click;
-anywhere else the link flow applies as on every platform.
+Topics in an older grouped space also have separate conversations. A reply for
+a thread that is no longer available stays in the console.
+
+**Who is speaking** is the sender's Chat user ID. To use the bot as an
+AgenticOS member, send `/link` in a direct message and confirm in the console
+using your own account. This also applies when you sign in to AgenticOS with Google.
 
 **Approvals and questions are cards.** A press is decided as the member who
 pressed it, and the card is replaced with what was chosen. Answers are streamed

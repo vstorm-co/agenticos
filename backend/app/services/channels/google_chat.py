@@ -43,7 +43,6 @@ from app.services.channels.base import (
     OutgoingMessage,
     PromptMessage,
     split_thread,
-    thread_key,
 )
 from app.services.channels.exceptions import ChannelNotConfigured, PartlyDelivered
 from app.services.channels.google_chat_auth import GoogleChatAuth, GoogleChatCredentials
@@ -84,7 +83,7 @@ def _threaded(space: dict[str, Any]) -> bool:
     """Whether a space keeps a conversation per thread, rather than one for the space."""
     if space.get("spaceType") == "DIRECT_MESSAGE" or space.get("type") == "DM":
         return False
-    return space.get("spaceThreadingState") == "THREADED_MESSAGES"
+    return space.get("spaceThreadingState") in {"THREADED_MESSAGES", "GROUPED_MESSAGES"}
 
 
 def chat_id_of(event: dict[str, Any]) -> str | None:
@@ -97,7 +96,9 @@ def chat_id_of(event: dict[str, Any]) -> str | None:
         return sid
     message = event.get("message") or {}
     thread = _thread_id(str((message.get("thread") or {}).get("name") or ""), sid)
-    return thread_key(sid, thread_id=thread, message_id=None)
+    if not thread:
+        thread = _thread_id(str((event.get("thread") or {}).get("name") or ""), sid)
+    return f"{sid}:{thread}" if thread else None
 
 
 def _private(space: dict[str, Any]) -> bool:
@@ -199,7 +200,7 @@ class GoogleChatAdapter(ChannelAdapter):
         params: dict[str, str] = {}
         if thread:
             body = {**body, "thread": {"name": f"spaces/{space}/threads/{thread}"}}
-            params["messageReplyOption"] = "REPLY_MESSAGE_FALLBACK_TO_NEW_THREAD"
+            params["messageReplyOption"] = "REPLY_MESSAGE_OR_FAIL"
         response = await self._client.post(
             f"{API_BASE}/spaces/{quote(space, safe='')}/messages",
             params=params,
@@ -268,8 +269,14 @@ class GoogleChatAdapter(ChannelAdapter):
         if not msg.final or len(pieces) == 1:
             return None
         last: str | None = None
-        for piece in pieces[1:]:
-            last = await self._create(bot_token, msg.platform_chat_id, {"text": piece})
+        for index, piece in enumerate(pieces[1:], start=1):
+            try:
+                last = await self._create(bot_token, msg.platform_chat_id, {"text": piece})
+            except httpx.HTTPError as exc:
+                # The final edit already arrived. A whole-message fallback would repeat it.
+                raise PartlyDelivered(
+                    details={"platform": self.platform, "delivered": index, "pieces": len(pieces)}
+                ) from exc
         return last
 
     async def send_prompt(self, bot_token: str, prompt: PromptMessage) -> None:
@@ -287,23 +294,6 @@ class GoogleChatAdapter(ChannelAdapter):
         await self._patch(
             bot_token, press.message_id, {"text": text, "cardsV2": []}, "text,cardsV2"
         )
-
-    async def vouched_email(self, bot_token: str, incoming: IncomingMessage) -> str | None:
-        """The sender's Google address - when this deployment signs people in with Google.
-
-        The address is in the event Google signed, so it is the account the
-        person is signed in to Chat with. It identifies a member only where the
-        deployment's own sign-in is that same Google account: Google OAuth, or
-        an OIDC issuer that is Google. Anywhere else it is just text, and the
-        link flow decides.
-        """
-        if incoming.platform != self.platform:
-            return None
-        issuer = settings.OIDC_ISSUER.rstrip("/").lower()
-        if not (settings.GOOGLE_CLIENT_ID or issuer == "https://accounts.google.com"):
-            return None
-        email = incoming.platform_username
-        return email.lower() if email and "@" in email else None
 
     async def download_attachment(self, bot_token: str, attachment: IncomingAttachment) -> bytes:
         """Fetch a file somebody uploaded into a message to the bot.
@@ -378,7 +368,6 @@ class GoogleChatAdapter(ChannelAdapter):
         attachments = self._attachments(message)
         if not text and not attachments:
             return None
-        email = sender.get("email") if sender.get("type") == "HUMAN" else None
         name = sender.get("displayName")
         return IncomingMessage(
             platform=self.platform,
@@ -388,7 +377,6 @@ class GoogleChatAdapter(ChannelAdapter):
             chat_type="private" if _private(space) else "group",
             text=text,
             raw=raw_payload,
-            platform_username=str(email) if email else (str(name) if name else None),
             platform_display_name=str(name) if name else None,
             message_id=str(message["name"]) if message.get("name") else None,
             # Chat sends an app a message in a space only when it is mentioned or
@@ -450,7 +438,6 @@ class GoogleChatAdapter(ChannelAdapter):
             platform_user_id=user_id,
             platform_chat_id=chat_id,
             value=value,
-            platform_username=user.get("email") or user.get("displayName"),
             message_id=str(message["name"]) if message.get("name") else None,
         )
 
