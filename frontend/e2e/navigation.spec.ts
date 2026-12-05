@@ -11,7 +11,6 @@ import {
   json,
   openAgent,
   pageHeading,
-  pageStatus,
   SEEDED_AGENT_HANDLE,
   SEEDED_AGENT_NAME,
   SEEDED_KB_NAME,
@@ -120,9 +119,12 @@ test.describe("Dashboard navigation", () => {
     await openAgent(page, SEEDED_AGENT_NAME);
 
     // The builder's title is the agent, and beside it its publish state — the one
-    // piece of context that decides what every tab below it is allowed to do.
+    // piece of context that decides what every tab below it is allowed to do. The
+    // state is the ring round the avatar: green, with the word for a screen reader.
     await expect(pageHeading(page)).toContainText(SEEDED_AGENT_NAME);
-    await expect(pageStatus(page)).toContainText("published");
+    const state = page.locator("[data-status-ring]:has(+ h1)");
+    await expect(state).toHaveAttribute("data-status-ring", "live");
+    await expect(state).toContainText("published");
     await expect(page.getByRole("tab", { name: "Build" })).toBeVisible();
   });
 
@@ -162,10 +164,14 @@ test.describe("Dashboard navigation", () => {
     // what separates "the table rendered" from "the table rendered empty".
     await expect(page.getByRole("rowheader", { name: /^agents:edit/ })).toBeVisible();
     await expect(page.getByRole("columnheader", { name: "owner" })).toBeVisible();
+    // The console's select, not a native one: it shows the role it filters by
+    // and offers the others as options.
     const roleFilter = page.getByRole("combobox", { name: "Filter by role", exact: true });
-    await expect(roleFilter).toHaveValue("owner");
+    await expect(roleFilter).toHaveText("owner");
     expect(await scopeInMatrix(page, "owner", "agents:edit")).toBe("all");
-    await roleFilter.selectOption("all");
+    await roleFilter.click();
+    await page.getByRole("option", { name: "All roles", exact: true }).click();
+    await expect(roleFilter).toHaveText("All roles");
     await expect(page.getByRole("columnheader", { name: "member", exact: true })).toBeVisible();
 
     // The scopes are the catalog's, not the component's: `member` may edit what

@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "./fixtures";
 
-import { AUTH_STATE, FAKE_KEY_LABEL, openBuilderTab, pageHeading, pageStatus } from "./helpers";
+import { AUTH_STATE, FAKE_KEY_LABEL, openBuilderTab, pageHeading } from "./helpers";
 
 test.use({ storageState: AUTH_STATE });
 
@@ -377,7 +377,11 @@ async function publish(page: Page): Promise<void> {
   // Publish says what it moves before it does it (#519) - the dialog's own
   // Publish is the one that actually publishes.
   await page.getByRole("dialog").getByRole("button", { name: "Publish" }).click();
-  await expect(pageStatus(page)).toContainText("published", { timeout: 30_000 });
+  // Published shows as the ring round the avatar beside the title: green, with
+  // the word for a screen reader.
+  const state = page.locator("[data-status-ring]:has(+ h1)");
+  await expect(state).toHaveAttribute("data-status-ring", "live", { timeout: 30_000 });
+  await expect(state).toContainText("published");
 }
 
 /**

@@ -27,9 +27,10 @@ test.describe("Chat on a phone", () => {
     await expect(
       page.getByRole("button", { name: `Agent: ${SEEDED_AGENT_NAME}`, exact: true }),
     ).toBeVisible();
-    // Empty Inbox content stays hidden while its space remains reserved.
+    // The Inbox preview settles before the composer is measured. On a phone an
+    // empty one holds no space, so it is there without being visible.
     const briefing = page.locator(".chat-home-inbox");
-    await expect(briefing).toBeVisible();
+    await expect(briefing).toBeAttached();
     await expect(briefing).not.toHaveAttribute("aria-busy", "true");
     await input.tap();
     const composer = page.locator(".composer-box");
@@ -56,7 +57,10 @@ test.describe("Chat on a phone", () => {
     await expect(page.getByText("Live")).toBeVisible();
     await expect(page.getByRole("button", { name: "Voice input", exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Add to message" }).tap();
-    const menu = page.locator("[data-chat-popover]");
+    // A phone's menu is a bottom sheet, and voice stays beside the composer
+    // rather than repeated in it.
+    const menu = page.getByRole("dialog", { name: "Add to message" });
     await expect(menu.getByRole("button", { name: "Attach file", exact: true })).toBeVisible();
+    await expect(menu.getByRole("button", { name: "Voice input", exact: true })).toHaveCount(0);
   });
 });

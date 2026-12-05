@@ -108,9 +108,14 @@ async function readyComposer(page: Page) {
 
 /**
  * Start recording: from the composer's mic, or - once a draft has turned that
- * mic into Send - from the "+" menu.
+ * mic into Send - from the "+" menu. The menu offers voice only then: with an
+ * empty box the mic beside it is the one way in.
  */
-async function startDictating(page: Page): Promise<void> {
+async function startDictating(page: Page, from: "mic" | "menu"): Promise<void> {
+  if (from === "mic") {
+    await page.getByRole("button", { name: "Voice input", exact: true }).click();
+    return;
+  }
   await page.getByRole("button", { name: "Add to message" }).click();
   await page
     .getByRole("dialog", { name: "Add to message" })
@@ -119,8 +124,8 @@ async function startDictating(page: Page): Promise<void> {
 }
 
 /** Record for at least a second: anything shorter is refused before it is sent. */
-async function recordASecond(page: Page): Promise<void> {
-  await startDictating(page);
+async function recordASecond(page: Page, from: "mic" | "menu"): Promise<void> {
+  await startDictating(page, from);
   await expect(page.getByRole("timer", { name: "Recording time" })).toHaveText(/0:0[1-9]/);
   await page.getByRole("button", { name: "Stop and transcribe" }).click();
 }
@@ -186,7 +191,7 @@ test.describe("Server dictation", () => {
       selection.removeAllRanges();
       selection.addRange(range);
     });
-    await recordASecond(page);
+    await recordASecond(page, "menu");
 
     await expect(composer).toHaveText("Say: hello from the microphone please");
     await expect(composer).toBeFocused();
@@ -211,7 +216,7 @@ test.describe("Server dictation", () => {
     });
 
     const composer = await readyComposer(page);
-    await recordASecond(page);
+    await recordASecond(page, "mic");
 
     // Scoped to the strip: Next's route announcer is an `alert` of its own.
     const strip = page.getByTestId("dictation-strip");
@@ -234,7 +239,7 @@ test.describe("Server dictation", () => {
     });
 
     const composer = await readyComposer(page);
-    await startDictating(page);
+    await startDictating(page, "mic");
 
     // Nothing is pressed: the organization's 10 s limit stops it.
     const strip = page.getByTestId("dictation-strip");
