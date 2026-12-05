@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- **The shipped agents keep their own name behind a gateway that names another assistant.** Served through a subscription proxy, the Architect answered that it was Claude Code, made by Anthropic, because the proxy puts that identity before the agent's prompt. Both shipped prompts now say such text describes how the model is served; the agent answers under its own name and names the model only when asked which model it runs on.
+
 ## [1.109.0] - 2026-12-05
 
 ### Added
