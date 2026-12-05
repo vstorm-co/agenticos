@@ -10,28 +10,46 @@ from collections.abc import Iterable
 
 GITHUB = "https://github.com/"
 
-_NAME = r"[A-Za-z0-9](?:[A-Za-z0-9._-]{0,99})"
-REPOSITORY = re.compile(rf"^(?P<owner>{_NAME})/(?P<repo>{_NAME}?)$")
+_OWNER = r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})"
+"""A GitHub account or organization: letters, digits and inner hyphens."""
+_REPO = r"[A-Za-z0-9._][A-Za-z0-9._-]{0,99}"
+"""A GitHub repository name, which may start with a dot, as `org/.github` does."""
+
+REPOSITORY = re.compile(rf"^(?P<owner>{_OWNER})/(?P<repo>{_REPO})$")
 """`owner/repo`, as GitHub spells them: no slashes, no path, no scheme."""
 
 _REMOTE = re.compile(
     rf"^(?:https://github\.com/|git@github\.com:|ssh://git@github\.com/)"
-    rf"(?P<owner>{_NAME})/(?P<repo>[A-Za-z0-9][A-Za-z0-9._-]{{0,99}}?)(?:\.git)?/?$"
+    rf"(?P<owner>{_OWNER})/(?P<repo>[A-Za-z0-9._][A-Za-z0-9._-]{{0,99}}?)(?:\.git)?/?$"
 )
 
-_UNSAFE_CONFIG = re.compile(
-    r"^(?:url|http|https|include|includeif|credential|filter|protocol)\.|"
-    r"^core\.(?:askpass|sshcommand|hookspath|fsmonitor|gitproxy)$",
+_SAFE_CONFIG = re.compile(
+    r"^(?:"
+    r"core\.(?:repositoryformatversion|filemode|bare|logallrefupdates|ignorecase"
+    r"|precomposeunicode|symlinks|autocrlf|eol|safecrlf|quotepath|checkstat|trustctime"
+    r"|sparsecheckout|sparsecheckoutcone|untrackedcache|abbrev)"
+    r"|extensions\.objectformat"
+    r"|remote\.[^\s]+\.(?:url|pushurl|fetch|tagopt|prune|prunetags|mirror)"
+    r"|branch\.[^\s]+\.(?:remote|pushremote|merge|rebase|description)"
+    r"|submodule\.[^\s]+\.(?:url|active|branch)"
+    r"|user\.(?:name|email)"
+    r"|init\.defaultbranch|pull\.(?:rebase|ff)|push\.(?:default|autosetupremote|followtags)"
+    r"|fetch\.(?:prune|prunetags)|merge\.ff|rebase\.(?:autostash|autosquash)"
+    r"|advice\.[a-z]+|color\.ui|index\.version"
+    r")$",
     re.IGNORECASE,
 )
-"""Repository settings that could send the credential somewhere other than GitHub.
+"""The repository settings a git call that carries the credential may meet.
 
-`url.*.insteadOf` rewrites the address, `http.*` sets a proxy or switches TLS
-verification off, `include*` pulls in a file nobody checked, and the `core` ones
-run a program of the repository's choosing while the credential is in the
-environment. Any of them in `.git/config` refuses the call rather than being
-overridden, because an override has to win for every URL-scoped variant of the
-key, and a refusal does not.
+An allowlist of what `git clone`, `git init`, `git remote`, `git branch` and a
+person's ordinary choices write, rather than a list of the dangerous ones,
+because git keeps adding settings that run a program: `core.alternateRefsCommand`,
+`core.fsmonitor`, `core.sshCommand`, `diff.*.textconv`, `filter.*`, `gc.*`,
+`maintenance.*`, `remote.*.uploadpack`, `remote.*.vcs`, `sequence.editor`. Others
+send the credential elsewhere: `url.*.insteadOf`, `http.*` proxies and TLS,
+`credential.*`, `include*`, a promisor remote. Anything else refuses the call
+rather than being overridden, because an override has to win for every
+URL-scoped variant of the key, and a refusal does not.
 """
 
 
@@ -57,8 +75,20 @@ def parse_remote(url: str) -> tuple[str, str] | None:
 
 
 def unsafe_settings(names: Iterable[str]) -> list[str]:
-    """The repository settings, from `git config --local --name-only --list`, that refuse a call."""
-    return sorted({name for name in (line.strip() for line in names) if _UNSAFE_CONFIG.match(name)})
+    """The settings, from `git config --list --name-only`, that refuse a credentialed call."""
+    listed = {line.strip() for line in names}
+    return sorted(name for name in listed if name and not _SAFE_CONFIG.match(name))
+
+
+def alternates(count_objects: str) -> list[str]:
+    """The object stores, from `git count-objects -v`, a repository borrows from.
+
+    git runs in each of them while it negotiates a fetch or a push, reading
+    configuration nobody checked, so a repository that has any is refused.
+    """
+    prefix = "alternate:"
+    lines = count_objects.splitlines()
+    return [line.removeprefix(prefix).strip() for line in lines if line.startswith(prefix)]
 
 
 def valid_branch(name: str) -> bool:
@@ -95,36 +125,65 @@ def basic_header(token: str) -> str:
     return f"AUTHORIZATION: basic {pair}"
 
 
-def git_environment(token: str) -> dict[str, str]:
-    """The environment of one git call that carries the credential.
+_HARDENING = (
+    ("credential.helper", ""),
+    ("core.askPass", ""),
+    ("core.hooksPath", "/dev/null"),
+    ("core.fsmonitor", "false"),
+    # Run in place of any alternate-refs command the repository gains after the
+    # check: a shell no-op that lists no borrowed refs.
+    ("core.alternateRefsCommand", "true"),
+    ("protocol.allow", "never"),
+    ("protocol.https.allow", "always"),
+    ("fetch.recurseSubmodules", "false"),
+    ("push.recurseSubmodules", "no"),
+    ("submodule.recurse", "false"),
+    ("push.gpgSign", "false"),
+    ("gc.auto", "0"),
+    ("maintenance.auto", "false"),
+    ("http.sslVerify", "true"),
+)
+"""Command-line settings that win over the repository's on every git call.
 
-    The token travels as an extra header scoped to `https://github.com/`, set
-    through `GIT_CONFIG_*` - command-line configuration, never written to a file,
-    never on an argument list a recorder or `ps` would show. Git sends it to that
-    address alone, so a clone of another host gets nothing. The rest switches off
-    what could run a program or ask a question while it is set: the person's and
-    the system's configuration, hooks, credential helpers and prompts.
+They switch off what could run a program or ask a question while the credential
+is in the environment: hooks, credential helpers, prompts, the filesystem
+monitor, an alternate-refs command, submodule recursion (a submodule has a
+configuration of its own that was never checked), signing, automatic
+maintenance, and every transport but HTTPS - so neither an `ext::` remote nor a
+`git-remote-*` helper on the `PATH` can be reached.
+"""
+
+
+def hardened_environment(settings: Iterable[tuple[str, str]] = ()) -> dict[str, str]:
+    """The environment of a git call in the sandbox.
+
+    The person's and the system's configuration are switched off, and
+    :data:`_HARDENING`, after `settings`, is given as command-line configuration.
     """
-    settings = [
-        (f"http.{GITHUB}.extraheader", basic_header(token)),
-        ("credential.helper", ""),
-        ("core.askPass", ""),
-        ("core.hooksPath", "/dev/null"),
-        ("core.fsmonitor", "false"),
-        ("http.sslVerify", "true"),
-    ]
+    entries = [*settings, *_HARDENING]
     environment = {
         "GIT_CONFIG_GLOBAL": "/dev/null",
         "GIT_CONFIG_NOSYSTEM": "1",
         "GIT_TERMINAL_PROMPT": "0",
         "GIT_ASKPASS": "/bin/false",
         "SSH_ASKPASS": "/bin/false",
-        "GIT_CONFIG_COUNT": str(len(settings)),
+        "GIT_CONFIG_COUNT": str(len(entries)),
     }
-    for index, (key, value) in enumerate(settings):
+    for index, (key, value) in enumerate(entries):
         environment[f"GIT_CONFIG_KEY_{index}"] = key
         environment[f"GIT_CONFIG_VALUE_{index}"] = value
     return environment
+
+
+def git_environment(token: str) -> dict[str, str]:
+    """The environment of one git call that carries the credential.
+
+    The token travels as an extra header scoped to `https://github.com/`, set
+    through `GIT_CONFIG_*` - command-line configuration, never written to a file,
+    never on an argument list a recorder or `ps` would show. Git sends it to that
+    address alone, so a clone of another host gets nothing.
+    """
+    return hardened_environment([(f"http.{GITHUB}.extraheader", basic_header(token))])
 
 
 def redactions(token: str) -> tuple[str, ...]:

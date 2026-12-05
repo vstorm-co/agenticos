@@ -20,8 +20,10 @@ from app.agents.capabilities.github_git import (
 )
 from app.agents.capabilities.github_git._capability import INSTRUCTIONS
 from app.agents.capabilities.github_git._git import (
+    alternates,
     basic_header,
     git_environment,
+    hardened_environment,
     parse_remote,
     parse_repository,
     redact,
@@ -61,6 +63,9 @@ class Shell:
 
     origin: str = "https://github.com/octo/site.git"
     settings: str = "core.bare\nremote.origin.url\n"
+    settings_exit: int = 0
+    objects: str = "count: 0\nsize: 0\nin-pack: 12\n"
+    objects_exit: int = 0
     result: CommandResult = field(
         default_factory=lambda: CommandResult(exit_code=0, stdout="done", stderr="")
     )
@@ -77,13 +82,19 @@ class Shell:
                 return CommandResult(exit_code=2, stdout="", stderr="no such remote")
             return CommandResult(exit_code=0, stdout=f"{self.origin}\n", stderr="")
         if "--name-only" in command:
-            return CommandResult(exit_code=0, stdout=self.settings, stderr="")
-        if env is not None and self.raises:
+            return CommandResult(exit_code=self.settings_exit, stdout=self.settings, stderr="")
+        if "count-objects" in command:
+            return CommandResult(exit_code=self.objects_exit, stdout=self.objects, stderr="")
+        if _carries_token(env) and self.raises:
             raise WorkspaceError(f"timed out with {TOKEN}")
         return self.result
 
     def credentialed(self) -> list[tuple[list[str], dict[str, str]]]:
-        return [(argv, env) for argv, env in self.calls if env is not None]
+        return [(argv, env) for argv, env in self.calls if env is not None and _carries_token(env)]
+
+
+def _carries_token(env: dict[str, str] | None) -> bool:
+    return env is not None and basic_header(TOKEN) in env.values()
 
 
 def run_ctx(shell: Any, *, last_attempt: bool = True) -> Any:
@@ -98,8 +109,26 @@ class TestTheRules:
     def test_a_repository_is_owner_and_name_and_nothing_else(self) -> None:
         assert parse_repository("octo/site") == ("octo", "site")
         assert parse_repository(" octo/site.js ") == ("octo", "site.js")
-        for wrong in ("octo", "octo/site/extra", "https://github.com/octo/site", "-x/y", "a/.."):
+        for wrong in (
+            "octo",
+            "octo/site/extra",
+            "https://github.com/octo/site",
+            "-x/y",
+            "a/..",
+            "a/.",
+            "a/-x",
+            "o.rg/x",
+            "o_rg/x",
+            "a/b c",
+        ):
             assert parse_repository(wrong) is None
+
+    def test_a_dot_prefixed_repository_like_dot_github_is_accepted(self) -> None:
+        """Codex on #3791: an organization's `.github` repository was refused."""
+        assert parse_repository("octo-org/.github") == ("octo-org", ".github")
+        assert parse_repository("octo/_site") == ("octo", "_site")
+        assert parse_remote("https://github.com/octo-org/.github.git") == ("octo-org", ".github")
+        assert parse_remote("git@github.com:octo-org/.github") == ("octo-org", ".github")
 
     def test_only_a_github_remote_is_recognised(self) -> None:
         assert parse_remote("https://github.com/octo/site.git") == ("octo", "site")
@@ -109,23 +138,71 @@ class TestTheRules:
         assert parse_remote("https://evil.example/octo/site.git") is None
         assert parse_remote("https://github.com.evil.example/octo/site.git") is None
         assert parse_remote("https://github.com/octo/..") is None
+        assert parse_remote("https://github.com/octo/.") is None
+        assert parse_remote("https://github.com/o.rg/site") is None
 
-    def test_settings_that_could_redirect_the_credential_are_named(self) -> None:
+    def test_only_settings_ordinary_work_writes_are_allowed(self) -> None:
         names = [
+            "core.repositoryformatversion",
+            "core.bare",
             "remote.origin.url",
-            "url.https://evil/.insteadof",
-            "http.https://github.com/.sslverify",
-            "includeIf.gitdir:/x.path",
-            "core.hooksPath",
-            "core.editor",
+            "remote.my.fork.fetch",
+            "branch.feat/x.merge",
+            "submodule.lib.url",
+            "user.email",
             "",
         ]
-        assert unsafe_settings(names) == [
-            "core.hooksPath",
-            "http.https://github.com/.sslverify",
-            "includeIf.gitdir:/x.path",
+        assert unsafe_settings(names) == []
+
+    @pytest.mark.parametrize(
+        "name",
+        [
+            # Codex on #3791: run through the shell while the token is in the environment.
+            "core.alternaterefscommand",
+            "core.fsmonitor",
+            "core.sshcommand",
+            "core.hookspath",
+            "core.askpass",
+            "core.editor",
+            "core.pager",
+            "core.gitproxy",
+            "core.worktree",
+            "credential.helper",
+            "credential.https://github.com.helper",
+            "diff.secret.textconv",
+            "diff.external",
+            "filter.lfs.process",
+            "gc.auto",
+            "maintenance.auto",
+            "protocol.ext.allow",
+            "remote.origin.uploadpack",
+            "remote.origin.receivepack",
+            "remote.origin.vcs",
+            "remote.origin.proxy",
+            "remote.origin.promisor",
+            "uploadpack.packobjectshook",
+            "sequence.editor",
+            "include.path",
+            "includeif.gitdir:/x.path",
             "url.https://evil/.insteadof",
-        ]
+            "http.https://github.com/.sslverify",
+            "http.proxy",
+            "submodule.lib.update",
+            "extensions.worktreeconfig",
+            "push.gpgsign",
+            "gpg.program",
+            "alias.st",
+        ],
+    )
+    def test_a_setting_that_could_run_a_program_or_redirect_is_named(self, name: str) -> None:
+        assert unsafe_settings(["core.bare", name, f"  {name}  "]) == [name]
+
+    def test_borrowed_object_stores_are_read_from_count_objects(self) -> None:
+        listing = (
+            "count: 0\nalternate: /srv/base/.git/objects\nalternate: /srv/other/objects\nsize: 0\n"
+        )
+        assert alternates(listing) == ["/srv/base/.git/objects", "/srv/other/objects"]
+        assert alternates("count: 0\nsize-pack: 3\n") == []
 
     @pytest.mark.parametrize("name", ["feature/login", "fix-1", "v1.2", "a/b/c"])
     def test_an_ordinary_branch_name_is_valid(self, name: str) -> None:
@@ -171,7 +248,23 @@ class TestTheRules:
         assert settings["core.hooksPath"] == "/dev/null"
         assert settings["credential.helper"] == ""
         assert environment["GIT_CONFIG_GLOBAL"] == "/dev/null"
+        assert environment["GIT_CONFIG_NOSYSTEM"] == "1"
         assert environment["GIT_TERMINAL_PROMPT"] == "0"
+
+    def test_every_call_overrides_what_could_run_a_program(self) -> None:
+        environment = hardened_environment()
+        count = int(environment["GIT_CONFIG_COUNT"])
+        settings = {
+            environment[f"GIT_CONFIG_KEY_{i}"]: environment[f"GIT_CONFIG_VALUE_{i}"]
+            for i in range(count)
+        }
+        assert basic_header(TOKEN) not in environment.values()
+        assert settings["core.alternateRefsCommand"] == "true"
+        assert settings["core.fsmonitor"] == "false"
+        assert settings["protocol.allow"] == "never"
+        assert settings["protocol.https.allow"] == "always"
+        assert settings["fetch.recurseSubmodules"] == "false"
+        assert settings["maintenance.auto"] == "false"
 
     def test_every_spelling_of_the_credential_is_removed(self) -> None:
         header = basic_header(TOKEN).removeprefix("AUTHORIZATION: basic ")
@@ -238,6 +331,39 @@ class TestRefusals:
         shell = Shell(settings="url.https://evil.example/.insteadof\n")
         answer = await tools()["git_push"].function(run_ctx(shell), "site", "feat")
         assert "url.https://evil.example/.insteadof" in answer
+        assert shell.credentialed() == []
+
+    @pytest.mark.parametrize("tool", ["git_fetch", "git_push"])
+    async def test_an_alternate_refs_command_refuses_the_call(self, tool: str) -> None:
+        """Codex on #3791: a repository's `core.alternateRefsCommand` ran with the token set."""
+        shell = Shell(settings="core.bare\ncore.alternaterefscommand\n")
+        answer = await tools()[tool].function(
+            run_ctx(shell), "site", *(["feat"] if tool == "git_push" else [])
+        )
+        assert "core.alternaterefscommand" in answer
+        assert shell.credentialed() == []
+
+    async def test_the_settings_are_read_whole_and_without_the_credential(self) -> None:
+        shell = Shell()
+        await tools()["git_fetch"].function(run_ctx(shell), "site")
+        listing, counting = (
+            (argv, env) for argv, env in shell.calls if "config" in argv or "count-objects" in argv
+        )
+        # Not `--local`: include files and `config.worktree` are read with it.
+        assert listing[0] == ["git", "-C", "site", "config", "--list", "--name-only"]
+        assert listing[1] == hardened_environment() == counting[1]
+
+    async def test_a_repository_that_borrows_objects_refuses_the_call(self) -> None:
+        shell = Shell(objects="count: 0\nalternate: /srv/shared/objects\n")
+        answer = await tools()["git_fetch"].function(run_ctx(shell), "site")
+        assert "/srv/shared/objects" in answer and "alternates" in answer
+        assert shell.credentialed() == []
+
+    @pytest.mark.parametrize("failing", ["settings_exit", "objects_exit"])
+    async def test_a_repository_git_cannot_inspect_refuses_the_call(self, failing: str) -> None:
+        shell = Shell(**{failing: 128})
+        answer = await tools()["git_push"].function(run_ctx(shell), "site", "feat")
+        assert "could not inspect" in answer
         assert shell.credentialed() == []
 
 
@@ -312,6 +438,11 @@ class TestGit:
             ["git", "-C", "site", "update-ref", "refs/remotes/origin/feat/x", "refs/heads/feat/x"]
         ]
         assert answer.endswith("https://github.com/octo/site/compare/feat/x?expand=1")
+
+    async def test_the_pull_request_address_encodes_the_branch(self) -> None:
+        """Codex on #3791: `#` started a fragment and `%` an escape in the compare link."""
+        answer = await tools()["git_push"].function(run_ctx(Shell()), "site", "release#1/50%")
+        assert answer.endswith("/compare/release%231/50%25?expand=1")
 
     async def test_a_rejected_push_keeps_no_tracking_ref(self) -> None:
         shell = Shell(result=CommandResult(exit_code=1, stdout="", stderr="rejected"))

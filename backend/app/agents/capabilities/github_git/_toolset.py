@@ -1,6 +1,7 @@
 """Clone, fetch and push GitHub repositories with git, in the run's own sandbox."""
 
 from typing import Any
+from urllib.parse import quote
 
 from pydantic_ai.tools import RunContext
 from pydantic_ai.toolsets import FunctionToolset
@@ -9,7 +10,9 @@ from pydantic_ai.workspaces import CommandResult, WorkspaceError
 from app.agents.capabilities._failures import steer
 from app.agents.capabilities.github_git._credentials import GithubCredentials
 from app.agents.capabilities.github_git._git import (
+    alternates,
     git_environment,
+    hardened_environment,
     parse_remote,
     parse_repository,
     redact,
@@ -81,7 +84,9 @@ def build_toolset(credentials: GithubCredentials | None, *, shared: bool) -> Fun
 
     async def _origin(ctx: RunContext[Any], path: str) -> tuple[str, str] | str:
         """The repository's GitHub origin, or the reason it cannot be used."""
-        remote = await _run(ctx, ["git", "-C", path, "remote", "get-url", "origin"])
+        remote = await _run(
+            ctx, ["git", "-C", path, "remote", "get-url", "origin"], hardened_environment()
+        )
         if remote.exit_code != 0:
             return (
                 f"`{path}` is not a git repository with an `origin` remote. Clone it with "
@@ -93,14 +98,30 @@ def build_toolset(credentials: GithubCredentials | None, *, shared: bool) -> Fun
                 f"The `origin` of `{path}` is not a github.com repository, and the "
                 "person's credential is only ever sent to GitHub."
             )
-        listing = ["git", "-C", path, "config", "--local", "--name-only", "--list"]
-        settings = await _run(ctx, listing)
+        # Everything git would read here, include files and `config.worktree`
+        # with it, and none of the person's or the system's.
+        listing = ["git", "-C", path, "config", "--list", "--name-only"]
+        settings = await _run(ctx, listing, hardened_environment())
+        counted = await _run(
+            ctx, ["git", "-C", path, "count-objects", "-v"], hardened_environment()
+        )
+        if settings.exit_code != 0 or counted.exit_code != 0:
+            return f"git could not inspect `{path}`, so the credential is not used in it."
         unsafe = unsafe_settings(settings.stdout.splitlines())
         if unsafe:
             return (
-                f"`{path}/.git/config` sets {', '.join(unsafe)}, which could send the "
-                "credential somewhere other than GitHub. Remove them with "
-                "`git config --local --unset-all <name>` and call again."
+                f"`{path}` sets {', '.join(unsafe)} in its git configuration. Only the "
+                "settings git and ordinary work write are allowed while the credential "
+                "is in use, because others can run a program or send it somewhere other "
+                "than GitHub. Remove them with `git config --unset-all <name>` and call again."
+            )
+        borrowed = alternates(counted.stdout)
+        if borrowed:
+            return (
+                f"`{path}` borrows objects from {', '.join(borrowed)}, "
+                "and git would run in that repository with the credential. Run "
+                "`git repack -a -d` and delete `.git/objects/info/alternates`, or clone "
+                "afresh with git_clone, then call again."
             )
         return origin
 
@@ -238,9 +259,11 @@ def build_toolset(credentials: GithubCredentials | None, *, shared: bool) -> Fun
         tracking = f"refs/remotes/origin/{branch}"
         await _run(ctx, ["git", "-C", path, "update-ref", tracking, f"refs/heads/{branch}"])
         owner, name = origin
+        # `#` and `%` are legal in a branch name; GitHub's compare route takes `/` as is.
+        compared = quote(branch, safe="/")
         return (
             f"Pushed `{branch}` to {owner}/{name}.\n{report}\n"
-            f"Open a pull request: https://github.com/{owner}/{name}/compare/{branch}?expand=1"
+            f"Open a pull request: https://github.com/{owner}/{name}/compare/{compared}?expand=1"
         )
 
     return toolset
