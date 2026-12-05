@@ -923,11 +923,20 @@ class ChannelMessageRouter:
                     "live reply final edit failed; re-posting the answer whole", exc_info=True
                 )
             else:
-                if rated is not None:
-                    await self._offer_feedback(bot, incoming, text, ends_at or handle, rated)
                 if answered.image_png is None and not answered.attachments:
+                    if rated is not None:
+                        await self._offer_feedback(bot, incoming, text, ends_at or handle, rated)
                     return True
-                text = ""
+                # A chart or a file follows the answer, and the thumbs wait for
+                # it: where a platform posts them as a message of their own
+                # (Teams), they would otherwise ask for a rating of an answer
+                # not yet all there.
+                delivered = await self._send_reply(
+                    bot, incoming, "", answered.attachments, image_png=answered.image_png
+                )
+                if delivered and rated is not None:
+                    await self._offer_feedback(bot, incoming, text, ends_at or handle, rated)
+                return delivered
 
         delivered = await self._send_reply(
             bot,
