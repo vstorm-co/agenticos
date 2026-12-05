@@ -783,7 +783,7 @@ describe("the collapsed rail", () => {
       .parentElement as HTMLElement;
   }
 
-  it("shows a face only for the chats that want the reader", async () => {
+  it("keeps earlier chats visible and reserves status marks for chats that need them", async () => {
     serve([
       { ...conversation("c-1", "Refund policy"), unread: true } as never,
       { ...conversation("c-2", "Quarterly numbers"), running_run_ids: ["r-1"] } as never,
@@ -796,7 +796,10 @@ describe("the collapsed rail", () => {
     expect(within(refund).getByRole("status", { name: "New answer" })).toBeInTheDocument();
     const numbers = within(rail).getByRole("button", { name: "Quarterly numbers" });
     expect(within(numbers).getByRole("status", { name: "Working" })).toBeInTheDocument();
-    expect(within(rail).queryByRole("button", { name: "Old notes" })).toBeNull();
+    const older = within(rail).getByRole("button", { name: "Old notes" });
+    expect(within(older).queryByRole("status")).toBeNull();
+    await userEvent.click(older);
+    await waitFor(() => expect(older).toHaveAttribute("aria-current", "true"));
   });
 
   it("shows a shared chat with a new answer too", async () => {

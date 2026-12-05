@@ -78,17 +78,13 @@ export default function AccountSettingsPage() {
     if (!user) return;
     setDeleting(true);
     try {
-      await apiClient.delete(`/users/${user.id}`);
+      await apiClient.delete("/users/me");
       toast.success(t("accountDeleted"));
       logout();
     } catch (err) {
-      if (err instanceof ApiError && err.status === 403) {
-        toast.error(t("selfDeleteNotEnabled"));
-      } else {
-        toast.error(
-          err instanceof ApiError ? getErrorMessage(err, tErrors) : t("failedDeleteAccount"),
-        );
-      }
+      toast.error(
+        err instanceof ApiError ? getErrorMessage(err, tErrors) : t("failedDeleteAccount"),
+      );
     } finally {
       setDeleting(false);
     }

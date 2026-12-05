@@ -13,16 +13,12 @@ import {
   AgentDraftProposal,
   draftArgs,
 } from "@/components/chat/agent-draft-proposal";
-import {
-  AccountBadge,
-  ApprovalDetails,
-  ToolMark,
-  useActionPhrase,
-} from "@/components/runs/approval-request";
+import { AccountBadge, ApprovalDetails, ToolMark } from "@/components/runs/approval-request";
 import { ApprovalDelegate } from "@/components/runs/approval-delegate";
 import { RejectionFeedback } from "@/components/runs/rejection-feedback";
 import { Button } from "@/components/ui";
 import { usePermissions } from "@/hooks";
+import { useActionPhrase } from "@/hooks/use-approval-action";
 import { approvalSummary } from "@/lib/agent-step-captions";
 import { callSummary } from "@/lib/approval-view";
 import { writtenOut } from "@/lib/hidden-characters";

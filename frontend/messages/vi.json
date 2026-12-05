@@ -8872,7 +8872,7 @@
       "revokesEveryActiveSession": "Thao tác này thu hồi mọi phiên đang hoạt động và cũng đăng xuất bạn khỏi thiết bị này.",
       "saveChanges": "Lưu thay đổi",
       "saving2": "Đang lưu…",
-      "selfDeleteNotEnabled": "Chưa bật tự xoá tài khoản. Hãy liên hệ hỗ trợ.",
+
       "sentInvitation": "Lời mời vào tổ chức",
       "sentInvitationTrigger": "Khi một thành viên mời một địa chỉ email vào tổ chức.",
       "sentPasswordReset": "Đặt lại mật khẩu",
@@ -11908,7 +11908,7 @@
       "loading": "Đang kiểm tra tài khoản đã quét"
     },
     "activity": {
-      "approvalTitle": "{agent} muốn chạy {tool}",
+      "approvalTitle": "{agent} cần bạn phê duyệt",
       "anAgent": "Một agent",
       "approve": "Phê duyệt",
       "reject": "Từ chối",

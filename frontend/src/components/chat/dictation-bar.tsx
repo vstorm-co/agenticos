@@ -241,7 +241,8 @@ const SWAP = {
   animate: { opacity: 1, filter: "blur(0px)" },
   exit: { opacity: 0, filter: "blur(4px)" },
 } as const;
-const DICTATION_INLINE = "text-foreground flex min-h-10 w-full min-w-0 items-center gap-2 py-1";
+const DICTATION_INLINE =
+  "text-foreground flex min-h-10 w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-1 py-1";
 
 const PILL_BUTTON =
   "h-9 w-9 shrink-0 rounded-full touch-hit text-background hover:bg-background/15 hover:text-background";
@@ -347,7 +348,7 @@ export function DictationPill({
                 {t("uploading", { percent: state.upload })}
               </span>
             )}
-            <span className="font-mono text-xs opacity-60">
+            <span className="hidden text-xs tabular-nums opacity-60 sm:inline">
               {t("ofAudio", { duration: clock(state.elapsed) })}
             </span>
           </motion.span>
@@ -364,7 +365,12 @@ export function DictationPill({
                 <LevelSteps level={level} />
               </span>
             ) : (
-              <Waveform level={level} flat={!live} bars={18} className="h-6 w-20 flex-none" />
+              <Waveform
+                level={level}
+                flat={!live}
+                bars={18}
+                className="h-5 w-12 flex-none sm:w-20"
+              />
             )}
             <Button
               ref={stopRef}
@@ -425,7 +431,7 @@ export function BrowserDictationPill({
           <LevelSteps level={level} />
         </span>
       ) : (
-        <Waveform level={level} flat={false} bars={18} className="h-6 w-20 flex-none" />
+        <Waveform level={level} flat={false} bars={18} className="h-5 w-12 flex-none sm:w-20" />
       )}
       <Button
         ref={doneRef}

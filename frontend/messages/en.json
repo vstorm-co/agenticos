@@ -8911,7 +8911,7 @@
       "revokesEveryActiveSession": "This revokes every active session and signs you out of this device too.",
       "saveChanges": "Save changes",
       "saving2": "Saving…",
-      "selfDeleteNotEnabled": "Self-delete not enabled. Contact support.",
+
       "sentInvitation": "Organization invitation",
       "sentInvitationTrigger": "When a member invites an email address to an organization.",
       "sentPasswordReset": "Password reset",
@@ -11947,7 +11947,7 @@
       "loading": "Checking the scanned account"
     },
     "activity": {
-      "approvalTitle": "{agent} wants to run {tool}",
+      "approvalTitle": "{agent} needs your approval",
       "anAgent": "An agent",
       "approve": "Approve",
       "reject": "Reject",

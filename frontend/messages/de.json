@@ -8115,7 +8115,7 @@
       "revokesEveryActiveSession": "Das widerruft jede aktive Sitzung und meldet Sie auch auf diesem Gerät ab.",
       "saveChanges": "Änderungen speichern",
       "saving2": "Wird gespeichert …",
-      "selfDeleteNotEnabled": "Selbstlöschung ist nicht aktiviert. Wenden Sie sich an den Support.",
+
       "sentInvitation": "Einladung in eine Organisation",
       "sentInvitationTrigger": "Wenn ein Mitglied eine E-Mail-Adresse in eine Organisation einlädt.",
       "sentPasswordReset": "Passwort zurücksetzen",
@@ -11288,7 +11288,7 @@
   },
   "mobile": {
     "activity": {
-      "approvalTitle": "{agent} möchte {tool} ausführen",
+      "approvalTitle": "{agent} braucht Ihre Freigabe",
       "anAgent": "Ein Agent",
       "approve": "Genehmigen",
       "reject": "Ablehnen",

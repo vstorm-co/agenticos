@@ -30,7 +30,7 @@ const SCREEN_EDGE = 8;
 const PHONE_MENU_ROWS = [
   "max-md:[&_:is(button,a):not([data-menu-content]_*)]:w-full",
   "max-md:[&_:is(button,a):not([data-menu-content]_*)]:h-auto",
-  "max-md:[&_:is(button,a):not([data-menu-content]_*)]:min-h-10",
+  "max-md:[&_:is(button,a):not([data-menu-content]_*)]:min-h-11",
   "max-md:[&_:is(button,a):not([data-menu-content]_*)]:justify-start",
   "max-md:[&_:is(button,a):not([data-menu-content]_*)]:gap-2",
   "max-md:[&_:is(button,a):not([data-menu-content]_*)]:rounded-xl",
@@ -255,7 +255,7 @@ export function PageHeader({
                 variant="outline"
                 size="icon"
                 // After the primary action, where a menu's button is looked for.
-                className="max-md:order-last md:hidden"
+                className="max-md:order-last max-md:size-11 md:hidden"
                 aria-label={t("morePageActions")}
                 aria-expanded={secondaryOpen}
                 data-state={secondaryOpen ? "active" : "inactive"}

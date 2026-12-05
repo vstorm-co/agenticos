@@ -8795,7 +8795,7 @@
       "revokesEveryActiveSession": "Isso revoga todas as sessões ativas e também desconecta você deste dispositivo.",
       "saveChanges": "Salvar alterações",
       "saving2": "Salvando…",
-      "selfDeleteNotEnabled": "Autoexclusão não habilitada. Entre em contato com o suporte.",
+
       "sentInvitation": "Convite para organização",
       "sentInvitationTrigger": "Quando um membro convida um endereço de e-mail para uma organização.",
       "sentPasswordReset": "Redefinição de senha",
@@ -11831,7 +11831,7 @@
       "loading": "Verificando a conta escaneada"
     },
     "activity": {
-      "approvalTitle": "{agent} quer executar {tool}",
+      "approvalTitle": "{agent} aguarda sua aprovação",
       "anAgent": "Um agente",
       "approve": "Aprovar",
       "reject": "Rejeitar",

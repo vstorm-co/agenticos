@@ -26,7 +26,7 @@ import { AttachmentRow } from "./attachment-row";
 import { ReplyingTo } from "./reply-quote";
 import { browserSpeechFailure } from "./browser-speech-failure";
 import { useChatStore } from "@/stores";
-import { useMinimalComposer } from "./main-chat-context";
+import { useMainChat, useMinimalComposer } from "./main-chat-context";
 import "./composer-action.css";
 import { ComposerSheet, type AttachSource, type ComposerCall } from "./composer-sheet";
 
@@ -59,7 +59,7 @@ import { FileDropOverlay } from "@/components/files";
 import { useChanged } from "@/hooks/use-changed";
 import { useShell } from "@/hooks/use-shell";
 import { isMobileShell, reportShellFailure } from "@/lib/desktop/shell";
-import { offerRecentPhoto, openAttachSheet } from "@/lib/mobile/attach";
+import { openAttachSheet } from "@/lib/mobile/attach";
 import type { SharedContent } from "@/lib/mobile/shared";
 import { useFileDrop } from "@/hooks/use-file-drop";
 import { useTranslations } from "next-intl";
@@ -311,6 +311,7 @@ export function ChatInput({
   confirmMentions,
   onPickProject,
 }: ChatInputProps) {
+  const mainChat = useMainChat();
   const minimal = useMinimalComposer();
   const tErrors = useTranslations("errors");
   const t = useTranslations("chat.input");
@@ -889,24 +890,6 @@ export function ChatInput({
       .then(takeFromPhone)
       .catch((error: unknown) => reportShellFailure("could not open the attach sheet", error));
   };
-  useEffect(() => {
-    if (!onPhone) return;
-    let gone = false;
-    const offer = () => {
-      if (document.visibilityState !== "visible") return;
-      offerRecentPhoto()
-        .then((chosen) => {
-          if (!gone) takeFromPhone(chosen);
-        })
-        .catch((error: unknown) => reportShellFailure("could not offer a recent photo", error));
-    };
-    offer();
-    document.addEventListener("visibilitychange", offer);
-    return () => {
-      gone = true;
-      document.removeEventListener("visibilitychange", offer);
-    };
-  }, [onPhone, takeFromPhone]);
   // The words that came with them, once per hand-off and after whatever is
   // already typed - written during render, as state that follows a prop is.
   const [wroteIncoming, setWroteIncoming] = useState<number | null>(null);
@@ -987,6 +970,8 @@ export function ChatInput({
   const hasDraft = message.trim().length > 0 || attachedFiles.length > 0;
   const showPrimary = canStop || isProcessing || hasDraft;
   const primary = canStop && onStop ? "stop" : isProcessing ? "busy" : showPrimary ? "send" : "mic";
+  const showCall = mainChat && primary === "mic" && Boolean(idleSlot) && !disabled && !isUploading;
+  const showDictate = mainChat && (showCall || primary === "send");
   const toggleDictation = server ? startDictation : toggleMic;
   const micLabel = isListening ? t("stopRecording") : t("voiceInput");
   const primaryLabel =
@@ -1021,6 +1006,7 @@ export function ChatInput({
         }
       }}
       className="chat-input-form relative"
+      data-main-composer={mainChat || undefined}
       data-editing={editing || undefined}
       data-drafting={drafting || undefined}
       onFocusCapture={(event) => {
@@ -1146,9 +1132,8 @@ export function ChatInput({
         />
         <ComposerSheet
           onAttach={attach}
-          // The microphone's place is Send's once there is a draft; dictating
-          // into one - at the caret - starts here instead.
-          onVoice={primary === "mic" ? undefined : toggleDictation}
+          // Offer dictation in the menu only while its button is absent.
+          onVoice={primary === "mic" || showDictate ? undefined : toggleDictation}
           onProject={onProject}
           call={call}
           phoneRows={phoneRows}
@@ -1160,6 +1145,20 @@ export function ChatInput({
 
         <div className="chat-input-send ml-auto flex shrink-0 items-center gap-1">
           {actionsSlot}
+          {showDictate && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label={micLabel}
+              title={micLabel}
+              disabled={disabled || dictating || confirmingMentions}
+              onClick={toggleDictation}
+              className="chat-input-dictate text-muted-foreground size-9 shrink-0 rounded-full"
+            >
+              <Mic aria-hidden />
+            </Button>
+          )}
           {hasDraft && canStop && onStop && (
             <Button
               type="submit"
@@ -1176,7 +1175,9 @@ export function ChatInput({
           )}
           {/* Give Stop a separate DOM identity in both layouts. If a turn ends
               between pointer-down and pointer-up, that click must not submit. */}
-          {minimal ? (
+          {showCall ? (
+            idleSlot
+          ) : minimal ? (
             <Button
               key={primary === "stop" ? "stop" : "primary"}
               ref={primary === "stop" ? stopButtonRef : primary === "send" ? sendButtonRef : null}

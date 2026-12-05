@@ -8614,7 +8614,7 @@
       "revokesEveryActiveSession": "Cela révoque toutes les sessions actives et vous déconnecte aussi de cet appareil.",
       "saveChanges": "Enregistrer les modifications",
       "saving2": "Enregistrement…",
-      "selfDeleteNotEnabled": "Suppression par l’utilisateur non activée. Contactez le support.",
+
       "sentInvitation": "Invitation à une organisation",
       "sentInvitationTrigger": "Lorsqu’un membre invite une adresse e-mail dans une organisation.",
       "sentPasswordReset": "Réinitialisation du mot de passe",
@@ -11539,7 +11539,7 @@
       "loading": "Vérification du compte scanné"
     },
     "activity": {
-      "approvalTitle": "{agent} souhaite exécuter {tool}",
+      "approvalTitle": "{agent} attend votre approbation",
       "anAgent": "Un agent",
       "approve": "Approuver",
       "reject": "Rejeter",

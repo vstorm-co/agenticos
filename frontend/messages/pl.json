@@ -3943,7 +3943,7 @@
       "revokesEveryActiveSession": "To unieważnia każdą aktywną sesję i wylogowuje Cię także z tego urządzenia.",
       "saveChanges": "Zapisz zmiany",
       "saving2": "Zapisywanie…",
-      "selfDeleteNotEnabled": "Samodzielne usuwanie konta nie jest włączone. Skontaktuj się z pomocą.",
+
       "sentInvitation": "Zaproszenie do organizacji",
       "sentInvitationTrigger": "Gdy członek zaprasza adres e-mail do organizacji.",
       "sentPasswordReset": "Reset hasła",
@@ -15769,7 +15769,7 @@
       "loading": "Sprawdzanie zeskanowanego konta"
     },
     "activity": {
-      "approvalTitle": "{agent} chce uruchomić {tool}",
+      "approvalTitle": "{agent} prosi o zgodę",
       "anAgent": "Agent",
       "approve": "Zatwierdź",
       "reject": "Odrzuć",

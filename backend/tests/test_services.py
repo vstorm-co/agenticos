@@ -717,6 +717,34 @@ class TestUserServicePostgresql:
             mock_repo.delete.assert_not_awaited()
 
     @pytest.mark.anyio
+    @pytest.mark.parametrize("admin", [False, True])
+    async def test_self_deletion_requires_proof_and_preserves_admins(
+        self, user_service: UserService, admin: bool
+    ):
+        user = User(id=uuid4(), email="self-delete@example.com", is_app_admin=admin)
+        locked = _LockedAccount(user=user, heirs=frozenset(), app_admins=())
+        verify = AsyncMock()
+        with (
+            patch.object(user_service, "_lock_account", new=AsyncMock(return_value=locked)),
+            patch.object(user_service, "_delete_locked", new=AsyncMock()) as erase,
+        ):
+            if admin:
+                with pytest.raises(AuthorizationError):
+                    await user_service.delete_own(user.id, verify_sign_in=verify)
+                verify.assert_not_awaited()
+                erase.assert_not_awaited()
+            else:
+                verify.side_effect = AuthorizationError(message="Sign in to do this")
+                with pytest.raises(AuthorizationError):
+                    await user_service.delete_own(user.id, verify_sign_in=verify)
+                erase.assert_not_awaited()
+
+                verify.reset_mock(side_effect=True)
+                await user_service.delete_own(user.id, verify_sign_in=verify)
+                verify.assert_awaited_once()
+                erase.assert_awaited_once_with(locked)
+
+    @pytest.mark.anyio
     async def test_an_admin_may_delete_another_user(
         self, user_service: UserService, mock_user: MockUser
     ):
