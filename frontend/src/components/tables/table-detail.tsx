@@ -329,8 +329,8 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
     group_by: tab === "kanban" ? groupBy : (activeView?.config.group_by ?? null),
   };
   const groupingPending = createView.isPending || updateView.isPending;
+  // Tabs and Select report only a change, so `next` is never the format on screen.
   const changeFormat = (next: ViewKind) => {
-    if (next === tab) return;
     setFormatSelection({
       tableId: id,
       views: { ...formatViews, [tab]: activeView?.id ?? ALL_RECORDS_VIEW_ID },
@@ -340,8 +340,8 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
     setTab(next);
   };
   const chooseGrouping = async (columnId: string) => {
-    const column = groupable.find((column) => column.id === columnId);
-    if (!column) return;
+    // Every Select that calls this offers exactly `groupable`.
+    const column = groupable.find((column) => column.id === columnId)!;
     if (!canEdit) {
       setGroupPick({ tableId: id, viewId: activeView?.id, columnId });
       return;

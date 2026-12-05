@@ -46,21 +46,8 @@ export const AGENT_RING: Record<AgentStatus, RingTone> = {
   archived: "off",
 };
 
-export function AgentStatusBadge({
-  status,
-  compact = false,
-}: {
-  status: AgentStatus;
-  compact?: boolean;
-}) {
+export function AgentStatusBadge({ status }: { status: AgentStatus }) {
   const t = useTranslations("agents");
-  if (compact)
-    return (
-      <span className="text-muted-foreground inline-flex items-center gap-1.5 text-xs">
-        <StatusDot className={AGENT_DOT[status]} />
-        {t(AGENT_LABEL[status])}
-      </span>
-    );
   return (
     <Badge variant="outline" className="text-muted-foreground">
       <StatusDot className={AGENT_DOT[status]} />

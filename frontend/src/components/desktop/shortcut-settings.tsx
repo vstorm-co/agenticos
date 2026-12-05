@@ -41,9 +41,8 @@ function ShortcutRow({ binding, mac }: { binding: ShortcutBinding; mac: boolean 
   };
 
   // The hook already tells the person a refused change failed; false keeps the
-  // recording and the save bar up.
+  // recording and the save bar up. The bar saves only a dirty draft.
   const save = async (): Promise<boolean> => {
-    if (!dirty) return false;
     try {
       await change.mutateAsync({ action: binding.action, accelerator: recorded });
     } catch {
