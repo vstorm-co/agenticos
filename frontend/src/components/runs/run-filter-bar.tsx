@@ -40,6 +40,7 @@ export const SURFACES = [
 
   "discord",
   "matrix",
+  "google_chat",
   "schedule",
   "eval",
   "workflow",

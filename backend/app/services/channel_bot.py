@@ -62,6 +62,7 @@ from app.services.channels import (
 from app.services.channels.base import IncomingMessage
 from app.services.channels.email import is_address
 from app.services.channels.exceptions import ChannelNotConfigured
+from app.services.channels.google_chat_auth import GoogleChatCredentials
 from app.services.channels.identity_scope import canonical_matrix_server
 from app.services.channels.imessage import TAPBACK_REACTIONS
 from app.services.channels.imessage_transport import BridgeCredentials
@@ -348,7 +349,8 @@ class ChannelBotService:
         self._check_sms(data)
         self._check_email(data)
         self._check_imessage_reaction(data.platform, data.ack_reaction)
-        sealed = seal_bot_token(data.token, organization_id=self._org_id)
+        token = self._checked_token(data.platform, data.token)
+        sealed = seal_bot_token(token, organization_id=self._org_id)
         webhook_secret = self._initial_webhook_secret(data)
         bot = await channel_bot_repo.create(
             self.db,
@@ -575,6 +577,23 @@ class ChannelBotService:
             raise refused_field(
                 "ack_reaction", "Choose a supported iMessage tapback or turn it off"
             )
+
+    @staticmethod
+    def _checked_token(platform: str, token: str) -> str:
+        """The token to seal: a Google Chat key reduced to what signing needs, others as given.
+
+        A service account key file carries its project, client id and
+        certificate URLs beside the private key; only the address and the key
+        sign, so only those are sealed.
+        """
+        if platform != "google_chat":
+            if len(token) > 500:
+                raise refused_field("token", "A bot token is at most 500 characters")
+            return token
+        try:
+            return GoogleChatCredentials.decode(token).encode()
+        except ValueError as exc:
+            raise refused_field("token", str(exc)) from exc
 
     @staticmethod
     def _check_sms(data: ChannelBotCreate) -> None:
@@ -993,6 +1012,7 @@ class ChannelBotService:
                 update_data.pop("slack_app_token"), key_version=bot.secret_key_version
             )
         if update_data.get("token") is not None:
+            update_data["token"] = self._checked_token(bot.platform, update_data["token"])
             self._check_sms_token(bot.platform, update_data["token"])
             self._check_email_token(bot.platform, update_data["token"])
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "2f447b6a25dc"
+source_sha: "442e1828d361"
 ---
 
 # Postawić agenta tam, gdzie ludzie już są { #putting-an-agent-where-people-already-are }
@@ -1640,6 +1640,66 @@ grupowych organizacji: odpowiedź z każdego uruchomienia jest wtedy publikowana
 jako nowa wiadomość, pod nazwą triggera. Czat osobisty nigdy nie jest proponowany —
 należy do kogoś.
 
+## Google Chat { #google-chat }
+
+Bot Google Chat to **aplikacja Chat** w projekcie Google Cloud, obsługiwana przez
+HTTP i Chat REST API, a nie przez SDK. Wymaga konta Google Workspace: aplikacje
+Chat nie są dostępne dla prywatnych kont Gmail.
+
+1. W konsoli Google Cloud wybierz lub utwórz projekt, włącz **Google Chat API**
+   i utwórz w nim **konto usługi**. Dodaj do konta usługi **klucz JSON** i pobierz go.
+2. Zarejestruj bota: **Kanały → Dodaj kanał**, platforma **Google Chat**, i wklej
+   pobrany klucz jako **klucz konta usługi**. Zachowywane są tylko adres konta i
+   klucz prywatny, zapieczętowane w vault.
+3. W **Configuration** Chat API nadaj aplikacji nazwę i awatar, wybierz **HTTP
+   endpoint URL** jako połączenie i wklej **adres URL punktu końcowego HTTP**
+   widoczny w ustawieniach bota. Ustaw też **Authentication Audience** na **HTTP
+   endpoint URL**. W sekcji *Visibility* wybierz, kto w Twojej domenie może dodać
+   aplikację.
+4. Dodaj aplikację do pokoju albo napisz do niej bezpośrednio.
+
+**Każde zdarzenie jest weryfikowane, zanim zostanie odczytane.** Google podpisuje
+każde z nich tokenem identyfikacyjnym OpenID Connect: podpis jest sprawdzany
+kluczami publikowanymi przez Google, wystawcą musi być Google, odbiorcą (audience)
+musi być własny adres punktu końcowego tego bota, token nie może być wygasły i
+musi być wystawiony dla konta usługi samego Chat (`chat@system.gserviceaccount.com`).
+Żądanie, które nie spełnia któregokolwiek z tych warunków, dostaje 401, zanim
+zostanie użyte jakiekolwiek pole treści. Odbiorca *Project number* podpisuje
+inaczej i nie jest akceptowany, więc odbiorcą musi być adres punktu końcowego.
+
+Zdarzenie dostaje odpowiedź od razu, a odpowiedź agenta jest publikowana przez
+Chat API jako konto usługi: run trwa dłużej niż trzydzieści sekund, przez które
+Chat czeka na odpowiedź synchroniczną.
+
+| Gdzie | Kiedy odpowiada |
+|---|---|
+| Wiadomość bezpośrednia | Na każdą wiadomość. Czat jest jedną rozmową |
+| Pokój z wątkami | Gdy zostanie oznaczony przez @ albo użyto jego polecenia ukośnikowego, w wątku, w którym padło pytanie — każdy wątek to osobna rozmowa |
+| Pokój bez wątków | Gdy zostanie oznaczony przez @ albo użyto jego polecenia ukośnikowego. Pokój jest jedną rozmową |
+
+**Kto mówi** to identyfikator użytkownika Chat nadawcy, taki sam w każdym pokoju.
+Tam, gdzie to wdrożenie loguje ludzi przez Google — logowaniem Google albo
+wystawcą OIDC `https://accounts.google.com` — niepowiązane konto Chat jest
+wiązane z członkiem, który loguje się adresem podanym przez Google, bez klikania
+w link; wszędzie indziej obowiązuje przepływ łączenia, jak na każdej platformie.
+
+**Zatwierdzenia i pytania to karty.** Naciśnięcie jest rozstrzygane jako członek,
+który nacisnął, a karta zostaje zastąpiona tym, co wybrano. Odpowiedzi są
+strumieniowane do jednej wiadomości przepisywanej w miarę pisania przez agenta,
+a odpowiedź dłuższa niż jedna wiadomość jest kontynuowana w następnej.
+
+**Czego aplikacja Chat nie potrafi.** Chat API przyjmuje plik od aplikacji tylko
+z poświadczeniami osoby, nigdy z własnymi poświadczeniami aplikacji, więc plik
+lub wykres utworzony przez agenta jest wymieniany w odpowiedzi zamiast
+załączony; jest w konsoli. Reakcje także wymagają poświadczeń osoby, więc bot
+Google Chat nie potwierdza wiadomości reakcją. Plik przesłany przez kogoś w
+wiadomości do bota jest odczytywany; plik udostępniony z Dysku nie, bo aplikacja
+nie ma dostępu do Dysku tej osoby.
+
+Rutyna utworzona w wiadomości bezpośredniej z botem publikuje swoje odpowiedzi z
+powrotem w tej wiadomości bezpośredniej, jak na innych platformach czatu
+([Odpowiedzi rutyn w czacie prywatnym](#routine-answers-in-a-private-chat)).
+
 ## Discord { #discord }
 
 Bot Discorda to aplikacja w Discord Developer Portal, z którą wdrożenie rozmawia
@@ -2103,7 +2163,7 @@ Wyczerpane próby widać w **Admin → Background jobs** (`deliver-channel-handb
 
 ### Odpowiedzi rutyn w czacie prywatnym { #routine-answers-in-a-private-chat }
 
-Gdy rutyna utworzona w czacie prywatnym na Telegramie, Slacku, Mattermoście, Teams, Discordzie lub Matrixie otwiera nowy czat dla każdego uruchomienia (`chat_mode=per_run`), bot publikuje odpowiedź każdego uruchomienia także w czacie, w którym ją utworzono, więc osoba czyta ją tam, gdzie o nią poprosiła. Całe uruchomienie zostaje w osobnym czacie w konsoli.
+Gdy rutyna utworzona w czacie prywatnym na Telegramie, Slacku, Mattermoście, Teams, Google Chat, Discordzie lub Matrixie otwiera nowy czat dla każdego uruchomienia (`chat_mode=per_run`), bot publikuje odpowiedź każdego uruchomienia także w czacie, w którym ją utworzono, więc osoba czyta ją tam, gdzie o nią poprosiła. Całe uruchomienie zostaje w osobnym czacie w konsoli.
 
 Wysyłka wyniku rutyny do prywatnego czatu ma jedną trwałą próbę. Gdy worker się zatrzyma lub platforma nie potwierdzi przyjęcia, wynik zostaje oznaczony jako niedostępny zamiast automatycznie wysłany ponownie. Pełna odpowiedź pozostaje w konsoli. Takie zachowanie zapobiega powielaniu wiadomości po niepewnym wyniku wysyłki.
 
@@ -2175,7 +2235,7 @@ więc różnica między konsolą a Mattermost pozostaje widoczna.
 
     Historia rozmowy korzysta z tego samego mechanizmu co web chat i compaction: okna 200 zapisanych wiadomości oraz zachowanego podsumowania. Kanał nie dokleja ponownie oryginalnego wątku po jego podsumowaniu. `/new` tworzy nową rozmowę bez ponownego ładowania wcześniejszej dyskusji. Jeśli platforma to obsługuje, maksymalnie cztery wcześniejsze pliki wątku są pobierane raz, z normalnymi limitami załączników i wymaganiem powiązanego użytkownika.
 
-- **Zwykłe wiadomości przychodzące są trwałe.** Wiadomości Slacka, Mattermosta, Telegrama, Teams i Discorda trafiają do kolejki Postgresa przed odpowiedzią webhooka lub zakończeniem przyjęcia ze strumienia. Worker wykonuje je kolejno dla bota i wątku. Po rozpoczęciu wykonania utrata workera nie powoduje automatycznego powtórzenia płatnego runa ani skutków narzędzi. Operator może sprawdzić nieudane zadanie; nowe polecenie powinno uwzględnić już wykonane działania.
+- **Zwykłe wiadomości przychodzące są trwałe.** Wiadomości Slacka, Mattermosta, Telegrama, Teams, Google Chat i Discorda trafiają do kolejki Postgresa przed odpowiedzią webhooka lub zakończeniem przyjęcia ze strumienia. Worker wykonuje je kolejno dla bota i wątku. Po rozpoczęciu wykonania utrata workera nie powoduje automatycznego powtórzenia płatnego runa ani skutków narzędzi. Operator może sprawdzić nieudane zadanie; nowe polecenie powinno uwzględnić już wykonane działania.
 
     Końcowa odpowiedź jest zapisywana w transakcji kończącej run. Niewysłaną odpowiedź można dostarczyć z zapisu bez kolejnego wywołania modelu. Przed kontaktem z dostawcą zajmowana jest próba wysyłki: niejednoznaczny wynik transportu pozostaje niepotwierdzony i nie jest ponawiany w ciemno. Placeholdery streamingu i opcjonalne interakcje UI pozostają best-effort. Polecenia `/agent` i skróty wiadomości Slacka korzystają z trwałego przyjęcia zarówno przez HTTP, jak i Socket Mode; potwierdzenie następuje po zatwierdzeniu zadania w bazie. Polling Telegrama zapisuje partię wiadomości, zanim SDK przesunie offset. Discord odczytuje metadane wiadomości poza pętlą odbioru Gateway, aby nie blokować kolejnych interakcji. Decyzje dotyczące promptów i inne natywne interakcje UI zachowują dotychczasową obsługę.
 

@@ -1598,6 +1598,65 @@ remembered, and a trigger can name one of the organization's team channels or
 group chats: every fire's answer is then posted there as a new message, under the
 trigger's name. A personal chat is never offered — it is somebody's own.
 
+## Google Chat { #google-chat }
+
+A Google Chat bot is a **Chat app** in a Google Cloud project, reached over HTTP
+and the Chat REST API rather than an SDK. It needs a Google Workspace account:
+Chat apps are not available to personal Gmail accounts.
+
+1. In the Google Cloud console, pick or create a project, enable the **Google
+   Chat API**, and create a **service account** in it. Add a **JSON key** to the
+   service account and download it.
+2. Register the bot: **Channels → Add channel**, platform **Google Chat**, and
+   paste the downloaded key as the **service account key**. Only the account's
+   address and private key are kept, sealed in the vault.
+3. In the Chat API's **Configuration**, give the app a name and an avatar, choose
+   **HTTP endpoint URL** as the connection, and paste the **HTTP endpoint URL**
+   the bot's settings show. Set **Authentication Audience** to **HTTP endpoint
+   URL** as well. Under *Visibility*, choose who in your domain may add the app.
+4. Add the app to a space, or message it directly.
+
+**Every event is verified before it is read.** Google signs each one with an
+OpenID Connect ID token: its signature is checked against the keys Google
+publishes, the issuer must be Google, the audience must be this bot's own
+endpoint URL, it must not have expired, and it must have been issued to Chat's
+own service account (`chat@system.gserviceaccount.com`). A request that fails
+any of these is a 401, before a field of the body is used. The *Project number*
+audience signs differently and is not accepted, so the audience must be the
+endpoint URL.
+
+The event is answered at once and the reply is posted through the Chat API as
+the service account: a run takes longer than the thirty seconds Chat waits for a
+synchronous answer.
+
+| Where | When it answers |
+|---|---|
+| A direct message | Every message. The chat is one conversation |
+| A space with threads | When it is @mentioned or its slash command is used, in the thread it was asked in — each thread its own conversation |
+| A space without threads | When it is @mentioned or its slash command is used. The space is one conversation |
+
+**Who is speaking** is the sender's Chat user ID, the same in every space. Where
+this deployment signs people in with Google — Google sign-in, or an OIDC issuer
+that is `https://accounts.google.com` — an unlinked Chat account is linked to the
+member who signs in with the address Google gives it, with no link to click;
+anywhere else the link flow applies as on every platform.
+
+**Approvals and questions are cards.** A press is decided as the member who
+pressed it, and the card is replaced with what was chosen. Answers are streamed
+into one message that is rewritten as the agent writes, and an answer longer
+than one message continues in the next.
+
+**What a Chat app cannot do.** The Chat API takes a file from an app only with a
+person's credentials, never the app's own, so a file or chart the agent makes is
+named in the answer rather than attached; it is in the console. Reactions need a
+person's credentials too, so a Google Chat bot does not acknowledge a message
+with one. A file somebody uploads into a message to the bot is read; a file
+shared from Drive is not, because the app has no access to the person's Drive.
+
+A routine set up from a direct message with the bot posts its answers back into
+that direct message, as on the other chat platforms
+([Routine answers in a private chat](#routine-answers-in-a-private-chat)).
+
 ## Discord
 
 A Discord bot is an application in the Discord Developer Portal, spoken to over
@@ -2039,7 +2098,7 @@ are visible in **Admin → Background jobs** (`deliver-channel-handback`).
 
 ### Routine answers in a private chat { #routine-answers-in-a-private-chat }
 
-A routine made in a private chat on Telegram, Slack, Mattermost, Teams, Discord or Matrix that opens a new chat for each run (`chat_mode=per_run`) also has the bot post each run's answer to the chat it was made in, so the person reads it where they asked for it. The whole run stays in its own console chat.
+A routine made in a private chat on Telegram, Slack, Mattermost, Teams, Google Chat, Discord or Matrix that opens a new chat for each run (`chat_mode=per_run`) also has the bot post each run's answer to the chat it was made in, so the person reads it where they asked for it. The whole run stays in its own console chat.
 
 The private-chat routine send has one durable attempt. If the worker stops or the platform does not confirm acceptance, it is marked unavailable rather than sent automatically again; the complete answer remains in the console. This favors avoiding duplicate messages over retrying an uncertain send.
 
@@ -2110,7 +2169,7 @@ surface, so a difference between the console and Mattermost remains visible.
 
     The canonical conversation uses the same history and compaction mechanism as web chat, with a recent window of 200 stored messages and its retained summary. The channel does not append the original thread again after that history has been summarized. `/new` starts a new canonical conversation without reloading the previous discussion. Where supported, up to four earlier thread files are fetched once, using the usual attachment limits and linked-user requirements.
 
-- **Ordinary inbound messages are durable.** Slack, Mattermost, Telegram, Teams and Discord messages enter the PostgreSQL job queue before their webhook response or native admission completes. A worker processes messages sequentially per bot and thread. Once execution starts, a lost worker does not automatically replay the paid agent run or its tool effects. Operators can inspect failed jobs; a new request should check which actions already happened.
+- **Ordinary inbound messages are durable.** Slack, Mattermost, Telegram, Teams, Google Chat and Discord messages enter the PostgreSQL job queue before their webhook response or native admission completes. A worker processes messages sequentially per bot and thread. Once execution starts, a lost worker does not automatically replay the paid agent run or its tool effects. Operators can inspect failed jobs; a new request should check which actions already happened.
 
     The final response is saved in the run's terminal transaction. An unattempted response can be delivered from that snapshot without running the model again. Submission is claimed before contacting the provider: an ambiguous transport outcome is recorded as unconfirmed and is not blindly retried. Streaming placeholders and optional UI interactions remain best-effort. Slack `/agent` commands and message shortcuts use durable admission in both HTTP and Socket Mode; their acknowledgement follows the committed job. Telegram polling records each message batch before the SDK advances its offset. Discord resolves message metadata outside the Gateway receive loop, keeping later interactions responsive. Prompt decisions and other native UI actions retain their existing interaction handling.
 

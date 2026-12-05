@@ -25,6 +25,7 @@ const KNOWN_SURFACES = new Set([
 
   "discord",
   "matrix",
+  "google_chat",
   "schedule",
   "eval",
   "workflow",

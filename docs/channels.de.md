@@ -1,5 +1,5 @@
 ---
-source_sha: "2f447b6a25dc"
+source_sha: "442e1828d361"
 ---
 
 # Einen Agent dorthin bringen, wo die Menschen schon sind { #putting-an-agent-where-people-already-are }
@@ -1757,6 +1757,71 @@ Organisation nennen: Die Antwort jeder Ausführung wird dann dort als neue Nachr
 gepostet, unter dem Namen des Triggers. Ein persönlicher Chat wird nie angeboten — er
 gehört jemandem.
 
+## Google Chat { #google-chat }
+
+Ein Google-Chat-Bot ist eine **Chat-App** in einem Google-Cloud-Projekt, erreicht
+über HTTP und die Chat-REST-API statt über ein SDK. Er braucht ein Google-Workspace-Konto:
+Chat-Apps stehen privaten Gmail-Konten nicht zur Verfügung.
+
+1. Wählen oder erstellen Sie in der Google Cloud Console ein Projekt, aktivieren
+   Sie die **Google Chat API** und legen Sie darin ein **Dienstkonto** an. Fügen
+   Sie dem Dienstkonto einen **JSON-Schlüssel** hinzu und laden Sie ihn herunter.
+2. Registrieren Sie den Bot: **Kanäle → Kanal hinzufügen**, Plattform **Google
+   Chat**, und fügen Sie den heruntergeladenen Schlüssel als
+   **Dienstkontoschlüssel** ein. Aufbewahrt werden nur die Adresse des Kontos und
+   der private Schlüssel, versiegelt im Vault.
+3. Geben Sie der App unter **Configuration** der Chat API einen Namen und einen
+   Avatar, wählen Sie **HTTP endpoint URL** als Verbindung und fügen Sie die
+   **HTTP-Endpunkt-URL** ein, die die Einstellungen des Bots zeigen. Setzen Sie
+   auch **Authentication Audience** auf **HTTP endpoint URL**. Wählen Sie unter
+   *Visibility*, wer in Ihrer Domain die App hinzufügen darf.
+4. Fügen Sie die App einem Bereich hinzu oder schreiben Sie ihr direkt.
+
+**Jedes Ereignis wird geprüft, bevor es gelesen wird.** Google signiert jedes mit
+einem OpenID-Connect-ID-Token: Die Signatur wird gegen die Schlüssel geprüft,
+die Google veröffentlicht, der Aussteller muss Google sein, die Zielgruppe
+(Audience) muss die eigene Endpunkt-URL dieses Bots sein, das Token darf nicht
+abgelaufen sein und muss für das eigene Dienstkonto von Chat
+(`chat@system.gserviceaccount.com`) ausgestellt sein. Eine Anfrage, die eine
+dieser Prüfungen nicht besteht, erhält 401, bevor ein Feld des Inhalts verwendet
+wird. Die Zielgruppe *Project number* signiert anders und wird nicht akzeptiert;
+die Zielgruppe muss daher die Endpunkt-URL sein.
+
+Das Ereignis wird sofort beantwortet, und die Antwort wird über die Chat API als
+Dienstkonto gepostet: Ein Run dauert länger als die dreißig Sekunden, die Chat
+auf eine synchrone Antwort wartet.
+
+| Wo | Wann er antwortet |
+|---|---|
+| Eine Direktnachricht | Auf jede Nachricht. Der Chat ist eine Unterhaltung |
+| Ein Bereich mit Threads | Wenn er @erwähnt oder sein Slash-Befehl verwendet wird, im Thread, in dem gefragt wurde — jeder Thread eine eigene Unterhaltung |
+| Ein Bereich ohne Threads | Wenn er @erwähnt oder sein Slash-Befehl verwendet wird. Der Bereich ist eine Unterhaltung |
+
+**Wer spricht**, ist die Chat-Benutzer-ID des Absenders, in jedem Bereich
+dieselbe. Wo diese Bereitstellung Personen mit Google anmeldet — über die
+Google-Anmeldung oder einen OIDC-Aussteller `https://accounts.google.com` —,
+wird ein nicht verknüpftes Chat-Konto ohne Klick auf einen Link mit dem Mitglied
+verknüpft, das sich mit der von Google genannten Adresse anmeldet; überall sonst
+gilt der Verknüpfungsablauf wie auf jeder Plattform.
+
+**Freigaben und Fragen sind Karten.** Ein Klick wird als das Mitglied
+entschieden, das geklickt hat, und die Karte wird durch die getroffene Wahl
+ersetzt. Antworten werden in eine Nachricht gestreamt, die beim Schreiben des
+Agenten neu geschrieben wird; eine Antwort, die länger als eine Nachricht ist,
+wird in der nächsten fortgesetzt.
+
+**Was eine Chat-App nicht kann.** Die Chat API nimmt eine Datei von einer App nur
+mit den Anmeldedaten einer Person an, nie mit denen der App selbst. Eine Datei
+oder ein Diagramm des Agenten wird daher in der Antwort genannt statt angehängt;
+es liegt in der Konsole. Auch Reaktionen brauchen die Anmeldedaten einer Person,
+daher bestätigt ein Google-Chat-Bot eine Nachricht nicht mit einer Reaktion. Eine
+Datei, die jemand in einer Nachricht an den Bot hochlädt, wird gelesen; eine aus
+Drive geteilte Datei nicht, weil die App keinen Zugriff auf das Drive der Person hat.
+
+Eine Routine, die in einer Direktnachricht mit dem Bot angelegt wurde, postet
+ihre Antworten zurück in diese Direktnachricht, wie auf den anderen
+Chat-Plattformen ([Routine-Antworten in einem privaten Chat](#routine-answers-in-a-private-chat)).
+
 ## Discord { #discord }
 
 Ein Discord-Bot ist eine Anwendung im Discord Developer Portal, angesprochen über
@@ -2254,7 +2319,7 @@ ihre Bestätigung verloren ging. Ausgeschöpfte Versuche stehen unter
 
 ### Routine-Antworten in einem privaten Chat { #routine-answers-in-a-private-chat }
 
-Öffnet eine Routine, die in einem privaten Chat auf Telegram, Slack, Mattermost, Teams, Discord oder Matrix angelegt wurde, für jeden Lauf einen neuen Chat (`chat_mode=per_run`), postet der Bot die Antwort jedes Laufs auch in den Chat, in dem sie angelegt wurde, damit die Person sie dort liest, wo sie danach gefragt hat. Der ganze Lauf bleibt in seinem eigenen Chat in der Konsole.
+Öffnet eine Routine, die in einem privaten Chat auf Telegram, Slack, Mattermost, Teams, Google Chat, Discord oder Matrix angelegt wurde, für jeden Lauf einen neuen Chat (`chat_mode=per_run`), postet der Bot die Antwort jedes Laufs auch in den Chat, in dem sie angelegt wurde, damit die Person sie dort liest, wo sie danach gefragt hat. Der ganze Lauf bleibt in seinem eigenen Chat in der Konsole.
 
 Für die Antwort einer Routine im privaten Chat gibt es einen dauerhaft erfassten Sendeversuch. Stoppt der Worker oder bestätigt die Plattform die Annahme nicht, gilt die Zustellung als nicht verfügbar; sie wird nicht automatisch wiederholt. Die vollständige Antwort bleibt in der Konsole. So werden doppelte Nachrichten nach einem ungewissen Versand vermieden.
 
@@ -2330,7 +2395,7 @@ Oberfläche, damit Unterschiede zwischen Konsole und Mattermost sichtbar bleiben
 
     Der kanonische Verlauf nutzt denselben Mechanismus wie Web-Chat und Compaction: ein Fenster von 200 gespeicherten Nachrichten und die erhaltene Zusammenfassung. Zusammengefasste Originalbeiträge werden nicht erneut angehängt. `/new` startet ein neues Gespräch ohne die frühere Diskussion erneut zu laden. Soweit unterstützt, werden bis zu vier frühere Thread-Dateien einmalig abgerufen, mit den üblichen Anhangslimits und einem verknüpften Nutzerkonto.
 
-- **Gewöhnliche eingehende Nachrichten sind dauerhaft.** Nachrichten aus Slack, Mattermost, Telegram, Teams und Discord gelangen vor der Webhook-Antwort beziehungsweise abgeschlossenen Stream-Annahme in die PostgreSQL-Warteschlange. Worker verarbeiten sie pro Bot und Thread nacheinander. Nach Ausführungsbeginn wiederholt ein verlorener Worker weder den kostenpflichtigen Lauf noch Werkzeugwirkungen automatisch. Betreiber können fehlgeschlagene Jobs prüfen; eine neue Anfrage sollte bereits erfolgte Aktionen berücksichtigen.
+- **Gewöhnliche eingehende Nachrichten sind dauerhaft.** Nachrichten aus Slack, Mattermost, Telegram, Teams, Google Chat und Discord gelangen vor der Webhook-Antwort beziehungsweise abgeschlossenen Stream-Annahme in die PostgreSQL-Warteschlange. Worker verarbeiten sie pro Bot und Thread nacheinander. Nach Ausführungsbeginn wiederholt ein verlorener Worker weder den kostenpflichtigen Lauf noch Werkzeugwirkungen automatisch. Betreiber können fehlgeschlagene Jobs prüfen; eine neue Anfrage sollte bereits erfolgte Aktionen berücksichtigen.
 
     Die endgültige Antwort wird in der Abschlusstransaktion des Laufs gespeichert. Eine noch nicht versuchte Zustellung kann daraus ohne erneuten Modelllauf erfolgen. Der Versandversuch wird vor dem Anbieteraufruf beansprucht: Ein mehrdeutiger Transportausgang bleibt unbestätigt und wird nicht blind wiederholt. Streaming-Platzhalter und optionale UI-Interaktionen bleiben best-effort. Slack-Befehle `/agent` und Nachrichten-Kurzbefehle werden über HTTP und Socket Mode dauerhaft angenommen; die Bestätigung folgt erst nach dem Commit des Jobs. Telegram-Polling speichert jeden Nachrichtenstapel, bevor das SDK den Offset erhöht. Discord löst Nachrichtenmetadaten außerhalb der Gateway-Empfangsschleife auf, damit spätere Interaktionen reaktionsfähig bleiben. Prompt-Entscheidungen und andere native UI-Aktionen behalten ihre bisherige Verarbeitung.
 

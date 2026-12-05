@@ -81,12 +81,27 @@ TEAMS_ID_PATTERN = r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4
 """An Entra app id or tenant id: a GUID."""
 
 
+TOKEN_MAX_LENGTH = 8000
+"""The longest token accepted: a Google Chat service account's JSON key.
+
+Every other platform's token is held to 500 characters by the service, which
+knows the bot's platform on an update as well as on a create."""
+
+
 class ChannelBotCreate(BaseSchema):
     """Schema for creating a channel bot."""
 
     platform: str = Field("telegram", max_length=20)
     name: str = Field(..., max_length=255)
-    token: str = Field(..., min_length=10, max_length=500)
+    token: str = Field(
+        ...,
+        min_length=10,
+        max_length=TOKEN_MAX_LENGTH,
+        description=(
+            "The bot's credential. At most 500 characters, except a Google Chat bot's, "
+            "which is its service account's JSON key."
+        ),
+    )
     webhook_mode: bool = False
     webhook_url: str | None = None
     api_base_url: ServiceAddress | None = Field(
@@ -258,6 +273,20 @@ class ChannelBotCreate(BaseSchema):
         return self
 
     @model_validator(mode="after")
+    def _a_google_chat_bot_is_reached_at_its_endpoint(self) -> ChannelBotCreate:
+        """Google Chat posts every event to the app's endpoint: there is nothing to poll.
+
+        No webhook secret either - an event is verified by Google's signed token.
+        """
+        if self.platform == "google_chat":
+            if self.webhook_secret is not None:
+                raise ValueError(
+                    "A Google Chat bot is verified by Google's token and takes no webhook secret"
+                )
+            self.webhook_mode = True
+        return self
+
+    @model_validator(mode="after")
     def _a_gateway_bot_has_no_webhook(self) -> ChannelBotCreate:
         """A Discord or Matrix bot is reached over its own connection, never a webhook (#2079, #2081)."""
         if self.platform in STREAM_ONLY and (self.webhook_mode or self.webhook_secret is not None):
@@ -315,7 +344,7 @@ class ChannelBotUpdate(BaseSchema):
     """
 
     name: str | None = Field(default=None, max_length=255)
-    token: str | None = Field(default=None, min_length=10, max_length=500)
+    token: str | None = Field(default=None, min_length=10, max_length=TOKEN_MAX_LENGTH)
     webhook_mode: bool | None = None
     webhook_url: str | None = None
     api_base_url: ServiceAddress | None = Field(default=None, max_length=500)
@@ -442,13 +471,14 @@ class ChannelBotRead(BaseSchema):
     def messaging_endpoint(self) -> str | None:
         """The address a bot receives on, for the platforms that are told it by hand.
 
-        A Teams bot's messaging endpoint goes into its Azure Bot resource (#1985); an SMS
+        A Teams bot's messaging endpoint goes into its Azure Bot resource (#1985), a Google
+        Chat bot's into its Chat app's HTTP endpoint URL and authentication audience; an SMS
         bot's is pasted into the Twilio number's incoming-message setting, an e-mail bot's into
         the mail relay (#2082).
         """
         return (
             inbound_webhook_url(self.platform, self.id)
-            if self.platform in ("teams", "sms", "email")
+            if self.platform in ("teams", "google_chat", "sms", "email")
             else None
         )
 
