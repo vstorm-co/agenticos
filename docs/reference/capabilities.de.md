@@ -1,5 +1,5 @@
 ---
-source_sha: "02dcadc7d297"
+source_sha: "b4a0c97a0554"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -83,6 +83,10 @@ dass die Aktion fehlgeschlagen ist. Prüfe vor einem erneuten Versuch ihren Stat
 | `permission_denied` | `stop`: Erkläre die Ablehnung. |
 | `transient_failure` | `retry`, wenn das Ergebnis bekannt und ein weiterer Versuch sicher ist; sonst `inspect_execution_status`. |
 | `execution_unknown` | `inspect_execution_status`: Stelle zuerst das Ergebnis der bestehenden Aktion fest. |
+
+Lehnen die Arbeitsbereichsregeln einen Pfad vor der Ausführung ab, gibt das
+Tool `permission_denied` mit `execution: not_started` zurück. Die abgelehnte
+Aktion endet, und der Agent kann der Person den Grund erklären.
 
 Die Suche macht nicht jeden zurückgegebenen Tool-Namen direkt aufrufbar. Ein
 Registrierungsfehler bedeutet, dass das Tool im aktuellen Aufrufkontext nicht

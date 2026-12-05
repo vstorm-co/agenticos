@@ -8,16 +8,15 @@ import httpx
 import pytest
 from pydantic import BaseModel, JsonValue, TypeAdapter
 from pydantic_ai import Agent, RunContext
-from pydantic_ai.capabilities import AbstractCapability, ValidatedToolArgs
 from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart, ToolCallPart, ToolReturnPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.tools import ToolDefinition
 from pydantic_ai.toolsets import AbstractToolset
 from pydantic_ai.toolsets.abstract import ToolsetTool
-from pydantic_ai_backends.permissions import PermissionDeniedError, PermissionRule
 from pydantic_core import SchemaValidator
 
 from app.agents.capabilities.approval import ApprovalGate
+from app.agents.capabilities.sandbox._capability import build_workspace
 from app.agents.deps import AgentDeps
 from app.agents.tool_errors import (
     TOOL_ERROR_METADATA,
@@ -27,9 +26,11 @@ from app.agents.tool_errors import (
     _field_schema,
     controlled_tool_error,
 )
+from app.agents.tool_recovery import ToolRecovery
 from app.agents.voice import AnswerUnknownTools
 from app.core.exceptions import AuthorizationError, EnvironmentCapacityError, RateLimitError
 from app.services.transcript import tool_calls_in
+from tests.workspaces import document_workspace
 
 pytestmark = pytest.mark.anyio
 
@@ -205,47 +206,40 @@ async def test_environment_capacity_refusal_is_a_known_unstarted_action(tool_nam
     assert (part.metadata or {}).get(TOOL_ERROR_METADATA) is True
 
 
-class _RefusePath(AbstractCapability[AgentDeps]):
-    """Refuses the way the workspace ruleset does: before the tool runs."""
+async def test_a_protected_workspace_write_stops_the_operation_and_the_agent_answers() -> None:
+    workspace = document_workspace()
+    await workspace.write_bytes("/.env", b"unchanged")
 
-    async def before_tool_execute(
-        self,
-        ctx: RunContext[AgentDeps],
-        *,
-        call: ToolCallPart,
-        tool_def: ToolDefinition,
-        args: ValidatedToolArgs,
-    ) -> ValidatedToolArgs:
-        raise PermissionDeniedError(
-            "write",
-            str(args["path"]),
-            PermissionRule(pattern="**/.env", action="deny", description="a credential"),
+    def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        assert info.instructions and "stop the refused operation" in info.instructions
+        if len(messages) == 1:
+            return ModelResponse(
+                parts=[ToolCallPart("write_file", {"path": "/.env", "content": "new"}, "write")]
+            )
+        (failure,) = _errors(messages)
+        return ModelResponse(
+            parts=[TextPart(f"The workspace refused the write ({failure.error.id}).")]
         )
 
-
-async def test_a_refused_path_lets_the_model_choose_another_and_keeps_the_run_going() -> None:
-    """A denied path once ended a run 40 minutes in. The model is told instead,
-    and the run reaches its answer."""
-    writes: list[str] = []
     agent = Agent[AgentDeps, str](
-        _model(ToolCallPart("write_file", {"path": "/app/.env"}, "call")),
-        capabilities=[ToolErrors(), _RefusePath()],
+        FunctionModel(respond),
+        capabilities=[ToolErrors(), ToolRecovery(), build_workspace(include_execute=False)],
     )
+    result = await agent.run("write the config", deps=AgentDeps(), workspace=workspace)
 
-    @agent.tool_plain
-    def write_file(path: str) -> str:
-        writes.append(path)
-        return "written"
-
-    result = await agent.run("write the config", deps=AgentDeps())
-
-    assert result.output == "done"
-    assert writes == []
     (envelope,) = _errors(result.all_messages())
     assert envelope.error.code == "permission_denied"
     assert envelope.error.execution == "not_started"
-    assert envelope.error.recovery == "correct_arguments"
-    assert "`/app/.env` (a credential)" in envelope.error.message
+    assert envelope.error.recovery == "stop"
+    assert result.output == f"The workspace refused the write ({envelope.error.id})."
+    assert await workspace.read_bytes("/.env") == b"unchanged"
+    (part,) = [
+        part
+        for message in result.all_messages()
+        for part in message.parts
+        if isinstance(part, ToolReturnPart) and part.tool_call_id == "write"
+    ]
+    assert (part.metadata or {}).get(TOOL_ERROR_METADATA) is True
 
 
 async def test_raw_provider_rate_limit_after_a_real_action_keeps_its_outcome_unknown() -> None:

@@ -1,5 +1,5 @@
 ---
-source_sha: "02dcadc7d297"
+source_sha: "b4a0c97a0554"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -80,6 +80,10 @@ que la acción haya fallado. Comprueba su estado antes de volver a intentarla.
 | `permission_denied` | `stop`: explica el rechazo. |
 | `transient_failure` | `retry` si se conoce el resultado y es seguro hacer otro intento; si no, `inspect_execution_status`. |
 | `execution_unknown` | `inspect_execution_status`: determina primero el resultado de la acción existente. |
+
+Si las reglas del espacio de trabajo rechazan una ruta antes de la ejecución,
+la herramienta devuelve `permission_denied` con `execution: not_started`.
+La operación se detiene y el agente puede explicar el motivo del rechazo.
 
 La búsqueda no permite invocar directamente todos los nombres de herramientas que
 devuelve. Un error de registro indica que la herramienta no está disponible en el

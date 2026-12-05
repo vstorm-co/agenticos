@@ -21,7 +21,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
-- **A refused workspace path no longer ends the run.** The workspace ruleset checks a path before the tool runs, outside the span tool errors are answered in, so a refused write escaped as `PermissionDeniedError` and failed the whole run, delegated members included. The model now gets a `permission_denied` tool error that names the path and the rule, and picks another path.
+- **A refused workspace path no longer ends the run.** The model gets a `permission_denied` tool result and can explain why the operation was refused. The workspace still blocks the operation before execution, including in delegate runs.
 
 ## [1.109.1] - 2026-12-05
 

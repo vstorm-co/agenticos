@@ -551,8 +551,8 @@ class ToolErrors(AbstractCapability[AgentDeps]):
             raise
         except PermissionDeniedError as error:
             # The workspace ruleset checks a path in `before_tool_execute`, which
-            # runs outside the span `on_tool_execute_error` covers. Unanswered,
-            # the refusal ended the whole run; the model can pick another path.
+            # runs outside the span `on_tool_execute_error` covers. Return the
+            # refusal to the model so it can still finish the conversation.
             raise ToolFailed(self._denied_path(call.tool_name, error)) from error
 
     @staticmethod
@@ -564,10 +564,9 @@ class ToolErrors(AbstractCapability[AgentDeps]):
             execution="not_started",
             message=(
                 f"The workspace refuses to {error.operation} `{error.target}`{reason}."
-                " Nothing was changed. Use another path or file name: credentials such as"
-                " `.env`, keys and certificates, and system directories are off limits."
+                " The action did not start. Stop the refused operation and explain the refusal."
             ),
-            recovery="correct_arguments",
+            recovery="stop",
             exception_type=type(error).__name__,
         )
 
