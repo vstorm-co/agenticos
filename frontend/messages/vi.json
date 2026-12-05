@@ -1201,7 +1201,9 @@
     "sharedCapabilityNotBound": "Chưa bật trên agent này. Hãy ngừng chia sẻ capability này để xuất bản.",
     "malformedDelegateSharing": "Các lựa chọn chia sẻ đã lưu không phải danh sách ID capability. Hãy áp dụng những lựa chọn đang hiển thị để sửa bản nháp.",
     "repairDelegateSharing": "Áp dụng các lựa chọn chia sẻ đang hiển thị",
-    "delegationCannotBeShared": "Ủy quyền không thể chia sẻ chính nó. Hãy ngừng chia sẻ capability này để xuất bản."
+    "delegationCannotBeShared": "Ủy quyền không thể chia sẻ chính nó. Hãy ngừng chia sẻ capability này để xuất bản.",
+    "keyNotStoredForEndpoint": "Key này không được lưu cho endpoint này nên sẽ không được gửi tới đây. Mở key trong Vault và thêm địa chỉ này, hoặc chọn một key đã lưu cho địa chỉ này.",
+    "endpointBeforeKey": "Nhập Endpoint trước: key được lưu cho đúng địa chỉ đó và không được gửi tới nơi nào khác."
   },
   "auth": {
     "agreeToTerms": "Khi tạo tài khoản, bạn đồng ý với <terms>Điều khoản</terms> và <privacy>Chính sách quyền riêng tư</privacy> của chúng tôi.",

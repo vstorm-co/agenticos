@@ -1228,7 +1228,9 @@
     "appWideNotForAgents": "Agentes não podem usar bases de conhecimento de toda a aplicação. Desmarque a base para removê-la.",
     "otherOrganization": "Outra organização",
     "otherOrganizationNotForAgents": "Esta base de conhecimento pertence a outra organização, então os agentes daqui não podem usá-la. Desmarque a base para removê-la.",
-    "testedSpecUnread": "Não foi possível ler a versão que este run testou. {reason}"
+    "testedSpecUnread": "Não foi possível ler a versão que este run testou. {reason}",
+    "keyNotStoredForEndpoint": "Esta chave não está guardada para este endpoint, por isso nunca é enviada para aqui. Abra a chave no vault e adicione este endereço, ou escolha uma chave guardada para ele.",
+    "endpointBeforeKey": "Introduza primeiro o endpoint: a chave é guardada para esse endereço e não é enviada para mais nenhum."
   },
   "auth": {
     "mfa": {

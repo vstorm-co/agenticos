@@ -132,10 +132,16 @@ vi.mock("@/hooks", () => ({
 // The real one posts to the vault. What this form needs from it is the callback
 // that hands back a new secret id.
 vi.mock("@/components/vault/inline-secret", () => ({
-  InlineSecret: ({ onCreated }: { onCreated: (id: string) => void }) => {
+  InlineSecret: ({
+    onCreated,
+    disabled,
+  }: {
+    onCreated: (id: string) => void;
+    disabled?: boolean;
+  }) => {
     onCreatedSecret.handler = onCreated;
     return (
-      <button type="button" onClick={() => onCreated("s-new")}>
+      <button type="button" disabled={disabled} onClick={() => onCreated("s-new")}>
         Store a key
       </button>
     );
@@ -2150,6 +2156,55 @@ describe("a custom endpoint", () => {
         api: null,
       }),
     );
+  });
+
+  function customEndpointProvider() {
+    state.purposes = [
+      ...state.purposes,
+      purpose("openai_compatible", "Custom (OpenAI-compatible)"),
+    ];
+    state.catalog = [
+      ...state.catalog,
+      capabilities("openai_compatible", "Custom (OpenAI-compatible)", {
+        supports_base_url: true,
+        requires_base_url: true,
+        apis: ["chat"],
+      }),
+    ];
+  }
+
+  it("stores a key only once the endpoint it is for has been typed", async () => {
+    // A custom endpoint's key is sent only to the addresses stored with it, so a key
+    // stored before the address existed could never load a model or answer a run.
+    customEndpointProvider();
+    state.secrets = [];
+    mount();
+    await pickProvider("Custom \\(OpenAI-compatible\\)");
+
+    expect(screen.getByRole("button", { name: "Store a key" })).toBeDisabled();
+    expect(screen.getByText(/Enter the endpoint first/)).toBeInTheDocument();
+
+    await userEvent.type(screen.getByLabelText("Endpoint"), "https://models.example/v1");
+
+    expect(screen.getByRole("button", { name: "Store a key" })).toBeEnabled();
+    expect(screen.queryByText(/Enter the endpoint first/)).toBeNull();
+  });
+
+  it("says why a key stored for other addresses lists nothing here", async () => {
+    customEndpointProvider();
+    state.secrets = [secret({ id: "s-custom", name: "Gateway key", purpose: "openai_compatible" })];
+    const message = "A key is sent only to the addresses stored with it.";
+    state.listingError = new ApiError(400, message, {
+      error: {
+        code: "BAD_REQUEST",
+        message,
+        details: { fields: [{ field: "base_url", message }] },
+      },
+    });
+    mount();
+    await pickProvider("Custom \\(OpenAI-compatible\\)");
+
+    expect(screen.getByRole("alert")).toHaveTextContent("This key is not stored for this endpoint");
   });
 
   it("says what an Anthropic-compatible endpoint is, and asks for no API", async () => {

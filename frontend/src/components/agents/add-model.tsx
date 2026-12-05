@@ -6,7 +6,7 @@ import { Check, KeyRound, Pencil, Plus, Save } from "lucide-react";
 
 import { canonicalJson } from "@/lib/canonical-json";
 import { cn } from "@/lib/utils";
-import { NO_FAILURE, submitFailure } from "@/lib/api-error";
+import { NO_FAILURE, fieldProblems, submitFailure } from "@/lib/api-error";
 import { hasKey, LISTED_AT_ENDPOINT, LISTED_WITH_KEY, runsAgents } from "@/lib/model-profiles";
 import { useCurrencies } from "@/hooks/use-currencies";
 import { ModelPricing, sameTokenPricing, validTokenPricing } from "./model-pricing";
@@ -457,6 +457,7 @@ export function AddModel({
     providerId === selected.provider;
   const chosenKey = secretId || (offersNoKey ? "" : (keys[0]?.id ?? ""));
   const endpoint = baseUrl.trim().replace(/\/+$/, "");
+  const keyNeedsEndpoint = (capabilities?.requires_base_url ?? false) && endpoint === "";
   const manualDiscovery =
     providerId !== "system-one" &&
     (providerId === "otari" ||
@@ -898,7 +899,11 @@ export function AddModel({
       </div>
       {listingError && (
         <p role="alert" className="text-destructive text-xs">
-          {tRoot("chat.modelPicker.catalogFailed")}
+          {/* The one refusal a person can fix from here: the key was stored for other
+            addresses, so retrying the same pair can never succeed. */}
+          {fieldProblems(listingError).some((problem) => problem.field === "base_url")
+            ? t("keyNotStoredForEndpoint")
+            : tRoot("chat.modelPicker.catalogFailed")}
         </p>
       )}
 
@@ -980,6 +985,9 @@ export function AddModel({
                     disabled={disabled}
                   />
                 )}
+                {canStoreKey && !isChatGPTSignInKind(provider.kind) && keyNeedsEndpoint && (
+                  <p className="text-muted-foreground text-xs">{t("endpointBeforeKey")}</p>
+                )}
                 {canStoreKey && !isChatGPTSignInKind(provider.kind) && (
                   <InlineSecret
                     kind="api_key"
@@ -991,8 +999,10 @@ export function AddModel({
                     // Passed on rather than left to the submit button. This writes
                     // an organization-wide secret, and a caller that disabled the
                     // form - a dialog mid-save, a panel somebody may only read -
-                    // did not mean "except the vault".
-                    disabled={disabled}
+                    // did not mean "except the vault". A custom endpoint's key is
+                    // only ever sent to the addresses stored with it, so one stored
+                    // before the address is typed could never be used.
+                    disabled={disabled || keyNeedsEndpoint}
                   />
                 )}
               </div>

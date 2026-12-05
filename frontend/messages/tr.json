@@ -7552,7 +7552,9 @@
     "subscriptionAccountsNote": "Herkes bu modelleri kendi hesaplarıyla çalıştırır. Kendinizinkileri <link>Ayarlar → Profil</link> bölümünde bağlayın.",
     "connectionSettings": "Bağlantı ayarları · {provider} · {endpoint}",
     "customEndpoint": "Özel uç nokta",
-    "testedSpecUnread": "Bu run'ın test ettiği sürüm okunamadı. {reason}"
+    "testedSpecUnread": "Bu run'ın test ettiği sürüm okunamadı. {reason}",
+    "keyNotStoredForEndpoint": "Bu anahtar bu uç nokta için kaydedilmedi, bu yüzden buraya hiç gönderilmez. Anahtarı vault'ta açıp bu adresi ekleyin ya da bu adres için kaydedilmiş bir anahtar seçin.",
+    "endpointBeforeKey": "Önce uç noktayı girin: anahtar o adres için kaydedilir ve başka hiçbir yere gönderilmez."
   },
   "dashboard": {
     "edit": {
