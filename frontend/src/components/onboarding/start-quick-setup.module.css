@@ -56,10 +56,26 @@
   outline: 2px solid var(--color-ring);
   outline-offset: 2px;
 }
+/* On a phone the two links show their icons alone, but keep their words for a
+   screen reader: hidden with `display: none`, they were links with no name. */
 @media (max-width: 560px) {
   .brand > span,
   .openApp > span {
-    display: none;
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+/* At 320px the progress bar left the two links less room than their icons, and
+   the open-the-app arrow was pushed past the screen's edge. */
+@media (max-width: 360px) {
+  .topbar {
+    gap: 0.5rem;
+    padding-inline: 1rem;
   }
 }
 
@@ -116,6 +132,11 @@
 @media (max-width: 560px) {
   .segments > span {
     inline-size: 1.125rem;
+  }
+}
+@media (max-width: 360px) {
+  .segments > span {
+    inline-size: 0.875rem;
   }
 }
 

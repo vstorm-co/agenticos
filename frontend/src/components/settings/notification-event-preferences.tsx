@@ -39,8 +39,13 @@ const FIXED_CHANNELS = [
   "email",
   "push",
 ] as const satisfies readonly NotificationChannel[];
-/** One column per channel, shared by the header and every row so the switches line up under it. */
-const MATRIX = "grid w-[18.5rem] shrink-0 grid-cols-[repeat(3,3.5rem)_8rem] gap-0";
+/**
+ * One column per channel, shared by the header and every row so the switches line up under it.
+ * Capped at the row's width: at 320px the card is narrower than the 18.5rem, and the columns
+ * give way rather than pushing the last switches past the card's edge.
+ */
+const MATRIX =
+  "grid w-[18.5rem] max-w-full shrink-0 grid-cols-[repeat(3,minmax(0,3.5rem))_minmax(0,8rem)] gap-0";
 
 export function NotificationEventPreferences() {
   const t = useTranslations("pages.settings");
