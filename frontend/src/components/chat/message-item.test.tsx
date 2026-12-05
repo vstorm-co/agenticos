@@ -18,6 +18,7 @@ import type { ChatMessage, ChatMessageFile, MessagePart, ToolCall, TurnUsage } f
 // The MCP connections a step is named from. `MessageItem` reads them once per turn
 // and hands them to each step, so a public surface can render the same step without
 // a session - the fetch would need one, and a query client to run it in.
+vi.mock("@/hooks/use-permissions", () => ({ usePermissions: () => ({ can: () => true }) }));
 vi.mock("@/hooks", () => ({ useMcpToolServers: () => [] }));
 vi.mock("@/components/artifacts/artifact-thumbnail", () => ({
   ArtifactThumbnail: ({ title }: { title: string }) => <span>thumbnail of {title}</span>,
@@ -121,6 +122,7 @@ function item(
   props: {
     agent?: Agent;
     onRegenerate?: () => void;
+    latest?: boolean;
     onFork?: (messageId: string) => void;
     groupPosition?: "first" | "middle" | "last" | "single";
     continuesTurn?: boolean;
@@ -548,19 +550,23 @@ describe("the ordered timeline", () => {
     expect(queryByText("Asked you")).not.toBeInTheDocument();
   });
 
-  it("keeps live reasoning behind the activity disclosure", () => {
+  it("keeps live reasoning behind the activity disclosure, and shows it once opened", () => {
     const parts: ChatMessage["parts"] = [{ id: "p-1", type: "thinking", content: "Checking." }];
     const { container, unmount } = item({ parts, isStreaming: true, content: "" });
     const toggle = screen.getByRole("button", { name: /Working/ });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(container.querySelector("details")).toBeNull();
+    expect(screen.queryByText("Checking.")).toBeNull();
     fireEvent.click(toggle);
-    expect(container.querySelector("details")).not.toHaveAttribute("open");
+    expect(screen.getByText("Checking.")).toBeVisible();
     unmount();
     const closed = item({ parts, isStreaming: false });
-    expect(closed.container.querySelector("details")).toBeNull();
+    expect(screen.queryByText("Checking.")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Thought about it" }));
-    expect(closed.container.querySelector("details")).not.toHaveAttribute("open");
+    // The fold's own label names the thoughts; no second row repeats it.
+    expect(screen.getByText("Checking.")).toBeVisible();
+    expect(screen.getAllByText("Thought about it")).toHaveLength(1);
+    expect(container.querySelector("details")).toBeNull();
+    expect(closed.container.querySelector("details")).toBeNull();
   });
 
   it("shows a concise answer receipt with one disclosure for its full question", async () => {
@@ -577,7 +583,7 @@ describe("the ordered timeline", () => {
     );
   });
 
-  it("leaves the reasoning closed once something newer is streaming", async () => {
+  it("leaves the reasoning folded once something newer is streaming", async () => {
     const reduced = vi.spyOn(motion, "prefersReducedMotion").mockReturnValue(true);
     const { container } = item({
       isStreaming: true,
@@ -589,8 +595,9 @@ describe("the ordered timeline", () => {
     });
     expect(container.querySelector("details")).toBeNull();
     expect(await screen.findByText("Thirty")).toBeVisible();
+    expect(screen.queryByText("Checking.")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Thought about it" }));
-    expect(container.querySelector("details")).not.toHaveAttribute("open");
+    expect(screen.getByText("Checking.")).toBeVisible();
     reduced.mockRestore();
   });
 
@@ -1784,6 +1791,20 @@ describe("phone message actions", () => {
     item({ isStreaming: true });
     expect(screen.queryByRole("button", { name: "More" })).toBeNull();
   });
+
+  it("shows the latest answer's actions on a phone, and only on hover on a wider screen", () => {
+    item({}, { latest: true, onRegenerate: vi.fn() });
+    expect(screen.queryByRole("button", { name: "More" })).toBeNull();
+    const regenerate = screen.getByRole("button", { name: "Regenerate response" });
+    const row = regenerate.parentElement!;
+    // A phone has no hover: there the row is in view, not behind "More".
+    expect(row.className).not.toContain("max-sm:hidden");
+    expect(row.className).toContain("max-sm:[&_button]:opacity-100");
+    // On a desktop nothing overrides each button's own hover reveal.
+    expect(row.className.split(" ")).not.toContain("[&_button]:opacity-100");
+    expect(regenerate.className).toContain("sm:opacity-0");
+    expect(regenerate.className).toContain("sm:group-hover:opacity-100");
+  });
 });
 
 vi.mock("@/components/watches/watches-card", () => ({
@@ -1891,4 +1912,9 @@ it("offers regeneration when a failed response contains only the failure notice"
   );
   await userEvent.click(screen.getByRole("button", { name: "Regenerate response" }));
   expect(onRegenerate).toHaveBeenCalledOnce();
+});
+
+it("links a failed run to its page", () => {
+  render(<MessageItem message={message({ content: "", runFailed: true, runId: "run-7" })} />);
+  expect(screen.getByRole("link", { name: "View run" })).toHaveAttribute("href", "/runs?run=run-7");
 });

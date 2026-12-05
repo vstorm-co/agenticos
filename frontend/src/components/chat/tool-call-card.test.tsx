@@ -183,6 +183,43 @@ describe("a tool call in the transcript", () => {
     expect(screen.getByText("Knowledge Base Search")).toBeInTheDocument();
     expect(screen.queryByText("Running")).toBeNull();
     expect(screen.queryByLabelText("Failed")).toBeNull();
+    // Not a call that worked: the row says the run ended under it.
+    expect(screen.getByText("interrupted")).toBeVisible();
+  });
+
+  it("says why a call failed on its own row", () => {
+    servers.list = [{ name: "github", url: "https://api.githubcopilot.com/mcp/" }];
+    card({
+      name: "github_search_code",
+      args: { query: "repo:northwind/checkout-web timeout" },
+      status: "error",
+      result: "MCP error -32001: 401 Bad credentials\nReconnect it in Settings.",
+    });
+    servers.list = [];
+    expect(screen.getByText("401 Bad credentials")).toBeVisible();
+    expect(screen.queryByText("repo:northwind/checkout-web timeout")).toBeNull();
+  });
+
+  it.each([
+    ["a structured result", { code: 401 }],
+    ["an error with no reason after its preamble", "MCP error -32001:  \nstack"],
+  ])("keeps the call's own detail when a failure carries %s", (_, result) => {
+    servers.list = [{ name: "github", url: "https://api.githubcopilot.com/mcp/" }];
+    card({
+      name: "github_search_code",
+      args: { query: "repo:northwind/checkout-web timeout" },
+      status: "error",
+      result,
+    });
+    servers.list = [];
+    expect(screen.getByText("repo:northwind/checkout-web timeout")).toBeVisible();
+  });
+
+  it("labels a failed call's output as the error it is", async () => {
+    card({ status: "error", result: "MCP error -32001: 401 Bad credentials" });
+    await open();
+    expect(screen.getByText("Error")).toBeVisible();
+    expect(screen.queryByText("Result")).toBeNull();
   });
 
   it("reads a workspace call as a sentence about the file", () => {
@@ -391,7 +428,9 @@ it.each([
   expect(row()).toHaveAttribute("aria-expanded", "false");
   await open();
   expect(screen.getByText(/"query": "profile job-title role"/)).toBeVisible();
-  expect(screen.getByText(result)).toBeVisible();
+  // The output as written, indented like the arguments rather than on one line.
+  expect(screen.getByText(/"title": "Only in the transcript"/)).toBeVisible();
+  expect(screen.queryByText(result)).not.toBeInTheDocument();
   expect(screen.queryByTestId("chart")).not.toBeInTheDocument();
   expect(screen.queryByText("Your memory")).not.toBeInTheDocument();
   await open();

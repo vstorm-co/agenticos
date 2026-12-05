@@ -1,5 +1,5 @@
 ---
-source_sha: "620fce16821c"
+source_sha: "183900007c6b"
 ---
 
 # Modelle und Provider { #models-and-providers }
@@ -505,9 +505,9 @@ Beginne im Agenteneditor und in der Modellauswahl des Chats mit **Deine Abonneme
 
 Chatkataloge zeigen alle chatfähigen Einträge, statt die Liste unbemerkt auf 100 Modelle zu begrenzen. Die Auswahl zeigt die Anzahl, den aktuellen Katalog oder eine begrenzte Ersatzliste und eine Aktualisierung an. OpenRouter zeigt die aktuelle Katalogregion; Änderungen erfolgen ausdrücklich und das neu gespeicherte Modell behält die Region. Gespeicherte Modelle behalten ihre eigenen Verbindungseinstellungen.
 
-Im Onboarding können Mitglieder unter **Welche Abonnements hast du bereits?** vorhandene Abonnements auswählen und sich vor dem ersten Chat anmelden. Dies ist optional; die Konten bleiben persönlich und konfigurieren nicht das gemeinsame Startmodell der Organisation.
+Im Einrichtungsgespräch kann der Anwendungsadministrator die KI-Frage mit **My subscription** beantworten und sich mit einem Claude- oder ChatGPT-Abonnement anmelden, das er bereits bezahlt. Das ist optional, wird ausgeblendet, wenn das Deployment kein Abonnement-Gateway hat, und das Konto bleibt persönlich: Es konfiguriert nicht das gemeinsame Startmodell der Organisation. Der Start eines Mitglieds hat keinen Abonnementschritt; Mitglieder verbinden ihre eigenen Konten unter **Einstellungen → Abonnements**.
 
-In einer neuen Organisation kannst du den integrierten AgenticOS nutzen, indem du ein eigenes Chatmodell auswählst. Dabei gelten die mitgelieferten Einstellungen; das gemeinsame Modell und unveröffentlichte Änderungen im Builder bleiben unverändert. Ohne ein Chatmodell oder ein für die Organisation konfiguriertes Modell bleibt die Einrichtungskarte sichtbar. Andere Agenten müssen vor einem normalen Chat weiterhin veröffentlicht werden.
+Mit `connections:manage` kannst du in einer neuen Organisation den integrierten AgenticOS nutzen, indem du ein eigenes Chatmodell auswählst. Dabei gelten die mitgelieferten Einstellungen; das gemeinsame Modell und unveröffentlichte Änderungen im Builder bleiben unverändert. Ohne diese Berechtigung zeigt die Auswahl das verwendete Modell und sagt, dass es jemand ändern kann, der die Verbindungen der Organisation verwalten darf. Ohne ein Chatmodell oder ein für die Organisation konfiguriertes Modell bleibt die Einrichtungskarte sichtbar und sagt allen, die kein Modell verbinden dürfen, dass ein Administrator eines für das Team verbindet. Andere Agenten müssen vor einem normalen Chat weiterhin veröffentlicht werden.
 
 Bei mehreren verbundenen persönlichen Konten öffnen Sie den Reiter **Konto** und wählen Sie das Konto wie einen gespeicherten API-Schlüssel. Abonnementmodelle verwenden dieselbe durchsuchbare Liste wie API-Anbieter; die Auswahl eines Modells wendet es sofort an. Die Modellauswahl bindet es über eine undurchsichtige Route an dieses Konto; sie wechselt nicht still zu einem anderen Konto. Kontogebundene Profile benötigen das verbundene Konto der ausführenden Person. Beim erneuten Öffnen werden Konto und Modell wiederhergestellt, ohne die Kontoroute im Modellnamen anzuzeigen.
 
@@ -560,8 +560,8 @@ Gateways beschreibt die [Konfiguration](configuration.md#subscription-accounts).
 | Provider | id | Zugangsdaten | Custom URL |
 |---|---|---|---|
 | System One API | `system-one` | API key, or none | ✓ |
-| Ollama | `ollama` | keine | ✓ |
-| LiteLLM proxy | `litellm` | keine | ✓ (`api_base`) |
+| Ollama | `ollama` | keine | erforderlich |
+| LiteLLM proxy | `litellm` | keine | erforderlich (`api_base`) |
 
 Diese beiden sind der Grund, warum "keine Zugangsdaten" eine gespeicherte **Art**
 ist und keine leere Zeichenkette. Ein Model Server im eigenen Netz hat meist
@@ -572,7 +572,10 @@ fehlenden Wert als Sonderfall zu behandeln.
 **Ein Profile ohne Key braucht seinen Endpunkt, und das ist das Einzige, was es
 braucht.** Das Key-Feld wird optional, sobald ein Endpunkt eingetragen ist. Ohne
 Endpunkt wird das Profile abgelehnt: es gibt keine öffentliche API, auf die man
-zurückfallen könnte, und nichts, womit man authentifizieren könnte.
+zurückfallen könnte, und nichts, womit man authentifizieren könnte. Das Formular
+zum Hinzufügen eines Modells fragt Ollama und einen LiteLLM-Proxy deshalb nach dem
+Endpunkt, mit einem lokalen Beispiel. Von Ollama verlangt es keinen Key; ein
+LiteLLM-Proxy, der einen Master Key prüft, kann optional einen bekommen.
 
 !!! note "Der Endpunkt ist es, was ein Profile als selbst gehostet kennzeichnet, nicht `keyless`"
 
@@ -815,12 +818,13 @@ unter einem festen Host und ist deshalb ebenfalls nicht aufgeführt.
 
 **Bedrock liest Verfügbarkeitsmetadaten mit dem gewählten Schlüsselpaar.** Ein AWS-Schlüsselpaar ist kein Bearer-Token. Die Auswahl ruft `ListInferenceProfiles`, `ListFoundationModels` und `GetFoundationModelAvailability` in der Region des gewählten Schlüssels auf. Sie behält die aktiven Systemprofile, die für diese Quellregion zurückgegeben werden, einschließlich `au.`-Profilen aus Sydney, ohne die Verfügbarkeit aus einem ID-Präfix abzuleiten. Siehe [AWS-Profile nach Quellregion](https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-support.html).
 
-Die ARNs der Basismodelle in den Zielregionen bestimmen das Modell jedes Profils. Fehlende oder widersprüchliche Modellidentitäten führen zu einem Metadatenfehler. Direkte Modelle werden nur angeboten, wenn die Metadaten `ON_DEMAND` angeben, kein beibehaltenes Profil sie abdeckt und die lokale regionale Verfügbarkeit bestätigt ist. Ein nicht verfügbares Konto oder Abkommen schließt beide Arten aus; ein Systemprofil kann in andere Regionen routen, wenn direkte Inferenz lokal nicht verfügbar ist.
+Die ARNs der Basismodelle in den Zielregionen bestimmen das Modell jedes Profils. Fehlende oder widersprüchliche Modellidentitäten führen zu einem Metadatenfehler. Direkte Modelle werden nur angeboten, wenn die Metadaten `ON_DEMAND` angeben, kein beibehaltenes Profil sie abdeckt und die lokale regionale Verfügbarkeit bestätigt ist. Ein nicht autorisiertes Konto, eine nicht verfügbare Berechtigung (Entitlement) oder ein fehlgeschlagenes (`ERROR`) Abkommen schließt beide Arten aus. Ein Drittanbietermodell, das das Konto noch nie ausgeführt hat, meldet `NOT_AVAILABLE`, bis sein erster Aufruf das Marketplace-Abkommen anlegt; dieser Status und `PENDING` schließen es daher nicht aus; ein Systemprofil kann in andere Regionen routen, wenn direkte Inferenz lokal nicht verfügbar ist.
 
 Der Basismodellkatalog wird ohne `TEXT`-Filter gelesen. Profile übernehmen Ausgabemodalitäten nur aus passenden Modellmetadaten. Einträge mit ausschließlich `EMBEDDING` oder `IMAGE` werden als nicht chatfähig gekennzeichnet. Fehlende Modalitäten bleiben unbekannt und belegen keine `Converse`-Unterstützung. Das Listing ruft weder `Converse` noch `InvokeModel` auf, sendet keinen Prompt und legt kein Marketplace-Abkommen an.
 
 Diese Metadaten **beweisen keine** wirksamen IAM/SCP-Rechte für Inferenz,
-regionsübergreifendes Routing oder verfügbare Kontingente. Prüfe das gewählte
+regionsübergreifendes Routing, verfügbare Kontingente oder das First-Time-Use-Formular
+von Anthropic, das ältere Claude-Modelle weiterhin einmal pro Konto verlangen. Prüfe das gewählte
 Profil mit einem ausdrücklichen Agententest oder Lauf. Ergebnisse werden eine
 Stunde je Organisation und vollständiger Credential-Version gecacht; Aktualisieren
 liest die Metadaten erneut. Ohne gewähltes Schlüsselpaar bleibt Bedrock `unlisted`.

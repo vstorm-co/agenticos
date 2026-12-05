@@ -111,6 +111,7 @@ export function ServiceConnectionDialog({
   onUpdate,
 }: ServiceConnectionDialogProps) {
   const t = useTranslations("kb");
+  const tVault = useTranslations("vault");
   const tErrors = useTranslations("errors");
   const { secrets } = useSecrets();
   const editing = connection !== undefined;
@@ -385,7 +386,7 @@ export function ServiceConnectionDialog({
                   >
                     <SelectValue placeholder={t("chooseKey")} />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent empty={tVault("noKeysYet")}>
                     {keys.map((secret) => (
                       <SelectItem key={secret.id} value={secret.id} textValue={secret.name}>
                         <ProviderRow provider={style} name={secret.name} hint={secret.hint} />

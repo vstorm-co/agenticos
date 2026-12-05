@@ -136,7 +136,7 @@ export function OutcomesWidget({ title, hint, period, seeAll, options }: Dashboa
               )}
               {attention > 0 ? (
                 <p className="text-muted-foreground border-foreground/8 border-t pt-3 text-center text-xs">
-                  {t("attention", { n: Math.max(1, Math.round(total / attention)) })}
+                  {t("attention", { count: attention, total })}
                 </p>
               ) : null}
             </div>

@@ -1,5 +1,5 @@
 ---
-source_sha: "26e26ab7c787"
+source_sha: "50ca82856765"
 ---
 
 # La app del móvil { #the-phone-app }
@@ -51,6 +51,16 @@ Al iniciar, introduce la dirección de tu despliegue. Debe ser accesible desde e
 teléfono; `localhost` en un teléfono se refiere al propio teléfono, no al ordenador
 de desarrollo. La [versión del navegador/pantalla de inicio](#installing-the-console-instead)
 permite usar la consola sin compilar la app nativa.
+
+La pantalla de bienvenida ofrece **Scan a code** y **Enter the address**, y debajo
+**I don't have a server**. Esa pantalla explica que AgenticOS se ejecuta en un
+servidor al que se conecta el teléfono, que una empresa puede tener ya uno y que la
+app de escritorio ejecuta AgenticOS en un ordenador. **Get the desktop app** abre
+la [versión de GitHub](https://github.com/vstorm-co/agenticos/releases/latest) en
+el navegador del sistema. El workspace local de la app de escritorio solo responde
+en el loopback de ese ordenador, así que la pantalla dice claramente que el
+teléfono necesita un servidor al que pueda llegar; el teléfono no puede conectarse
+al workspace local.
 
 El workflow de versiones activa la distribución por separado para cada plataforma.
 Android usa `AGENTICOS_MOBILE_RELEASES_ENABLED=true`. iOS usa
@@ -198,6 +208,22 @@ mensaje nuevo. Con la app bloqueada no se adjunta nada.
 - **Las páginas se mueven como las del móvil.** Una página abierta entra desde el
   borde final y una a la que se vuelve, desde el inicial. Reducir el movimiento lo
   desactiva.
+- **Los elementos del propio móvil.** En el iPhone, la barra de estado, el
+  teclado y las hojas del sistema siguen el tema de la consola y no solo el del
+  móvil. Toca la barra de estado para volver arriba. El teclado se abre sin la
+  barra del navegador con anterior, siguiente y OK; arrastra la página para
+  ocultarlo.
+- **Un título que sigue a la vista.** Cuando el título de una página sube por
+  debajo de la barra superior, la barra lo muestra. Un interruptor da una vibración
+  bajo el dedo al cambiar.
+- **Menú deslizando.** Desliza desde el borde izquierdo para abrir la
+  navegación y de vuelta para cerrarla. El lienzo de workflows y todo lo que está
+  desplazado hacia un lado conservan su propio arrastre.
+- **Botones redondos y hojas.** Los botones de la barra superior son redondos y
+  flotan sobre la página, y su borde aparece solo cuando la página pasa por
+  debajo. Una hoja tiene el botón de cerrar a la izquierda y el título centrado.
+  Toca la línea sobre una respuesta, como «Worked for 12s · 3 steps», para abrir
+  sus pasos en una hoja, sobre una línea de tiempo.
 
 El formulario de acceso y el chat se ajustan al área visible sobre el teclado,
 incluidas la barra de estado y la zona de gestos. Los controles táctiles mantienen

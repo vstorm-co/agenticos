@@ -19,6 +19,13 @@ import {
   DialogFooter,
 } from "@/components/ui";
 
+const NEW_ACCOUNT_MS = 24 * 60 * 60 * 1000;
+
+function isNewAccount(createdAt: string | undefined): boolean {
+  const created = createdAt === undefined ? Number.NaN : Date.parse(createdAt);
+  return Number.isFinite(created) && Date.now() - created < NEW_ACCOUNT_MS;
+}
+
 /** Public release notes after sign-in, once per account and installed version on this device. */
 export function ReleaseNotes() {
   const userId = useAuthStore((s) => s.user?.id);
@@ -28,9 +35,18 @@ export function ReleaseNotes() {
 function AccountReleaseNotes({ userId }: { userId: string }) {
   const t = useTranslations("nav");
   const operator = useAuthStore((s) => isAppAdmin(s.user));
+  const createdAt = useAuthStore((s) => s.user?.created_at);
   const seen = useReleaseNotesStore((s) => s.acknowledged[userId]);
   const acknowledge = useReleaseNotesStore((s) => s.acknowledge);
-  const unseen = seen === undefined || isNewerRelease(seen, version);
+  // An account opened today has no earlier version to compare with: a list of
+  // changes is not news to somebody who has just arrived, and it landed on top
+  // of their first screen. Its baseline is the version it started on.
+  const [arrived] = useState(() => isNewAccount(createdAt));
+  const firstVisit = seen === undefined && arrived;
+  const unseen = !firstVisit && (seen === undefined || isNewerRelease(seen, version));
+  useEffect(() => {
+    if (firstVisit) acknowledge(userId, version);
+  }, [firstVisit, acknowledge, userId]);
   const { data } = useCurrentRelease(unseen);
   const [open, setOpen] = useState(false);
   const release = data?.release;

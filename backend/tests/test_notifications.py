@@ -28,7 +28,7 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from html import escape
 from typing import Any
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import ANY, AsyncMock, MagicMock, patch
 
 import pytest
 
@@ -37,13 +37,22 @@ from app.agents.spec import AgentSpec, AlertAudience, AlertSpec, NotificationSpe
 from app.core.config import settings
 from app.core.currency import ReportingQuote
 from app.db.models.notification import NotificationEventType
+from app.services.email.service import EmailKey
 from app.services.email.templates import render_email
 from app.services.notification_center import (
     APPROVABLE_BY,
     APPROVABLE_CALLS,
     NotificationCenterService,
 )
-from app.services.notifications import ROUTINE_EXCERPT_CHARS, NotificationService
+from app.services.notification_delivery import NotificationDeliveryService
+from app.services.notifications import (
+    APPROVAL_EMAIL_VALUE_CHARS,
+    ROUTINE_EXCERPT_CHARS,
+    NotificationService,
+    approval_action,
+    approval_email_calls,
+    onlooker_approval_calls,
+)
 
 MODULE = "app.services.notifications"
 
@@ -85,6 +94,9 @@ def _approvals(*tool_ids: str) -> list[MagicMock]:
         approval.id = uuid.uuid4()
         approval.account = None
         approval.tool_id = tool_id
+        approval.tool_args = {}
+        approval.capability_tool_id = None
+        approval.subagent_name = None
         approval.always_asks = tool_id.startswith("agenticos_")
         approval.platform_call = tool_id.startswith("agenticos_")
         approvals.append(approval)
@@ -158,6 +170,13 @@ def _no_app_admins():
     set of ids nor an error anybody could read.
     """
     with patch(f"{MODULE}.member_repo.list_app_admin_ids", new=AsyncMock(return_value=[])):
+        yield
+
+
+@pytest.fixture(autouse=True)
+def _no_run_person():
+    """Nobody's run unless a test names its person: an approval asks who it is for."""
+    with patch(f"{MODULE}.user_repo.get_by_id", new=AsyncMock(return_value=None)):
         yield
 
 
@@ -1004,6 +1023,332 @@ class TestApprovalRequested:
         assert written.calls[0]["use_savepoint"] is True
 
 
+def _parked(tool_id: str = "gmail_send-email", **args: object) -> MagicMock:
+    """One parked call with these arguments, as `approval_email_calls` reads it."""
+    approval = _approvals(tool_id)[0]
+    approval.tool_args = args
+    return approval
+
+
+def _fields(approval: MagicMock) -> dict[str, str]:
+    [call] = approval_email_calls([approval])
+    return {field["label"]: field["value"] for field in call["fields"]}
+
+
+class TestTheApprovalEmailNamesTheAction:
+    @pytest.mark.parametrize(
+        ("tool_id", "said"),
+        [
+            # Not "Email in Send": an unknown prefix is no service without hyphens.
+            ("send_email", "Send email"),
+            ("notion_notion-search", "Search in Notion"),
+            ("github_create_issue", "Create issue in GitHub"),
+            ("gmail_send-email", "Send email in Gmail"),
+            ("agenticos_publish_agent", "Publish agent in AgenticOS"),
+            ("notion_notion", "Notion notion"),
+            ("x", "X"),
+            ("__", "__"),
+        ],
+    )
+    def test_a_tool_reads_as_what_it_does(self, tool_id: str, said: str) -> None:
+        assert approval_action(tool_id) == said
+
+
+class TestTheApprovalEmailQuotesTheDecidingArguments:
+    """What the console's approval card shows before its Details fold, and nothing secret."""
+
+    def test_where_it_goes_then_what_it_is_about_and_the_rest_is_counted(self) -> None:
+        approval = _parked(
+            to=["marta@client.example", "ops@client.example"],
+            subject="Invoice NW-20418\nis overdue",
+            body="Hello Marta",
+            reason="The customer asked for a reminder",
+            cc=[],
+            bcc=None,
+            notes="  ",
+        )
+        approval.account = "finance@northwind.example"
+
+        [call] = approval_email_calls([approval])
+
+        assert call["action"] == "Send email in Gmail"
+        assert call["tool"] == "gmail_send-email"
+        assert call["account"] == "finance@northwind.example"
+        assert call["fields"] == [
+            {"label": "To", "value": "marta@client.example, ops@client.example"},
+            {"label": "Subject", "value": "Invoice NW-20418 is overdue"},
+        ]
+        # `body` and the agent's `reason` stay in the console; the empty ones are not counted.
+        assert call["more"] == "2 more arguments in the console"
+
+    def test_a_wrapped_subject_is_found_and_named_by_its_path(self) -> None:
+        approval = _parked(
+            "agenticos_create_task", payload={"title": "Call Marta", "to": "marta@client.example"}
+        )
+
+        assert _fields(approval) == {
+            "Payload \u203a To": "marta@client.example",
+            "Payload \u203a Title": "Call Marta",
+        }
+
+    def test_without_a_telling_name_the_first_spoken_argument_says_it(self) -> None:
+        approval = _parked("run_job", reason="because", job="nightly-export", retries=3)
+
+        [call] = approval_email_calls([approval])
+
+        assert call["fields"] == [{"label": "Job", "value": "nightly-export"}]
+        assert call["more"] == "2 more arguments in the console"
+
+    def test_a_call_with_nothing_to_quote_is_its_action_alone(self) -> None:
+        [call] = approval_email_calls([_parked("restart")])
+
+        assert call["fields"] == []
+        assert call["more"] == ""
+        assert call["delegate"] == ""
+
+    @pytest.mark.security
+    def test_a_capabilitys_private_keys_are_never_quoted_or_counted(self) -> None:
+        """The queue shows them only to somebody who may see the run, and one email
+        is written for every recipient."""
+        approval = _parked("share_memory", claim="Anna is on sick leave until May", audience="team")
+        approval.capability_tool_id = "share_memory"
+
+        [call] = approval_email_calls([approval])
+
+        assert "sick leave" not in str(call)
+        assert call["fields"] == [{"label": "Audience", "value": "team"}]
+        assert call["more"] == ""
+
+    @pytest.mark.security
+    def test_an_argument_named_like_a_credential_is_never_quoted(self) -> None:
+        approval = _parked(
+            "http_request",
+            url="https://api.example.com/v1/charge",
+            api_key="hunter2",
+            Authorization="Basic abc",
+            client_secret="s3cr3t",
+            password="pw",
+        )
+
+        [call] = approval_email_calls([approval])
+
+        assert call["fields"] == [{"label": "Url", "value": "https://api.example.com/v1/charge"}]
+        for secret in ("hunter2", "Basic abc", "s3cr3t", "pw"):
+            assert secret not in str(call["fields"])
+        assert call["more"] == "4 more arguments in the console"
+
+    @pytest.mark.security
+    def test_a_credential_inside_a_quoted_value_is_redacted(self) -> None:
+        fields = _fields(
+            _parked("fetch", url="https://bot:pa55word@api.example.com/x?token=abc123")
+        )
+
+        assert fields["Url"] == (
+            "https://[redacted:url_credentials]@api.example.com/x?[redacted:query_secret]"
+        )
+
+    @pytest.mark.security
+    def test_invisible_and_direction_changing_characters_are_written_out(self) -> None:
+        """Text that reads differently from what the call will be given is no reason to approve."""
+        fields = _fields(_parked("write_file", path="invoice\u202efdp.exe"))
+
+        assert fields["Path"] == "invoice\\u{202E}fdp.exe"
+
+    def test_an_id_that_is_only_an_id_is_left_for_the_console(self) -> None:
+        approval = _parked("delete_row", record_id=str(uuid.uuid4()), name="Q4 forecast")
+
+        [call] = approval_email_calls([approval])
+
+        assert call["fields"] == [{"label": "Name", "value": "Q4 forecast"}]
+        assert call["more"] == "1 more argument in the console"
+
+    def test_a_long_value_is_cut_short(self) -> None:
+        fields = _fields(_parked("post", message="word " * 100))
+
+        assert len(fields["Message"]) == APPROVAL_EMAIL_VALUE_CHARS
+        assert fields["Message"].endswith("…")
+
+    def test_a_delegate_asking_is_named(self) -> None:
+        approval = _parked("send_email")
+        approval.subagent_name = "Researcher"
+
+        [call] = approval_email_calls([approval])
+
+        assert call["delegate"] == "Researcher"
+
+
+class TestTheApprovalEmailContext:
+    @pytest.mark.anyio
+    async def test_the_calls_and_the_sentence_are_kept_for_the_email(self, written):
+        approval = _parked(to="marta@client.example", subject="Overdue")
+        with (
+            patch(f"{MODULE}.member_repo.list_member_ids_by_role", new=_roles(uuid.uuid4())),
+            patch(f"{MODULE}.member_repo.list_member_ids_for", new=_members()),
+        ):
+            await NotificationService(MagicMock()).approval_requested(
+                _run(), agent=_agent(), spec=_spec(), approvals=[approval]
+            )
+
+        context = written.calls[0]["render_context"]
+        assert context["wants_to"] == "send email in Gmail"
+        assert context["calls"][0]["fields"][0] == {"label": "To", "value": "marta@client.example"}
+        assert context["calls_more"] == ""
+        assert context["on_behalf_of"] == ""
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize(
+        ("parked", "shown", "more"),
+        [(2, 2, ""), (5, 3, "2 more calls in the console"), (4, 3, "1 more call in the console")],
+    )
+    async def test_past_the_first_few_calls_the_rest_are_counted(
+        self, written, parked: int, shown: int, more: str
+    ):
+        with (
+            patch(f"{MODULE}.member_repo.list_member_ids_by_role", new=_roles(uuid.uuid4())),
+            patch(f"{MODULE}.member_repo.list_member_ids_for", new=_members()),
+        ):
+            await NotificationService(MagicMock()).approval_requested(
+                _run(),
+                agent=_agent(),
+                spec=_spec(),
+                approvals=_approvals(*[f"tool_{i}" for i in range(parked)]),
+            )
+
+        context = written.calls[0]["render_context"]
+        assert len(context["calls"]) == shown
+        assert context["calls_more"] == more
+        assert context["wants_to"] == f"make {parked} tool calls"
+
+    @pytest.mark.anyio
+    async def test_a_run_with_no_call_leaves_the_sentence_to_the_tool_list(self, written):
+        with (
+            patch(f"{MODULE}.member_repo.list_member_ids_by_role", new=_roles(uuid.uuid4())),
+            patch(f"{MODULE}.member_repo.list_member_ids_for", new=_members()),
+        ):
+            await NotificationService(MagicMock()).approval_requested(
+                _run(), agent=_agent(), spec=_spec(), approvals=[]
+            )
+
+        context = written.calls[0]["render_context"]
+        assert context["wants_to"] == "" and context["calls"] == []
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize(
+        ("full_name", "named"),
+        [("Anna Kowalska", "Anna Kowalska"), (None, "anna@northwind.example")],
+    )
+    async def test_the_runs_person_is_named_as_whose_run_it_is(
+        self, written, full_name: str | None, named: str
+    ):
+        person = uuid.uuid4()
+        user = MagicMock(full_name=full_name, email="anna@northwind.example")
+        lookup = AsyncMock(return_value=user)
+        with (
+            patch(f"{MODULE}.member_repo.list_member_ids_by_role", new=_roles()),
+            patch(f"{MODULE}.member_repo.list_member_ids_for", new=_members(person)),
+            patch(f"{MODULE}.user_repo.get_by_id", new=lookup),
+        ):
+            await NotificationService(MagicMock()).approval_requested(
+                _run(user_id=person), agent=_agent(), spec=_spec(), approvals=_approvals("x")
+            )
+
+        assert written.calls[0]["render_context"]["on_behalf_of"] == named
+        lookup.assert_awaited_once_with(ANY, person)
+
+    @pytest.mark.anyio
+    async def test_a_run_whose_person_is_gone_names_nobody(self, written):
+        person = uuid.uuid4()
+        with (
+            patch(f"{MODULE}.member_repo.list_member_ids_by_role", new=_roles()),
+            patch(f"{MODULE}.member_repo.list_member_ids_for", new=_members(person)),
+        ):
+            await NotificationService(MagicMock()).approval_requested(
+                _run(user_id=person), agent=_agent(), spec=_spec(), approvals=_approvals("x")
+            )
+
+        assert written.calls[0]["render_context"]["on_behalf_of"] == ""
+
+    @pytest.mark.anyio
+    @pytest.mark.security
+    async def test_a_chat_strangers_run_is_not_said_to_be_the_publishers(self, written):
+        """The publisher asked nothing; `asked_by` names who did."""
+        publisher = uuid.uuid4()
+        lookup = AsyncMock()
+        with (
+            patch(f"{MODULE}.member_repo.list_member_ids_by_role", new=_roles()),
+            patch(f"{MODULE}.member_repo.list_member_ids_for", new=_members(publisher)),
+            patch(f"{MODULE}.channel_identity_repo.get_by_id", new=AsyncMock(return_value=None)),
+            patch(f"{MODULE}.user_repo.get_by_id", new=lookup),
+        ):
+            await NotificationService(MagicMock()).approval_requested(
+                _run(
+                    user_id=publisher,
+                    initiated_by_publisher_fallback=True,
+                    channel_identity_id=uuid.uuid4(),
+                ),
+                agent=_agent(),
+                spec=_spec(),
+                approvals=_approvals("x"),
+            )
+
+        assert written.calls[0]["render_context"]["on_behalf_of"] == ""
+        lookup.assert_not_awaited()
+
+
+class TestAnOnlookerReadsOnlyTheAction:
+    @pytest.mark.security
+    def test_arguments_and_the_asking_delegate_are_dropped(self) -> None:
+        approval = _parked(to="marta@client.example", subject="Overdue")
+        approval.account = "Work"
+        approval.subagent_name = "Researcher"
+
+        [call] = onlooker_approval_calls(approval_email_calls([approval]))
+
+        assert call == {
+            "action": "Send email in Gmail",
+            "tool": "gmail_send-email",
+            "account": "Work",
+            "delegate": "",
+            "fields": [],
+            "more": "",
+        }
+
+    @pytest.mark.parametrize("stored", [None, "send_email", {"calls": []}])
+    def test_a_notice_stored_without_calls_has_none(self, stored: object) -> None:
+        assert onlooker_approval_calls(stored) == []
+
+    @pytest.mark.security
+    @pytest.mark.parametrize(("role", "pending"), [("member", True), ("operator", False)])
+    def test_the_send_time_split_strips_arguments_and_person_for_an_onlooker(
+        self, role: str, pending: bool
+    ) -> None:
+        """The stored row is the same for everyone; what is mailed depends on who reads it."""
+        approval = _parked(to="marta@client.example")
+        notification = MagicMock(
+            event_type=NotificationEventType.APPROVAL_REQUESTED.value,
+            render_context={
+                "agent_name": "Invoice Triage",
+                "calls": approval_email_calls([approval]),
+                "on_behalf_of": "Anna Kowalska",
+                "approvals_url": "https://console.example/runs?tab=approvals",
+            },
+        )
+
+        key, context = NotificationDeliveryService(MagicMock())._render(
+            notification, recipient=MagicMock(is_app_admin=False), role=role
+        )
+
+        assert (key is EmailKey.APPROVAL_PENDING) is pending
+        assert ("on_behalf_of" in context) is not pending
+        assert ("marta@client.example" in str(context)) is not pending
+        assert context["calls"][0]["action"] == "Send email in Gmail"
+
+    def test_a_stored_entry_that_is_not_a_call_is_skipped(self) -> None:
+        assert onlooker_approval_calls(["send_email", {"action": "Run"}]) == [
+            {"action": "Run", "tool": "", "account": "", "delegate": "", "fields": [], "more": ""}
+        ]
+
+
 class TestAnsweredWhileAway:
     """#2108: a chat turn that finished after its person left links back to the chat."""
 
@@ -1578,6 +1923,7 @@ class TestSecurityEventAndConfigurationChanged:
                 f"{MODULE}.member_repo.list_app_admin_ids", new=AsyncMock(return_value=[app_admin])
             ),
             patch(f"{MODULE}.member_repo.list_member_ids_by_role", new=_roles(uuid.uuid4())),
+            patch(f"{MODULE}.user_repo.get_by_id", new=AsyncMock(return_value=None)),
         ):
             await NotificationService(MagicMock()).configuration_changed(entry)
 
@@ -1586,6 +1932,53 @@ class TestSecurityEventAndConfigurationChanged:
         assert call["recipients"] == [app_admin]
         assert call["organization_id"] is None
         assert call["actor_user_id"] == entry.actor_user_id
+
+    @pytest.mark.anyio
+    async def test_configuration_changed_names_who_changed_what(self, written):
+        """Three bare "settings were updated" rows told an administrator
+        nothing: the row names the person and the fields the audit entry
+        recorded - the real administrator, not the account they acted as."""
+        admin, impersonator = uuid.uuid4(), uuid.uuid4()
+        entry = _entry(
+            action="deployment.settings_updated",
+            org_id=None,
+            target_type="deployment",
+            impersonator=impersonator,
+        )
+        entry.details = {"fields": ["maintenance_mode", "currency_settings"]}
+        person = MagicMock(full_name="Ada Admin", email="ada@example.com")
+        get_user = AsyncMock(return_value=person)
+        with (
+            patch(f"{MODULE}.member_repo.list_app_admin_ids", new=AsyncMock(return_value=[admin])),
+            patch(f"{MODULE}.user_repo.get_by_id", new=get_user),
+        ):
+            await NotificationService(MagicMock()).configuration_changed(entry)
+
+        call = written.calls[0]
+        get_user.assert_awaited_once_with(ANY, impersonator)
+        assert call["summary"] == (
+            "Ada Admin changed the deployment's settings: maintenance mode, currency settings."
+        )
+        assert call["render_context"]["actor_name"] == "Ada Admin"
+        assert call["render_context"]["fields"] == "maintenance mode, currency settings"
+
+    @pytest.mark.anyio
+    async def test_configuration_changed_without_a_person_or_fields_keeps_the_plain_sentence(
+        self, written
+    ):
+        entry = _entry(
+            action="deployment.settings_updated", org_id=None, actor=None, target_type="deployment"
+        )
+        entry.details = None
+        with patch(
+            f"{MODULE}.member_repo.list_app_admin_ids", new=AsyncMock(return_value=[uuid.uuid4()])
+        ):
+            await NotificationService(MagicMock()).configuration_changed(entry)
+
+        call = written.calls[0]
+        assert call["summary"] == "The deployment's settings were updated."
+        assert call["render_context"]["actor_name"] is None
+        assert call["render_context"]["fields"] is None
 
     @pytest.mark.anyio
     async def test_configuration_changed_with_no_app_admins_writes_nothing(self, written):

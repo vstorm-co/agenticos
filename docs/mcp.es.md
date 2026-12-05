@@ -1,5 +1,5 @@
 ---
-source_sha: "ded3cc94db5a"
+source_sha: "7228008c9623"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -930,9 +930,13 @@ restringe sus herramientas.
 
 ### Estado, uso y llamadas { #health-users-and-calls }
 
-La tarjeta de un servidor en la página MCP servers dice cuándo una de sus cuentas
-no respondió en la última comprobación, y la lista de sus cuentas dice cuál y qué
-dijo; quien gestiona los servidores MCP puede volver a comprobarlo ahí.
+La tarjeta de un servidor en la página MCP servers muestra su estado como un
+anillo alrededor de su logo: verde cuando sus cuentas responden, ámbar cuando una
+no respondió en la última comprobación o necesita autorización, discontinuo
+cuando todas están desactivadas, y ninguno para un servidor que nadie conectó. Un
+lector de pantalla lee el estado en palabras. **Manage** en la tarjeta abre la
+lista de sus cuentas, que dice cuál y qué dijo; quien gestiona los servidores MCP
+puede volver a comprobarlo ahí.
 Una cuenta OAuth cuyo inicio de sesión no se pudo renovar se muestra como
 pendiente de autorización y no como inalcanzable, con **Autorizar** para volver
 a iniciar sesión.

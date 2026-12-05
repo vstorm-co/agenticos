@@ -159,6 +159,18 @@ describe("NodeEditorDialog", () => {
     expect(scroller?.parentElement).toBe(screen.getByRole("dialog"));
   });
 
+  it("marks a read-only step's form so its values read at full strength, and an editable one not", () => {
+    seed(node("a", "debug.echo", { message: "hi" }));
+    store.getState().editNode("a");
+    const { unmount } = render(<NodeEditorDialog catalog={[DEBUG_ECHO]} readOnly />);
+    expect(screen.getByDisplayValue("hi")).toBeDisabled();
+    expect(screen.getByDisplayValue("hi").closest("[data-read-only]")).not.toBeNull();
+    unmount();
+
+    render(<NodeEditorDialog catalog={[DEBUG_ECHO]} />);
+    expect(screen.getByDisplayValue("hi").closest("[data-read-only]")).toBeNull();
+  });
+
   it("scrolls its form at the edge while a field from the Input pane is dragged", () => {
     seed(node("a", "debug.echo", { message: "hi" }));
     store.getState().editNode("a");

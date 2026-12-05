@@ -5,6 +5,21 @@ import { AUTH_STATE, submitDialog } from "./helpers";
 
 test.use({ storageState: AUTH_STATE });
 
+/**
+ * How far a list is from the height it should have. From a tablet up a list fills
+ * the page and scrolls inside its card; on a phone it is as tall as its rows and
+ * the page scrolls, so it must neither scroll inside itself nor run past the page.
+ */
+function listHeightGap(list: Element): number {
+  const frame = list.closest(".page-enter");
+  if (!frame) throw new Error("The list has no page frame");
+  const bottom =
+    frame.getBoundingClientRect().bottom - parseFloat(getComputedStyle(frame).paddingBottom);
+  const own = list.getBoundingClientRect().bottom;
+  if (matchMedia("(min-width: 768px)").matches) return Math.abs(own - bottom);
+  return Math.max(0, own - bottom, list.scrollHeight - list.clientHeight);
+}
+
 async function fitsPage(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
     await page.evaluate(() => innerWidth),
@@ -33,7 +48,8 @@ test("case editing keeps fields and save reachable on narrow and short screens",
   await page.setViewportSize({ width: 1440, height: 1000 });
   const initialBounds = await dialog.boundingBox();
   if (!initialBounds) throw new Error("The case form has no bounds");
-  expect(initialBounds.width).toBeLessThanOrEqual(1024);
+  // Chromium reports a transformed box a few hundred-thousandths of a pixel wide.
+  expect(Math.round(initialBounds.width * 100) / 100).toBeLessThanOrEqual(1024);
   expect(initialBounds.height).toBeLessThan(900);
   await expect(
     dialog.getByRole("textbox", { name: "Reference answer", exact: true }),
@@ -77,17 +93,22 @@ test("case editing keeps fields and save reachable on narrow and short screens",
           return bounds ? bounds.y + bounds.height : Infinity;
         })
         .toBeLessThanOrEqual(height + 1);
+      // On a phone the editor is a bottom sheet, flush with the bottom edge and as
+      // tall as a sheet may be: 92% of the screen, less on a short one.
+      const sheet = Math.min(height - 24, height * 0.92) - 1;
       if (width < 640) {
         await expect
           .poll(async () => (await dialog.boundingBox())?.height ?? 0)
-          .toBeGreaterThanOrEqual(height - 50);
+          .toBeGreaterThanOrEqual(sheet);
       }
       await fitsPage(page);
       const bounds = await dialog.boundingBox();
       expect(bounds).not.toBeNull();
       if (!bounds) throw new Error("The case editor has no visible bounds");
-      if (width < 640) expect(bounds.height).toBeGreaterThanOrEqual(height - 50);
-      else expect(bounds.width).toBeLessThanOrEqual(1024);
+      if (width < 640) {
+        expect(bounds.height).toBeGreaterThanOrEqual(sheet);
+        expect(bounds.y + bounds.height).toBeGreaterThanOrEqual(height - 1);
+      } else expect(bounds.width).toBeLessThanOrEqual(1024);
       expect(bounds.y + bounds.height).toBeLessThanOrEqual(height + 1);
       const speaker = await dialog
         .getByRole("combobox", { name: "Turn 1: who speaks", exact: true })
@@ -156,40 +177,19 @@ test("case editing keeps fields and save reachable on narrow and short screens",
                 parseFloat(getComputedStyle(frame).paddingBottom);
               return Math.abs(element.getBoundingClientRect().bottom - bottom);
             }),
-          { message: `${tab} fills the page at ${width}px before expanding` },
+          { message: `${tab} fills the page at ${width}px` },
         )
         .toBeLessThanOrEqual(1);
-      const expand = page.getByRole("button", { name: "Full screen", exact: true });
-      if (width >= 768) {
-        await expect(expand).toBeHidden();
-        await fitsPage(page);
-        continue;
-      }
-      await expand.click();
-      const workspace = page.getByRole("dialog", { name, exact: true });
-      await expect(workspace).toBeVisible();
-      const bounds = await workspace.boundingBox();
-      if (!bounds) throw new Error("The dataset workspace has no bounds");
-      expect(bounds.x).toBe(0);
-      expect(bounds.y).toBe(0);
-      expect(bounds.width).toBe(width);
-      expect(bounds.height).toBe(844);
       await fitsPage(page);
       await page.screenshot({
         path: info.outputPath(`workspace-${view}-${width}.png`),
         animations: "disabled",
       });
-      await page.keyboard.press("Escape");
-      await expect(workspace).toHaveCount(0);
-      await expect(page.getByRole("tab", { name: new RegExp(`^${tab}`) })).toHaveAttribute(
-        "data-state",
-        "active",
-      );
     }
   }
 });
 
-test("dataset gallery fills the page with one card and with no search matches", async ({
+test("dataset gallery keeps its height with one card and with no search matches", async ({
   page,
 }, info) => {
   const name = `Gallery height ${Date.now().toString(36)}`;
@@ -216,18 +216,7 @@ test("dataset gallery fills the page with one card and with no search matches", 
         await expect(
           gallery.getByRole("link", { name: `Open ${name}`, exact: true }),
         ).toBeVisible();
-      await expect
-        .poll(() =>
-          gallery.evaluate((element) => {
-            const frame = element.closest(".page-enter");
-            if (!frame) throw new Error("The gallery has no page frame");
-            const expectedBottom =
-              frame.getBoundingClientRect().bottom -
-              parseFloat(getComputedStyle(frame).paddingBottom);
-            return Math.abs(element.getBoundingClientRect().bottom - expectedBottom);
-          }),
-        )
-        .toBeLessThanOrEqual(1);
+      await expect.poll(() => gallery.evaluate(listHeightGap)).toBeLessThanOrEqual(1);
       await fitsPage(page);
       await page.screenshot({
         path: info.outputPath(`gallery-${empty ? "empty" : "one-card"}-${width}.png`),
@@ -237,9 +226,7 @@ test("dataset gallery fills the page with one card and with no search matches", 
   }
 });
 
-test("agent gallery keeps its full height after filtering to no matches", async ({
-  page,
-}, info) => {
+test("agent gallery keeps its height after filtering to no matches", async ({ page }, info) => {
   const response = page.waitForResponse((answer) => {
     const path = new URL(answer.url()).pathname;
     return path === "/api/agents" && answer.request().method() === "GET" && answer.ok();
@@ -252,19 +239,8 @@ test("agent gallery keeps its full height after filtering to no matches", async 
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.locator("main").evaluate((element) => element.scrollTo(0, 0));
-    await expect
-      .poll(() =>
-        search.evaluate((element) => {
-          const gallery = element.closest("[data-list-layout]");
-          const frame = element.closest(".page-enter");
-          if (!gallery || !frame) throw new Error("The agent gallery has no page frame");
-          const bottom =
-            frame.getBoundingClientRect().bottom -
-            parseFloat(getComputedStyle(frame).paddingBottom);
-          return Math.abs(gallery.getBoundingClientRect().bottom - bottom);
-        }),
-      )
-      .toBeLessThanOrEqual(1);
+    const gallery = page.locator("[data-list-layout]").filter({ has: search }).first();
+    await expect.poll(() => gallery.evaluate(listHeightGap)).toBeLessThanOrEqual(1);
     await fitsPage(page);
     await page.screenshot({
       path: info.outputPath(`agents-empty-${width}.png`),

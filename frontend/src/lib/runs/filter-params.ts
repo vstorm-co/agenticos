@@ -19,8 +19,11 @@ import { ROUTES } from "@/lib/constants";
 import { setUrlParam } from "@/lib/utils";
 import type { RunSource, RunStatus } from "@/types/runs";
 
-/** "What went wrong" as one choice - the query the statuses exist apart for. */
-const PROBLEM_STATUSES: RunStatus[] = ["failed", "budget_exceeded", "loop_stopped"];
+/**
+ * The statuses a run ends in when it did not do its job: "What went wrong" as
+ * one choice in Activity, and what a summary counts as failed.
+ */
+export const PROBLEM_STATUSES: readonly RunStatus[] = ["failed", "budget_exceeded", "loop_stopped"];
 
 export interface RunFilters {
   status: RunStatus | "all" | "problems" | "partial" | "whole";
@@ -190,7 +193,7 @@ export function runStatusQuery(status: RunFilters["status"]): {
   partial?: boolean;
 } {
   if (status === "all") return {};
-  if (status === "problems") return { statuses: PROBLEM_STATUSES };
+  if (status === "problems") return { statuses: [...PROBLEM_STATUSES] };
   if (status === "partial") return { partial: true };
   if (status === "whole") return { statuses: ["completed"], partial: false };
   return { statuses: [status] };

@@ -6,7 +6,8 @@ import { Archive } from "lucide-react";
 import { RetentionFormLoading } from "@/components/orgs/retention-table";
 import { RetentionForm } from "@/components/orgs/retention-form";
 import { EmptyState, ErrorState } from "@/components/states";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui";
+import { SettingsDrafts } from "@/components/settings/settings-drafts";
+import { SectionCard } from "@/components/settings/settings-section";
 import { usePermissions, useRetention } from "@/hooks";
 import { Perm } from "@/types/permissions";
 import { useTranslations } from "next-intl";
@@ -53,14 +54,9 @@ export default function RetentionPage({ params }: PageProps) {
   if (!isLoaded) {
     return (
       <div className="flex min-h-0 flex-1 flex-col gap-4">
-        <Card className="flex min-h-0 flex-1 flex-col">
-          <CardHeader className="border-b px-5 py-4">
-            <CardTitle className="text-sm">{t("howLongEachClassLives")}</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-1 flex-col p-0">
-            <RetentionFormLoading />
-          </CardContent>
-        </Card>
+        <SectionCard framed title={t("howLongEachClassLives")}>
+          <RetentionFormLoading />
+        </SectionCard>
       </div>
     );
   }
@@ -74,11 +70,8 @@ export default function RetentionPage({ params }: PageProps) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <Card data-tour="org-retention" className="flex min-h-0 flex-1 flex-col">
-        <CardHeader className="border-b px-5 py-4">
-          <CardTitle className="text-sm">{t("howLongEachClassLives")}</CardTitle>
-        </CardHeader>
-        <CardContent className="flex min-h-0 flex-1 flex-col p-0">
+      <SettingsDrafts>
+        <SectionCard framed tour="org-retention" title={t("howLongEachClassLives")}>
           {error ? (
             <ErrorState cta={{ label: tc("retry"), onClick: () => void refetch() }} />
           ) : isLoading || !policy ? (
@@ -94,8 +87,8 @@ export default function RetentionPage({ params }: PageProps) {
               }}
             />
           )}
-        </CardContent>
-      </Card>
+        </SectionCard>
+      </SettingsDrafts>
     </div>
   );
 }

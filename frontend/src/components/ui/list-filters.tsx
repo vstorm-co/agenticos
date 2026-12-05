@@ -39,7 +39,8 @@ export function ListFilters({
         }}
         className={cn(
           FILTER_CONTROL,
-          "touch:min-h-11 touch:min-w-11 inline-flex shrink-0 touch-manipulation items-center justify-center border",
+          // The search field's height beside it, which grows to 40px on touch.
+          "touch-hit touch:min-h-10 inline-flex shrink-0 touch-manipulation items-center justify-center border max-md:min-h-10",
           compact && "max-sm:min-w-11 max-sm:px-2.5",
         )}
       >

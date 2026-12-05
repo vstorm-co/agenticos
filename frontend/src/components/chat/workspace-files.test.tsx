@@ -1452,8 +1452,6 @@ it("ignores a stale attachment request and lets Escape close Files after nested 
   act(() => useFilePreviewStore.setState({ openId: "not-in-this-conversation", openRequest: 99 }));
   expect(screen.queryByRole("tabpanel", { name: "Files" })).toBeNull();
   await openPanel();
-  await userEvent.click(screen.getByRole("button", { name: "Expand workspace" }));
-  expect(screen.getByRole("button", { name: "Dock workspace" })).toBeVisible();
   const dialog = document.createElement("div");
   dialog.setAttribute("role", "dialog");
   document.body.append(dialog);
@@ -1651,8 +1649,7 @@ it("closes a standalone files panel and returns focus to its own opener", async 
   );
   const opener = await screen.findByRole("button", { name: /^Show the files/ });
   await userEvent.click(opener);
-  await userEvent.click(await screen.findByRole("button", { name: "Expand workspace" }));
-  await userEvent.click(await screen.findByRole("button", { name: "Dock workspace" }));
+  expect(screen.queryByRole("button", { name: "Expand workspace" })).toBeNull();
   await userEvent.click(await screen.findByRole("button", { name: "Close the file panel" }));
   expect(opener).toHaveFocus();
   expect(screen.queryByRole("tabpanel", { name: "Files" })).not.toBeInTheDocument();

@@ -68,7 +68,6 @@ export function StartSkeletonBody({
       </div>
     );
   if (view === "tasks") return <TasksSkeleton />;
-  if (view === "welcome") return <WelcomeSkeleton />;
   return <QuestionSkeleton view={view} question={question} />;
 }
 
@@ -172,21 +171,6 @@ function TasksSkeleton() {
           <Lines />
         </div>
         <Actions />
-      </div>
-    </div>
-  );
-}
-
-function WelcomeSkeleton() {
-  return (
-    <div className={guided.journey}>
-      <div className={`${guided.question} ${styles.welcome}`}>
-        <Skeleton className="h-32 w-full rounded-3xl" />
-        <Skeleton className="mx-auto mt-8 h-10 w-4/5" />
-        <div className="mx-auto my-6 w-4/5">
-          <Lines />
-        </div>
-        <Skeleton className="mx-auto h-10 w-40" />
       </div>
     </div>
   );

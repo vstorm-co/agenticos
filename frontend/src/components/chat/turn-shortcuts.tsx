@@ -44,6 +44,8 @@ export function TurnShortcuts({ request, agentId }: TurnShortcutsProps) {
     suggested_cadence: WEEKLY,
   };
   const architect = assistant?.status === "ready" && assistant.can_use;
+  // An agent the reader could never publish is not one to hand them.
+  const builds = can(Perm.agentsEdit) && can(Perm.agentsPublish);
 
   return (
     <>
@@ -58,7 +60,7 @@ export function TurnShortcuts({ request, agentId }: TurnShortcutsProps) {
           <CalendarClock />
         </button>
       )}
-      {architect && can(Perm.agentsEdit) && (
+      {architect && builds && (
         <button
           type="button"
           onClick={() => ask(t("makeAgentAsk", { request }))}

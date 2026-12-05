@@ -29,6 +29,65 @@ interface RequestOptions extends Omit<RequestInit, "body"> {
    * `XMLHttpRequest` rather than `fetch`, which reports none.
    */
   onProgress?: UploadProgress;
+  /**
+   * Give up waiting for the session lock when this aborts. Unlike `signal`, it
+   * never aborts a request that has gone out, so a step that changes the
+   * session can be bounded without losing the cookies it answers with.
+   */
+  lockWaitDeadline?: AbortSignal;
+}
+
+/** How long a sign-out waits for the server before clearing this browser's session itself. */
+export const LOGOUT_DEADLINE_MS = 10_000;
+
+/**
+ * Sign-outs that cleared the cookies without waiting for the session lock.
+ *
+ * A request that replaces the session and was already on its way - a two-step
+ * confirmation, say - answers with new cookies after such a sign-out, and the
+ * browser applies them: reloading would sign the person back in. Each writer
+ * notes this mark when it starts and, finding it moved when it answers, revokes
+ * and clears what it just wrote.
+ *
+ * The cookies are shared by every tab, so the mark is too: a writer in another
+ * tab must see this tab's sign-out. Storage that refuses (a locked-down profile)
+ * leaves the count in this tab, which still fences its own writers.
+ */
+const FORCED_SIGN_OUT_KEY = "agenticos:forced-sign-out";
+let forcedSignOuts = 0;
+
+function storedSignOut(): string | null {
+  try {
+    return window.localStorage.getItem(FORCED_SIGN_OUT_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function signOutMark(): string {
+  return `${forcedSignOuts}|${storedSignOut() ?? ""}`;
+}
+
+async function postLogout(): Promise<void> {
+  try {
+    await fetch("/api/auth/logout", {
+      method: "POST",
+      signal: AbortSignal.timeout(LOGOUT_DEADLINE_MS),
+    });
+  } catch {
+    // The local sign-out still runs; the next sign-in replaces the cookies.
+  }
+}
+
+/** Clear the session cookies through the proxy without waiting for the session lock. */
+export async function forceSignOut(): Promise<void> {
+  forcedSignOuts += 1;
+  try {
+    window.localStorage.setItem(FORCED_SIGN_OUT_KEY, `${Date.now()}-${crypto.randomUUID()}`);
+  } catch {
+    // This tab's own count still fences its writers.
+  }
+  await postLogout();
 }
 
 /** Statuses whose response may not carry a body; `new Response` refuses one. */
@@ -353,7 +412,7 @@ class ApiClient {
       );
     };
     try {
-      const { params, body, onProgress, ...fetchOptions } = options;
+      const { params, body, onProgress, lockWaitDeadline, ...fetchOptions } = options;
 
       let url = `/api${endpoint}`;
 
@@ -412,7 +471,15 @@ class ApiClient {
       const path = endpoint.replace(/\?[\s\S]*/, "");
       const serverRefreshing = SERVER_REFRESHING.has(path);
       const sessionWriter = replacesSession(fetchOptions.method, path);
-      const lockOptions = { cancelOnTimeout: serverRefreshing };
+      const signOutsBefore = signOutMark();
+      // Signed out while a session writer was in flight: whatever session it
+      // just wrote must not outlive the sign-out.
+      const fenceLateSession = async () => {
+        if (!sessionWriter || signOutMark() === signOutsBefore) return;
+        await postLogout();
+        throw new SessionChangedError();
+      };
+      const lockOptions = { cancelOnTimeout: serverRefreshing, waitDeadline: lockWaitDeadline };
       const fetchCurrent = (requestSignal?: AbortSignal) => {
         requireSession(context);
         return doFetch(requestSignal);
@@ -431,6 +498,9 @@ class ApiClient {
             lockOptions,
           )
         : doFetch());
+      // Before the session check: a sign-out that also cleared this tab's
+      // session would make that check throw and leave the cookies just written.
+      await fenceLateSession();
       if (serverRefreshing || sessionWriter) requireSession(context);
 
       let retriedAfterRefresh = false;
@@ -477,6 +547,8 @@ class ApiClient {
         );
         mfaSubmissionRejected = await rejectedMfaSubmission(path, response);
       }
+
+      await fenceLateSession();
 
       if (!response.ok) {
         let errorData: unknown;

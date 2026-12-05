@@ -1,5 +1,6 @@
 import enum
 import logging
+from datetime import UTC, datetime
 from typing import Any
 
 from app.core.config import settings
@@ -256,18 +257,40 @@ class EmailService:
         )
 
     async def send_invitation(
-        self, *, to: str, inviter_name: str, org_name: str, accept_url: str, app_name: str
+        self,
+        *,
+        to: str,
+        inviter_name: str,
+        org_name: str,
+        role: str,
+        expires_at: datetime,
+        accept_url: str,
+        app_name: str,
     ) -> SendResult:
+        """Invite `to`, saying what they join as, until when, and what accepting starts."""
         return await self.send(
             key=EmailKey.INVITATION,
             to=to,
             context={
                 "inviter_name": inviter_name,
                 "org_name": org_name,
+                "role": _role_label(role),
+                "expires_on": _expiry_label(expires_at),
                 "accept_url": accept_url,
                 "app_name": app_name,
             },
         )
+
+
+def _role_label(role: str) -> str:
+    """`member` -> `Member`: the email has no translator, and the role name is the product's own."""
+    return role.replace("_", " ").capitalize()
+
+
+def _expiry_label(expires_at: datetime) -> str:
+    """`December 10, 2026, 14:05 UTC`: one moment for a reader in any time zone, and saying which."""
+    moment = expires_at.astimezone(UTC)
+    return f"{moment:%B} {moment.day}, {moment.year}, {moment:%H:%M} UTC"
 
 
 def get_email_service() -> EmailService:

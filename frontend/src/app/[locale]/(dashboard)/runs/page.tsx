@@ -36,6 +36,7 @@ import {
 import { cn, setUrlParam } from "@/lib/utils";
 import { Perm } from "@/types/permissions";
 import { useLocale, useTranslations } from "next-intl";
+import { useMoney } from "@/components/providers/currency-provider";
 
 /**
  * What the agents did: three figures, and the tabs that each answer separately -
@@ -71,6 +72,7 @@ export default function RunsPage() {
   const common = useTranslations("common");
   const errors = useTranslations("errors");
   const locale = useLocale();
+  const money = useMoney();
   // `?agent=` is how the Builder hands over. Its Recent runs panel answers the
   // summary question and links here for the detail, and arriving at the whole
   // organization's history after clicking through from one agent would make the
@@ -231,7 +233,7 @@ export default function RunsPage() {
               <TabsTrigger value="spend" data-tour="activity-tab-spend">
                 <Wallet className="size-4 shrink-0" aria-hidden />
                 {t("spend")}
-                {spent > 0 && <TabCount>{`$${spent.toFixed(2)}`}</TabCount>}
+                {spent > 0 && <TabCount>{money.format(spent, locale)}</TabCount>}
               </TabsTrigger>
             </TabsList>
 
@@ -251,7 +253,7 @@ export default function RunsPage() {
                     data-tour="activity-approvals"
                     className="mt-0 min-h-0 flex-1 flex-col data-[state=active]:flex"
                   >
-                    <div className="space-y-4">
+                    <div className="flex min-h-0 flex-1 flex-col gap-4">
                       <WorkflowApprovalsCard />
                       <ApprovalsTab
                         period={period}

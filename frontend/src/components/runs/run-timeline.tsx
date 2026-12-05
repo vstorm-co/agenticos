@@ -520,10 +520,6 @@ function RawToolCall({ toolCall }: { toolCall: ToolCall }) {
           reader matching it against a trace - and how it ended as a dot and a
           word rather than the raw state name. */}
       <summary className="flex cursor-pointer items-center gap-2 px-3 py-2 text-xs select-none">
-        <ChevronRight
-          className="text-muted-foreground h-3.5 w-3.5 shrink-0 transition-transform group-open/tool:rotate-90"
-          aria-hidden
-        />
         <span className="text-foreground font-medium">
           {toolDisplayName(toolLookupName(toolCall) || toolCall.name, tTools)}
         </span>

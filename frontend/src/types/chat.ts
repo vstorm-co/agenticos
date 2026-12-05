@@ -302,6 +302,7 @@ export interface ChartSpec {
 export type WSEventType =
   // Read by `use-chat.ts`.
   | "conversation_created"
+  | "mentions_unreached"
   | "message_saved"
   | "next_steps"
   | "user_prompt"

@@ -49,18 +49,19 @@ export function AssistantLauncher({
       onPointerEnter={onHover}
       // Gone while the window is open, on every screen: the window takes its
       // corner, and the window's own × closes it. Docked, it slides into the
-      // right edge and leaves a sliver to pull it back out by; a pointer over
-      // the sliver shows the whole face again.
+      // right edge and peeks out with one eye, which keeps following the
+      // pointer - a bare grey sliver read as something cut off by mistake. A
+      // pointer over it shows the whole face again.
       className={cn(
         "bg-background border-border fixed top-[calc(var(--fullscreen-inset-top,0px)+0.125rem)] right-14 z-40 rounded-full p-1 transition-transform duration-300 ease-out md:top-auto md:right-6 md:bottom-6 md:z-50 md:border md:shadow-lg [html[data-typing]_&]:hidden",
         docked &&
-          "md:right-0 md:translate-x-[calc(100%-1.125rem)] md:rounded-r-none md:border-r-0 md:hover:translate-x-0 md:focus-visible:translate-x-0",
+          "md:right-0 md:translate-x-[calc(100%-2.25rem)] md:rounded-r-none md:border-r-0 md:hover:translate-x-0 md:focus-visible:translate-x-0",
         open && "hidden",
         overComposer && "hidden",
       )}
     >
       <span className="block size-9 md:size-14 [&>*]:size-full">
-        <AssistantFace assistant={assistant} agentId={agentId} size="lg" />
+        <AssistantFace assistant={assistant} agentId={agentId} size="lg" alive />
       </span>
       {waiting && (
         <span
@@ -77,10 +78,13 @@ export function AssistantFace({
   assistant,
   agentId,
   size,
+  alive,
 }: {
   assistant: AssistantState;
   agentId: string;
   size: "sm" | "lg";
+  /** The launcher's face: it watches the pointer, see `AvatarFace`'s `alive`. */
+  alive?: boolean;
 }) {
   return (
     <AgentAvatar
@@ -89,6 +93,7 @@ export function AssistantFace({
       hasAvatar={assistant.avatar_url !== null}
       colorSlot={assistant.avatar_color}
       size={size}
+      alive={alive}
     />
   );
 }

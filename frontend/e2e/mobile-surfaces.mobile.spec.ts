@@ -1,19 +1,10 @@
-import type { Locator, Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import type { ArtifactDetail } from "../src/types/artifact";
 import type { CostSummary } from "../src/types/runs";
 
 import { expect, test } from "./fixtures";
 import { AUTH_STATE, OWNER_EMAIL, SEEDED_CONTEXT_NAME, SEEDED_SKILL_NAME } from "./helpers";
-
-async function expectTouchTarget(control: Locator) {
-  await expect(control).toBeVisible();
-  const box = await control.boundingBox();
-  if (!box) throw new Error("The touch control has no visible bounds");
-  // Chromium can return 43.999998 for a 44px transformed box. Keep the target
-  // requirement while comparing at a thousandth of a CSS pixel.
-  expect(Math.round(box.width * 1000) / 1000).toBeGreaterThanOrEqual(44);
-  expect(Math.round(box.height * 1000) / 1000).toBeGreaterThanOrEqual(44);
-}
+import { contentFits, expectTouchTarget } from "./touch-hit";
 
 async function expectContained(page: Page) {
   expect(
@@ -59,7 +50,7 @@ for (const platform of ["ios", "android"] as const) {
       await expect(page).toHaveURL(/\/dashboard(?:\?.*)?$/, { timeout: 30_000 });
     });
 
-    test("keeps notifications inside the phone from the header and navigation drawer", async ({
+    test("keeps notifications inside the phone from the header, not the navigation drawer", async ({
       page,
     }) => {
       await page.route("**/api/notifications/unread-count", async (route) =>
@@ -85,45 +76,44 @@ for (const platform of ["ios", "android"] as const) {
       );
       for (const width of [320, 390]) {
         await page.setViewportSize({ width, height: 844 });
-        for (const fromDrawer of [false, true]) {
-          if (fromDrawer) await page.getByRole("button", { name: "Toggle menu" }).tap();
-          const trigger = fromDrawer
-            ? page.getByRole("dialog").getByRole("button", { name: /^Notifications/ })
-            : page.locator("header").getByRole("button", { name: /^Notifications/ });
-          await trigger.tap();
-          const panel = page.getByRole("dialog", { name: "Notifications", exact: true });
-          await expect(panel).toBeVisible();
-          await expect(
-            panel.getByText("Notification 1: an agent finished its work", { exact: true }),
-          ).toBeVisible();
-          const box = await panel.boundingBox();
-          if (!box) throw new Error("Notifications has no bounds");
-          expect(box.x).toBeGreaterThanOrEqual(0);
-          expect(box.x + box.width).toBeLessThanOrEqual(width);
-          expect(box.y).toBeGreaterThanOrEqual(platform === "ios" ? 54 : 28);
-          expect(box.y + box.height).toBeLessThanOrEqual(844);
-          const list = panel.locator(".overflow-y-auto");
-          expect(
-            await list.evaluate((element) => element.scrollHeight > element.clientHeight),
-          ).toBe(true);
-          await list.evaluate((element) => {
-            element.scrollTop = element.scrollHeight;
-          });
-          await expect(
-            panel.getByText("Notification 30: an agent finished its work", { exact: true }),
-          ).toBeVisible();
-          if (fromDrawer && width === 320)
-            await page.screenshot({ path: test.info().outputPath("notifications-drawer-320.png") });
-          const close = panel.getByRole("button", { name: "Close", exact: true });
-          await expectTouchTarget(close);
-          await close.tap();
-          await expect(panel).toHaveCount(0);
-          if (fromDrawer)
-            await page
-              .getByRole("dialog")
-              .getByRole("button", { name: "Close", exact: true })
-              .tap();
-        }
+        // The drawer leaves the bell to the top bar: one bell, always in reach.
+        await page.getByRole("button", { name: "Toggle menu" }).tap();
+        const drawer = page.getByRole("dialog");
+        await expect(drawer.getByRole("navigation").first()).toBeVisible();
+        await expect(drawer.getByRole("button", { name: /^Notifications/ })).toHaveCount(0);
+        await drawer.getByRole("button", { name: "Close", exact: true }).tap();
+        await expect(drawer).toHaveCount(0);
+        await page
+          .locator("header")
+          .getByRole("button", { name: /^Notifications/ })
+          .tap();
+        const panel = page.getByRole("dialog", { name: "Notifications", exact: true });
+        await expect(panel).toBeVisible();
+        await expect(
+          panel.getByText("Notification 1: an agent finished its work", { exact: true }),
+        ).toBeVisible();
+        const box = await panel.boundingBox();
+        if (!box) throw new Error("Notifications has no bounds");
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(width);
+        expect(box.y).toBeGreaterThanOrEqual(platform === "ios" ? 54 : 28);
+        expect(box.y + box.height).toBeLessThanOrEqual(844);
+        const list = panel.locator(".overflow-y-auto");
+        expect(await list.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(
+          true,
+        );
+        await list.evaluate((element) => {
+          element.scrollTop = element.scrollHeight;
+        });
+        await expect(
+          panel.getByText("Notification 30: an agent finished its work", { exact: true }),
+        ).toBeVisible();
+        if (width === 320)
+          await page.screenshot({ path: test.info().outputPath("notifications-header-320.png") });
+        const close = panel.getByRole("button", { name: "Close", exact: true });
+        await expectTouchTarget(close);
+        await close.tap();
+        await expect(panel).toHaveCount(0);
       }
     });
 
@@ -163,13 +153,15 @@ for (const platform of ["ios", "android"] as const) {
       await expect(page.getByRole("radiogroup")).toBeVisible();
       await page.keyboard.press("Escape");
       await page.getByRole("button", { name: "Add to message", exact: true }).tap();
-      const attachmentMenu = page.locator("[data-chat-popover]");
+      // On a phone the main chat's `+` is an action sheet from the bottom edge.
+      const attachmentMenu = page.getByRole("dialog", { name: "Add to message", exact: true });
       const attachmentActions =
         platform === "ios" ? ["Camera", "Photos", "Files"] : ["Attach file"];
       for (const name of attachmentActions) {
         await expect(attachmentMenu.getByRole("button", { name, exact: true })).toBeVisible();
       }
       await page.keyboard.press("Escape");
+      await expect(attachmentMenu).toHaveCount(0);
       await expectContained(page);
     });
 
@@ -240,13 +232,23 @@ for (const platform of ["ios", "android"] as const) {
         ).toBeVisible();
         const edit = page.getByRole("button", { name: "Edit workspace", exact: true });
         const invite = page.getByRole("button", { name: "Invite teammate", exact: true });
-        const inviteLink = page.getByRole("button", { name: "Invite link", exact: true });
+        // One primary action on a phone: the invite link folds into the menu beside it.
+        const more = page
+          .locator('[data-tour="org-members"]')
+          .getByRole("button", { name: "More", exact: true });
         const roles = page
           .getByRole("navigation", { name: "Organizations", exact: true })
           .getByRole("link", { name: "Roles", exact: true });
         await expectTouchTarget(edit);
         await expectTouchTarget(invite);
-        await expectTouchTarget(inviteLink);
+        await expectTouchTarget(more);
+        await expect(page.getByRole("button", { name: "Invite link", exact: true })).toBeHidden();
+        await more.tap();
+        await expect(
+          page.getByRole("menuitem", { name: "Invite link", exact: true }),
+        ).toBeVisible();
+        await page.keyboard.press("Escape");
+        await expect(page.getByRole("menu")).toHaveCount(0);
         await expect(roles).toBeVisible();
         await expectContained(page);
         await page.screenshot({
@@ -568,9 +570,7 @@ for (const platform of ["ios", "android"] as const) {
           const csv = page.getByRole("button", { name: "Export CSV", exact: true });
           await csv.scrollIntoViewIfNeeded();
           await expectTouchTarget(csv);
-          expect(await csv.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
-            true,
-          );
+          expect(await contentFits(csv)).toBe(true);
           const bounds = await csv.boundingBox();
           if (!bounds) throw new Error("Expected the export button bounds");
           expect(bounds.x).toBeGreaterThanOrEqual(12);

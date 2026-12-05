@@ -136,7 +136,7 @@ export function SheetClose({ onClick, className }: { onClick: () => void; classN
       className={cn(
         "ring-offset-background rounded-sm opacity-70 transition-opacity",
         "focus-visible:ring-ring hover:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
-        "touch:min-h-11 touch:min-w-11 flex size-9 shrink-0 touch-manipulation items-center justify-center",
+        "touch-hit flex size-9 shrink-0 touch-manipulation items-center justify-center",
         className,
       )}
     >

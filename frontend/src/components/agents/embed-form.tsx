@@ -234,12 +234,12 @@ export function EmbedForm({
       )}
 
       <div className="space-y-2">
-        <Label htmlFor="embed-context">{t("contextPlacement")}</Label>
         <MarkdownEditor
           id="embed-context"
           value={context}
           onChange={setContext}
           label={t("contextPlacement")}
+          toolbar={<Label htmlFor="embed-context">{t("contextPlacement")}</Label>}
           placeholder={t("youArePricingPage")}
           rows={6}
           disabled={pending}

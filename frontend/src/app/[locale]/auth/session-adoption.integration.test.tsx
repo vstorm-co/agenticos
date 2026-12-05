@@ -185,12 +185,12 @@ describe("where the OAuth callback lands", () => {
   }
 
   it.each([null, "/invitations/pending?flow=0123456789abcdef0123456789abcdef"])(
-    "starts a newly created OAuth account in onboarding with flow %s",
+    "starts a newly created OAuth account in onboarding, or first in the invitation %s",
     async (returnTo) => {
       rememberReturnTo(returnTo);
       expect(await signIn(true)).toBe(
         returnTo
-          ? "/onboarding?welcome=1&entry=account&flow=0123456789abcdef0123456789abcdef"
+          ? "/invitations/pending?flow=0123456789abcdef0123456789abcdef"
           : "/onboarding?welcome=1&entry=account",
       );
       expect(window.sessionStorage.getItem("oauthReturnTo")).toBeNull();

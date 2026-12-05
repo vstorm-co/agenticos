@@ -51,7 +51,7 @@ from app.db.models.conversation_share import ConversationShare
 from app.db.models.resource_grant import Visibility
 from app.db.models.user import User
 from app.repositories._search import contains_ci
-from app.schemas.conversation import HistoryCheckpointFrontier
+from app.schemas.conversation import HistoryCheckpointFrontier, WorkStatusFilter
 
 # What `MessageFileRead` serializes, plus the key selectin groups rows by. A
 # transcript never needs `parsed_content`, the upload's whole extracted text. It is
@@ -327,6 +327,15 @@ async def words_of(
     return list(rows)
 
 
+def with_work_status(work_status: WorkStatusFilter | None) -> tuple[ColumnElement[bool], ...]:
+    """What narrows a listing to one work status; `none` is the chats without one."""
+    if work_status is None:
+        return ()
+    if work_status == "none":
+        return (Conversation.work_status.is_(None),)
+    return (Conversation.work_status == work_status,)
+
+
 def _list_filters(
     *,
     search: str | None = None,
@@ -338,6 +347,7 @@ def _list_filters(
     project_id: UUID | None = None,
     for_model: bool = False,
     project_scope: Literal["include", "only", "exclude"] = "include",
+    work_status: WorkStatusFilter | None = None,
 ) -> list[ColumnElement[bool]]:
     """The predicates both conversation listings narrow by.
 
@@ -374,6 +384,7 @@ def _list_filters(
         filters.append(Conversation.project_id.is_not(None))
     elif project_scope == "exclude":
         filters.append(Conversation.project_id.is_(None))
+    filters.extend(with_work_status(work_status))
     if hide_api:
         # Null for every conversation opened in the console or a channel.
         filters.append(or_(Conversation.origin.is_(None), Conversation.origin != "api"))
@@ -637,6 +648,7 @@ LISTED_COLUMNS = (
     Conversation.organization_id,
     Conversation.title,
     Conversation.is_archived,
+    Conversation.work_status,
     Conversation.project_id,
     Conversation.origin,
     Conversation.created_at,
@@ -947,6 +959,7 @@ async def get_conversations_by_user(
     project_id: UUID | None = None,
     for_model: bool = False,
     project_scope: Literal["include", "only", "exclude"] = "include",
+    work_status: WorkStatusFilter | None = None,
 ) -> list[Conversation]:
     """Get one organization's conversations, optionally narrowed to one user.
 
@@ -989,6 +1002,7 @@ async def get_conversations_by_user(
         project_id=project_id,
         for_model=for_model,
         project_scope=project_scope,
+        work_status=work_status,
     ):
         query = query.where(condition)
     orders = [] if favourites_first_for is None else [favourited_by(favourites_first_for).desc()]
@@ -1071,6 +1085,7 @@ async def count_conversations(
     project_id: UUID | None = None,
     for_model: bool = False,
     project_scope: Literal["include", "only", "exclude"] = "include",
+    work_status: WorkStatusFilter | None = None,
 ) -> int:
     """Count one organization's conversations, optionally narrowed to one user.
 
@@ -1098,6 +1113,7 @@ async def count_conversations(
         project_id=project_id,
         for_model=for_model,
         project_scope=project_scope,
+        work_status=work_status,
     ):
         query = query.where(condition)
     result = await db.execute(query)
@@ -1768,10 +1784,20 @@ async def update_conversation(
     *,
     db_conversation: Conversation,
     update_data: dict[str, Any],
+    keep_activity: bool = False,
 ) -> Conversation:
-    """Update a conversation."""
+    """Update a conversation.
+
+    `keep_activity` leaves `updated_at` - the chat's last activity, which the list
+    sorts and dates by - where it was. Without it the column's `onupdate` stamps
+    the write as activity; an explicit value in the same UPDATE wins over it.
+    """
     for field, value in update_data.items():
         setattr(db_conversation, field, value)
+    if keep_activity:
+        # The column itself, so the UPDATE writes back the stored value whether or
+        # not this instance has it loaded.
+        db_conversation.updated_at = Conversation.updated_at
 
     db.add(db_conversation)
     await db.flush()

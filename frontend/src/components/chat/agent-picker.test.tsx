@@ -99,18 +99,17 @@ describe("the chat's agent picker", () => {
     expect(screen.getByRole("button", { name: "Agent: Support" })).toBeInTheDocument();
   });
 
-  it("shows the agent's face on the trigger", async () => {
+  it("shows the agent's face on the trigger", () => {
     // Radix only swaps in the <img> once the image has loaded, which jsdom
     // never does - so what is assertable here is that the avatar mounted for
-    // this agent, by the generated face it falls back to once the picture has
-    // had its moment to load.
+    // this agent on the trigger.
     listed.mockReturnValue([{ ...PUBLISHED[0]!, has_avatar: true }]);
     selectedId.mockReturnValue("a1");
 
     render(<AgentPicker />);
 
     const trigger = screen.getByRole("button", { name: "Agent: Support" });
-    await waitFor(() => expect(trigger.querySelector("g.mo-root")).not.toBeNull());
+    expect(trigger.querySelector('[data-agent-avatar="a1"]')).not.toBeNull();
   });
 
   it("does not offer a general assistant - only the published agents", async () => {
@@ -123,6 +122,12 @@ describe("the chat's agent picker", () => {
     expect(options).toHaveLength(2);
     expect(options[0]).toHaveAccessibleName(/Support/);
     expect(options[1]).toHaveAccessibleName(/Sales/);
+  });
+
+  it("lists agents by face and name, without a description cut mid-word", async () => {
+    await open();
+
+    expect(screen.queryByText("Answers customer questions.")).not.toBeInTheDocument();
   });
 
   it("resolves an empty selection to the first published agent", async () => {
@@ -241,12 +246,13 @@ describe("the chat's agent picker", () => {
     expect(select).toHaveBeenCalledWith("a1");
   });
 
-  it("says a switch applies from the next message, not retroactively", async () => {
-    // Changing agent mid-conversation is supported; what it cannot do is
-    // reattribute the answers already above it.
+  it("opens straight onto the agents, with no footnote over them", async () => {
+    // A line about when a switch takes effect sat above the list; the owner
+    // called it redundant, and the list is what the menu is for.
     await open();
 
-    expect(screen.getByText(/Applies from your next message/)).toBeInTheDocument();
+    expect(screen.queryByText(/Applies from your next message/)).toBeNull();
+    expect(screen.queryByText(/Who answers this conversation/)).toBeNull();
   });
 
   it("offers neither a draft nor an archived agent", async () => {
@@ -309,7 +315,8 @@ describe("workflows in the chat's picker", () => {
     await open();
     const group = screen.getByRole("radiogroup", { name: "Workflows" });
     expect(group.textContent).toContain("Lead triage");
-    expect(group.textContent).toContain("Scores new leads.");
+    // Names only: a description was cut mid-word in a popover this narrow.
+    expect(group.textContent).not.toContain("Scores new leads.");
     expect(group.textContent).not.toContain("Drafted");
     expect(group.textContent).not.toContain("Retired");
     expect(group.textContent).not.toContain("Inbound");

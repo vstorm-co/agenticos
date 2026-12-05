@@ -1,5 +1,5 @@
 ---
-source_sha: "620fce16821c"
+source_sha: "183900007c6b"
 ---
 
 # Modele i providery { #models-and-providers }
@@ -475,9 +475,9 @@ W edytorze agenta i selektorze modeli czatu zacznij od **Twoje subskrypcje**, wy
 
 Katalog czatu pokazuje wszystkie pozycje obsługujące czat, zamiast bez informacji kończyć listę na 100 modelach. Selektor pokazuje liczbę opcji, źródło katalogu lub ograniczoną listę zastępczą i pozwala odświeżyć dane. OpenRouter pokazuje bieżący region katalogu; jego zmiana jest jawna, a nowy zapisany model zachowuje ten region. Zapisane modele zachowują własne ustawienia połączenia.
 
-W onboardingu sekcja **Z których subskrypcji już korzystasz?** pozwala zaznaczyć posiadane subskrypcje i zalogować się przed pierwszym czatem. Jest opcjonalna i dostępna dla członków; konta pozostają prywatne i nie konfigurują wspólnego modelu startowego organizacji.
+W rozmowie konfiguracyjnej administrator aplikacji może odpowiedzieć na pytanie o AI opcją **Moja subskrypcja** (My subscription) i zalogować się do planu Claude lub ChatGPT, za który już płaci. Ten krok jest opcjonalny, znika, gdy wdrożenie nie ma bramy subskrypcji, a konto pozostaje prywatne: nie konfiguruje wspólnego modelu startowego organizacji. Start członka nie ma kroku subskrypcji; członkowie podłączają własne konta w **Ustawienia → Subskrypcje**.
 
-W nowej organizacji możesz korzystać z wbudowanego AgenticOS po wybraniu własnego modelu w czacie. Agent używa dostarczonych ustawień; wspólny model i nieopublikowane zmiany w Builderze pozostają bez zmian. Bez modelu wybranego w czacie lub skonfigurowanego dla organizacji nadal wyświetla się karta konfiguracji. Pozostałe agenty wymagają publikacji przed zwykłą rozmową.
+Z uprawnieniem `connections:manage` możesz w nowej organizacji korzystać z wbudowanego AgenticOS po wybraniu własnego modelu w czacie. Agent używa dostarczonych ustawień; wspólny model i nieopublikowane zmiany w Builderze pozostają bez zmian. Bez tego uprawnienia selektor pokazuje używany model i informuje, że zmienić go może osoba zarządzająca połączeniami organizacji. Bez modelu wybranego w czacie lub skonfigurowanego dla organizacji nadal wyświetla się karta konfiguracji, która osobie bez prawa do podłączenia modelu mówi, że administrator podłącza go dla zespołu. Pozostałe agenty wymagają publikacji przed zwykłą rozmową.
 
 Przy kilku podłączonych kontach osobistych otwórz zakładkę **Konto** i wybierz konto, tak jak zapisany klucz API. Modele subskrypcyjne korzystają z tej samej przeszukiwalnej listy co dostawcy API; kliknięcie modelu od razu go wybiera. Zatwierdzenie modelu przypisuje go do tego konta przez niejawny identyfikator trasy; nie przełącza automatycznie na inne konto. Profil przypisany do konta wymaga, aby osoba uruchamiająca miała to konto podłączone. Selektor po ponownym otwarciu odtwarza konto i model, a identyfikatorów tras nie pokazuje w nazwach modeli.
 
@@ -527,8 +527,8 @@ limit subskrypcji nie jest mierzony w tokenach. Uruchamianie bramy opisuje
 | Provider | id | Poświadczenie | Custom URL |
 |---|---|---|---|
 | System One API | `system-one` | API key, or none | ✓ |
-| Ollama | `ollama` | brak | ✓ |
-| proxy LiteLLM | `litellm` | brak | ✓ (`api_base`) |
+| Ollama | `ollama` | brak | wymagany |
+| proxy LiteLLM | `litellm` | brak | wymagany (`api_base`) |
 
 Te dwa są powodem, dla którego „brak poświadczenia” jest zapisanym **rodzajem**, a
 nie pustym stringiem. Serwer modelowy we własnej sieci zwykle nie ma się wobec
@@ -539,7 +539,9 @@ szczególny.
 **Profil bez klucza potrzebuje swojego endpointu i to jedyne, czego potrzebuje.**
 Pole klucza staje się opcjonalne, gdy tylko endpoint zostanie wypełniony. Bez
 endpointu profil jest odrzucany: nie ma publicznego API, na które można by spaść,
-ani nic, czym się uwierzytelnić.
+ani nic, czym się uwierzytelnić. Dlatego formularz dodawania modelu pyta Ollamę i
+proxy LiteLLM o endpoint, z lokalnym przykładem. Od Ollamy nie chce klucza;
+proxy LiteLLM, które sprawdza master key, może go dostać jako opcję.
 
 !!! note "To endpoint oznacza profil jako samodzielnie hostowany, a nie `keyless`"
 
@@ -769,12 +771,13 @@ wymieniony.
 
 **Bedrock odczytuje metadane dostępności przy użyciu wybranej pary kluczy.** Para kluczy AWS nie jest tokenem bearer. Picker wywołuje `ListInferenceProfiles`, `ListFoundationModels` i `GetFoundationModelAvailability` w regionie wybranego klucza. Zachowuje aktywne profile systemowe zwrócone dla tego regionu źródłowego, w tym profile `au.` z Sydney, bez wnioskowania o dostępności z prefiksu ID. Zobacz [profile regionu źródłowego w AWS](https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-support.html).
 
-Model każdego profilu identyfikują ARN-y modeli bazowych w regionach docelowych. Brak spójnej tożsamości modelu profilu powoduje błąd metadanych. Modele bezpośrednie są oferowane tylko wtedy, gdy metadane podają `ON_DEMAND`, nie obejmuje ich żaden zachowany profil i potwierdzono dostępność w lokalnym regionie. Niedostępność konta lub umowy wyklucza oba rodzaje wpisów; profil systemowy może kierować do innych regionów, gdy bezpośrednia inferencja jest lokalnie niedostępna.
+Model każdego profilu identyfikują ARN-y modeli bazowych w regionach docelowych. Brak spójnej tożsamości modelu profilu powoduje błąd metadanych. Modele bezpośrednie są oferowane tylko wtedy, gdy metadane podają `ON_DEMAND`, nie obejmuje ich żaden zachowany profil i potwierdzono dostępność w lokalnym regionie. Nieautoryzowane konto, niedostępne uprawnienie (entitlement) lub nieudana (`ERROR`) umowa wyklucza oba rodzaje wpisów. Model zewnętrznego dostawcy, którego konto jeszcze nie uruchomiło, ma status `NOT_AVAILABLE` do pierwszego wywołania, które tworzy umowę w Marketplace, więc ten status i `PENDING` go nie wykluczają; profil systemowy może kierować do innych regionów, gdy bezpośrednia inferencja jest lokalnie niedostępna.
 
 Katalog modeli bazowych jest odczytywany bez filtra `TEXT`. Profile dziedziczą modalności wyjściowe tylko z pasujących metadanych modelu. Wpisy deklarujące wyłącznie `EMBEDDING` lub `IMAGE` są oznaczane jako nieobsługujące chatu. Brak modalności pozostaje informacją nieznaną i nie potwierdza obsługi `Converse`. Listing nie wywołuje `Converse` ani `InvokeModel`, nie wysyła promptu i nie tworzy umowy Marketplace.
 
 Metadane dostępności **nie dowodzą** uprawnień IAM/SCP do inferencji, możliwości
-routingu cross-Region ani dostępności limitów. Zweryfikuj wybrany profil przez
+routingu cross-Region, dostępności limitów ani wypełnienia formularza First Time Use
+Anthropic, którego starsze modele Claude nadal wymagają raz na konto. Zweryfikuj wybrany profil przez
 jawny test agenta lub uruchomienie, zanim zaczniesz na nim polegać. Wynik trafia
 na godzinę do cache osobnego dla organizacji i pełnej wersji credentiali;
 odświeżenie ponownie odczytuje metadane. Bez wybranej pary kluczy Bedrock pozostaje

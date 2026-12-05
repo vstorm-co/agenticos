@@ -52,12 +52,6 @@ describe("ActingCredentialSummary", () => {
     expect(within(rows[1]!).getByText("ada_tg")).toBeInTheDocument();
     expect(within(rows[1]!).queryByText(/^in /)).toBeNull();
   });
-
-  it("says when nothing acts as the person", () => {
-    render(<ActingCredentialSummary items={[]} />);
-
-    expect(screen.getByText("Nothing acts as you outside your sessions.")).toBeInTheDocument();
-  });
 });
 
 describe("ActingCredentialsSection", () => {
@@ -96,12 +90,11 @@ describe("ActingCredentialsSection", () => {
     expect(failure).toHaveBeenCalledWith("Couldn't revoke them. Try again.");
   });
 
-  it("offers nothing to revoke when nothing acts as the person", () => {
+  it("stays away when nothing acts as the person", () => {
     useActingCredentialsMock.mockReturnValue({ data: { items: [], total: 0 } });
-    render(<ActingCredentialsSection />);
+    const { container } = render(<ActingCredentialsSection />);
 
-    expect(screen.queryByRole("button", { name: "Revoke all" })).toBeNull();
-    expect(screen.getByText("Nothing acts as you outside your sessions.")).toBeInTheDocument();
+    expect(container).toBeEmptyDOMElement();
   });
 
   it("says when the list could not be read, and shows nothing while it loads", () => {

@@ -2205,6 +2205,10 @@ UNAUTHENTICATED_ROUTES: frozenset[tuple[str, str]] = frozenset(
         # httpOnly-cookie handle so it never rides the sign-in round trip. It
         # returns nothing but the handle and refuses a forged token uniformly.
         ("POST", f"{V1}/invitations/stage"),
+        # What that staged handle stands for: the organization, the role and
+        # whether the invited address has an account, so the console can open
+        # sign-up instead of sign-in. Read with the handle alone, peeked not spent.
+        ("GET", f"{V1}/invitations/staged"),
         # Bearer-token surfaces where the token is in the URL, not a header.
         # A share link is a capability: whoever holds the token is the audience,
         # which is the whole point of being able to send it to somebody.

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Globe, Loader2, X } from "lucide-react";
+import { ArrowLeft, Check, Copy, Globe, Loader2, Lock, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -10,13 +10,7 @@ import type { IdentifiedMember } from "@/components/orgs/member-identity";
 import { MemberPicker } from "@/components/orgs/member-picker";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   Select,
   SelectContent,
@@ -25,7 +19,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useConversationShares, useMembers } from "@/hooks";
-import { ShareLinkField } from "@/components/sharing/share-link-field";
+import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 import { getErrorMessage } from "@/lib/api-error";
 import { DIALOG_BODY, DIALOG_COLUMN, DIALOG_FORM } from "@/lib/dialog-sizes";
 import { cn } from "@/lib/utils";
@@ -230,7 +224,7 @@ export function ShareDialog({
     <div className={cn(DIALOG_BODY, "space-y-5")}>
       <div className="space-y-2">
         <div className="grid grid-cols-2 items-center gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
-          <div className="col-span-2 min-w-0 sm:col-span-1 [&>button]:min-h-10 [&>button]:w-full [&>button]:justify-start pointer-coarse:[&>button]:min-h-11">
+          <div className="col-span-2 min-w-0 sm:col-span-1 [&>button]:min-h-10 [&>button]:w-full [&>button]:justify-start pointer-coarse:[&>button]:min-h-9">
             <MemberPicker
               members={candidates}
               selected={picked === null ? [] : [picked]}
@@ -246,8 +240,11 @@ export function ShareDialog({
             disabled={isSharing}
           >
             <SelectTrigger
-              className="h-10 w-full sm:w-28 pointer-coarse:h-11"
+              className="touch-hit h-10 w-full sm:w-28"
               aria-label={t("accessLevel")}
+              // What the level permits, on hover rather than as a line under the
+              // row: "edit" on a chat is rename, archive, delete and append.
+              title={permission === "edit" ? t("editMeans") : t("viewMeans")}
             >
               <SelectValue />
             </SelectTrigger>
@@ -271,11 +268,6 @@ export function ShareDialog({
             {tSharing("share")}
           </Button>
         </div>
-        {/* What the level actually permits, because "edit" on a thread is not
-                obvious: it is rename, archive, delete and append. */}
-        <p className="text-muted-foreground text-xs">
-          {permission === "edit" ? t("editMeans") : t("viewMeans")}
-        </p>
         {/* Said, because the picker is the only way to name somebody: a
                 members request that failed would otherwise leave it empty and
                 disabled with no explanation and nothing to press. */}
@@ -299,21 +291,16 @@ export function ShareDialog({
       )}
       <section className="space-y-2">
         <h3 className="text-sm font-medium">{tSharing("peopleWithAccess")}</h3>
-        <ul className="divide-border divide-y rounded-xl border">
-          {isLoading && people.length === 0 ? (
-            <li
-              role="status"
-              className="text-muted-foreground flex items-center gap-2 px-3 py-2.5 text-sm"
-            >
-              <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />
-              {tc("loading")}
-            </li>
-          ) : error != null && people.length === 0 ? null : people.length === 0 ? (
-            <li className="text-muted-foreground px-3 py-2.5 text-sm">
-              {tSharing("notSharedWithAnyone")}
-            </li>
-          ) : (
-            people.map(({ share, person }) => (
+        {isLoading && people.length === 0 ? (
+          <p role="status" className="text-muted-foreground flex items-center gap-2 text-sm">
+            <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />
+            {tc("loading")}
+          </p>
+        ) : error != null && people.length === 0 ? null : people.length === 0 ? (
+          <p className="text-muted-foreground text-sm">{tSharing("notSharedWithAnyone")}</p>
+        ) : (
+          <ul className="divide-border divide-y rounded-xl border">
+            {people.map(({ share, person }) => (
               <li key={share.id} className="flex items-center gap-3 px-3 py-2">
                 <MemberIdentity member={person} className="min-w-0 flex-1" />
                 {/* Changed in place: revoking and sharing again was the only
@@ -324,7 +311,7 @@ export function ShareDialog({
                   disabled={changingId !== null || revokingId !== null}
                 >
                   <SelectTrigger
-                    className="h-10 w-24 shrink-0 pointer-coarse:h-11"
+                    className="touch-hit h-10 w-24 shrink-0"
                     aria-label={t("accessLevelFor", { name: displayName(person) })}
                     aria-busy={changingId === share.id}
                   >
@@ -342,55 +329,50 @@ export function ShareDialog({
                   size="icon"
                   onClick={() => handleRevoke(share)}
                   disabled={changingId !== null || revokingId !== null}
-                  className="text-muted-foreground hover:text-destructive size-10 shrink-0 pointer-coarse:size-11"
+                  className="text-muted-foreground hover:text-destructive touch-hit size-10 shrink-0"
                   aria-label={t("revokeAccess")}
                 >
                   {revokingId === share.id ? <Loader2 className="animate-spin" /> : <X />}
                 </IconButton>
               </li>
-            ))
-          )}
-        </ul>
+            ))}
+          </ul>
+        )}
       </section>
 
+      {/* One row, as a document's share box draws it: who can open it, and
+          the link to copy once anyone with it can. */}
       <section className="space-y-2">
         <h3 className="text-sm font-medium">{tSharing("generalAccess")}</h3>
-        <div className="space-y-3 rounded-xl border p-3">
-          <div className="flex items-start gap-3">
-            <span className="bg-muted flex size-8 shrink-0 items-center justify-center rounded-full">
+        <div className="flex items-center gap-3">
+          <span className="bg-muted flex size-8 shrink-0 items-center justify-center rounded-full">
+            {link ? (
               <Globe className="size-4" aria-hidden />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium">{link ? t("anyoneWithLink") : t("restricted")}</p>
-              {!link && <p className="text-muted-foreground mt-1 text-xs">{t("restrictedHint")}</p>}
-            </div>
-          </div>
-          {link && linkShare ? (
-            <>
-              <ShareLinkField
-                label={tSharing("generalAccess")}
-                url={link}
-                copyLabel={t("copyShareLink")}
-              />
-              <Button
-                variant="outline"
-                className="h-10 pointer-coarse:h-11"
-                onClick={() => void handleRevoke(linkShare)}
-                disabled={changingId !== null || revokingId !== null}
-              >
-                {t("revokeAccess")}
-              </Button>
-            </>
-          ) : (
-            <Button
-              className="h-10 pointer-coarse:h-11"
-              loading={isGeneratingLink}
-              disabled={isLoading}
-              onClick={handleGenerateLink}
+            ) : (
+              <Lock className="size-4" aria-hidden />
+            )}
+          </span>
+          <Select
+            value={link ? "link" : "restricted"}
+            onValueChange={(value) => {
+              if (value === "link") void handleGenerateLink();
+              else if (linkShare) void handleRevoke(linkShare);
+            }}
+            disabled={isLoading || isGeneratingLink || changingId !== null || revokingId !== null}
+          >
+            <SelectTrigger
+              className="touch-hit h-10 w-auto min-w-0 flex-1 sm:flex-none"
+              aria-label={tSharing("generalAccess")}
+              aria-busy={isGeneratingLink || revokingId === linkShare?.id}
             >
-              {t("generateShareLink")}
-            </Button>
-          )}
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="restricted">{t("restricted")}</SelectItem>
+              <SelectItem value="link">{t("anyoneWithLink")}</SelectItem>
+            </SelectContent>
+          </Select>
+          {link && <CopyLinkButton url={link} label={t("copyShareLink")} />}
         </div>
       </section>
     </div>
@@ -404,7 +386,6 @@ export function ShareDialog({
             {tc("back")}
           </Button>
           <h3 className="text-base font-semibold">{t("shareConversationTitle")}</h3>
-          <p className="text-muted-foreground text-sm">{t("shareDescription")}</p>
         </div>
         {content}
       </div>
@@ -412,10 +393,13 @@ export function ShareDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent mobilePresentation="sheet" className={cn(DIALOG_FORM, DIALOG_COLUMN)}>
+      <DialogContent
+        mobilePresentation="sheet"
+        className={cn(DIALOG_FORM, DIALOG_COLUMN)}
+        aria-describedby={undefined}
+      >
         <DialogHeader>
           <DialogTitle>{t("shareConversationTitle")}</DialogTitle>
-          <DialogDescription>{t("shareDescription")}</DialogDescription>
         </DialogHeader>
 
         {/* Drawn as a document's share box, the one permission screen most
@@ -425,5 +409,25 @@ export function ShareDialog({
         {content}
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** The link's one action, named: an icon alone beside a select read as part of it. */
+function CopyLinkButton({ url, label }: { url: string; label: string }) {
+  const tc = useTranslations("common");
+  const tCopy = useTranslations("chat.copy");
+  const { copy, copied } = useCopyToClipboard();
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      className="touch-hit h-10 shrink-0"
+      onClick={async () => {
+        if (!(await copy(url))) toast.error(tc("copyFailed"));
+      }}
+    >
+      {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
+      {copied ? tCopy("copied") : label}
+    </Button>
   );
 }

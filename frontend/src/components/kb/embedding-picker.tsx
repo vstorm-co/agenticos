@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { InlineServiceConnection } from "@/components/kb/inline-service-connection";
 import { InlineSecret } from "@/components/vault/inline-secret";
+import { ContextHelp } from "@/components/ui/context-help";
 import { ProviderRow } from "@/components/vault/provider-row";
 import {
   Input,
@@ -145,6 +146,7 @@ export function EmbeddingProviderFields({
   idPrefix: string;
 }) {
   const t = useTranslations("kb");
+  const tVault = useTranslations("vault");
   const { secrets } = useSecrets();
   const { can } = usePermissions();
   const entry = models.providers.find((item) => item.provider === provider);
@@ -196,7 +198,10 @@ export function EmbeddingProviderFields({
       </div>
       {provider === "openrouter" && (can(Perm.connectionsManage) || baseUrl !== "") && (
         <div className="space-y-1.5">
-          <Label htmlFor={`${idPrefix}-url`}>{t("embeddingEndpoint")}</Label>
+          <div className="flex items-center gap-1">
+            <Label htmlFor={`${idPrefix}-url`}>{t("embeddingEndpoint")}</Label>
+            <ContextHelp>{t("embeddingEndpointHint")}</ContextHelp>
+          </div>
           <Input
             id={`${idPrefix}-url`}
             type="url"
@@ -205,12 +210,18 @@ export function EmbeddingProviderFields({
             onChange={(event) => onBaseUrl(event.target.value)}
             placeholder="https://openrouter.ai/api/v1"
           />
-          <p className="text-muted-foreground text-xs">{t("embeddingEndpointHint")}</p>
         </div>
       )}
       {viaConnection ? (
         <div className="space-y-1.5">
-          <Label htmlFor={`${idPrefix}-server`}>{t("server")}</Label>
+          <div className="flex items-center gap-1">
+            <Label htmlFor={`${idPrefix}-server`}>{t("server")}</Label>
+            {!anyModel && (
+              <ContextHelp>
+                {t("keylessProvider", { provider: entry?.name ?? provider })}
+              </ContextHelp>
+            )}
+          </div>
           <Select value={endpointId ?? ""} onValueChange={onEndpointId}>
             <SelectTrigger id={`${idPrefix}-server`}>
               <SelectValue placeholder={t("chooseServer")} />
@@ -230,11 +241,6 @@ export function EmbeddingProviderFields({
               ))}
             </SelectContent>
           </Select>
-          {!anyModel && (
-            <p className="text-muted-foreground text-xs">
-              {t("keylessProvider", { provider: entry?.name ?? provider })}
-            </p>
-          )}
           {style !== null && !deploymentOnly && (
             <InlineServiceConnection kind="embedding" provider={style} onCreated={onEndpointId} />
           )}
@@ -253,7 +259,10 @@ export function EmbeddingProviderFields({
         </div>
       ) : !deploymentOnly ? (
         <div className="space-y-1.5">
-          <Label htmlFor={`${idPrefix}-key`}>{t("key")}</Label>
+          <div className="flex items-center gap-1">
+            <Label htmlFor={`${idPrefix}-key`}>{t("key")}</Label>
+            <ContextHelp>{t("keyRequiredHere")}</ContextHelp>
+          </div>
           {/* Controlled throughout: an empty string is how Radix is told "nothing
             chosen, show the placeholder", where `undefined` would flip the
             select to uncontrolled and leave the last key on the trigger. */}
@@ -261,7 +270,7 @@ export function EmbeddingProviderFields({
             <SelectTrigger id={`${idPrefix}-key`} aria-describedby={`${idPrefix}-key-hint`}>
               <SelectValue placeholder={t("chooseKey")} />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent empty={tVault("noKeysYet")}>
               {keys.map((secret) => (
                 <SelectItem key={secret.id} value={secret.id} textValue={secret.name}>
                   <ProviderRow provider={provider} name={secret.name} hint={secret.hint} />
@@ -269,7 +278,7 @@ export function EmbeddingProviderFields({
               ))}
             </SelectContent>
           </Select>
-          <p id={`${idPrefix}-key-hint`} className="text-muted-foreground text-xs">
+          <p id={`${idPrefix}-key-hint`} className="sr-only">
             {t("keyRequiredHere")}
           </p>
           {/* Rather than only telling somebody to go and add one: a picker with

@@ -217,6 +217,21 @@ def test_a_workflow_approval_hands_over_its_title_and_a_step_s_own_notice_nothin
             {"wording": "configuration_changed"},
         ),
         (
+            NotificationEventType.CONFIGURATION_CHANGED,
+            {
+                "wording": "configuration_changed",
+                "action": "deployment.settings_updated",
+                "actor_name": "Ada Admin",
+                "fields": "maintenance mode",
+                "url": "/admin",
+            },
+            {
+                "wording": "configuration_changed",
+                "actor_name": "Ada Admin",
+                "fields": "maintenance mode",
+            },
+        ),
+        (
             NotificationEventType.SECURITY_EVENT,
             {"wording": "coalesced", "coalesced": "security_event", "action": "secret.created"},
             {"wording": "coalesced", "coalesced": "security_event"},

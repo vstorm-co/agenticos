@@ -679,6 +679,47 @@ describe("storing the key the model runs on", () => {
   });
 });
 
+describe("a model server the organization runs itself", () => {
+  it("asks Ollama for its endpoint and never for a key", async () => {
+    state.purposes = [...state.purposes, purpose("ollama", "Ollama")];
+    state.catalog = [
+      ...state.catalog,
+      capabilities("ollama", "Ollama", {
+        supports_base_url: true,
+        keyless: true,
+        requires_base_url: true,
+      }),
+    ];
+    mount();
+    await pickProvider("Ollama");
+    expect(screen.getByLabelText("Endpoint")).toHaveAttribute(
+      "placeholder",
+      "http://localhost:11434/v1",
+    );
+    expect(screen.queryByText(/No Ollama key in the vault yet/)).toBeNull();
+    // Its model is typed by hand: a Load button that waits for a key Ollama
+    // never has could not be pressed.
+    await userEvent.type(screen.getByLabelText("Endpoint"), "http://ollama:11434/v1");
+    expect(screen.queryByRole("button", { name: "Load models" })).toBeNull();
+  });
+
+  it("offers a LiteLLM proxy an optional key, for a proxy that checks one", async () => {
+    state.purposes = [...state.purposes, purpose("litellm", "LiteLLM proxy")];
+    state.catalog = [
+      ...state.catalog,
+      capabilities("litellm", "LiteLLM proxy", {
+        supports_base_url: true,
+        keyless: true,
+        requires_base_url: true,
+      }),
+    ];
+    mount();
+    await pickProvider("LiteLLM proxy");
+    expect(screen.getByText(/Only if your LiteLLM proxy checks a key/)).toBeVisible();
+    expect(screen.queryByText(/No LiteLLM proxy key in the vault yet/)).toBeNull();
+  });
+});
+
 describe("pointing a model somewhere other than the provider's own API", () => {
   /**
    * The feature existed in pieces and was reachable from nowhere: the catalog said
@@ -1729,9 +1770,9 @@ describe("the model the agent is already on", () => {
     await userEvent.click(screen.getByRole("option", { name: /Router key two/ }));
 
     // Said before it is pressed: the change is not this agent's alone.
-    expect(screen.getByText(/Everything that uses this model switches with it/)).toHaveTextContent(
-      "OpenRouter · openai/gpt-5.5",
-    );
+    expect(
+      screen.getByText(/Every agent and job using this model switches with it/),
+    ).toHaveTextContent("OpenRouter · openai/gpt-5.5");
     await userEvent.click(screen.getByRole("button", { name: "Update model" }));
 
     expect(state.updateProfile.mutateAsync).toHaveBeenCalledWith({

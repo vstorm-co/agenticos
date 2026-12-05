@@ -54,7 +54,6 @@ export function ReadinessPanel({ repair }: { repair?: string | null }) {
   // The screen-recording advice names macOS settings; elsewhere it would send people
   // looking for a System Settings pane their computer does not have.
   const mac = useShell()?.platform === "macos";
-  const start = useTranslations("start");
   const router = useRouter();
   const retryScreenshot = useMutation({
     mutationFn: retryDesktopScreenshot,
@@ -71,7 +70,6 @@ export function ReadinessPanel({ repair }: { repair?: string | null }) {
           <RefreshCw className="size-4" />
         </Button>
       </div>
-      <p className="text-muted-foreground text-sm">{start("optionalHint")}</p>
       <ul className="divide-border divide-y rounded-xl border px-4">
         {setup.items.map((item) => {
           const Icon = ITEM_ICONS[item.key];

@@ -61,8 +61,7 @@ describe("VoiceCallButton", () => {
       />,
     );
 
-    expect(screen.getByRole("button", { name: NAME })).toHaveAttribute(
-      "title",
+    expect(screen.getByRole("button", { name: NAME })).toHaveAccessibleDescription(
       expect.stringContaining("published version"),
     );
   });

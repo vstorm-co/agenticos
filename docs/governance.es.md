@@ -1,5 +1,5 @@
 ---
-source_sha: "d512a3bb6694"
+source_sha: "c53251c0b4e8"
 ---
 
 # Governance { #governance }
@@ -2259,9 +2259,9 @@ Así que la audiencia se divide por el permiso en lugar de recortarse a él:
 
 | Quien recibe tiene | Recibe |
 | --- | --- |
-| `approvals:decide` | la solicitud, con el enlace a la cola |
-| nada, pero es la persona del run y entre las llamadas está su propia llamada de la plataforma que pregunta siempre | la solicitud, con un enlace a la conversación en la que se pidió, o a su bandeja de entrada para un run sin conversación, mientras esa llamada espera |
-| cualquier cosa menor | el _hecho_: el run está retenido y no fallido, tiene que responderlo alguien que pueda decidir aprobaciones, y no se le pide nada |
+| `approvals:decide` | la solicitud, con el enlace a la cola, de quién es el run y, para hasta tres llamadas, qué hace cada una con fragmentos de sus argumentos ([qué se cita](data-protection.md#outside-the-database)) |
+| nada, pero es la persona del run y entre las llamadas está su propia llamada de la plataforma que pregunta siempre | la solicitud, con el mismo detalle y un enlace a la conversación en la que se pidió, o a su bandeja de entrada para un run sin conversación, mientras esa llamada espera |
+| cualquier cosa menor | el _hecho_: el run está retenido y no fallido, tiene que responderlo alguien que pueda decidir aprobaciones, y no se le pide nada. Indica qué hace cada llamada, su herramienta y su cuenta, nunca sus argumentos ni de quién es el run |
 
 Recortarla dejaría a la única persona que seguro espera el run — quien lo inició — sin
 oír nada sobre por qué se detuvo.

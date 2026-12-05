@@ -217,8 +217,9 @@ export function Pager({
   const t = useTranslations("ui");
   if (!showSinglePage && (matched === 0 || pageCount <= 1)) return null;
 
+  // Clear of the Architect's face in the bottom-right corner, as `PaginationBar`.
   return (
-    <div className="mt-auto flex min-h-9 shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+    <div className="mt-auto flex min-h-9 shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 md:pr-14">
       <p className="text-muted-foreground text-[13px] tabular-nums">
         {matched === total ? t("pagerAll", { counted }) : t("pagerMatched", { matched, counted })}
       </p>

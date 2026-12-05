@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import { resetSessionState, useAuthStore } from "@/stores";
 import { accessTokenIdentity } from "@/lib/access-token-identity";
 import { isTimeout, SessionChangedError } from "@/lib/api-error";
-import { apiClient, ApiError } from "@/lib/api-client";
+import { apiClient, ApiError, forceSignOut, LOGOUT_DEADLINE_MS } from "@/lib/api-client";
 import type { MfaChallenge } from "@/lib/mfa-api";
 import type { DirectoryLoginRequest, User, LoginRequest, RegisterRequest } from "@/types";
 import {
@@ -260,6 +260,9 @@ function runAuthCheck(setUser: (u: User | null) => void): Promise<void> {
   return authCheckPromise;
 }
 
+/** How long Sign out waits for the server before clearing this browser's session itself. */
+export { LOGOUT_DEADLINE_MS };
+
 export function useAuth() {
   const router = useRouter();
   const t = useTranslations("auth");
@@ -421,10 +424,17 @@ export function useAuth() {
         )
           changed = true;
       });
+      // Signing out waits for the session lock like every request that replaces the
+      // cookies. A request holding it that the server never answers - a stalled
+      // two-step setup, another tab's sign-in - used to leave Sign out doing nothing
+      // at all. Past the deadline the person's request wins: the cookies are cleared
+      // directly, outside the lock.
+      const deadline = AbortSignal.timeout(LOGOUT_DEADLINE_MS);
       try {
-        await apiClient.post("/auth/logout");
+        await apiClient.post("/auth/logout", undefined, { signal: deadline });
       } catch (error) {
-        if (error instanceof SessionChangedError) changed = true;
+        if (deadline.aborted) await forceSignOut();
+        else if (error instanceof SessionChangedError) changed = true;
         // Offline sign-out still clears this session locally.
       } finally {
         unsubscribe();

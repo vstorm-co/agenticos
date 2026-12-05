@@ -3,6 +3,7 @@
 import { readMobilePushPreferences } from "@/lib/mobile/notifications";
 import { MobilePushFocus } from "./notification-preferences";
 import { MobileSetupGate } from "./mobile-setup";
+import { NativeChrome } from "./native-chrome";
 
 import { useEffect, useEffectEvent, useMemo, useRef } from "react";
 import { useTranslations } from "next-intl";
@@ -64,6 +65,7 @@ export function MobileBridge() {
       <Bridge shell={shell} />
       <MobileSetupGate />
       <MobilePushFocus />
+      {shell.platform === "ios" && <NativeChrome />}
     </>
   ) : null;
 }

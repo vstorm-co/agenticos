@@ -77,6 +77,7 @@ from app.schemas.conversation import (
     ToolCallCreate,
     WaitingChatQuestion,
     WaitingChatQuestionList,
+    WorkStatusFilter,
 )
 from app.schemas.conversation_share import AdminConversationList, AdminConversationRead
 from app.services import chat_room
@@ -101,6 +102,10 @@ API_HISTORY_MESSAGES = 200
 """How much of a conversation an API run sends the model: what a channel thread
 sends, with the same summary taking over beyond it."""
 
+
+# Fields whose change files a chat rather than happening in it: writing only these
+# leaves the chat's last activity, and so its place in the list, where it was.
+_NOT_ACTIVITY = frozenset({"work_status"})
 
 _UNFINISHED_RUN = frozenset(
     {RunStatus.RUNNING, RunStatus.AWAITING_APPROVAL, RunStatus.AWAITING_ANSWER}
@@ -1045,6 +1050,28 @@ class ConversationService:
             shared_ids=[] if shared is None else shared,
         )
 
+    async def readers_among(
+        self, conversation: Conversation, user_ids: Sequence[UUID]
+    ) -> set[UUID]:
+        """Which of these people may open this conversation, each asked as themselves."""
+        return {user_id for user_id in user_ids if await self._may_read(conversation, user_id)}
+
+    async def project_readers_among(
+        self, *, organization_id: UUID, project_id: UUID, caller_id: UUID, user_ids: Sequence[UUID]
+    ) -> set[UUID]:
+        """Which people may open chats in a project the caller can see."""
+        if not await self._project_permits(
+            project_id, organization_id, caller_id, None, Perm.PROJECTS_VIEW
+        ):
+            raise NotFoundError(message="Project not found", details={"project_id": project_id})
+        return {
+            user_id
+            for user_id in user_ids
+            if await self._project_permits(
+                project_id, organization_id, user_id, None, Perm.PROJECTS_VIEW
+            )
+        }
+
     async def _project_allows(
         self, conversation: Conversation, user_id: UUID, ctx: AuthContext | None, perm: Perm
     ) -> bool:
@@ -1061,12 +1088,22 @@ class ConversationService:
         project_id = getattr(conversation, "project_id", None)
         if project_id is None or conversation.organization_id is None:
             return False
-        ctx = ctx or await self._member_ctx(conversation.organization_id, user_id)
+        return await self._project_permits(
+            project_id, conversation.organization_id, user_id, ctx, perm
+        )
+
+    async def _project_permits(
+        self,
+        project_id: UUID,
+        organization_id: UUID,
+        user_id: UUID,
+        ctx: AuthContext | None,
+        perm: Perm,
+    ) -> bool:
+        ctx = ctx or await self._member_ctx(organization_id, user_id)
         if ctx is None:
             return False
-        project = await project_repo.get(
-            self.db, project_id, organization_id=conversation.organization_id
-        )
+        project = await project_repo.get(self.db, project_id, organization_id=organization_id)
         return project is not None and await resolve_access(
             self.db, ctx, project, perm, resource_type=PROJECT
         )
@@ -1388,6 +1425,7 @@ class ConversationService:
         reader: AuthContext | None = None,
         for_model: bool = False,
         project_scope: Literal["include", "only", "exclude"] = "include",
+        work_status: WorkStatusFilter | None = None,
     ) -> tuple[list[Conversation], int]:
         """One page of the organization's conversations, each naming who answered.
 
@@ -1466,6 +1504,7 @@ class ConversationService:
             project_id=project_id,
             for_model=for_model,
             project_scope=project_scope,
+            work_status=work_status,
         )
         total = await conversation_repo.count_conversations(
             self.db,
@@ -1483,6 +1522,7 @@ class ConversationService:
             project_id=project_id,
             for_model=for_model,
             project_scope=project_scope,
+            work_status=work_status,
         )
         await self.attach_agents(items)
         await self._attach_favourites(items, user_id=user_id)
@@ -2036,7 +2076,11 @@ class ConversationService:
         )
         update_data = writable(data, over=Conversation)
         return await conversation_repo.update_conversation(
-            self.db, db_conversation=conversation, update_data=update_data
+            self.db,
+            db_conversation=conversation,
+            update_data=update_data,
+            # Marking a chat To do or Done files it; nobody did anything in it.
+            keep_activity=bool(update_data) and update_data.keys() <= _NOT_ACTIVITY,
         )
 
     async def archive_conversation(

@@ -1,5 +1,6 @@
 "use client";
 
+import { IconTooltip } from "@/components/ui/tooltip";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import {
@@ -17,7 +18,7 @@ import {
 } from "lucide-react";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
-import { AgentStatusBadge } from "@/components/agents/status-badge";
+import { AGENT_LABEL, AGENT_RING } from "@/components/agents/status-badge";
 import { SystemAgentBadge } from "@/components/agents/system-agent-badge";
 import {
   Badge,
@@ -35,11 +36,10 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuItemText,
-  DESCRIBED_ITEM,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui";
+import { StatusRing } from "@/components/ui/status-ring";
 import { ROUTES } from "@/lib/constants";
 import { cn, formatDate } from "@/lib/utils";
 import { isSystemAgent } from "@/lib/system-agents";
@@ -113,6 +113,7 @@ export function AgentCard({
   const archived = agent.status === "archived";
   const editable = agent.can_edit === true;
   const canDuplicate = canEdit && agent.can_view_configuration === true;
+  const labelled = isSystemAgent(agent.kind) || footer !== undefined;
 
   return (
     <div className="h-full">
@@ -124,13 +125,15 @@ export function AgentCard({
         />
 
         <ResourceCardHeader className="pointer-events-none">
-          <AgentAvatar
-            agentId={agent.id}
-            slug={agent.slug}
-            hasAvatar={agent.has_avatar}
-            colorSlot={agent.avatar_color}
-            size="lg"
-          />
+          <StatusRing tone={AGENT_RING[agent.status]} label={t(AGENT_LABEL[agent.status])}>
+            <AgentAvatar
+              agentId={agent.id}
+              slug={agent.slug}
+              hasAvatar={agent.has_avatar}
+              colorSlot={agent.avatar_color}
+              size="lg"
+            />
+          </StatusRing>
           <div className="min-w-0 flex-1 space-y-1.5">
             <h3
               className={cn(
@@ -140,31 +143,41 @@ export function AgentCard({
             >
               {agent.name}
             </h3>
-            <AccessChip agent={agent} />
+            {/* Beside who may use it, so a warning changes no card's height. */}
+            <div className="flex min-w-0 items-center gap-1.5">
+              <AccessChip agent={agent} />
+              {attention && <AttentionBadge attention={attention} />}
+            </div>
           </div>
         </ResourceCardHeader>
         <ResourceCardDescription className="pointer-events-none">
           {agent.description || t("noDescription")}
         </ResourceCardDescription>
-        <ResourceCardFooter className="pointer-events-none min-h-12">
-          <AgentStatusBadge status={agent.status} compact />
-          {attention && <AttentionBadge attention={attention} />}
-          {isSystemAgent(agent.kind) &&
-            (agent.system_key ? (
-              <Badge
-                variant="secondary"
-                className="font-normal"
-                title={t(`defaultBadge.${agent.kind}Hint`)}
-              >
-                {t(`defaultBadge.${agent.kind}`)}
-              </Badge>
-            ) : (
-              <SystemAgentBadge kind={agent.kind} />
-            ))}
-          {footer !== undefined && <div className="w-full text-xs">{footer}</div>}
-        </ResourceCardFooter>
+        {labelled && (
+          <ResourceCardFooter className="pointer-events-none">
+            {isSystemAgent(agent.kind) &&
+              (agent.system_key ? (
+                <Badge
+                  variant="secondary"
+                  className="font-normal"
+                  title={t(`defaultBadge.${agent.kind}Hint`)}
+                >
+                  {t(`defaultBadge.${agent.kind}`)}
+                </Badge>
+              ) : (
+                <SystemAgentBadge kind={agent.kind} />
+              ))}
+            {footer !== undefined && <div className="w-full text-xs">{footer}</div>}
+          </ResourceCardFooter>
+        )}
 
-        <div className="relative flex items-start justify-between gap-2 pt-3">
+        <div
+          className={cn(
+            "relative flex items-start justify-between gap-2 pt-3",
+            // Without labels above it, this row closes the card itself.
+            !labelled && "mt-auto border-t",
+          )}
+        >
           <span
             className="text-muted-foreground pointer-events-none py-2 text-xs"
             title={`@${agent.slug}`}
@@ -189,57 +202,44 @@ export function AgentCard({
               )}
               {actions && (
                 <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <button
-                      type="button"
-                      aria-label={t("moreActionsFor", { name: agent.name })}
-                      className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring touch:min-h-11 touch:min-w-11 inline-flex h-8 w-8 touch-manipulation items-center justify-center rounded-md transition-colors outline-none focus-visible:ring-2"
-                    >
-                      <MoreHorizontal className="h-4 w-4" />
-                    </button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-64">
+                  <IconTooltip label={t("moreActionsFor", { name: agent.name })}>
+                    <DropdownMenuTrigger asChild>
+                      <button
+                        type="button"
+                        aria-label={t("moreActionsFor", { name: agent.name })}
+                        className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring touch-hit inline-flex h-8 w-8 touch-manipulation items-center justify-center rounded-md transition-colors outline-none focus-visible:ring-2"
+                      >
+                        <MoreHorizontal className="h-4 w-4" />
+                      </button>
+                    </DropdownMenuTrigger>
+                  </IconTooltip>
+                  <DropdownMenuContent align="end" className="w-48">
                     {canDuplicate && (
-                      <DropdownMenuItem className={DESCRIBED_ITEM} onSelect={actions.onDuplicate}>
+                      <DropdownMenuItem onSelect={actions.onDuplicate}>
                         <Copy className="h-4 w-4" />
-                        <DropdownMenuItemText
-                          label={t("duplicate")}
-                          description={t("menuDuplicateHint")}
-                        />
+                        {t("duplicate")}
                       </DropdownMenuItem>
                     )}
                     {editable && (
                       <>
                         {archived ? (
-                          <DropdownMenuItem className={DESCRIBED_ITEM} onSelect={actions.onRestore}>
+                          <DropdownMenuItem onSelect={actions.onRestore}>
                             <ArchiveRestore className="h-4 w-4" />
-                            <DropdownMenuItemText
-                              label={t("restore")}
-                              description={t("menuRestoreHint")}
-                            />
+                            {t("restore")}
                           </DropdownMenuItem>
                         ) : (
-                          <DropdownMenuItem className={DESCRIBED_ITEM} onSelect={actions.onArchive}>
+                          <DropdownMenuItem onSelect={actions.onArchive}>
                             <Archive className="h-4 w-4" />
-                            <DropdownMenuItemText
-                              label={t("archive")}
-                              description={t("menuArchiveHint")}
-                            />
+                            {t("archive")}
                           </DropdownMenuItem>
                         )}
                         <DropdownMenuSeparator />
                         <DropdownMenuItem
-                          className={cn(
-                            DESCRIBED_ITEM,
-                            "text-destructive-ink focus:text-destructive-ink",
-                          )}
+                          className="text-destructive-ink focus:text-destructive-ink"
                           onSelect={actions.onDelete}
                         >
                           <Trash2 className="h-4 w-4" />
-                          <DropdownMenuItemText
-                            label={t("deletePermanently")}
-                            description={t("menuDeleteHint")}
-                          />
+                          {t("deletePermanently")}
                         </DropdownMenuItem>
                       </>
                     )}
@@ -286,7 +286,7 @@ function IconAction({
       title={label}
       data-tour="agent-card-edit"
       data-agent-id={agentId}
-      className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring touch:min-h-11 touch:min-w-11 inline-flex h-8 w-8 touch-manipulation items-center justify-center rounded-md transition-colors outline-none focus-visible:ring-2"
+      className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring touch-hit inline-flex h-8 w-8 touch-manipulation items-center justify-center rounded-md transition-colors outline-none focus-visible:ring-2"
     >
       <Icon className="h-4 w-4" />
     </Link>
@@ -314,7 +314,7 @@ function AttentionBadge({ attention }: { attention: AgentAttention }) {
                 type="button"
                 aria-label={label}
                 title={reasons}
-                className="text-warning-ink focus-visible:outline-ring hover:bg-warning/10 pointer-events-auto relative inline-flex size-7 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2"
+                className="text-warning-ink focus-visible:outline-ring hover:bg-warning/10 pointer-events-auto relative -my-1 inline-flex size-6 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2"
               >
                 <CircleAlert className="size-4" aria-hidden />
               </button>

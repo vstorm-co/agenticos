@@ -1271,6 +1271,26 @@ def _window_of(profile: ModelProfile | None) -> int | None:
     return resolve_context_window(f"{profile.provider}:{profile.model}")
 
 
+def _answers_with_setup(agent: Agent, *, is_assistant: bool, published_with_model: bool) -> bool:
+    """Whether a chat turn to this agent gets the setup reply until a model is chosen.
+
+    The listing's mirror of `ShippedAgentService.setup_candidate`, so an empty
+    chat can say so before the first message: the shipped starter, or the
+    enabled Architect, before its first publication - and the starter published
+    without a model, which every turn has to bring its own to.
+    """
+    key = (agent.shipped_template or {}).get("key")
+    starter = key == agent_templates.STARTER_TEMPLATE
+    if agent.status == AgentStatus.DRAFT.value and agent.current_version_id is None:
+        return starter or (key == ARCHITECT and is_assistant)
+    return (
+        starter
+        and agent.status == AgentStatus.PUBLISHED.value
+        and agent.current_version_id is not None
+        and not published_with_model
+    )
+
+
 def _published_models(
     profile_ids: dict[UUID, UUID], profiles: dict[UUID, ModelProfile]
 ) -> dict[UUID, PublishedModel]:
@@ -1841,19 +1861,12 @@ class AgentRegistryService:
                     agent.shipped_template
                     and agent.shipped_template.get("key") == agent_templates.STARTER_TEMPLATE
                 ),
-                setup_required=bool(
-                    agent.shipped_template
-                    and (
-                        agent.shipped_template.get("key") == agent_templates.STARTER_TEMPLATE
-                        or (
-                            agent.shipped_template.get("key") == ARCHITECT
-                            and assistant is not None
-                            and assistant.enabled
-                            and assistant.agent_id == agent.id
-                        )
-                    )
-                    and agent.status == AgentStatus.DRAFT.value
-                    and agent.current_version_id is None
+                setup_required=_answers_with_setup(
+                    agent,
+                    is_assistant=assistant is not None
+                    and assistant.enabled
+                    and assistant.agent_id == agent.id,
+                    published_with_model=agent.current_version_id in profile_ids,
                 ),
                 shared_user_count=shared_counts.get(agent.id, 0) if agent.id in configurable else 0,
                 shared_groups=groups[agent.id] if agent.id in configurable else [],

@@ -1,5 +1,5 @@
 ---
-source_sha: "978ee1c04138"
+source_sha: "762675566014"
 ---
 
 # El despliegue en sí { #the-deployment-itself }
@@ -19,7 +19,7 @@ redespliegue, sin variable de entorno, sin reconstrucción.
     Es la misma autoridad que ya administra usuarios y tenants en toda la
     instalación.
 
-La consola agrupa los ajustes en Identidad, Acceso y cuentas, Anuncios y modo de mantenimiento, Servicios y costes, y Actualizaciones y diagnóstico. Cada sección tiene una URL que puedes compartir con `?section=`. Abrir otro enlace de sección conserva los cambios sin guardar. Guardar aplica los campos editados de todas las secciones; Descartar cambios restaura sus valores guardados. Las imágenes y las credenciales de notificaciones móviles mantienen su guardado independiente.
+La consola agrupa los ajustes en Identidad, Acceso y cuentas, Anuncios y modo de mantenimiento, Servicios y costes, y Actualizaciones y diagnóstico. Cada sección tiene una URL que puedes compartir con `?section=`. Abrir otro enlace de sección conserva los cambios sin guardar. Mientras haya algo sin guardar, una barra de guardado al pie de la columna de ajustes ofrece **Save**, que aplica los campos editados de todas las secciones, y **Discard**, que restaura sus valores guardados. Las imágenes y las credenciales de notificaciones móviles mantienen su guardado independiente; los anuncios y el modo de mantenimiento son tarjetas separadas.
 
 Servicios y costes también contiene tipos manuales y la preferencia monetaria predeterminada de la organización. Los tipos son unidades de moneda por USD; USD debe ser exactamente 1. Borrar la sustitución restaura `DEFAULT_ORG_CURRENCY` y `CURRENCY_RATES`. No se reinterpretan precios guardados ni límites USD existentes.
 
@@ -188,7 +188,7 @@ Una sesión existente sin MFA verificada permite configurar la aplicación de au
 
 La lista de usuarios del despliegue y la lista de miembros para los administradores de la organización muestran la aplicación local y la verificación previa de MFA mediante OIDC. La insignia de OIDC indica la última verificación. El control de acceso se basa en la sesión actual.
 
-En la configuración guiada puedes añadir una aplicación de autenticación al configurar tu perfil. Cuando MFA es opcional, puedes continuar sin configurarla. Los administradores del despliegue pueden establecer el requisito en el paso de acceso y los de la organización en los ajustes del espacio de trabajo. Ambos pueden configurar su aplicación de autenticación en ese mismo paso antes de aplicar el requisito.
+La conversación de configuración del administrador y el inicio de un miembro no piden una aplicación de autenticación; en su lugar, la lista **Finish setup** del dashboard ofrece **Require two-step verification**. Las etapas de configuración del despliegue y de la organización conservan sus pasos de política: los administradores del despliegue pueden establecer el requisito en el paso de acceso y los de la organización en los ajustes del espacio de trabajo. Ambos pueden configurar su aplicación de autenticación en ese mismo paso antes de aplicar el requisito.
 
 ## Quién puede registrarse { #who-may-register }
 
@@ -207,6 +207,19 @@ formulario de registro.
 | `open` | Cualquiera puede registrarse. El valor por defecto, y lo que era todo despliegue antes de esta funcionalidad. |
 | `invite_only` | Solo una dirección que alguna organización haya invitado de verdad. |
 | `closed` | Nadie se registra, por ninguna vía: una invitación no lo anula. |
+
+La conversación de configuración del administrador de la aplicación cambia `open`
+a `invite_only` cuando se abre su última intervención mientras la etapa de
+despliegue sigue sin terminar, de modo que un despliegue configurado así no acepta
+desconocidos por defecto. **Decide who can join** en la lista **Finish setup** del
+dashboard lleva a **Administración → Despliegue → Acceso y cuentas**, donde se
+vuelve a cambiar el modo. Un despliegue cuyo administrador terminó antes la etapa
+de despliegue conserva su modo.
+
+Con `closed`, la página de registro indica a quien tiene una invitación que inicie
+sesión, porque solo una cuenta existente puede aceptarla, y el diálogo de
+invitación avisa al administrador de que alguien sin cuenta no podrá unirse hasta
+que el registro se abra a las personas invitadas.
 
 En los tres, un `allowed_email_domains` no vacío restringe quién puede
 registrarse siquiera. **Una invitación anula esa lista**: alguien con
@@ -269,8 +282,8 @@ registro que por lo demás estaría permitido en un error sobre algo que la pers
 no puede arreglar.
 
 **Registrarse con un token no acepta la invitación.** Admite la cuenta y nada
-más; unirse a la organización sigue siendo `InvitationService.accept`, que el
-cliente llama cuando ya tiene sesión. Un token en el cuerpo de un registro no
+más; unirse a la organización sigue siendo `InvitationService.accept`, que la
+consola llama por su cuenta en cuanto la cuenta nueva tiene sesión. Un token en el cuerpo de un registro no
 autenticado que además concediera membresía sería una concesión de membresía en
 una ruta pública.
 
@@ -280,10 +293,21 @@ el servidor por un identificador opaco que guarda en una cookie `httpOnly` que e
 navegador no puede leer, y lo envía a
 `/login?returnTo=/invitations/pending?flow=…`: un destino sin credencial, así que
 el token no está ni en el `returnTo`, ni en el historial del navegador, ni en el
-almacenamiento de sesión. Si el canje falla —servidor inalcanzable, un rate
+almacenamiento de sesión.
+
+La página de inicio de sesión ofrece el registro con la misma dirección de
+retorno. Ambos formularios muestran «Join *organización*» con la organización,
+el rol y la dirección de la vista previa. El registro rellena la dirección invitada.
+
+Si el canje falla —servidor inalcanzable, un rate
 limit—, el guard se queda en el enlace de invitación y ofrece reintentar en lugar
 de marcharse sin nada preparado, porque el enlace es la única credencial del
-invitado.
+invitado. Un enlace que el servidor rechaza —caducado, retirado o ya usado— no
+recibe reintento, porque ninguno podría salir bien: la página dice que el enlace
+ya no se puede usar, pide uno nuevo y ofrece iniciar sesión a quien ya se unió.
+
+Quien ya ha iniciado sesión tiene el enlace preparado del mismo modo y ve «Join
+*organización*» con el rol que concede. Nada lo une hasta que lo confirma.
 
 El `flow` es un id aleatorio que el canje acuña por cada preparación, y la cookie
 lleva su nombre. No es una credencial: sin la cookie no nombra nada. Está ahí
@@ -295,12 +319,47 @@ exactamente la cookie que nombra su propio flow.
 «Create an account» continúa desde ese destino sin credencial, y el proxy de
 registro reenvía como cabecera el handle preparado del flow nombrado, así que la
 admisión del registro sigue teniendo el token que necesita sin que este pise
-nunca una URL ni el cuerpo. Tras iniciar sesión, la página pendiente canjea el
-handle y acepta: la misma forma que el intercambio del código OAuth, un sustituto
+nunca una URL ni el cuerpo.
+
+Tras iniciar sesión o registrarse, la página pendiente
+canjea el handle y acepta al momento, sin una segunda confirmación, y abre la
+configuración en la organización a la que se unió: la misma forma que el intercambio del código OAuth, un sustituto
 opaco, de un solo uso y caducable, para que la credencial nunca viaje por URL.
-La cookie se borra tras ejecutarse el canje; un 401, un 429 o un fallo del
-servidor la dejan, porque el handle puede seguir sin gastar y un reintento lo
-necesita.
+
+El backend gasta el handle solo cuando la aceptación sale bien, y entonces la
+consola borra la cookie. Ante un rechazo solo la borra cuando ya no se puede
+aceptar desde este navegador nada de lo que nombra el handle: una invitación
+muerta (400), un handle que el servidor ya no guarda (404) o una pertenencia que
+la persona ya tiene (409). Una cuenta equivocada (403), una organización llena
+(402), un rate limit (429), un fallo del servidor o un backend inalcanzable la
+dejan, para que pueda iniciar sesión otra cuenta, se libere una plaza o un
+reintento termine el mismo flujo.
+
+Un handle preparado vive 30 minutos en Redis y se renueva cada vez que se lee: la
+vista previa, la admisión de un registro, el inicio de sesión con un proveedor y
+la aceptación. Las páginas de inicio de sesión y de registro lo leen cada diez
+minutos mientras están abiertas, así que un registro lento o un restablecimiento
+de contraseña no lo pierden, y la vida de 24 horas de la cookie limita las
+renovaciones. Un handle caducado pide al invitado que vuelva a abrir el enlace de
+invitación.
+
+Cada rechazo de una aceptación lleva un `code`, porque cada uno tiene una salida
+distinta:
+
+| Estado | `code` | Salida |
+|---|---|---|
+| 400 | `INVITATION_EXPIRED`, `INVITATION_REVOKED` (retirada o rechazada), `INVITATION_ALREADY_USED`, `INVITATION_USED_UP` | Pide un enlace nuevo a quien te invitó |
+| 409 | `INVITATION_ALREADY_MEMBER`, con `organization_id` y `organization_name` | Abre esa organización; también es la respuesta a una invitación gastada que se reabre tras unirse |
+| 403 | `INVITATION_WRONG_ACCOUNT`, solo con un `invited_email` enmascarado (`j***@acme.com`) o el `email_domain` del enlace | Cierra la sesión y continúa con la cuenta invitada |
+| 402 | ninguno; `seats_limit` y `current` en los detalles | Espera a que un administrador libere o añada una plaza |
+
+La cuenta equivocada es un 403, no un 401: la sesión es válida, y la consola lee
+un 401 como una sesión caducada y cierra la sesión de la persona.
+
+**Forgot password** conserva la página desde la que se abrió, como una invitación
+pendiente, a lo largo del correo y el formulario de restablecimiento, y el inicio
+de sesión posterior vuelve allí. El correo de invitación indica el rol y cuándo
+caduca la invitación.
 
 **Un enlace con `max_uses` limita cuentas, no solo adhesiones.**
 
@@ -640,8 +699,9 @@ describe [Gobernanza](governance.md#audit).
 
 ## Avisos, y cerrar el despliegue { #notices-and-closing-the-deployment }
 
-**El anuncio** es una frase con uno de tres estilos, mostrada encima de cada
-página a los usuarios con sesión hasta que la descartan. Es el único campo de esta
+**El anuncio** es una frase con uno de tres estilos, mostrada como una franja
+en la parte superior de la consola, encima de la navegación y de cada página, a
+los usuarios con sesión hasta que la descartan. Es el único campo de esta
 fila que *no* está en el endpoint público: un anuncio es un operador hablando con
 la gente que usa el despliegue —una ventana de actualización, a quién escribir—,
 así que tiene su propia ruta, `GET /api/v1/branding/notice`, detrás de una

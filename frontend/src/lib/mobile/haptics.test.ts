@@ -32,6 +32,20 @@ describe("haptic", () => {
     });
   });
 
+  it("ticks a switch in the phone app, and never buzzes one in a browser", () => {
+    const invoke = vi.fn(async () => null);
+    window.__AGENTICOS_SHELL__ = PHONE;
+    window.__TAURI__ = { core: { invoke }, event: { listen: vi.fn() } };
+    haptic("selection");
+    expect(invoke).toHaveBeenCalledWith("plugin:haptics|selection_feedback", {});
+
+    delete window.__AGENTICOS_SHELL__;
+    const vibrate = vi.fn();
+    vi.stubGlobal("navigator", { vibrate });
+    haptic("selection");
+    expect(vibrate).not.toHaveBeenCalled();
+  });
+
   it("says where the app refused, and goes on", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     window.__AGENTICOS_SHELL__ = PHONE;

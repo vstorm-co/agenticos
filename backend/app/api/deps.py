@@ -106,6 +106,7 @@ from app.services.device_pairing import DevicePairingService
 from app.services.oauth_exchange import OAuthExchangeService
 from app.services.conversation import ConversationService
 from app.services.coding_task_changes import CodingTaskChangeService
+from app.services.conversation_mentions import ConversationMentionService
 from app.services.conversation_tasks import ConversationTaskService
 from app.services.tasks import TaskService
 from app.services.mcp_app import McpAppService
@@ -204,6 +205,15 @@ def get_conversation_task_service(db: DBSession) -> ConversationTaskService:
 
 
 ConversationTaskSvc = Annotated[ConversationTaskService, Depends(get_conversation_task_service)]
+
+
+def get_conversation_mention_service(db: DBSession) -> ConversationMentionService:
+    return ConversationMentionService(db)
+
+
+ConversationMentionSvc = Annotated[
+    ConversationMentionService, Depends(get_conversation_mention_service)
+]
 
 
 def get_coding_task_change_service(db: DBSession) -> CodingTaskChangeService:
@@ -715,12 +725,17 @@ async def get_current_user(
     request.state.mfa_method = method if verified else None
     if not verified and await deployment_requires_mfa(session.db):
         request.state.mfa_required = True
+        # What the setup screen needs to be usable: the session, the enrollment,
+        # and the person's own theme and language, which belong to no
+        # organization and reveal nothing the policy protects.
         recovery_paths = {
             "/auth/me",
             "/auth/mfa",
             "/auth/mfa/totp/enroll",
             "/auth/mfa/totp/confirm",
             "/auth/impersonation",
+            "/users/me/preferences",
+            "/users/me/locale",
         }
         path = request.url.path.removeprefix(request.scope.get("root_path", ""))
         if path not in {f"{settings.API_V1_STR}{route}" for route in recovery_paths}:
@@ -1683,6 +1698,28 @@ def key_needs(perm: Perm) -> Callable[..., Awaitable[None]]:
         # Through the auth context, as every public route goes: it is the narrowed
         # one for a key, and `key_allows` is always true for a session.
         if not ctx.key_allows(perm):
+            raise AuthorizationError(
+                message=f"This API key was not issued for {perm.value}",
+                details={"permission": perm.value},
+            )
+
+    return dependency
+
+
+def personal_key_needs(perm: Perm) -> Callable[..., Awaitable[None]]:
+    """Admit a key to one of the person's own settings only when issued for `perm`.
+
+    `key_needs` resolves the whole organization context, so for a session it also
+    applies the active organization's rules - and an organization requiring
+    two-step verification refused a member's own theme and language while the
+    setup screen that asks them to verify was on show. A person's display settings
+    belong to no organization: a session reaches them as itself, and only a key is
+    held to what it was issued for.
+    """
+
+    async def dependency(request: Request, _user: CurrentUser) -> None:
+        caller = _key_caller(request)
+        if caller is not None and not caller.context.key_allows(perm):
             raise AuthorizationError(
                 message=f"This API key was not issued for {perm.value}",
                 details={"permission": perm.value},

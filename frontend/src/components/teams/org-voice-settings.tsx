@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useMemo, useState } from "react";
-import { ArrowRight, Loader2, Mic, TriangleAlert } from "lucide-react";
+import { ArrowRight, Loader2, TriangleAlert } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -31,6 +31,7 @@ import {
 import { FormField } from "@/components/ui/form-field";
 import { useOrganizations, usePermissions } from "@/hooks";
 import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
+import { useSettingsDraft } from "@/components/settings/settings-drafts";
 import { useChanged } from "@/hooks/use-changed";
 import { useSpeechToTextProviders } from "@/hooks/use-model-providers";
 import type { SpeechToTextProvider } from "@/hooks/use-model-providers";
@@ -189,30 +190,18 @@ function useVoiceDraft(org: Organization) {
     }
   };
 
-  useUnsavedChanges(`org-voice:${org.id}`, {
-    dirty: JSON.stringify(draft) !== JSON.stringify(stored),
-    save,
-    discard: () => {
-      setDraft(stored);
-      setFailure(NO_FAILURE);
-      setLengthInvalid(false);
-    },
-  });
-
-  return {
-    draft,
-    edit,
-    reset: () => {
-      setDraft(stored);
-      setFailure(NO_FAILURE);
-      setLengthInvalid(false);
-    },
-    dirty: JSON.stringify(draft) !== JSON.stringify(stored),
-    failure,
-    lengthInvalid,
-    saving,
-    save,
+  const dirty = JSON.stringify(draft) !== JSON.stringify(stored);
+  const reset = () => {
+    setDraft(stored);
+    setFailure(NO_FAILURE);
+    setLengthInvalid(false);
   };
+  useUnsavedChanges(`org-voice:${org.id}`, { dirty, save, discard: reset });
+  // On the organization's AI services the page's save bar saves it; inside a
+  // setup step, which has no bar, the card keeps its own buttons.
+  const inBar = useSettingsDraft(`org-voice:${org.id}`, { dirty, saving, save, discard: reset });
+
+  return { draft, edit, reset, dirty, failure, lengthInvalid, saving, save, inBar };
 }
 
 function VoiceForm({ org, collapsible }: { org: Organization; collapsible: boolean }) {
@@ -227,7 +216,6 @@ function VoiceForm({ org, collapsible }: { org: Organization; collapsible: boole
   return (
     <div id="org-voice" data-tour="org-voice">
       <ServiceCard
-        icon={Mic}
         collapsible={collapsible}
         open={forceOpen}
         onOpenChange={setForceOpen}
@@ -288,20 +276,26 @@ function VoiceForm({ org, collapsible }: { org: Organization; collapsible: boole
             catalogUnavailable={isLoading || isError}
           />
         </fieldset>
-        <div className="mt-5 grid grid-cols-2 gap-2 sm:flex sm:justify-end max-sm:[&>button]:h-auto max-sm:[&>button]:min-h-11 max-sm:[&>button]:whitespace-normal">
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={!form.dirty || form.saving}
-            onClick={form.reset}
-          >
-            {t("voice.cancel")}
-          </Button>
-          <Button size="sm" disabled={!form.dirty || form.saving} onClick={() => void form.save()}>
-            {form.saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
-            {t("voice.save")}
-          </Button>
-        </div>
+        {!form.inBar && (
+          <div className="mt-5 grid grid-cols-2 gap-2 sm:flex sm:justify-end max-sm:[&>button]:h-auto max-sm:[&>button]:min-h-9 max-sm:[&>button]:whitespace-normal">
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={!form.dirty || form.saving}
+              onClick={form.reset}
+            >
+              {t("voice.cancel")}
+            </Button>
+            <Button
+              size="sm"
+              disabled={!form.dirty || form.saving}
+              onClick={() => void form.save()}
+            >
+              {form.saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+              {t("voice.save")}
+            </Button>
+          </div>
+        )}
       </ServiceCard>
     </div>
   );
@@ -573,11 +567,11 @@ function LengthField({ draft, failure, lengthInvalid, onChange }: FieldsProps) {
         </Select>
       </div>
       {error ? (
-        <p id="org-voice-max-err" className="text-destructive text-xs leading-relaxed">
+        <p id="org-voice-max-err" className="text-destructive text-[13px] leading-5">
           {error}
         </p>
       ) : (
-        <p id="org-voice-max-desc" className="text-muted-foreground text-xs leading-relaxed">
+        <p id="org-voice-max-desc" className="text-muted-foreground text-[13px] leading-5">
           {t("voice.maxLengthHint")}
         </p>
       )}

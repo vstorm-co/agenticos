@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
 import { describe, expect, it } from "vitest";
 
-import { UsageMeter } from "./usage-meter";
+import { UsageMeter, UsageReadings, UsageRing, useUsageReadings } from "./usage-meter";
 import type { ConversationWorkspace } from "@/lib/conversation-workspace-api";
 import type { ConversationCost, TurnUsage } from "@/types";
 
@@ -448,4 +448,49 @@ it("keeps the context meter while hiding cached totals and financial budget read
 it("does not render a withheld total as a zero price", async () => {
   await openMeter({ usage: null, total: total({ cost_usd: null }) });
   expect(screen.queryByText(/\$/)).toBeNull();
+});
+
+/** The main chat draws the readings in its menu and the ring round Send. */
+function MainChat(props: ComponentProps<typeof UsageMeter>) {
+  const readings = useUsageReadings(props);
+  return (
+    <>
+      <UsageRing readings={readings} />
+      <UsageReadings readings={readings} />
+    </>
+  );
+}
+
+describe("the ring round the main chat's send button", () => {
+  it("draws nothing before there is a context share or a limit to warn about", () => {
+    render(<MainChat usage={null} />);
+    expect(screen.queryByTestId("usage-ring")).not.toBeInTheDocument();
+    expect(screen.getByText(/show up here after/)).toBeInTheDocument();
+  });
+
+  it("closes with the context window, in the calm colour below the warning", () => {
+    render(
+      <MainChat usage={usage({ context: { used_tokens: 50_000 } })} contextWindow={200_000} />,
+    );
+    const ring = screen.getByTestId("usage-ring");
+    expect(ring).toHaveClass("text-muted-foreground");
+    expect(ring.querySelectorAll("circle")[1]).toHaveAttribute("stroke-dasharray", "25.00 100");
+    expect(screen.getByText("Context")).toBeInTheDocument();
+  });
+
+  it("turns the whole ring amber when a budget nears its limit and the window is unknown", () => {
+    render(<MainChat usage={usage({ agent_budget_percent: 85 })} />);
+    const ring = screen.getByTestId("usage-ring");
+    expect(ring).toHaveClass("text-warning");
+    expect(ring.querySelectorAll("circle")[1]).toHaveAttribute("stroke-dasharray", "100.00 100");
+  });
+
+  it("caps an overfull context at a closed ring, in the critical colour", () => {
+    render(
+      <MainChat usage={usage({ context: { used_tokens: 250_000 } })} contextWindow={200_000} />,
+    );
+    const ring = screen.getByTestId("usage-ring");
+    expect(ring).toHaveClass("text-destructive");
+    expect(ring.querySelectorAll("circle")[1]).toHaveAttribute("stroke-dasharray", "100.00 100");
+  });
 });

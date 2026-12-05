@@ -12,6 +12,7 @@
  * `docs/design/activity-plan.md` §8a.4.
  */
 
+import { PROBLEM_STATUSES } from "@/lib/runs/filter-params";
 import type { StatusCount, TimeBucket, VersionUsageRow } from "@/types/stats";
 
 /** Runs that completed, over every run in the window with nothing excluded. */
@@ -81,6 +82,19 @@ export function formatCompletedShare(share: number | null, locale?: string): str
     share,
   );
 }
+
+/** Runs that ended in one of {@link PROBLEM_STATUSES}. */
+export function problemCount(byStatus: readonly StatusCount[]): number {
+  const problems = new Set<string>(PROBLEM_STATUSES);
+  return byStatus.reduce((sum, row) => sum + (problems.has(row.status) ? row.runs : 0), 0);
+}
+
+/**
+ * Below this many runs a share is read as counts: "0% of 2 runs" says less
+ * than "0 finished, 2 failed", and a percentage of a handful moves in steps
+ * too large to mean anything.
+ */
+export const MIN_RUNS_FOR_SHARE = 5;
 
 /**
  * One point per step of a series: its clean completions, partial answers taken

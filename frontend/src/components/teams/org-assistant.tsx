@@ -1,6 +1,5 @@
 "use client";
 
-import { Bot } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { SetupIndicator } from "@/components/settings/setup-indicator";
@@ -53,7 +52,6 @@ function AssistantCard({
     <div data-tour="org-assistant">
       <LoadingForm loading={loading}>
         <ServiceCard
-          icon={Bot}
           action={
             <Switch
               checked={!!assistant && assistant.status !== "disabled"}

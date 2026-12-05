@@ -274,7 +274,9 @@ describe("CaseEditorDialog", () => {
     );
 
     expect(screen.getByText("I bought a kettle")).toBeInTheDocument();
-    expect(await screen.findByText("How can I help?")).toBeInTheDocument();
+    // Looked up and asserted in one step: the markdown renderer replaces its
+    // loading fallback's paragraph, so an element found earlier can be detached.
+    await waitFor(() => expect(screen.getByText("How can I help?")).toBeInTheDocument());
     expect(screen.getByText("search_kb").closest("details")).toHaveTextContent('"q": "refund"');
     expect(screen.getByText("contains 30 days")).toBeInTheDocument();
     expect(screen.getByText("returns")).toBeInTheDocument();

@@ -165,6 +165,7 @@ export function SourceTable({
       error={error}
       className="@md/table:[&_table]:min-w-[48rem] @md/table:[&_table]:table-fixed"
       stackOnNarrow
+      fillHeight
     />
   );
 }

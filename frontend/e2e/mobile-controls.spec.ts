@@ -1,5 +1,6 @@
 import { test, expect } from "./fixtures";
 import { AUTH_STATE, nowListed, submitDialog } from "./helpers";
+import { expectTouchTarget } from "./touch-hit";
 
 test.use({ storageState: AUTH_STATE, hasTouch: true, isMobile: true, reducedMotion: "reduce" });
 
@@ -24,9 +25,9 @@ test("phone table controls fit, switch formats and persist a default view", asyn
     const view = page.getByRole("combobox", { name: "Select a table view", exact: true });
     const create = page.getByRole("button", { name: "Save as a new view", exact: true });
     const bounds = await Promise.all([format, view, create].map((item) => item.boundingBox()));
+    for (const control of [format, view, create]) await expectTouchTarget(control);
     for (const box of bounds) {
       expect(box).not.toBeNull();
-      expect(box?.height).toBeGreaterThanOrEqual(43.99);
       expect(box?.y).toBeCloseTo(bounds[0]!.y, 0);
       expect(box!.x + box!.width).toBeLessThanOrEqual(width);
     }
@@ -43,13 +44,13 @@ test("phone table controls fit, switch formats and persist a default view", asyn
         .evaluate((element) => element.scrollWidth <= element.clientWidth),
     ).toBe(true);
     const actions = page.locator("[data-table-view-toolbar]");
-    const row = await Promise.all(
-      ["Filter", "Sort", "View settings"].map((action) =>
-        actions.getByRole("button", { name: action, exact: true }).boundingBox(),
-      ),
+    const buttons = ["Filter", "Sort", "View settings"].map((action) =>
+      actions.getByRole("button", { name: action, exact: true }),
     );
+    for (const button of buttons) await expectTouchTarget(button);
+    const row = await Promise.all(buttons.map((button) => button.boundingBox()));
     for (const box of row) {
-      expect(box?.height).toBeGreaterThanOrEqual(43.99);
+      expect(box).not.toBeNull();
       expect(box?.y).toBeCloseTo(row[0]!.y, 0);
     }
   }
@@ -86,9 +87,10 @@ test("phone table controls fit, switch formats and persist a default view", asyn
     path: `/api${path}/views`,
     method: "PATCH",
   });
-  await expect(page.getByRole("combobox", { name: "Select a list view", exact: true })).toHaveText(
-    "Phone view",
-  );
+  // The trigger also carries the view's record count; the name is its first span.
+  await expect(
+    page.getByRole("combobox", { name: "Select a list view", exact: true }).locator("span").first(),
+  ).toHaveText("Phone view");
   expect((await page.request.post(`/api${path}/archive`)).ok()).toBe(true);
 });
 
@@ -108,10 +110,9 @@ test("phone catalog filters leave room for search and keep their accessible stat
         : page.getByRole("button", { name: /^Filters/ }).first();
     for (const width of [320, 390]) {
       await page.setViewportSize({ width, height: 844 });
+      await expectTouchTarget(filters);
       const box = await filters.boundingBox();
       const input = await search.boundingBox();
-      expect(box?.height).toBeGreaterThanOrEqual(43.99);
-      expect(box?.width).toBeGreaterThanOrEqual(43.99);
       expect(input?.height).toBeCloseTo(box!.height, 0);
       await expect
         .poll(async () => {

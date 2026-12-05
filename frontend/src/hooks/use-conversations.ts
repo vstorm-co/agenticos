@@ -22,7 +22,12 @@ import {
   useOrgStore,
   useWorkingStore,
 } from "@/stores";
-import type { Conversation, ConversationListResponse, ConversationMessagesResponse } from "@/types";
+import type {
+  Conversation,
+  ConversationListResponse,
+  ConversationMessagesResponse,
+  WorkStatus,
+} from "@/types";
 
 /** Own and shared list windows hold the same row shape, unlike metadata and share grants. */
 function isConversationList(key: QueryKey): boolean {
@@ -102,6 +107,8 @@ export interface ConversationQuery {
   hideApi: boolean;
   projectScope: "include" | "only" | "exclude";
   favouritesFirst: boolean;
+  /** One work status, or `none` for chats without one; null for every chat (#3745). */
+  workStatus: WorkStatus | "none" | null;
 }
 
 const DEFAULT_QUERY: ConversationQuery = {
@@ -113,6 +120,7 @@ const DEFAULT_QUERY: ConversationQuery = {
   hideApi: false,
   projectScope: "include",
   favouritesFirst: true,
+  workStatus: null,
 };
 
 /**
@@ -147,6 +155,7 @@ function listParams(query: ConversationQuery): string {
   if (query.projectScope !== "include") params.set("project_scope", query.projectScope);
   if (!query.favouritesFirst) params.set("favourites_first", "false");
   if (query.hideApi) params.set("hide_api", "true");
+  if (query.workStatus) params.set("work_status", query.workStatus);
   return params.toString();
 }
 
@@ -154,7 +163,17 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
   const tErrors = useTranslations("errors");
   const t = useTranslations("chat");
   const queryClient = useQueryClient();
-  const { view, search, agentId, sortBy, sortDir, hideApi, projectScope, favouritesFirst } = {
+  const {
+    view,
+    search,
+    agentId,
+    sortBy,
+    sortDir,
+    hideApi,
+    projectScope,
+    favouritesFirst,
+    workStatus,
+  } = {
     ...DEFAULT_QUERY,
     ...query,
   };
@@ -173,8 +192,9 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
         hideApi,
         projectScope,
         favouritesFirst,
+        workStatus,
       }),
-    [view, search, agentId, sortBy, sortDir, hideApi, projectScope, favouritesFirst],
+    [view, search, agentId, sortBy, sortDir, hideApi, projectScope, favouritesFirst, workStatus],
   );
   const listKey = useMemo(() => qk.conversations.list(params), [params]);
   const {
@@ -906,12 +926,14 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
   );
   const startNewChat = useCallback(
     async (projectId: string | null = null) => {
-      // A new chat starts with the user's default agent, when one is starred.
-      // Mid-thread switches stay per-thread; this is the reset point. If the
-      // default has since been unpublished, the picker resolves the stale
-      // selection to the first published agent as usual.
+      // A new chat starts with the user's default agent when one is starred,
+      // and otherwise with AgenticOS: the picker resolves an empty choice to
+      // it. Mid-thread switches stay per-thread; this is the reset point. A
+      // scoped chat keeps the agent its window is fixed on, and a default that
+      // has since been unpublished resolves as an empty choice does.
       const { defaultAgentId, select } = selectionApi.getState();
       if (defaultAgentId) select(defaultAgentId);
+      else if (!scoped) select(null);
       conversationApi.getState().setPendingProjectId(projectId);
       if (!scoped) useWorkOnStore.getState().resetDraft();
       // Even an empty stored conversation already has a project identity. A new
@@ -985,6 +1007,9 @@ export interface ConversationSearchResult {
   created_at?: string;
   snippet?: string;
   hits?: number;
+  /** Who answered in it, when a list row for the thread says so. */
+  agents?: Conversation["agents"];
+  coding_agents?: Conversation["coding_agents"];
 }
 
 interface MessageSearchResult {
@@ -999,6 +1024,7 @@ interface MessageSearchResult {
 export function useConversationSearch(term: string) {
   const normalized = term.trim();
   const params = listParams({ ...DEFAULT_QUERY, search: normalized });
+  const queryClient = useQueryClient();
   return useQuery({
     queryKey: qk.conversations.search(normalized),
     queryFn: async (): Promise<{ items: ConversationSearchResult[] }> => {
@@ -1008,9 +1034,26 @@ export function useConversationSearch(term: string) {
           `/conversations/search?${new URLSearchParams({ query: normalized, limit: "40" })}`,
         ),
       ]);
+      // A message hit names no agents; a list row for the same thread does -
+      // the title match, or the sidebar's own rows already in the cache.
+      const rows = new Map<string, Conversation>();
+      for (const [, list] of queryClient.getQueriesData<ConversationListResponse>({
+        queryKey: qk.conversations.list(),
+      })) {
+        for (const row of list?.items ?? []) rows.set(row.id, row);
+      }
+      for (const title of titles.items) rows.set(title.id, title);
+      const faces = (id: string) => ({
+        agents: rows.get(id)?.agents,
+        coding_agents: rows.get(id)?.coding_agents,
+      });
       const results = new Map<string, ConversationSearchResult>();
       for (const hit of messages.items) {
-        results.set(hit.conversation_id, { ...hit, id: hit.conversation_id });
+        results.set(hit.conversation_id, {
+          ...hit,
+          id: hit.conversation_id,
+          ...faces(hit.conversation_id),
+        });
       }
       for (const title of titles.items) {
         if (!results.has(title.id)) {
@@ -1018,6 +1061,7 @@ export function useConversationSearch(term: string) {
             id: title.id,
             title: title.title ?? null,
             updated_at: title.updated_at || title.created_at,
+            ...faces(title.id),
           });
         }
       }

@@ -344,6 +344,12 @@ def _documented_ids() -> list[str]:
     return ids
 
 
+def _takes_an_endpoint(cell: str) -> bool:
+    """A Custom URL cell offers the field: ✓ where it is optional, "required" where
+    the provider cannot be reached without it (Ollama, a LiteLLM proxy)."""
+    return "✓" in cell or cell.startswith("required")
+
+
 def _documented_rows() -> dict[str, dict[str, str]]:
     """The four-column provider rows, by id.
 
@@ -462,7 +468,7 @@ class TestOneAnswerPerQuestion:
         wrong = [
             provider
             for provider, row in _documented_rows().items()
-            if ("✓" in row["custom_url"]) is not PROVIDERS[provider].supports_base_url
+            if _takes_an_endpoint(row["custom_url"]) is not PROVIDERS[provider].supports_base_url
         ]
 
         assert wrong == []

@@ -9,7 +9,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { Code2, Maximize2, Minimize2, Shapes, X } from "lucide-react";
+import { Code2, Shapes, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { IconButton, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui";
@@ -21,7 +21,7 @@ import { useVisualWorkspace } from "./chat-workspace-context";
 import { ChatWorkspaceTabs } from "./chat-workspace-tabs";
 import { useVisualWorkspaceLayout } from "./use-visual-workspace-layout";
 
-/** One live document across inline, code, docked and expanded views. */
+/** One live document across inline, code and docked views; over the chat where it cannot dock. */
 export function VisualWorkspace({
   visualId,
   title,
@@ -65,10 +65,9 @@ export function VisualWorkspace({
     layer,
     workspace.slot,
     workspace.open,
-    workspace.fullscreen,
     workspace.close,
   );
-  const docked = workspace.open && !workspace.fullscreen && bounds !== null;
+  const docked = workspace.open && bounds !== null;
   const placement: CSSProperties | undefined = workspace.open
     ? docked
       ? { left: bounds.left, top: bounds.top, width: bounds.width, height: bounds.height }
@@ -114,15 +113,6 @@ export function VisualWorkspace({
               <Shapes className="text-muted-foreground size-4 shrink-0" aria-hidden />
               <h2 className="min-w-0 flex-1 truncate text-sm font-medium">{title}</h2>
               {actions}
-              {!workspace.shared && (docked || workspace.fullscreen) && (
-                <IconButton
-                  aria-label={workspace.fullscreen ? t("dockWorkspace") : t("fullScreen")}
-                  title={workspace.fullscreen ? t("dockWorkspace") : t("fullScreen")}
-                  onClick={() => workspace.show(!workspace.fullscreen)}
-                >
-                  {workspace.fullscreen ? <Minimize2 /> : <Maximize2 />}
-                </IconButton>
-              )}
               {!workspace.shared && (
                 <IconButton aria-label={t("closeWorkspace")} onClick={dismiss}>
                   <X />

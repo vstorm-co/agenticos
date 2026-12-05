@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Check, ChevronsUpDown } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button, Input, Popover, PopoverContent, PopoverTrigger } from "@/components/ui";
 import {
@@ -142,7 +142,7 @@ function PrincipalInput({
               {t(kind === "user" ? "choosePeople" : "chooseAgents")}
             </span>
           )}
-          <ChevronsUpDown className="size-3.5 shrink-0 opacity-50" aria-hidden />
+          <ChevronDown className="text-foreground/60 size-3.5 shrink-0 stroke-2" aria-hidden />
         </Button>
       </PopoverTrigger>
       <PopoverContent

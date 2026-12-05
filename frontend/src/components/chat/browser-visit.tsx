@@ -1,11 +1,11 @@
 "use client";
 
-import { ArrowUpRight, Globe, Maximize2, Minimize2 } from "lucide-react";
+import { ArrowUpRight, Globe, PanelRightClose, PanelRightOpen } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { LinkFavicon } from "./link-favicon";
 
 const surface =
-  "group text-muted-foreground hover:text-foreground hover:bg-muted/40 focus-visible:ring-ring touch:min-h-11 inline-flex w-fit max-w-full min-w-0 items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs outline-none transition-colors focus-visible:ring-2";
+  "group text-muted-foreground hover:text-foreground hover:bg-muted/40 focus-visible:ring-ring touch:min-h-10 inline-flex w-fit max-w-full min-w-0 items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs outline-none transition-colors focus-visible:ring-2";
 
 /** A visited page keeps its identity in the transcript, even after its live view closes. */
 export function BrowserVisit({
@@ -24,7 +24,7 @@ export function BrowserVisit({
   const t = useTranslations("chat");
   const host = url ? new URL(url).hostname.replace(/^www\./, "") : null;
   const label = title || (host ? t("browserLineBrowsed", { host }) : t("browserLineBrowsedWeb"));
-  const PanelIcon = expanded ? Minimize2 : Maximize2;
+  const PanelIcon = expanded ? PanelRightClose : PanelRightOpen;
   const content = (
     <>
       {url ? (

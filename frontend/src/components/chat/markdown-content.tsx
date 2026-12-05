@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { createContext, memo, useContext } from "react";
+import { MarkdownFallbackText } from "./markdown-fallback";
 
 export interface MarkdownContentProps {
   content: string;
@@ -51,17 +52,23 @@ export interface MarkdownContentProps {
 const PendingMarkdown = createContext("");
 
 function MarkdownFallback() {
-  const content = useContext(PendingMarkdown);
-  return <p className="leading-relaxed break-words whitespace-pre-wrap">{content}</p>;
+  return <MarkdownFallbackText content={useContext(PendingMarkdown)} />;
 }
 
-const MarkdownContentImpl = dynamic(
-  () => import("./markdown-content.impl").then((m) => m.MarkdownContent),
-  {
-    ssr: false,
-    loading: MarkdownFallback,
-  },
-);
+const loadRenderer = () => import("./markdown-content.impl");
+
+// Fetched once the page that renders markdown has loaded, rather than when its
+// first message mounts: a reloaded conversation otherwise waits for this chunk
+// with every answer already on screen.
+if (typeof window !== "undefined") {
+  const idle = window.requestIdleCallback ?? ((run: () => void) => window.setTimeout(run, 200));
+  idle(() => void loadRenderer());
+}
+
+const MarkdownContentImpl = dynamic(() => loadRenderer().then((m) => m.MarkdownContent), {
+  ssr: false,
+  loading: MarkdownFallback,
+});
 
 export const MarkdownContent = memo(function MarkdownContent({
   content,

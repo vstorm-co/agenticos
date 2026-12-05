@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { Button, ConfirmDialog } from "@/components/ui";
-import { SettingsSection } from "@/components/settings/settings-section";
+import { SectionCard } from "@/components/settings/settings-section";
 import { useForgetPersonMemory } from "@/hooks/use-memory";
 
 interface ForgetMeProps {
@@ -30,16 +30,23 @@ export function ForgetMe({ userId }: ForgetMeProps) {
   const forget = useForgetPersonMemory();
 
   return (
-    <SettingsSection title={t("forgetTitle")} description={t("forgetBody")} danger>
-      <Button
-        type="button"
-        variant="destructive"
-        size="sm"
-        disabled={forget.isPending}
-        onClick={() => setOpen(true)}
-      >
-        {t("forgetAction")}
-      </Button>
+    <>
+      <SectionCard
+        danger
+        title={t("forgetTitle")}
+        description={t("forgetBody")}
+        action={
+          <Button
+            type="button"
+            variant="destructive"
+            size="sm"
+            disabled={forget.isPending}
+            onClick={() => setOpen(true)}
+          >
+            {t("forgetAction")}
+          </Button>
+        }
+      />
       <ConfirmDialog
         open={open}
         onOpenChange={setOpen}
@@ -54,6 +61,6 @@ export function ForgetMe({ userId }: ForgetMeProps) {
           setOpen(false);
         }}
       />
-    </SettingsSection>
+    </>
   );
 }

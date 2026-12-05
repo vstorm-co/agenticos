@@ -1,5 +1,4 @@
 import {
-  useMemo,
   useRef,
   type ComponentProps,
   type ReactNode,
@@ -20,7 +19,6 @@ type CodeEditorInputProps = {
   pair: readonly [number, number] | null;
   value: string;
   compact: boolean;
-  expanded: boolean;
   disabled?: boolean;
   textareaProps: Pick<
     ComponentProps<"textarea">,
@@ -44,19 +42,14 @@ export function CodeEditorInput({
   pair,
   value,
   compact,
-  expanded,
   disabled,
   textareaProps,
 }: CodeEditorInputProps) {
   const marks = useRef<HTMLPreElement>(null);
-  const gutter = useRef<HTMLPreElement>(null);
   const lineCount = value.split("\n").length;
   const rows = Math.min(compact ? 16 : 28, Math.max(compact ? 6 : 8, lineCount + 1));
-  const shared = cn(FONT, expanded ? "whitespace-pre" : "whitespace-pre-wrap break-words");
-  const layer = cn(
-    "pointer-events-none absolute inset-0 m-0",
-    expanded ? "overflow-auto [scrollbar-color:transparent_transparent]" : "overflow-hidden",
-  );
+  const shared = cn(FONT, "whitespace-pre-wrap break-words");
+  const layer = "pointer-events-none absolute inset-0 m-0 overflow-hidden";
 
   const sync = (event: UIEvent<HTMLTextAreaElement>) => {
     const { scrollTop, scrollLeft } = event.currentTarget;
@@ -66,7 +59,6 @@ export function CodeEditorInput({
         pane.scrollLeft = scrollLeft;
       }
     }
-    if (gutter.current !== null) gutter.current.style.transform = `translateY(${-scrollTop}px)`;
   };
 
   const attachMarks: RefCallback<HTMLPreElement> = (pane) => {
@@ -78,8 +70,14 @@ export function CodeEditorInput({
     }
   };
 
-  const panes = (
-    <>
+  return (
+    <div
+      className={cn(
+        "border-input focus-within:ring-ring/50 relative rounded-md border focus-within:ring-[3px]",
+        disabled && "opacity-60",
+      )}
+      style={{ height: `calc(${rows} * 1.25rem + 1.5rem)` }}
+    >
       <pre ref={underlay} aria-hidden className={cn(shared, layer, "hljs")}>
         {highlighted}
       </pre>
@@ -96,9 +94,8 @@ export function CodeEditorInput({
         ref={area}
         value={value}
         aria-autocomplete="list"
-        disabled={disabled && !expanded}
-        readOnly={disabled && expanded}
-        wrap={expanded ? "off" : undefined}
+        // Read-only rather than disabled, so a reader can still select and copy the script.
+        readOnly={disabled}
         spellCheck={false}
         autoCapitalize="off"
         autoCorrect="off"
@@ -108,49 +105,6 @@ export function CodeEditorInput({
           "caret-foreground text-foreground/0 placeholder:text-muted-foreground absolute inset-0 h-full w-full resize-none overflow-auto bg-transparent outline-none",
         )}
       />
-    </>
-  );
-
-  return (
-    <div
-      className={cn(
-        "border-input focus-within:ring-ring/50 relative rounded-md border focus-within:ring-[3px]",
-        disabled && !expanded && "opacity-60",
-        expanded && "flex min-h-0 flex-1",
-      )}
-      style={expanded ? undefined : { height: `calc(${rows} * 1.25rem + 1.5rem)` }}
-    >
-      {expanded ? (
-        <>
-          <LineNumbers gutter={gutter} lineCount={lineCount} />
-          <div className="relative min-w-0 flex-1">{panes}</div>
-        </>
-      ) : (
-        panes
-      )}
-    </div>
-  );
-}
-
-function LineNumbers({
-  gutter,
-  lineCount,
-}: {
-  gutter: RefObject<HTMLPreElement | null>;
-  lineCount: number;
-}) {
-  const numbers = useMemo(
-    () => Array.from({ length: lineCount }, (_, index) => index + 1).join("\n"),
-    [lineCount],
-  );
-  return (
-    <div
-      aria-hidden
-      className="border-input bg-muted/40 text-muted-foreground shrink-0 overflow-hidden rounded-l-md border-r"
-    >
-      <pre ref={gutter} data-testid="code-line-numbers" className={cn(FONT, "m-0 text-right")}>
-        {numbers}
-      </pre>
     </div>
   );
 }

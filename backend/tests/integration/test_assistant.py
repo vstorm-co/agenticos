@@ -894,3 +894,52 @@ async def test_an_unexpected_install_failure_keeps_its_traceback(
     failures = [r for r in caplog.records if r.levelno == logging.ERROR]
     assert failures
     assert all(r.exc_info is not None for r in failures)
+
+
+async def test_a_new_organization_opens_with_the_architect_and_agenticos(
+    db: AsyncSession,
+) -> None:
+    """Created with both, as drafts until a model arrives - not on somebody's first look."""
+    from app.schemas.organization import OrganizationCreate
+    from app.services.agent_defaults import ARCHITECT, STARTER
+    from app.services.organization import OrganizationService
+
+    owner = await _person(db)
+    organization = await OrganizationService(db).create(OrganizationCreate(name="Acme"), owner.id)
+
+    agents = (
+        (await db.execute(select(Agent).where(Agent.organization_id == organization.id)))
+        .scalars()
+        .all()
+    )
+    shipped = {agent.shipped_template["key"]: agent for agent in agents if agent.shipped_template}
+    assert set(shipped) == {ARCHITECT, STARTER}
+    assert all(agent.status == "draft" for agent in shipped.values())
+    assert all(agent.owner_user_id == owner.id for agent in shipped.values())
+    row = await organization_assistant_repo.get(db, organization.id)
+    assert row is not None and row.agent_id == shipped[ARCHITECT].id
+
+
+async def test_a_shipped_agent_that_cannot_install_never_refuses_the_organization(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    from unittest.mock import AsyncMock
+
+    from app.schemas.organization import OrganizationCreate
+    from app.services.organization import OrganizationService
+    from app.services.shipped_agents import ShippedAgentService
+
+    monkeypatch.setattr(
+        ShippedAgentService,
+        "starter",
+        AsyncMock(side_effect=BadRequestError(message="The organization is at its agent ceiling")),
+    )
+    owner = await _person(db)
+
+    with caplog.at_level(logging.WARNING, logger="app.services.assistant"):
+        organization = await OrganizationService(db).create(
+            OrganizationCreate(name="Acme"), owner.id
+        )
+
+    assert await organization_assistant_repo.get(db, organization.id) is not None
+    assert any("general/agenticos" in record.getMessage() for record in caplog.records)

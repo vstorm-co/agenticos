@@ -460,9 +460,9 @@ In the agent editor and chat model picker, start with **Your subscriptions**, ch
 
 Chat catalogs show every chat-capable entry rather than silently stopping at 100. The picker shows the number of choices, whether the catalog is live or a limited fallback, and a refresh action. OpenRouter shows its current catalog region; changing it is explicit and preserves that region when saving the new model. Saved models keep their own connection settings.
 
-During onboarding, **Which subscriptions do you already have?** lets people select their existing plans and sign in before their first chat. This is optional and available to members; these accounts remain personal and do not configure the organization’s shared starter model.
+In the setup conversation, the application administrator can answer the AI question with **My subscription** and sign in with a Claude or ChatGPT plan they already pay for. It is optional, it is hidden when the deployment has no subscription gateway, and the account remains personal: it does not configure the organization’s shared starter model. A member’s start has no subscription step; members connect their own accounts under **Settings → Subscriptions**.
 
-You can use the built-in AgenticOS in a new organization by choosing your own chat model. This uses shipped defaults and leaves shared model settings and unpublished Builder edits unchanged. Without a chat model or an organization model, the setup card remains. Other agents still require publication before normal chat.
+With `connections:manage`, you can use the built-in AgenticOS in a new organization by choosing your own chat model. This uses shipped defaults and leaves shared model settings and unpublished Builder edits unchanged. Without that permission the picker shows the model in use and says that somebody who can manage the organization’s connections can change it. Without a chat model or an organization model, the setup card remains, and tells somebody who may not connect a model that an administrator connects one for the team. Other agents still require publication before normal chat.
 
 When several personal accounts are connected, open the **Account** tab and choose the account, just as you choose a stored API key. Subscription models use the same searchable list as API providers; selecting a model applies it immediately. Applying a model binds it to that account using an opaque route; it does not silently switch to another account. Account-specific profiles require the caller to have that account connected. The picker restores the account and model when reopened, and keeps account routing out of display names.
 
@@ -517,8 +517,8 @@ subscription's remaining allowance is not measured per token. See
 | Provider | id | Credential | Custom URL |
 |---|---|---|---|
 | System One API | `system-one` | API key, or none | ✓ |
-| Ollama | `ollama` | none | ✓ |
-| LiteLLM proxy | `litellm` | none | ✓ (`api_base`) |
+| Ollama | `ollama` | none | required |
+| LiteLLM proxy | `litellm` | none | required (`api_base`) |
 
 These two are why "no credential" is a stored **kind** rather than an empty string.
 A model server on your own network usually has nothing to authenticate against, and
@@ -528,7 +528,9 @@ of treating a missing value as a special case.
 **A keyless profile needs its endpoint, and that is the only thing it needs.** The
 key field goes optional as soon as one is filled in. Without an endpoint the
 profile is refused: there is no public API to fall back on and nothing to
-authenticate with.
+authenticate with. The add model form therefore asks Ollama and a LiteLLM proxy
+for the endpoint, with a local example. It asks Ollama for no key; a LiteLLM
+proxy that checks a master key can be given one, as an option.
 
 !!! note "The endpoint is what marks a profile self-hosted, not `keyless`"
 
@@ -748,12 +750,13 @@ network rather than at a fixed host, so it is not listed either.
 
 **Bedrock reads availability metadata with the selected key pair.** An AWS key pair is not a bearer token. The picker calls `ListInferenceProfiles`, `ListFoundationModels` and `GetFoundationModelAvailability` in the selected key's Region. It keeps active system profiles returned for that source Region, including `au.` profiles from Sydney, without inferring availability from an ID prefix. See [AWS source-region profiles](https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-support.html).
 
-Destination foundation-model ARNs identify each profile's model. Missing or inconsistent profile identities produce a metadata error. Direct models are offered only when metadata declares `ON_DEMAND`, no retained profile covers them, and local Region availability is confirmed. Unavailable account or agreement status excludes either kind; a system profile may route to other Regions when direct inference is unavailable locally.
+Destination foundation-model ARNs identify each profile's model. Missing or inconsistent profile identities produce a metadata error. Direct models are offered only when metadata declares `ON_DEMAND`, no retained profile covers them, and local Region availability is confirmed. An unauthorized account, an unavailable entitlement or a failed (`ERROR`) agreement excludes either kind. A third-party model the account has never run reads `NOT_AVAILABLE` until its first invocation creates the Marketplace agreement, so that status, and `PENDING`, do not exclude it; a system profile may route to other Regions when direct inference is unavailable locally.
 
 The foundation catalog is read without a `TEXT` filter. Profiles inherit output modalities only from matching model metadata. Declared `EMBEDDING`- or `IMAGE`-only choices are marked not chat-capable. Missing modalities remain unknown and do not establish `Converse` support. Listing never calls `Converse` or `InvokeModel`, submits a prompt, or creates a Marketplace agreement.
 
 Availability metadata does **not** prove effective invocation IAM/SCP permissions,
-cross-Region routing or quotas. Verify the chosen profile through an explicit
+cross-Region routing, quotas or Anthropic's First Time Use form, which older Claude
+models still need once per account. Verify the chosen profile through an explicit
 agent test or run before relying on it. Results are cached for an hour per
 organization and full credential version; refreshing rereads metadata. Without a
 selected key pair, Bedrock stays `unlisted`.

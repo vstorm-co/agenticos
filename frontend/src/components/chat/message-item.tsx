@@ -28,13 +28,13 @@ import { TURN_ACTION } from "./turn-action";
 import { SkillShortcut } from "./skill-shortcut";
 import { TurnShortcuts } from "./turn-shortcuts";
 import { RatingButtons } from "./rating-buttons";
+import { RunFailedNotice } from "./run-failed-notice";
 import { useChatStore, useFilePreviewStore, useWorkingStore } from "@/stores";
 import { useMcpToolServers } from "@/hooks";
 import { useInChatScope } from "@/stores/chat-scope-context";
 import { useSourcesPanelStore } from "@/stores/sources-panel-store";
 import {
   Bot,
-  CircleAlert,
   CornerUpLeft,
   GitBranch,
   Loader2,
@@ -111,6 +111,13 @@ interface MessageItemProps {
    */
   turnUsage?: TurnUsage;
   onRegenerate?: () => void;
+  /**
+   * The conversation's latest finished answer. On a desktop its actions show on
+   * hover like every other turn's - a row of icons always in view under the
+   * answer read as part of it. A phone has no hover, so there the latest
+   * answer keeps them in view and earlier turns put them behind "More".
+   */
+  latest?: boolean;
   /** Fork the conversation at a message, given its id; absent where the reader may not (#2762). */
   onFork?: (messageId: string) => void;
   forkingMessageId?: string | null;
@@ -133,6 +140,7 @@ export const MessageItem = memo(function MessageItem({
   endsTurn = true,
   turnUsage,
   onRegenerate,
+  latest = false,
   onFork,
   forkingMessageId = null,
   pins,
@@ -166,7 +174,7 @@ export const MessageItem = memo(function MessageItem({
   const former = isUser && message.senderGone === true;
   // Read once per turn and handed to each step, so a public surface can render the
   // same step without a session - see `TurnParts`.
-  const mcpServers = useMcpToolServers();
+  const mcpServers = useMcpToolServers(isUser ? null : (message.agentId ?? null));
   const isGrouped = groupPosition && groupPosition !== "single";
   // The Architect's window and the Builder's test panel: a narrow column beside
   // the page, where the full chat's spacing spent most of the width on air.
@@ -283,7 +291,7 @@ export const MessageItem = memo(function MessageItem({
           switched agents mid-way says so, instead of relabelling the whole thread
           with whatever is selected now. The version, where the transcript
           recorded one, because this turn was answered by one frozen spec. */}
-      {(!continuesTurn || canShowActions) && (
+      {(!continuesTurn || (canShowActions && !latest)) && (
         <div
           className={cn(
             "flex items-center gap-2",
@@ -314,7 +322,7 @@ export const MessageItem = memo(function MessageItem({
               )}
             </span>
           )}
-          {canShowActions && (
+          {canShowActions && !latest && (
             <button
               type="button"
               aria-label={tc("showMore")}
@@ -410,18 +418,12 @@ export const MessageItem = memo(function MessageItem({
         />
 
         {!isUser && message.runFailed && endsTurn && (
-          <div
-            role="alert"
-            className="border-destructive/25 bg-destructive/5 flex max-w-2xl gap-3 rounded-xl border px-4 py-3 text-sm"
-          >
-            <CircleAlert aria-hidden className="text-destructive mt-0.5 size-4 shrink-0" />
-            <div className="min-w-0 space-y-1">
-              <p className="font-medium">{t("runFailedTitle")}</p>
-              <p className="text-muted-foreground break-words">
-                {message.runError || t("runFailedHint")}
-              </p>
-            </div>
-          </div>
+          <RunFailedNotice
+            error={message.runError}
+            answered
+            runId={message.runId}
+            onRetry={onRegenerate}
+          />
         )}
 
         {!isUser && <PlatformObjects calls={toolCallsOf(message)} />}
@@ -526,7 +528,7 @@ export const MessageItem = memo(function MessageItem({
             className={cn(
               "flex flex-wrap items-center gap-0.5 max-sm:[&_button]:opacity-100",
               isUser && "flex-row-reverse",
-              !actionsOpen && "max-sm:hidden",
+              !actionsOpen && !latest && "max-sm:hidden",
             )}
           >
             {/* Not behind the hover: an answer that is only part of what was asked
@@ -546,7 +548,10 @@ export const MessageItem = memo(function MessageItem({
                 })}
                 {!isUser && footerUsage && (
                   <>
-                    <span aria-hidden>·</span>
+                    {/* Gone with the figure when the cost has nothing to say. */}
+                    <span aria-hidden className="last:hidden">
+                      ·
+                    </span>
                     <RoundedCost usage={footerUsage} />
                   </>
                 )}

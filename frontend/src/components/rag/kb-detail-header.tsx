@@ -3,7 +3,6 @@
 import {
   ChevronDown,
   Loader2,
-  MoreHorizontal,
   Pencil,
   RefreshCw,
   SlidersHorizontal,
@@ -23,7 +22,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui";
 import { ROUTES } from "@/lib/constants";
-import { cn } from "@/lib/utils";
 import type { KnowledgeBase } from "@/types";
 
 /**
@@ -40,7 +38,6 @@ export function KBDetailHeader({
   isLoading,
   isUploading,
   onRefresh,
-  onEditSettings,
   onEditDetails,
   onUploadWithSettings,
   onChooseFiles,
@@ -51,8 +48,6 @@ export function KBDetailHeader({
   isLoading: boolean;
   isUploading: boolean;
   onRefresh: () => void;
-  /** Opens the collection's own settings - how every later document is read. */
-  onEditSettings: () => void;
   /** Opens the name and description; the page owns the dialog and the call. */
   onEditDetails: () => void;
   /** Opens the departures for the next uploads only; the collection is unchanged. */
@@ -78,53 +73,36 @@ export function KBDetailHeader({
             name={kb.name}
             canManage={mayEdit}
           />
-          <Button variant="outline" onClick={onRefresh} disabled={isLoading}>
-            <RefreshCw className={cn("h-4 w-4", isLoading && "animate-spin")} />
-            {t("refresh")}
-          </Button>
-          {mayEdit && (
-            <>
-              <Button variant="outline" onClick={onEditSettings}>
-                <SlidersHorizontal className="h-4 w-4" />
-                {t("settings")}
-              </Button>
-
-              {/* Behind a menu, not beside Refresh: renaming is occasional, and
-                  destroying the collection and everything in it is not a
-                  same-weight sibling of re-reading it. Delete lives here rather
-                  than on the card in the list because this is the page that
-                  says what is inside.
-
-                  Delete is not drawn for the default collection, which
-                  `KnowledgeBaseService.delete` refuses outright - offering it
-                  would be offering an action that can only answer 400. Its
-                  name and description stay editable. */}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="icon" aria-label={t("moreActions")}>
-                    <MoreHorizontal className="h-4 w-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem onSelect={onEditDetails}>
-                    <Pencil className="h-4 w-4" />
-                    {t("editDetails")}
-                  </DropdownMenuItem>
-                  {!kb.is_default && (
-                    <DropdownMenuItem
-                      className="text-destructive focus:text-destructive"
-                      onSelect={onDelete}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                      {t("deleteKnowledgeBase")}
-                    </DropdownMenuItem>
-                  )}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </>
-          )}
         </>
       }
+      // The rare actions. Settings is not here: the "How documents are read"
+      // tab edits the same thing, beside what it shows.
+      menu={[
+        {
+          kind: "item",
+          label: t("refresh"),
+          icon: RefreshCw,
+          onSelect: onRefresh,
+          disabled: isLoading,
+        },
+        mayEdit && {
+          kind: "item",
+          label: t("editDetails"),
+          icon: Pencil,
+          onSelect: onEditDetails,
+        },
+        // Not offered for the default collection, which
+        // `KnowledgeBaseService.delete` refuses outright - it could only answer 400.
+        // Its name and description stay editable.
+        mayEdit &&
+          !kb.is_default && {
+            kind: "item",
+            label: t("deleteKnowledgeBase"),
+            icon: Trash2,
+            onSelect: onDelete,
+            destructive: true,
+          },
+      ]}
       actions={
         mayEdit && (
           // The per-upload departures sit on the action they modify, behind the

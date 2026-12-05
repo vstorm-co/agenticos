@@ -1,5 +1,5 @@
 ---
-source_sha: "783c5c307e82"
+source_sha: "21cccb918213"
 ---
 
 # Die Desktop-App { #the-desktop-app }
@@ -112,7 +112,10 @@ Beim ersten Start fragt die App, wo AgenticOS ist:
 - **Auf diesem Computer.** Die App prüft Docker, richtet die veröffentlichten
   Images mit Konsole und API nur auf Loopback ein, legt Ihre Organisation und
   deren Besitzer an und startet, stoppt und aktualisiert diesen Stack danach aus
-  der Menüleiste.
+  der Menüleiste. Die Auswahl lautet „Runs on this computer“ und nennt den
+  Aufwand, bevor Sie sie wählen: etwa 4 GB Speicherplatz und 5–15 Minuten für die
+  Einrichtung, überwiegend für den Download von etwa 1 GB. Docker wird nur in
+  Meldungen zur Fehlerbehebung genannt.
 - **Auf dem Server Ihrer Organisation.** Geben Sie seine Adresse ein; ein bloßer
   Host (`agenticos.acme.com`) wird über HTTPS geöffnet. Sie melden sich in Ihrem
   eigenen Browser an (siehe [Anmelden](#signing-in)).
@@ -169,6 +172,19 @@ Das sind Startprüfungen, keine Kapazitätsgarantie für jede Aufgabe. Image-Dow
 zeigen Fortschritt und sind auf 30 Minuten begrenzt. **Retry** setzt dieselbe
 Instanz mit ihren vorhandenen Schlüsseln fort. Zur normalen Nutzung sind auf dem
 Host weder Git, Python, uv noch Node.js erforderlich.
+
+Die Schätzungen auf den Einrichtungsbildschirmen beruhen auf den veröffentlichten
+Images. Der lokale Stack lädt vier: das Backend (etwa 580 MB komprimiert), das
+Frontend, PostgreSQL mit pgvector und Valkey (zusammen etwa 320 MB), also etwa
+1 GB Download und etwa 3,9 GB auf der Festplatte im containerd-Image-Speicher von
+Docker. Die 5–15 Minuten sind dieser Download über eine Verbindung mit
+10–100 Mbit/s, dazu Entpacken und der erste Start.
+
+Fehlt die Laufzeitumgebung,
+kommen mit ihrem festgelegten Installer je nach Plattform 460–600 MB Download
+hinzu, und ein installiertes Docker Desktop belegt etwa 2,5 GB (2,4 GB gemessen
+für Docker Desktop 4.61 unter macOS). Aktualisieren Sie die Zahlen, wenn sich die
+Image-Liste oder die festgelegte Laufzeitumgebung ändert.
 
 Neue Instanzen verwenden die mit der App gelieferte Plattformversion. Ein Update
 der Desktop-App ersetzt nicht automatisch die Version einer laufenden Instanz.
@@ -283,8 +299,10 @@ Unter macOS öffnen Links, die ein neues Fenster anfordern, einschließlich **In
 
 Auf macOS trägt die Seitenleiste der Konsole die Fensterknöpfe und zieht das
 Fenster, das Fenster merkt sich Größe und Position, und Schließen lässt die App in
-der Menüleiste. Die Menüleiste hat File, Edit, View, Go (`⌘1`-`⌘5`, `⌘[` und `⌘]`)
-und Window; ein Tray-Menü tut dasselbe auf Windows und Linux. Native
+der Menüleiste. Die Menüleiste hat File, Edit, View (Toggle Sidebar `⌃⌘S` sowie Actual Size, Zoom In und Zoom Out auf `⌘0`, `⌘=` und `⌘-`), Go (`⌘1`-`⌘5`, `⌘[` und `⌘]`)
+und Window; ein Tray-Menü tut dasselbe auf Windows und Linux.
+
+Native
 Benachrichtigungen tragen Approve und Reject für eine wartende Freigabe, und Dock
 oder Taskleiste zeigen, wie viele warten. **Einstellungen → Desktop-App** öffnet
 die App bei der Anmeldung, hält sie bei geschlossenem Fenster am Laufen und schaltet
@@ -345,8 +363,9 @@ haben.
 Halten Sie `⌥⇧Space`, um in die schnelle Frage zu diktieren; ein Sprachanruf mit
 dem Standard-Agent hat ein eigenes Kürzel. **Einstellungen → Tastenkürzel** belegt
 sie alle neu: Eine Kombination braucht mindestens eine Sondertaste, eine, die schon
-eine andere App hält, wird abgelehnt und die alte Belegung bleibt, und
-**Löschen** schaltet sie ab.
+eine andere App hält, wird abgelehnt und die alte Belegung bleibt. Eine
+aufgenommene Kombination wartet in der Speicherleiste, bis Sie sie speichern;
+**Löschen** schaltet ein Kürzel sofort ab.
 
 **Screenshot in einen neuen Chat** (`⌘⇧A`) zeigt das Fadenkreuz des Systems; der
 gewählte Bereich landet in einem neuen Chat, schon angehängt. Der erste Druck
@@ -667,8 +686,11 @@ Eingaben übernehmen die Kontrolle; **An Agent zurückgeben** gibt sie zurück.
 
 Bei breitem Chat öffnet sich der Browser neben dem Gespräch, lokal wie remote.
 Ziehen Sie die Trennlinie oder ändern Sie die Breite mit deren Pfeiltasten.
-**Maximieren** öffnet das Vollbild; **Zurück neben den Chat** stellt den Bereich
-wieder her. Schmale Chatbereiche und Telefone verwenden automatisch das Vollbild.
+**Neben dem Chat öffnen** im Menü der Browserkarte verschiebt den Browser in den
+Seitenbereich. Die Karte zeigt dann, dass die Seite im Browserbereich geöffnet
+ist; ein Klick darauf schließt den Bereich und holt den Browser unter die
+Nachricht zurück. Schmale Chatbereiche und Telefone verwenden automatisch das
+Vollbild.
 
 Ein nativer Tab gehört zu Computer, Organisation, Person, Agent und Gespräch.
 Er bleibt zwischen Runs offen; `browser_read` setzt ihn fort. Nur ein Run kann ihn
@@ -761,7 +783,9 @@ ein unsignierter lokaler Build kann sie nicht bestätigen.
 - **Und auf seinem Bildschirm** - erst gefragt, umrahmt während sie handeln und mit
   einem Kürzel gestoppt.
 
-Quick Ask unterstützt bis zu acht unabhängige Tabs pro Fenster. Jeder behält Entwurf, Anhänge, Agentenauswahl und laufende Antworten. Letzte Unterhaltungen öffnet eine durchsuchbare Liste und verwendet einen bereits offenen Tab erneut; gespeicherte Chats laden Nachrichten und frühere Beiträge. Inaktive Tabs übernehmen weder Dateiabgaben noch Diktiershortcuts oder Fokus. Letzte Unterhaltungen zeigt Agenten-Avatare in einem ausklappbaren Abschnitt, der nur seinen tatsächlichen Platz belegt. Neuer Chat ist die einzige Aktion für einen frischen Tab. Die Browser-Seitenleiste bietet den Desktop-Download an; Schließen pausiert die Erinnerung für dieses Konto und diesen Browser für 14 Tage.
+Quick Ask unterstützt bis zu acht unabhängige Tabs pro Fenster. Jeder behält Entwurf, Anhänge, Agentenauswahl und laufende Antworten. Letzte Unterhaltungen öffnet eine durchsuchbare Liste und verwendet einen bereits offenen Tab erneut; gespeicherte Chats laden Nachrichten und frühere Beiträge. Inaktive Tabs übernehmen weder Dateiabgaben noch Diktiershortcuts oder Fokus. Letzte Unterhaltungen zeigt Agenten-Avatare in einem ausklappbaren Abschnitt, der nur seinen tatsächlichen Platz belegt. Neuer Chat ist die einzige Aktion für einen frischen Tab.
+
+Im Browser bietet ein Desktop-Symbol neben der Glocke in der Seitenleiste den Download an; **Remind me in 14 days** pausiert das Angebot für dieses Konto und diesen Browser für 14 Tage.
 
 Quick Ask bietet eine Mikrofontaste für Diktat per Klick zusätzlich zum Gedrückthalten des Kurzbefehls. Sprachgespräche verwenden dieselben Steuerelemente wie der Chat, mit dem konfigurierten Transport des ausgewählten Agenten, Untertiteln, Freigaben und Fragen. Gesprochene Beiträge werden in der Unterhaltung gespeichert. Textversand und Diktat warten während eines Anrufs. Ein Tab- oder Agentenwechsel beendet den Anruf und gibt das Mikrofon frei.
 

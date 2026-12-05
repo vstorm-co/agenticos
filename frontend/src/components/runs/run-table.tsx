@@ -337,7 +337,7 @@ export function RunTable({
       // A call is one row (#54): its reconnects' runs are summed into it.
       cell: (run) => (
         <span className="font-mono text-xs whitespace-nowrap">
-          {formatMoney(run.voice_chain?.cost_usd ?? run.cost_usd, locale, 4)}
+          {formatMoney(run.voice_chain?.cost_usd ?? run.cost_usd, locale)}
           {run.cost_is_partial && (
             <span className="text-muted-foreground" title={t("modelRunHadNo")}>
               {" +"}

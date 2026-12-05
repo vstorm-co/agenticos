@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 
+import { SettingsRow } from "@/components/settings/settings-section";
 import { Switch } from "@/components/ui";
 
 export interface EmailConfirmationSettingProps {
@@ -22,27 +23,27 @@ export function EmailConfirmationSetting({
 }: EmailConfirmationSettingProps) {
   const t = useTranslations("pages.admin");
   return (
-    <div className="bg-background/50 rounded-xl p-4 sm:col-span-2">
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <p className="text-foreground text-sm font-medium">{t("emailConfirmationRequired")}</p>
-          <p className="text-muted-foreground mt-0.5 text-xs">
-            {t("emailConfirmationRequiredHint")}
-          </p>
-        </div>
+    <SettingsRow
+      htmlFor="email-confirmation-required"
+      label={t("emailConfirmationRequired")}
+      description={t("emailConfirmationRequiredHint")}
+      descriptionId="email-confirmation-required-hint"
+      control={
         <Switch
+          id="email-confirmation-required"
           checked={checked}
           onCheckedChange={onChange}
           disabled={disabled}
-          aria-label={t("emailConfirmationRequired")}
+          aria-describedby="email-confirmation-required-hint"
           aria-invalid={refusal !== undefined}
         />
-      </div>
+      }
+    >
       {refusal !== undefined && (
-        <p role="alert" className="text-destructive-ink mt-2 text-xs">
+        <p role="alert" className="text-destructive-ink text-xs">
           {refusal}
         </p>
       )}
-    </div>
+    </SettingsRow>
   );
 }

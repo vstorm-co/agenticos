@@ -3,7 +3,8 @@
 import { useId } from "react";
 import { ChoiceGroup } from "@/components/ui/choice-group";
 import { useTranslations } from "next-intl";
-import { ListFilter, ChevronDown, ArrowDownWideNarrow, Bot } from "lucide-react";
+import { ListFilter, ChevronDown } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 import {
   Button,
@@ -21,6 +22,8 @@ import {
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { useAgents } from "@/hooks";
 import type { ConversationSortDir, ConversationSortKey } from "@/hooks/use-conversations";
+import { BOARD_COLUMNS, type BoardColumn } from "@/hooks/use-conversation-board";
+import { WorkStatusIcon } from "./work-status";
 
 /** The sort control's value: one string, because a `Select` carries one. */
 export type ConversationSort = `${ConversationSortKey}:${ConversationSortDir}`;
@@ -57,9 +60,16 @@ interface ConversationFiltersProps {
   /** Leave out conversations an API key's runs opened. */
   hideApi: boolean;
   onHideApiChange: (hide: boolean) => void;
+  /** One work status, `none` for chats without one, or null for every chat. */
+  workStatus?: BoardColumn | null;
+  onWorkStatusChange?: (status: BoardColumn | null) => void;
   /** The active threads or the archive. */
   view: "active" | "archived";
   onViewChange: (view: "active" | "archived") => void;
+  /** Favourites, unread and projects as bands, or one list by recency. */
+  grouped: boolean;
+  /** Absent while there is nobody signed in to keep the choice for. */
+  onGroupedChange?: (grouped: boolean) => void;
   /** Open beside the button rather than under it - from the collapsed rail. */
   beside?: boolean;
   /** Icon trigger in a toolbar, independently of where its panel opens. */
@@ -93,8 +103,12 @@ export function ConversationFilters({
   onSortChange,
   hideApi,
   onHideApiChange,
+  workStatus = null,
+  onWorkStatusChange,
   view,
   onViewChange,
+  grouped,
+  onGroupedChange,
   beside = false,
   compact = false,
 }: ConversationFiltersProps) {
@@ -102,7 +116,14 @@ export function ConversationFilters({
   const iconOnly = compact || beside;
   const t = useTranslations("chat.sidebar");
   const { agents } = useAgents({ includeArchived: true });
-  const narrowed = agentId !== null || !hideApi || sort !== DEFAULT_SORT || view === "archived";
+  const tStatus = useTranslations("chat.workStatus");
+  const narrowed =
+    agentId !== null ||
+    workStatus !== null ||
+    !hideApi ||
+    sort !== DEFAULT_SORT ||
+    view === "archived" ||
+    !grouped;
 
   return (
     <Popover>
@@ -115,14 +136,23 @@ export function ConversationFilters({
           title={t("filters")}
           className={
             iconOnly
-              ? "size-8 p-0"
+              ? "relative size-8 p-0"
               : "text-muted-foreground hover:text-foreground h-8 w-full justify-start gap-2 rounded-lg text-xs"
           }
         >
           <ListFilter className="size-3.5" aria-hidden />
           {!iconOnly && <span className="min-w-0 flex-1 truncate text-left">{t("filters")}</span>}
+          {/* In the icon's corner, as the ⋯ carries its own: beside it, the dot
+              sat between two buttons and belonged to neither. */}
           {narrowed && (
-            <span aria-hidden className="bg-foreground size-1.5 shrink-0 rounded-full" />
+            <span
+              aria-hidden
+              data-testid="filters-narrowed"
+              className={cn(
+                "bg-foreground size-1.5 shrink-0 rounded-full",
+                iconOnly && "absolute top-1.5 right-1.5",
+              )}
+            />
           )}
           {!iconOnly && <ChevronDown className="text-muted-foreground size-3.5" aria-hidden />}
         </Button>
@@ -150,11 +180,7 @@ export function ConversationFilters({
                 mid-thread, so a thread can match two agents - which is why the
                 hint says what the filter means rather than leaving a reader to
                 infer ownership from a name. */}
-          <Label
-            htmlFor="conversation-agent"
-            className="text-muted-foreground flex items-center gap-2 text-xs"
-          >
-            <Bot className="size-3.5" aria-hidden />
+          <Label htmlFor="conversation-agent" className="text-muted-foreground text-xs">
             {t("agentFilterLabel")}
           </Label>
           <Select
@@ -190,12 +216,40 @@ export function ConversationFilters({
             <p className="text-muted-foreground text-xs">{t("agentFilterHint")}</p>
           )}
         </div>
+        {onWorkStatusChange && (
+          <div className="space-y-1.5">
+            <Label htmlFor="conversation-status" className="text-muted-foreground text-xs">
+              {tStatus("label")}
+            </Label>
+            <Select
+              value={workStatus ?? "all"}
+              onValueChange={(value) =>
+                onWorkStatusChange(value === "all" ? null : (value as BoardColumn))
+              }
+            >
+              <SelectTrigger
+                className="w-full"
+                id="conversation-status"
+                aria-label={tStatus("label")}
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{tStatus("all")}</SelectItem>
+                {BOARD_COLUMNS.map((column) => (
+                  <SelectItem key={column} value={column}>
+                    <span className="flex items-center gap-2">
+                      <WorkStatusIcon status={column === "none" ? null : column} />
+                      {tStatus(column)}
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
         <div className="space-y-1.5">
-          <Label
-            htmlFor="conversation-sort"
-            className="text-muted-foreground flex items-center gap-2 text-xs"
-          >
-            <ArrowDownWideNarrow className="size-3.5" aria-hidden />
+          <Label htmlFor="conversation-sort" className="text-muted-foreground text-xs">
             {t("sortLabel")}
           </Label>
           <Select
@@ -215,12 +269,25 @@ export function ConversationFilters({
             </SelectContent>
           </Select>
         </div>
-        {/* A script's threads beside a person's: shown, labelled, and one
+        <div className="space-y-3 border-t pt-3 text-[13px]">
+          {/* How the list is laid out, beside what narrows it: a header icon of
+              its own made five controls over one column of titles. */}
+          <label className="flex items-center justify-between gap-4">
+            {t("groupedView")}
+            <Switch
+              checked={grouped}
+              disabled={onGroupedChange === undefined}
+              onCheckedChange={(next) => onGroupedChange?.(next)}
+              aria-label={t("groupedView")}
+            />
+          </label>
+          {/* A script's threads beside a person's: shown, labelled, and one
               switch from out of the way (#2122). */}
-        <label className="flex items-center justify-between gap-4 border-t pt-3 text-[13px]">
-          {t("apiFilterLabel")}
-          <Switch checked={hideApi} onCheckedChange={onHideApiChange} aria-label={t("hideApi")} />
-        </label>
+          <label className="flex items-center justify-between gap-4">
+            {t("apiFilterLabel")}
+            <Switch checked={hideApi} onCheckedChange={onHideApiChange} aria-label={t("hideApi")} />
+          </label>
+        </div>
       </PopoverContent>
     </Popover>
   );

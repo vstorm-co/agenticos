@@ -56,6 +56,9 @@ class Conversation(Base, TimestampMixin):
             postgresql_where=text("fork_copy_bytes > 0"),
         ),
         UniqueConstraint("organization_id", "id", name="uq_conversation_org_id"),
+        CheckConstraint(
+            "work_status IN ('todo', 'in_progress', 'done')", name="ck_conversation_work_status"
+        ),
         ForeignKeyConstraint(
             ["organization_id", "workflow_id"],
             ["workflows.organization_id", "workflows.id"],
@@ -118,6 +121,12 @@ class Conversation(Base, TimestampMixin):
     )
     """Copied payload and row reservations charged until the fork itself is deleted."""
     is_archived: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    work_status: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    """Where the work this chat holds stands: `todo`, `in_progress` or `done` (#3745).
+
+    One value for everyone who reads the thread, set by whoever may write it, as
+    its title is. Null until somebody sets one; the chat list files such a chat
+    under no status."""
     project_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("projects.id", ondelete="SET NULL"),

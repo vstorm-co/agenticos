@@ -473,7 +473,9 @@ class TestShippedInstructions:
         anchors = {
             match
             for source in console.rglob("*.tsx")
-            for match in re.findall(r'data-tour="([a-z-]+)"', source.read_text(encoding="utf-8"))
+            for match in re.findall(
+                r'(?:data-tour|menuTour)="([a-z-]+)"', source.read_text(encoding="utf-8")
+            )
         }
         pointed_at = {
             template.key: missing
@@ -683,13 +685,15 @@ def test_agenticos_authoring_skills_ship_their_worked_references() -> None:
     assert "accepts your offer naming the specialist and scope" in template.instructions
 
 
-async def test_starter_greeting_initiative_has_private_read_and_consent_boundaries() -> None:
+async def test_starter_greeting_is_personal_without_lookups_or_consent() -> None:
+    """A greeting gets a reply from what is already known, not a tasks check
+    that ends in "I found nothing" - and it never writes anything."""
     template = agent_templates.get("general/agenticos")
     assert template is not None
     instructions = template.instructions
-    assert "first human greeting in a private chat" in instructions
-    assert "current person's own private board" in instructions
-    assert "at most once per conversation" in instructions
+    assert "Make no tool call for a bare greeting" in instructions
+    assert "Never announce that you checked something and found nothing" in instructions
+    assert "first human greeting in a private chat" not in instructions
     assert "shared channel or anonymous/public chat" in instructions
     assert "less initiative takes precedence" in instructions
     assert "A greeting alone never authorizes creating" in instructions

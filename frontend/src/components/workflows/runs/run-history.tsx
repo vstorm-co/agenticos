@@ -246,6 +246,8 @@ export function RunHistory({ workflowId }: { workflowId?: string }) {
     >
       <DataTable
         fillHeight
+        // A phone gave five columns a third of their width each and cut the
+        // start time mid-date; stacked, each run is a labelled block.
         stackOnNarrow
         columns={columns}
         rows={runs}

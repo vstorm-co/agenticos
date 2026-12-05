@@ -4,7 +4,7 @@ import { NativeDisclosure } from "@/components/ui/native-disclosure";
 
 import { useRef, useState } from "react";
 import Image from "next/image";
-import { ChevronRight, Cloud, Container, Eye, EyeOff, Globe, Laptop, Network } from "lucide-react";
+import { Cloud, Container, Eye, EyeOff, Globe, Laptop, Network } from "lucide-react";
 
 import {
   Checkbox,
@@ -211,7 +211,6 @@ function AdvancedFields({ open, children }: { open: boolean; children: React.Rea
   return (
     <NativeDisclosure className="group" open={open}>
       <summary className="text-muted-foreground hover:text-foreground flex cursor-pointer items-center gap-1.5 text-xs">
-        <ChevronRight className="h-3 w-3 transition-transform group-open:rotate-90" />
         {t("advancedSettings")}
       </summary>
       <div className="mt-3 space-y-4">{children}</div>
@@ -299,26 +298,34 @@ function SchemaField({
   const invalid =
     error === undefined ? undefined : { "aria-invalid": true, "aria-describedby": errorId };
 
+  const heading = (
+    <Label htmlFor={id} title={property["x-hint"]}>
+      {label}
+      {required && <span className="text-muted-foreground"> *</span>}
+      {property["x-hint"] !== undefined && (
+        <span className="sr-only">{`. ${property["x-hint"]}`}</span>
+      )}
+    </Label>
+  );
+  // Prose is edited in the Markdown editor, whose Preview shares the label's row.
+  const prose = kind === "string" && multiline;
+
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between gap-3">
-        <Label htmlFor={id} title={property["x-hint"]}>
-          {label}
-          {required && <span className="text-muted-foreground"> *</span>}
-          {property["x-hint"] !== undefined && (
-            <span className="sr-only">{`. ${property["x-hint"]}`}</span>
+      {!prose && (
+        <div className="flex items-center justify-between gap-3">
+          {heading}
+          {kind === "boolean" && (
+            <Switch
+              id={id}
+              checked={value === undefined ? fallback === true : value === true}
+              onCheckedChange={onChange}
+              disabled={disabled}
+              {...invalid}
+            />
           )}
-        </Label>
-        {kind === "boolean" && (
-          <Switch
-            id={id}
-            checked={value === undefined ? fallback === true : value === true}
-            onCheckedChange={onChange}
-            disabled={disabled}
-            {...invalid}
-          />
-        )}
-      </div>
+        </div>
+      )}
 
       {kind === "suggested" && (
         <>
@@ -531,6 +538,7 @@ function SchemaField({
         <MarkdownEditor
           id={id}
           label={label}
+          toolbar={heading}
           rows={10}
           value={typeof value === "string" ? value : typeof fallback === "string" ? fallback : ""}
           disabled={disabled}

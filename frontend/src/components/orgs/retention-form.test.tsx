@@ -1,8 +1,9 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { toast } from "sonner";
+import { SettingsDrafts } from "@/components/settings/settings-drafts";
 import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
 import { RetentionFormLoading } from "./retention-table";
 import { RetentionForm } from "./retention-form";
@@ -211,11 +212,13 @@ it("disables Save again when the stored period is restored", async () => {
   expect(save).toBeDisabled();
 });
 
-it("keeps all seven retention classes and column labels while loading without editable values", () => {
+it("keeps all seven retention classes while loading without editable values", () => {
   render(<RetentionFormLoading />);
   expect(screen.getByRole("status")).toHaveAttribute("aria-busy", "true");
-  expect(screen.getAllByRole("rowheader")).toHaveLength(7);
-  expect(screen.getAllByRole("columnheader")).toHaveLength(3);
+  for (const name of ["runs", "conversations", "workspaces", "audit"]) {
+    expect(screen.getByText(`classes.${name}`)).toBeInTheDocument();
+  }
+  expect(screen.getAllByText(/^classes\./)).toHaveLength(7);
   expect(screen.queryByRole("spinbutton")).not.toBeInTheDocument();
 });
 
@@ -243,5 +246,29 @@ it("preserves an unsaved period across an identical background policy read", asy
   expect(box).toHaveValue(90);
   expect(screen.getByRole("button", { name: "save" })).toBeEnabled();
   await userEvent.click(screen.getByRole("button", { name: "save" }));
+  expect(onSave).toHaveBeenCalledWith({ runs: 90 });
+});
+
+it("saves through the settings page's bar, shown only while a period is changed", async () => {
+  const onSave = vi.fn().mockResolvedValue(undefined);
+  render(
+    <SettingsDrafts>
+      <RetentionForm
+        policy={policy({ requested: { runs: 30 } })}
+        isSaving={false}
+        saved={false}
+        onSave={onSave}
+      />
+    </SettingsDrafts>,
+  );
+  expect(screen.queryByRole("region", { name: "unsaved" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "save" })).not.toBeInTheDocument();
+
+  const box = screen.getByLabelText("classes.runs");
+  await userEvent.clear(box);
+  await userEvent.type(box, "90");
+  const bar = screen.getByRole("region", { name: "unsaved" });
+  await userEvent.click(within(bar).getByRole("button", { name: "save" }));
+
   expect(onSave).toHaveBeenCalledWith({ runs: 90 });
 });

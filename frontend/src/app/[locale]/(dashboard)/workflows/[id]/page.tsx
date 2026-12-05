@@ -32,6 +32,7 @@ import {
   WorkflowSettingsForm,
   RunButton,
   VersionHistory,
+  WorkflowSummary,
   useRestoreVersion,
 } from "@/components/workflows/editor";
 import { TriggerPanel } from "@/components/workflows/triggers";
@@ -272,7 +273,16 @@ export default function WorkflowEditorPage({ params }: PageProps) {
               onChange={(active) => actions.setActive.mutate({ id: workflow.id, active })}
             />
 
-            {/* Looked at now and then, not on every visit: kept one click away. */}
+            {/* The run Run started, while it goes: one click stops it. */}
+            {editing && liveRunId !== null && <LiveRunStop runId={liveRunId} />}
+            {editing && (
+              <RunButton workflowId={workflow.id} catalog={nodes} onStarted={startedRun} />
+            )}
+            {editing && (
+              <PublishDialog workflow={workflow} catalog={nodes} publish={publish.mutateAsync} />
+            )}
+            {/* Looked at now and then, not on every visit: kept one click away, last
+                in the row like every page's menu. */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="icon" aria-label={t("moreActions")}>
@@ -324,14 +334,6 @@ export default function WorkflowEditorPage({ params }: PageProps) {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-            {/* The run Run started, while it goes: one click stops it. */}
-            {editing && liveRunId !== null && <LiveRunStop runId={liveRunId} />}
-            {editing && (
-              <RunButton workflowId={workflow.id} catalog={nodes} onStarted={startedRun} />
-            )}
-            {editing && (
-              <PublishDialog workflow={workflow} catalog={nodes} publish={publish.mutateAsync} />
-            )}
           </div>
         }
       />
@@ -361,6 +363,7 @@ export default function WorkflowEditorPage({ params }: PageProps) {
             />
           )}
         </div>
+        <WorkflowSummary workflow={workflow} catalog={nodes} editing={editing} />
       </div>
       <NodeEditorDialog workflowId={workflow.id} catalog={nodes} readOnly={!editing} />
       {canEdit && <StepDataFeed workflowId={workflow.id} />}

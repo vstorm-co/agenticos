@@ -172,7 +172,7 @@ export function FileCard({
   if (compact) {
     const compactBody = (
       <>
-        <span className="bg-foreground/[0.04] relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg">
+        <span className="bg-foreground/[0.04] relative flex h-10 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg">
           {isImage && imageUrl != null ? (
             <Image src={imageUrl} alt={name} fill className="object-cover" unoptimized />
           ) : (
@@ -295,7 +295,7 @@ export function PendingFileCard({
   if (compact) {
     return (
       <div className={CHIP}>
-        <span className="bg-foreground/[0.04] relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg">
+        <span className="bg-foreground/[0.04] relative flex h-10 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg">
           {imageUrl && (
             <Image src={imageUrl} alt={name} fill className="object-cover opacity-50" unoptimized />
           )}

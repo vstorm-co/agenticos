@@ -264,6 +264,7 @@ test.describe("Agents", () => {
     // model will actually be given, and the named model a run bills against. A
     // Builder that renders its shell while the agent fails to load shows the
     // same headings and none of this.
+    await expect(pageStatus(page)).toHaveAttribute("data-status-ring", "live");
     await expect(pageStatus(page)).toContainText("published");
     await expect(page.getByRole("textbox", { name: "Description" })).toHaveCount(0);
     await page.getByRole("button", { name: "More actions" }).click();
@@ -299,18 +300,28 @@ test.describe("Agents", () => {
     // agent happens to be first would pass or fail on the seed rather than on
     // the behaviour. `seed.setup.ts` creates one, so this never has to skip.
     await openAgent(page, DRAFT_AGENT_NAME);
+    // The header's ring: amber, and named "draft" for whoever cannot see amber.
+    await expect(pageStatus(page)).toHaveAttribute("data-status-ring", "draft");
     await expect(pageStatus(page)).toContainText("draft");
 
     // The chat runs the published version and its picker offers nothing else, so
-    // a draft has nothing to open — and the control says what unlocks it rather
-    // than dropping the reader into a chat that would answer as somebody else.
-    const openInChat = page.getByRole("button", { name: "Open in chat" });
-    await expect(openInChat).toBeDisabled();
-    await expect(openInChat).toHaveAttribute("title", /Publish this agent/);
+    // a draft has nothing to open. The header no longer offers a disabled Open in
+    // chat that explains itself: it offers none, and Test beside the Builder is
+    // the way to try the draft - nothing drops the reader into a chat that would
+    // answer as somebody else. The Test button proves the actions rendered, so
+    // the absence below is not an unrendered header.
+    await expect(page.getByRole("button", { name: "Test", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Open in chat" })).toHaveCount(0);
+    // Nor does the overflow menu reach the chat by its other door.
+    await page.getByRole("button", { name: "More actions" }).click();
+    await expect(page.getByRole("menuitem", { name: "Details" })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Continue my conversation" })).toHaveCount(0);
+    await page.keyboard.press("Escape");
   });
 
   test("a published agent opens in a chat addressed to it", async ({ page }) => {
     await openAgent(page, SEEDED_AGENT_NAME);
+    await expect(pageStatus(page)).toHaveAttribute("data-status-ring", "live");
     await expect(pageStatus(page)).toContainText("published");
 
     await page.getByRole("button", { name: "Open in chat" }).click();

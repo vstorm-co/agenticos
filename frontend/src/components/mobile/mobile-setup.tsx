@@ -165,7 +165,7 @@ export function MobileSetupPanel() {
   const shell = useShell();
   const t = useTranslations("mobile.setup");
   return isMobileShell(shell) ? (
-    <SectionCard title={t("title")}>
+    <SectionCard framed title={t("title")}>
       <Panel platform={shell.platform} />
     </SectionCard>
   ) : null;

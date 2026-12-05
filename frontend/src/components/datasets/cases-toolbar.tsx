@@ -52,10 +52,6 @@ export function CasesToolbar({
         <Sparkles className="size-4" aria-hidden />
         {t("generateCases")}
       </Button>
-      <Button size="sm" variant="outline" disabled={disabled} onClick={() => setImporting(true)}>
-        <Upload className="size-4" aria-hidden />
-        {t("import")}
-      </Button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild disabled={disabled}>
           <Button size="icon" variant="ghost" disabled={disabled} aria-label={t("moreSources")}>
@@ -63,6 +59,10 @@ export function CasesToolbar({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
+          <DropdownMenuItem onSelect={() => setImporting(true)}>
+            <Upload className="size-4" aria-hidden />
+            {t("import")}
+          </DropdownMenuItem>
           <DropdownMenuItem asChild>
             <Link href={`${ROUTES.RUNS}?${new URLSearchParams({ dataset: datasetId })}`}>
               <History className="size-4" />

@@ -150,6 +150,7 @@ export function CapabilityWorkbench({
   system,
 }: CapabilityWorkbenchProps) {
   const t = useTranslations("agents");
+  const tPage = useTranslations("pages.agents");
   const tc = useTranslations("capabilityCategories");
   const delegation = useTranslations("agentDelegation");
   const presented = catalog.map((entry) =>
@@ -375,7 +376,9 @@ export function CapabilityWorkbench({
           placeholder={t("searchCapabilities")}
           className="min-w-0 flex-1 sm:w-72 sm:flex-none"
         />
-        <ContextHelp>{t("workflowTablesViaMcp")}</ContextHelp>
+        <ContextHelp>
+          {tPage("whatAgentCanDo")} {t("workflowTablesViaMcp")}
+        </ContextHelp>
       </div>
       {categories.length === 0 ? (
         <p className="text-muted-foreground px-1 py-6 text-sm">

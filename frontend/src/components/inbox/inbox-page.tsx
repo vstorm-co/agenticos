@@ -27,15 +27,13 @@ import {
   DialogTitle,
   DialogDescription,
   Badge,
-  ChoiceGroup,
   Button,
   ListCard,
   ListCardEmpty,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
 } from "@/components/ui";
 import { useSuggestionHistory, useSuggestions } from "@/hooks/use-suggestions";
 import { getErrorMessage } from "@/lib/api-error";
@@ -77,7 +75,7 @@ function initialFilter(param: string | null): Filter {
  * Everything the platform brought the person on its own (#2301): what their
  * watches found and what the nightly look proposed, open ones to act on and,
  * under Done, what they already took or declined - with the way back. One card,
- * read like a mailbox: the filters in its header, a row per item.
+ * read like a mailbox: the filters as tabs above it, a row per item.
  */
 export function InboxPage() {
   const t = useTranslations("inbox");
@@ -98,7 +96,9 @@ export function InboxPage() {
   const refetch = () => Promise.all([suggested.refetch(), pending.refetch()]);
   const showsUrgent = filter === "all" || filter === "urgent";
   const showsApprovals = showsUrgent && !isLoading && !error && approvals > 0;
+  const waiting = suggestions.length + approvals + questions.count;
   const showsQuestions = showsUrgent && (questions.items.length > 0 || !!questions.error);
+  const counted = !isLoading && !questions.isLoading && !error && !questions.error && waiting > 0;
 
   return (
     <div className="flex flex-1 flex-col space-y-4">
@@ -108,9 +108,15 @@ export function InboxPage() {
         actions={
           <Dialog>
             <DialogTrigger asChild>
-              <Button variant="outline">
+              {/* The icon alone on a phone, where the label made a settings
+                  link the widest thing on the screen. */}
+              <Button
+                variant="outline"
+                className="max-sm:w-10 max-sm:px-0"
+                title={t("preferences")}
+              >
                 <SlidersHorizontal className="size-4" aria-hidden />
-                {t("preferences")}
+                <span className="max-sm:sr-only">{t("preferences")}</span>
               </Button>
             </DialogTrigger>
             <DialogContent className={DIALOG_FORM}>
@@ -123,89 +129,67 @@ export function InboxPage() {
           </Dialog>
         }
       />
-      <ListCard
-        fill
-        namedByPage
-        title={t("title")}
-        counted={
-          isLoading || questions.isLoading
-            ? null
-            : error || questions.error
-              ? "—"
-              : t("waiting", { count: suggestions.length + approvals + questions.count })
-        }
-        contentClassName="p-0"
-        headerTour="inbox-filters"
-        controls={
-          <>
-            <span id="inbox-filter-label" className="sr-only">
-              {t("filterLabel")}
-            </span>
-            <div className="hidden sm:block">
-              <ChoiceGroup
-                labelledBy="inbox-filter-label"
-                value={filter}
-                options={FILTERS.map((value) => ({
-                  value,
-                  label: t(`filter.${value}`),
-                  icon: FILTER_ICONS[value],
-                }))}
-                onChange={(value) => setFilter(value === "all" ? null : value)}
-              />
-            </div>
-            <div className="sm:hidden">
-              <Select
-                value={filter}
-                onValueChange={(value) => {
-                  const next = FILTERS.find((each) => each === value);
-                  if (next) setFilter(next === "all" ? null : next);
-                }}
-              >
-                <SelectTrigger aria-labelledby="inbox-filter-label" className="w-full sm:w-52">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {FILTERS.map((value) => {
-                    const Icon = FILTER_ICONS[value];
-                    return (
-                      <SelectItem key={value} value={value}>
-                        <span className="flex items-center gap-2">
-                          <Icon className="size-4" aria-hidden />
-                          {t(`filter.${value}`)}
-                        </span>
-                      </SelectItem>
-                    );
-                  })}
-                </SelectContent>
-              </Select>
-            </div>
-          </>
-        }
+      {/* The filters are views of the page, so they are the page's tabs above
+          the card - the strip Runs and a project use - not pills inside it. */}
+      <Tabs
+        value={filter}
+        className="flex min-h-0 flex-1 flex-col"
+        onValueChange={(value) => {
+          const next = FILTERS.find((each) => each === value);
+          if (next) setFilter(next === "all" ? null : next);
+        }}
       >
-        {showsQuestions && <QuestionsWaiting questions={questions} />}
-        {showsApprovals && (
-          <ApprovalsWaiting
-            tools={pending.tools}
-            steps={pending.steps}
-            decidesAll={pending.decidesAll}
-          />
-        )}
-        {filter === "done" ? (
-          <Decided />
-        ) : isLoading || (showsUrgent && questions.isLoading) ? (
-          <LoadingState variant="skeleton-list" rows={3} className="p-5" />
-        ) : error ? (
-          <ErrorState
-            className="m-5 flex-1"
-            description={getErrorMessage(error, tErrors)}
-            cta={{ label: ts("retry"), onClick: () => void refetch() }}
-          />
-        ) : open.length === 0 ? (
-          !showsApprovals && !showsQuestions && <Nothing filter={filter} />
-        ) : (
-          <SuggestionRows items={open} expandedDetails />
-        )}
-      </ListCard>
+        <TabsList aria-label={t("filterLabel")} className="shrink-0" data-tour="inbox-filters">
+          {FILTERS.map((value) => {
+            const Icon = FILTER_ICONS[value];
+            return (
+              <TabsTrigger key={value} value={value}>
+                <Icon className="size-4 shrink-0 max-sm:hidden" aria-hidden />
+                {t(`filter.${value}`)}
+                {/* What waits, on the tab that shows all of it - the card
+                    below keeps no header row just to say so. */}
+                {value === "all" && counted ? (
+                  <span
+                    aria-label={t("waiting", { count: waiting })}
+                    className="bg-foreground/10 text-foreground/80 ml-1 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums"
+                  >
+                    {waiting}
+                  </span>
+                ) : null}
+              </TabsTrigger>
+            );
+          })}
+        </TabsList>
+        {/* One panel whose value is always the active one, so every tab's
+            `aria-controls` names the list it narrows. */}
+        <TabsContent value={filter} className="mt-2 flex min-h-0 flex-1 flex-col">
+          <ListCard fill namedByPage title={t("title")} contentClassName="p-0">
+            {showsQuestions && <QuestionsWaiting questions={questions} />}
+            {showsApprovals && (
+              <ApprovalsWaiting
+                tools={pending.tools}
+                steps={pending.steps}
+                decidesAll={pending.decidesAll}
+              />
+            )}
+            {filter === "done" ? (
+              <Decided />
+            ) : isLoading || (showsUrgent && questions.isLoading) ? (
+              <LoadingState variant="skeleton-list" rows={3} className="p-5" />
+            ) : error ? (
+              <ErrorState
+                className="m-5 flex-1"
+                description={getErrorMessage(error, tErrors)}
+                cta={{ label: ts("retry"), onClick: () => void refetch() }}
+              />
+            ) : open.length === 0 ? (
+              !showsApprovals && !showsQuestions && <Nothing filter={filter} />
+            ) : (
+              <SuggestionRows items={open} expandedDetails />
+            )}
+          </ListCard>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

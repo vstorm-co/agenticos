@@ -272,6 +272,8 @@ export function ChannelBotsTable({
         <ChannelDiagnosticsDialog bot={diagnosticBot} onClose={() => setDiagnosticBot(null)} />
       )}
       <DataTable
+        // Paged only past one page: the card's header already counts the bots,
+        // and a "0-0 of 0 · 1/1" bar under an empty list said nothing.
         clientPagination
         empty={empty}
         fillHeight

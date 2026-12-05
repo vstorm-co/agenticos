@@ -7,7 +7,6 @@ export function useVisualWorkspaceLayout(
   layer: RefObject<HTMLDivElement | null>,
   slot: HTMLElement | null,
   open: boolean,
-  fullscreen: boolean,
   close: () => void,
 ) {
   const [bounds, setBounds] = useState<DOMRect | null>(null);
@@ -30,7 +29,7 @@ export function useVisualWorkspaceLayout(
       return () => observer.disconnect();
     }
     const measure = () => {
-      const rect = !fullscreen ? slot?.getBoundingClientRect() : undefined;
+      const rect = slot?.getBoundingClientRect();
       const next = rect && rect.width > 0 && rect.height > 0 ? rect : null;
       setBounds((current) =>
         current &&
@@ -53,7 +52,7 @@ export function useVisualWorkspaceLayout(
       window.removeEventListener("resize", measure);
       window.removeEventListener("scroll", measure, true);
     };
-  }, [layer, slot, open, fullscreen]);
+  }, [layer, slot, open]);
 
   useLayoutEffect(() => {
     const element = layer.current;

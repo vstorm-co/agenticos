@@ -226,7 +226,6 @@ describe("OnboardingTour", () => {
         expect(shownStep().element).toBe(screen.getByRole("button", { name: "Add step" })),
       );
       expect(shownStep().popover?.description).toContain("Bind function");
-      expect(shownStep().popover?.description).toContain("Full view");
 
       act(() => shownStep().popover?.onNextClick?.(undefined, {} as DriveStep, {} as never));
       await waitFor(() => expect(useOnboardingStore.getState().isOpen).toBe(false));
@@ -263,7 +262,7 @@ describe("OnboardingTour", () => {
     expect(localeRouter.push).toHaveBeenCalledWith("/dashboard", { locale: "pl" });
 
     act(() => shownStep().popover?.onNextClick?.(undefined, {} as DriveStep, {} as never));
-    await waitFor(() => expect(shownStep().popover?.title).toBe("Slice the dashboard"));
+    await waitFor(() => expect(shownStep().popover?.title).toBe("Pick the period"));
     expect(shownStep().popover?.onPopoverRender).toBeUndefined();
   });
 
@@ -318,7 +317,7 @@ describe("OnboardingTour", () => {
     await waitFor(() => expect(shownStep().popover?.title).toBe("Welcome to AgenticOS"));
 
     act(() => shownStep().popover?.onNextClick?.(undefined, {} as DriveStep, {} as never));
-    await waitFor(() => expect(shownStep().popover?.title).toBe("Slice the dashboard"));
+    await waitFor(() => expect(shownStep().popover?.title).toBe("Pick the period"));
     expect(shownStep().popover?.progressText).toBe(`Step 2 of ${OWNER_LAUNCH}`);
   });
 

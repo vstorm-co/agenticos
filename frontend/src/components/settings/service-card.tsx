@@ -1,19 +1,19 @@
 "use client";
 
 import { useId, useState, type ReactNode } from "react";
-import { ChevronDown, type LucideIcon } from "lucide-react";
+import { ChevronDown } from "lucide-react";
+import { CardHeading } from "@/components/ui/card-heading";
 import { DisclosureContent } from "@/components/ui/disclosure-content";
 import { useChanged } from "@/hooks/use-changed";
 import { cn } from "@/lib/utils";
 
 interface ServiceCardProps {
   title: string;
-  description: string;
-  icon: LucideIcon;
+  description?: string;
+  /** The header's right side - a switch for the whole service, a select. */
   action: ReactNode;
   /** Keep a larger header control right-aligned without squeezing phone headings. */
   responsiveAction?: boolean;
-  headingLevel?: 2 | 3;
   status?: ReactNode;
   children?: ReactNode;
   collapsible?: boolean;
@@ -25,14 +25,16 @@ interface ServiceCardProps {
   toggleTour?: string;
 }
 
-/** The shared appearance and disclosure for each organization AI service. */
+/**
+ * A settings card whose header carries the setting itself - a service switched on
+ * or off, a value chosen - and, when collapsible, folds what configures it. The
+ * header is the section card's: title and description, no icon tile.
+ */
 export function ServiceCard({
   title,
   description,
-  icon: Icon,
   action,
   responsiveAction = false,
-  headingLevel = 2,
   status,
   children,
   collapsible = false,
@@ -43,7 +45,6 @@ export function ServiceCard({
   testId,
   toggleTour,
 }: ServiceCardProps) {
-  const Heading = headingLevel === 3 ? "h3" : "h2";
   const generatedId = useId();
   const panelId = id ?? generatedId;
   const [internalOpen, setInternalOpen] = useState(defaultOpen);
@@ -60,74 +61,57 @@ export function ServiceCard({
       data-slot="service-card"
       data-testid={testId}
       className={cn(
-        "bg-card min-w-0 overflow-hidden rounded-xl border",
+        "bg-card border-border min-w-0 overflow-hidden rounded-xl border",
         responsiveAction && "@container/service-card",
       )}
     >
       <header
         className={cn(
-          "has-[[data-slot=service-trigger]:hover]:bg-control-hover relative isolate flex items-start gap-3 p-4 transition-colors sm:p-5",
+          "has-[[data-slot=service-trigger]:hover]:bg-control-hover relative isolate flex items-start gap-x-4 gap-y-3 px-(--card-pad) pt-(--card-pad) transition-colors",
+          children && !expandable ? "pb-4" : "pb-(--card-pad)",
           responsiveAction && "flex-wrap @min-[480px]/service-card:flex-nowrap",
         )}
       >
-        <span
-          data-slot="service-icon"
-          className="bg-muted text-foreground/80 grid size-9 shrink-0 place-items-center rounded-lg"
-        >
-          <Icon className="size-[18px]" strokeWidth={1.75} aria-hidden />
-        </span>
-        <div className="flex min-w-0 flex-1 items-start gap-1.5">
-          <Heading aria-label={title} className="min-w-0 flex-1 text-sm font-semibold">
-            {expandable ? (
+        <CardHeading
+          descriptionId={description ? `${panelId}-description` : undefined}
+          status={status && <div className="relative z-10 empty:hidden">{status}</div>}
+          title={
+            expandable ? (
               <button
                 id={`${panelId}-toggle`}
                 data-tour={toggleTour}
                 data-slot="service-trigger"
                 type="button"
-                aria-label={title}
-                aria-describedby={`${panelId}-description`}
+                aria-describedby={description ? `${panelId}-description` : undefined}
                 aria-expanded={open}
                 aria-controls={panelId}
                 onClick={() => changeOpen(!open)}
                 // The native button's hit area and focus boundary cover the header;
                 // independent status/actions remain above it as sibling controls.
-                className="focus-visible:after:outline-ring flex min-h-9 w-full items-start gap-2 text-left outline-none select-none after:absolute after:inset-0 after:cursor-pointer focus-visible:after:outline-2 focus-visible:after:-outline-offset-2"
+                className="focus-visible:after:outline-ring flex items-center gap-1.5 text-start outline-none select-none after:absolute after:inset-0 after:cursor-pointer focus-visible:after:outline-2 focus-visible:after:-outline-offset-2"
               >
                 <ChevronDown
                   aria-hidden
                   className={cn(
-                    "mt-0.5 size-4 shrink-0 transition-transform",
+                    "text-muted-foreground size-4 shrink-0 transition-transform motion-reduce:transition-none",
                     !open && "-rotate-90",
                   )}
                 />
-                <span className="min-w-0">
-                  <span className="block">{title}</span>
-                  <span
-                    id={`${panelId}-description`}
-                    className="text-muted-foreground mt-1 block text-xs leading-5 font-normal"
-                  >
-                    {description}
-                  </span>
-                </span>
+                {title}
               </button>
             ) : (
-              <span className="block min-h-9">
-                <span className="block">{title}</span>
-                <span className="text-muted-foreground mt-1 block text-xs leading-5 font-normal">
-                  {description}
-                </span>
-              </span>
-            )}
-          </Heading>
-          {status && <div className="relative z-10 empty:hidden">{status}</div>}
-        </div>
+              title
+            )
+          }
+          description={description}
+        />
         {action != null && (
           <div
             data-slot="service-action"
             className={cn(
-              "relative z-10 min-w-0 shrink-0",
+              "relative z-10 flex min-w-0 shrink-0 items-center",
               responsiveAction &&
-                "ms-auto flex max-w-full basis-full justify-end @min-[480px]/service-card:basis-auto",
+                "ms-auto max-w-full basis-full justify-end @min-[480px]/service-card:basis-auto",
             )}
           >
             {action}
@@ -142,7 +126,14 @@ export function ServiceCard({
           mountOnOpen={false}
           onReveal={() => changeOpen(true)}
         >
-          <div className="space-y-4 border-t px-4 py-4 sm:px-5">{children}</div>
+          <div
+            className={cn(
+              "space-y-4 px-(--card-pad) pb-(--card-pad)",
+              expandable && "border-border border-t pt-(--card-pad)",
+            )}
+          >
+            {children}
+          </div>
         </DisclosureContent>
       )}
     </section>

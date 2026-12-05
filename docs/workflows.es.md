@@ -1,5 +1,5 @@
 ---
-source_sha: "08fb1e8238ca"
+source_sha: "d6bc842d043b"
 ---
 
 # Workflows { #workflows }
@@ -62,7 +62,7 @@ respetando las preferencias y el consentimiento privado de cada destinatario.
 El [paso de espera](reference/workflow-nodes.md#flow-await-reply) mantiene las reglas
 de coincidencia, pausa, corrección, cancelación y plazo.
 
-El historial ocupa automáticamente el espacio disponible de la página, sin un control para ampliarlo. El catálogo ocupa el espacio disponible y ofrece su propio botón de pantalla completa. Solo muestra paginación si hay más páginas. La importación ofrece una zona etiquetada para seleccionar o soltar un archivo JSON.
+El historial ocupa automáticamente el espacio disponible de la página, sin un control para ampliarlo. El catálogo ocupa el espacio disponible. Solo muestra paginación si hay más páginas. La importación ofrece una zona etiquetada para seleccionar o soltar un archivo JSON.
 
 La paginación del historial está al pie del panel. Los detalles de un run tienen un resumen compacto, una canvas que ocupa el espacio de trabajo y un panel lateral con Steps, Output y archivos disponibles. Pulsa un paso para consultar sus datos guardados. Importar un archivo y pegar JSON tienen pestañas separadas; el campo de código JSON ofrece formato y conserva el contenido si no es válido.
 
@@ -79,16 +79,17 @@ con un paso que este despliegue no tiene se rechaza, y no se crea nada.
 
 ### Encontrar, nombrar y retirar un workflow { #finding-naming-and-retiring-a-workflow }
 
-Cada tarjeta dice qué inicia el workflow y cuántos pasos tiene, si está en vivo o es
-un borrador, y cómo y cuándo fue su última ejecución - la fecha de edición hasta que
-se ejecute.
+Cada tarjeta dice qué inicia el workflow y cuántos pasos tiene, y cómo y cuándo fue su
+última ejecución - la fecha de edición hasta que se ejecute. El anillo alrededor de su
+icono es verde cuando está en vivo, ámbar si es un borrador y discontinuo si está
+archivado; el filtro de estado muestra los mismos colores.
 
 Sobre las tarjetas, una búsqueda encuentra un workflow por su nombre, descripción o
 etiquetas, un filtro de etiquetas acota la lista a una, y el orden es la última edición,
 el nombre o los más nuevos primero. Todo se guarda en la dirección, así que recargar o
 un enlace compartido muestran la misma lista.
 
-**More → Settings** contiene el nombre, la descripción, las etiquetas y los ajustes de ejecución; los cambios se guardan automáticamente. El editor ocupa la ventana disponible: Input a la izquierda, Parameters y Settings en el centro y Output a la derecha. Los disparadores usan dos paneles porque no reciben datos anteriores. En pantallas grandes cada panel se desplaza por separado; en móviles hay una columna. Las ejecuciones guardadas muestran sus parámetros de solo lectura junto a sus datos. Los valores del registro usan los nombres de las columnas. Las notas ofrecen Open note, tamaños y controles para redimensionar.
+**More → Settings** contiene el nombre, la descripción, las etiquetas y los ajustes de ejecución; los cambios se guardan automáticamente. El editor ocupa la ventana disponible: Input a la izquierda, Parameters y Settings en el centro y Output a la derecha. Los disparadores usan dos paneles porque no reciben datos anteriores. En pantallas grandes cada panel se desplaza por separado; en móviles hay una columna. Las ejecuciones guardadas muestran sus parámetros de solo lectura junto a sus datos. Los valores del registro usan los nombres de las columnas. Las notas ofrecen tamaños y controles para redimensionar; una nota larga se desplaza dentro de su tarjeta.
 
 El selector muestra servidores del catálogo MCP antes de conectarlos; la entrada genérica Call an MCP tool está oculta, y los que nadie ha conectado esperan bajo **apps para conectar** al final de su sección. Conecta un servicio y elige una de sus herramientas descubiertas. Se mantiene la lista de herramientas permitidas.
 
@@ -130,10 +131,25 @@ Tras **Test draft**, el lienzo muestra el estado del run y el número de pasos c
 
 El editor mantiene visibles **Runs**, **Test draft** y **Publish**. **More** contiene **Versions** y el cambio entre edición y lectura. **Canvas options** reúne minimapa, estilo de conexión y atajos. Un paso sin conexión entrante omite el panel Input vacío y deja más espacio a los parámetros; **Expected output fields** despliega el esquema de salida. **Review setup before testing** muestra la configuración pendiente.
 
-El **lienzo** es donde aparecen los pasos y las conexiones de un workflow, y tiene
-todo el ancho del editor bajo la cabecera. Un **nodo** es un paso; una **arista** es
+El **lienzo** es donde aparecen los pasos y las conexiones de un workflow, bajo la
+cabecera. Un **nodo** es un paso; una **arista** es
 una conexión que fija el orden: el paso al que apunta se ejecuta después del paso del
 que sale.
+
+En una pantalla ancha, mientras no hay ningún paso seleccionado, a la derecha del
+lienzo aparece un **resumen**: el nombre y la descripción del workflow, una lista de lo
+que separa el borrador de una publicación y sus detalles: si es un borrador o está
+activo, qué lo inicia, cuántos pasos tiene, cuándo se ejecutó por última vez (cuenta
+también una ejecución de prueba) y cuántas ejecuciones ha tenido. Al seleccionar un
+paso, el lienzo recupera ese espacio para los ajustes del paso. El panel se pliega con
+su botón a una barra estrecha y queda plegado en ese navegador. Por debajo de 1280 px
+de ancho no se muestra.
+
+El lienzo se abre a un tamaño en el que sus tarjetas se pueden leer. Un flujo
+demasiado largo para caber a ese tamaño se abre por su inicio - el disparador y los
+pasos siguientes que caben - y el resto queda a un desplazamiento; **Fit to view** lo
+encuadra entero. En un teléfono, la primera vista muestra todo el flujo y se lee
+ampliando con dos dedos.
 
 Cada nodo es una tarjeta con el icono del paso, su nombre y una línea debajo: lo que
 está configurado para hacer - una condición, una URL, el número de campos mapeados -
@@ -144,7 +160,7 @@ publicación lleva una marca de configuración (roja tras intentar probar o publ
 problemas, y un clic abre el paso.
 
 Un trackpad o la rueda del ratón mueve el lienzo, y
-un pellizco - o Ctrl o Cmd con la rueda - lo amplía; sus controles están en la esquina.
+un pellizco - o Ctrl o Cmd con la rueda - lo amplía. La barra abajo en el centro muestra el zoom, cuyo menú acerca, aleja, pone el 100 % o ajusta a la vista; a su lado están la mano, con la que arrastrar mueve el lienzo en vez de seleccionar pasos, la herramienta de selección, **Fit to view** y **Tidy up**.
 
 Los pasos se eligen en el **selector de pasos**. Muestra secciones - **Start**, **AI**,
 **Flow**, **Data**, **Apps and the web** - con sus grupos debajo. Un grupo como
@@ -230,63 +246,78 @@ teñirla - gris, amarillo, verde, azul, morado o rojo - para que un aviso se dis
 restauraciones y las copias del workflow la conservan, pero nada la ejecuta ni la
 comprueba. Seleccionar una conexión ofrece un **+** que pone el siguiente paso elegido
 en su mitad, conectado por ambos lados donde los puertos encajan. **Tidy up** en la
-barra de herramientas alinea los pasos visibles de izquierda a derecha como una sola
-edición que se puede deshacer, el botón del mapa muestra un minimapa, el botón de paleta cambia los pasos entre color y Simple (véase [Cómo se dibuja un paso](#how-a-step-is-drawn)), y el botón del
-teclado - o **?** - enumera todos los atajos; **Tab** abre el selector de pasos.
+barra inferior alinea los pasos visibles de izquierda a derecha como una sola
+edición que se puede deshacer. **Canvas options**, junto a **Add step**, muestra un minimapa, cambia los pasos entre color y Simple (véase [Cómo se dibuja un paso](#how-a-step-is-drawn)) y
+enumera todos los atajos, como **?**; **Tab** abre el selector de pasos.
 Ninguno actúa mientras escribes en un campo.
 
 ### Cómo se dibuja un paso { #how-a-step-is-drawn }
 
-Una tarjeta dice de qué tipo es el paso antes de decir qué hace. Encima del nombre, una
-etiqueta pequeña dice **Family · Kind** - **AI · Classify**, **Data · Save a record** -
-y el icono se asienta en una ficha dibujada en la familia del paso, las mismas secciones
-que usa el selector de pasos:
+Todos los pasos tienen la misma forma: una tarjeta con una franja de cabecera sobre las
+filas del paso. La cabecera dice de qué tipo es el paso antes de que las filas digan qué
+hace - **Family · Kind** en versalitas, como **AI · CLASSIFY** o **DATA · SAVE A RECORD** - y
+la cabecera se tiñe con el color de la familia del paso, y la tarjeta se bordea del mismo
+color, según las mismas secciones que usa el selector de pasos. Cada salida de un paso con
+varias, como **True** y **False** de un If, es una fila propia al pie de la tarjeta, con su
+conector en el borde:
 
-| Familia | Su ficha |
+| Familia | Su cabecera |
 |---|---|
-| **Start** | Del color de la tinta - oscura en el tema claro, clara en el oscuro - y redonda, en una tarjeta con el extremo izquierdo redondeado |
-| **AI** | Violeta sólido |
+| **Start** | Un rayo, del color de la tinta - oscuro en el tema claro, claro en el oscuro |
+| **AI** | Destellos, en violeta |
 | **Flow** | Gris |
-| **Data** | Verde azulado (teal) |
-| **Apps** | Blanca con contorno azul, para que la marca de un servicio se asiente sin cambios |
-| **Error** | Roja |
+| **Data** | Llaves, en verde azulado (teal) |
+| **Apps** | Azul |
+| **Error** | Rojo |
 
-Las familias se distinguen por luminosidad y forma además de por color, así que siguen
-distinguiéndose para quien no ve bien los colores y en un lienzo alejado hasta no poder
-leerse. El minimapa también dibuja cada paso con el color de su familia. El borde y el
-anillo de una tarjeta nunca son de una familia: pertenecen a la ejecución (véase más
-abajo), a un cambio, a una selección o a un paso desactivado.
+Cada familia tiene su propio icono además de su color, así que siguen
+distinguiéndose para quien no ve bien los colores. El minimapa también dibuja cada paso con el color de su familia. El anillo de
+una tarjeta nunca es de una familia, y su borde lo es solo hasta que la ejecución (véase
+más abajo), un cambio o desactivar el paso dibujan el suyo encima. Un paso seleccionado se
+contornea, por encima del borde que tenga.
+
+El icono propio del paso va pequeño y gris junto a su nombre; una app conserva su marca
+y un agente muestra su cara. Las píldoras al final de la cabecera dicen lo que conviene
+ver de un vistazo: **Active** o **Paused** en un disparador que inicia ejecuciones por sí
+solo, una vez publicada una versión; **N rules** en un If o un Filter con más de una
+regla; el número de pasos de un bucle; y **Added**, **Removed** o **Changed** al
+comparar versiones.
+
+Un paso cuya única salida aún no lleva a ninguna parte termina con
+una fila **Add step**, que abre el selector de pasos y conecta detrás el paso elegido.
+Las conexiones van en ángulo recto con esquinas redondeadas y terminan en una punta de
+flecha; una rama se distingue por la etiqueta de su línea.
 
 La línea bajo el nombre empieza por aquello con lo que trabaja el paso - el agente, el
 modelo, la tabla - y sigue con lo que está configurado para hacer, como en
 **gpt-4.1-mini · 3 categories**.
 
-Un paso que puede detener la ejecución lleva una banda en la parte superior de su
-tarjeta, redactada a partir de su configuración y nunca de una ejecución:
+Un paso que puede detener la ejecución tiene una fila bajo su nombre, redactada a partir
+de su configuración y nunca de una ejecución:
 
-| Paso | La banda dice |
+| Paso | La fila dice |
 |---|---|
 | Approval | **Waits for a person** |
 | Wait | **Waits 2 days** (or hours, minutes, seconds), **Waits until a time** o **Waits a set time** cuando un paso anterior aporta la hora o la duración, o **Waits for a call** - que gana si hay a la vez una duración y una llamada |
-| Run a workflow | **Waits for the called workflow**; sin banda si **Wait for it to finish** está desactivado |
-| MCP call | **Asks before writes** o **Asks before every call**, según su ajuste de aprobación; sin banda si nunca pregunta |
+| Run a workflow | **Waits for the called workflow**; sin fila si **Wait for it to finish** está desactivado |
+| MCP call | **Asks before writes** o **Asks before every call**, según su ajuste de aprobación; sin fila si nunca pregunta |
 
-Un paso que pregunta a una persona muestra la banda en rosa; un temporizador o una
+Un paso que pregunta a una persona muestra la fila en rosa; un temporizador o una
 llamada, en gris. El paso de agente no tiene ninguna: sus aprobaciones vienen de la
 spec del propio agente, que la tarjeta no puede ver.
 
 En el lienzo de una ejecución, un paso que espera a una persona se dibuja en rosa, con
 un reloj de arena en su etiqueta, se dibujen como se dibujen los pasos.
 
-**Simple** dibuja todas las fichas neutras y el minimapa en gris, como se veía el lienzo
+**Simple** dibuja cada cabecera en gris, con el icono y la etiqueta grises, el borde de la tarjeta sencillo, y también el minimapa en gris, como se veía el lienzo
 antes de que los pasos tuvieran familias. Conserva lo que no depende del color: la
-etiqueta en gris, el extremo redondeado del inicio y una banda neutra. Se cambia con el
-botón de paleta de la barra de herramientas del lienzo o en **Settings →
+etiqueta en gris y una fila de espera neutra. Se cambia en
+**Canvas options** o en **Settings →
 Profile → Appearance → Workflow steps**; se recuerda por
 navegador, como el tema.
 
 Arrastra el borde derecho, el borde inferior o la esquina inferior derecha de un paso
-seleccionado para cambiar su tamaño. Una tarjeta mide de 200 a 560 px de ancho y hasta
+seleccionado para cambiar su tamaño. Una tarjeta mide 300 px de ancho al principio, de 240 a 560 px de ancho y hasta
 400 px de alto, y nunca es más baja de lo que necesita su contenido. Más ancho da cabida a
 más del nombre y del resumen; más alto deja que el nombre se divida hasta en tres líneas
 y después el resumen en dos, y los puertos se quedan en la parte inferior de la tarjeta.
@@ -654,7 +685,7 @@ trabajo.
 
 ## Retroalimentación de validación { #validation-feedback }
 
-El editor comprueba el grafo mientras editas. Antes de probar, los pasos incompletos llevan un indicador neutro y el lienzo muestra **Finish setup**. Abre la lista para saltar a un paso. Probar o publicar revela los errores; salir de un campo obligatorio vacío muestra su mensaje inline. La publicación sigue bloqueada hasta resolver todos los problemas de validación.
+El editor comprueba el grafo mientras editas. Antes de probar, los pasos incompletos llevan un indicador neutro y el lienzo muestra **Finish setup**. Abre la lista para saltar a un paso. El resumen junto al lienzo enumera los mismos problemas - atenuados hasta que se intenta una prueba o una publicación, en ámbar después - y al hacer clic en uno se abre su paso. Probar o publicar revela los errores; salir de un campo obligatorio vacío muestra su mensaje inline. La publicación sigue bloqueada hasta resolver todos los problemas de validación.
 
 Los ajustes de un paso se mantienen cortos. Lo que el paso necesita, y lo que ya
 estableciste, se ve de inmediato; los ajustes opcionales aún en sus valores

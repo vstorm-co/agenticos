@@ -1,5 +1,5 @@
 ---
-source_sha: "620fce16821c"
+source_sha: "183900007c6b"
 ---
 
 # Modelos y providers { #models-and-providers }
@@ -484,9 +484,9 @@ En el editor del agente y el selector de modelos del chat, empieza por **Your su
 
 Los catálogos de chat muestran todas las entradas compatibles con chat, sin limitar la lista silenciosamente a 100 modelos. El selector muestra el número de opciones, si el catálogo está actualizado o es una lista alternativa limitada y permite actualizarlo. OpenRouter muestra la región actual del catálogo; cambiarla es explícito y el nuevo modelo guardado conserva esa región. Los modelos guardados conservan su propia conexión.
 
-Durante la incorporación, **¿Qué suscripciones tienes ya?** permite seleccionar los planes existentes e iniciar sesión antes del primer chat. Es opcional y está disponible para los miembros; estas cuentas siguen siendo personales y no configuran el modelo inicial compartido de la organización.
+En la conversación de configuración, el administrador de la aplicación puede responder a la pregunta de IA con **My subscription** e iniciar sesión con un plan de Claude o ChatGPT que ya paga. Es opcional, se oculta cuando el despliegue no tiene pasarela de suscripciones y la cuenta sigue siendo personal: no configura el modelo inicial compartido de la organización. El inicio de un miembro no tiene paso de suscripción; los miembros conectan sus propias cuentas en **Ajustes → Suscripciones**.
 
-En una organización nueva puedes usar AgenticOS integrado eligiendo tu propio modelo de chat. Se usan los valores predeterminados incluidos; el modelo compartido y los cambios sin publicar del Builder permanecen intactos. Sin un modelo de chat o uno configurado para la organización, sigue apareciendo la tarjeta de configuración. Los demás agentes siguen necesitando publicación antes de un chat normal.
+Con `connections:manage` puedes usar AgenticOS integrado en una organización nueva eligiendo tu propio modelo de chat. Se usan los valores predeterminados incluidos; el modelo compartido y los cambios sin publicar del Builder permanecen intactos. Sin ese permiso, el selector muestra el modelo en uso e indica que puede cambiarlo quien gestiona las conexiones de la organización. Sin un modelo de chat o uno configurado para la organización, sigue apareciendo la tarjeta de configuración, que indica a quien no puede conectar un modelo que un administrador conecta uno para el equipo. Los demás agentes siguen necesitando publicación antes de un chat normal.
 
 Si hay varias cuentas personales conectadas, abre la pestaña **Cuenta** y elige la cuenta igual que una clave API guardada. Los modelos de suscripción usan la misma lista con búsqueda que los proveedores API; seleccionar un modelo lo aplica inmediatamente. Al aplicar un modelo se vincula a esa cuenta mediante una ruta opaca; no cambia silenciosamente a otra cuenta. Los perfiles vinculados requieren que la persona tenga esa cuenta conectada. Al reabrir el selector se recuperan la cuenta y el modelo, sin mostrar las rutas de cuenta en los nombres.
 
@@ -540,8 +540,8 @@ pasarela.
 | Provider | id | Credencial | Custom URL |
 |---|---|---|---|
 | System One API | `system-one` | API key, or none | ✓ |
-| Ollama | `ollama` | ninguna | ✓ |
-| LiteLLM proxy | `litellm` | ninguna | ✓ (`api_base`) |
+| Ollama | `ollama` | ninguna | obligatorio |
+| LiteLLM proxy | `litellm` | ninguna | obligatorio (`api_base`) |
 
 Estos dos son la razón de que «sin credencial» sea un **kind** almacenado y no
 una cadena vacía. Un servidor de modelos en tu propia red no suele tener nada
@@ -552,7 +552,9 @@ un caso especial.
 **Un perfil sin clave necesita su endpoint, y eso es lo único que necesita.** El
 campo de la clave pasa a ser opcional en cuanto se rellena uno. Sin endpoint el
 perfil se rechaza: no hay una API pública a la que recurrir ni nada con lo que
-autenticarse.
+autenticarse. Por eso el formulario para añadir un modelo pide a Ollama y a un proxy
+de LiteLLM el endpoint, con un ejemplo local. A Ollama no le pide clave; un proxy
+de LiteLLM que comprueba una master key puede recibirla como opción.
 
 !!! note "Lo que marca un perfil como autoalojado es el endpoint, no `keyless`"
 
@@ -785,12 +787,15 @@ del propio despliegue y no en un host fijo, así que tampoco está en la lista.
 
 **Bedrock consulta metadatos de disponibilidad con el par de claves elegido.** Un par de claves AWS no es un token bearer. El selector llama a `ListInferenceProfiles`, `ListFoundationModels` y `GetFoundationModelAvailability` en la región de la clave elegida. Conserva los perfiles de sistema activos devueltos para esa región de origen, incluidos los perfiles `au.` de Sídney, sin deducir su disponibilidad del prefijo del ID. Consulta [los perfiles de AWS por región de origen](https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-support.html).
 
-Los ARN de los modelos base en las regiones de destino identifican el modelo de cada perfil. Las identidades de modelo ausentes o contradictorias producen un error de metadatos. Solo se ofrecen modelos directos si los metadatos indican `ON_DEMAND`, ningún perfil conservado los cubre y se confirma su disponibilidad en la región local. Una cuenta o un acuerdo no disponible excluye ambos tipos; un perfil de sistema puede dirigir peticiones a otras regiones cuando la inferencia directa no está disponible localmente.
+Los ARN de los modelos base en las regiones de destino identifican el modelo de cada perfil. Las identidades de modelo ausentes o contradictorias producen un error de metadatos. Solo se ofrecen modelos directos si los metadatos indican `ON_DEMAND`, ningún perfil conservado los cubre y se confirma su disponibilidad en la región local. Una cuenta no autorizada, un derecho (entitlement) no disponible o un acuerdo fallido (`ERROR`) excluye ambos tipos.
+
+Un modelo de terceros que la cuenta nunca ha ejecutado indica `NOT_AVAILABLE` hasta que su primera invocación crea el acuerdo de Marketplace, así que ese estado y `PENDING` no lo excluyen; un perfil de sistema puede dirigir peticiones a otras regiones cuando la inferencia directa no está disponible localmente.
 
 El catálogo de modelos base se consulta sin filtro `TEXT`. Los perfiles solo heredan modalidades de salida de metadatos de modelo coincidentes. Las opciones que declaran únicamente `EMBEDDING` o `IMAGE` se marcan como no aptas para chat. Las modalidades ausentes siguen siendo desconocidas y no demuestran compatibilidad con `Converse`. El listado nunca llama a `Converse` ni `InvokeModel`, envía prompts ni crea acuerdos de Marketplace.
 
 Los metadatos **no demuestran** permisos IAM/SCP efectivos para inferencia,
-rutas entre regiones ni cuotas disponibles. Comprueba el perfil elegido mediante
+rutas entre regiones, cuotas disponibles ni el formulario First Time Use de
+Anthropic, que los modelos Claude más antiguos siguen exigiendo una vez por cuenta. Comprueba el perfil elegido mediante
 una prueba explícita del agente o una ejecución. Los resultados se guardan una
 hora por organización y versión completa de las credenciales; actualizar vuelve
 a leer los metadatos. Sin un par de claves elegido, Bedrock sigue `unlisted`.

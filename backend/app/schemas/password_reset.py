@@ -19,9 +19,23 @@ _SAFE_RETURN_PATH = re.compile(r"^/(?![/\\])[^\s\\\x00-\x1f\x7f]*$")
 
 
 class PasswordResetRequest(BaseSchema):
-    """Step 1 - user submits their email; we email a reset link."""
+    """Step 1 - user submits their email; we email a reset link.
+
+    `return_to` is where the visitor was headed when they found they had forgotten
+    the password - an invitation's pending landing, typically. The reset link
+    carries it on, so signing in with the new password still ends there rather
+    than on the default page with the invitation left behind.
+    """
 
     email: EmailStr
+    return_to: str | None = Field(default=None, max_length=512)
+
+    @field_validator("return_to")
+    @classmethod
+    def _only_a_path_on_this_deployment(cls, value: str | None) -> str | None:
+        if value is not None and not _SAFE_RETURN_PATH.match(value):
+            raise ValueError("must be a path on this deployment, beginning with a single '/'")
+        return value
 
 
 class AdminPasswordResetRequest(BaseSchema):

@@ -1277,6 +1277,18 @@ describe("config leaves", () => {
     expect(updateNodeConfig).not.toHaveBeenCalled();
   });
 
+  it("clears a configured value when its bindable field is emptied", async () => {
+    const { updateNodeConfig, removeBinding } = renderForm({
+      config: { dynamic: "https://api.example.com" },
+    });
+    const field = screen.getByLabelText("Dynamic");
+    expect(field).toHaveValue("https://api.example.com");
+    await userEvent.clear(field);
+    fireEvent.blur(field);
+    expect(removeBinding).toHaveBeenCalledWith("N", "dynamic");
+    expect(updateNodeConfig).toHaveBeenLastCalledWith("N", {});
+  });
+
   it("recurses into a nested object", async () => {
     const { updateNodeConfig } = renderForm();
     await userEvent.type(screen.getByLabelText("Inner"), "h");
@@ -1866,6 +1878,54 @@ describe("record values from a table's columns", () => {
 
     expect(screen.getByText("Notes")).toBeVisible();
     expect(screen.queryByText("Title")).toBeNull();
+  });
+
+  it("shows a value bound by column label, as a template binds it, and keeps id-keyed ones", () => {
+    tableColumns.columns = [
+      column({ id: "title-col", label: "Title", type: "text" }),
+      column({ id: "notes-col", label: "Notes", type: "text" }),
+      column({ id: "source-col", label: "Source ID", type: "text" }),
+    ];
+    const literal = (target_field: string, value: string) =>
+      ({ target_node_id: "N", target_field, source: { kind: "literal", value } }) as Binding;
+    renderForm({
+      folded: true,
+      config: { table: { table_id: "table-id", schema_version: 1, column_ids: null } },
+      bindings: [
+        literal("values/Title", "Hello"),
+        literal("values/notes", "Folded"),
+        literal("values/source-col", "By id"),
+      ],
+      definition: recordStep("table.record.upsert"),
+    });
+
+    expect(screen.getByLabelText("Title")).toHaveValue("Hello");
+    expect(screen.getByLabelText("Notes")).toHaveValue("Folded");
+    expect(screen.getByLabelText("Source ID")).toHaveValue("By id");
+  });
+
+  it("keys a column by its id, whatever key another step's value uses", () => {
+    tableColumns.columns = [column({ id: "title-col", label: "Title", type: "text" })];
+    const { upsertBinding } = renderForm({
+      folded: true,
+      config: { table: { table_id: "table-id", schema_version: 1, column_ids: null } },
+      bindings: [
+        {
+          target_node_id: "Other",
+          target_field: "values/Title",
+          source: { kind: "literal", value: "Elsewhere" },
+        } as Binding,
+      ],
+      definition: recordStep("table.record.upsert"),
+    });
+
+    const title = screen.getByLabelText("Title");
+    expect(title).toHaveValue("");
+    fireEvent.change(title, { target: { value: "Mine" } });
+    fireEvent.blur(title);
+    expect(upsertBinding).toHaveBeenLastCalledWith(
+      expect.objectContaining({ target_node_id: "N", target_field: "values/title-col" }),
+    );
   });
 
   it("falls back to one untyped values field once the whole object is bound", () => {

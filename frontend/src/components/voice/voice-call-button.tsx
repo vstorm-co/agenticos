@@ -14,7 +14,7 @@ const REASON_KEYS: Record<VoiceUnavailable, string> = {
   no_key: "noKey",
 };
 
-const BUTTON = "h-9 w-9 shrink-0 pointer-coarse:h-11 pointer-coarse:w-11";
+const BUTTON = "h-9 w-9 shrink-0 touch-hit";
 
 interface VoiceCallButtonProps {
   readiness: VoiceReadiness | null;

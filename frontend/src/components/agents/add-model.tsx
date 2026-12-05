@@ -2,9 +2,10 @@
 
 import { isChatGPTSignInKind, type SecretPurpose } from "@/types/secrets";
 import { useId, useRef, useState, type ReactNode } from "react";
-import { Check, KeyRound, Plus, Save } from "lucide-react";
+import { Check, KeyRound, Pencil, Plus, Save } from "lucide-react";
 
 import { canonicalJson } from "@/lib/canonical-json";
+import { cn } from "@/lib/utils";
 import { NO_FAILURE, submitFailure } from "@/lib/api-error";
 import { hasKey, LISTED_AT_ENDPOINT, LISTED_WITH_KEY, runsAgents } from "@/lib/model-profiles";
 import { useCurrencies } from "@/hooks/use-currencies";
@@ -52,6 +53,8 @@ interface AddModelProps {
   /** The caller owns the provider choice; do not draw a second selector. Remount on change. */
   fixedProviderId?: string;
   presentation?: "form" | "library";
+  /** False where the caller's card or section already frames the form. */
+  framed?: boolean;
   /** Keep an existing model’s connection details behind a readable summary. */
   collapseConnection?: boolean;
   purpose?: "chat" | "decision";
@@ -141,10 +144,15 @@ export function soleKeyedProvider(
  * otherwise: `openai/gpt-5` is not English, it is what the provider calls the model,
  * and asking the catalog for it produced a missing-message error per keystroke.
  */
+/** Model servers people run themselves, with no vendor API and usually no key. */
+const SELF_HOSTED: ReadonlySet<string> = new Set(["ollama", "litellm"]);
+
 export function modelPlaceholder(providerId: string | undefined): { key: string } | string {
   if (providerId === undefined) return { key: "agents.pickProviderFirst" };
   if (providerId === "openrouter") return "openai/gpt-5";
   if (providerId === "otari") return "anthropic:claude-sonnet-4-6";
+  // A model server names its models after what was pulled onto it.
+  if (providerId === "ollama") return "llama3.2, qwen3:4b, gemma3…"; // i18n-exempt: example model ids
   return "gpt-5, claude-opus-5, gemini-3-pro…"; // i18n-exempt: example model ids
 }
 
@@ -269,6 +277,7 @@ export function endpointProfileLabel(
 export function AddModel({
   fixedProviderId,
   presentation = "form",
+  framed = true,
   onCreated,
   onCreationPendingChange,
   onCancel,
@@ -291,6 +300,7 @@ export function AddModel({
   );
   const tErrors = useTranslations("errors");
   const t = useTranslations("agents");
+  const tVault = useTranslations("vault");
   // Root, for the absolute keys `modelPlaceholder` answers with - see the note on
   // `placeholderWords`. The chat's picker resolves the same keys from its own
   // namespace, so they cannot be relative to either caller's.
@@ -423,6 +433,12 @@ export function AddModel({
   // Each person's own signed-in accounts: no key and no endpoint to choose.
   const personal = capabilities?.personal_gateway ?? false;
   const keyOptional = personal || ((capabilities?.keyless ?? false) && baseUrl.trim() !== "");
+  // A model server on the organization's own network: the endpoint is what it
+  // needs, and asking for a key it does not have sent people to the vault.
+  const selfHosted = SELF_HOSTED.has(providerId);
+  // Ollama has no keys; a LiteLLM proxy may check a master key, so the field
+  // stays on offer there, as an option rather than a missing requirement.
+  const proxyKeyOptional = providerId === "litellm";
   // Only `openai` and `azure` serve both of OpenAI's APIs; for every other
   // provider there is nothing to choose and the field is not drawn.
   // What the provider publishes, where it publishes anything. Cached hard: a
@@ -445,7 +461,9 @@ export function AddModel({
     providerId !== "system-one" &&
     (providerId === "otari" ||
       (KEYED_PLAN_ENDPOINTS.includes(providerId) && endpoint !== "") ||
-      (capabilities?.requires_base_url ?? false));
+      // A model server people run themselves needs its endpoint too, but its
+      // model is named by hand; there is no listing behind a Load button.
+      ((capabilities?.requires_base_url ?? false) && !selfHosted));
   const confirmedGateway =
     gatewayDiscovery?.endpoint === endpoint && gatewayDiscovery?.secretId === chosenKey;
   const listingEndpoint = manualDiscovery && !confirmedGateway ? undefined : endpoint || undefined;
@@ -603,6 +621,13 @@ export function AddModel({
     (capabilities?.requires_base_url ?? false) ||
     ((capabilities?.keyless ?? false) && chosenKey === "");
   const endpointDescription = endpointHint(providerId, endpointRequired, t);
+  // A field that must be filled, or whose wrong shape fails with a misleading
+  // 404, keeps its hint in view; an optional one keeps it behind the info mark.
+  const endpointExplainsShape =
+    endpointRequired ||
+    providerId === "openai_compatible" ||
+    providerId === "anthropic_compatible" ||
+    providerId === "otari";
   // The example an empty endpoint field shows: the shape of the address rather
   // than a working one. The `/v1` root for a server that answers Chat
   // Completions, the API root for one that answers Messages.
@@ -611,7 +636,7 @@ export function AddModel({
       ? "https://models.example/v1"
       : providerId === "anthropic_compatible"
         ? "https://models.example"
-        : (capabilities?.requires_base_url ?? false)
+        : (capabilities?.requires_base_url ?? false) && !selfHosted
           ? "https://gateway.example/api/v1"
           : endpointRequired
             ? "http://localhost:11434/v1"
@@ -754,7 +779,7 @@ export function AddModel({
     return (
       <div
         className={
-          presentation === "library"
+          presentation === "library" || !framed
             ? "space-y-4"
             : "border-border bg-muted/20 space-y-4 rounded-xl border p-4"
         }
@@ -812,7 +837,7 @@ export function AddModel({
     );
 
   return (
-    <div className="border-border bg-muted/20 space-y-4 rounded-xl border p-4">
+    <div className={cn("space-y-4", framed && "border-border bg-muted/20 rounded-xl border p-4")}>
       <div
         className={
           showProvider ? "grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]" : "grid gap-4"
@@ -919,7 +944,7 @@ export function AddModel({
                   <SelectTrigger id={`${fieldId}-add-model-key`}>
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent empty={tVault("noKeysYet")}>
                     {offersNoKey && <SelectItem value={NO_KEY}>{t("noKeyForEndpoint")}</SelectItem>}
                     {keys.map((secret) => (
                       <SelectItem key={secret.id} value={secret.id} textValue={secret.name}>
@@ -933,16 +958,18 @@ export function AddModel({
               </>
             )}
 
-            {keys.length === 0 && (
+            {keys.length === 0 && (!selfHosted || (proxyKeyOptional && canStoreKey)) && (
               <div className="space-y-2">
                 {/* The sentence stays either way: a panel that simply drops the
                   form leaves somebody staring at a submit they cannot enable
                   with nothing saying why. What changes is what it points at -
                   a field here, or the person who may fill one in. */}
                 <p className="text-muted-foreground text-xs">
-                  {canStoreKey
-                    ? t("noProviderKeyAddOneHere", { provider: provider.label })
-                    : t("noProviderKeyAskSomebody", { provider: provider.label })}
+                  {proxyKeyOptional
+                    ? t("proxyKeyOptional", { provider: provider.label })
+                    : canStoreKey
+                      ? t("noProviderKeyAddOneHere", { provider: provider.label })
+                      : t("noProviderKeyAskSomebody", { provider: provider.label })}
                 </p>
                 {canStoreKey && isChatGPTSignInKind(provider.kind) && (
                   <InlineChatGPTSignIn
@@ -989,7 +1016,8 @@ export function AddModel({
               htmlFor={`${fieldId}-add-model-endpoint`}
               label={t("endpoint")}
               error={failure.fields.base_url}
-              description={endpointDescription}
+              description={endpointExplainsShape ? endpointDescription : undefined}
+              help={endpointExplainsShape ? undefined : endpointDescription}
             >
               <Input
                 id={`${fieldId}-add-model-endpoint`}
@@ -1136,7 +1164,7 @@ export function AddModel({
       {/* The name is derived and almost never worth changing - it exists so an
           organization can run the same model twice under two keys and tell them
           apart. Behind a disclosure rather than in the way. */}
-      {naming ? (
+      {naming && (
         <div className="space-y-1.5">
           <Label htmlFor={`${fieldId}-add-model-label`}>{t("name")}</Label>
           <Input
@@ -1146,14 +1174,6 @@ export function AddModel({
             placeholder={derivedLabel}
           />
         </div>
-      ) : (
-        <button
-          type="button"
-          onClick={() => setNaming(true)}
-          className="text-muted-foreground hover:text-foreground text-xs underline underline-offset-4"
-        >
-          {t("nameSomethingElse")}
-        </button>
       )}
 
       {/* Whatever this form has no input for - a permission, a fault, a
@@ -1222,6 +1242,19 @@ export function AddModel({
         {onCancel && (
           <Button type="button" size="sm" variant="ghost" onClick={onCancel}>
             {t("cancel")}
+          </Button>
+        )}
+        {/* A secondary act at the row's far end, not a stray link of its own. */}
+        {!naming && (
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            className="text-muted-foreground ml-auto"
+            onClick={() => setNaming(true)}
+          >
+            <Pencil className="h-3.5 w-3.5" aria-hidden />
+            {t("nameSomethingElse")}
           </Button>
         )}
       </div>

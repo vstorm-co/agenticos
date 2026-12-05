@@ -34,6 +34,11 @@ interface QuickAddProps {
     config?: Record<string, unknown>,
     beforeEdgeId?: string,
   ) => void;
+  /**
+   * A round "+" beside the output, or a quiet "Add step" row closing the card's
+   * body - where the output leads nowhere yet and the next step is the obvious move.
+   */
+  appearance?: "chip" | "row";
 }
 
 /**
@@ -48,7 +53,14 @@ interface QuickAddProps {
  * One that leads to several can only take another branch - "before" would not say
  * which.
  */
-export function QuickAdd({ catalog, nodeName, portLabel, next, onPick }: QuickAddProps) {
+export function QuickAdd({
+  catalog,
+  nodeName,
+  portLabel,
+  next,
+  onPick,
+  appearance = "chip",
+}: QuickAddProps) {
   const t = useTranslations("workflows");
   const scopePath = useWorkflowEditorStore((state) => state.scopePath);
   const [open, setOpen] = useState(false);
@@ -75,14 +87,19 @@ export function QuickAdd({ catalog, nodeName, portLabel, next, onPick }: QuickAd
           })}
           // A button on the card, not a click on the node: xyflow would select it.
           onClick={(event) => event.stopPropagation()}
-          className={cn(
-            "nodrag nopan bg-background text-muted-foreground hover:text-foreground hover:border-foreground/40 focus-visible:ring-ring flex size-5 items-center justify-center rounded-full border shadow-sm transition-opacity outline-none focus-visible:ring-2",
-            next.length === 0 || open
-              ? "opacity-100"
-              : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
-          )}
+          className={
+            appearance === "row"
+              ? "nodrag nopan text-muted-foreground hover:text-foreground hover:bg-accent/60 focus-visible:ring-ring flex h-9 w-full items-center gap-3 rounded-b-[11px] px-3.5 text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-inset"
+              : cn(
+                  "nodrag nopan bg-background text-muted-foreground hover:text-foreground hover:border-foreground/40 focus-visible:ring-ring flex size-5 items-center justify-center rounded-full border shadow-sm transition-opacity outline-none focus-visible:ring-2",
+                  next.length === 0 || open
+                    ? "opacity-100"
+                    : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
+                )
+          }
         >
-          <Plus aria-hidden="true" className="size-3" />
+          <Plus aria-hidden="true" className={appearance === "row" ? "size-4" : "size-3"} />
+          {appearance === "row" && t("toolbarAddStep")}
         </button>
       </PopoverTrigger>
       <PopoverContent

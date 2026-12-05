@@ -273,8 +273,12 @@ describe("SchemaForm", () => {
 
     expect(screen.getByRole("textbox", { name: "Summary prompt" }).tagName).toBe("TEXTAREA");
     expect(screen.getByLabelText(/Tool name/).tagName).toBe("INPUT");
-    // The editor's own toggle, which is what distinguishes it from a textarea.
-    expect(screen.getByRole("button", { name: /Preview/i })).toBeVisible();
+    // The editor's own toggle, which is what distinguishes it from a textarea,
+    // on the label's row rather than one of its own under it.
+    const preview = screen.getByRole("button", { name: /Preview/i });
+    expect(preview).toBeVisible();
+    expect(preview.parentElement).toContainElement(screen.getByText("Summary prompt"));
+    expect(screen.getAllByText("Summary prompt")).toHaveLength(1);
   });
 
   it("points a refused prompt at the sentence explaining it", () => {
