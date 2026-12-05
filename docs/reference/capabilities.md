@@ -2691,6 +2691,11 @@ No tools. Puts the current date and time into the agent's instructions, so it
 stops assuming one — the failure this fixes is an agent confidently reasoning
 about "this quarter" from its training cutoff.
 
+The time is read once when a run starts and stays the same for every request
+in that run, so the instructions stay byte-identical and the provider's prompt
+cache holds across a long run. The next message in the conversation is a new
+run and reads the time again.
+
 | Config | Default | |
 |---|---|---|
 | `timezone` | `UTC` | any IANA name, e.g. `Europe/Warsaw` |

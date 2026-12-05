@@ -731,3 +731,14 @@ def test_new_agenticos_remote_environments_survive_turns_without_changing_legacy
         assert configured.session_lifetime == "conversation"
         assert configured.session_idle_seconds == 900
         assert config_type.model_validate({}).session_lifetime == "run"
+
+
+def test_the_shipped_agents_do_not_answer_as_the_serving_tool():
+    """A gateway may prepend another assistant's identity; the agent keeps its own."""
+    for key in (agent_templates.STARTER_TEMPLATE, agent_templates.ARCHITECT_KEY):
+        instructions = agent_templates.get(key).instructions
+        assert "describes how the model is served, not who you are" in instructions
+        assert "only when asked which model you run on" in instructions
+        # Scoped to self-description: research and model recommendations still
+        # name vendors, so the rule must say it reaches no further than that.
+        assert "This limits how you describe yourself, nothing else" in instructions
