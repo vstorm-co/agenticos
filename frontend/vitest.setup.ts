@@ -101,10 +101,12 @@ if (inBrowser) {
     value: globalThis.sessionStorage,
   });
 
-  // Mock matchMedia for responsive components
+  // Mock matchMedia for responsive components. The implementation is the
+  // mock's own, not `mockImplementation`'s, so a test's `vi.resetAllMocks()`
+  // returns it to this answer instead of to `undefined` (a dialog asks on open).
   Object.defineProperty(window, "matchMedia", {
     writable: true,
-    value: vi.fn().mockImplementation((query: string) => ({
+    value: vi.fn((query: string) => ({
       matches: false,
       media: query,
       onchange: null,

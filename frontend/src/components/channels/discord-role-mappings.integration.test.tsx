@@ -77,9 +77,7 @@ function wrapper({ children }: { children: ReactNode }) {
 }
 
 beforeEach(() => {
-  // Only the API's own mocks: a reset of every mock would also empty the
-  // setup's `matchMedia`, which a dialog asks on open.
-  for (const call of [apiClient.get, apiClient.post, apiClient.delete]) vi.mocked(call).mockReset();
+  vi.resetAllMocks();
   mayAssignRoles = false;
   mappings = [];
   serversAnswer = async () => ({ items: SERVERS, total: 1 });
