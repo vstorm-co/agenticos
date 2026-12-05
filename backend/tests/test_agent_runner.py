@@ -11549,10 +11549,12 @@ async def test_terminal_sources_rotating_during_preparation_cannot_reach_a_model
 
 @pytest.mark.anyio
 async def test_shared_workspace_lends_its_personal_executor_to_the_delegate():
+    """And the person's GitHub credential, so a delegate in the same workspace can push."""
     from app.agents.capabilities.coding_agent._personal import PERSONAL_EXECUTOR
+    from app.agents.capabilities.github_git import GITHUB_CREDENTIALS
 
     service = AgentRunnerService(_db())
-    executor = object()
+    executor, credentials = object(), object()
     with (
         patch.object(
             service, "_bound_collections", new=AsyncMock(return_value={"kb_vector_scopes": {}})
@@ -11565,10 +11567,45 @@ async def test_shared_workspace_lends_its_personal_executor_to_the_delegate():
             AgentSpec(name="Helper"),
             agent_id=None,
             shared=[CapabilityBindingSpec(id="sandbox")],
-            parent_resources={PERSONAL_EXECUTOR: executor},
+            parent_resources={PERSONAL_EXECUTOR: executor, GITHUB_CREDENTIALS: credentials},
             person_id=None,
         )
     assert resources[PERSONAL_EXECUTOR] is executor
+    assert resources[GITHUB_CREDENTIALS] is credentials
+
+
+@pytest.mark.anyio
+async def test_a_run_for_the_sender_lends_git_their_own_github_connection():
+    from app.agents.capabilities.github_git import GITHUB_CREDENTIALS
+    from app.services.github_git import PersonalGithubToken
+
+    service, ctx = AgentRunnerService(_db()), _ctx()
+    agent = MagicMock(id=uuid.uuid4(), current_version_id=uuid.uuid4(), kind="agent")
+    spec = AgentSpec(name="Coder", capabilities=[CapabilityBindingSpec(id="github_git")])
+    with (
+        patch.object(
+            service.registry,
+            "get_runnable_spec",
+            new=AsyncMock(return_value=(agent, spec, agent.current_version_id)),
+        ),
+        patch.object(
+            service.models, "resolve", new=AsyncMock(return_value=_resolved_model("Model"))
+        ),
+        patch.object(service.skills, "resolve_for_agent", new=AsyncMock(return_value=[])),
+        patch(
+            "app.services.agent_runner.agent_run_repo.create_run",
+            new=AsyncMock(
+                return_value=MagicMock(
+                    id=uuid.uuid4(), parent_run_id=None, conversation_id=uuid.uuid4()
+                )
+            ),
+        ),
+        patch("app.services.agent_runner.build_agent") as build,
+    ):
+        await service.prepare(ctx, agent.id, surface=RunSurface.WEB, acts_for_sender=True)
+    assert build.call_args.kwargs["resources"][GITHUB_CREDENTIALS] == PersonalGithubToken(
+        user_id=ctx.user_id
+    )
 
 
 @pytest.mark.anyio
@@ -11609,6 +11646,10 @@ async def test_web_container_preparation_exposes_only_the_initiators_personal_ex
         await service.prepare(ctx, agent.id, surface=RunSurface.WEB)
     executor = build.call_args.kwargs["resources"][PERSONAL_EXECUTOR]
     assert executor.ctx == ctx and executor.agent_id == agent.id
+    from app.agents.capabilities.github_git import GITHUB_CREDENTIALS
+
+    # Not on the sender's behalf, so nobody's GitHub account is lent to git.
+    assert GITHUB_CREDENTIALS not in build.call_args.kwargs["resources"]
 
     from contextlib import asynccontextmanager
 

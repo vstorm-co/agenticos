@@ -6206,6 +6206,16 @@
         "title": "Yargıç eforu",
         "description": "Yargıcın ne kadar derin akıl yürüttüğü. Kontrol açıkken yayımlamak için gerekli: düşük eforlu bir yargıç doğru yanıtları reddeder"
       }
+    },
+    "github_git": {
+      "push_approval": {
+        "title": "Hangi gönderimler önce sorar",
+        "description": "git_push için insan onayı açıkken: her gönderim sorar ya da yalnızca korumalı bir dala gönderim ve her zorla gönderim sorar, diğer dallar doğrudan ilerler."
+      },
+      "protected_branches": {
+        "title": "Korumalı dallar",
+        "description": "Yalnızca korumalı dallar sorduğunda gönderimleri her zaman soran dal adları."
+      }
     }
   },
   "capabilityGuide": {
@@ -6528,6 +6538,14 @@
       "example2": "Her iddia için bir kaynak olmadan bitmemesi gereken bir kayıt rutini",
       "needs": "Kontrol için bir yargıç model ve akıl yürütme eforu gerekir. API, zamanlama ve workflow run’larında kullanılır, sohbette kullanılmaz.",
       "never": "Bir run’ı asla engellemez: yanıt veremeyen yargıç yanıtı olduğu gibi bırakır ve doğrulanmamış olarak işaretler. Düşük eforlu bir yargıç doğru yanıtları reddeder."
+    },
+    "github_git": {
+      "name": "GitHub için Git",
+      "does": "Agent'ın sandbox'ında git ile GitHub depolarını, onunla konuşan kişi olarak klonlar, getirir ve gönderir; böylece bir dalın tamamı tek çağrıda taşınır ve kod hiçbir zaman modelden geçmez.",
+      "example1": "Özel depomuzu klonla, başarısız testi düzelt ve bir dal gönder",
+      "example2": "Az önce oluşturduğun uygulamayı yeni bir dala gönder ve bir pull request aç",
+      "needs": "Sunucu sandbox'ında Sandbox capability'si ve kişinin MCP sunucuları sayfasındaki kendi GitHub bağlantısı; token depolara yazabilmelidir.",
+      "never": "Kişinin kendi hesabı dışında hiçbir GitHub hesabını kullanmaz, token'ı modele asla göstermez ve başkalarıyla paylaşılan bir sandbox'ta çalışmaz."
     }
   },
   "environmentConnection": {
@@ -10432,7 +10450,13 @@
       "selectingExecutionTarget": "Komut hedefi seçiliyor…",
       "selectedExecutionTarget": "Komut hedefi seçildi",
       "transferringProjectFile": "Proje dosyası aktarılıyor…",
-      "transferredProjectFile": "Proje dosyası aktarıldı"
+      "transferredProjectFile": "Proje dosyası aktarıldı",
+      "cloneRepository": "Bir depoyu klonla",
+      "cloningRepository": "Depo klonlanıyor",
+      "fetchRepository": "GitHub'dan getir",
+      "fetchingRepository": "GitHub'dan getiriliyor",
+      "pushBranch": "Bir dal gönder",
+      "pushingBranch": "Dal gönderiliyor"
     },
     "turnWasStopped": "durduruldu",
     "unfavourite": "Favorilerden çıkar",

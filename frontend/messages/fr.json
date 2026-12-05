@@ -2310,7 +2310,13 @@
       "transferringProjectFile": "Transfert du fichier du projet…",
       "transferredProjectFile": "Fichier du projet transféré",
       "previewingVisual": "Prévisualisation d’un visuel",
-      "previewVisual": "Prévisualiser un visuel"
+      "previewVisual": "Prévisualiser un visuel",
+      "cloneRepository": "Cloner un dépôt",
+      "cloningRepository": "Clonage d'un dépôt",
+      "fetchRepository": "Récupérer depuis GitHub",
+      "fetchingRepository": "Récupération depuis GitHub",
+      "pushBranch": "Pousser une branche",
+      "pushingBranch": "Poussée d'une branche"
     },
     "turnWasStopped": "arrêté",
     "unfavourite": "Retirer des favoris",
@@ -14307,6 +14313,14 @@
       "example2": "Une routine d’admission qui ne doit pas se terminer sans source pour chaque affirmation",
       "needs": "Pour le contrôle, un modèle juge et son effort de raisonnement. Utilisé pour les runs par API, planifiés et de workflow, pas dans le chat.",
       "never": "Ne bloque jamais un run : un juge qui ne peut pas répondre laisse la réponse telle quelle, marquée comme non vérifiée. Un juge à faible effort refuse des réponses correctes."
+    },
+    "github_git": {
+      "name": "Git pour GitHub",
+      "does": "Clone, récupère et pousse des dépôts GitHub avec git dans le sandbox de l'agent, au nom de la personne qui lui parle : une branche entière passe en un seul appel et le code ne transite jamais par le modèle.",
+      "example1": "Clone notre dépôt privé, corrige le test qui échoue et pousse une branche",
+      "example2": "Pousse l'application que tu viens de créer sur une nouvelle branche et ouvre une pull request",
+      "needs": "La capability Sandbox sur un sandbox serveur, et la connexion GitHub personnelle de la personne sur la page des serveurs MCP, avec un token autorisé à écrire dans les dépôts.",
+      "never": "N'utilise jamais un autre compte GitHub que celui de la personne, ne montre jamais le token au modèle et ne fonctionne pas dans un sandbox partagé avec d'autres."
     }
   },
   "capabilityCategories": {
@@ -15026,6 +15040,16 @@
       "effort": {
         "title": "Effort du juge",
         "description": "Le degré de raisonnement du juge. Requis pour publier quand le contrôle est activé : un juge à faible effort refuse des réponses correctes"
+      }
+    },
+    "github_git": {
+      "push_approval": {
+        "title": "Quelles poussées demandent d'abord",
+        "description": "Avec l'approbation humaine activée pour git_push : chaque poussée demande, ou seules une poussée vers une branche protégée et chaque poussée forcée demandent, les autres branches passant directement."
+      },
+      "protected_branches": {
+        "title": "Branches protégées",
+        "description": "Noms des branches dont les poussées demandent toujours lorsque seules les branches protégées demandent."
       }
     }
   },

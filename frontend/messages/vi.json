@@ -2319,7 +2319,13 @@
       "selectingExecutionTarget": "Đang chọn đích thực thi lệnh…",
       "selectedExecutionTarget": "Đã chọn đích thực thi lệnh",
       "transferringProjectFile": "Đang chuyển tệp dự án…",
-      "transferredProjectFile": "Đã chuyển tệp dự án"
+      "transferredProjectFile": "Đã chuyển tệp dự án",
+      "cloneRepository": "Clone một repository",
+      "cloningRepository": "Đang clone repository",
+      "fetchRepository": "Lấy dữ liệu từ GitHub",
+      "fetchingRepository": "Đang lấy dữ liệu từ GitHub",
+      "pushBranch": "Push một nhánh",
+      "pushingBranch": "Đang push nhánh"
     },
     "turnWasStopped": "đã dừng",
     "unfavourite": "Bỏ khỏi mục yêu thích",
@@ -14708,6 +14714,14 @@
       "example2": "Một quy trình tiếp nhận không được kết thúc nếu thiếu nguồn cho mỗi nhận định",
       "needs": "Với bước kiểm tra, cần một model giám khảo và mức độ suy luận của nó. Dùng cho run qua API, theo lịch và workflow, không dùng trong chat.",
       "never": "Không bao giờ chặn một run: giám khảo không trả lời được sẽ để nguyên câu trả lời, đánh dấu là chưa xác minh. Giám khảo ở mức thấp sẽ từ chối câu trả lời đúng."
+    },
+    "github_git": {
+      "name": "Git cho GitHub",
+      "does": "Clone, fetch và push các repository GitHub bằng git trong sandbox của agent, dưới danh nghĩa người đang trò chuyện với nó, nên cả một nhánh được chuyển trong một lần gọi và code không bao giờ đi qua model.",
+      "example1": "Clone repository riêng của chúng ta, sửa test đang lỗi rồi push một nhánh",
+      "example2": "Push ứng dụng bạn vừa xây lên một nhánh mới và mở pull request",
+      "needs": "Capability Sandbox trên sandbox máy chủ, và kết nối GitHub của chính người đó trên trang MCP servers, với token có quyền ghi vào các repository.",
+      "never": "Không bao giờ dùng tài khoản GitHub nào khác ngoài của chính người đó, không bao giờ cho model thấy token, và không hoạt động trong sandbox dùng chung với người khác."
     }
   },
   "capabilityCategories": {
@@ -15457,6 +15471,16 @@
       "effort": {
         "title": "Mức nỗ lực của giám khảo",
         "description": "Mức độ suy luận của giám khảo. Bắt buộc để xuất bản khi bật kiểm tra: giám khảo ở mức thấp sẽ từ chối câu trả lời đúng"
+      }
+    },
+    "github_git": {
+      "push_approval": {
+        "title": "Lần push nào cần hỏi trước",
+        "description": "Khi bật Human approval cho git_push: mọi lần push đều hỏi, hoặc chỉ push lên nhánh được bảo vệ và mọi force push mới hỏi, còn các nhánh khác được push luôn."
+      },
+      "protected_branches": {
+        "title": "Nhánh được bảo vệ",
+        "description": "Tên các nhánh mà push lên luôn phải hỏi khi chỉ nhánh được bảo vệ cần hỏi."
       }
     }
   },

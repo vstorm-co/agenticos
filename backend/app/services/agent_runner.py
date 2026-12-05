@@ -5831,6 +5831,14 @@ class AgentRunnerService:
                 project_id=project.id if project is not None else None,
             )
 
+        if personal_mcp_user_id is not None:
+            # git speaks as the same person a personal MCP binding speaks as, through
+            # the GitHub connection they made for themselves; nobody else's is used.
+            from app.agents.capabilities.github_git import GITHUB_CREDENTIALS
+            from app.services.github_git import PersonalGithubToken
+
+            resources[GITHUB_CREDENTIALS] = PersonalGithubToken(user_id=personal_mcp_user_id)
+
         resources["background_tasks.model_profile_id"] = model_spec.profile_id
         if local is not None and local.coding_agent is not None:
             resources[LOCAL_CODING_PREFERENCES] = CodingPreferences(
@@ -7320,6 +7328,10 @@ class AgentRunnerService:
 
             if PERSONAL_EXECUTOR in parent_resources:
                 resources[PERSONAL_EXECUTOR] = parent_resources[PERSONAL_EXECUTOR]
+            from app.agents.capabilities.github_git import GITHUB_CREDENTIALS
+
+            if GITHUB_CREDENTIALS in parent_resources:
+                resources[GITHUB_CREDENTIALS] = parent_resources[GITHUB_CREDENTIALS]
             # And the spill log with it: a delegate spilling to the shared
             # filesystem must record its handles where the workspace's close can
             # delete them (#803).
