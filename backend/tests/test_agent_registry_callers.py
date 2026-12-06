@@ -7,6 +7,7 @@ moves unless somebody named it: every caller is listed by id, each must be one
 the publisher may see and republish, and any refusal refuses the whole publish.
 """
 
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock
 from uuid import UUID, uuid4
@@ -16,7 +17,7 @@ from pydantic import ValidationError
 
 from app.agents.spec import AgentSpec
 from app.core.exceptions import AuthorizationError, BadRequestError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import AuthContext, OrgRoleName, Perm
 from app.db.models.agent import AgentStatus
 from app.schemas.agent import AgentPublish
 from app.services import agent_registry
@@ -54,13 +55,14 @@ class _World:
         self.delegate.current_version_id = self.new.id
         self.callers: dict[UUID, tuple[Any, Any]] = {}
         self.visible: set[UUID] | None = None
+        self.visible_workflows: set[UUID] | None = None
         self.publishable: set[UUID] | None = None
         self.published: list[dict[str, Any]] = []
         monkeypatch.setattr(
             agent_registry.agent_repo, "pinning_callers", AsyncMock(side_effect=self._pairs)
         )
-        monkeypatch.setattr(agent_registry.agent_repo, "get", AsyncMock(side_effect=self._get))
-        monkeypatch.setattr(agent_registry.agent_repo, "lock", AsyncMock(side_effect=self._get))
+        self.get_agent = AsyncMock(side_effect=self._get)
+        monkeypatch.setattr(agent_registry.agent_repo, "get", self.get_agent)
         monkeypatch.setattr(
             agent_registry.agent_repo, "get_version", AsyncMock(side_effect=self._version)
         )
@@ -70,6 +72,12 @@ class _World:
             AsyncMock(side_effect=self._versions),
         )
         monkeypatch.setattr(agent_registry, "accessible_ids", AsyncMock(side_effect=self._access))
+        monkeypatch.setattr(
+            agent_registry.workflow_repo, "get_by_ids", AsyncMock(side_effect=self._workflows)
+        )
+        monkeypatch.setattr(
+            agent_registry.organization_assistant_repo, "get", AsyncMock(return_value=None)
+        )
 
     def caller(
         self, name: str = "Lead", *, pins: UUID | None = None, draft: AgentSpec | None = None
@@ -104,8 +112,18 @@ class _World:
 
     async def _access(self, _db: Any, _ctx: Any, rows: Any, perm: Perm, *, resource_type: Any):
         ids = {row.id for row in rows}
-        allowed = self.visible if perm is Perm.AGENTS_VIEW else self.publishable
+        allowed = {
+            Perm.AGENTS_VIEW: self.visible,
+            Perm.WORKFLOWS_VIEW: self.visible_workflows,
+            Perm.AGENTS_PUBLISH: self.publishable,
+        }[perm]
         return ids if allowed is None else ids & allowed
+
+    async def _workflows(
+        self, _db: Any, workflow_ids: list[UUID], *, organization_id: UUID
+    ) -> list[SimpleNamespace]:
+        assert organization_id == self.ctx.organization_id
+        return [SimpleNamespace(id=workflow_id) for workflow_id in workflow_ids]
 
     def service(self) -> AgentRegistryService:
         service = AgentRegistryService(_db())
@@ -172,8 +190,68 @@ class TestListingCallers:
 
         assert [(item.agent_id, item.can_publish) for item in listed.items] == [(step.id, False)]
 
+    @pytest.mark.security
+    async def test_workflow_access_decides_if_a_step_agent_is_visible(self, world):
+        seen = world.caller("Visible step")
+        seen.workflow_id = uuid4()
+        hidden = world.caller("Hidden step")
+        hidden.workflow_id = uuid4()
+        world.visible = {hidden.id}
+        world.visible_workflows = {seen.workflow_id}
+
+        listed = await world.service().callers(world.ctx, world.delegate.id)
+
+        assert [(item.agent_id, item.can_publish) for item in listed.items] == [(seen.id, False)]
+        assert listed.hidden == 1
+
+    @pytest.mark.security
+    async def test_a_builder_cannot_select_or_republish_the_ai_architect(
+        self, monkeypatch: pytest.MonkeyPatch
+    ):
+        world = _World(monkeypatch, _ctx(OrgRoleName.BUILDER))
+        lead = world.caller("Lead")
+        architect = world.caller("AI Architect")
+        monkeypatch.setattr(
+            agent_registry.organization_assistant_repo,
+            "get",
+            AsyncMock(return_value=SimpleNamespace(agent_id=architect.id)),
+        )
+        service = world.service()
+
+        listed = await service.callers(world.ctx, world.delegate.id)
+
+        assert {item.agent_id: item.can_publish for item in listed.items} == {
+            lead.id: True,
+            architect.id: False,
+        }
+        with pytest.raises(AuthorizationError) as refused:
+            await service.publish_with_callers(
+                world.ctx, world.delegate.id, note=None, update_callers=[lead.id, architect.id]
+            )
+        assert refused.value.details == {"agent_ids": [architect.id]}
+        assert world.published == []
+
 
 class TestPublishingWithCallers:
+    async def test_publish_locks_the_delegate_with_its_callers_in_id_order(self, world):
+        lead = world.caller("Lead")
+        reviewer = world.caller("Reviewer")
+        service = world.service()
+
+        async def publish(_ctx: AuthContext, agent_id: UUID, *, note: str | None):
+            locked = [
+                call.args[1]
+                for call in world.get_agent.await_args_list
+                if call.kwargs.get("for_update")
+            ]
+            assert locked == sorted([agent_id, lead.id, reviewer.id])
+            return world.new
+
+        world.monkeypatch.setattr(service, "publish", publish)
+        await service.publish_with_callers(
+            world.ctx, world.delegate.id, note=None, update_callers=[reviewer.id, lead.id]
+        )
+
     async def test_no_callers_named_is_an_ordinary_publish(self, world):
         world.caller("Lead")
         service = world.service()

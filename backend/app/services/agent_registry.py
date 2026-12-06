@@ -4257,9 +4257,9 @@ class AgentRegistryService:
             self.db, agent_id=agent.id, organization_id=ctx.organization_id
         )
         rows = [caller for caller, _ in pairs]
-        visible = await accessible_ids(self.db, ctx, rows, Perm.AGENTS_VIEW, resource_type=AGENT)
-        publishable = await accessible_ids(
-            self.db, ctx, rows, Perm.AGENTS_PUBLISH, resource_type=AGENT
+        visible = await self._visible_callers(ctx, rows)
+        publishable = await self._publishable_callers(
+            ctx, [caller for caller in rows if caller.id in visible]
         )
         pins = {
             caller.id: _pin_of(AgentSpec.model_validate(published.spec), agent.id)
@@ -4283,11 +4283,50 @@ class AgentRegistryService:
                     name=caller.name,
                     pinned_version=pinned.version if pinned is not None else None,
                     stale=pin != agent.current_version_id,
-                    # A workflow step's agent is changed only through its step.
-                    can_publish=caller.id in publishable and caller.workflow_id is None,
+                    can_publish=caller.id in publishable,
                 )
             )
         return AgentCallerList(items=items, hidden=len(pairs) - len(items))
+
+    async def _visible_callers(self, ctx: AuthContext, callers: Sequence[Agent]) -> set[UUID]:
+        visible = await accessible_ids(
+            self.db,
+            ctx,
+            [caller for caller in callers if caller.workflow_id is None],
+            Perm.AGENTS_VIEW,
+            resource_type=AGENT,
+        )
+        # A workflow step's agent inherits the workflow's visibility.
+        workflow_ids = {caller.workflow_id for caller in callers if caller.workflow_id is not None}
+        if workflow_ids:
+            workflows = await workflow_repo.get_by_ids(
+                self.db, list(workflow_ids), organization_id=ctx.organization_id
+            )
+            visible_workflows = await accessible_ids(
+                self.db, ctx, workflows, Perm.WORKFLOWS_VIEW, resource_type=WORKFLOW
+            )
+            visible.update(
+                caller.id for caller in callers if caller.workflow_id in visible_workflows
+            )
+        return visible
+
+    async def _publishable_callers(self, ctx: AuthContext, callers: Sequence[Agent]) -> set[UUID]:
+        publishable = await accessible_ids(
+            self.db,
+            ctx,
+            [
+                caller
+                for caller in callers
+                if caller.workflow_id is None and _may_change_system_agent(ctx, caller)
+            ],
+            Perm.AGENTS_PUBLISH,
+            resource_type=AGENT,
+        )
+        if publishable and not ctx.has(Perm.ORG_SETTINGS):
+            assistant = await organization_assistant_repo.get(self.db, ctx.organization_id)
+            if assistant is not None:
+                publishable.discard(assistant.agent_id)
+        return publishable
 
     async def publish_with_callers(
         self,
@@ -4304,8 +4343,20 @@ class AgentRegistryService:
         version included. Pinning stays a decision - the person names every
         caller that moves - but it is one decision instead of one per caller.
         """
+        wanted = sorted(set(update_callers))
+        locked: list[Agent] = []
+        if wanted:
+            await self.get(ctx, agent_id, perm=Perm.AGENTS_PUBLISH)
+            # Include the target in the order: two published agents can pin
+            # each other's older versions, and both can be published at once.
+            for row_id in sorted({agent_id, *wanted}):
+                row = await agent_repo.get(
+                    self.db, row_id, organization_id=ctx.organization_id, for_update=True
+                )
+                if row is not None and row_id != agent_id:
+                    locked.append(row)
         version = await self.publish(ctx, agent_id, note=note)
-        updated = await self._move_callers(ctx, agent_id, version, update_callers)
+        updated = await self._move_callers(ctx, agent_id, version, wanted, locked)
         return AgentPublished.model_validate(version).model_copy(
             update={"callers_updated": updated}
         )
@@ -4315,22 +4366,15 @@ class AgentRegistryService:
         ctx: AuthContext,
         agent_id: UUID,
         version: AgentVersion,
-        caller_ids: Sequence[UUID],
+        wanted: Sequence[UUID],
+        locked: Sequence[Agent],
     ) -> list[CallerUpdated]:
         """Republish each caller with its pin on `agent_id` moved to `version`."""
-        wanted = sorted(set(caller_ids), key=str)
         if not wanted:
             return []
         delegate = await agent_repo.get(self.db, agent_id, organization_id=ctx.organization_id)
         assert delegate is not None, "the agent was published in this transaction"
-        # Locked in id order before reading what they publish, so a caller
-        # published concurrently is read after that publish, not overwritten.
-        locked: list[Agent] = []
-        for caller_id in wanted:
-            row = await agent_repo.lock(self.db, caller_id, organization_id=ctx.organization_id)
-            if row is not None:
-                locked.append(row)
-        visible = await accessible_ids(self.db, ctx, locked, Perm.AGENTS_VIEW, resource_type=AGENT)
+        visible = await self._visible_callers(ctx, locked)
         published: dict[UUID, AgentSpec] = {}
         for row in locked:
             if row.id not in visible or row.status == AgentStatus.ARCHIVED.value:
@@ -4354,12 +4398,8 @@ class AgentRegistryService:
                 agent_ids=unknown,
             )
         callers = [row for row in locked if row.id in published]
-        publishable = await accessible_ids(
-            self.db, ctx, callers, Perm.AGENTS_PUBLISH, resource_type=AGENT
-        )
-        blocked = [
-            row for row in callers if row.id not in publishable or row.workflow_id is not None
-        ]
+        publishable = await self._publishable_callers(ctx, callers)
+        blocked = [row for row in callers if row.id not in publishable]
         if blocked:
             raise AuthorizationError(
                 message="You may not republish "
