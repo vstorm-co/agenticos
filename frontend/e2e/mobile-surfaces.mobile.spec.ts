@@ -285,7 +285,10 @@ for (const platform of ["ios", "android"] as const) {
       const queue = page.getByRole("region", { name: "Approval requests" });
       const summary = queue.getByText(message, { exact: true });
       await expect(summary).toBeVisible();
-      expect(await summary.evaluate((node) => getComputedStyle(node).webkitLineClamp)).toBe("2");
+      const clampedPreview = queue.locator(".line-clamp-2").filter({ hasText: message });
+      expect(await clampedPreview.evaluate((node) => getComputedStyle(node).webkitLineClamp)).toBe(
+        "2",
+      );
       await expectTouchTarget(queue.getByRole("button", { name: "Approve", exact: true }));
       await expectTouchTarget(queue.getByRole("button", { name: "Reject", exact: true }));
       await expectContained(page);
