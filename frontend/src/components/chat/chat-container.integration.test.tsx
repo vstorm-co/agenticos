@@ -2170,9 +2170,11 @@ describe("the chat container - a conversation shared with the reader", () => {
       expect(screen.getByRole("button", { name: "Earlier plan" })).toBeVisible();
     }, SETTLE);
     const menu = openChatMenu(container);
-    expect(menu.getByRole("heading", { name: "Their plan" })).toBeVisible();
-    expect(menu.getByRole("button", { name: "Share" })).toBeVisible();
-    expect(menu.getByRole("button", { name: "Status" })).toBeVisible();
+    await waitFor(() => {
+      expect(menu.getByRole("heading", { name: "Their plan" })).toBeVisible();
+      expect(menu.getByRole("button", { name: "Share" })).toBeVisible();
+      expect(menu.getByRole("button", { name: "Status" })).toBeVisible();
+    }, SETTLE);
   });
 });
 
