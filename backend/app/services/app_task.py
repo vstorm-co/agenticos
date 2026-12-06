@@ -743,6 +743,7 @@ class AppTaskService:
             AuthorizationError: The caller may read the task but not continue it.
             BadRequestError: A file field names something that is not one of the task's
                 current inputs for it, or one whose copy was removed.
+            ConflictError: The submitted key names a run that is no longer kept.
             As `artifact_actions.start_action` otherwise.
         """
         task, _project = await self._task(ctx, task_id, act=True)
@@ -750,7 +751,7 @@ class AppTaskService:
             raise NotFoundError(message=NOT_FOUND, details={"task_id": str(task_id)})
         if idempotency_key is not None:
             earlier = await task_repo.submission(self.db, task.id, idempotency_key)
-            if earlier is not None and earlier.workflow_run_id is not None:
+            if earlier is not None:
                 return await self._started(ctx, earlier.workflow_run_id)
         digest = _digest(workflow_id, task.revision, run_input)
         retry = False
@@ -768,6 +769,14 @@ class AppTaskService:
                 and run is not None
                 and not WorkflowRunStatus(run.status).is_terminal
             ):
+                if idempotency_key is not None:
+                    await self._event(
+                        ctx,
+                        task,
+                        AppTaskEventKind.SUBMISSION_RECEIPT,
+                        run_id=run.id,
+                        key=idempotency_key,
+                    )
                 return ArtifactActionRunStarted(run_id=run.id, status=run.status)
             retry = retry or same_work
         payload, staged = await self._staged(ctx, task, workflow_id, run_input)
@@ -798,11 +807,17 @@ class AppTaskService:
         )
         return started
 
-    async def _started(self, ctx: AuthContext, run_id: UUID) -> ArtifactActionRunStarted:
-        run = await workflow_run_repo.get_run(self.db, run_id, organization_id=ctx.organization_id)
-        return ArtifactActionRunStarted(
-            run_id=run_id, status=run.status if run is not None else WorkflowRunStatus.QUEUED.value
+    async def _started(self, ctx: AuthContext, run_id: UUID | None) -> ArtifactActionRunStarted:
+        run = (
+            await workflow_run_repo.get_run(self.db, run_id, organization_id=ctx.organization_id)
+            if run_id is not None
+            else None
         )
+        if run is None:
+            raise ConflictError(
+                message="The workflow run for this submission is no longer available"
+            )
+        return ArtifactActionRunStarted(run_id=run.id, status=run.status)
 
     async def _staged(
         self, ctx: AuthContext, task: AppTask, workflow_id: UUID, run_input: dict[str, Any]

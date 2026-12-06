@@ -229,16 +229,20 @@ async def add_event(db: AsyncSession, **values: Any) -> AppTaskEvent:
 
 
 async def events(db: AsyncSession, task_id: UUID) -> list[AppTaskEvent]:
+    """The task's history in order, excluding receipts for duplicate submissions."""
     result = await db.execute(
         select(AppTaskEvent)
-        .where(AppTaskEvent.task_id == task_id)
+        .where(
+            AppTaskEvent.task_id == task_id,
+            AppTaskEvent.kind != AppTaskEventKind.SUBMISSION_RECEIPT.value,
+        )
         .order_by(AppTaskEvent.created_at, AppTaskEvent.id)
     )
     return list(result.scalars().all())
 
 
 async def submission(db: AsyncSession, task_id: UUID, key: str) -> AppTaskEvent | None:
-    """The submission made under `key`, if one was."""
+    """The original submission or a receipt binding `key` to the same run."""
     result = await db.execute(
         select(AppTaskEvent).where(
             AppTaskEvent.task_id == task_id, AppTaskEvent.idempotency_key == key

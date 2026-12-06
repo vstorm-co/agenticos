@@ -67,7 +67,7 @@ class AppTaskFileRole(StrEnum):
 
 
 class AppTaskEventKind(StrEnum):
-    """What a task's history records, each with who did it."""
+    """Task history entries and internal submission receipts."""
 
     CREATED = "created"
     ANSWERS_SAVED = "answers_saved"
@@ -75,6 +75,7 @@ class AppTaskEventKind(StrEnum):
     FILE_REMOVED = "file_removed"
     REVISED = "revised"
     SUBMITTED = "submitted"
+    SUBMISSION_RECEIPT = "submission_receipt"
     DELIVERED = "delivered"
     DELIVERY_FAILED = "delivery_failed"
     SCRATCH_EXPIRED = "scratch_expired"

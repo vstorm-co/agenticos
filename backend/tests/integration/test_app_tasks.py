@@ -302,6 +302,36 @@ class TestTheAcceptancePath:
         # The history names what was done, never an answer's value.
         assert task.events[3].details == {"keys": ["margin"]}
 
+    async def test_each_submit_key_replays_the_same_run_even_after_it_finishes(
+        self, db: AsyncSession, storage: LocalFileStorage
+    ) -> None:
+        world, workflow, page_id, _ = await _setup(db)
+        member = world.olga
+        service = AppTaskService(db)
+        task_id = await _task(db, member, page_id, None)
+        source = await service.add_upload(
+            member, task_id, field="source", filename="spec.pdf", data=PDF
+        )
+        payload = {"source": str(source.id)}
+
+        run_id = await _submit(db, member, page_id, workflow, task_id, payload, key="click-1")
+        assert (
+            await _submit(db, member, page_id, workflow, task_id, payload, key="click-2") == run_id
+        )
+        run = await _finish(db, storage, run_id)
+        for key in ("click-1", "click-2"):
+            assert await _submit(db, member, page_id, workflow, task_id, payload, key=key) == run_id
+
+        task = await service.read(member, task_id)
+        assert task.run_count == 1
+        assert [event.kind for event in task.events] == ["created", "file_added", "submitted"]
+
+        await db.delete(run)
+        await db.flush()
+        for key in ("click-1", "click-2"):
+            with pytest.raises(ConflictError, match="workflow run for this submission"):
+                await _submit(db, member, page_id, workflow, task_id, payload, key=key)
+
     async def test_replacing_an_input_after_a_run_is_a_new_revision(
         self, db: AsyncSession, storage: LocalFileStorage
     ) -> None:
