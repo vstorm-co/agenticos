@@ -22,7 +22,7 @@ from app.core.vault import seal
 from app.db.models.mcp_connection import McpConnection
 from app.services import mcp_connection as service_module
 from app.services.mcp_connection import McpConnectionService, connection_scope
-from app.services.portals import google_oauth
+from app.services.portals import google_oauth, microsoft_oauth
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 NONCE = "n" * 43
@@ -1943,6 +1943,60 @@ async def test_oauth_reconnect_preserves_the_selected_row_and_checks_identity_co
         assert not service.integration_writes_enabled(saved)
     native_repo.create.assert_not_awaited()
     native_repo.delete.assert_not_awaited()
+
+
+@pytest.mark.parametrize("provider", ["google", "microsoft"])
+async def test_oauth_reconnect_without_offline_access_keeps_the_existing_grant(
+    native_repo: MagicMock, monkeypatch: pytest.MonkeyPatch, provider: str
+) -> None:
+    row = _account(
+        user_id=INITIATOR,
+        catalog_key=provider,
+        account_email="previous@example.com",
+        oauth_state="reconnect",
+        authorization_generation=uuid4(),
+    )
+    live = _payload(provider=provider, refresh_token="existing-refresh")
+    row.oauth_payload = previous_grant = _sealed(row, live)
+    row.oauth_pending_payload = _sealed(
+        row,
+        _payload(
+            provider=provider,
+            access_token=None,
+            refresh_token=None,
+            code_verifier="verifier",
+            account_reconnect_id=row.id,
+        ),
+    )
+    previous_generation = row.authorization_generation
+    native_repo.get_by_oauth_state = AsyncMock(return_value=row)
+    provider_adapter, token_type = (
+        (google_oauth, google_oauth.GoogleToken)
+        if provider == "google"
+        else (microsoft_oauth, microsoft_oauth.MicrosoftToken)
+    )
+    monkeypatch.setattr(
+        provider_adapter,
+        "exchange_code",
+        AsyncMock(
+            return_value=token_type(
+                access_token="new-access", refresh_token=None, expires_in=3600, granted_scopes=[]
+            ),
+        ),
+    )
+    monkeypatch.setattr(
+        provider_adapter, "account_email", AsyncMock(return_value="replacement@example.com")
+    )
+
+    with pytest.raises(service_module.OAuthError, match="did not grant offline access"):
+        await McpConnectionService(AsyncMock()).oauth_callback(
+            state="reconnect", code="code", browser_nonce=NONCE, acting_user_id=INITIATOR
+        )
+
+    assert row.oauth_payload == previous_grant
+    assert row.account_email == "previous@example.com"
+    assert row.authorization_generation == previous_generation
+    native_repo.update.assert_not_awaited()
 
 
 @pytest.mark.parametrize("write", [False, True])

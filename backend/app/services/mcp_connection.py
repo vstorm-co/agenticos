@@ -3347,15 +3347,19 @@ class McpConnectionService:
                 else _complete_microsoft_flow
             )
             payload, granted_scopes = await complete(payload, code)
-            # Google may omit the refresh token on a re-consent for a grant it
-            # already holds - the previous one stays valid, so it is carried
-            # forward from the live payload rather than overwritten with None,
-            # which would stop the mailbox's polling an hour later with nothing
-            # to say why (`_apply_token` does the same for the shared MCP flow).
             if payload.refresh_token is None and connection.oauth_payload:
                 live = _decode_payload(connection, connection.oauth_payload)
                 if live is not None and live.refresh_token:
-                    payload = payload.model_copy(update={"refresh_token": live.refresh_token})
+                    if connection.purpose != "account":
+                        # Keep polling grants working when re-consent omits a refresh token.
+                        payload = payload.model_copy(update={"refresh_token": live.refresh_token})
+                    else:
+                        # The account picker can switch identities, and the displayed
+                        # address is not proof that the old token belongs to this grant.
+                        raise OAuthError(
+                            "The provider did not grant offline access. Reconnect and allow "
+                            "offline access to replace the existing account."
+                        )
         else:
             payload, granted_scopes = await _complete_mcp_flow(payload, code)
         # A polled grant's reading position starts *now*, at consent - not at the
