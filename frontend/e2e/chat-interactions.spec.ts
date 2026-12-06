@@ -143,8 +143,11 @@ for (const theme of ["light", "dark"] as const) {
           await expect(actions.getByRole("button", { name: /^Permission mode:/ })).toBeVisible();
           await controls.click();
           const settings = page.locator("[data-chat-settings-panel]");
-          // The open conversation's own actions, without the conversation list.
-          await expect(settings.getByRole("button", { name: "Rename", exact: true })).toBeVisible();
+          // The open conversation's less frequent actions are folded on phones.
+          const rename = settings.getByRole("button", { name: "Rename", exact: true });
+          await expect(rename).toBeHidden();
+          await settings.getByText("More actions", { exact: true }).click();
+          await expect(rename).toBeVisible();
           await expect(
             settings.getByRole("button", { name: "Workspace", exact: true }),
           ).toBeVisible();
