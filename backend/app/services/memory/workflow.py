@@ -28,6 +28,7 @@ from app.db.models.workflow_exposure import WorkflowWebhookDelivery
 from app.db.models.workflow_run import WorkflowRun, WorkflowRunMode, WorkflowRunTrigger
 from app.repositories import mcp_connection_repo, memory_claim, workflow_exposure, workflow_run
 from app.schemas.memory import MemoryObjectKind, MemoryObjectRef, MemoryValue
+from app.services.mcp_connection import GRANT_REVOKED
 from app.services.memory import _claims
 from app.services.memory.sources import SourceObservation, apply_observation
 from app.workflows.nodes._triggers import EmailTriggerOutput, WebhookTriggerOutput
@@ -211,6 +212,7 @@ async def record_observation(
                 or not grant.is_enabled
                 or grant.oauth_payload is None
                 or grant.authorization_expired
+                or grant.last_error == GRANT_REVOKED
             ):
                 raise AuthorizationError(
                     message="The original Gmail mailbox grant is no longer authorized"

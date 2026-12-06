@@ -42,7 +42,6 @@ from sqlalchemy.sql.elements import ColumnElement
 from app.core.memory_keys import organization_owner_key
 from app.db.locks import LockScope, hold_subject
 from app.db.models.agent import Agent
-from app.db.models.mcp_connection import AUTHORIZATION_EXPIRED, McpConnection
 from app.db.models.memory_claim import (
     MemoryClaim,
     MemoryClaimEvidence,
@@ -51,7 +50,6 @@ from app.db.models.memory_claim import (
     MemoryInboxRule,
     MemoryInboxShadowDecision,
     MemoryMailEvent,
-    MemoryMailSource,
     MemoryObject,
     MemoryObjectBackfill,
     MemoryObjectMerge,
@@ -108,25 +106,10 @@ def _in_scopes(scopes: Sequence[ClaimScope]) -> Any:
     )
 
 
-def _authorized_mail_events() -> Select[MemoryMailEvent]:
-    grant_generation = case(
-        (MemoryMailEvent.workflow_delivery_id.is_not(None), MemoryMailEvent.generation),
-        else_=MemoryMailSource.authorization_generation,
-    )
-    portal = and_(
-        MemoryMailEvent.provider == "gmail",
-        McpConnection.organization_id == MemoryMailEvent.organization_id,
-        grant_generation == McpConnection.authorization_generation,
-        McpConnection.purpose == "portal",
-        McpConnection.portal_key == "google",
-        McpConnection.oauth_payload.is_not(None),
-        McpConnection.is_enabled.is_(True),
-        McpConnection.last_error.is_distinct_from(AUTHORIZATION_EXPIRED),
-        or_(
-            MemoryMailEvent.workflow_delivery_id.is_not(None),
-            MemoryMailSource.grant_id == MemoryMailEvent.grant_id,
-        ),
-    )
+def _retained_mail_events() -> Select[MemoryMailEvent]:
+    # Gmail authorization applies when the observation is recorded. Retained
+    # evidence belongs to the memory audience, even after the grant is gone.
+    gmail = MemoryMailEvent.provider == "gmail"
     webhook = and_(
         MemoryMailEvent.provider == "webhook",
         WorkflowWebhookDelivery.organization_id == MemoryMailEvent.organization_id,
@@ -135,23 +118,19 @@ def _authorized_mail_events() -> Select[MemoryMailEvent]:
     return (
         select(MemoryMailEvent)
         .outerjoin(
-            MemoryMailSource, MemoryMailSource.organization_id == MemoryMailEvent.organization_id
-        )
-        .outerjoin(McpConnection, McpConnection.id == MemoryMailEvent.grant_id)
-        .outerjoin(
             WorkflowWebhookDelivery,
             WorkflowWebhookDelivery.id == MemoryMailEvent.workflow_delivery_id,
         )
-        .where(or_(portal, webhook))
+        .where(or_(gmail, webhook))
     )
 
 
 def readable_mail_source(
     claim: type[MemoryClaim] | AliasedClass[MemoryClaim] = MemoryClaim,
 ) -> ColumnElement[bool]:
-    """A published mail fact stays available only while the same mailbox is authorized."""
+    """A published observation still has its retained source evidence."""
     return (
-        _authorized_mail_events()
+        _retained_mail_events()
         .with_only_columns(MemoryMailEvent.id)
         .where(
             MemoryMailEvent.id == claim.mail_event_id,
@@ -1142,7 +1121,7 @@ async def mail_event(
 
 
 def _mail_evidence_of(claim: MemoryClaim) -> Select[MemoryMailEvent]:
-    return _authorized_mail_events().where(
+    return _retained_mail_events().where(
         MemoryMailEvent.organization_id == claim.organization_id,
         or_(
             MemoryMailEvent.id == claim.mail_event_id,
@@ -1169,7 +1148,7 @@ async def mail_evidence(
 
 async def _retain_mail_observation(db: AsyncSession, claim: MemoryClaim) -> bool:
     # Drop the private publication and its wording while retaining what the mail
-    # independently disclosed. Reads still apply the mailbox's current authorization.
+    # independently disclosed to the memory audience.
     query = select(MemoryMailEvent).where(
         MemoryMailEvent.organization_id == claim.organization_id,
         MemoryMailEvent.supported_claim_id == claim.id,
@@ -1614,7 +1593,7 @@ async def readable_event_ids(
         return set()
     return set(
         await db.scalars(
-            _authorized_mail_events()
+            _retained_mail_events()
             .with_only_columns(MemoryMailEvent.id)
             .where(
                 MemoryMailEvent.organization_id == organization_id,

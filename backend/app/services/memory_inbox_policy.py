@@ -190,7 +190,7 @@ def inbox_evidence(
     claim_id: UUID,
     previous_id: UUID,
 ) -> tuple[MemoryClaim, MemoryClaim] | None:
-    """Both sides of the comparison must still be granted and in the same audience."""
+    """Both sides must still be retained and in the same audience."""
     claim, previous = rows.get(claim_id), rows.get(previous_id)
     if (
         claim is None

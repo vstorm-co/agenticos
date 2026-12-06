@@ -17,7 +17,7 @@ from app.core.permissions import AuthContext, Perm
 from app.db.models.agent import Agent
 from app.db.models.background_job import BackgroundJob
 from app.db.models.group import Group, GroupMember
-from app.db.models.mcp_connection import McpConnection
+from app.db.models.mcp_connection import AUTHORIZATION_EXPIRED, McpConnection
 from app.db.models.memory import AgentMemoryFile
 from app.db.models.memory_claim import MemoryClaim, MemoryMailEvent
 from app.db.models.notification import Notification, NotificationChannel, NotificationEventType
@@ -45,6 +45,7 @@ from app.schemas.memory import (
 from app.schemas.notification import NotificationRead
 from app.schemas.workflow_exposure import WebhookAdmitted
 from app.services import memory_inbox
+from app.services.mcp_connection import GRANT_REVOKED
 from app.services.memory import MemoryService, claims, runtime
 from app.services.memory.sources import SourceObservation, apply_observation
 from app.services.memory.workflow import MemoryObservationConfig, record_observation
@@ -353,13 +354,29 @@ async def _apply(db: AsyncSession, org: Organization, ctx: AuthContext, key: str
     )
 
 
-async def test_gmail_deadline_change_is_single_and_revocable(db: AsyncSession) -> None:
-    org, _, _, ctx, grant = await _mail(db)
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("authorization_generation", uuid.uuid4()),
+        ("is_enabled", False),
+        ("last_error", AUTHORIZATION_EXPIRED),
+        ("last_error", GRANT_REVOKED),
+        ("oauth_payload", None),
+    ],
+)
+async def test_gmail_keeps_stored_evidence_and_refuses_new_writes_after_grant_loss(
+    db: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+    field: str,
+    value: uuid.UUID | str | bool | None,
+) -> None:
+    org, _, reader, ctx, grant = await _mail(db)
     first = _delivery("a", "Deadline: 2026-12-01")
     second = _delivery("b", "Deadline: 2026-12-03")
     malformed = _delivery("malformed", "Deadline: 2026-02-31")
     forged = _delivery("forged", "Deadline: 2026-12-10", authenticated=False)
-    await _admit(db, grant, first, first, second, malformed, forged)
+    pending = _delivery("pending", "Deadline: 2026-12-10")
+    await _admit(db, grant, first, first, second, malformed, forged, pending)
     assert await _receipt(db, org, "forged") is None
     assert (await _apply(db, org, ctx, "a")).status == "applied"
     change = await _apply(db, org, ctx, "b")
@@ -373,11 +390,38 @@ async def test_gmail_deadline_change_is_single_and_revocable(db: AsyncSession) -
     assert [row.statement for row in items] == ["XYZ handoff deadline: 2026-12-03"]
     detail = await store.shared_claim_detail(ctx, items[0].id)
     assert [item.quote for item in detail.evidence] == ["Deadline: 2026-12-03"]
-    grant.authorization_generation = uuid.uuid4()
+    setattr(grant, field, value)
+    if field == "last_error":
+        grant.last_status = "error"
     await db.flush()
-    assert (await store.shared_claims(ctx, q="", limit=10, skip=0)).total == 0
     with pytest.raises(AuthorizationError, match="no longer authorized"):
-        await _apply(db, org, ctx, "b")
+        await _apply(db, org, ctx, "pending")
+
+    viewer = AuthContext(user_id=reader.id, organization_id=org.id, role="viewer")
+    assert (await store.shared_claims(viewer, q="", limit=10, skip=0)).total == 1
+    assert (await store.shared_claim_detail(viewer, items[0].id)).evidence == detail.evidence
+
+    @asynccontextmanager
+    async def current_db():
+        yield db
+
+    monkeypatch.setattr(runtime, "get_db_context", current_db)
+    rows = await runtime.recall(
+        organization_id=org.id,
+        scopes=[ClaimScope(organization_owner_key(org.id))],
+        query="deadline",
+        reading_member=reader.id,
+    )
+    assert [row.value for row in rows] == ["2026-12-03"]
+    assert [entry.quote for entry in rows[0].evidence] == ["Deadline: 2026-12-03"]
+
+    if field == "is_enabled":
+        receipt = await _receipt(db, org, "b")
+        assert receipt is not None
+        await db.delete(receipt)
+        await db.flush()
+        with pytest.raises(NotFoundError):
+            await store.shared_claim_detail(viewer, items[0].id)
 
 
 async def test_gmail_draft_and_revoked_dispatch_do_not_write(db: AsyncSession) -> None:
@@ -818,18 +862,16 @@ async def test_chat_gmail_agreement_keeps_both_sources(
         assert len(detail.evidence) == 2
         grant.is_enabled = False
         await db.flush()
-        with pytest.raises(NotFoundError):
-            await store.shared_claim_detail(viewer, published.id)
+        detail = await store.shared_claim_detail(viewer, published.id)
+        assert len(detail.evidence) == 2
     else:
         grant.authorization_generation = uuid.uuid4()
         await db.flush()
         detail = await store.shared_claim_detail(viewer, published.id)
-        assert detail.evidence == []
+        assert len(detail.evidence) == 2
         assert detail.statement == "XYZ handoff deadline: 2026-12-01"
-        assert (await store.shared_claim_detail(viewer, published.id)).evidence == []
         await store.forget_person(ctx, owner.id)
-        with pytest.raises(NotFoundError):
-            await store.shared_claim_detail(viewer, published.id)
+        assert len((await store.shared_claim_detail(viewer, published.id)).evidence) == 2
 
 
 @pytest.mark.parametrize(("chat_first", "keep_chat"), [(True, True), (False, True), (True, False)])
@@ -1404,8 +1446,9 @@ async def test_workflow_memory_inbox_shadow_live_cancellation_and_revocation(
     assert visible.wording_params["before"] == "2026-12-03"
     assert visible.wording_params["after"] == ""
     assert visible.wording_params["source"] == "gmail"
-    assert card.context_url and card.context_url.startswith(
-        "/settings/memory?library=organization&object="
+    claim = await db.get_one(MemoryClaim, cancel.claim_id)
+    assert card.context_url == (
+        f"/settings/memory?library=organization&object={claim.object_id}&org={org.id}"
     )
     # Even after normal Inbox retention removes the row, the delivery receipt survives.
     await db.delete(card)
@@ -1425,15 +1468,21 @@ async def test_workflow_memory_inbox_shadow_live_cancellation_and_revocation(
     )
     grant.authorization_generation = uuid.uuid4()
     await db.flush()
+    assert await deliver_memory_inbox(db, newest) == 2
     assert await deliver_memory_inbox(db, newest) == 0
-    assert (await center.list_inbox(ctx, after=None, limit=10))[0] == []
+    _, gates, _ = await center.list_inbox(ctx, after=None, limit=10)
+    assert {
+        gate.wording_override["after"]
+        for gate in gates.values()
+        if gate.wording_override is not None
+    } == {"", "2026-12-15"}
     assert (
         len(
             list(
                 await db.scalars(select(Notification).where(Notification.organization_id == org.id))
             )
         )
-        == 1
+        == 3
     )
 
 
@@ -1923,7 +1972,10 @@ async def test_inbox_checks_the_still_authorized_source_at_delivery(
     assert gate.wording_override and gate.wording_override["source"] == "gmail"
     grant.is_enabled = False
     await db.flush()
-    assert (await center.list_inbox(member, after=None, limit=10))[0] == []
+    cards, gates, _ = await center.list_inbox(member, after=None, limit=10)
+    (card,) = cards
+    gate = gates[card.id]
+    assert gate.wording_override and gate.wording_override["source"] == "gmail"
 
 
 @pytest.mark.parametrize("historical", [False, True])
@@ -2292,12 +2344,12 @@ async def test_shadow_model_compares_without_notifying_and_checks_revocation(
     pending = await latest()
     assert pending.claim_id != admitted.claim_id
 
-    async def lose_grant(_self, actor, *, output_type, **_kwargs):
-        grant.authorization_generation = uuid.uuid4()
+    async def deactivate_recipient(_self, actor, *, output_type, **_kwargs):
+        reader.is_active = False
         await db.flush()
         return output_type(recommendation="notify")
 
-    monkeypatch.setattr(memory_inbox.ProactiveThinker, "think", lose_grant)
+    monkeypatch.setattr(memory_inbox.ProactiveThinker, "think", deactivate_recipient)
     assert await memory_inbox.classify_memory_inbox(db, pending) == 0
     assert await store.inbox_shadow_counts(ctx, rule.version) == [result]
 

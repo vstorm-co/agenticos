@@ -1,5 +1,5 @@
 ---
-source_sha: "122f8c75290f"
+source_sha: "5dce463a6847"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -583,8 +583,9 @@ i opóźnione obserwacje mają własne wyniki do użycia w grafie.
 Aby połączyć dowody z workflow i czatu, użyj tego samego klucza obiektu,
 właściwości i typowanej wartości. Udostępnij sprawdzony wpis z czatu
 organizacji. Zgodność w pokrywającym się okresie daje jeden wpis
-z niezależnymi dowodami. Cofnięcie dostępu do Gmaila ukrywa dowody i wpisy
-oparte wyłącznie na tym źródle.
+z niezależnymi dowodami. Cofnięcie dostępu do Gmaila zatrzymuje zapis nowych
+obserwacji, w tym tych oczekujących w kolejce. Do zapisanych już faktów i cytatów
+nadal stosują się uprawnienia, retencja i zasady usuwania pamięci organizacji.
 
 W **Organizacyjna → Memories → Tylko konflikty** osoba z organizacyjnym
 `context:edit` może zatwierdzić wartość. Alternatywy pozostają na osi czasu,
@@ -628,7 +629,7 @@ backfill**. Reguła obejmuje zmienione lub anulowane terminy wspólnych
 zobowiązań. Może też kierować sprzeczne daty do sprawdzenia. Domyślnie jest
 wyłączona. Tryb próbny zapisuje liczniki według wyniku i wersji reguły. Tryb
 aktywny tworzy kartę z poprzednią i nową datą, źródłem oraz linkiem do osi
-czasu obiektu. Worker sprawdza aktualną rewizję, uprawnienia do skrzynki,
+czasu obiektu. Worker sprawdza aktualną rewizję, zachowane dowody,
 członkostwo w organizacji i dostęp grupowy. Inbox ponawia kontrolę przy każdym
 wyświetleniu karty. Ponowienia dla tej samej rewizji, reguły i odbiorcy
 rozliczają się raz. Workflow może użyć własnego kroku powiadomień do osobnej akcji.

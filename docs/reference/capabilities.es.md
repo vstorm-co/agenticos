@@ -1,5 +1,5 @@
 ---
-source_sha: "122f8c75290f"
+source_sha: "5dce463a6847"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -596,7 +596,9 @@ Para combinar evidencia del workflow y del chat, usa la misma clave del
 objeto, propiedad y valor tipado, y publica la afirmación revisada a la
 organización. Las observaciones coincidentes con vigencia solapada pasan
 a un registro con evidencia independiente. Revocar el acceso a Gmail
-oculta esa evidencia y los registros que dependen solo de ella.
+detiene las nuevas observaciones, incluidas las escrituras pendientes. Los
+hechos y extractos ya guardados siguen sujetos a los permisos y las reglas de
+conservación y eliminación de la memoria de la organización.
 
 En **Organización → Memories → Solo conflictos**, una persona con
 `context:edit` para toda la organización confirma un valor. Las alternativas
@@ -643,8 +645,8 @@ puede enviar fechas en disputa a revisión. Al principio está desactivada.
 
 El modo de prueba cuenta los resultados por versión de la regla. El modo
 activo muestra una tarjeta con la fecha anterior y la nueva, la fuente y un
-enlace al historial. El worker verifica la revisión, el acceso al buzón y
-la pertenencia a la organización y al grupo. La bandeja vuelve a comprobar
+enlace al historial. El worker verifica la revisión, la evidencia conservada
+y la pertenencia a la organización y al grupo. La bandeja vuelve a comprobar
 el acceso al mostrar la tarjeta. Cada revisión, regla y destinatario se
 procesan una vez. Un workflow puede usar su propio paso de notificación para
 una acción distinta.

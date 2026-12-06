@@ -40,6 +40,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- Keep stored Gmail evidence under memory permissions after mailbox access ends, and open Inbox deadline links in the originating organization.
 - Rank historical memory by the status known at the requested time and resume consolidation by property after a worker interruption.
 - Preserve unrelated note content when maintenance replaces an exact block and verify literal typed values and dates against the source quote.
 - Keep memory erasure from scanning the ledger for every deleted claim by indexing references to superseded claims.

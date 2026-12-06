@@ -558,8 +558,9 @@ observations can be routed separately through their status.
 To combine evidence from a workflow and chat, use the same business object
 key, property and typed value. Publish the chat claim to the organization
 after review. Agreement for overlapping validity keeps one entry with
-independent support. Revoking a Gmail grant hides Gmail evidence and any
-claim that depends on it alone.
+independent support. Revoking Gmail access stops new observations, including
+waiting writes. Facts and excerpts already recorded remain subject to the
+organization's memory permissions, retention and deletion rules.
 
 Open **Organization → Memories → Conflicts only** to review contradictory
 values. An editor with organization-wide `context:edit` confirms the value.
@@ -605,7 +606,7 @@ deadlines on shared commitments and optionally routes disputed dates for
 review. It starts off. Shadow mode records counts by result and rule version.
 Live mode writes a card with the previous and new date, the source and a
 link to the object timeline. The worker rechecks the current revision,
-mailbox grant, organization membership and group access. Inbox also checks
+retained evidence, organization membership and group access. Inbox also checks
 access each time it shows a card. Retries for the same revision, rule and
 recipient settle once. A workflow may still use its own notification step
 for a separate action.

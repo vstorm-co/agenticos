@@ -53,8 +53,7 @@ async def apply_observation(
 ) -> AppliedObservation:
     """Apply one admitted record under the organization ledger's write lock.
 
-    Adapters must carry durable evidence when access depends on a revocable grant.
-    The caller passes the durable evidence it independently authorized.
+    The caller passes durable evidence from a delivery it authorized for the ledger.
     """
     if mail_event is not None and (
         mail_event.organization_id != organization_id

@@ -81,7 +81,7 @@ async def _authorized_transition(
 
 
 async def deliver_memory_inbox(db: AsyncSession, payload: DeliverMemoryInbox) -> int:
-    """Settle a durable notification attempt, with current source and audience access."""
+    """Settle a notification using retained evidence and current audience access."""
     if payload.policy_version != POLICY_VERSION:
         return 0
     rule = await memory_claim.inbox_rule(
@@ -130,7 +130,10 @@ async def deliver_memory_inbox(db: AsyncSession, payload: DeliverMemoryInbox) ->
                 f"{payload.policy_version}:{payload.rule_version}:{payload.change}"
             ),
             summary="A shared commitment deadline changed",
-            context_url=f"/settings/memory?library=organization&object={claim.object_id}",
+            context_url=(
+                f"/settings/memory?library=organization&object={claim.object_id}"
+                f"&org={payload.organization_id}"
+            ),
             render_context=context.model_dump(mode="json"),
             channels={NotificationChannel.IN_APP},
         )

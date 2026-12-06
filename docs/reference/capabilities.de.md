@@ -1,5 +1,5 @@
 ---
-source_sha: "122f8c75290f"
+source_sha: "5dce463a6847"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -610,8 +610,10 @@ Verwende zum Zusammenführen derselben Beobachtung aus Workflow und Chat
 denselben Geschäftsschlüssel, dieselbe Eigenschaft und denselben typisierten
 Wert. Gib die geprüfte Chat-Aussage für die Organisation frei. Überlappende
 Gültigkeit mit übereinstimmendem Wert ergibt einen Eintrag mit unabhängigen
-Belegen. Ein widerrufener Gmail-Zugang verbirgt seine Belege und ausschließlich
-von ihm abhängige Einträge.
+Belegen. Der Widerruf des Gmail-Zugangs stoppt neue Beobachtungen, auch
+ausstehende Schreibvorgänge. Für bereits gespeicherte Fakten und Auszüge
+gelten weiterhin die Berechtigungen sowie die Aufbewahrungs- und Löschregeln
+des Organisationsgedächtnisses.
 
 Unter **Organisation → Memories → Nur Konflikte** bestätigt ein Mitglied mit
 organisationsweitem `context:edit` einen Wert. Die Alternativen bleiben
@@ -658,8 +660,8 @@ und abgesagte Fristen gemeinsamer Verpflichtungen. Auf Wunsch meldet sie
 umstrittene Termine zur Prüfung. Sie ist zunächst aus. Im Testlauf werden
 Ergebnisse nach Regelversion gezählt. Im aktiven Modus zeigt die Karte die
 bisherige und neue Frist, die Quelle und einen Link zum Objektverlauf. Der
-Worker prüft die aktuelle Revision, den Postfachzugriff sowie Organisations-
-und Gruppenmitgliedschaft. Der Posteingang prüft die Rechte erneut beim
+Worker prüft die aktuelle Revision, die gespeicherten Belege sowie
+Organisations- und Gruppenmitgliedschaft. Der Posteingang prüft die Rechte erneut beim
 Anzeigen. Wiederholungen für dieselbe Revision, Regel und Person werden
 einmal verarbeitet. Ein Workflow kann für eine separate Aktion weiterhin
 seinen eigenen Benachrichtigungsschritt verwenden.
