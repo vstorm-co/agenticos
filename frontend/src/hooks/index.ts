@@ -72,6 +72,7 @@ export {
   VERSIONS_PAGE_SIZE,
   useCapabilityCatalog,
   useAddToAgent,
+  useAgentCallers,
   useDelegationTree,
   usePromptVariables,
 } from "./use-agents";

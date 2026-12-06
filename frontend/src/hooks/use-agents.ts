@@ -19,11 +19,13 @@ import { useCapabilityGuide } from "./use-capability-guide";
 import type { Visibility } from "@/types/sharing";
 import type {
   Agent,
+  AgentCallerList,
   AgentCeiling,
   AgentDetail,
   AgentDraftDiscard,
   AgentDraftUpdate,
   AgentList,
+  AgentPublished,
   AgentSpec,
   AgentVersion,
   AgentVersionDetail,
@@ -41,6 +43,12 @@ import type {
 export interface PromoteSpecialist {
   specialist: SpecialistSpec;
   fallbackModelProfileId: string | null;
+}
+
+/** What publishing sends: an optional note, and the callers to move onto the new version. */
+export interface PublishRequest {
+  note?: string | null;
+  updateCallers?: string[];
 }
 
 /**
@@ -468,14 +476,25 @@ export function useAgent(agentId: string | null) {
   }, [agentId, tErrors]);
 
   const publish = useMutation({
-    mutationFn: (note: string | null) =>
-      apiClient.post<{ version: number }>(`/agents/${agentId}/publish`, { note }),
+    mutationFn: ({ note = null, updateCallers = [] }: PublishRequest = {}) =>
+      apiClient.post<AgentPublished>(`/agents/${agentId}/publish`, {
+        note,
+        ...(updateCallers.length > 0 && { update_callers: updateCallers }),
+      }),
     onSuccess: async (version) => {
       await invalidate();
       await invalidateEnvironments();
       // A publication ends the assistant's cycle: its suggestions were for the draft just frozen.
       await queryClient.invalidateQueries({ queryKey: qk.authoring.all() });
-      toastDone(t("publishedVersion", { version: version.version }));
+      const moved = version.callers_updated ?? [];
+      toastDone(
+        moved.length > 0
+          ? t("publishedVersionWithCallers", {
+              version: version.version,
+              callers: moved.map((caller) => caller.name).join(", "),
+            })
+          : t("publishedVersion", { version: version.version }),
+      );
     },
     onError: (error) => toast.error(getErrorMessage(error, tErrors)),
   });
@@ -662,6 +681,19 @@ export function useDelegationTree(agentId: string | null, { enabled = true } = {
     enabled: enabled && !!agentId,
   });
   return { tree: data ?? null, isLoading, error };
+}
+
+/**
+ * The agents whose published version pins this one - what publishing can move
+ * along with it. Under `qk.agents`, so a publish that moves them refetches it.
+ */
+export function useAgentCallers(agentId: string | null, { enabled = true } = {}) {
+  const { data, isError } = useQuery({
+    queryKey: qk.agents.callers(agentId ?? ""),
+    queryFn: () => apiClient.get<AgentCallerList>(`/agents/${agentId}/callers`),
+    enabled: enabled && !!agentId,
+  });
+  return { callers: data ?? null, failed: isError };
 }
 
 /**
