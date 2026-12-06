@@ -1568,6 +1568,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: "personal-integration-accounts",
     page: ROUTES.MCP_SERVERS,
     target: "personal-integration-accounts",
+    optional: true,
   },
   {
     id: "mcp-catalog",

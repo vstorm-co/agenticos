@@ -1,11 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { Plug, Settings2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { McpServerCard } from "@/components/mcp/mcp-server-card";
-import { ErrorState } from "@/components/states";
-import { Badge, Button, ListCard, Skeleton } from "@/components/ui";
-import { BridgeAccessRequest } from "@/components/vault/account-credentials-source";
+import { Badge, Button } from "@/components/ui";
 import {
   ConnectedAccountSetup,
   type AccountSetupTarget,
@@ -17,106 +16,160 @@ import {
   useConnectedAccounts,
   type IntegrationProvider,
 } from "@/hooks/use-connected-accounts";
-import { useIntegrationSetup } from "@/hooks/use-integration-setup";
-import { getErrorMessage } from "@/lib/api-error";
 import { hereForMcpOAuthReturn } from "@/lib/mcp-oauth";
+import type { McpAuthKind, McpServerStateFilter } from "@/types/mcp";
 import { ProviderAccountsDialog } from "./provider-accounts-dialog";
 
-export function BuiltInIntegrations() {
-  const t = useTranslations("pages.mcp-servers");
-  const accountsText = useTranslations("pages.vault.connectedAccounts");
+const SERVICE_CATEGORY: Record<IntegrationProvider, string> = {
+  google: "productivity",
+  microsoft: "productivity",
+  slack: "communication",
+  imap: "communication",
+  odoo: "crm",
+};
+const SERVICE_AUTH: Record<IntegrationProvider, readonly McpAuthKind[]> = {
+  google: ["oauth"],
+  microsoft: ["oauth"],
+  slack: ["oauth", "token"],
+  imap: ["token"],
+  odoo: ["token"],
+};
+
+export const BUILT_IN_CATEGORIES = [...new Set(Object.values(SERVICE_CATEGORY))];
+
+export function useBuiltInCatalog({
+  enabled,
+  query,
+  category,
+  auth,
+  state,
+}: {
+  enabled: boolean;
+  query: string;
+  category: string;
+  auth: McpAuthKind | "all";
+  state: McpServerStateFilter;
+}) {
+  const t = useTranslations("pages.vault.connectedAccounts");
   const productName = useTranslations("capabilityGuide");
-  const agentText = useTranslations("agents");
-  const errors = useTranslations("errors");
   const locale = useLocale();
-  const accounts = useConnectedAccounts("personal", { provider: "all" });
-  const google = useIntegrationSetup("google");
-  const microsoft = useIntegrationSetup("microsoft");
-  const slack = useIntegrationSetup("slack");
-  const bridge = {
-    google: google.data?.bridge_status,
-    microsoft: microsoft.data?.bridge_status,
-    slack: slack.data?.bridge_status,
+  const accounts = useConnectedAccounts("personal", { provider: "all", enabled });
+  const list = new Intl.ListFormat(locale, { style: "short", type: "conjunction" });
+  const words = query.trim().toLocaleLowerCase(locale).split(/\s+/).filter(Boolean);
+  return {
+    ...accounts,
+    entries: enabled
+      ? INTEGRATION_PROVIDERS.flatMap((provider) => {
+          if (category !== "all" && category !== SERVICE_CATEGORY[provider]) return [];
+          if (auth !== "all" && !SERVICE_AUTH[provider].includes(auth)) return [];
+          const connections = accounts.accounts.filter((account) => account.provider === provider);
+          if (
+            state !== "all" &&
+            (accounts.isLoading ||
+              accounts.error ||
+              (state === "connected") !== connections.length > 0)
+          )
+            return [];
+          const name = t(`setup.provider.${provider}`);
+          const products = PROVIDER_PRODUCTS[provider];
+          const description = products
+            ? list.format(products.map(({ id }) => productName(`${id}.name`)))
+            : t(`picker.products.${provider}`);
+          const searchable = `${provider} ${name} ${description}`.toLocaleLowerCase(locale);
+          return words.every((word) => searchable.includes(word))
+            ? [{ provider, name, description, connections }]
+            : [];
+        })
+      : [],
   };
-  const needsBridgeAccess = Object.values(bridge).some(
-    (status) => status === "disabled" || status === "unconfigured",
-  );
+}
+
+export function BuiltInIntegrationCards({
+  catalog,
+}: {
+  catalog: ReturnType<typeof useBuiltInCatalog>;
+}) {
+  const t = useTranslations("pages.mcp-servers");
+  const mcp = useTranslations("mcp");
   const [setup, setSetup] = useState<AccountSetupTarget | null>(null);
   const [managing, setManaging] = useState<IntegrationProvider | null>(null);
-  const productList = new Intl.ListFormat(locale, { style: "short", type: "conjunction" });
 
-  function connect(provider: IntegrationProvider, credentialsSource?: "own" | "agenticos") {
-    setSetup({ owner: "personal", provider, credentialsSource, returnTo: hereForMcpOAuthReturn() });
+  function connect(provider: IntegrationProvider) {
+    setSetup({ owner: "personal", provider, returnTo: hereForMcpOAuthReturn() });
   }
 
   return (
-    <ListCard
-      id="built-in-integrations"
-      headerTour="personal-integration-accounts"
-      title={t("builtInIntegrations")}
-      counted={accountsText("personalDescription")}
-      contentClassName="space-y-4"
-    >
-      {needsBridgeAccess && <BridgeAccessRequest />}
-      {accounts.error && <ErrorState description={getErrorMessage(accounts.error, errors)} />}
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-3">
-        {INTEGRATION_PROVIDERS.map((provider) => {
-          const products = PROVIDER_PRODUCTS[provider];
-          const oauth = provider !== "imap" && provider !== "odoo";
-          const connected = accounts.accounts.filter((account) => account.provider === provider);
-          return (
-            <McpServerCard
-              key={provider}
-              name={accountsText(`setup.provider.${provider}`)}
-              icon={null}
-              url={null}
-              mark={<ProviderIcon provider={provider} brand={provider} className="size-6" />}
-              badge={<Badge variant="outline">{t("builtIn")}</Badge>}
-              description={
-                products
-                  ? productList.format(products.map(({ id }) => productName(`${id}.name`)))
-                  : accountsText(`picker.products.${provider}`)
-              }
-              status={
-                accounts.isLoading ? (
-                  <Skeleton className="h-4 w-16" />
-                ) : connected.length > 0 ? (
-                  <Button size="sm" variant="ghost" onClick={() => setManaging(provider)}>
-                    {agentText("accountCount", { count: connected.length })}
-                  </Button>
-                ) : undefined
-              }
-              actions={
-                <div className="flex flex-col items-end gap-1">
-                  {oauth && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={bridge[provider] !== "ready"}
-                      onClick={() => connect(provider, "agenticos")}
-                    >
-                      {accountsText("setup.continueAgenticos")}
-                    </Button>
-                  )}
-                  <Button
-                    size="sm"
-                    variant={oauth ? "ghost" : "outline"}
-                    onClick={() => connect(provider, oauth ? "own" : undefined)}
-                  >
-                    {accountsText(oauth ? "setup.ownCredentials" : "setup.connectDirect")}
-                  </Button>
-                </div>
-              }
-            />
-          );
-        })}
-      </div>
+    <>
+      {catalog.entries.map(({ provider, name, description, connections }, index) => (
+        <McpServerCard
+          key={provider}
+          name={name}
+          icon={null}
+          url={null}
+          category={SERVICE_CATEGORY[provider]}
+          mark={<ProviderIcon provider={provider} brand={provider} className="size-6" />}
+          badge={
+            <Badge variant="outline" className="shrink-0">
+              {t("builtIn")}
+            </Badge>
+          }
+          description={description}
+          dataTour={index === 0 ? "personal-integration-accounts" : undefined}
+          ring={
+            connections.length
+              ? {
+                  tone: connections.some(
+                    (account) => !account.needs_reconnect && !account.polling_failed,
+                  )
+                    ? "live"
+                    : "off",
+                  label: mcp(
+                    connections.some(
+                      (account) => !account.needs_reconnect && !account.polling_failed,
+                    )
+                      ? "connected"
+                      : "stateDisabled",
+                  ),
+                }
+              : undefined
+          }
+          onOpen={connections.length > 0 ? () => setManaging(provider) : undefined}
+          actions={
+            <>
+              {connections.length > 0 && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  aria-label={mcp("manageConnectionsOn", { name, count: connections.length })}
+                  onClick={() => setManaging(provider)}
+                >
+                  {mcp("onboarding.manage")}
+                </Button>
+              )}
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                title={mcp("configureNamed", { name })}
+                aria-label={mcp("configureNamed", { name })}
+                onClick={() => setManaging(provider)}
+              >
+                <Settings2 aria-hidden />
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => connect(provider)}>
+                <Plug className="mr-1 h-3.5 w-3.5" aria-hidden />
+                {mcp("connectAction")}
+              </Button>
+            </>
+          }
+        />
+      ))}
       {managing && !setup && (
         <ProviderAccountsDialog
           provider={managing}
-          accounts={accounts.accounts.filter((account) => account.provider === managing)}
+          accounts={catalog.accounts.filter((account) => account.provider === managing)}
           onClose={() => setManaging(null)}
-          onDisconnect={accounts.disconnect}
+          onConnect={() => connect(managing)}
+          onDisconnect={catalog.disconnect}
           onRepair={(account) =>
             setSetup({
               owner: "personal",
@@ -128,6 +181,6 @@ export function BuiltInIntegrations() {
         />
       )}
       {setup && <ConnectedAccountSetup target={setup} onClose={() => setSetup(null)} />}
-    </ListCard>
+    </>
   );
 }

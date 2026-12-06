@@ -1,17 +1,17 @@
 ---
-source_sha: "d2095791fe5c"
+source_sha: "20e153fd4dba"
 ---
 
 # Wbudowane integracje { #built-in-integrations }
 
-Konta osobiste podłączysz w **Ustawienia czatu → Preferencje → Twoje konta** pod `/chat` albo **Integracje → Wbudowane integracje** (`/mcp-servers`). Konta organizacji podłącza się w **Vault → Podłącz konto**. Możesz dodać kilka kont tej samej usługi. Każdy produkt Google, Microsoft lub Slack jest osobną capability w **Toolbox** agenta. Integracje korzystają bezpośrednio z API dostawców; nie wymagają ich serwerów MCP, Google Workspace MCP preview ani licencji Microsoft Copilot.
+Konta osobiste podłączysz w **Ustawienia czatu → Preferencje → Twoje konta** pod `/chat` albo **Integracje** (`/mcp-servers`), gdzie wbudowane usługi są na początku listy. Konta organizacji podłącza się w **Vault → Podłącz konto**. Możesz dodać kilka kont tej samej usługi. Każdy produkt Google, Microsoft lub Slack jest osobną capability w **Toolbox** agenta. Integracje korzystają bezpośrednio z API dostawców; nie wymagają ich serwerów MCP, Google Workspace MCP preview ani licencji Microsoft Copilot.
 
 Własne konto możesz też połączyć bezpośrednio w ustawieniach danej usługi w **Toolboxie** agenta.
 
 
 ## Kontynuuj z AgenticOS { #continue-with-agenticos }
 
-Opcja **Kontynuuj z AgenticOS** jest widoczna przy łączeniu konta i pozostaje nieaktywna do czasu przyznania dostępu przez Bridge. Aby otrzymać kod dostępu, napisz na **kacper.wlodarczyk@vstorm.co**, podając organizację, dokładny publiczny adres AgenticOS, potrzebnych dostawców i kontakt na wypadek incydentu. Vstorm rozpatruje wnioski indywidualnie; dostęp nie jest automatyczny. Po zatwierdzeniu ustaw w backendzie `OAUTH_BRIDGE_URL=https://bridge-agenticos.testapp.ovh` i otrzymany `OAUTH_BRIDGE_ACCESS_KEY`. Klucz przechowuj w sekretach serwera, nigdy w zmiennych frontendu, specyfikacji agenta ani repozytorium. Opcja stanie się aktywna dopiero po zaakceptowaniu klucza, adresu instancji i dostawcy. **Użyj własnych credentials** pozostaje dostępne bez zgody Vstorm i bez klucza bridge’a.
+Opcja **Kontynuuj z AgenticOS** pozwala przy łączeniu konta sprawdzić, jak uzyskać dostęp. Zgoda dostawcy wymaga kodu Bridge dla tej instalacji. Aby otrzymać kod dostępu, napisz na **kacper.wlodarczyk@vstorm.co**, podając organizację, dokładny publiczny adres AgenticOS, potrzebnych dostawców i kontakt na wypadek incydentu. Vstorm rozpatruje wnioski indywidualnie; dostęp nie jest automatyczny. Po zatwierdzeniu ustaw w backendzie `OAUTH_BRIDGE_URL=https://bridge-agenticos.testapp.ovh` i otrzymany `OAUTH_BRIDGE_ACCESS_KEY`. Klucz przechowuj w sekretach serwera, nigdy w zmiennych frontendu, specyfikacji agenta ani repozytorium. Zgoda będzie dostępna dopiero po zaakceptowaniu klucza, adresu instancji i dostawcy. **Użyj własnych credentials** pozostaje dostępne bez zgody Vstorm i bez klucza bridge’a.
 
 Przez bridge przechodzą tylko wymiana kodu OAuth i odświeżanie. Tokeny są szyfrowane w Vault tej instancji, przypisanym do właściciela; dane robocze trafiają bezpośrednio do Google, Microsoft lub Slacka. Bridge ma credentials aplikacji i klucz szyfrowania w konfiguracji serwera, bez bazy tokenów użytkowników. Szyfrowane bilety mają termin ważności i wymagają PKCE; odświeżanie wymaga potwierdzenia przypisanego do tokena i aplikacji OAuth. Operator bridge’a pozostaje zaufaną stroną, bo tokeny chwilowo są w pamięci jego procesu. Nadal obowiązują weryfikacja dostawcy, zasady dystrybucji i zgody administratorów tenantów.
 

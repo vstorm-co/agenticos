@@ -8037,11 +8037,12 @@
     "mcp-servers": {
       "integrations": "Intégrations",
       "integrationsDescription": "Connectez des services intégrés et des serveurs MCP pour vos agents.",
-      "builtInIntegrations": "Services intégrés",
       "builtIn": "Intégré",
-      "catalogCompiledIntoBackend": "Le catalogue est compilé dans le backend, et personne n’a ajouté de serveur propre. Une liste vide ici signifie que ce déploiement n’en fournit aucun.",
       "mcpServers": "Serveurs MCP",
-      "noServersConnect": "Aucun serveur à connecter"
+      "searchIntegrations": "Rechercher des intégrations…",
+      "integrationType": "Type d’intégration",
+      "allIntegrations": "Toutes les intégrations",
+      "integrationCount": "{count, plural, one {# intégration} other {# intégrations}}"
     },
     "meta": {
       "cookiePolicy": "Politique de cookies",

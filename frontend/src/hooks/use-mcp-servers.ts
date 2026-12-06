@@ -20,11 +20,12 @@ import { useOrgMcpConnections } from "./use-org-mcp-connections";
  * Cached indefinitely: the list is hand-curated in the backend and changes when
  * it is redeployed, not while someone is reading it.
  */
-export function useMcpCatalog() {
+export function useMcpCatalog(enabled = true) {
   const { data, isLoading, error } = useQuery({
     queryKey: qk.mcpServers.catalog(),
     queryFn: () => apiClient.get<McpCatalog>("/agents/mcp-catalog"),
     staleTime: Infinity,
+    enabled,
   });
   return { servers: data?.items ?? [], isLoading, error };
 }
@@ -34,8 +35,8 @@ export function useMcpCatalog() {
  * outside the curated catalog use bounded lookups. Null while looking and
  * when a bookmarked key no longer names an accessible server.
  */
-export function useMcpServerEntry(key: string | null) {
-  const { servers, isLoading: catalogLoading } = useMcpCatalog();
+export function useMcpServerEntry(key: string | null, enabled = true) {
+  const { servers, isLoading: catalogLoading } = useMcpCatalog(enabled);
   const curated = key === null ? null : (servers.find((server) => server.key === key) ?? null);
   const mirrored = useQuery({
     queryKey: qk.mcpServers.entry(key ?? ""),
@@ -47,7 +48,7 @@ export function useMcpServerEntry(key: string | null) {
       // registry entry from browsing. Do not turn a bookmark into a dead end.
       return apiClient.get<McpCatalog>(`${path}&state=connected`);
     },
-    enabled: key !== null && !catalogLoading && curated === null,
+    enabled: enabled && key !== null && !catalogLoading && curated === null,
     ...DASHBOARD_FRESHNESS,
   });
   const entry = curated ?? mirrored.data?.items.find((server) => server.key === key) ?? null;
@@ -133,15 +134,22 @@ export type { McpServerRow };
  * check somebody asked for. The lists, which a check does change server-side,
  * are refetched by the hook that owns them.
  */
-export function useMcpServers({ retryOnMount = true }: { retryOnMount?: boolean } = {}) {
+export function useMcpServers({
+  retryOnMount = true,
+  enabled = true,
+}: { retryOnMount?: boolean; enabled?: boolean } = {}) {
   const { can, isLoading: permissionsLoading } = usePermissions();
   const catalog = useQuery({
     queryKey: qk.mcpServers.catalog(),
     queryFn: () => apiClient.get<McpCatalog>("/agents/mcp-catalog"),
     staleTime: Infinity,
+    enabled,
   });
-  const organization = useOrgMcpConnections({ enabled: can(Perm.mcpManage), retryOnMount });
-  const personal = useMcpConnections();
+  const organization = useOrgMcpConnections({
+    enabled: enabled && can(Perm.mcpManage),
+    retryOnMount,
+  });
+  const personal = useMcpConnections({ enabled });
 
   const [toolsByConnection, setToolsByConnection] = useState<Record<string, McpToolInfo[]>>({});
 

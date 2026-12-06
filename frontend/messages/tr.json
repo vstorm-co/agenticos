@@ -2781,11 +2781,12 @@
     "mcp-servers": {
       "integrations": "Entegrasyonlar",
       "integrationsDescription": "Ajanlarınız için yerleşik hizmetleri ve MCP sunucularını bağlayın.",
-      "builtInIntegrations": "Yerleşik entegrasyonlar",
       "builtIn": "Yerleşik",
-      "catalogCompiledIntoBackend": "Katalog backend içine derlenmiştir ve henüz kimse kendi sunucusunu eklememiştir. Listenin boş olması, bu dağıtımda sunucu bulunmadığı anlamına gelir.",
       "mcpServers": "MCP sunucuları",
-      "noServersConnect": "Bağlanılacak sunucu yok"
+      "searchIntegrations": "Entegrasyonları ara…",
+      "integrationType": "Entegrasyon türü",
+      "allIntegrations": "Tüm entegrasyonlar",
+      "integrationCount": "{count} entegrasyon"
     },
     "meta": {
       "cookiePolicy": "Çerez Politikası",
@@ -4208,7 +4209,6 @@
         "userAccountsHint": "Her kişi kendi hesaplarını bağlar.",
         "legacyAccountFilter": "Bu kayıtlı yapılandırma kullanıcı hesaplarını “{name}” ile sınırlar.",
         "removeAccountFilter": "Hesap filtresini kaldır",
-        "personalDescription": "Aracılarınızın kullanabileceği hesapları bağlayın. Aynı hizmetten birden fazla hesap ekleyebilirsiniz.",
         "addAccount": "Hesap ekle",
         "noPersonalAccounts": "Henüz bağlı hesap yok.",
         "updateAccess": "Erişimi değiştir",

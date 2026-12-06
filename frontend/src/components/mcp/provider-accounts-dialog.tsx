@@ -12,12 +12,14 @@ export function ProviderAccountsDialog({
   provider,
   accounts,
   onClose,
+  onConnect,
   onRepair,
   onDisconnect,
 }: {
   provider: IntegrationProvider;
   accounts: ConnectedAccount[];
   onClose: () => void;
+  onConnect: () => void;
   onRepair: (account: ConnectedAccount) => void;
   onDisconnect: (id: string) => void;
 }) {
@@ -76,6 +78,9 @@ export function ProviderAccountsDialog({
             <p className="text-muted-foreground py-3 text-sm">{t("noPersonalAccounts")}</p>
           )}
         </div>
+        <Button size="sm" className="mt-4" onClick={onConnect}>
+          {t("addAccount")}
+        </Button>
       </ConnectedAccountDialog>
       {disconnecting && (
         <ConfirmDialog

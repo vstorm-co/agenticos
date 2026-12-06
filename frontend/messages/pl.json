@@ -3471,11 +3471,12 @@
     "mcp-servers": {
       "integrations": "Integracje",
       "integrationsDescription": "Połącz wbudowane usługi i serwery MCP dla swoich agentów.",
-      "builtInIntegrations": "Wbudowane integracje",
       "builtIn": "Wbudowana",
-      "catalogCompiledIntoBackend": "Katalog jest wkompilowany w backend, a nikt nie dodał własnego serwera. Pusta lista oznacza tutaj, że ten deployment nie dostarcza żadnego.",
       "mcpServers": "Serwery MCP",
-      "noServersConnect": "Brak serwerów do podłączenia"
+      "searchIntegrations": "Szukaj integracji…",
+      "integrationType": "Typ integracji",
+      "allIntegrations": "Wszystkie integracje",
+      "integrationCount": "{count, plural, one {# integracja} few {# integracje} other {# integracji}}"
     },
     "meta": {
       "cookiePolicy": "Polityka cookies",
@@ -5208,7 +5209,6 @@
         "userAccountsHint": "Każda osoba łączy własne konta.",
         "legacyAccountFilter": "Ta zapisana konfiguracja ogranicza konta użytkownika do „{name}”.",
         "removeAccountFilter": "Usuń filtr konta",
-        "personalDescription": "Podłącz konta, z których mogą korzystać Twoi agenci. Możesz dodać kilka kont tej samej usługi.",
         "addAccount": "Dodaj konto",
         "noPersonalAccounts": "Nie masz jeszcze podłączonych kont.",
         "updateAccess": "Zmień dostęp",

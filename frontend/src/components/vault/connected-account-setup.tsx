@@ -12,7 +12,6 @@ export interface AccountSetupTarget {
   account?: ConnectedAccount;
   products?: string[];
   returnTo?: string;
-  credentialsSource?: "own" | "agenticos";
 }
 
 /** Keep account repair on its original provider, owner and credential identity. */
@@ -36,7 +35,6 @@ export function ConnectedAccountSetup({
       provider={target.provider}
       initialProducts={target.products}
       returnTo={target.returnTo}
-      initialCredentialsSource={target.credentialsSource}
     />
   );
 }

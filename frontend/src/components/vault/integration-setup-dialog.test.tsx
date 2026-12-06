@@ -198,6 +198,22 @@ it("lets a person choose their organization app instead of the ready bridge", as
   });
 });
 
+it("shows access instructions when the managed method is selected without a bridge key", async () => {
+  setup.mockReturnValue({ data: { ...info, bridge_status: "disabled" }, error: null });
+  render(
+    <IntegrationSetupDialog
+      provider="google"
+      owner="personal"
+      initialProducts={["gmail"]}
+      onClose={vi.fn()}
+    />,
+  );
+  await userEvent.click(screen.getByRole("radio", { name: /Continue with AgenticOS/ }));
+  expect(screen.getByRole("link", { name: "kacper.wlodarczyk@vstorm.co" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "Continue to account consent" })).toBeDisabled();
+  expect(connect).not.toHaveBeenCalled();
+});
+
 it("keeps managed reconnects on their original source when the bridge is unavailable", () => {
   setup.mockReturnValue({ data: { ...info, bridge_status: "unavailable" }, error: null });
   render(

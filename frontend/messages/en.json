@@ -8485,11 +8485,12 @@
     "mcp-servers": {
       "integrations": "Integrations",
       "integrationsDescription": "Connect built-in services and MCP servers for your agents.",
-      "builtInIntegrations": "Built-in integrations",
       "builtIn": "Built-in",
-      "catalogCompiledIntoBackend": "The catalog is compiled into the backend, and nobody has added a server of their own. An empty list here means this deployment ships none.",
       "mcpServers": "MCP servers",
-      "noServersConnect": "No servers to connect"
+      "searchIntegrations": "Search integrations…",
+      "integrationType": "Integration type",
+      "allIntegrations": "All integrations",
+      "integrationCount": "{count, plural, one {# integration} other {# integrations}}"
     },
     "meta": {
       "cookiePolicy": "Cookie Policy",
@@ -9361,7 +9362,6 @@
         "userAccountsHint": "Each person connects their own accounts.",
         "legacyAccountFilter": "This saved configuration restricts user accounts to “{name}”.",
         "removeAccountFilter": "Remove account filter",
-        "personalDescription": "Connect the accounts your agents can use. You can add several accounts for the same service.",
         "addAccount": "Add account",
         "noPersonalAccounts": "No accounts connected yet.",
         "updateAccess": "Update access",

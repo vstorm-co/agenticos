@@ -8369,11 +8369,12 @@
     "mcp-servers": {
       "integrations": "Integrações",
       "integrationsDescription": "Ligue serviços integrados e servidores MCP para os seus agentes.",
-      "builtInIntegrations": "Serviços integrados",
       "builtIn": "Integrado",
-      "catalogCompiledIntoBackend": "O catálogo está compilado no backend, e ninguém adicionou um servidor próprio. Uma lista vazia aqui significa que esta implantação não inclui nenhum.",
       "mcpServers": "Servidores MCP",
-      "noServersConnect": "Nenhum servidor para conectar"
+      "searchIntegrations": "Pesquisar integrações…",
+      "integrationType": "Tipo de integração",
+      "allIntegrations": "Todas as integrações",
+      "integrationCount": "{count, plural, one {# integração} other {# integrações}}"
     },
     "meta": {
       "cookiePolicy": "Política de Cookies",
@@ -9257,7 +9258,6 @@
         "managePersonalAccounts": "Gerenciar minhas contas",
         "multipleAccountsHint": "Selecione todas as contas da organização que este agente pode usar. Se houver várias, o agente vai perguntar qual você quer usar quando necessário.",
         "noPersonalAccounts": "Ainda não há contas conectadas.",
-        "personalDescription": "Conecte as contas que seus agentes podem usar. Você pode adicionar várias contas do mesmo serviço.",
         "pollingFailed": "Falha ao buscar alterações. Verifique as permissões da conta e as fontes selecionadas.",
         "removeAccountFilter": "Remover filtro de conta",
         "updateAccess": "Atualizar acesso",

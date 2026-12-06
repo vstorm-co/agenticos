@@ -21,7 +21,11 @@ vi.mock("@/lib/api-client", async () => {
   };
 });
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
-vi.mock("./built-in-integrations", () => ({ BuiltInIntegrations: () => null }));
+vi.mock("./built-in-integrations", () => ({
+  BUILT_IN_CATEGORIES: [],
+  useBuiltInCatalog: () => ({ entries: [], isLoading: false, error: null }),
+  BuiltInIntegrationCards: () => null,
+}));
 
 function wrapper({ children }: { children: ReactNode }) {
   const client = new QueryClient({

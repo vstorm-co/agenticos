@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 type Source = "own" | "agenticos";
 const BRIDGE_ACCESS_EMAIL = "kacper.wlodarczyk@vstorm.co";
 
-export function BridgeAccessRequest() {
+function BridgeAccessRequest() {
   const t = useTranslations("pages.vault.connectedAccounts.setup");
   return (
     <p className="text-muted-foreground text-sm">
@@ -52,7 +52,7 @@ export function AccountCredentialsSource({
       {(["agenticos", "own"] as const).map((source) => {
         const managed = source === "agenticos";
         const selected = value === source;
-        const disabled = locked || (managed && !available);
+        const disabled = locked;
         const title = t(managed ? "continueAgenticos" : "ownCredentials");
         return (
           <label key={source} htmlFor={`${id}-${source}`} className="relative block">
@@ -107,7 +107,7 @@ export function AccountCredentialsSource({
       {value === "agenticos" && available && (
         <p className="text-muted-foreground pt-1 text-xs leading-relaxed">{t("bridgePrivacy")}</p>
       )}
-      {requestAccess && <BridgeAccessRequest />}
+      {value === "agenticos" && requestAccess && <BridgeAccessRequest />}
     </fieldset>
   );
 }

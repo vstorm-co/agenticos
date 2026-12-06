@@ -8369,11 +8369,12 @@
     "mcp-servers": {
       "integrations": "Integraties",
       "integrationsDescription": "Verbind ingebouwde diensten en MCP-servers voor je agents.",
-      "builtInIntegrations": "Ingebouwde integraties",
       "builtIn": "Ingebouwd",
-      "catalogCompiledIntoBackend": "De catalogus is in de backend ingebouwd, en niemand heeft een eigen server toegevoegd. Een lege lijst hier betekent dat deze installatie er geen meelevert.",
       "mcpServers": "MCP-servers",
-      "noServersConnect": "Geen servers om te koppelen"
+      "searchIntegrations": "Integraties zoeken…",
+      "integrationType": "Integratietype",
+      "allIntegrations": "Alle integraties",
+      "integrationCount": "{count, plural, one {# integratie} other {# integraties}}"
     },
     "meta": {
       "cookiePolicy": "Cookiebeleid",
@@ -9257,7 +9258,6 @@
         "managePersonalAccounts": "Mijn accounts beheren",
         "multipleAccountsHint": "Selecteer alle organisatieaccounts die deze agent mag gebruiken. Zijn er meerdere, dan vraagt de agent zo nodig welk account je bedoelt.",
         "noPersonalAccounts": "Er zijn nog geen accounts gekoppeld.",
-        "personalDescription": "Koppel de accounts die je agents mogen gebruiken. Je kunt meerdere accounts per dienst toevoegen.",
         "pollingFailed": "Ophalen van wijzigingen is mislukt. Controleer de accountmachtigingen en geselecteerde bronnen.",
         "removeAccountFilter": "Accountfilter verwijderen",
         "updateAccess": "Toegang bijwerken",

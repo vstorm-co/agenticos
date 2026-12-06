@@ -23,6 +23,11 @@ import {
 import { LoadingState, ErrorState } from "@/components/states";
 import { ListFilters } from "@/components/ui/list-filters";
 import { McpServerCard } from "@/components/mcp/mcp-server-card";
+import {
+  BUILT_IN_CATEGORIES,
+  BuiltInIntegrationCards,
+  useBuiltInCatalog,
+} from "@/components/mcp/built-in-integrations";
 import { StatusDot } from "@/components/agents/status-badge";
 import type { RingTone } from "@/components/ui/status-ring";
 import { McpConnectionDialog } from "@/components/mcp/mcp-connection-dialog";
@@ -132,6 +137,8 @@ function rowDescription(row: McpServerRow, t: (key: string) => string): string {
 
 interface McpServerListProps {
   presentation?: "catalog" | "onboarding";
+  includeBuiltIn?: boolean;
+  allowMcpServers?: boolean;
   /** Whether the caller holds `mcp:manage` and may manage organization accounts. */
   canManageOrganization: boolean;
   /** An embedded account picker starts on the service its caller needs. */
@@ -172,12 +179,15 @@ function hasAccount(scope: Scope, row: McpServerRow): boolean {
 
 export function McpServerList({
   presentation = "catalog",
+  includeBuiltIn = false,
+  allowMcpServers = true,
   canManageOrganization,
   initialServerKey,
   persistSelection = true,
   retryOrganizationOnMount = true,
 }: McpServerListProps) {
   const t = useTranslations("mcp");
+  const integrationText = useTranslations("pages.mcp-servers");
   const tErrors = useTranslations("errors");
   const tc = useTranslations("common");
   const {
@@ -185,13 +195,15 @@ export function McpServerList({
     personal,
     recordTools,
     error: accountsError,
+    isLoading: accountsLoading,
     retry,
   } = useMcpServers({
     retryOnMount: retryOrganizationOnMount,
+    enabled: allowMcpServers,
   });
   const createdToast = useCreatedToast();
   // The whole curated catalog, for the category filter alone - see below.
-  const catalog = useMcpCatalog();
+  const catalog = useMcpCatalog(allowMcpServers);
   const [browsing, setBrowsing] = useState(false);
   const onboarding = presentation === "onboarding";
   const featured = onboarding && !browsing;
@@ -207,12 +219,18 @@ export function McpServerList({
   // whatever that page happened to contain, and so is ranking one.
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(0);
+  const [kind, setKind] = useState<"all" | "built-in" | "mcp">("all");
+  const showMcp = allowMcpServers && kind !== "built-in";
+  const showBuiltIn = includeBuiltIn && kind !== "mcp";
+  const catalogReady = allowMcpServers && (!includeBuiltIn || !accountsLoading);
+  const builtIn = useBuiltInCatalog({ enabled: showBuiltIn, query, category, auth, state });
+  const visibleBuiltIn = page === 0 ? builtIn.entries : [];
   const listing = useMcpCatalogPage(
     query,
     category === "all" ? "" : category,
     auth === "all" ? "" : auth,
     page,
-    !featured,
+    showMcp && !featured,
     state,
   );
 
@@ -220,22 +238,37 @@ export function McpServerList({
   // including saved custom servers and connected entries outside this page.
   const rows = useMemo(
     () =>
-      rowsForEntries(
-        featured
-          ? catalog.servers.filter(
-              (entry) => entry.gallery_visible !== false && ONBOARDING_SERVICES.has(entry.key),
-            )
-          : listing.servers,
-        organization.connections,
-        personal.connections,
-      ),
-    [featured, catalog.servers, listing.servers, organization.connections, personal.connections],
+      showMcp
+        ? rowsForEntries(
+            featured
+              ? catalog.servers.filter(
+                  (entry) => entry.gallery_visible !== false && ONBOARDING_SERVICES.has(entry.key),
+                )
+              : listing.servers,
+            organization.connections,
+            personal.connections,
+          )
+        : [],
+    [
+      showMcp,
+      featured,
+      catalog.servers,
+      listing.servers,
+      organization.connections,
+      personal.connections,
+    ],
   );
 
   const pageCount = Math.max(1, Math.ceil(listing.total / MCP_PAGE_SIZE));
   // A disconnect may remove the last result on a page. Wait for the new answer:
   // placeholder totals belong to the previous request while filters change.
-  if (!featured && !listing.isLoading && !listing.isPlaceholderData && page >= pageCount) {
+  if (
+    showMcp &&
+    !featured &&
+    !listing.isLoading &&
+    !listing.isPlaceholderData &&
+    page >= pageCount
+  ) {
     setPage(pageCount - 1);
   }
 
@@ -246,14 +279,19 @@ export function McpServerList({
     () =>
       [
         ...new Set([
-          ...catalog.servers
-            .filter((entry) => entry.gallery_visible !== false)
-            .map((entry) => entry.category)
-            .filter(Boolean),
-          CUSTOM_CATEGORY,
+          ...(allowMcpServers
+            ? [
+                ...catalog.servers
+                  .filter((entry) => entry.gallery_visible !== false)
+                  .map((entry) => entry.category)
+                  .filter(Boolean),
+                CUSTOM_CATEGORY,
+              ]
+            : []),
+          ...(includeBuiltIn ? BUILT_IN_CATEGORIES : []),
         ]),
       ].sort(),
-    [catalog.servers],
+    [allowMcpServers, catalog.servers, includeBuiltIn],
   );
 
   function ask(next: string) {
@@ -289,9 +327,10 @@ export function McpServerList({
       !catalog.servers.some((entry) => entry.key === managingKey)
       ? managingKey
       : null,
+    allowMcpServers,
   );
   const managing = useMemo((): McpServerRow | null => {
-    if (managingKey === null) return null;
+    if (!catalogReady || managingKey === null) return null;
     const entry =
       listing.servers.find((each) => each.key === managingKey) ??
       catalog.servers.find((each) => each.key === managingKey) ??
@@ -305,6 +344,7 @@ export function McpServerList({
       ) ?? null
     );
   }, [
+    catalogReady,
     managingKey,
     listing.servers,
     catalog.servers,
@@ -448,7 +488,7 @@ export function McpServerList({
       ? null
       : new URL(window.location.href).searchParams.get(CONNECT_PARAM),
   );
-  const catalogLoaded = catalog.servers.length > 0;
+  const catalogLoaded = catalogReady && catalog.servers.length > 0;
   const requestedRow = useMemo(
     () =>
       connectKey === null || !catalogLoaded
@@ -473,7 +513,7 @@ export function McpServerList({
           needsLabel: hasAccount("personal", requestedRow),
         }
       : null;
-  const activeDraft = draft ?? requestedDraft;
+  const activeDraft = catalogReady ? (draft ?? requestedDraft) : null;
   const closeDraft = () => {
     setDraft(null);
     setConnectKey(null);
@@ -683,10 +723,17 @@ export function McpServerList({
       },
       null,
     );
-  const loadError = featured ? (catalog.error ?? accountsError) : listing.error;
-  const loading = featured
-    ? catalog.isLoading || personal.isLoading || (canManageOrganization && organization.isLoading)
-    : listing.isLoading;
+  const loadError =
+    showMcp &&
+    (featured ? accountsError : (listing.error ?? (includeBuiltIn ? accountsError : null)));
+  const loading =
+    showMcp &&
+    (featured
+      ? catalog.isLoading || personal.isLoading || (canManageOrganization && organization.isLoading)
+      : listing.isLoading || (includeBuiltIn && accountsLoading));
+  const total = (showMcp ? listing.total : 0) + builtIn.entries.length;
+  const loadedMcpRows = !loadError && !loading ? rows : [];
+  const loadingBuiltIn = showBuiltIn && builtIn.isLoading && state !== "all";
 
   return (
     <>
@@ -706,7 +753,7 @@ export function McpServerList({
         namedByPage
         layout="grid"
         headerTour="mcp-catalog"
-        title={t("servers")}
+        title={includeBuiltIn ? integrationText("integrations") : t("servers")}
         controls={
           featured ? undefined : (
             <div
@@ -717,15 +764,42 @@ export function McpServerList({
                 className="min-w-0 flex-1 basis-36 sm:max-w-sm"
                 value={query}
                 onChange={ask}
-                placeholder={t("searchServers")}
+                placeholder={
+                  includeBuiltIn ? integrationText("searchIntegrations") : t("searchServers")
+                }
               />
               <ListFilters
                 compact
                 active={
-                  Number(category !== "all") + Number(auth !== "all") + Number(state !== "all")
+                  Number(kind !== "all") +
+                  Number(category !== "all") +
+                  Number(auth !== "all") +
+                  Number(state !== "all")
                 }
               >
-                <div className="order-2 grid min-w-0 basis-full gap-2 sm:grid-cols-3">
+                <div className="order-2 grid min-w-0 basis-full grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-2">
+                  {includeBuiltIn && allowMcpServers && (
+                    <Select
+                      value={kind}
+                      onValueChange={(value) => {
+                        if (value !== "all" && value !== "built-in" && value !== "mcp") return;
+                        setKind(value);
+                        setPage(0);
+                      }}
+                    >
+                      <SelectTrigger
+                        className="w-full min-w-0"
+                        aria-label={integrationText("integrationType")}
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">{integrationText("allIntegrations")}</SelectItem>
+                        <SelectItem value="built-in">{integrationText("builtIn")}</SelectItem>
+                        <SelectItem value="mcp">{integrationText("mcpServers")}</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  )}
                   <Select value={category} onValueChange={narrow}>
                     <SelectTrigger className="w-full min-w-0" aria-label={t("category")}>
                       <SelectValue />
@@ -782,7 +856,7 @@ export function McpServerList({
                   </Select>
                 </div>
               </ListFilters>
-              {canManageOrganization && (
+              {canManageOrganization && allowMcpServers && (
                 // Beside Filters on a phone, as a mark: spelled out, it wrapped
                 // to a row of its own under the search.
                 <Button
@@ -798,10 +872,12 @@ export function McpServerList({
                 </Button>
               )}
               <div className="text-muted-foreground order-1 basis-full text-xs tabular-nums sm:order-none sm:ml-auto sm:basis-auto">
-                {listing.isLoading || listing.error ? (
+                {loading || loadError || loadingBuiltIn ? (
                   <Skeleton className="h-4 w-24" />
+                ) : includeBuiltIn ? (
+                  integrationText("integrationCount", { count: total })
                 ) : (
-                  t("serverCount", { count: listing.total })
+                  t("serverCount", { count: total })
                 )}
               </div>
             </div>
@@ -809,35 +885,53 @@ export function McpServerList({
         }
         contentClassName="space-y-4 p-0 pt-2"
       >
-        {loadError ? (
+        {showBuiltIn && builtIn.error && (
+          <ErrorState
+            description={getErrorMessage(builtIn.error, tErrors)}
+            cta={{ label: tc("retry"), onClick: () => void builtIn.refetch() }}
+          />
+        )}
+        {loadError && (
           <ErrorState
             title={t("catalogLoadFailed")}
             description={getErrorMessage(loadError, tErrors)}
             cta={{
               label: tc("retry"),
-              onClick: () => void (featured ? retry() : listing.refetch()),
+              onClick: () => {
+                if (!featured) void listing.refetch();
+                if (featured || includeBuiltIn) void retry();
+              },
             }}
           />
-        ) : loading ? (
-          <LoadingState variant="skeleton-cards" />
-        ) : rows.length === 0 ? (
-          <ListCardEmpty
-            icon={Plug}
-            title={t("noServersMatch")}
-            description={t("noServersMatchHint")}
-            onClearFilters={
-              query || category !== "all" || auth !== "all" || state !== "all"
-                ? () => {
-                    setQuery("");
-                    setCategory("all");
-                    setAuth("all");
-                    setState("all");
-                    setPage(0);
-                  }
-                : undefined
-            }
-          />
-        ) : (
+        )}
+        {(loading || loadingBuiltIn) &&
+          !loadError &&
+          visibleBuiltIn.length === 0 &&
+          loadedMcpRows.length === 0 && <LoadingState variant="skeleton-cards" />}
+        {!loadError &&
+          !loading &&
+          !(showBuiltIn && (builtIn.error || builtIn.isLoading)) &&
+          loadedMcpRows.length === 0 &&
+          visibleBuiltIn.length === 0 && (
+            <ListCardEmpty
+              icon={Plug}
+              title={t("noServersMatch")}
+              description={t("noServersMatchHint")}
+              onClearFilters={
+                query || kind !== "all" || category !== "all" || auth !== "all" || state !== "all"
+                  ? () => {
+                      setQuery("");
+                      setKind("all");
+                      setCategory("all");
+                      setAuth("all");
+                      setState("all");
+                      setPage(0);
+                    }
+                  : undefined
+              }
+            />
+          )}
+        {(visibleBuiltIn.length > 0 || loadedMcpRows.length > 0) && (
           <>
             {/*
              * One grid over the whole catalog, and no per-category sections.
@@ -860,7 +954,10 @@ export function McpServerList({
                   : "rise-in grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
               }
             >
-              {rows.map((row, index) => (
+              {showBuiltIn && (
+                <BuiltInIntegrationCards catalog={{ ...builtIn, entries: visibleBuiltIn }} />
+              )}
+              {loadedMcpRows.map((row, index) => (
                 <McpServerCard
                   key={row.key}
                   presentation={featured ? "onboarding" : "card"}
@@ -947,14 +1044,18 @@ export function McpServerList({
               ))}
             </div>
 
-            {!featured && (
+            {!featured && loadedMcpRows.length > 0 && (
               <Pager
                 page={page}
                 pageCount={pageCount}
                 matched={listing.total}
                 total={listing.total}
                 onPage={setPage}
-                counted={t("serverCount", { count: listing.total })}
+                counted={
+                  includeBuiltIn
+                    ? integrationText("integrationCount", { count: total })
+                    : t("serverCount", { count: listing.total })
+                }
               />
             )}
           </>

@@ -8446,11 +8446,12 @@
     "mcp-servers": {
       "integrations": "Tích hợp",
       "integrationsDescription": "Kết nối dịch vụ tích hợp và máy chủ MCP cho tác nhân của bạn.",
-      "builtInIntegrations": "Dịch vụ tích hợp sẵn",
       "builtIn": "Tích hợp sẵn",
-      "catalogCompiledIntoBackend": "Danh mục được biên dịch sẵn vào backend, và chưa ai thêm máy chủ riêng. Danh sách trống ở đây nghĩa là hệ thống này không đi kèm máy chủ nào.",
       "mcpServers": "Máy chủ MCP",
-      "noServersConnect": "Không có máy chủ để kết nối"
+      "searchIntegrations": "Tìm dịch vụ tích hợp…",
+      "integrationType": "Loại tích hợp",
+      "allIntegrations": "Tất cả dịch vụ tích hợp",
+      "integrationCount": "{count} tích hợp"
     },
     "meta": {
       "cookiePolicy": "Chính sách Cookie",
@@ -9337,7 +9338,6 @@
         "multipleAccountsHint": "Hãy chọn mỗi tài khoản tổ chức mà tác nhân này có thể dùng.",
         "userAccountsHint": "Mỗi người kết nối tài khoản của mình.",
         "removeAccountFilter": "Bỏ bộ lọc tài khoản",
-        "personalDescription": "Kết nối các tài khoản mà đại diện của bạn có thể sử dụng. Bạn có thể thêm vài tài khoản cho cùng dịch vụ.",
         "noPersonalAccounts": "Chưa có tài khoản kết nối.",
         "updateAccess": "Cập nhật quyền truy cập",
         "managePersonalAccounts": "Quản lý tài khoản của tôi"

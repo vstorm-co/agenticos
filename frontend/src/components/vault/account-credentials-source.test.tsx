@@ -51,16 +51,29 @@ it("keeps an unavailable managed account locked during repair", () => {
 
 it.each(["disabled", "unconfigured"] as const)(
   "shows how to request access when Bridge is %s",
-  (bridgeStatus) => {
-    render(
+  async (bridgeStatus) => {
+    const onChange = vi.fn();
+    const { rerender } = render(
       <AccountCredentialsSource
         value="own"
         bridgeStatus={bridgeStatus}
         locked={false}
-        onChange={vi.fn()}
+        onChange={onChange}
       />,
     );
-    expect(screen.getByRole("radio", { name: /Continue with AgenticOS/ })).toBeDisabled();
+    const agenticos = screen.getByRole("radio", { name: /Continue with AgenticOS/ });
+    expect(agenticos).toBeEnabled();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    await userEvent.click(agenticos);
+    expect(onChange).toHaveBeenCalledWith("agenticos");
+    rerender(
+      <AccountCredentialsSource
+        value="agenticos"
+        bridgeStatus={bridgeStatus}
+        locked={false}
+        onChange={onChange}
+      />,
+    );
     expect(screen.getByRole("radio", { name: /Use your own credentials/ })).toBeEnabled();
     expect(screen.getByRole("link", { name: "kacper.wlodarczyk@vstorm.co" })).toHaveAttribute(
       "href",
