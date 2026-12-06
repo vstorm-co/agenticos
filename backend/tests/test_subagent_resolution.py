@@ -2638,6 +2638,7 @@ async def test_discovered_delegate_authorization_reloads_membership_and_retains_
         assert refreshed.key_scopes == ctx.key_scopes and refreshed.api_key_id == ctx.api_key_id
 
 
+@pytest.mark.security
 @pytest.mark.parametrize("run_is_app_admin", [False, True])
 async def test_discovered_delegate_authorization_only_refuses_a_lost_app_admin_flag(
     monkeypatch: pytest.MonkeyPatch, run_is_app_admin: bool
