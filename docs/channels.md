@@ -2170,6 +2170,15 @@ version. A downgrade removes channel-authored ratings and keeps account votes.
 The dashboard's *Answer quality* card includes these votes and splits them by
 surface, so a difference between the console and Mattermost remains visible.
 
+**The bot's own words follow the sender's language.** The agent answers in the
+language it is asked in. What the bot adds around that answer - the rating card
+and its comment form, `/help` and the other commands, the link invitation, the
+reply to an empty answer - follows the language the linked member chose for the
+console. French is translated; a phrase not yet translated stays in English. A
+sender nobody has linked gets English, except on Discord, where the rating form
+follows the presser's Discord client language. Telegram's command menu and the
+Teams app package are set once per bot and stay in English.
+
 ## What every channel shares
 
 - **Only the current thread is loaded automatically.** A new thread starts fresh. When the agent joins an existing thread, it imports a bounded provider page of up to 100 posts, restricted by the bot's access policy. Each later mention refreshes the discussion since the previous turn, including human posts between mentions. Other conversations in the channel require `read_channel_history` and the binding's channel-history permission.

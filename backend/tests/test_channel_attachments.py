@@ -174,6 +174,8 @@ def _channel(agent_router: Any, rows: list[Any]) -> Iterator[None]:
             f"{router}.channel_identity_repo.get_by_platform_user",
             AsyncMock(return_value=identity),
         ),
+        # The sender's language, for the bot's own words: no console language chosen.
+        patch("app.services.channels.i18n.user_repo.get_by_id", AsyncMock(return_value=None)),
         patch(
             f"{router}.channel_session_repo.get_by_bot_and_chat", AsyncMock(return_value=session)
         ),
@@ -798,6 +800,8 @@ async def _route_one_file(text: str) -> tuple[MagicMock, MagicMock, AsyncMock]:
             f"{router}.channel_identity_repo.get_by_platform_user",
             AsyncMock(return_value=identity),
         ),
+        # The sender's language, for the bot's own words: no console language chosen.
+        patch("app.services.channels.i18n.user_repo.get_by_id", AsyncMock(return_value=None)),
         patch(
             f"{router}.channel_session_repo.get_by_bot_and_chat", AsyncMock(return_value=session)
         ),

@@ -1,5 +1,5 @@
 ---
-source_sha: "ce74c59f45ef"
+source_sha: "e3067d79e265"
 ---
 
 # Poner un agent donde la gente ya está { #putting-an-agent-where-people-already-are }
@@ -2295,6 +2295,17 @@ valoraciones de canal y conserva las de cuentas.
 
 La tarjeta *Answer quality* incluye estos votos y los separa por superficie,
 para mostrar diferencias entre la consola y Mattermost.
+
+**Las palabras propias del bot siguen el idioma de quien escribe.** El agente
+responde en el idioma en que se le pregunta. Lo que el bot añade alrededor de esa
+respuesta - la tarjeta de valoración y su formulario de comentario, `/help` y los
+demás comandos, la invitación a vincular la cuenta, el mensaje ante una respuesta
+vacía - sigue el idioma que el miembro vinculado eligió para la consola. El
+francés está traducido; una frase aún sin traducir queda en inglés. Quien no
+tiene la cuenta vinculada recibe inglés, salvo en Discord, donde el formulario de
+valoración sigue el idioma de su cliente de Discord. El menú de comandos de
+Telegram y el paquete de la app de Teams se fijan una vez por bot y quedan en
+inglés.
 
 ## Qué comparte cada canal { #what-every-channel-shares }
 
