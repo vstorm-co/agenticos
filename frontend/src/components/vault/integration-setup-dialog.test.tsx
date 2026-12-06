@@ -209,6 +209,7 @@ it("shows access instructions when the managed method is selected without a brid
     />,
   );
   await userEvent.click(screen.getByRole("radio", { name: /Continue with AgenticOS/ }));
+  expect(screen.getByText(/Tokens are exchanged through our bridge/)).toBeVisible();
   expect(screen.getByRole("link", { name: "kacper.wlodarczyk@vstorm.co" })).toBeVisible();
   expect(screen.getByRole("button", { name: "Continue to account consent" })).toBeDisabled();
   expect(connect).not.toHaveBeenCalled();

@@ -104,7 +104,7 @@ export function AccountCredentialsSource({
           </label>
         );
       })}
-      {value === "agenticos" && available && (
+      {value === "agenticos" && (
         <p className="text-muted-foreground pt-1 text-xs leading-relaxed">{t("bridgePrivacy")}</p>
       )}
       {value === "agenticos" && requestAccess && <BridgeAccessRequest />}
