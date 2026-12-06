@@ -130,6 +130,7 @@ def ensure_channel_adapters() -> None:
     """
     from app.services.channels.discord import DiscordAdapter
     from app.services.channels.email import EmailAdapter
+    from app.services.channels.google_chat import google_chat_adapter
     from app.services.channels.imessage import ImessageAdapter
     from app.services.channels.matrix import MatrixAdapter
     from app.services.channels.mattermost import MattermostAdapter
@@ -153,3 +154,4 @@ def ensure_channel_adapters() -> None:
         except KeyError:
             register_adapter(adapter_class())
     teams_adapter()
+    google_chat_adapter()

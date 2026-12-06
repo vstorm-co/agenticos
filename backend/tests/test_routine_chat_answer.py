@@ -401,12 +401,13 @@ async def test_the_settler_ignores_a_removed_routine(world: _World) -> None:
     world.blocked.assert_not_awaited()
 
 
-def test_the_chat_platforms_are_the_six_that_chat() -> None:
+def test_the_chat_platforms_are_the_seven_that_chat() -> None:
     assert {
         "telegram",
         "slack",
         "mattermost",
         "teams",
+        "google_chat",
         "discord",
         "matrix",
     } == ROUTINE_CHAT_PLATFORMS

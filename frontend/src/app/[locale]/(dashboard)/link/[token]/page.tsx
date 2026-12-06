@@ -21,6 +21,8 @@ const PLATFORM_LABEL: Record<string, string> = {
   mattermost: "Mattermost",
   discord: "Discord",
   matrix: "Matrix",
+  // i18n-exempt: a product's own name, written the same in every language
+  google_chat: "Google Chat",
 };
 
 /**
