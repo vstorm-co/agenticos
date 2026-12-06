@@ -5,7 +5,7 @@ import { CheckCircle2, XCircle } from "lucide-react";
 
 import { AgentFace } from "@/components/dashboard/agent-face";
 import { ApprovalDelegate } from "@/components/runs/approval-delegate";
-import { AccountBadge, ApprovalDetails } from "@/components/runs/approval-request";
+import { AccountBadge, ApprovalDetails, ApprovalMessage } from "@/components/runs/approval-request";
 import { useActionPhrase } from "@/hooks/use-approval-action";
 import { RejectionFeedback } from "@/components/runs/rejection-feedback";
 import { surfaceLabel } from "@/components/runs/surface-icon";
@@ -60,6 +60,10 @@ function useActor(approval: ToolApproval): string {
   return approval.subagent_name ?? approval.agent_name ?? t("anAgent");
 }
 
+function isChannelMessage(approval: ToolApproval): boolean {
+  return (approval.capability_tool_id ?? approval.tool_id) === "send_chat_message";
+}
+
 /**
  * One call waiting on a person: who wants to do what, for whom, with what -
  * and the two answers.
@@ -90,6 +94,9 @@ export function PendingApproval({
   const phrase = useActionPhrase();
   const ago = approval.created_at ? timeAgo(approval.created_at, tTime, locale) : null;
   const summary = useCallLine(approval, true);
+  const channelMessage = isChannelMessage(approval);
+  const message = channelMessage && !approval.content_hidden ? approval.tool_args.text : null;
+  const messagePreview = typeof message === "string" ? message.trim().split("\n", 1)[0] : null;
   // Kept for a table write whose table this approver cannot read, so the card
   // still says what it targets; replaced by the named summary when it can.
   const tableLine =
@@ -122,13 +129,20 @@ export function PendingApproval({
                   strong: (chunks) => <span className="text-foreground font-medium">{chunks}</span>,
                 })}
               </p>
-              {summary !== null && (
-                <p
-                  className="text-foreground/80 mt-1 line-clamp-2 text-sm wrap-anywhere sm:line-clamp-1"
-                  title={summary}
-                >
-                  {summary}
-                </p>
+              {messagePreview ? (
+                <ApprovalMessage
+                  text={messagePreview}
+                  className="text-foreground/80 mt-1 line-clamp-2 text-sm *:my-0 *:text-sm *:leading-normal sm:line-clamp-1"
+                />
+              ) : (
+                summary !== null && (
+                  <p
+                    className="text-foreground/80 mt-1 line-clamp-2 text-sm wrap-anywhere sm:line-clamp-1"
+                    title={summary}
+                  >
+                    {summary}
+                  </p>
+                )
               )}
               <p className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
                 <AccountBadge account={approval.account} />
@@ -152,6 +166,7 @@ export function PendingApproval({
               toolName={approval.tool_id}
               args={approval.tool_args}
               platformCall={approval.platform_call}
+              channelMessage={channelMessage}
               fallback={
                 tableLine !== null && (
                   <p className="text-foreground/80 truncate text-sm" title={tableLine}>
@@ -276,6 +291,7 @@ export function DecidedApproval({
             toolName={approval.tool_id}
             args={approval.tool_args}
             platformCall={approval.platform_call}
+            channelMessage={isChannelMessage(approval)}
             folded
           />
         </div>

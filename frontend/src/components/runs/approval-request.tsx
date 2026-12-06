@@ -6,6 +6,7 @@ import { createElement, useState, type ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
+import { MarkdownContent } from "@/components/chat/markdown-content";
 import { TableCallReadout } from "@/components/chat/tool-results/table-call";
 import { BrandIcon, isBrandName } from "@/components/icons/brand-icon";
 import { Monogram } from "@/components/icons/monogram";
@@ -79,9 +80,18 @@ export function AccountBadge({ account }: { account: string | null | undefined }
  */
 function Literal({ text }: { text: string }) {
   return (
-    <bdi dir="auto" className="break-words whitespace-pre-wrap [unicode-bidi:plaintext]">
+    <bdi dir="auto" className="wrap-anywhere whitespace-pre-wrap [unicode-bidi:plaintext]">
       {writtenOut(text)}
     </bdi>
+  );
+}
+
+/** Preview prose sent as a channel message while leaving destinations and tool arguments literal. */
+export function ApprovalMessage({ text, className }: { text: string; className?: string }) {
+  return (
+    <div dir="auto" className={cn("min-w-0 wrap-anywhere [unicode-bidi:plaintext]", className)}>
+      <MarkdownContent content={writtenOut(text)} bareCode inertLinks />
+    </div>
   );
 }
 
@@ -109,7 +119,15 @@ function argumentOrder(name: string): number {
 }
 
 /** Each argument as its name in words and its value as text. */
-function Fields({ args, nested = false }: { args: Record<string, unknown>; nested?: boolean }) {
+function Fields({
+  args,
+  nested = false,
+  channelMessage = false,
+}: {
+  args: Record<string, unknown>;
+  nested?: boolean;
+  channelMessage?: boolean;
+}) {
   const t = useTranslations("pages.runs");
   return (
     <dl className={cn("divide-border/60 divide-y text-sm", !nested && "rounded-lg border px-3")}>
@@ -117,7 +135,8 @@ function Fields({ args, nested = false }: { args: Record<string, unknown>; neste
         .sort(([left], [right]) => argumentOrder(left) - argumentOrder(right))
         .map(([name, value]) => {
           const object = value !== null && typeof value === "object" && !Array.isArray(value);
-          const prose = name === "description" || name === "notes";
+          const message = channelMessage && name === "text" && typeof value === "string";
+          const prose = message || name === "description" || name === "notes";
           return (
             <div
               key={name}
@@ -135,7 +154,7 @@ function Fields({ args, nested = false }: { args: Record<string, unknown>; neste
                   !prose && !object && /(^id$|_id$)/.test(name) && "font-mono text-xs break-all",
                 )}
               >
-                <Value value={value} />
+                {message ? <ApprovalMessage text={value} /> : <Value value={value} />}
               </dd>
             </div>
           );
@@ -157,6 +176,7 @@ export function ApprovalDetails({
   args,
   fallback,
   platformCall,
+  channelMessage = false,
   folded = false,
 }: {
   toolName: string;
@@ -165,6 +185,8 @@ export function ApprovalDetails({
   fallback?: ReactNode;
   /** One of the platform's own tools, as the server marked it; only such a call shows a quote. */
   platformCall?: boolean;
+  /** Whether the text argument is the body of the built-in channel send. */
+  channelMessage?: boolean;
   /** A decided record: where the call went stays under Details with the rest of its arguments. */
   folded?: boolean;
 }) {
@@ -214,7 +236,7 @@ export function ApprovalDetails({
       {open && (
         <div className="max-h-[min(28dvh,18rem)] scrollbar-thin space-y-2 overflow-y-auto overscroll-contain pr-1">
           {Object.keys(fields).length > 0 ? (
-            <Fields args={fields} />
+            <Fields args={fields} channelMessage={channelMessage} />
           ) : (
             <p className="text-muted-foreground text-xs">{t("approvalNoArguments")}</p>
           )}

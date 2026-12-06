@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- The chat transcript uses the same content width as the composer. Channel-message approvals render Markdown in the summary and message body, with destinations shown as text.
+
 ## [1.111.0] - 2026-12-06
 
 ### Added

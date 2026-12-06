@@ -1,11 +1,13 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
 
 import messages from "../../../messages/en.json";
 import { DecidedApproval, PendingApproval } from "./approval-cards";
+import type { MarkdownContentProps } from "@/components/chat/markdown-content";
+import { MarkdownContent as RenderMarkdown } from "@/components/chat/markdown-content.impl";
 import { getTable } from "@/lib/tables-api";
 import type { ToolApproval } from "@/types/runs";
 import type { TableRead } from "@/types/tables";
@@ -14,6 +16,9 @@ vi.mock("@/components/dashboard/agent-face", () => ({
   AgentFace: ({ agentId }: { agentId: string }) => <span>{`face ${agentId}`}</span>,
 }));
 vi.mock("@/components/runs/approval-delegate", () => ({ ApprovalDelegate: () => null }));
+vi.mock("@/components/chat/markdown-content", () => ({
+  MarkdownContent: (props: MarkdownContentProps) => <RenderMarkdown {...props} />,
+}));
 vi.mock("@/lib/mobile/haptics", () => ({ haptic: vi.fn() }));
 vi.mock("@/lib/tables-api", () => ({ getTable: vi.fn(), getRecord: vi.fn() }));
 
@@ -46,6 +51,40 @@ function inIntl(node: React.ReactNode) {
 }
 
 describe("PendingApproval - a request a person reads", () => {
+  it("formats a channel message and shows its references without activating them", async () => {
+    const onDecide = vi.fn();
+    inIntl(
+      <PendingApproval
+        approval={approval({
+          tool_id: "send_chat_message",
+          capability_tool_id: "send_chat_message",
+          tool_args: {
+            channel_id: "**channel-name**",
+            text: "**Weekly report** · `ready`\n\n[Report](https://example.test/report) ![Preview](https://example.test/preview.png)",
+          },
+        })}
+        deciding={false}
+        onDecide={onDecide}
+      />,
+    );
+
+    expect(await screen.findByText("Weekly report", { selector: "strong" })).toBeVisible();
+    expect(screen.getByText("ready", { selector: "code" })).toBeVisible();
+    expect(screen.getByText("**channel-name**")).toBeVisible();
+    expect(screen.queryByText("Report", { exact: true })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Details" }));
+    const body = screen.getByText("Text", { selector: "dt" }).nextElementSibling;
+    if (!(body instanceof HTMLElement)) throw new Error("Expected the outgoing message details");
+    expect(await within(body).findByText("Weekly report", { selector: "strong" })).toBeVisible();
+    expect(await within(body).findByText("https://example.test/report")).toBeVisible();
+    expect(within(body).getByText("https://example.test/preview.png")).toBeVisible();
+    expect(within(body).queryByRole("link")).not.toBeInTheDocument();
+    expect(within(body).queryByRole("img")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Approve" }));
+    expect(onDecide).toHaveBeenCalledWith(true);
+  });
+
   it("says who wants to do what, and opens the run it belongs to", async () => {
     const onOpenRun = vi.fn();
     inIntl(

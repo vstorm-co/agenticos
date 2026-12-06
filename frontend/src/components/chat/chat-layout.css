@@ -1,21 +1,29 @@
 /* Main chat composition, using the account's light/dark theme. */
 .chat-layout {
+  --chat-content-width: 60rem;
   color: var(--color-foreground);
   background: var(--color-background);
 }
 .chat-layout-content {
   container-type: inline-size;
 }
-.chat-layout .chat-composer-width {
-  max-width: 960px;
+.chat-layout .chat-content-rail .chat-composer-width {
+  max-inline-size: var(--chat-content-width);
   margin-inline: auto;
+}
+.chat-layout .chat-content-rail {
+  --chat-content-padding: 0.5rem;
+  max-inline-size: calc(var(--chat-content-width) + 2 * var(--chat-content-padding));
+  padding-inline: var(--chat-content-padding);
+}
+@media (width >= 40rem) {
+  .chat-layout .chat-content-rail {
+    --chat-content-padding: 1rem;
+  }
 }
 .chat-layout .composer-box {
   border-radius: 24px;
   box-shadow: 0 5px 18px #00000008;
-}
-.chat-layout [data-main-transcript] {
-  max-inline-size: 49rem;
 }
 .chat-layout .chat-answer-copy {
   font-family: system-ui, sans-serif;
@@ -597,14 +605,10 @@
 }
 
 .chat-layout .chat-home-timeline {
-  --chat-home-width: 52rem;
+  --chat-content-width: 52rem;
   padding-block: 1rem 1.5rem;
 }
-.chat-layout .chat-home-timeline .chat-composer-width {
-  max-inline-size: var(--chat-home-width);
-}
 .chat-layout .chat-home-timeline [data-transcript] {
-  max-inline-size: calc(var(--chat-home-width) + 2rem);
   padding-block-end: 1rem;
 }
 .chat-layout .chat-home-timeline [data-chat-welcome-mark] {

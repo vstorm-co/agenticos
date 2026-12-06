@@ -1596,6 +1596,10 @@ function ChatUIContent({
     !compact && messages.length === 0 && voice.call.phase === "idle" && !isLoadingConversation;
   const showDailyBriefing = showWorkspaceHome && mainChat && !emptyState && !conversationId;
   const composeSuggestion = (text: string) => setIncoming({ id: Date.now(), files: [], text });
+  const contentRail = cn(
+    "mx-auto w-full",
+    compact ? "px-3" : mainChat ? "chat-content-rail" : "max-w-5xl px-2 sm:px-4",
+  );
   return (
     <div className="chat-surface @container/sources-layout relative flex h-full min-h-0 w-full overflow-hidden">
       <MentionShareDialog people={peopleMentions.question} onAnswer={peopleMentions.answer} />
@@ -1640,7 +1644,7 @@ function ChatUIContent({
             ref={bindScroller}
             data-chat-scroller
             className={cn(
-              "flex-1 scrollbar-thin overflow-y-auto [overflow-anchor:none]",
+              "flex-1 scrollbar-thin [scrollbar-gutter:stable_both-edges] overflow-y-auto [overflow-anchor:none]",
               showWorkspaceHome && "flex-none overflow-visible pb-0!",
             )}
             style={{
@@ -1661,9 +1665,7 @@ function ChatUIContent({
               ref={transcriptRef}
               data-transcript
               data-main-transcript={mainChat || undefined}
-              className={cn(
-                compact ? "px-3 py-3 text-sm" : "mx-auto max-w-5xl px-2 py-4 sm:px-4 sm:py-6",
-              )}
+              className={cn(contentRail, compact ? "py-3 text-sm" : "py-4 sm:py-6")}
             >
               {/* Who else has this chat open, held at the top while the transcript scrolls:
                 a project's chat is several people's at once. */}
@@ -1850,10 +1852,10 @@ function ChatUIContent({
                 <ArrowDown aria-hidden />
               </button>
             )}
-            <div data-chat-composer-region>
+            <div data-chat-composer-region className="mx-(--chat-scroll-gutter)">
               {/* Findings and approval decisions sit beside the composer. */}
               {conversationId && !compact && (
-                <div className="pointer-events-auto mx-auto w-full max-w-5xl px-2 sm:px-4">
+                <div className={cn(contentRail, "pointer-events-auto")}>
                   <OutcomeCards
                     conversationId={conversationId}
                     className="chat-composer-width max-h-40 overflow-y-auto overscroll-contain pb-2"
@@ -1861,17 +1863,14 @@ function ChatUIContent({
                 </div>
               )}
               {personalGaps.length > 0 && (
-                <div className="chat-composer-suggestions pointer-events-auto mx-auto w-full max-w-5xl px-2 pb-2 sm:px-4 sm:pb-2">
+                <div
+                  className={cn(contentRail, "chat-composer-suggestions pointer-events-auto pb-2")}
+                >
                   <ConnectServicesCard gaps={personalGaps} />
                 </div>
               )}
               {pendingApproval && onResumeDecisions && (
-                <div
-                  className={cn(
-                    "pointer-events-auto mx-auto w-full pb-2",
-                    compact ? "px-3" : "max-w-5xl px-2 sm:px-4",
-                  )}
-                >
+                <div className={cn(contentRail, "pointer-events-auto pb-2")}>
                   <div className="chat-composer-width">
                     <ToolApprovalDialog
                       savedDecisions={pendingApproval.savedDecisions}
@@ -1885,7 +1884,7 @@ function ChatUIContent({
                 </div>
               )}
               {pendingConnection && onConnectionResponse && (
-                <div className="pointer-events-auto mx-auto w-full max-w-5xl px-2 pb-2 sm:px-4 sm:pb-2">
+                <div className={cn(contentRail, "pointer-events-auto pb-2")}>
                   <ConnectAccountPrompt
                     request={pendingConnection}
                     disabled={readOnly || !isConnected || isStopping}
@@ -1895,13 +1894,14 @@ function ChatUIContent({
               )}
               <div
                 className={cn(
-                  "pointer-events-auto mx-auto w-full",
+                  contentRail,
+                  "pointer-events-auto",
                   // Glass in the page: the answer scrolls on behind the composer,
                   // blurred, and the strip fades to the page by the caption under it
                   // so no line of text is ever cut in half behind the words.
                   compact
-                    ? "px-3 pt-1 pb-1.5"
-                    : "max-w-5xl bg-[linear-gradient(to_bottom,transparent_30%,var(--color-background)_62%)] px-2 pb-2 sm:px-4 sm:pb-4",
+                    ? "pt-1 pb-1.5"
+                    : "bg-[linear-gradient(to_bottom,transparent_30%,var(--color-background)_62%)] pb-2 sm:pb-4",
                 )}
               >
                 {showDailyBriefing && homeOptions.inbox && (
