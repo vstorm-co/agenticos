@@ -99,6 +99,7 @@ _READABLE = frozenset(
         BundleResourceKind.SKILL_FORK,
         BundleResourceKind.MODEL_PROFILE,
         BundleResourceKind.MCP_CONNECTION,
+        BundleResourceKind.CONNECTED_ACCOUNT,
         BundleResourceKind.SECRET,
         BundleResourceKind.KNOWLEDGE_BASE,
         BundleResourceKind.SANDBOX_CONNECTION,

@@ -2,6 +2,7 @@
 import { ProfileIdentitySettings } from "@/components/settings/profile-identity-settings";
 import { ChatHomePreferences } from "@/components/settings/chat-home-preferences";
 import { AppearanceSettings } from "@/components/settings/appearance-settings";
+import { PersonalIntegrationAccounts } from "@/components/settings/personal-integration-accounts";
 import { CodingAccounts } from "@/components/settings/coding-accounts";
 import { PersonalModelKeys } from "@/components/settings/personal-model-keys";
 import { ChatAccounts } from "@/components/settings/chat-accounts";
@@ -17,6 +18,7 @@ export default function ProfileSettingsPage() {
         <ProfileIdentitySettings unifiedSave />
         <AppearanceSettings />
         <ChatHomePreferences />
+        <PersonalIntegrationAccounts />
         <ChatAccounts />
         <CodingAccounts />
         <PersonalModelKeys />

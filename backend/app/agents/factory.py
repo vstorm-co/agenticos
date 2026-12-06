@@ -123,6 +123,7 @@ from app.agents.voice import (
 )
 from app.core.exceptions import BadRequestError
 from app.core.secret_kinds import ApiKeySecret, StorableSecret
+from app.services.integrations.catalog import PRODUCTS
 
 logger = logging.getLogger(__name__)
 
@@ -139,6 +140,7 @@ _AUDIENCE_AWARE = frozenset(
         CONVERSATION_SEARCH_CAPABILITY_ID,
         "coding_agent",
         "external_acp",
+        *PRODUCTS,
     }
 )
 
@@ -263,6 +265,7 @@ def build_agent(
     run_person: UUID | None = None,
     person_pages: frozenset[str] | None = None,
     impersonated: bool = False,
+    acts_as_agent: bool = False,
     granted_scopes: frozenset[str] | None = None,
     resources: dict[str, Any] | None = None,
     secrets: Mapping[UUID, StorableSecret] | None = None,
@@ -305,6 +308,8 @@ def build_agent(
             `AgentDeps` unchanged.
         impersonated: The run was started while an administrator impersonated its
             person. Handed to `AgentDeps` unchanged.
+        acts_as_agent: The run acts as its agent and as no member. Handed to
+            `AgentDeps` unchanged.
         run_started_at: When the platform run started, from its row. Handed to
             `AgentDeps` unchanged, so the clock reads the same moment after a
             parked run resumes.
@@ -499,6 +504,7 @@ def build_agent(
         conversation_id=conversation_id,
         user_id=user_id,
         user_name=user_name,
+        acts_as_agent=acts_as_agent,
         audience=bound_audience,
         run_person=run_person,
         person_pages=person_pages,

@@ -1039,6 +1039,14 @@ class RAGDocumentService:
             documents=documents,
         )
 
+    async def refresh_names(
+        self, *, sync_source_id: UUID, scope: CollectionScope, names: dict[str, str]
+    ) -> None:
+        """Show the names a sync's source reports for the documents it skipped (`refresh_names`)."""
+        await rag_document_repo.refresh_names(
+            self.db, sync_source_id=sync_source_id, scope=scope, names=names
+        )
+
     async def add_claims(self, doc_id: str, *, sync_source_ids: set[UUID]) -> None:
         """Claim a settled document for other sources that list its address (`add_claims`)."""
         await rag_document_repo.add_claims(self.db, UUID(doc_id), sync_source_ids=sync_source_ids)

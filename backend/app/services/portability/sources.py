@@ -199,6 +199,10 @@ class BundleSources:
                     message="The source model configuration cannot be represented in a portable bundle"
                 ) from exc
             return SourceDefinition(row.id, row.label, payload)
+        if kind == BundleResourceKind.CONNECTED_ACCOUNT:
+            self._require(ctx, Perm.CONNECTIONS_VIEW)
+            row = await McpConnectionService(self.db).get_org_account(ctx, identity)
+            return SourceDefinition(row.id, row.label or row.name, copyable=False)
         if kind == BundleResourceKind.MCP_CONNECTION:
             self._require(ctx, Perm.MCP_MANAGE)
             row = await McpConnectionService(self.db).get_org_connection(ctx, identity)
