@@ -574,7 +574,11 @@ class TestEditingAndRemoving:
     @pytest.mark.parametrize("price", [Decimal("0.02"), None])
     async def test_an_embedding_connection_states_or_clears_its_price_without_a_test(self, price):
         """A price moves no vector, so it is saved without a Test; null takes it away."""
-        row = _row(requires_key=True, price_per_million_tokens=Decimal("0.5"))
+        row = _row(
+            requires_key=True,
+            secret_id=uuid.uuid4() if price is not None else None,
+            price_per_million_tokens=Decimal("0.5"),
+        )
         with (
             patch(f"{_REPO}.get_visible", new=AsyncMock(return_value=row)),
             patch(f"{_REPO}.update", new=AsyncMock(return_value=row)) as update,
@@ -617,6 +621,28 @@ class TestEditingAndRemoving:
             pytest.raises(AuthorizationError, match="budgets:manage"),
         ):
             await _service().update(builder, row.id, change)
+        update.assert_not_awaited()
+
+    @pytest.mark.parametrize(("owner", "vault_key"), [(None, uuid.uuid4()), (_ORG, None)])
+    async def test_a_price_requires_a_current_org_vault_key(
+        self, owner: uuid.UUID | None, vault_key: uuid.UUID | None
+    ) -> None:
+        row = _row(
+            organization_id=owner,
+            provider="openai_compatible",
+            requires_key=True,
+            secret_id=vault_key,
+        )
+        with (
+            patch(f"{_REPO}.get_visible", new=AsyncMock(return_value=row)),
+            patch(f"{_REPO}.update", new=AsyncMock(return_value=row)) as update,
+            patch(_AUDIT, new=AsyncMock()),
+            pytest.raises(BadRequestError) as refused,
+        ):
+            await _service().update(
+                _ctx(app_admin=True), row.id, ServiceConnectionUpdate(price_per_million_tokens="0")
+            )
+        assert refused.value.details["fields"][0]["field"] == "price_per_million_tokens"
         update.assert_not_awaited()
 
     async def test_only_an_embedding_connection_carries_a_price(self):

@@ -173,9 +173,10 @@ class ServiceConnectionService:
         if "price_per_million_tokens" in changes:
             _require_price_authority(ctx)
             if data.price_per_million_tokens is not None:
-                _check_price_fits(
-                    kind=row.kind, keyed=row.requires_key or data.secret_id is not None
+                has_vault_key = row.organization_id is not None and (
+                    row.secret_id is not None or data.secret_id is not None
                 )
+                _check_price_fits(kind=row.kind, keyed=has_vault_key)
         else:
             authorize_priced_connection_move(
                 ctx, row, base_url=data.base_url, secret_id=data.secret_id

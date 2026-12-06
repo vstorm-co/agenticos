@@ -419,6 +419,17 @@ describe("ServiceConnections", () => {
     );
   });
 
+  it("offers pricing again after selecting a replacement for a deleted vault key", async () => {
+    const gateway = service({ provider: "openai_compatible", requires_key: true, secret_id: null });
+    serve({ manage: true, manageBudgets: true, services: [gateway] });
+    render(<KnowledgeIntegrations targets={[]} />, { wrapper });
+    await userEvent.click(await screen.findByRole("button", { name: "Edit GPU box" }));
+    expect(screen.queryByLabelText("Price (USD per 1M tokens)")).toBeNull();
+    await userEvent.click(screen.getByLabelText("Vault key"));
+    await userEvent.click(await screen.findByRole("option", { name: /Gateway key/ }));
+    expect(screen.getByLabelText("Price (USD per 1M tokens)")).toBeVisible();
+  });
+
   it("a connection manager without budget authority can rename a priced connection", async () => {
     const gateway = service({
       provider: "openai_compatible",

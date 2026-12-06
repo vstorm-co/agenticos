@@ -143,12 +143,7 @@ export function ServiceConnectionDialog({
   const keys = secrets.filter((secret) => secret.purpose === keyPurpose);
   const storedPrice = connection?.price_per_million_tokens ?? null;
   const canMove = storedPrice === null || canManageBudgets;
-  // The chosen key, or a retained requirement to replace a deleted key, establishes a payer.
-  const priced =
-    canManageBudgets &&
-    kind === "embedding" &&
-    keyed &&
-    (secretId !== null || connection?.requires_key === true);
+  const priced = canManageBudgets && kind === "embedding" && keyed && secretId !== null;
   const trimmedPrice = price.trim();
   const priceChanged =
     editing &&
