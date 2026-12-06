@@ -122,8 +122,11 @@ for (const platform of ["ios", "android"] as const) {
       await expectTouchTarget(page.getByRole("button", { name: "Me", exact: true }));
       const dismiss = page.getByRole("button", { name: /^Hide the tip/ }).first();
       if (await dismiss.count()) {
-        await expectTouchTarget(dismiss);
-        await expect(dismiss).toHaveCSS("opacity", "1");
+        // The dashboard can redraw the tip between finding and measuring its button.
+        await expect(async () => {
+          await expectTouchTarget(dismiss);
+          await expect(dismiss).toHaveCSS("opacity", "1");
+        }).toPass({ timeout: 5000 });
       }
       await page.goto("/agents");
       const more = page.getByRole("button", { name: /^More actions for/ }).first();

@@ -4785,7 +4785,9 @@
     "deploymentWideCollection": "Elke organisatie (hele deployment)",
     "deploymentWideCollectionHint": "Hoort bij de deployment, niet bij een organisatie: elke organisatie kan erin zoeken. Ze kan alleen deploymentbrede verbindingen en providers zonder sleutel gebruiken, geen vault-sleutels.",
     "editDetails": "Details bewerken",
-    "editDetailsBody": "Wijzig de naam of de beschrijving van de kennisbank. Wat al geïndexeerd is, blijft ongewijzigd."
+    "editDetailsBody": "Wijzig de naam of de beschrijving van de kennisbank. Wat al geïndexeerd is, blijft ongewijzigd.",
+    "endpointPrice": "Prijs (USD per 1 mln tokens)",
+    "endpointPriceHint": "Wat dit endpoint voor het model rekent, als niemand er een prijs voor publiceert - een zelf gehost model of de eigen naam van een gateway. 0 als het gratis is. Zonder prijs kan een organisatie met een maandelijks dollarbudget niet embedden via een model zonder gepubliceerde prijs."
   },
   "knowledgeBases": {
     "active": "Actief",

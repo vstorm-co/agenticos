@@ -41,6 +41,10 @@ COMPOSE_FILES = (
     "docker-compose-prod.yml",
 )
 
+# The grace check also covers the sandbox-only host, which has no API or browser
+# service for the checks that read COMPOSE_FILES.
+AWAITING_FILES = (*COMPOSE_FILES, "docker-compose.sandbox-host.yml")
+
 
 def _services(file_name: str) -> dict[str, Any]:
     with (REPO_ROOT / file_name).open() as handle:
@@ -54,13 +58,16 @@ def _awaited_healthy(services: dict[str, Any]) -> set[str]:
     awaited: set[str] = set()
     for service in services.values():
         depends_on = service.get("depends_on") or {}
+        # The list form waits only for the service to start.
+        if isinstance(depends_on, list):
+            continue
         for name, spec in depends_on.items():
             if isinstance(spec, dict) and spec.get("condition") == "service_healthy":
                 awaited.add(name)
     return awaited
 
 
-@pytest.mark.parametrize("file_name", COMPOSE_FILES)
+@pytest.mark.parametrize("file_name", AWAITING_FILES)
 class TestEveryAwaitedHealthcheckHasAGrace:
     def test_something_in_this_file_waits_on_a_healthy_service(self, file_name: str) -> None:
         """Guards the parametrization itself: an empty set would pass everything."""
@@ -75,6 +82,12 @@ class TestEveryAwaitedHealthcheckHasAGrace:
                 f"{file_name}: {name} is waited on with condition: service_healthy "
                 "and declares no start_period"
             )
+
+
+def test_the_remote_sandbox_limit_caps_the_whole_host() -> None:
+    environment = _services("docker-compose.sandbox-host.yml")["sandboxd"]["environment"]
+    assert environment["SANDBOXD_MAX_SESSIONS"] == "${SANDBOX_MAX_SESSIONS:-3}"
+    assert environment["SANDBOXD_MAX_SESSIONS_PER_TENANT"] == environment["SANDBOXD_MAX_SESSIONS"]
 
 
 def _function(name: str) -> str:

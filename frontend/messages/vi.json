@@ -4746,7 +4746,9 @@
     "deploymentWideCollection": "Mọi tổ chức (toàn bộ triển khai)",
     "deploymentWideCollectionHint": "Thuộc về bản triển khai, không thuộc riêng tổ chức nào: mọi tổ chức đều có thể tìm kiếm. Chỉ được dùng các kết nối cấp triển khai, provider không cần khóa và không dùng khóa từ vault.",
     "editDetails": "Sửa chi tiết",
-    "editDetailsBody": "Đổi tên kho tri thức hoặc thay đổi mô tả của nó. Những gì đã được lập chỉ mục không thay đổi."
+    "editDetailsBody": "Đổi tên kho tri thức hoặc thay đổi mô tả của nó. Những gì đã được lập chỉ mục không thay đổi.",
+    "endpointPrice": "Giá (USD / 1 triệu token)",
+    "endpointPriceHint": "Máy chủ này tính phí bao nhiêu cho mô hình, khi mô hình không có giá công bố - mô hình tự host hoặc tên riêng của gateway. Nhập 0 nếu miễn phí. Không có giá, tổ chức có hạn mức USD hằng tháng sẽ không embed được qua mô hình chưa có giá công bố."
   },
   "knowledgeBases": {
     "active": "Đang hoạt động",
