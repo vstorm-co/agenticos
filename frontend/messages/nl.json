@@ -1950,6 +1950,7 @@
       "forkOf": "Fork van {title}",
       "hideApi": "Chats verbergen die via de API zijn geopend",
       "filters": "Filteren en sorteren",
+      "listOptions": "Opties voor de chatlijst",
       "show": "Tonen",
       "backToActive": "Terug naar actief",
       "age": {

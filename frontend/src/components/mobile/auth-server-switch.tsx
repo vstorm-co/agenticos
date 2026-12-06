@@ -21,7 +21,7 @@ function ServerButton({ platform }: { platform: ShellPlatform }) {
   const { data: settings } = useQuery({ queryKey: qk.mobile.settings(), queryFn: mobileSettings });
   const change = useMutation({
     mutationFn: () => chooseMobileServer(platform),
-    onError: () => toast.error(t("failed")),
+    onError: () => toast.error(t("switchFailed")),
   });
   if (!settings || settings.locked_server) return null;
   const current = settings.servers.find((server) => server.url === settings.active);

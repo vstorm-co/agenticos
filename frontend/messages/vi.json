@@ -1923,6 +1923,7 @@
       "forkOf": "Bản sao của {title}",
       "hideApi": "Ẩn các cuộc trò chuyện mở qua API",
       "filters": "Lọc và sắp xếp",
+      "listOptions": "Tùy chọn danh sách cuộc trò chuyện",
       "show": "Hiện",
       "backToActive": "Quay lại mục đang hoạt động",
       "age": {

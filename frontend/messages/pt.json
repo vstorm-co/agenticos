@@ -1950,6 +1950,7 @@
       "forkOf": "Bifurcação de {title}",
       "hideApi": "Ocultar chats abertos pela API",
       "filters": "Filtrar e ordenar",
+      "listOptions": "Opções da lista de conversas",
       "show": "Mostrar",
       "backToActive": "Voltar para ativas",
       "age": {

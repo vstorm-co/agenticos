@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { toast } from "sonner";
 import { beforeEach, expect, it, vi } from "vitest";
 
 import { qk } from "@/lib/query-keys";
@@ -12,6 +13,7 @@ const env = vi.hoisted(() => ({
   switchServer: vi.fn(),
 }));
 vi.mock("@/hooks/use-shell", () => ({ useShell: () => env.shell }));
+vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
 vi.mock("@/lib/mobile/settings", () => ({
   mobileSettings: env.settings,
   chooseMobileServer: env.switchServer,
@@ -45,6 +47,17 @@ it("uses the push-safe switch from an auth screen and shows the current connecti
   expect(await screen.findByText("Work")).toBeVisible();
   await userEvent.click(screen.getByRole("button", { name: /Switch server/ }));
   expect(env.switchServer).toHaveBeenCalledExactlyOnceWith("ios");
+});
+
+it("explains why the current server must be reachable before switching", async () => {
+  env.switchServer.mockRejectedValue(new Error("unregister failed"));
+  mount();
+  await userEvent.click(await screen.findByRole("button", { name: /Switch server/ }));
+  await waitFor(() =>
+    expect(toast.error).toHaveBeenCalledWith(
+      expect.stringContaining("current server so its push registration can be removed"),
+    ),
+  );
 });
 
 it("respects deployment management", async () => {
