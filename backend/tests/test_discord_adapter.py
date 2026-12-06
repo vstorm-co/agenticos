@@ -34,7 +34,12 @@ from app.services.channels.base import (
     memory_room_key,
 )
 from app.services.channels.discord import DiscordAdapter, _Channel, _Reply, _Session
-from app.services.channels.discord_protocol import READ_MESSAGE_HISTORY, VIEW_CHANNEL, Server
+from app.services.channels.discord_protocol import (
+    READ_MESSAGE_HISTORY,
+    VIEW_CHANNEL,
+    Server,
+    comment_form,
+)
 from app.services.channels.exceptions import ChannelNotConfigured
 from app.services.channels.live_reply import LiveReply, channel_stream
 from app.services.file_upload import FileUploadService
@@ -611,9 +616,19 @@ class TestPrompts:
 
 @pytest.fixture(autouse=True)
 def _admitted() -> Iterator[None]:
-    """`/ask` asks the router whether the sender may be published; here they may."""
-    with patch.object(discord, "refusal_before_publishing", AsyncMock(return_value=None)):
+    """`/ask` asks the router whether the sender may be published; here they may.
+
+    And nobody pressing is linked, so the bot keeps the language Discord reported.
+    """
+    with (
+        patch.object(discord, "refusal_before_publishing", AsyncMock(return_value=None)),
+        patch.object(discord, "sender_language", AsyncMock(side_effect=_reported)),
+    ):
         yield
+
+
+async def _reported(bot_id: str, platform: str, user_id: str, reported: str) -> str:
+    return reported
 
 
 @pytest.fixture
@@ -884,6 +899,29 @@ class TestInteractions:
         assert body["type"] == 9
         assert body["data"]["custom_id"] == "aosfc:run-1"
         assert len(spawned) == 1
+
+    async def test_a_thumbs_down_form_is_in_the_linked_members_language(
+        self, adapter: DiscordAdapter, api: _Discord, spawned: list[Any]
+    ):
+        language = AsyncMock(return_value="fr")
+        with patch.object(discord, "sender_language", language):
+            await adapter._on_interaction(
+                {
+                    "type": 3,
+                    "id": "i8",
+                    "token": "itok",
+                    "channel_id": "dm",
+                    "locale": "en-US",
+                    "user": {"id": USER},
+                    "data": {"component_type": 2, "custom_id": "aosfb:run-1:-"},
+                },
+                BOT,
+            )
+        [body] = api.posted("/interactions/i8/itok/callback")
+        assert body["data"]["title"] == comment_form("run-1", "fr")["data"]["title"]
+        assert language.await_args.args == (BOT, "discord", USER, "en")
+        [press] = spawned
+        assert press.locale == "fr"
 
     async def test_a_component_with_no_value_is_ignored(
         self, adapter: DiscordAdapter, api: _Discord, spawned: list[Any]

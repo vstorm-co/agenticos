@@ -96,6 +96,7 @@ from app.worker.background.channel import (
     process_channel_press,
     process_feedback_comment,
     refusal_before_publishing,
+    sender_language,
 )
 
 logger = logging.getLogger(__name__)
@@ -1212,7 +1213,7 @@ class DiscordAdapter(ChannelAdapter):
         elif kind == 3:
             await self._on_press(data, bot_id, interaction_id, token)
         elif kind == 5:
-            reported = locale_or_default(data.get("locale"))
+            reported = await self._language(data, bot_id)
             parsed = read_comment(data.get("data") or {})
             if parsed is None:
                 await self._answer_interaction(
@@ -1245,6 +1246,15 @@ class DiscordAdapter(ChannelAdapter):
                 ),
                 name=f"discord-feedback:{bot_id}",
             )
+
+    async def _language(self, data: dict[str, Any], bot_id: str) -> str:
+        """The interacting account's linked member's language, else its Discord client's."""
+        return await sender_language(
+            bot_id,
+            self.platform,
+            str(interaction_user(data).get("id") or ""),
+            locale_or_default(data.get("locale")),
+        )
 
     async def _keep_comment(
         self, app_id: str, token: str, comment: FeedbackComment, locale: str = DEFAULT_LOCALE
@@ -1425,11 +1435,12 @@ class DiscordAdapter(ChannelAdapter):
         value = pressed_value(data.get("data") or {})
         if value is None:
             return
-        # The language the presser's Discord client runs in: the form opens before
-        # anybody is looked up, and stands for an unlinked account afterwards.
-        reported = locale_or_default(data.get("locale"))
         rating = read_feedback(value)
+        reported = locale_or_default(data.get("locale"))
         if rating is not None and not rating[1]:
+            # The form is the first answer to the press and cannot be changed
+            # once open, so its language is settled now, not by the rating.
+            reported = await self._language(data, bot_id)
             await self._answer_interaction(interaction_id, token, comment_form(rating[0], reported))
         else:
             await self._answer_interaction(interaction_id, token, {"type": 6})

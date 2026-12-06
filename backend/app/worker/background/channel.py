@@ -12,7 +12,7 @@ from app.db.session import get_db_context
 from app.repositories import channel_bot_repo
 from app.services.channels.base import FeedbackComment, read_feedback
 from app.services.channels.feedback import ChannelFeedback
-from app.services.channels.i18n import DEFAULT_LOCALE
+from app.services.channels.i18n import DEFAULT_LOCALE, sender_locale
 from app.services.channels.next_steps import ChannelNextSteps, read_next
 from app.services.channels.prompts import ChannelPrompts
 from app.services.channels.router import ChannelMessageRouter
@@ -85,14 +85,24 @@ async def process_feedback_comment(comment: FeedbackComment) -> bool:
         return False
 
 
-async def _comment_locale(comment: FeedbackComment) -> str:
-    """Its writer's language, or English: a lookup that fails costs the translation only."""
+async def sender_language(
+    bot_id: str, platform: str, platform_user_id: str, reported: str = DEFAULT_LOCALE
+) -> str:
+    """A chat account's language for the bot's own words: its linked member's, else `reported`.
+
+    For an adapter answering a press or a form outside a turn - Discord's comment
+    form, a Teams card settled after its comment is kept. A lookup that fails costs
+    the translation only, never the answer it was for.
+    """
     try:
         async with get_db_context() as db:
-            return await ChannelFeedback(db).locale_for(comment)
+            bot = await channel_bot_repo.get_for_inbound(db, UUID(bot_id))
+            if bot is None:
+                return reported
+            return await sender_locale(db, bot, platform, platform_user_id, reported)
     except Exception:
-        logger.warning("Could not read a feedback comment's language", exc_info=True)
-        return DEFAULT_LOCALE
+        logger.warning("Could not read a chat account's language", exc_info=True)
+        return reported
 
 
 async def process_teams_feedback_comment(
@@ -100,7 +110,7 @@ async def process_teams_feedback_comment(
 ) -> None:
     """Keep a comment sent from a Teams card, then say on the card whether it was (#2084)."""
     saved = await process_feedback_comment(comment)
-    locale = await _comment_locale(comment)
+    locale = await sender_language(comment.bot_id, comment.platform, comment.platform_user_id)
     try:
         await teams_adapter().settle_feedback_comment(
             bot_token, platform_chat_id, message_id, saved=saved, locale=locale
