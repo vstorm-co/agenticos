@@ -578,6 +578,20 @@ async def _handle(
 
 
 class TestHeldAnswers:
+    async def test_passes_the_admitted_generation_with_customer_events(self, world):
+        generation = uuid.uuid4()
+        world.bot.return_value.authorization_generation = generation
+
+        with patch(f"{MODULE}.process_channel_events_in_order", new_callable=AsyncMock) as route:
+            await handle_customer(
+                BOT, ORG, CHAT, _text(), authorization_generation=generation, store=world.store([])
+            )
+
+        route.assert_awaited_once()
+        assert route.await_args.kwargs == {"admission": (ORG, generation)}
+        (events,) = route.await_args.args
+        assert [event.text for event in events] == ["any news?"]
+
     async def test_a_reoffered_question_does_not_take_the_message_that_triggered_it(self, world):
         """The message is routed as a new turn before the question exists to claim it."""
         run = world.run(status=PARKED)
@@ -1625,6 +1639,19 @@ class TestReclaim:
 
     async def _reclaim(self, store: StubStore) -> None:
         await inbound.reclaim_after_refusal(BOT, ORG, CHAT, RUN, CLOSED_AT, store=store)
+
+    async def test_ignores_a_queued_refusal_after_the_bot_is_disabled(self, claim):
+        generation = uuid.uuid4()
+        claim.bot.return_value = MagicMock(is_active=False, authorization_generation=generation)
+        store = claim.store([], window=False)
+
+        await inbound.reclaim_after_refusal(
+            BOT, ORG, CHAT, RUN, CLOSED_AT, authorization_generation=generation, store=store
+        )
+
+        assert store.closures == []
+        assert store.held_new == []
+        claim.adapter.send_held_preview.assert_not_awaited()
 
     @pytest.mark.parametrize("rotated", [False, True])
     async def test_preview_uses_the_admitted_generation_after_window_lookup(
@@ -2917,11 +2944,13 @@ async def test_durable_event_dispatch_preserves_order_and_exposes_failures(kind)
         assert decide.await_count == int(kind in {"prompt", "failure"})
 
 
-@pytest.mark.parametrize("rotated", [False, True])
-@pytest.mark.parametrize("kind", ["message", "prompt"])
+@pytest.mark.parametrize("connection", ["current", "rotated", "disabled"])
+@pytest.mark.parametrize("kind", ["message", "prompt", "next"])
 async def test_dispatch_checks_the_admitted_connection_before_routing(
-    rotated: bool, kind: str
+    connection: str, kind: str
 ) -> None:
+    from app.services.channels.next_steps import next_value
+
     generation = uuid.uuid4()
     message = IncomingMessage(
         platform="whatsapp",
@@ -2936,11 +2965,12 @@ async def test_dispatch_checks_the_admitted_connection_before_routing(
         bot_id=BOT,
         platform_user_id=CHAT,
         platform_chat_id=CHAT,
-        value="aos:p:0",
+        value=next_value(str(RUN), 0) if kind == "next" else "aos:p:0",
     )
     event = message if kind == "message" else press
     bot = MagicMock(
-        is_active=True, authorization_generation=uuid.uuid4() if rotated else generation
+        is_active=connection != "disabled",
+        authorization_generation=uuid.uuid4() if connection == "rotated" else generation,
     )
 
     @asynccontextmanager
@@ -2953,18 +2983,25 @@ async def test_dispatch_checks_the_admitted_connection_before_routing(
         patch(f"{MODULE}.claim_press", AsyncMock(return_value=True)) as claim,
         patch.object(ChannelMessageRouter, "route", AsyncMock()) as route,
         patch.object(inbound.ChannelPrompts, "press", AsyncMock()) as decide,
+        patch.object(inbound.ChannelNextSteps, "take", AsyncMock(return_value=message)) as take,
     ):
-        if rotated:
+        if connection == "rotated":
             with pytest.raises(BadRequestError, match="The WhatsApp connection changed"):
                 await inbound.process_channel_events_in_order([event], admission=(ORG, generation))
+        else:
+            await inbound.process_channel_events_in_order([event], admission=(ORG, generation))
+        if connection != "current":
             claim.assert_not_awaited()
             route.assert_not_awaited()
             decide.assert_not_awaited()
+            take.assert_not_awaited()
+        elif kind == "prompt":
+            claim.assert_awaited_once_with(press)
+            decide.assert_awaited_once_with(press)
+            route.assert_not_awaited()
         else:
-            await inbound.process_channel_events_in_order([event], admission=(ORG, generation))
-            if kind == "message":
-                route.assert_awaited_once()
-                assert route.await_args.args[0].authorization_generation == generation
-            else:
+            if kind == "next":
                 claim.assert_awaited_once_with(press)
-                decide.assert_awaited_once_with(press)
+                take.assert_awaited_once_with(press)
+            route.assert_awaited_once()
+            assert route.await_args.args[0].authorization_generation == generation
