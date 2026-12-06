@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.capabilities.approval import ApprovalGate
 from app.agents.spec import AgentSpec, CapabilityBindingSpec
+from app.agents.subagent_runtime import DelegationStash
 from app.db.models.agent_run import AgentRun
 from app.services import agent_runner as runners
 from tests.integration.test_routine_access import World, call, capture, delegating, sandbox, save
@@ -43,6 +44,7 @@ async def test_runner_build_keeps_delegate_policy_and_does_not_mutate_parent_res
     delegation.user_id = str(world.ctx.user_id)
     delegation.user_name = None
     delegation.recorders = []
+    delegation.stash = DelegationStash()
     delegation.budget = SimpleNamespace(guard=None)
     delegation.approvals = None
     resources = {} if namespace is None else {"routine_behavior_namespace": namespace}
