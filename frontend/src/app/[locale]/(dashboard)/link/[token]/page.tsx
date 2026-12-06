@@ -116,7 +116,7 @@ export default function ChannelLinkPage({ params }: { params: Promise<{ token: s
         </h1>
         <p className="text-muted-foreground mx-auto mt-2 max-w-sm text-sm">
           {linked
-            ? t(request?.platform === "whatsapp" ? "goBackToTheChat" : "nowSaySomething")
+            ? t("nowSaySomething")
             : awaitingCode
               ? t("notConnectedYet")
               : t("theAgentWillRunAsYou")}

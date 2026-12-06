@@ -188,11 +188,15 @@ describe("ExposuresPanel", () => {
     serve([], []);
     await mount();
 
-    expect(await screen.findByRole("button", { name: "Connect a Slack bot" })).toBeDisabled();
-    // One per supported platform without a bot.
-    expect(screen.getAllByText("No bot yet. Ask an organization admin to add one.")).toHaveLength(
-      10,
-    );
+    const channels = within(await screen.findByRole("group", { name: "Add to a chat app" }));
+    expect(channels.getByRole("button", { name: "Connect a Google Chat bot" })).toBeDisabled();
+    expect(channels.getByRole("button", { name: "Connect a WhatsApp bot" })).toBeDisabled();
+    for (const tile of channels.getAllByRole("button")) {
+      expect(tile).toBeDisabled();
+      expect(
+        within(tile).getByText("No bot yet. Ask an organization admin to add one."),
+      ).toBeVisible();
+    }
   });
 
   it("does not offer a bot the agent already answers on", async () => {

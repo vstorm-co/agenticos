@@ -59,7 +59,7 @@ describe("the chat account link page", () => {
       ),
     ).toBeVisible();
     // Not connected yet: it stays here, and does not say it is.
-    expect(screen.queryByText("This chat account is now yours.")).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Connected" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Connect this account" })).not.toBeInTheDocument();
   });
 
@@ -124,7 +124,8 @@ describe("the chat account link page", () => {
 
     await userEvent.click(await screen.findByRole("button", { name: "Connect this account" }));
 
-    expect(await screen.findByText("This chat account is now yours.")).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "Connected" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "See your connected accounts" })).toBeVisible();
   });
 });
 
