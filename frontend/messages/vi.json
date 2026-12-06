@@ -1639,6 +1639,7 @@
       "copiedToClipboard": "Đã sao chép vào clipboard",
       "copy": "Sao chép",
       "copyTable": "Sao chép bảng",
+      "dataTable": "Bảng dữ liệu",
       "copyToClipboard": "Sao chép vào clipboard",
       "copyQuote": "Sao chép trích dẫn"
     },
@@ -2072,6 +2073,7 @@
       "messageDelegate": "Nhắn cho delegate",
       "moreEntries": "và {count, plural, =1 {1 mục nữa} other {# mục nữa}} - mở chế độ xem thô để xem tất cả",
       "noArguments": "Không có đối số",
+      "technicalDetails": "Chi tiết kỹ thuật",
       "noContext": "Agent này chưa được đính kèm tệp ngữ cảnh nào.",
       "noSkills": "Agent này chưa được đính kèm skill nào.",
       "noRelevantDocuments": "Không tìm thấy tài liệu liên quan",
@@ -11085,6 +11087,7 @@
     "searchRoutines": "Tìm tác vụ định kỳ",
     "noRoutineMatches": "Không có tác vụ định kỳ nào khớp.",
     "routineCount": "{count, plural, =1 {1 tác vụ định kỳ} other {# tác vụ định kỳ}}",
+    "schedulePreview": "Lịch chạy: {cadence}",
     "activityEmptyDescription": "Lên lịch báo cáo hằng tuần, phản ứng với một sự kiện đến hoặc theo dõi thay đổi của một dịch vụ đã kết nối. Các tác vụ định kỳ cho biết điều gì sẽ chạy tiếp theo và cho phép bạn tạm dừng.",
     "agent": "Agent",
     "chooseAgent": "Chọn agent",

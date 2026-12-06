@@ -130,11 +130,8 @@ export default function RunsPage() {
   // history tab disable their queries and say whose decision the absence is,
   // instead of firing two predictable 403s and drawing them as failures.
   const canView = can(Perm.runsView);
-  // Reading the queue takes the same permission as deciding one - both routes
-  // carry `require(Perm.APPROVALS_DECIDE)` - so for a caller without it there is
-  // no queue to show, not an empty one. Asked anyway, the 403 arrived as `[]` and
-  // the tab drew "Nothing waiting": a refusal rendered as reassurance, on the one
-  // page whose job is to distinguish those.
+  // The tool queue needs organization-wide approval permission. Workflow requests
+  // can also be assigned directly to the member who started the run.
   const canDecide = can(Perm.approvalsDecide);
   // Only for the count on the tab. The queue itself is `ApprovalsTab`'s, and both
   // read one query key, so this is the same request rather than a second one.
@@ -142,8 +139,11 @@ export default function RunsPage() {
   // time, and a badge that stops at fifty is a badge that stops being a count.
   const { total: toolsWaiting } = useApprovals({ enabled: canDecide });
   // Workflow steps waiting on a person are the same queue to the reader.
-  const { total: stepsWaiting } = useWorkflowApprovals({ enabled: canDecide });
-  const waiting = toolsWaiting + stepsWaiting;
+  const { total: stepsWaiting } = useWorkflowApprovals({
+    enabled: !permissionsLoading && !permissionsError,
+  });
+  const canOpenApprovals = canDecide || stepsWaiting > 0 || tabParam === "approvals";
+  const waiting = (canDecide ? toolsWaiting : 0) + stepsWaiting;
   // The two figures that were three cards above the strip. On the tab they name
   // instead: a card of one number is a lot of the page's height for something a
   // badge says, and the height mattered - the three of them cost about 380px, so
@@ -198,7 +198,7 @@ export default function RunsPage() {
       ) : (
         <>
           <Tabs
-            value={parseRunsTab(tabParam, canDecide)}
+            value={parseRunsTab(tabParam, canOpenApprovals)}
             className="flex min-h-0 flex-1 flex-col"
             onValueChange={(next) => {
               // `null` for the default, so switching back to Runs leaves no
@@ -223,7 +223,7 @@ export default function RunsPage() {
                 {t("runs2")}
                 {runCount > 0 && <TabCount>{runCount.toLocaleString(locale)}</TabCount>}
               </TabsTrigger>
-              {canDecide && (
+              {canOpenApprovals && (
                 <TabsTrigger value="approvals" data-tour="activity-tab-approvals">
                   <ShieldCheck className="size-4 shrink-0" aria-hidden />
                   {t("approvals")}
@@ -247,7 +247,7 @@ export default function RunsPage() {
                 )}
                 ref={listColumn}
               >
-                {canDecide && (
+                {canOpenApprovals && (
                   <TabsContent
                     value="approvals"
                     data-tour="activity-approvals"
@@ -259,6 +259,7 @@ export default function RunsPage() {
                         period={period}
                         onFocusRun={focusRun}
                         periodControl={periodControl}
+                        includeToolApprovals={canDecide}
                       />
                     </div>
                   </TabsContent>

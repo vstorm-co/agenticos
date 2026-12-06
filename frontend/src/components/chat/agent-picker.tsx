@@ -1,18 +1,22 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Bot, Check, ChevronDown, Star } from "lucide-react";
+import { Bot, CalendarClock, Check, ChevronDown, Star } from "lucide-react";
 import { WorkflowIcon as Workflow } from "@/components/icons/product-icons";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui";
 import { useAgents, usePermissions, useWorkflows } from "@/hooks";
+import { useTriggers } from "@/hooks/use-triggers";
+import { useWatches } from "@/hooks/use-watches";
 import { useAgentSelectionStore } from "@/stores";
 import { cn } from "@/lib/utils";
 import { CHAT_TRIGGER } from "@/lib/workflows/triggers";
+import { ROUTES } from "@/lib/constants";
 import type { WorkflowRead } from "@/lib/workflows/types";
 import type { Agent } from "@/types/agents";
 import { Perm } from "@/types/permissions";
@@ -60,6 +64,7 @@ export const isChattable = (workflow: WorkflowRead): boolean =>
  */
 export function AgentPicker() {
   const t = useTranslations("chat.agentPicker");
+  const routinesText = useTranslations("triggers");
   // Archived agents included so a conversation that was had with one still
   // resolves its name; `isRunnable` is what decides who can be picked.
   const { agents, isLoading, isFetching } = useAgents({ includeArchived: true });
@@ -79,6 +84,14 @@ export function AgentPicker() {
   const chattable = workflows.filter(isChattable);
   const selectedWorkflow = chattable.find((workflow) => workflow.id === selectedWorkflowId) ?? null;
   const answererName = selectedWorkflow?.name ?? selected?.name;
+  const routineAgentId = selectedWorkflow === null ? (selected?.id ?? null) : null;
+  const { triggers, error: routineError } = useTriggers(routineAgentId);
+  const { watches, error: watchError } = useWatches({ enabled: routineAgentId !== null });
+  const routineCount =
+    routineAgentId === null
+      ? 0
+      : (routineError ? 0 : triggers.length) +
+        (watchError ? 0 : watches.filter((watch) => watch.agent_id === routineAgentId).length);
 
   // No selection, or one pointing at an agent that has since been unpublished,
   // resolves to the explicit default, starter, then a published agent. The store is
@@ -127,6 +140,9 @@ export function AgentPicker() {
               : t("current", { name: answererName ?? t("noneSelected") })
           }
           aria-busy={isLoading && !selected && !selectedWorkflow}
+          aria-description={
+            routineCount > 0 ? routinesText("routineCount", { count: routineCount }) : undefined
+          }
           disabled={isLoading && !selected && !selectedWorkflow}
           // `min-w-0` so the name inside can actually give way: the trigger is
           // in a row that runs out of room at 390px, and `max-w-[160px]` on the
@@ -160,6 +176,9 @@ export function AgentPicker() {
               (answererName ?? t("none"))
             )}
           </span>
+          {routineCount > 0 && (
+            <CalendarClock className="text-muted-foreground size-3.5 shrink-0" aria-hidden />
+          )}
           <ChevronDown
             aria-hidden
             className="text-muted-foreground h-3 w-3 shrink-0 transition-transform group-data-[state=open]/agent:rotate-180 motion-reduce:transition-none"
@@ -220,6 +239,16 @@ export function AgentPicker() {
             />
           ))}
         </div>
+
+        {routineCount > 0 && routineAgentId !== null && (
+          <Link
+            href={`${ROUTES.ROUTINES}?agent=${encodeURIComponent(routineAgentId)}`}
+            className="text-muted-foreground hover:bg-foreground/5 hover:text-foreground mt-1 flex min-h-11 items-center gap-2 rounded-md border-t px-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2"
+          >
+            <CalendarClock className="size-4 shrink-0" aria-hidden />
+            {routinesText("routineCount", { count: routineCount })}
+          </Link>
+        )}
 
         {chattable.length > 0 && (
           <>

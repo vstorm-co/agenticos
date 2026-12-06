@@ -1666,6 +1666,7 @@
       "copiedToClipboard": "Gekopieerd naar klembord",
       "copy": "Kopiëren",
       "copyTable": "Tabel kopiëren",
+      "dataTable": "Gegevenstabel",
       "copyToClipboard": "Kopiëren naar klembord",
       "copyQuote": "Citaat kopiëren"
     },
@@ -2099,6 +2100,7 @@
       "messageDelegate": "Bericht aan gedelegeerde",
       "moreEntries": "en {count, plural, =1 {nog 1} other {nog #}} - open de ruwe weergave voor alles",
       "noArguments": "Geen argumenten",
+      "technicalDetails": "Technische details",
       "noContext": "Er zijn geen contextbestanden aan deze agent gekoppeld.",
       "noSkills": "Er zijn geen skills aan deze agent gekoppeld.",
       "noRelevantDocuments": "Geen relevante documenten gevonden",
@@ -11008,6 +11010,7 @@
     "searchRoutines": "Routines zoeken",
     "noRoutineMatches": "Geen routines gevonden.",
     "routineCount": "{count, plural, =1 {1 routine} other {# routines}}",
+    "schedulePreview": "Schema: {cadence}",
     "activityEmptyDescription": "Plan een wekelijks rapport, reageer op een binnenkomende gebeurtenis of bewaak een gekoppelde service op wijzigingen. Routines tonen wat er als volgende draait en laten je het pauzeren.",
     "agent": "Agent",
     "chooseAgent": "Een agent kiezen",

@@ -9791,6 +9791,7 @@
       "copiedToClipboard": "Panoya kopyalandı",
       "copy": "Kopyala",
       "copyTable": "Tabloyu kopyala",
+      "dataTable": "Veri tablosu",
       "copyToClipboard": "Panoya kopyala",
       "copyQuote": "Alıntıyı kopyala"
     },
@@ -10209,6 +10210,7 @@
       "messageDelegate": "Delegate'e mesaj gönder",
       "moreEntries": "ve {count, plural, =1 {1 öğe daha} other {# öğe daha}} - tümünü görmek için ham görünümü açın",
       "noArguments": "Argüman yok",
+      "technicalDetails": "Teknik ayrıntılar",
       "noContext": "Bu Agent'a context dosyası eklenmemiş.",
       "noSkills": "Bu Agent'a skill eklenmemiş.",
       "noRelevantDocuments": "İlgili belge bulunamadı",
@@ -11978,6 +11980,7 @@
     "searchRoutines": "Routine’lerde ara",
     "noRoutineMatches": "Eşleşen routine yok.",
     "routineCount": "{count, plural, =1 {1 routine} other {# routine}}",
+    "schedulePreview": "Zamanlama: {cadence}",
     "activityEmptyDescription": "Haftalık bir rapor planlayın, gelen bir olaya tepki verin veya bağlı hizmetteki değişiklikleri izleyin. Rutinler sıradaki çalışmayı gösterir ve duraklatmanıza izin verir.",
     "agent": "Agent",
     "chooseAgent": "Bir agent seçin",

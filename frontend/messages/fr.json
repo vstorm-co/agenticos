@@ -1643,6 +1643,7 @@
       "copiedToClipboard": "Copié dans le presse-papiers",
       "copy": "Copier",
       "copyTable": "Copier la table",
+      "dataTable": "Tableau de données",
       "copyToClipboard": "Copier dans le presse-papiers",
       "copyQuote": "Copier la citation"
     },
@@ -2066,6 +2067,7 @@
       "messageDelegate": "Écrire au délégué",
       "moreEntries": "et {count, plural, =1 {1 autre} other {# autres}} - ouvrez la vue brute pour tout voir",
       "noArguments": "Aucun argument",
+      "technicalDetails": "Détails techniques",
       "noContext": "Aucun fichier de contexte n’est associé à cet agent.",
       "noSkills": "Aucun skill n’est associé à cet agent.",
       "noRelevantDocuments": "Aucun document pertinent trouvé",
@@ -10801,6 +10803,7 @@
     "searchRoutines": "Rechercher des routines",
     "noRoutineMatches": "Aucune routine ne correspond.",
     "routineCount": "{count, plural, =1 {1 routine} other {# routines}}",
+    "schedulePreview": "Planification : {cadence}",
     "activityEmptyDescription": "Planifiez un rapport hebdomadaire, réagissez à un événement entrant ou surveillez les changements d’un service connecté. Les routines indiquent ce qui s’exécutera ensuite et vous permettent de les mettre en pause.",
     "agent": "Agent",
     "chooseAgent": "Choisir un agent",

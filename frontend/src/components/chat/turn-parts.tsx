@@ -293,6 +293,7 @@ export function TurnParts({
       calls={mcpAppCalls(runs)}
       messageId={messageId}
       saved={messageSaved && !isStreaming}
+      mcpServers={mcpServers}
     />,
   );
   if (

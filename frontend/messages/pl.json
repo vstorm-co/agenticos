@@ -616,6 +616,7 @@
       "copiedToClipboard": "Skopiowano do schowka",
       "copy": "Kopiuj",
       "copyTable": "Kopiuj tabelę",
+      "dataTable": "Tabela danych",
       "copyToClipboard": "Kopiuj do schowka",
       "copyQuote": "Kopiuj cytat"
     },
@@ -1183,6 +1184,7 @@
       "messageDelegate": "Wiadomość do delegata",
       "moreEntries": "i {count, plural, one {1 więcej} few {# więcej} many {# więcej} other {# więcej}} - otwórz surowy widok, aby zobaczyć wszystkie",
       "noArguments": "Brak argumentów",
+      "technicalDetails": "Szczegóły techniczne",
       "noContext": "Do tego agenta nie są dołączone pliki kontekstu.",
       "noSkills": "Do tego agenta nie są dołączone skille.",
       "noRelevantDocuments": "Nie znaleziono pasujących dokumentów",
@@ -9757,6 +9759,7 @@
     "searchRoutines": "Szukaj rutyn",
     "noRoutineMatches": "Żadna rutyna nie pasuje.",
     "routineCount": "{count, plural, one {# rutyna} few {# rutyny} many {# rutyn} other {# rutyny}}",
+    "schedulePreview": "Harmonogram: {cadence}",
     "activityEmptyDescription": "Zaplanuj cotygodniowy raport, reaguj na zdarzenia lub monitoruj zmiany w połączonej usłudze. Tutaj sprawdzisz kolejne uruchomienia i wstrzymasz rutynę.",
     "agent": "Agent",
     "chooseAgent": "Wybierz agenta",

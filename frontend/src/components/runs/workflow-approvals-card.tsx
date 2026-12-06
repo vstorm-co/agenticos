@@ -97,7 +97,7 @@ export function StepApprovalRow({
           {approval.details !== null && (
             <p className="text-foreground/80 text-sm whitespace-pre-wrap">{approval.details}</p>
           )}
-          <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+          <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
             <Link
               href={ROUTES.WORKFLOW_RUN_DETAIL(approval.workflow_id, approval.workflow_run_id)}
               className="underline underline-offset-2"
@@ -115,7 +115,7 @@ export function StepApprovalRow({
                 {t("stepApprovalNamed", { count: approval.approver_user_ids.length })}
               </Badge>
             )}
-          </p>
+          </div>
         </div>
         <div className="flex shrink-0 flex-wrap gap-2">
           {approval.choices.length > 0 ? (
