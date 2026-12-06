@@ -22,6 +22,7 @@ from pydantic_ai.mcp import MCPToolset
 from pydantic_ai.messages import ToolReturn
 
 from app.agents.mcp import (
+    FramedResults,
     McpServerSpec,
     McpSourceIdentity,
     _make_toolset,
@@ -332,7 +333,9 @@ class TestServing:
         spec = self._spec()
 
         toolset = _make_toolset(spec)
-        apps = toolset.wrapped.wrapped.wrapped.wrapped
+        framed = toolset.wrapped.wrapped.wrapped.wrapped
+        assert isinstance(framed, FramedResults)
+        apps = framed.wrapped
         assert isinstance(apps, McpAppResults)
         assert apps.connection_id == spec.source_connection_id
         assert apps.endpoint_hash == hashlib.sha256(spec.url.encode()).hexdigest()
@@ -347,7 +350,9 @@ class TestServing:
     def test_a_server_without_pages_drops_their_records(self):
         toolset = _make_toolset(self._spec(mcp_apps=False))
 
-        apps = toolset.wrapped.wrapped.wrapped.wrapped
+        framed = toolset.wrapped.wrapped.wrapped.wrapped
+        assert isinstance(framed, FramedResults)
+        apps = framed.wrapped
         assert isinstance(apps, McpAppResults)
         assert apps.connection_id is None
 
@@ -386,7 +391,7 @@ def test_the_environment_ceiling_reaches_the_toolset_wrapper() -> None:
         ceiling_source=(uuid4(), identity),
     )
     toolset = _make_toolset(spec)
-    apps = toolset.wrapped.wrapped.wrapped.wrapped
+    apps = toolset.wrapped.wrapped.wrapped.wrapped.wrapped
     assert isinstance(apps, McpAppResults)
     assert apps.ceiling_source == spec.ceiling_source
 

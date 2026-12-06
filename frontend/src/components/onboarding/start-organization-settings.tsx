@@ -79,7 +79,7 @@ export function StartOrganizationSettings({
         )}
         {(can(Perm.approvalsDecide) || can(Perm.orgSettings)) && (
           <NativeDisclosure className={styles.details}>
-            <summary>
+            <summary data-plain>
               <ShieldCheck size={18} aria-hidden />
               <span>
                 <strong>{t("advancedSafety")}</strong>
@@ -104,7 +104,7 @@ export function StartOrganizationSettings({
         )}
         {(can(Perm.orgSettings) || can(Perm.budgetsManage)) && (
           <NativeDisclosure className={styles.details}>
-            <summary>
+            <summary data-plain>
               <Bot size={18} aria-hidden />
               <span>
                 <strong>{t("advancedAssistants")}</strong>
@@ -133,7 +133,7 @@ export function StartOrganizationSettings({
         )}
         {can(Perm.orgSettings) && (
           <NativeDisclosure className={styles.details}>
-            <summary>
+            <summary data-plain>
               <Mic size={18} aria-hidden />
               <span>
                 <strong>{t("advancedVoice")}</strong>

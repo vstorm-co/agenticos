@@ -20,6 +20,7 @@ from app.main import app
 from app.repositories import deployment_settings_repo
 from app.repositories import session as session_repo
 from app.repositories import user as user_repo
+from app.services.user import SignInLinkUse
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -65,7 +66,7 @@ def member(client: AsyncClient, monkeypatch: pytest.MonkeyPatch):
     )
     users = MagicMock(
         authenticate=AsyncMock(return_value=user),
-        consume_magic_link_token=AsyncMock(return_value=(user, "/chat")),
+        consume_magic_link_token=AsyncMock(return_value=SignInLinkUse(user, "/chat")),
     )
     store = PendingStore()
 
@@ -126,6 +127,10 @@ async def _enable(client: AsyncClient, enrollment: dict[str, str]) -> list[str]:
     return result.json()["recovery_codes"]
 
 
+def _opened_with(created: AsyncMock) -> str | None:
+    return created.await_args.kwargs["sign_in_method"]
+
+
 async def _password_step(client: AsyncClient) -> str:
     resp = await client.post(
         f"{_AUTH}/login", data={"username": "member@example.com", "password": _PASSWORD}
@@ -182,6 +187,7 @@ async def test_password_and_email_link_require_the_second_factor_and_spend_recov
     member.created.assert_not_awaited()
     accepted = await verify(challenge, recovery[0])
     assert accepted.status_code == 200, accepted.text
+    assert _opened_with(member.created) == "password"
     assert security.verify_token(accepted.json()["access_token"])["type"] == "access"
     assert (await verify(challenge, recovery[1])).status_code == 401
     assert (await verify(magic.json()["challenge"], recovery[0])).status_code == 401
@@ -189,6 +195,7 @@ async def test_password_and_email_link_require_the_second_factor_and_spend_recov
     assert accepted.status_code == 200
     assert accepted.json()["return_to"] == "/chat"
     assert member.created.await_args.kwargs["proved_email"] == member.user.email
+    assert _opened_with(member.created) == "sign_in_link"
 
 
 async def test_another_session_cannot_confirm_enrollment_and_disabling_requires_both_factors(
@@ -207,11 +214,13 @@ async def test_another_session_cannot_confirm_enrollment_and_disabling_requires_
     assert refused.status_code == 401
     member.session.id = old_session
     recovery = await _enable(client, enrollment)
+    assert _opened_with(member.created) == "password"
     body = {"password": "wrong-password", "code": recovery[0]}
     assert (await client.post(f"{_AUTH}/mfa/totp/disable", json=body)).status_code == 401
     assert member.attempts.totp_failures == member.attempts.recovery_failures == 0
     body["password"] = _PASSWORD
     assert (await client.post(f"{_AUTH}/mfa/totp/disable", json=body)).status_code == 200
+    assert _opened_with(member.created) == "password"
     assert member.user.totp_secret is None
     assert member.user.totp_last_step is None
     assert member.user.totp_recovery_hashes is None
@@ -344,3 +353,52 @@ async def test_an_installation_policy_prevents_disabling_the_authenticator(
     assert response.status_code == 400
     assert member.user.totp_secret is not None
     assert len(member.user.totp_recovery_hashes) == 10
+
+
+@pytest.mark.parametrize(
+    ("path", "admitted"),
+    [
+        ("/auth/mfa/totp/confirm", True),
+        ("/users/me/preferences", True),
+        ("/users/me/locale", True),
+        ("/users/me", False),
+        ("/agents", False),
+    ],
+)
+async def test_an_installation_policy_leaves_the_setup_screen_its_own_settings(
+    monkeypatch: pytest.MonkeyPatch, path: str, admitted: bool
+):
+    """The setup screen reads the person's theme and language; refusing them left
+    it half-styled and its requests failing while the person was doing what the
+    policy asks. Everything else stays refused until they verify."""
+    from starlette.requests import Request
+
+    from app.core.exceptions import MfaPolicyError
+
+    user = User(id=uuid4(), email="member@example.com", is_active=True)
+    monkeypatch.setattr(
+        deps, "verify_token", lambda _token: {"type": "access", "sub": str(user.id)}
+    )
+    monkeypatch.setattr(deps, "deployment_requires_mfa", AsyncMock(return_value=True))
+    request = Request(
+        {"type": "http", "path": f"/api/v1{path}", "headers": [], "query_string": b""}
+    )
+
+    async def authenticate() -> User:
+        return await deps.get_current_user(
+            request,
+            "a-session-token",
+            MagicMock(
+                get_by_id=AsyncMock(return_value=user), require_confirmed_address=AsyncMock()
+            ),
+            MagicMock(verify=AsyncMock()),
+            MagicMock(verify_access_session=AsyncMock(return_value=None), db=AsyncMock()),
+            MagicMock(),
+        )
+
+    if admitted:
+        assert await authenticate() is user
+    else:
+        with pytest.raises(MfaPolicyError):
+            await authenticate()
+    assert request.state.mfa_required is True

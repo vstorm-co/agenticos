@@ -88,6 +88,7 @@ _CHANNELS = {
     "telegram": "Telegram",
     "mattermost": "Mattermost",
     "teams": "Microsoft Teams",
+    "google_chat": "Google Chat",
     "sms": "SMS",
     "email": "e-mail",
     "discord": "Discord",

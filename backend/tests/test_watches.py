@@ -30,7 +30,7 @@ from app.core.exceptions import (
     RunFailedError,
 )
 from app.core.permissions import AuthContext, OrgRoleName, Perm
-from app.db.models.agent_run import AgentRun, RunStatus
+from app.db.models.agent_run import AgentRun, PartialReason, RunStatus
 from app.db.models.watch import Watch, WatchAttemptStatus
 from app.main import app
 from app.schemas.watch import WatchCreate, WatchRead, WatchUpdate
@@ -490,6 +490,7 @@ class TestOneLook:
         status=RunStatus.COMPLETED,
         check=None,
         retain_check=True,
+        partial_reason=None,
     ):
         async def execute(ctx, agent_id, prompt, **kwargs):
             if error is not None:
@@ -507,6 +508,7 @@ class TestOneLook:
                 model_label="chosen-model",
                 routine_kind="watch",
                 routine_origin_id=watch.id,
+                partial_reason=partial_reason,
             )
 
         run = AsyncMock(side_effect=execute)
@@ -1039,6 +1041,77 @@ async def test_a_requested_no_change_report_is_delivered_only_after_a_successful
     else:
         message.assert_not_awaited()
         report.assert_not_awaited()
+
+
+async def test_a_partial_answer_is_delivered_and_needs_attention_not_a_failed_check():
+    """The summary exists, so it is delivered; health does not read it as a clean check."""
+    from app.services import routine_health
+
+    watch = _watch(report_mode="every_check", source_conversation_id=uuid.uuid4(), max_failures=3)
+    watch.is_active = True
+    patches, _ = TestOneLook._patches(watch, partial_reason="request_limit")
+    message, blocked = AsyncMock(), AsyncMock()
+    record = AsyncMock()
+    with ExitStack() as stack:
+        for each in patches:
+            stack.enter_context(each)
+        stack.enter_context(
+            patch.object(routine_health.RoutineHealthService, "_record", new=record)
+        )
+        stack.enter_context(
+            patch(
+                f"{LOOK}.ConversationService",
+                return_value=MagicMock(
+                    get_conversation=AsyncMock(
+                        return_value=MagicMock(
+                            id=watch.source_conversation_id, organization_id=ORG, user_id=USER
+                        )
+                    )
+                ),
+            )
+        )
+        stack.enter_context(patch(f"{LOOK}.conversation_repo.create_message", new=message))
+        stack.enter_context(
+            patch(f"{LOOK}.agent_repo.get", new=AsyncMock(return_value=MagicMock(id=AGENT)))
+        )
+        stack.enter_context(
+            patch(
+                f"{LOOK}.NotificationService",
+                return_value=MagicMock(routine_finished=AsyncMock(), watch_blocked=blocked),
+            )
+        )
+        await WatchLook(MagicMock()).look(watch.id)
+
+    assert "Brak nowych istotnych zmian" in message.await_args.kwargs["content"]
+    assert message.await_args.kwargs["partial_reason"] is PartialReason.REQUEST_LIMIT
+    assert record.await_args.kwargs["healthy"] is False
+    blocked.assert_not_awaited()
+
+
+async def test_a_partial_check_does_not_resolve_the_failed_check_as_recovered():
+    watch = _watch(report_mode="every_check", max_failures=3)
+    watch.is_active = True
+    patches, _ = TestOneLook._patches(watch, partial_reason="request_limit")
+    resolve = AsyncMock()
+    with ExitStack() as stack:
+        for each in patches:
+            stack.enter_context(each)
+        stack.enter_context(patch(f"{LOOK}.OutcomeService.resolve_routine_failure", new=resolve))
+        stack.enter_context(
+            patch(f"{LOOK}.agent_repo.get", new=AsyncMock(return_value=MagicMock(id=AGENT)))
+        )
+        stack.enter_context(
+            patch(
+                f"{LOOK}.NotificationService",
+                return_value=MagicMock(routine_finished=AsyncMock(), watch_blocked=AsyncMock()),
+            )
+        )
+        stack.enter_context(
+            patch("app.services.routine_health.RoutineHealthService._record", new=AsyncMock())
+        )
+        await WatchLook(MagicMock()).look(watch.id)
+
+    assert "check" not in [call.kwargs["reason"] for call in resolve.await_args_list]
 
 
 async def test_a_retried_report_activation_does_not_pay_for_a_second_read():

@@ -2,7 +2,7 @@
 
 import { NativeDisclosure } from "@/components/ui/native-disclosure";
 
-import { ChevronRight, Wrench } from "lucide-react";
+import { Wrench } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
@@ -34,8 +34,7 @@ export function CaseView({ content }: { content: DatasetCaseContent & { masked?:
       <CaseConversation content={content} />
       {content.counter_example && (
         <NativeDisclosure className="group border-border border-t pt-4">
-          <summary className="text-muted-foreground flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium">
-            <ChevronRight className="size-4 transition-transform group-open:rotate-90" />
+          <summary className="text-muted-foreground flex min-h-10 cursor-pointer items-center gap-2 text-sm font-medium">
             {t("field.counter_example")}
           </summary>
           <div className="pt-3 text-sm">
@@ -51,7 +50,6 @@ export function CaseView({ content }: { content: DatasetCaseContent & { masked?:
             {content.expected_tool_calls.map((call, index) => (
               <NativeDisclosure key={index} className="group border-border rounded-xl border">
                 <summary className="flex cursor-pointer items-center gap-2 px-3 py-2.5 text-sm">
-                  <ChevronRight className="text-muted-foreground size-3.5 shrink-0 transition-transform group-open:rotate-90" />
                   <Wrench className="text-muted-foreground size-3.5 shrink-0" />
                   <span className="min-w-0 font-medium break-all">{call.tool}</span>
                 </summary>

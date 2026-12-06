@@ -1,5 +1,5 @@
 ---
-source_sha: "526e3d972344"
+source_sha: "4c3bf3a68ffb"
 ---
 
 # API HTTP { #the-http-api }
@@ -226,6 +226,15 @@ sparowane z innej sesji i impersonacja dostają odmowę, dopóki nie potwierdzą
 Klucz API nie może potwierdzić, więc też dostaje odmowę, z wyjątkiem zapraszania
 ludzi.
 
+### Niepotwierdzony adres { #an-unconfirmed-address }
+
+Tam, gdzie wdrożenie [wymaga potwierdzonych adresów
+e-mail](deployment.md#confirmed-email-addresses), konto z niepotwierdzonym adresem
+dostaje odmowę z `403` i `EMAIL_CONFIRMATION_REQUIRED` — przy logowaniu, przy
+odświeżeniu, z tokenem dostępu i z kluczem API, który wydało. Otwarcie linku
+logowania wysłanego na adres potwierdza go; te same żądania wtedy się udają.
+Administratorzy aplikacji nigdy nie dostają takiej odmowy.
+
 ### Praca, która działa po żądaniu { #work-that-runs-after-the-request }
 
 [Eval run](evals.md) ani żądanie do [asystenta tworzenia](authoring.md) nie mogą zostać
@@ -326,6 +335,13 @@ kontem, `PUT /api/v1/users/me/locale` ustawia mu język konsoli na każdym
 urządzeniu, a `PATCH /api/v1/users/me/agent-context` zapisuje jego rolę
 (`job_title`) i to, czym się zajmuje (`about`), co słyszy każdy agent. Każda
 wymaga klucza wydanego na `agents:run`.
+
+Klucz może też zapisać odpowiedź agenta w datasecie:
+`POST /api/v1/datasets/{dataset_id}/cases/from-message` z `message_id` odpowiedzi,
+tak jak **Add to dataset** w Activity - na przykład zaplanowany workflow, który
+zbiera odpowiedzi ocenione negatywnie. Wymaga `datasets:edit` na datasecie oraz
+`runs:view` albo dostępu do rozmowy, aby odczytać odpowiedź. Ta sama odpowiedź po
+raz drugi jest odrzucana z `409`. Pozostałe trasy datasetów zostają tylko dla sesji.
 
 `POST /api/v1/agents` tworzy agenta ze speca w treści i zostawia puste pole
 puste. Z `"from_starter": true` uzupełnia to, czego spec nie podaje -

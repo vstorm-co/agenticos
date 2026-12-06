@@ -1,10 +1,22 @@
 /**
  * What a person can point an agent at with `@` in the composer (#2189). A
  * `project` is the composer's alone - picking one starts the chat in it - and
- * never goes out as a mention.
+ * never goes out as a mention. A `member` is a teammate the message is for
+ * (#3746): told about it, and never put in front of the agent.
  */
 export type MentionKind =
-  "mcp" | "capability" | "agent" | "collection" | "skill" | "context" | "conversation" | "project";
+  | "mcp"
+  | "capability"
+  | "agent"
+  | "collection"
+  | "skill"
+  | "context"
+  | "conversation"
+  | "member"
+  | "project";
+
+/** How a mentioned person who cannot open the chat yet is given it. */
+export type MentionShare = "view" | "edit";
 
 /** One mention as a chat frame carries it. */
 export interface MentionRef {
@@ -25,6 +37,8 @@ export interface Mentionable extends MentionRef {
   slug?: string | null;
   has_avatar?: boolean;
   avatar_color?: number | null;
+  /** For a `member` who could not open the chat: shared with them as this, as it is sent. */
+  share?: MentionShare;
 }
 
 export interface MentionableList {

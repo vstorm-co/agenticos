@@ -7,7 +7,6 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import {
   CheckCheck,
-  ChevronRight,
   Code2,
   GitCompareArrows,
   History,
@@ -211,10 +210,6 @@ function CaseGroup({
       className="group min-w-0 border-t"
     >
       <summary className="text-muted-foreground hover:text-foreground flex cursor-pointer list-none items-center gap-2 py-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
-        <ChevronRight
-          aria-hidden
-          className="size-4 shrink-0 transition-transform group-open:rotate-90"
-        />
         {Icon && <Icon className="size-4" aria-hidden />}
         {t(`caseSection.${group}`)}
       </summary>

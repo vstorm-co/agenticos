@@ -276,7 +276,8 @@ describe("a failed refresh says so instead of ageing the page silently", () => {
 
     // The refresh fails where the first load succeeded, so `kb` is already in hand.
     mockApi({ failing: "documents", documents: [DOC] });
-    await userEvent.click(screen.getByRole("button", { name: /refresh/i }));
+    await userEvent.click(screen.getByRole("button", { name: "dashboard.moreActions" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "pages.kb.refresh" }));
 
     await waitFor(() =>
       expect(screen.getByText("pages.kb.refreshFailedTitle")).toBeInTheDocument(),
@@ -465,16 +466,12 @@ describe("write controls follow access to this base", () => {
       ],
     });
     await renderPage();
-    await screen.findByRole("button", { name: "pages.kb.refresh" });
-    if (canEdit) {
-      expect(screen.getByRole("button", { name: "pages.kb.settings" })).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "pages.kb.moreActions" })).toBeInTheDocument();
-    } else {
-      expect(screen.queryByRole("button", { name: "pages.kb.settings" })).not.toBeInTheDocument();
-      expect(
-        screen.queryByRole("button", { name: "pages.kb.moreActions" }),
-      ).not.toBeInTheDocument();
-    }
+    await userEvent.click(await screen.findByRole("button", { name: "dashboard.moreActions" }));
+    expect(await screen.findByRole("menuitem", { name: "pages.kb.refresh" })).toBeInTheDocument();
+    const remove = screen.queryByRole("menuitem", { name: "pages.kb.deleteKnowledgeBase" });
+    if (canEdit) expect(remove).toBeInTheDocument();
+    else expect(remove).not.toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
     await openTab("pages.kb.syncSources");
     await screen.findByText("Drive folder");
     for (const name of ["connect", "editSource", "triggerSyncNow2", "removeSource2"]) {

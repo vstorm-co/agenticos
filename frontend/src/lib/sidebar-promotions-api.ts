@@ -1,6 +1,8 @@
+import type { QueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 
 import { apiClient } from "./api-client";
+import { qk } from "./query-keys";
 
 export type PromotionClient = "desktop-browser" | "mobile-browser" | "native";
 const promotion = z.discriminatedUnion("kind", [
@@ -8,6 +10,8 @@ const promotion = z.discriminatedUnion("kind", [
     kind: z.literal("onboarding"),
     scope: z.enum(["deployment", "organization", "personal"]),
     snooze_days: z.union([z.literal(1), z.literal(3), z.literal(7)]),
+    steps_done: z.number().int().nonnegative().nullable().optional(),
+    steps_total: z.number().int().min(2).nullable().optional(),
   }),
   z.object({ kind: z.literal("desktop") }),
 ]);
@@ -53,4 +57,19 @@ export async function dismissDesktopPromotion(
       address(organizationId),
     ),
   );
+}
+
+/**
+ * After a chat turn, refresh the sidebar's offers when one of them is the
+ * personal start card: the server drops it once the person has chatted in
+ * the organization, and without a refresh it lingers until the next read.
+ * Any other offer is left alone, so a turn costs no request.
+ */
+export function refreshPersonalStart(client: QueryClient): void {
+  const showing = client
+    .getQueriesData<SidebarPromotionsRead>({ queryKey: qk.sidebarPromotions.all() })
+    .some(([, data]) =>
+      data?.items.some((item) => item.kind === "onboarding" && item.scope === "personal"),
+    );
+  if (showing) void client.invalidateQueries({ queryKey: qk.sidebarPromotions.all() });
 }

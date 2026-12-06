@@ -319,7 +319,7 @@ async def create_skill_batch(
     fork_id: UUID | None,
     base_skill_version_id: UUID,
     skill_improvement_run_id: UUID,
-    request_id: UUID,
+    request_id: UUID | None,
     source_started_at: datetime,
     expected_effect: str,
     evidence_conversation_ids: Sequence[UUID],

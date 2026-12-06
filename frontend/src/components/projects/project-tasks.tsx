@@ -1,0 +1,50 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { ListTodo } from "lucide-react";
+import { TableDetail } from "@/components/tables/table-detail";
+import { ListCard, ListCardEmpty } from "@/components/ui";
+import { LoadingState } from "@/components/states";
+import { useDurableTasks } from "@/hooks/use-durable-tasks";
+import { usePermissions } from "@/hooks/use-permissions";
+import { Perm } from "@/types/permissions";
+import type { Project } from "@/types/projects";
+
+/**
+ * The project's task board, shown in place: the same table `/tables/<id>`
+ * opens, without its own header. A project with no board yet offers to start
+ * one to whoever may create tables and use the project.
+ */
+export function ProjectTasks({ project }: { project: Project }) {
+  const t = useTranslations("durableTasks");
+  const { can } = usePermissions();
+  const { boards, ensure } = useDurableTasks();
+  const board = boards.data?.find(
+    (entry) => entry.scope_kind === "project" && entry.scope_id === project.id,
+  );
+
+  if (board) return <TableDetail id={board.table_id} embedded />;
+  const canStart = project.can_use && can(Perm.tablesCreate);
+  return (
+    <ListCard namedByPage fill title={t("tasks")} empty={!boards.isLoading && !boards.error}>
+      {boards.isLoading ? (
+        <LoadingState variant="skeleton-list" rows={4} />
+      ) : boards.error ? (
+        <ListCardEmpty error={boards.error} onRetry={() => void boards.refetch()} />
+      ) : (
+        <ListCardEmpty
+          icon={ListTodo}
+          title={t("empty")}
+          cta={
+            canStart && !ensure.isPending
+              ? {
+                  label: t("startBoard"),
+                  onClick: () => ensure.mutate({ kind: "project", id: project.id }),
+                }
+              : undefined
+          }
+        />
+      )}
+    </ListCard>
+  );
+}

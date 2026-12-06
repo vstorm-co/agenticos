@@ -1,8 +1,9 @@
 """Bedrock's model catalog and account availability, without running inference.
 
 The picker reads control-plane metadata only. Availability is not proof that an
-InvokeModel/Converse request will pass IAM, SCP, quotas or cross-region policy;
-that remains the explicit, budgeted Test/run operation. Listing never accepts a
+InvokeModel/Converse request will pass IAM, SCP, quotas, cross-region policy or a
+provider's first-use form (Anthropic's FTU form for older Claude models); that
+remains the explicit, budgeted Test/run operation. Listing never accepts a
 Marketplace agreement or submits a prompt. Each process bounds actual blocking
 workers, including workers whose HTTP caller was cancelled.
 """
@@ -36,6 +37,9 @@ _LIST_TIMEOUT_SECONDS = 5
 _LISTING_DEADLINE_SECONDS = 30
 _MAX_LISTING_WORKERS = 4
 _FINGERPRINT_KEY = secrets.token_bytes(32)
+# Destination regions of one cross-Region profile: six for eu.* today (eu-central-1,
+# eu-west-1/3, eu-north-1, eu-south-1/2), so leave room for AWS adding more.
+_MAX_PROFILE_DESTINATIONS = 64
 
 
 class _ProfileModel(BaseModel):
@@ -43,7 +47,8 @@ class _ProfileModel(BaseModel):
         default=None,
         alias="modelArn",
         max_length=2048,
-        pattern=r"^arn:aws(?:-[^:]+)?:bedrock:[a-z0-9-]{1,20}::foundation-model/[a-z0-9][a-z0-9.:-]*$",
+        # Global profiles also name a region-less destination: arn:aws:bedrock:::foundation-model/...
+        pattern=r"^arn:aws(?:-[^:]+)?:bedrock:[a-z0-9-]{0,20}::foundation-model/[a-z0-9][a-z0-9.:-]*$",
     )
 
 
@@ -54,7 +59,7 @@ class _Profile(BaseModel):
     )
     status: str = "ACTIVE"
     kind: str = Field(default="SYSTEM_DEFINED", alias="type", max_length=MAX_CATALOG_FIELD)
-    models: list[_ProfileModel] = Field(default_factory=list, max_length=5)
+    models: list[_ProfileModel] = Field(default_factory=list, max_length=_MAX_PROFILE_DESTINATIONS)
 
     def foundation_id(self) -> str | None:
         """Read one model identity from destination ARNs, never from a geographic prefix."""
@@ -102,15 +107,16 @@ class _Availability(BaseModel):
     agreement: _Agreement = Field(alias="agreementAvailability")
 
     def available(self, *, require_local_region: bool = True) -> bool:
-        if self.agreement.status == "ERROR":
-            raise BadRequestError(
-                message="Bedrock could not confirm model availability. Try again later."
-            )
+        # A third-party model's Marketplace agreement is created by the account's
+        # first invocation of it, so NOT_AVAILABLE (never used) and PENDING (being
+        # set up) do not refuse it: requiring AVAILABLE hid every model nobody had
+        # run yet. ERROR is a subscription attempt that failed, and invoking then
+        # answers AccessDenied until the account fixes it.
         return (
             self.authorization == "AUTHORIZED"
             and self.entitlement == "AVAILABLE"
             and (not require_local_region or self.region == "AVAILABLE")
-            and self.agreement.status == "AVAILABLE"
+            and self.agreement.status != "ERROR"
         )
 
 

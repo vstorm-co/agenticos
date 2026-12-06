@@ -1,5 +1,5 @@
 ---
-source_sha: "4de24c558792"
+source_sha: "3d34d7c68d4d"
 ---
 
 # Configuración { #configuration }
@@ -55,7 +55,7 @@ La configuración rechaza un `VAULT_MASTER_KEY` sin fijar fuera de
 
 | Variable | Por defecto | Descripción |
 | --- | --- | --- |
-| `PROJECT_NAME` | `agenticos` | Nombre visible del proyecto |
+| `PROJECT_NAME` | `AgenticOS` | Nombre visible del proyecto |
 | `API_V1_STR` | `/api/v1` | Prefijo de la versión de la API |
 | `DEBUG` | `false` | Activa el modo de depuración (errores detallados, recarga automática) |
 | `ENVIRONMENT` | `local` | Uno de: `development`, `local`, `staging`, `production` |
@@ -224,6 +224,7 @@ se resuelven dos veces.
 | `OIDC_SCOPES` | `openid email profile` | Separados por espacios. Añade el scope propio del proveedor donde lo necesite para los claims |
 | `OIDC_VERIFIED_CLAIM` | (vacío) | Un tercer claim que se acepta como «esta dirección está confirmada», para un proveedor que lo llama de otro modo |
 | `OIDC_GROUPS_CLAIM` | (vacío) | El claim que lista los grupos de una persona, normalmente `groups`. Si está definido, cada inicio de sesión aplica los [mapeos de grupos del directorio](directory.md#directory-group-mappings); vacío deja las membresías como están. Se rechaza junto con `LDAP_URL` |
+| `MATRIX_OIDC_HOMESERVERS` | `{}` | Un objeto JSON de un nombre de servidor de Matrix a la URL de cliente de su homeserver, `{"example.org": "https://matrix.example.org"}`, para homeservers cuyas cuentas son solo el inicio de sesión de este proveedor. Un remitente de allí que escribe a un bot en esa URL se vincula sin `link` al miembro cuyo inicio de sesión llevaba ese nombre de usuario - vea [Matrix](channels.md#matrix). Si está definido, cada inicio de sesión registra `preferred_username`. Solo para un proveedor que nunca reutiliza un nombre de usuario ni deja que nadie cambie el suyo. Requiere `OIDC_ISSUER` |
 | `OIDC_REQUIRED_ACR_VALUES` | (empty) | Contextos de autenticación, separados por espacios, con los que este proveedor confirma MFA. AgenticOS solicita estos valores y comprueba `acr` en el token de ID verificado. |
 
 Para exigir MFA mediante tu proveedor de identidad, aplica su política de MFA al cliente AgenticOS. Si el proveedor incluye el claim `acr` en el token de ID, configura `OIDC_REQUIRED_ACR_VALUES` con los valores que documenta para MFA. Los valores dependen del proveedor. Un valor ausente o fuera de la lista impide iniciar sesión. La respuesta de UserInfo aporta datos del perfil y queda fuera de esta comprobación.
@@ -417,9 +418,10 @@ redis-py.
     la imagen se ejecuta como un usuario no root sin un entrypoint que pudiera
     reconstruirlo. asyncpg y libpq leen ambos el archivo de CA que nombra
     `PGSSLROOTCERT`; redis-py confía en el bundle al que apunte OpenSSL, que
-    `SSL_CERT_FILE` sobrescribe. Monta la CA una vez y apunta las dos variables a
-    ella: `verify-ca` y `verify-full` fallan sin la primera, porque asyncpg busca
-    entonces `~/.postgresql/root.crt` y no encuentra nada.
+    `SSL_CERT_FILE` sobrescribe. Apunta `PGSSLROOTCERT` a la CA y `SSL_CERT_FILE`
+    a un bundle que contenga también las raíces públicas (consulta [CA
+    propia](#custom-ca)): `verify-ca` y `verify-full` fallan sin la primera,
+    porque asyncpg busca entonces `~/.postgresql/root.crt` y no encuentra nada.
 
 !!! note "Todo servicio que abra una conexión a un almacén necesita el cambio"
 
@@ -439,9 +441,10 @@ x-managed: &managed
     PGSSLROOTCERT: /run/tls/managed-ca.crt
     REDIS_HOST: redis.internal.example.com
     REDIS_SSL: "true"
-    SSL_CERT_FILE: /run/tls/managed-ca.crt
+    SSL_CERT_FILE: /run/tls/ca-bundle.pem
   volumes:
     - ./ca/managed-ca.crt:/run/tls/managed-ca.crt:ro
+    - ./ca/ca-bundle.pem:/run/tls/ca-bundle.pem:ro
 
 services:
   app: *managed
@@ -453,6 +456,17 @@ Los servicios `db` y `redis` incluidos siguen arrancando, sin usarse; `agenticos
 doctor` muestra a qué almacén llegó realmente cada conexión y si iba cifrada
 (`postgres: tls=on/off`, `redis: tls=on/off`, a partir de `pg_stat_ssl` y del
 esquema de la URL).
+
+## CA propia { #custom-ca }
+
+El backend se ejecuta en contenedores que no ven el almacén de confianza del host,
+así que las conexiones a un servidor de modelos o a otro endpoint cuyo certificado
+emita tu propia CA fallan con `CERTIFICATE_VERIFY_FAILED`. Monta un bundle PEM en
+`app` y `worker` y apunta `SSL_CERT_FILE` a su ruta: los providers de modelos, las
+conexiones MCP, Redis y la mayoría de los demás clientes leen de ese archivo sus CA
+de confianza, mientras que S3 y Bedrock leen `AWS_CA_BUNDLE` y las fuentes de Git,
+`GIT_SSL_CAINFO`. El archivo sustituye a la lista por defecto en vez de sumarse a
+ella, así que el bundle debe contener las raíces públicas además de tu CA.
 
 ## Correo (SMTP) { #email-smtp }
 

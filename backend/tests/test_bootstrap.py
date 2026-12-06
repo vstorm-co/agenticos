@@ -431,9 +431,14 @@ class TestEndToEnd:
         """
         stub = AsyncMock()
         monkeypatch.setattr(bootstrap_cmd, "_resolve_mcp_mirror", stub)
+        monkeypatch.setattr(bootstrap_cmd.UserService, "prove_address", AsyncMock())
         self.mirror = stub
         self.landing = AsyncMock(return_value=None)
         monkeypatch.setattr(bootstrap_cmd.OrganizationService, "fallback_for", self.landing)
+        # Confirming the owner's address writes through the session too; its own
+        # tests are the account proof ones.
+        self.proved = AsyncMock()
+        monkeypatch.setattr(bootstrap_cmd.UserService, "prove_address", self.proved)
         return stub
 
     @pytest.mark.anyio

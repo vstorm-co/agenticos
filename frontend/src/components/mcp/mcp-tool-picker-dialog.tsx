@@ -134,7 +134,7 @@ export function McpToolPickerDialog({
                   right edge is a lot of travel to switch six things off. */}
               <label
                 className={cn(
-                  "touch:min-h-11 flex items-start gap-3 px-4 py-2.5",
+                  "touch:min-h-10 flex items-start gap-3 px-4 py-2.5",
                   submitting ? "cursor-not-allowed" : "hover:bg-foreground/[0.09] cursor-pointer",
                 )}
               >

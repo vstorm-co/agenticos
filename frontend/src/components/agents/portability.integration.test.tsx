@@ -517,7 +517,7 @@ it("closes export with Escape when no operation is running", async () => {
   expect(close).toHaveBeenCalledWith(false);
 });
 
-it("expands export without losing reviewed choices and uses the source agent identity", async () => {
+it("keeps reviewed export choices and uses the source agent identity", async () => {
   presentation.loaded = true;
   const { container } = render(<ExportAgentDialog agentId="source" open onOpenChange={vi.fn()} />, {
     wrapper: Wrapper,
@@ -525,9 +525,8 @@ it("expands export without losing reviewed choices and uses the source agent ide
   const policy = await screen.findByRole("checkbox", { name: /Policy/ });
   expect(container.ownerDocument.querySelector('[data-agent-avatar="source"]')).toBeInTheDocument();
   await userEvent.click(policy);
-  await userEvent.click(screen.getByRole("button", { name: "Full screen" }));
+  expect(screen.queryByRole("button", { name: "Full screen" })).toBeNull();
   expect(screen.getByRole("checkbox", { name: /Policy/ })).not.toBeChecked();
-  await userEvent.click(screen.getByRole("button", { name: "Exit full screen" }));
   await userEvent.click(screen.getByRole("button", { name: "Download" }));
   await waitFor(() =>
     expect(downloadResourceExport).toHaveBeenCalledWith("agent", "source", "yaml", {

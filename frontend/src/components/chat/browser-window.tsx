@@ -9,11 +9,10 @@ import {
   Hand,
   ListChecks,
   Lock,
-  Maximize2,
   MessageSquarePlus,
-  Minimize2,
   MoreHorizontal,
   Monitor,
+  PanelRightOpen,
   Undo2,
   X,
 } from "lucide-react";
@@ -284,7 +283,7 @@ function useFitted(
  * The agent's browser, drawn as a browser: a tab, an address bar, the page.
  *
  * The one view of a browse. The chat draws it under the agent's message (and
- * full screen when somebody maximises it), and the link a channel posts opens it
+ * beside the chat when somebody opens it in the panel), and the link a channel posts opens it
  * on a page of its own - so what somebody watches,
  * and where they take over, is the same window wherever they arrived from. The
  * page has the room; activity stays in the conversation and the full list of
@@ -302,9 +301,7 @@ export function BrowserWindow({
   selectingTab = false,
   control,
   onClose,
-  maximized,
-  onMaximize,
-  maximizeLabel,
+  onOpenPanel,
   newTabHref,
   waitForFit = false,
   onComment,
@@ -320,9 +317,8 @@ export function BrowserWindow({
   selectingTab?: boolean;
   control: BrowseControl | null;
   onClose?: () => void;
-  maximized?: boolean;
-  onMaximize?: () => void;
-  maximizeLabel?: string;
+  /** Move this browse from under the message into the chat's side panel. */
+  onOpenPanel?: () => void;
   /** Where the same browse opens on a page of its own, where that is somewhere else. */
   newTabHref?: string;
   /** Hold the picture back until a frame of this window's size arrives - see `useFitted`. */
@@ -443,7 +439,7 @@ export function BrowserWindow({
                   setRemember(false);
                 }}
                 aria-pressed
-                className="bg-muted text-foreground hover:bg-muted/80 flex size-8 shrink-0 items-center justify-center rounded-lg pointer-coarse:size-11"
+                className="bg-muted text-foreground hover:bg-muted/80 touch-hit flex size-8 shrink-0 items-center justify-center rounded-lg"
               >
                 <Undo2 className="size-4" aria-hidden />
               </button>
@@ -455,7 +451,7 @@ export function BrowserWindow({
                 disabled={hold.waiting}
                 title={hold.waiting ? tb("takingOverShort") : tb("takeOverHint")}
                 aria-pressed={false}
-                className="text-muted-foreground hover:bg-muted hover:text-foreground flex size-8 shrink-0 items-center justify-center rounded-lg disabled:opacity-60 pointer-coarse:size-11"
+                className="text-muted-foreground hover:bg-muted hover:text-foreground touch-hit flex size-8 shrink-0 items-center justify-center rounded-lg disabled:opacity-60"
               >
                 <Hand className="size-4" aria-hidden />
               </button>
@@ -475,7 +471,7 @@ export function BrowserWindow({
                 type="button"
                 aria-label={menuLabel}
                 title={menuLabel}
-                className="text-muted-foreground hover:bg-muted hover:text-foreground flex size-8 shrink-0 items-center justify-center rounded-full pointer-coarse:size-11"
+                className="text-muted-foreground hover:bg-muted hover:text-foreground touch-hit flex size-8 shrink-0 items-center justify-center rounded-full"
               >
                 <MoreHorizontal className="size-4" aria-hidden />
               </button>
@@ -494,14 +490,10 @@ export function BrowserWindow({
                   </a>
                 </DropdownMenuItem>
               )}
-              {onMaximize && (
-                <DropdownMenuItem onSelect={onMaximize}>
-                  {maximized ? (
-                    <Minimize2 className="size-4" aria-hidden />
-                  ) : (
-                    <Maximize2 className="size-4" aria-hidden />
-                  )}
-                  {maximizeLabel ?? (maximized ? t("browserRestore") : t("browserMaximize"))}
+              {onOpenPanel && (
+                <DropdownMenuItem onSelect={onOpenPanel}>
+                  <PanelRightOpen className="size-4" aria-hidden />
+                  {t("browserOpenPanel")}
                 </DropdownMenuItem>
               )}
               {onClose && (
@@ -540,8 +532,8 @@ export function BrowserWindow({
         </p>
       )}
       {browse.needs && running && (
-        <div className="border-border border-b bg-amber-500/15 px-3 py-2 text-sm">
-          <span className="font-medium text-amber-800 dark:text-amber-300">{tb("needsYou")}</span>{" "}
+        <div className="border-border bg-warning/15 border-b px-3 py-2 text-sm">
+          <span className="text-warning-ink font-medium">{tb("needsYou")}</span>{" "}
           {/* Model-written - rendered as text. */}
           <span className="text-foreground/80">{browse.needs}</span>
         </div>

@@ -14,6 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui";
+import { ContextHelp } from "@/components/ui/context-help";
 import type { ApiKeyScopeCatalog } from "@/types/api-keys";
 import { Perm, type Permission } from "@/types/permissions";
 
@@ -74,7 +75,16 @@ export function ScopePicker({
   return (
     <>
       <div className="space-y-1.5">
-        <Label htmlFor={id}>{t("access")}</Label>
+        <div className="flex items-center gap-1">
+          <Label htmlFor={id}>{t("access")}</Label>
+          <ContextHelp>
+            <div className="space-y-2">
+              <p>{t("accessWhy")}</p>
+              {catalog.scopes.includes(Perm.mcpPersonalUse) && <p>{t("personalMcpWhy")}</p>}
+              {catalog.scopes.includes(Perm.personalConsent) && <p>{t("personalConsentWhy")}</p>}
+            </div>
+          </ContextHelp>
+        </div>
         <Select value={choice.preset} onValueChange={choice.setPreset} disabled={disabled}>
           <SelectTrigger id={id}>
             <SelectValue />
@@ -89,11 +99,6 @@ export function ScopePicker({
           </SelectContent>
         </Select>
       </div>
-      {catalog.scopes.includes(Perm.mcpPersonalUse) && (
-        <p id={`${id}-personal-mcp`} className="text-muted-foreground text-xs">
-          {t("personalMcpWhy")}
-        </p>
-      )}
       {custom ? (
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-3">
@@ -118,13 +123,10 @@ export function ScopePicker({
             {shown.map((scope) => (
               <label
                 key={scope}
-                className="hover:bg-accent/50 has-[[data-state=checked]]:bg-accent flex min-h-11 min-w-0 cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2 font-mono text-xs"
+                className="hover:bg-accent/50 has-[[data-state=checked]]:bg-accent flex min-h-10 min-w-0 cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2 font-mono text-xs"
               >
                 <Checkbox
                   disabled={disabled}
-                  aria-describedby={
-                    scope === Perm.mcpPersonalUse ? `${id}-personal-mcp` : undefined
-                  }
                   checked={choice.custom.includes(scope)}
                   onCheckedChange={(on) => choice.toggle(scope, on === true)}
                 />
@@ -135,15 +137,9 @@ export function ScopePicker({
           {shown.length === 0 && (
             <p className="text-muted-foreground py-3 text-center text-sm">{t("noPermissions")}</p>
           )}
-          {catalog.scopes.includes(Perm.personalConsent) && (
-            <p className="text-muted-foreground text-xs leading-relaxed">
-              {t("personalConsentWhy")}
-            </p>
-          )}
         </div>
       ) : (
         <MoreOptions label={t("permissionDetails", { count: choice.scopes.length })}>
-          <p className="text-muted-foreground text-xs leading-relaxed">{t("accessWhy")}</p>
           <ul className="flex flex-wrap gap-1.5">
             {choice.scopes.map((scope) => (
               <li
@@ -154,11 +150,6 @@ export function ScopePicker({
               </li>
             ))}
           </ul>
-          {catalog.scopes.includes(Perm.personalConsent) && (
-            <p className="text-muted-foreground text-xs leading-relaxed">
-              {t("personalConsentWhy")}
-            </p>
-          )}
         </MoreOptions>
       )}
     </>

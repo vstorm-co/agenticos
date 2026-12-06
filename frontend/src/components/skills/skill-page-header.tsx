@@ -2,25 +2,13 @@
 
 import { useId } from "react";
 import Link from "next/link";
-import {
-  ExternalLink,
-  GitBranch,
-  GitMerge,
-  MoreHorizontal,
-  Pencil,
-  Sparkles,
-  Trash2,
-} from "lucide-react";
+import { ExternalLink, GitBranch, GitMerge, Pencil, Sparkles, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { PageHeader } from "@/components/dashboard/page-header";
 import {
   Badge,
   Button,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
   Tooltip,
   TooltipContent,
   TooltipProvider,
@@ -41,9 +29,9 @@ import type { Skill } from "@/types/providers";
  * fork's agents to main checks nothing. New fork starts a line of its own from main's
  * newest version.
  *
- * On a fork the bar keeps what is done there often - Improve, Catch up, Edit - and the
- * rare ones (moving it to main, returning its agents, a new fork, deleting the skill)
- * wait under More, so seven buttons do not wrap onto a second row.
+ * The bar keeps what is done often - Improve, Catch up, Edit - and the rare ones
+ * (moving a fork to main, returning its agents, a new fork, deleting the skill) wait
+ * in the header's menu, on main as on a fork, so the bar fits a phone's width in one row.
  */
 /** Where the fork shown merges with main. */
 export interface Merges {
@@ -96,7 +84,6 @@ export function SkillPageHeader({
   const { can } = usePermissions();
   // Improving and merging read the line's runs, so they are an editor's who may read them.
   const merger = skill.can_edit === true && can(Perm.runsView);
-  const rare = (merger && (merges?.toMain || merges?.empty)) || onReturn;
   return (
     <PageHeader
       title={<span className="font-mono">{skill.name}</span>}
@@ -113,6 +100,40 @@ export function SkillPageHeader({
           ) : null}
         </>
       }
+      menu={[
+        merger &&
+          merges?.toMain && {
+            kind: "link",
+            label: t("toMain", { name: merges.fork }),
+            icon: GitMerge,
+            href: merges.toMain,
+          },
+        merger &&
+          merges?.empty && {
+            kind: "item",
+            label: t("toMain", { name: merges.fork }),
+            icon: GitMerge,
+            onSelect: () => undefined,
+            disabled: true,
+            hint: t("nothingToMerge"),
+          },
+        onReturn && {
+          kind: "item",
+          label: t("returnFork.button", { name: onReturn.fork }),
+          icon: GitMerge,
+          onSelect: onReturn.open,
+        },
+        onFork && { kind: "item", label: t("newFork.button"), icon: GitBranch, onSelect: onFork },
+        onDelete && {
+          kind: "item",
+          label: t("deleteSkill.button"),
+          icon: Trash2,
+          onSelect: onDelete,
+          destructive: true,
+        },
+      ]}
+      // The tour's fork stop points at the "…": New fork lives in it.
+      menuTour={onFork ? "skill-new-fork" : undefined}
       actions={
         <>
           {fullViewHref && (
@@ -146,12 +167,6 @@ export function SkillPageHeader({
               </Link>
             </Button>
           )}
-          {line === null && onFork && (
-            <Button variant="outline" data-tour="skill-new-fork" onClick={onFork}>
-              <GitBranch className="h-4 w-4" aria-hidden />
-              {t("newFork.button")}
-            </Button>
-          )}
           <Button data-tour="skill-edit" loading={opening} onClick={onEdit}>
             <Pencil className="h-4 w-4" aria-hidden />
             {skill.can_edit
@@ -160,58 +175,6 @@ export function SkillPageHeader({
                 : t("editFork", { name: line })
               : t("open")}
           </Button>
-          {line === null && onDelete && (
-            <Button variant="destructive" onClick={onDelete}>
-              <Trash2 className="h-4 w-4" aria-hidden />
-              {t("deleteSkill.button")}
-            </Button>
-          )}
-          {line !== null && (rare || onFork || onDelete) && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="icon" aria-label={t("more")}>
-                  <MoreHorizontal className="h-4 w-4" aria-hidden />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                {merger && merges?.toMain && (
-                  <DropdownMenuItem asChild>
-                    <Link href={merges.toMain}>
-                      <GitMerge className="h-4 w-4" aria-hidden />
-                      {t("toMain", { name: merges.fork })}
-                    </Link>
-                  </DropdownMenuItem>
-                )}
-                {merger && merges?.empty && (
-                  <DropdownMenuItem disabled title={t("nothingToMerge")}>
-                    <GitMerge className="h-4 w-4" aria-hidden />
-                    {t("toMain", { name: merges.fork })}
-                  </DropdownMenuItem>
-                )}
-                {onReturn && (
-                  <DropdownMenuItem onSelect={onReturn.open}>
-                    <GitMerge className="h-4 w-4" aria-hidden />
-                    {t("returnFork.button", { name: onReturn.fork })}
-                  </DropdownMenuItem>
-                )}
-                {onFork && (
-                  <DropdownMenuItem onSelect={onFork}>
-                    <GitBranch className="h-4 w-4" aria-hidden />
-                    {t("newFork.button")}
-                  </DropdownMenuItem>
-                )}
-                {onDelete && (
-                  <DropdownMenuItem
-                    onSelect={onDelete}
-                    className="text-destructive focus:text-destructive"
-                  >
-                    <Trash2 className="h-4 w-4" aria-hidden />
-                    {t("deleteSkill.button")}
-                  </DropdownMenuItem>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
         </>
       }
     />

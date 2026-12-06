@@ -100,6 +100,13 @@ class ManifestRequest(BaseSchema):
             "tokens it never sent again"
         ),
     )
+    packed_tokens: int = Field(
+        default=0,
+        description=(
+            "Estimated tokens, at four characters each, that tool output limits' pack "
+            "action took out of this request's tool results"
+        ),
+    )
     tool_counts: ManifestToolCounts | None = None
     visible_tool_names: list[str] | None = Field(
         default=None, description="Visible names in provider order; null when unrecorded or trimmed"

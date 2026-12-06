@@ -1,5 +1,5 @@
 ---
-source_sha: "c3a9eab623e7"
+source_sha: "be720216b670"
 ---
 
 # Der Sandbox { #the-sandbox }
@@ -60,6 +60,10 @@ ihm, mit dem Token in `SANDBOXD_TOKEN`. Die anderen Sandbox-Backends -
 `daytona`-, `e2b`- und `boxd`-Verbindungen sowie `state` - sind gehostete Dienste und ein
 Dokument in Postgres, und keines davon hat mit dem oben Genannten zu tun; der
 eigene Computer der Person auch nicht (siehe [Jenseits von sandboxd](#beyond-sandboxd)).
+
+`sandboxd` kann auch auf einer eigenen Maschine laufen, getrennt von API und
+Datenbank, als zweite Verbindung neben der lokalen:
+[Sandboxes auf einer eigenen Maschine betreiben](howto/remote-sandbox.md).
 
 ### Live-Projektdateien in der Agenten-Sandbox { #live-project-files-in-the-agent-sandbox }
 

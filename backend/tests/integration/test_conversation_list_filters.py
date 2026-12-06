@@ -321,6 +321,49 @@ async def test_conversations_opened_over_the_api_can_be_left_out(db) -> None:
     assert counted == 1
 
 
+async def test_conversations_narrow_to_one_work_status_or_to_none(db) -> None:
+    """Each board column is one listing, and the count agrees with it (#3745).
+
+    Fresh from the database, so the status a row carries is the listing's column
+    rather than the instance this session added.
+    """
+    organization = await _org(db)
+    owner = await _user(db)
+    db.add_all(
+        [
+            Conversation(organization_id=organization.id, user_id=owner.id, title="letter"),
+            Conversation(
+                organization_id=organization.id,
+                user_id=owner.id,
+                title="review",
+                work_status="in_progress",
+            ),
+            Conversation(
+                organization_id=organization.id,
+                user_id=owner.id,
+                title="translation",
+                work_status="done",
+            ),
+        ]
+    )
+    await db.flush()
+    db.expunge_all()
+
+    assert await _titles(db, organization, owner, work_status="none") == ["letter"]
+    assert await _titles(db, organization, owner, work_status="todo") == []
+    done = await conversation_repo.get_conversations_by_user(
+        db, owner.id, organization_id=organization.id, work_status="done"
+    )
+    assert [(row.title, row.work_status) for row in done] == [("translation", "done")]
+    assert (
+        await conversation_repo.count_conversations(
+            db, owner.id, organization_id=organization.id, work_status="in_progress"
+        )
+        == 1
+    )
+    assert len(await _titles(db, organization, owner)) == 3
+
+
 class TestWhatAListingReads:
     async def test_a_listed_row_carries_none_of_the_runs_working_state(self, db) -> None:
         """A sidebar reads thirty rows on every refresh; a summary can be 500 KB (#2219).

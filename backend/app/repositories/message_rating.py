@@ -5,7 +5,18 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, and_, case, delete, distinct, func, or_, select, type_coerce
+from sqlalchemy import (
+    ColumnElement,
+    and_,
+    case,
+    delete,
+    distinct,
+    func,
+    or_,
+    select,
+    type_coerce,
+    update,
+)
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -57,6 +68,23 @@ async def create_rating(
     await db.flush()
     await db.refresh(rating_obj)
     return rating_obj
+
+
+async def comment_on_downvote(
+    db: AsyncSession, *, message_id: UUID, user_id: UUID, comment: str
+) -> bool:
+    """Keep feedback only while the same person's thumbs-down still exists."""
+    statement = (
+        update(MessageRating)
+        .where(
+            MessageRating.message_id == message_id,
+            MessageRating.user_id == user_id,
+            MessageRating.rating == -1,
+        )
+        .values(comment=comment)
+        .returning(MessageRating.id)
+    )
+    return (await db.scalar(statement)) is not None
 
 
 async def upsert_channel_rating(

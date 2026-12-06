@@ -475,16 +475,19 @@ describe("ChatInput attachments", () => {
     window.matchMedia = desk;
   });
 
-  it("starts a command from the `+`, the same as typing a slash", async () => {
+  it("offers no Commands row, and Voice input only where Send holds the microphone's place", async () => {
     const context = { clearChat: vi.fn(), regenerateLast: vi.fn(), openSettings: vi.fn() };
     render(<ChatInput onSend={vi.fn()} slashContext={context} />);
 
     await userEvent.click(screen.getAllByRole("button", { name: "Add to message" })[0]!);
-    await userEvent.click(await screen.findByRole("menuitem", { name: /Commands/ }));
+    expect(await screen.findByRole("menuitem", { name: /Attach file/ })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: /Commands/ })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: /Voice input/ })).toBeNull();
+    await userEvent.keyboard("{Escape}");
 
-    const box = screen.getByRole("textbox");
-    expect(messageOf(box)).toBe("/");
-    expect(box).toHaveFocus();
+    await userEvent.type(screen.getByRole("textbox"), "draft");
+    await userEvent.click(screen.getAllByRole("button", { name: "Add to message" })[0]!);
+    expect(await screen.findByRole("menuitem", { name: /Voice input/ })).toBeInTheDocument();
   });
 });
 
@@ -531,8 +534,16 @@ function moved(dictation: ComposerDictation, state: Partial<DictationState>): Co
   return { ...dictation, state: { ...dictation.state, ...state } };
 }
 
-/** Open the `+` and pick Voice input, which is where dictation starts now. */
+/**
+ * Start dictating the way a person would: the microphone on an empty box, or -
+ * once Send has taken its place - Voice input in the `+`.
+ */
 async function pressDictate(): Promise<void> {
+  const mic = screen.queryByRole("button", { name: "Voice input" });
+  if (mic) {
+    await userEvent.click(mic);
+    return;
+  }
   await userEvent.click(screen.getAllByRole("button", { name: "Add to message" })[0]!);
   await userEvent.click(await screen.findByRole("menuitem", { name: /Voice input/ }));
 }
@@ -569,7 +580,7 @@ describe("ChatInput dictation engines", () => {
     );
   });
 
-  it("starts recording on the server engine from the `+`", async () => {
+  it("starts recording on the server engine from the microphone", async () => {
     const dictation = serverDictation();
     render(<ChatInput onSend={vi.fn()} dictation={dictation} />);
 
@@ -1130,7 +1141,7 @@ describe("chat entry focus", () => {
   });
 });
 
-it("distinguishes an empty focus from writing so mobile welcome stays visible", async () => {
+it("distinguishes an empty focus from writing", async () => {
   render(<ChatInput onSend={vi.fn()} />);
   const editor = screen.getByRole("textbox");
   const form = editor.closest("form");
@@ -1144,24 +1155,25 @@ it("distinguishes an empty focus from writing so mobile welcome stays visible", 
 });
 
 describe("clean composer draft actions", () => {
-  it("promotes dictation only for an empty main-chat composer", async () => {
+  it("keeps dictation next to Call or Send in the main chat", async () => {
     const send = vi.fn();
     render(
       <MainChatContext.Provider value={true}>
-        <ChatInput onSend={send} idleSlot={<button>Call</button>} />
+        <ChatInput onSend={send} idleSlot={<button type="button">Call</button>} />
       </MainChatContext.Provider>,
     );
     const mic = screen.getByRole("button", { name: "Voice input" });
     expect(mic).toBeEnabled();
     expect(screen.queryByRole("button", { name: "Send message" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Call" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Call" })).toBeEnabled();
     await userEvent.type(screen.getByRole("textbox"), "Hello");
     expect(screen.getByRole("button", { name: "Send message" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "Send message" })).toBe(mic);
-    expect(screen.queryByRole("button", { name: "Voice input" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Voice input" })).toBe(mic);
+    expect(screen.queryByRole("button", { name: "Call" })).toBeNull();
     await userEvent.clear(screen.getByRole("textbox"));
     expect(screen.getByRole("button", { name: "Voice input" })).toBeEnabled();
     expect(screen.queryByRole("button", { name: "Send message" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Call" })).toBeEnabled();
     expect(send).not.toHaveBeenCalled();
   });
 
@@ -1223,4 +1235,16 @@ it("does not move focus from a reader's control when a reply finishes", () => {
     </>,
   );
   expect(control).toHaveFocus();
+});
+
+describe("the empty box", () => {
+  it("names who answers, the same on every screen", () => {
+    render(<ChatInput onSend={vi.fn()} agentName="AgenticOS" />);
+    expect(screen.getByRole("textbox", { name: "Message AgenticOS" })).toBeInTheDocument();
+  });
+
+  it("says who in general before the agent is known", () => {
+    render(<ChatInput onSend={vi.fn()} />);
+    expect(screen.getByRole("textbox", { name: "Message your agent" })).toBeInTheDocument();
+  });
 });

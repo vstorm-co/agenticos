@@ -666,6 +666,80 @@ class TestList:
         assert rows[1].published_capabilities == []
 
     @pytest.mark.anyio
+    @pytest.mark.parametrize(
+        "status, with_model, required",
+        [
+            (AgentStatus.PUBLISHED, False, True),
+            (AgentStatus.PUBLISHED, True, False),
+            (AgentStatus.ARCHIVED, False, False),
+        ],
+    )
+    async def test_a_starter_published_without_a_model_still_answers_with_setup(
+        self, status, with_model, required
+    ):
+        """Every turn to it has to bring a model, so an empty chat can say so before sending.
+
+        Read for a Member too, who is never shown which model a version names.
+        """
+        ctx = _ctx(OrgRoleName.MEMBER)
+        version_id = uuid.uuid4()
+        starter = _agent(
+            ctx, shipped_template={"key": "general/agenticos"}, current_version_id=version_id
+        )
+        starter.status = status.value
+        architect = _agent(
+            ctx,
+            shipped_template={"key": "general/platform-assistant"},
+            current_version_id=uuid.uuid4(),
+        )
+        architect.status = AgentStatus.PUBLISHED.value
+
+        with (
+            patch(
+                f"{REGISTRY_PATH}.organization_assistant_repo.get",
+                new=AsyncMock(return_value=MagicMock(agent_id=architect.id, enabled=True)),
+            ),
+            patch(
+                f"{REGISTRY_PATH}.agent_repo.list_visible",
+                new=AsyncMock(return_value=([starter, architect], 2)),
+            ),
+            patch(
+                f"{REGISTRY_PATH}.resource_grant_repo.count_for_resources",
+                new=AsyncMock(return_value={}),
+            ),
+            patch(
+                f"{REGISTRY_PATH}.agent_exposure_repo.active_surfaces_for_agents",
+                new=AsyncMock(return_value={}),
+            ),
+            patch(
+                f"{REGISTRY_PATH}.agent_repo.published_budget_caps",
+                new=AsyncMock(return_value={}),
+            ),
+            patch(
+                f"{REGISTRY_PATH}.agent_repo.published_compaction_windows",
+                new=AsyncMock(return_value={}),
+            ),
+            patch(
+                f"{REGISTRY_PATH}.agent_repo.published_model_profiles",
+                new=AsyncMock(return_value={version_id: uuid.uuid4()} if with_model else {}),
+            ),
+            patch(
+                f"{REGISTRY_PATH}.credential_repo.get_profiles_by_ids",
+                new=AsyncMock(return_value={}),
+            ),
+            patch(
+                f"{REGISTRY_PATH}.resource_grant_repo.list_shared_ids",
+                new=AsyncMock(return_value=[]),
+            ),
+        ):
+            rows, _total = await AgentRegistryService(_db()).list_agents(ctx)
+
+        assert rows[0].setup_required is required
+        # A published Architect is never a setup candidate: it names its own model.
+        assert rows[1].setup_required is False
+        assert rows[0].published_model is None
+
+    @pytest.mark.anyio
     async def test_a_role_that_sees_everything_never_looks_up_grants(self):
         """A query per listing, on every page, for a set that cannot narrow anything."""
         ctx = _ctx(OrgRoleName.OWNER)

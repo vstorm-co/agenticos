@@ -474,6 +474,7 @@ class TestRecoveringTheAccount:
     async def test_resetting_the_password_keeps_integrations_and_ends_old_sessions(
         self, db: AsyncSession, api: AsyncClient, world: World
     ) -> None:
+        world.person.email_verified_at = datetime.now(UTC)
         previous_session = await _signed_in(db, world.person)
         before = await CredentialRevocationService(db).list_for(world.person.id)
         token = create_password_reset_token(

@@ -14,7 +14,7 @@ import { writtenOut } from "@/lib/hidden-characters";
 import { Badge } from "@/components/ui/badge";
 import { MCP_LOGOS } from "@/lib/mcp-logos.generated";
 import { toolIcon } from "@/lib/step-icons";
-import { toolEntry, toolLabel } from "@/lib/tool-catalog";
+import { toolEntry } from "@/lib/tool-catalog";
 import { titleWords } from "@/lib/tool-steps";
 import { cn } from "@/lib/utils";
 
@@ -56,24 +56,6 @@ export function ToolMark({ toolName, className }: { toolName: string; className?
       {createElement(toolIcon(toolName, entry?.kind), { className: "text-foreground/70 size-4" })}
     </span>
   );
-}
-
-/**
- * What a call does, as words a person reads: "Search in Notion", "Run Python".
- *
- * Capitalised as a label; a sentence that puts it after "wants to" lowers the
- * first letter itself.
- */
-export function useActionPhrase(): (toolName: string) => string {
-  const t = useTranslations("pages.runs");
-  const tTools = useTranslations("chat.tools");
-  return (toolName: string) => {
-    const known = toolEntry(toolName) !== null;
-    const { service, action } = serviceAction(toolName, known);
-    return service === null
-      ? toolLabel(toolName, tTools)
-      : t("actionInService", { action, service: titleWords(service) });
-  };
 }
 
 /**

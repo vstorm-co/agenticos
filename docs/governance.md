@@ -1290,7 +1290,7 @@ the database.
 
 | Ask                     | Answer                                                                                        |
 | ----------------------- | --------------------------------------------------------------------------------------------- |
-| `GET /runs/export`      | Run history, the same filters as `GET /runs` and the same top-level-only default. `runs:view` |
+| `GET /runs/export`      | Run history, the same filters as `GET /runs` (including `partial`) and the same top-level-only default. `runs:view` |
 | `GET /approvals/export` | The approvals record, the same filters as `GET /approvals`. `approvals:decide`                |
 | `GET /spend/export`     | The per-agent spend breakdown, the same window as `GET /spend`. `runs:view`                   |
 | `GET /audit/export`     | The audit trail over a window, CSV or JSONL (`?fmt=`). `audit:read`                           |
@@ -1335,6 +1335,11 @@ routes do not have to:
   `partial_run_count` its own column on the spend export, so a floor survives a
   spreadsheet sum. A run whose only model was unpriced exports its real `cost_usd`
   of `0` beside `cost_is_partial=true` - never a bare `0` a reader takes for free.
+- **Partial answers.** The runs filters take `partial`, on `GET /runs` and
+  `GET /runs/export` alike. `partial=true` adds the completed runs whose answer is
+  only partial - or, with no `status`, returns only those. `partial=false` leaves
+  them out. The export has a `partial_reason` column, the last one, blank for a
+  run whose answer is whole.
 - **Delegated runs.** The runs export defaults to top-level rows only, exactly as
   the list does, so summing `cost_usd` gives the bill and not double it. The stance
   is in the file, not only here: every row carries a `parent_run_id` column, blank
@@ -1378,13 +1383,41 @@ budget only bills for that. `max_steps` caps how many model requests one run may
 make and is what actually stops it.
 
 The loop guard stops most loops sooner, and says why. Every agent has it, on by
-default. When a run calls one tool with the same arguments four times in a row,
-or goes round a cycle of two or three calls three times, the model is told it is
-looping and to change approach. If the calls after that warning loop again, the
-run ends as `loop_stopped`, with a reason naming the tools - never their
-arguments. Calls with different arguments are never a loop, and only the run's
-own calls count. The Builder sets both thresholds, or switches the guard off,
-beside `max_steps` (`loop_guard` in the spec).
+default. It watches for three patterns:
+
+- one call, the same tool with the same arguments, returning the same result
+  `repeats` times (4 by default), with no progress between;
+- the same call made 3 x `repeats` times, even when its results keep changing;
+- two calls alternating `cycles` times (3 by default).
+
+When a run matches one, the model is told it is looping and to change approach.
+The warning stays in the run's history and is sent once. If the calls after it
+loop again, the run ends as `loop_stopped`, with a reason naming the tools -
+never their arguments. Calls with different arguments are never a loop, and only
+the run's own calls count. The Builder sets both thresholds, or switches the guard
+off, beside `max_steps` (`loop_guard` in the spec). An opt-in switch,
+`within_response`, also catches a loop inside one response: the same call many
+times at once, or a repeated passage.
+
+**Limits carry across an approval.** A run that parks on an approval and is
+continued afterwards keeps the steps it has used, its tool budgets, its loop
+state and its verification attempts, so waiting for a person does not hand a run
+its limits back. A resumed run counts toward `max_steps`. A run that parks on its
+last allowed step gets one final answer with tools off.
+
+The [Run limits](reference/capabilities.md#run-limits) capability goes with these.
+When a run's step or tool-call limit leaves room for one more request, that request
+is made the last: tools are off and the model answers with what it has. The run
+completes, recorded as a partial answer (`request_limit` or `tool_calls_limit`;
+see [run statuses](concepts.md#run)). The capability also tells the model
+how many steps are left, and holds a tool, or all tools together, to a budget of
+calls per run.
+
+**A cancelled model request is booked unpriced.** When a request is cut off
+mid-flight, the provider may have billed what it had generated, and nothing says
+how much. It is recorded without a price, so the run's cost reads as a lower
+bound, and that money does not count against a spend cap. A provider error books
+nothing.
 
 ### Run reviewers { #run-reviewers }
 
@@ -1700,6 +1733,8 @@ Remembered choices are stored on the server. **Chat controls → Preferences →
 
 The approvals queue is the organization's, but some calls quote what their run's person reads - the fact `share_memory` would share. That quote reaches only somebody who may see the run: the person it ran for, or a member who reads every run and may view the agent. Everyone else sees the tool and the audience, and a note that the content is hidden. A call that asks every time is approved only by somebody who can read what it quotes: anyone else may reject it, and an approval from them is refused.
 
+When a delegate asks for a gated tool, the chat card names it ("Asked by …"), as the Approvals tab and the run page do. A published delegate links to its agent for someone who may view agents; an inline specialist is labelled as one.
+
 A platform call that always asks - accepting an improvement, publishing an agent, inviting a member - runs with the platform authority of the person its run acts for. So only that person, signed in as themselves, may approve it: not another member holding `approvals:decide`, not an API key, the person's own included, and not an administrator impersonating them. Anybody holding `approvals:decide` may still reject it. The person needs no permission beyond being that person, so a Builder or a Member approves the Architect's card in their own chat and continues the run there. Only they may continue a run past an approved platform call.
 
 The card of such a call says what it does in names, read as the run's person when it parks: the agent, the attempt and its verdict, the skill fork or the agents a skill change moves, the dataset an eval runs on, the price it was quoted at. An accepted attempt is held to the one the card named. The raw arguments stay under Details, and a call whose records the person cannot read shows only those.
@@ -1924,9 +1959,11 @@ own record. A step that names its approvers can be decided only by
 them. One nobody decides in time expires, and a cancelled run cancels its requests.
 
 A step that names approvers or [approval groups](#approval-groups) tells those
-approvers and the group members holding `approvals:decide`. A step naming
-neither tells everyone holding `approvals:decide`. They are told at the bell,
-and the request leads the Inbox of whoever may decide it.
+approvers and the group members holding `approvals:decide`. With neither set,
+the request goes to the active member who started the run or to the workflow
+owner for an unattended run. If neither is available, members with
+`approvals:decide` receive it. The notification and Inbox belong to the people
+who can decide.
 
 A step that is `editable` also shows the approver a proposal, such as a drafted
 reply, which they may change before approving it. The audit entry records whether
@@ -2154,9 +2191,9 @@ So the audience is split by the permission rather than trimmed to it:
 
 | Recipient holds | Gets |
 | --- | --- |
-| `approvals:decide` | the request, with the link to the queue |
-| nothing, but is the run's own person and the calls include their own platform call that always asks | the request, with a link to the conversation it was asked in, or to their Inbox for a run asked in none, while that call waits |
-| anything less | the _fact_: the run is held not failed, somebody who may decide approvals has to answer it, and nothing is asked of them |
+| `approvals:decide` | the request, with the link to the queue, whose run it is and, for up to three calls, what each does with excerpts of its arguments ([what is quoted](data-protection.md#outside-the-database)) |
+| nothing, but is the run's own person and the calls include their own platform call that always asks | the request, with the same detail and a link to the conversation it was asked in, or to their Inbox for a run asked in none, while that call waits |
+| anything less | the _fact_: the run is held not failed, somebody who may decide approvals has to answer it, and nothing is asked of them. It names what each call does, its tool and account, never its arguments or whose run it is |
 
 Trimming instead would leave the one person definitely waiting on the run - the
 person who started it - hearing nothing about why it stopped.
@@ -2281,6 +2318,23 @@ privileged mutation land unaudited.
 
 `audit:read` gates reading it. An app admin's bypass is exactly what the trail
 exists to hold to account.
+
+**What happens to an account is recorded against the account.** These entries
+carry no organization and join the deployment-wide chain:
+- signing in, with how and the address the sign-in came from;
+- signing a session or every session out, and a reused refresh token;
+- changing or resetting the password, and confirming the email address;
+- an address change asked for, cancelled and made;
+- a pairing code shown and a device paired;
+- everything acting as the person revoked;
+- a chat account linked or unlinked, and a personal MCP connection added, changed or removed.
+
+The person reads their own at Settings → Account (`GET /users/me/security-activity`),
+with the address of each sign-in. An organization's Owners read those of its current
+members on the members page (`GET /audit/member-accounts`). `org:delete` gates it,
+because no other role holds it. An Owner sees the action, when and how, from when the
+member joined, and never an entry's details or a sign-in's address. A failed sign-in is not recorded: the rate
+limit answers it.
 
 The trail keeps itself honest, too. Every entry joins a per-organization hash
 chain — each carries a hash over its own contents with the previous entry's hash
@@ -2561,7 +2615,7 @@ A routine that [trusts its agent](#routine-access) follows the agent's organizat
 
 Every admitted execution retains its own source and account snapshot. A parked run cannot borrow a later account, authorization or review. Source ownership, revocation and tool allowlists are checked again before calls. Missing optional tools are reported rather than treated as successful work.
 
-Migration `0400_routine_access_review.py` converts every existing routine in place, so none gains authority and none stops. A routine that ran its tools as the agent allows (**Run eligible tools automatically**, or no approval choice under **Follow agent**) keeps doing so, delegates included, without the permission check, until its creator next saves the review; then the rules above apply. Its dialog says so
+Migration `0414_routine_access_review.py` converts every existing routine in place, so none gains authority and none stops. A routine that ran its tools as the agent allows (**Run eligible tools automatically**, or no approval choice under **Follow agent**) keeps doing so, delegates included, without the permission check, until its creator next saves the review; then the rules above apply. Its dialog says so
 and shows the settings saving will apply.
 
 Per-tool consents bound to the reviewed version become **Ask first**, because the migration cannot verify the fingerprints they were given for; the creator reviews them again to let those tools run without asking. **Ask before actions** keeps none. Parked runs are converted so they can resume.

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, CircleArrowUp } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { version } from "../../../package.json";
 import { useReleaseUpdate } from "@/hooks/use-release-update";
@@ -15,6 +15,10 @@ export function ConsoleVersion({ collapsed = false }: { collapsed?: boolean }) {
   const update = release && isNewerRelease(version, release.version) ? release : null;
   const label = t("consoleVersion", { version });
   const classes = cn("font-mono text-[11px] tabular-nums", !collapsed && "ml-auto");
+  // The rail is 56px wide and "v1.104.0" is not: it ran past the edge. The
+  // number is one expand away, so the rail keeps only what asks for a hand -
+  // an update, as an arrow with its green dot.
+  if (collapsed && !update) return null;
   return (
     <span className={classes}>
       <span role="status" className="sr-only">
@@ -27,16 +31,19 @@ export function ConsoleVersion({ collapsed = false }: { collapsed?: boolean }) {
               type="button"
               aria-label={t("updateAvailable", { version: update.version })}
               title={`${label} · ${t("updateAvailable", { version: update.version })}`}
-              className="bg-success/10 text-foreground ring-success/25 focus-visible:ring-ring hover:bg-success/15 relative inline-flex min-h-8 items-center gap-1.5 rounded-md px-2 ring-1 transition-colors outline-none focus-visible:ring-2"
+              className={cn(
+                "bg-success/10 text-foreground ring-success/25 focus-visible:ring-ring hover:bg-success/15 relative inline-flex min-h-8 items-center gap-1.5 rounded-md ring-1 transition-colors outline-none focus-visible:ring-2",
+                collapsed ? "size-8 justify-center" : "px-2",
+              )}
             >
               <span
                 className={cn(
                   "bg-success size-1.5 shrink-0 rounded-full",
-                  collapsed && "absolute top-0 right-0",
+                  collapsed && "absolute top-1 right-1",
                 )}
                 aria-hidden
               />
-              v{version}
+              {collapsed ? <CircleArrowUp className="size-4" aria-hidden /> : `v${version}`}
             </button>
           </PopoverTrigger>
           <PopoverContent side="top" align="end" className="w-72 space-y-3 font-sans">

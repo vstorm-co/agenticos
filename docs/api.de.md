@@ -1,5 +1,5 @@
 ---
-source_sha: "526e3d972344"
+source_sha: "4c3bf3a68ffb"
 ---
 
 # Die HTTP-API { #the-http-api }
@@ -245,6 +245,16 @@ Anmeldung. Ein von einer anderen Session gekoppeltes Gerät und eine
 Impersonation werden abgelehnt, bis sie bestätigen. Ein API-Schlüssel kann nicht
 bestätigen und wird daher ebenfalls abgelehnt, außer beim Einladen von Personen.
 
+### Eine unbestätigte Adresse { #an-unconfirmed-address }
+
+Wo das Deployment [bestätigte E-Mail-Adressen
+verlangt](deployment.md#confirmed-email-addresses), wird ein Konto, dessen Adresse
+nicht bestätigt ist, mit `403` und `EMAIL_CONFIRMATION_REQUIRED` abgelehnt — bei der
+Anmeldung, bei einem Refresh, mit einem Access-Token und mit einem von ihm
+ausgestellten API-Schlüssel. Das Öffnen des an die Adresse gesendeten
+Anmeldelinks bestätigt sie; danach gelingen dieselben Anfragen.
+App-Admins werden nie auf diese Weise abgelehnt.
+
 ### Arbeit, die nach der Anfrage läuft { #work-that-runs-after-the-request }
 
 Ein [Eval-Run](evals.md) oder eine Anfrage an den [Authoring-Assistenten](authoring.md)
@@ -353,6 +363,14 @@ Sprache der Konsole auf jedem Gerät, und `PATCH /api/v1/users/me/agent-context`
 speichert seine Rolle (`job_title`) und woran er arbeitet (`about`), was jeder
 Agent erfährt. Jede braucht einen Schlüssel, der für `agents:run` ausgestellt
 wurde.
+
+Ein Schlüssel kann auch die Antwort eines Agents in einem Dataset ablegen:
+`POST /api/v1/datasets/{dataset_id}/cases/from-message` mit der `message_id` der
+Antwort, wie **Add to dataset** in Activity - etwa ein geplanter Workflow, der die
+negativ bewerteten Antworten sammelt. Er braucht `datasets:edit` auf dem Dataset
+und `runs:view` oder Zugriff auf die Unterhaltung, um die Antwort zu lesen. Dieselbe
+Antwort ein zweites Mal wird mit `409` abgelehnt. Die übrigen Dataset-Routen
+bleiben der Sitzung vorbehalten.
 
 `POST /api/v1/agents` legt einen Agent aus dem Spec im Body an und lässt ein
 leeres Feld leer. Mit `"from_starter": true` füllt es, was der Spec auslässt -

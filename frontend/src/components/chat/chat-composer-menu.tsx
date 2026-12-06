@@ -1,9 +1,17 @@
 "use client";
 
+import { IconTooltip } from "@/components/ui/tooltip";
 import { useRef, useState, type ReactNode } from "react";
 import { Plus, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
+import {
+  ActionSheetButton,
+  ActionSheetGroup,
+  ActionSheetHeader,
+} from "@/components/ui/action-sheet";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { MENU_BUTTON_HOVER, MENU_ITEM_FOCUS, MENU_ROW } from "@/components/ui/control-styles";
 import { cn } from "@/lib/utils";
 
@@ -11,10 +19,18 @@ interface ComposerAction {
   key: string;
   icon: LucideIcon;
   label: string;
+  /** A line under a muted row saying why it is muted. */
+  description?: string;
+  muted?: boolean;
+  disabled?: boolean;
   run: () => void;
 }
 
-/** Secondary controls use a small anchored panel, not an always-visible toolbar. */
+/**
+ * Secondary controls use a small anchored panel, not an always-visible toolbar.
+ * On a phone the panel is an action sheet from the bottom edge instead: the
+ * actions and the controls as grouped rows a thumb can reach.
+ */
 export function ChatComposerMenu({
   actions,
   disabled,
@@ -27,18 +43,63 @@ export function ChatComposerMenu({
   const input = useTranslations("chat.input");
   const [open, setOpen] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
+  const phone = usePhoneLayout();
+  const trigger = (
+    <button
+      type="button"
+      disabled={disabled}
+      data-chat-attach-trigger
+      aria-label={input("addToMessage")}
+      onClick={phone ? () => setOpen(true) : undefined}
+      className="chat-attach-trigger focus-visible:ring-ring hover:bg-muted grid size-9 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2"
+    >
+      <Plus className="size-5 transition-transform duration-150" aria-hidden />
+    </button>
+  );
+
+  if (phone) {
+    return (
+      <>
+        {trigger}
+        <Sheet open={open} onOpenChange={setOpen}>
+          <SheetContent side="bottom" className="bg-background rounded-t-3xl">
+            <ActionSheetHeader
+              title={input("addToMessage")}
+              closeLabel={input("closeSheet")}
+              onClose={() => setOpen(false)}
+            />
+            <div className="flex flex-col gap-3 px-4 pt-2 pb-4">
+              {actions.length > 0 && (
+                <ActionSheetGroup>
+                  {actions.map((action) => (
+                    <ActionSheetButton
+                      key={action.key}
+                      icon={action.icon}
+                      label={action.label}
+                      hint={action.muted ? action.description : undefined}
+                      muted={action.muted}
+                      disabled={action.disabled}
+                      onClick={() => {
+                        setOpen(false);
+                        action.run();
+                      }}
+                    />
+                  ))}
+                </ActionSheetGroup>
+              )}
+              {children && <ActionSheetGroup>{children}</ActionSheetGroup>}
+            </div>
+          </SheetContent>
+        </Sheet>
+      </>
+    );
+  }
+
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          disabled={disabled}
-          aria-label={input("addToMessage")}
-          className="chat-attach-trigger focus-visible:ring-ring hover:bg-muted grid size-9 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2"
-        >
-          <Plus className="size-5 transition-transform duration-150" aria-hidden />
-        </button>
-      </PopoverTrigger>
+      <IconTooltip label={input("addToMessage")}>
+        <PopoverTrigger asChild>{trigger}</PopoverTrigger>
+      </IconTooltip>
       <PopoverContent
         ref={panel}
         tabIndex={-1}
@@ -66,11 +127,13 @@ export function ChatComposerMenu({
           <button
             type="button"
             key={action.key}
+            disabled={action.disabled}
             className={cn(
               MENU_ITEM_FOCUS,
               MENU_BUTTON_HOVER,
               MENU_ROW,
-              "focus-visible:ring-ring hover:bg-foreground/[0.09] min-h-10 w-full gap-3 px-3 text-left text-sm focus-visible:ring-2 focus-visible:ring-inset",
+              "focus-visible:ring-ring hover:bg-foreground/[0.09] min-h-10 w-full gap-3 px-3 text-left text-sm focus-visible:ring-2 focus-visible:ring-inset disabled:opacity-50",
+              action.muted && "text-muted-foreground py-2",
             )}
             onClick={() => {
               setOpen(false);
@@ -78,7 +141,14 @@ export function ChatComposerMenu({
             }}
           >
             <action.icon className="text-muted-foreground size-4 shrink-0" aria-hidden />
-            {action.label}
+            {action.muted && action.description ? (
+              <span className="min-w-0">
+                <span className="block">{action.label}</span>
+                <span className="block text-xs">{action.description}</span>
+              </span>
+            ) : (
+              action.label
+            )}
           </button>
         ))}
         {children && <div className="border-border mt-1 border-t pt-1">{children}</div>}

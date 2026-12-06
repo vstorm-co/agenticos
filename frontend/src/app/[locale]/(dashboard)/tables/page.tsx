@@ -1,11 +1,7 @@
 "use client";
 
-import { cn } from "@/lib/utils";
-
 import { CatalogLoading } from "@/components/states/catalog-loading";
 
-import { useWorkspaceFullscreen } from "@/hooks/use-workspace-fullscreen";
-import { WorkspaceFullscreenButton } from "@/components/ui/workspace-fullscreen-button";
 import { useEffect, useRef, useState } from "react";
 import { ListFilters } from "@/components/ui/list-filters";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
@@ -41,7 +37,6 @@ import { useUrlState } from "@/hooks/use-url-state";
 import { ROUTES } from "@/lib/constants";
 import { Perm } from "@/types/permissions";
 import type { TableRead } from "@/types/tables";
-import { FULLSCREEN_SAFE_PADDED } from "@/lib/safe-area";
 
 type Shown = "live" | "all";
 const SHOWN: readonly Shown[] = ["live", "all"];
@@ -59,11 +54,6 @@ function presetFor(table: TableRead, csv: CsvStart): CsvPreset {
 }
 
 export default function TablesPage() {
-  const {
-    ref: galleryRef,
-    expanded: galleryFullscreen,
-    toggle: toggleGalleryFullscreen,
-  } = useWorkspaceFullscreen();
   const t = useTranslations("pages.tables");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(0);
@@ -84,6 +74,8 @@ export default function TablesPage() {
   const attempted = useRef(new Set<string>());
   const ensureBoard = ensure.mutate;
   const canCreate = can(Perm.tablesCreate);
+  const canOpenTaskBoard =
+    canCreate || boards.data?.some((board) => board.scope_kind === "private");
   const [createOpen, setCreateOpen] = useState(false);
   const [importing, setImporting] = useState<{ table: TableRead; preset: CsvPreset } | null>(null);
   const router = useRouter();
@@ -104,46 +96,27 @@ export default function TablesPage() {
       <PageHeader
         title={t("title")}
         description={t("description")}
+        secondaryActions={canOpenTaskBoard && <TaskBoardButton scope="private" fullLabel />}
         actions={
-          <>
-            <TaskBoardButton scope="private" />
-            {canCreate && (
-              <Button data-tour="tables-new" onClick={() => setCreateOpen(true)}>
-                <Plus className="h-4 w-4" /> {t("newTable")}
-              </Button>
-            )}
-          </>
+          canCreate && (
+            <Button data-tour="tables-new" onClick={() => setCreateOpen(true)}>
+              <Plus className="h-4 w-4" /> {t("newTable")}
+            </Button>
+          )
         }
       />
 
       <ListCard
-        ref={galleryRef}
         fill
-        role={galleryFullscreen ? "dialog" : undefined}
-        aria-modal={galleryFullscreen || undefined}
         aria-label={t("catalog")}
-        className={
-          galleryFullscreen
-            ? cn(
-                "bg-background fixed inset-0 z-40 overflow-y-auto rounded-none p-4 sm:p-6",
-                FULLSCREEN_SAFE_PADDED,
-              )
-            : undefined
-        }
         namedByPage
         layout="grid"
         title={t("catalog")}
         counted={isLoading ? null : t("shownCount", { count: total })}
         controls={
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <div className={galleryFullscreen ? undefined : "lg:hidden"}>
-              <WorkspaceFullscreenButton
-                expanded={galleryFullscreen}
-                onToggle={toggleGalleryFullscreen}
-              />
-            </div>
             <SearchInput
-              className="min-w-0 flex-1 sm:flex-none"
+              className="min-w-0 flex-1 md:flex-none max-md:[&_input]:h-11"
               value={query}
               onChange={(next) => {
                 setQuery(next);
@@ -151,7 +124,7 @@ export default function TablesPage() {
               }}
               placeholder={t("searchPlaceholder")}
             />
-            <ListFilters compact active={Number(shown !== "live")}>
+            <ListFilters compact mobilePopover active={Number(shown !== "live")}>
               <Select
                 value={shown}
                 onValueChange={(value) => {

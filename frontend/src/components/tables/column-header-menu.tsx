@@ -47,14 +47,19 @@ export function ColumnHeaderMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        className="hover:text-foreground data-[state=open]:text-foreground inline-flex items-center gap-1.5 normal-case outline-none"
+        className="group/header hover:text-foreground data-[state=open]:text-foreground inline-flex items-center gap-1.5 normal-case outline-none"
         aria-label={t("open", { column: column.label })}
       >
         <ColumnTypeIcon type={column.type} />
         {column.label}
         {sortedHere === "asc" && <ArrowUp aria-hidden="true" className="size-3" />}
         {sortedHere === "desc" && <ArrowDown aria-hidden="true" className="size-3" />}
-        <ChevronDown aria-hidden="true" className="size-3 opacity-60" />
+        {/* The menu's caret only where the pointer, focus or an open menu is: a
+            caret on every heading at rest drowned the one sort arrow. */}
+        <ChevronDown
+          aria-hidden="true"
+          className="touch:opacity-60 size-3 opacity-0 transition-opacity group-hover/header:opacity-60 group-focus-visible/header:opacity-60 group-data-[state=open]/header:opacity-60 motion-reduce:transition-none"
+        />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-52 normal-case">
         {sortable && (

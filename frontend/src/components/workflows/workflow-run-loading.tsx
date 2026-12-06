@@ -18,9 +18,15 @@ export function WorkflowRunLoading() {
       <PageHeader
         title={<Skeleton className="h-8 w-64 max-w-full" />}
         breadcrumbs={[{ label: t("title"), href: ROUTES.WORKFLOWS }, { label: "…" }]}
-        badges={<Skeleton className="h-5 w-32 rounded-full" />}
+        badges={
+          <>
+            <Skeleton className="h-5 w-20 rounded-full" />
+            <Skeleton className="h-6 w-32 rounded-md" />
+          </>
+        }
         actions={<Skeleton aria-hidden className="h-9 w-32 rounded-lg" />}
       />
+      <Skeleton aria-hidden className="h-5 w-44" />
       <dl className="bg-card grid shrink-0 grid-cols-3 divide-x overflow-hidden rounded-xl border">
         {[t("runDuration"), t("runCost"), t("runSteps")].map((label) => (
           <div key={label} className="min-w-0 px-3 py-3 sm:px-5 sm:py-4">
@@ -32,10 +38,13 @@ export function WorkflowRunLoading() {
         ))}
       </dl>
       <div className={WORKFLOW_RUN_PANELS}>
-        <div className="border-border bg-card min-h-[28rem] overflow-hidden rounded-xl border lg:min-h-0">
-          <LoadingState variant="pending" className="h-full min-h-[28rem]" />
+        <div className="border-border bg-card min-h-72 overflow-hidden rounded-xl border sm:min-h-[28rem] lg:min-h-0">
+          <LoadingState variant="pending" className="h-full min-h-72 sm:min-h-[28rem]" />
         </div>
-        <div aria-hidden="true" className="border-border bg-card space-y-4 rounded-xl border p-4">
+        <div
+          aria-hidden="true"
+          className="border-border bg-card space-y-4 rounded-xl border p-4 max-sm:order-first"
+        >
           <Skeleton className="h-5 w-28" />
           {[0, 1, 2].map((row) => (
             <Skeleton key={row} className="h-12 w-full rounded-lg" />

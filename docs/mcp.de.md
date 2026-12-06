@@ -1,5 +1,5 @@
 ---
-source_sha: "7ae9547a124f"
+source_sha: "45cfc1ef8f97"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -251,7 +251,11 @@ früher gespeichert wurde, behält `none` für ein Binding, das nichts angab, so
 ein gespeicherter Agent weiterläuft wie bisher. Im Builder zeigt eine Server-Karte
 **Änderungen ohne Rückfrage**, solange ihr Binding `none` ist und ein erlaubtes
 Tool ohne Rückfrage etwas ändert. Prüfen Sie diese Bindings und wählen Sie
-**Erst fragen**, wo eine Änderung auf eine Person warten soll.
+**Erst fragen**, wo eine Änderung auf eine Person warten soll, oder stellen Sie alle
+mit [`agenticos cmd mcp-approvals`](commands.md#moving-mcp-bindings-to-ask-before-writes) um.
+
+Die Versionen, die er veröffentlicht, gelten als vom ersten Owner der Organisation
+veröffentlicht, mit einer Notiz, dass der Befehl des Betreibers sie erstellt hat.
 
 Das Plattform-Binding erzwingt mindestens `writes`. Vertrauenswürdige Vorgaben
 lassen autorisierte Lesezugriffe, Entwurfsvorbereitung, gewöhnliche Aufgaben- und
@@ -938,10 +942,13 @@ Benennen Sie die Connection um, oder schränken Sie ihre Tools ein.
 
 ### Zustand, Nutzer und Aufrufe { #health-users-and-calls }
 
-Die Karte eines Servers auf der Seite MCP servers sagt, wenn eines seiner Konten
-bei der letzten Prüfung nicht geantwortet hat, und die Liste seiner Konten sagt,
-welches und was es meldete; wer MCP-Server verwaltet, kann ihn dort erneut
-prüfen.
+Die Karte eines Servers auf der Seite MCP servers zeigt seinen Zustand als Ring
+um sein Logo: grün, wenn seine Konten antworten, bernsteinfarben, wenn eines bei
+der letzten Prüfung nicht geantwortet hat oder eine Autorisierung braucht,
+gestrichelt, wenn alle ausgeschaltet sind, und keinen für einen Server, den
+niemand verbunden hat. Ein Screenreader liest den Zustand in Worten vor.
+**Verwalten** auf der Karte öffnet die Liste seiner Konten, die sagt, welches
+und was es meldete; wer MCP-Server verwaltet, kann ihn dort erneut prüfen.
 Ein OAuth-Konto, dessen Anmeldung nicht erneuert werden konnte, wird als
 autorisierungsbedürftig statt als unerreichbar gezeigt, mit **Autorisieren**, um
 sich erneut anzumelden.
@@ -1470,7 +1477,7 @@ beantworten](howto/answer-mail-with-approved-draft.md) zeigt, wie er aus einem
 Workflow Mails beantwortet.
 
 Outlook ist auch über MCP-Dienste von Drittanbietern verfügbar. Die mitgelieferte
-Registry enthält MintMCP-Einträge für E-Mail und Kalender:
+Registry enthält Mintive-Einträge (formerly MintMCP) für E-Mail und Kalender:
 
 | Registry-Eintrag | Server-URL |
 | --- | --- |
@@ -1478,7 +1485,7 @@ Registry enthält MintMCP-Einträge für E-Mail und Kalender:
 | `com.mintmcp/outlook-calendar` | `https://outlook-calendar.mintmcp.com/mcp` |
 
 Suchen Sie den Eintrag im MCP-Katalog oder fügen Sie seine URL als eigenen Server
-hinzu. Folgen Sie der [Anleitung des Anbieters](https://www.mintmcp.com/servers),
+hinzu. Folgen Sie der [Anleitung des Anbieters](https://mintive.com/servers),
 richten Sie Konto und Autorisierung ein, testen Sie die Verbindung und wählen Sie
 die Werkzeuge des Agenten. Verfügbarkeit, Berechtigungen und etwaige Gebühren
 hängen vom Anbieter ab. Ein Registry-Eintrag ist kein durchgängiger Integrationstest

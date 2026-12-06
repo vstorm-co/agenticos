@@ -426,8 +426,12 @@ class RoutineAccessService:
 
     @staticmethod
     def _token(
-        review_token: str, options: list[RoutineToolOption], has_delegates: bool, intent: str
+        trigger: AgentTrigger,
+        review_token: str,
+        options: list[RoutineToolOption],
+        has_delegates: bool,
     ) -> str:
+        stored = trigger.approved_sources or {}
         content = {
             "sources": review_token,
             "tools": sorted(
@@ -442,7 +446,10 @@ class RoutineAccessService:
                 for option in options
             ),
             "delegates": has_delegates,
-            "intent": intent,
+            "intent": routine_intent(trigger),
+            "setup_required": trigger.setup_required,
+            # Admission refreshes the policy in place, while each saved review creates a new ID.
+            "stored_review": stored.get("id") or stored,
         }
         return hashlib.sha256(json.dumps(content, sort_keys=True).encode()).hexdigest()
 
@@ -523,9 +530,7 @@ class RoutineAccessService:
             grandfathered=stored is not None and stored.grandfathered,
             current=reason is None,
             review_reason=reason,
-            review_token=self._token(
-                snapshot.token(), options, has_delegates, routine_intent(trigger)
-            ),
+            review_token=self._token(trigger, snapshot.token(), options, has_delegates),
             version_id=snapshot.policy.version_id,
             sources=snapshot.items,
             unavailable_sources=snapshot.unavailable,
@@ -572,7 +577,7 @@ class RoutineAccessService:
         require_available(snapshot)
         options, _, has_delegates = await self.offered(ctx, current)
         intent = routine_intent(current)
-        if data.review_token != self._token(snapshot.token(), options, has_delegates, intent):
+        if data.review_token != self._token(current, snapshot.token(), options, has_delegates):
             raise ConflictError(
                 message="This routine, its agent's sources or its tools changed. Review its access again."
             )

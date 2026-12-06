@@ -33,7 +33,7 @@ from app.core.exceptions import (
     ValidationError,
 )
 from app.core.permissions import AuthContext, OrgRoleName, Perm
-from app.db.models.agent_run import RunStatus, RunSurface
+from app.db.models.agent_run import PartialReason, RunStatus, RunSurface
 from app.schemas.agent_trigger import TriggerAttemptRead, TriggerCreate, TriggerRead, TriggerUpdate
 from app.services.agent_trigger import (
     AgentTriggerService,
@@ -4716,10 +4716,11 @@ class TestDeliveringTheAnswerToItsPerson:
         *,
         status: str = RunStatus.COMPLETED.value,
         answer: str = "Three PRs merged.",
+        partial_reason: str | None = None,
     ):
         agent = _agent(name="Nightly")
         service = _service(agent)
-        run = MagicMock(id=uuid.uuid4(), status=status)
+        run = MagicMock(id=uuid.uuid4(), status=status, partial_reason=partial_reason)
         primary = uuid.uuid4()
         with (
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
@@ -4780,7 +4781,15 @@ class TestDeliveringTheAnswerToItsPerson:
             "content": "**Daily digest**\n\nThree PRs merged.",
             "agent_id": agent.id,
             "run_id": run.id,
+            "partial_reason": None,
         }
+
+    async def test_a_partial_answer_keeps_its_reason_on_the_delivered_message(self):
+        trigger = _trigger(answer_to="primary")
+
+        post, *_ = await self._fire(trigger, partial_reason="request_limit")
+
+        assert post.await_args.kwargs["partial_reason"] is PartialReason.REQUEST_LIMIT
 
     async def test_the_primary_conversation_is_the_creators_own_with_the_agent(self):
         trigger = _trigger(answer_to="primary")

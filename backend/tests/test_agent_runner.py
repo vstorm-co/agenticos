@@ -37,7 +37,7 @@ from pydantic_ai.models import Model
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.models.test import TestModel
 from pydantic_ai.tools import DeferredToolRequests
-from pydantic_ai.usage import RequestUsage
+from pydantic_ai.usage import RequestUsage, RunUsage
 from pydantic_ai.workspaces import LocalWorkspaceBackend, Workspace, WorkspaceRef
 from pydantic_ai_backends import StateBackend
 from pydantic_ai_harness.ask_user import DECLINED
@@ -313,7 +313,7 @@ def _prepared(
             channel_identity_id=None,
         ),
         agent=MagicMock(),
-        spec=MagicMock(),
+        spec=MagicMock(skip_document_text_companions=False),
         built=built,
         # Real containers, not mocks: `finish` walks both to fold the delegation
         # tree into whatever parked state the surface reported, and a `MagicMock`
@@ -828,6 +828,7 @@ class TestPrepare:
                     resuming={},
                     already_spent={},
                     already_started={},
+                    already_continuing={},
                 )
             else:
                 await service.prepare(
@@ -2712,6 +2713,9 @@ class TestAThreadsEarlierAttachmentsAreBroughtBack:
             return await assemble(*args, **kwargs)
 
         async def restore(target, found, *, can_parse: bool) -> None:
+            assert can_parse is (
+                workspace.parses_documents or bool(spec and spec.skip_document_text_companions)
+            )
             restored.append("restored")
             await target.write_text("uploads/0000-report.csv", "month,total")
 
@@ -2781,7 +2785,8 @@ class TestAThreadsEarlierAttachmentsAreBroughtBack:
                 "organization_id": ctx.organization_id,
                 "user_id": ctx.user_id,
                 "agent_id": agent.id,
-                "can_parse": workspace.parses_documents,
+                "can_parse": workspace.parses_documents
+                or bool(spec and spec.skip_document_text_companions),
             }
         return prepared, build.call_args.args[0].instructions, prepared_only, restored, find
 
@@ -2829,6 +2834,17 @@ class TestAThreadsEarlierAttachmentsAreBroughtBack:
         assert restored == ["restored"]
         assert prepared.workspace_at_start is not None
         assert any(path.endswith("0000-report.csv") for path in prepared.workspace_at_start)
+
+    @pytest.mark.anyio
+    async def test_restoration_honors_the_agents_document_setting_without_lit(self):
+        sandbox = _sandbox(StateBackend())
+        assert not sandbox.parses_documents
+        spec = AgentSpec(name="Books", skip_document_text_companions=True)
+
+        _, _, _, restored, find = await self._prepare(sandbox, earlier=MagicMock(), spec=spec)
+
+        assert restored == ["restored"]
+        assert find.await_args.kwargs["can_parse"] is True
 
     @pytest.mark.anyio
     async def test_a_stored_workspace_puts_them_back_while_the_run_is_prepared(self):
@@ -4243,7 +4259,8 @@ class TestParking:
         prepared = _prepared()
         prepared.built.deps.ask_questions = None
         prepared.approvals.parked = {"approval-1": "call-1"}
-        result = MagicMock(output=DeferredToolRequests())
+        result = MagicMock(output=DeferredToolRequests(), run_id="run-1")
+        result.usage = RunUsage(requests=2, tool_calls=1)
         result.all_messages = MagicMock(return_value=[])
         prepared.built.agent.run = AsyncMock(return_value=result)
 
@@ -4264,6 +4281,8 @@ class TestParking:
             "channel_context": "",
             "channel_authors": {},
             "tool_call_ids": {"approval-1": "call-1"},
+            # What the run had counted, so the continuation goes on from it.
+            "run_counts": {"requests": 2, "tool_calls": 1, "tool_budgets": None, "loop": None},
             # No question asked, so nothing waits on an answer (#2064).
             "questions": [],
             # A run that delegated nothing parks with an empty tree, which is what
@@ -5916,6 +5935,7 @@ class TestResume:
         """
         service = AgentRunnerService(_db())
         approval_id = uuid.uuid4()
+        delegate_id = uuid.uuid4()
         run = _parked_run(
             paused_state={"messages": [], "tool_call_ids": {str(approval_id): "tc-2"}}
         )
@@ -5930,7 +5950,8 @@ class TestResume:
             capability_tool_id="execute",
             context=None,
             account=None,
-            subagent_name=None,
+            subagent_name="researcher",
+            subagent_agent_id=delegate_id,
         )
         with patch(
             "app.services.agent_runner.agent_run_repo.list_approvals_for_run",
@@ -5945,6 +5966,7 @@ class TestResume:
             (approval_id, "tc-2", "execute")
         ]
         assert parked[0].tool_args == {"command": "ls"}
+        assert (parked[0].subagent_name, parked[0].subagent_agent_id) == ("researcher", delegate_id)
 
     @pytest.mark.anyio
     async def test_a_run_that_finished_is_waiting_on_nothing(self):
@@ -5969,6 +5991,7 @@ class TestResume:
             context=None,
             account=None,
             subagent_name=None,
+            subagent_agent_id=None,
         )
         with patch(
             "app.services.agent_runner.agent_run_repo.list_approvals_for_run",
@@ -8777,7 +8800,7 @@ class TestParkedQuestions:
         result = MagicMock(output=DeferredToolRequests(calls=[call]))
         result.all_messages = MagicMock(return_value=[])
 
-        status, output, _, paused = _classify_output(result, parked={})
+        status, output, _, paused = _classify_output(result, parked={}, live=None)
 
         assert (status, output) == (RunStatus.AWAITING_ANSWER, "")
         assert paused is not None and paused.questions == ["ask-1"]
@@ -8787,7 +8810,7 @@ class TestParkedQuestions:
         result = MagicMock(output=DeferredToolRequests(calls=[call]))
         result.all_messages = MagicMock(return_value=[])
 
-        status, _, _, paused = _classify_output(result, parked={"approval-1": "call-1"})
+        status, _, _, paused = _classify_output(result, parked={"approval-1": "call-1"}, live=None)
 
         assert status is RunStatus.AWAITING_APPROVAL
         assert paused is not None and paused.questions == ["ask-1"]
@@ -9848,6 +9871,7 @@ class TestPerRunLocalServices:
                 resuming={},
                 already_spent={},
                 already_started={},
+                already_continuing={},
                 restored_audience=RunAudience(user_id=owner),
                 local=local,
             )
@@ -11359,6 +11383,7 @@ async def test_http_continuation_keeps_the_delegate_outcome_when_the_parent_park
     # The parent can now be waiting on an unrelated operation of its own.
     segment.run.status = RunStatus.AWAITING_APPROVAL
     segment.run.cost_usd = Decimal("0")
+    segment.run.partial_reason = None
     segment.run.cost_is_partial = False
     segment.run.input_tokens = 0
     segment.run.output_tokens = 0
@@ -11858,7 +11883,11 @@ def test_the_parked_payload_carries_the_history_revision():
     result.all_messages.return_value = []
     frontier = HistoryCheckpointFrontier(summary_ordinal=2, message_ordinal=4)
     _, _, _, state = _classify_output(
-        result, parked={"approval-1": "send-1"}, history_revision=7, history_frontier=frontier
+        result,
+        parked={"approval-1": "send-1"},
+        history_revision=7,
+        history_frontier=frontier,
+        live=None,
     )
     assert state is not None
     assert state.model_dump(mode="json")["guardrail_revision"] == 7

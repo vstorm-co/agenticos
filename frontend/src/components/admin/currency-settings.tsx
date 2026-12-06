@@ -1,9 +1,8 @@
 "use client";
 
 import { useId, useState } from "react";
-import { Coins } from "lucide-react";
-import { DeploymentSettingsPanel } from "./deployment-settings-layout";
 import { useTranslations } from "next-intl";
+import { SectionCard } from "@/components/settings/settings-section";
 import {
   Button,
   FormField,
@@ -39,8 +38,19 @@ export function CurrencySettingsEditor({
     Number(rate) > 0 &&
     Number.isFinite(Number(rate));
   return (
-    <DeploymentSettingsPanel icon={Coins} title={t("title")} description={t("manualRates")}>
-      <fieldset disabled={disabled} className="min-w-0 space-y-4">
+    <SectionCard
+      framed
+      title={t("title")}
+      description={t("manualRates")}
+      action={
+        value !== null && (
+          <Button type="button" variant="ghost" disabled={disabled} onClick={() => onChange(null)}>
+            {t("reset")}
+          </Button>
+        )
+      }
+    >
+      <fieldset disabled={disabled} className="max-w-120 min-w-0 space-y-4">
         <legend className="sr-only">{t("title")}</legend>
         <FormField label={t("deploymentDefault")} htmlFor={`${id}-default`}>
           <Select
@@ -125,12 +135,7 @@ export function CurrencySettingsEditor({
             {t("add")}
           </Button>
         </div>
-        {value !== null && (
-          <Button type="button" variant="ghost" onClick={() => onChange(null)}>
-            {t("reset")}
-          </Button>
-        )}
       </fieldset>
-    </DeploymentSettingsPanel>
+    </SectionCard>
   );
 }

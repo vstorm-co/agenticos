@@ -1,5 +1,5 @@
 ---
-source_sha: "526e3d972344"
+source_sha: "4c3bf3a68ffb"
 ---
 
 # La API HTTP { #the-http-api }
@@ -236,6 +236,16 @@ iniciar sesión. Un dispositivo emparejado desde otra sesión y una suplantació
 rechazan hasta que confirmen. Una clave API no puede confirmar, así que también se
 rechaza, salvo al invitar a personas.
 
+### Una dirección sin confirmar { #an-unconfirmed-address }
+
+Donde el despliegue [exige direcciones de correo
+confirmadas](deployment.md#confirmed-email-addresses), una cuenta cuya dirección no
+está confirmada se rechaza con `403` y `EMAIL_CONFIRMATION_REQUIRED`: al iniciar
+sesión, en una renovación, con un token de acceso y con una clave API que haya
+emitido. Abrir el enlace de inicio de sesión enviado a la dirección la confirma;
+las mismas peticiones tienen éxito entonces. A los app admins nunca se
+les rechaza de esta forma.
+
 ### Trabajo que se ejecuta después de la petición { #work-that-runs-after-the-request }
 
 Una clave de la organización no puede iniciar un [eval run](evals.md) ni una petición al
@@ -341,6 +351,14 @@ con su propia cuenta, `PUT /api/v1/users/me/locale` le fija el idioma de la cons
 en cada dispositivo, y `PATCH /api/v1/users/me/agent-context` guarda su rol
 (`job_title`) y en qué trabaja (`about`), lo que se le dice a cada agent. Cada una
 necesita una clave emitida para `agents:run`.
+
+Una clave también puede archivar la respuesta de un agent en un dataset:
+`POST /api/v1/datasets/{dataset_id}/cases/from-message` con el `message_id` de la
+respuesta, como hace **Add to dataset** en Activity - por ejemplo, un workflow
+programado que recoge las respuestas valoradas negativamente. Necesita
+`datasets:edit` sobre el dataset y `runs:view`, o acceso a la conversación, para
+leer la respuesta. La misma respuesta dos veces se rechaza con `409`. El resto de
+los datasets sigue siendo solo de sesión.
 
 `POST /api/v1/agents` crea un agent a partir del spec del cuerpo y deja vacío un
 campo vacío. Con `"from_starter": true` rellena lo que el spec omite - las

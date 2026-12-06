@@ -1,17 +1,11 @@
 "use client";
 
-import { useTranslations } from "next-intl";
-
 import { BlobbySettingsPanel } from "@/components/desktop/blobby-settings";
-import { SectionHeading } from "@/components/ui";
 
 /** A desktop app tab: shown in the tab row only inside the app (`settings-tabs.ts`). */
 export default function BlobbyPage() {
-  const t = useTranslations("desktop.settings.blobby");
-
   return (
-    <div className="space-y-6">
-      <SectionHeading title={t("heading")} description={t("headingHint")} />
+    <div className="flex min-w-0 flex-1 flex-col gap-4">
       <BlobbySettingsPanel />
     </div>
   );

@@ -565,6 +565,20 @@ async def test_a_stale_token_is_refused_rather_than_reviewed_unseen(
         await save(db, world, token=token)
 
 
+async def test_a_second_open_review_cannot_overwrite_saved_tool_restrictions(
+    db: AsyncSession, world: World
+) -> None:
+    first = await access(db, world)
+    second = await access(db, world)
+    assert first.review_token == second.review_token
+
+    await save(db, world, sandbox("execute", "off"), token=first.review_token)
+
+    with pytest.raises(ConflictError):
+        await save(db, world, token=second.review_token)
+    assert shown(await access(db, world))["execute"] == "off"
+
+
 async def test_an_unknown_or_repeated_tool_is_refused(db: AsyncSession, world: World) -> None:
     with pytest.raises(BadRequestError) as unknown:
         await save(db, world, sandbox("invented", "off"))

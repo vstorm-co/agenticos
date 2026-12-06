@@ -5,7 +5,8 @@ import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { ErrorState, LoadingState } from "@/components/states";
-import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui";
+import { Button, Card, CardContent, CardHeader, CardTitle } from "@/components/ui";
+import { ContextHelp } from "@/components/ui/context-help";
 import { useEvalSuites } from "@/hooks/use-eval-suites";
 import { getErrorMessage } from "@/lib/api-error";
 import { SuiteFormDialog } from "./suite-form-dialog";
@@ -40,9 +41,9 @@ export function EvalSuitesCard({ agentId, canManage }: { agentId: string; canMan
         data-tour="agent-eval-suites"
         className="flex flex-col items-start justify-between gap-3 space-y-0 sm:flex-row sm:gap-4"
       >
-        <div className="min-w-0 space-y-1.5">
+        <div className="flex min-w-0 items-center gap-1">
           <CardTitle>{t("title")}</CardTitle>
-          <CardDescription>{t("description")}</CardDescription>
+          <ContextHelp>{t("description")}</ContextHelp>
         </div>
         {suites.length > 0 && create}
       </CardHeader>

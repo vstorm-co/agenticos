@@ -11,7 +11,7 @@ from app.core.audit import record_audit
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
 from app.core.field_errors import refused_field
 from app.core.permissions import AuthContext, Perm
-from app.core.secret_kinds import NOT_STORED_FOR_ADDRESS, may_send
+from app.core.secret_kinds import NOT_STORED_FOR_ADDRESS, SecretKind, may_send
 from app.db.locks import LockScope, hold_name
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.resource_grant import Visibility
@@ -1039,6 +1039,11 @@ class KnowledgeBaseService:
                 "and is somebody else's credential in somebody else's logs.",
                 purpose=row.purpose,
             )
+        if provider.secret_kind == SecretKind.AWS_CREDENTIALS and row.kind != provider.secret_kind:
+            raise refused_field(
+                "embedding_secret_id",
+                "Choose AWS credentials for Amazon Bedrock.",
+            )
         if url is not None and not may_send(row.endpoints, url):
             raise refused_field("embedding_base_url", NOT_STORED_FOR_ADDRESS)
 
@@ -1081,7 +1086,13 @@ class KnowledgeBaseService:
             )
         )
         before = EmbeddingSettings.of(kb)
-        target = await self.plan_embedding(kb, data, ctx=ctx)
+        # A rename still needs to work after the stored model leaves the catalog.
+        fields = data.model_fields_set
+        target = (
+            before
+            if fields and fields <= {"name", "description"}
+            else await self.plan_embedding(kb, data, ctx=ctx)
+        )
         moved = target != before
         if moved and data.unverified:
             await self._check_siblings_agree(kb, target)

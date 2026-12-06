@@ -5,10 +5,12 @@ import { useTranslations } from "next-intl";
 
 import { COMMAND_ITEM_FOCUS, MENU_ROW, MENU_LABEL } from "@/components/ui/control-styles";
 import { cn } from "@/lib/utils";
-import type { SlashCommand } from "./slash-commands";
+import { typedAlias, type SlashCommand } from "./slash-commands";
 
 interface SlashCommandPaletteProps {
   commands: SlashCommand[];
+  /** What follows the `/`, so an alias shows only on the row it was typed for. */
+  query: string;
   selectedIndex: number;
   onSelectIndex: (i: number) => void;
   onPick: (cmd: SlashCommand) => void;
@@ -17,6 +19,7 @@ interface SlashCommandPaletteProps {
 /** Floating palette rendered above the chat input when the user types `/`. */
 export function SlashCommandPalette({
   commands,
+  query,
   selectedIndex,
   onSelectIndex,
   onPick,
@@ -59,32 +62,31 @@ export function SlashCommandPalette({
         ref={listRef}
         className="max-h-[min(16rem,calc(var(--app-height,100dvh)*0.4))] scrollbar-thin overflow-y-auto overscroll-contain p-1.5"
       >
-        {commands.map((cmd, i) => (
-          <li
-            key={cmd.name}
-            onMouseEnter={() => onSelectIndex(i)}
-            onMouseDown={(e) => {
-              e.preventDefault(); // keep textarea focus
-              onPick(cmd);
-            }}
-            className={cn(
-              MENU_ROW,
-              COMMAND_ITEM_FOCUS,
-              "chat-command-palette-row cursor-pointer justify-between rounded-lg",
-              selectedIndex === i ? "bg-control" : "hover:bg-muted",
-            )}
-          >
-            <div className="min-w-0 flex-1">
-              <p className="text-foreground font-mono text-xs">/{cmd.name}</p>
-              <p className="text-muted-foreground truncate text-xs">{cmd.description}</p>
-            </div>
-            {cmd.aliases && cmd.aliases.length > 0 && (
-              <span className="text-muted-foreground hidden font-mono text-xs sm:inline">
-                /{cmd.aliases[0]}
-              </span>
-            )}
-          </li>
-        ))}
+        {commands.map((cmd, i) => {
+          const alias = typedAlias(cmd, query);
+          return (
+            <li
+              key={cmd.name}
+              onMouseEnter={() => onSelectIndex(i)}
+              onMouseDown={(e) => {
+                e.preventDefault(); // keep textarea focus
+                onPick(cmd);
+              }}
+              className={cn(
+                MENU_ROW,
+                COMMAND_ITEM_FOCUS,
+                "chat-command-palette-row cursor-pointer justify-between rounded-lg",
+                selectedIndex === i ? "bg-control" : "hover:bg-muted",
+              )}
+            >
+              <div className="min-w-0 flex-1">
+                <p className="text-foreground font-mono text-xs">/{cmd.name}</p>
+                <p className="text-muted-foreground line-clamp-2 text-xs">{cmd.description}</p>
+              </div>
+              {alias && <span className="text-muted-foreground font-mono text-xs">/{alias}</span>}
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

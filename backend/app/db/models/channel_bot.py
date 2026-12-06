@@ -9,6 +9,7 @@ from sqlalchemy import (
     ForeignKey,
     Integer,
     String,
+    Text,
     UniqueConstraint,
     text,
     true,
@@ -46,7 +47,8 @@ class ChannelBot(Base, TimestampMixin):
     # Envelope produced by app.core.vault.seal, bound to organization_id - the
     # column name predates the vault and is kept so a rename is not smuggled
     # into a security change.
-    token_encrypted: Mapped[str] = mapped_column(String(1000), nullable=False)
+    # Text: a Google Chat bot's token is a service account key, past any short limit.
+    token_encrypted: Mapped[str] = mapped_column(Text, nullable=False)
     # Which vault master key sealed the token, so a staged rotation can tell
     # which rows it has already moved.
     secret_key_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)

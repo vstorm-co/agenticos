@@ -15,9 +15,13 @@ const state = vi.hoisted(() => ({
   suggestions: [] as { id: string; urgent?: boolean }[],
   org: {} as { proactive_enabled?: boolean; proactive_watches_enabled?: boolean },
   shown: [] as { id: string }[],
+  manages: false,
 }));
 
-vi.mock("@/hooks", () => ({ useOrganizations: () => ({ activeOrg: state.org }) }));
+vi.mock("@/hooks", () => ({
+  useOrganizations: () => ({ activeOrg: state.org }),
+  usePermissions: () => ({ can: () => state.manages }),
+}));
 vi.mock("@/hooks/use-suggestions", () => ({
   useSuggestions: () => ({
     suggestions: state.suggestions,
@@ -51,6 +55,7 @@ beforeEach(() => {
   state.refetch.mockReset();
   state.org = {};
   state.shown = [];
+  state.manages = false;
 });
 
 describe("SuggestionsWidget", () => {
@@ -98,6 +103,17 @@ describe("SuggestionsWidget", () => {
   it("says the organization has it off, when it does", () => {
     render(<SuggestionsWidget {...props} />);
     expect(screen.getByText("Your organization has proactivity off.")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Turn on in settings" })).toBeNull();
+  });
+
+  it("offers to turn it on to whoever can", () => {
+    state.manages = true;
+    state.org = { id: "o1" } as typeof state.org;
+    render(<SuggestionsWidget {...props} />);
+    expect(screen.getByRole("link", { name: "Turn on in settings" })).toHaveAttribute(
+      "href",
+      "/orgs/o1/members?tab=proactivity",
+    );
   });
 
   it.each([{ proactive_enabled: true }, { proactive_watches_enabled: true }])(

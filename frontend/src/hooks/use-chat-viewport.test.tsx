@@ -41,7 +41,7 @@ function Harness({
     content = useRef<HTMLDivElement>(null),
     spacer = useRef<HTMLDivElement>(null),
     dock = useRef<HTMLDivElement>(null);
-  const { bindScroller } = useChatViewport({
+  const { bindScroller, behind, jumpToLatest } = useChatViewport({
     conversationId,
     messages,
     sentTurnId,
@@ -95,6 +95,9 @@ function Harness({
       <div ref={dock} data-testid="dock">
         <input aria-label="Composer" />
       </div>
+      <button data-testid="latest" data-behind={behind} onClick={jumpToLatest}>
+        Latest
+      </button>
     </>
   );
 }
@@ -616,4 +619,24 @@ it("does not mistake initial HTTP transcript hydration for a live question arriv
   view.rerender(<Harness pending messages={[old]} />);
   act(() => resized?.());
   expect(view.getByTestId("scroll").scrollTop).toBe(1344);
+});
+
+it("says when the newest message is out of view, and goes back to it and follows", () => {
+  const view = render(<Harness />);
+  const scrolling = view.getByTestId("scroll");
+  const latest = view.getByTestId("latest");
+  expect(latest.dataset.behind).toBe("false");
+
+  fireEvent.wheel(scrolling, { deltaY: -1 });
+  scrolling.scrollTop = 0;
+  fireEvent.scroll(scrolling);
+  expect(latest.dataset.behind).toBe("true");
+
+  fireEvent.click(latest);
+  expect(scrolling.scrollTop).toBe(744);
+  expect(latest.dataset.behind).toBe("false");
+
+  bodyHeight = 1500;
+  act(() => resized?.());
+  expect(scrolling.scrollTop).toBe(1044);
 });

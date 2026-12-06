@@ -2517,7 +2517,7 @@ async def test_reporting_limit_preserves_idempotent_retries_and_existing_case_re
 
 
 @pytest.mark.parametrize("legacy_visibility", [None, True, False])
-async def test_following_sources_ignore_only_starter_visibility_in_historical_behavior(
+async def test_following_sources_keep_historical_behavior_across_presentation_changes(
     db: AsyncSession, legacy_visibility: bool | None
 ):
     import hashlib
@@ -2548,6 +2548,7 @@ async def test_following_sources_ignore_only_starter_visibility_in_historical_be
             "model_profile_id",
             "model_settings",
             "show_starters",
+            "skip_document_text_companions",
         },
     )
     if legacy_visibility is not None:
@@ -2563,7 +2564,13 @@ async def test_following_sources_ignore_only_starter_visibility_in_historical_be
     agent = await db.get(Agent, trigger.agent_id)
     assert agent is not None
     for number, instructions in ((2, spec.instructions), (3, "Changed actual work")):
-        changed = spec.model_copy(update={"show_starters": False, "instructions": instructions})
+        changed = spec.model_copy(
+            update={
+                "show_starters": False,
+                "skip_document_text_companions": True,
+                "instructions": instructions,
+            }
+        )
         version = AgentVersion(
             agent_id=agent.id,
             organization_id=ctx.organization_id,

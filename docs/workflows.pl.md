@@ -1,5 +1,5 @@
 ---
-source_sha: "1f3fa4266e65"
+source_sha: "d6bc842d043b"
 ---
 
 # Workflows { #workflows }
@@ -60,7 +60,7 @@ kanały, z zachowaniem preferencji odbiorcy i zgody na prywatny kanał.
 [Węzeł oczekiwania](reference/workflow-nodes.md#flow-await-reply) zachowuje reguły
 dopasowania, pauzy, korekty, anulowania i terminu.
 
-Historia uruchomień domyślnie wypełnia dostępną przestrzeń strony, bez przycisku rozszerzania. Katalog wypełnia dostępną wysokość strony i ma własny przycisk pełnego ekranu. Paginacja pojawia się dopiero przy kolejnej stronie. Import ma opisany obszar wyboru pliku, który przyjmuje też upuszczony plik JSON.
+Historia uruchomień domyślnie wypełnia dostępną przestrzeń strony, bez przycisku rozszerzania. Katalog wypełnia dostępną wysokość strony. Paginacja pojawia się dopiero przy kolejnej stronie. Import ma opisany obszar wyboru pliku, który przyjmuje też upuszczony plik JSON.
 
 Paginacja historii uruchomień jest na dole panelu. Szczegóły runu mają zwarty pasek podsumowania, canvas wypełniającą obszar pracy oraz jeden panel boczny z krokami, wynikiem i dostępnymi plikami. Kliknięcie kroku otwiera jego zapisane dane. Import pliku i wklejanie JSON mają osobne zakładki; JSON ma pole kodu i formatowanie, które zgłasza błąd bez usuwania treści.
 
@@ -72,16 +72,17 @@ Karta przeglądarki może przywrócić transfer po odświeżeniu dla tej samej z
 
 ### Wyszukiwanie, nazywanie i wycofywanie workflow { #finding-naming-and-retiring-a-workflow }
 
-Każda karta mówi, co uruchamia workflow i ile ma kroków, czy jest aktywny, czy to
-szkic, oraz jak i kiedy poszedł jego ostatni przebieg - do pierwszego przebiegu datę
-edycji.
+Każda karta mówi, co uruchamia workflow i ile ma kroków oraz jak i kiedy poszedł jego
+ostatni przebieg - do pierwszego przebiegu datę edycji. Obwódka wokół ikony jest
+zielona, gdy workflow jest aktywny, bursztynowa dla szkicu i przerywana dla
+zarchiwizowanego; filtr statusu pokazuje te same kolory.
 
 Nad kartami wyszukiwanie znajduje workflow po nazwie, opisie lub tagach, filtr tagów
 zawęża listę do jednego tagu, a kolejność to ostatnia edycja, nazwa albo najnowsze
 najpierw. Wszystko zostaje w adresie, więc przeładowanie lub udostępniony link
 pokazują tę samą listę.
 
-**More → Settings** zawiera nazwę, opis, tagi i ustawienia wykonania workflow, zapisywane automatycznie. Edytor kroku wypełnia dostępne okno: Input po lewej, Parameters i Settings pośrodku, Output po prawej. Wyzwalacze mają dwa panele, bo nie odbierają danych z poprzednich kroków. Na dużym ekranie panele przewijają się osobno, a na telefonie tworzą jedną przewijaną kolumnę. Zapisane wykonanie pokazuje parametry tylko do odczytu obok danych. Wartości rekordu mają pola nazwane według kolumn tabeli. Notatki oferują Open note, gotowe rozmiary i uchwyty zmiany rozmiaru.
+**More → Settings** zawiera nazwę, opis, tagi i ustawienia wykonania workflow, zapisywane automatycznie. Edytor kroku wypełnia dostępne okno: Input po lewej, Parameters i Settings pośrodku, Output po prawej. Wyzwalacze mają dwa panele, bo nie odbierają danych z poprzednich kroków. Na dużym ekranie panele przewijają się osobno, a na telefonie tworzą jedną przewijaną kolumnę. Zapisane wykonanie pokazuje parametry tylko do odczytu obok danych. Wartości rekordu mają pola nazwane według kolumn tabeli. Notatki oferują gotowe rozmiary i uchwyty zmiany rozmiaru, a długa notatka przewija się wewnątrz karty.
 
 Picker aplikacji pokazuje serwery z katalogu MCP także przed połączeniem; ogólna pozycja Call an MCP tool jest ukryta, a te, których nikt nie połączył, czekają pod **aplikacjami do połączenia** na końcu swojej sekcji. Połącz usługę na miejscu, a następnie wybierz wykryte narzędzie. Lista dozwolonych narzędzi połączenia nadal obowiązuje.
 
@@ -123,10 +124,24 @@ Po **Test draft** kanwa pokazuje status runu i liczbę ukończonych kroków. **O
 
 Edytor pozostawia widoczne **Runs**, **Test draft** i **Publish**. **More** zawiera **Versions** i przełącznik edycji/podglądu. **Canvas options** mieści minimapę, styl połączeń i skróty. Krok bez połączenia wejściowego pomija pusty panel Input, zostawiając więcej miejsca na parametry; **Expected output fields** rozwija schemat wyjścia. **Review setup before testing** odsłania brakującą konfigurację.
 
-**Kanwa** to miejsce, w którym pojawiają się kroki i połączenia workflow, i ma całą
-szerokość edytora pod nagłówkiem. **Węzeł** to jeden krok; **krawędź** to
+**Kanwa** to miejsce, w którym pojawiają się kroki i połączenia workflow, pod
+nagłówkiem. **Węzeł** to jeden krok; **krawędź** to
 połączenie ustalające kolejność: krok, na który wskazuje, działa po tym, z którego
 wychodzi.
+
+Na szerokim ekranie, dopóki żaden krok nie jest zaznaczony, na prawo od kanwy stoi
+**podsumowanie**: nazwa i opis workflow, lista tego, co dzieli szkic od publikacji,
+oraz szczegóły - czy to szkic, czy działa, co go uruchamia, ile ma kroków, kiedy
+ostatnio działał (liczy się też uruchomienie testowe) i ile razy go uruchamiano.
+Zaznaczenie kroku oddaje to miejsce kanwie na ustawienia kroku. Panel zwija się
+przyciskiem do wąskiego paska i pozostaje zwinięty w tej przeglądarce. Poniżej 1280 px
+szerokości się nie pokazuje.
+
+Kanwa otwiera się w rozmiarze, w którym karty da się przeczytać. Przepływ zbyt długi,
+by zmieścić się w tym rozmiarze, otwiera się na swoim początku - wyzwalaczu i krokach
+za nim, które się mieszczą - a resztę widać po przesunięciu; **Fit to view** obejmuje
+całość. Na telefonie pierwszy widok pokazuje cały przepływ, a resztę czyta się gestem
+przybliżenia.
 
 Każdy węzeł to karta z ikoną kroku, jego nazwą i jedną linią pod nią: co krok ma
 robić - warunek, URL, liczba zmapowanych pól - po agencie, modelu albo tabeli,
@@ -136,7 +151,7 @@ kroku, który obsługuje swoje błędy. Krok, który blokuje publikację, ma zna
 konfiguracji (czerwony po próbie testu lub publikacji): po najechaniu na niego widać pierwsze problemy, a kliknięcie otwiera krok.
 
 Gładzik albo kółko myszy przesuwa kanwę, a gest szczypania - albo Ctrl lub
-Cmd z kółkiem - ją przybliża; jej przyciski są w rogu.
+Cmd z kółkiem - ją przybliża. Pasek na dole pośrodku pokazuje powiększenie, a jego menu przybliża, oddala, ustawia 100% albo dopasowuje widok; obok są rączka, z którą przeciąganie przesuwa kanwę zamiast zaznaczać kroki, narzędzie zaznaczania, **Dopasuj do widoku** (Fit to view) i **Uporządkuj** (Tidy up).
 
 Kroki wybiera się w **wyborze kroków**. Pokazuje sekcje - **Start**, **AI**,
 **Flow**, **Data**, **Apps and the web** - z grupami pod każdą. Grupa taka jak
@@ -220,60 +235,75 @@ odróżniało się od zadania.
 Notatka jest zapisana w grafie, więc wersje, przywrócenia i kopie
 workflow ją zachowują, ale nic jej nie uruchamia ani nie sprawdza. Zaznaczone połączenie
 pokazuje **+**, które wstawia następny wybrany krok w jego środek, połączony z obu stron,
-gdzie porty pasują. **Uporządkuj** (Tidy up) na pasku narzędzi układa widoczne kroki od lewej do prawej
-jako jedną edycję do cofnięcia, przycisk mapy pokazuje minimapę, przycisk palety przełącza kroki między kolorem a trybem Prosty (patrz [Jak rysowany jest krok](#how-a-step-is-drawn)), a przycisk klawiatury -
-albo **?** - wypisuje wszystkie skróty; **Tab** otwiera wybór kroku. Żaden nie działa,
+gdzie porty pasują. **Uporządkuj** (Tidy up) na dolnym pasku układa widoczne kroki od lewej do prawej
+jako jedną edycję do cofnięcia. **Opcje kanwy** (Canvas options) obok **Dodaj krok** pokazują minimapę, przełączają kroki między kolorem a trybem Prosty (patrz [Jak rysowany jest krok](#how-a-step-is-drawn)) i wypisują wszystkie skróty,
+tak jak **?**; **Tab** otwiera wybór kroku. Żaden nie działa,
 gdy piszesz w polu.
 
 ### Jak rysowany jest krok { #how-a-step-is-drawn }
 
-Karta mówi, jakiego rodzaju jest krok, zanim powie, co robi. Nad nazwą mała etykieta
-zapisuje **Rodzina · Rodzaj** - **AI · Classify**, **Dane · Save a record** - a ikona
-leży na kafelku w barwie rodziny kroku, czyli tych samych sekcji, które ma wybór kroków:
+Każdy krok ma ten sam kształt: jedną kartę z paskiem nagłówka nad wierszami kroku.
+Nagłówek mówi, jakiego rodzaju jest krok, zanim wiersze powiedzą, co robi - **Rodzina ·
+Rodzaj** małymi wersalikami, jak w **AI · CLASSIFY** albo **DANE · SAVE A RECORD** - a
+nagłówek jest podbarwiony kolorem rodziny kroku, a karta obramowana tym samym kolorem,
+według tych samych sekcji, które ma wybór kroków. Każde wyjście kroku, który ma ich kilka,
+jak **True** i **False** w If, to osobny wiersz na dole karty, z uchwytem na krawędzi:
 
-| Rodzina | Jej kafelek |
+| Rodzina | Jej nagłówek |
 |---|---|
-| **Start** | W kolorze tekstu - ciemny w jasnym motywie, jasny w ciemnym - i okrągły, na karcie z zaokrąglonym lewym końcem |
-| **AI** | Pełny fiolet |
+| **Start** | Błyskawica w kolorze tekstu - ciemna w jasnym motywie, jasna w ciemnym |
+| **AI** | Iskry, fioletowe |
 | **Przepływ** (Flow) | Szary |
-| **Dane** (Data) | Morski (teal) |
-| **Aplikacje** (Apps) | Biały z niebieskim obrysem, żeby znak marki leżał na nim bez zmian |
+| **Dane** (Data) | Nawiasy klamrowe, morskie (teal) |
+| **Aplikacje** (Apps) | Niebieski |
 | **Błąd** (Error) | Czerwony |
 
-Rodziny różnią się jasnością i kształtem, nie tylko kolorem, więc rozróżni je też osoba
-z zaburzeniami widzenia barw i da się je poznać na kanwie oddalonej tak, że nic nie da
-się przeczytać. Minimapa też rysuje każdy krok w kolorze jego rodziny. Obramowanie i
-poświata karty nigdy nie należą do rodziny: należą do runu (patrz niżej), zmiany,
-zaznaczenia albo wyłączonego kroku.
+Każda rodzina ma własną ikonę, nie tylko kolor, więc rozróżni je też osoba
+z zaburzeniami widzenia barw. Minimapa też rysuje każdy krok w kolorze jego rodziny. Poświata karty nigdy nie
+należy do rodziny, a obramowanie należy do niej tylko do chwili, gdy run (patrz niżej),
+zmiana albo wyłączenie kroku narysują na nim własne. Zaznaczony krok dostaje obrys,
+nałożony na obramowanie, jakie ma.
+
+Własna ikona kroku jest mała i szara, obok nazwy; aplikacja zachowuje znak marki, a
+agent pokazuje swoją twarz. Plakietki na końcu nagłówka mówią to, co warto zobaczyć od
+razu: **Aktywny** albo **Wstrzymany** (Active, Paused) na wyzwalaczu, który sam
+uruchamia runy, gdy wersja jest opublikowana; **N reguł** na If albo Filter z więcej
+niż jedną regułą; liczba kroków pętli; oraz **Dodany**, **Usunięty** albo **Zmieniony**
+przy porównywaniu wersji.
+
+Krok, którego jedyne wyjście jeszcze nigdzie nie prowadzi,
+kończy się wierszem **Dodaj krok** (Add step), który otwiera wybór kroku i łączy
+wybrany krok za nim. Połączenia biegną pod kątem prostym z zaokrąglonymi narożnikami i
+kończą się grotem strzałki; gałąź rozpoznasz po etykiecie na jej linii.
 
 Linia pod nazwą zaczyna się od tego, z czym krok pracuje - agent, model, tabela - i
 ciągnie się dalej tym, co krok ma robić, jak w **gpt-4.1-mini · 3 categories**.
 
-Krok, który może wstrzymać run, ma na górze karty pasek, sformułowany na podstawie
-jego ustawień, nigdy runu:
+Krok, który może wstrzymać run, ma pod nazwą wiersz, sformułowany na podstawie jego
+ustawień, nigdy runu:
 
-| Krok | Pasek mówi |
+| Krok | Wiersz mówi |
 |---|---|
 | Approval | **Czeka na osobę** |
 | Wait | **Czeka 2 dni** (albo godziny, minuty, sekundy), **Czeka do wskazanej chwili** albo **Czeka ustalony czas**, gdy chwilę lub długość dostarcza wcześniejszy krok, albo **Czeka na wywołanie** - to wygrywa, gdy ustawiono i czas, i wywołanie |
-| Run a workflow | **Czeka na wywołany workflow**; bez paska, gdy **Wait for it to finish** jest wyłączone |
-| MCP call | **Pyta przed zapisem** albo **Pyta przed każdym wywołaniem**, według ustawienia zatwierdzania; bez paska, gdy nigdy nie pyta |
+| Run a workflow | **Czeka na wywołany workflow**; bez wiersza, gdy **Wait for it to finish** jest wyłączone |
+| MCP call | **Pyta przed zapisem** albo **Pyta przed każdym wywołaniem**, według ustawienia zatwierdzania; bez wiersza, gdy nigdy nie pyta |
 
-Krok pytający człowieka ma pasek różowy; timer albo wywołanie - szary. Krok agenta
-paska nie ma: jego zatwierdzenia pochodzą ze spec samego agenta, a tego karta nie widzi.
+Krok pytający człowieka ma wiersz różowy; timer albo wywołanie - szary. Krok agenta
+takiego wiersza nie ma: jego zatwierdzenia pochodzą ze spec samego agenta, a tego karta nie widzi.
 
 Na kanwie runu krok czekający na osobę jest rysowany na różowo, z klepsydrą w
 plakietce, niezależnie od sposobu rysowania kroków.
 
-**Prosty** rysuje wszystkie kafelki neutralnie, a minimapę na szaro, tak jak kanwa
+**Prosty** rysuje każdy nagłówek na szaro, z szarą ikoną i etykietą, obramowanie karty zwykłe, a minimapę też na szaro, tak jak kanwa
 wyglądała, zanim kroki miały rodziny. Zachowuje to, co nie zależy od koloru: szarą
-etykietę, zaokrąglony koniec startu i neutralny pasek. Przełączysz go przyciskiem
-palety na pasku narzędzi kanwy albo w **Ustawienia → Profil → Wygląd (Settings →
+etykietę i neutralny wiersz oczekiwania. Przełączysz go w **Opcjach
+kanwy** (Canvas options) albo w **Ustawienia → Profil → Wygląd (Settings →
 Profile → Appearance) → Kroki workflow**; jest zapamiętywany dla każdej przeglądarki,
 jak motyw.
 
 Przeciągnij prawą krawędź, dolną krawędź lub prawy dolny róg zaznaczonego kroku, aby
-zmienić jego rozmiar. Karta ma od 200 do 560 px szerokości i do 400 px wysokości, i nigdy
+zmienić jego rozmiar. Karta ma na start 300 px szerokości, od 240 do 560 px szerokości i do 400 px wysokości, i nigdy
 nie jest niższa, niż wymaga jej zawartość. Większa szerokość mieści więcej nazwy i
 podsumowania; większa wysokość pozwala zawinąć nazwę do trzech wierszy, a potem
 podsumowanie do dwóch, a porty zostają na dole karty.
@@ -636,7 +666,7 @@ praca.
 
 ## Informacja zwrotna walidacji { #validation-feedback }
 
-Edytor sprawdza graf podczas edycji. Przed testowaniem niekompletne kroki mają neutralny znacznik konfiguracji, a kanwa pokazuje **Finish setup**. Rozwiń znacznik, aby zobaczyć listę i przejść do kroku. Testowanie lub publikacja ujawnia błędy, a opuszczenie pustego wymaganego pola pokazuje komunikat przy nim. Publikacja pozostaje zablokowana do usunięcia wszystkich problemów walidacji.
+Edytor sprawdza graf podczas edycji. Przed testowaniem niekompletne kroki mają neutralny znacznik konfiguracji, a kanwa pokazuje **Finish setup**. Rozwiń znacznik, aby zobaczyć listę i przejść do kroku. Podsumowanie obok kanwy wymienia te same problemy - wyciszone do pierwszego testu lub publikacji, potem bursztynowe - a kliknięcie problemu otwiera jego krok. Testowanie lub publikacja ujawnia błędy, a opuszczenie pustego wymaganego pola pokazuje komunikat przy nim. Publikacja pozostaje zablokowana do usunięcia wszystkich problemów walidacji.
 
 Ustawienia kroku pozostają krótkie. To, czego krok potrzebuje, i to, co już ustawiłeś,
 widać od razu; opcjonalne ustawienia wciąż z wartościami domyślnymi czekają za
@@ -727,6 +757,10 @@ zmianami. **Show this version** wraca do samej wersji.
 ## Ustawienia workflow { #workflow-settings }
 
 **Settings** grupuje czas i obsługę błędów, historię i retencję oraz limity w rozwijanych sekcjach. Sekcje ze zmienionymi wartościami są początkowo otwarte. Strona uruchomień zaczyna się od historii; **Live performance** rozwija statystyki opublikowanych uruchomień. Runs i Logs trzymają dodatkowe kontrolki pod **Filters**. Odrzucony filtr uruchomienia z linku automatycznie odsłania swoje pole i błąd.
+
+Zarówno wspólna historia wszystkich workflow, jak i historia jednego workflow
+pokazują krótki identyfikator runa. Wybierz go, aby otworzyć run. Użyj przycisku
+kopiowania w wierszu historii lub w nagłówku szczegółów runa, aby skopiować pełny UUID.
 
 Wyniki inline mają wspólne limity: `WORKFLOW_RUN_MAX_INLINE_RESULT_BYTES` (64 MiB na run) i `WORKFLOW_ORG_MAX_INLINE_RESULT_BYTES` (1 GiB łącznie dla zachowanych runów). Rezerwacje obejmują kompaktowe wyniki prób, również syntetyczne wyjścia pętli, oraz możliwe kopie w wyniku runa, odpowiedzi webhooka i błędzie. Nie mierzą fizycznego storage PostgreSQL ani nie zastępują polityki całego deploymentu. Małe końcowe rekordy błędu mogą przekroczyć pełny limit, aby zamknąć przebieg. `WORKFLOW_INLINE_RESULT_LIMIT` nie da się ominąć routingiem błędów; koszty pozostają, efekty nie są automatycznie ponawiane. Handler mógł już wykonać działanie przed odmową zapisu wyniku. Użyj referencji do plików albo retencji historii, która zwalnia rezerwacje.
 
@@ -1294,13 +1328,17 @@ Deklaruje pola tak jak **Manual**, a krok **Run a workflow** innego workflow, kt
 oferuje tylko tak opublikowane workflow, uruchamia go z powiązanym wejściem,
 sprawdzonym najpierw względem tych pól.
 
-Krok czeka na wywołany przebieg i przekazuje
-jego `output` albo od razu idzie dalej, gdy **Wait for it to finish** jest wyłączone.
-Wywołany przebieg jest powiązany z wywołującym w obie strony - jego strona mówi
-**Called by** ten przebieg, a wiersz kroku na stronie wywołującego otwiera przebieg,
-który krok uruchomił - i widać go na stronach przebiegów jak każdy inny. Przebieg
-uruchomiony przez workflow błędów mówi, niepowodzenie którego przebiegu go uruchomiło. Wywołanie z powrotem workflow, który już działa w łańcuchu, albo głębsze
-niż pięć wywołań, zostaje odrzucone.
+Krok czeka na wywołany run i przekazuje jego `output` albo od razu przechodzi
+dalej, gdy opcja **Wait for it to finish** jest wyłączona. Z poziomu kroku na
+stronie wywołującego runa możesz otworzyć run, który ten krok uruchomił.
+W historii i szczegółach runa pozycja **Wywołane przez (Called by)** prowadzi
+do bezpośrednio wywołującego runa i podaje nazwę workflow oraz krótki
+identyfikator runa. Run uruchomiony po błędzie zawiera link do nieudanego runa.
+Linki są widoczne, gdy możesz otworzyć run źródłowy. Ponowienie ma osobny link
+do runa, który ponawia.
+
+Wywołanie workflow, który już działa w łańcuchu, albo przekroczenie pięciu
+poziomów wywołań powoduje odrzucenie wywołania.
 
 Wywołany workflow dziedziczy pozostały budżet przebiegu nadrzędnego i wcześniejszy
 termin zakończenia. Jego koszt powiększa koszt nadrzędny; `own_cost` podaje wyłącznie

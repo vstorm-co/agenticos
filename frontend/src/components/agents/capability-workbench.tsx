@@ -62,9 +62,7 @@ interface CapabilityWorkbenchProps {
   /**
    * `spec.subagents`, which delegation edits from inside its own panel.
    *
-   * A capability whose configuration is partly *not* in its config blob is the
-   * one thing that makes this workbench pass a slice of the spec through. The
-   * references live top level because they are references to other rows, like
+   * The references live top level because they are references to other rows, like
    * `collection_ids`, and that is what publish validation walks.
    */
   subagents: SubagentRef[];
@@ -72,6 +70,9 @@ interface CapabilityWorkbenchProps {
   /** `spec.external_agents`, the remote A2A delegates, for the same reason (#2092). */
   externalAgents: ExternalAgentRef[];
   onExternalAgentsChange: (externalAgents: ExternalAgentRef[]) => void;
+  /** The agent spec controls attachment staging for the Sandbox and Project chats. */
+  skipDocumentTextCompanions: boolean;
+  onSkipDocumentTextCompanionsChange: (skip: boolean) => void;
   /**
    * What the organization owns and this agent may be given - context files,
    * collections, skills.
@@ -140,6 +141,8 @@ export function CapabilityWorkbench({
   onSubagentsChange,
   externalAgents,
   onExternalAgentsChange,
+  skipDocumentTextCompanions,
+  onSkipDocumentTextCompanionsChange,
   resources,
   modelProfileId,
   disabled,
@@ -147,6 +150,7 @@ export function CapabilityWorkbench({
   system,
 }: CapabilityWorkbenchProps) {
   const t = useTranslations("agents");
+  const tPage = useTranslations("pages.agents");
   const tc = useTranslations("capabilityCategories");
   const delegation = useTranslations("agentDelegation");
   const presented = catalog.map((entry) =>
@@ -189,6 +193,13 @@ export function CapabilityWorkbench({
 
   const focused = presented.find((entry) => entry.id === openedId);
   const bound = selected.find((entry) => entry.id === focused?.id);
+  // Every tool the agent has, by stable id - what a per-tool budget names. A tool of
+  // a capability that is off is not the agent's, so it is not offered.
+  const toolChoices = presented
+    .filter((entry) => enabled.has(entry.id))
+    .flatMap((entry) =>
+      entry.tools.map((tool) => ({ id: tool.id, label: `${entry.name} · ${tool.name}` })),
+    );
   const isOn = focused !== undefined && enabled.has(focused.id);
 
   if (catalog.length === 0) return null;
@@ -211,6 +222,8 @@ export function CapabilityWorkbench({
               binding={bound}
               onToggleEnabled={() => onToggle(focused.id)}
               onChange={onChange}
+              skipDocumentTextCompanions={skipDocumentTextCompanions}
+              onSkipDocumentTextCompanionsChange={onSkipDocumentTextCompanionsChange}
               disabled={disabled || !isOn}
               readOnly={disabled}
             />
@@ -296,6 +309,7 @@ export function CapabilityWorkbench({
               onChange={onChange}
               onToggleEnabled={() => onToggle(focused.id)}
               configProblems={configProblems}
+              toolChoices={toolChoices}
               // What this capability reads of the organization's, where it
               // reads anything: the files, the collections, the skills. It gets
               // the first tab and the panel opens on it.
@@ -362,7 +376,9 @@ export function CapabilityWorkbench({
           placeholder={t("searchCapabilities")}
           className="min-w-0 flex-1 sm:w-72 sm:flex-none"
         />
-        <ContextHelp>{t("workflowTablesViaMcp")}</ContextHelp>
+        <ContextHelp>
+          {tPage("whatAgentCanDo")} {t("workflowTablesViaMcp")}
+        </ContextHelp>
       </div>
       {categories.length === 0 ? (
         <p className="text-muted-foreground px-1 py-6 text-sm">

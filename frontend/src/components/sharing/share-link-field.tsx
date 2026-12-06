@@ -22,12 +22,12 @@ export function ShareLinkField({
           id={id}
           readOnly
           value={url}
-          className="h-10 min-w-0 font-mono text-base md:text-xs pointer-coarse:h-11"
+          className="touch-hit h-10 min-w-0 font-mono text-base md:text-xs"
         />
         <CopyButton
           text={url}
           label={copyLabel}
-          className="size-10 shrink-0 opacity-100 pointer-coarse:size-11"
+          className="touch-hit size-10 shrink-0 opacity-100"
         />
       </div>
     </div>

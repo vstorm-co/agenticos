@@ -1,5 +1,5 @@
 ---
-source_sha: "c07aa10da6a0"
+source_sha: "c57f1845adb8"
 ---
 
 # Zbuduj bazę wiedzy { #set-up-a-knowledge-base }
@@ -15,7 +15,9 @@ przepis.
 
 **Knowledge → New**. Nadaj jej nazwę, którą człowiek rozpozna — to ją ktoś
 wybiera później z listy — oraz scope, który decyduje o tym, czy należy do ciebie,
-czy do organizacji.
+czy do organizacji. Później możesz zmienić jej nazwę albo opis na jej stronie:
+**More actions → Edit details**. Zmiana nazwy nie zmienia niczego, co jest
+zaindeksowane.
 
 !!! danger "Model embeddingowy jest zamrażany przy tworzeniu"
 

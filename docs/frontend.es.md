@@ -1,5 +1,5 @@
 ---
-source_sha: "d28fbee8746c"
+source_sha: "2079d6ce52a0"
 ---
 
 # El código de la consola { #the-consoles-code }
@@ -31,13 +31,23 @@ Usa `PageHeader` para títulos y acciones compactos. Los catálogos de tarjetas
 usan `ListCard layout="grid"` sin un panel adicional; las tablas conservan el
 panel. Los botones usan tokens neutros `action`, independientes de `primary`
 para controles seleccionados e insignias. El foco y los bordes de los campos
-siguen siendo visibles.
+siguen siendo visibles. El foco del teclado es un contorno de 2px en `--color-ring`, el
+color del texto al 65 %, igual en cada control y cada enlace; nunca un tono propio. El
+tema oscuro define sus propios `--shadow-card`, `--shadow-float` y `--shadow-dialog`,
+porque las sombras del claro apenas se ven en una página casi negra.
 
-Los controles de formulario proceden de `components/ui`: `Input`, `Textarea`, `SelectTrigger`, `NativeSelect`, `Button`, `Checkbox` y `Switch`. Los activadores de combobox personalizados reutilizan `control-styles.ts`. Los campos con relleno, bordes suaves de 2px, foco de teclado y estados de error y desactivación derivan del estilo activo; las hojas de una página no deben sobrescribir todos los inputs descendientes. Los campos y acciones estándar miden 40px en escritorio, con variantes compactas/grandes explícitas y objetivos táctiles de 44px. El acceso y el registro respetan el tema y estilo elegidos. La galería de componentes en desarrollo permite comparar los cinco estilos en claro y oscuro.
+Los controles de formulario proceden de `components/ui`: `Input`, `Textarea`, `SelectTrigger`, `NativeSelect`, `Button`, `Checkbox` y `Switch`. Los activadores de combobox personalizados reutilizan `control-styles.ts`. Los campos con relleno, bordes suaves de 2px, foco de teclado y estados de error y desactivación derivan del estilo activo; las hojas de una página no deben sobrescribir todos los inputs descendientes. Los campos y acciones estándar miden 40px en escritorio, con variantes compactas/grandes explícitas y objetivos táctiles de 44px.
+
+El acceso y el registro respetan el tema y estilo elegidos; sus campos toman `AUTH_FIELD` de `components/auth/auth-field.ts`, la superficie de la página con un borde claro, porque esas páginas son una sola superficie y un campo relleno pesaba más que el formulario. La galería de componentes en desarrollo permite comparar los cinco estilos en claro y oscuro.
 
 Las personas y organizaciones usan `EntityAvatar`: las fotos se recortan en
-círculos, con iniciales sobre un color estable como alternativa. Los agentes
-conservan sus caras generadas. Las descripciones del catálogo reservan dos
+círculos, con iniciales sobre un color estable, o el `colorSlot` elegido por la
+persona, como alternativa. Los agentes usan `AgentAvatar` y su cara generada;
+`alive` hace que una cara siga el puntero con los ojos y salte al hacer clic,
+solo para una única cara destacada. Un `Button` solo con icono muestra su
+`tooltip`, `title` o `aria-label` en una información emergente, salvo que ya lo
+rotule un `TooltipTrigger`; `IconTooltip` hace lo mismo con otros controles de
+icono. Las descripciones del catálogo reservan dos
 líneas; al abrir un elemento se muestra la descripción completa.
 
 Las acciones asíncronas usan `Button loading` para conservar su etiqueta y tamaño y evitar envíos repetidos. El estado continúa hasta completar todos los pasos, incluidas las cargas de archivos. Los botones basados en enlaces conservan un único hijo y bloquean la activación mientras no están disponibles. Los controles comparten el foco de teclado y tamaños compactos en escritorio, con objetivos táctiles de 44px cuando hay espacio. Las capas se animan desde su anclaje; las ayudas ajustan el texto al ancho de la ventana. El calendario usa el idioma de la consola y el progreso expone su valor real y máximo a las tecnologías de asistencia. Las animaciones respetan la preferencia Motion de la persona.
@@ -112,8 +122,9 @@ organización descarta los frames pendientes.
 Se reutilizan el Markdown y los resultados de herramientas sin cambios. El
 desplazamiento sigue el crecimiento medido del contenido. Los dibujos terminados
 se montan cerca del viewport y se desmontan fuera, conservando su espacio medido;
-sus scripts se reinician al volver. Los dibujos en stream siguen activos y la
-pantalla completa suspende la copia del transcript.
+sus scripts se reinician al volver. Los dibujos en stream siguen activos. Abrir un
+dibujo en el área de trabajo traslada allí el mismo documento activo y reserva su
+altura en el transcript.
 
 ## Los permisos son una decisión de renderizado { #permissions-are-a-rendering-decision }
 

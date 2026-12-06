@@ -33,35 +33,43 @@ for (const device of [
       reducedMotion: "reduce",
       actionTimeout: 15_000,
     });
-    test("avatar colour rings remain inside the expanded section", async ({ page }) => {
+    test("the profile shows the person's face, with no colour section to clip", async ({
+      page,
+    }) => {
+      // The profile's Fallback colour disclosure, and the palette whose rings it
+      // had to keep inside, are gone: the profile shows the photo or the initials
+      // as everywhere else, and onboarding offers the swatches only to somebody
+      // without a photo. What is left to hold is that the face is the profile's
+      // own control, whole inside its card at this width, and that no palette
+      // came back in a panel that could clip it.
       await page.goto("/settings/profile");
       const owner = await json<User>(page.request, "/api/users/me");
       expect(owner.email).toBe(OWNER_EMAIL);
-      await page.getByRole("button", { name: "Fallback colour", exact: true }).click();
-      const palette = page.getByRole("radiogroup", { name: "Avatar colour", exact: true });
-      await expect(palette.getByRole("radio")).toHaveCount(11);
-      // Both the checked ring and the keyboard outline extend 4px beyond the swatch.
-      const clearance = () =>
-        palette.evaluate((element) => {
-          const clip = element.closest(".disclosure-content")?.firstElementChild;
-          if (!clip) throw new Error("Expected the palette's clipping disclosure");
-          const bounds = clip.getBoundingClientRect();
-          return Math.min(
-            ...Array.from(element.querySelectorAll("input")).flatMap((input) => {
-              const swatch = input.getBoundingClientRect();
-              return [
-                swatch.left - bounds.left,
-                bounds.right - swatch.right,
-                swatch.top - bounds.top,
-                bounds.bottom - swatch.bottom,
-              ];
-            }),
-          );
-        });
+      await expect(page.getByLabel("Display name", { exact: true })).toBeVisible();
+      const card = page.locator('section[data-slot="settings-card"]').filter({
+        has: page.getByRole("heading", { name: "Personal info", exact: true }),
+      });
+      // The picture is the first of two controls with this name; the second is
+      // the text button beside it.
+      const face = card.getByRole("button", { name: /^(Upload|Replace) avatar$/ }).first();
+      await expect(face).toBeVisible();
+      const clearance = async () => {
+        const [inner, outer] = await Promise.all([face.boundingBox(), card.boundingBox()]);
+        if (!inner || !outer) return -Infinity;
+        return Math.min(
+          inner.x - outer.x,
+          outer.x + outer.width - (inner.x + inner.width),
+          inner.y - outer.y,
+          outer.y + outer.height - (inner.y + inner.height),
+        );
+      };
       await expect.poll(clearance).toBeGreaterThanOrEqual(4);
-      await palette.getByRole("radio", { checked: true }).focus();
-      await page.emulateMedia({ forcedColors: "active" });
-      await expect.poll(clearance).toBeGreaterThanOrEqual(4);
+      await expect(page.getByRole("button", { name: "Fallback colour", exact: true })).toHaveCount(
+        0,
+      );
+      await expect(
+        page.getByRole("radiogroup", { name: "Avatar colour", exact: true }),
+      ).toHaveCount(0);
     });
 
     test("profile and notification choices survive refusal, retry, navigation and reload", async ({
@@ -75,10 +83,22 @@ for (const device of [
       await page.goto("/settings/profile");
       await identityReady;
       await expect(page.getByLabel("Display name", { exact: true })).toBeVisible();
-      const profileForm = page.getByRole("form", {
-        name: "What your agents know about you",
-        exact: true,
-      });
+      const main = page.getByRole("main");
+      // The page's one save bar, at the foot of the column while anything is
+      // unsaved. The profile's forms no longer carry a Save of their own, and the
+      // bar's Save is a button rather than a form submit, so it is the only way
+      // a change is saved - Enter in a field no longer is one.
+      const saveProfile = main
+        .getByRole("region", { name: "Unsaved changes", exact: true })
+        .getByRole("button", { name: "Save", exact: true });
+      const openSection = async (name: string) => {
+        if (device.phone) {
+          await main.getByRole("button", { name: /^Section:/ }).click();
+          await page.getByRole("menuitem", { name, exact: true }).click();
+        } else {
+          await main.getByRole("link", { name, exact: true }).click();
+        }
+      };
       const original = await json<User>(page.request, "/api/users/me");
       const preferences = await rowsAt(page.request, "/api/notifications/preferences");
       const before = (channel: string) => {
@@ -88,7 +108,6 @@ for (const device of [
         return typeof row?.enabled === "boolean" ? row.enabled : true;
       };
       const name = `UI Profile ${device.name} ${Date.now().toString(36)}`;
-      const color = original.avatar_color === 3 ? 4 : 3;
       const updated = (method: "PATCH" | "POST", path: string) =>
         page.waitForResponse(
           (response) =>
@@ -98,46 +117,24 @@ for (const device of [
         );
       let release: (() => void) | undefined;
       try {
-        await page.getByRole("button", { name: "Fallback colour", exact: true }).click();
-        const colorHeld = await heldRefusal(page, "/api/users/me", "PATCH");
-        release = colorHeld.release;
-        await page.getByRole("radio", { name: `Colour ${color}`, exact: true }).click();
-        await colorHeld.started;
-        await expect(page.getByLabel("Display name", { exact: true })).toBeEnabled();
-        await page.getByLabel("Display name", { exact: true }).fill(name);
-        await expect(page.getByLabel("Your role", { exact: true })).toBeDisabled();
-        colorHeld.release();
-        await expect(page.getByLabel("Display name", { exact: true })).toBeEnabled();
-        await expect(page.getByLabel("Display name", { exact: true })).toHaveValue(name);
-        await colorHeld.remove();
-        const colorSaved = updated("PATCH", "/api/users/me");
-        await page.getByRole("radio", { name: `Colour ${color}`, exact: true }).click();
-        await colorSaved;
-        await expect(
-          page.getByRole("radio", { name: `Colour ${color}`, exact: true }),
-        ).toBeChecked();
-        await page.emulateMedia({ forcedColors: "active" });
-        expect(
-          await page
-            .getByRole("radio", { name: `Colour ${color}`, exact: true })
-            .evaluate((element) => getComputedStyle(element).appearance),
-        ).toBe("auto");
-        await page.emulateMedia({ forcedColors: "none" });
-
         await page.getByLabel("Display name", { exact: true }).fill(name);
         const nameHeld = await heldRefusal(page, "/api/users/me", "PATCH");
         release = nameHeld.release;
-        await page.getByLabel("Display name", { exact: true }).press("Enter");
+        await saveProfile.click();
         await nameHeld.started;
         await expect(page.getByLabel("Email", { exact: true })).toBeDisabled();
-        await expect(profileForm.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+        await expect(saveProfile).toBeDisabled();
         nameHeld.release();
         await expect(page.getByLabel("Display name", { exact: true })).toBeEnabled();
         await nameHeld.remove();
         await expect(page.getByLabel("Display name", { exact: true })).toHaveValue(name);
+        // Refused, so still unsaved: the bar stays, and saying so is its job.
+        await expect(saveProfile).toBeEnabled();
         const nameSaved = updated("PATCH", "/api/users/me");
-        await page.getByLabel("Display name", { exact: true }).press("Enter");
+        await saveProfile.click();
         await nameSaved;
+        // Saved, so nothing is left unsaved and the bar goes with it.
+        await expect(saveProfile).toHaveCount(0);
 
         await page.getByLabel("Your role", { exact: true }).fill("Customer experience lead");
         await page
@@ -158,7 +155,7 @@ for (const device of [
         await page.getByLabel("Ends at", { exact: true }).fill("16:30");
         const contextHeld = await heldRefusal(page, "/api/users/me", "PATCH");
         release = contextHeld.release;
-        await profileForm.getByRole("button", { name: "Save", exact: true }).click();
+        await saveProfile.click();
         await contextHeld.started;
         for (const label of [
           "Display name",
@@ -174,7 +171,7 @@ for (const device of [
         await contextHeld.remove();
         await expect(page.getByLabel("Ends at", { exact: true })).toHaveValue("16:30");
         const contextSaved = updated("PATCH", "/api/users/me");
-        await profileForm.getByRole("button", { name: "Save", exact: true }).click();
+        await saveProfile.click();
         await contextSaved;
         await page.reload();
         await expect(page.getByLabel("Display name", { exact: true })).toHaveValue(name);
@@ -217,10 +214,7 @@ for (const device of [
 
         const read = await heldRefusal(page, "/api/notifications/preferences", "GET");
         release = read.release;
-        await page
-          .getByRole("main")
-          .getByRole("link", { name: "Notifications", exact: true })
-          .click();
+        await openSection("Notifications");
         await read.started;
         read.release();
         const panel = page.locator("section").filter({
@@ -303,7 +297,7 @@ for (const device of [
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
           device.viewport.width,
         );
-        await page.getByRole("main").getByRole("link", { name: "Profile", exact: true }).click();
+        await openSection("Profile");
         await expect(page.getByLabel("Display name", { exact: true })).toHaveValue(name);
         await expect(page.getByLabel("Ends at", { exact: true })).toHaveValue("16:30");
       } finally {
@@ -311,7 +305,6 @@ for (const device of [
         const restored = await page.request.patch("/api/users/me", {
           data: {
             full_name: original.full_name ?? null,
-            avatar_color: original.avatar_color ?? null,
             job_title: original.job_title ?? null,
             about: original.about ?? null,
             time_zone: original.time_zone ?? null,

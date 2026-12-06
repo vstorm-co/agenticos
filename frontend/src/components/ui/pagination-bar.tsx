@@ -37,8 +37,10 @@ export function PaginationBar({
   const start = total === 0 ? 0 : page * pageSize + 1;
   const end = Math.min(total, (page + 1) * pageSize);
 
+  // From md up the Architect's face holds the bottom-right corner, where a
+  // full-height card's pager ends: the inset keeps "next" out from under it.
   return (
-    <div className="flex min-h-9 shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+    <div className="flex min-h-9 shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 md:pr-14">
       <span className="text-muted-foreground text-[13px] tabular-nums">
         {isLoading ? tc("loading") : tc("rangeOfTotal", { start, end, total })}
       </span>

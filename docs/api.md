@@ -215,6 +215,15 @@ password here, so sign in again. A refresh does not count as signing in. A devic
 paired from another session and an impersonation are refused until they confirm.
 An API key cannot confirm, so it is refused too, except when inviting people.
 
+### An unconfirmed address { #an-unconfirmed-address }
+
+Where the deployment [requires confirmed email
+addresses](deployment.md#confirmed-email-addresses), an account whose address is
+not confirmed is refused with `403` and `EMAIL_CONFIRMATION_REQUIRED` - at sign-in,
+on a refresh, with an access token and with an API key it issued. Opening the
+sign-in link mailed to the address confirms it; the same requests then succeed.
+Application administrators are never refused this way.
+
 ### Work that runs after the request { #work-that-runs-after-the-request }
 
 An organization key cannot start an [eval run](evals.md) or a request to the [authoring
@@ -313,6 +322,13 @@ with their own account, `PUT /api/v1/users/me/locale` sets the console's
 language for them on every device, and `PATCH /api/v1/users/me/agent-context`
 saves their role (`job_title`) and what they work on (`about`), which every
 agent is told. Each needs a key issued for `agents:run`.
+
+A key can also file an agent's answer in a dataset:
+`POST /api/v1/datasets/{dataset_id}/cases/from-message` with the answer's
+`message_id`, as **Add to dataset** does in Activity - for example a scheduled
+workflow collecting the answers people rated down. It needs `datasets:edit` on the
+dataset and `runs:view`, or access to the conversation, to read the answer. The
+same answer twice is refused with `409`. The rest of the datasets stay session-only.
 
 `POST /api/v1/agents` creates an agent from the spec in its body, and keeps an
 empty field empty. With `"from_starter": true` it fills what the spec leaves out -

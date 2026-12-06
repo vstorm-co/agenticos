@@ -24,4 +24,4 @@ export const PAGE_CLEARANCE = "pb-[calc(1rem+var(--safe-bottom))]";
  * to the bottom of its own pane, so `PAGE_CLEARANCE` under it would be empty
  * space below the box. Only the safe-area inset: there is no bar under it.
  */
-export const SAFE_AREA_CLEARANCE = "pb-[var(--safe-bottom)] lg:pb-0";
+export const SAFE_AREA_CLEARANCE = "pb-[var(--safe-bottom)] [:root[data-typing]_&]:pb-0 lg:pb-0";

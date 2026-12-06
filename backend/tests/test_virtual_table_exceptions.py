@@ -45,6 +45,21 @@ def test_invalid_values_are_reported_per_field():
     }
 
 
+def test_an_invalid_record_names_the_column_by_its_label_in_the_message():
+    error = InvalidRecordError(
+        [("values.c1", "A phone number has at least 5 digits"), ("values.gone", "Unknown")],
+        names={"values.c1": "Phone"},
+    )
+    # The sentence a person reads names the column; the fields keep the path.
+    assert error.message == "Phone: A phone number has at least 5 digits; values.gone: Unknown"
+    assert error.details == {
+        "fields": [
+            {"field": "values.c1", "message": "A phone number has at least 5 digits"},
+            {"field": "values.gone", "message": "Unknown"},
+        ]
+    }
+
+
 def test_an_archived_column_names_the_column_it_refused():
     error = ArchivedColumnError("abc")
     assert (error.status_code, error.code) == (422, "ARCHIVED_COLUMN")

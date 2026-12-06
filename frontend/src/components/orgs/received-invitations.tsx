@@ -19,7 +19,8 @@ import { EntityAvatar } from "@/components/ui/entity-avatar";
 import { DIALOG_FORM, DIALOG_SCROLL } from "@/lib/dialog-sizes";
 import { pageOf } from "@/lib/assistant-bubbles";
 import { useChanged } from "@/hooks/use-changed";
-import { useReceivedInvitations } from "@/hooks/use-received-invitations";
+import { useMailboxProofLink, useReceivedInvitations } from "@/hooks/use-received-invitations";
+import { useBranding } from "@/components/branding/branding-provider";
 import { useAuthStore } from "@/stores/auth-store";
 import { useOrgStore } from "@/stores/org-store";
 
@@ -37,12 +38,18 @@ export function ReceivedInvitations({
     state.isAuthenticated && !state.isLoading ? state.user?.id : undefined,
   );
   const mailboxProved = useAuthStore((state) => state.user?.email_verified === true);
+  const email = useAuthStore((state) => state.user?.email ?? "");
+  const emailLinks = useBranding().passwordSignInEnabled;
   const pathname = pageOf(usePathname());
-  const visible =
+  const placed =
     !!userId &&
-    mailboxProved &&
     (presentation === "inline" || pathname !== "/onboarding") &&
     !/^\/(login|register|auth|shared|invitations)(\/|$)/.test(pathname);
+  const visible = placed && mailboxProved;
+  // Where the list is a section of its own - onboarding - an unproved session says
+  // how to see it rather than showing nothing. The account-wide notice stays quiet:
+  // it would ask on every page. Only where email sign-in links exist to prove with.
+  const offerProof = placed && !mailboxProved && presentation === "inline" && emailLinks;
   const inbox = useReceivedInvitations(visible);
   const router = useRouter();
   const setOrg = useOrgStore((state) => state.setActiveOrgId);
@@ -53,6 +60,7 @@ export function ReceivedInvitations({
     setFailed(false);
   }
   const invitations = inbox.data ?? [];
+  if (offerProof) return <MailboxProofOffer email={email} />;
   if (!visible) return null;
   if (!invitations.length) return null;
   const join = async (id: string) => {
@@ -173,5 +181,43 @@ export function ReceivedInvitations({
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+/**
+ * In place of the received list, for a session that has not proved its address.
+ *
+ * Invitations are listed only to whoever reads the invited address's mail, and a
+ * password proves nothing about mail, so the list was silently empty for everyone
+ * who signed in with one. The proof is not weakened here: this sends the existing
+ * emailed sign-in link, whose opening is the proof, back to this page (#3730).
+ */
+function MailboxProofOffer({ email }: { email: string }) {
+  const t = useTranslations("invitations.received");
+  const link = useMailboxProofLink();
+  return (
+    <section aria-label={t("proofTitle")} className="rounded-xl border p-5">
+      <h2 className="text-sm font-semibold">{t("proofTitle")}</h2>
+      <p className="text-muted-foreground mt-1 text-sm">
+        {link.isSuccess ? t("proofSent", { email }) : t("proofDescription", { email })}
+      </p>
+      {!link.isSuccess && (
+        <Button
+          className="mt-4"
+          variant="outline"
+          disabled={link.isPending}
+          onClick={() =>
+            link.mutate({ email, returnTo: window.location.pathname + window.location.search })
+          }
+        >
+          {t(link.isPending ? "proofSending" : "proofSend")}
+        </Button>
+      )}
+      {link.isError && (
+        <p role="alert" className="text-destructive-ink mt-3 text-sm">
+          {t("proofFailed")}
+        </p>
+      )}
+    </section>
   );
 }

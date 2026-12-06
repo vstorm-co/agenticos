@@ -57,7 +57,7 @@ describe("dialog dismissal", () => {
         onConfirm={vi.fn()}
       />,
     );
-    expect(screen.getByRole("dialog")).toHaveAttribute("data-mobile-presentation", "center");
+    expect(screen.getByRole("dialog")).toHaveAttribute("data-mobile-presentation", "sheet");
     expect(screen.getByRole("button", { name: "Close" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
     await userEvent.keyboard("{Escape}");

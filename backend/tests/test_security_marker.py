@@ -41,6 +41,22 @@ KEYWORDS = ("tenant", "permission", "budget", "approval", "secret", "plaintext")
 # honest by `TestNoStaleExemptions`, which fails if an entry no longer exists or
 # no longer matches the net.
 EXEMPT: dict[str, str] = {
+    "tests/test_completion_check.py::TestWhatTheJudgeReads::test_an_answer_within_the_budget_is_read_whole": "a judge's input size limit, not spend enforcement",
+    "tests/test_budget_cutoff.py::test_a_provider_error_books_nothing": "spend booking after a cut-off request, not spend enforcement",
+    "tests/test_budget_cutoff.py::test_a_normal_request_books_as_before": "spend booking after a cut-off request, not spend enforcement",
+    "tests/test_budget_cutoff.py::test_a_cancel_before_anything_was_sent_books_nothing": "spend booking after a cut-off request, not spend enforcement",
+    "tests/test_completion_check.py::TestTheCapability::test_it_is_registered_without_tools_or_a_secret": "registration metadata, not a secret or its handling",
+    "tests/test_require_verification.py::TestTheCapability::test_it_is_registered_without_tools_or_a_secret": "registration metadata, not a secret or its handling",
+    "tests/test_run_counts_resume.py::TestWhatAParkRecords::test_a_tool_budget_and_a_loop_window_are_stored_with_them": "per-tool call-cap bookkeeping and shape, not a refusal",
+    "tests/test_run_limits.py::TestTheCapability::test_a_budget_below_one_is_refused": "publish-time validation of a call cap, not an authorization refusal",
+    "tests/test_run_limits.py::TestTheCapability::test_it_is_registered_without_tools_or_a_secret": "registration metadata, not a secret or its handling",
+    "tests/test_run_limits.py::TestToolBudgets::test_a_budget_is_off_until_it_is_set": "per-tool call-cap bookkeeping and shape, not a refusal",
+    "tests/test_run_limits.py::TestToolBudgets::test_a_budget_follows_the_tool_across_a_rename": "per-tool call-cap bookkeeping and shape, not a refusal",
+    "tests/test_run_limits.py::TestPublishing::test_a_budget_on_an_unknown_tool_is_refused_naming_the_id": "publish-time validation of a call cap, not an authorization refusal",
+    "tests/test_run_limits.py::TestPublishing::test_a_budget_on_a_tool_the_agent_has_publishes": "publish-time validation of a call cap, not an authorization refusal",
+    "tests/test_run_limits.py::TestPublishing::test_a_budget_on_a_tool_of_a_switched_off_capability_is_refused": "publish-time validation of a call cap, not an authorization refusal",
+    "tests/test_run_limits.py::test_the_harness_fields_budgets_carry_still_have_the_shape_we_read": "per-tool call-cap bookkeeping and shape, not a refusal",
+    "tests/test_run_limits.py::test_per_tool_budgets_are_edited_with_the_tool_budget_widget": "per-tool call-cap bookkeeping and shape, not a refusal",
     "tests/test_mobile_microphone_permission.py::test_microphone_purpose_is_present_in_the_shipped_app_and_generator": "native microphone purpose metadata consistency, not a runtime authorization decision",
     "tests/test_mobile_microphone_permission.py::test_microphone_purpose_is_translated_in_every_existing_native_locale": "native purpose-string localization coverage, not a runtime authorization decision",
     "tests/test_platform_describers.py::test_invalid_nested_eval_references_do_not_break_the_approval_card": "malformed display-reference handling, not permission to decide the approval",

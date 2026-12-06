@@ -565,7 +565,22 @@ it("names organization identity column types in the creation picker", async () =
   }
 });
 
-it("creates colored options with a typed default without changing other columns", async () => {
+it("offers no remove on the only column", async () => {
+  render(
+    <CreateTableDialog
+      open
+      onOpenChange={vi.fn()}
+      onCreate={vi.fn()}
+      isCreating={false}
+      error={null}
+    />,
+  );
+  expect(screen.queryByRole("button", { name: "Remove column" })).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Add column" }));
+  expect(screen.getAllByRole("button", { name: "Remove column" })).toHaveLength(2);
+});
+
+it("creates colored options without changing other columns", async () => {
   const create = vi.fn();
   render(
     <CreateTableDialog
@@ -586,16 +601,12 @@ it("creates colored options with a typed default without changing other columns"
   });
   await userEvent.click(screen.getByRole("combobox", { name: "Color for Open" }));
   await userEvent.click(screen.getByRole("option", { name: "Green" }));
-  await userEvent.click(screen.getAllByRole("button", { name: "Default value" })[1]!);
-  await userEvent.click(screen.getByRole("combobox", { name: "Default value" }));
-  await userEvent.click(screen.getByRole("option", { name: "Open" }));
   await userEvent.click(screen.getByRole("button", { name: "Create table" }));
   expect(create.mock.calls[0]?.[0].columns).toEqual([
     { label: "Name", type: "text" },
     expect.objectContaining({
       label: "Status",
       type: "single_select",
-      default: "Open",
       options: [
         { label: "Open", color: "green" },
         { label: "Done", color: null },

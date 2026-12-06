@@ -70,7 +70,7 @@ export function BrowserPageTabs({
               if (!disabled && !selected) onActivate(tab.id);
             }}
             className={cn(
-              "focus-visible:ring-ring relative flex h-8 max-w-52 min-w-28 shrink-0 items-center gap-2 rounded-t-md border border-b-2 px-3 text-xs outline-none focus-visible:ring-2 focus-visible:ring-inset pointer-coarse:min-h-11",
+              "focus-visible:ring-ring touch:min-h-10 relative flex h-8 max-w-52 min-w-28 shrink-0 items-center gap-2 rounded-t-md border border-b-2 px-3 text-xs outline-none focus-visible:ring-2 focus-visible:ring-inset",
               selected
                 ? "border-border border-b-foreground bg-background text-foreground"
                 : "text-muted-foreground hover:bg-muted/60 border-transparent",

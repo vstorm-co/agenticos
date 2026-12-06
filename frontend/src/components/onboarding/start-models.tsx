@@ -15,9 +15,26 @@ import { StartProviderSetup } from "./start-provider-setup";
 import styles from "./start-models.module.css";
 
 const FIRST_PROVIDERS = ["openrouter", "anthropic", "openai", "google"];
+/** Model servers that run on the organization's own machines. */
+const LOCAL_PROVIDERS = ["ollama", "litellm"];
 
-/** Provider discovery comes before account configuration and a model catalog. */
-export function StartModels() {
+/**
+ * Provider discovery comes before account configuration and a model catalog.
+ *
+ * `kind` narrows the grid to the providers behind one of the quick start's
+ * choices: a hosted provider's key, or a model server on this network.
+ */
+export function StartModels({
+  kind,
+  scopeNote = true,
+}: {
+  kind?: "hosted" | "local";
+  /**
+   * Whether to say a choice is remembered for one's own chats. The owner's
+   * first run connects a model for the whole organization, where it is not.
+   */
+  scopeNote?: boolean;
+} = {}) {
   const t = useTranslations("start.modelSetup");
   const shared = useTranslations("start.experience");
   const picker = useTranslations("chat.modelPicker");
@@ -42,7 +59,8 @@ export function StartModels() {
       (entry) =>
         !entry.personal_gateway &&
         entry.secret_kind !== "openai_codex" &&
-        entry.secret_kind !== "openai_chatgpt",
+        entry.secret_kind !== "openai_chatgpt" &&
+        (kind === undefined || LOCAL_PROVIDERS.includes(entry.id) === (kind === "local")),
     )
     .sort((a, b) => {
       const rank = (id: string) =>
@@ -53,7 +71,7 @@ export function StartModels() {
   if (catalog.isLoading || permissionsLoading)
     return (
       <div role="status" aria-label={common("loading")} className={styles.providers}>
-        {Array.from({ length: 6 }, (_, index) => (
+        {Array.from({ length: kind === "local" ? LOCAL_PROVIDERS.length : 6 }, (_, index) => (
           <Skeleton key={index} className="h-28 rounded-xl" />
         ))}
       </div>
@@ -78,7 +96,7 @@ export function StartModels() {
     return (
       <div className={styles.setup}>
         <StartAvailableModels providers={providers.map((entry) => entry.id)} />
-        <p className={styles.scope}>{shared("modelsScope")}</p>
+        {scopeNote && <p className={styles.scope}>{shared("modelsScope")}</p>}
       </div>
     );
   return (
@@ -95,14 +113,18 @@ export function StartModels() {
               {provider.name}
             </span>
           </div>
-          <ChatModelPicker
-            key={provider.id}
-            presentation="library"
-            providerView={{ id: provider.id, component: StartProviderSetup }}
-            value={controls.modelProfileId}
-            agentModel={null}
-            onChange={(modelProfileId) => controls.update({ modelProfileId })}
-          />
+          {/* A box of the chat popover's height, so the catalog's hundreds of
+              models scroll in their list rather than lengthening the page. */}
+          <div className={styles.library}>
+            <ChatModelPicker
+              key={provider.id}
+              presentation="library"
+              providerView={{ id: provider.id, component: StartProviderSetup }}
+              value={controls.modelProfileId}
+              agentModel={null}
+              onChange={(modelProfileId) => controls.update({ modelProfileId })}
+            />
+          </div>
         </>
       ) : (
         <>
@@ -128,7 +150,7 @@ export function StartModels() {
           )}
         </>
       )}
-      <p className={styles.scope}>{shared("modelsScope")}</p>
+      {scopeNote && <p className={styles.scope}>{shared("modelsScope")}</p>}
     </div>
   );
 }

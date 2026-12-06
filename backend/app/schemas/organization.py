@@ -498,6 +498,19 @@ class InvitationStaged(BaseSchema):
     handle: str
 
 
+class StagedInvitationPreview(BaseSchema):
+    """What a staged invitation offers, shown before the invitee signs in.
+
+    Read with the handle only, so it tells the holder of a live invitation what
+    they already hold: the organization, the role and the address it was sent to.
+    """
+
+    organization_name: str
+    organization_avatar_color: int | None = None
+    role: str
+    email: str | None = None
+
+
 class TransferOwnershipRequest(BaseSchema):
     new_owner_user_id: _ID
 

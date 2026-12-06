@@ -221,7 +221,7 @@ def test_ios_only_dispatch_skips_other_release_jobs() -> None:
 
 
 @pytest.mark.parametrize("compressed", [False, True])
-def test_ios_installs_plain_and_compressed_provisioning_profiles(
+def test_ios_configures_manual_signing_from_plain_and_compressed_profiles(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, compressed: bool
 ) -> None:
     workflow = yaml.safe_load((ROOT / ".github/workflows/app-release.yml").read_text())
@@ -237,20 +237,87 @@ def test_ios_installs_plain_and_compressed_provisioning_profiles(
     security.chmod(0o755)
     monkeypatch.setenv("PATH", f"{tmp_path}{os.pathsep}{os.environ['PATH']}")
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    monkeypatch.chdir(tmp_path)
+    config = Path("mobile/src-tauri/tauri.conf.json")
+    config.parent.mkdir(parents=True)
+    shutil.copyfile(ROOT / config, config)
+    project = config.parent / "gen/apple/agenticos-mobile.xcodeproj/project.pbxproj"
+    project.parent.mkdir(parents=True)
+    shutil.copyfile(ROOT / project, project)
     monkeypatch.setenv("API_KEY_ID", "EXAMPLE")
     monkeypatch.setenv("API_KEY", "example key")
+    team = "ABCD123456"
+    monkeypatch.setenv("TEAM_ID", team)
+    monkeypatch.setenv("RUNNER_TEMP", str(tmp_path))
+    monkeypatch.setenv("BUILD_NUMBER", "321")
 
-    profile_id = "00000000-0000-0000-0000-000000000001"
-    profile = plistlib.dumps({"UUID": profile_id})
-    profiles = json.dumps([base64.b64encode(profile).decode()])
+    profile_ids = {
+        f"co.vstorm.agenticos{suffix}": f"00000000-0000-0000-0000-{index:012d}"
+        for index, suffix in enumerate(("", ".widgets", ".share"), start=1)
+    }
+    signed_profiles = {
+        profile_id: plistlib.dumps(
+            {
+                "UUID": profile_id,
+                "Entitlements": {"application-identifier": f"{team}.{bundle_id}"},
+            }
+        )
+        for bundle_id, profile_id in profile_ids.items()
+    }
+    profiles = json.dumps([base64.b64encode(raw).decode() for raw in signed_profiles.values()])
     packed = base64.b64encode(gzip.compress(profiles.encode())).decode()
     monkeypatch.setenv("PROFILES", "" if compressed else profiles)
     monkeypatch.setenv("PROFILES_GZIP", packed if compressed else "")
 
     runpy.run_path(str(installer))
 
+    assert json.loads(config.read_text())["bundle"]["iOS"]["bundleVersion"] == "321"
     destination = tmp_path / "Library/Developer/Xcode/UserData/Provisioning Profiles"
-    assert (destination / f"{profile_id}.mobileprovision").read_bytes() == profile
+    for profile_id, raw in signed_profiles.items():
+        assert (destination / f"{profile_id}.mobileprovision").read_bytes() == raw
+    settings = project.read_text().split("buildSettings = {\n")[1:]
+    release_settings = [
+        block.partition("\n\t\t\t};\n")[0]
+        for block in settings
+        if block.partition("\n\t\t\t};\n")[2].startswith("\t\t\tname = release;")
+    ]
+    for bundle_id, profile_id in profile_ids.items():
+        (block,) = [
+            block
+            for block in release_settings
+            if f"PRODUCT_BUNDLE_IDENTIFIER = {bundle_id};" in block
+        ]
+        assert block.count("CODE_SIGN_IDENTITY =") == 1
+        assert "CODE_SIGN_STYLE = Manual;" in block
+        assert 'CODE_SIGN_IDENTITY = "Apple Distribution";' in block
+        assert f"DEVELOPMENT_TEAM = {team};" in block
+        assert f'PROVISIONING_PROFILE_SPECIFIER = "{profile_id}";' in block
+    export = plistlib.loads((tmp_path / "ios-export-options.plist").read_bytes())
+    assert export == {
+        "method": "app-store-connect",
+        "destination": "export",
+        "signingStyle": "manual",
+        "signingCertificate": "Apple Distribution",
+        "manageAppVersionAndBuildNumber": False,
+        "teamID": team,
+        "provisioningProfiles": profile_ids,
+    }
+
+
+def test_ios_archive_and_export_use_local_signing_before_the_authenticated_upload() -> None:
+    release = yaml.safe_load((ROOT / ".github/workflows/app-release.yml").read_text())
+    steps = {step.get("name"): step for step in release["jobs"]["ios"]["steps"]}
+    build = steps["Archive and export IPA with local signing"]
+    assert not any(key.startswith("APPLE_API_") for key in build["env"])
+    assert "--archive-only --ci -- --locked" in build["run"]
+    assert "--build-number" not in build["run"]
+    assert "bunx tauri ios build --target aarch64" in build["run"]
+    assert "xcrun xcodebuild -exportArchive" in build["run"]
+    assert '-exportOptionsPlist "$RUNNER_TEMP/ios-export-options.plist"' in build["run"]
+    assert "-allowProvisioningUpdates" not in build["run"]
+    upload = steps["Submit to TestFlight processing"]["run"]
+    assert 'xcrun altool --upload-package "$IPA"' in upload
+    assert '--api-key "$API_KEY" --api-issuer "$API_ISSUER"' in upload
 
 
 def test_desktop_updater_manifest_has_only_one_writer() -> None:

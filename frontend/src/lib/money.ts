@@ -24,7 +24,13 @@ interface MoneyDisplay {
   amount(value: Amount): number | null;
   inputValue(value: Amount, locale?: string): string;
   plan(value: string, locale?: string): MonetaryWrite | null;
+  /**
+   * An amount, missing read as zero. Without `digits` it is the console's one
+   * money reading (see `shown`); pass `digits` only where a layout needs a
+   * fixed width, such as a rolling counter.
+   */
   format(value: Amount, locale: string, digits?: number): string;
+  /** The same reading, with a missing cost as "—" rather than zero. */
   cost(value: Amount, locale: string): string;
   formatAmount(value: number | null, locale: string, digits?: number): string;
 }
@@ -48,6 +54,7 @@ function localized(value: Decimal, currency: string, locale: string, digits: num
   const whole = BigInt(integer);
   const number = new Intl.NumberFormat(locale, {
     ...(currency === "USD" ? {} : { style: "currency", currency, currencyDisplay: "code" }),
+    useGrouping: "always",
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   });
@@ -60,6 +67,23 @@ function localized(value: Decimal, currency: string, locale: string, digits: num
     .map((part) => (part.type === "fraction" ? renderedFraction : part.value))
     .join("");
   return currency === "USD" ? `$${rendered}` : rendered;
+}
+
+const CENT = new Money("0.01");
+const SMALLEST_SHOWN = new Money("0.0001");
+
+/**
+ * The one money reading: cents (`$0.00`, `$12.50`), and four places only for a
+ * non-zero amount under a cent (`$0.0042`), which two would print as free.
+ * Below a hundredth of a cent it is `< $0.0001`, never `$0.0000`.
+ */
+function shown(value: Decimal, currency: string, locale: string): string {
+  const absolute = value.abs();
+  if (absolute.isZero()) return localized(absolute, currency, locale, 2);
+  if (absolute.lt(SMALLEST_SHOWN)) {
+    return `${value.isNegative() ? "> -" : "< "}${localized(SMALLEST_SHOWN, currency, locale, 4)}`;
+  }
+  return localized(value, currency, locale, absolute.lt(CENT) ? 4 : 2);
 }
 
 /** The persisted reporting quote is shared by displays and limit entry.
@@ -112,25 +136,16 @@ export function moneyFor(context: CurrencyContext | null): MoneyDisplay {
       ? "—"
       : localized(parsed, currency, locale, digits);
   };
-  const format = (value: Amount, locale: string, digits = 2): string => {
+  const format = (value: Amount, locale: string, digits?: number): string => {
     const result = converted(value);
-    return result === null || currency === null ? "—" : localized(result, currency, locale, digits);
+    if (result === null || currency === null) return "—";
+    return digits === undefined
+      ? shown(result, currency, locale)
+      : localized(result, currency, locale, digits);
   };
   const cost = (value: Amount, locale: string): string => {
     const result = value == null ? null : converted(value);
-    if (result === null || currency === null) return "—";
-    const absolute = result.abs();
-    if (!absolute.isZero() && absolute.lt("0.000000000001")) {
-      return `${result.isNegative() ? "> -" : "< "}${localized(new Money("0.000000000001"), currency, locale, 12)}`;
-    }
-    const digits =
-      !absolute.isZero() && absolute.lt("0.01")
-        ? Math.max(
-            4,
-            result.toDecimalPlaces(Math.min(12, Math.max(4, 1 - absolute.e))).decimalPlaces(),
-          )
-        : Math.min(4, Math.max(2, result.toDecimalPlaces(4).decimalPlaces()));
-    return localized(result, currency, locale, digits);
+    return result === null || currency === null ? "—" : shown(result, currency, locale);
   };
   return {
     currency,

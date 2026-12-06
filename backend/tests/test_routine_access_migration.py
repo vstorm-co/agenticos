@@ -1,4 +1,4 @@
-"""`0400_routine_access_review.py` converts each routine without granting unverifiable authority.
+"""`0414_routine_access_review.py` converts each routine without granting unverifiable authority.
 
 The conversion is pure JSON to JSON, so each legacy shape is checked here
 against the schema the application now reads. `tests/test_migrations.py` runs
@@ -20,7 +20,7 @@ pytestmark = pytest.mark.security
 
 
 def _migration() -> ModuleType:
-    path = Path(__file__).parents[1] / "alembic/versions/0400_routine_access_review.py"
+    path = Path(__file__).parents[1] / "alembic/versions/0414_routine_access_review.py"
     spec = importlib.util.spec_from_file_location("routine_access_review_migration", path)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)

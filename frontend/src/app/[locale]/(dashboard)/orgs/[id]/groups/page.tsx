@@ -4,13 +4,11 @@ import { use, useState } from "react";
 import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { PageHeader } from "@/components/dashboard/page-header";
 import { GroupFormDialog } from "@/components/orgs/group-form-dialog";
 import { GroupList } from "@/components/orgs/group-list";
 import { GroupMembersDialog } from "@/components/orgs/group-members-dialog";
 import { Button, ConfirmDialog } from "@/components/ui";
 import { useGroups, usePermissions } from "@/hooks";
-import { ROUTES } from "@/lib/constants";
 import { Perm } from "@/types/permissions";
 import type { Group } from "@/types/groups";
 
@@ -42,31 +40,16 @@ export default function GroupsPage({ params }: PageProps) {
   };
 
   return (
-    <div className="space-y-4">
-      <PageHeader
-        title={<span data-tour="org-groups">{t("title")}</span>}
-        description={
-          <div className="space-y-2">
-            <p>{t("description")}</p>
-            <p>{t("intro")}</p>
-          </div>
-        }
-        breadcrumbs={[
-          { label: t("organizations"), href: ROUTES.ORGS },
-          { label: t("members"), href: ROUTES.ORG_MEMBERS(orgId) },
-          { label: t("title") },
-        ]}
-        actions={
-          canManage ? (
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
+      <GroupList
+        action={
+          canManage && (
             <Button onClick={() => setEditing("new")} data-tour="org-groups-new">
-              <Plus className="h-4 w-4" />
+              <Plus aria-hidden />
               {t("newGroup")}
             </Button>
-          ) : null
+          )
         }
-      />
-
-      <GroupList
         groups={groups}
         onRetry={() => void refetch()}
         isLoading={isLoading}

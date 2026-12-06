@@ -35,7 +35,7 @@ async def test_current_member_can_read_save_and_prepare_their_own_start(
     service.state.return_value = state
     service.preview_member.return_value = MemberStartRead(has_common_agent=False)
     service.update.return_value = state
-    service.prepare.return_value = OnboardingAgent(id=uuid4(), name="Getting started")
+    service.prepare.return_value = OnboardingAgent(id=uuid4(), name="AgenticOS")
     app.dependency_overrides[deps.get_auth_context] = lambda: ctx
     app.dependency_overrides[deps.get_onboarding_service] = lambda: service
     assert (await client.get(f"/api/v1/me/onboarding/members/{uuid4()}")).json() == {

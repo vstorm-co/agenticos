@@ -1,4 +1,5 @@
 import { systemCellValue } from "./table-system-columns";
+import { formatNumber, formatRecordDate } from "@/lib/format";
 import { DEFAULT_TABLE_DISPLAY } from "@/lib/table-display";
 import type { TableDisplay } from "@/types/tables";
 import { markdownDocument } from "@/lib/markdown-document";
@@ -75,18 +76,6 @@ export function formatCellValue(
   }
 }
 
-const numberFormats = new Map<string, Intl.NumberFormat>();
-
-/** One formatter per locale: a grid formats thousands of cells on every render. */
-function numberFormat(locale: string): Intl.NumberFormat {
-  let format = numberFormats.get(locale);
-  if (format === undefined) {
-    format = new Intl.NumberFormat(locale, { maximumFractionDigits: 20, useGrouping: "min2" });
-    numberFormats.set(locale, format);
-  }
-  return format;
-}
-
 const scientificFormats = new Map<string, Intl.NumberFormat>();
 
 /** The same, in scientific notation: `1,5E-7` under `pl`. */
@@ -114,20 +103,21 @@ function fractionDigits(value: number): number {
 
 /**
  * A value as text, a number written the way `locale` writes one. Every digit the
- * stored number has is shown - only the separators change - and a four-digit number
- * (a year, a code) is not grouped. One whose digits run past what fixed notation
- * shows reads in scientific notation instead, so `1e-21` is not 0.
+ * stored number has is shown - only the separators change - and thousands are
+ * always grouped, so `8,000` sits beside `12,000` in one column. One whose digits
+ * run past what fixed notation shows reads in scientific notation instead, so
+ * `1e-21` is not 0.
  */
 function scalarText(value: unknown, locale: string | undefined): string {
   if (typeof value !== "number" || locale === undefined) return String(value);
   return fractionDigits(value) > FIXED_FRACTION_DIGITS
     ? scientificFormat(locale).format(value)
-    : numberFormat(locale).format(value);
+    : formatNumber(value, locale, FIXED_FRACTION_DIGITS);
 }
 
 /** What joins a lookup's values: "; " where a comma is the decimal separator, so 12,5; 3,7. */
 function listSeparator(locale: string | undefined): string {
-  return locale !== undefined && numberFormat(locale).format(0.5).includes(",") ? "; " : ", ";
+  return locale !== undefined && formatNumber(0.5, locale).includes(",") ? "; " : ", ";
 }
 
 /** A stored date or date-time as `locale` writes it, or null when it is not one. */
@@ -141,11 +131,7 @@ function localDate(
   if (Number.isNaN(date.getTime())) return null;
   const timeZone = type === "date" ? "UTC" : undefined;
   if (display.date_format === "locale" && display.time_format === "locale") {
-    return new Intl.DateTimeFormat(locale, {
-      dateStyle: "medium",
-      timeStyle: type === "datetime" ? "short" : undefined,
-      timeZone,
-    }).format(date);
+    return formatRecordDate(value, locale, type);
   }
   const parts = new Intl.DateTimeFormat("en-US", {
     year: "numeric",

@@ -42,10 +42,30 @@ describe("WorkflowEdge", () => {
     expect(container.querySelector("path")?.getAttribute("class")).toContain("stroke-destructive");
   });
 
-  it("labels a branch edge on the wire", () => {
+  it("labels a branch edge on the wire, in the same muted line as any other", () => {
     const { container, getByText } = renderEdge({ variant: "branch", label: "Then" });
-    expect(container.querySelector("path")?.getAttribute("class")).toContain("stroke-primary");
+    expect(container.querySelector("path")?.getAttribute("class")).toContain(
+      "stroke-muted-foreground",
+    );
     expect(getByText("Then")).toBeTruthy();
+  });
+
+  it("runs at right angles with rounded corners, into an arrowhead at the step", () => {
+    const { container } = renderEdge({ variant: "data", label: null });
+    const d = container.querySelector("path")?.getAttribute("d") ?? "";
+    // A smooth-step path: straight runs joined by quadratic corners, never a bezier's C.
+    expect(d).toContain("Q");
+    expect(d).not.toContain("C");
+    const arrow = container.querySelector("[data-edge-arrow]");
+    expect(arrow?.getAttribute("transform")).toBe("translate(100, 100) rotate(0)");
+    expect(arrow?.getAttribute("class")).toContain("fill-muted-foreground");
+  });
+
+  it("colours the arrowhead with its wire: red from an error port", () => {
+    const { container } = renderEdge({ variant: "error", label: null });
+    expect(container.querySelector("[data-edge-arrow]")?.getAttribute("class")).toContain(
+      "fill-destructive",
+    );
   });
 
   it("says on a run's canvas how many items the step before handed on", () => {
@@ -129,7 +149,12 @@ describe("WorkflowEdge", () => {
     it("draws a selected edge heavier and puts a delete button on it", () => {
       const { getByRole, container } = renderEdge({ variant: "data", label: null }, true);
       expect(getByRole("button", { name: "Delete connection" })).toBeTruthy();
-      expect(container.querySelector("path")?.getAttribute("style")).toContain("stroke-width: 3");
+      const wire = container.querySelector("path")?.getAttribute("class");
+      expect(wire).toContain("stroke-primary");
+      expect(wire).toContain("[stroke-width:2]");
+      expect(container.querySelector("[data-edge-arrow]")?.getAttribute("class")).toContain(
+        "fill-primary",
+      );
     });
 
     it("removes the edge from the graph when the button is clicked", () => {

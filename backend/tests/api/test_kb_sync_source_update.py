@@ -124,6 +124,28 @@ class TestUpdateKbSyncSource:
         # Only what was sent is set, so the service leaves the credential alone.
         assert data.model_fields_set == {"name", "schedule_minutes"}
 
+    async def test_a_schedule_of_zero_minutes_reaches_the_service_as_none(
+        self, client, fakes: _Fakes
+    ) -> None:
+        async with client() as opened:
+            response = await opened.patch(_URL, json={"schedule_minutes": 0})
+
+        assert response.status_code == 200
+        _, data = fakes.sources.update_source.await_args.args
+        assert data.model_fields_set == {"schedule_minutes"}
+        assert data.schedule_minutes is None
+
+    async def test_a_negative_schedule_is_refused_naming_the_field(
+        self, client, fakes: _Fakes
+    ) -> None:
+        async with client() as opened:
+            response = await opened.patch(_URL, json={"schedule_minutes": -5})
+
+        assert response.status_code == 422
+        fields = response.json()["error"]["details"]["fields"]
+        assert [problem["field"] for problem in fields] == ["schedule_minutes"]
+        fakes.sources.update_source.assert_not_awaited()
+
     async def test_a_source_of_another_base_is_missing(self, client, fakes: _Fakes) -> None:
         fakes.sources.get_source.return_value = MagicMock(
             collection_name="elsewhere", organization_id=fakes.org_id

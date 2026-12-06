@@ -2,10 +2,13 @@ Subject: Your [[app_name]] magic link
 
 Hi [[name]],
 
-Click the link below to sign in. It expires in [[expires_in]].
+Use the link below to sign in. It expires in [[expires_in]].
 
+Sign in:
 [[magic_url]]
 
 If you didn't request this, ignore this email.
 
-- The [[app_name]] Team
+--
+You received this because a sign-in link was requested for this address on [[app_name]].
+AgenticOS is open source: https://github.com/vstorm-co/agenticos
