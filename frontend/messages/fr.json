@@ -514,6 +514,8 @@
     "publishDialogTitle": "Publier la v{version} ?",
     "publishCallersTitle": "Agents qui délèguent à celui-ci",
     "publishCallersExplain": "Chaque agent coché est republié avec v{version} épinglée, dans la même publication. Si l'un d'eux ne peut pas l'être, rien n'est publié.",
+    "publishCallersFailed": "Impossible de vérifier quels agents délèguent à celui-ci. Publier maintenant n'en déplace aucun.",
+    "publishCallersLimit": "Une publication ne peut déplacer que {max} agents. Décochez-en pour en choisir d'autres.",
     "publishCallerMove": "Passer {name} de v{pinned} à v{version}",
     "publishCallerMoveGone": "Passer {name} à v{version} - la version qu'il épingle n'existe plus",
     "publishCallerLocked": "Vous ne pouvez pas republier {name} : il garde sa version épinglée.",

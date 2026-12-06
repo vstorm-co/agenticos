@@ -479,6 +479,8 @@
     "publishDialogTitle": "Xuất bản v{version}?",
     "publishCallersTitle": "Các agent đang giao việc cho agent này",
     "publishCallersExplain": "Mỗi agent được chọn sẽ được xuất bản lại với v{version} được ghim, trong cùng lần xuất bản này. Nếu một agent không xuất bản được thì không có gì được xuất bản.",
+    "publishCallersFailed": "Không kiểm tra được các agent đang giao việc cho agent này. Xuất bản lúc này sẽ không chuyển agent nào.",
+    "publishCallersLimit": "Mỗi lần xuất bản chỉ chuyển được tối đa {max} agent. Bỏ chọn bớt để chọn agent khác.",
     "publishCallerMove": "Chuyển {name} từ v{pinned} sang v{version}",
     "publishCallerMoveGone": "Chuyển {name} sang v{version} - phiên bản nó đang ghim không còn tồn tại",
     "publishCallerLocked": "Bạn không được xuất bản lại {name}, nên nó giữ nguyên phiên bản đang ghim.",

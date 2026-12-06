@@ -511,9 +511,12 @@ function AgentBuilderPage({ params }: PageProps) {
     enabled: publishOpen,
   });
   // Fetched when the dialog opens: who pins this agent is only asked at publish.
-  const { callers: publishCallers } = useAgentCallers(isSystem ? null : id, {
-    enabled: publishOpen,
-  });
+  const { callers: publishCallers, failed: publishCallersFailed } = useAgentCallers(
+    isSystem ? null : id,
+    {
+      enabled: publishOpen,
+    },
+  );
   const { suites: publishSuites } = useAgentEvalSuites(id, {
     enabled:
       publishOpen &&
@@ -1678,7 +1681,13 @@ function AgentBuilderPage({ params }: PageProps) {
                 }
               : undefined
           }
-          callers={publishCallers}
+          callers={
+            isSystem
+              ? undefined
+              : publishCallers !== null
+                ? { status: "ready", list: publishCallers }
+                : { status: publishCallersFailed ? "failed" : "loading" }
+          }
           onConfirm={async (updateCallers) => {
             try {
               await publish.mutateAsync({ updateCallers });

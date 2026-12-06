@@ -514,6 +514,8 @@
     "publishDialogTitle": "v{version} veröffentlichen?",
     "publishCallersTitle": "Agents, die an diesen Agent delegieren",
     "publishCallersExplain": "Jeder angehakte Agent wird in derselben Veröffentlichung mit v{version} als Pin neu veröffentlicht. Gelingt das bei einem nicht, wird nichts veröffentlicht.",
+    "publishCallersFailed": "Es ließ sich nicht prüfen, welche Agents an diesen delegieren. Eine Veröffentlichung jetzt stellt keinen davon um.",
+    "publishCallersLimit": "Eine Veröffentlichung stellt höchstens {max} Agents um. Entfernen Sie Haken, um andere zu wählen.",
     "publishCallerMove": "{name} von v{pinned} auf v{version} umstellen",
     "publishCallerMoveGone": "{name} auf v{version} umstellen - die gepinnte Version gibt es nicht mehr",
     "publishCallerLocked": "Sie dürfen {name} nicht neu veröffentlichen, daher behält er seinen Pin.",

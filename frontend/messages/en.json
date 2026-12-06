@@ -515,6 +515,8 @@
     "publishDialogTitle": "Publish v{version}?",
     "publishCallersTitle": "Agents that delegate to this one",
     "publishCallersExplain": "Each one you tick is republished with v{version} pinned, in the same publish. If one cannot be, nothing is published.",
+    "publishCallersFailed": "Could not check which agents delegate to this one. Publishing now moves none of them.",
+    "publishCallersLimit": "Only {max} agents can move in one publish. Untick some to choose others.",
     "publishCallerMove": "Move {name} from v{pinned} to v{version}",
     "publishCallerMoveGone": "Move {name} to v{version} - the version it pins no longer exists",
     "publishCallerLocked": "You may not republish {name}, so it keeps its pin.",

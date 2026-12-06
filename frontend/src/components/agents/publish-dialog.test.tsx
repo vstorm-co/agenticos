@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { PublishDialog } from "./publish-dialog";
+import { MAX_UPDATE_CALLERS, PublishDialog } from "./publish-dialog";
 import type { AgentCallerList, AgentEnvironment } from "@/types/agents";
 
 /**
@@ -211,7 +211,7 @@ describe("the callers a publish can move", () => {
         onOpenChange={vi.fn()}
         version={3}
         environments={null}
-        callers={callers}
+        callers={{ status: "ready", list: callers }}
         onConfirm={onConfirm}
       />,
     );
@@ -247,7 +247,7 @@ describe("the callers a publish can move", () => {
         onOpenChange={vi.fn()}
         version={3}
         environments={null}
-        callers={{ items: callers.items.slice(2), hidden: 0 }}
+        callers={{ status: "ready", list: { items: callers.items.slice(2), hidden: 0 } }}
         onConfirm={vi.fn()}
       />,
     );
@@ -260,7 +260,7 @@ describe("the callers a publish can move", () => {
         onOpenChange={vi.fn()}
         version={3}
         environments={null}
-        callers={{ items: [], hidden: 0 }}
+        callers={{ status: "ready", list: { items: [], hidden: 0 } }}
         onConfirm={vi.fn()}
       />,
     );
@@ -274,12 +274,102 @@ describe("the callers a publish can move", () => {
         onOpenChange={vi.fn()}
         version={3}
         environments={null}
-        callers={{ items: [], hidden: 1 }}
+        callers={{ status: "ready", list: { items: [], hidden: 1 } }}
         onConfirm={vi.fn()}
       />,
     );
     expect(
       screen.getByText("1 more agent you cannot see also delegates to this one and keeps its pin."),
     ).toBeVisible();
+  });
+
+  it("starts every reopened dialog with every movable caller ticked again", async () => {
+    const user = userEvent.setup();
+    const props = {
+      onOpenChange: vi.fn(),
+      version: 3,
+      environments: null,
+      callers: { status: "ready", list: callers } as const,
+      onConfirm: vi.fn(),
+    };
+    const { rerender } = render(<PublishDialog open {...props} />);
+    await user.click(screen.getByRole("checkbox", { name: "Move Lead from v2 to v3" }));
+
+    rerender(<PublishDialog open={false} {...props} />);
+    rerender(<PublishDialog open {...props} />);
+
+    expect(screen.getByRole("checkbox", { name: "Move Lead from v2 to v3" })).toBeChecked();
+  });
+
+  it("holds the publish until the callers are known, and says when they could not be", () => {
+    const { rerender } = render(
+      <PublishDialog
+        open
+        onOpenChange={vi.fn()}
+        version={3}
+        environments={null}
+        callers={{ status: "loading" }}
+        onConfirm={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Publish" })).toBeDisabled();
+
+    rerender(
+      <PublishDialog
+        open
+        onOpenChange={vi.fn()}
+        version={3}
+        environments={null}
+        callers={{ status: "failed" }}
+        onConfirm={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Publish" })).toBeEnabled();
+    expect(
+      screen.getByText(
+        "Could not check which agents delegate to this one. Publishing now moves none of them.",
+      ),
+    ).toBeVisible();
+  });
+
+  it("ticks no more callers than one publish may move", async () => {
+    const user = userEvent.setup();
+    const onConfirm = vi.fn();
+    const many = Array.from({ length: MAX_UPDATE_CALLERS + 1 }, (_, index) => ({
+      agent_id: `a${index}`,
+      name: `Agent ${index}`,
+      pinned_version: 1,
+      stale: true,
+      can_publish: true,
+    }));
+    render(
+      <PublishDialog
+        open
+        onOpenChange={vi.fn()}
+        version={3}
+        environments={null}
+        callers={{ status: "ready", list: { items: many, hidden: 0 } }}
+        onConfirm={onConfirm}
+      />,
+    );
+    const last = screen.getByRole("checkbox", {
+      name: `Move Agent ${MAX_UPDATE_CALLERS} from v1 to v3`,
+    });
+    expect(last).not.toBeChecked();
+    expect(last).toBeDisabled();
+    expect(
+      screen.getByText(
+        `Only ${MAX_UPDATE_CALLERS} agents can move in one publish. Untick some to choose others.`,
+      ),
+    ).toBeVisible();
+
+    await user.click(screen.getByRole("checkbox", { name: "Move Agent 0 from v1 to v3" }));
+    expect(last).toBeEnabled();
+    await user.click(last);
+    await user.click(screen.getByRole("button", { name: "Publish" }));
+    const sent = onConfirm.mock.calls[0]?.[0] as string[];
+    expect(sent).toHaveLength(MAX_UPDATE_CALLERS);
+    expect(sent).toContain(`a${MAX_UPDATE_CALLERS}`);
+    expect(sent).not.toContain("a0");
   });
 });

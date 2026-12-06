@@ -512,6 +512,8 @@
     "publishDialogTitle": "v{version} publiceren?",
     "publishCallersTitle": "Agents die aan deze agent delegeren",
     "publishCallersExplain": "Elke aangevinkte agent wordt in dezelfde publicatie opnieuw gepubliceerd met v{version} vastgezet. Lukt dat bij één niet, dan wordt niets gepubliceerd.",
+    "publishCallersFailed": "Kon niet controleren welke agents aan deze delegeren. Nu publiceren verplaatst er geen.",
+    "publishCallersLimit": "Eén publicatie verplaatst hooguit {max} agents. Vink er een paar uit om andere te kiezen.",
     "publishCallerMove": "{name} van v{pinned} naar v{version} verplaatsen",
     "publishCallerMoveGone": "{name} naar v{version} verplaatsen - de vastgezette versie bestaat niet meer",
     "publishCallerLocked": "Je mag {name} niet opnieuw publiceren, dus die houdt zijn vastgezette versie.",

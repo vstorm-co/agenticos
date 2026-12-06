@@ -688,12 +688,12 @@ export function useDelegationTree(agentId: string | null, { enabled = true } = {
  * along with it. Under `qk.agents`, so a publish that moves them refetches it.
  */
 export function useAgentCallers(agentId: string | null, { enabled = true } = {}) {
-  const { data, isLoading } = useQuery({
+  const { data, isError } = useQuery({
     queryKey: qk.agents.callers(agentId ?? ""),
     queryFn: () => apiClient.get<AgentCallerList>(`/agents/${agentId}/callers`),
     enabled: enabled && !!agentId,
   });
-  return { callers: data ?? null, isLoading };
+  return { callers: data ?? null, failed: isError };
 }
 
 /**

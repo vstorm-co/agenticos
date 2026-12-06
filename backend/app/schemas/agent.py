@@ -594,6 +594,10 @@ class CapabilityRequest(BaseSchema):
     reason: str = Field(min_length=1, max_length=300, description="What it was needed for")
 
 
+MAX_UPDATE_CALLERS = 50
+"""How many callers one publish may move. The publish dialog ticks at most this many."""
+
+
 class AgentPublish(BaseSchema):
     note: str | None = Field(
         default=None,
@@ -602,7 +606,7 @@ class AgentPublish(BaseSchema):
     )
     update_callers: list[UUID] = Field(
         default_factory=list,
-        max_length=50,
+        max_length=MAX_UPDATE_CALLERS,
         description=(
             "Agents that delegate to this one to move onto the new version in the "
             "same publish: each is republished with its pin moved, and its draft "

@@ -4283,7 +4283,8 @@ class AgentRegistryService:
                     name=caller.name,
                     pinned_version=pinned.version if pinned is not None else None,
                     stale=pin != agent.current_version_id,
-                    can_publish=caller.id in publishable,
+                    # A workflow step's agent is changed only through its step.
+                    can_publish=caller.id in publishable and caller.workflow_id is None,
                 )
             )
         return AgentCallerList(items=items, hidden=len(pairs) - len(items))
@@ -4356,7 +4357,9 @@ class AgentRegistryService:
         publishable = await accessible_ids(
             self.db, ctx, callers, Perm.AGENTS_PUBLISH, resource_type=AGENT
         )
-        blocked = [row for row in callers if row.id not in publishable]
+        blocked = [
+            row for row in callers if row.id not in publishable or row.workflow_id is not None
+        ]
         if blocked:
             raise AuthorizationError(
                 message="You may not republish "

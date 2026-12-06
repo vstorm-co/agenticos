@@ -512,6 +512,8 @@
     "publishDialogTitle": "Publicar a v{version}?",
     "publishCallersTitle": "Agents que delegam a este",
     "publishCallersExplain": "Cada agent marcado é republicado com a v{version} fixada, na mesma publicação. Se algum não puder ser, nada é publicado.",
+    "publishCallersFailed": "Não foi possível verificar que agents delegam a este. Publicar agora não move nenhum deles.",
+    "publishCallersLimit": "Uma publicação só pode mover {max} agents. Desmarque alguns para escolher outros.",
     "publishCallerMove": "Mover {name} da v{pinned} para a v{version}",
     "publishCallerMoveGone": "Mover {name} para a v{version} - a versão que fixa já não existe",
     "publishCallerLocked": "Não pode republicar {name}, por isso mantém a versão fixada.",

@@ -1055,6 +1055,7 @@ describe("useAgent mutations", () => {
     });
 
     expect(result.current.callers).toBeNull();
+    expect(result.current.failed).toBe(false);
     expect(apiClient.get).not.toHaveBeenCalledWith("/agents/a1/callers");
 
     rerender({ enabled: true });

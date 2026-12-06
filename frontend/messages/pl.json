@@ -10509,6 +10509,8 @@
     "publishDialogTitle": "Opublikować v{version}?",
     "publishCallersTitle": "Agenci, którzy delegują do tego agenta",
     "publishCallersExplain": "Każdy zaznaczony agent zostanie ponownie opublikowany z przypiętą v{version} w ramach tej samej publikacji. Jeśli któregoś nie da się opublikować, nic nie zostanie opublikowane.",
+    "publishCallersFailed": "Nie udało się sprawdzić, którzy agenci delegują do tego agenta. Publikacja teraz nie przeniesie żadnego z nich.",
+    "publishCallersLimit": "Jedna publikacja przenosi najwyżej {max} agentów. Odznacz niektórych, aby wybrać innych.",
     "publishCallerMove": "Przenieś {name} z v{pinned} na v{version}",
     "publishCallerMoveGone": "Przenieś {name} na v{version} - przypięta wersja już nie istnieje",
     "publishCallerLocked": "Nie możesz ponownie opublikować {name}, więc zachowuje swoją przypiętą wersję.",

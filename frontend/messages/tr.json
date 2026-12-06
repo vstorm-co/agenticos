@@ -6948,6 +6948,8 @@
     "publishDialogTitle": "v{version} yayınlansın mı?",
     "publishCallersTitle": "Bu agent'a görev devreden agent'lar",
     "publishCallersExplain": "İşaretlenen her agent, aynı yayında v{version} sabitlenerek yeniden yayınlanır. Biri yayınlanamazsa hiçbir şey yayınlanmaz.",
+    "publishCallersFailed": "Bu agent'a görev devreden agent'lar kontrol edilemedi. Şimdi yayınlamak hiçbirini taşımaz.",
+    "publishCallersLimit": "Bir yayın en fazla {max} agent taşıyabilir. Başkalarını seçmek için bazılarının işaretini kaldırın.",
     "publishCallerMove": "{name} agent'ını v{pinned} sürümünden v{version} sürümüne taşı",
     "publishCallerMoveGone": "{name} agent'ını v{version} sürümüne taşı - sabitlediği sürüm artık yok",
     "publishCallerLocked": "{name} agent'ını yeniden yayınlayamazsınız, bu yüzden sabitlediği sürümde kalır.",

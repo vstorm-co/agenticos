@@ -163,6 +163,15 @@ class TestListingCallers:
         assert listed.items[0].pinned_version is None
         assert listed.items[0].stale
 
+    async def test_a_workflow_step_s_agent_is_never_offered(self, world):
+        """Only its workflow step changes it, so `publish_spec` would refuse and roll back."""
+        step = world.caller("Step agent")
+        step.workflow_id = uuid4()
+
+        listed = await world.service().callers(world.ctx, world.delegate.id)
+
+        assert [(item.agent_id, item.can_publish) for item in listed.items] == [(step.id, False)]
+
 
 class TestPublishingWithCallers:
     async def test_no_callers_named_is_an_ordinary_publish(self, world):
@@ -265,6 +274,19 @@ class TestPublishingWithCallers:
 
         assert "'Lead'" in refused.value.message
         assert refused.value.details == {"agent_ids": [lead.id]}
+        assert world.published == []
+
+    @pytest.mark.security
+    async def test_a_workflow_step_s_agent_refuses_the_publish_before_anything_moves(self, world):
+        step = world.caller("Step agent")
+        step.workflow_id = uuid4()
+
+        with pytest.raises(AuthorizationError) as refused:
+            await world.service().publish_with_callers(
+                world.ctx, world.delegate.id, note=None, update_callers=[step.id]
+            )
+
+        assert refused.value.details == {"agent_ids": [step.id]}
         assert world.published == []
 
     async def test_a_caller_that_does_not_publish_with_the_new_pin_is_named(self, world):
