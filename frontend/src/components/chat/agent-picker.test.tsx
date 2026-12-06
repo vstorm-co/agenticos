@@ -17,6 +17,15 @@ const selectedWorkflowId = vi.fn<() => string | null>(() => null);
 const selectWorkflow = vi.fn();
 const mayRun = vi.fn(() => true);
 const workflowsEnabled = vi.fn();
+const knownRoutines = vi.fn<(agent: string | null) => object[]>(() => []);
+const personalWatches = vi.fn<() => { agent_id: string }[]>(() => []);
+
+vi.mock("@/hooks/use-triggers", () => ({
+  useTriggers: (agent: string | null) => ({ triggers: knownRoutines(agent), error: null }),
+}));
+vi.mock("@/hooks/use-watches", () => ({
+  useWatches: () => ({ watches: personalWatches(), error: null }),
+}));
 
 vi.mock("@/hooks", () => ({
   useAgents: () => ({ agents: listed(), isLoading: loading, isFetching: loading || fetching }),
@@ -83,6 +92,8 @@ beforeEach(() => {
   // clearAllMocks does not undo mockReturnValue - reset the default star
   // explicitly so one test's default does not leak into the next.
   defaultId.mockReturnValue(null);
+  knownRoutines.mockReturnValue([]);
+  personalWatches.mockReturnValue([]);
   loading = false;
   fetching = false;
 });
@@ -110,6 +121,22 @@ describe("the chat's agent picker", () => {
 
     const trigger = screen.getByRole("button", { name: "Agent: Support" });
     expect(trigger.querySelector('[data-agent-avatar="a1"]')).not.toBeNull();
+  });
+
+  it("counts routines and watches for the current agent and opens their filtered list", async () => {
+    knownRoutines.mockImplementation((id) => (id === "a1" ? [{}] : []));
+    personalWatches.mockReturnValue([{ agent_id: "a1" }, { agent_id: "a2" }]);
+    await open();
+
+    expect(screen.getByRole("button", { name: "Agent: Support" })).toHaveAttribute(
+      "aria-description",
+      "2 routines",
+    );
+    expect(screen.getByRole("link", { name: "2 routines" })).toHaveAttribute(
+      "href",
+      "/routines?agent=a1",
+    );
+    knownRoutines.mockReset().mockReturnValue([]);
   });
 
   it("does not offer a general assistant - only the published agents", async () => {

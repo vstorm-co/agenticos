@@ -1,5 +1,5 @@
 ---
-source_sha: "c53251c0b4e8"
+source_sha: "4d46c4acf5c2"
 ---
 
 # Governance { #governance }
@@ -2015,10 +2015,11 @@ paso que nombra a quienes aprueban solo puede decidirlo esa gente. Una solicitud
 que nadie decide a tiempo caduca, y un run cancelado cancela sus solicitudes.
 
 Un paso que nombra a quienes aprueban o [grupos de aprobación](#approval-groups)
-avisa a esas personas y a los miembros de los grupos que tienen
-`approvals:decide`. Un paso que no nombra ni a unos ni a otros avisa a todos los
-que tienen `approvals:decide`. El aviso llega en la campana, y la solicitud
-encabeza el Inbox de quien puede decidirla.
+avisa a esas personas y a los miembros de los grupos con `approvals:decide`.
+Si ambas listas están vacías, la solicitud llega al miembro activo que inició
+el run o al propietario activo del workflow si fue automático. Si ninguno
+está disponible, la reciben los miembros con `approvals:decide`. Quien puede
+decidir ve el aviso y la solicitud en su Inbox.
 
 Un paso `editable` también muestra a quien aprueba una propuesta, como una
 respuesta redactada, que puede cambiar antes de aprobarla. La entrada de auditoría

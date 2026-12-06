@@ -100,7 +100,7 @@ export function PublishedArtifactResult({
       {/* The page itself, the way the Artifacts listing draws it: an icon and a
           title said a page existed, and nothing about whether it was the one
           that was asked for. */}
-      <span className="border-foreground/10 bg-muted/40 relative h-24 w-36 shrink-0 overflow-hidden rounded-lg border sm:h-28 sm:w-44">
+      <span className="border-foreground/10 bg-muted/40 relative h-20 w-24 shrink-0 overflow-hidden rounded-lg border sm:h-28 sm:w-44">
         <ArtifactThumbnail
           artifactId={data.artifactId}
           versionId={data.versionId}

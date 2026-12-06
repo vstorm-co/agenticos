@@ -30,7 +30,13 @@ export function MarkdownTable({ children, ...props }: ComponentProps<"table">) {
 
   return (
     <div className="group/table relative my-3">
-      <div className="border-foreground/10 overflow-x-auto rounded-lg border">
+      <div
+        className="border-foreground/10 overflow-x-auto rounded-lg border focus-visible:outline-2 focus-visible:outline-offset-2"
+        role="region"
+        aria-label={t("dataTable")}
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- keyboard users need to scroll this overflow region
+        tabIndex={0}
+      >
         <table
           ref={table}
           className="w-full border-collapse text-sm [&_th:last-child]:pr-11"

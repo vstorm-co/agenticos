@@ -1666,6 +1666,7 @@
       "copiedToClipboard": "Copiado para a área de transferência",
       "copy": "Copiar",
       "copyTable": "Copiar tabela",
+      "dataTable": "Tabela de dados",
       "copyToClipboard": "Copiar para a área de transferência",
       "copyQuote": "Copiar citação"
     },
@@ -2099,6 +2100,7 @@
       "messageDelegate": "Mensagem ao delegado",
       "moreEntries": "e mais {count, plural, =1 {1} other {#}} - abra a visualização bruta para ver todos",
       "noArguments": "Sem argumentos",
+      "technicalDetails": "Detalhes técnicos",
       "noContext": "Nenhum arquivo de contexto está anexado a este agente.",
       "noSkills": "Nenhuma skill está anexada a este agente.",
       "noRelevantDocuments": "Nenhum documento relevante encontrado",
@@ -2246,6 +2248,7 @@
       "generatingVideo": "Criando um vídeo",
       "selectingWorkspace": "Selecionando um workspace de projeto",
       "selectedWorkspace": "Selecionar workspace de projeto",
+      "chartPreviewUnavailable": "Pré-visualização do gráfico indisponível.",
       "videoNotStored": "O vídeo foi criado, mas não salvo.",
       "suggestingNextSteps": "Sugerindo próximos passos",
       "nextSteps": "Próximos passos",
@@ -11008,6 +11011,7 @@
     "searchRoutines": "Buscar rotinas",
     "noRoutineMatches": "Nenhuma rotina corresponde à busca.",
     "routineCount": "{count, plural, =1 {1 rotina} other {# rotinas}}",
+    "schedulePreview": "Horário: {cadence}",
     "activityEmptyDescription": "Agende um relatório semanal, reaja a um evento recebido ou monitore um serviço conectado para ver mudanças. As rotinas mostram o que será executado em seguida e permitem pausá-la.",
     "agent": "Agente",
     "chooseAgent": "Escolha um agente",
@@ -21437,7 +21441,7 @@
           },
           "approvers": {
             "title": "Aprovadores",
-            "description": "Quem pode decidir. Se vazio, qualquer pessoa que decida aprovações pode decidir."
+            "description": "Quem pode decidir. Se não houver pessoas nem grupos definidos, o pedido vai para quem iniciou o workflow ou para o proprietário numa execução automática. Se nenhum estiver disponível, vai para as pessoas com permissão de aprovação."
           },
           "timeout_hours": {
             "title": "Prazo (horas)",

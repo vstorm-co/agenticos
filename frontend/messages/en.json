@@ -1666,6 +1666,7 @@
       "copiedToClipboard": "Copied to clipboard",
       "copy": "Copy",
       "copyTable": "Copy table",
+      "dataTable": "Data table",
       "copyToClipboard": "Copy to clipboard",
       "copyQuote": "Copy quote"
     },
@@ -2099,6 +2100,7 @@
       "messageDelegate": "Message Delegate",
       "moreEntries": "and {count, plural, =1 {1 more} other {# more}} - open the raw view for all of them",
       "noArguments": "No arguments",
+      "technicalDetails": "Technical details",
       "noContext": "No context files are attached to this agent.",
       "noSkills": "No skills are attached to this agent.",
       "noRelevantDocuments": "No relevant documents found",
@@ -2248,6 +2250,7 @@
       "generatingVideo": "Making a video",
       "selectingWorkspace": "Selecting a project workspace",
       "selectedWorkspace": "Select project workspace",
+      "chartPreviewUnavailable": "Chart preview unavailable.",
       "videoNotStored": "The video was made but not saved.",
       "suggestingNextSteps": "Suggesting next steps",
       "nextSteps": "Next steps",
@@ -11125,6 +11128,7 @@
     "searchRoutines": "Search routines",
     "noRoutineMatches": "No routine matches that.",
     "routineCount": "{count, plural, =1 {1 routine} other {# routines}}",
+    "schedulePreview": "Schedule: {cadence}",
     "activityEmptyDescription": "Schedule a weekly report, react to an incoming event or watch a connected service for changes. Routines show what will run next and let you pause it.",
     "agent": "Agent",
     "chooseAgent": "Choose an agent",
@@ -21576,7 +21580,7 @@
           },
           "approvers": {
             "title": "Approvers",
-            "description": "Who may decide. Anyone who decides approvals when empty."
+            "description": "Who may decide. If both people and groups are empty, use the person who ran the workflow or its owner for an unattended run, with approval operators as fallback."
           },
           "timeout_hours": {
             "title": "Time limit (hours)",
