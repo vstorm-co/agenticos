@@ -481,6 +481,29 @@ def _decode_payload(connection: McpConnection, encrypted: str | None) -> McpOAut
         return None
 
 
+async def _same_direct_oauth_account(previous: McpOAuthPayload, fresh: McpOAuthPayload) -> bool:
+    """Confirm both grants authenticate the same provider subject under the same app."""
+    if (
+        previous.bridge_url
+        or fresh.bridge_url
+        or previous.provider != fresh.provider
+        or previous.client_id != fresh.client_id
+        or previous.token_endpoint != fresh.token_endpoint
+    ):
+        return False
+    old_token, new_token = _revealed(previous.access_token), _revealed(fresh.access_token)
+    if not old_token or not new_token:
+        return False
+    if fresh.provider == "google":
+        account_subject = google_oauth.account_subject
+    elif fresh.provider == "microsoft":
+        account_subject = microsoft_oauth.account_subject
+    else:
+        return False
+    old_subject = await account_subject(old_token)
+    return old_subject is not None and old_subject == await account_subject(new_token)
+
+
 # Where a polled portal's grant is spent. `mcp_connections.url` is not nullable
 # and a portal row has no MCP server to name, so it carries the API the token is
 # actually used against - which is the honest answer to "what does this connection
@@ -2966,10 +2989,23 @@ class McpConnectionService:
         payload = _decode_payload(connection, connection.oauth_payload)
         if payload is None:
             raise OAuthError("The new account grant cannot be read; connect it again.")
-        if payload.refresh_token is None:
-            live = _decode_payload(earlier, earlier.oauth_payload)
-            if live is not None:
+        live = _decode_payload(earlier, earlier.oauth_payload)
+        refused = None
+        if live is not None and bool(live.bridge_url) != bool(payload.bridge_url):
+            refused = "Reconnect with the account's original credential source"
+        elif live is not None and live.refresh_token and payload.refresh_token is None:
+            if await _same_direct_oauth_account(live, payload):
                 payload = payload.model_copy(update={"refresh_token": live.refresh_token})
+            else:
+                refused = (
+                    "The provider did not grant offline access. Reconnect and allow "
+                    "offline access to replace the existing account."
+                )
+        if refused is not None:
+            # The callback reports refusal as a normal response. Remove its
+            # temporary row in the same transaction so it cannot become a connection.
+            await mcp_connection_repo.delete(self.db, db_connection=connection)
+            raise OAuthError(refused)
         sealed = seal(payload.model_dump_json(), scope=connection_scope(earlier))
         earlier = await mcp_connection_repo.update(
             self.db,

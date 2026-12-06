@@ -463,6 +463,27 @@ async def test_an_unreachable_google_has_no_address(monkeypatch):
     assert await google_oauth.account_email("AT") is None
 
 
+@pytest.mark.parametrize("provider", ["google", "microsoft"])
+@pytest.mark.parametrize("subject", ["provider-user", None])
+async def test_account_subject_uses_the_authenticated_provider_profile(
+    monkeypatch: pytest.MonkeyPatch, provider: str, subject: str | None
+) -> None:
+    adapter = google_oauth if provider == "google" else microsoft_oauth
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.headers["authorization"] == "Bearer AT"
+        if provider == "google":
+            assert str(request.url) == google_oauth.USERINFO_ENDPOINT
+            return httpx.Response(200, json={"sub": subject})
+        assert request.url.path == "/v1.0/me"
+        assert request.url.params["$select"] == "id"
+        return httpx.Response(200, json={"id": subject})
+
+    monkeypatch.setattr(adapter.httpx, "AsyncClient", _google(handler))
+
+    assert await adapter.account_subject("AT") == subject
+
+
 def test_the_read_says_whose_account_it_is_and_never_a_token():
     from app.schemas.connected_account import ConnectedAccountRead
 
@@ -612,22 +633,30 @@ async def test_org_consent_rechecks_current_authority_before_exchanging_a_code(
 
 
 @pytest.mark.parametrize("readable", [True, False])
+@pytest.mark.parametrize("provider", ["google", "microsoft"])
 async def test_reconsent_without_a_new_refresh_token_preserves_only_a_readable_old_one(
-    repo, monkeypatch, readable
-):
+    repo: MagicMock, monkeypatch: pytest.MonkeyPatch, readable: bool, provider: str
+) -> None:
     from app.core.vault import unseal
 
-    monkeypatch.setattr(google_oauth, "account_email", AsyncMock(return_value="ana@acme.com"))
+    adapter = google_oauth if provider == "google" else microsoft_oauth
+    monkeypatch.setattr(adapter, "account_email", AsyncMock(return_value="ana@acme.com"))
+    subject = AsyncMock(return_value="same-provider-user")
+    monkeypatch.setattr(adapter, "account_subject", subject)
     owner = uuid4()
-    earlier = _account(user_id=owner, account_email="ana@acme.com")
+    earlier = _account(user_id=owner, catalog_key=provider, account_email="ana@acme.com")
     earlier.oauth_payload = (
-        _sealed(earlier, _payload(refresh_token="OLD")) if readable else "unreadable"
+        _sealed(earlier, _payload(provider=provider, access_token="OLD-AT", refresh_token="OLD"))
+        if readable
+        else "unreadable"
     )
-    fresh = _account(user_id=owner)
-    fresh.oauth_payload = _sealed(fresh, _payload(refresh_token=None))
+    fresh = _account(user_id=owner, catalog_key=provider)
+    fresh.oauth_payload = _sealed(
+        fresh, _payload(provider=provider, access_token="NEW-AT", refresh_token=None)
+    )
     repo.list_accounts.return_value = [earlier, fresh]
 
-    assert await McpConnectionService(AsyncMock())._name_account(fresh, "AT") is earlier
+    assert await McpConnectionService(AsyncMock())._name_account(fresh, "NEW-AT") is earlier
     update = repo.update.await_args.kwargs["update_data"]
     recovered = McpOAuthPayload.model_validate_json(
         unseal(
@@ -639,8 +668,86 @@ async def test_reconsent_without_a_new_refresh_token_preserves_only_a_readable_o
     if readable:
         assert recovered.refresh_token is not None
         assert recovered.refresh_token.get_secret_value() == "OLD"
+        assert [call.args[0] for call in subject.await_args_list] == ["OLD-AT", "NEW-AT"]
     else:
         assert recovered.refresh_token is None
+        subject.assert_not_awaited()
+
+
+@pytest.mark.parametrize("old_managed", [False, True])
+async def test_duplicate_account_cannot_replace_the_existing_credential_source(
+    repo: MagicMock, monkeypatch: pytest.MonkeyPatch, old_managed: bool
+) -> None:
+    email = "ana@example.com"
+    monkeypatch.setattr(google_oauth, "account_email", AsyncMock(return_value=email))
+    owner = uuid4()
+    bridge_url = "https://bridge.example.test"
+    earlier = _account(user_id=owner, account_email=email)
+    earlier.oauth_payload = _sealed(
+        earlier, _payload(bridge_url=bridge_url if old_managed else None)
+    )
+    fresh = _account(user_id=owner)
+    fresh.oauth_payload = _sealed(
+        fresh, _payload(bridge_url=None if old_managed else bridge_url, refresh_token="new-refresh")
+    )
+    repo.list_accounts.return_value = [earlier, fresh]
+
+    with pytest.raises(service_module.OAuthError, match="original credential source"):
+        await McpConnectionService(AsyncMock())._name_account(fresh, "AT")
+
+    repo.update.assert_not_awaited()
+    assert repo.delete.await_args.kwargs["db_connection"] is fresh
+
+
+@pytest.mark.parametrize(
+    "mismatch",
+    ["subject", "unknown", "client", "endpoint", "managed", "slack", "old-token", "new-token"],
+)
+async def test_duplicate_account_keeps_its_grant_without_proof_of_token_continuity(
+    repo: MagicMock, monkeypatch: pytest.MonkeyPatch, mismatch: str
+) -> None:
+    email = "ana@example.com"
+    provider = "slack" if mismatch == "slack" else "google"
+    monkeypatch.setattr(
+        McpConnectionService, "_native_account_email", AsyncMock(return_value=email)
+    )
+    subject = AsyncMock(
+        side_effect=[None, "same"] if mismatch == "unknown" else ["previous", "replacement"]
+    )
+    monkeypatch.setattr(google_oauth, "account_subject", subject)
+    owner = uuid4()
+    bridge_url = "https://bridge.example.test" if mismatch == "managed" else None
+    earlier = _account(user_id=owner, catalog_key=provider, account_email=email)
+    earlier.oauth_payload = _sealed(
+        earlier,
+        _payload(
+            provider=provider,
+            access_token=None if mismatch == "old-token" else "previous-access",
+            bridge_url=bridge_url,
+        ),
+    )
+    fresh = _account(user_id=owner, catalog_key=provider)
+    fresh.oauth_payload = _sealed(
+        fresh,
+        _payload(
+            provider=provider,
+            access_token=None if mismatch == "new-token" else "replacement-access",
+            refresh_token=None,
+            client_id="different-client" if mismatch == "client" else "org-client",
+            token_endpoint="https://accounts.example.test/token"
+            if mismatch == "endpoint"
+            else google_oauth.TOKEN_ENDPOINT,
+            bridge_url=bridge_url,
+        ),
+    )
+    repo.list_accounts.return_value = [earlier, fresh]
+
+    with pytest.raises(service_module.OAuthError, match="did not grant offline access"):
+        await McpConnectionService(AsyncMock())._name_account(fresh, "replacement-access")
+
+    repo.update.assert_not_awaited()
+    assert repo.delete.await_args.kwargs["db_connection"] is fresh
+    assert subject.await_count == {"subject": 2, "unknown": 1}.get(mismatch, 0)
 
 
 @pytest.mark.parametrize("removed", [True, False])
