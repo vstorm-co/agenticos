@@ -1565,6 +1565,11 @@ export const TOUR_STEPS: readonly TourStep[] = [
   { id: "vault-keys", page: ROUTES.VAULT, target: "vault-keys", permission: Perm.secretsView },
 
   {
+    id: "personal-integration-accounts",
+    page: ROUTES.MCP_SERVERS,
+    target: "personal-integration-accounts",
+  },
+  {
     id: "mcp-catalog",
     page: ROUTES.MCP_SERVERS,
     target: "mcp-catalog",
@@ -1791,12 +1796,6 @@ export const TOUR_STEPS: readonly TourStep[] = [
   // in the shared layout, so it lands on whichever of the four pages the reader
   // opened help from. Ungated: everyone has their own settings.
   { id: "settings-tabs", page: SETTINGS_DETAIL, target: "settings-tabs" },
-  {
-    id: "personal-integration-accounts",
-    page: SETTINGS_DETAIL,
-    target: "personal-integration-accounts",
-    optional: true,
-  },
   {
     id: "personal-coding-accounts",
     page: SETTINGS_DETAIL,

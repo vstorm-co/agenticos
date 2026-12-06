@@ -17,7 +17,6 @@ export const ROUTES = {
   SETTINGS: "/settings",
   SETTINGS_SUBSCRIPTIONS: "/settings/subscriptions",
   SETTINGS_PROFILE: "/settings/profile",
-  SETTINGS_CONNECTED_ACCOUNTS: "/settings/connected-accounts",
   SETTINGS_MOBILE: "/settings/mobile",
   SETTINGS_BLOBBY: "/settings/blobby",
   SETTINGS_DESKTOP: "/settings/desktop",

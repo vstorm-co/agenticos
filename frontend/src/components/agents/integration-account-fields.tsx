@@ -135,7 +135,7 @@ export function IntegrationAccountFields({
           </Button>
         )}
         <Link
-          href={owner === "organization" ? ROUTES.VAULT : ROUTES.SETTINGS_CONNECTED_ACCOUNTS}
+          href={owner === "organization" ? ROUTES.VAULT : ROUTES.MCP_SERVERS}
           className="text-muted-foreground text-xs underline underline-offset-4"
         >
           {t("manageAccounts")}

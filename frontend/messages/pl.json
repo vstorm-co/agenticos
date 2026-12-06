@@ -72,7 +72,7 @@
     "logout": "Wyloguj"
   },
   "nav": {
-    "connectedAccounts": "Połączone konta",
+    "integrationCatalog": "Integracje",
     "members": "Członkowie",
     "roles": "Role",
     "directory": "Katalog",
@@ -3469,8 +3469,11 @@
       "editDetails": "Edytuj szczegóły"
     },
     "mcp-servers": {
+      "integrations": "Integracje",
+      "integrationsDescription": "Połącz wbudowane usługi i serwery MCP dla swoich agentów.",
+      "builtInIntegrations": "Wbudowane integracje",
+      "builtIn": "Wbudowana",
       "catalogCompiledIntoBackend": "Katalog jest wkompilowany w backend, a nikt nie dodał własnego serwera. Pusta lista oznacza tutaj, że ten deployment nie dostarcza żadnego.",
-      "externalToolsYourAgents": "Narzędzia, których mogą używać Twoi agenci - Notion, GitHub, Twój CRM. Połącz serwer dla całej organizacji albo tylko dla siebie.",
       "mcpServers": "Serwery MCP",
       "noServersConnect": "Brak serwerów do podłączenia"
     },
@@ -8747,10 +8750,10 @@
       },
       "integration-provider-setup": {
         "title": "Integracje organizacji",
-        "body": "Administrator konfiguruje tutaj Google, Microsoft lub Slack jeden raz. Potem użytkownicy podłączają własne konta w czacie lub profilu."
+        "body": "Administrator konfiguruje tutaj Google, Microsoft lub Slack. Członkowie łączą własne konta w Integracjach lub w czacie."
       },
       "personal-integration-accounts": {
-        "title": "Twoje podłączone konta",
+        "title": "Wbudowane integracje",
         "body": "Tutaj dodajesz, ponownie łączysz i odłączasz własne konta. Możesz podłączyć kilka kont tej samej usługi."
       },
       "channels-binding-requests": {

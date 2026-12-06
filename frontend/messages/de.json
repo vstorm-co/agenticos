@@ -5169,7 +5169,7 @@
     "you": "(Sie)"
   },
   "nav": {
-    "connectedAccounts": "Verbundene Konten",
+    "integrationCatalog": "Integrationen",
     "members": "Mitglieder",
     "roles": "Rollen",
     "directory": "Verzeichnis",
@@ -6724,10 +6724,10 @@
       },
       "integration-provider-setup": {
         "title": "Integrationen der Organisation",
-        "body": "Ein Administrator richtet Google, Microsoft oder Slack hier einmal ein. Mitglieder verbinden danach ihre eigenen Konten im Chat oder Profil."
+        "body": "Ein Administrator richtet Google, Microsoft oder Slack hier ein. Mitglieder verbinden ihre Konten unter Integrationen oder im Chat."
       },
       "personal-integration-accounts": {
-        "title": "Ihre verbundenen Konten",
+        "title": "Integrierte Dienste",
         "body": "Hier können Sie Ihre Konten hinzufügen, erneut verbinden oder trennen. Mehrere Konten desselben Dienstes sind möglich."
       },
       "channels-binding-requests": {
@@ -7684,8 +7684,11 @@
       "editDetails": "Details bearbeiten"
     },
     "mcp-servers": {
+      "integrations": "Integrationen",
+      "integrationsDescription": "Verbinden Sie integrierte Dienste und MCP-Server für Ihre Agenten.",
+      "builtInIntegrations": "Integrierte Dienste",
+      "builtIn": "Integriert",
       "catalogCompiledIntoBackend": "Der Katalog ist ins Backend kompiliert, und niemand hat einen eigenen Server hinzugefügt. Eine leere Liste hier heißt, dass dieses Deployment keinen mitliefert.",
-      "externalToolsYourAgents": "Werkzeuge, die Ihre Agents nutzen können - Notion, GitHub, Ihr CRM. Verbinden Sie einen Server für die ganze Organisation oder nur für sich.",
       "mcpServers": "MCP-Server",
       "noServersConnect": "Keine Server zum Verbinden"
     },

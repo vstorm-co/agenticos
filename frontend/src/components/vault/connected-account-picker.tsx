@@ -4,36 +4,11 @@ import { useId, useState } from "react";
 import { ChevronRight, Mail } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui";
-import {
-  INTEGRATION_PROVIDERS,
-  type AccountOwner,
-  type IntegrationProvider,
-} from "@/hooks/use-connected-accounts";
-import type { BrandName } from "@/components/icons/brand-icon";
+import { INTEGRATION_PROVIDERS, type AccountOwner } from "@/hooks/use-connected-accounts";
 import type { AccountSetupTarget } from "./connected-account-setup";
 import { ProviderIcon } from "./provider-icon";
+import { PROVIDER_PRODUCTS } from "./provider-products";
 import { ConnectedAccountDialog } from "./connected-account-dialog";
-
-const PRODUCT_CHOICES: Readonly<
-  Partial<Record<IntegrationProvider, readonly { id: string; brand: BrandName }[]>>
-> = {
-  google: [
-    { id: "gmail", brand: "gmail" },
-    { id: "google_calendar", brand: "googlecalendar" },
-    { id: "google_drive", brand: "gdrive" },
-    { id: "google_docs", brand: "gdocs" },
-    { id: "google_sheets", brand: "gsheets" },
-    { id: "google_slides", brand: "gslides" },
-  ],
-  microsoft: [
-    { id: "outlook_mail", brand: "outlook" },
-    { id: "outlook_calendar", brand: "outlookcalendar" },
-    { id: "microsoft_files", brand: "onedrive" },
-    { id: "excel", brand: "excel" },
-    { id: "word", brand: "word" },
-    { id: "teams", brand: "microsoftteams" },
-  ],
-};
 
 /** Start with the service people recognize, then request its provider's consent. */
 export function ConnectedAccountPicker({
@@ -78,7 +53,7 @@ export function ConnectedAccountPicker({
       )}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
         {INTEGRATION_PROVIDERS.flatMap((provider) =>
-          (PRODUCT_CHOICES[provider] ?? [{ id: null, brand: provider }]).map((product) => {
+          (PROVIDER_PRODUCTS[provider] ?? [{ id: null, brand: provider }]).map((product) => {
             const name = product.id
               ? productName(`${product.id}.name`)
               : t(`setup.provider.${provider}`);

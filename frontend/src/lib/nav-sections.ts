@@ -200,10 +200,9 @@ export const NAV_GROUPS: NavGroup[] = [
     collapsible: true,
     items: [
       {
-        labelKey: "mcpServers",
+        labelKey: "integrationCatalog",
         href: ROUTES.MCP_SERVERS,
         icon: Plug,
-        permission: Perm.agentsView,
       },
       {
         // A chat platform an organization is reachable on. Beside the MCP

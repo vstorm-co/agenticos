@@ -409,7 +409,6 @@ describe("stepsForPage", () => {
       "phone-contact",
       "phone-dial",
       "settings-tabs",
-      "personal-integration-accounts",
       "personal-coding-accounts",
       "desktop-local-agents",
       "settings-appearance",
@@ -614,6 +613,7 @@ describe("stepsForPage", () => {
 
   it("deepens the MCP page component by component", () => {
     expect(stepsForPage(ROUTES.MCP_SERVERS, () => true).map((step) => step.id)).toEqual([
+      "personal-integration-accounts",
       "mcp-catalog",
       "mcp-filter",
       "mcp-add",

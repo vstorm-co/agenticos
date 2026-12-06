@@ -5051,7 +5051,7 @@
     "you": "(vous)"
   },
   "nav": {
-    "connectedAccounts": "Comptes connectés",
+    "integrationCatalog": "Intégrations",
     "members": "Membres",
     "roles": "Rôles",
     "directory": "Annuaire",
@@ -8035,8 +8035,11 @@
       "editDetails": "Modifier les détails"
     },
     "mcp-servers": {
+      "integrations": "Intégrations",
+      "integrationsDescription": "Connectez des services intégrés et des serveurs MCP pour vos agents.",
+      "builtInIntegrations": "Services intégrés",
+      "builtIn": "Intégré",
       "catalogCompiledIntoBackend": "Le catalogue est compilé dans le backend, et personne n’a ajouté de serveur propre. Une liste vide ici signifie que ce déploiement n’en fournit aucun.",
-      "externalToolsYourAgents": "Des outils que vos agents peuvent utiliser - Notion, GitHub, votre CRM. Connectez-en un pour toute l’organisation, ou rien que pour vous.",
       "mcpServers": "Serveurs MCP",
       "noServersConnect": "Aucun serveur à connecter"
     },

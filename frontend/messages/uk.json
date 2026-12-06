@@ -5094,7 +5094,7 @@
     "you": "(ти)"
   },
   "nav": {
-    "connectedAccounts": "Підключені облікові записи",
+    "integrationCatalog": "Інтеграції",
     "members": "Учасники",
     "roles": "Ролі",
     "directory": "Каталог",
@@ -8225,8 +8225,11 @@
       "credentialRefusedVault": "Відкрити сховище секретів"
     },
     "mcp-servers": {
+      "integrations": "Інтеграції",
+      "integrationsDescription": "Підключайте вбудовані сервіси та сервери MCP для своїх агентів.",
+      "builtInIntegrations": "Вбудовані інтеграції",
+      "builtIn": "Вбудована",
       "catalogCompiledIntoBackend": "Сервер компілює каталог, ніхто не додає власного сервера. Порожній список означає, що таких кораблів немає.",
-      "externalToolsYourAgents": "Інструменти, якими можуть користуватися ваші агенти: Notion, GitHub, ваша CRM. Підключайте їх для всієї організації або лише для себе.",
       "mcpServers": "MCP серверів",
       "noServersConnect": "Немає серверів для з’єднання"
     },

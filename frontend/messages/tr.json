@@ -288,7 +288,7 @@
     "emailConfirmationRequired": "Devam etmek için e-posta adresinizi doğrulayın. Adresinize gönderilen oturum açma bağlantısını açın."
   },
   "nav": {
-    "connectedAccounts": "Bağlı hesaplar",
+    "integrationCatalog": "Entegrasyonlar",
     "members": "Üyeler",
     "roles": "Roller",
     "directory": "Dizin",
@@ -2779,8 +2779,11 @@
       "youJoinedOrganization": "Kuruluşa katıldınız!"
     },
     "mcp-servers": {
+      "integrations": "Entegrasyonlar",
+      "integrationsDescription": "Ajanlarınız için yerleşik hizmetleri ve MCP sunucularını bağlayın.",
+      "builtInIntegrations": "Yerleşik entegrasyonlar",
+      "builtIn": "Yerleşik",
       "catalogCompiledIntoBackend": "Katalog backend içine derlenmiştir ve henüz kimse kendi sunucusunu eklememiştir. Listenin boş olması, bu dağıtımda sunucu bulunmadığı anlamına gelir.",
-      "externalToolsYourAgents": "Agentlarınızın kullanabileceği araçlar: Notion, GitHub, CRM sisteminiz. Kuruluşun tamamı için veya yalnızca kendiniz için birini bağlayın.",
       "mcpServers": "MCP sunucuları",
       "noServersConnect": "Bağlanılacak sunucu yok"
     },
@@ -10330,10 +10333,10 @@
       },
       "integration-provider-setup": {
         "title": "Kuruluş entegrasyonları",
-        "body": "Bir yönetici Google, Microsoft veya Slack hizmetini burada bir kez yapılandırır. Ardından üyeler hesaplarını sohbetten veya profilden bağlar."
+        "body": "Bir yönetici Google, Microsoft veya Slack'i burada yapılandırır. Üyeler hesaplarını Entegrasyonlar bölümünden veya sohbetten bağlar."
       },
       "personal-integration-accounts": {
-        "title": "Bağlı hesaplarınız",
+        "title": "Yerleşik entegrasyonlar",
         "body": "Hesaplarınızı buradan ekleyin, yeniden bağlayın veya bağlantısını kesin. Aynı hizmet için birden fazla hesap bağlayabilirsiniz."
       },
       "channels-mattermost-setup": {

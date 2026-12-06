@@ -36,6 +36,7 @@ export function IntegrationSetupDialog({
   onClose,
   reconnectAccount,
   initialProducts = [],
+  initialCredentialsSource,
   returnTo: oauthReturnTo,
 }: {
   owner: AccountOwner;
@@ -43,12 +44,13 @@ export function IntegrationSetupDialog({
   onClose: () => void;
   reconnectAccount?: ConnectedAccount;
   initialProducts?: string[];
+  initialCredentialsSource?: "own" | "agenticos";
   returnTo?: string;
 }) {
   const t = useTranslations("pages.vault.connectedAccounts.setup");
   const errors = useTranslations("errors");
   const [write, setWrite] = useState(false);
-  const [source, setSource] = useState<"own" | "agenticos" | null>(null);
+  const [source, setSource] = useState<"own" | "agenticos" | undefined>(initialCredentialsSource);
   const setup = useIntegrationSetup(provider, write);
   const { connect, isConnecting, connectToken, connectApplication } = useConnectedAccounts(owner, {
     provider,
@@ -77,8 +79,8 @@ export function IntegrationSetupDialog({
   const returnTo = oauthReturnTo ?? pathname;
   const info = setup.data;
   const credentialsSource =
-    source ??
     reconnectAccount?.credentials_source ??
+    source ??
     (info?.bridge_status === "ready" && !reconnectAccount ? "agenticos" : "own");
   const oauthReady =
     credentialsSource === "agenticos"

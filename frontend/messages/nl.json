@@ -5236,7 +5236,7 @@
     "you": "(jij)"
   },
   "nav": {
-    "connectedAccounts": "Gekoppelde accounts",
+    "integrationCatalog": "Integraties",
     "members": "Leden",
     "roles": "Rollen",
     "directory": "Directory",
@@ -8367,8 +8367,11 @@
       "credentialRefusedVault": "Open de Vault"
     },
     "mcp-servers": {
+      "integrations": "Integraties",
+      "integrationsDescription": "Verbind ingebouwde diensten en MCP-servers voor je agents.",
+      "builtInIntegrations": "Ingebouwde integraties",
+      "builtIn": "Ingebouwd",
       "catalogCompiledIntoBackend": "De catalogus is in de backend ingebouwd, en niemand heeft een eigen server toegevoegd. Een lege lijst hier betekent dat deze installatie er geen meelevert.",
-      "externalToolsYourAgents": "Tools die je agents kunnen gebruiken - Notion, GitHub, je CRM. Koppel er een voor de hele organisatie, of alleen voor jezelf.",
       "mcpServers": "MCP-servers",
       "noServersConnect": "Geen servers om te koppelen"
     },

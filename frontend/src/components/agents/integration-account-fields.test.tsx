@@ -28,7 +28,7 @@ it("binds each user's accounts without asking the author for an account name", (
   expect(accounts).toHaveBeenCalledWith("personal", { provider: "google", enabled: false });
   expect(screen.getByRole("link", { name: "Manage connected accounts" })).toHaveAttribute(
     "href",
-    "/settings/connected-accounts",
+    "/mcp-servers",
   );
   expect(change).not.toHaveBeenCalled();
 });

@@ -5313,7 +5313,7 @@
     "you": "(bạn)"
   },
   "nav": {
-    "connectedAccounts": "Tài khoản đã kết nối",
+    "integrationCatalog": "Tích hợp",
     "members": "Thành viên",
     "roles": "Vai trò",
     "directory": "Danh bạ",
@@ -6870,12 +6870,12 @@
         "body": "Từng bước đề xuất thay đổi một lần cho mỗi lần thử. Tìm kiếm biến thể viết nhiều phiên bản nội dung skill, chấm điểm chúng bằng câu hỏi huấn luyện của một agent và đưa bản tốt nhất vào Thay đổi."
       },
       "personal-integration-accounts": {
-        "title": "Các tài khoản đã kết nối của bạn",
+        "title": "Dịch vụ tích hợp sẵn",
         "body": "Thêm, tái kết nối hoặc ngắt kết nối tài khoản của bạn ở đây. Bạn có thể kết nối vài tài khoản cho cùng dịch vụ."
       },
       "integration-provider-setup": {
         "title": "Sự kết hợp về tổ chức",
-        "body": "Một nhà quản trị cấu hình Google, Microsoft hay Slack một lần ở đây. Thành viên sau đó kết nối tài khoản của họ từ chat hoặc hồ sơ của họ."
+        "body": "Quản trị viên cấu hình Google, Microsoft hoặc Slack tại đây. Thành viên kết nối tài khoản của mình trong Tích hợp hoặc cuộc trò chuyện."
       },
       "channels-binding-requests": {
         "title": "Quyết định ai tiếp cận khách hàng",
@@ -8444,8 +8444,11 @@
       "credentialRefusedVault": "Mở Vault"
     },
     "mcp-servers": {
+      "integrations": "Tích hợp",
+      "integrationsDescription": "Kết nối dịch vụ tích hợp và máy chủ MCP cho tác nhân của bạn.",
+      "builtInIntegrations": "Dịch vụ tích hợp sẵn",
+      "builtIn": "Tích hợp sẵn",
       "catalogCompiledIntoBackend": "Danh mục được biên dịch sẵn vào backend, và chưa ai thêm máy chủ riêng. Danh sách trống ở đây nghĩa là hệ thống này không đi kèm máy chủ nào.",
-      "externalToolsYourAgents": "Các công cụ mà agent của bạn có thể dùng - Notion, GitHub, CRM của bạn. Kết nối cho cả tổ chức, hoặc chỉ cho riêng bạn.",
       "mcpServers": "Máy chủ MCP",
       "noServersConnect": "Không có máy chủ để kết nối"
     },

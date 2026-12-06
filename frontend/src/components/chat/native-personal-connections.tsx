@@ -138,7 +138,7 @@ export function NativePersonalConnections({ bindings }: { bindings: CapabilityBi
         })}
       </ul>
       <Link
-        href={ROUTES.SETTINGS_CONNECTED_ACCOUNTS}
+        href={ROUTES.MCP_SERVERS}
         className="text-muted-foreground text-xs underline underline-offset-4"
       >
         {ta("managePersonalAccounts")}

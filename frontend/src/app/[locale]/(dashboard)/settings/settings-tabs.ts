@@ -5,7 +5,6 @@ import {
   Globe,
   Keyboard,
   KeyRound,
-  Link2,
   Shield,
   Slash,
   Smile,
@@ -42,11 +41,6 @@ import { ROUTES } from "@/lib/constants";
  */
 export const SETTINGS_TABS: readonly PageTab[] = [
   { labelKey: "profile", href: ROUTES.SETTINGS_PROFILE, icon: UserCircle },
-  {
-    labelKey: "connectedAccounts",
-    href: ROUTES.SETTINGS_CONNECTED_ACCOUNTS,
-    icon: Link2,
-  },
   {
     labelKey: "accountSecurity",
     href: ROUTES.SETTINGS_ACCOUNT,

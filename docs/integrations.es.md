@@ -1,10 +1,10 @@
 ---
-source_sha: "29bc091f78bf"
+source_sha: "d2095791fe5c"
 ---
 
 # Integraciones incorporadas { #built-in-integrations }
 
-Las cuentas personales se conectan en **Controles del chat → Preferencias → Tus cuentas** en `/chat`, o **Configuración → Cuentas conectadas**. Las cuentas de la organización se conectan en **Vault → Conectar cuenta**. Se admiten varias cuentas del mismo proveedor. Cada producto de Google, Microsoft y Slack es una capability independiente en la **Toolbox**. Las integraciones usan las API directamente; no requieren servidores MCP del proveedor, Google Workspace MCP Preview ni licencia de Microsoft Copilot.
+Las cuentas personales se conectan en **Controles del chat → Preferencias → Tus cuentas** en `/chat`, o **Integraciones → Integraciones integradas** (`/mcp-servers`). Las cuentas de la organización se conectan en **Vault → Conectar cuenta**. Se admiten varias cuentas del mismo proveedor. Cada producto de Google, Microsoft y Slack es una capability independiente en la **Toolbox**. Las integraciones usan las API directamente; no requieren servidores MCP del proveedor, Google Workspace MCP Preview ni licencia de Microsoft Copilot.
 
 También puedes conectar tu cuenta desde la configuración del producto en la **Toolbox** de un agente.
 

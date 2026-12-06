@@ -5352,7 +5352,7 @@
     "you": "(you)"
   },
   "nav": {
-    "connectedAccounts": "Connected accounts",
+    "integrationCatalog": "Integrations",
     "members": "Members",
     "roles": "Roles",
     "directory": "Directory",
@@ -6910,10 +6910,10 @@
       },
       "integration-provider-setup": {
         "title": "Organization integrations",
-        "body": "An administrator configures Google, Microsoft or Slack once here. Members then connect their own accounts from chat or their profile."
+        "body": "An administrator configures Google, Microsoft or Slack once here. Members connect their accounts from Integrations or chat."
       },
       "personal-integration-accounts": {
-        "title": "Your connected accounts",
+        "title": "Built-in integrations",
         "body": "Add, reconnect or disconnect your accounts here. You can connect several accounts for the same service."
       },
       "channels-binding-requests": {
@@ -8483,8 +8483,11 @@
       "credentialRefusedVault": "Open the Vault"
     },
     "mcp-servers": {
+      "integrations": "Integrations",
+      "integrationsDescription": "Connect built-in services and MCP servers for your agents.",
+      "builtInIntegrations": "Built-in integrations",
+      "builtIn": "Built-in",
       "catalogCompiledIntoBackend": "The catalog is compiled into the backend, and nobody has added a server of their own. An empty list here means this deployment ships none.",
-      "externalToolsYourAgents": "Tools your agents can use - Notion, GitHub, your CRM. Connect one for the whole organization, or just for yourself.",
       "mcpServers": "MCP servers",
       "noServersConnect": "No servers to connect"
     },

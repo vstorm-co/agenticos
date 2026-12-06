@@ -7,11 +7,7 @@ import { useAuthStore } from "@/stores";
 import type { User } from "@/types";
 import { ProfileIdentitySettings } from "@/components/settings/profile-identity-settings";
 import ProfileSettingsPage from "./page";
-import ConnectedAccountsPage from "../connected-accounts/page";
 
-vi.mock("@/components/settings/personal-integration-accounts", () => ({
-  PersonalIntegrationAccounts: () => <div>Personal integration accounts</div>,
-}));
 vi.mock("@/hooks/use-mcp-oauth-outcome", () => ({ useMcpOAuthOutcome: vi.fn() }));
 vi.mock("@/hooks", () => ({ useAuth: () => ({ user: useAuthStore((state) => state.user) }) }));
 vi.mock("@/lib/api-client", () => ({ apiClient: { patch: vi.fn() } }));
@@ -47,13 +43,10 @@ beforeEach(() => {
   useAuthStore.setState({ user: USER });
 });
 
-it("puts personal integration accounts on their own settings page", () => {
-  const { unmount } = render(<ProfileSettingsPage />);
-  expect(screen.queryByText("Personal integration accounts")).not.toBeInTheDocument();
-  unmount();
-
-  render(<ConnectedAccountsPage />);
-  expect(screen.getByText("Personal integration accounts")).toBeVisible();
+it("keeps personal service accounts out of the profile", () => {
+  render(<ProfileSettingsPage />);
+  expect(screen.queryByText("Your connected accounts")).not.toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Connected accounts" })).toBeVisible();
 });
 
 it("offers saving only when the profile differs from the stored values", async () => {

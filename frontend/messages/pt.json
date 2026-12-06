@@ -5236,7 +5236,7 @@
     "you": "(você)"
   },
   "nav": {
-    "connectedAccounts": "Contas conectadas",
+    "integrationCatalog": "Integrações",
     "members": "Membros",
     "roles": "Funções",
     "directory": "Diretório",
@@ -8367,8 +8367,11 @@
       "credentialRefusedVault": "Abrir o cofre"
     },
     "mcp-servers": {
+      "integrations": "Integrações",
+      "integrationsDescription": "Ligue serviços integrados e servidores MCP para os seus agentes.",
+      "builtInIntegrations": "Serviços integrados",
+      "builtIn": "Integrado",
       "catalogCompiledIntoBackend": "O catálogo está compilado no backend, e ninguém adicionou um servidor próprio. Uma lista vazia aqui significa que esta implantação não inclui nenhum.",
-      "externalToolsYourAgents": "Ferramentas que seus agentes podem usar - Notion, GitHub, seu CRM. Conecte uma para toda a organização ou apenas para você.",
       "mcpServers": "Servidores MCP",
       "noServersConnect": "Nenhum servidor para conectar"
     },

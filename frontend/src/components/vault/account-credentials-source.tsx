@@ -11,6 +11,25 @@ import { SECONDARY_CONTROL } from "@/components/ui/control-styles";
 import { cn } from "@/lib/utils";
 
 type Source = "own" | "agenticos";
+const BRIDGE_ACCESS_EMAIL = "kacper.wlodarczyk@vstorm.co";
+
+export function BridgeAccessRequest() {
+  const t = useTranslations("pages.vault.connectedAccounts.setup");
+  return (
+    <p className="text-muted-foreground text-sm">
+      {t.rich("bridgeRequestAccess", {
+        contact: () => (
+          <a
+            href={`mailto:${BRIDGE_ACCESS_EMAIL}`}
+            className="text-foreground underline underline-offset-4"
+          >
+            {BRIDGE_ACCESS_EMAIL}
+          </a>
+        ),
+      })}
+    </p>
+  );
+}
 
 export function AccountCredentialsSource({
   value,
@@ -88,20 +107,7 @@ export function AccountCredentialsSource({
       {value === "agenticos" && available && (
         <p className="text-muted-foreground pt-1 text-xs leading-relaxed">{t("bridgePrivacy")}</p>
       )}
-      {requestAccess && (
-        <p className="text-muted-foreground pt-1 text-sm">
-          {t.rich("bridgeRequestAccess", {
-            contact: () => (
-              <a
-                href="mailto:kacper.wlodarczyk@vstorm.co"
-                className="text-foreground underline underline-offset-4"
-              >
-                kacper.wlodarczyk@vstorm.co
-              </a>
-            ),
-          })}
-        </p>
-      )}
+      {requestAccess && <BridgeAccessRequest />}
     </fieldset>
   );
 }

@@ -18,6 +18,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Skeleton,
 } from "@/components/ui";
 import { LoadingState, ErrorState } from "@/components/states";
 import { ListFilters } from "@/components/ui/list-filters";
@@ -706,104 +707,104 @@ export function McpServerList({
         layout="grid"
         headerTour="mcp-catalog"
         title={t("servers")}
-        counted={
-          featured
-            ? undefined
-            : listing.isLoading || listing.error
-              ? null
-              : t("serverCount", { count: listing.total })
-        }
         controls={
           featured ? undefined : (
-            <>
-              {" "}
+            <div
+              data-tour="mcp-filter"
+              className="flex w-full min-w-0 flex-wrap items-center gap-2"
+            >
               <SearchInput
-                className="min-w-0 flex-1 sm:flex-none"
+                className="min-w-0 flex-1 basis-36 sm:max-w-sm"
                 value={query}
                 onChange={ask}
                 placeholder={t("searchServers")}
-              />{" "}
-              <div data-tour="mcp-filter" className="flex flex-wrap items-center gap-2">
-                <ListFilters
-                  compact
-                  active={
-                    Number(category !== "all") + Number(auth !== "all") + Number(state !== "all")
-                  }
-                >
-                  <div className="order-2 grid w-full gap-2 sm:grid-cols-3">
-                    <Select value={category} onValueChange={narrow}>
-                      <SelectTrigger className="w-full min-w-0" aria-label={t("category")}>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">{t("allCategories")}</SelectItem>
-                        {categories.map((entry) => (
-                          <SelectItem key={entry} value={entry}>
-                            {categoryLabel(entry)}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <Select
-                      value={auth}
-                      onValueChange={(value) => {
-                        setAuth(value as McpAuthKind | "all");
-                        setPage(0);
-                      }}
-                    >
-                      <SelectTrigger className="w-full min-w-0" aria-label={t("authFilter")}>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">{t("anyAuth")}</SelectItem>
-                        {(["oauth", "token", "none"] as const).map((kind) => (
-                          <SelectItem key={kind} value={kind}>
-                            {t(MCP_AUTH_LABEL[kind])}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <Select
-                      value={state}
-                      onValueChange={(value) => {
-                        setState(value as McpServerStateFilter);
-                        setPage(0);
-                      }}
-                    >
-                      <SelectTrigger className="w-full min-w-0" aria-label={t("connectionState")}>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">{t("anyState")}</SelectItem>
-                        {/* The colours of the cards' rings: the filter is their legend. */}
-                        <SelectItem value="connected">
-                          <span className="inline-flex items-center gap-2">
-                            <StatusDot className="bg-success size-2" />
-                            {t("connected")}
-                          </span>
+              />
+              <ListFilters
+                compact
+                active={
+                  Number(category !== "all") + Number(auth !== "all") + Number(state !== "all")
+                }
+              >
+                <div className="order-2 grid min-w-0 basis-full gap-2 sm:grid-cols-3">
+                  <Select value={category} onValueChange={narrow}>
+                    <SelectTrigger className="w-full min-w-0" aria-label={t("category")}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">{t("allCategories")}</SelectItem>
+                      {categories.map((entry) => (
+                        <SelectItem key={entry} value={entry}>
+                          {categoryLabel(entry)}
                         </SelectItem>
-                        <SelectItem value="not-connected">{t("notConnected")}</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </ListFilters>
-                {canManageOrganization && (
-                  // Beside Filters on a phone, as a mark: spelled out, it wrapped
-                  // to a row of its own under the search.
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    data-tour="mcp-add"
-                    className="max-sm:size-9 max-sm:px-0"
-                    title={t("addCustomServer")}
-                    onClick={() => openCustom("organization")}
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Select
+                    value={auth}
+                    onValueChange={(value) => {
+                      setAuth(value as McpAuthKind | "all");
+                      setPage(0);
+                    }}
                   >
-                    <Plus className="h-3.5 w-3.5" aria-hidden />
-                    <span className="max-sm:sr-only">{t("addCustomServer")}</span>
-                  </Button>
+                    <SelectTrigger className="w-full min-w-0" aria-label={t("authFilter")}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">{t("anyAuth")}</SelectItem>
+                      {(["oauth", "token", "none"] as const).map((kind) => (
+                        <SelectItem key={kind} value={kind}>
+                          {t(MCP_AUTH_LABEL[kind])}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Select
+                    value={state}
+                    onValueChange={(value) => {
+                      setState(value as McpServerStateFilter);
+                      setPage(0);
+                    }}
+                  >
+                    <SelectTrigger className="w-full min-w-0" aria-label={t("connectionState")}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">{t("anyState")}</SelectItem>
+                      {/* The colours of the cards' rings: the filter is their legend. */}
+                      <SelectItem value="connected">
+                        <span className="inline-flex items-center gap-2">
+                          <StatusDot className="bg-success size-2" />
+                          {t("connected")}
+                        </span>
+                      </SelectItem>
+                      <SelectItem value="not-connected">{t("notConnected")}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </ListFilters>
+              {canManageOrganization && (
+                // Beside Filters on a phone, as a mark: spelled out, it wrapped
+                // to a row of its own under the search.
+                <Button
+                  size="sm"
+                  variant="outline"
+                  data-tour="mcp-add"
+                  className="max-sm:size-9 max-sm:px-0"
+                  title={t("addCustomServer")}
+                  onClick={() => openCustom("organization")}
+                >
+                  <Plus className="h-3.5 w-3.5" aria-hidden />
+                  <span className="max-sm:sr-only">{t("addCustomServer")}</span>
+                </Button>
+              )}
+              <div className="text-muted-foreground order-1 basis-full text-xs tabular-nums sm:order-none sm:ml-auto sm:basis-auto">
+                {listing.isLoading || listing.error ? (
+                  <Skeleton className="h-4 w-24" />
+                ) : (
+                  t("serverCount", { count: listing.total })
                 )}
               </div>
-            </>
+            </div>
           )
         }
         contentClassName="space-y-4 p-0 pt-2"

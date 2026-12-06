@@ -21,6 +21,7 @@ vi.mock("@/lib/api-client", async () => {
   };
 });
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock("./built-in-integrations", () => ({ BuiltInIntegrations: () => null }));
 
 function wrapper({ children }: { children: ReactNode }) {
   const client = new QueryClient({
@@ -384,7 +385,7 @@ describe("McpServerList", () => {
   });
 
   it("uses mcp:manage to retain organization management on the full page", async () => {
-    permissions = [Perm.mcpManage];
+    permissions = [Perm.agentsView, Perm.mcpManage];
     serve([connection({ name: "shared-github" })], []);
     render(<McpServersPage />, { wrapper });
     await screen.findByRole("group", { name: "GitHub" });
@@ -395,7 +396,7 @@ describe("McpServerList", () => {
   });
 
   it("keeps personal accounts editable when an authorized organization read fails", async () => {
-    permissions = [Perm.mcpManage];
+    permissions = [Perm.agentsView, Perm.mcpManage];
     serve([], [connection({ id: "p1", name: "my-github" })]);
     const get = vi.mocked(apiClient.get).getMockImplementation();
     if (!get) throw new Error("Expected the MCP API fixture");
@@ -444,7 +445,7 @@ describe("McpServerList", () => {
   });
 
   it("waits for permissions and organization accounts before opening personal editing", async () => {
-    permissions = [Perm.mcpManage];
+    permissions = [Perm.agentsView, Perm.mcpManage];
     serve([], [connection({ id: "p1", name: "my-github" })]);
     const get = vi.mocked(apiClient.get).getMockImplementation();
     if (!get) throw new Error("Expected the MCP API fixture");
@@ -467,7 +468,8 @@ describe("McpServerList", () => {
         <McpServersPage />
       </QueryClientProvider>,
     );
-    await waitFor(() => expect(apiClient.get).toHaveBeenCalledWith("/me/mcp-connections"));
+    await waitFor(() => expect(apiClient.get).toHaveBeenCalledWith("/me/permissions"));
+    expect(apiClient.get).not.toHaveBeenCalledWith("/me/mcp-connections");
     expect(screen.queryByRole("group", { name: "GitHub" })).toBeNull();
     await act(async () => releasePermissions());
     await waitFor(() => expect(apiClient.get).toHaveBeenCalledWith("/mcp-connections"));
