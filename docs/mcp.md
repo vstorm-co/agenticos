@@ -1359,7 +1359,7 @@ thread, and works with Calendar, Drive and Sheets. Enter its address, ending in
 shows it answering mail from a workflow.
 
 Outlook is also available through third-party MCP services. The bundled registry
-includes Mintive entries for email and calendar:
+includes Mintive (formerly MintMCP) entries for email and calendar:
 
 | Registry entry | Server URL |
 | --- | --- |

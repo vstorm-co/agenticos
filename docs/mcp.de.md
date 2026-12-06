@@ -1,5 +1,5 @@
 ---
-source_sha: "cfa36eff579d"
+source_sha: "4a02afe9d86a"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -1477,7 +1477,7 @@ beantworten](howto/answer-mail-with-approved-draft.md) zeigt, wie er aus einem
 Workflow Mails beantwortet.
 
 Outlook ist auch über MCP-Dienste von Drittanbietern verfügbar. Die mitgelieferte
-Registry enthält Mintive-Einträge für E-Mail und Kalender:
+Registry enthält Mintive-Einträge (formerly MintMCP) für E-Mail und Kalender:
 
 | Registry-Eintrag | Server-URL |
 | --- | --- |

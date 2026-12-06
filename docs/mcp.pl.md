@@ -1,5 +1,5 @@
 ---
-source_sha: "cfa36eff579d"
+source_sha: "4a02afe9d86a"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -1413,7 +1413,7 @@ na pocztę zatwierdzonym szkicem](howto/answer-mail-with-approved-draft.md) poka
 jak odpowiada na pocztę z workflow.
 
 Outlook jest też dostępny przez zewnętrzne usługi MCP. Dołączony rejestr zawiera
-wpisy Mintive dla poczty i kalendarza:
+wpisy Mintive (formerly MintMCP) dla poczty i kalendarza:
 
 | Wpis w rejestrze | URL serwera |
 | --- | --- |

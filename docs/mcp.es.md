@@ -1,5 +1,5 @@
 ---
-source_sha: "cfa36eff579d"
+source_sha: "4a02afe9d86a"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -1458,7 +1458,7 @@ con un borrador aprobado](howto/answer-mail-with-approved-draft.md) muestra cóm
 responde al correo desde un workflow.
 
 Outlook también está disponible mediante servicios MCP de terceros. El registro
-incluido contiene entradas de Mintive para correo y calendario:
+incluido contiene entradas de Mintive (formerly MintMCP) para correo y calendario:
 
 | Entrada del registro | URL del servidor |
 | --- | --- |
