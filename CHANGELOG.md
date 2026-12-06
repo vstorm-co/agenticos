@@ -22,6 +22,7 @@ Two things are versioned separately from this file and worth knowing about:
 ### Added
 
 - An organization member with `budgets:manage` can set what a keyed embedding server registered under Knowledge → Integrations charges, in US dollars per million tokens (`price_per_million_tokens`, `0` for free). An organization with a monthly dollar budget can then test, index and search through a model with no published price, such as a self-hosted `bge-m3`, instead of being refused with "the model's price is unknown". Indexing and searching are billed at that price.
+- An organization API key can add an agent's answer to an evaluation dataset. A scheduled workflow can collect answers rated down in Activity as counterexamples, including the feedback comment. The key must be allowed to edit the dataset and read the answer. A repeated submission returns `409`.
 
 ### Upgrading
 
