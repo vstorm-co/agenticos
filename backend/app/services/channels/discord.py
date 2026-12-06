@@ -102,6 +102,7 @@ from app.worker.background.channel import (
 logger = logging.getLogger(__name__)
 
 _HTTP_TIMEOUT = 20.0
+_FEEDBACK_LOCALE_TIMEOUT = 0.25
 _RATE_LIMIT_RETRIES = 2
 _RATE_LIMIT_CEILING = 10.0
 _CACHE_SIZE = 10_000
@@ -1213,9 +1214,9 @@ class DiscordAdapter(ChannelAdapter):
         elif kind == 3:
             await self._on_press(data, bot_id, interaction_id, token)
         elif kind == 5:
-            reported = await self._language(data, bot_id)
             parsed = read_comment(data.get("data") or {})
             if parsed is None:
+                reported = await self._language(data, bot_id)
                 await self._answer_interaction(
                     interaction_id,
                     token,
@@ -1230,6 +1231,7 @@ class DiscordAdapter(ChannelAdapter):
             await self._answer_interaction(
                 interaction_id, token, {"type": 5, "data": {"flags": 64}}
             )
+            reported = await self._language(data, bot_id)
             run_id, text = parsed
             spawn(
                 self._keep_comment(
@@ -1249,12 +1251,15 @@ class DiscordAdapter(ChannelAdapter):
 
     async def _language(self, data: dict[str, Any], bot_id: str) -> str:
         """The interacting account's linked member's language, else its Discord client's."""
-        return await sender_language(
-            bot_id,
-            self.platform,
-            str(interaction_user(data).get("id") or ""),
-            locale_or_default(data.get("locale")),
-        )
+        reported = locale_or_default(data.get("locale"))
+        try:
+            # A modal must be the initial response, within Discord's three-second deadline.
+            async with asyncio.timeout(_FEEDBACK_LOCALE_TIMEOUT):
+                return await sender_language(
+                    bot_id, self.platform, str(interaction_user(data).get("id") or ""), reported
+                )
+        except TimeoutError:
+            return reported
 
     async def _keep_comment(
         self, app_id: str, token: str, comment: FeedbackComment, locale: str = DEFAULT_LOCALE
