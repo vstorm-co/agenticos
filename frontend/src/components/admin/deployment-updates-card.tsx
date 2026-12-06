@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ServiceCard } from "@/components/settings/service-card";
+import { ContextHelp } from "@/components/ui/context-help";
 import { version } from "../../../package.json";
 import {
   Button,
@@ -63,11 +64,17 @@ export function DeploymentUpdatesCard() {
           : 0;
   return (
     <ServiceCard
-      icon={Download}
-      headingLevel={3}
       title={t("title")}
       description={t("hint")}
       action={null}
+      status={
+        <ContextHelp>
+          <div className="space-y-2">
+            <p>{t("requirements")}</p>
+            <p>{t("downtime")}</p>
+          </div>
+        </ContextHelp>
+      }
     >
       <div className="space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -112,10 +119,7 @@ export function DeploymentUpdatesCard() {
         ) : null}
         <ol className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {STEPS.map((step, index) => (
-            <li
-              key={step}
-              className="border-border flex items-center gap-2 rounded-lg border px-3 py-2 text-sm"
-            >
+            <li key={step} className="flex items-center gap-2 text-sm">
               <span className="bg-muted flex size-6 shrink-0 items-center justify-center rounded-full text-xs">
                 {stage > index ? <Check className="size-3.5" /> : index + 1}
               </span>
@@ -123,8 +127,6 @@ export function DeploymentUpdatesCard() {
             </li>
           ))}
         </ol>
-        <p className="text-muted-foreground text-sm">{t("requirements")}</p>
-        <p className="text-muted-foreground text-sm">{t("downtime")}</p>
         {status.isError ? (
           <p role="status" className="text-sm">
             {running ? t("reconnecting") : t("statusUnavailable")}

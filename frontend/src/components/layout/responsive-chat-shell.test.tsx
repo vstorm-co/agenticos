@@ -26,7 +26,6 @@ function Controls() {
       <button onClick={() => workspace.openEnvironment("browser")}>Browser</button>
       <button onClick={() => workspace.openEnvironment("desktop")}>Desktop</button>
       <button onClick={() => workspace.openPanel("files")}>Files</button>
-      <button onClick={() => workspace.setFullscreen(true)}>Expand</button>
       <button onClick={workspace.close}>Close</button>
     </>
   );
@@ -89,13 +88,7 @@ it("gives up the conversation list before navigation and restores both without c
   expect(screen.getByRole("status")).toHaveTextContent("[true,false]");
   expect(useSidebarStore.getState().isCollapsed).toBe(preference);
 });
-it("does not reserve split view space for explicitly expanded or embedded workspaces", () => {
-  const view = mount();
-  narrow(1340);
-  fireEvent.click(screen.getByText("Browser"));
-  fireEvent.click(screen.getByText("Expand"));
-  expect(screen.getByRole("status")).toHaveTextContent("[false,false]");
-  view.unmount();
+it("does not reserve split view space for embedded workspaces", () => {
   mount(false);
   fireEvent.click(screen.getByText("Desktop"));
   expect(screen.getByRole("status")).toHaveTextContent("[false,false]");

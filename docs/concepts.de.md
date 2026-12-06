@@ -1,5 +1,5 @@
 ---
-source_sha: "54da4f204aeb"
+source_sha: "635845a5ed85"
 ---
 
 # Begriffe { #concepts }
@@ -406,6 +406,19 @@ Problemen filtert, sollte nicht durch korrekt arbeitende Plattform waten müssen
 | `loop_stopped`      | wiederholte nach einer Warnung dieselben Tool-Aufrufe und wurde [gestoppt](governance.md#step-limits)                                                                  |
 | `cancelled`         | wurde gestoppt: die Stopp-Schaltfläche im Composer, ein weggefallener Socket, eine von oben abgebrochene Delegation. Auf jeder Oberfläche, nicht nur der streamenden   |
 | `awaiting_approval` | ist auf einem Approval geparkt und ist **fortsetzbar** — sein Nachrichtenverlauf ist gespeichert, sodass die Entscheidung für die Unterhaltung gilt, zu der sie gehört |
+
+Ein Run mit dem Status `completed` kann trotzdem einen **Teilgrund** tragen:
+seine Antwort ist nicht alles, was verlangt wurde. Die Gründe, nach Vorrang:
+
+| Teilgrund | Der Run wurde abgeschlossen, aber |
+|---|---|
+| `request_limit` | er erreichte sein Schrittlimit und antwortete mit dem, was er hatte |
+| `tool_calls_limit` | er erreichte sein Tool-Aufruf-Budget und antwortete mit dem, was er hatte |
+| `goal_unmet` | die [Abschlussprüfung](reference/capabilities.md#completion-check) nahm die Antwort nie an |
+| `unverified` | die Antwort ist ungeprüft: die Änderungen wurden nicht getestet oder der Judge konnte nicht laufen |
+
+Die Konsole zeigt es als Badge **Partial**. Es ist eine Markierung auf einem
+abgeschlossenen Run, kein eigener Status.
 
 Ein Run, der _innerhalb einer Delegation_ parkt, speichert eine Ebene je Agent,
 jede mit ihrer eigenen Unterhaltung, sodass ein Approval den stehengebliebenen

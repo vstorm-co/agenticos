@@ -118,7 +118,8 @@ describe("accepting compressed dictation audio", () => {
 
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(toggle).toHaveAttribute("aria-checked", "false");
-    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    // Nothing changed, so there is nothing to save.
+    expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
 
     // Opened again, the acknowledgement is not remembered from last time.
     await userEvent.click(toggle);

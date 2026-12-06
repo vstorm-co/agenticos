@@ -463,7 +463,7 @@ it("keeps a running export open and offers an explicit fresh start after failure
   ).toBeNull();
 });
 
-it("keeps selected export content while expanding from the dialog controls", async () => {
+it("keeps selected export content in the dialog controls", async () => {
   render(
     <ExportResourceDialog
       resourceId="workflow-id"
@@ -477,10 +477,8 @@ it("keeps selected export content while expanding from the dialog controls", asy
   const definition = screen.getByRole("checkbox", { name: /^Policy documents/ });
   await userEvent.click(definition);
   expect(definition).not.toBeChecked();
-  await userEvent.click(screen.getByRole("button", { name: "Full screen" }));
+  expect(screen.queryByRole("button", { name: "Full screen" })).toBeNull();
   expect(screen.getByRole("checkbox", { name: /^Policy documents/ })).toBe(definition);
-  expect(definition).not.toBeChecked();
-  await userEvent.click(screen.getByRole("button", { name: "Exit full screen" }));
   expect(definition).not.toBeChecked();
 });
 

@@ -83,6 +83,10 @@ the action failed. Check its execution status before retrying.
 | `transient_failure` | `retry` when the outcome is known and another attempt is safe; otherwise `inspect_execution_status`. |
 | `execution_unknown` | `inspect_execution_status`: establish the existing action's outcome first. |
 
+If workspace policy refuses a path before dispatch, the tool returns
+`permission_denied` with `execution: not_started`. The refused operation stops,
+and the agent can still explain the refusal to the user.
+
 Discovery does not make every returned tool name directly callable. A registration
 failure says the tool is unavailable in the current invocation context; it does
 not establish missing user permission. The runtime supplies a supported route only
@@ -146,6 +150,9 @@ across the sandbox boundary.
 | `guardrails` | Guardrails | utility | none, by design | — | — | on transcripts |
 | `compaction` | Long conversations | utility | none, by design | — | — | no effect |
 | `media` | Media offload | utility | none, by design | — | — | no effect |
+| `run_limits` | [Run limits](#run-limits) | utility | none, by design | — | — | no effect |
+| `require_verification` | [Require verification](#require-verification) | utility | none, by design | — | — | no effect |
+| `completion_check` | [Completion check](#completion-check) | utility | none, by design | — | — | no effect |
 | `tool_output_limits` | Tool output limits | utility | `read_tool_result` | — | — | as-is |
 | `artifacts` | Apps | utility | `publish_artifact`, `read_artifact`, `list_artifacts`, `preview_artifact`, `export_artifact`, `share_artifact` | — | — | as-is |
 | `channel_tools` | Chat channel lookup | channels | `get_channel_info`, `list_channel_members`, `search_channels`, `read_channel_history`, `send_channel_file` | — | — | not available |
@@ -161,6 +168,8 @@ has deferred tools — in isolation it declares nothing — `guardrails` inspect
 rewrites the text flowing through a run, `compaction` rewrites the history a
 request carries, `media` rewrites what a compacted history is *stored* as, and
 `system_reminders` appends steering text to the request tail.
+
+`run_limits`, `require_verification` and `completion_check` also have none: they hold a run to limits and checks.
 
 None of the seven leaves anything for a person to approve, so none
 declares a tool. A capability with genuinely no
@@ -2686,6 +2695,11 @@ No tools. Puts the current date and time into the agent's instructions, so it
 stops assuming one — the failure this fixes is an agent confidently reasoning
 about "this quarter" from its training cutoff.
 
+The time is read once when a run starts and stays the same for every request
+in that run, so the instructions stay byte-identical and the provider's prompt
+cache holds across a long run. The next message in the conversation is a new
+run and reads the time again.
+
 | Config | Default | |
 |---|---|---|
 | `timezone` | `UTC` | any IANA name, e.g. `Europe/Warsaw` |
@@ -2824,6 +2838,77 @@ request goes out, which is what keeps the run correct. Rewriting them to a URL
 the model fetches itself is a different feature and would need the public URL
 this store deliberately does not issue.
 
+## Run limits { #run-limits }
+
+`run_limits` holds an agent's runs to limits the step limit alone cannot express.
+It contributes no tools.
+
+| Field | Default | Meaning |
+|---|---|---|
+| `report_remaining` | on | Tell the model how many steps are left, in the newest request only, so the earlier prompt stays cached. Steps only, never an amount of money |
+| `total_tool_calls` | unset | The most tool calls one run may make |
+| `per_tool` | none | The most calls to one tool, keyed by the tool's stable id, so renaming a tool does not break it. The Builder edits these per tool |
+
+- **Answer at the limit.** Always on with the capability. When the step or
+  tool-call limit leaves room for one more request, that request is the last:
+  tools are off and the model answers with what it has. The run completes and is
+  recorded as partial (`request_limit` or `tool_calls_limit`).
+- **A call past a budget is refused.** The model is told and the run goes on.
+  The budget is checked before the approval gate, so a call over budget is refused
+  without asking anybody; a call parked for approval keeps its slot and is not
+  counted again once approved.
+- **Across an approval** the counts are carried, so a resumed run does not get its
+  limits back.
+
+## Require verification { #require-verification }
+
+`require_verification` sends an agent that edited code in its sandbox back to test
+it before the run may end. It contributes no tools and is opt in per agent.
+Publishing needs the Sandbox capability on a connection that allows shell
+commands.
+
+| Field | Default | Meaning |
+|---|---|---|
+| `max_attempts` | 2 (1 to 5) | How many times one run is sent back to test its edits |
+
+- **What counts as an edit.** A write or edit with the sandbox's file tools, or a
+  shell command that changes files, makes earlier test results stale.
+- **What counts as a check.** A test, lint, type-check or build command whose exit
+  status is the command's own. A timeout, a transport error or output cut short
+  does not read as a pass.
+- **What it records.** A run that ends without a passing check stays `completed`
+  and is recorded as partial (`unverified`); the mark is taken back if something
+  later in the run verifies it. At the last allowed request the model is asked
+  nothing more, and the run is recorded as stopped by the limit.
+- **Across an approval** the attempts already used are carried.
+- **Limit.** Edits an external coding harness makes (`coding_agent`,
+  `external_acp`) are not seen by this capability.
+
+## Completion check { #completion-check }
+
+`completion_check` checks an unattended run's answer before the run may end. It
+contributes no tools and is opt in per agent.
+
+| Field | Default | Meaning |
+|---|---|---|
+| `criteria` | empty | The standing bar every answer must meet, up to 4000 characters. Required to publish when the check is on |
+| `refine_rounds` | 0 (0 to 2) | How many times the agent reviews and revises its answer |
+| `goal` | off | Have a judge model check the answer against the criteria and send the agent back with what remains |
+| `model_profile_id` | none | The judge model. Required to publish when the check is on |
+| `effort` | none | How hard the judge reasons. Required to publish when the check is on |
+
+- **What the judge reads.** The criteria, the request the run was given, what the
+  tools returned and the answer. A judge at low effort refuses correct answers.
+- **It never blocks a run.** A judge call the budget or moderation refuses, or
+  that fails, leaves the answer unchecked: the run completes, recorded as partial
+  (`unverified`). A judge that never accepts is heard through the last output
+  retry, then the answer stands, recorded as `goal_unmet`. At the last allowed
+  request no review or rejection happens.
+- **Where it runs.** On API, A2A, schedule, workflow and eval runs. Never in chat
+  or on a channel, and never on a delegate, even when its own spec carries it.
+- **Cost.** Each judge call and review round is a model request, metered and
+  reported on the run. The rounds already used are carried across an approval.
+
 ## Tool output limits
 
 One tool, `read_tool_result`. Where `compaction` trims history *inside* the window
@@ -2839,8 +2924,9 @@ produced, and lets the reduced form persist. The reduction itself is
 
 | Config | Default | |
 |---|---|---|
-| `action` | `spill` | `spill`, `truncate`, `summarize` |
+| `action` | `spill` | `spill`, `truncate`, `summarize`, `pack` |
 | `threshold` | 60000 | size at or above which a return is reduced; 15000 when `over_tokens` is set |
+| `pack_threshold` | 10000 | for `pack`: characters above which a result from an earlier turn is sent as an excerpt; below the size limit |
 | `over_tokens` | `false` | measure the threshold in estimated tokens, not characters |
 | `max_chars` | 20000 | characters kept when a return is truncated, or a spill falls back to one; left unset, never more than the threshold |
 | `truncation_strategy` | `head_tail` | `head`, `tail`, `head_tail` — which end(s) to keep |
@@ -2888,6 +2974,41 @@ through an `Agent` the harness builds itself, outside the budget guard, so its
 tokens are booked against the run's ledger through the same ambient-usage path — see
 [how a run's cost is counted](../governance.md). `spill` and `truncate` call no model
 and cost nothing.
+
+**`pack` sends earlier turns' large results as excerpts.** A conversation keeps
+every tool result in its history, so each request of every later turn sends a large
+one again. `pack` spills at `threshold` exactly as `spill` does, and also replaces
+results over `pack_threshold` from *earlier turns* with a placeholder: a handle, the
+size and whole lines from both ends. The model reads the rest through
+`read_tool_result`, as it reads a spill. Only the copy each request carries changes;
+the run's history, the transcript and the stored conversation keep the whole result.
+
+It packs only after the provider's prompt cache has expired. Replacing a result moves
+the cached prefix, so the next request writes everything after it again. At
+Anthropic's prices a cache read costs 0.1 and a cache write 1.25 times the input
+price. Packing a 2,500-token result (about 10,000 characters) into a 350-token
+placeholder saves 0.1 × 2,150 ≈ 215 token-prices on each later request.
+
+While the cache is warm, the request that packs the result also writes the tokens
+behind it again instead of reading them, which costs about 1.15 times their number
+more. With 10,000 tokens of history behind the result that is some 11,500, repaid
+only after more than 50 later requests. Once the cache has expired that request writes
+its prefix anyway, so packing only saves. A higher threshold does not change this;
+the moment does.
+
+So a result is packed only once it lies before the latest gap between two runs
+longer than the cache retention: what the model's settings ask for, else what the
+provider documents, else an hour. A missing run id or timestamp, as in history
+replayed from a transcript, counts as a gap the cache survived. A run never packs
+its own results, so a delegate, which starts from an empty history, packs nothing;
+one resumed after an approval that outlasted the retention packs what came before.
+
+Results that failed, that carry a file, that have a typed shape, or that were read
+back with `read_tool_result` always go out whole. A handle names the result, not a
+file: it resolves only in the run that packed it, and nothing is written to the
+agent's backend. The run manifest records per request how many tokens packing
+removed (`packed_tokens`), and [`agenticos cmd tool-output-report`](../commands.md)
+prices both packing rules from real runs before you turn it on.
 
 The harness composes reductions from an ordered list of size *bands*; here an author
 picks one `action` at one `threshold`, because the Builder form cannot draw a nested

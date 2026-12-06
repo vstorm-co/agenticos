@@ -1,5 +1,5 @@
 ---
-source_sha: "d770e06983ee"
+source_sha: "b4a0c97a0554"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -81,6 +81,10 @@ que la acción haya fallado. Comprueba su estado antes de volver a intentarla.
 | `transient_failure` | `retry` si se conoce el resultado y es seguro hacer otro intento; si no, `inspect_execution_status`. |
 | `execution_unknown` | `inspect_execution_status`: determina primero el resultado de la acción existente. |
 
+Si las reglas del espacio de trabajo rechazan una ruta antes de la ejecución,
+la herramienta devuelve `permission_denied` con `execution: not_started`.
+La operación se detiene y el agente puede explicar el motivo del rechazo.
+
 La búsqueda no permite invocar directamente todos los nombres de herramientas que
 devuelve. Un error de registro indica que la herramienta no está disponible en el
 contexto actual de invocación; no demuestra que falten permisos del usuario. El
@@ -156,6 +160,9 @@ contabilidad. El modo de código mantiene esas paradas al cruzar el límite del 
 | `guardrails` | Reglas de protección | utility | ninguna, a propósito | — | — | en las transcripciones |
 | `compaction` | Conversaciones largas | utility | ninguna, a propósito | — | — | sin efecto |
 | `media` | Imágenes fuera del historial | utility | ninguna, a propósito | — | — | sin efecto |
+| `run_limits` | [Límites del run](#run-limits) | utility | ninguna, a propósito | — | — | sin efecto |
+| `require_verification` | [Exigir verificación](#require-verification) | utility | ninguna, a propósito | — | — | sin efecto |
+| `completion_check` | [Comprobación de finalización](#completion-check) | utility | ninguna, a propósito | — | — | sin efecto |
 | `tool_output_limits` | Límites de resultados de herramientas | utility | `read_tool_result` | — | — | tal cual |
 | `artifacts` | Aplicaciones | utility | `publish_artifact`, `read_artifact`, `list_artifacts`, `preview_artifact`, `export_artifact`, `share_artifact` | — | — | tal cual |
 | `channel_tools` | Información del canal de chat | channels | `get_channel_info`, `list_channel_members`, `search_channels`, `read_channel_history`, `send_channel_file` | — | — | no disponible |
@@ -171,6 +178,8 @@ herramientas diferidas — por sí sola no declara nada —, `guardrails` inspec
 reescribe el texto que circula por un run, `compaction` reescribe el historial que
 lleva una petición, `media` reescribe cómo se _almacena_ un historial compactado, y
 `system_reminders` añade texto de guía al final de la petición.
+
+`run_limits`, `require_verification` y `completion_check` tampoco las tienen: mantienen un run dentro de límites y comprobaciones.
 
 Ninguna de las siete deja nada que aprobar a una persona, así que ninguna
 declara una herramienta. Una capability sin herramientas de verdad lo dice con
@@ -2865,6 +2874,11 @@ Sin herramientas. Pone la fecha y la hora actuales en las instrucciones del agen
 para que deje de suponerlas; el fallo que arregla es un agent razonando con
 seguridad sobre «este trimestre» a partir de su fecha de corte de entrenamiento.
 
+La hora se lee una vez, al empezar un run, y no cambia en ninguna petición de ese
+run, así que las instrucciones quedan idénticas byte a byte y la caché de prompts
+del proveedor se mantiene durante un run largo. El siguiente mensaje de la
+conversación es un run nuevo y vuelve a leer la hora.
+
 | Configuración | Valor por defecto |  |
 | --- | --- | --- |
 | `timezone` | `UTC` | cualquier nombre IANA, p. ej. `Europe/Warsaw` |
@@ -3011,6 +3025,80 @@ salga la petición, y eso es lo que mantiene correcto el run. Reescribirlas a un
 URL que el modelo descargue por su cuenta es otra función y necesitaría la URL
 pública que este almacén deliberadamente no emite.
 
+## Límites del run { #run-limits }
+
+`run_limits` mantiene los runs de un agente dentro de límites que el límite de pasos
+por sí solo no puede expresar. No aporta herramientas.
+
+| Campo | Por defecto | Significado |
+|---|---|---|
+| `report_remaining` | activado | Decir al modelo cuántos pasos quedan, solo en la petición más reciente, para que el prompt anterior siga en caché. Solo pasos, nunca una cantidad de dinero |
+| `total_tool_calls` | sin definir | El máximo de llamadas a herramientas de un run |
+| `per_tool` | ninguno | El máximo de llamadas a una herramienta, por su id estable, de modo que renombrarla no rompe nada. El Builder los edita por herramienta |
+
+- **Responder en el límite.** Siempre activo con la capability. Cuando el límite de
+  pasos o de llamadas deja sitio para una petición más, esa es la última: las
+  herramientas están apagadas y el modelo responde con lo que tiene. El run se
+  completa y se registra como parcial (`request_limit` o `tool_calls_limit`).
+- **Una llamada que supera un presupuesto se rechaza.** Se avisa al modelo y el run
+  sigue. El presupuesto se comprueba antes de la puerta de aprobación, así que una
+  llamada excedida se rechaza sin preguntar a nadie; una llamada aparcada para
+  aprobación conserva su hueco y, una vez aprobada, no se cuenta de nuevo.
+- **A través de una aprobación** los contadores se conservan, así que un run
+  reanudado no recupera sus límites.
+
+## Exigir verificación { #require-verification }
+
+`require_verification` devuelve a probar su trabajo a un agente que editó código en
+su sandbox antes de que el run pueda terminar. No aporta herramientas y es opcional
+por agente. Publicar exige la capability Sandbox en una conexión que permita
+comandos de shell.
+
+| Campo | Por defecto | Significado |
+|---|---|---|
+| `max_attempts` | 2 (de 1 a 5) | Cuántas veces se devuelve un run a probar sus ediciones |
+
+- **Qué cuenta como edición.** Una escritura o edición con las herramientas de
+  archivos del sandbox, o un comando de shell que cambia archivos, deja obsoletos
+  los resultados de pruebas anteriores.
+- **Qué cuenta como comprobación.** Un comando de test, lint, comprobación de tipos
+  o build cuyo estado de salida es el propio del comando. Un timeout, un error de
+  transporte o una salida cortada no se leen como un éxito.
+- **Qué registra.** Un run que termina sin una comprobación superada sigue
+  `completed` y se registra como parcial (`unverified`); la marca se retira si algo
+  después en el run lo verifica. En la última petición permitida ya no se pide nada
+  al modelo y el run se registra como detenido por el límite.
+- **A través de una aprobación** se conservan los intentos ya usados.
+- **Límite.** Las ediciones que hace por su cuenta un arnés de código externo
+  (`coding_agent`, `external_acp`) no las ve esta capability.
+
+## Comprobación de finalización { #completion-check }
+
+`completion_check` comprueba la respuesta de un run sin supervisión antes de que el
+run pueda terminar. No aporta herramientas y es opcional por agente.
+
+| Campo | Por defecto | Significado |
+|---|---|---|
+| `criteria` | vacío | El listón permanente de toda respuesta, hasta 4000 caracteres. Necesario para publicar cuando la comprobación está activa |
+| `refine_rounds` | 0 (de 0 a 2) | Cuántas veces el agente revisa y corrige su respuesta |
+| `goal` | desactivado | Un modelo juez comprueba la respuesta frente a los criterios y devuelve al agente con lo que falta |
+| `model_profile_id` | ninguno | El modelo juez. Necesario para publicar cuando la comprobación está activa |
+| `effort` | ninguno | Cuánto razona el juez. Necesario para publicar cuando la comprobación está activa |
+
+- **Qué lee el juez.** Los criterios, la petición con la que arrancó el run, lo que
+  devolvieron las herramientas y la respuesta. Un juez con effort bajo rechaza
+  respuestas correctas.
+- **Nunca bloquea un run.** Una llamada al juez que el presupuesto o la moderación
+  rechazan, o que falla, deja la respuesta sin comprobar: el run se completa y se
+  registra como parcial (`unverified`). Un juez que nunca acepta se escucha hasta el
+  último reintento de salida; luego la respuesta se mantiene, registrada como
+  `goal_unmet`. En la última petición permitida no hay revisión ni rechazo.
+- **Dónde se ejecuta.** En runs por API, A2A, programación, workflow y eval. Nunca en
+  chat ni en un canal, y nunca en un delegado, aunque su propio spec la lleve.
+- **Coste.** Cada llamada al juez y cada ronda de revisión es una petición al modelo,
+  medida e informada en el run. Las rondas ya usadas se conservan a través de una
+  aprobación.
+
 ## Límites de resultados de herramientas { #tool-output-limits }
 
 Una herramienta, `read_tool_result`. Donde `compaction` recorta el historial _dentro_
@@ -3026,8 +3114,9 @@ reducción en sí es el `ToolOutputLimits` de
 
 | Configuración | Valor por defecto |  |
 | --- | --- | --- |
-| `action` | `spill` | `spill`, `truncate`, `summarize` |
+| `action` | `spill` | `spill`, `truncate`, `summarize`, `pack` |
 | `threshold` | 60000 | tamaño a partir del cual se reduce un retorno; 15000 cuando `over_tokens` está activado |
+| `pack_threshold` | 10000 | para `pack`: caracteres por encima de los cuales un resultado de un turno anterior se envía como extracto; por debajo del límite de tamaño |
 | `over_tokens` | `false` | mide el umbral en tokens estimados, no en caracteres |
 | `max_chars` | 20000 | caracteres que se conservan cuando se trunca un retorno, o cuando un volcado recae en un truncado; sin fijar, nunca más que el umbral |
 | `truncation_strategy` | `head_tail` | `head`, `tail`, `head_tail`: qué extremo o extremos conservar |
@@ -3077,6 +3166,45 @@ pasa por un `Agent` que el harness construye él mismo, fuera del guardián de b
 así que sus tokens se anotan en el libro del run por la misma vía de uso ambiental;
 consulta [cómo se cuenta el coste de un run](../governance.md). `spill` y `truncate`
 no llaman a ningún modelo y no cuestan nada.
+
+**`pack` envía los resultados grandes de turnos anteriores como extractos.** Una
+conversación guarda en su historial cada resultado de herramienta, así que cada
+petición de cada turno posterior vuelve a enviar uno grande. `pack` hace el volcado en
+`threshold` exactamente como `spill`, y además sustituye los resultados de más de
+`pack_threshold` de _turnos anteriores_ por un marcador: un handle, el tamaño y líneas
+completas de ambos extremos. El modelo lee el resto con `read_tool_result`, como lee un
+volcado. Solo cambia la copia que lleva cada petición; el historial del run, la
+transcripción y la conversación guardada conservan el resultado entero.
+
+Solo empaqueta cuando la caché del prompt del proveedor ha caducado. Sustituir un
+resultado mueve el prefijo en caché, así que la siguiente petición vuelve a escribir
+todo lo que va detrás. Con los precios de Anthropic, una lectura de caché cuesta 0,1
+y una escritura 1,25 veces el precio de entrada. Empaquetar un resultado de 2.500
+tokens (unos 10.000 caracteres) en un marcador de 350 tokens ahorra
+0,1 × 2.150 ≈ 215 precios de token en cada petición posterior.
+
+Mientras la caché está caliente, la petición que empaqueta el resultado también vuelve
+a escribir los tokens que van detrás en vez de leerlos, lo que cuesta unas 1,15 veces
+su número más. Con 10.000 tokens de historial detrás del resultado son unos 11.500,
+que solo se recuperan tras más de 50 peticiones posteriores. Cuando la caché ya ha
+caducado, esa petición escribe su prefijo de todos modos, así que empaquetar solo
+ahorra. Un umbral más alto no cambia esto; el momento sí.
+
+Así que un resultado se empaqueta solo cuando queda antes de la última pausa entre dos
+runs más larga que la retención de la caché: la que piden los ajustes del modelo, si
+no la que documenta el proveedor, y si no una hora. La falta de un id de run o de una
+marca de tiempo, como en un historial reconstruido desde la transcripción, cuenta como
+una pausa que la caché sobrevivió. Un run nunca empaqueta sus propios resultados, así
+que un delegado, que empieza con el historial vacío, no empaqueta nada; uno reanudado
+tras una aprobación más larga que la retención empaqueta lo anterior.
+
+Los resultados fallidos, los que llevan un fichero, los de forma tipada y los leídos
+con `read_tool_result` siempre van enteros. Un handle nombra el resultado, no un
+fichero: solo se resuelve en el run que lo empaquetó, y no se escribe nada en el
+backend del agente. El manifiesto del run registra en cada petición cuántos tokens
+quitó el empaquetado (`packed_tokens`), y
+[`agenticos cmd tool-output-report`](../commands.md) valora las dos reglas de
+empaquetado con runs reales antes de que lo actives.
 
 El harness compone reducciones a partir de una lista ordenada de _bandas_ de tamaño;
 aquí un autor elige una `action` en un `threshold`, porque el formulario del Builder

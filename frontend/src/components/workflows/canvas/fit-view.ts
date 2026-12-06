@@ -23,3 +23,49 @@ export function fitViewOptions(readOnly: boolean, narrow: boolean): FitViewOptio
 export function minZoomFor(narrow: boolean): number {
   return narrow ? NARROW_MIN_ZOOM : MIN_ZOOM;
 }
+
+/**
+ * How close the canvas opens on a wide screen: the cards are drawn to be read
+ * at about this size, so it never opens further out than this to fit a flow.
+ */
+const ENTRY_MIN_ZOOM = 0.8;
+
+/** A step where the canvas has it: its left edge and, once measured, its width. */
+interface Placed {
+  id: string;
+  position: { x: number };
+  measured?: { width?: number };
+  width?: number;
+}
+
+function widthOf(node: Placed): number {
+  return node.measured?.width ?? node.width ?? 0;
+}
+
+/**
+ * How the canvas frames a flow when it opens on a wide screen. The whole flow
+ * when it fits at a readable size; a longer one opens on its start - the
+ * trigger and the steps after it that fit - rather than shrunk until no card
+ * can be read, and the rest is a pan away. A phone keeps `whole`: its pinch
+ * zoom reads what the first look shrinks. "Fit to view" still frames everything.
+ */
+export function entryFitOptions(
+  nodes: readonly Placed[],
+  viewWidth: number,
+  whole: FitViewOptions,
+  narrow: boolean,
+): FitViewOptions {
+  if (narrow || viewWidth <= 0 || nodes.length === 0) return whole;
+  const entry = { ...whole, minZoom: Math.max(whole.minZoom ?? 0, ENTRY_MIN_ZOOM) };
+  const padding = typeof whole.padding === "number" ? whole.padding : 0;
+  // The width of flow, in its own units, the view holds at the entry zoom.
+  const room = viewWidth / ((1 + padding) * ENTRY_MIN_ZOOM);
+  const sorted = [...nodes].sort((a, b) => a.position.x - b.position.x);
+  const left = sorted[0]!.position.x;
+  const fitting = sorted.filter((node) => node.position.x + widthOf(node) - left <= room);
+  if (fitting.length === nodes.length) return entry;
+  return {
+    ...entry,
+    nodes: (fitting.length > 0 ? fitting : sorted.slice(0, 1)).map(({ id }) => ({ id })),
+  };
+}

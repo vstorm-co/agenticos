@@ -6,7 +6,7 @@ import { canonicalUsd } from "@/lib/money";
 import { useMoney } from "@/components/providers/currency-provider";
 
 import { useState, type ReactNode } from "react";
-import { CalendarClock, MessageCircle, Moon, Radar, Wallet, type LucideIcon } from "lucide-react";
+import { CalendarClock, Wallet } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -28,6 +28,7 @@ import {
 import { FormField } from "@/components/ui/form-field";
 import { useModelProviders, useOrganizations, usePermissions } from "@/hooks";
 import { useChanged } from "@/hooks/use-changed";
+import { useSettingsDraft } from "@/components/settings/settings-drafts";
 import { useTenantId } from "@/hooks/use-organizations";
 import { useSystemAgents } from "@/hooks/use-system-agents";
 import { SystemAgentActivity } from "./org-system-agents";
@@ -129,7 +130,6 @@ function FeaturePanel({
   title,
   status,
   description,
-  icon: Icon,
   id,
   checked,
   disabled,
@@ -141,7 +141,6 @@ function FeaturePanel({
   title: string;
   status?: ReactNode;
   description: string;
-  icon: LucideIcon;
   id: string;
   checked: boolean;
   disabled: boolean;
@@ -156,7 +155,6 @@ function FeaturePanel({
     <ServiceCard
       title={title}
       description={description}
-      icon={Icon}
       status={status}
       id={`${id}-settings`}
       collapsible={collapsible}
@@ -213,11 +211,11 @@ function NightlyForm({
     setErrors({});
   };
 
-  const save = async () => {
+  const save = async (): Promise<boolean> => {
     const limit = form.limit.trim();
     if (form.limit.trim() === "" || !money.plan(money.inputValue(limit))) {
       setErrors({ [LIMIT_FIELD]: t("invalid") });
-      return;
+      return false;
     }
     setSaving(true);
     try {
@@ -238,14 +236,29 @@ function NightlyForm({
       );
       monetary.reset();
       toast.success(form.enabled || form.watches ? t("saved") : t("off"));
+      return true;
     } catch (failure) {
       const problem = submitFailure(failure, { fields: [MODEL_FIELD, LIMIT_FIELD] }, tErrors);
       setErrors(problem.fields);
       if (problem.toast) toast.error(problem.toast);
+      return false;
     } finally {
       setSaving(false);
     }
   };
+  const discard = () => {
+    setForm(saved);
+    monetary.reset();
+    setErrors({});
+  };
+  // A model being created in the picker holds the save the way a save in flight
+  // does: saving before it lands would store the form without it.
+  const inBar = useSettingsDraft(`org-proactivity:${org.id}`, {
+    dirty: changed,
+    saving: saving || pendingCreations > 0,
+    save,
+    discard,
+  });
 
   return (
     <div className="space-y-4">
@@ -255,13 +268,12 @@ function NightlyForm({
         title={t("nightly")}
         status={<SetupIndicator hints={proactivitySetupHints(org)} />}
         description={t("nightlyHint")}
-        icon={Moon}
         id="org-proactive-enabled"
         checked={form.enabled}
         disabled={saving || form.modelId === null}
         onChange={(enabled) => edit({ enabled })}
       >
-        <p className="text-muted-foreground max-w-4xl text-xs leading-relaxed">
+        <p className="text-muted-foreground max-w-4xl text-[13px] leading-5">
           {t("runAttribution")}
         </p>
         {
@@ -293,11 +305,11 @@ function NightlyForm({
                 disabled={saving}
               />
               {errors[MODEL_FIELD] ? (
-                <p id="org-proactive-model-error" className="text-destructive text-xs">
+                <p id="org-proactive-model-error" className="text-destructive text-[13px]">
                   {errors[MODEL_FIELD]}
                 </p>
               ) : (
-                <p id="org-proactive-model-hint" className="text-muted-foreground text-xs">
+                <p id="org-proactive-model-hint" className="text-muted-foreground text-[13px]">
                   {t("modelHint")}
                 </p>
               )}
@@ -361,7 +373,7 @@ function NightlyForm({
                             })
                           }
                           className={cn(
-                            "touch:min-h-11 touch:min-w-11 min-h-9 min-w-9 rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors",
+                            "touch-hit min-h-9 min-w-9 rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors",
                             on
                               ? "border-foreground/20 bg-accent text-foreground"
                               : "border-border bg-background text-muted-foreground hover:text-foreground",
@@ -419,7 +431,6 @@ function NightlyForm({
       <FeaturePanel
         title={t("watches")}
         description={t("watchesHint")}
-        icon={Radar}
         id="org-proactive-watches"
         checked={form.watches}
         disabled={saving}
@@ -428,24 +439,20 @@ function NightlyForm({
       >
         <WatchPolicy minutes={form.watchMinutes} disabled={saving} onChange={edit} />
       </FeaturePanel>
-      {changed && (
+      {changed && !inBar && (
         <div className="bg-card sticky bottom-[max(1rem,env(safe-area-inset-bottom))] z-10 grid gap-3 rounded-xl border p-3 shadow-lg sm:flex sm:flex-wrap sm:items-center sm:justify-between">
           <p role="status" className="text-muted-foreground text-sm">
             {t("unsavedChanges")}
           </p>
-          <div className="grid min-w-0 grid-cols-2 gap-2 sm:flex sm:items-center max-sm:[&>button]:h-auto max-sm:[&>button]:min-h-11 max-sm:[&>button]:whitespace-normal">
-            <Button
-              variant="ghost"
-              disabled={saving || pendingCreations > 0}
-              onClick={() => {
-                setForm(saved);
-                monetary.reset();
-                setErrors({});
-              }}
-            >
+          <div className="grid min-w-0 grid-cols-2 gap-2 sm:flex sm:items-center max-sm:[&>button]:h-auto max-sm:[&>button]:min-h-9 max-sm:[&>button]:whitespace-normal">
+            <Button variant="ghost" disabled={saving || pendingCreations > 0} onClick={discard}>
               {t("discardChanges")}
             </Button>
-            <Button onClick={save} disabled={saving || pendingCreations > 0} loading={saving}>
+            <Button
+              onClick={() => void save()}
+              disabled={saving || pendingCreations > 0}
+              loading={saving}
+            >
               {t("save")}
             </Button>
           </div>
@@ -506,7 +513,7 @@ function WelcomeForm({ org, collapsible }: { org: Organization; collapsible: boo
   if (useChanged(JSON.stringify(saved))) setForm(saved);
   const changed = form.enabled !== saved.enabled || form.text.trim() !== saved.text;
 
-  const save = async () => {
+  const save = async (): Promise<boolean> => {
     setSaving(true);
     try {
       await setWelcomeDm(org.id, {
@@ -515,21 +522,32 @@ function WelcomeForm({ org, collapsible }: { org: Organization; collapsible: boo
       });
       setError(null);
       toast.success(t("welcomeSaved"));
+      return true;
     } catch (failure) {
       const problem = submitFailure(failure, { fields: [TEXT_FIELD] }, tErrors);
       setError(problem.fields[TEXT_FIELD] ?? null);
       if (problem.toast) toast.error(problem.toast);
+      return false;
     } finally {
       setSaving(false);
     }
   };
+  const discard = () => {
+    setForm(saved);
+    setError(null);
+  };
+  const inBar = useSettingsDraft(`org-welcome:${org.id}`, {
+    dirty: changed,
+    saving,
+    save,
+    discard,
+  });
 
   return (
     <FeaturePanel
       title={t("welcome")}
       collapsible={collapsible}
       description={t("welcomeHint")}
-      icon={MessageCircle}
       id="org-welcome-enabled"
       checked={form.enabled}
       disabled={saving}
@@ -557,23 +575,16 @@ function WelcomeForm({ org, collapsible }: { org: Organization; collapsible: boo
               />
             </FormField>
           }
-          {changed && (
+          {changed && !inBar && (
             <div className="grid gap-3 sm:flex sm:flex-wrap sm:items-center sm:justify-between">
               <p role="status" className="text-muted-foreground text-sm">
                 {t("unsavedChanges")}
               </p>
-              <div className="grid min-w-0 grid-cols-2 gap-2 sm:flex sm:items-center max-sm:[&>button]:h-auto max-sm:[&>button]:min-h-11 max-sm:[&>button]:whitespace-normal">
-                <Button
-                  variant="ghost"
-                  disabled={saving}
-                  onClick={() => {
-                    setForm(saved);
-                    setError(null);
-                  }}
-                >
+              <div className="grid min-w-0 grid-cols-2 gap-2 sm:flex sm:items-center max-sm:[&>button]:h-auto max-sm:[&>button]:min-h-9 max-sm:[&>button]:whitespace-normal">
+                <Button variant="ghost" disabled={saving} onClick={discard}>
                   {t("discardChanges")}
                 </Button>
-                <Button onClick={save} disabled={saving} loading={saving}>
+                <Button onClick={() => void save()} disabled={saving} loading={saving}>
                   {t("save")}
                 </Button>
               </div>

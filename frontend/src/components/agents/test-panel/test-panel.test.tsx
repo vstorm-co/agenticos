@@ -219,8 +219,6 @@ describe("the Builder's test panel", () => {
     expect(screen.getByRole("complementary")).toHaveAttribute("data-expanded", "false");
     expect(chat("draft")).toBe(original);
     expect(prompt).toHaveValue("An unsent comparison");
-    await userEvent.click(screen.getByRole("button", { name: "Full screen" }));
-    expect(screen.getByRole("complementary")).toHaveAttribute("data-expanded", "true");
     await userEvent.click(screen.getByRole("button", { name: "Compare two side by side" }));
     expect(screen.getByRole("complementary")).toHaveAttribute("data-expanded", "false");
     expect(chat("draft")).toBe(original);
@@ -249,16 +247,6 @@ describe("the Builder's test panel", () => {
     await userEvent.click(screen.getByRole("button", { name: "Draft" }));
     expect(chat("draft")).toBe(original);
     expect(began).toEqual(["draft", "env-prod"]);
-  });
-
-  it("can expand a single test without resetting it", async () => {
-    open();
-    const original = chat("draft");
-    await userEvent.click(screen.getByRole("button", { name: "Full screen" }));
-    expect(screen.getByRole("complementary")).toHaveAttribute("data-expanded", "true");
-    await userEvent.click(screen.getByRole("button", { name: "Exit full screen" }));
-    expect(screen.getByRole("complementary")).toHaveAttribute("data-expanded", "false");
-    expect(chat("draft")).toBe(original);
   });
 
   it("compares the draft with an environment when an environment answers", async () => {

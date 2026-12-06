@@ -5,15 +5,18 @@ import { useTableDisplay } from "./table-display-context";
 import { RecordSourceBadge } from "./record-source-badge";
 import { markdownDocument } from "@/lib/markdown-document";
 
-import { type KeyboardEvent, useState } from "react";
+import { type KeyboardEvent, useCallback, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Check, PanelRightOpen, Plus, Trash2, Lock, FileText } from "lucide-react";
+import { Check, PanelRightOpen, Plus, Trash2, FileText } from "lucide-react";
 
+import { AggregateFooterCell } from "./aggregate-footer-cell";
 import { type ColumnActions, ColumnHeaderMenu } from "./column-header-menu";
 import { ColumnTypeIcon, isNumeric } from "./column-type-icon";
 import { InlineCell } from "./inline-cell";
 import { NewRecordRow } from "./new-record-row";
 import { selectChips } from "./option-chip";
+import { SelectionBar } from "./selection-bar";
+import { useAggregateChoices } from "./use-aggregate-choices";
 import {
   Button,
   Checkbox,
@@ -24,7 +27,7 @@ import {
 } from "@/components/ui";
 import { EmptyState } from "@/components/states";
 import { useDeferredDelete } from "@/hooks/use-deferred-delete";
-import { isRevisionConflict, useRecordMutation } from "@/hooks/use-record-mutation";
+import { cellProblem, isRevisionConflict, useRecordMutation } from "@/hooks/use-record-mutation";
 import { recordCellText } from "@/lib/format-cell-value";
 import { cn } from "@/lib/utils";
 import { useTableViewStore } from "@/stores";
@@ -35,14 +38,33 @@ import {
   type ColumnDef,
   type RecordRead,
   type RecordSort,
+  type SystemColumnKey,
 } from "@/types/tables";
 
-/** A cell's fixed 52px (`h-13`) and the row's bottom border. */
-const ROW_HEIGHT = 53;
+/** A cell's fixed 36px (`h-9`) and the row's bottom border. */
+const ROW_HEIGHT = 37;
+
+/**
+ * A selected row's tint, painted by a pinned cell itself: the row's own
+ * `bg-primary/5` is translucent, and a pinned cell has to be opaque or the
+ * columns scrolling under it show through.
+ */
+const PINNED_SELECTED =
+  "group-data-[selected]/row:bg-[color-mix(in_oklab,var(--color-primary)_5%,var(--color-card))]";
+
+/** A system column's heading, under `tables.markdown`. */
+const SYSTEM_HEADING: Record<SystemColumnKey, string> = {
+  created_at: "createdAt",
+  updated_at: "updatedAt",
+  created_by: "createdBy",
+  updated_by: "updatedBy",
+};
 
 interface EditingCell {
   recordId: string;
   columnId: string;
+  /** A value the server refused, kept in the reopened cell with its reason. */
+  refused?: { value: CellValue; problem: string };
 }
 
 /** A yes/no as a checkbox reads in a sheet: ticked or empty, its word for a screen reader. */
@@ -61,6 +83,49 @@ function BoolMark({ on, label }: { on: boolean; label: string }) {
 }
 
 /**
+ * A row's number in the gutter, which turns into its checkbox under the
+ * pointer, on keyboard focus, on a touch screen, and on every row once any is
+ * ticked - the way a spreadsheet's gutter reads. The number is what a reader
+ * counts and refers to by; a column of forty empty boxes at rest was forty
+ * controls to read past before the first value.
+ */
+function RowMarker({
+  number,
+  select,
+}: {
+  number: number;
+  select?: { checked: boolean; selecting: boolean; label: string; onChange: (on: boolean) => void };
+}) {
+  const digits = <span className="text-muted-foreground text-xs">{number}</span>;
+  if (!select) return digits;
+  return (
+    // Both in one grid cell, so swapping them never moves the row's first value.
+    <span className="inline-grid min-w-5 place-items-center *:[grid-area:1/1]">
+      <span
+        aria-hidden="true"
+        className={cn(
+          "text-muted-foreground text-xs",
+          select.selecting
+            ? "invisible"
+            : "touch:invisible group-focus-within/row:invisible group-hover/row:invisible",
+        )}
+      >
+        {number}
+      </span>
+      <Checkbox
+        aria-label={select.label}
+        checked={select.checked}
+        onCheckedChange={(on) => select.onChange(on === true)}
+        className={cn(
+          !select.selecting &&
+            "touch:opacity-100 opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100",
+        )}
+      />
+    </span>
+  );
+}
+
+/**
  * The table view: `DataTable` over the active view's live, visible columns.
  *
  * Sorting is server-side (`onSort`, not `defaultSort`): a `multi_select`
@@ -69,16 +134,22 @@ function BoolMark({ on, label }: { on: boolean; label: string }) {
  *
  * Read-only, a row click opens `record-detail-sheet.tsx`. Editable, a cell
  * click edits that cell in place and the row's expand button opens the sheet;
- * a checkbox column selects rows for deleting together. A cell write that
- * loses to a newer revision opens the sheet on that record, where the refused
- * value waits beside a retry - the same banner a sheet field raises - rather
- * than being dropped with the closed cell.
+ * the numbered gutter turns into checkboxes that select rows for deleting
+ * together. A cell write that loses to a newer revision opens the sheet on that
+ * record, where the refused value waits beside a retry - the same banner a sheet
+ * field raises - rather than being dropped with the closed cell.
+ *
+ * Under the rows, a footer offers each column an aggregate - a count, a sum -
+ * worked out over the records loaded so far and remembered per view in this
+ * browser (`useAggregateChoices`).
  */
 export function TableGridView({
   tableId,
+  viewId,
   columns,
   recordColumns = columns,
   records,
+  allRecordsLoaded,
   isLoading,
   sort,
   onSort,
@@ -90,10 +161,14 @@ export function TableGridView({
   onEndReached,
 }: {
   tableId: string;
+  /** The view on screen, or the unsaved all-records one: what footer choices are kept under. */
+  viewId: string;
   columns: ColumnDef[];
   /** Full schema for validating quick creation, including hidden required fields. */
   recordColumns?: ColumnDef[];
   records: RecordRead[];
+  /** Whether `records` is every matching record, or only the pages scrolled through so far. */
+  allRecordsLoaded: boolean;
   isLoading: boolean;
   sort: RecordSort;
   onSort: (sort: RecordSort) => void;
@@ -124,6 +199,7 @@ export function TableGridView({
   const { commit } = useRecordMutation(tableId);
   const deleteLater = useDeferredDelete(tableId);
   const setConflict = useTableViewStore((state) => state.setConflict);
+  const aggregates = useAggregateChoices(tableId, viewId);
 
   const [editing, setEditing] = useState<EditingCell | null>(null);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
@@ -133,6 +209,13 @@ export function TableGridView({
   // record since deleted, is not what the bar offers to delete.
   const chosen = records.filter((record) => selected.has(record.id));
   const allChosen = records.length > 0 && chosen.length === records.length;
+  // Looked up per drawn row, so a scroll through thousands never scans the list.
+  const rowNumber = useMemo(
+    () => new Map(records.map((record, index) => [record.id, index + 1])),
+    [records],
+  );
+
+  const clearSelection = useCallback(() => setSelected(new Set()), []);
 
   const toggle = (recordId: string, on: boolean) => {
     const next = new Set(selected);
@@ -142,8 +225,15 @@ export function TableGridView({
   };
 
   const writeCell = (record: RecordRead, columnId: string, value: CellValue) => {
-    commit(record, { [columnId]: value }).catch((error: unknown) => {
-      // Anything but a conflict was already toasted by `useRecordMutation`.
+    commit(record, { [columnId]: value }, { inline: true }).catch((error: unknown) => {
+      // A value the column refused opens the cell again with what was typed and
+      // why, instead of a toast naming the column by its id.
+      const problem = cellProblem(error, columnId);
+      if (problem !== null) {
+        setEditing({ recordId: record.id, columnId, refused: { value, problem } });
+        return;
+      }
+      // Anything else but a conflict was already toasted by `useRecordMutation`.
       if (!isRevisionConflict(error)) return;
       setConflict({ recordId: record.id, pendingValues: { [columnId]: value }, fieldId: columnId });
       onOpenRecord(record);
@@ -251,7 +341,8 @@ export function TableGridView({
       return (
         <InlineCell
           column={column}
-          value={value}
+          value={editing.refused ? editing.refused.value : value}
+          error={editing.refused?.problem}
           links={record.links?.[column.id]}
           onCommit={(next) => writeCell(record, column.id, next)}
           onDone={() => setEditing(null)}
@@ -265,7 +356,7 @@ export function TableGridView({
         onKeyDown={(event) => moveFrom(event, records.indexOf(record), columns.indexOf(column))}
         aria-label={tGrid("editCell", { column: column.label })}
         className={cn(
-          "hover:bg-accent/60 focus-visible:ring-ring -mx-4 -my-3 block min-h-11 w-[calc(100%+2rem)] px-4 py-3 focus-visible:ring-1 focus-visible:outline-none focus-visible:ring-inset",
+          "hover:bg-accent/60 focus-visible:ring-ring -mx-3 -my-1.5 block min-h-9 w-[calc(100%+1.5rem)] px-3 py-1.5 focus-visible:ring-1 focus-visible:outline-none focus-visible:ring-inset",
           isNumeric(column.type) ? "text-right" : "text-left",
         )}
         onClick={(event) => {
@@ -287,6 +378,9 @@ export function TableGridView({
     );
   };
 
+  const columnName = (column: ColumnDef) =>
+    column.system ? tMetadata(SYSTEM_HEADING[column.system]) : column.label;
+
   const tableColumns: Column<RecordRead>[] = columns.map((column) => ({
     key: column.system ?? column.id,
     header:
@@ -294,21 +388,14 @@ export function TableGridView({
         <ColumnHeaderMenu column={column} sort={sort} actions={columnActions} />
       ) : (
         <span className="inline-flex items-center gap-1.5">
-          {column.system ? (
-            <Lock className="text-muted-foreground size-3.5" />
-          ) : (
-            <ColumnTypeIcon type={column.type} />
-          )}
-          {column.system
-            ? tMetadata(
-                {
-                  created_at: "createdAt",
-                  updated_at: "updatedAt",
-                  created_by: "createdBy",
-                  updated_by: "updatedBy",
-                }[column.system],
-              )
-            : column.label}
+          {/* A system column by what it holds - a time, or who - like any other
+              heading; that it is read-only shows where its cells take no edit. */}
+          <ColumnTypeIcon
+            type={
+              column.system ? (column.system.endsWith("_by") ? "user" : "datetime") : column.type
+            }
+          />
+          {columnName(column)}
         </span>
       ),
     // Numbers read right-aligned, so their digits line up down the column.
@@ -318,6 +405,16 @@ export function TableGridView({
       column.id === columns[0]?.id && "font-medium text-foreground",
     ),
     cell: (record) => renderCell(column, record),
+    footer: (
+      <AggregateFooterCell
+        column={column}
+        name={columnName(column)}
+        records={records}
+        kind={aggregates.choices[column.system ?? column.id]}
+        partial={!allRecordsLoaded}
+        onChoose={(kind) => aggregates.choose(column.system ?? column.id, kind)}
+      />
+    ),
     sortable: column.system
       ? column.system.endsWith("_at")
       : !columnActions && !UNSORTABLE_TYPES.has(column.type),
@@ -326,40 +423,50 @@ export function TableGridView({
   if (canEdit) {
     tableColumns.unshift({
       key: "__select",
-      className: "bg-card sticky left-0 z-20 w-12 min-w-12 px-3 sm:px-3",
+      // On a phone the gutter holds only the open button: a number and a
+      // checkbox beside it left the record's own name a third of the screen.
+      className: cn(
+        "bg-card sticky left-0 z-20 w-10 min-w-10 px-1 sm:w-16 sm:min-w-16 sm:px-2",
+        PINNED_SELECTED,
+      ),
       header: (
-        <Checkbox
-          aria-label={tGrid("selectAll")}
-          checked={allChosen ? true : chosen.length > 0 ? "indeterminate" : false}
-          disabled={records.length === 0}
-          onCheckedChange={(on) =>
-            setSelected(on === true ? new Set(records.map((record) => record.id)) : new Set())
-          }
-        />
+        <span className="inline-grid min-w-5 place-items-center max-sm:hidden">
+          <Checkbox
+            aria-label={tGrid("selectAll")}
+            checked={allChosen ? true : chosen.length > 0 ? "indeterminate" : false}
+            disabled={records.length === 0}
+            onCheckedChange={(on) =>
+              setSelected(on === true ? new Set(records.map((record) => record.id)) : new Set())
+            }
+          />
+        </span>
       ),
       cell: (record) => (
-        <Checkbox
-          aria-label={tGrid("selectRow")}
-          checked={selected.has(record.id)}
-          onCheckedChange={(on) => toggle(record.id, on === true)}
-        />
-      ),
-    });
-    tableColumns.splice(1, 0, {
-      key: "__open",
-      className: "bg-card sticky left-12 z-20 w-10 min-w-10 px-1 sm:px-1",
-      header: <span className="sr-only">{tGrid("openRecord")}</span>,
-      cell: (record) => (
-        <Button
-          variant="ghost"
-          size="icon"
-          className="text-muted-foreground size-7"
-          aria-label={tGrid("openRecord")}
-          title={tGrid("openRecord")}
-          onClick={() => onOpenRecord(record)}
-        >
-          <PanelRightOpen className="size-3.5" />
-        </Button>
+        <div className="flex items-center gap-1">
+          <span className="max-sm:hidden">
+            <RowMarker
+              number={rowNumber.get(record.id) ?? 0}
+              select={{
+                checked: selected.has(record.id),
+                selecting: chosen.length > 0,
+                label: tGrid("selectRow"),
+                onChange: (on) => toggle(record.id, on),
+              }}
+            />
+          </span>
+          {/* Shown with the row's pointer or focus, like the checkbox: one open
+              button per row at rest was a second column of identical icons. */}
+          <Button
+            variant="ghost"
+            size="icon"
+            className="text-muted-foreground touch:opacity-100 size-6 opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 max-sm:opacity-100"
+            aria-label={tGrid("openRecord")}
+            title={tGrid("openRecord")}
+            onClick={() => onOpenRecord(record)}
+          >
+            <PanelRightOpen className="size-3.5" />
+          </Button>
+        </div>
       ),
     });
     if (onAddColumn)
@@ -380,29 +487,31 @@ export function TableGridView({
         ),
         cell: () => null,
       });
+  } else {
+    tableColumns.unshift({
+      key: "__number",
+      // Pinned, so it paints the row's hover itself rather than sitting in a
+      // white notch at the start of a tinted row.
+      className:
+        "bg-card group-hover/row:bg-accent group-focus-visible/row:bg-accent sticky left-0 z-20 w-12 min-w-12 px-2 text-center max-sm:hidden",
+      header: <span className="sr-only">{tGrid("rowNumber")}</span>,
+      cell: (record) => <RowMarker number={rowNumber.get(record.id) ?? 0} />,
+    });
   }
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
       {chosen.length > 0 && (
-        <div
-          role="toolbar"
-          aria-label={tGrid("selected", { count: chosen.length })}
-          className="border-border bg-popover/95 absolute bottom-5 left-1/2 z-30 flex max-w-[calc(100%-2rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-2 rounded-xl border px-3 py-2 text-sm whitespace-nowrap shadow-lg backdrop-blur"
-        >
-          <span className="tabular-nums">{tGrid("selected", { count: chosen.length })}</span>
-          <Button variant="ghost" size="sm" onClick={() => setSelected(new Set())}>
-            {tGrid("clearSelection")}
-          </Button>
+        <SelectionBar count={chosen.length} onClear={clearSelection}>
           <Button
             variant="destructive-ghost"
             size="sm"
-            className="ml-auto"
+            className="h-7 gap-1.5 rounded-lg px-2.5 [&_svg]:size-3.5"
             onClick={() => setConfirming(true)}
           >
-            <Trash2 className="size-3.5" /> {tGrid("delete")}
+            <Trash2 /> {tGrid("delete")}
           </Button>
-        </div>
+        </SelectionBar>
       )}
       <DataTable
         key={preferences.wrap_text ? "wrapped" : "compact"}
@@ -411,7 +520,7 @@ export function TableGridView({
         getRowKey={(record) => record.id}
         loading={isLoading}
         onRowClick={canEdit ? undefined : onOpenRecord}
-        isRowActive={canEdit ? (record) => selected.has(record.id) : undefined}
+        isRowSelected={canEdit ? (record) => selected.has(record.id) : undefined}
         fillHeight
         afterRows={
           onAddRecord && records.length > 0 ? (
@@ -423,10 +532,12 @@ export function TableGridView({
             />
           ) : undefined
         }
-        // Every row is one height, so only the rows in view are drawn.
+        // Every row is one height, so only the rows in view are drawn. A sheet's
+        // faint rules between columns as well as rows: a value is read by its
+        // column here, across a row too wide to hold in the eye.
         className={cn(
-          "[&_thead]:bg-foreground/[0.025] [&_th]:text-muted-foreground [&_tbody_tr]:border-border/50 rounded-none border-0 bg-transparent [&_th]:text-xs [&_th]:font-medium",
-          preferences.wrap_text ? "[&_tbody_td]:whitespace-normal" : "[&_tbody_td]:h-[52px]",
+          "[&_tbody_tr]:border-border/50 [&_td+td]:border-border/40 [&_th+th]:border-border/40 rounded-none border-0 bg-transparent [&_tbody_td]:h-9 [&_tbody_td]:py-1.5 [&_td+td]:border-l [&_th+th]:border-l",
+          preferences.wrap_text && "[&_tbody_td]:whitespace-normal",
         )}
         rowHeight={preferences.wrap_text ? undefined : ROW_HEIGHT}
         onEndReached={onEndReached}

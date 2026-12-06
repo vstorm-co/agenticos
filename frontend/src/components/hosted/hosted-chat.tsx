@@ -790,7 +790,7 @@ export function HostedChat({ config }: { config: HostedPageConfig }) {
       className="mx-auto flex h-dvh max-w-3xl flex-col px-4"
       style={{ "--hosted-accent": config.accent } as CSSProperties}
     >
-      <header className="flex items-center gap-3 border-b py-4">
+      <header className="flex items-center gap-3 border-b py-3">
         {logoSrc !== null && (
           // A plain `<img>`, not `next/image`: the route below is a proxy, and
           // `next/image` would want it in `next.config` remote patterns - which it
@@ -800,9 +800,9 @@ export function HostedChat({ config }: { config: HostedPageConfig }) {
         )}
         <h1 className="min-w-0 flex-1 text-lg font-medium wrap-anywhere">{config.title}</h1>
         {config.allow_new_conversation && (
-          <Button variant="ghost" size="sm" onClick={startFresh}>
+          <Button variant="ghost" size="sm" onClick={startFresh} className="max-sm:px-2">
             <MessageSquarePlus className="h-4 w-4" />
-            {t("newConversation")}
+            <span className="max-sm:sr-only">{t("newConversation")}</span>
           </Button>
         )}
       </header>
@@ -989,7 +989,7 @@ export function HostedChat({ config }: { config: HostedPageConfig }) {
                         type="button"
                         variant="ghost"
                         size="icon"
-                        className="size-11"
+                        className="size-9"
                         disabled={closed !== null || uploading}
                         onClick={() => filePicker.current?.click()}
                         aria-label={t("attach")}
@@ -1012,7 +1012,7 @@ export function HostedChat({ config }: { config: HostedPageConfig }) {
                       type="button"
                       variant="ghost"
                       size="icon"
-                      className="size-11"
+                      className="size-9"
                       onClick={() => void dictationActions.start()}
                       disabled={closed !== null}
                       aria-label={t("startDictation")}
@@ -1025,7 +1025,7 @@ export function HostedChat({ config }: { config: HostedPageConfig }) {
                       type="button"
                       variant="ghost"
                       size="icon"
-                      className="size-11"
+                      className="size-9"
                       onClick={toggleDictation}
                       disabled={closed !== null}
                       aria-label={listening ? t("stopDictation") : t("startDictation")}
@@ -1040,7 +1040,7 @@ export function HostedChat({ config }: { config: HostedPageConfig }) {
                   <Button
                     type="submit"
                     size="icon"
-                    className="size-11 shrink-0 rounded-full p-0 text-white hover:opacity-90"
+                    className="size-9 shrink-0 rounded-full p-0 text-white hover:opacity-90"
                     style={{ backgroundColor: "var(--hosted-accent)" }}
                     disabled={
                       !connected ||

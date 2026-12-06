@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
-import { ArrowRight, ChevronDown, ShieldCheck, Smartphone } from "lucide-react";
+import { ArrowRight, ShieldCheck } from "lucide-react";
 import { MfaCodeField } from "@/components/auth/mfa-code-field";
 import { useBranding } from "@/components/branding/branding-provider";
 import { QrCode } from "@/components/mobile/qr-code";
@@ -11,7 +11,11 @@ import { useMfaSettings } from "@/hooks/use-mfa-settings";
 import { useAuthStore } from "@/stores";
 import { ApiError, getErrorMessage } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
+import { CardHeading } from "@/components/ui/card-heading";
 import { RecoveryCodeActions } from "./recovery-code-actions";
+
+/** How long one setup step waits for the server before it reports a timeout. */
+export const MFA_STEP_DEADLINE_MS = 30_000;
 
 type Step =
   | { kind: "password" }
@@ -74,9 +78,14 @@ export function TotpSettings({
     const code = String(form.get("code") ?? "").trim();
     setBusy(true);
     setError("");
+    // A step stuck behind another session writer ends as an error to retry, not
+    // a spinner: Verify replaces the session and waits on the same lock as Sign
+    // out. The deadline ends only that wait; a Verify the server has received is
+    // left to answer, because it spends the enrollment and sets new cookies.
+    const deadline = AbortSignal.timeout(MFA_STEP_DEADLINE_MS);
     try {
       if (step.kind === "password") {
-        const result = await enroll(password);
+        const result = await enroll(password, deadline);
         setStep({
           kind: "confirm",
           handle: result.enrollment,
@@ -84,28 +93,30 @@ export function TotpSettings({
           key: result.manual_key,
         });
       } else if (step.kind === "confirm") {
-        setStep({ kind: "recovery", codes: await confirm(step.handle, code) });
+        setStep({ kind: "recovery", codes: await confirm(step.handle, code, deadline) });
       } else if (step.kind === "disable") {
-        await disable(password, code);
+        await disable(password, code, deadline);
         setStep(null);
       }
     } catch (failure) {
       const reason = failure instanceof ApiError ? failure.details?.reason : null;
       setError(
-        reason === "mfa_factor_locked" && step.kind === "disable"
-          ? t("factorLocked", {
-              factor:
-                failure instanceof ApiError && typeof failure.details?.factor === "string"
-                  ? failure.details.factor
-                  : "other",
-            })
-          : reason === "mfa_expired"
-            ? t("expired")
-            : reason === "mfa_invalid_code"
-              ? t("invalidCode")
-              : reason === "mfa_wrong_password"
-                ? t("wrongPassword")
-                : getErrorMessage(failure, tErrors),
+        deadline.aborted && failure === deadline.reason
+          ? t("timedOut")
+          : reason === "mfa_factor_locked" && step.kind === "disable"
+            ? t("factorLocked", {
+                factor:
+                  failure instanceof ApiError && typeof failure.details?.factor === "string"
+                    ? failure.details.factor
+                    : "other",
+              })
+            : reason === "mfa_expired"
+              ? t("expired")
+              : reason === "mfa_invalid_code"
+                ? t("invalidCode")
+                : reason === "mfa_wrong_password"
+                  ? t("wrongPassword")
+                  : getErrorMessage(failure, tErrors),
       );
     } finally {
       setBusy(false);
@@ -121,22 +132,15 @@ export function TotpSettings({
   return (
     <section
       aria-labelledby={titleId}
-      className={cn("space-y-5", !required && "bg-card rounded-2xl border p-4 sm:p-5")}
+      className={cn("space-y-5", !required && "bg-card rounded-xl border p-(--card-pad)")}
     >
-      <div className="flex flex-wrap items-center gap-4">
-        <div
-          className={cn("flex min-w-0 flex-1 basis-52 items-start gap-3", required && "sr-only")}
-        >
-          <span className="bg-muted text-foreground/75 grid size-10 shrink-0 place-items-center rounded-xl">
-            <Smartphone className="size-[19px]" aria-hidden />
-          </span>
-          <div className="space-y-1">
-            <h2 id={titleId} className="text-sm font-semibold">
-              {t("title")}
-            </h2>
-            <p className="text-muted-foreground text-sm">{t("description")}</p>
-          </div>
-        </div>
+      <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
+        <CardHeading
+          titleId={titleId}
+          title={t("title")}
+          description={t("description")}
+          className={cn("basis-52", required && "sr-only")}
+        />
         {!step && status.data && (
           <Button
             type="button"
@@ -213,7 +217,6 @@ export function TotpSettings({
                 </p>
                 <NativeDisclosure className="group text-sm">
                   <summary className="text-muted-foreground hover:text-foreground flex cursor-pointer items-start gap-1.5 font-medium">
-                    <ChevronDown className="size-4 shrink-0 group-open:rotate-180" aria-hidden />
                     {t("manualKey")}
                   </summary>
                   <code className="bg-card mt-2 block rounded-lg border p-2.5 text-xs break-all">

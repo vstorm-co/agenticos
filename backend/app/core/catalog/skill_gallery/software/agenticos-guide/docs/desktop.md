@@ -106,6 +106,9 @@ The first launch asks where AgenticOS is:
 - **On this computer.** The app checks for Docker, sets up the published images
   with the console and the API on loopback only, creates your organization and its
   owner, and from then on starts, stops and updates that stack from the menu bar.
+  The choice reads "Runs on this computer" and names the cost before you pick it:
+  about 4 GB of disk space and 5–15 minutes to set up, most of it downloading
+  about 1 GB. Docker is named only in troubleshooting messages.
 - **On your organization's server.** Type its address; a bare host
   (`agenticos.acme.com`) is opened over HTTPS. You sign in through your own
   browser (see [Signing in](#signing-in)).
@@ -156,6 +159,17 @@ also requires at least 3 GB of memory visible to its engine. These are startup
 checks, not workload sizing guarantees. Image downloads show progress and have a
 30-minute limit. **Retry** continues the same instance with its existing keys.
 Git, Python, uv and Node.js are not required on the host for ordinary app use.
+
+The setup screens' estimates come from the published images. The local stack
+pulls four: the backend (about 580 MB compressed), the frontend, PostgreSQL with
+pgvector and Valkey (about 320 MB together), so about 1 GB to download and about
+3.9 GB on disk in Docker's containerd image store. The 5–15 minutes is that
+download over a 10–100 Mbit/s connection, plus unpacking and the first start.
+
+When the runtime is missing, its pinned installer adds 460–600 MB to download,
+depending on the platform, and an installed Docker Desktop takes about 2.5 GB
+(2.4 GB measured for Docker Desktop 4.61 on macOS). Update the figures when the image list or the pinned
+runtime changes.
 
 New instances pin the platform version shipped with the app. Updating the desktop
 app does not silently replace a running instance's version. **Update local workspace** downloads
@@ -268,8 +282,10 @@ On macOS, links that request a new window, including **Open in a New Window**, o
 
 On macOS the console's sidebar holds the traffic lights and drags the window, the
 window remembers its size and place, and closing it keeps the app in the menu bar.
-The menu bar has File, Edit, View, Go (`⌘1`-`⌘5`, `⌘[` and `⌘]`) and Window; a tray
-menu does the same on Windows and Linux. Native notifications carry Approve and
+The menu bar has File, Edit, View (Toggle Sidebar `⌃⌘S`, and Actual Size, Zoom In and Zoom Out on `⌘0`, `⌘=` and `⌘-`), Go (`⌘1`-`⌘5`, `⌘[` and `⌘]`) and Window; a tray
+menu does the same on Windows and Linux.
+
+Native notifications carry Approve and
 Reject for a waiting approval, and the Dock or taskbar shows how many are waiting.
 **Settings → Desktop app** opens the app at login, keeps it running with the window
 closed, and turns the badge on or off.
@@ -323,7 +339,8 @@ AgenticOS to read the selection.
 Hold `⌥⇧Space` to dictate into quick ask; a voice call with the default agent has
 a shortcut of its own. **Settings → Shortcuts** rebinds them all: a combination
 needs at least one modifier, one another application already holds is refused with
-the old binding kept, and **Clear** switches it off.
+the old binding kept. A recorded combination waits in the save bar until you save it;
+**Clear** switches a shortcut off at once.
 
 **Screenshot to a new chat** (`⌘⇧A`) shows the system's crosshair; the region you
 pick lands in a fresh chat, already attached. The first press asks macOS for
@@ -617,7 +634,9 @@ Manual input takes control from the agent; **Return to agent** gives it back.
 
 On a wide chat, the browser opens beside the conversation, for both local and
 remote browsing. Drag the divider or use its arrow keys to change the width.
-**Maximize** uses the full screen; **Back beside the chat** restores the panel.
+Use **Open beside the chat** from the browser card's menu to move the browser into
+the side panel. The card then says the page is open in the browser panel; clicking
+it closes the panel and brings the browser back under the message.
 Narrow chat areas and phones use the full screen automatically.
 
 A native tab belongs to this computer, organization, person, agent and
@@ -710,7 +729,9 @@ cannot be verified by an unsigned local build.
 - **And on its screen**, asked first, framed while it acts and stopped with one
   shortcut.
 
-Quick Ask supports up to eight independent tabs in each window. The tab bar keeps drafts, attachments, selected agents and running answers separate. Recent conversations opens a searchable list and reuses an already open tab; saved chats restore messages and offer earlier history. Inactive tabs do not capture file drops, dictation shortcuts or focus. Recent conversations shows agent avatars in a compact expandable section. It uses only the space its contents need, without reserving blank window height. New chat is the single action for opening a fresh tab. The browser sidebar offers the desktop download; dismissing it pauses reminders for 14 days in that browser account.
+Quick Ask supports up to eight independent tabs in each window. The tab bar keeps drafts, attachments, selected agents and running answers separate. Recent conversations opens a searchable list and reuses an already open tab; saved chats restore messages and offer earlier history. Inactive tabs do not capture file drops, dictation shortcuts or focus. Recent conversations shows agent avatars in a compact expandable section. It uses only the space its contents need, without reserving blank window height. New chat is the single action for opening a fresh tab.
+
+In a browser, a desktop icon beside the bell in the sidebar offers the download; **Remind me in 14 days** pauses the offer for that account in that browser.
 
 Quick Ask has a microphone button for click-to-start dictation as well as hold-to-talk, and the same live voice call controls as chat. Calls use the selected agent’s configured transport, show captions, approvals and questions, and save spoken turns in the conversation. Text sending and dictation wait while a call is active. Leaving the tab or changing its agent ends the call and releases the microphone.
 

@@ -108,9 +108,13 @@ test("context overrides persist and compact app sharing preserves optional setti
     if (typeof app.id !== "string") throw new Error("Published app has no id");
     cleanup.push(`/api/apps/${app.id}`);
 
+    const openContextSettings = async () => {
+      await page.getByRole("combobox", { name: /^Section:/ }).click();
+      await page.getByRole("option", { name: "Toolbox", exact: true }).click();
+      await page.getByRole("button", { name: "Context settings", exact: true }).click();
+    };
     await page.goto(`/agents/${agentId}`);
-    await page.getByRole("tab", { name: "Toolbox", exact: true }).click();
-    await page.getByRole("button", { name: "Context settings", exact: true }).click();
+    await openContextSettings();
     const context = page.getByRole("dialog");
     await expect(context.getByRole("checkbox", { name: contextName })).toBeChecked();
     const saved = page.waitForResponse(
@@ -123,8 +127,7 @@ test("context overrides persist and compact app sharing preserves optional setti
     await page.getByRole("option", { name: "linked", exact: true }).click();
     await saved;
     await page.reload();
-    await page.getByRole("tab", { name: "Toolbox", exact: true }).click();
-    await page.getByRole("button", { name: "Context settings", exact: true }).click();
+    await openContextSettings();
     await expect(context.getByRole("combobox", { name: `How ${contextName} is used` })).toHaveText(
       "linked",
     );

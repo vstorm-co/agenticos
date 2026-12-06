@@ -234,6 +234,22 @@ it("keeps finished charts visible outside the collapsed work timeline", () => {
   expect(screen.queryByRole("region")).toBeNull();
 });
 
+it("keeps the answer visible when its chart could not be drawn", () => {
+  const chart = tool("chart", "create_chart");
+  chart.toolCall = { ...chart.toolCall!, result: "invalid-chart-result" };
+  render(
+    createElement(TurnParts, {
+      parts: [chart, { id: "answer", type: "text", content: "The revenue increased." }],
+      isStreaming: false,
+      isUser: false,
+      mcpServers: [],
+    }),
+  );
+  expect(screen.getByText("Chart preview unavailable.")).toBeVisible();
+  expect(screen.getByText("The revenue increased.")).toBeVisible();
+  expect(screen.queryByRole("figure")).toBeNull();
+});
+
 it("uses stable chart identity and excludes pending, failed and external calls", () => {
   const renamed = tool("renamed-chart", "revenue_plot");
   renamed.toolCall = { ...renamed.toolCall!, tool_id: "create_chart" };

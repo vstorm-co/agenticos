@@ -257,35 +257,31 @@ describe("BrowserWindow - the agent's browser, drawn as a browser", () => {
     expect(screen.queryByTestId("agent-cursor")).toBeNull();
   });
 
-  it("closes, maximises and restores, and opens on its own page", async () => {
+  it("closes, opens in the side panel, and opens on its own page", async () => {
     const onClose = vi.fn();
-    const onMaximize = vi.fn();
-    const { rerender } = render(
+    const onOpenPanel = vi.fn();
+    render(
       <BrowserWindow
         browse={browse()}
         control={null}
         onClose={onClose}
-        onMaximize={onMaximize}
+        onOpenPanel={onOpenPanel}
         newTabHref="/browse/run-1/c1"
       />,
     );
 
     await userEvent.click(screen.getByRole("button", { name: "Browser options" }));
-    await userEvent.click(screen.getByRole("menuitem", { name: "Maximize" }));
+    expect(screen.queryByRole("menuitem", { name: "Maximize" })).toBeNull();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Open beside the chat" }));
     await userEvent.click(screen.getByRole("button", { name: "Browser options" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Close the browser panel" }));
-    expect(onMaximize).toHaveBeenCalledOnce();
+    expect(onOpenPanel).toHaveBeenCalledOnce();
     expect(onClose).toHaveBeenCalledOnce();
     await userEvent.click(screen.getByRole("button", { name: "Browser options" }));
     expect(screen.getByRole("menuitem", { name: "Open in a new tab" })).toHaveAttribute(
       "href",
       "/browse/run-1/c1",
     );
-
-    await userEvent.keyboard("{Escape}");
-    rerender(<BrowserWindow browse={browse()} control={null} onMaximize={onMaximize} maximized />);
-    await userEvent.click(screen.getByRole("button", { name: "Browser options" }));
-    expect(screen.getByRole("menuitem", { name: "Back under the message" })).toBeInTheDocument();
   });
 });
 

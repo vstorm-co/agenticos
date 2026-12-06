@@ -10,7 +10,7 @@ import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GET as health } from "./health/route";
-import { POST as acceptInvitation, DELETE as declineInvitation } from "./invitations/[token]/route";
+import { DELETE as declineInvitation } from "./invitations/[token]/route";
 import { GET as listIntegrations, POST as createIntegration } from "./orgs/[id]/integrations/route";
 import { GET as connectors } from "./orgs/[id]/integrations/connectors/route";
 import { DELETE as deleteIntegration } from "./orgs/[id]/integrations/[sourceId]/route";
@@ -93,13 +93,6 @@ const COOKIE_GATED: [string, (signedIn: boolean) => Promise<Response>][] = [
         request("http://localhost:3000/api/orgs/org-1/integrations/s-1/trigger", { signedIn: s }),
         { params: Promise.resolve({ id: "org-1", sourceId: "s-1" }) },
       ),
-  ],
-  [
-    "accepting an invitation",
-    (s) =>
-      acceptInvitation(request("http://localhost:3000/api/invitations/tok", { signedIn: s }), {
-        params: Promise.resolve({ token: "tok" }),
-      }),
   ],
   [
     "declining an invitation",
@@ -187,15 +180,7 @@ describe("the paths each one addresses", () => {
     });
   });
 
-  it("accepts an invitation on the accept endpoint, and declines on the invitation itself", async () => {
-    // Two different backend routes, and posting to the wrong one is how an
-    // accept screen once announced success to somebody who had joined nothing.
-    await acceptInvitation(request("http://localhost:3000/api/invitations/tok"), {
-      params: Promise.resolve({ token: "tok" }),
-    });
-    expect(vi.mocked(backendFetch).mock.calls[0]![0]).toBe("/api/v1/invitations/tok/accept");
-
-    vi.mocked(backendFetch).mockClear();
+  it("declines on the invitation itself", async () => {
     await declineInvitation(request("http://localhost:3000/api/invitations/tok"), {
       params: Promise.resolve({ token: "tok" }),
     });

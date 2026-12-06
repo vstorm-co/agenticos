@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { ComponentProps } from "react";
-import { DeploymentSettingsLayout, DeploymentSettingsPanel } from "./deployment-settings-layout";
+import { DeploymentSettingsLayout } from "./deployment-settings-layout";
 
 const env = vi.hoisted(() => ({ search: "" }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(env.search) }));
@@ -89,46 +89,41 @@ it("keeps the same save control disabled until a timing error is corrected", () 
   const save = screen.getByRole("button", { name: "Save" });
   const draft = screen.getByRole("textbox", { name: "Deployment name" });
   expect(save).toBeDisabled();
+  expect(screen.getByRole("status")).toHaveTextContent(
+    "Some changes are not valid yet. Correct them to save.",
+  );
   result.rerender(fixture({ dirty: true, invalid: false }));
   expect(screen.getByRole("button", { name: "Save" })).toBe(save);
   expect(save).toBeEnabled();
   expect(screen.getByRole("textbox", { name: "Deployment name" })).toBe(draft);
 });
 
-it("keeps a solid full-width sticky save surface while preserving guided insets", () => {
-  const view = render(fixture());
-  const header = screen
-    .getByRole("button", { name: "Save" })
-    .closest('[data-slot="deployment-settings-header"]');
-  expect(header).toHaveClass(
-    "bg-background",
-    "sticky",
-    "top-[calc(-1*var(--page-inset-top,0px))]",
-    "-mx-3",
-  );
-  expect(header).not.toHaveClass("bg-background/95", "backdrop-blur-md", "rounded-xl");
-  view.rerender(fixture({ guided: true }));
+it("says what the page changes under the tabs and saves from the bar only while dirty", async () => {
+  const onSave = vi.fn();
+  const onDiscard = vi.fn();
+  const result = render(fixture({ onSave, onDiscard }));
+  expect(screen.getByText("Changes apply to this entire deployment.")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
+  expect(document.querySelector('[data-slot="deployment-settings-header"]')).toBeNull();
+  result.rerender(fixture({ onSave, onDiscard, dirty: true }));
+  const bar = screen.getByRole("region", { name: "Unsaved changes" });
+  expect(bar.closest('[data-slot="settings-save-bar"]')).toHaveClass("sticky", "bottom-0");
+  await userEvent.click(screen.getByRole("button", { name: "Save" }));
+  expect(onSave).toHaveBeenCalledOnce();
+  await userEvent.click(screen.getByRole("button", { name: "Discard" }));
+  expect(onDiscard).toHaveBeenCalledOnce();
+  result.rerender(fixture({ onSave, onDiscard, dirty: true, failed: true }));
+  expect(screen.getByRole("status")).toHaveTextContent("Your changes were not saved. Try again.");
+});
+
+it("keeps the guided header, with its own continue, instead of the save bar", () => {
+  render(fixture({ guided: true, onContinue: vi.fn(), dirty: true }));
   expect(
     screen
       .getByRole("heading", { name: "Deployment settings" })
       .closest('[data-slot="deployment-settings-header"]'),
-  ).not.toHaveClass("-mx-3", "top-[calc(-1*var(--page-inset-top,0px))]");
-});
-
-it("uses the shared settings-card frame without hiding disabled form controls", () => {
-  render(
-    <DeploymentSettingsPanel title="Access policy" description="Who can join">
-      <fieldset disabled>
-        <label>
-          Email domain
-          <input />
-        </label>
-      </fieldset>
-    </DeploymentSettingsPanel>,
-  );
-  const heading = screen.getByRole("heading", { name: "Access policy", level: 3 });
-  expect(heading.closest("section")).toHaveAttribute("data-slot", "service-card");
-  expect(screen.getByRole("textbox", { name: "Email domain" })).toBeDisabled();
+  ).toHaveClass("sticky", "top-0");
+  expect(screen.queryByRole("region", { name: "Unsaved changes" })).not.toBeInTheDocument();
 });
 
 it("keeps guided navigation local and offers continue only when its draft is ready", async () => {

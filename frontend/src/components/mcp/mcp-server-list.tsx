@@ -21,7 +21,9 @@ import {
 } from "@/components/ui";
 import { LoadingState, ErrorState } from "@/components/states";
 import { ListFilters } from "@/components/ui/list-filters";
-import { CardStatus, McpServerCard } from "@/components/mcp/mcp-server-card";
+import { McpServerCard } from "@/components/mcp/mcp-server-card";
+import { StatusDot } from "@/components/agents/status-badge";
+import type { RingTone } from "@/components/ui/status-ring";
 import { McpConnectionDialog } from "@/components/mcp/mcp-connection-dialog";
 import { ServerConnectionsDialog } from "@/components/mcp/server-connections-dialog";
 import { McpToolPickerDialog } from "@/components/mcp/mcp-tool-picker-dialog";
@@ -715,7 +717,12 @@ export function McpServerList({
           featured ? undefined : (
             <>
               {" "}
-              <SearchInput value={query} onChange={ask} placeholder={t("searchServers")} />{" "}
+              <SearchInput
+                className="min-w-0 flex-1 sm:flex-none"
+                value={query}
+                onChange={ask}
+                placeholder={t("searchServers")}
+              />{" "}
               <div data-tour="mcp-filter" className="flex flex-wrap items-center gap-2">
                 <ListFilters
                   compact
@@ -768,21 +775,31 @@ export function McpServerList({
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="all">{t("anyState")}</SelectItem>
-                        <SelectItem value="connected">{t("connected")}</SelectItem>
+                        {/* The colours of the cards' rings: the filter is their legend. */}
+                        <SelectItem value="connected">
+                          <span className="inline-flex items-center gap-2">
+                            <StatusDot className="bg-success size-2" />
+                            {t("connected")}
+                          </span>
+                        </SelectItem>
                         <SelectItem value="not-connected">{t("notConnected")}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
                 </ListFilters>
                 {canManageOrganization && (
+                  // Beside Filters on a phone, as a mark: spelled out, it wrapped
+                  // to a row of its own under the search.
                   <Button
                     size="sm"
                     variant="outline"
                     data-tour="mcp-add"
+                    className="max-sm:size-9 max-sm:px-0"
+                    title={t("addCustomServer")}
                     onClick={() => openCustom("organization")}
                   >
-                    <Plus className="mr-1 h-3.5 w-3.5" />
-                    {t("addCustomServer")}
+                    <Plus className="h-3.5 w-3.5" aria-hidden />
+                    <span className="max-sm:sr-only">{t("addCustomServer")}</span>
                   </Button>
                 )}
               </div>
@@ -862,10 +879,10 @@ export function McpServerList({
                   }
                   description={rowDescription(row, t)}
                   dataTour={index === 0 ? "mcp-connect" : undefined}
-                  status={<RowStatus row={row} onManage={() => manage(row.key)} />}
+                  ring={rowRing(row, t)}
                   // A server somebody holds an account on opens its accounts.
                   onOpen={connectionCount(row) > 0 ? () => manage(row.key) : undefined}
-                  // The same two controls on every card, whatever it holds.
+                  // Configure and Connect on every card, and Manage where it holds accounts.
                   actions={
                     featured ? (
                       <Button
@@ -886,6 +903,21 @@ export function McpServerList({
                       </Button>
                     ) : (
                       <>
+                        {/* The accounts a card holds, from the keyboard as well as by
+                            clicking the card - where its status line used to lead. */}
+                        {connectionCount(row) > 0 && (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => manage(row.key)}
+                            aria-label={t("manageConnectionsOn", {
+                              name: row.name,
+                              count: connectionCount(row),
+                            })}
+                          >
+                            {t("onboarding.manage")}
+                          </Button>
+                        )}
                         <Button
                           size="icon-sm"
                           variant="ghost"
@@ -1015,41 +1047,21 @@ function connectionCount(row: McpServerRow): number {
 }
 
 /**
- * The card's one piece of state, as a dot.
+ * The card's one piece of state, as the ring round its logo.
  *
  * The worst state wins: a card whose three accounts include one that failed
  * says so, because "mostly working" is not what somebody scanning a grid of
- * sixty servers for a broken one needs to see.
+ * sixty servers for a broken one needs to see. A server nobody connected has no
+ * ring at all - most of a catalog is that, and its Connect already says so.
  */
-function RowStatus({ row, onManage }: { row: McpServerRow; onManage: () => void }) {
-  const t = useTranslations("mcp");
+function rowRing(
+  row: McpServerRow,
+  t: (key: string) => string,
+): { tone: RingTone; label: string } | undefined {
   const states = [...row.organizations, ...row.personals].map((c) => connectionState(c));
-  if (states.length === 0) return <CardStatus tone="off">{t("cardNotConnected")}</CardStatus>;
+  if (states.length === 0) return undefined;
   const trouble = states.find((state) => state === "error" || state === "needs-authorization");
-  if (trouble) {
-    return (
-      <CardStatus
-        tone="error"
-        onClick={onManage}
-        label={t("manageConnectionsOn", { name: row.name, count: states.length })}
-      >
-        {t(MCP_STATE_LABEL[trouble])}
-      </CardStatus>
-    );
-  }
-  const yours = row.personals.length;
-  const theirs = row.organizations.length;
-  return (
-    <CardStatus
-      tone="live"
-      onClick={onManage}
-      label={t("manageConnectionsOn", { name: row.name, count: yours + theirs })}
-    >
-      {yours > 0 && theirs > 0
-        ? t("cardYoursAndOrganizations")
-        : yours > 0
-          ? t("cardYours", { count: yours })
-          : t("cardOrganizations", { count: theirs })}
-    </CardStatus>
-  );
+  if (trouble) return { tone: "draft", label: t(MCP_STATE_LABEL[trouble]) };
+  if (states.includes("connected")) return { tone: "live", label: t("connected") };
+  return { tone: "off", label: t("stateDisabled") };
 }

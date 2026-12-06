@@ -14,7 +14,7 @@ import { WindowSettings } from "@/components/desktop/window-settings";
  */
 export default function DesktopAppPage() {
   return (
-    <div className="space-y-6">
+    <div className="flex min-w-0 flex-1 flex-col gap-4">
       <DesktopTab>
         <ReadinessPanel />
         <DesktopNotificationSettings />

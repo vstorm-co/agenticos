@@ -90,6 +90,7 @@ import {
   type IntervalUnit,
   intervalToUnit,
   parseCron,
+  scheduleText,
   unitToSeconds,
   WEEKDAYS,
 } from "@/lib/trigger-format";
@@ -1030,6 +1031,7 @@ export function TriggerFormDialog({
       }}
     />
   );
+  const previewCadence = type === "schedule" && scheduleValid ? scheduleCadence() : null;
 
   if (editing) {
     return (
@@ -1335,10 +1337,21 @@ export function TriggerFormDialog({
             )}
             {approvalField}
             {type === "schedule" && scheduleFields}
-            <ChatModeField value={chatMode} onChange={setChatMode} />
-            <p role="note" className="text-muted-foreground text-sm">
-              {t(runsAsCreator ? "sourceConsents.runsAsYou" : "sourceConsents.agentIdentity")}
-            </p>
+            {previewCadence?.schedule_kind && (
+              <p className="text-muted-foreground bg-muted/50 rounded-lg px-3 py-2 text-sm">
+                {t("schedulePreview", {
+                  cadence: scheduleText(
+                    {
+                      schedule_kind: previewCadence.schedule_kind,
+                      interval_seconds: previewCadence.interval_seconds ?? null,
+                      cron_expression: previewCadence.cron_expression ?? null,
+                      time_zone: timeZone,
+                    },
+                    t,
+                  ),
+                })}
+              </p>
+            )}
             <RoutineOptions invalid={invalidEnd || !versionValid || budgetLimit === undefined}>
               {type === "schedule" && (
                 <TriggerTemplateSelector
@@ -1348,6 +1361,10 @@ export function TriggerFormDialog({
                   onScratch={scratchTemplate}
                 />
               )}
+              <ChatModeField value={chatMode} onChange={setChatMode} />
+              <p role="note" className="text-muted-foreground text-sm">
+                {t(runsAsCreator ? "sourceConsents.runsAsYou" : "sourceConsents.agentIdentity")}
+              </p>
               <div className="flex items-start gap-3 text-sm">
                 <Checkbox
                   id="routine-review-before-activation"

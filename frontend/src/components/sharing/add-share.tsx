@@ -93,7 +93,7 @@ export function AddShare({
           onValueChange={(value) => setLevel(toLevel(value))}
           disabled={pending}
         >
-          <SelectTrigger id="share-level" className="h-10 w-full pointer-coarse:h-11">
+          <SelectTrigger id="share-level" className="touch-hit h-10 w-full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -106,7 +106,7 @@ export function AddShare({
         </Select>
       </div>
       <Button
-        className="h-10 pointer-coarse:h-11"
+        className="touch-hit h-10"
         onClick={() => (level === "edit_data" ? setAsking(true) : send())}
         disabled={subject === "" || pending}
       >

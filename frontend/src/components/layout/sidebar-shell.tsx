@@ -6,15 +6,17 @@
 import Link from "next/link";
 import { SquarePen } from "lucide-react";
 import { useTranslations } from "next-intl";
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 
-import { SidebarPromotions } from "./sidebar-promotions";
+import { SidebarDesktopOffer, SidebarPromotions } from "./sidebar-promotions";
+import { useSidebarPromotions } from "@/hooks/use-sidebar-promotions";
 import { ConsoleVersion } from "@/components/layout/console-version";
 
 import { NotificationBell } from "@/components/layout/notification-bell";
 import { SidebarUser } from "@/components/layout/sidebar-user";
 import { OrganizationSwitcher } from "@/components/layout/organization-switcher";
 import { buttonVariants } from "@/components/ui/button";
+import { SCROLL_FADE_Y, useScrollFade } from "@/components/ui/scroll-fade";
 import { cn } from "@/lib/utils";
 import { ConsoleNavigationDialog } from "@/components/settings/console-navigation-dialog";
 
@@ -22,12 +24,22 @@ export function SidebarShell({
   children,
   collapsed = false,
   onNavigate,
+  drawer = false,
 }: {
   children: ReactNode;
   collapsed?: boolean;
   onNavigate?: () => void;
+  /** The phone slide-over, whose top bar already carries the bell. */
+  drawer?: boolean;
 }) {
   const t = useTranslations("workspaceHome");
+  // Groups opened past the column's height scroll under the footer; the fade
+  // says so instead of half an icon peeking out above it.
+  const destinations = useRef<HTMLDivElement>(null);
+  useScrollFade(destinations, "y");
+  // Read once here for the setup card and the desktop icon: two readers would
+  // be two requests for one decision.
+  const promotions = useSidebarPromotions();
   return (
     <>
       <div className={cn("shrink-0 pt-1", collapsed ? "flex justify-center px-1 pb-2" : "px-3")}>
@@ -49,11 +61,17 @@ export function SidebarShell({
           {!collapsed && t("newChat")}
         </Link>
       </div>
-      <div className="flex min-h-0 flex-1 scrollbar-thin flex-col overflow-y-auto overscroll-contain">
+      <div
+        ref={destinations}
+        className={cn(
+          "flex min-h-0 flex-1 scrollbar-thin flex-col overflow-y-auto overscroll-contain",
+          SCROLL_FADE_Y,
+        )}
+      >
         {children}
       </div>
 
-      <SidebarPromotions collapsed={collapsed} onNavigate={onNavigate} />
+      <SidebarPromotions promotions={promotions} collapsed={collapsed} onNavigate={onNavigate} />
       <div
         className={cn(
           "flex shrink-0 flex-col gap-1 py-2",
@@ -65,8 +83,9 @@ export function SidebarShell({
             four unlabelled glyphs; they are named rows in the account menu
             below now. */}
         <div className={cn("flex items-center gap-0.5", collapsed && "flex-col")}>
-          <NotificationBell variant="icon" />
+          {!drawer && <NotificationBell variant="icon" />}
           <ConsoleNavigationDialog compact sidebar />
+          <SidebarDesktopOffer promotions={promotions} />
           <ConsoleVersion collapsed={collapsed} />
         </div>
         <SidebarUser compact={collapsed} />

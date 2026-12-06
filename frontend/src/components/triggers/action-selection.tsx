@@ -108,14 +108,14 @@ export function ActionSelection({
     return groups.length ? [{ sectionKey, section, groups }] : [];
   });
   const toggle = (key: string, label: string, actions: RoutineActionOption[]) => (
-    <div className="flex min-h-11 items-center gap-3">
+    <div className="flex min-h-10 items-center gap-3">
       <Checkbox
         id={key}
         checked={checked(actions.filter((action) => action.waivable))}
         disabled={disabled || !actions.some((action) => action.waivable)}
         onCheckedChange={(value) => choose(actions, value === true)}
       />
-      <Label htmlFor={key} className="flex min-h-11 flex-1 items-center break-words">
+      <Label htmlFor={key} className="flex min-h-10 flex-1 items-center break-words">
         {t("selectGroup", { name: label })}
       </Label>
       <span className="text-muted-foreground text-xs tabular-nums">
@@ -184,7 +184,7 @@ export function ActionSelection({
                   </>
                 )}
                 {matching.map((action, index) => (
-                  <div key={identity(action)} className="flex min-h-11 items-center gap-3">
+                  <div key={identity(action)} className="flex min-h-10 items-center gap-3">
                     <Checkbox
                       id={`${id}-${sectionIndex}-${groupIndex}-${index}`}
                       // Two accounts can offer the same action name; this says whose it is.
@@ -199,7 +199,7 @@ export function ActionSelection({
                       onCheckedChange={(value) => choose([action], value === true)}
                     />
                     <Label
-                      className="flex min-h-11 items-center break-all"
+                      className="flex min-h-10 items-center break-all"
                       htmlFor={`${id}-${sectionIndex}-${groupIndex}-${index}`}
                     >
                       {action.name}

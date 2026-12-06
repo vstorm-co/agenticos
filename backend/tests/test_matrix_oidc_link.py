@@ -65,6 +65,13 @@ def maps_example(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(settings, "MATRIX_OIDC_HOMESERVERS", {"example.org": HOMESERVER})
 
 
+@pytest.fixture
+def account_audit(monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
+    audit = AsyncMock()
+    monkeypatch.setattr(channel_link, "record_audit", audit)
+    return audit
+
+
 def _adapter() -> MatrixAdapter:
     return MatrixAdapter(transport=httpx.MockTransport(lambda _: httpx.Response(404)))
 
@@ -321,25 +328,39 @@ class TestLinkingByUsername:
         ],
     )
     async def test_only_an_active_account_that_signs_in_through_the_provider_is_linked(
-        self, monkeypatch: pytest.MonkeyPatch, user: SimpleNamespace | None, linked: bool
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        user: SimpleNamespace | None,
+        linked: bool,
+        account_audit: AsyncMock,
     ) -> None:
         lookup, link, adopted = self._links(monkeypatch, user)
 
-        identity = MagicMock(user_id=None)
-        assert (
-            await ChannelLinkService(MagicMock()).link_vouched_username(identity, "alice") is linked
-        )
+        identity = MagicMock(user_id=None, id=uuid4(), platform="matrix")
+        db = MagicMock()
+        assert await ChannelLinkService(db).link_vouched_username(identity, "alice") is linked
         assert lookup.await_args_list[0].kwargs == {"username": "alice"}
         if linked:
             # Locked only on the second read, once a link follows.
             assert lookup.await_args.kwargs == {"username": "alice", "lock": True}
         assert link.await_count == adopted.await_count == int(linked)
         if linked:
+            assert user is not None
             assert link.await_args.kwargs == {
                 "identity": identity,
                 "user_id": user.id,
                 "vouched_username": "alice",
             }
+            account_audit.assert_awaited_once_with(
+                db,
+                actor_user_id=user.id,
+                action="channel.account_linked",
+                target_type="channel_identity",
+                target_id=str(identity.id),
+                details={"platform": "matrix"},
+            )
+        else:
+            account_audit.assert_not_awaited()
 
     @pytest.mark.security
     @pytest.mark.parametrize(
@@ -431,7 +452,12 @@ class TestLinkingByUsername:
         [(HOMESERVER, True), ("https://matrix.attacker.example", False)],
     )
     async def test_unlinking_declines_the_vouch(
-        self, monkeypatch: pytest.MonkeyPatch, maps_example: None, server_url: str, everywhere: bool
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        maps_example: None,
+        server_url: str,
+        everywhere: bool,
+        account_audit: AsyncMock,
     ) -> None:
         """Only an unlink made on the mapped homeserver holds under the account's
         other homeserver URLs: any other homeserver can forge the user id."""
@@ -445,12 +471,21 @@ class TestLinkingByUsername:
         monkeypatch.setattr(channel_link.channel_identity_repo, "update", update)
         monkeypatch.setattr(ChannelLinkService, "linked", AsyncMock(return_value=[identity]))
 
-        assert await ChannelLinkService(MagicMock()).unlink(uuid4(), identity.id) is True
+        db, user_id = MagicMock(), uuid4()
+        assert await ChannelLinkService(db).unlink(user_id, identity.id) is True
         assert update.await_args.kwargs["update_data"] == {
             "user_id": None,
             "vouch_declined": True,
             "vouch_declined_everywhere": everywhere,
         }
+        account_audit.assert_awaited_once_with(
+            db,
+            actor_user_id=user_id,
+            action="channel.account_unlinked",
+            target_type="channel_identity",
+            target_id=str(identity.id),
+            details={"platform": "matrix"},
+        )
 
 
 class TestTheRouter:

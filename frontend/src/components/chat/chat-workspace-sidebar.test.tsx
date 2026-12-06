@@ -16,7 +16,7 @@ function Controls() {
       <button onClick={workspace.close}>Close panel</button>
       {(["browser", "desktop", "files"] as const).map((kind) => (
         <ChatWorkspaceFrame key={kind} panel={kind} environment={kind !== "files"}>
-          {() => <span>{kind}</span>}
+          <span>{kind}</span>
         </ChatWorkspaceFrame>
       ))}
     </>
@@ -44,11 +44,7 @@ it("shares width, resize choice and containment across Browser, Desktop and File
     expect(panel).toHaveStyle({ "--browser-panel-width": "57%" });
     expect(panel).toHaveClass("fixed", "md:absolute", "@min-[900px]/browser-layout:relative");
     expect(screen.getByRole("separator")).toHaveAttribute("aria-valuenow", "57");
-    await userEvent.click(screen.getByRole("button", { name: "Expand workspace" }));
-    expect(panel).toHaveClass("fixed");
-    expect(panel).not.toHaveClass("md:absolute");
-    await userEvent.click(screen.getByRole("button", { name: "Dock workspace" }));
-    expect(panel).toHaveStyle({ "--browser-panel-width": "57%" });
+    expect(screen.queryByRole("button", { name: "Expand workspace" })).toBeNull();
   }
   await userEvent.click(screen.getByRole("button", { name: "Close panel" }));
   await userEvent.click(screen.getByRole("button", { name: "Open Files" }));

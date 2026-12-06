@@ -326,6 +326,14 @@ export function useArtifact(artifactId: string) {
     onError: fail,
   });
 
+  // A new title leaves the page as it is: content changes only on republishing.
+  // No toast either way; the field that took the title shows a refusal.
+  const rename = useMutation({
+    mutationFn: (title: string) =>
+      apiClient.patch<ArtifactDetail>(`/apps/${artifactId}`, { title }),
+    onSuccess: (artifact) => settle(artifact, { reloadPage: false }),
+  });
+
   // Reloads the page: whose data it shows is what a new owner changes.
   const changeOwner = useMutation({
     mutationFn: (userId: string) =>
@@ -357,6 +365,7 @@ export function useArtifact(artifactId: string) {
     withdrawPublicData,
     setAutoConsent,
     changeOwner,
+    rename,
   };
 }
 

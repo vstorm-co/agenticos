@@ -77,36 +77,14 @@ type Translate = (key: string, values?: Record<string, string | number>) => stri
  * reading at all there is no icon either.
  */
 export function UsageMeter({
-  usage,
   iconOnly = false,
   beforeFirstMessage = false,
-  workspace = null,
-  total = null,
-  contextWindow = null,
+  ...props
 }: UsageMeterProps) {
   const t = useTranslations("chat.usage");
   const controls = useTranslations("chat.controls");
-  const costsVisible = useChatCostsVisible();
-  const visibleTotal = costsVisible && total?.cost_usd != null ? total : null;
-  const context = contextOf(usage, contextWindow);
-  const fill = usage === null ? null : fillOf(usage, workspace, t);
-  const agentShare = costsVisible ? (usage?.agent_budget_percent ?? null) : null;
-  const orgShare = costsVisible ? (usage?.budget_percent ?? null) : null;
-  // Always there, a new chat included: before the first reply it says what it will show.
-  const empty =
-    context === null &&
-    visibleTotal === null &&
-    fill === null &&
-    agentShare === null &&
-    orgShare === null;
-
-  const contextLevel = levelOf(context?.percent ?? null, CONTEXT_ALERT);
-  const otherLevel = worst([
-    levelOf(agentShare, ALERT),
-    levelOf(orgShare, ALERT),
-    levelOf(fill?.percent ?? null, ALERT),
-  ]);
-  const level = worst([contextLevel, otherLevel]);
+  const readings = useUsageReadings(props);
+  const { context, contextLevel, otherLevel, level } = readings;
 
   return (
     <Popover>
@@ -162,37 +140,141 @@ export function UsageMeter({
         className="border-border bg-popover max-h-[var(--radix-popover-content-available-height)] w-[min(21rem,calc(100vw-1.5rem))] overflow-y-auto overscroll-contain rounded-2xl border p-3 shadow-md"
       >
         <h2 className="text-muted-foreground mb-2 px-2 text-xs font-medium">{t("label")}</h2>
-        {empty && <p className="text-muted-foreground px-2 py-1.5 text-xs">{t("empty")}</p>}
-        <dl className="text-xs">
-          {context !== null && (
-            <Reading
-              label={t("context")}
-              value={t("percent", { percent: share(context.percent) })}
-              detail={t("contextOf", { used: context.used, window: context.window })}
-              level={levelOf(context.percent, CONTEXT_ALERT)}
-            />
-          )}
-          {visibleTotal !== null && <SpendReading total={visibleTotal} />}
-          {agentShare !== null && (
-            <Reading
-              label={t("agentBudget")}
-              value={t("monthShare", { percent: agentShare })}
-              detail={t("agentBudgetDetail")}
-              level={levelOf(agentShare, ALERT)}
-            />
-          )}
-          {orgShare !== null && (
-            <Reading
-              label={t("orgBudget")}
-              value={t("monthShare", { percent: orgShare })}
-              detail={t("orgBudgetDetail")}
-              level={levelOf(orgShare, ALERT)}
-            />
-          )}
-          {fill !== null && <WorkspaceReading fill={fill} />}
-        </dl>
+        <UsageReadings readings={readings} />
       </PopoverContent>
     </Popover>
+  );
+}
+
+/** What a conversation is using, and how near the nearest reading is to its limit. */
+export function useUsageReadings({
+  usage,
+  workspace = null,
+  total = null,
+  contextWindow = null,
+}: Pick<UsageMeterProps, "usage" | "workspace" | "total" | "contextWindow">) {
+  const t = useTranslations("chat.usage");
+  const costsVisible = useChatCostsVisible();
+  const visibleTotal = costsVisible && total?.cost_usd != null ? total : null;
+  const context = contextOf(usage, contextWindow);
+  const fill = usage === null ? null : fillOf(usage, workspace, t);
+  const agentShare = costsVisible ? (usage?.agent_budget_percent ?? null) : null;
+  const orgShare = costsVisible ? (usage?.budget_percent ?? null) : null;
+  // Always there, a new chat included: before the first reply it says what it will show.
+  const empty =
+    context === null &&
+    visibleTotal === null &&
+    fill === null &&
+    agentShare === null &&
+    orgShare === null;
+  const contextLevel = levelOf(context?.percent ?? null, CONTEXT_ALERT);
+  const otherLevel = worst([
+    levelOf(agentShare, ALERT),
+    levelOf(orgShare, ALERT),
+    levelOf(fill?.percent ?? null, ALERT),
+  ]);
+  return {
+    context,
+    visibleTotal,
+    fill,
+    agentShare,
+    orgShare,
+    empty,
+    contextLevel,
+    otherLevel,
+    level: worst([contextLevel, otherLevel]),
+  };
+}
+
+export type UsageReadingsState = ReturnType<typeof useUsageReadings>;
+
+/** Every reading a conversation has, each with what it is a share of. */
+export function UsageReadings({ readings }: { readings: UsageReadingsState }) {
+  const t = useTranslations("chat.usage");
+  const { context, visibleTotal, agentShare, orgShare, fill, empty } = readings;
+  return (
+    <>
+      {empty && <p className="text-muted-foreground px-2 py-1.5 text-xs">{t("empty")}</p>}
+      <dl className="text-xs">
+        {context !== null && (
+          <Reading
+            label={t("context")}
+            value={t("percent", { percent: share(context.percent) })}
+            detail={t("contextOf", { used: context.used, window: context.window })}
+            level={levelOf(context.percent, CONTEXT_ALERT)}
+          />
+        )}
+        {visibleTotal !== null && <SpendReading total={visibleTotal} />}
+        {agentShare !== null && (
+          <Reading
+            label={t("agentBudget")}
+            value={t("monthShare", { percent: agentShare })}
+            detail={t("agentBudgetDetail")}
+            level={levelOf(agentShare, ALERT)}
+          />
+        )}
+        {orgShare !== null && (
+          <Reading
+            label={t("orgBudget")}
+            value={t("monthShare", { percent: orgShare })}
+            detail={t("orgBudgetDetail")}
+            level={levelOf(orgShare, ALERT)}
+          />
+        )}
+        {fill !== null && <WorkspaceReading fill={fill} />}
+      </dl>
+    </>
+  );
+}
+
+const RING_TONE: Record<Level, string> = {
+  calm: "text-muted-foreground",
+  warning: "text-warning",
+  critical: "text-destructive",
+};
+
+/**
+ * How full the context window is, as a ring round the send button.
+ *
+ * Nothing before there is a context share to draw, unless another reading is
+ * near its limit: then the whole ring takes that reading's colour, and the
+ * numbers are in the chat's menu.
+ */
+export function UsageRing({ readings }: { readings: UsageReadingsState }) {
+  const { context, level } = readings;
+  if (context === null && level === "calm") return null;
+  const filled = context === null ? 100 : Math.min(100, context.percent);
+  return (
+    <svg
+      viewBox="0 0 44 44"
+      aria-hidden
+      data-testid="usage-ring"
+      className={cn(
+        "chat-usage-ring pointer-events-none absolute -inset-1 -rotate-90",
+        RING_TONE[level],
+      )}
+    >
+      <circle
+        cx="22"
+        cy="22"
+        r="21"
+        fill="none"
+        stroke="currentColor"
+        strokeOpacity={0.18}
+        strokeWidth={1.5}
+      />
+      <circle
+        cx="22"
+        cy="22"
+        r="21"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={1.5}
+        strokeLinecap="round"
+        pathLength={100}
+        strokeDasharray={`${filled.toFixed(2)} 100`}
+      />
+    </svg>
   );
 }
 

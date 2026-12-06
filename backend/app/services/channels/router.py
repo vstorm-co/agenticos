@@ -923,19 +923,32 @@ class ChannelMessageRouter:
                     "live reply final edit failed; re-posting the answer whole", exc_info=True
                 )
             else:
-                if rated is not None:
-                    await self._offer_feedback(bot, incoming, text, ends_at or handle, rated)
                 if answered.image_png is None and not answered.attachments:
+                    if rated is not None:
+                        await self._offer_feedback(bot, incoming, text, ends_at or handle, rated)
                     return True
-                text = ""
+                # A chart or a file follows the answer, and the thumbs wait for
+                # it: where a platform posts them as a message of their own
+                # (Teams), they would otherwise ask for a rating of an answer
+                # not yet all there.
+                delivered = await self._send_reply(
+                    bot, incoming, "", answered.attachments, image_png=answered.image_png
+                )
+                if delivered and rated is not None:
+                    await self._offer_feedback(bot, incoming, text, ends_at or handle, rated)
+                return delivered
 
-        return await self._send_reply(
+        delivered = await self._send_reply(
             bot,
             incoming,
             text,
             answered.attachments,
             image_png=answered.image_png,
         )
+        if delivered and rated is not None and text and incoming.platform == "teams":
+            # The Teams card is its own activity, so it needs no answer ID.
+            await self._offer_feedback(bot, incoming, text, "", rated)
+        return delivered
 
     async def _answer_mention(
         self,
@@ -2318,7 +2331,7 @@ class ChannelMessageRouter:
     async def _offer_feedback(
         self, bot: ChannelBot, incoming: IncomingMessage, text: str, handle: str, run_id: str
     ) -> None:
-        """Thumbs under an edited answer; a platform refusing them costs nothing else."""
+        """Offer feedback after delivery without making it part of the answer send."""
         try:
             await get_adapter(incoming.platform).offer_feedback(
                 unseal_bot_token(bot),

@@ -47,7 +47,16 @@ MAX_LINKS = 100
 # Deliberately loose: one `@`, a dot in the domain, no spaces. Whether a mailbox
 # exists is not a cell's question, and a stricter pattern refuses real addresses.
 _EMAIL = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
-_PHONE = re.compile(r"\+?[0-9 ().\-/]+")
+_PHONE = re.compile(r"\+?[0-9 ().\-/]+(?: ?(?:x|ext\.?) ?[0-9]{1,6})?", re.IGNORECASE)
+_PHONE_CHARACTERS = frozenset("0123456789 +().-/")
+# What a paste brings along: a non-breaking or narrow space, a typographic dash,
+# a `tel:` link. Each reads as the plain character to the person who pasted it.
+_PHONE_SPACES = dict.fromkeys(map(ord, "\u00a0\u2007\u2009\u202f\u2002\u2003\u205f\u3000"), " ")
+_PHONE_DASHES = dict.fromkeys(
+    map(ord, "\u2010\u2011\u2012\u2013\u2014\u2015\u2212\ufe63\uff0d"), "-"
+)
+_TEL_PREFIX = re.compile(r"^tel:", re.IGNORECASE)
+_PHONE_EXTENSION = re.compile(r" ?(?:x|ext\.?) ?(?=[0-9]+$)", re.IGNORECASE)
 _MIN_PHONE_DIGITS = 5
 _MAX_PHONE = 32
 
@@ -118,10 +127,25 @@ def _url(value: object, column: ColumnDef, writing: bool) -> CellValue:
 
 
 def _phone(value: object, column: ColumnDef, writing: bool) -> CellValue:
+    """A phone number as pasted, normalised: plain spaces and hyphens, no `tel:`,
+    an extension such as `x12` or `ext. 12` kept. The normalised text is stored."""
+    if isinstance(value, str):
+        value = _TEL_PREFIX.sub("", value.translate(_PHONE_SPACES).translate(_PHONE_DASHES).strip())
     text = str(_text_of(_MAX_PHONE)(value, column, writing))
+    number = _PHONE_EXTENSION.split(text, maxsplit=1)[0]
     if not _PHONE.fullmatch(text):
-        raise CellProblem("Expected a phone number of digits, spaces and + ( ) - .")
-    if sum(character.isdigit() for character in text) < _MIN_PHONE_DIGITS:
+        rejected = next(
+            (character for character in number if character not in _PHONE_CHARACTERS), None
+        )
+        if rejected is not None:
+            raise CellProblem(
+                f'A phone number cannot contain "{rejected}". Use digits, spaces and'
+                " + ( ) - . /, and an extension such as x12 at the end"
+            )
+        raise CellProblem(
+            "Expected a phone number of digits, spaces and + ( ) - . /, with + only at the start"
+        )
+    if sum(character.isdigit() for character in number) < _MIN_PHONE_DIGITS:
         raise CellProblem(f"A phone number has at least {_MIN_PHONE_DIGITS} digits")
     return text
 

@@ -201,7 +201,8 @@ There is no `(marketing)` route group.
   just the identity-provider marks — because `BrandIcon` reads the 89-mark table
   by dynamic key, which no bundler can tree-shake, so importing it put every mark
   on the critical path of the sign-in page; the auth pages import `AUTH_GLYPHS`
-  and draw it through `GlyphIcon` instead (#955).
+  and draw it through `GlyphIcon` instead (#955). The same file holds
+  `AUTH_PANEL_GLYPHS`, the six service marks the sign-in side panel draws.
 - Do not hand-edit `src/lib/mcp-logos.generated.ts` — run `bun run gen:mcp-logos`.
 - **A dependency nothing imports fails `make lint`.** `bun run lint:deps` is knip
   narrowed to that one question, and it runs in `lint-frontend`. A false positive

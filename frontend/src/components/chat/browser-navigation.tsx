@@ -75,7 +75,7 @@ export function BrowserNavigation({
           aria-label={t(label)}
           title={t(label)}
           disabled={!interactive}
-          className="hover:bg-muted flex size-8 shrink-0 items-center justify-center rounded-lg disabled:opacity-40 pointer-coarse:size-11"
+          className="hover:bg-muted touch-hit flex size-8 shrink-0 items-center justify-center rounded-lg disabled:opacity-40"
           onClick={() => send?.({ type })}
         >
           <Icon className="size-4" aria-hidden />
@@ -90,7 +90,7 @@ export function BrowserNavigation({
         autoComplete="off"
         spellCheck={false}
         readOnly={!interactive}
-        className="h-8 flex-1 px-2.5 @min-[480px]/browser-window:text-sm pointer-coarse:min-h-11"
+        className="touch:min-h-10 h-8 flex-1 px-2.5 @min-[480px]/browser-window:text-sm"
         value={
           interactive
             ? (draft ?? url ?? "")
@@ -106,7 +106,7 @@ export function BrowserNavigation({
           type="submit"
           aria-label={t("browserGo")}
           title={t("browserGo")}
-          className="hover:bg-muted flex size-8 shrink-0 items-center justify-center rounded-lg pointer-coarse:size-11"
+          className="hover:bg-muted touch-hit flex size-8 shrink-0 items-center justify-center rounded-lg"
         >
           <CornerDownLeft className="size-4" aria-hidden />
         </button>

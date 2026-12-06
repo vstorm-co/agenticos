@@ -19,21 +19,3 @@
   width: 100%;
   max-width: 440px;
 }
-
-.overview {
-  display: grid;
-  min-width: 0;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1rem;
-}
-
-@container profile (width >= 46rem) {
-  .overview {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-.carouselEditor {
-  text-align: start;
-  gap: 12px;
-}

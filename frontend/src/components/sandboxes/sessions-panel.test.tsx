@@ -142,7 +142,7 @@ describe("SessionsPanel", () => {
     expect(screen.getByText("No container connection registered")).toBeVisible();
     // A tab that opens onto nothing is worse than silence, so the empty state
     // says where to register one.
-    expect(screen.getByText(/Register one under Connections/)).toBeVisible();
+    expect(screen.getByText(/Add one under Connections/)).toBeVisible();
   });
 
   it("counts this organization's sandboxes against what it is allowed", () => {

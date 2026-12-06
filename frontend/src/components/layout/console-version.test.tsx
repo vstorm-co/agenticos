@@ -11,15 +11,16 @@ beforeEach(() => {
   state.data = undefined;
 });
 const next = `${version.split(".")[0]}.${Number(version.split(".")[1]) + 1}.0`;
-it.each([false, true])(
-  "keeps the running version quiet without an update (collapsed=%s)",
-  (collapsed) => {
-    render(<ConsoleVersion collapsed={collapsed} />);
-    expect(screen.getByLabelText(`Console version ${version}`)).toHaveTextContent(`v${version}`);
-    expect(screen.queryByRole("button")).toBeNull();
-    expect(screen.getByRole("status")).toBeEmptyDOMElement();
-  },
-);
+it("keeps the running version quiet without an update", () => {
+  render(<ConsoleVersion />);
+  expect(screen.getByLabelText(`Console version ${version}`)).toHaveTextContent(`v${version}`);
+  expect(screen.queryByRole("button")).toBeNull();
+  expect(screen.getByRole("status")).toBeEmptyDOMElement();
+});
+it("leaves the version off the collapsed rail, which is narrower than it", () => {
+  const { container } = render(<ConsoleVersion collapsed />);
+  expect(container).toBeEmptyDOMElement();
+});
 it.each([
   null,
   { version, url: "https://github.com/vstorm-co/agenticos/releases" },
@@ -40,7 +41,9 @@ it.each([false, true])(
     };
     render(<ConsoleVersion collapsed={collapsed} />);
     const button = screen.getByRole("button", { name: `Version ${next} is available` });
-    expect(button).toHaveTextContent(`v${version}`);
+    // The rail draws an arrow in the version's place; its tooltip still names it.
+    if (collapsed) expect(button).toHaveAttribute("title", expect.stringContaining(version));
+    else expect(button).toHaveTextContent(`v${version}`);
     expect(screen.getByRole("status")).toHaveTextContent(`Version ${next} is available`);
     await userEvent.click(button);
     expect(screen.getByRole("heading", { name: "Update available" })).toBeVisible();

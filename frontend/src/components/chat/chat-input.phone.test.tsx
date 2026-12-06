@@ -5,15 +5,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ChatInput } from "./chat-input";
 
 /**
- * The composer inside the phone app (#2097): "+" opens the app's own attach
- * sheet, and opening the chat offers a photo taken a moment ago. Both answer
- * with files the app read, which go up as a picked file would.
+ * The composer opens a phone picker only through the user's attach action.
+ * Selected files go through the same upload path as other attachments.
  */
 
 const env = vi.hoisted(() => ({
   shell: { platform: "android", version: "0.1.0", window: "main", vibrancy: false } as unknown,
   sheet: vi.fn(async (): Promise<unknown> => null),
-  offer: vi.fn(async (): Promise<unknown> => null),
   upload: vi.fn(async (file: File) => ({
     id: `f-${file.name}`,
     filename: file.name,
@@ -26,7 +24,7 @@ const env = vi.hoisted(() => ({
   warning: vi.fn(),
 }));
 vi.mock("@/hooks/use-shell", () => ({ useShell: () => env.shell }));
-vi.mock("@/lib/mobile/attach", () => ({ openAttachSheet: env.sheet, offerRecentPhoto: env.offer }));
+vi.mock("@/lib/mobile/attach", () => ({ openAttachSheet: env.sheet }));
 vi.mock("@/lib/file-api", async (original) => ({
   ...(await original<typeof import("@/lib/file-api")>()),
   uploadFile: env.upload,
@@ -55,7 +53,6 @@ beforeEach(() => {
   vi.clearAllMocks();
   env.shell = { platform: "android", version: "0.1.0", window: "main", vibrancy: false };
   env.sheet.mockImplementation(async () => null);
-  env.offer.mockImplementation(async () => null);
 });
 
 describe("ChatInput in the phone app", () => {
@@ -83,37 +80,10 @@ describe("ChatInput in the phone app", () => {
     expect(env.upload).not.toHaveBeenCalled();
   });
 
-  it("offers a photo just taken on arrival and on coming back, and adds the one accepted", async () => {
-    env.offer.mockImplementationOnce(async () => ({
-      text: "",
-      files: [photo("now.png")],
-      refused: [],
-    }));
-    const { unmount } = render(<ChatInput onSend={vi.fn()} />);
-    await waitFor(() =>
-      expect(env.upload).toHaveBeenCalledWith(expect.objectContaining({ name: "now.png" })),
-    );
-    Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+  it("leaves all pickers closed on mount and when returning to the app", () => {
+    render(<ChatInput onSend={vi.fn()} />);
     document.dispatchEvent(new Event("visibilitychange"));
-    expect(env.offer).toHaveBeenCalledTimes(1);
-    Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
-    env.offer.mockRejectedValueOnce(new Error("gone"));
-    document.dispatchEvent(new Event("visibilitychange"));
-    await waitFor(() =>
-      expect(env.report).toHaveBeenCalledWith("could not offer a recent photo", expect.any(Error)),
-    );
-    unmount();
-    document.dispatchEvent(new Event("visibilitychange"));
-    expect(env.offer).toHaveBeenCalledTimes(2);
-  });
-
-  it("drops an offer answered after the composer is gone", async () => {
-    let answer: (value: unknown) => void = () => {};
-    env.offer.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
-    const { unmount } = render(<ChatInput onSend={vi.fn()} />);
-    unmount();
-    answer({ text: "", files: [photo("late.png")], refused: [] });
-    await Promise.resolve();
+    expect(env.sheet).not.toHaveBeenCalled();
     expect(env.upload).not.toHaveBeenCalled();
   });
 
@@ -122,6 +92,5 @@ describe("ChatInput in the phone app", () => {
     render(<ChatInput onSend={vi.fn()} />);
     await openSheet();
     expect(env.sheet).not.toHaveBeenCalled();
-    expect(env.offer).not.toHaveBeenCalled();
   });
 });

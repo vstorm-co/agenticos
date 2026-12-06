@@ -22,11 +22,14 @@ export function InlineCell({
   column,
   value,
   links,
+  error,
   onCommit,
   onDone,
 }: {
   column: ColumnDef;
   value: CellValue;
+  /** Why the server refused the value the cell reopened with. */
+  error?: string;
   /** A link column's records, named as the record was read. */
   links?: LinkedRecord[];
   onCommit: (value: CellValue) => void;
@@ -85,13 +88,21 @@ export function InlineCell({
     <div
       ref={ref}
       // No width of its own, so opening the editor never resizes the column
-      // under the pointer; it fills the cell it was opened in instead.
-      className="-mx-2 -my-1.5 w-0 min-w-[calc(100%+1rem)]"
+      // under the pointer; it fills the cell it was opened in instead. The
+      // negative margin takes a 40px control back to the 24px a 36px cell
+      // holds inside its padding, so opening it never moves the rows below.
+      className="-mx-2 -my-2 w-0 min-w-[calc(100%+1rem)]"
       onClick={(event) => event.stopPropagation()}
       onKeyDown={keyDown}
       onBlur={focusOut}
     >
-      <RecordCellEditor column={column} value={value} links={links} onChange={change} />
+      <RecordCellEditor
+        column={column}
+        value={value}
+        links={links}
+        error={error}
+        onChange={change}
+      />
     </div>
   );
 }

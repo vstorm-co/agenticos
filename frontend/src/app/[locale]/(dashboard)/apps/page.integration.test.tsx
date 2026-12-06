@@ -102,6 +102,7 @@ describe("the artifacts list", () => {
     expect(screen.queryByText("Old report")).toBeNull();
     expect(listRequests().every((path) => !path.includes("include_archived"))).toBe(true);
 
+    await user.click(screen.getByRole("button", { name: "Filters" }));
     await user.click(screen.getByRole("combobox", { name: "Which apps" }));
     await user.click(screen.getByRole("option", { name: "Archived included" }));
 
@@ -120,6 +121,7 @@ describe("the artifacts list", () => {
     render(<ArtifactsPage />, { wrapper });
 
     expect(await screen.findByText("Nothing published yet")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Filters" }));
     expect(screen.getByRole("combobox", { name: "Which apps" })).toBeInTheDocument();
     expect(screen.queryByPlaceholderText("Search apps…")).toBeNull();
   });

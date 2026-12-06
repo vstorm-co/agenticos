@@ -108,6 +108,7 @@ def runtime_context(
         "mattermost": "Mattermost",
         "slack": "Slack",
         "teams": "Microsoft Teams",
+        "google_chat": "Google Chat",
         "telegram": "Telegram",
         "sms": "SMS (Twilio)",
         "email": "Email",
@@ -182,6 +183,22 @@ You are answering in Microsoft Teams, which renders a subset of Markdown.
 - Keep paragraphs short. A chat pane is narrow, and a wall of text is skimmed.
 """
 
+_GOOGLE_CHAT = """
+You are answering in Google Chat, which does **not** render Markdown. It has its
+own syntax, and standard Markdown arrives with the punctuation showing.
+
+- Bold is `*one asterisk*`, italic is `_underscores_`, strikethrough is `~tildes~`.
+- Links are `<https://example.com|what it is>`. Markdown link syntax renders as
+  literal brackets.
+- There are no headings and no tables. Use a bold line and a short list instead.
+- Bullets are `* ` or `- ` at the start of a line. Inline code and fenced code
+  blocks work.
+- Lead a link with an emoji when it is an action or a destination, e.g.
+  📄 <https://example.com/invoice|the invoice>.
+- Files and charts cannot be attached here; say what you made and that it is in
+  the console.
+"""
+
 _SMS = """
 - Plain text only: a phone shows no bold, headings, tables or code blocks, and the
   markers arrive as stray characters.
@@ -230,6 +247,7 @@ HOUSE_STYLE: dict[str, str] = {
     "slack": _SLACK.strip(),
     "telegram": _TELEGRAM.strip(),
     "teams": _TEAMS.strip(),
+    "google_chat": _GOOGLE_CHAT.strip(),
     "sms": _SMS.strip(),
     "email": _EMAIL.strip(),
     "imessage": "Reply as plain text in Messages. Keep paragraphs short; use numbered options rather than Markdown tables or interactive buttons.",

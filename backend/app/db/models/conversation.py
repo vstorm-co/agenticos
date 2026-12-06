@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any, TypedDict
 from sqlalchemy import (
     BigInteger,
     Boolean,
+    CheckConstraint,
     Computed,
     DateTime,
     ForeignKey,
@@ -55,6 +56,9 @@ class Conversation(Base, TimestampMixin):
             postgresql_where=text("fork_copy_bytes > 0"),
         ),
         UniqueConstraint("organization_id", "id", name="uq_conversation_org_id"),
+        CheckConstraint(
+            "work_status IN ('todo', 'in_progress', 'done')", name="ck_conversation_work_status"
+        ),
         ForeignKeyConstraint(
             ["organization_id", "workflow_id"],
             ["workflows.organization_id", "workflows.id"],
@@ -117,6 +121,12 @@ class Conversation(Base, TimestampMixin):
     )
     """Copied payload and row reservations charged until the fork itself is deleted."""
     is_archived: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    work_status: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    """Where the work this chat holds stands: `todo`, `in_progress` or `done` (#3745).
+
+    One value for everyone who reads the thread, set by whoever may write it, as
+    its title is. Null until somebody sets one; the chat list files such a chat
+    under no status."""
     project_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("projects.id", ondelete="SET NULL"),
@@ -244,6 +254,11 @@ class Message(Base, TimestampMixin):
             "turn_id",
             unique=True,
             postgresql_where=text("turn_id IS NOT NULL"),
+        ),
+        CheckConstraint(
+            "partial_reason IS NULL OR partial_reason IN "
+            "('request_limit', 'tool_calls_limit', 'goal_unmet', 'unverified')",
+            name="ck_messages_partial_reason",
         ),
     )
 
@@ -425,6 +440,15 @@ class Message(Base, TimestampMixin):
     Null is "not recorded", the same as the three columns above: every message
     written before this existed has no answer, and `false` would claim a precision
     nobody measured. A client draws the caveat on `true` alone."""
+
+    partial_reason: Mapped[str | None] = mapped_column(String, nullable=True)
+    """Why this answer is only part of what was asked, or null when it is whole.
+
+    Copied from the run when its answer row is written, and kept on the row for
+    the reason `guardrail_refused` is: run retention deletes runs and `run_id` is
+    `SET NULL`, so a flag read through the run would end with it. Null on every
+    row that is not the answer of a run that completed partially, and on every
+    message written before the column existed - none of them recorded a reason."""
 
     context_used_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
     """How many tokens the history sent with this turn occupied.

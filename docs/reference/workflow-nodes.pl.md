@@ -1,5 +1,5 @@
 ---
-source_sha: "241f4f090d30"
+source_sha: "e173fa3fca9f"
 ---
 
 # Węzły workflow { #workflow-nodes }
@@ -1023,9 +1023,13 @@ Zatwierdzający czyta `title` kroku i powiązane z nim `details` w zakładce
 **Approvals** w Activity albo przez `GET /api/v1/workflow-approvals`.
 `approvers` i `approver_groups` wskazują, kto może zdecydować: te osoby i członkowie
 grup z `approvals:decide` ([grupy akceptujące](../governance.md#approval-groups)).
-Dostają powiadomienie w aplikacji. Gdy obie listy są puste, może każdy z
-`approvals:decide` i wszyscy oni dostają powiadomienie. Prośba trafia też na początek Inboxu każdego, kto może ją
-rozstrzygnąć. Po
+Dostają powiadomienie w aplikacji. Gdy obie listy są puste, prośbę otrzymuje
+aktywny członek, który uruchomił workflow, a przy automatycznym uruchomieniu
+aktywny właściciel workflowu. Gdy żadna z tych osób nie jest dostępna, prośba
+trafia do członków z `approvals:decide`. Członek może rozstrzygnąć przypisaną
+mu prośbę po zalogowaniu. Prośba trafia na początek Inboxu osób, które mogą
+ją rozstrzygnąć.
+Po
 `timeout_hours` prośba wygasa, a krok wychodzi przez `rejected` z
 `decision: "expired"`. Anulowanie runa anuluje jego prośby, tak samo jak anulowanie workflowu, który ten run wywołał. Każdy przebieg kroku
 pyta raz, więc ponowienie ani iteracja pętli nigdy nie pytają dwa razy o to samo.
@@ -1412,8 +1416,6 @@ Wywołaj powiązaną funkcję, przekazując jako argumenty nazwane pola wejścio
 Jeśli porównywanie tekstów zapisano pod nazwą `compare`, wyrażenie `compare(a=args["expected"], b=args["actual"])["score"]` przekaże do następnego kroku tylko wynik podobieństwa jako `result`.
 
 Jeśli zapisano powiązanie z narzędziem MCP pod nazwą `lookup`, wywołaj `lookup(arguments={"hostname": "leaf-01"})` i odczytaj pole `structured` lub `text`. Jeśli akcja się nie powiedzie, obowiązują zasady obsługi błędów kroku Pythona, a nie klauzula `except` w skrypcie. Do przewidzianych rozgałęzień użyj wyniku, na przykład decyzji o zatwierdzeniu.
-
-Wybierz **Pełny widok**, aby edytować skrypt w większym edytorze z numerami wierszy. Tam także możesz wstawiać wywołania funkcji.
 
 Skrypt wykonuje kolejno do 100 wywołań. Przed każdym wywołaniem interpreter zapisuje swoją pozycję (do 512 KiB stanu). Zatwierdzenie dotyczy tylko tego wywołania. Jeśli nie wiadomo, czy zapis się powiódł, obowiązują reguły odzyskiwania danej akcji. Ponowienie nieudanego runa wykorzystuje wyniki zakończonych wywołań z tymi samymi argumentami i nie powtarza automatycznie niepotwierdzonego zapisu. Wyzwalacze, rozgałęzienia i oba kroki końcowe pozostają na kanwie.
 

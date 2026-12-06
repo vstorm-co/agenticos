@@ -1,6 +1,9 @@
 import { NextRequest } from "next/server";
 import { BackendApiError, backendFetch, bffJson, bffRefusal } from "@/lib/server-api";
+import { platformProxy } from "@/lib/platform-proxy";
 import { ACCESS_TOKEN_COOKIE } from "@/lib/session-cookie";
+
+export const { DELETE } = platformProxy();
 
 export async function GET(request: NextRequest) {
   try {

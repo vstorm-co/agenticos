@@ -68,8 +68,8 @@ function row(label: string): HTMLElement {
 }
 
 async function facet(name: string) {
-  // findBy, because the pill row renders only once /spend has answered.
-  await userEvent.click(await screen.findByRole("button", { name }));
+  // findBy, because the facet choice renders only once /spend has answered.
+  await userEvent.click(await screen.findByRole("radio", { name }));
 }
 
 beforeEach(() => {
@@ -91,9 +91,9 @@ describe("the vendor and key facets", () => {
     await facet("By provider");
 
     expect(await screen.findByText("openai")).toBeVisible();
-    expect(row("openai")).toHaveTextContent("$1.5000");
+    expect(row("openai")).toHaveTextContent("$1.50");
     expect(row("openai")).toHaveTextContent("12");
-    expect(row("anthropic")).toHaveTextContent("$0.2500");
+    expect(row("anthropic")).toHaveTextContent("$0.25");
   });
 
   it("keeps spend from before the vendor was recorded, and says so", async () => {
@@ -106,7 +106,7 @@ describe("the vendor and key facets", () => {
     await facet("By provider");
 
     expect(await screen.findByText("Not recorded")).toBeVisible();
-    expect(row("Not recorded")).toHaveTextContent("$0.4000");
+    expect(row("Not recorded")).toHaveTextContent("$0.40");
   });
 
   it("names the key each run was billed through", async () => {
@@ -123,7 +123,7 @@ describe("the vendor and key facets", () => {
     await facet("By key");
 
     expect(await screen.findByText("OpenAI · production")).toBeVisible();
-    expect(row("OpenAI · production")).toHaveTextContent("$2.0000");
+    expect(row("OpenAI · production")).toHaveTextContent("$2.00");
   });
 
   it("shows where the prompt cache did not hold, under the breakdown", async () => {
@@ -156,7 +156,7 @@ describe("the vendor and key facets", () => {
     await facet("By key");
 
     expect(await screen.findByText("Deleted key")).toBeVisible();
-    expect(row("Deleted key")).toHaveTextContent("$0.7500");
+    expect(row("Deleted key")).toHaveTextContent("$0.75");
   });
 
   it("says so when the request answered with no body at all", async () => {
@@ -169,6 +169,33 @@ describe("the vendor and key facets", () => {
     render(<SpendTab period={PERIOD} />, { wrapper });
 
     expect(await screen.findByText("Spend could not be read")).toBeVisible();
+  });
+
+  it("asks for the summary again when a failed read is retried", async () => {
+    vi.mocked(apiClient.get).mockRejectedValueOnce(new Error("unreachable"));
+    serve({
+      by_provider: [{ provider: "openai", cost_usd: "1.5000", run_count: 12 }],
+    });
+
+    render(<SpendTab period={PERIOD} />, { wrapper });
+    await userEvent.click(await screen.findByRole("button", { name: "Try again" }));
+
+    await facet("By provider");
+    expect(await screen.findByText("openai")).toBeVisible();
+    expect(apiClient.get).toHaveBeenCalledTimes(2);
+  });
+
+  it("slices by the facet picked from the phone's select", async () => {
+    serve({
+      by_provider: [{ provider: "openai", cost_usd: "1.5000", run_count: 12 }],
+    });
+
+    render(<SpendTab period={PERIOD} />, { wrapper });
+    await userEvent.click(await screen.findByRole("combobox", { name: "Slice spend by" }));
+    await userEvent.click(await screen.findByRole("option", { name: "By provider" }));
+
+    expect(await screen.findByText("openai")).toBeVisible();
+    expect(row("openai")).toHaveTextContent("$1.50");
   });
 
   it("says nothing spent when a facet genuinely has no rows", async () => {
@@ -247,7 +274,7 @@ describe("the agent facet, which is the tab's opening view", () => {
     await screen.findAllByText("Billing clerk");
     expect(row("Billing clerk")).toBeVisible();
     expect(row("Billing clerk")).toHaveTextContent("5");
-    expect(row("Billing clerk")).toHaveTextContent("$1.2500");
+    expect(row("Billing clerk")).toHaveTextContent("$1.25");
   });
 
   it("groups one agent into one row whatever it ran on", async () => {
@@ -367,12 +394,24 @@ describe("the export beside the facets", () => {
   });
 });
 
-it("loads four figures, the spend chart and the breakdown in their own frames", () => {
+it("loads the summary card, the spend chart and the breakdown in their own frames", () => {
   vi.mocked(apiClient.get).mockReturnValue(new Promise(() => {}));
   const { container } = render(<SpendTab period={PERIOD} />, { wrapper });
   for (const title of ["Spend over time", "Where the money went"]) {
     expect(screen.getByText(title)).toBeInTheDocument();
   }
   expect(container.querySelector(".lg\\:grid-cols-4")?.children).toHaveLength(4);
-  expect(container.querySelectorAll(".bg-card")).toHaveLength(6);
+  // One summary card holding the four figures, not four boxes of one number.
+  expect(container.querySelectorAll(".bg-card")).toHaveLength(3);
+});
+
+it("puts the window in the summary card's toolbar, not among the breakdown's facets", async () => {
+  serve({});
+  render(<SpendTab period={PERIOD} periodControl={<button type="button">Window</button>} />, {
+    wrapper,
+  });
+  const window = await screen.findByRole("button", { name: "Window" });
+  const summary = window.closest<HTMLElement>(".bg-card");
+  expect(summary).toHaveTextContent("Month to date");
+  expect(summary).not.toHaveTextContent("Where the money went");
 });

@@ -150,3 +150,18 @@ it("distinguishes an enabled authenticator, previous OIDC verification, and no s
   );
   expect(screen.getByText("Not configured")).toBeInTheDocument();
 });
+
+it("marks an account whose address is not confirmed, and only that one", async () => {
+  vi.mocked(apiClient.get).mockResolvedValue({
+    items: [
+      { ...USERS[0], email_verified_at: "2026-07-01T00:00:00Z" },
+      { ...USERS[1], email_verified_at: null },
+    ],
+    total: 2,
+  });
+  render(<AdminUsersPage />, { wrapper });
+  const unconfirmed = await screen.findByRole("row", { name: /ada@example.com/ });
+  expect(within(unconfirmed).getByText("Unconfirmed")).toBeInTheDocument();
+  const confirmed = screen.getByRole("row", { name: /kacper@example.com/ });
+  expect(within(confirmed).queryByText("Unconfirmed")).toBeNull();
+});

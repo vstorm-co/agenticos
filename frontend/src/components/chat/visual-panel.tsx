@@ -8,7 +8,6 @@ import {
   Code2,
   CornerDownRight,
   Copy,
-  Maximize2,
   PanelRightOpen,
   Pencil,
   RotateCw,
@@ -466,13 +465,6 @@ function VisualPanel({ call }: { call: ToolCall }) {
       >
         <PanelRightOpen className="size-3.5" />
       </IconButton>
-      <IconButton
-        aria-label={t("fullScreen")}
-        title={t("fullScreen")}
-        onClick={() => workspace.show(true)}
-      >
-        <Maximize2 className="size-3.5" />
-      </IconButton>
     </>
   );
 
@@ -563,10 +555,13 @@ function VisualPanel({ call }: { call: ToolCall }) {
               }
             />
             {!workspace.open && (
+              // A tap anywhere on the preview, on a phone; the toolbar's own
+              // button is the one keyboards and screen readers reach.
               <button
                 type="button"
-                aria-label={t("fullScreen")}
-                onClick={() => workspace.show(true)}
+                aria-hidden
+                tabIndex={-1}
+                onClick={() => workspace.show()}
                 className="absolute inset-0 md:hidden"
               />
             )}

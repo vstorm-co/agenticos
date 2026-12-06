@@ -65,7 +65,7 @@ function Chip({
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "touch:min-h-11 touch-manipulation rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
+        "touch:min-h-10 touch-manipulation rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
         // Ink for the chosen chip, same register as the primary button - the
         // accent stays out of filter chrome.
         active
@@ -196,18 +196,30 @@ export default function SkillsPage() {
           setPage(0);
         }}
         placeholder={t("searchSkills")}
-        className="min-w-0 flex-1 sm:w-56 sm:flex-none"
-      />
-      <ArrangeMenu
-        value={arrange}
-        onChange={(next) => {
-          setArrangeParam(next === "none" ? null : next);
-          setPage(0);
-        }}
+        className="min-w-0 flex-1 md:w-56 md:flex-none max-md:[&_input]:h-11"
       />
       <ListFilters
         compact
+        mobilePopover
         active={selectedCategories.length + Number(groupId !== null) + Number(sort !== "name")}
+        desktopInline={{
+          active: Number(arrange !== "none"),
+          controls: (
+            <div className="contents max-md:flex max-md:flex-col max-md:gap-1">
+              <span className="text-muted-foreground text-xs md:hidden" aria-hidden>
+                {t("arrangeBy")}
+              </span>
+              <ArrangeMenu
+                fullLabel
+                value={arrange}
+                onChange={(next) => {
+                  setArrangeParam(next === "none" ? null : next);
+                  setPage(0);
+                }}
+              />
+            </div>
+          ),
+        }}
       >
         <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           {/* A menu of checkboxes rather than a chip row: shelves are

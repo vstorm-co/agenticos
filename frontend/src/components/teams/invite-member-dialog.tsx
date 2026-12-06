@@ -21,6 +21,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
+import { useBranding } from "@/components/branding/branding-provider";
 import { useAssignableRoles, useInvitations, useRoleCatalog } from "@/hooks";
 import { defaultAssignable } from "@/lib/assignable-roles";
 import type { InvitationCreated, OrgRole } from "@/types";
@@ -36,6 +37,9 @@ interface InviteMemberDialogProps {
 export function InviteMemberDialog({ open, onOpenChange, orgId }: InviteMemberDialogProps) {
   const t = useTranslations("teams");
   const start = useTranslations("start");
+  // A closed deployment refuses every registration, invitees included, so only
+  // somebody who already has an account can accept what this dialog sends.
+  const signupClosed = useBranding().signupMode === "closed";
   const [email, setEmail] = useState("");
   const [chosen, setChosen] = useState<OrgRole | "">("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -98,6 +102,11 @@ export function InviteMemberDialog({ open, onOpenChange, orgId }: InviteMemberDi
         {typeof window !== "undefined" && isLoopbackAddress(window.location.origin) && (
           <p role="note" className="text-muted-foreground text-sm">
             {start("localTeamWarning")}
+          </p>
+        )}
+        {signupClosed && (
+          <p role="note" className="text-muted-foreground text-sm">
+            {t("signupClosedInviteNote")}
           </p>
         )}
         {sent ? (

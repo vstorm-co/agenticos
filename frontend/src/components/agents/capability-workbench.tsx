@@ -150,6 +150,7 @@ export function CapabilityWorkbench({
   system,
 }: CapabilityWorkbenchProps) {
   const t = useTranslations("agents");
+  const tPage = useTranslations("pages.agents");
   const tc = useTranslations("capabilityCategories");
   const delegation = useTranslations("agentDelegation");
   const presented = catalog.map((entry) =>
@@ -192,6 +193,13 @@ export function CapabilityWorkbench({
 
   const focused = presented.find((entry) => entry.id === openedId);
   const bound = selected.find((entry) => entry.id === focused?.id);
+  // Every tool the agent has, by stable id - what a per-tool budget names. A tool of
+  // a capability that is off is not the agent's, so it is not offered.
+  const toolChoices = presented
+    .filter((entry) => enabled.has(entry.id))
+    .flatMap((entry) =>
+      entry.tools.map((tool) => ({ id: tool.id, label: `${entry.name} · ${tool.name}` })),
+    );
   const isOn = focused !== undefined && enabled.has(focused.id);
 
   if (catalog.length === 0) return null;
@@ -301,6 +309,7 @@ export function CapabilityWorkbench({
               onChange={onChange}
               onToggleEnabled={() => onToggle(focused.id)}
               configProblems={configProblems}
+              toolChoices={toolChoices}
               // What this capability reads of the organization's, where it
               // reads anything: the files, the collections, the skills. It gets
               // the first tab and the panel opens on it.
@@ -367,7 +376,9 @@ export function CapabilityWorkbench({
           placeholder={t("searchCapabilities")}
           className="min-w-0 flex-1 sm:w-72 sm:flex-none"
         />
-        <ContextHelp>{t("workflowTablesViaMcp")}</ContextHelp>
+        <ContextHelp>
+          {tPage("whatAgentCanDo")} {t("workflowTablesViaMcp")}
+        </ContextHelp>
       </div>
       {categories.length === 0 ? (
         <p className="text-muted-foreground px-1 py-6 text-sm">

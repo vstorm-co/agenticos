@@ -96,7 +96,7 @@ test.describe("desktop pointer controls", () => {
     await page.goto("/login");
     await page.getByLabel("Email", { exact: true }).fill(OWNER_EMAIL);
     await page.getByLabel("Password", { exact: true }).fill(OWNER_PASSWORD);
-    await page.getByRole("button", { name: "Login", exact: true }).click();
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await expect(page).toHaveURL(/\/chat(?:\?.*)?$/, { timeout: 30_000 });
   });
 
@@ -279,7 +279,7 @@ test.describe("desktop pointer controls", () => {
     }
   });
 
-  test("docks, resizes, maximizes and scrolls a large Files panel", async ({ page }) => {
+  test("docks, resizes and scrolls a large Files panel", async ({ page }) => {
     await page.setViewportSize({ width: 1680, height: 1000 });
     // Own the fixture: a fresh personal workspace need not contain any chats.
     const response = await page.request.post("/api/conversations", {
@@ -320,7 +320,7 @@ test.describe("desktop pointer controls", () => {
         }),
       );
       await page.goto(`/chat?id=${encodeURIComponent(id)}&sidebar=workspace`);
-      const composer = page.getByRole("textbox", { name: "Type a message...", exact: true });
+      const composer = page.getByRole("textbox", { name: /^Message / });
       await expect(composer).toBeVisible();
       const expandConversations = page.getByRole("button", {
         name: "Expand conversations sidebar",
@@ -359,7 +359,6 @@ test.describe("desktop pointer controls", () => {
           };
         });
       const resize = panel.getByRole("separator", { name: "Resize workspace" });
-      const maximize = panel.getByRole("button", { name: "Expand workspace", exact: true });
       await expect.poll(async () => (await dockGeometry()).percentage).toBeCloseTo(55, 1);
       await expect.poll(async () => (await dockGeometry()).rightGap).toBe(0);
       const initialFiles = (await dockGeometry()).files;
@@ -375,11 +374,7 @@ test.describe("desktop pointer controls", () => {
         .poll(async () => Math.abs((await dockGeometry()).files - initialFiles - 40))
         .toBeLessThanOrEqual(1);
       await expect.poll(async () => (await dockGeometry()).rightGap).toBe(0);
-      const resizedFiles = (await dockGeometry()).files;
-      await clickCenter(page, maximize);
-      await expect.poll(async () => (await panel.boundingBox())?.width).toBe(1680);
-      await clickCenter(page, panel.getByRole("button", { name: "Dock workspace" }));
-      await expect.poll(dockGeometry).toMatchObject({ files: resizedFiles, rightGap: 0 });
+      await expect(panel.getByRole("button", { name: "Expand workspace" })).toHaveCount(0);
 
       await resize.press("Home");
       await expect.poll(async () => (await dockGeometry()).percentage).toBeCloseTo(35, 1);
@@ -421,7 +416,6 @@ test.describe("desktop pointer controls", () => {
 
       // Only a genuinely narrow chat falls back to filling its own column.
       await page.setViewportSize({ width: 900, height: 1000 });
-      await expect(maximize).toBeVisible();
       await expect(resize).toBeHidden();
       const constrained = await dockGeometry();
       expect(constrained.container).toBeLessThan(900);
@@ -440,10 +434,6 @@ test.describe("desktop pointer controls", () => {
           }),
         )
         .toEqual({ left: 0, top: 0, right: 0, bottom: 0 });
-      await clickCenter(page, maximize);
-      await expect
-        .poll(() => panel.boundingBox())
-        .toMatchObject({ x: 0, y: 0, width: 900, height: 1000 });
       await clickCenter(page, close);
       await expect(panel).toBeHidden();
     } catch (error) {

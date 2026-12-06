@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { SectionCard } from "@/components/settings/settings-section";
+import { useSettingsDraft } from "@/components/settings/settings-drafts";
 import { TimeZonePicker } from "@/components/settings/time-zone-picker";
 import { WorkingHoursField } from "@/components/settings/working-hours-field";
 import { Button, FormField, Input } from "@/components/ui";
@@ -14,6 +15,7 @@ import { useSaveAgentContext, type AgentContext } from "@/hooks/use-account-prof
 import { getErrorMessage } from "@/lib/api-error";
 import type { User } from "@/types";
 import type { WorkingHours } from "@/types/auth";
+import { cn } from "@/lib/utils";
 
 /**
  * What every agent is told about the person, written once (#2301): their role,
@@ -32,10 +34,13 @@ export function AgentContextSettings({
   formId,
   onSave,
   identityChanged,
+  onDiscard,
 }: {
   user: User;
   /** Combined profile form: edits in either section enable Save. */
   identityChanged?: boolean;
+  /** Combined profile form: Discard also puts the identity fields back. */
+  onDiscard?: () => void;
   formId?: string;
   onSave?: (changes: AgentContext) => Promise<User>;
   beforeSave?: () => Promise<boolean>;
@@ -72,12 +77,12 @@ export function AgentContextSettings({
     JSON.stringify(hours) !== stored;
   const unchanged = identityChanged !== undefined && !identityChanged && !contextChanged;
 
-  const submit = async () => {
-    if (saving || disabled) return;
+  const submit = async (): Promise<boolean> => {
+    if (saving || disabled) return false;
     setSaving(true);
     onSavingChange?.(true);
     try {
-      if (beforeSave && !(await beforeSave())) return;
+      if (beforeSave && !(await beforeSave())) return false;
       await (onSave ?? save)({
         job_title: role.trim() || null,
         about: about.trim() || null,
@@ -86,13 +91,29 @@ export function AgentContextSettings({
       });
       toast.success(t("saved"));
       onSaved?.();
+      return true;
     } catch (error) {
       toast.error(getErrorMessage(error, tErrors));
+      return false;
     } finally {
       setSaving(false);
       onSavingChange?.(false);
     }
   };
+  // The profile page's save bar saves the combined form; a setup step, which
+  // has no bar, keeps the buttons below.
+  const inBar = useSettingsDraft(`profile:${targetFormId}`, {
+    dirty: contextChanged || identityChanged === true,
+    saving: saving || disabled,
+    save: submit,
+    discard: () => {
+      setRole(user.job_title ?? "");
+      setAbout(user.about ?? "");
+      setZone(user.time_zone ?? "");
+      setHours(user.working_hours ?? null);
+      onDiscard?.();
+    },
+  });
 
   const actions = (
     <>
@@ -129,7 +150,10 @@ export function AgentContextSettings({
             void submit();
           }}
         >
-          <fieldset disabled={saving || disabled} className="grid min-w-0 gap-5 sm:grid-cols-2">
+          <fieldset
+            disabled={saving || disabled}
+            className={cn("grid min-w-0 gap-5 sm:grid-cols-2", formId !== undefined && "max-w-2xl")}
+          >
             <legend className="sr-only">{t("title")}</legend>
             <FormField label={t("role")} htmlFor="agent-context-role">
               <Input
@@ -164,7 +188,7 @@ export function AgentContextSettings({
               className="sm:col-span-2"
               label={t("workingHours")}
               htmlFor="agent-context-hours"
-              description={t("workingHoursHint")}
+              help={t("workingHoursHint")}
             >
               <WorkingHoursField value={hours} onChange={setHours} disabled={saving || disabled} />
             </FormField>
@@ -172,7 +196,7 @@ export function AgentContextSettings({
           </fieldset>
         </form>
       </SectionCard>
-      {formId !== undefined && <div className="col-span-full">{formActions}</div>}
+      {formId !== undefined && !inBar && <div className="col-span-full">{formActions}</div>}
     </>
   );
 }

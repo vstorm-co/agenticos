@@ -8,7 +8,6 @@ import {
   type SyntheticEvent,
 } from "react";
 
-import { scrollWithin } from "@/lib/scroll-within";
 import {
   type CodeLanguage,
   type Edit,
@@ -27,19 +26,16 @@ export type OfferedArgument = { key: string; edit: Edit };
 export function useCodeEditorField({
   area,
   argKeys,
-  expanded,
   language,
   onChange,
   value,
 }: {
   area: RefObject<HTMLTextAreaElement | null>;
   argKeys: readonly string[];
-  expanded: boolean;
   language: CodeLanguage;
   onChange: (value: string) => void;
   value: string;
 }) {
-  const suggestions = useRef<HTMLUListElement>(null);
   const pending = useRef<{ start: number; end: number } | null>(null);
   const [released, setReleased] = useState(false);
   const [caret, setCaret] = useState<number | null>(null);
@@ -90,8 +86,6 @@ export function useCodeEditorField({
       const step = event.key === "ArrowDown" ? 1 : -1;
       const next = (active + step + offered.length) % offered.length;
       setActiveKey(offered[next]?.key ?? null);
-      const option = expanded ? suggestions.current?.children[next] : undefined;
-      if (option instanceof HTMLElement) scrollWithin(option, "nearest", "instant");
       return;
     }
     const chosen = offered[active];
@@ -133,7 +127,6 @@ export function useCodeEditorField({
     offered,
     pair,
     pick,
-    suggestions,
     onKeyDown,
     onBlur: () => {
       setCaret(null);

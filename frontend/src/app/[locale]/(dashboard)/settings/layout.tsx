@@ -24,7 +24,7 @@ export default function SettingsLayout({ children }: { children: ReactNode }) {
   }, [pathname]);
   return (
     <div ref={start} className="flex min-h-0 flex-1 scroll-mt-16 flex-col space-y-4 lg:scroll-mt-6">
-      <PageHeader title={t("settings")} />
+      <PageHeader title={t("settings")} help={t("help")} />
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-5">
         <div data-tour="settings-tabs">
           <PageTabs tabs={SETTINGS_TABS} overflow="compact" ariaLabel={t("settings")} />

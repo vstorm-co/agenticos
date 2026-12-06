@@ -1,18 +1,63 @@
 <!DOCTYPE html>
-<html lang="en">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Usage report</title></head>
-<body style="margin:0;padding:0;background:#f4f4f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif">
-<table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:40px 16px">
-<table width="560" cellpadding="0" cellspacing="0" style="background:#fff;border-radius:8px;overflow:hidden">
-<tr><td style="background:#0f766e;padding:32px;text-align:center"><span style="color:#fff;font-size:22px;font-weight:700">[[app_name]]</span></td></tr>
-<tr><td style="padding:40px 40px 32px">
-  <h1 style="margin:0 0 16px;font-size:24px;color:#0f766e">Your agents this [[period]]</h1>
-  <p style="margin:0 0 16px;color:#475569;line-height:1.6">What <strong>[[org_name]]</strong> spent over the past [[period]]:</p>
-  <p style="margin:0 0 16px;color:#475569;line-height:1.6"><strong>[[reported_total]]</strong> across <strong>[[runs]]</strong> runs and <strong>[[agents]]</strong> agents.</p>
-  <p style="margin:0 0 16px;color:#475569;line-height:1.6">Costs are what the models actually charged, priced per run rather than estimated from a rate table.</p>
-  <a href="[[dashboard_url]]" style="display:inline-block;background:#0f766e;color:#fff;text-decoration:none;padding:12px 28px;border-radius:6px;font-weight:600;font-size:15px">Open console</a>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="x-apple-disable-message-reformatting">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>Agent usage this [[period]]</title>
+<style>
+  :root { color-scheme: light dark; supported-color-schemes: light dark; }
+  body, table, td, a { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+  table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; }
+  a { text-decoration: none; }
+  @media (max-width: 620px) {
+    .em-pad { padding-left: 24px !important; padding-right: 24px !important; }
+    .em-outer { padding: 16px 8px !important; }
+    .em-h1 { font-size: 20px !important; line-height: 28px !important; }
+    .em-stat { display: block !important; width: 100% !important; padding: 0 0 12px !important; }
+    .em-kv-label { display: block !important; width: auto !important; padding: 0 0 2px !important; }
+    .em-kv-value { display: block !important; }
+  }
+  @media (prefers-color-scheme: dark) {
+    .em-page { background: #0c0c0e !important; }
+    .em-card { background: #161618 !important; border-color: #2a2a2f !important; }
+    .em-ink, .em-ink strong { color: #f4f4f5 !important; }
+    .em-body { color: #c7c7ce !important; }
+    .em-body strong { color: #f4f4f5 !important; }
+    .em-muted, .em-muted a { color: #8e8e98 !important; }
+    .em-rule { border-color: #2a2a2f !important; }
+    .em-panel { background: #1e1e21 !important; border-color: #2a2a2f !important; }
+    .em-btn-td { background: #f4f4f5 !important; }
+    .em-btn { background: #f4f4f5 !important; color: #18181b !important; border-color: #f4f4f5 !important; }
+    .em-link { color: #e4e4e7 !important; }
+  }
+</style>
+</head>
+<body class="em-page" style="margin:0;padding:0;width:100%;background:#f4f4f6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif;color:#18181b">
+<div style="display:none;max-height:0;max-width:0;overflow:hidden;opacity:0;mso-hide:all;font-size:1px;line-height:1px;color:transparent">[[reported_total]] across [[runs]] runs and [[agents]] agents.&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;</div>
+<table role="presentation" class="em-page" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f4f4f6" style="background:#f4f4f6">
+<tr><td class="em-outer" align="center" style="padding:40px 16px">
+<!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px">
+<tr><td>
+<table role="presentation" class="em-card" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="background:#ffffff;border:1px solid #e4e4e9;border-radius:16px;border-collapse:separate">
+<tr><td class="em-pad" style="padding:32px 40px 0"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td width="32" height="32" bgcolor="#2b2547" style="width:32px;height:32px;border-radius:8px;background:#2b2547"><img src="[[logo_url]]" width="32" height="32" alt="" style="display:block;width:32px;height:32px;border:0;outline:none;text-decoration:none;border-radius:8px"></td><td class="em-ink" style="padding-left:10px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:15px;font-weight:600;letter-spacing:-0.01em;color:#18181b">[[app_name]]</td></tr></table></td></tr>
+<tr><td class="em-pad" style="padding:28px 40px 36px">
+<h1 class="em-ink em-h1" style="margin:0 0 16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:22px;line-height:30px;font-weight:600;letter-spacing:-0.02em;color:#18181b">Your agents this [[period]]</h1>
+<p class="em-body" style="margin:0 0 16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:15px;line-height:24px;color:#3f3f46">What <strong style="color:#18181b;font-weight:600">[[org_name]]</strong> spent over the past [[period]]:</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 20px"><tr><td class="em-stat" width="33%" valign="top" style="padding:0 6px 0 0px"><table role="presentation" class="em-panel" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f7f7f9" style="background:#f7f7f9;border:1px solid #ececf0;border-radius:12px;border-collapse:separate"><tr><td style="padding:14px 16px"><div class="em-muted" style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:12px;line-height:16px;color:#71717a">Spent</div><div class="em-ink" style="padding-top:4px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:20px;line-height:26px;font-weight:600;letter-spacing:-0.01em;color:#18181b;white-space:nowrap">[[reported_total]]</div></td></tr></table></td><td class="em-stat" width="33%" valign="top" style="padding:0 6px 0 6px"><table role="presentation" class="em-panel" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f7f7f9" style="background:#f7f7f9;border:1px solid #ececf0;border-radius:12px;border-collapse:separate"><tr><td style="padding:14px 16px"><div class="em-muted" style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:12px;line-height:16px;color:#71717a">Runs</div><div class="em-ink" style="padding-top:4px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:20px;line-height:26px;font-weight:600;letter-spacing:-0.01em;color:#18181b;white-space:nowrap">[[runs]]</div></td></tr></table></td><td class="em-stat" width="33%" valign="top" style="padding:0 0px 0 6px"><table role="presentation" class="em-panel" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f7f7f9" style="background:#f7f7f9;border:1px solid #ececf0;border-radius:12px;border-collapse:separate"><tr><td style="padding:14px 16px"><div class="em-muted" style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:12px;line-height:16px;color:#71717a">Agents</div><div class="em-ink" style="padding-top:4px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:20px;line-height:26px;font-weight:600;letter-spacing:-0.01em;color:#18181b;white-space:nowrap">[[agents]]</div></td></tr></table></td></tr></table>
+<p class="em-body" style="margin:0 0 16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:15px;line-height:24px;color:#3f3f46">Costs are what the models actually charged, priced per run rather than estimated from a rate table.</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 0"><tr><td class="em-btn-td" bgcolor="#18181b" style="border-radius:10px;background:#18181b"><a class="em-btn" href="[[dashboard_url]]" target="_blank" style="display:inline-block;padding:12px 20px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;line-height:20px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:10px;border:1px solid #18181b;background:#18181b">Open console</a></td></tr></table>
+<p class="em-muted" style="margin:20px 0 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:13px;line-height:20px;color:#71717a">If the button does not work, paste this link into your browser:<br><a class="em-link" href="[[dashboard_url]]" target="_blank" style="color:#18181b;text-decoration:underline;word-break:break-all">[[dashboard_url]]</a></p>
 </td></tr>
-<tr><td style="padding:24px 40px;border-top:1px solid #e2e8f0;color:#94a3b8;font-size:13px">[[app_name]] - usage report</td></tr>
 </table>
-</td></tr></table>
-</body></html>
+</td></tr>
+<tr><td class="em-pad" align="center" style="padding:24px 40px 8px"><p class="em-muted" style="margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:12px;line-height:18px;color:#71717a">You received this because you get usage reports for [[org_name]]. They can be turned off in your [[app_name]] notification settings.</p><p class="em-muted" style="margin:8px 0 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:12px;line-height:18px;color:#71717a">AgenticOS is open source &middot; <a class="em-muted" href="https://github.com/vstorm-co/agenticos" target="_blank" style="color:#71717a;text-decoration:underline">GitHub</a></p></td></tr>
+</table>
+<!--[if mso]></td></tr></table><![endif]-->
+</td></tr>
+</table>
+</body>
+</html>

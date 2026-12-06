@@ -4,15 +4,7 @@ import { NativeDisclosure } from "@/components/ui/native-disclosure";
 
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
-import {
-  CheckCircle2,
-  ChevronRight,
-  Circle,
-  CircleDashed,
-  Loader2,
-  Minus,
-  XCircle,
-} from "lucide-react";
+import { CheckCircle2, Circle, CircleDashed, Loader2, Minus, XCircle } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { DeltaChip, FigureCard, type FigureTone } from "@/components/ui/figure";
@@ -396,10 +388,6 @@ export function Details({
           row ? "rounded-lg px-2" : "rounded-xl px-4",
         )}
       >
-        <ChevronRight
-          aria-hidden
-          className="text-muted-foreground mt-0.5 size-4 shrink-0 transition-transform group-open:rotate-90"
-        />
         <span className="min-w-0 flex-1">{summary}</span>
       </summary>
       <div className={cn("space-y-4 pb-4", row ? "px-2" : "px-4")}>{children}</div>

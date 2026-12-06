@@ -5,7 +5,7 @@ import { NativeDisclosure } from "@/components/ui/native-disclosure";
 import { toolLookupName } from "@/lib/tool-identity";
 
 import { createElement, type ReactNode } from "react";
-import { ChevronRight, LoaderCircle } from "lucide-react";
+import { LoaderCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { toolIcon } from "@/lib/step-icons";
@@ -64,10 +64,6 @@ export function ToolGroup({
         </span>
         {status && <span className="text-xs">{runText("toolState", { status })}</span>}
         {running && <span className="sr-only">{t("running")}</span>}
-        <ChevronRight
-          aria-hidden
-          className="size-3.5 shrink-0 opacity-50 transition-transform group-open/tool-group:rotate-90"
-        />
       </summary>
       <div className="mt-1 pl-2">{children}</div>
     </NativeDisclosure>

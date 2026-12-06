@@ -33,7 +33,7 @@ vi.mock("@/lib/api-client", () => ({ apiClient: { get: vi.fn() } }));
 
 const ANSWERS: Record<string, unknown> = {
   "/projects?skip=0&limit=6": { items: [{ id: "p1", name: "Launch" }], total: 1 },
-  "/agents": { items: [{ id: "a1", name: "Getting Started" }], total: 1 },
+  "/agents": { items: [{ id: "a1", name: "Getting Started", slug: "getting-started" }], total: 1 },
   "/kb": { items: [{ id: "k1", name: "E2E Handbook" }], total: 1 },
   "/conversations": { items: [{ id: "c1", title: "Refund policy" }] },
 };
@@ -113,6 +113,24 @@ describe("the palette's destinations", () => {
 
     expect(await screen.findAllByRole("option", { name: "adminOverview" })).toHaveLength(1);
     expect(screen.getAllByRole("option", { name: "profile" })).toHaveLength(1);
+  });
+
+  it("lists recent chats before the pages, and API docs outside quick actions", async () => {
+    await openPalette();
+    await screen.findByRole("option", { name: "Refund policy" });
+    const headings = Array.from(document.querySelectorAll("[cmdk-group-heading]")).map(
+      (node) => node.textContent,
+    );
+    expect(headings.slice(0, 2)).toEqual(["quickActions", "conversations"]);
+    const quick = screen.getByRole("group", { name: "quickActions" });
+    expect(quick).not.toHaveTextContent("apiDocs");
+    expect(screen.getByRole("group", { name: "account" })).toHaveTextContent("apiDocs");
+  });
+
+  it("draws an agent's face, not a robot glyph", async () => {
+    await openPalette();
+    const agent = await screen.findByRole("option", { name: "Getting Started" });
+    expect(agent.querySelector("[data-agent-avatar='a1']")).not.toBeNull();
   });
 
   it("sends the API docs to the backend that serves them", async () => {

@@ -30,10 +30,13 @@ export function ChatApprovalSelector({
   onChange,
   disabled = false,
   iconOnly = false,
+  tour,
 }: {
   onChange?: (mode: ApprovalMode) => void;
   disabled?: boolean;
   iconOnly?: boolean;
+  /** The page tour's name for this control, where the tour points at it. */
+  tour?: string;
 }) {
   const t = useTranslations("chat.controls");
   const { can } = usePermissions();
@@ -51,13 +54,14 @@ export function ChatApprovalSelector({
         <button
           type="button"
           data-chat-permission-mode
+          data-tour={tour}
           data-icon-only={iconOnly}
           data-approval-mode={approvalMode}
           title={t("activeApprovalMode", { mode: t(`mode.${approvalMode}`) })}
           disabled={disabled}
           aria-label={t("activeApprovalMode", { mode: t(`mode.${approvalMode}`) })}
           className={cn(
-            "group/approval text-muted-foreground hover:bg-muted hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground focus-visible:ring-ring touch:min-h-11 inline-flex h-8 max-w-full min-w-0 items-center gap-1.5 rounded-lg px-2 text-xs transition-colors outline-none focus-visible:ring-2 disabled:opacity-50",
+            "group/approval text-muted-foreground hover:bg-muted hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground focus-visible:ring-ring touch:min-h-10 inline-flex h-8 max-w-full min-w-0 items-center gap-1.5 rounded-lg px-2 text-xs transition-colors outline-none focus-visible:ring-2 disabled:opacity-50",
             iconOnly && "size-9 shrink-0 justify-center px-0",
             iconOnly && approvalMode === "approve_all" && "text-warning-ink",
             iconOnly && approvalMode === "ask_all" && "text-foreground",
@@ -100,24 +104,22 @@ export function ChatApprovalSelector({
                 value={mode}
                 indicator="check"
                 disabled={mode === "approve_all" && !mayWaive}
-                className={cn(
-                  "data-[state=checked]:bg-control items-start gap-2.5 px-2.5 py-2 pr-8",
-                  mode === "approve_all" && mayWaive && "text-warning-ink focus:text-warning-ink",
-                )}
+                className="data-[state=checked]:bg-control items-start gap-2.5 px-2.5 py-2 pr-8"
               >
-                <span className="mt-0.5 shrink-0" aria-hidden>
+                {/* Waiving approvals is marked by its icon alone; the words stay
+                    readable in the menu's own colours. */}
+                <span
+                  className={cn(
+                    "mt-0.5 shrink-0",
+                    mode === "approve_all" && mayWaive && "text-warning-ink",
+                  )}
+                  aria-hidden
+                >
                   <ModeIcon className="size-4" />
                 </span>
                 <span className="min-w-0">
                   <span className="block text-sm font-medium">{t(`mode.${mode}`)}</span>
-                  <span
-                    className={cn(
-                      "mt-0.5 block text-xs leading-5 font-normal",
-                      mode === "approve_all" && mayWaive
-                        ? "text-warning-ink"
-                        : "text-muted-foreground",
-                    )}
-                  >
+                  <span className="text-muted-foreground mt-0.5 block text-xs leading-5 font-normal">
                     {t(`modeHint.${mode}`)}
                   </span>
                 </span>

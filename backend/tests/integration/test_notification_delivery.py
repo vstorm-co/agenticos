@@ -765,7 +765,7 @@ class TestRenderDispatch:
         # Resolved at send time regardless of what render_context carried -
         # a queued send must reflect the deployment's current name, not a
         # snapshot from whenever the alert was written.
-        assert context["app_name"] == "agenticos"
+        assert context["app_name"] == settings.PROJECT_NAME
 
     async def test_a_renamed_deployment_overrides_the_frozen_app_name(self, db):
         """A send queued before an admin renamed the deployment must not
@@ -842,7 +842,21 @@ class TestRenderDispatch:
                 recipient=recipient,
                 organization_id=org.id,
                 event_type=NotificationEventType.APPROVAL_REQUESTED,
-                render_context={"tools": "x", "approvals_url": "https://app.example.com/runs"},
+                render_context={
+                    "tools": "x",
+                    "approvals_url": "https://app.example.com/runs",
+                    "on_behalf_of": "Anna Kowalska",
+                    "calls": [
+                        {
+                            "action": "Send email",
+                            "tool": "send_email",
+                            "account": "",
+                            "delegate": "",
+                            "fields": [{"label": "To", "value": "marta@client.example"}],
+                            "more": "",
+                        }
+                    ],
+                },
                 claimed_at=now,
                 attempts=1,
             )
@@ -858,6 +872,10 @@ class TestRenderDispatch:
             assert service.send.call_args.kwargs["key"] is expected_key
             context = service.send.call_args.kwargs["context"]
             assert ("approvals_url" in context) is keeps_link
+            # The arguments and whose run it is go only to whoever may decide.
+            assert ("on_behalf_of" in context) is keeps_link
+            assert ("marta@client.example" in str(context["calls"])) is keeps_link
+            assert context["calls"][0]["action"] == "Send email"
 
     @pytest.mark.security
     async def test_the_runs_person_gets_the_link_to_their_own_platform_call_while_it_waits(

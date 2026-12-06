@@ -313,6 +313,8 @@ TENANT_REQUIRED = [
     (tool_output_report_repo, "list_version_capabilities"),
     (tool_output_report_repo, "list_inherited_sizes"),
     (tool_output_report_repo, "list_parked"),
+    (tool_output_report_repo, "list_conversation_turns"),
+    (tool_output_report_repo, "list_large_results"),
 ]
 
 # Deliberately unscoped, each documented at its definition.

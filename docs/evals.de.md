@@ -1,5 +1,5 @@
 ---
-source_sha: "a82d5ceff1eb"
+source_sha: "0fb5738d2707"
 title: "Eval-Runs"
 description: "Ein Eval-Run beantwortet jeden Fall eines Datasets mit einer Agent-Version oder ihrem Entwurf, bewertet jede Antwort und vergleicht das Ergebnis mit einer Baseline."
 ---
@@ -295,6 +295,10 @@ Diese Rolle wird vor jedem Fall erneut gelesen. Hat die startende Person die
 Organisation verlassen, den Zugriff auf den Agent oder das Dataset verloren oder
 wurde ihr Schlüssel widerrufen, schlägt der Run fehl, bevor er einen weiteren
 Fall beantwortet.
+
+Ein Agent mit einer [Abschlussprüfung](reference/capabilities.md#completion-check)
+wird auch in seinen Evals geprüft, der Run eines Falls trägt also dieselben
+Prüfrunden und kann als Teilantwort erfasst werden.
 
 Jeder Fall läuft **isoliert**, wie [Umgebungen](environments.md#in-an-eval)
 beschreibt: Ein Tool mit einer Testverbindung in der Umgebung des Runs läuft

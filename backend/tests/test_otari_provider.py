@@ -56,6 +56,7 @@ def test_a_missing_otari_key_never_uses_an_environment_key(monkeypatch) -> None:
         ("anthropic:claude-sonnet-4-6", True, True),
         ("openai:gpt-4o", True, False),
         ("gemini:gemini-2.5-pro", True, True),
+        ("vertexai:google/gemini-2.5-pro", True, True),
     ],
 )
 def test_a_direct_selector_keeps_its_vendors_profile(

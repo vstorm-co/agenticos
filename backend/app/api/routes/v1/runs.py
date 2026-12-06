@@ -70,6 +70,14 @@ async def list_runs(
     status: str | None = Query(
         None, description="Comma-separated run statuses, e.g. failed,budget_exceeded"
     ),
+    partial: bool | None = Query(
+        None,
+        description=(
+            "`true` also matches completed runs whose answer is only partial: beside "
+            "`status` they are added to it, alone they are the only runs listed. `false` "
+            "leaves them out, so `status=completed&partial=false` is the clean completions"
+        ),
+    ),
     parent_run_id: UUID | None = Query(
         None, description="List one run's delegations instead of the top level"
     ),
@@ -163,6 +171,7 @@ async def list_runs(
         include_delegations=include_delegations,
         filters=RunFilters(
             statuses=RunStatus.parse_csv(status),
+            partial=partial,
             surface=None if surface is None else surface.value,
             exclude_surface=None if exclude_surface is None else exclude_surface.value,
             user_id=user_id,
@@ -233,6 +242,10 @@ async def export_runs(
     started_to: datetime | None = Query(None, description="Window end, inclusive. Required"),
     agent_id: UUID | None = Query(None),
     status: str | None = Query(None, description="Comma-separated run statuses"),
+    partial: bool | None = Query(
+        None,
+        description="As on `GET /runs`: `true` adds the partial answers, `false` leaves them out",
+    ),
     parent_run_id: UUID | None = Query(None),
     include_delegations: bool = Query(False),
     surface: RunSurface | None = Query(None),
@@ -265,6 +278,7 @@ async def export_runs(
         include_delegations=include_delegations,
         filters=RunFilters(
             statuses=RunStatus.parse_csv(status),
+            partial=partial,
             surface=None if surface is None else surface.value,
             exclude_surface=None if exclude_surface is None else exclude_surface.value,
             user_id=user_id,

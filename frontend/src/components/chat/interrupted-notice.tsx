@@ -60,7 +60,7 @@ export function InterruptedNotice({
   const t = useTranslations("chat");
   if (lost) {
     return (
-      <div className="mb-2 flex items-center gap-2 px-1 text-xs text-amber-600" role="status">
+      <div className="text-warning-ink mb-2 flex items-center gap-2 px-1 text-xs" role="status">
         <Unplug className="h-3 w-3" aria-hidden />
         <span>{t("turnLost")}</span>
         {onAskAgain && (
@@ -75,7 +75,7 @@ export function InterruptedNotice({
 
   return (
     <div
-      className="mb-2 flex items-center gap-2 px-1 text-xs text-amber-600"
+      className="text-warning-ink mb-2 flex items-center gap-2 px-1 text-xs"
       role="status"
       aria-live="polite"
     >

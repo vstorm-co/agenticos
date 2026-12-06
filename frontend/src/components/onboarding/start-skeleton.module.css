@@ -24,9 +24,6 @@
   border-radius: 18px;
   background: var(--color-card);
 }
-.welcome {
-  min-height: 390px;
-}
 .still {
   animation: none !important;
 }

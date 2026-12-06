@@ -250,6 +250,16 @@ export interface NewInviteLink {
 }
 
 /** The reply to accepting an invitation: the organization joined (#2156). */
+/** A staged invitation as the sign-in pages show it, before anybody has signed in. */
+export interface StagedInvitationPreview {
+  organization_name: string;
+  organization_avatar_color?: number | null;
+  role: string;
+  /** The address it was sent to; null for a shareable link. */
+  email: string | null;
+  /** Whether that address has an account; null for a link, which names none. */
+}
+
 export interface InvitationAccepted {
   organization_id: string;
 }

@@ -49,8 +49,10 @@ from app.db.models.workflow_approval import (
     WorkflowApproval,
     WorkflowApprovalStatus,
 )
+from app.db.models.workflow_run import WorkflowRunTrigger
 from app.db.session import get_worker_db_context
 from app.repositories import member as member_repo
+from app.repositories import workflow as workflow_repo
 from app.repositories import workflow_approval as approval_repo
 from app.schemas.workflow_approval import MAX_PROPOSAL_CHARS
 from app.services.workflow_execution import context
@@ -106,7 +108,10 @@ class HumanApprovalConfig(BaseModel):
         max_length=MAX_APPROVERS,
         json_schema_extra={"x-resource": "member"},
         title="Approvers",
-        description="Who may decide. Anyone who decides approvals when empty.",
+        description=(
+            "Who may decide. If both people and groups are empty, use the person who ran "
+            "the workflow or its owner for an unattended run, with approval operators as fallback."
+        ),
     )
     approver_groups: tuple[UUID, ...] = Field(
         default=(),
@@ -287,6 +292,22 @@ async def _ask(
     current = context.current()
     if current.workflow_id is None:  # pragma: no cover - every dispatch carries its workflow
         raise RuntimeError("A workflow step dispatched with no workflow")
+    approvers = config.approvers
+    if not approvers and not config.approver_groups:
+        unattended = current.public_origin or current.triggered_by == WorkflowRunTrigger.SCHEDULE
+        principal = None if unattended or current.impersonated else current.auth.user_id
+        # Dispatch has already checked that its execution principal is an active member.
+        if principal is not None:
+            approvers = (principal,)
+        else:
+            workflow = await workflow_repo.get(
+                db, current.workflow_id, organization_id=current.organization_id
+            )
+            owner = workflow.owner_user_id if workflow is not None else None
+            if owner is not None and await member_repo.get_active(
+                db, organization_id=current.organization_id, user_id=owner
+            ):
+                approvers = (owner,)
     await approval_repo.create(
         db,
         organization_id=current.organization_id,
@@ -300,7 +321,7 @@ async def _ask(
         proposal_format=config.proposal_format,
         proposal_label=config.proposal_label,
         choices=[{"id": choice.id, "label": choice.label} for choice in config.choices] or None,
-        approver_user_ids=list(config.approvers),
+        approver_user_ids=list(approvers),
         approver_group_ids=list(config.approver_groups),
         expires_at=(
             now + timedelta(hours=config.timeout_hours)
@@ -309,7 +330,7 @@ async def _ask(
         ),
     )
     await notify_approvers(
-        db, title=config.title, approvers=config.approvers, approver_groups=config.approver_groups
+        db, title=config.title, approvers=approvers, approver_groups=config.approver_groups
     )
 
 

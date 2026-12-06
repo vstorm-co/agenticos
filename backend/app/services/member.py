@@ -252,6 +252,10 @@ class MemberService:
         - ADMIN cannot remove another ADMIN or OWNER.
         - Last OWNER cannot be removed.
         """
+        # Account deletion locks this user before relying on the other owners.
+        # Read the requester's membership under that same fence so they cannot
+        # delete their account and remove its last peer in parallel.
+        await user_repo.hold_key_share(self.db, [requester_id])
         requester = await member_repo.get(
             self.db, organization_id=organization_id, user_id=requester_id
         )

@@ -40,7 +40,10 @@ it("opens search from the toolbar and Escape clears it and restores focus", asyn
     screen.getByRole("button", { name: "Refresh models" }),
   );
   expect(screen.queryByText("person@example.com")).not.toBeInTheDocument();
-  expect(screen.getByRole("tab", { name: "Key" })).toHaveAttribute("title", "person@example.com");
+  expect(screen.getByRole("tab", { name: "Advanced" })).toHaveAttribute(
+    "title",
+    "person@example.com",
+  );
   search.focus();
   await userEvent.keyboard("{Enter}");
   const input = screen.getByRole("combobox", { name: "Search models…" });
@@ -102,7 +105,7 @@ it("clears a search when changing provider and keeps credential forms in the pan
   expect(screen.queryByRole("combobox", { name: "Search models…" })).not.toBeInTheDocument();
   expect(screen.getByPlaceholderText("Search models…")).toHaveValue("");
   expect(screen.queryByRole("button", { name: "Add provider key" })).not.toBeInTheDocument();
-  await userEvent.click(screen.getByRole("tab", { name: "Key" }));
+  await userEvent.click(screen.getByRole("tab", { name: "Advanced" }));
   expect(screen.getByRole("button", { name: "Add provider key" })).toBeVisible();
   expect(screen.queryByRole("combobox", { name: "Search models…" })).not.toBeInTheDocument();
 });
@@ -114,8 +117,32 @@ it("keeps existing key selection in its own keyboard-accessible tab", async () =
 
   await user.click(screen.getByRole("tab", { name: "Models" }));
   await user.keyboard("{ArrowRight}");
-  expect(screen.getByRole("tab", { name: "Key" })).toHaveAttribute("aria-selected", "true");
+  expect(screen.getByRole("tab", { name: "Advanced" })).toHaveAttribute("aria-selected", "true");
   expect(screen.getByRole("button", { name: "Choose stored key" })).toBeVisible();
+});
+
+it("keeps the catalog's region under Advanced, so Models starts with the list", async () => {
+  const user = userEvent.setup();
+  render(
+    <ChatModelLibrary
+      {...props()}
+      credentialPicker={<button>Choose stored key</button>}
+      catalogConnection={<button>Catalog region</button>}
+    />,
+  );
+  expect(screen.queryByRole("button", { name: "Catalog region" })).not.toBeInTheDocument();
+
+  await user.click(screen.getByRole("tab", { name: "Advanced" }));
+  const key = screen.getByRole("button", { name: "Choose stored key" });
+  const region = screen.getByRole("button", { name: "Catalog region" });
+  expect(key.compareDocumentPosition(region) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
+it("offers Advanced for a region alone, with a single key", async () => {
+  render(<ChatModelLibrary {...props()} catalogConnection={<button>Catalog region</button>} />);
+
+  await userEvent.click(screen.getByRole("tab", { name: "Advanced" }));
+  expect(screen.getByRole("button", { name: "Catalog region" })).toBeVisible();
 });
 
 it("keeps cached models visible while their metadata refreshes", async () => {
@@ -195,7 +222,8 @@ it("shows the complete catalog and places the selected model first", async () =>
   const rows = screen.getAllByRole("option");
   expect(rows).toHaveLength(150);
   expect(rows[0]).toHaveTextContent("Model 149");
-  expect(screen.getByText("150 models")).toBeInTheDocument();
+  // Counted for a screen reader only: the tab bar keeps search and refresh.
+  expect(screen.queryByText("150 models")).toBeNull();
   expect(screen.getByRole("tab", { name: "Models" })).toHaveAccessibleDescription(
     "150 models · Provider catalog",
   );
@@ -204,7 +232,9 @@ it("shows the complete catalog and places the selected model first", async () =>
   await userEvent.click(screen.getByRole("button", { name: "Search models…" }));
   await userEvent.type(screen.getByRole("combobox", { name: "Search models…" }), "Model 149");
   expect(screen.getAllByRole("option")).toHaveLength(1);
-  expect(screen.getByText("1 model")).toBeInTheDocument();
+  expect(screen.getByRole("tab", { name: "Models" })).toHaveAccessibleDescription(
+    "1 model · Provider catalog",
+  );
 });
 
 it("identifies a limited fallback and exposes retry after a failed refresh", async () => {

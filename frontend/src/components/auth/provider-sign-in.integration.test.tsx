@@ -19,6 +19,14 @@ vi.mock("@/lib/api-client", async (original) => ({
   ...(await original<typeof import("@/lib/api-client")>()),
   apiClient: { get: vi.fn(), post: vi.fn() },
 }));
+vi.mock("@/lib/invitation-staging", async (original) => ({
+  ...(await original<typeof import("@/lib/invitation-staging")>()),
+  previewStagedInvitation: vi.fn(async () => ({
+    organization_name: "Northwind",
+    role: "member",
+    email: null,
+  })),
+}));
 const query = new URLSearchParams({ returnTo: "/projects/project-one" });
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
@@ -61,6 +69,18 @@ beforeEach(() => {
 });
 
 describe("provider-only sign-in", () => {
+  it.each([
+    ["login", () => <LoginForm />],
+    ["registration", () => <RegisterForm />],
+  ])("names the organization an invitee is joining on %s", async (_name, form) => {
+    query.set("returnTo", "/invitations/pending?flow=0123456789abcdef0123456789abcdef");
+    mount(form());
+    const banner = await screen.findByRole("region", { name: "Invitation" });
+    expect(banner).toHaveTextContent("Join Northwind");
+    expect(banner).toHaveTextContent("Sign in and you will be in the workspace right away.");
+    expect(screen.getByRole("link", { name: "Continue with Company SSO" })).toBeVisible();
+  });
+
   it.each([
     ["login", () => <LoginForm />],
     ["registration", () => <RegisterForm />],

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Network, Search, Trash2 } from "lucide-react";
+import { Network, Plus, Search, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { ErrorState } from "@/components/states";
@@ -14,6 +14,7 @@ import {
   SearchInput,
   type Column,
 } from "@/components/ui";
+import { ContextHelp } from "@/components/ui/context-help";
 import { getErrorMessage } from "@/lib/api-error";
 import type { DirectoryMapping } from "@/types/directory";
 
@@ -114,16 +115,36 @@ export function DirectoryMappingList({
       empty={!isLoading && !error && mappings.length === 0}
       counted={isLoading || error ? null : t("mappingCount", { count: visible.length })}
       contentClassName="p-0"
+      action={
+        canEdit &&
+        !isLoading &&
+        !error &&
+        mappings.length > 0 && (
+          <Button onClick={onAdd} data-tour="org-directory-new">
+            <Plus aria-hidden />
+            {t("addMapping")}
+          </Button>
+        )
+      }
       controls={
         !error && (isLoading || mappings.length > 0) ? (
-          <search className="w-full sm:max-w-sm">
-            <SearchInput
-              value={query}
-              onChange={setQuery}
-              placeholder={t("searchMappings")}
-              className="w-full"
-            />
-          </search>
+          <>
+            <search className="min-w-0 flex-1 sm:max-w-sm">
+              <SearchInput
+                value={query}
+                onChange={setQuery}
+                placeholder={t("searchMappings")}
+                className="w-full"
+              />
+            </search>
+            <ContextHelp>
+              <div className="space-y-2">
+                <p>{t("howItWorks")}</p>
+                <p>{t("precedence")}</p>
+                <p>{t("removal")}</p>
+              </div>
+            </ContextHelp>
+          </>
         ) : null
       }
     >

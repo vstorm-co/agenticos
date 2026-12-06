@@ -1,5 +1,5 @@
 ---
-source_sha: "c3245b98d9c8"
+source_sha: "6f39fe07dbce"
 ---
 
 # Logowanie katalogowe i grupy { #directory-sign-in-and-groups }
@@ -171,7 +171,10 @@ Konto jest kluczowane po stabilnym identyfikatorze samego katalogu:
 OpenLDAP i FreeIPA. Nie jest kluczowane po adresie, więc osoba, której zmieniono
 nazwę, zachowuje swoją historię. Przy pierwszym logowaniu konto jest tworzone
 zgodnie z [polityką rejestracji](deployment.md#who-may-register), a istniejące
-konto z tym samym adresem jest z nim łączone.
+konto z tym samym adresem jest z nim łączone, o ile ten adres został potwierdzony.
+Konto, którego adresu nikt nie potwierdził, jest odrzucane, a na adres wysyłany
+jest link logowania: jego otwarcie potwierdza adres i następne logowanie przez
+katalog łączy konta.
 
 ```bash
 # backend/.env - Active Directory over LDAPS

@@ -48,7 +48,7 @@ function StripAction({
       size="sm"
       variant={primary ? "default" : "outline"}
       onClick={onClick}
-      className="h-7 px-2.5 text-xs pointer-coarse:h-11"
+      className="touch-hit h-7 px-2.5 text-xs"
     >
       {children}
     </Button>

@@ -113,7 +113,7 @@ it("offers active named sandbox connections and an explicit files-only mode", as
   expect(screen.getByRole("combobox")).toHaveTextContent("Cloud sandbox");
   await userEvent.click(screen.getByRole("combobox"));
   await userEvent.click(screen.getByRole("option", { name: "Stored files only" }));
-  expect(screen.getByText(/cannot execute code here/)).toBeInTheDocument();
+  expect(screen.getAllByText(/cannot run code/).length).toBeGreaterThan(0);
 });
 it("keeps automatic and storage choices available without connection-list permission", async () => {
   allowed = false;
@@ -128,7 +128,7 @@ it("reports a failed list rather than implying no sandbox exists", async () => {
   mount();
   expect(await screen.findByRole("alert")).toHaveTextContent("Could not load sandbox connections");
 });
-it("shows which shared sandbox a project actually uses and its runtime", () => {
+it("shows which shared sandbox a project actually uses and its runtime", async () => {
   const { rerender } = render(
     <ProjectSandboxSummary
       project={{
@@ -141,7 +141,10 @@ it("shows which shared sandbox a project actually uses and its runtime", () => {
   );
   expect(screen.getByText("Local sandbox")).toBeInTheDocument();
   expect(screen.getByText("python")).toBeInTheDocument();
-  expect(screen.getByText(/Your personal Computer selection is separate/)).toBeInTheDocument();
+  // What the shared workspace is waits behind the header's info mark.
+  expect(screen.queryByText(/Your personal Computer selection is separate/)).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "More information" }));
+  expect(await screen.findByText(/Your personal Computer selection is separate/)).toBeVisible();
   rerender(
     <ProjectSandboxSummary
       project={{ ...project, backend: "service", sandbox_connection_name: null, runtime: null }}
@@ -152,8 +155,14 @@ it("shows which shared sandbox a project actually uses and its runtime", () => {
   expect(screen.getByText("Stored files only")).toBeInTheDocument();
 });
 
-it("explains storage, shared access and code execution beside the setting", async () => {
-  render(<ProjectSandboxSummary project={{ ...project, backend: "state", runtime: null }} />);
+it("explains storage, shared access and code execution where the sandbox is chosen", async () => {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <ProjectSandboxSummary project={{ ...project, backend: "state", runtime: null }} />
+    </QueryClientProvider>,
+  );
+  expect(screen.queryByText("How project files and code execution work")).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "Change sandbox" }));
   await userEvent.click(screen.getByText("How project files and code execution work"));
   expect(screen.getByText(/Existing tool approval requirements still apply/)).toBeVisible();
   expect(screen.getByText(/shared with everyone who can access this project/)).toBeVisible();

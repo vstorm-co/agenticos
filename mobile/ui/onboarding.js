@@ -1,6 +1,7 @@
 /**
  * The phone's first run: scan the code the console shows, or type the address.
  * Either way the console takes over from there, signed in or at its sign-in page.
+ * Somebody with neither is told what a server is and where the desktop app is.
  */
 
 const { invoke } = window.__TAURI__.core;
@@ -10,6 +11,12 @@ const welcomeError = document.querySelector('[data-screen="welcome"] .error');
 const form = document.getElementById("address-form");
 const field = document.getElementById("server");
 const formError = form.querySelector(".error");
+const noServerError = document.querySelector(
+  '[data-screen="no-server"] .error',
+);
+// The same release page the console's desktop install prompt and the docs link to.
+const DESKTOP_DOWNLOAD =
+  "https://github.com/vstorm-co/agenticos/releases/latest";
 
 function show(name, focus = true) {
   for (const screen of screens) screen.hidden = screen.dataset.screen !== name;
@@ -56,6 +63,20 @@ document
       await invoke("pair_with", { link });
     } catch (message) {
       say(welcomeError, message instanceof Error ? message.message : message);
+    }
+  });
+
+document
+  .querySelector('[data-action="desktop"]')
+  .addEventListener("click", async () => {
+    noServerError.hidden = true;
+    try {
+      await window.__TAURI__.opener.openUrl(DESKTOP_DOWNLOAD);
+    } catch {
+      say(
+        noServerError,
+        `Could not open the download page. On your computer, go to ${DESKTOP_DOWNLOAD}`,
+      );
     }
   });
 
@@ -119,6 +140,7 @@ Promise.all([invoke("mobile_settings"), invoke("mobile_servers")])
           try {
             await invoke("forget_server", { url: server.url });
             row.remove();
+            list.hidden = list.childElementCount === 0;
           } catch (error) {
             say(welcomeError, error);
             remove.disabled = false;
