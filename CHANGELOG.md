@@ -21,11 +21,17 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
+- An organization member with `budgets:manage` can set what a keyed embedding server registered under Knowledge → Integrations charges, in US dollars per million tokens (`price_per_million_tokens`, `0` for free). An organization with a monthly dollar budget can then test, index and search through a model with no published price, such as a self-hosted `bge-m3`, instead of being refused with "the model's price is unknown". Indexing and searching are billed at that price.
 - An organization API key can add an agent's answer to an evaluation dataset. A scheduled workflow can collect answers rated down in Activity as counterexamples, including the feedback comment. The key must be allowed to edit the dataset and read the answer. A repeated submission returns `409`.
+- **Sandboxes on a machine of their own.** `docker-compose.sandbox-host.yml` and `sandbox-host.env.example` run `sandboxd` alone on another host, behind Caddy with TLS and with live Project files, to register as a `docker` connection beside the local one. Each agent picks its connection, so heavy builds can leave the host that runs the API and database. Caddy answers only the addresses in `SANDBOX_ALLOWED_IPS`, so a leaked token is no use from elsewhere, and a host-wide cap bounds concurrent sessions across organizations. The how-to shows how to block access to cloud metadata and update the host. See [Run sandboxes on their own machine](docs/howto/remote-sandbox.md).
 
 ### Fixed
 
 - Microsoft Teams now shows thumbs-up and thumbs-down buttons after a completed reply when answer ratings are enabled (#3780).
+
+### Upgrading
+
+- Migration `0400_embedding_endpoint_price` adds `service_connections.price_per_million_tokens` and a CHECK that only an embedding connection carries a price. Existing connections keep no price, which is how they behaved before. The revision follows `0412_mention_notifications` despite its number.
 
 ## [1.109.1] - 2026-12-05
 

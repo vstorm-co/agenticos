@@ -160,6 +160,7 @@ beforeEach(() => {
             is_active: true,
             secret_id: "s-9",
             requires_key: true,
+            price_per_million_tokens: null,
             created_at: "2026-09-01T00:00:00Z",
             updated_at: null,
           },

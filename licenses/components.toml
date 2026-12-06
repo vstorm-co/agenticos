@@ -310,6 +310,26 @@ obligations = "Keep the copyright and MIT/BSD licence notices; do not imply endo
 fulfilled_by = "The published sandboxd image includes the bundled filesystem exporter, its nfsembed BSD notice and Cargo.lock. Its release workflow publishes image SBOM and provenance attestations; the version tag identifies the matching source."
 
 [[component]]
+name = "busybox (Docker Official Image)"
+version = "1.37"
+kind = "service image, deployment (remote sandbox host, one-shot setup)"
+license = "GPL-2.0-only"
+source = "https://busybox.net"
+status = "accepted"
+obligations = "Copyleft: whoever distributes the binary owes its recipients the corresponding source. Not redistributed by this project."
+fulfilled_by = "Pulled by the operator from Docker Hub and run unmodified by docker-compose.sandbox-host.yml, once, to give the sandbox workspace folder to sandboxd's user; nothing here is built from or linked against it. Docker's official image publishes the matching source with each tag."
+
+[[component]]
+name = "caddy (Docker Official Image)"
+version = "2.10"
+kind = "service image, deployment (remote sandbox host, TLS front)"
+license = "Apache-2.0"
+source = "https://github.com/caddyserver/caddy"
+status = "accepted"
+obligations = "Keep the copyright and licence notices with copies. Not redistributed by this project."
+fulfilled_by = "Pulled by the operator from Docker Hub and run unmodified by docker-compose.sandbox-host.yml in front of sandboxd; named here with its source."
+
+[[component]]
 name = "Sandbox runtime `workbench` (built by sandboxd from backend/app/core/catalog/sandbox_runtimes.json)"
 version = "python:3.12-slim plus the listed apt, npm and PyPI packages, resolved at build time"
 kind = "runtime image built at the deployment"

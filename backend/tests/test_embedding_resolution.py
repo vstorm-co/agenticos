@@ -11,6 +11,7 @@ to an empty key and a reason, and the embedding client refuses with both.
 
 import uuid
 from dataclasses import asdict
+from decimal import Decimal
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -19,6 +20,7 @@ from pydantic import SecretStr
 from app.core.secret_kinds import ApiKeySecret, AwsCredentialsSecret, SecretKind, seal_secret
 from app.core.vault import VaultScope
 from app.db.vector_tables import VectorScope
+from app.schemas.token_pricing import TokenPricing
 from app.services.embedding_resolution import (
     EmbeddingKeySource,
     EmbeddingSettings,
@@ -30,6 +32,7 @@ from app.services.embedding_resolution import (
     open_target,
     public_address,
 )
+from app.services.rag.vectorstore import embedder_for
 
 pytestmark = pytest.mark.anyio
 
@@ -68,6 +71,7 @@ def _service_connection(
     requires_key: bool = False,
     secret_id: uuid.UUID | None = None,
     organization_id: uuid.UUID | None = _ORG,
+    price: Decimal | None = None,
 ):
     """A `service_connections` row of kind `embedding`, as the resolver reads it."""
     return MagicMock(
@@ -79,6 +83,7 @@ def _service_connection(
         requires_key=requires_key,
         secret_id=secret_id,
         organization_id=organization_id,
+        price_per_million_tokens=price,
     )
 
 
@@ -444,7 +449,49 @@ class TestACustomConnection:
         assert resolved.key_source is EmbeddingKeySource.KEYLESS
         assert resolved.api_key == ""
         assert resolved.base_url == "https://gateway.example.com/v1"
+        assert resolved.pricing is None
         secrets.get.assert_not_called()
+
+    async def test_the_connections_stated_price_reaches_the_embedder(self):
+        resolved, _ = await _resolve(
+            _custom_kb(),
+            _sealed_key_row("sk-gateway"),
+            _service_connection(
+                provider="openai_compatible",
+                requires_key=True,
+                secret_id=uuid.uuid4(),
+                price=Decimal("0.02"),
+            ),
+        )
+
+        assert resolved is not None
+        assert resolved.pricing == TokenPricing(input=Decimal("0.02"), output=Decimal("0.02"))
+        assert embedder_for("handbook", resolved).provider._pricing == resolved.pricing
+
+    async def test_a_price_change_alone_does_not_count_as_another_target(self):
+        """A Test passed before the price was edited still describes the vectors."""
+        row = _service_connection(
+            provider="openai_compatible",
+            requires_key=True,
+            secret_id=uuid.uuid4(),
+            price=Decimal("0.02"),
+        )
+        arguments = {
+            "provider": row.provider,
+            "base_url": row.base_url,
+            "secret_id": row.secret_id,
+            "requires_key": True,
+        }
+        with patch(
+            f"{_MODULE}.organization_secret_repo.authorization_generation",
+            new=AsyncMock(return_value=uuid.uuid4()),
+        ):
+            before = await identify_connection(MagicMock(), row, **arguments)
+            row.price_per_million_tokens = None
+            after = await identify_connection(MagicMock(), row, **arguments)
+
+        assert before.pricing is not None and after.pricing is None
+        assert before == after
 
     @pytest.mark.security
     async def test_a_keyed_connection_whose_key_was_deleted_is_refused_by_name(self):
@@ -837,7 +884,7 @@ class TestIdentifyingAProposedConnection:
     """A test of an edit needs the identity the edit would have, not the stored row's."""
 
     async def test_the_proposed_address_and_key_are_what_is_named(self) -> None:
-        row = MagicMock(id=uuid.uuid4(), organization_id=_ORG)
+        row = MagicMock(id=uuid.uuid4(), organization_id=_ORG, price_per_million_tokens=None)
         new_key = uuid.uuid4()
 
         with patch(f"{_MODULE}.organization_secret_repo") as secrets:
@@ -862,7 +909,7 @@ class TestIdentifyingAProposedConnection:
         )
 
     async def test_a_keyless_connection_names_no_key(self) -> None:
-        row = MagicMock(id=uuid.uuid4(), organization_id=_ORG)
+        row = MagicMock(id=uuid.uuid4(), organization_id=_ORG, price_per_million_tokens=None)
 
         identity = await identify_connection(
             MagicMock(),
@@ -881,7 +928,7 @@ class TestIdentifyingAProposedConnection:
     async def test_a_keyed_connection_whose_key_is_gone_is_never_called_bare(
         self, owner: uuid.UUID | None
     ) -> None:
-        row = MagicMock(id=uuid.uuid4(), organization_id=owner)
+        row = MagicMock(id=uuid.uuid4(), organization_id=owner, price_per_million_tokens=None)
 
         with patch(f"{_MODULE}.organization_secret_repo") as secrets:
             secrets.authorization_generation = AsyncMock(return_value=None)

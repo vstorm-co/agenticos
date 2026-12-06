@@ -273,6 +273,7 @@ retranslated is how a stale translation stops being visible.
 | The console: dashboard widgets, chat, slash commands, the map | `docs/console.md` |
 | Every module, screenshotted in both themes | `docs/screens.md` |
 | The sandbox: sessions, runtimes, isolation, lifetimes | `docs/sandbox.md` |
+| Running sandboxes on a machine of their own, beside or instead of the local one | `docs/howto/remote-sandbox.md` |
 | Routes → services → repositories | `docs/architecture.md` |
 | The Next.js console, for a contributor | `docs/frontend.md` |
 | Authenticating and calling the HTTP API | `docs/api.md` |

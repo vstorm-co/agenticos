@@ -8,6 +8,7 @@ a lookup that lands on another tenant's host.
 """
 
 import uuid
+from decimal import Decimal
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -52,6 +53,7 @@ def _row(**overrides: object) -> MagicMock:
         is_active=True,
         secret_id=None,
         requires_key=False,
+        price_per_million_tokens=None,
     )
     row.name = "GPU box"
     for key, value in overrides.items():
@@ -91,7 +93,62 @@ class TestRegistering:
             "kind": "embedding",
             "provider": "ollama",
             "has_key": row.requires_key,
+            "priced": False,
         }
+
+    async def test_an_embedding_server_is_registered_with_its_stated_price(self):
+        with (
+            patch.object(ServiceConnectionService, "_check_key", new=AsyncMock()),
+            patch(f"{_REPO}.get_by_name", new=AsyncMock(return_value=None)),
+            patch(f"{_REPO}.create", new=AsyncMock(return_value=_row())) as create,
+            patch(_AUDIT, new=AsyncMock()),
+        ):
+            await _service().create(
+                _ctx(),
+                _embedding(
+                    provider="openai_compatible",
+                    secret_id=uuid.uuid4(),
+                    price_per_million_tokens="0.02",
+                ),
+            )
+
+        assert create.call_args.kwargs["price_per_million_tokens"] == Decimal("0.02")
+
+    @pytest.mark.security
+    async def test_a_builder_cannot_set_an_embedding_rate(self) -> None:
+        builder = AuthContext(user_id=uuid.uuid4(), organization_id=_ORG, role="builder")
+        data = _embedding(
+            provider="openai_compatible", secret_id=uuid.uuid4(), price_per_million_tokens="0"
+        )
+        with (
+            patch.object(ServiceConnectionService, "_check_key", new=AsyncMock()),
+            patch(f"{_REPO}.get_by_name", new=AsyncMock(return_value=None)),
+            patch(f"{_REPO}.create", new=AsyncMock(return_value=_row())) as create,
+            patch(_AUDIT, new=AsyncMock()),
+            pytest.raises(AuthorizationError, match="budgets:manage"),
+        ):
+            await _service().create(builder, data)
+        create.assert_not_awaited()
+
+    async def test_a_keyless_embedding_endpoint_refuses_a_price(self) -> None:
+        with (
+            patch(f"{_REPO}.get_by_name", new=AsyncMock(return_value=None)),
+            patch(f"{_REPO}.create", new=AsyncMock(return_value=_row())) as create,
+            patch(_AUDIT, new=AsyncMock()),
+            pytest.raises(BadRequestError) as refused,
+        ):
+            await _service().create(_ctx(), _embedding(price_per_million_tokens="0"))
+        assert refused.value.details["fields"][0]["field"] == "price_per_million_tokens"
+        create.assert_not_awaited()
+
+    async def test_an_ocr_server_is_refused_a_price(self):
+        with pytest.raises(BadRequestError) as refused:
+            await _service().create(
+                _ctx(),
+                _embedding(kind="ocr", provider="liteparse", price_per_million_tokens="1"),
+            )
+
+        assert refused.value.details["fields"][0]["field"] == "price_per_million_tokens"
 
     async def test_a_deployment_wide_row_is_the_administrators_alone(self):
         """Every organization may name it, so only the person running the
@@ -514,6 +571,94 @@ class TestEditingAndRemoving:
 
         assert update.call_args.kwargs["update_data"] == {"name": "Bigger box", "is_active": False}
 
+    @pytest.mark.parametrize("price", [Decimal("0.02"), None])
+    async def test_an_embedding_connection_states_or_clears_its_price_without_a_test(self, price):
+        """A price moves no vector, so it is saved without a Test; null takes it away."""
+        row = _row(
+            requires_key=True,
+            secret_id=uuid.uuid4() if price is not None else None,
+            price_per_million_tokens=Decimal("0.5"),
+        )
+        with (
+            patch(f"{_REPO}.get_visible", new=AsyncMock(return_value=row)),
+            patch(f"{_REPO}.update", new=AsyncMock(return_value=row)) as update,
+            patch(_AUDIT, new=AsyncMock()) as audit,
+        ):
+            await _service().update(
+                _ctx(), row.id, ServiceConnectionUpdate(price_per_million_tokens=price)
+            )
+
+        assert update.call_args.kwargs["update_data"] == {"price_per_million_tokens": price}
+        assert audit.call_args.kwargs["details"] == {"fields": ["price_per_million_tokens"]}
+
+    @pytest.mark.security
+    @pytest.mark.parametrize(
+        "change",
+        [
+            ServiceConnectionUpdate(price_per_million_tokens=Decimal("0")),
+            ServiceConnectionUpdate(price_per_million_tokens=None),
+            ServiceConnectionUpdate(base_url="https://replacement.example/v1", unverified=True),
+            ServiceConnectionUpdate(secret_id=uuid.uuid4(), unverified=True),
+        ],
+    )
+    async def test_a_builder_cannot_change_or_move_a_priced_connection(
+        self, change: ServiceConnectionUpdate
+    ) -> None:
+        builder = AuthContext(user_id=uuid.uuid4(), organization_id=_ORG, role="builder")
+        row = _row(
+            provider="openai_compatible",
+            requires_key=True,
+            secret_id=uuid.uuid4(),
+            price_per_million_tokens=Decimal("0.5"),
+        )
+        with (
+            patch(f"{_REPO}.get_visible", new=AsyncMock(return_value=row)),
+            patch(f"{_REPO}.update", new=AsyncMock(return_value=row)) as update,
+            patch.object(ServiceConnectionService, "_check_key", new=AsyncMock()),
+            patch.object(ServiceConnectionService, "_lendable_key", new=AsyncMock()),
+            patch(_ATTACHED, new=AsyncMock(return_value=[])),
+            patch(_AUDIT, new=AsyncMock()),
+            pytest.raises(AuthorizationError, match="budgets:manage"),
+        ):
+            await _service().update(builder, row.id, change)
+        update.assert_not_awaited()
+
+    @pytest.mark.parametrize(("owner", "vault_key"), [(None, uuid.uuid4()), (_ORG, None)])
+    async def test_a_price_requires_a_current_org_vault_key(
+        self, owner: uuid.UUID | None, vault_key: uuid.UUID | None
+    ) -> None:
+        row = _row(
+            organization_id=owner,
+            provider="openai_compatible",
+            requires_key=True,
+            secret_id=vault_key,
+        )
+        with (
+            patch(f"{_REPO}.get_visible", new=AsyncMock(return_value=row)),
+            patch(f"{_REPO}.update", new=AsyncMock(return_value=row)) as update,
+            patch(_AUDIT, new=AsyncMock()),
+            pytest.raises(BadRequestError) as refused,
+        ):
+            await _service().update(
+                _ctx(app_admin=True), row.id, ServiceConnectionUpdate(price_per_million_tokens="0")
+            )
+        assert refused.value.details["fields"][0]["field"] == "price_per_million_tokens"
+        update.assert_not_awaited()
+
+    async def test_only_an_embedding_connection_carries_a_price(self):
+        row = _row(kind="ocr", provider="liteparse")
+        with (
+            patch(f"{_REPO}.get_visible", new=AsyncMock(return_value=row)),
+            patch(f"{_REPO}.update", new=AsyncMock()) as update,
+            pytest.raises(BadRequestError) as refused,
+        ):
+            await _service().update(
+                _ctx(), row.id, ServiceConnectionUpdate(price_per_million_tokens=Decimal(1))
+            )
+
+        assert refused.value.details["fields"][0]["field"] == "price_per_million_tokens"
+        update.assert_not_awaited()
+
     async def test_a_visible_deployment_wide_row_is_not_an_editable_one(self):
         """Every organization sees the deployment's rows; none of them may move
         the deployment's Ollama."""
@@ -624,6 +769,13 @@ class TestTheRepositoryScopesEveryLookup:
         sql = _sql(session)
         assert "service_connections.organization_id IS NULL" in sql
         assert "service_connections.organization_id = " not in sql
+
+    async def test_an_edit_locks_the_scoped_row_before_reading_its_price(self) -> None:
+        session = _RecordingSession(_scalar(None))
+        await service_connection_repo.get_visible(
+            session, uuid.uuid4(), organization_id=_ORG, for_update=True
+        )
+        assert "FOR UPDATE" in _sql(session)
 
     async def test_the_listing_orders_by_kind_then_the_organizations_own_first(self):
         session = _RecordingSession(MagicMock(scalars=MagicMock(return_value=MagicMock(all=list))))
