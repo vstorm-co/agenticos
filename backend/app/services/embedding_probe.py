@@ -61,7 +61,11 @@ from app.services.rag import embedding_providers
 from app.services.rag.embeddings import EmbeddingProbeError, embed_for_probe
 from app.services.rag.models import StoredChunk
 from app.services.rag.vectorstore import BaseVectorStore
-from app.services.service_connection import KEY_PURPOSES, ServiceConnectionService
+from app.services.service_connection import (
+    KEY_PURPOSES,
+    ServiceConnectionService,
+    authorize_priced_connection_move,
+)
 
 PROBE_MIN_COSINE = 0.995
 PROBE_MIN_CHUNK_CHARS = 100
@@ -140,6 +144,7 @@ class EmbeddingProbeService:
                 keyless=target.keyless,
                 model=model,
                 text=text,
+                pricing=target.identity.pricing,
                 provider=target.identity.provider,
                 aws_credentials=target.aws_credentials,
             )
@@ -296,6 +301,7 @@ class EmbeddingProbeService:
         row = await self.connections._editable(ctx, connection_id)
         if row.kind != ServiceConnectionKind.EMBEDDING.value:
             return _passed_empty()
+        authorize_priced_connection_move(ctx, row, base_url=data.base_url, secret_id=data.secret_id)
         if data.secret_id is not None:
             await self.connections._check_key(
                 ctx,
@@ -339,6 +345,9 @@ class EmbeddingProbeService:
                 )
             service = ServiceConnectionService(db)
             fresh = await service._editable(current, connection_id)
+            authorize_priced_connection_move(
+                current, fresh, base_url=data.base_url, secret_id=data.secret_id
+            )
             found = await identify_connection(
                 db,
                 fresh,

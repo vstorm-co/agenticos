@@ -147,6 +147,7 @@ describe("CreateKBDialog", () => {
               is_active: true,
               secret_id: null,
               requires_key: false,
+              price_per_million_tokens: null,
               created_at: "",
               updated_at: null,
             },
