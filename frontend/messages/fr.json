@@ -2215,6 +2215,7 @@
       "generatingVideo": "Création d’une vidéo",
       "selectingWorkspace": "Sélection d’un workspace de projet",
       "selectedWorkspace": "Sélectionner le workspace du projet",
+      "chartPreviewUnavailable": "Aperçu du graphique indisponible.",
       "videoNotStored": "La vidéo a été créée mais n’a pas été sauvegardée.",
       "suggestingNextSteps": "Suggestion des prochaines étapes",
       "nextSteps": "Prochaines étapes",

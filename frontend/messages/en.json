@@ -2250,6 +2250,7 @@
       "generatingVideo": "Making a video",
       "selectingWorkspace": "Selecting a project workspace",
       "selectedWorkspace": "Select project workspace",
+      "chartPreviewUnavailable": "Chart preview unavailable.",
       "videoNotStored": "The video was made but not saved.",
       "suggestingNextSteps": "Suggesting next steps",
       "nextSteps": "Next steps",

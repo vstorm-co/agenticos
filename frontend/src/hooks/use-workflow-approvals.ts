@@ -19,15 +19,24 @@ import {
  * asks whenever its run reaches it. A decision refreshes every workflow read -
  * the run it wakes is on some other page's screen too.
  */
-export function useWorkflowApprovals(options?: { enabled?: boolean }) {
-  const { data, isLoading, error } = useQuery({
-    queryKey: qk.workflows.approvals(),
-    queryFn: listWorkflowApprovals,
+export function useWorkflowApprovals(options?: { enabled?: boolean; skip?: number }) {
+  const skip = options?.skip ?? 0;
+  const { data, isLoading, isFetching, error, refetch } = useQuery({
+    queryKey: qk.workflows.approvals(skip),
+    queryFn: () => listWorkflowApprovals(skip),
     refetchInterval: 30_000,
     enabled: options?.enabled ?? true,
   });
   const decide = useDecideWorkflowApproval();
-  return { approvals: data?.items ?? [], total: data?.total ?? 0, isLoading, error, decide };
+  return {
+    approvals: data?.items ?? [],
+    total: data?.total ?? 0,
+    isLoading,
+    isFetching,
+    error,
+    refetch,
+    decide,
+  };
 }
 
 export function useDecideWorkflowApproval() {

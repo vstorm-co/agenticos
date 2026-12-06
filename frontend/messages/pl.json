@@ -1199,6 +1199,7 @@
       "generatingVideo": "Tworzy wideo",
       "selectingWorkspace": "Wybieranie obszaru roboczego projektu",
       "selectedWorkspace": "Wybierz obszar roboczy projektu",
+      "chartPreviewUnavailable": "Podgląd wykresu jest niedostępny.",
       "videoNotStored": "Wideo powstało, ale go nie zapisano.",
       "suggestingNextSteps": "Proponuje następne kroki",
       "nextSteps": "Następne kroki",

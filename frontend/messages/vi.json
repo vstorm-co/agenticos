@@ -2221,6 +2221,7 @@
       "generatingVideo": "Đang tạo video",
       "selectingWorkspace": "Đang chọn workspace của dự án",
       "selectedWorkspace": "Chọn workspace của dự án",
+      "chartPreviewUnavailable": "Bản xem trước biểu đồ không khả dụng.",
       "videoNotStored": "Video đã được tạo nhưng chưa được lưu.",
       "suggestingNextSteps": "Đang gợi ý các bước tiếp theo",
       "nextSteps": "Các bước tiếp theo",

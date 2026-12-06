@@ -10,12 +10,19 @@ import { RoutineResult } from "@/components/chat/tool-results/routine";
 import { ToolCallCard } from "@/components/chat/tool-call-card";
 import { ConversationVisualsProvider } from "@/components/chat/visual-panel";
 import { ThemeToggle } from "@/components/theme";
-import { StepApprovalRow } from "@/components/runs/workflow-approvals-card";
+import { ApprovalsTab } from "@/components/runs/approvals-tab";
+import { StepApprovalRow, WorkflowApprovalsCard } from "@/components/runs/workflow-approvals-card";
 import { TriggerFormDialog } from "@/components/triggers/trigger-form-dialog";
 import { Button } from "@/components/ui/button";
 import type { WorkflowApprovalRead } from "@/lib/workflows/types";
 
-import { auditAgent, auditMessages, auditRoutine, auditTools } from "./chat-rendering-fixtures";
+import {
+  auditAgent,
+  auditMessages,
+  auditRoutine,
+  auditTools,
+  invalidChartMessage,
+} from "./chat-rendering-fixtures";
 
 const servers = [{ name: "Queue", url: "https://example.com", prefix: "queue" }];
 const messages = Object.values(auditMessages);
@@ -57,12 +64,33 @@ function Example({ id, children }: { id: string; children: ReactNode }) {
 
 /** A dev-only gallery. All turns and tool results are fixed fixtures. */
 export function ChatRenderingPreview() {
-  const routineOnly = useSearchParams().get("example") === "routine-create";
+  const example = useSearchParams().get("example");
+  const routineOnly = example === "routine-create";
   const [routineOpen, setRoutineOpen] = useState(routineOnly);
   const routineDialog = routineOpen && (
     <TriggerFormDialog agentId={auditAgent.id} open onOpenChange={setRoutineOpen} />
   );
   if (routineOnly) return <main id="main">{routineDialog}</main>;
+  if (example === "invalid-chart" || example === "approval-queue") {
+    return (
+      <main id="main" className="mx-auto w-full max-w-3xl p-3 sm:p-6">
+        <Example id={example}>
+          {example === "invalid-chart" ? (
+            <MessageItem message={invalidChartMessage} agent={auditAgent} latest />
+          ) : (
+            <>
+              <WorkflowApprovalsCard />
+              <ApprovalsTab
+                period={{ preset: "7d", from: "2026-10-19", to: "2026-10-25" }}
+                onFocusRun={() => undefined}
+                includeToolApprovals={false}
+              />
+            </>
+          )}
+        </Example>
+      </main>
+    );
+  }
   return (
     <main id="main" className="mx-auto w-full max-w-3xl space-y-4 p-3 sm:p-6">
       <header className="flex items-center justify-between gap-3">

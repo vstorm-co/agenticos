@@ -74,6 +74,48 @@ const CHOOSING: WorkflowApprovalRead = {
 };
 
 describe("WorkflowApprovalsCard", () => {
+  it("announces a queue failure and reloads the workflow requests on retry", async () => {
+    vi.mocked(apiClient.get)
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValue({ items: [ASKING], total: 1 });
+    render(<WorkflowApprovalsCard />, { wrapper });
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The approvals queue could not be read",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Send the refund?")).toBeVisible();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("can reach the next workflow request past the first fifty and return from a failed page", async () => {
+    const first = { items: [ASKING], total: 51 };
+    const last = { items: [{ ...ASKING, id: "wa-51", title: "Newest request" }], total: 51 };
+    let failed = false;
+    vi.mocked(apiClient.get).mockImplementation((_path, options) => {
+      if (!options) return Promise.resolve(first);
+      if (!failed) {
+        failed = true;
+        return Promise.reject(new Error("offline"));
+      }
+      return Promise.resolve(last);
+    });
+    const user = userEvent.setup();
+    render(<WorkflowApprovalsCard />, { wrapper });
+
+    await user.click(await screen.findByRole("button", { name: "Next page" }));
+    expect(await screen.findByRole("alert")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Previous page" }));
+    expect(await screen.findByText("Send the refund?")).toBeVisible();
+
+    await user.click(screen.getByRole("button", { name: "Next page" }));
+    expect(await screen.findByText("Newest request")).toBeVisible();
+    expect(screen.queryByText("Send the refund?")).toBeNull();
+    expect(apiClient.get).toHaveBeenCalledWith("/workflow-approvals", {
+      params: { skip: "50", limit: "50" },
+    });
+  });
+
   it("uses current group eligibility returned by the server", async () => {
     vi.mocked(apiClient.get).mockResolvedValue({
       items: [

@@ -106,8 +106,19 @@ export function ApprovalsTab({
   // back rather than leaving them on a page that says nothing is waiting while
   // the badge says otherwise (the render-time adjustment pattern).
   const pageCount = Math.max(1, Math.ceil(total / APPROVALS_PAGE));
-  const quiet = total === 0 && !stepQueue.error && stepQueue.total === 0 && decided.length === 0;
+  const stepCountKnown = !stepQueue.isLoading && !stepQueue.error;
+  const quiet = total === 0 && stepCountKnown && stepQueue.total === 0 && decided.length === 0;
   if (page >= pageCount) setPage(pageCount - 1);
+  if (
+    !includeToolApprovals &&
+    (stepQueue.total > 0 || stepQueue.error) &&
+    decided.length === 0 &&
+    !history.isLoading &&
+    !history.error
+  ) {
+    // The workflow card already carries the requests or its retry action.
+    return null;
+  }
 
   return (
     <ListCard
@@ -117,9 +128,9 @@ export function ApprovalsTab({
       // An empty queue with no record says so once, in the body; a count of
       // "Nothing waiting" over "No approvals pending" said it twice.
       counted={
-        isLoading || history.isLoading
+        isLoading || history.isLoading || stepQueue.isLoading
           ? null
-          : quiet
+          : quiet || !stepCountKnown
             ? undefined
             : t("approvalsCounted", { waiting: total + stepQueue.total, decided: history.total })
       }

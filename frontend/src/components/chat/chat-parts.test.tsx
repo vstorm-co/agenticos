@@ -515,10 +515,37 @@ describe("the empty chat", () => {
 
 describe("recognising a chart", () => {
   it("reads the spec the chart tool returns", () => {
-    const spec = { kind: "chart", chart_type: "bar", title: "Spend", series: [] };
+    const spec = {
+      kind: "chart",
+      chart_type: "bar",
+      title: "Spend",
+      x_key: "month",
+      data: [{ month: "May", amount: 21 }],
+      series: [{ key: "amount" }],
+      style: { grid: false },
+    };
 
     expect(parseChartResult(spec)).toEqual(spec);
     expect(parseChartResult(JSON.stringify(spec))).toEqual(spec);
+  });
+
+  it("uses the chart tool's defaults when an older result omits optional fields", () => {
+    const saved = {
+      kind: "chart",
+      chart_type: "pie",
+      title: "Spend",
+      data: [{ x: "May", value: 21 }],
+    };
+    expect(parseChartResult(saved)).toEqual({ ...saved, x_key: "x", series: [], style: {} });
+  });
+
+  it.each([
+    { chart_type: "scatter", data: [null], series: [{ key: "value" }] },
+    { chart_type: "pie", data: [{ x: "May", value: 21 }], series: null },
+    { chart_type: "bar", data: [] },
+    { chart_type: "bar", data: [{ x: "May", value: 21 }], style: { palette: [null] } },
+  ])("rejects malformed saved chart data (%j)", (broken) => {
+    expect(parseChartResult({ kind: "chart", title: "Spend", ...broken })).toBeNull();
   });
 
   it("refuses anything that is not one, so the raw renderer takes it", () => {

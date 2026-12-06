@@ -25,6 +25,10 @@ Two things are versioned separately from this file and worth knowing about:
 - The default AgenticOS agent distinguishes drafts, pending approvals and finished actions, and checks routine schedules, destinations and notification expectations before reporting that a routine is ready.
 - Chat shows routines for the selected agent. The routine form previews the schedule and keeps conversation and execution options together.
 
+### Fixed
+
+- An unreadable chart result leaves the rest of the chat reply visible. Activity can page through every pending workflow approval and shows a retry action when the queue fails to load.
+
 ### Upgrading
 
 - New Human approval requests from steps with no explicit approvers or groups go to the active member who started the workflow or to its active owner for an unattended run. The organization approval queue is the fallback when neither is available. Configure approvers or groups explicitly for steps that must always notify a particular team. Existing requests keep their recorded audience.

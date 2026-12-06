@@ -79,6 +79,12 @@ const chart = {
   style: { y_label: "Open requests" },
 } satisfies ChartSpec;
 
+export const invalidChartMessage = resultWithParts(
+  "invalid-chart",
+  "The queue still has three open items.",
+  auditCall("create_chart", {}, { ...chart, series: null }),
+);
+
 export const auditMessages: Record<string, ChatMessage> = {
   request: {
     id: "request",
