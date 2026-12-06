@@ -351,7 +351,13 @@ async def test_whatsapp_worker_restores_validated_messages_after_restart(
         handle.assert_not_awaited()
     else:
         await channel_tasks.process_whatsapp_delivery(job)
-        handle.assert_awaited_once_with(str(bot.id), bot.organization_id, "customer", [message])
+        handle.assert_awaited_once_with(
+            str(bot.id),
+            bot.organization_id,
+            "customer",
+            [message],
+            authorization_generation=job.authorization_generation,
+        )
 
 
 async def test_whatsapp_window_refusal_reaches_the_named_run(worker, monkeypatch):
@@ -370,4 +376,11 @@ async def test_whatsapp_window_refusal_reaches_the_named_run(worker, monkeypatch
     reclaim = AsyncMock()
     monkeypatch.setattr(whatsapp_inbound, "reclaim_after_refusal", reclaim)
     await channel_tasks.process_whatsapp_window_refusal(job)
-    reclaim.assert_awaited_once_with(str(bot.id), bot.organization_id, "customer", job.run_id, None)
+    reclaim.assert_awaited_once_with(
+        str(bot.id),
+        bot.organization_id,
+        "customer",
+        job.run_id,
+        None,
+        authorization_generation=job.authorization_generation,
+    )

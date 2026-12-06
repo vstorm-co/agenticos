@@ -27,6 +27,7 @@ import anyio
 from pydantic import TypeAdapter
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.exceptions import BadRequestError
 from app.db.models.agent_run import AgentRun, RunStatus
 from app.db.models.channel_bot import ChannelBot
 from app.db.models.conversation import Message
@@ -320,8 +321,29 @@ def _phone_digits(messages: list[WhatsAppMessage]) -> str | None:
     return digits if 1 <= len(digits) <= _MAX_PHONE_DIGITS else None
 
 
+async def _admitted_bot(
+    db: AsyncSession, bot_id: str, organization_id: UUID, authorization_generation: UUID | None
+) -> ChannelBot | None:
+    """Load the bot whose verified WhatsApp connection authorized this job."""
+    bot = await channel_bot_repo.get_for_org(db, UUID(bot_id), organization_id=organization_id)
+    if (
+        bot is not None
+        and authorization_generation is not None
+        and bot.authorization_generation != authorization_generation
+    ):
+        raise BadRequestError(
+            message="The WhatsApp connection changed after this delivery was received."
+        )
+    return bot
+
+
 async def _keep_phone(
-    bot_id: str, organization_id: UUID, chat_id: str, messages: list[WhatsAppMessage]
+    bot_id: str,
+    organization_id: UUID,
+    chat_id: str,
+    messages: list[WhatsAppMessage],
+    *,
+    authorization_generation: UUID | None = None,
 ) -> None:
     """Keep the number of a customer the line answers as a stranger; drop it for a member.
 
@@ -333,9 +355,7 @@ async def _keep_phone(
     digits = _phone_digits(messages)
     try:
         async with get_db_context() as db:
-            bot = await channel_bot_repo.get_for_org(
-                db, UUID(bot_id), organization_id=organization_id
-            )
+            bot = await _admitted_bot(db, bot_id, organization_id, authorization_generation)
             if bot is None:
                 return
             identity = await channel_identity_repo.get_by_platform_user(
@@ -374,6 +394,7 @@ async def handle_customer(
     chat_id: str,
     messages: list[WhatsAppMessage],
     *,
+    authorization_generation: UUID | None = None,
     store: WindowStore | None = None,
 ) -> None:
     """Deliver what was held for the customer, route their messages, then offer prompts again.
@@ -384,11 +405,24 @@ async def handle_customer(
     """
     store = store or WindowStore()
     delivered: list[Held] = []
-    await _keep_phone(bot_id, organization_id, chat_id, messages)
+    await _keep_phone(
+        bot_id,
+        organization_id,
+        chat_id,
+        messages,
+        authorization_generation=authorization_generation,
+    )
     try:
         if await store.has_held(bot_id, chat_id, now=_now()):
             async with chat_lock(bot_id, chat_id):
-                await _deliver_answers(bot_id, organization_id, chat_id, store, delivered)
+                await _deliver_answers(
+                    bot_id,
+                    organization_id,
+                    chat_id,
+                    store,
+                    delivered,
+                    authorization_generation=authorization_generation,
+                )
     except Exception as failure:
         logger.warning(
             "whatsapp_held_failed", extra={"bot_id": bot_id, "error": type(failure).__name__}
@@ -406,6 +440,7 @@ async def handle_customer(
                 chat_id,
                 message,
                 thank=not any(held.answer for held in delivered),
+                authorization_generation=authorization_generation,
             )
             continue
         if (
@@ -421,13 +456,25 @@ async def handle_customer(
             continue
         events.append(to_event(message, bot_id=bot_id, organization_id=organization_id))
     if events:
-        await process_channel_events_in_order(events)
+        if authorization_generation is None:
+            await process_channel_events_in_order(events)
+        else:
+            await process_channel_events_in_order(
+                events, admission=(organization_id, authorization_generation)
+            )
     owing = [held for held in delivered if held.prompts_owed]
     if not owing:
         return
     try:
         async with chat_lock(bot_id, chat_id):
-            await _offer_again(bot_id, organization_id, chat_id, owing, store)
+            await _offer_again(
+                bot_id,
+                organization_id,
+                chat_id,
+                owing,
+                store,
+                authorization_generation=authorization_generation,
+            )
     except Exception as failure:
         logger.warning(
             "whatsapp_offer_failed", extra={"bot_id": bot_id, "error": type(failure).__name__}
@@ -437,7 +484,13 @@ async def handle_customer(
 
 
 async def _thank_for_nudge(
-    bot_id: str, organization_id: UUID, chat_id: str, message: WhatsAppMessage, *, thank: bool
+    bot_id: str,
+    organization_id: UUID,
+    chat_id: str,
+    message: WhatsAppMessage,
+    *,
+    thank: bool,
+    authorization_generation: UUID | None,
 ) -> None:
     """Thank the customer for a tap on the nudge's button, once however often Meta redelivers it.
 
@@ -452,7 +505,7 @@ async def _thank_for_nudge(
             return
         if not thank:
             return
-        token = await _bot_token(bot_id, organization_id)
+        token = await _bot_token(bot_id, organization_id, authorization_generation)
         if token is None:
             return
         await whatsapp_adapter().send_message(
@@ -544,10 +597,12 @@ async def _latest_answer(db: AsyncSession, run: AgentRun) -> str:
     )
 
 
-async def _bot_token(bot_id: str, organization_id: UUID) -> str | None:
+async def _bot_token(
+    bot_id: str, organization_id: UUID, authorization_generation: UUID | None
+) -> str | None:
     """The bot's token, or `None` when the bot is gone or switched off."""
     async with get_db_context() as db:
-        bot = await channel_bot_repo.get_for_org(db, UUID(bot_id), organization_id=organization_id)
+        bot = await _admitted_bot(db, bot_id, organization_id, authorization_generation)
         return unseal_bot_token(bot) if bot is not None and bot.is_active else None
 
 
@@ -563,6 +618,8 @@ async def _deliver_answers(
     chat_id: str,
     store: WindowStore,
     delivered: list[Held] | None = None,
+    *,
+    authorization_generation: UUID | None = None,
 ) -> list[Held]:
     """Send the customer's held answers, oldest first; the caller holds the chat's lock.
 
@@ -591,7 +648,7 @@ async def _deliver_answers(
     try:
         if not claimed or await store.window(bot_id, chat_id, now=_now()) is False:
             return []
-        token = await _bot_token(bot_id, organization_id)
+        token = await _bot_token(bot_id, organization_id, authorization_generation)
         if token is None:
             return []
         for held in claimed:
@@ -698,7 +755,13 @@ async def _deliver_answers(
 
 
 async def _offer_again(
-    bot_id: str, organization_id: UUID, chat_id: str, held: list[Held], store: WindowStore
+    bot_id: str,
+    organization_id: UUID,
+    chat_id: str,
+    held: list[Held],
+    store: WindowStore,
+    *,
+    authorization_generation: UUID | None = None,
 ) -> None:
     """Offer again what each run still waits on, then settle its row.
 
@@ -715,9 +778,7 @@ async def _offer_again(
         offered = True
         try:
             async with get_db_context() as db:
-                bot = await channel_bot_repo.get_for_org(
-                    db, UUID(bot_id), organization_id=organization_id
-                )
+                bot = await _admitted_bot(db, bot_id, organization_id, authorization_generation)
                 run = await agent_run_repo.get_run(db, row.run_id, organization_id=organization_id)
                 if bot is not None and bot.is_active and run is not None and run.status in _PARKED:
                     offered = await ChannelPrompts(db).offer(
@@ -749,6 +810,7 @@ async def reclaim_after_refusal(
     run_id: UUID,
     at: datetime | None,
     *,
+    authorization_generation: UUID | None = None,
     store: WindowStore | None = None,
 ) -> None:
     """Meta said a message of this run reached a closed window: hold the run and act on it.
@@ -760,7 +822,9 @@ async def reclaim_after_refusal(
     """
     store = store or WindowStore()
     try:
-        await _reclaim(bot_id, organization_id, chat_id, run_id, at, store)
+        await _reclaim(
+            bot_id, organization_id, chat_id, run_id, at, store, authorization_generation
+        )
     except Exception as failure:
         logger.warning(
             "whatsapp_reclaim_failed",
@@ -776,8 +840,13 @@ async def _reclaim(
     run_id: UUID,
     at: datetime | None,
     store: WindowStore,
+    authorization_generation: UUID | None,
 ) -> None:
     async with get_db_context() as db:
+        if authorization_generation is not None:
+            bot = await _admitted_bot(db, bot_id, organization_id, authorization_generation)
+            if bot is None or not bot.is_active:
+                return
         run = await agent_run_repo.get_run(db, run_id, organization_id=organization_id)
         session = await channel_session_repo.get_by_bot_and_chat(db, UUID(bot_id), chat_id)
         if (
@@ -795,7 +864,9 @@ async def _reclaim(
         await store.close(bot_id, chat_id, at=at)
     async with chat_lock(bot_id, chat_id):
         closed = await store.window(bot_id, chat_id, now=_now()) is False
-        token = await _bot_token(bot_id, organization_id) if closed else None
+        token = (
+            await _bot_token(bot_id, organization_id, authorization_generation) if closed else None
+        )
         preview = None
         if token is not None:
             async with get_db_context() as db:
@@ -815,34 +886,67 @@ async def _reclaim(
             return
         if not closed:
             # The customer wrote since: the answer goes out as text, not as a preview.
-            delivered = await _deliver_answers(bot_id, organization_id, chat_id, store)
+            delivered = await _deliver_answers(
+                bot_id,
+                organization_id,
+                chat_id,
+                store,
+                authorization_generation=authorization_generation,
+            )
             owing = [held for held in delivered if held.prompts_owed]
             if owing:
-                await _offer_again(bot_id, organization_id, chat_id, owing, store)
+                await _offer_again(
+                    bot_id,
+                    organization_id,
+                    chat_id,
+                    owing,
+                    store,
+                    authorization_generation=authorization_generation,
+                )
         elif token is not None and preview is not None:
             await whatsapp_adapter().send_held_preview(token, preview)
 
 
-async def process_channel_events_in_order(events: list[IncomingMessage | IncomingPress]) -> None:
+async def process_channel_events_in_order(
+    events: list[IncomingMessage | IncomingPress], *, admission: tuple[UUID, UUID] | None = None
+) -> None:
     """Route a durable customer's batch in order, preserving failures for worker retry."""
     for event in events:
-        if isinstance(event, IncomingMessage):
-            async with get_db_context() as db:
-                await ChannelMessageRouter().route(event, db)
-            continue
-        if not await claim_press(event):
-            continue
+        claimed = False
         try:
             async with get_db_context() as db:
+                if admission is not None:
+                    organization_id, authorization_generation = admission
+                    # Keep the checked bot in this session's identity map for the
+                    # router and press services, which load it using the same session.
+                    bot = await _admitted_bot(
+                        db, event.bot_id, organization_id, authorization_generation
+                    )
+                    if bot is None or not bot.is_active:
+                        continue
+                if isinstance(event, IncomingMessage):
+                    incoming = (
+                        event
+                        if admission is None
+                        else replace(event, authorization_generation=admission[1])
+                    )
+                    await ChannelMessageRouter().route(incoming, db)
+                    continue
+                claimed = await claim_press(event)
+                if not claimed:
+                    continue
                 if read_feedback(event.value) is not None:
                     await ChannelFeedback(db).rate(event)
                 elif read_next(event.value) is not None:
                     incoming = await ChannelNextSteps(db).take(event)
                     if incoming is not None:
+                        if admission is not None:
+                            incoming.authorization_generation = admission[1]
                         await ChannelMessageRouter().route(incoming, db)
                 else:
                     await ChannelPrompts(db).press(event)
         except BaseException:
-            with anyio.CancelScope(shield=True):
-                await release_press(event)
+            if claimed and isinstance(event, IncomingPress):
+                with anyio.CancelScope(shield=True):
+                    await release_press(event)
             raise

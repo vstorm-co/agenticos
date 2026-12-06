@@ -547,6 +547,7 @@ class ChannelMessageRouter:
             steer = (
                 running.inbox.add(incoming.text)
                 if running is not None
+                and running.authorization_generation == incoming.authorization_generation
                 and running.sender == incoming.platform_user_id
                 and incoming.text.strip()
                 and not _as_command(incoming.text).startswith("/")
@@ -576,7 +577,11 @@ class ChannelMessageRouter:
                     from app.services.channels.ingress import poll_steering
 
                     inbox.poll = partial(poll_steering, receipt, incoming)
-                _in_flight[key] = InFlight(inbox=inbox, sender=incoming.platform_user_id)
+                _in_flight[key] = InFlight(
+                    inbox=inbox,
+                    sender=incoming.platform_user_id,
+                    authorization_generation=incoming.authorization_generation,
+                )
                 try:
                     with steerable(inbox):
                         await self._route_inner(incoming, db)
@@ -662,6 +667,13 @@ class ChannelMessageRouter:
         if not bot or not bot.is_active:
             logger.debug("Bot %s not found or inactive - ignoring", incoming.bot_id)
             return
+        if (
+            incoming.authorization_generation is not None
+            and bot.authorization_generation != incoming.authorization_generation
+        ):
+            raise BadRequestError(
+                message="The WhatsApp connection changed after this delivery was received."
+            )
 
         await self.resolve_addressing(bot, incoming)
 

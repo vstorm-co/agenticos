@@ -6,6 +6,7 @@ from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from typing import Any, Literal
+from uuid import UUID
 
 from app.agents.capabilities.channel_tools import (
     ChannelDetails,
@@ -355,6 +356,9 @@ class IncomingMessage:
 
     discord_interaction: tuple[str, str] | None = field(default=None, repr=False)
     """Application and token for a deferred response, encrypted before persistence."""
+
+    authorization_generation: UUID | None = None
+    """Trusted generation recorded when an authenticated WhatsApp delivery was queued."""
 
 
 @dataclass

@@ -1626,6 +1626,47 @@ class TestReclaim:
     async def _reclaim(self, store: StubStore) -> None:
         await inbound.reclaim_after_refusal(BOT, ORG, CHAT, RUN, CLOSED_AT, store=store)
 
+    @pytest.mark.parametrize("rotated", [False, True])
+    async def test_preview_uses_the_admitted_generation_after_window_lookup(
+        self, claim: World, rotated: bool
+    ) -> None:
+        generation = uuid.uuid4()
+        claim.bot.side_effect = [
+            MagicMock(is_active=True, authorization_generation=generation),
+            MagicMock(
+                is_active=True,
+                authorization_generation=uuid.uuid4() if rotated else generation,
+            ),
+        ]
+        store = claim.store([], window=False)
+
+        with patch(f"{MODULE}.unseal_bot_token", return_value="tok") as unseal:
+            if rotated:
+                with pytest.raises(BadRequestError, match="The WhatsApp connection changed"):
+                    await inbound.reclaim_after_refusal(
+                        BOT,
+                        ORG,
+                        CHAT,
+                        RUN,
+                        CLOSED_AT,
+                        authorization_generation=generation,
+                        store=store,
+                    )
+                unseal.assert_not_called()
+                claim.adapter.send_held_preview.assert_not_awaited()
+            else:
+                await inbound.reclaim_after_refusal(
+                    BOT,
+                    ORG,
+                    CHAT,
+                    RUN,
+                    CLOSED_AT,
+                    authorization_generation=generation,
+                    store=store,
+                )
+                unseal.assert_called_once()
+                claim.adapter.send_held_preview.assert_awaited_once()
+
     async def test_a_failed_late_answer_is_held_and_previewed(self, claim):
         store = claim.store([], window=False)
 
@@ -2874,3 +2915,56 @@ async def test_durable_event_dispatch_preserves_order_and_exposes_failures(kind)
         assert route.await_count == int(kind in {"message", "next"})
         assert rate.await_count == int(kind == "feedback")
         assert decide.await_count == int(kind in {"prompt", "failure"})
+
+
+@pytest.mark.parametrize("rotated", [False, True])
+@pytest.mark.parametrize("kind", ["message", "prompt"])
+async def test_dispatch_checks_the_admitted_connection_before_routing(
+    rotated: bool, kind: str
+) -> None:
+    generation = uuid.uuid4()
+    message = IncomingMessage(
+        platform="whatsapp",
+        bot_id=BOT,
+        platform_user_id=CHAT,
+        platform_chat_id=CHAT,
+        chat_type="private",
+        text="hello",
+    )
+    press = IncomingPress(
+        platform="whatsapp",
+        bot_id=BOT,
+        platform_user_id=CHAT,
+        platform_chat_id=CHAT,
+        value="aos:p:0",
+    )
+    event = message if kind == "message" else press
+    bot = MagicMock(
+        is_active=True, authorization_generation=uuid.uuid4() if rotated else generation
+    )
+
+    @asynccontextmanager
+    async def sessions() -> AsyncGenerator[AsyncMock]:
+        yield AsyncMock()
+
+    with (
+        patch(f"{MODULE}.get_db_context", sessions),
+        patch(f"{MODULE}.channel_bot_repo.get_for_org", AsyncMock(return_value=bot)),
+        patch(f"{MODULE}.claim_press", AsyncMock(return_value=True)) as claim,
+        patch.object(ChannelMessageRouter, "route", AsyncMock()) as route,
+        patch.object(inbound.ChannelPrompts, "press", AsyncMock()) as decide,
+    ):
+        if rotated:
+            with pytest.raises(BadRequestError, match="The WhatsApp connection changed"):
+                await inbound.process_channel_events_in_order([event], admission=(ORG, generation))
+            claim.assert_not_awaited()
+            route.assert_not_awaited()
+            decide.assert_not_awaited()
+        else:
+            await inbound.process_channel_events_in_order([event], admission=(ORG, generation))
+            if kind == "message":
+                route.assert_awaited_once()
+                assert route.await_args.args[0].authorization_generation == generation
+            else:
+                claim.assert_awaited_once_with(press)
+                decide.assert_awaited_once_with(press)

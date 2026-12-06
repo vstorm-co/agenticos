@@ -301,7 +301,13 @@ async def process_whatsapp_delivery(job: WhatsAppDelivery) -> None:
     messages = TypeAdapter(list[WhatsAppMessage]).validate_json(job.messages_json)
     if not messages or any(message.bsuid != job.chat_id for message in messages):
         raise ValueError("Stored WhatsApp delivery has mismatched customer identifiers")
-    await handle_customer(str(job.bot_id), job.organization_id, job.chat_id, messages)
+    await handle_customer(
+        str(job.bot_id),
+        job.organization_id,
+        job.chat_id,
+        messages,
+        authorization_generation=bot.authorization_generation,
+    )
 
 
 async def process_whatsapp_window_refusal(job: WhatsAppWindowRefusal) -> None:
@@ -324,5 +330,10 @@ async def process_whatsapp_window_refusal(job: WhatsAppWindowRefusal) -> None:
                 message="The WhatsApp connection changed after this delivery status was received."
             )
     await reclaim_after_refusal(
-        str(job.bot_id), job.organization_id, job.chat_id, job.run_id, job.at
+        str(job.bot_id),
+        job.organization_id,
+        job.chat_id,
+        job.run_id,
+        job.at,
+        authorization_generation=bot.authorization_generation,
     )
