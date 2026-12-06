@@ -1501,6 +1501,7 @@
       "escToClose": "esc pour fermer",
       "howMuchToBeAsked": "Dans quelle mesure voulez-vous être sollicité avant l’exécution d’un outil ?",
       "label": "Contrôles du chat",
+      "moreActions": "Plus d’actions",
       "mode": {
         "follow_agent": "Suivre l’agent",
         "approve_all": "Tout approuver",
@@ -8623,7 +8624,7 @@
       "revokesEveryActiveSession": "Cela révoque toutes les sessions actives et vous déconnecte aussi de cet appareil.",
       "saveChanges": "Enregistrer les modifications",
       "saving2": "Enregistrement…",
-      "selfDeleteNotEnabled": "Suppression par l’utilisateur non activée. Contactez le support.",
+
       "sentInvitation": "Invitation à une organisation",
       "sentInvitationTrigger": "Lorsqu’un membre invite une adresse e-mail dans une organisation.",
       "sentPasswordReset": "Réinitialisation du mot de passe",
@@ -8643,7 +8644,7 @@
       "useStrongUniquePassword": "Utilisez un mot de passe fort et unique - 8 caractères ou plus, majuscules et minuscules, chiffres.",
       "visibleTeammatesSharedOrganizations": "Visible par les coéquipiers des organisations partagées.",
       "yesDeleteMyAccount": "Oui, supprimer mon compte",
-      "yourConversationsKnowledgeBase": "Vos conversations, le contenu de vos bases de connaissances, vos clés API et toutes vos données personnelles seront définitivement supprimés. Les abonnements actifs seront annulés. Cette action est irréversible.",
+      "yourConversationsKnowledgeBase": "Votre compte et votre organisation personnelle seront définitivement supprimés. Les données des organisations partagées sont conservées. Les identifiants privés que vous laissez dans le coffre d’une organisation partagée deviennent accessibles selon les autorisations de ce coffre. Supprimez ces identifiants avant de supprimer votre compte pour qu’ils restent privés.",
       "prefArtifactVersionPublished": "Application mise à jour",
       "prefArtifactVersionPublishedTrigger": "Une application que vous suivez reçoit une nouvelle version - republiée par son agent ou restaurée par une personne.",
       "prefResourceShared": "Partagé avec vous ou votre groupe",
@@ -11548,7 +11549,7 @@
       "loading": "Vérification du compte scanné"
     },
     "activity": {
-      "approvalTitle": "{agent} souhaite exécuter {tool}",
+      "approvalTitle": "{agent} attend votre approbation",
       "anAgent": "Un agent",
       "approve": "Approuver",
       "reject": "Rejeter",

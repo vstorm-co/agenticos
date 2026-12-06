@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
 import { Command } from "cmdk";
 import { Search } from "lucide-react";
 import { ChatIcon as MessageSquare } from "@/components/icons/product-icons";
@@ -57,10 +57,12 @@ export function ConversationSearchDialog({
   open,
   onOpenChange,
   onSelect,
+  onCloseAutoFocus,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSelect: (id: string) => void;
+  onCloseAutoFocus?: ComponentProps<typeof DialogContent>["onCloseAutoFocus"];
 }) {
   const t = useTranslations("chat.sidebar");
   const tTime = useTranslations("time");
@@ -81,6 +83,7 @@ export function ConversationSearchDialog({
       }}
     >
       <DialogContent
+        onCloseAutoFocus={onCloseAutoFocus}
         className={cn(
           DIALOG_FORM,
           DIALOG_COLUMN,

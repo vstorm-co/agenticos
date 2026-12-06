@@ -1498,6 +1498,7 @@
       "escToClose": "esc to close",
       "howMuchToBeAsked": "How much do you want to be asked before a tool runs?",
       "label": "Chat controls",
+      "moreActions": "More actions",
       "mode": {
         "follow_agent": "Follow the agent",
         "approve_all": "Approve everything",
@@ -1951,6 +1952,7 @@
       "forkOf": "Fork of {title}",
       "hideApi": "Hide chats opened over the API",
       "filters": "Filter and sort",
+      "listOptions": "Chat list options",
       "show": "Show",
       "backToActive": "Back to active",
       "age": {
@@ -8920,7 +8922,7 @@
       "revokesEveryActiveSession": "This revokes every active session and signs you out of this device too.",
       "saveChanges": "Save changes",
       "saving2": "Saving…",
-      "selfDeleteNotEnabled": "Self-delete not enabled. Contact support.",
+
       "sentInvitation": "Organization invitation",
       "sentInvitationTrigger": "When a member invites an email address to an organization.",
       "sentPasswordReset": "Password reset",
@@ -8940,7 +8942,7 @@
       "useStrongUniquePassword": "Use a strong, unique password - 8+ characters, mixed case, numbers.",
       "visibleTeammatesSharedOrganizations": "Visible to teammates in shared organizations.",
       "yesDeleteMyAccount": "Yes, delete my account",
-      "yourConversationsKnowledgeBase": "Your conversations, knowledge base contents, API keys, and all personal data will be permanently deleted. Active subscriptions will be canceled. This cannot be undone.",
+      "yourConversationsKnowledgeBase": "Your account and personal organization will be permanently deleted. Shared organization records remain. Private credentials you leave in a shared organization’s Vault become available under that organization’s Vault permissions. Remove those credentials before deleting your account to keep them private.",
       "prefArtifactVersionPublished": "App updated",
       "prefArtifactVersionPublishedTrigger": "An app you follow gets a new version - republished by its agent or restored by a person.",
       "prefResourceShared": "Shared with you or your group",
@@ -11956,7 +11958,7 @@
       "loading": "Checking the scanned account"
     },
     "activity": {
-      "approvalTitle": "{agent} wants to run {tool}",
+      "approvalTitle": "{agent} needs your approval",
       "anAgent": "An agent",
       "approve": "Approve",
       "reject": "Reject",

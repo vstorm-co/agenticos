@@ -1,5 +1,5 @@
 ---
-source_sha: "f14b11b65413"
+source_sha: "3bccaa9d016e"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -19,6 +19,8 @@ HTTP pod `/api/v1/tables`; dokument OpenAPI jest ich kontraktem.
 
 
 Obszar tabeli domyślnie wypełnia dostępne miejsce, bez przycisku rozszerzania. Rekord otwiera się w panelu bocznym, który na telefonie wypełnia ekran. Wiersze leżą bezpośrednio pod paskiem, bez drugiej ramki i pustego panelu z marginesami. Katalog wypełnia dostępną wysokość strony, i pokazuje paginację dopiero przy wielu stronach.
+
+Na telefonie tabela otwiera się jako **Lista**, jeśli nie ustawiono domyślnego widoku ani nie wybrano formatu w linku. W menu **Format** wybierz **Tabela**, aby przejść do edytowalnej siatki.
 
 Każda tabela pokazuje zablokowane pola `created_at`, `updated_at`, `created_by` i `updated_by` z rekordu. To te same właściwości, które są nad Markdownem, a nie edytowalne kopie w komórkach. Przed pierwszą aktualizacją `updated_at` pokazuje datę utworzenia. Pola pozostają widoczne po ukryciu kolumn użytkownika. Ich nazwy są zarezerwowane przy dodawaniu i zmianie nazw kolumn; istniejące starsze nazwy pozostają czytelne.
 

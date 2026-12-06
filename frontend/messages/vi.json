@@ -1471,6 +1471,7 @@
       "escToClose": "nhấn esc để đóng",
       "howMuchToBeAsked": "Bạn muốn được hỏi nhiều đến mức nào trước khi công cụ chạy?",
       "label": "Điều khiển chat",
+      "moreActions": "Thao tác khác",
       "mode": {
         "follow_agent": "Theo agent",
         "approve_all": "Phê duyệt tất cả",
@@ -1924,6 +1925,7 @@
       "forkOf": "Bản sao của {title}",
       "hideApi": "Ẩn các cuộc trò chuyện mở qua API",
       "filters": "Lọc và sắp xếp",
+      "listOptions": "Tùy chọn danh sách cuộc trò chuyện",
       "show": "Hiện",
       "backToActive": "Quay lại mục đang hoạt động",
       "age": {
@@ -8881,7 +8883,7 @@
       "revokesEveryActiveSession": "Thao tác này thu hồi mọi phiên đang hoạt động và cũng đăng xuất bạn khỏi thiết bị này.",
       "saveChanges": "Lưu thay đổi",
       "saving2": "Đang lưu…",
-      "selfDeleteNotEnabled": "Chưa bật tự xoá tài khoản. Hãy liên hệ hỗ trợ.",
+
       "sentInvitation": "Lời mời vào tổ chức",
       "sentInvitationTrigger": "Khi một thành viên mời một địa chỉ email vào tổ chức.",
       "sentPasswordReset": "Đặt lại mật khẩu",
@@ -8901,7 +8903,7 @@
       "useStrongUniquePassword": "Hãy dùng mật khẩu mạnh, duy nhất - từ 8 ký tự, có chữ hoa, chữ thường và số.",
       "visibleTeammatesSharedOrganizations": "Hiển thị với đồng đội trong các tổ chức chung.",
       "yesDeleteMyAccount": "Có, xoá tài khoản của tôi",
-      "yourConversationsKnowledgeBase": "Hội thoại, nội dung kho tri thức, API key và mọi dữ liệu cá nhân của bạn sẽ bị xoá vĩnh viễn. Các gói đăng ký đang hoạt động sẽ bị huỷ. Không thể hoàn tác.",
+      "yourConversationsKnowledgeBase": "Tài khoản và tổ chức cá nhân của bạn sẽ bị xóa vĩnh viễn. Dữ liệu của các tổ chức dùng chung vẫn được giữ lại. Thông tin xác thực riêng tư bạn để lại trong kho bí mật của tổ chức dùng chung sẽ được cung cấp theo quyền truy cập kho của tổ chức đó. Hãy xóa những thông tin này khỏi kho trước khi xóa tài khoản để giữ chúng ở chế độ riêng tư.",
       "prefArtifactVersionPublished": "Ứng dụng được cập nhật",
       "prefArtifactVersionPublishedTrigger": "Một ứng dụng bạn theo dõi có phiên bản mới - do agent xuất bản lại hoặc do một người khôi phục.",
       "prefResourceShared": "Được chia sẻ với bạn hoặc nhóm của bạn",
@@ -11917,7 +11919,7 @@
       "loading": "Đang kiểm tra tài khoản đã quét"
     },
     "activity": {
-      "approvalTitle": "{agent} muốn chạy {tool}",
+      "approvalTitle": "{agent} cần bạn phê duyệt",
       "anAgent": "Một agent",
       "approve": "Phê duyệt",
       "reject": "Từ chối",

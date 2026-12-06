@@ -120,7 +120,7 @@ export function SectionCard({
 
 /**
  * One setting inside a settings card: what it is and what it does on the left,
- * its control on the right - under them on a phone, where both no longer fit.
+ * its control on the right, or underneath when a wide control runs out of room.
  * Without a label it is only the row's place in the card's rhythm, for a stacked
  * field (`FormField`) or a block of its own; rows next to each other are parted
  * by a hairline.
@@ -157,7 +157,7 @@ export function SettingsRow({
       )}
     >
       {label !== undefined && (
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 has-[>[data-slot=settings-control]>[role=switch]]:flex-nowrap sm:gap-x-6">
           <div className="min-w-0 flex-1 basis-56">
             {htmlFor ? (
               <Label htmlFor={htmlFor} className="text-sm">
@@ -172,7 +172,14 @@ export function SettingsRow({
               </p>
             )}
           </div>
-          {control && <div className="flex shrink-0 items-center gap-2">{control}</div>}
+          {control && (
+            <div
+              data-slot="settings-control"
+              className="flex max-w-full shrink-0 flex-wrap items-center gap-2"
+            >
+              {control}
+            </div>
+          )}
         </div>
       )}
       {children && <div className={cn(label !== undefined && "mt-3")}>{children}</div>}

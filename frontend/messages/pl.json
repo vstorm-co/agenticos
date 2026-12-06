@@ -448,6 +448,7 @@
       "escToClose": "esc, aby zamknąć",
       "howMuchToBeAsked": "Ile pytań przed uruchomieniem narzędzia?",
       "label": "Ustawienia czatu",
+      "moreActions": "Więcej akcji",
       "mode": {
         "follow_agent": "Zgodnie z agentem",
         "approve_all": "Zatwierdzaj wszystko",
@@ -900,6 +901,7 @@
       "forkOf": "Rozgałęzienie rozmowy {title}",
       "hideApi": "Ukryj czaty otwarte przez API",
       "filters": "Filtruj i sortuj",
+      "listOptions": "Opcje listy rozmów",
       "show": "Pokaż",
       "backToActive": "Wróć do aktywnych",
       "age": {
@@ -3950,7 +3952,7 @@
       "revokesEveryActiveSession": "To unieważnia każdą aktywną sesję i wylogowuje Cię także z tego urządzenia.",
       "saveChanges": "Zapisz zmiany",
       "saving2": "Zapisywanie…",
-      "selfDeleteNotEnabled": "Samodzielne usuwanie konta nie jest włączone. Skontaktuj się z pomocą.",
+
       "sentInvitation": "Zaproszenie do organizacji",
       "sentInvitationTrigger": "Gdy członek zaprasza adres e-mail do organizacji.",
       "sentPasswordReset": "Reset hasła",
@@ -3970,7 +3972,7 @@
       "useStrongUniquePassword": "Użyj silnego, unikalnego hasła - 8+ znaków, wielkie i małe litery, cyfry.",
       "visibleTeammatesSharedOrganizations": "Widoczne dla współpracowników we wspólnych organizacjach.",
       "yesDeleteMyAccount": "Tak, usuń moje konto",
-      "yourConversationsKnowledgeBase": "Twoje rozmowy, zawartość baz wiedzy, klucze API i wszystkie dane osobowe zostaną trwale usunięte. Aktywne subskrypcje zostaną anulowane. Tego nie da się cofnąć.",
+      "yourConversationsKnowledgeBase": "Twoje konto i organizacja osobista zostaną trwale usunięte. Dane organizacji współdzielonych zostaną zachowane. Prywatne poświadczenia pozostawione w sejfie współdzielonej organizacji staną się dostępne zgodnie z jej uprawnieniami do sejfu. Aby zachować je jako prywatne, usuń je z sejfu przed usunięciem konta.",
       "prefArtifactVersionPublished": "Aplikacja zaktualizowana",
       "prefArtifactVersionPublishedTrigger": "Aplikacja, którą obserwujesz, dostaje nową wersję - opublikowaną ponownie przez agenta albo przywróconą przez człowieka.",
       "prefResourceShared": "Udostępnione Tobie lub Twojej grupie",
@@ -15778,7 +15780,7 @@
       "loading": "Sprawdzanie zeskanowanego konta"
     },
     "activity": {
-      "approvalTitle": "{agent} chce uruchomić {tool}",
+      "approvalTitle": "{agent} prosi o zgodę",
       "anAgent": "Agent",
       "approve": "Zatwierdź",
       "reject": "Odrzuć",

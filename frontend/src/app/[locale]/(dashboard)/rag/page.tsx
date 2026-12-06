@@ -107,7 +107,10 @@ export default function RAGPage() {
         onValueChange={(next) => setTab(next as RagTab)}
       >
         <div className="flex min-w-0 items-center gap-3">
-          <TabsList className="min-w-0 flex-1" data-tour="knowledge-tabs">
+          <TabsList
+            className="min-w-0 flex-1 max-md:grid max-md:grid-cols-3 max-md:gap-0 max-md:[&_svg]:hidden max-md:[&>button]:min-w-0 max-md:[&>button]:px-1.5 max-md:[&>button]:leading-tight max-md:[&>button]:whitespace-normal"
+            data-tour="knowledge-tabs"
+          >
             <TabsTrigger value="bases">
               <Database className="size-4 shrink-0" aria-hidden />
               {t("knowledgeBases")}
@@ -164,7 +167,11 @@ export default function RAGPage() {
               // that draws a different shape is a layout jump on every load.
               <div className="grid auto-rows-fr grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {[0, 1, 2].map((tile) => (
-                  <ResourceCard key={tile} aria-hidden="true">
+                  <ResourceCard
+                    key={tile}
+                    aria-hidden="true"
+                    className="min-h-52 max-sm:min-h-0 max-sm:p-3.5"
+                  >
                     <ResourceCardHeader>
                       <Skeleton className="size-10 shrink-0 rounded-xl" />
                       <div className="flex-1 space-y-2">
@@ -172,7 +179,7 @@ export default function RAGPage() {
                         <Skeleton className="h-3 w-24" />
                       </div>
                     </ResourceCardHeader>
-                    <div className="my-5 flex-1 space-y-2">
+                    <div className="my-3 flex-1 space-y-2 sm:my-4">
                       <Skeleton className="h-3 w-full" />
                       <Skeleton className="h-3 w-4/5" />
                     </div>
@@ -249,7 +256,7 @@ function KBCard({ kb }: { kb: KnowledgeBase }) {
   // only `group-hover` in this file was on the delete button #303 removed, so
   // it named a relationship nothing was on the other end of.
   return (
-    <ResourceCard className="min-h-52">
+    <ResourceCard className="min-h-52 max-sm:min-h-0 max-sm:p-3.5">
       {/* The card is a link and nothing else, so the layering is a link over
           content that declines the click rather than the three-way z-index
           argument this used to be. Deleting a collection now lives on the
@@ -265,17 +272,19 @@ function KBCard({ kb }: { kb: KnowledgeBase }) {
           <Database className="size-5" aria-hidden />
         </span>
         <div className="min-w-0 flex-1 space-y-1.5">
-          <p className="text-foreground line-clamp-2 font-semibold break-words">{kb.name}</p>
+          <h3 className="text-foreground line-clamp-2 font-semibold break-words">{kb.name}</h3>
           <AudienceChip visibility={kb.visibility ?? "private"} groups={kb.shared_groups} />
         </div>
       </ResourceCardHeader>
-      <ResourceCardDescription className="pointer-events-none my-4 line-clamp-2">
-        {kb.description}
-      </ResourceCardDescription>
-      <div className="pointer-events-none relative">
+      {kb.description && (
+        <ResourceCardDescription className="pointer-events-none my-3 line-clamp-2 sm:my-4">
+          {kb.description}
+        </ResourceCardDescription>
+      )}
+      <div className="pointer-events-none relative mt-auto">
         {(kb.used_by?.length ?? 0) > 0 && <UsedBy agents={kb.used_by} className="mt-2" />}
 
-        <ResourceCardFooter className="text-muted-foreground border-0 pt-0 text-xs">
+        <ResourceCardFooter className="text-muted-foreground border-0 pt-0 text-xs max-sm:mt-2">
           {kb.is_default && (
             <Badge variant="outline" className="font-normal">
               {t("default")}
@@ -295,7 +304,7 @@ function KBCard({ kb }: { kb: KnowledgeBase }) {
             <AddToAgent
               resource={{ kind: "collection", id: kb.id }}
               name={kb.name}
-              className="pointer-events-auto relative z-10 -my-1 ml-auto h-8 text-[13px]"
+              className="touch:min-h-11 pointer-events-auto relative z-10 ms-auto h-8 text-[13px]"
             />
           ) : (
             <ArrowUpRight className="ml-auto h-4 w-4 shrink-0" />

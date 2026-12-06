@@ -48,6 +48,7 @@ export function ChatComposerMenu({
     <button
       type="button"
       disabled={disabled}
+      data-chat-attach-trigger
       aria-label={input("addToMessage")}
       onClick={phone ? () => setOpen(true) : undefined}
       className="chat-attach-trigger focus-visible:ring-ring hover:bg-muted grid size-9 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2"

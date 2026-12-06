@@ -159,9 +159,8 @@ export default function WorkflowsPage() {
 
   const statusControls = (
     <div data-tour="workflows-list" className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-      <ProjectFilter value={projectId} onChange={setProjectId} />
       <SearchInput
-        className="min-w-0 flex-1 sm:flex-none"
+        className="min-w-0 flex-1 md:flex-none max-md:[&_input]:h-11"
         value={queryParam ?? ""}
         onChange={(next) => {
           setQueryParam(next === "" ? null : next);
@@ -171,6 +170,11 @@ export default function WorkflowsPage() {
       />
       <ListFilters
         compact
+        mobilePopover
+        desktopInline={{
+          controls: <ProjectFilter value={projectId} onChange={setProjectId} fullLabel />,
+          active: Number(projectId !== null),
+        }}
         active={Number(filter !== "all") + Number(tagParam !== null) + Number(sort !== "edited")}
       >
         <Select value={filter} onValueChange={(value) => onFilter(value as Filter)}>

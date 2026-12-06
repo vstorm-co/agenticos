@@ -51,7 +51,7 @@
     padding-inline: 1.25rem;
   }
 }
-@media (min-width: 768px) {
+@container inbox (min-width: 42rem) {
   .row {
     grid-template-columns: 2.25rem minmax(0, 1fr) auto;
   }

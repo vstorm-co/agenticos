@@ -3,8 +3,10 @@
 import { useId } from "react";
 import { ChoiceGroup } from "@/components/ui/choice-group";
 import { useTranslations } from "next-intl";
-import { ListFilter, ChevronDown } from "lucide-react";
+import { ChevronDown, Ellipsis, ListFilter, SquareKanban } from "lucide-react";
+import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { ROUTES } from "@/lib/constants";
 
 import {
   Button,
@@ -74,6 +76,8 @@ interface ConversationFiltersProps {
   beside?: boolean;
   /** Icon trigger in a toolbar, independently of where its panel opens. */
   compact?: boolean;
+  /** The phone puts board navigation in the same popover as the list filters. */
+  onBoardNavigate?: () => void;
 }
 
 /**
@@ -111,10 +115,14 @@ export function ConversationFilters({
   onGroupedChange,
   beside = false,
   compact = false,
+  onBoardNavigate,
 }: ConversationFiltersProps) {
   const viewLabelId = useId();
-  const iconOnly = compact || beside;
+  const phone = onBoardNavigate !== undefined;
+  const iconOnly = compact || beside || phone;
   const t = useTranslations("chat.sidebar");
+  const label = t(phone ? "listOptions" : "filters");
+  const TriggerIcon = phone ? Ellipsis : ListFilter;
   const { agents } = useAgents({ includeArchived: true });
   const tStatus = useTranslations("chat.workStatus");
   const narrowed =
@@ -132,15 +140,16 @@ export function ConversationFilters({
           type="button"
           variant="ghost"
           size="sm"
-          aria-label={t("filters")}
-          title={t("filters")}
-          className={
+          aria-label={label}
+          title={phone ? undefined : label}
+          className={cn(
             iconOnly
-              ? "relative size-8 p-0"
-              : "text-muted-foreground hover:text-foreground h-8 w-full justify-start gap-2 rounded-lg text-xs"
-          }
+              ? "touch:size-11 relative size-8 shrink-0 p-0"
+              : "text-muted-foreground hover:text-foreground h-8 w-full justify-start gap-2 rounded-lg text-xs",
+            phone && "text-muted-foreground data-[state=open]:bg-accent size-11 [&_svg]:size-5",
+          )}
         >
-          <ListFilter className="size-3.5" aria-hidden />
+          <TriggerIcon className="size-3.5" aria-hidden />
           {!iconOnly && <span className="min-w-0 flex-1 truncate text-left">{t("filters")}</span>}
           {/* In the icon's corner, as the ⋯ carries its own: beside it, the dot
               sat between two buttons and belonged to neither. */}
@@ -159,12 +168,20 @@ export function ConversationFilters({
       </PopoverTrigger>
       <PopoverContent
         side={beside ? "right" : "bottom"}
-        align="start"
+        align={phone ? "end" : "start"}
         sideOffset={8}
         collisionPadding={12}
-        aria-label={t("filters")}
+        aria-label={label}
         className="w-80 max-w-[calc(100vw-1.5rem)] space-y-4 p-4"
       >
+        {phone && (
+          <Button asChild variant="ghost" className="min-h-11 w-full justify-start gap-2 px-2">
+            <Link href={ROUTES.CHAT_BOARD} onNavigate={onBoardNavigate}>
+              <SquareKanban className="text-muted-foreground" aria-hidden />
+              {t("board")}
+            </Link>
+          </Button>
+        )}
         <span id={viewLabelId} className="sr-only">
           {t("show")}
         </span>

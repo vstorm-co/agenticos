@@ -117,7 +117,9 @@ export function AgentCard({
 
   return (
     <div className="h-full">
-      <ResourceCard className={cn(busy && "pointer-events-none opacity-50")}>
+      <ResourceCard
+        className={cn("max-sm:min-h-0 max-sm:p-3.5", busy && "pointer-events-none opacity-50")}
+      >
         <Link
           href={ROUTES.AGENT_DETAIL(agent.id)}
           className="focus-visible:ring-ring absolute inset-0 rounded-xl outline-none focus-visible:ring-2"
@@ -132,6 +134,7 @@ export function AgentCard({
               hasAvatar={agent.has_avatar}
               colorSlot={agent.avatar_color}
               size="lg"
+              className="max-sm:size-11"
             />
           </StatusRing>
           <div className="min-w-0 flex-1 space-y-1.5">
@@ -150,7 +153,7 @@ export function AgentCard({
             </div>
           </div>
         </ResourceCardHeader>
-        <ResourceCardDescription className="pointer-events-none">
+        <ResourceCardDescription className="pointer-events-none max-sm:my-3">
           {agent.description || t("noDescription")}
         </ResourceCardDescription>
         {labelled && (
@@ -173,7 +176,7 @@ export function AgentCard({
 
         <div
           className={cn(
-            "relative flex items-start justify-between gap-2 pt-3",
+            "relative flex items-center justify-between gap-2 pt-2 sm:items-start sm:pt-3",
             // Without labels above it, this row closes the card itself.
             !labelled && "mt-auto border-t",
           )}
@@ -207,7 +210,7 @@ export function AgentCard({
                       <button
                         type="button"
                         aria-label={t("moreActionsFor", { name: agent.name })}
-                        className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring touch-hit inline-flex h-8 w-8 touch-manipulation items-center justify-center rounded-md transition-colors outline-none focus-visible:ring-2"
+                        className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring touch:size-11 inline-flex size-8 touch-manipulation items-center justify-center rounded-md transition-colors outline-none focus-visible:ring-2"
                       >
                         <MoreHorizontal className="h-4 w-4" />
                       </button>
@@ -286,7 +289,7 @@ function IconAction({
       title={label}
       data-tour="agent-card-edit"
       data-agent-id={agentId}
-      className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring touch-hit inline-flex h-8 w-8 touch-manipulation items-center justify-center rounded-md transition-colors outline-none focus-visible:ring-2"
+      className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring touch:size-11 inline-flex size-8 touch-manipulation items-center justify-center rounded-md transition-colors outline-none focus-visible:ring-2"
     >
       <Icon className="h-4 w-4" />
     </Link>

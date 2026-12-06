@@ -418,6 +418,17 @@ describe("the steward's dashboard", () => {
     expect((await screen.findAllByText("Support triage")).length).toBeGreaterThan(0);
   });
 
+  it("toggles a section when its label is clicked", async () => {
+    render(<DashboardPage />, { wrapper });
+    const label = await screen.findByText("dashboard.sections.usage");
+    const toggle = label.closest("button");
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await userEvent.click(label);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(label);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+  });
+
   it("names the people who used it", async () => {
     render(<DashboardPage />, { wrapper });
     await waitFor(() =>

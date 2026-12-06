@@ -593,6 +593,23 @@ describe("a set of files somebody may change", () => {
     render(<FileExplorer source={source} files={state.files} isLoading={false} error={null} />);
     expect(screen.queryByRole("button", { name: /^Remove/ })).toBeNull();
   });
+
+  it("downloads a project file from its phone actions menu", async () => {
+    onAPhone();
+    render(
+      <FileExplorer
+        source={source}
+        files={state.files}
+        isLoading={false}
+        error={null}
+        onMove={vi.fn().mockResolvedValue(undefined)}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Actions for report.md" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Download" }));
+    expect(state.downloaded).toEqual([[source.id, "/report.md"]]);
+  });
 });
 
 it("keeps both file explorer panes while the listing loads", () => {

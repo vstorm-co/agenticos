@@ -140,6 +140,7 @@ Promise.all([invoke("mobile_settings"), invoke("mobile_servers")])
           try {
             await invoke("forget_server", { url: server.url });
             row.remove();
+            list.hidden = list.childElementCount === 0;
           } catch (error) {
             say(welcomeError, error);
             remove.disabled = false;

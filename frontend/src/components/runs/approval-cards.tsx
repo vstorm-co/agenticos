@@ -5,7 +5,8 @@ import { CheckCircle2, XCircle } from "lucide-react";
 
 import { AgentFace } from "@/components/dashboard/agent-face";
 import { ApprovalDelegate } from "@/components/runs/approval-delegate";
-import { AccountBadge, ApprovalDetails, useActionPhrase } from "@/components/runs/approval-request";
+import { AccountBadge, ApprovalDetails } from "@/components/runs/approval-request";
+import { useActionPhrase } from "@/hooks/use-approval-action";
 import { RejectionFeedback } from "@/components/runs/rejection-feedback";
 import { surfaceLabel } from "@/components/runs/surface-icon";
 import { Button, SwipeToDecide } from "@/components/ui";
@@ -122,7 +123,10 @@ export function PendingApproval({
                 })}
               </p>
               {summary !== null && (
-                <p className="text-foreground/80 mt-1 truncate text-sm" title={summary}>
+                <p
+                  className="text-foreground/80 mt-1 line-clamp-2 text-sm wrap-anywhere sm:line-clamp-1"
+                  title={summary}
+                >
                   {summary}
                 </p>
               )}
@@ -158,7 +162,7 @@ export function PendingApproval({
             />
           </div>
         </div>
-        <div className="flex shrink-0 flex-wrap gap-2 sm:flex-col">
+        <div className="touch:[&>button]:min-h-11 flex shrink-0 flex-wrap gap-2 sm:flex-col">
           {mayApprove ? (
             <Button size="sm" disabled={deciding} onClick={() => onDecide(true)}>
               <CheckCircle2 className="h-4 w-4" aria-hidden />

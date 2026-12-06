@@ -13,9 +13,11 @@ import { Perm } from "@/types/permissions";
 export function ProjectFilter({
   value,
   onChange,
+  fullLabel = false,
 }: {
   value: string | null;
   onChange: (id: string | null) => void;
+  fullLabel?: boolean;
 }) {
   const t = useTranslations("projects");
   const ui = useTranslations("ui");
@@ -24,14 +26,18 @@ export function ProjectFilter({
   if (!can(Perm.projectsView)) return null;
   return (
     <div className="flex gap-1">
-      <Button variant={value ? "secondary" : "outline"} onClick={() => setOpen(true)}>
+      <Button
+        variant={value ? "secondary" : "outline"}
+        className={fullLabel ? "max-md:h-11 max-md:flex-1 max-md:justify-start" : undefined}
+        onClick={() => setOpen(true)}
+      >
         <FolderKanban aria-hidden className="size-4" />
         {/* An icon on a phone, so the filter shares the search row instead
             of taking a row of its own; the word stays for screen readers. */}
         {value ? (
           <SelectedProject id={value} />
         ) : (
-          <span className="max-sm:sr-only">{t("title")}</span>
+          <span className={fullLabel ? undefined : "max-sm:sr-only"}>{t("title")}</span>
         )}
       </Button>
       {value && (

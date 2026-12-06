@@ -1494,6 +1494,7 @@
       "escToClose": "Esc zum Schließen",
       "howMuchToBeAsked": "Wie oft möchten Sie gefragt werden, bevor ein Tool läuft?",
       "label": "Chat-Steuerung",
+      "moreActions": "Weitere Aktionen",
       "mode": {
         "follow_agent": "Dem Agent folgen",
         "approve_all": "Alles freigeben",
@@ -1947,6 +1948,7 @@
       "forkOf": "Abgezweigt aus {title}",
       "hideApi": "Über die API eröffnete Chats ausblenden",
       "filters": "Filtern und sortieren",
+      "listOptions": "Optionen für die Chatliste",
       "show": "Anzeigen",
       "backToActive": "Zurück zu aktiven",
       "age": {
@@ -8124,7 +8126,7 @@
       "revokesEveryActiveSession": "Das widerruft jede aktive Sitzung und meldet Sie auch auf diesem Gerät ab.",
       "saveChanges": "Änderungen speichern",
       "saving2": "Wird gespeichert …",
-      "selfDeleteNotEnabled": "Selbstlöschung ist nicht aktiviert. Wenden Sie sich an den Support.",
+
       "sentInvitation": "Einladung in eine Organisation",
       "sentInvitationTrigger": "Wenn ein Mitglied eine E-Mail-Adresse in eine Organisation einlädt.",
       "sentPasswordReset": "Passwort zurücksetzen",
@@ -8144,7 +8146,7 @@
       "useStrongUniquePassword": "Verwenden Sie ein starkes, einmaliges Passwort – 8+ Zeichen, Groß- und Kleinschreibung, Ziffern.",
       "visibleTeammatesSharedOrganizations": "Sichtbar für Kolleginnen und Kollegen in gemeinsamen Organisationen.",
       "yesDeleteMyAccount": "Ja, mein Konto löschen",
-      "yourConversationsKnowledgeBase": "Ihre Unterhaltungen, die Inhalte der Wissensdatenbank, API-Schlüssel und alle persönlichen Daten werden endgültig gelöscht. Aktive Abonnements werden gekündigt. Das lässt sich nicht rückgängig machen.",
+      "yourConversationsKnowledgeBase": "Ihr Konto und Ihre persönliche Organisation werden endgültig gelöscht. Daten gemeinsamer Organisationen bleiben erhalten. Private Zugangsdaten, die Sie im Vault einer gemeinsamen Organisation belassen, werden nach deren Vault-Berechtigungen verfügbar. Entfernen Sie diese Zugangsdaten vor dem Löschen des Kontos, damit sie privat bleiben.",
       "prefArtifactVersionPublished": "App aktualisiert",
       "prefArtifactVersionPublishedTrigger": "Eine App, der Sie folgen, erhält eine neue Version - vom Agent neu veröffentlicht oder von einer Person wiederhergestellt.",
       "prefResourceShared": "Mit Ihnen oder Ihrer Gruppe geteilt",
@@ -11297,7 +11299,7 @@
   },
   "mobile": {
     "activity": {
-      "approvalTitle": "{agent} möchte {tool} ausführen",
+      "approvalTitle": "{agent} braucht Ihre Freigabe",
       "anAgent": "Ein Agent",
       "approve": "Genehmigen",
       "reject": "Ablehnen",

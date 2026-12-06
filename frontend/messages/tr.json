@@ -3919,7 +3919,7 @@
       "revokesEveryActiveSession": "Bu işlem tüm etkin oturumları iptal eder ve bu cihazdaki oturumunuzu da kapatır.",
       "saveChanges": "Değişiklikleri kaydet",
       "saving2": "Kaydediliyor…",
-      "selfDeleteNotEnabled": "Kendi hesabınızı silme özelliği etkin değil. Destek ekibiyle iletişime geçin.",
+
       "sentInvitation": "Kuruluş daveti",
       "sentInvitationTrigger": "Bir üye bir e-posta adresini kuruluşa davet ettiğinde.",
       "sentPasswordReset": "Parola sıfırlama",
@@ -3939,7 +3939,7 @@
       "useStrongUniquePassword": "Güçlü ve benzersiz bir parola kullanın: en az 8 karakter, büyük-küçük harf ve rakam içersin.",
       "visibleTeammatesSharedOrganizations": "Paylaşılan kuruluşlardaki ekip arkadaşlarınız görebilir.",
       "yesDeleteMyAccount": "Evet, hesabımı sil",
-      "yourConversationsKnowledgeBase": "Konuşmalarınız, bilgi tabanı içerikleri, API anahtarlarınız ve tüm kişisel verileriniz kalıcı olarak silinir. Etkin abonelikler iptal edilir. Bu işlem geri alınamaz.",
+      "yourConversationsKnowledgeBase": "Hesabınız ve kişisel kuruluşunuz kalıcı olarak silinir. Paylaşılan kuruluşların kayıtları korunur. Paylaşılan bir kuruluşun kasasında bıraktığınız özel kimlik bilgileri, o kasanın izinlerine göre kullanılabilir olur. Bu bilgileri özel tutmak için hesabınızı silmeden önce kasadan kaldırın.",
       "prefArtifactVersionPublished": "Uygulama güncellendi",
       "prefArtifactVersionPublishedTrigger": "Takip ettiğiniz uygulama yeni bir sürüm aldı; agentı yeniden yayımladı veya bir kullanıcı eski sürümü geri yükledi.",
       "prefResourceShared": "Sizinle veya grubunuzla paylaşıldı",
@@ -9623,6 +9623,7 @@
       "escToClose": "kapatmak için Esc",
       "howMuchToBeAsked": "Bir tool çalışmadan önce ne sıklıkta size sorulsun?",
       "label": "Chat kontrolleri",
+      "moreActions": "Diğer işlemler",
       "mode": {
         "follow_agent": "Agent'ı izle",
         "approve_all": "Her şeye izin ver",
@@ -10063,6 +10064,7 @@
       "forkOf": "{title} konuşmasından dallandırıldı",
       "hideApi": "API üzerinden açılan chat'leri gizle",
       "filters": "Filtrele ve sırala",
+      "listOptions": "Sohbet listesi seçenekleri",
       "show": "Göster",
       "backToActive": "Etkin konuşmalara dön",
       "age": {
@@ -13758,7 +13760,7 @@
       "loading": "Taranan hesap denetleniyor"
     },
     "activity": {
-      "approvalTitle": "{agent}, {tool} çalıştırmak istiyor",
+      "approvalTitle": "{agent} onayınızı bekliyor",
       "anAgent": "Bir Agent",
       "approve": "Onayla",
       "reject": "Reddet",

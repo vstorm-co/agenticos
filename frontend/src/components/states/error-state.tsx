@@ -1,4 +1,5 @@
 import { CircleAlert } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -10,9 +11,17 @@ interface ErrorStateProps {
   cta?: { label: string; onClick: () => void };
   secondaryCta?: { label: string; onClick: () => void };
   className?: string;
+  illustration?: ReactNode;
 }
 
-export function ErrorState({ title, description, cta, secondaryCta, className }: ErrorStateProps) {
+export function ErrorState({
+  title,
+  description,
+  cta,
+  secondaryCta,
+  className,
+  illustration,
+}: ErrorStateProps) {
   const t = useTranslations("ui");
   return (
     <div
@@ -22,9 +31,11 @@ export function ErrorState({ title, description, cta, secondaryCta, className }:
         className,
       )}
     >
-      <div className="bg-destructive/10 text-destructive mb-4 flex h-10 w-11 items-center justify-center rounded-full">
-        <CircleAlert className="h-5 w-5" aria-hidden />
-      </div>
+      {illustration ?? (
+        <div className="bg-destructive/10 text-destructive mb-4 flex h-10 w-11 items-center justify-center rounded-full">
+          <CircleAlert className="h-5 w-5" aria-hidden />
+        </div>
+      )}
       <h3 className="text-foreground text-base font-semibold">
         {title ?? t("somethingWentWrong")}
       </h3>

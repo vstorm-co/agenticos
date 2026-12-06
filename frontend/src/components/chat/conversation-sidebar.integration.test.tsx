@@ -50,17 +50,15 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 // The trigger split menu gates on whether any agent is runnable (`can_run`), not
 // on the role - so a runnable one in this list is what makes the menu render. A
 // gating suite below flips it to prove the menu tracks that signal.
-let mockAgents: Array<{ id: string; name: string; status: string; can_run: boolean }> = [];
+let mockAgents: Array<{
+  id: string;
+  name: string;
+  slug: string;
+  status: string;
+  can_run: boolean;
+}> = [];
 vi.mock("@/hooks/use-agents", () => ({
   useAgents: () => ({ agents: mockAgents }),
-}));
-vi.mock("@/components/agents/agent-avatar", () => ({
-  AgentAvatar: ({ name }: { name: string }) => <span>{name}</span>,
-}));
-vi.mock("@/components/agents/conversation-agents", () => ({
-  ConversationAgents: ({ agents }: { agents: Array<{ name: string }> }) => (
-    <span data-testid="row-agents">{agents.map((agent) => agent.name).join(", ")}</span>
-  ),
 }));
 // The event path is the portal grid, covered by the portal tests; stubbed here so
 // the sidebar menu's own job - opening it - is what this suite checks.
@@ -191,7 +189,9 @@ beforeEach(() => {
   useWorkingStore.getState().reset();
   useChatBandsStore.setState({ folded: [], opened: [] });
   shared = [];
-  mockAgents = [{ id: "a-1", name: "Analyst", status: "published", can_run: true }];
+  mockAgents = [
+    { id: "a-1", name: "Analyst", slug: "analyst", status: "published", can_run: true },
+  ];
   serve([conversation("c-1", "Quarterly numbers")]);
 });
 
@@ -783,7 +783,7 @@ describe("the collapsed rail", () => {
       .parentElement as HTMLElement;
   }
 
-  it("shows a face only for the chats that want the reader", async () => {
+  it("keeps earlier chats visible and reserves status marks for chats that need them", async () => {
     serve([
       { ...conversation("c-1", "Refund policy"), unread: true } as never,
       { ...conversation("c-2", "Quarterly numbers"), running_run_ids: ["r-1"] } as never,
@@ -796,7 +796,37 @@ describe("the collapsed rail", () => {
     expect(within(refund).getByRole("status", { name: "New answer" })).toBeInTheDocument();
     const numbers = within(rail).getByRole("button", { name: "Quarterly numbers" });
     expect(within(numbers).getByRole("status", { name: "Working" })).toBeInTheDocument();
-    expect(within(rail).queryByRole("button", { name: "Old notes" })).toBeNull();
+    const older = within(rail).getByRole("button", { name: "Old notes" });
+    expect(within(older).queryByRole("status")).toBeNull();
+    await userEvent.click(older);
+    await waitFor(() => expect(older).toHaveAttribute("aria-current", "true"));
+  });
+
+  it("uses the listed agent avatars and coding logo, and the brand mark for a general chat", async () => {
+    serve([
+      {
+        ...conversation("c-1", "Research notes"),
+        agents: [
+          { id: "researcher", slug: "researcher", name: "Researcher", has_avatar: true },
+          { id: "writer", slug: "writer", name: "Writer", has_avatar: false },
+        ],
+        coding_agents: ["codex"],
+      },
+      conversation("c-2", "General notes"),
+    ]);
+    useAgentSelectionStore.setState({ selectedAgentId: "a-1" });
+
+    const rail = await collapse();
+    const research = await within(rail).findByRole("button", { name: "Research notes" });
+    expect(
+      Array.from(research.querySelectorAll("[data-agent-avatar]"), (face) =>
+        face.getAttribute("data-agent-avatar"),
+      ),
+    ).toEqual(["researcher", "writer"]);
+    expect(within(research).getByRole("img", { name: "Codex" })).toBeVisible();
+    const general = within(rail).getByRole("button", { name: "General notes" });
+    expect(within(general).getByTestId("brand-glyph")).toBeVisible();
+    expect(general.querySelector("[data-agent-avatar]")).toBeNull();
   });
 
   it("shows a shared chat with a new answer too", async () => {
@@ -1123,8 +1153,8 @@ describe("who a row is with", () => {
     mount();
 
     await screen.findAllByText("Quarterly numbers");
-    const faces = within(list()).getAllByTestId("row-agents");
-    expect(faces.map((face) => face.textContent)).toEqual(["Analyst"]);
+    expect(list().querySelectorAll("[data-agent-avatar]")).toHaveLength(1);
+    expect(list().querySelector("[data-agent-avatar]")).toHaveAttribute("data-agent-avatar", "a-1");
   });
 });
 
@@ -1244,7 +1274,7 @@ describe("sidebar layout previews", () => {
       expect(
         within(list()).getByRole("button", { name: "Conversation actions" }),
       ).toBeInTheDocument();
-      expect(within(list()).queryAllByTestId("row-agents").length > 0).toBe(layout !== "compact");
+      expect(list().querySelector("[data-agent-avatar]") !== null).toBe(layout !== "compact");
     },
   );
   it.each(["", "sidebar=unknown"])("uses the project layout by default for %j", async (query) => {
@@ -1347,6 +1377,33 @@ it.each([
 );
 
 describe("one mobile conversation surface", () => {
+  it("keeps search and a new chat visible and puts the board and filters under options", async () => {
+    const user = userEvent.setup();
+    useConversationStore.getState().setCurrentConversationId("c-1");
+    act(() => useChatSidebarStore.getState().open());
+    mount();
+    const sheet = within(screen.getByRole("dialog", { name: "Chats" }));
+    await sheet.findByText("Quarterly numbers");
+    expect(sheet.getByRole("button", { name: "Search chats" })).toHaveTextContent("Search chats");
+    const newChat = sheet.getByRole("button", { name: "New chat" });
+    expect(newChat).toHaveTextContent("New chat");
+    expect(sheet.queryByRole("link", { name: "Board" })).not.toBeInTheDocument();
+    expect(sheet.queryByRole("button", { name: "Filter and sort" })).not.toBeInTheDocument();
+
+    const options = sheet.getByRole("button", { name: "Chat list options" });
+    options.focus();
+    await user.keyboard("{Enter}");
+    const popover = within(await screen.findByRole("dialog", { name: "Chat list options" }));
+    expect(popover.getByRole("link", { name: "Board" })).toHaveAttribute("href", "/chat/board");
+    expect(popover.getByRole("combobox", { name: "Sort" })).toBeVisible();
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(options).toHaveFocus());
+
+    await user.click(newChat);
+    expect(screen.queryByRole("dialog", { name: "Chats" })).not.toBeInTheDocument();
+    expect(useConversationStore.getState().currentConversationId).toBeNull();
+  });
+
   it("replaces the list with sharing and restores the invoking action without a write", async () => {
     const user = userEvent.setup();
     act(() => useChatSidebarStore.getState().open());

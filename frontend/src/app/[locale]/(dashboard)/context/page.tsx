@@ -240,9 +240,13 @@ export default function ContextPage() {
             setPage(0);
           }}
           placeholder={t("searchContext")}
-          className="min-w-0 flex-1 sm:w-56 sm:flex-none"
+          className="min-w-0 flex-1 md:w-56 md:flex-none max-md:[&_input]:h-11"
         />
-        <ListFilters compact active={Number(groupId !== null) + Number(sort !== "name")}>
+        <ListFilters
+          compact
+          mobilePopover
+          active={Number(groupId !== null) + Number(sort !== "name")}
+        >
           <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
             <GroupFilter
               value={groupId}
