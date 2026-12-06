@@ -1662,6 +1662,7 @@
       "copiedToClipboard": "In die Zwischenablage kopiert",
       "copy": "Kopieren",
       "copyTable": "Tabelle kopieren",
+      "dataTable": "Datentabelle",
       "copyToClipboard": "In die Zwischenablage kopieren",
       "copyQuote": "Zitat kopieren"
     },
@@ -2095,6 +2096,7 @@
       "messageDelegate": "Delegat anschreiben",
       "moreEntries": "und {count, plural, =1 {1 weiterer} other {# weitere}} - öffnen Sie die Rohansicht für alle",
       "noArguments": "Keine Argumente",
+      "technicalDetails": "Technische Details",
       "noContext": "An diesen Agent sind keine Kontextdateien angehängt.",
       "noSkills": "An diesen Agent sind keine Skills angehängt.",
       "noRelevantDocuments": "Keine passenden Dokumente gefunden",
@@ -2244,6 +2246,7 @@
       "generatingVideo": "Erzeugt ein Video",
       "selectingWorkspace": "Projektarbeitsbereich auswählen",
       "selectedWorkspace": "Projektarbeitsbereich auswählen",
+      "chartPreviewUnavailable": "Diagrammvorschau nicht verfügbar.",
       "videoNotStored": "Das Video wurde erzeugt, aber nicht gespeichert.",
       "suggestingNextSteps": "Schlägt nächste Schritte vor",
       "nextSteps": "Nächste Schritte",
@@ -10923,6 +10926,7 @@
     "searchRoutines": "Routinen suchen",
     "noRoutineMatches": "Keine Routine passt dazu.",
     "routineCount": "{count, plural, one {# Routine} other {# Routinen}}",
+    "schedulePreview": "Zeitplan: {cadence}",
     "activityEmptyDescription": "Planen Sie einen wöchentlichen Bericht, reagieren Sie auf ein Ereignis oder überwachen Sie Änderungen in einem verbundenen Dienst. Hier sehen Sie anstehende Ausführungen und pausieren Routinen.",
     "agent": "Agent",
     "chooseAgent": "Agent wählen",
@@ -20974,7 +20978,7 @@
           },
           "approvers": {
             "title": "Freigebende",
-            "description": "Wer entscheiden darf. Wenn leer, jeder, der über Freigaben entscheidet."
+            "description": "Wer entscheiden darf. Sind keine Personen oder Gruppen angegeben, erhält die Anfrage, wer den Workflow gestartet hat, oder bei einem unbeaufsichtigten Run sein Eigentümer. Sind beide nicht verfügbar, geht sie an die Freigabeberechtigten."
           },
           "timeout_hours": {
             "title": "Zeitlimit (Stunden)",

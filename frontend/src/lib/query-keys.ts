@@ -294,7 +294,7 @@ export const qk = {
     runFiles: (runId: string) => ["workflows", "run", runId, "files"] as const,
     // The decisions workflow steps wait on. Under "workflows" so a decision's
     // invalidation of every run refreshes the queue with them.
-    approvals: () => ["workflows", "approvals"] as const,
+    approvals: (skip = 0) => ["workflows", "approvals", skip] as const,
     // The requests the reader may decide, under the queue's key so a decision refreshes it.
     approvalsWaitingOnMe: () => ["workflows", "approvals", "waiting-on-me"] as const,
     // The record of what was decided over a window: its own question, so its own key.

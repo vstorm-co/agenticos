@@ -1,5 +1,5 @@
 ---
-source_sha: "c53251c0b4e8"
+source_sha: "4d46c4acf5c2"
 ---
 
 # Governance { #governance }
@@ -2124,10 +2124,12 @@ Anfrage, die niemand rechtzeitig entscheidet, läuft ab, und ein abgebrochener R
 bricht seine Anfragen ab.
 
 Ein Schritt, der Freigebende oder [Genehmigungsgruppen](#approval-groups) nennt,
-benachrichtigt diese Freigebenden und die Gruppenmitglieder mit
-`approvals:decide`. Ein Schritt, der keines von beiden nennt, benachrichtigt alle
-mit `approvals:decide`. Die Benachrichtigung kommt an der Glocke, und die Anfrage
-steht oben im Inbox aller, die sie entscheiden dürfen.
+benachrichtigt diese Personen und Gruppenmitglieder mit `approvals:decide`.
+Sind beide Listen leer, erhält das aktive Mitglied, das den Run gestartet hat,
+die Anfrage. Bei einem unbeaufsichtigten Run erhält sie der aktive
+Workflow-Eigentümer. Ist niemand von beiden verfügbar, geht sie an Mitglieder
+mit `approvals:decide`. Wer entscheiden darf, sieht die Benachrichtigung und
+die Anfrage im Inbox.
 
 Ein Schritt mit `editable` zeigt der freigebenden Person auch einen Vorschlag,
 etwa eine vorbereitete Antwort, den sie vor der Freigabe ändern darf. Der

@@ -1,5 +1,5 @@
 ---
-source_sha: "c53251c0b4e8"
+source_sha: "4d46c4acf5c2"
 ---
 
 # Governance { #governance }
@@ -2000,10 +2000,11 @@ oni. Prośba, której nikt nie rozstrzygnie na czas, wygasa, a anulowany run anu
 swoje prośby.
 
 Krok, który wskazuje zatwierdzających lub [grupy akceptujące](#approval-groups),
-powiadamia tych zatwierdzających i członków grup z `approvals:decide`. Krok, który
-nie wskazuje ani jednych, ani drugich, powiadamia każdego z `approvals:decide`.
-Powiadomienie przychodzi przy dzwonku, a prośba trafia na początek Inboxu
-każdego, kto może ją rozstrzygnąć.
+powiadamia te osoby i członków grup z `approvals:decide`. Jeśli obie listy są
+puste, prośbę dostaje aktywny członek, który uruchomił workflow, albo aktywny
+właściciel workflowu przy automatycznym uruchomieniu. Gdy żadna z tych osób
+nie jest dostępna, prośbę dostają członkowie z `approvals:decide`. Osoby,
+które mogą zdecydować, widzą powiadomienie i prośbę w Inboxie.
 
 Krok `editable` pokazuje też zatwierdzającemu propozycję, na przykład przygotowaną
 odpowiedź, którą może zmienić przed zatwierdzeniem. Wpis audytu zapisuje, czy krok
