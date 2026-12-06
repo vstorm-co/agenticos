@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- Command search follows the role’s **Search → Settings** choice. The **Simple assistant** preset keeps personal settings pages out of search, and the account menu still opens them. Browser search omits desktop-only settings (#3783).
+
 ## [1.111.0] - 2026-12-06
 
 ### Added

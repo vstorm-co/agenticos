@@ -82,6 +82,30 @@ it("changes the preview role while preserving the current user's permission ceil
   view.rerender(<OrganizationConsoleNavigation {...props} />);
   expect(within(screen.getByRole("complementary")).queryByText("Activity")).toBeNull();
 });
+
+it("can add Settings search to a role without adding sidebar pages", async () => {
+  const save = vi.fn();
+  render(
+    <OrganizationConsoleNavigation
+      defaults={{ member: { navigation: ["chat", "inbox"] } }}
+      presentation={{
+        ...presentation,
+        navigation_available: [...presentation.navigation_available, "settings"],
+      }}
+      disabled={false}
+      onSave={save}
+    />,
+  );
+  const settings = screen.getByRole("checkbox", { name: "Settings" });
+  expect(settings).not.toBeChecked();
+  await userEvent.click(settings);
+  await userEvent.click(screen.getByRole("button", { name: "Save" }));
+  expect(save).toHaveBeenCalledWith(
+    "member",
+    { navigation: ["chat", "inbox", "settings"] },
+    expect.any(Function),
+  );
+});
 it.each(["loading", "error", "missing"])(
   "does not pretend the role catalog loaded when %s",
   (state) => {

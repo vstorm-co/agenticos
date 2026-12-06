@@ -1,5 +1,5 @@
 ---
-source_sha: "bb35e1861eb7"
+source_sha: "325fe1c490b5"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -237,6 +237,8 @@ Administracja jest dostępna w menu konta. Jej ustawienia używają wspólnych z
 ### Menu i podpowiedzi produktowe { #console-presentation }
 
 W **Admin → Deployment → Tożsamość → Dostępność konsoli** operator wybiera sekcje menu i opcjonalne podpowiedzi dostępne dla organizacji. Organizacja ustawia **Konsolę dla każdej roli** w **AI i usługi**: wybiera wbudowaną rolę, zmienia menu, sprawdza podgląd i zapisuje. **Prosty asystent** wybiera Chat, Inbox, Projekty i Dokumenty. To opcjonalny preset, a nie nowa konfiguracja obecnych kont.
+
+W edytorze roli opcja **Szukaj → Ustawienia** określa, czy strony ustawień osobistych pojawiają się w wynikach wyszukiwania. **Prosty asystent** pozostawia tę opcję wyłączoną. Użytkownicy nadal mogą otworzyć Ustawienia z menu konta.
 
 Użytkownik może zawęzić ten wybór w **Ustawienia → Profil → Moje menu**. Edytor ma **Korzystam** (Use), **Buduję** (Build) i **Administruję** (Administer) jako jeden wybór nad listą - to role, o które pyta krok wyboru roli w onboardingu, i dają to samo menu. **Korzystam** zostawia Przegląd, Czat, Inbox, Projekty, Aplikacje i Dokumenty. **Buduję** to domyślne menu organizacji: wybór odziedziczony, który podąża za organizacją i deploymentem, gdy te się zmieniają. **Administruję**, dostępne dla osób z uprawnieniem do ustawień organizacji, zapisuje każdą stronę udostępnioną przez organizację jako własną listę.
 

@@ -5,9 +5,7 @@ import { useTranslations } from "next-intl";
 import { Button, Checkbox, Label } from "@/components/ui";
 import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
 import { cn } from "@/lib/utils";
-import { NAV_GROUPS, presentedNavigation } from "@/lib/nav-sections";
-
-const GROUPS = NAV_GROUPS.filter((group) => !group.adminOnly && !group.switcherOnly);
+import { CONFIGURABLE_NAVIGATION_GROUPS, presentedNavigation } from "@/lib/nav-sections";
 
 /**
  * A ready selection. `apply: null` is inheritance - the saved preference is
@@ -190,7 +188,10 @@ export function ConsoleNavigationSelection({
   return (
     // One column: the list is read top to bottom like the sidebar it edits.
     <div className="grid gap-y-4">
-      {(showUnavailable ? GROUPS : presentedNavigation(GROUPS, allowed)).map((group) => (
+      {(showUnavailable
+        ? CONFIGURABLE_NAVIGATION_GROUPS
+        : presentedNavigation(CONFIGURABLE_NAVIGATION_GROUPS, allowed)
+      ).map((group) => (
         // A heading and its rows, not a box around each group: the dialog is
         // the box, and eight bordered panels inside it read as eight cards.
         <fieldset key={group.labelKey ?? "main"} disabled={disabled} className="min-w-0">
