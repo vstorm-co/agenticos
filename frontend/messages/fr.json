@@ -4626,7 +4626,9 @@
     "deploymentWideCollection": "Toutes les organisations (tout le déploiement)",
     "deploymentWideCollectionHint": "Appartient au déploiement, pas à une organisation : toutes les organisations peuvent y chercher. Elle ne peut utiliser que des connexions de tout le déploiement et des providers sans clé, sans clés du vault.",
     "editDetails": "Modifier les détails",
-    "editDetailsBody": "Renommez la base de connaissances ou modifiez sa description. Rien de ce qui est déjà indexé ne change."
+    "editDetailsBody": "Renommez la base de connaissances ou modifiez sa description. Rien de ce qui est déjà indexé ne change.",
+    "endpointPrice": "Prix (USD par million de tokens)",
+    "endpointPriceHint": "Ce que ce point de terminaison facture pour le modèle, si personne n'en publie le prix - un modèle auto-hébergé ou le nom propre d'une passerelle. 0 s'il est gratuit. Sans prix, une organisation dotée d'un budget mensuel en dollars ne peut pas vectoriser via un modèle sans prix publié."
   },
   "knowledgeBases": {
     "active": "Active",

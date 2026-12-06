@@ -4783,7 +4783,9 @@
     "deploymentWideCollection": "Every organization (deployment-wide)",
     "deploymentWideCollectionHint": "Belongs to the deployment, not to an organization: every organization can search it. It can only use deployment-wide connections and keyless providers, and no Vault keys.",
     "editDetails": "Edit details",
-    "editDetailsBody": "Rename the knowledge base or change its description. Nothing already indexed changes."
+    "editDetailsBody": "Rename the knowledge base or change its description. Nothing already indexed changes.",
+    "endpointPrice": "Price (USD per 1M tokens)",
+    "endpointPriceHint": "What this endpoint charges for the model, if nobody publishes a price for it - a self-hosted model, or a gateway's own name. 0 if it is free. Without a price, an organization with a monthly dollar budget cannot embed through a model with no published price."
   },
   "knowledgeBases": {
     "active": "Active",

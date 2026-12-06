@@ -1,5 +1,5 @@
 ---
-source_sha: "d33d3caac38b"
+source_sha: "17cae7b4b5e7"
 ---
 
 # Poner un agent donde la gente ya está { #putting-an-agent-where-people-already-are }
@@ -2277,15 +2277,15 @@ bot:
   otro abajo. Pulsar uno es la valoración de la respuesta de ese run por quien
   pulsa, la misma que registra la consola, y pulsar de nuevo la cambia. Un pulgar
   abajo pregunta luego **¿qué estuvo mal?** en un modal de Slack o un diálogo de
-  Mattermost; la respuesta queda como comentario de la valoración. Telegram acepta
-  los pulgares sin la pregunta.
+  Mattermost; la respuesta queda como comentario de la valoración. Telegram y
+  Teams aceptan votos sin abrir un formulario de comentarios.
 
 **Valorar en Mattermost no requiere una cuenta de AgenticOS.** La identidad del
 participante, firmada por el servidor, es la autora del voto. Cada persona puede
 cambiar su voto; los botones siguen disponibles para las demás y la confirmación
-es privada. El comentario negativo pertenece al mismo participante. Slack y
-Telegram conservan el requisito de vinculación; aprobar herramientas también
-requiere pertenecer a la organización. Las valoraciones de canal devuelven
+es privada. El comentario negativo pertenece al mismo participante. Para valorar
+en Slack, Telegram y Teams se requiere una cuenta de miembro vinculada. Aprobar
+herramientas sigue requiriendo pertenecer a la organización. Las valoraciones de canal devuelven
 `user_id: null` en la API, sin atribuirlas al propietario del bot. Actualiza la
 base de datos antes de iniciar esta versión. Revertir la migración elimina las
 valoraciones de canal y conserva las de cuentas.

@@ -28,8 +28,9 @@ from app.services.channels.base import (
     OutgoingAttachment,
     OutgoingMessage,
     PromptMessage,
+    read_feedback,
 )
-from app.services.channels.exceptions import ChannelNotConfigured
+from app.services.channels.exceptions import ChannelNotConfigured, PartlyDelivered
 from app.services.channels.teams import (
     FILE_CONSENT_CARD,
     FILE_DOWNLOAD_INFO,
@@ -494,6 +495,41 @@ class TestAnswering:
         )
 
 
+class TestLongFinalReplies:
+    async def test_only_the_final_edit_posts_continuations(
+        self, adapter: TeamsAdapter, connector: _Connector
+    ) -> None:
+        chat = conversation_key(PERSONAL)
+        text = "a" * MESSAGE_LIMIT_BYTES + "continuation"
+        await adapter.update_reply(TOKEN, OutgoingMessage(platform_chat_id=chat, text=text), "a1")
+        (preview,) = connector.posts()
+        assert preview.method == "PUT"
+        assert connector.body(preview)["text"] == text[:MESSAGE_LIMIT_BYTES]
+
+        await adapter.update_reply(
+            TOKEN, OutgoingMessage(platform_chat_id=chat, text=text, final=True), "a1"
+        )
+
+        _, final, continuation = connector.posts()
+        assert (final.method, continuation.method) == ("PUT", "POST")
+        assert connector.body(final)["text"] + connector.body(continuation)["text"] == text
+
+    async def test_failed_continuation_keeps_the_delivered_edit(
+        self, adapter: TeamsAdapter, connector: _Connector
+    ) -> None:
+        chat = conversation_key(PERSONAL)
+        text = "a" * MESSAGE_LIMIT_BYTES + "continuation"
+        connector.answers["/activities/a1"] = httpx.Response(200)
+        connector.answers["/activities"] = httpx.Response(503)
+
+        with pytest.raises(PartlyDelivered) as refusal:
+            await adapter.update_reply(
+                TOKEN, OutgoingMessage(platform_chat_id=chat, text=text, final=True), "a1"
+            )
+
+        assert refusal.value.details == {"platform": "teams", "delivered": 1, "pieces": 2}
+
+
 class TestApprovalsAsCards:
     async def test_each_choice_is_a_button_that_posts_back(
         self, adapter: TeamsAdapter, connector: _Connector
@@ -532,6 +568,57 @@ class TestApprovalsAsCards:
         (put,) = connector.posts()
         assert str(put.url).endswith("/activities/c1")
         assert connector.body(put)["text"] == "Approved by Ada"
+
+
+class TestAnswerRatings:
+    async def test_finished_answer_offers_both_ratings_in_its_thread(
+        self, adapter: TeamsAdapter, connector: _Connector
+    ) -> None:
+        thread_root = "1700000000001"
+        chat_id = f"{conversation_key(CHANNEL)}:{thread_root}"
+        run_id = "33333333-3333-4333-8333-333333333333"
+        await adapter.offer_feedback(
+            TOKEN,
+            OutgoingMessage(platform_chat_id=chat_id, text="Here is your answer."),
+            "answer-1",
+            run_id,
+            bot_id="bot-1",
+        )
+
+        posts = connector.posts()
+        assert len(posts) == 1
+        (post,) = posts
+        assert post.method == "POST"
+        thread = f"{CHANNEL};messageid={thread_root}"
+        assert str(post.url) == f"{SERVICE}v3/conversations/{thread}/activities"
+        (attachment,) = connector.body(post)["attachments"]
+        assert attachment["contentType"] == "application/vnd.microsoft.card.adaptive"
+        card = attachment["content"]
+        assert card["body"][0]["text"] == (
+            "Was this answer helpful? A linked AgenticOS account is required to rate."
+        )
+        actions = card["actions"]
+        assert [(action["type"], action["title"]) for action in actions] == [
+            ("Action.Execute", "👍"),
+            ("Action.Execute", "👎"),
+        ]
+
+        for action, helpful in zip(actions, (True, False), strict=True):
+            press = adapter.parse_press(
+                _in_channel(
+                    thread,
+                    type="invoke",
+                    name="adaptiveCard/action",
+                    replyToId="sent-1",
+                    value={"action": action},
+                ),
+                "bot-1",
+            )
+            assert press is not None
+            assert press.platform_user_id == "aad-ada"
+            assert press.platform_username == "Ada"
+            assert press.platform_chat_id == chat_id
+            assert read_feedback(press.value) == (run_id, helpful)
 
 
 class TestAFileThePersonAccepted:

@@ -1,5 +1,5 @@
 ---
-source_sha: "d33d3caac38b"
+source_sha: "17cae7b4b5e7"
 ---
 
 # Einen Agent dorthin bringen, wo die Menschen schon sind { #putting-an-agent-where-people-already-are }
@@ -2379,14 +2379,14 @@ Bots schaltbar:
   Person, dieselbe Bewertung, die die Konsole speichert, und erneutes Drücken
   ändert sie. Ein Daumen runter fragt dann **was war falsch?** in einem Slack-Modal
   oder Mattermost-Dialog; die Antwort wird als Kommentar der Bewertung gespeichert.
-  Telegram nimmt die Daumen ohne die Frage.
+  Telegram und Teams nehmen Bewertungen an, ohne ein Kommentarformular zu öffnen.
 
 **Bewertungen in Mattermost benötigen kein AgenticOS-Konto.** Die vom Server
 signierte Teilnehmeridentität ist der Autor. Jeder kann seine Stimme ändern;
 die Schaltflächen bleiben für andere verfügbar, die Bestätigung ist privat.
-Ein Kommentar zur negativen Bewertung gehört demselben Teilnehmer. Slack und
-Telegram verlangen weiterhin eine verknüpfte Mitgliedschaft; auch die Freigabe
-eines Werkzeugaufrufs erfordert sie. Kanalbewertungen liefern `user_id: null`
+Ein Kommentar zur negativen Bewertung gehört demselben Teilnehmer. In Slack,
+Telegram und Teams setzt die Bewertung ein verknüpftes Mitgliedskonto voraus.
+Auch die Freigabe eines Werkzeugaufrufs erfordert die Mitgliedschaft. Kanalbewertungen liefern `user_id: null`
 in der API statt einer Zuordnung zum Bot-Eigentümer. Aktualisiere die Datenbank
 vor dem Start dieser Version. Ein Downgrade entfernt Kanalbewertungen und
 behält Kontobewertungen.
