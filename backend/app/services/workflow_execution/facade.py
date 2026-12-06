@@ -25,6 +25,7 @@ from app.core.config import settings
 from app.core.exceptions import AuthorizationError, NotFoundError
 from app.core.permissions import AuthContext, Perm
 from app.db.locks import LockScope, hold_subject
+from app.db.models.app_task import AppTaskEventKind
 from app.db.models.workflow import Workflow, WorkflowStatus, WorkflowVersion
 from app.db.models.workflow_approval import WorkflowApprovalStatus
 from app.db.models.workflow_file import WorkflowFile
@@ -39,6 +40,7 @@ from app.db.models.workflow_run import (
     WorkflowRunStatus,
     WorkflowRunTrigger,
 )
+from app.repositories import app_task as app_task_repo
 from app.repositories import project as project_repo
 from app.repositories import workflow as workflow_repo
 from app.repositories import workflow_approval as workflow_approval_repo
@@ -1264,6 +1266,24 @@ class WorkflowExecutionService:
         await staged_files_module.import_input_files(
             self.db, organization_id=run.organization_id, source_run_id=original.id, target=run
         )
+        if original.app_task_id is not None:
+            submission = await app_task_repo.submission_for_run(
+                self.db,
+                organization_id=run.organization_id,
+                task_id=original.app_task_id,
+                run_id=original.id,
+            )
+            if submission is not None:
+                await app_task_repo.add_event(
+                    self.db,
+                    organization_id=run.organization_id,
+                    task_id=original.app_task_id,
+                    actor_user_id=ctx.user_id,
+                    kind=AppTaskEventKind.SUBMITTED.value,
+                    revision=submission.revision,
+                    workflow_run_id=run.id,
+                    details={**submission.details, "retry": True},
+                )
         return _read(run)
 
     async def graph(self, ctx: AuthContext, run_id: UUID) -> WorkflowRunGraph:

@@ -251,6 +251,19 @@ async def submission(db: AsyncSession, task_id: UUID, key: str) -> AppTaskEvent 
     return result.scalar_one_or_none()
 
 
+async def submission_for_run(
+    db: AsyncSession, *, organization_id: UUID, task_id: UUID, run_id: UUID
+) -> AppTaskEvent | None:
+    return await db.scalar(
+        select(AppTaskEvent).where(
+            AppTaskEvent.organization_id == organization_id,
+            AppTaskEvent.task_id == task_id,
+            AppTaskEvent.workflow_run_id == run_id,
+            AppTaskEvent.kind == AppTaskEventKind.SUBMITTED.value,
+        )
+    )
+
+
 async def submitted_revisions(db: AsyncSession, task_id: UUID) -> set[int]:
     result = await db.execute(
         select(AppTaskEvent.revision)
@@ -264,8 +277,7 @@ async def submitted_revisions(db: AsyncSession, task_id: UUID) -> set[int]:
 
 def _submitted_at() -> ColumnElement[datetime]:
     """When the task submitted a run, which the clock stamps; a run's own `created_at`
-    is its transaction's start and ties within one. A retry started outside the App has
-    no submission and falls back to it."""
+    is its transaction's start and ties within one. Runs without a submission fall back to it."""
     submitted = (
         select(func.min(AppTaskEvent.created_at))
         .where(

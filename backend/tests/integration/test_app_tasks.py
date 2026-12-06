@@ -807,7 +807,10 @@ class TestDelivery:
         task = await service.read(world.olga, task_id)
         assert task.status == "failed"
         assert task.runs[-1].error_message == "The sheet had no prices"
-        # A retry of the task's run is still the task's, and reads the same input files.
+        await service.add_upload(
+            world.olga, task_id, field="source", filename="corrected.pdf", data=PDF
+        )
+        # A retry stays with the original inputs and their revision even after a replacement.
         retried = await WorkflowExecutionService(db).retry(world.olga, failed)
         retry = await db.get(WorkflowRun, retried.id)
         assert retry is not None and retry.app_task_id == task_id
@@ -818,6 +821,10 @@ class TestDelivery:
             )
             is not None
         )
+        task = await service.read(world.olga, task_id)
+        assert task.revision == 2 and task.run_count == 3
+        assert task.runs[-1].id == retry.id and task.runs[-1].revision == 1
+        assert task.events[-1].kind == "submitted" and task.events[-1].details["retry"] is True
         # Nothing to deliver for a run that is gone, or one no task started.
         assert await service.collect(world.org.id, uuid.uuid4()) == 0
 
