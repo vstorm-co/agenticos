@@ -196,6 +196,11 @@ def test_a_routine_without_a_review_keeps_its_restrictions_on_a_pending_one() ->
         ["execute"],
         [{"tool_id": "execute", "setting": "off"}],
         [{**OFF, "setting": "free"}],
+        [{**ASK, "connection_id": "invalid"}],
+        [{**OFF, "tool_id": "a" * 129}],
+        [{**ASK, "tool_id": "a" * 1001}],
+        [{**OFF, "capability_id": ""}],
+        [{**OFF, "unexpected": True}],
         {"execute": "off"},
     ],
 )

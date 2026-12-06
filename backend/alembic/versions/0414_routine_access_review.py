@@ -39,6 +39,7 @@ runs' snapshots are left as they are.
 import json
 from collections.abc import Sequence
 from typing import Any
+from uuid import UUID
 
 import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
@@ -56,14 +57,21 @@ _UNFINISHED = ("running", "awaiting_approval", "awaiting_answer")
 def _key(entry: dict[str, Any]) -> dict[str, Any] | None:
     """A consent's or setting's tool, as the review keys it, or None if unreadable."""
     tool = entry.get("tool_id")
-    if not isinstance(tool, str):
+    if not isinstance(tool, str) or not 1 <= len(tool) <= 1000:
         return None
     if entry.get("kind") == "platform":
-        return {"kind": "platform", "tool_id": tool}
-    if isinstance(entry.get("capability_id"), str):
-        return {"capability_id": entry["capability_id"], "tool_id": tool}
-    if isinstance(entry.get("connection_id"), str):
-        return {"connection_id": entry["connection_id"], "tool_id": tool}
+        return {"kind": "platform", "tool_id": tool} if len(tool) <= 128 else None
+    capability = entry.get("capability_id")
+    if isinstance(capability, str):
+        if not 1 <= len(capability) <= 128 or len(tool) > 128:
+            return None
+        return {"capability_id": capability, "tool_id": tool}
+    connection = entry.get("connection_id")
+    if isinstance(connection, str):
+        try:
+            return {"connection_id": str(UUID(connection)), "tool_id": tool}
+        except ValueError:
+            return None
     return None
 
 
@@ -84,10 +92,14 @@ def _restrictions(settings: object) -> tuple[dict[str, dict[str, Any]], bool]:
     if not isinstance(settings, list):
         return {}, False
     tools: dict[str, dict[str, Any]] = {}
-    readable = True
+    readable = len(settings) <= 1000
     for setting in settings:
         key = _key(setting) if isinstance(setting, dict) else None
-        if key is None or setting.get("setting") not in ("ask", "off"):
+        if (
+            key is None
+            or setting.keys() != key.keys() | {"setting"}
+            or setting.get("setting") not in ("ask", "off")
+        ):
             readable = False
             continue
         tools[json.dumps(key, sort_keys=True)] = {**key, "setting": setting["setting"]}
