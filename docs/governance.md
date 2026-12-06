@@ -1888,9 +1888,11 @@ own record. A step that names its approvers can be decided only by
 them. One nobody decides in time expires, and a cancelled run cancels its requests.
 
 A step that names approvers or [approval groups](#approval-groups) tells those
-approvers and the group members holding `approvals:decide`. A step naming
-neither tells everyone holding `approvals:decide`. They are told at the bell,
-and the request leads the Inbox of whoever may decide it.
+approvers and the group members holding `approvals:decide`. With neither set,
+the request goes to the active member who started the run or to the workflow
+owner for an unattended run. If neither is available, members with
+`approvals:decide` receive it. The notification and Inbox belong to the people
+who can decide.
 
 A step that is `editable` also shows the approver a proposal, such as a drafted
 reply, which they may change before approving it. The audit entry records whether
