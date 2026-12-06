@@ -80,7 +80,7 @@ export function WorkflowApprovalsCard() {
         />
       ))}
       {pageCount > 1 && (
-        <div className="flex justify-end px-3 py-2">
+        <div className="px-3 py-2">
           <PageNavigation
             page={page}
             pageCount={pageCount}

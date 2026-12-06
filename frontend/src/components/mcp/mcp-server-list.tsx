@@ -224,14 +224,21 @@ export function McpServerList({
   const showBuiltIn = includeBuiltIn && kind !== "mcp";
   const catalogReady = allowMcpServers && (!includeBuiltIn || !accountsLoading);
   const builtIn = useBuiltInCatalog({ enabled: showBuiltIn, query, category, auth, state });
+  const loadingBuiltIn = showBuiltIn && builtIn.isLoading && state !== "all";
+  // Built-ins take the first slots on the first page, so the server offset on
+  // later pages excludes those slots.
   const visibleBuiltIn = page === 0 ? builtIn.entries : [];
   const listing = useMcpCatalogPage(
     query,
     category === "all" ? "" : category,
     auth === "all" ? "" : auth,
     page,
-    showMcp && !featured,
+    showMcp && !featured && !loadingBuiltIn,
     state,
+    {
+      skip: Math.max(0, page * MCP_PAGE_SIZE - builtIn.entries.length),
+      limit: MCP_PAGE_SIZE - visibleBuiltIn.length,
+    },
   );
 
   // The API groups accessible accounts and applies every filter before paging,
@@ -259,12 +266,14 @@ export function McpServerList({
     ],
   );
 
-  const pageCount = Math.max(1, Math.ceil(listing.total / MCP_PAGE_SIZE));
+  const total = (showMcp ? listing.total : 0) + builtIn.entries.length;
+  const pageCount = Math.max(1, Math.ceil(total / MCP_PAGE_SIZE));
   // A disconnect may remove the last result on a page. Wait for the new answer:
   // placeholder totals belong to the previous request while filters change.
   if (
     showMcp &&
     !featured &&
+    !loadingBuiltIn &&
     !listing.isLoading &&
     !listing.isPlaceholderData &&
     page >= pageCount
@@ -726,14 +735,18 @@ export function McpServerList({
   const loadError =
     showMcp &&
     (featured ? accountsError : (listing.error ?? (includeBuiltIn ? accountsError : null)));
+  // A cached page has a different external-card budget when built-ins take up
+  // slots. Never combine that snapshot with the new page's built-ins.
+  const changingMixedPage = showMcp && !featured && includeBuiltIn && listing.isPlaceholderData;
   const loading =
     showMcp &&
     (featured
       ? catalog.isLoading || personal.isLoading || (canManageOrganization && organization.isLoading)
-      : listing.isLoading || (includeBuiltIn && accountsLoading));
-  const total = (showMcp ? listing.total : 0) + builtIn.entries.length;
+      : listing.isLoading ||
+        changingMixedPage ||
+        loadingBuiltIn ||
+        (includeBuiltIn && accountsLoading));
   const loadedMcpRows = !loadError && !loading ? rows : [];
-  const loadingBuiltIn = showBuiltIn && builtIn.isLoading && state !== "all";
 
   return (
     <>
@@ -1043,22 +1056,22 @@ export function McpServerList({
                 />
               ))}
             </div>
-
-            {!featured && loadedMcpRows.length > 0 && (
-              <Pager
-                page={page}
-                pageCount={pageCount}
-                matched={listing.total}
-                total={listing.total}
-                onPage={setPage}
-                counted={
-                  includeBuiltIn
-                    ? integrationText("integrationCount", { count: total })
-                    : t("serverCount", { count: listing.total })
-                }
-              />
-            )}
           </>
+        )}
+        {!featured && !loadError && (loadedMcpRows.length > 0 || changingMixedPage) && (
+          <Pager
+            page={page}
+            pageCount={pageCount}
+            matched={total}
+            total={total}
+            isLoading={loading}
+            onPage={setPage}
+            counted={
+              includeBuiltIn
+                ? integrationText("integrationCount", { count: total })
+                : t("serverCount", { count: listing.total })
+            }
+          />
         )}
       </ListCard>
 

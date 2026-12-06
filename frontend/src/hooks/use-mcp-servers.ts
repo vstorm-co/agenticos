@@ -71,7 +71,8 @@ export function usePlatformMcpTools({ enabled = true }: { enabled?: boolean } = 
 }
 
 /** What one page of the server list holds. */
-export const MCP_PAGE_SIZE = 50;
+/** Fill complete rows at each of the catalog's one- through four-column breakpoints. */
+export const MCP_PAGE_SIZE = 48;
 
 /**
  * One page of the MCP list, filtered before paging with accessible saved accounts.
@@ -92,10 +93,14 @@ export function useMcpCatalogPage(
   page: number,
   enabled = true,
   state: McpServerStateFilter = "all",
+  { skip, limit }: { skip: number; limit: number } = {
+    skip: page * MCP_PAGE_SIZE,
+    limit: MCP_PAGE_SIZE,
+  },
 ) {
   const needle = query.trim();
   const { data, isLoading, isFetching, isPlaceholderData, error, refetch } = useQuery({
-    queryKey: qk.mcpServers.listPage(needle, category, auth, page, state),
+    queryKey: qk.mcpServers.listPage(needle, category, auth, skip, limit, state),
     enabled,
     queryFn: () =>
       apiClient.get<McpCatalog>(
@@ -103,7 +108,7 @@ export function useMcpCatalogPage(
           `&category=${encodeURIComponent(category)}` +
           `&auth=${encodeURIComponent(auth)}` +
           `&state=${state}` +
-          `&skip=${page * MCP_PAGE_SIZE}&limit=${MCP_PAGE_SIZE}`,
+          `&skip=${skip}&limit=${limit}`,
       ),
     ...DASHBOARD_FRESHNESS,
   });
