@@ -1021,6 +1021,8 @@ describe("the chat container - a voice call (#54)", () => {
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
   });
 
+  afterEach(() => vi.unstubAllGlobals());
+
   it("offers no call before an agent is chosen", async () => {
     mount();
     await screen.findByRole("button", { name: "Voice input" });
@@ -1038,6 +1040,43 @@ describe("the chat container - a voice call (#54)", () => {
       conversationId: "c-a",
       transport: "webrtc",
     });
+  });
+
+  it("aborts browser dictation before dialing and ignores any late transcription", async () => {
+    readiness.current = { ...readiness.current, engine: "browser", requested: false };
+    const abort = vi.fn();
+    let emitResult: (() => void) | undefined;
+    class FakeRecognition {
+      onresult: ((event: SpeechRecognitionEvent) => void) | null = null;
+      abort = abort;
+      start() {
+        const alternative = { transcript: "late transcription", confidence: 1 };
+        const result = Object.assign([alternative], { isFinal: true, item: () => alternative });
+        emitResult = () =>
+          this.onresult?.(
+            Object.assign(new Event("result"), {
+              resultIndex: 0,
+              results: Object.assign([result], { item: () => result }),
+            }),
+          );
+      }
+    }
+
+    vi.stubGlobal("SpeechRecognition", FakeRecognition);
+    useAgentSelectionStore.setState({ selectedAgentId: "a-1" });
+    mount(undefined, true);
+    const call = await offeredCall();
+    fireEvent.click(await screen.findByRole("button", { name: "Voice input" }));
+    expect(await screen.findByRole("group", { name: "Dictation" })).toBeInTheDocument();
+    fireEvent.click(call);
+
+    expect(abort).toHaveBeenCalledOnce();
+    expect(voiceCall.start).toHaveBeenCalledOnce();
+    expect(abort).toHaveBeenCalledBefore(voiceCall.start);
+    await act(async () => emitResult?.());
+    expect(screen.getByRole("textbox", { name: /^Message / })).not.toHaveTextContent(
+      "late transcription",
+    );
   });
 
   it("starts the call a phone shortcut asked for once the agent can take one", async () => {

@@ -132,6 +132,8 @@ export interface ComposerDraft {
   consume: () => void;
 }
 
+export type StopBrowserDictation = (mode?: "abort") => void;
+
 interface ChatInputProps {
   composerDraft?: ComposerDraft;
   /** Focus once the composer becomes writable on entry to the main chat. */
@@ -229,7 +231,7 @@ interface ChatInputProps {
    * Hears when the browser's own recognition starts listening, with how to stop
    * it, and when it stops - for the page's dictation pill (#54).
    */
-  onListeningChange?: (stop: (() => void) | null) => void;
+  onListeningChange?: (stop: StopBrowserDictation | null) => void;
   /**
    * Files handed in from outside the composer - the AI Architect's screenshot of
    * the page (#2063) - attached as if picked, once per `id`.
@@ -718,12 +720,28 @@ export function ChatInput({
   useLayoutEffect(() => {
     micRef.current = mic;
   });
-  const stopListening = useCallback(() => {
-    recognitionRef.current?.stop();
-    micRef.current?.stop();
-    setIsListening(false);
-    if (minimal && !touchKeyboard()) editorRef.current?.focus({ preventScroll: true });
-  }, [minimal]);
+  const stopListening = useCallback<StopBrowserDictation>(
+    (mode) => {
+      const recognition = recognitionRef.current;
+      if (mode === "abort" && recognition) {
+        // A call takes over the microphone. Keep the text already shown and
+        // discard any recognition events still in flight.
+        recognitionRef.current = null;
+        recognition.onresult = null;
+        recognition.onend = null;
+        recognition.onerror = null;
+        recognition.abort();
+        setMessage((previous) => previous.replaceAll("\u200B", ""));
+      } else {
+        recognition?.stop();
+      }
+      micRef.current?.stop();
+      setIsListening(false);
+      if (mode !== "abort" && minimal && !touchKeyboard())
+        editorRef.current?.focus({ preventScroll: true });
+    },
+    [minimal],
+  );
   useEffect(() => {
     onListeningChange?.(isListening ? stopListening : null);
   }, [isListening, stopListening, onListeningChange]);

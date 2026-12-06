@@ -35,7 +35,12 @@ import { TypingIndicator } from "./typing-indicator";
 import { usePeopleMentions } from "@/hooks/use-people-mentions";
 import { useProjectMentions } from "@/hooks/use-project-mentions";
 import type { PageComment } from "./browser-comment";
-import { ChatInput, type ComposerDraft, type IncomingFiles } from "./chat-input";
+import {
+  ChatInput,
+  type ComposerDraft,
+  type IncomingFiles,
+  type StopBrowserDictation,
+} from "./chat-input";
 import { ComposerStatus } from "./composer-status";
 import { OutcomeCards } from "./outcome-cards";
 import { ProjectChip } from "./project-chip";
@@ -1308,9 +1313,11 @@ function ChatUIContent({
   const serverDictating =
     engine === "server" && (dictationState.phase === "requesting" || recordingPhase);
   // The browser's recognition, while it listens: how to stop it, from the composer.
-  const [stopBrowserDictation, setStopBrowserDictation] = useState<(() => void) | null>(null);
+  const [stopBrowserDictation, setStopBrowserDictation] = useState<StopBrowserDictation | null>(
+    null,
+  );
   const onListeningChange = useCallback(
-    (stop: (() => void) | null) => setStopBrowserDictation(() => stop),
+    (stop: StopBrowserDictation | null) => setStopBrowserDictation(() => stop),
     [],
   );
   const browserLevel = useAudioLevel(stopBrowserDictation ? mic.stream : null);
@@ -1351,6 +1358,7 @@ function ChatUIContent({
   );
   const onCall = callActive(voice);
   const startCall = () => {
+    stopBrowserDictation?.("abort");
     if (dictationState.phase !== "idle") cancelDictation();
     onStartCall(readiness?.transport ?? voice.call.transport ?? "webrtc");
   };
@@ -1397,7 +1405,7 @@ function ChatUIContent({
             <BrowserDictationPill
               subtle={minimalComposer}
               level={browserLevel}
-              onDone={stopBrowserDictation}
+              onDone={() => stopBrowserDictation()}
             />
           ),
         }
