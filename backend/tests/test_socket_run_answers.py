@@ -20,7 +20,8 @@ from pydantic_ai.tools import DeferredToolRequests, DeferredToolResults
 from app.agents.ask_user import QuestionItem, park_the_question
 from app.agents.capabilities import CapabilityBinding, build, load_builtins
 from app.agents.deps import AgentDeps
-from app.agents.spec import AgentSpec
+from app.agents.runtime_questions import RuntimeQuestion, RuntimeQuestionRequest
+from app.agents.spec import AgentSpec, CapabilityBindingSpec
 from app.core.exceptions import AuthenticationError, AuthorizationError, NotFoundError
 from app.core.permissions import OrgRoleName
 from app.schemas.agent import ParkedQuestion
@@ -42,11 +43,13 @@ def _run(session: AgentSession) -> SimpleNamespace:
         organization_id=session.organization_id,
         agent_id=uuid4(),
         agent_version_id=uuid4(),
+        test_spec={"name": "Socket continuation"},
         model_label="test",
         surface="web",
         status="awaiting_answer",
         cost_usd=Decimal("0"),
         cost_is_partial=False,
+        partial_reason=None,
         input_tokens=0,
         output_tokens=0,
         cache_read_tokens=0,
@@ -159,6 +162,66 @@ async def test_owner_progress_is_sent_without_publishing_a_second_trace() -> Non
         await session._resume_frame("text_delta", {"content": "answer"})
     assert _sent_events(session) == [("text_delta", {"content": "answer"})]
     publish.assert_not_awaited()
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("redacts", [False, True])
+@pytest.mark.parametrize("previous_turn_redacts", [False, True])
+async def test_a_resumed_native_question_uses_its_runs_guardrail(
+    redacts: bool, previous_turn_redacts: bool
+) -> None:
+    session = _session()
+    session._turn_redacts = previous_turn_redacts
+    run = _run(session)
+    run.test_spec = AgentSpec(
+        name="Continued agent",
+        capabilities=[
+            CapabilityBindingSpec(id="guardrails", config={"redact_secrets_in": redacts})
+        ],
+    ).model_dump(mode="json")
+    key = "sk-ant-api03-ABCDEFGHIJKLMNOPQR"
+    asked = asyncio.Event()
+    original = session._emit
+
+    async def emit(kind: str, payload: dict[str, object]) -> bool:
+        sent = await original(kind, payload)
+        if kind == "ask_user":
+            asked.set()
+        return sent
+
+    async def answer(*_args: object, live_surface: LiveRunSurface, **_kwargs: object) -> RunSegment:
+        assert live_surface.runtime_questions is not None
+        response = await live_surface.runtime_questions(
+            RuntimeQuestionRequest(
+                runtime_name="Native runtime",
+                questions=[RuntimeQuestion(id="key", question="Which key?")],
+            )
+        )
+        assert not response.cancelled
+        run.status = "completed"
+        return RunSegment(output=response.answers[0].answer, run=run, tool_calls=[], settled={})
+
+    with _continuation(session, run) as fake, patch.object(session, "_emit", side_effect=emit):
+        fake.runner.answer.side_effect = answer
+        await session.handle_frame(_request(run))
+        task = session._turn_task
+        assert task is not None
+        with anyio.fail_after(5):
+            await asked.wait()
+            frame = next(data for kind, data in _sent_events(session) if kind == "ask_user")
+            await session.handle_frame(
+                {
+                    "type": "ask_user_response",
+                    "runtime_question_id": frame["runtime_question_id"],
+                    "answers": [{"answer": f"use {key}"}],
+                }
+            )
+            await task
+
+    reply = next(data for kind, data in _sent_events(session) if kind == "run_answer_result")
+    returned = reply["result"]["output"]
+    assert (key not in returned) is redacts
+    assert ("[redacted:" in returned) is redacts
 
 
 @pytest.mark.parametrize("saved_status", ["running", "completed"])

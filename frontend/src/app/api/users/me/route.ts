@@ -1,6 +1,9 @@
 import { NextRequest } from "next/server";
 import { BackendApiError, backendFetch, bffJson, bffRefusal } from "@/lib/server-api";
+import { platformProxy } from "@/lib/platform-proxy";
 import { ACCESS_TOKEN_COOKIE } from "@/lib/session-cookie";
+
+export const { DELETE } = platformProxy();
 
 export async function GET(request: NextRequest) {
   try {
@@ -29,8 +32,10 @@ export async function PATCH(request: NextRequest) {
     });
     return bffJson(data);
   } catch (error) {
+    // The backend's own body: a new address can be refused until the person
+    // confirms it is them, and the console needs the code that says so.
     if (error instanceof BackendApiError)
-      return bffJson({ detail: error.message }, { status: error.status });
+      return bffJson(error.data ?? { detail: error.message }, { status: error.status });
     return bffRefusal("INTERNAL_SERVER_ERROR", 500);
   }
 }

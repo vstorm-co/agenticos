@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { SectionCard } from "@/components/settings/settings-section";
+import { useSettingsDraft } from "@/components/settings/settings-drafts";
 import { TimeZonePicker } from "@/components/settings/time-zone-picker";
 import { WorkingHoursField } from "@/components/settings/working-hours-field";
 import { Button, FormField, Input } from "@/components/ui";
@@ -14,6 +15,7 @@ import { useSaveAgentContext, type AgentContext } from "@/hooks/use-account-prof
 import { getErrorMessage } from "@/lib/api-error";
 import type { User } from "@/types";
 import type { WorkingHours } from "@/types/auth";
+import { cn } from "@/lib/utils";
 
 /**
  * What every agent is told about the person, written once (#2301): their role,
@@ -32,10 +34,13 @@ export function AgentContextSettings({
   formId,
   onSave,
   identityChanged,
+  onDiscard,
 }: {
   user: User;
   /** Combined profile form: edits in either section enable Save. */
   identityChanged?: boolean;
+  /** Combined profile form: Discard also puts the identity fields back. */
+  onDiscard?: () => void;
   formId?: string;
   onSave?: (changes: AgentContext) => Promise<User>;
   beforeSave?: () => Promise<boolean>;
@@ -72,12 +77,12 @@ export function AgentContextSettings({
     JSON.stringify(hours) !== stored;
   const unchanged = identityChanged !== undefined && !identityChanged && !contextChanged;
 
-  const submit = async () => {
-    if (saving || disabled) return;
+  const submit = async (): Promise<boolean> => {
+    if (saving || disabled) return false;
     setSaving(true);
     onSavingChange?.(true);
     try {
-      if (beforeSave && !(await beforeSave())) return;
+      if (beforeSave && !(await beforeSave())) return false;
       await (onSave ?? save)({
         job_title: role.trim() || null,
         about: about.trim() || null,
@@ -86,13 +91,29 @@ export function AgentContextSettings({
       });
       toast.success(t("saved"));
       onSaved?.();
+      return true;
     } catch (error) {
       toast.error(getErrorMessage(error, tErrors));
+      return false;
     } finally {
       setSaving(false);
       onSavingChange?.(false);
     }
   };
+  // The profile page's save bar saves the combined form; a setup step, which
+  // has no bar, keeps the buttons below.
+  const inBar = useSettingsDraft(`profile:${targetFormId}`, {
+    dirty: contextChanged || identityChanged === true,
+    saving: saving || disabled,
+    save: submit,
+    discard: () => {
+      setRole(user.job_title ?? "");
+      setAbout(user.about ?? "");
+      setZone(user.time_zone ?? "");
+      setHours(user.working_hours ?? null);
+      onDiscard?.();
+    },
+  });
 
   const actions = (
     <>
@@ -108,67 +129,74 @@ export function AgentContextSettings({
       </Button>
     </>
   );
+  const formActions = renderActions ? (
+    renderActions(actions)
+  ) : (
+    <div
+      data-profile-actions
+      className="flex flex-wrap items-center justify-end gap-3 border-t pt-4 sm:col-span-2"
+    >
+      {actions}
+    </div>
+  );
   return (
-    <SectionCard title={t("title")} description={t("description")}>
-      <form
-        id={targetFormId}
-        aria-label={t("title")}
-        onSubmit={(event) => {
-          event.preventDefault();
-          void submit();
-        }}
-      >
-        <fieldset disabled={saving || disabled} className="grid min-w-0 gap-5 sm:grid-cols-2">
-          <legend className="sr-only">{t("title")}</legend>
-          <FormField label={t("role")} htmlFor="agent-context-role">
-            <Input
-              id="agent-context-role"
-              data-guidance={(!!onSaved && !role.trim()) || undefined}
-              value={role}
-              maxLength={120}
-              placeholder={t("rolePlaceholder")}
-              onChange={(event) => setRole(event.target.value)}
-            />
-          </FormField>
-          <FormField label={t("timeZone")} htmlFor="agent-context-zone">
-            <TimeZonePicker
-              id="agent-context-zone"
-              data-guidance={(!!onSaved && !!role.trim() && !zone) || undefined}
-              value={zone}
-              onChange={setZone}
-              disabled={saving || disabled}
-            />
-          </FormField>
-          <FormField className="sm:col-span-2" label={t("about")} htmlFor="agent-context-about">
-            <Textarea
-              id="agent-context-about"
-              value={about}
-              maxLength={500}
-              rows={3}
-              placeholder={t("aboutPlaceholder")}
-              onChange={(event) => setAbout(event.target.value)}
-            />
-          </FormField>
-          <FormField
-            className="sm:col-span-2"
-            label={t("workingHours")}
-            htmlFor="agent-context-hours"
-            description={t("workingHoursHint")}
+    <>
+      <SectionCard framed={formId !== undefined} title={t("title")} description={t("description")}>
+        <form
+          id={targetFormId}
+          aria-label={t("title")}
+          onSubmit={(event) => {
+            event.preventDefault();
+            void submit();
+          }}
+        >
+          <fieldset
+            disabled={saving || disabled}
+            className={cn("grid min-w-0 gap-5 sm:grid-cols-2", formId !== undefined && "max-w-2xl")}
           >
-            <WorkingHoursField value={hours} onChange={setHours} disabled={saving || disabled} />
-          </FormField>
-          {renderActions ? (
-            renderActions(actions)
-          ) : (
-            <div
-              data-profile-actions
-              className="flex flex-wrap items-center justify-end gap-3 border-t pt-4 sm:col-span-2"
+            <legend className="sr-only">{t("title")}</legend>
+            <FormField label={t("role")} htmlFor="agent-context-role">
+              <Input
+                id="agent-context-role"
+                data-guidance={(!!onSaved && !role.trim()) || undefined}
+                value={role}
+                maxLength={120}
+                placeholder={t("rolePlaceholder")}
+                onChange={(event) => setRole(event.target.value)}
+              />
+            </FormField>
+            <FormField label={t("timeZone")} htmlFor="agent-context-zone">
+              <TimeZonePicker
+                id="agent-context-zone"
+                data-guidance={(!!onSaved && !!role.trim() && !zone) || undefined}
+                value={zone}
+                onChange={setZone}
+                disabled={saving || disabled}
+              />
+            </FormField>
+            <FormField className="sm:col-span-2" label={t("about")} htmlFor="agent-context-about">
+              <Textarea
+                id="agent-context-about"
+                value={about}
+                maxLength={500}
+                rows={3}
+                placeholder={t("aboutPlaceholder")}
+                onChange={(event) => setAbout(event.target.value)}
+              />
+            </FormField>
+            <FormField
+              className="sm:col-span-2"
+              label={t("workingHours")}
+              htmlFor="agent-context-hours"
+              help={t("workingHoursHint")}
             >
-              {actions}
-            </div>
-          )}
-        </fieldset>
-      </form>
-    </SectionCard>
+              <WorkingHoursField value={hours} onChange={setHours} disabled={saving || disabled} />
+            </FormField>
+            {formId === undefined && formActions}
+          </fieldset>
+        </form>
+      </SectionCard>
+      {formId !== undefined && !inBar && <div className="col-span-full">{formActions}</div>}
+    </>
   );
 }

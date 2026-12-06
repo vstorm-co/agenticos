@@ -32,6 +32,7 @@ from app.db.models.conversation import Conversation
 from app.db.models.memory_claim import MemoryClaim
 from app.db.models.project import Project
 from app.db.session import get_db_context
+from app.repositories import conversation_search as search_repo
 from app.repositories import group_repo, memory_repo
 from app.repositories import memory_claim as claim_repo
 from app.repositories.memory_claim import ClaimScope
@@ -214,6 +215,7 @@ async def recall(
     reading_member: UUID | None = None,
     include_groups: bool = False,
     include_conversation_links: bool = False,
+    destination_conversation_id: UUID | None = None,
     object_id: UUID | None = None,
     related_to: UUID | None = None,
     subject: str | None = None,
@@ -249,6 +251,14 @@ async def recall(
         views = [_view(row) for row in rows]
         if known_at is None:
             personal_key = person_owner_key(reading_member) if reading_member is not None else None
+            if (
+                personal_key is not None
+                and destination_conversation_id is not None
+                and await search_repo.destination_is_shared(
+                    db, organization_id=organization_id, conversation_id=destination_conversation_id
+                )
+            ):
+                personal_key = None
             personal_sources = {
                 row.id: await claim_repo.message_evidence(db, row.id, limit=2)
                 for row in rows

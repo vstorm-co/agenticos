@@ -1076,6 +1076,19 @@ describe("drift parity — graphs the backend refuses", () => {
     expect(codesOf(run(withConfig({}, [literalBinding("b", "agent", "ag")])))).toEqual([]);
   });
 
+  it("rule 9 — a required input bound one key at a time is bound (#3733)", () => {
+    const g = graph({
+      entry: "a",
+      nodes: [echo("a"), node("b", "test.consumer")],
+      edges: [edge("e1", "a", "out", "b", "in")],
+      bindings: [
+        literalBinding("b", "value/status", "done"),
+        literalBinding("b", "value/note", "x"),
+      ],
+    });
+    expect(codesOf(run(g))).toEqual([]);
+  });
+
   it("rule 9 — a required input bound twice", () => {
     const g = graph({
       entry: "a",

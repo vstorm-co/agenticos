@@ -44,7 +44,7 @@ export function CompactionNotice({ compacting, impossible = null }: CompactionNo
   if (compacting === null && impossible !== null) {
     return (
       <div
-        className="mb-2 flex items-center gap-2 px-1 text-xs text-amber-600"
+        className="text-warning-ink mb-2 flex items-center gap-2 px-1 text-xs"
         role="status"
         aria-live="polite"
       >

@@ -46,9 +46,11 @@ from app.agents.computer_on_use import (
 from app.agents.isolation import RunIsolation
 from app.agents.manifest import RecordedRequest, RunRecorder
 from app.agents.model_resolver import ModelRequestSpec
+from app.agents.run_counts import RUN_COUNTS_RESOURCE, LiveRunCounts
 from app.agents.spec import (
     AgentSpec,
     CapabilityBindingSpec,
+    ExternalAgentRef,
     ObservabilitySpec,
     OrgMcpServerRef,
     PersonalMcpServerRef,
@@ -327,6 +329,7 @@ async def _prepare(
     voice: VoiceRun | None = None,
     surface: RunSurface = RunSurface.API,
     public_origin: bool = False,
+    memory_room_key: str | None = None,
     acts_for_sender: bool = False,
     request_computer_access: ComputerAccessCallback | None = None,
 ) -> _Prepared:
@@ -437,6 +440,7 @@ async def _prepare(
             voice=voice,
             surface=surface,
             public_origin=public_origin,
+            memory_room_key=memory_room_key,
             acts_for_sender=acts_for_sender,
             request_computer_access=request_computer_access,
             local=local,
@@ -896,10 +900,12 @@ class TestAPublishedDelegate:
         with pytest.raises(BadRequestError, match="no longer exists"):
             await _prepare(spec, versions={pinned.id: pinned})
 
-    @pytest.mark.parametrize("surface", [RunSurface.API, RunSurface.MATTERMOST])
+    @pytest.mark.parametrize("surface", [RunSurface.API, RunSurface.MATTERMOST, RunSurface.WEB])
     @pytest.mark.parametrize("linked", [False, True])
+    @pytest.mark.parametrize("public_origin", [False, True])
+    @pytest.mark.parametrize("shared", [False, True])
     async def test_it_gets_its_own_mcp_connections_back(
-        self, surface: RunSurface, linked: bool
+        self, surface: RunSurface, linked: bool, public_origin: bool, shared: bool
     ) -> None:
         """A delegate is a published agent, and half its tools coming from MCP
         does not make them optional."""
@@ -927,7 +933,12 @@ class TestAPublishedDelegate:
             new=AsyncMock(return_value=ResolvedMcpToolsets(["linear-toolset"], [])),
         ) as toolsets:
             prepared = await _prepare(
-                spec, versions={pinned.id: pinned}, surface=surface, acts_for_sender=linked
+                spec,
+                versions={pinned.id: pinned},
+                surface=surface,
+                acts_for_sender=linked,
+                public_origin=public_origin,
+                memory_room_key="room:web:project" if shared else None,
             )
             built = prepared.built("linear-bot")
 
@@ -939,6 +950,10 @@ class TestAPublishedDelegate:
             )
         ]
         assert built["extra_toolsets"] == ["linear-toolset"]
+        expected_apps = surface == RunSurface.WEB and not public_origin
+        assert all(
+            call.kwargs["allow_mcp_apps"] == expected_apps for call in toolsets.await_args_list
+        )
 
     async def test_it_answers_with_the_environments_test_connections_too(self):
         """Staging means the sandbox CRM at every level of the tree: a delegate
@@ -995,6 +1010,61 @@ class TestAPublishedDelegate:
         prepared = await _prepare(spec, versions={pinned.id: pinned}, isolation=isolation)
 
         assert prepared.built("mailer")["isolation"] is isolation
+
+    @pytest.mark.security
+    async def test_an_invented_specialist_runs_under_the_runs_isolation_with_nothing_bound(self):
+        """`create_agent` and `delegate` stay live in an eval because what they build is
+        held exactly as the run is, and holds nothing that could reach further."""
+        isolation = RunIsolation()
+        prepared = await _prepare(
+            _delegating(allow_dynamic=True), profiles=[_profile("fast")], isolation=isolation
+        )
+        dynamic = prepared.runtime.dynamic
+        assert dynamic is not None
+
+        with patch(f"{RUNNER}.build_agent", new=prepared.build):
+            dynamic.build(name="checker", instructions="Check the totals.", model="fast")
+        built = prepared._arguments(prepared.build.call_args_list[-1])
+
+        assert built["isolation"] is isolation
+        assert built["spec"].capabilities == []
+        assert built["extra_toolsets"] == []
+
+    @pytest.mark.security
+    async def test_a_delegates_own_remote_agent_is_held_one_level_down(self):
+        """The isolation and the names of the remote agents go down the tree: a local
+        delegate that delegates to another system's agent sends it nothing either."""
+        delegate_id = uuid.uuid4()
+        remote = MagicMock(id=uuid.uuid4(), slug="reviewer", secret_id=uuid.uuid4())
+        pinned = _version(
+            delegate_id,
+            _delegating(
+                name="Mailer", external_agents=[ExternalAgentRef(external_agent_id=remote.id)]
+            ),
+        )
+        spec = _delegating(
+            max_depth=2, subagents=[SubagentRef(agent_id=delegate_id, agent_version_id=pinned.id)]
+        )
+        isolation = RunIsolation()
+        send = AsyncMock()
+
+        with (
+            patch(
+                f"{RUNNER}.external_agent_repo.get_many",
+                new=AsyncMock(return_value={remote.id: remote}),
+            ),
+            patch("app.agents.a2a_delegate.send_message", new=send),
+        ):
+            prepared = await _prepare(spec, versions={pinned.id: pinned}, isolation=isolation)
+            built = prepared.built("mailer")
+            runtime = built["resources"][SUBAGENT_RUNTIME_RESOURCE]
+            held = runtime.named("reviewer")
+            answer = await held.build().run("Review clause 4")
+
+        assert built["isolation"] is isolation
+        assert runtime.remote_names == frozenset({"reviewer"})
+        send.assert_not_awaited()
+        assert "not sent" in answer.output
 
     @pytest.mark.security
     async def test_a_delegates_platform_credential_is_the_runs_own_persons(self):
@@ -1609,7 +1679,11 @@ class TestASpecialistTheModelInvents:
             [],
             [],
         )
-        assert built["resources"] == {
+        resources = dict(built["resources"])
+        # The run tree's live counts are bookkeeping, not something it was granted.
+        counts = resources.pop(RUN_COUNTS_RESOURCE)
+        assert isinstance(counts, LiveRunCounts)
+        assert resources == {
             "kb_collection_names": [],
             "kb_vector_scopes": {},
             "skills": [],
@@ -2562,6 +2636,51 @@ async def test_discovered_delegate_authorization_reloads_membership_and_retains_
         refreshed = get.await_args.args[0]
         assert refreshed.role == ctx.role
         assert refreshed.key_scopes == ctx.key_scopes and refreshed.api_key_id == ctx.api_key_id
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("run_is_app_admin", [False, True])
+async def test_discovered_delegate_authorization_only_refuses_a_lost_app_admin_flag(
+    monkeypatch: pytest.MonkeyPatch, run_is_app_admin: bool
+) -> None:
+    """A deployment admin chatting over the socket runs with their role alone.
+
+    The socket builds its context from the membership row and leaves
+    `is_app_admin` unset, so re-reading the member now answered "authority
+    changed" for the first user of every deployment. Only an admin flag the run
+    held and has since lost may refuse; one it never held changes nothing.
+    """
+    from contextlib import asynccontextmanager
+
+    from app.services.agent_runner import _catalog_delegate_access
+
+    ctx = replace(_ctx(), is_app_admin=run_is_app_admin)
+    db = _db()
+
+    @asynccontextmanager
+    async def session():
+        yield db
+
+    monkeypatch.setattr(f"{RUNNER}.get_db_context", session)
+    monkeypatch.setattr(
+        "app.services.access.member_repo.get_active",
+        AsyncMock(return_value=MagicMock(role=ctx.role)),
+    )
+    user = MagicMock(is_app_admin=True)
+    monkeypatch.setattr("app.services.access.user_repo.get_by_id", AsyncMock(return_value=user))
+    get = AsyncMock(return_value=MagicMock(status="published"))
+    monkeypatch.setattr(AgentRegistryService, "get", get)
+    check = _catalog_delegate_access(ctx, uuid.uuid4())
+
+    await check()
+
+    assert get.await_args.args[0].is_app_admin is run_is_app_admin
+    user.is_app_admin = False
+    if run_is_app_admin:
+        with pytest.raises(AuthorizationError, match="authority changed"):
+            await check()
+    else:
+        await check()
 
 
 @pytest.mark.security

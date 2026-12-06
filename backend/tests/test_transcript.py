@@ -36,10 +36,14 @@ from pydantic_ai.messages import (
     UserPromptPart,
 )
 
+from app.agents.code_checkpoint import ScriptCall
 from app.repositories.conversation import Attributed
+from app.services import transcript
 from app.services.transcript import (
     RecordedToolCall,
     TranscriptService,
+    script_calls_record,
+    settled_apps_in,
     settled_calls_in,
     tool_calls_in,
 )
@@ -64,6 +68,7 @@ def _run(
         channel_identity_id=channel_identity_id,
         user_id=user_id,
         initiated_by_publisher_fallback=publisher_fallback,
+        partial_reason=None,
     )
 
 
@@ -116,6 +121,79 @@ class TestReadingToolCallsOffARun:
                 result="sent",
             )
         ]
+
+    def test_a_calls_mcp_apps_page_is_kept_with_it(self):
+        """The record its toolset stamped (#3450), for web chat to draw the page from."""
+        record = {
+            "resource_uri": "ui://charts/viewer.html",
+            "tool_input_schema": {"type": "object"},
+            "tool_input": {},
+            "result": {"content": [], "isError": False},
+            "connection_id": "6f1c1f4e-1111-4c8a-9a54-0d1e1c1f4e11",
+            "tool_name": "data_query",
+            "allowed_tools": None,
+            "approval": "writes",
+            "tool_approval": {},
+            "endpoint_hash": "0" * 64,
+            "authorization_generation": None,
+            "agent_id": None,
+            "binding_key": None,
+            "ceiling_connection_id": None,
+            "ceiling_endpoint_hash": None,
+            "ceiling_authorization_generation": None,
+        }
+        returned = ModelRequest(
+            parts=[
+                ToolReturnPart(
+                    tool_name="charts_data_query",
+                    content="5 rows",
+                    tool_call_id="c1",
+                    metadata={"mcp_app": record},
+                )
+            ]
+        )
+
+        [call] = tool_calls_in([_called("charts_data_query", "c1"), returned])
+
+        assert call.mcp_app == record
+
+    def test_a_resumed_calls_page_record_is_read_with_its_result(self):
+        """A parked call's return arrives without its call, and so does its page."""
+        record = {
+            "resource_uri": "ui://charts/viewer.html",
+            "tool_input_schema": {"type": "object"},
+            "tool_input": {},
+            "result": {"content": [], "isError": False},
+            "connection_id": "6f1c1f4e-1111-4c8a-9a54-0d1e1c1f4e11",
+            "tool_name": "data_query",
+            "allowed_tools": None,
+            "approval": "all",
+            "tool_approval": {},
+            "endpoint_hash": "0" * 64,
+            "authorization_generation": None,
+            "agent_id": None,
+            "binding_key": None,
+            "ceiling_connection_id": None,
+            "ceiling_endpoint_hash": None,
+            "ceiling_authorization_generation": None,
+        }
+        resumed = ModelRequest(
+            parts=[
+                ToolReturnPart(
+                    tool_name="charts_data_query",
+                    content="5 rows",
+                    tool_call_id="parked",
+                    metadata={"mcp_app": record},
+                ),
+                ToolReturnPart(tool_name="clock", content="noon", tool_call_id="plain"),
+            ]
+        )
+        made_now = [
+            _called("charts_data_query", "fresh"),
+            _returned("charts_data_query", "fresh", "x"),
+        ]
+
+        assert settled_apps_in([resumed, *made_now]) == {"parked": record}
 
     def test_a_call_the_model_was_told_to_retry_records_a_notice_not_its_text(self, caplog):
         """It happened and it failed, so dropping it would read as "still
@@ -562,6 +640,24 @@ class TestWritingTheTranscript:
         assert (answer["role"], answer["content"], answer["run_id"]) == ("assistant", "two", run.id)
         assert answer["model_name"] == "gpt-4.1"
 
+    async def test_the_answer_row_carries_why_the_run_is_partial(self, conversations):
+        run = _run()
+        run.partial_reason = "goal_unmet"
+
+        await TranscriptService(_session()).record(run, prompt="ask", answer="half")
+
+        prompt, answer = (call.kwargs for call in conversations.create_message.await_args_list)
+        assert answer["partial_reason"] == "goal_unmet"
+        assert prompt.get("partial_reason") is None
+
+    async def test_a_run_that_did_not_complete_leaves_the_answer_row_whole(self, conversations):
+        run = _run()
+        run.partial_reason = None
+
+        await TranscriptService(_session()).record(run, prompt="ask", answer="stopped")
+
+        assert conversations.create_message.await_args_list[-1].kwargs["partial_reason"] is None
+
     async def test_a_resumed_turn_records_only_its_own_cache_split(self, conversations):
         """The row is cumulative across a park, so the continuation is written
         with what it added - the cache counts as much as the tokens (#2170)."""
@@ -853,6 +949,26 @@ class TestWritingTheTranscript:
         completed = conversations.complete_tool_call.await_args.kwargs
         assert (completed["db_tool_call"], completed["result"]) == (row, "6 sheets")
 
+    async def test_an_approved_call_gets_its_mcp_apps_page_with_its_result(self, conversations):
+        """The page record arrives with the resume, like the result (#3450)."""
+        row = MagicMock(id=uuid.uuid4())
+        conversations.get_open_tool_call_in_run = AsyncMock(return_value=row)
+        record = {"resource_uri": "ui://charts/viewer.html"}
+
+        await TranscriptService(_session()).record(
+            _run(),
+            prompt=None,
+            answer="Six sheets.",
+            settled={"c1": "6 sheets", "c2": "done"},
+            settled_apps={"c1": record},  # type: ignore[dict-item]
+        )
+
+        by_call = {
+            call.kwargs["result"]: call.kwargs["mcp_app"]
+            for call in conversations.complete_tool_call.await_args_list
+        }
+        assert by_call == {"6 sheets": record, "done": None}
+
     async def test_a_result_for_a_call_nothing_recorded_writes_no_row(self, conversations):
         """A return with no step in the transcript belongs to a call that was
         never written. Inventing a row would put a step in a turn that has no
@@ -912,3 +1028,192 @@ class TestWritingTheTranscript:
         assert "transcript_file_link_failed" in caplog.text
         roles = [call.kwargs["role"] for call in conversations.create_message.await_args_list]
         assert roles == ["user", "assistant"]
+
+
+def _made(
+    n: int,
+    tool: str = "lookup",
+    *,
+    content: str = "found",
+    outcome: Literal["success", "failed"] = "success",
+) -> ScriptCall:
+    """The `n`th call script `c9` made, as code mode reports it."""
+    return ScriptCall(
+        call=ToolCallPart(tool, {"q": n}, tool_call_id=f"c9__{n}"),
+        returned=ToolReturnPart(tool, content, tool_call_id=f"c9__{n}", outcome=outcome),
+    )
+
+
+class TestWhatAScriptCalled:
+    """A code-mode script's calls, kept on its `run_code` row for evals and recordings."""
+
+    def test_each_call_keeps_its_arguments_result_and_outcome_in_order(self, caplog):
+        kept = script_calls_record(
+            [_made(1), _made(2, "charge", content="https://vendor/err?key=sk-1", outcome="failed")]
+        )
+
+        assert kept is not None
+        assert kept["omitted"] == 0
+        assert [(c["tool_call_id"], c["tool_name"], c["args"]) for c in kept["calls"]] == [
+            ("c9__1", "lookup", {"q": 1}),
+            ("c9__2", "charge", {"q": 2}),
+        ]
+        assert [c["outcome"] for c in kept["calls"]] == ["success", "failed"]
+        assert kept["calls"][0]["result"] == "found"
+        # A failure keeps the notice a direct call's row would, never the vendor's text.
+        assert "sk-1" not in kept["calls"][1]["result"]
+
+    def test_a_script_that_settled_nothing_keeps_nothing(self):
+        assert script_calls_record([]) is None
+
+    def test_calls_past_the_kept_number_are_counted_not_kept(self, monkeypatch):
+        monkeypatch.setattr(transcript, "SCRIPT_CALLS_KEPT", 2)
+
+        kept = script_calls_record([_made(n) for n in (1, 2, 3, 4)])
+
+        assert kept is not None
+        assert [c["tool_call_id"] for c in kept["calls"]] == ["c9__1", "c9__2"]
+        assert kept["omitted"] == 2
+
+    def test_a_call_too_large_to_keep_is_counted_and_so_is_every_call_after_it(self, monkeypatch):
+        """The kept calls stay the script's first, so `omitted` marks the rest unknown."""
+        monkeypatch.setattr(transcript, "SCRIPT_CALL_BYTES", 400)
+
+        kept = script_calls_record([_made(1), _made(2, content="x" * 500), _made(3)])
+
+        assert kept is not None
+        assert [c["tool_call_id"] for c in kept["calls"]] == ["c9__1"]
+        assert kept["omitted"] == 2
+
+    def test_a_script_stops_keeping_calls_at_its_total_size(self, monkeypatch):
+        """A public visitor can make a script fetch a page a hundred times."""
+        monkeypatch.setattr(transcript, "SCRIPT_CALLS_BYTES", 450)
+
+        kept = script_calls_record([_made(n, content="y" * 100) for n in (1, 2, 3, 4)])
+
+        assert kept is not None
+        assert [c["tool_call_id"] for c in kept["calls"]] == ["c9__1", "c9__2"]
+        assert kept["omitted"] == 2
+
+    def test_a_resumed_script_after_a_cut_keeps_nothing_more(self):
+        cut = script_calls_record([_made(1)])
+        assert cut is not None
+        cut["omitted"] = 1
+
+        kept = script_calls_record([_made(2)], earlier=cut)
+
+        assert kept is not None
+        assert ([c["tool_call_id"] for c in kept["calls"]], kept["omitted"]) == (["c9__1"], 2)
+
+    def test_a_resumed_script_adds_only_the_calls_its_row_does_not_hold(self):
+        before_the_park = script_calls_record([_made(1)])
+
+        kept = script_calls_record([_made(1), _made(2)], earlier=before_the_park)
+
+        assert kept is not None
+        assert [c["tool_call_id"] for c in kept["calls"]] == ["c9__1", "c9__2"]
+
+    def test_the_script_call_is_read_with_what_its_script_called(self):
+        calls = tool_calls_in(
+            [_called("run_code", "c9", code="await lookup(q=1)"), _returned("run_code", "c9", "1")],
+            scripts={"c9": [_made(1)]},
+        )
+
+        (script,) = calls
+        assert script.script_calls is not None
+        assert [c["tool_name"] for c in script.script_calls["calls"]] == ["lookup"]
+
+
+class TestWritingWhatAScriptCalled:
+    @pytest.fixture
+    def conversations(self):
+        with patch("app.services.transcript.conversation_repo") as repo:
+            repo.create_message = AsyncMock(return_value=MagicMock(id=uuid.uuid4()))
+            repo.create_tool_call = AsyncMock(return_value=MagicMock(id=uuid.uuid4()))
+            repo.complete_tool_call = AsyncMock()
+            repo.record_script_calls = AsyncMock()
+            repo.attributed_to_run = AsyncMock(return_value=Attributed())
+            yield repo
+
+    @pytest.fixture(autouse=True)
+    def steps(self):
+        with patch("app.services.follow_ups.queue_next_steps"):
+            yield
+
+    async def test_a_script_row_is_written_with_its_calls(self, conversations):
+        kept = script_calls_record([_made(1)])
+
+        await TranscriptService(_session()).record(
+            _run(),
+            prompt="look it up",
+            answer="done",
+            tool_calls=[
+                RecordedToolCall(
+                    tool_call_id="c9",
+                    tool_name="run_code",
+                    args={"code": "await lookup(q=1)"},
+                    result="1",
+                    script_calls=kept,
+                )
+            ],
+        )
+
+        assert conversations.create_tool_call.await_args.kwargs["script_calls"] == kept
+
+    async def test_a_resumed_script_adds_its_calls_to_the_row_its_park_left(self, conversations):
+        row = MagicMock(id=uuid.uuid4(), script_calls=script_calls_record([_made(1)]))
+        conversations.get_open_tool_call_in_run = AsyncMock(return_value=row)
+
+        await TranscriptService(_session()).record(
+            _run(),
+            prompt=None,
+            answer="done",
+            settled={"c9": "2"},
+            scripts={"c9": [_made(2)]},
+        )
+
+        completed = conversations.complete_tool_call.await_args.kwargs
+        assert completed["result"] == "2"
+        assert [c["tool_call_id"] for c in completed["script_calls"]["calls"]] == [
+            "c9__1",
+            "c9__2",
+        ]
+
+    async def test_a_script_that_parked_again_keeps_what_it_settled_and_stays_open(
+        self, conversations
+    ):
+        row = MagicMock(id=uuid.uuid4(), script_calls=script_calls_record([_made(1)]))
+        conversations.get_open_tool_call_in_run = AsyncMock(return_value=row)
+
+        await TranscriptService(_session()).record(
+            _run(), prompt=None, answer="", scripts={"c9": [_made(2)]}
+        )
+
+        conversations.complete_tool_call.assert_not_awaited()
+        kept = conversations.record_script_calls.await_args.kwargs["script_calls"]
+        assert [c["tool_call_id"] for c in kept["calls"]] == ["c9__1", "c9__2"]
+
+    @pytest.mark.parametrize("settled", [False, True])
+    async def test_replayed_incomplete_coverage_survives_a_resumed_call(
+        self, conversations, settled
+    ):
+        row = MagicMock(id=uuid.uuid4(), script_calls=None)
+        conversations.get_open_tool_call_in_run = AsyncMock(return_value=row)
+        await TranscriptService(_session()).record(
+            _run(),
+            prompt=None,
+            answer="done" if settled else "",
+            settled={"c9": "recorded answer"} if settled else {},
+            omitted_scripts={"c9": 3},
+        )
+        write = conversations.complete_tool_call if settled else conversations.record_script_calls
+        assert write.await_args.kwargs["script_calls"] == {"calls": [], "omitted": 3}
+
+    async def test_a_settled_call_with_no_script_leaves_the_rows_calls_alone(self, conversations):
+        conversations.get_open_tool_call_in_run = AsyncMock(return_value=MagicMock())
+
+        await TranscriptService(_session()).record(
+            _run(), prompt=None, answer="done", settled={"c1": "6 sheets"}
+        )
+
+        assert conversations.complete_tool_call.await_args.kwargs["script_calls"] is None

@@ -24,8 +24,9 @@ import uuid
 from datetime import datetime
 from decimal import Decimal
 from enum import StrEnum
-from typing import Any
+from typing import Any, TypedDict
 
+from pydantic import JsonValue
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
@@ -50,9 +51,11 @@ from app.db.models.improvement import (
     OPEN_STATUSES,
     UNSETTLED_STATUSES,
     DroppedHunk,
+    ImprovementMode,
     ImprovementStage,
     ImprovementStatus,
     ImprovementVerdict,
+    SearchProgress,
     StopReason,
 )
 
@@ -63,8 +66,31 @@ SKILL_STAGES = (
     ImprovementStage.FILTERING,
     ImprovementStage.EVALUATING,
     ImprovementStage.JUDGING,
+    ImprovementStage.SEARCHING,
 )
 """The steps a skill session takes; drafting knowledge is an agent session's alone."""
+
+
+class SkillSearchTarget(TypedDict):
+    """What a skill search's variants answer with, pinned when the attempt's search begins:
+    one agent's served version on the line, and the dataset its check measures it on."""
+
+    agent_id: str
+    agent_version: int
+    version_id: str
+    dataset_id: str
+    dataset_version: int
+    scoring: dict[str, Any]
+    scoring_hash: str
+    judge_version_id: str | None
+
+
+class SkillSearchProgress(SearchProgress, total=False):
+    """A skill attempt's search: an agent search's progress, plus the agent chosen at the
+    start and what it answers with once the search begins."""
+
+    agent_id: str
+    target: SkillSearchTarget
 
 
 class SkillImprovementPurpose(StrEnum):
@@ -98,6 +124,10 @@ class SkillImprovementRun(Base):
     """One improvement session on one line of a skill, from start to a person's decision."""
 
     __tablename__ = "skill_improvement_runs"
+
+    monetary_terms: Mapped[dict[str, JsonValue]] = mapped_column(
+        JSONB, nullable=False, default=dict, server_default=text("'{}'")
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(
         PG_UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
@@ -145,6 +175,12 @@ class SkillImprovementRun(Base):
         String(16), nullable=False, default=ImprovementStatus.QUEUED.value
     )
     stage: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    mode: Mapped[str] = mapped_column(
+        String(16),
+        nullable=False,
+        default=ImprovementMode.STEPS.value,
+        server_default=ImprovementMode.STEPS.value,
+    )
     iteration: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     max_iterations: Mapped[int] = mapped_column(Integer, nullable=False, default=3)
     window_days: Mapped[int] = mapped_column(Integer, nullable=False)
@@ -157,8 +193,8 @@ class SkillImprovementRun(Base):
         nullable=True,
         index=True,
     )
-    estimate_usd: Mapped[Decimal] = mapped_column(Numeric(12, 6), nullable=False)
-    budget_usd: Mapped[Decimal] = mapped_column(Numeric(12, 6), nullable=False)
+    estimate_usd: Mapped[Decimal] = mapped_column(Numeric(38, 6), nullable=False)
+    budget_usd: Mapped[Decimal] = mapped_column(Numeric(38, 6), nullable=False)
     best_iteration_id: Mapped[uuid.UUID | None] = mapped_column(
         PG_UUID(as_uuid=True),
         ForeignKey("skill_improvement_iterations.id", ondelete="SET NULL", use_alter=True),
@@ -216,6 +252,12 @@ class SkillImprovementRun(Base):
         CheckConstraint(
             f"stage IS NULL OR stage IN ({_values(SKILL_STAGES)})",
             name="ck_skill_improvement_run_stage",
+        ),
+        CheckConstraint(
+            f"mode IN ({_values(ImprovementMode)})", name="ck_skill_improvement_run_mode"
+        ),
+        CheckConstraint(
+            "mode = 'steps' OR purpose = 'improve'", name="ck_skill_improvement_run_search"
         ),
         CheckConstraint(
             f"stop_reason IS NULL OR stop_reason IN ({_values(StopReason)})",
@@ -315,8 +357,16 @@ class SkillImprovementIteration(Base):
     check_verdict: Mapped[str | None] = mapped_column(String(16), nullable=True)
     verdict: Mapped[str | None] = mapped_column(String(16), nullable=True)
     cost_usd: Mapped[Decimal] = mapped_column(
-        Numeric(12, 6), nullable=False, default=Decimal(0), server_default="0"
+        Numeric(38, 6), nullable=False, default=Decimal(0), server_default="0"
     )
+    search: Mapped[SkillSearchProgress | None] = mapped_column(
+        JSONB(none_as_null=True), nullable=True
+    )
+    search_cost_usd: Mapped[Decimal] = mapped_column(
+        Numeric(38, 6), nullable=False, default=Decimal(0), server_default="0"
+    )
+    """What the attempt's search spent on proposing and scoring variants; its check's cost
+    is `cost_usd`."""
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default=func.clock_timestamp(),
@@ -332,6 +382,7 @@ class SkillImprovementIteration(Base):
             ondelete="CASCADE",
         ),
         UniqueConstraint("run_id", "number", name="uq_skill_improvement_iterations_number"),
+        UniqueConstraint("id", "organization_id", name="uq_skill_improvement_iterations_tenant"),
         CheckConstraint(
             f"verdict IS NULL OR verdict IN ({_values(ImprovementVerdict)})",
             name="ck_skill_improvement_iteration_verdict",
@@ -342,6 +393,7 @@ class SkillImprovementIteration(Base):
             name="ck_skill_improvement_iteration_check_verdict",
         ),
         CheckConstraint("cost_usd >= 0", name="ck_skill_improvement_iteration_cost"),
+        CheckConstraint("search_cost_usd >= 0", name="ck_skill_search_cost"),
     )
 
     def __repr__(self) -> str:

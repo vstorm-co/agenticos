@@ -67,11 +67,14 @@ export function contentArg(args: Record<string, unknown> | undefined): string | 
 /**
  * One MCP server, as far as naming a tool call goes.
  *
- * Only the two fields a step needs: `name` for the label and `url` for the logo.
+ * `name` for the label and `url` for the logo. `prefix` is the one its tools carry,
+ * where the backend said it: a connection named `github` shown as "GitHub" has the
+ * prefix of the first and the name of the second.
  */
 export interface McpServerRef {
   name: string;
   url: string;
+  prefix?: string;
 }
 
 /**
@@ -98,6 +101,8 @@ export interface McpCall {
   server: string;
   /** The tool as the server named it, without the connection prefix. */
   action: string;
+  /** The connection prefix the tool carried, without its separator. */
+  prefix: string;
   /** Host of the server's URL, which is what picks its logo. Null if unparsable. */
   domain: string | null;
 }
@@ -110,10 +115,15 @@ export interface McpCall {
  */
 export function mcpCall(toolName: string, servers: readonly McpServerRef[]): McpCall | null {
   if (toolName.startsWith("agenticos_") && toolName.length > "agenticos_".length) {
-    return { server: "AgenticOS", action: toolName.slice("agenticos_".length), domain: null };
+    return {
+      server: "AgenticOS",
+      action: toolName.slice("agenticos_".length),
+      prefix: "agenticos",
+      domain: null,
+    };
   }
   const matches = servers
-    .map((server) => ({ server, prefix: `${mcpToolPrefix(server.name)}_` }))
+    .map((server) => ({ server, prefix: `${server.prefix ?? mcpToolPrefix(server.name)}_` }))
     .filter(({ prefix }) => toolName.startsWith(prefix) && toolName.length > prefix.length)
     .sort((left, right) => right.prefix.length - left.prefix.length);
   const best = matches[0];
@@ -121,6 +131,7 @@ export function mcpCall(toolName: string, servers: readonly McpServerRef[]): Mcp
   return {
     server: best.server.name,
     action: toolName.slice(best.prefix.length),
+    prefix: best.prefix.slice(0, -1),
     domain: hostOf(best.server.url),
   };
 }
@@ -145,8 +156,7 @@ function sentence(value: string): string {
  * Notion's own server names its tools `notion-search` and `notion-fetch`, so the
  * step read "notion · Notion-search" - the service twice, the verb last.
  */
-function actionOf(action: string, server: string): string {
-  const prefix = mcpToolPrefix(server);
+function actionOf(action: string, prefix: string): string {
   const bare = action.replace(new RegExp(`^${prefix}[-_]`, "i"), "");
   return bare === "" ? action : bare;
 }
@@ -194,7 +204,7 @@ export function toolStep(
       label:
         fromMcp.server === "AgenticOS"
           ? sentence(fromMcp.action)
-          : `${serverLabel(fromMcp.server)} · ${sentence(actionOf(fromMcp.action, fromMcp.server))}`,
+          : `${serverLabel(fromMcp.server)} · ${sentence(actionOf(fromMcp.action, fromMcp.prefix))}`,
       detail: mcpSubject(args),
       kind: "mcp",
       logoDomain: fromMcp.domain,

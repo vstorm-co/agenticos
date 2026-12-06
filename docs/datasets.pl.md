@@ -1,5 +1,5 @@
 ---
-source_sha: "a4c2f48f28ee"
+source_sha: "75bae4cfb6e0"
 title: "Datasety"
 description: "Datasety trzymają pytania, na których testujesz agenta: wersjonowane przypadki pisane ręcznie, importowane z CSV lub JSONL albo wzięte z ocenionej odpowiedzi."
 ---
@@ -19,7 +19,7 @@ przypadków i akceptowane przez człowieka. To ostatnie źródło jest zwykle na
 bo to pytanie, które ktoś naprawdę zadał, i odpowiedź, która go naprawdę
 zawiodła.
 
-**Przypadki**, **Wyniki** i **Ustawienia** współdzielą obszar z kontrolką pełnego ekranu. Przypadki zawierają dane wpisane i wygenerowane, Wyniki łączą testy agentów z przeglądem odpowiedzi, a Ustawienia zawierają ocenianie, generowanie i ulepszanie. Dodanie przypadku, import, generowanie i przejście do Aktywności znajdują się przy tabeli przypadków. Przypadek otwiera się w panelu bocznym, a Edytuj otwiera formularz. Najpierw są pytanie i odpowiedzi; narzędzia, reguły oraz etykiety mają rozwijane sekcje.
+**Przypadki**, **Wyniki** i **Ustawienia** współdzielą obszar, który wypełnia stronę. Przypadki zawierają dane wpisane i wygenerowane, Wyniki łączą testy agentów z przeglądem odpowiedzi, a Ustawienia zawierają ocenianie, generowanie i ulepszanie. Dodanie przypadku, import, generowanie i przejście do Aktywności znajdują się przy tabeli przypadków. Przypadek otwiera się w panelu bocznym, a Edytuj otwiera formularz. Najpierw są pytanie i odpowiedzi; narzędzia, reguły oraz etykiety mają rozwijane sekcje.
 
 Model i instrukcje oceniającego, generowania i ulepszania wybiera się w **Ustawieniach**. Zapisane modele mają kompaktowy selektor z wyszukiwaniem; **Dodaj model** otwiera formularz providera, modelu i klucza. Instrukcje korzystają z edytora Markdown. Pomocnicy są zdefiniowani w kodzie i nie wymagają tworzenia ani publikowania agenta. Zadanie w kolejce zachowuje konfigurację z chwili startu.
 
@@ -508,6 +508,16 @@ zablokował izolowany run, nadal liczy się jako wywołanie wykonane przez agent
 Wywołanie jest dopasowywane po nazwie narzędzia zapisanej przez run, czyli po
 nazwie po ewentualnym nadpisaniu w specu. Przypadek napisany przed zmianą nazwy
 narzędzia oczekuje starej nazwy.
+
+Agent w [trybie kodu](governance.md#code-mode) wywołuje jedno narzędzie,
+`run_code`, a pozostałe wywołuje jego skrypt. Dopasowywane są wywołania skryptu,
+w miejsce samego skryptu i w kolejności, w jakiej skrypt o nie prosił, a skrypt,
+który niczego nie wywołał, jest dopasowywany jako `run_code`. Run zachowuje
+pierwsze 100 wywołań każdego skryptu, do około 1 MB; gdy skrypt wykonał ich więcej, oczekiwane
+wywołania narzędzi nie są oceniane, bo pominięte wywołania mogłyby przesądzić o
+wyniku.
+Przypadek utworzony przez **Dodaj do datasetu** z odpowiedzi w trybie kodu
+oczekuje wywołań skryptu, a nie `run_code`.
 
 ### Sędzia { #judge }
 Oceniający jest pomocnikiem ewaluacji zdefiniowanym w kodzie. Model, instrukcje, kryteria, skala i próg należą do zakładki **Ustawienia** tego datasetu. Model wybiera się tym samym selektorem providera, modelu i klucza oraz edytorem Markdown co w Agent Builderze. Edycja wymaga `datasets:edit`, a dodanie modelu `connections:manage`. Nie trzeba tworzyć ani publikować osobnego agenta.

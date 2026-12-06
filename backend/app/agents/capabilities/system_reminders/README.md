@@ -40,7 +40,9 @@ stale reminders in history.
 
 A leading `CachePoint` is added only when the request already carries a
 user-content block for it to attach to; Anthropic and Bedrock reject one that is
-the first content of a user message.
+the first content of a user message. Non-Anthropic Bedrock models, including
+Amazon Nova, receive no message cache point. A fallback chain containing one
+also omits it because the same reminder reaches every candidate.
 
 ## The three reminder kinds
 

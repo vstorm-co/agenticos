@@ -17,7 +17,7 @@ from app.repositories import conversation_share as conversation_share_repo
 from app.repositories import message_rating as message_rating_repo
 
 from app.repositories import knowledge_base as knowledge_base_repo
-from app.repositories import local_service as local_service_repo
+from app.repositories import service_connection as service_connection_repo
 from app.repositories import ml_service_call as ml_service_call_repo
 from app.repositories import collection_teardown as collection_teardown_repo
 
@@ -102,6 +102,7 @@ from app.repositories import mcp_server_check as mcp_server_check_repo
 from app.repositories import organization_secret as organization_secret_repo
 
 from app.repositories import notification as notification_repo
+from app.repositories import oidc_username as oidc_username_repo
 from app.repositories import voice_call as voice_call_repo
 from app.repositories import generated_media as generated_media_repo
 
@@ -117,7 +118,7 @@ __all__ = [
     "conversation_share_repo",
     "message_rating_repo",
     "knowledge_base_repo",
-    "local_service_repo",
+    "service_connection_repo",
     "ml_service_call_repo",
     "collection_teardown_repo",
     "channel_bot_repo",
@@ -195,6 +196,7 @@ __all__ = [
     "primary_conversation_repo",
     "system_agent_repo",
     "notification_repo",
+    "oidc_username_repo",
     "voice_call_repo",
     "generated_media_repo",
 ]

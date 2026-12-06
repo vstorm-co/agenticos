@@ -8,6 +8,7 @@ from uuid import UUID, uuid4
 import pytest
 from pydantic import ValidationError
 
+from app.core.config import settings
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
 from app.core.permissions import AuthContext
 from app.db.models.workflow import Workflow, WorkflowVersion
@@ -103,14 +104,24 @@ def test_old_webhook_config_stays_dedicated_and_credentials_never_enter_config()
 
 
 @pytest.mark.security
-async def test_publish_reuses_source_and_returns_its_url_without_a_secret(publisher, source_api):
+@pytest.mark.parametrize("api_prefix", ["/api/v1", "/custom/v2"])
+async def test_publish_reuses_source_and_returns_its_url_without_a_secret(
+    publisher: tuple[AuthContext, Workflow, WorkflowVersion, WorkflowExposure],
+    source_api: SimpleNamespace,
+    monkeypatch: pytest.MonkeyPatch,
+    api_prefix: str,
+) -> None:
+    monkeypatch.setattr(settings, "PUBLIC_BASE_URL", "https://hooks.example.test/")
+    monkeypatch.setattr(settings, "API_V1_STR", api_prefix)
     ctx, workflow, version, exposure = publisher
     read, secret = await WorkflowExposureService(MagicMock()).switch_on_webhook(
         ctx, workflow, version, exposure.node_instance_id
     )
     assert secret is None
     assert read.source_id == exposure.source_id
-    assert read.webhook_url.endswith(f"/webhooks/sources/{exposure.source_id}")
+    assert read.webhook_url == (
+        f"{settings.PUBLIC_BASE_URL.rstrip('/')}{settings.API_V1_STR}/webhooks/{exposure.source_id}"
+    )
     assert read.execution_principal_user_id == ctx.user_id
     assert read.workflow_version_id == version.id
     assert "secret" not in str(read.model_dump())

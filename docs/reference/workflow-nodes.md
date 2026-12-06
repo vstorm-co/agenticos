@@ -1019,9 +1019,12 @@ step's `title` and the `details` bound to it, in the **Approvals** tab of
 Activity or over `GET /api/v1/workflow-approvals`. `approvers` and
 `approver_groups` name who may decide: those people and the group members
 holding `approvals:decide` ([approval groups](../governance.md#approval-groups)).
-They are notified in the app. With both left empty, anyone holding
-`approvals:decide` may decide, and they are all notified. The request also leads the
-Inbox of whoever may decide it. Past `timeout_hours` the request expires and the step
+They are notified in the app. With both lists empty, the active member who
+started the run receives the request. Unattended runs use the workflow's owner
+if they are an active member. If neither is available, organization members with
+`approvals:decide` receive it. A member can decide a personal assignment from
+their signed-in session. The request leads the Inbox of whoever may decide it.
+Past `timeout_hours` the request expires and the step
 leaves by `rejected` with `decision: "expired"`. Cancelling the run cancels what
 it asked, and so does cancelling a workflow that called the run. Each run of the step asks once, so a retry or a loop iteration never
 asks twice for the same thing.
@@ -1372,11 +1375,31 @@ Sandbox output is also capped while streaming it from the host. A file that grow
 
 ## Python { #python }
 
-**Python with actions** (`code.python.actions`) runs your script without a model. Bind each action once under a Python name and configure its resources. Pass the action's input fields as keyword arguments; the function returns the same output object as its canvas step. You can also pass data fields that the action marks as bindable, such as a filename or URL. A bindable field that the action requires, such as the HTTP URL, may be left unset when you bind the action. Supply it in each call instead. Credentials and permissions stay fixed.
+**Python with actions** (`code.python.actions`) runs your script without a model. Available tools can be called directly with keyword arguments.
 
-For example, bind **Compare texts** as `compare`. The expression `compare(a=args["expected"], b=args["actual"])["score"]` passes just the similarity score to the next step as `result`.
+- `mcp__github__search_issues(query="repo:org/project is:open")` calls a tool on the `github` connection. The workflow uses the latest discovered tool list from enabled connections the publisher can use, filtered by each connection's allowed tools. Test a connection to discover or refresh its tools.
+- `workflow__table_record_get(table={...}, external_id="ticket-42")` and `workflow__agent_run(agent={...}, prompt="Summarize this")` call catalog actions. Pass settings such as the table or agent reference alongside the action inputs. Use **Insert function call at cursor** to start from the action's signature.
+- `step__save_customer(values={...})` calls an eligible canvas step named **Save customer** with its fixed settings.
 
-For **Call an MCP tool**, select the connection and tool once. If the function name is `lookup`, call `lookup(arguments={"hostname": "leaf-01"})` and read its `structured` or `text` field. An action failure follows the Python step's workflow error policy, not a Python `except` clause. Use a normal result, such as an approval decision, for branches you expect.
+Names use lowercase letters, digits and underscores. The workflow adds a suffix when names would otherwise collide. Publishing freezes the callable names and actions. Draft tests use the current catalog. Each call still checks the current permissions and follows the action's approval, budget and retry rules. For a resource selected in the script, the call checks access for the run's principal and the workflow publisher. Direct MCP calls keep write approval enabled.
+
+For example, look up a table record with no manual binding:
+
+```python
+record = workflow__table_record_get(
+    table={"table_id": args["table_id"], "schema_version": 1},
+    external_id="ticket-42",
+)
+record["found"]
+```
+
+Choose **Bind function** to select an action and give it a Python name. After adding the binding, use the same pickers as on the canvas to set fixed options, such as a table or the people and groups who can approve an MCP call. You can edit or remove bindings in the editor.
+
+Call a bound function with keyword arguments for the action's inputs and bindable data fields, such as a filename or URL. The function returns the same output object as its canvas step.
+
+If you saved **Compare texts** as `compare`, `compare(a=args["expected"], b=args["actual"])["score"]` passes just the similarity score to the next step as `result`.
+
+If you saved an MCP tool binding as `lookup`, call `lookup(arguments={"hostname": "leaf-01"})` and read its `structured` or `text` field. An action failure follows the Python step's workflow error policy, not a Python `except` clause. Use a normal result, such as an approval decision, for branches you expect.
 
 Calls run in order, up to 100 per script. The interpreter saves its place before each call (up to 512 KiB of interpreter state). An approval belongs to that call, not the entire script. A write whose outcome is unknown follows the action's own recovery rules. Retrying a failed run reuses completed calls with matching arguments; it does not silently repeat an unconfirmed write. Triggers, graph routing and both Finish steps stay on the canvas.
 

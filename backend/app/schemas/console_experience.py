@@ -1,6 +1,8 @@
 """Presentation preferences for the signed-in chat home, scoped to one membership."""
 
+from datetime import datetime
 from typing import Literal
+from uuid import UUID
 
 from pydantic import ConfigDict, Field, StrictBool, field_validator
 
@@ -181,3 +183,34 @@ class ConsoleExperienceUpdate(BaseSchema):
     chat_costs: StrictBool | None = None
     preferences: ChatHomeOverrides | None = None
     reminders: OnboardingReminderOverrides | None = None
+
+
+SidebarPromotionClient = Literal["desktop-browser", "mobile-browser", "native"]
+
+
+class SidebarOnboardingPromotionRead(BaseSchema):
+    kind: Literal["onboarding"] = "onboarding"
+    scope: Literal["deployment", "organization", "personal"]
+    snooze_days: Literal[1, 3, 7]
+    steps_done: int | None = Field(
+        default=None,
+        ge=0,
+        description="Steps of this setup before the one last visited; null where the scope has one step or the step is not in its order",
+    )
+    steps_total: int | None = Field(
+        default=None, ge=2, description="How many steps this setup asks, when it is counted"
+    )
+
+
+class SidebarDesktopPromotionRead(BaseSchema):
+    kind: Literal["desktop"] = "desktop"
+
+
+class SidebarPromotionsRead(BaseSchema):
+    """Ordered invitations; server time owns expiry, and scope identifies the response."""
+
+    user_id: UUID
+    organization_id: UUID | None
+    server_time: datetime
+    refresh_at: datetime | None = None
+    items: list[SidebarOnboardingPromotionRead | SidebarDesktopPromotionRead]

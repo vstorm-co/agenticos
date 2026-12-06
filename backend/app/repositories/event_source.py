@@ -1,13 +1,16 @@
 """Database operations for source admission and independent subscriber receipts."""
 
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from uuid import UUID
 
-from sqlalchemy import String, cast, delete, exists, func, or_, select, update
+from sqlalchemy import String, and_, cast, delete, exists, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from app.core.permissions import Scope
+from app.db.models.agent import Agent
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.background_job import BackgroundJob
 from app.db.models.event_source import (
@@ -17,6 +20,9 @@ from app.db.models.event_source import (
     EventSourceCredential,
     EventSubscription,
 )
+from app.db.models.organization import Organization
+from app.db.models.workflow import Workflow
+from app.db.models.workflow_exposure import WorkflowExposure
 
 
 async def get(
@@ -155,13 +161,74 @@ async def lock_dispatch_routine(
 
 
 async def delivery(
-    db: AsyncSession, delivery_id: UUID, *, organization_id: UUID
+    db: AsyncSession, delivery_id: UUID, *, organization_id: UUID, source_id: UUID | None = None
 ) -> EventDelivery | None:
-    return await db.scalar(
-        select(EventDelivery).where(
-            EventDelivery.id == delivery_id, EventDelivery.organization_id == organization_id
-        )
+    query = select(EventDelivery).where(
+        EventDelivery.id == delivery_id, EventDelivery.organization_id == organization_id
     )
+    if source_id is not None:
+        query = query.where(EventDelivery.source_id == source_id)
+    return await db.scalar(query)
+
+
+async def delivery_dispatches(
+    db: AsyncSession, *, delivery_id: UUID, organization_id: UUID
+) -> list[EventDispatch]:
+    rows = await db.scalars(
+        select(EventDispatch)
+        .where(
+            EventDispatch.delivery_id == delivery_id,
+            EventDispatch.organization_id == organization_id,
+        )
+        .order_by(EventDispatch.created_at, EventDispatch.id)
+    )
+    return list(rows.all())
+
+
+@dataclass(frozen=True, slots=True)
+class DeliverySummary:
+    id: UUID
+    received_at: datetime
+    pending: int
+    admitted: int
+    skipped: int
+    failed: int
+
+
+async def recent_deliveries(
+    db: AsyncSession, *, source_id: UUID, organization_id: UUID, limit: int
+) -> list[DeliverySummary]:
+    # Limit receipts before counting dispatches, and never load payload or header columns.
+    recent = aliased(
+        EventDelivery,
+        select(EventDelivery.id, EventDelivery.organization_id, EventDelivery.created_at)
+        .where(
+            EventDelivery.source_id == source_id, EventDelivery.organization_id == organization_id
+        )
+        .order_by(EventDelivery.created_at.desc(), EventDelivery.id.desc())
+        .limit(limit)
+        .subquery(),
+    )
+    rows = await db.execute(
+        select(
+            recent.id,
+            recent.created_at,
+            func.count().filter(EventDispatch.status == "pending"),
+            func.count().filter(EventDispatch.status == "admitted"),
+            func.count().filter(EventDispatch.status == "skipped"),
+            func.count().filter(EventDispatch.status == "failed"),
+        )
+        .outerjoin(
+            EventDispatch,
+            and_(
+                EventDispatch.delivery_id == recent.id,
+                EventDispatch.organization_id == recent.organization_id,
+            ),
+        )
+        .group_by(recent.id, recent.created_at)
+        .order_by(recent.created_at.desc(), recent.id.desc())
+    )
+    return [DeliverySummary(*row) for row in rows]
 
 
 async def subscription(
@@ -215,3 +282,69 @@ async def settle_abandoned_dispatches(db: AsyncSession, *, before: datetime) -> 
         .where(EventDispatch.status == "pending", EventDispatch.created_at < before, ~live_job)
         .values(status="failed", error_code="DISPATCH_JOB_TERMINAL", completed_at=datetime.now(UTC))
     )
+
+
+async def list_active_owned_by(db: AsyncSession, *, user_id: UUID) -> list[tuple[EventSource, str]]:
+    """The active sources one person owns, in every organization, with its name."""
+    result = await db.execute(
+        select(EventSource, Organization.name)
+        .join(Organization, Organization.id == EventSource.organization_id)
+        .where(EventSource.owner_user_id == user_id, EventSource.is_active.is_(True))
+        .order_by(EventSource.created_at.desc())
+    )
+    return [(source, name) for source, name in result.all()]
+
+
+async def deactivate_owned_by(db: AsyncSession, *, user_id: UUID) -> list[UUID]:
+    """Stop every source one person owns from admitting deliveries, in every
+    organization, and return the organization of each."""
+    result = await db.execute(
+        update(EventSource)
+        .where(EventSource.owner_user_id == user_id)
+        .values(is_active=False, stopped_at=datetime.now(UTC))
+        .returning(EventSource.organization_id)
+    )
+    stopped = list(result.scalars().all())
+    await db.flush()
+    return stopped
+
+
+async def routines_fed_by_others(
+    db: AsyncSession, *, user_id: UUID
+) -> list[tuple[AgentTrigger, str, str, str]]:
+    """One person's running routines that act as them and are fed by a source
+    somebody else owns, with the agent's, the source's and the organization's names."""
+    result = await db.execute(
+        select(AgentTrigger, Agent.name, EventSource.name, Organization.name)
+        .join(EventSource, EventSource.id == AgentTrigger.source_id)
+        .join(Agent, Agent.id == AgentTrigger.agent_id)
+        .join(Organization, Organization.id == AgentTrigger.organization_id)
+        .where(
+            AgentTrigger.created_by_user_id == user_id,
+            AgentTrigger.runs_as_creator.is_(True),
+            AgentTrigger.is_active.is_(True),
+            EventSource.owner_user_id.is_distinct_from(user_id),
+        )
+        .order_by(AgentTrigger.created_at.desc())
+    )
+    return [(trigger, agent, source, org) for trigger, agent, source, org in result.all()]
+
+
+async def workflows_fed_by_others(
+    db: AsyncSession, *, user_id: UUID
+) -> list[tuple[WorkflowExposure, str, str, str]]:
+    """The running workflow triggers that run as one person and are fed by a source
+    somebody else owns, with the workflow's, the source's and the organization's names."""
+    result = await db.execute(
+        select(WorkflowExposure, Workflow.name, EventSource.name, Organization.name)
+        .join(EventSource, EventSource.id == WorkflowExposure.source_id)
+        .join(Workflow, Workflow.id == WorkflowExposure.workflow_id)
+        .join(Organization, Organization.id == WorkflowExposure.organization_id)
+        .where(
+            WorkflowExposure.execution_principal_user_id == user_id,
+            WorkflowExposure.is_active.is_(True),
+            EventSource.owner_user_id.is_distinct_from(user_id),
+        )
+        .order_by(WorkflowExposure.created_at.desc())
+    )
+    return [(exposure, flow, source, org) for exposure, flow, source, org in result.all()]

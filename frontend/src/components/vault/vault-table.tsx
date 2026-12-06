@@ -96,7 +96,17 @@ export function VaultTable({
               {row.name}
             </p>
             {row.kind === "key" ? (
-              <p className="text-muted-foreground font-mono text-xs">····{row.secret.hint}</p>
+              <>
+                <p className="text-muted-foreground font-mono text-xs">····{row.secret.hint}</p>
+                {!!row.secret.endpoints?.length && (
+                  <p
+                    title={row.secret.endpoints.join("\n")}
+                    className="text-muted-foreground truncate text-xs"
+                  >
+                    {t("sentTo", { endpoints: row.secret.endpoints.join(", ") })}
+                  </p>
+                )}
+              </>
             ) : (
               <p
                 className={
@@ -219,19 +229,23 @@ export function VaultTable({
                 >
                   <Users className="size-4" />
                 </Button>
+                {row.secret.can_rotate !== false && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={t(
+                      isChatGPTSignInKind(row.secret.kind)
+                        ? "chatgptReconnectNamed"
+                        : "rotateNamed",
+                      { name: row.name },
+                    )}
+                    onClick={() => onRotate(row.secret)}
+                  >
+                    <RotateCw className="size-4" />
+                  </Button>
+                )}
                 <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={t(
-                    isChatGPTSignInKind(row.secret.kind) ? "chatgptReconnectNamed" : "rotateNamed",
-                    { name: row.name },
-                  )}
-                  onClick={() => onRotate(row.secret)}
-                >
-                  <RotateCw className="size-4" />
-                </Button>
-                <Button
-                  variant="ghost"
+                  variant="destructive-ghost"
                   size="icon"
                   aria-label={tc("deleteNamed", { name: row.name })}
                   onClick={() => onDelete(row.secret)}
@@ -268,6 +282,7 @@ export function VaultTable({
   ];
   return (
     <DataTable
+      // Paged only past one page: a "1-3 of 3 · 1/1" bar repeated the count.
       clientPagination
       fillHeight
       columns={columns}

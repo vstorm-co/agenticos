@@ -63,6 +63,10 @@ const state = {
   refusals: [] as SpecRefusal[],
 };
 
+vi.mock("@/components/agents/agent-access-page", () => ({
+  AgentAccessPage: ({ children }: { children: import("react").ReactNode }) => children,
+}));
+
 vi.mock("@/hooks", async () => {
   // The real one: the Builder keeps its tab in `?tab=`, as local state here.
   const { useUrlState } =
@@ -160,7 +164,8 @@ vi.mock("@/hooks/use-context", () => ({
   useContextFiles: () => ({ files: [], total: 0 }),
 }));
 
-vi.mock("@/stores", () => ({
+vi.mock("@/stores", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/stores")>()),
   useAgentSelectionStore: (select: (state: { select: () => void }) => unknown) =>
     select({ select: vi.fn() }),
   useConversationStore: (select: (state: { reset: () => void }) => unknown) =>

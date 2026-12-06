@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import Link from "next/link";
 import { Bot, Database, Layers, LayoutTemplate, Plus, Star, Unlink, Workflow } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -13,6 +13,8 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  ListCard,
+  ListCardEmpty,
   SearchInput,
   Select,
   SelectContent,
@@ -22,7 +24,7 @@ import {
 } from "@/components/ui";
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { ResourceIcon } from "@/components/ui/resource-icon";
-import { EmptyState, ErrorState, LoadingState } from "@/components/states";
+import { ErrorState, LoadingState } from "@/components/states";
 import { useProjectResources, useProjectResourceCandidates } from "@/hooks/use-project-resources";
 import { usePermissions } from "@/hooks/use-permissions";
 import { getErrorMessage } from "@/lib/api-error";
@@ -60,35 +62,54 @@ export function ProjectResources({ project }: { project: Project }) {
   const [adding, setAdding] = useState(false);
   const resources = useProjectResources(project.id, search);
   const failure = resources.error ?? resources.remove.error ?? resources.entrypoint.error;
+  const searching = search.trim() !== "";
+  const nothingLinked = !resources.isLoading && !searching && resources.data?.items.length === 0;
+  const add = project.can_edit ? () => setAdding(true) : undefined;
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4" data-tour="project-resources">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    // The same card as the Chats tab: search on the left, the one action on the
+    // right. What a link keeps and what removing one does is said in the add
+    // dialog, where it matters.
+    <ListCard
+      namedByPage
+      fill
+      title={t("title")}
+      data-tour="project-resources"
+      empty={nothingLinked}
+      contentClassName="p-0"
+      controls={
         <SearchInput
           value={search}
           onChange={setSearch}
           placeholder={t("search")}
-          className="max-w-sm"
+          className="sm:w-64"
         />
-        {project.can_edit && (
-          <Button onClick={() => setAdding(true)}>
+      }
+      action={
+        add && (
+          <Button onClick={add}>
             <Plus aria-hidden className="size-4" />
             {t("add")}
           </Button>
-        )}
-      </div>
-      <p className="text-muted-foreground text-sm">{t("hint")}</p>
-      {failure && <ErrorState description={getErrorMessage(failure, errors)} />}
+        )
+      }
+    >
+      {failure && <ErrorState className="m-5" description={getErrorMessage(failure, errors)} />}
       {resources.isLoading ? (
-        <LoadingState variant="skeleton-list" rows={3} />
+        <LoadingState variant="skeleton-list" rows={3} className="p-5" />
       ) : resources.data?.items.length === 0 ? (
-        <EmptyState className="flex-1" icon={Layers} title={t("empty")} />
+        <ListCardEmpty
+          icon={Layers}
+          title={t("empty")}
+          onClearFilters={searching ? () => setSearch("") : undefined}
+          cta={!searching && add ? { label: t("add"), onClick: add } : undefined}
+        />
       ) : (
-        <ul className="divide-border min-h-0 flex-1 divide-y overflow-y-auto rounded-xl border">
+        <ul className="divide-border min-h-0 flex-1 divide-y overflow-y-auto">
           {resources.data?.items.map((item) => {
             return (
               <li
                 key={`${item.kind}:${item.resource_id}`}
-                className="flex flex-wrap items-center gap-3 p-3"
+                className="flex flex-wrap items-center gap-3 px-4 py-3 sm:px-5"
               >
                 <ResourceMark kind={item.kind} item={{ id: item.resource_id, ...item }} />
                 <div className="min-w-0 flex-1">
@@ -139,11 +160,12 @@ export function ProjectResources({ project }: { project: Project }) {
         </ul>
       )}
       {adding && <AddResources projectId={project.id} close={() => setAdding(false)} />}
-    </div>
+    </ListCard>
   );
 }
 
 function AddResources({ projectId, close }: { projectId: string; close: () => void }) {
+  const descriptionPrefix = useId();
   const t = useTranslations("projects.resources");
   const common = useTranslations("common");
   const errors = useTranslations("errors");
@@ -224,6 +246,7 @@ function AddResources({ projectId, close }: { projectId: string; close: () => vo
               >
                 <Checkbox
                   aria-label={item.name}
+                  aria-describedby={`${descriptionPrefix}-${kind}-${item.id}`}
                   checked={linked.has(item.id) || selected.includes(item.id)}
                   disabled={
                     linked.has(item.id) ||
@@ -239,7 +262,11 @@ function AddResources({ projectId, close }: { projectId: string; close: () => vo
                 <ResourceMark kind={kind} item={item} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium">{item.name}</span>
-                  <span className="text-muted-foreground mt-0.5 line-clamp-2 block text-xs">
+                  <span
+                    id={`${descriptionPrefix}-${kind}-${item.id}`}
+                    title={item.description || t(kind)}
+                    className="text-muted-foreground mt-0.5 line-clamp-2 text-xs"
+                  >
                     {item.description || t(kind)}
                   </span>
                 </span>

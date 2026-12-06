@@ -28,8 +28,8 @@ total as a floor.
 
 import asyncio
 import logging
-from collections.abc import Awaitable, Callable, Generator
-from contextlib import contextmanager
+from collections.abc import AsyncGenerator, Awaitable, Callable, Generator, Mapping
+from contextlib import asynccontextmanager, contextmanager
 from contextvars import ContextVar
 from copy import copy
 from dataclasses import dataclass, field, replace
@@ -38,15 +38,20 @@ from enum import StrEnum
 from typing import Any
 from uuid import UUID
 
+import anyio
 from genai_prices import calc_price
 from pydantic_ai import RunContext
 from pydantic_ai.capabilities import AbstractCapability, WrapModelRequestHandler
-from pydantic_ai.messages import ModelResponse
-from pydantic_ai.models import ModelRequestContext
+from pydantic_ai.messages import ModelMessage, ModelResponse
+from pydantic_ai.models import Model, ModelRequestContext, ModelRequestParameters, StreamedResponse
+from pydantic_ai.models.wrapper import WrapperModel
+from pydantic_ai.settings import ModelSettings
 from pydantic_ai.usage import RequestUsage, RunUsage, UsageLimits
 
 from app.agents.model_resolver import otari_price_identity
+from app.core.currency import difference_usd, sum_usd
 from app.core.exceptions import BadRequestError
+from app.schemas.token_pricing import TokenPricing
 
 logger = logging.getLogger(__name__)
 
@@ -149,11 +154,17 @@ UNMETERED_PROVIDERS = frozenset(
 
 
 def price_request(
-    usage: RequestUsage | RunUsage, model_name: str, provider: str | None
+    usage: RequestUsage | RunUsage,
+    model_name: str,
+    provider: str | None,
+    *,
+    custom_pricing: TokenPricing | None = None,
+    exchange_rates: Mapping[str, Decimal] | None = None,
 ) -> Decimal | None:
     """What one model request cost, or `None` if the model is not priced.
 
-    Uses a validated provider-reported USD amount when available, otherwise
+    A profile override takes precedence, including an explicit zero. Without
+    one, uses a validated provider-reported USD amount when available, otherwise
     delegates to `genai-prices`, which Pydantic maintains and which the
     Pydantic AI stack already depends on. This used to be a hand-written table
     of nine models, and the table was wrong: Gemini 2.5 Pro charges
@@ -189,11 +200,22 @@ def price_request(
             back to another provider reports a model this hint does not match,
             so resolution is retried without it rather than mispricing.
     """
+    if custom_pricing is not None:
+        return custom_pricing.usd_cost(usage, exchange_rates)
+    if _profile_requests(usage, "profile_priced_requests"):
+        native = usage.cost
+        return (
+            native if isinstance(native, Decimal) and native.is_finite() and native >= 0 else None
+        )
+    if _profile_requests(usage, "profile_unpriced_requests"):
+        return None
     if provider in UNMETERED_PROVIDERS:
         # Subscription allowances have no verified per-token USD contract.
         return None
     if (reported := _provider_reported_cost(usage)) is not None:
         return reported
+    if _profile_requests(usage, "provider_unpriced_requests"):
+        return None
     for name, provider_id in _price_lookups(model_name, provider):
         try:
             return calc_price(usage, name, provider_id=provider_id).total_price
@@ -203,6 +225,11 @@ def price_request(
             logger.warning("Refused to price %s from usage %r", model_name, usage)
             return None
     return None
+
+
+def _profile_requests(usage: RequestUsage | RunUsage, field: str) -> int:
+    count = getattr(usage, field, 0)
+    return count if isinstance(count, int) and not isinstance(count, bool) and count > 0 else 0
 
 
 def _reported_requests(usage: RequestUsage | RunUsage) -> int:
@@ -241,6 +268,10 @@ def _price_lookups(model_name: str, provider: str | None) -> list[tuple[str, str
     priced as OpenAI's own; without a vendor the snapshot cannot place an
     embedding model at all, and every knowledge search was booked at $0.
     """
+    if provider in {"martllm", "requesty"}:
+        # A gateway can charge a markup or choose a route at a different rate.
+        # The model maker's price does not establish the rate the gateway bills.
+        return []
     if provider == "otari":
         identity = otari_price_identity(model_name)
         if identity is None:
@@ -318,6 +349,9 @@ class SpendEntry:
     no delegated row: :meth:`SpendLedger.billed_share_of` never reads `None`.
     """
 
+    custom_pricing: bool = False
+    """Whether a profile override supplied this entry, including invalid usage."""
+
 
 @dataclass(frozen=True)
 class SpendShare:
@@ -364,7 +398,7 @@ class SpendLedger:
 
     @property
     def total_usd(self) -> Decimal:
-        return sum((entry.cost_usd for entry in self.entries), Decimal(0))
+        return sum_usd(entry.cost_usd for entry in self.entries)
 
     @property
     def input_tokens(self) -> int:
@@ -439,7 +473,7 @@ class SpendLedger:
         """
         mine = [entry for entry in self.entries if matches(entry)]
         return SpendShare(
-            cost_usd=sum((entry.cost_usd for entry in mine), Decimal(0)),
+            cost_usd=sum_usd(entry.cost_usd for entry in mine),
             input_tokens=sum(entry.input_tokens for entry in mine),
             output_tokens=sum(entry.output_tokens for entry in mine),
             cache_read_tokens=sum(entry.cache_read_tokens for entry in mine),
@@ -469,16 +503,27 @@ class SpendLedger:
         return booked
 
     def record(
-        self, model_name: str, usage: RequestUsage | RunUsage, provider: str | None = None
+        self,
+        model_name: str,
+        usage: RequestUsage | RunUsage,
+        provider: str | None = None,
+        *,
+        custom_pricing: TokenPricing | None = None,
     ) -> SpendEntry:
-        cost = price_request(usage, model_name, provider)
+        cost = price_request(usage, model_name, provider, custom_pricing=custom_pricing)
         reported = (
             None
             if provider in {"github_copilot", "github-copilot"}
             else _provider_reported_cost(usage)
         )
+        custom_requests = _profile_requests(usage, "profile_priced_requests")
+        custom_unpriced = _profile_requests(usage, "profile_unpriced_requests")
         reported_requests = _reported_requests(usage)
-        incomplete = reported is not None and 0 < reported_requests < usage.requests
+        incomplete = (
+            custom_unpriced > 0
+            or _profile_requests(usage, "provider_unpriced_requests") > 0
+            or (0 < custom_requests + reported_requests < usage.requests)
+        )
         if cost is None:
             logger.warning("No price for model %s - run cost will be under-reported", model_name)
         elif incomplete:
@@ -492,7 +537,8 @@ class SpendLedger:
                 output_tokens=usage.output_tokens or 0,
                 cost_usd=cost if cost is not None else Decimal(0),
                 priced=cost is not None and not incomplete,
-                provider_reported=reported is not None,
+                custom_pricing=custom_requests + custom_unpriced > 0,
+                provider_reported=reported is not None and custom_requests + custom_unpriced == 0,
                 # The split the price was computed from, kept so a run can be
                 # reconciled with a provider's console (#2170).
                 cache_read_tokens=usage.cache_read_tokens or 0,
@@ -631,7 +677,14 @@ def guarded_by(guard: BudgetGuard) -> Generator[None]:
         _active_guard.reset(token)
 
 
-def require_ambient_price(provider: str, model_name: str) -> None:
+def require_ambient_price(
+    provider: str,
+    model_name: str,
+    *,
+    custom_pricing: TokenPricing | None = None,
+    exchange_rates: Mapping[str, Decimal] | None = None,
+    price_per_request: Decimal | None = None,
+) -> None:
     """Refuse a price-dependent provider request when a USD ceiling cannot be enforced.
 
     Called by providers whose new model IDs have no reviewed price snapshot.
@@ -640,9 +693,21 @@ def require_ambient_price(provider: str, model_name: str) -> None:
     guard = _active_guard.get()
     if guard is None or not guard.limits:
         return
-    if (
-        guard.ledger.has_unpriced_models
-        or price_request(RequestUsage(input_tokens=1, output_tokens=1), model_name, provider)
+    probe = RequestUsage(input_tokens=1, output_tokens=1)
+    if custom_pricing is not None:
+        # Input includes cached tokens. Probe one token in each billing category.
+        probe = RequestUsage(
+            input_tokens=3, output_tokens=1, cache_read_tokens=1, cache_write_tokens=1
+        )
+    if guard.ledger.has_unpriced_models or (
+        price_per_request is None
+        and price_request(
+            probe,
+            model_name,
+            provider,
+            custom_pricing=custom_pricing,
+            exchange_rates=exchange_rates,
+        )
         is None
     ):
         raise BadRequestError(
@@ -667,7 +732,11 @@ async def assert_ambient_budget() -> None:
 
 
 def record_ambient_usage(
-    model_name: str, usage: RequestUsage | RunUsage, provider: str | None = None
+    model_name: str,
+    usage: RequestUsage | RunUsage,
+    provider: str | None = None,
+    *,
+    custom_pricing: TokenPricing | None = None,
 ) -> None:
     """Book one model call to whichever ledger is active, if any is.
 
@@ -679,7 +748,7 @@ def record_ambient_usage(
     """
     ledger = _active_ledger.get()
     if ledger is not None:
-        ledger.record(model_name, usage, provider)
+        ledger.record(model_name, usage, provider, custom_pricing=custom_pricing)
 
 
 def record_ambient_cost(model_name: str, cost_usd: Decimal | None) -> None:
@@ -772,6 +841,10 @@ class UsageSnapshot:
     cost: Decimal | None
     requests: int
     reported_requests: int
+    profile_priced_requests: int = 0
+    profile_unpriced_requests: int = 0
+    unmeasured_requests: int = 0
+    provider_unpriced_requests: int = 0
 
 
 def usage_counts(usage: RunUsage) -> UsageSnapshot:
@@ -789,6 +862,10 @@ def usage_counts(usage: RunUsage) -> UsageSnapshot:
         cost=usage.cost,
         requests=usage.requests,
         reported_requests=_reported_requests(usage),
+        profile_priced_requests=_profile_requests(usage, "profile_priced_requests"),
+        profile_unpriced_requests=_profile_requests(usage, "profile_unpriced_requests"),
+        unmeasured_requests=usage.unmeasured_requests,
+        provider_unpriced_requests=_profile_requests(usage, "provider_unpriced_requests"),
     )
 
 
@@ -803,9 +880,13 @@ def usage_delta(before: UsageSnapshot, usage: RunUsage) -> RunUsage | None:
     if after == before:
         return None
     reported_requests = after.reported_requests - before.reported_requests
+    profile_priced = after.profile_priced_requests - before.profile_priced_requests
+    profile_unpriced = after.profile_unpriced_requests - before.profile_unpriced_requests
+    provider_unpriced = after.provider_unpriced_requests - before.provider_unpriced_requests
     cost = (
-        after.cost - (before.cost or Decimal(0))
-        if after.cost is not None and (after.cost != before.cost or reported_requests > 0)
+        difference_usd(after.cost, before.cost or Decimal(0))
+        if after.cost is not None
+        and (after.cost != before.cost or reported_requests > 0 or profile_priced > 0)
         else None
     )
     delta = RunUsage(
@@ -814,10 +895,17 @@ def usage_delta(before: UsageSnapshot, usage: RunUsage) -> RunUsage | None:
         cache_read_tokens=after.cache_read_tokens - before.cache_read_tokens,
         cache_write_tokens=after.cache_write_tokens - before.cache_write_tokens,
         requests=after.requests - before.requests,
+        unmeasured_requests=after.unmeasured_requests - before.unmeasured_requests,
         cost=cost,
     )
     if reported_requests > 0:
         setattr(delta, "provider_reported_requests", reported_requests)  # noqa: B010 - SDK extra usage counter
+    if profile_priced > 0:
+        setattr(delta, "profile_priced_requests", profile_priced)  # noqa: B010 - SDK usage counter
+    if profile_unpriced > 0:
+        setattr(delta, "profile_unpriced_requests", profile_unpriced)  # noqa: B010 - SDK usage counter
+    if provider_unpriced > 0:
+        setattr(delta, "provider_unpriced_requests", provider_unpriced)  # noqa: B010 - SDK usage counter
     return delta
 
 
@@ -899,6 +987,59 @@ class RefusedAfterAnswer(Exception):
     response: ModelResponse | None = None
 
 
+class _SentMark(WrapperModel):
+    """Marks the attempt in flight as sent, for the guard that wraps it.
+
+    A request counts as sent from the moment it is handed to the provider: a
+    stream sends it inside `__aenter__` and then waits there for the first
+    chunk, so a cancel during that wait was billed. It is unmarked again only
+    when the call fails with an ordinary exception, which means the provider
+    refused it or it never went out; a cancellation is a `BaseException` and
+    stays marked.
+    """
+
+    def __init__(self, wrapped: Model, guard: BudgetGuard) -> None:
+        super().__init__(wrapped)
+        self._guard = guard
+
+    def _mark(self, sent: bool) -> None:
+        self._guard.attempt_sent = sent
+
+    async def request(
+        self,
+        messages: list[ModelMessage],
+        model_settings: ModelSettings | None,
+        model_request_parameters: ModelRequestParameters,
+    ) -> ModelResponse:
+        self._mark(True)
+        try:
+            return await self.wrapped.request(messages, model_settings, model_request_parameters)
+        except Exception:
+            self._mark(False)
+            raise
+
+    @asynccontextmanager
+    async def request_stream(
+        self,
+        messages: list[ModelMessage],
+        model_settings: ModelSettings | None,
+        model_request_parameters: ModelRequestParameters,
+        run_context: RunContext[Any] | None = None,
+    ) -> AsyncGenerator[StreamedResponse]:
+        self._mark(True)
+        opened = False
+        try:
+            async with self.wrapped.request_stream(
+                messages, model_settings, model_request_parameters, run_context
+            ) as stream:
+                opened = True
+                yield stream
+        except Exception:
+            if not opened:
+                self._mark(False)
+            raise
+
+
 @dataclass
 class BudgetGuard(AbstractCapability[Any]):
     """Stops a run from issuing a model request it cannot afford.
@@ -925,6 +1066,16 @@ class BudgetGuard(AbstractCapability[Any]):
     provider: str | None = None
     limits: list[SpendLimit] = field(default_factory=list)
     run_state: RunSpendState = field(default_factory=RunSpendState, repr=False)
+    attempt_sent: bool = field(default=False, init=False, repr=False)
+    """Whether the attempt in flight reached the provider, to tell a cut-off from a refusal.
+
+    Cleared when a request starts and flipped by the wrapper model. It lives on the
+    guard rather than in a context variable because a streamed request opens in the
+    consuming task, which does not inherit the context `wrap_model_request` runs in.
+    """
+
+    def get_wrapper_model(self, model: Model) -> Model:
+        return _SentMark(model, self)
 
     def for_delegate(self, *, provider: str | None) -> BudgetGuard:
         """A guard for a second agent spending against this same run.
@@ -979,10 +1130,15 @@ class BudgetGuard(AbstractCapability[Any]):
         async with self.run_state.check:
             run_total = self.ledger.total_usd
             for limit in self.limits:
-                spent = await self._baseline_for(limit) + run_total
-                if spent >= limit.limit_usd or spent + cost_usd > limit.limit_usd:
+                spent = sum_usd((await self._baseline_for(limit), run_total))
+                if spent >= limit.limit_usd or sum_usd((spent, cost_usd)) > limit.limit_usd:
                     return limit
         return None
+
+    def _unpriced_override(self) -> bool:
+        return bool(self.limits) and any(
+            entry.custom_pricing and not entry.priced for entry in self.ledger.entries
+        )
 
     async def assert_within_budget(self) -> None:
         """Refuse the next request if the run has already reached a ceiling.
@@ -994,9 +1150,14 @@ class BudgetGuard(AbstractCapability[Any]):
         Raises:
             BudgetExceeded: A ceiling this run is under has been reached.
         """
+        if self._unpriced_override():
+            raise BadRequestError(
+                message="This request cannot enforce the active dollar budget because earlier custom-priced usage is incomplete. Start a new run with valid usage counts.",
+                details={"code": "CUSTOM_PRICING_INCOMPLETE"},
+            )
         limit = await self._first_exceeded()
         if limit is not None:
-            spent = await self._baseline_for(limit) + self.ledger.total_usd
+            spent = sum_usd((await self._baseline_for(limit), self.ledger.total_usd))
             raise BudgetExceeded(
                 limit_usd=limit.limit_usd,
                 spent_usd=spent,
@@ -1017,7 +1178,7 @@ class BudgetGuard(AbstractCapability[Any]):
         two calls priced at once can each fit and together pass the cap, which is
         the overshoot :class:`RunSpendState` already accepts for concurrent work.
         """
-        return await self._first_exceeded(cost_usd) is None
+        return not self._unpriced_override() and await self._first_exceeded(cost_usd) is None
 
     async def headroom(self) -> Decimal | None:
         """How much this run may still spend before the tightest cap binds, or `None` uncapped.
@@ -1030,7 +1191,10 @@ class BudgetGuard(AbstractCapability[Any]):
         async with self.run_state.check:
             remaining: Decimal | None = None
             for limit in self.limits:
-                left = limit.limit_usd - (await self._baseline_for(limit) + self.ledger.total_usd)
+                left = difference_usd(
+                    limit.limit_usd,
+                    sum_usd((await self._baseline_for(limit), self.ledger.total_usd)),
+                )
                 remaining = left if remaining is None else min(remaining, left)
         return None if remaining is None else max(remaining, Decimal(0))
 
@@ -1054,11 +1218,32 @@ class BudgetGuard(AbstractCapability[Any]):
         """Check the budget, make the request, then record what it cost."""
         await self.assert_within_budget()
 
+        self.attempt_sent = False
         try:
-            response = await handler(request_context)
+            with guarded_by(self):
+                response = await handler(request_context)
         except RefusedAfterAnswer as refused:
             if refused.response is not None:
                 self._record(refused.response)
+            raise
+        except anyio.get_cancelled_exc_class():
+            if not self.attempt_sent:
+                # Cancelled because the request failed before it reached the
+                # provider, so there is nothing to bill.
+                raise
+            # Cut off mid-flight: the provider may have billed what it had
+            # generated, and nothing says how much. Booked unpriced, so the run's
+            # cost reads as a floor. A user's stop that cancels a request is
+            # booked the same way.
+            self.ledger.book(
+                SpendEntry(
+                    model_name=request_context.model.model_name,
+                    input_tokens=0,
+                    output_tokens=0,
+                    cost_usd=Decimal(0),
+                    priced=False,
+                )
+            )
             raise
         self._record(response)
         return response
@@ -1069,7 +1254,7 @@ class BudgetGuard(AbstractCapability[Any]):
         if usage is not None:
             provider = self.provider
             if (
-                provider in UNMETERED_PROVIDERS
+                (provider in UNMETERED_PROVIDERS or provider in {"martllm", "requesty"})
                 and response.provider_name is not None
                 and response.provider_name not in UNMETERED_PROVIDERS
             ):

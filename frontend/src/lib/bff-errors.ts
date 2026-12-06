@@ -20,6 +20,7 @@ export const BFF_ERROR_KEYS = {
   AUTHORIZATION_FAILED: "authorizationFailed",
   AVATAR_NOT_AVAILABLE: "avatarNotAvailable",
   BACKEND_UNAVAILABLE: "backendUnavailable",
+  EMAIL_CONFIRMATION_REQUIRED: "emailConfirmationRequired",
   FAILED_TO_GET_USER: "failedToGetUser",
   FILE_NOT_FOUND: "fileNotFound",
   FORBIDDEN: "forbidden",

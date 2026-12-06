@@ -30,7 +30,13 @@ export function MarkdownTable({ children, ...props }: ComponentProps<"table">) {
 
   return (
     <div className="group/table relative my-3">
-      <div className="border-foreground/10 overflow-x-auto rounded-lg border">
+      <div
+        className="border-foreground/10 overflow-x-auto rounded-lg border focus-visible:outline-2 focus-visible:outline-offset-2"
+        role="region"
+        aria-label={t("dataTable")}
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- keyboard users need to scroll this overflow region
+        tabIndex={0}
+      >
         <table
           ref={table}
           className="w-full border-collapse text-sm [&_th:last-child]:pr-11"
@@ -50,7 +56,7 @@ export function MarkdownTable({ children, ...props }: ComponentProps<"table">) {
         // which hides what overflows it. The last header keeps room for it. On
         // hover or focus, and always where nothing can hover: a control a phone
         // can never reveal is a control a phone does not have.
-        className="bg-popover border-foreground/10 hover:bg-muted touch:opacity-100 absolute top-1.5 right-1.5 h-7 w-7 border p-0 opacity-0 shadow-sm transition-opacity group-focus-within/table:opacity-100 group-hover/table:opacity-100"
+        className="bg-popover border-foreground/10 enabled:hover:bg-foreground/[0.09] touch:opacity-100 absolute top-1.5 right-1.5 h-7 w-7 border p-0 opacity-0 shadow-sm transition-opacity group-focus-within/table:opacity-100 group-hover/table:opacity-100"
       >
         {copied ? (
           <Check className="text-success h-3.5 w-3.5" aria-hidden />

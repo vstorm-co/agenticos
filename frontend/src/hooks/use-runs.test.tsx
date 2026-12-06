@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   useApprovals,
+  useDecideApproval,
   useDelegatedRuns,
   usePrefetchRuns,
   useRunManifest,
@@ -132,6 +133,20 @@ describe("useRuns", () => {
         model_label: "gpt-4o-mini",
       },
     });
+  });
+
+  it("passes the partial-answer filter in both directions", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ items: [], total: 0 });
+    for (const partial of [true, false]) {
+      const { result } = renderHook(
+        () => useRuns(undefined, { statuses: ["completed"], partial }),
+        { wrapper },
+      );
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+      expect(apiClient.get).toHaveBeenCalledWith("/runs", {
+        params: { status: "completed", partial: String(partial) },
+      });
+    }
   });
 
   it("asks for voice calls only", async () => {
@@ -864,4 +879,25 @@ describe("useRunManifest", () => {
 
     expect(apiClient.get).not.toHaveBeenCalled();
   });
+});
+
+describe("MCP Apps approval decisions", () => {
+  it.each([true, false])(
+    "does not resume the completed source run after deciding a page request (%s)",
+    async (approved) => {
+      vi.clearAllMocks();
+      vi.mocked(apiClient.post).mockResolvedValue({
+        status: approved ? "approved" : "rejected",
+        mcp_app_tool_call_id: "source-call",
+        run_id: "completed-run",
+      });
+      const { result } = renderHook(() => useDecideApproval(), { wrapper });
+      await result.current.mutateAsync({ id: "approval", approved });
+      expect(apiClient.post).toHaveBeenCalledTimes(1);
+      expect(apiClient.post).toHaveBeenCalledWith("/approvals/approval", {
+        approved,
+        note: undefined,
+      });
+    },
+  );
 });

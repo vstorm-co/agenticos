@@ -2,7 +2,6 @@
 
 import { useMutation, useQueryClient, type UseMutationOptions } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { MessageSquare, BellRing, Coins, PanelLeft, Megaphone } from "lucide-react";
 import { toast } from "sonner";
 import { usePermissions } from "@/hooks/use-permissions";
 import { useConsoleExperience } from "@/hooks/use-console-experience";
@@ -79,6 +78,7 @@ function OrganizationChatHome({ org }: { org: OrganizationExperience }) {
       await Promise.all([
         client.invalidateQueries({ queryKey: qk.organizations.list() }),
         client.invalidateQueries({ queryKey: [...qk.consoleExperience.all(), ownerOrg] }),
+        client.invalidateQueries({ queryKey: qk.sidebarPromotions.all() }),
         ...(changes.console_role_defaults !== undefined &&
         useOrgStore.getState().activeOrgId === ownerOrg
           ? [
@@ -101,9 +101,8 @@ function OrganizationChatHome({ org }: { org: OrganizationExperience }) {
     onboarding_reminders: useMutation(saveOptions),
   };
   return (
-    <>
+    <div className="space-y-4">
       <ServiceCard
-        icon={PanelLeft}
         action={null}
         title={t("presentation.organizationTitle")}
         description={t("presentation.organizationHint")}
@@ -127,7 +126,6 @@ function OrganizationChatHome({ org }: { org: OrganizationExperience }) {
         )}
       </ServiceCard>
       <ServiceCard
-        icon={Megaphone}
         action={null}
         title={t("presentation.noticesTitle")}
         description={t("presentation.noticesHint")}
@@ -144,12 +142,7 @@ function OrganizationChatHome({ org }: { org: OrganizationExperience }) {
           />
         </div>
       </ServiceCard>
-      <ServiceCard
-        icon={MessageSquare}
-        action={null}
-        title={t("title")}
-        description={t("organizationHint")}
-      >
+      <ServiceCard action={null} title={t("title")} description={t("organizationHint")}>
         {experience.error && (
           <ErrorState cta={{ label: t("retry"), onClick: () => void experience.refetch() }} />
         )}
@@ -167,29 +160,30 @@ function OrganizationChatHome({ org }: { org: OrganizationExperience }) {
         />
       </ServiceCard>
       <ServiceCard
-        icon={Coins}
-        action={null}
+        responsiveAction
+        action={
+          <OrganizationChatCostControl
+            compact
+            value={org.chat_cost_visibility ?? "everyone"}
+            disabled={
+              save.chat_cost_visibility.isPending || !data || data.costs?.availability === false
+            }
+            onChange={(chat_cost_visibility) =>
+              save.chat_cost_visibility.mutate({
+                ownerOrg: org.id,
+                changes: { chat_cost_visibility },
+              })
+            }
+          />
+        }
         title={t("costs.title")}
         description={t("costs.organizationHint")}
       >
-        <OrganizationChatCostControl
-          value={org.chat_cost_visibility ?? "everyone"}
-          disabled={
-            save.chat_cost_visibility.isPending || !data || data.costs?.availability === false
-          }
-          onChange={(chat_cost_visibility) =>
-            save.chat_cost_visibility.mutate({
-              ownerOrg: org.id,
-              changes: { chat_cost_visibility },
-            })
-          }
-        />
         {data?.costs?.availability === false && (
-          <p className="text-muted-foreground mt-2 text-xs">{t("unavailable")}</p>
+          <p className="text-muted-foreground mt-2 text-[13px]">{t("unavailable")}</p>
         )}
       </ServiceCard>
       <ServiceCard
-        icon={BellRing}
         action={null}
         title={t("remindersTitle")}
         description={t("remindersOrganizationHint")}
@@ -206,6 +200,6 @@ function OrganizationChatHome({ org }: { org: OrganizationExperience }) {
           }
         />
       </ServiceCard>
-    </>
+    </div>
   );
 }

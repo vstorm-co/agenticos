@@ -78,9 +78,6 @@ function NativeReadinessScreen({
             </p>
           </header>
         )}
-        {connection && (
-          <p className="text-muted-foreground mb-4 text-sm">{start("optionalHint")}</p>
-        )}
         <ReadinessPanel repair={repair} />
         {finish.isError && (
           <p role="alert" className="text-destructive mt-4 text-sm">
@@ -88,7 +85,7 @@ function NativeReadinessScreen({
           </p>
         )}
         <footer className="border-border mt-6 flex items-center justify-end gap-3 border-t pt-5">
-          <Button className="min-w-36 rounded-full" disabled={busy} onClick={() => finish.mutate()}>
+          <Button className="min-w-36" disabled={busy} onClick={() => finish.mutate()}>
             {busy ? (
               <LoaderCircle
                 aria-hidden

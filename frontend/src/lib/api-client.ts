@@ -4,10 +4,13 @@
  * This keeps the backend URL hidden from the browser.
  */
 
-import { ApiError, parseErrorMessage } from "@/lib/api-error";
+import { accessTokenIdentity, type AccessTokenIdentity } from "@/lib/access-token-identity";
+import { ApiError, SessionChangedError, parseErrorMessage } from "@/lib/api-error";
 import { markRefreshed, refreshedRecently, withAuthLock } from "@/lib/auth-lock";
 import { CONSOLE_TAB, CONSOLE_TAB_HEADER } from "@/lib/console-tab";
-import { useAuthStore, useOrgStore } from "@/stores";
+import { EMAIL_CONFIRMATION_REQUIRED } from "@/lib/email-confirmation";
+import { stepUpMethod } from "@/lib/step-up";
+import { useAuthStore, useOrgStore, useStepUpStore } from "@/stores";
 
 // Re-exported because this module was where `ApiError` lived and where the rest
 // of the app still imports it from. Its definition moved to `api-error.ts` so
@@ -26,6 +29,65 @@ interface RequestOptions extends Omit<RequestInit, "body"> {
    * `XMLHttpRequest` rather than `fetch`, which reports none.
    */
   onProgress?: UploadProgress;
+  /**
+   * Give up waiting for the session lock when this aborts. Unlike `signal`, it
+   * never aborts a request that has gone out, so a step that changes the
+   * session can be bounded without losing the cookies it answers with.
+   */
+  lockWaitDeadline?: AbortSignal;
+}
+
+/** How long a sign-out waits for the server before clearing this browser's session itself. */
+export const LOGOUT_DEADLINE_MS = 10_000;
+
+/**
+ * Sign-outs that cleared the cookies without waiting for the session lock.
+ *
+ * A request that replaces the session and was already on its way - a two-step
+ * confirmation, say - answers with new cookies after such a sign-out, and the
+ * browser applies them: reloading would sign the person back in. Each writer
+ * notes this mark when it starts and, finding it moved when it answers, revokes
+ * and clears what it just wrote.
+ *
+ * The cookies are shared by every tab, so the mark is too: a writer in another
+ * tab must see this tab's sign-out. Storage that refuses (a locked-down profile)
+ * leaves the count in this tab, which still fences its own writers.
+ */
+const FORCED_SIGN_OUT_KEY = "agenticos:forced-sign-out";
+let forcedSignOuts = 0;
+
+function storedSignOut(): string | null {
+  try {
+    return window.localStorage.getItem(FORCED_SIGN_OUT_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function signOutMark(): string {
+  return `${forcedSignOuts}|${storedSignOut() ?? ""}`;
+}
+
+async function postLogout(): Promise<void> {
+  try {
+    await fetch("/api/auth/logout", {
+      method: "POST",
+      signal: AbortSignal.timeout(LOGOUT_DEADLINE_MS),
+    });
+  } catch {
+    // The local sign-out still runs; the next sign-in replaces the cookies.
+  }
+}
+
+/** Clear the session cookies through the proxy without waiting for the session lock. */
+export async function forceSignOut(): Promise<void> {
+  forcedSignOuts += 1;
+  try {
+    window.localStorage.setItem(FORCED_SIGN_OUT_KEY, `${Date.now()}-${crypto.randomUUID()}`);
+  } catch {
+    // This tab's own count still fences its writers.
+  }
+  await postLogout();
 }
 
 /** Statuses whose response may not carry a body; `new Response` refuses one. */
@@ -116,36 +178,139 @@ const NO_REFRESH_RETRY: ReadonlySet<string> = new Set([
   "/auth/register",
   "/auth/password-reset/confirm",
   "/auth/magic-link/verify",
+  "/auth/mfa/verify",
   "/auth/email-change/confirm",
+  "/auth/email-change/cancel",
   "/auth/oauth-callback",
 ]);
+
+const MFA_MANAGEMENT: ReadonlySet<string> = new Set([
+  "/auth/mfa/totp/enroll",
+  "/auth/mfa/totp/confirm",
+  "/auth/mfa/totp/disable",
+]);
+
+async function rejectedMfaSubmission(endpoint: string, response: Response): Promise<boolean> {
+  if (response.status !== 401 || !MFA_MANAGEMENT.has(endpoint)) return false;
+  try {
+    const data: unknown = await response.clone().json();
+    const error = new ApiError(401, parseErrorMessage(data), data);
+    return (
+      error.code === "AUTHENTICATION_ERROR" &&
+      (error.details?.reason === "mfa_invalid_code" ||
+        error.details?.reason === "mfa_wrong_password" ||
+        error.details?.reason === "mfa_expired" ||
+        error.details?.reason === "mfa_factor_locked")
+    );
+  } catch {
+    return false;
+  }
+}
 
 // Endpoints whose proxy route refreshes on the server when the access cookie has
 // expired, and so spends the refresh cookie like a refresh does. Sent under the
 // cross-tab auth lock; their own 401 recovery runs outside it, because the lock
 // is not reentrant.
-const SERVER_REFRESHING: ReadonlySet<string> = new Set(["/auth/me"]);
+const SERVER_REFRESHING: ReadonlySet<string> = new Set(["/auth/me", REFRESH_ENDPOINT]);
+
+// These BFF handlers replace or clear the same httpOnly session cookies.
+const SESSION_POST_WRITERS: ReadonlySet<string> = new Set([
+  "/auth/login",
+  "/auth/ldap/login",
+  "/auth/oauth-callback",
+  "/auth/magic-link/verify",
+  "/auth/mfa/verify",
+  "/auth/mfa/totp/confirm",
+  "/auth/mfa/totp/disable",
+  "/auth/pair",
+  "/auth/password/change",
+  "/auth/logout",
+]);
+
+function replacesSession(method: string, path: string): boolean {
+  const verb = method.toUpperCase();
+  if (verb === "DELETE") return path === "/auth/impersonation";
+  return (
+    verb === "POST" &&
+    (SESSION_POST_WRITERS.has(path) || /^\/admin\/users\/[^/]+\/impersonate$/.test(path))
+  );
+}
 
 // Shared in-flight refresh promise so a burst of concurrent 401s triggers only
 // ONE refresh round-trip. Reset once the refresh settles.
-let refreshPromise: Promise<boolean> | null = null;
+type SessionContext = {
+  generation: number;
+  ownerId: string | null;
+  userId: string | null;
+  token: AccessTokenIdentity;
+};
 
-/**
- * Whether a refused refresh was refused because the cookie was an impersonation.
- *
- * The one refusal that is not "sign in again": the browser was acting as
- * somebody else and that has ended, so the request that hit the 401 must not be
- * replayed with whatever token a refresh would mint - it would run as the
- * administrator (#1044). Reported to the store, where `useImpersonation` takes
- * the exit.
- */
-async function refusedAsEndedImpersonation(res: Response): Promise<boolean> {
-  if (res.status !== 401) return false;
+function sessionContext(): SessionContext {
+  const state = useAuthStore.getState();
+  return {
+    generation: state.sessionGeneration,
+    ownerId: state.sessionOwnerId,
+    userId: state.user?.id ?? null,
+    token: accessTokenIdentity(state.accessToken),
+  };
+}
+
+function sameSession(left: SessionContext, right = sessionContext()): boolean {
+  return (
+    left.generation === right.generation &&
+    left.ownerId === right.ownerId &&
+    left.userId === right.userId
+  );
+}
+
+function matchesRefresh(context: SessionContext, token: string | null): boolean {
+  const returned = accessTokenIdentity(token);
+  const expectedUser = context.userId ?? context.ownerId ?? context.token.sub;
+  return (
+    (context.token.sid === null || context.token.sid === returned.sid) &&
+    (expectedUser === null || returned.sub === null || expectedUser === returned.sub)
+  );
+}
+
+function responseToken(value: unknown): string | null {
+  return typeof value === "object" &&
+    value !== null &&
+    "access_token" in value &&
+    typeof value.access_token === "string"
+    ? value.access_token
+    : null;
+}
+
+function dropMismatchedView(context: SessionContext): void {
+  if (sameSession(context)) useAuthStore.getState().dropLocalSessionView();
+}
+
+function endRefusedSession(): void {
+  const state = useAuthStore.getState();
+  if (
+    state.user !== null ||
+    state.sessionOwnerId !== null ||
+    state.accessToken !== null ||
+    state.isAuthenticated
+  )
+    state.logout();
+}
+
+function requireSession(context: SessionContext): void {
+  if (!sameSession(context)) throw new SessionChangedError();
+}
+
+type RefreshOutcome = "refreshed" | "refused" | "cancelled";
+
+let refreshFlight: { context: SessionContext; promise: Promise<RefreshOutcome> } | null = null;
+
+/** The code a refused refresh named, or null when its body named none. */
+async function refusalCode(res: Response): Promise<string | null> {
   try {
-    const data = (await res.json()) as { code?: string };
-    return data?.code === "IMPERSONATION_ENDED";
+    const data = (await res.json()) as { code?: unknown };
+    return typeof data?.code === "string" ? data.code : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -158,163 +323,313 @@ async function refusedAsEndedImpersonation(res: Response): Promise<boolean> {
  * refresh finds the cookies already rotated and retries with them instead of
  * spending the refresh token a second time.
  */
-function refreshAccessToken(): Promise<boolean> {
-  if (!refreshPromise) {
-    refreshPromise = withAuthLock(() => {
-      if (refreshedRecently()) return Promise.resolve(true);
-      return fetch(`/api${REFRESH_ENDPOINT}`, {
+function refreshAccessToken(context: SessionContext): Promise<RefreshOutcome> {
+  if (refreshFlight && sameSession(context, refreshFlight.context)) return refreshFlight.promise;
+  const controller = new AbortController();
+  let subscribed = true;
+  const stopObserving = () => {
+    if (subscribed) {
+      subscribed = false;
+      unsubscribe();
+    }
+  };
+  const unsubscribe = useAuthStore.subscribe(() => {
+    if (!sameSession(context)) {
+      controller.abort();
+      stopObserving();
+    }
+  });
+  const promise = withAuthLock<RefreshOutcome>(
+    async (requestSignal) => {
+      if (refreshedRecently()) return "refreshed";
+      const res = await fetch(`/api${REFRESH_ENDPOINT}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-      }).then(async (res) => {
-        if (!res.ok) {
-          if (await refusedAsEndedImpersonation(res)) {
-            useAuthStore.getState().setImpersonationRevoked(true);
-          } else if (res.status === 401) {
-            // The session is over. Only the store tells `AuthGuard` so: left
-            // signed in, the page stays up with every request refused and
-            // nothing sends the person to sign in again until a full reload.
-            // A rate limit or a 5xx is not a verdict on the session.
-            useAuthStore.getState().logout();
-          }
-          return false;
-        }
-        markRefreshed();
-        try {
-          const data = (await res.json()) as { access_token?: string };
-          if (data?.access_token) {
-            // Keep the in-memory token (used for WS auth) in sync.
-            useAuthStore.getState().setAccessToken(data.access_token);
-          }
-        } catch {
-          // Body wasn't JSON - cookies were still rotated, treat as success.
-        }
-        return true;
+        signal: requestSignal,
       });
-    })
-      .catch(() => false)
-      .finally(() => {
-        refreshPromise = null;
-      });
-  }
-  return refreshPromise;
+      if (!sameSession(context)) return "cancelled";
+      if (!res.ok) {
+        const code = await refusalCode(res);
+        if (!sameSession(context)) return "cancelled";
+        requestSignal?.throwIfAborted();
+        if (res.status === 401 && code === "IMPERSONATION_ENDED") {
+          stopObserving();
+          useAuthStore.getState().setImpersonationRevoked(true);
+        } else if (res.status === 401 || code === EMAIL_CONFIRMATION_REQUIRED) {
+          stopObserving();
+          endRefusedSession();
+        }
+        return "refused";
+      }
+      let data: unknown;
+      try {
+        data = await res.json();
+      } catch {
+        // Cookies may have rotated even when the response body was not JSON.
+        data = null;
+      }
+      if (!sameSession(context)) return "cancelled";
+      requestSignal?.throwIfAborted();
+      const token = responseToken(data);
+      if (!matchesRefresh(context, token)) {
+        stopObserving();
+        dropMismatchedView(context);
+        return "cancelled";
+      }
+      markRefreshed();
+      if (token) useAuthStore.getState().setAccessToken(token);
+      return "refreshed";
+    },
+    controller.signal,
+    { cancelOnTimeout: true },
+  )
+    .catch((): RefreshOutcome => (sameSession(context) ? "refused" : "cancelled"))
+    .finally(() => {
+      stopObserving();
+      // An older session's completion must not evict the new session's flight.
+      if (refreshFlight?.promise === promise) refreshFlight = null;
+    });
+  refreshFlight = { context, promise };
+  return promise;
 }
 
 class ApiClient {
   private async send(
     endpoint: string,
     options: RequestOptions & { method: string },
+    context = sessionContext(),
   ): Promise<Response> {
-    const { params, body, onProgress, ...fetchOptions } = options;
-
-    let url = `/api${endpoint}`;
-
-    if (params) {
-      const searchParams = new URLSearchParams(params);
-      url += `?${searchParams.toString()}`;
-    }
-
-    const activeOrgId = useOrgStore.getState().activeOrgId;
-
-    // A FormData body carries its own multipart content type, boundary and all,
-    // and is sent as-is. Anything else is JSON.
-    const isMultipart = body instanceof FormData;
-    const isBinary = body instanceof Blob;
-
-    const headers = {
-      ...(isMultipart
-        ? {}
-        : {
-            "Content-Type": isBinary ? body.type || "application/octet-stream" : "application/json",
-          }),
-      // The active organization travels on every request so org-scoped
-      // endpoints resolve the same tenant the UI is showing. The server
-      // verifies membership; an id the user does not belong to is refused,
-      // and no header at all falls back to their personal org.
-      ...(activeOrgId ? { "X-Organization-Id": activeOrgId } : {}),
-      [CONSOLE_TAB_HEADER]: CONSOLE_TAB,
-      ...fetchOptions.headers,
+    let sessionRefused = false;
+    const endedThisSession = () => {
+      const state = useAuthStore.getState();
+      return (
+        sessionRefused &&
+        state.sessionGeneration === context.generation + 1 &&
+        ((!state.isAuthenticated && state.sessionOwnerId === null && state.user === null) ||
+          (state.impersonationRevoked &&
+            state.sessionOwnerId === context.ownerId &&
+            (state.user?.id ?? null) === context.userId))
+      );
     };
-    const payload =
-      body instanceof FormData || body instanceof Blob
-        ? body
-        : body
-          ? JSON.stringify(body)
-          : undefined;
+    try {
+      const { params, body, onProgress, lockWaitDeadline, ...fetchOptions } = options;
 
-    // A fresh request each time, so the retry after a refresh reports its own
-    // progress from zero.
-    const doFetch = () =>
-      onProgress
-        ? sendWithProgress(
-            url,
-            {
-              method: fetchOptions.method,
-              headers,
-              body: payload ?? null,
-              signal: fetchOptions.signal,
+      let url = `/api${endpoint}`;
+
+      if (params) {
+        const searchParams = new URLSearchParams(params);
+        url += `?${searchParams.toString()}`;
+      }
+
+      const activeOrgId = useOrgStore.getState().activeOrgId;
+      let stepUpGeneration = useStepUpStore.getState().cancellationGeneration;
+
+      // A FormData body carries its own multipart content type, boundary and all,
+      // and is sent as-is. Anything else is JSON.
+      const isMultipart = body instanceof FormData;
+      const isBinary = body instanceof Blob;
+
+      const headers = {
+        ...(isMultipart
+          ? {}
+          : {
+              "Content-Type": isBinary
+                ? body.type || "application/octet-stream"
+                : "application/json",
+            }),
+        // The active organization travels on every request so org-scoped
+        // endpoints resolve the same tenant the UI is showing. The server
+        // verifies membership; an id the user does not belong to is refused,
+        // and no header at all falls back to their personal org.
+        ...(activeOrgId ? { "X-Organization-Id": activeOrgId } : {}),
+        [CONSOLE_TAB_HEADER]: CONSOLE_TAB,
+        ...fetchOptions.headers,
+      };
+      const payload =
+        body instanceof FormData || body instanceof Blob
+          ? body
+          : body
+            ? JSON.stringify(body)
+            : undefined;
+
+      // A fresh request each time, so the retry after a refresh reports its own
+      // progress from zero.
+      const doFetch = (requestSignal = fetchOptions.signal) =>
+        onProgress
+          ? sendWithProgress(
+              url,
+              {
+                method: fetchOptions.method,
+                headers,
+                body: payload ?? null,
+                signal: requestSignal,
+              },
+              onProgress,
+            )
+          : fetch(url, { ...fetchOptions, headers, body: payload, signal: requestSignal });
+
+      const path = endpoint.replace(/\?[\s\S]*/, "");
+      const serverRefreshing = SERVER_REFRESHING.has(path);
+      const sessionWriter = replacesSession(fetchOptions.method, path);
+      const signOutsBefore = signOutMark();
+      // Signed out while a session writer was in flight: whatever session it
+      // just wrote must not outlive the sign-out.
+      const fenceLateSession = async () => {
+        if (!sessionWriter || signOutMark() === signOutsBefore) return;
+        await postLogout();
+        throw new SessionChangedError();
+      };
+      const lockOptions = { cancelOnTimeout: serverRefreshing, waitDeadline: lockWaitDeadline };
+      const fetchCurrent = (requestSignal?: AbortSignal) => {
+        requireSession(context);
+        return doFetch(requestSignal);
+      };
+      let response = await (serverRefreshing || sessionWriter
+        ? withAuthLock(
+            (requestSignal) => {
+              requireSession(context);
+              if (sessionWriter) {
+                context.generation = useAuthStore.getState().invalidateSessionWork();
+                stepUpGeneration = useStepUpStore.getState().cancellationGeneration;
+              }
+              return doFetch(requestSignal);
             },
-            onProgress,
+            fetchOptions.signal ?? undefined,
+            lockOptions,
           )
-        : fetch(url, { ...fetchOptions, headers, body: payload });
+        : doFetch());
+      // Before the session check: a sign-out that also cleared this tab's
+      // session would make that check throw and leave the cookies just written.
+      await fenceLateSession();
+      if (serverRefreshing || sessionWriter) requireSession(context);
 
-    let response = await (SERVER_REFRESHING.has(endpoint) ? withAuthLock(doFetch) : doFetch());
+      let retriedAfterRefresh = false;
+      let mfaSubmissionRejected = await rejectedMfaSubmission(path, response);
 
-    let retriedAfterRefresh = false;
-
-    // Transparent 401 recovery: refresh once, then retry the request once.
-    // Never on an endpoint whose 401 is the answer rather than an expired token,
-    // and only a single time per call.
-    if (response.status === 401 && !NO_REFRESH_RETRY.has(endpoint.split("?", 1)[0] ?? endpoint)) {
-      const refreshed = await refreshAccessToken();
-      if (refreshed) {
-        retriedAfterRefresh = true;
-        response = await doFetch();
-      }
-    }
-
-    if (!response.ok) {
-      let errorData: unknown;
-      try {
-        errorData = await response.json();
-      } catch {
-        errorData = null;
-      }
-      if (response.status === 401 && retriedAfterRefresh) {
-        // A recent refresh is only a reason to retry, not proof the session
-        // still exists. Tell AuthGuard when the refreshed cookies are refused.
-        if (
-          typeof errorData === "object" &&
-          errorData !== null &&
-          "code" in errorData &&
-          errorData.code === "IMPERSONATION_ENDED"
-        ) {
-          useAuthStore.getState().setImpersonationRevoked(true);
-        } else {
-          useAuthStore.getState().logout();
+      // Transparent 401 recovery: refresh once, then retry the request once.
+      // Never on an endpoint whose 401 is the answer rather than an expired token,
+      // and only a single time per call.
+      if (response.status === 401 && !NO_REFRESH_RETRY.has(path) && !mfaSubmissionRejected) {
+        requireSession(context);
+        const outcome = await refreshAccessToken(context);
+        sessionRefused = outcome === "refused";
+        if (outcome === "cancelled") throw new SessionChangedError();
+        if (outcome === "refreshed") {
+          requireSession(context);
+          retriedAfterRefresh = true;
+          response = await withAuthLock(
+            fetchCurrent,
+            fetchOptions.signal ?? undefined,
+            lockOptions,
+          );
+          mfaSubmissionRejected = await rejectedMfaSubmission(path, response);
         }
       }
-      throw new ApiError(
-        response.status,
-        parseErrorMessage(errorData),
-        errorData,
-        response.headers?.get("retry-after"),
-      );
-    }
 
-    return response;
+      const sameStepUpContext = () =>
+        sameSession(context) &&
+        useStepUpStore.getState().cancellationGeneration === stepUpGeneration &&
+        useOrgStore.getState().activeOrgId === activeOrgId;
+      const method = await stepUpMethod(response);
+      if (
+        method !== null &&
+        sameStepUpContext() &&
+        (await useStepUpStore.getState().ask(method)) &&
+        sameStepUpContext()
+      ) {
+        response = await withAuthLock(
+          (requestSignal) => {
+            if (!sameStepUpContext()) throw new SessionChangedError();
+            return fetchCurrent(requestSignal);
+          },
+          fetchOptions.signal ?? undefined,
+          lockOptions,
+        );
+        mfaSubmissionRejected = await rejectedMfaSubmission(path, response);
+      }
+
+      await fenceLateSession();
+
+      if (!response.ok) {
+        let errorData: unknown;
+        try {
+          errorData = await response.json();
+        } catch {
+          errorData = null;
+        }
+        if (!sameSession(context) && !endedThisSession()) {
+          throw new SessionChangedError();
+        }
+        if (
+          response.status === 401 &&
+          retriedAfterRefresh &&
+          !mfaSubmissionRejected &&
+          sameSession(context)
+        ) {
+          sessionRefused = true;
+          // A recent refresh is only a reason to retry, not proof the session
+          // still exists. Tell AuthGuard when the refreshed cookies are refused.
+          if (
+            typeof errorData === "object" &&
+            errorData !== null &&
+            "code" in errorData &&
+            errorData.code === "IMPERSONATION_ENDED"
+          ) {
+            useAuthStore.getState().setImpersonationRevoked(true);
+          } else {
+            endRefusedSession();
+          }
+        }
+        const error = new ApiError(
+          response.status,
+          parseErrorMessage(errorData),
+          errorData,
+          response.headers?.get("retry-after"),
+        );
+        // Every later request would be refused too, so the session ends here and
+        // `AuthGuard` sends the person to sign in with the reason.
+        if (
+          error.code === EMAIL_CONFIRMATION_REQUIRED &&
+          !NO_REFRESH_RETRY.has(path) &&
+          sameSession(context)
+        ) {
+          sessionRefused = true;
+          endRefusedSession();
+        }
+        throw error;
+      }
+
+      return response;
+    } catch (error) {
+      if (!sameSession(context) && !endedThisSession()) throw new SessionChangedError();
+      throw error;
+    }
   }
 
   private async request<T>(
     endpoint: string,
     options: RequestOptions & { method: string },
   ): Promise<T> {
-    const response = await this.send(endpoint, options);
+    const context = sessionContext();
+    const response = await this.send(endpoint, options, context);
 
-    const text = await response.text();
+    let text: string;
+    try {
+      text = await response.text();
+    } catch (error) {
+      requireSession(context);
+      throw error;
+    }
+    const path = endpoint.replace(/\?[\s\S]*/, "");
+    requireSession(context);
     if (!text) {
       return null as T;
     }
 
+    if (path === REFRESH_ENDPOINT && !matchesRefresh(context, responseToken(JSON.parse(text)))) {
+      dropMismatchedView(context);
+      throw new SessionChangedError();
+    }
     return JSON.parse(text);
   }
 

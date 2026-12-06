@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { markRefreshed, refreshedRecently, withAuthLock } from "./auth-lock";
+import { MAX_LOCK_HOLD_MS, markRefreshed, refreshedRecently, withAuthLock } from "./auth-lock";
 
 beforeEach(() => localStorage.clear());
 
@@ -18,7 +18,7 @@ describe("withAuthLock", () => {
     expect(request).toHaveBeenCalledWith("agenticos-auth-refresh", expect.any(Function));
   });
 
-  it("runs the work unserialized where the browser has no Web Locks", async () => {
+  it("runs the work through this tab where the browser has no Web Locks", async () => {
     // Plain HTTP is not a secure context, and `navigator.locks` is absent there.
     vi.stubGlobal("navigator", { userAgent: "test" });
 
@@ -72,5 +72,242 @@ describe("the recent-refresh marker", () => {
 
     expect(() => markRefreshed()).not.toThrow();
     expect(refreshedRecently()).toBe(false);
+  });
+});
+
+it("serializes same-tab cookie work without Web Locks and releases a failed holder", async () => {
+  vi.stubGlobal("navigator", {});
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const order: string[] = [];
+  const first = withAuthLock(async () => {
+    order.push("first");
+    await gate;
+    throw new Error("offline");
+  }).catch(() => undefined);
+  const second = withAuthLock(async () => {
+    order.push("second");
+  });
+  await vi.waitFor(() => expect(order).toEqual(["first"]));
+  release();
+  await Promise.all([first, second]);
+  expect(order).toEqual(["first", "second"]);
+});
+
+it("does not acquire a lock or start work after its caller already cancelled", async () => {
+  const controller = new AbortController();
+  const reason = new DOMException("Sign-in deadline expired", "TimeoutError");
+  controller.abort(reason);
+  const request = vi.fn();
+  const work = vi.fn(async () => "unsafe");
+  vi.stubGlobal("navigator", { locks: { request } });
+  await expect(withAuthLock(work, controller.signal)).rejects.toBe(reason);
+  expect(request).not.toHaveBeenCalled();
+  expect(work).not.toHaveBeenCalled();
+});
+
+describe("a holder whose request never answers", () => {
+  // A minimal Web Locks: one holder at a time, the next waiter granted when the
+  // callback's promise settles - which is the part the bug turned on.
+  function stubLocks() {
+    let tail: Promise<unknown> = Promise.resolve();
+    const request = vi.fn((_name: string, ...rest: unknown[]) => {
+      const callback = rest[rest.length - 1] as () => Promise<unknown>;
+      const granted = tail.then(callback);
+      tail = granted.catch(() => undefined);
+      return granted;
+    });
+    vi.stubGlobal("navigator", { locks: { request } });
+  }
+
+  it.each([
+    ["across tabs", stubLocks],
+    ["within a tab without Web Locks", () => vi.stubGlobal("navigator", {})],
+  ])("releases the lock %s after the hold limit", async (_where, stub) => {
+    vi.useFakeTimers();
+    stub();
+    const order: string[] = [];
+    const hung = withAuthLock(
+      (signal) =>
+        new Promise<string>((_resolve, reject) => {
+          signal?.addEventListener("abort", () => {
+            order.push("aborted");
+            reject(signal.reason);
+          });
+        }),
+      undefined,
+      { cancelOnTimeout: true },
+    );
+    const rejected = expect(hung).rejects.toMatchObject({ name: "TimeoutError" });
+    const waiting = withAuthLock(async () => {
+      order.push("next");
+      return "next";
+    });
+
+    await vi.advanceTimersByTimeAsync(MAX_LOCK_HOLD_MS - 1);
+    expect(order).toEqual([]);
+
+    await vi.advanceTimersByTimeAsync(1);
+    await rejected;
+    await expect(waiting).resolves.toBe("next");
+    expect(order).toEqual(["aborted", "next"]);
+  });
+
+  it.each([
+    ["across tabs", stubLocks],
+    ["within a tab without Web Locks", () => vi.stubGlobal("navigator", {})],
+  ])("keeps the lock %s past the limit for a session writer", async (_where, stub) => {
+    vi.useFakeTimers();
+    stub();
+    let answer = (_value: string) => {};
+    const writer = withAuthLock(
+      () =>
+        new Promise<string>((resolve) => {
+          answer = resolve;
+        }),
+    );
+    const next = vi.fn(async () => "next");
+    const waiting = withAuthLock(next);
+
+    await vi.advanceTimersByTimeAsync(MAX_LOCK_HOLD_MS * 3);
+    expect(next).not.toHaveBeenCalled();
+
+    answer("signed in");
+    await expect(writer).resolves.toBe("signed in");
+    await expect(waiting).resolves.toBe("next");
+  });
+
+  it("keeps the lock no longer than the work when the work is quick", async () => {
+    vi.useFakeTimers();
+    stubLocks();
+    await expect(
+      withAuthLock(async () => "first", undefined, { cancelOnTimeout: true }),
+    ).resolves.toBe("first");
+    await expect(withAuthLock(async () => "second")).resolves.toBe("second");
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("rejects a caller cancelled while still queued, without running its work", async () => {
+    vi.stubGlobal("navigator", {});
+    let release = () => {};
+    const holder = withAuthLock(
+      () =>
+        new Promise<void>((resolve) => {
+          release = resolve;
+        }),
+    );
+    const controller = new AbortController();
+    const work = vi.fn(async () => "unsafe");
+    const queued = withAuthLock(work, controller.signal);
+    const reason = new DOMException("gone", "AbortError");
+
+    controller.abort(reason);
+    await expect(queued).rejects.toBe(reason);
+    release();
+    await holder;
+    expect(work).not.toHaveBeenCalled();
+  });
+});
+
+it("answers a caller that kept its signal, without Web Locks", async () => {
+  vi.stubGlobal("navigator", {});
+  const controller = new AbortController();
+
+  await expect(withAuthLock(async () => "done", controller.signal)).resolves.toBe("done");
+});
+
+describe("a wait deadline", () => {
+  function heldLock() {
+    let release = () => {};
+    const holder = withAuthLock(
+      () =>
+        new Promise<void>((resolve) => {
+          release = resolve;
+        }),
+    );
+    return { holder, release: () => release() };
+  }
+
+  it("gives up a queued wait without running its work", async () => {
+    vi.stubGlobal("navigator", {});
+    const lock = heldLock();
+    const deadline = new AbortController();
+    const work = vi.fn(async () => "too late");
+    const queued = withAuthLock(work, undefined, { waitDeadline: deadline.signal });
+    const reason = new DOMException("Timed out", "TimeoutError");
+
+    deadline.abort(reason);
+    await expect(queued).rejects.toBe(reason);
+    lock.release();
+    await lock.holder;
+    expect(work).not.toHaveBeenCalled();
+  });
+
+  it("leaves work that has started to answer, and never hands it the deadline", async () => {
+    vi.stubGlobal("navigator", {});
+    const deadline = new AbortController();
+    let answer: (value: string) => void = () => {};
+    const work = vi.fn(
+      (_signal?: AbortSignal) =>
+        new Promise<string>((resolve) => {
+          answer = resolve;
+        }),
+    );
+    const running = withAuthLock(work, undefined, { waitDeadline: deadline.signal });
+    await vi.waitFor(() => expect(work).toHaveBeenCalled());
+
+    deadline.abort(new DOMException("Timed out", "TimeoutError"));
+    answer("cookies set");
+    await expect(running).resolves.toBe("cookies set");
+    expect(work).toHaveBeenCalledWith(undefined);
+  });
+
+  it("refuses at once when the caller or the deadline has already given up", async () => {
+    vi.stubGlobal("navigator", {});
+    const work = vi.fn(async () => "never");
+    const cancelled = new AbortController();
+    cancelled.abort(new DOMException("Cancelled", "AbortError"));
+    const expired = new AbortController();
+    expired.abort(new DOMException("Timed out", "TimeoutError"));
+
+    await expect(
+      withAuthLock(work, cancelled.signal, { waitDeadline: new AbortController().signal }),
+    ).rejects.toBe(cancelled.signal.reason);
+    await expect(
+      withAuthLock(work, new AbortController().signal, { waitDeadline: expired.signal }),
+    ).rejects.toBe(expired.signal.reason);
+    expect(work).not.toHaveBeenCalled();
+  });
+
+  it("asks Web Locks to stop waiting when either the caller or the deadline gives up", async () => {
+    const request = vi.fn(
+      (_name: string, options: { signal: AbortSignal }, fn: () => Promise<string>) =>
+        new Promise<string>((resolve, reject) => {
+          options.signal.addEventListener("abort", () => reject(options.signal.reason), {
+            once: true,
+          });
+          void Promise.resolve().then(() => {
+            if (!options.signal.aborted) void fn().then(resolve, reject);
+          });
+        }),
+    );
+    vi.stubGlobal("navigator", { ...navigator, locks: { request } });
+    const caller = new AbortController();
+    const deadline = new AbortController();
+    const reason = new DOMException("Timed out", "TimeoutError");
+    const work = vi.fn(async () => "too late");
+
+    const queued = withAuthLock(work, caller.signal, { waitDeadline: deadline.signal });
+    deadline.abort(reason);
+
+    await expect(queued).rejects.toBe(reason);
+    expect(work).not.toHaveBeenCalled();
+    await expect(
+      withAuthLock(async () => "done", caller.signal, {
+        waitDeadline: new AbortController().signal,
+      }),
+    ).resolves.toBe("done");
   });
 });

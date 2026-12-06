@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState, type ReactNode } from "react";
-import { ChevronRight } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 
 import { DisclosureContent } from "./disclosure-content";
 import { DISCLOSURE_TRIGGER } from "./control-styles";
@@ -47,14 +47,14 @@ export function MoreOptions({
         onClick={toggle}
         className={DISCLOSURE_TRIGGER}
       >
-        <ChevronRight
+        {label}
+        <ChevronDown
           className={cn(
-            "h-4 w-4 transition-transform motion-reduce:transition-none",
-            open && "rotate-90",
+            "text-muted-foreground size-3.5 transition-transform motion-reduce:transition-none",
+            open && "rotate-180",
           )}
           aria-hidden
         />
-        {label}
       </button>
       <DisclosureContent
         id={id}

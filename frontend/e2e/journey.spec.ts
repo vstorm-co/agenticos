@@ -7,7 +7,6 @@ import {
   nowListed,
   nowMatching,
   pageHeading,
-  pageStatus,
   submitDialog,
 } from "./helpers";
 
@@ -93,6 +92,9 @@ test("an agent goes from a stored key to a run with a cost", async ({ page, brow
   // whose credential is one token calls that token an API key. Scoped to the
   // textbox because the reveal button beside it is named "Show API key".
   await keyDialog.getByRole("textbox", { name: /API key/i }).fill(PROVIDER_KEY);
+  // The model in step 3 is reached at the stub, and a key is sent only to an
+  // address stored with it.
+  await keyDialog.getByLabel("Addresses this key may be sent to").fill(MODEL_ENDPOINT);
   await keyDialog.getByRole("button", { name: "Store key" }).click();
 
   // Asserted in the list rather than in the toast: a toast says the request was
@@ -232,9 +234,12 @@ test("an agent goes from a stored key to a run with a cost", async ({ page, brow
   await page.getByRole("dialog").getByRole("button", { name: "Publish" }).click();
 
   // Publishing validates the draft first, so this is also the assertion that the
-  // spec the Builder wrote is one the API accepts. The status badge lives in the
-  // page title, and it is the only thing that unlocks the chat action below.
-  await expect(pageStatus(page)).toContainText("published", { timeout: 30_000 });
+  // spec the Builder wrote is one the API accepts. The state is the ring round
+  // the avatar beside the page title - green, and the word for a screen reader -
+  // and it is the only thing that unlocks the chat action below.
+  const state = page.locator("[data-status-ring]:has(+ h1)");
+  await expect(state).toHaveAttribute("data-status-ring", "live", { timeout: 30_000 });
+  await expect(state).toContainText("published");
   await expect(page.getByText("This agent cannot be published yet")).toHaveCount(0);
 
   // 6. running it
@@ -251,7 +256,7 @@ test("an agent goes from a stored key to a run with a cost", async ({ page, brow
   // Disabled until the websocket is up; "Live" is the proof it reached the
   // backend rather than merely rendered.
   await expect(page.getByText("Live")).toBeVisible({ timeout: 30_000 });
-  const composer = page.getByRole("textbox", { name: "Type a message..." });
+  const composer = page.getByRole("textbox", { name: /^Message / });
   await expect(composer).toBeEnabled();
   await composer.fill("Say the word.");
   await page.getByRole("button", { name: "Send message" }).click();

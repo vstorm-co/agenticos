@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Hand, Maximize2, Minimize2, PanelRightClose, Undo2, X } from "lucide-react";
+import { Hand, PanelRightClose, Undo2, X } from "lucide-react";
 import { useNativeBrowser } from "@/hooks/use-native-browser";
 import { BrowserNavigation } from "./browser-navigation";
 
@@ -9,13 +9,13 @@ import { BrowserNavigation } from "./browser-navigation";
 export function NativeBrowser({
   id,
   onClose,
-  fullscreen = false,
-  onToggleFullscreen,
+  onCloseTab,
+  showPanelClose = true,
 }: {
   id: string;
   onClose: () => void;
-  fullscreen?: boolean;
-  onToggleFullscreen?: () => void;
+  onCloseTab?: () => void;
+  showPanelClose?: boolean;
 }) {
   const t = useTranslations("browse");
   const chat = useTranslations("chat");
@@ -56,35 +56,22 @@ export function NativeBrowser({
             aria-label={t("nativeCloseTab")}
             title={t("nativeCloseTab")}
             onClick={async () => {
-              if (await send("close")) onClose();
+              if (await send("close")) (onCloseTab ?? onClose)();
             }}
           >
             <X className="size-4" aria-hidden />
           </button>
-          {onToggleFullscreen && (
+          {showPanelClose && (
             <button
               type="button"
               className="text-muted-foreground hover:text-foreground hover:bg-muted flex size-8 items-center justify-center rounded-lg"
-              aria-label={chat(fullscreen ? "browserDock" : "browserMaximize")}
-              title={chat(fullscreen ? "browserDock" : "browserMaximize")}
-              onClick={onToggleFullscreen}
+              aria-label={chat("browserClose")}
+              title={chat("browserClose")}
+              onClick={onClose}
             >
-              {fullscreen ? (
-                <Minimize2 className="size-4" aria-hidden />
-              ) : (
-                <Maximize2 className="size-4" aria-hidden />
-              )}
+              <PanelRightClose className="size-4" aria-hidden />
             </button>
           )}
-          <button
-            type="button"
-            className="text-muted-foreground hover:text-foreground hover:bg-muted flex size-8 items-center justify-center rounded-lg"
-            aria-label={chat("browserClose")}
-            title={chat("browserClose")}
-            onClick={onClose}
-          >
-            <PanelRightClose className="size-4" aria-hidden />
-          </button>
         </div>
       </header>
       {error && (

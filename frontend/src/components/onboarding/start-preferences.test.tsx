@@ -58,12 +58,21 @@ function mount(onContinue = vi.fn()) {
   );
   return onContinue;
 }
-it("offers all seven native language names without changing stored preferences on mount", async () => {
+it("offers all native language names without changing stored preferences on mount", async () => {
   mount();
   await waitFor(() => expect(api.read).toHaveBeenCalled());
-  expect(screen.getAllByRole("radio")).toHaveLength(7);
+  expect(screen.getAllByRole("radio")).toHaveLength(9);
   expect(screen.getByRole("radio", { name: "English" })).toBeChecked();
-  for (const name of ["Polski", "Deutsch", "Türkçe", "Français", "Nederlands", "Português"])
+  for (const name of [
+    "Polski",
+    "Deutsch",
+    "Türkçe",
+    "Français",
+    "Nederlands",
+    "Português",
+    "Українська",
+    "Tiếng Việt",
+  ])
     expect(screen.getByRole("radio", { name })).not.toBeChecked();
   expect(screen.getByRole("button", { name: "Back" })).toBeDisabled();
   expect(screen.getByRole("link", { name: "Open the app" })).toHaveAttribute("href", "/chat");
@@ -71,18 +80,25 @@ it("offers all seven native language names without changing stored preferences o
   expect(api.saveLocale).not.toHaveBeenCalled();
   expect(useThemeStore.getState()).toMatchObject({ look: "paper", theme: "dark", editRevision: 0 });
 });
-it("saves a language through the shared hook and preserves the invitation, variant and fragment", async () => {
-  mount();
-  await userEvent.click(screen.getByRole("radio", { name: "Polski" }));
-  expect(screen.getByRole("radio", { name: "Polski" })).toBeChecked();
-  expect(api.saveLocale).toHaveBeenCalledWith("pl");
-  expect(api.push).toHaveBeenCalledWith("/onboarding?invite=test&variant=studio#intro", {
-    locale: "pl",
-  });
-  expect(useAuthStore.getState().user?.locale).toBe("pl");
-  expect(useOrgStore.getState().activeOrgId).toBe("existing-workspace");
-  expect(api.save).not.toHaveBeenCalled();
-});
+it.each([
+  { name: "Polski", locale: "pl" },
+  { name: "Tiếng Việt", locale: "vi" },
+] as const)(
+  "saves $locale while preserving the invitation, variant and fragment",
+  async ({ name, locale }) => {
+    api.saveLocale.mockResolvedValue(locale);
+    mount();
+    await userEvent.click(screen.getByRole("radio", { name }));
+    expect(screen.getByRole("radio", { name })).toBeChecked();
+    expect(api.saveLocale).toHaveBeenCalledWith(locale);
+    expect(api.push).toHaveBeenCalledWith("/onboarding?invite=test&variant=studio#intro", {
+      locale,
+    });
+    expect(useAuthStore.getState().user?.locale).toBe(locale);
+    expect(useOrgStore.getState().activeOrgId).toBe("existing-workspace");
+    expect(api.save).not.toHaveBeenCalled();
+  },
+);
 it("reveals five actual looks and three color modes with existing selections preserved", async () => {
   mount();
   await userEvent.click(screen.getByRole("button", { name: "Continue" }));

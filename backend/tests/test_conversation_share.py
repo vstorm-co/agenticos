@@ -17,6 +17,7 @@ from app.core.exceptions import (
     BadRequestError,
     NotFoundError,
 )
+from app.db.models.organization import Organization
 from app.services.conversation_share import (
     SHARED_MAX_DRAFT_CHARS,
     SHARED_MAX_DRAFTS,
@@ -30,6 +31,14 @@ MODULE = "app.services.conversation_share"
 @pytest.fixture
 def service(monkeypatch: pytest.MonkeyPatch) -> ConversationShareService:
     monkeypatch.setattr(f"{MODULE}.rate_limit.enforce_conversation_share", AsyncMock())
+    monkeypatch.setattr(
+        f"{MODULE}.organization_repo.get_by_id",
+        AsyncMock(
+            return_value=Organization(
+                id=ORG, name="Optional policy", slug="optional-policy", require_mfa=False
+            )
+        ),
+    )
     return ConversationShareService(AsyncMock())
 
 
@@ -208,6 +217,7 @@ async def test_a_thread_shared_with_you_says_whether_you_starred_it(
         assert share_repo.count_conversations_shared_with_user.await_args.kwargs == {
             "organization_id": ORG,
             "include_archived": True,
+            "work_status": None,
         }
 
         assert total == 2
@@ -477,6 +487,39 @@ async def test_the_notice_names_the_sharer_and_opens_the_conversation(title, nam
     assert kwargs["occurrence_id"] == f"conversation:{conversation_id}:{recipient}"
     assert kwargs["summary"] == f"Kacper shared {named} with you."
     assert kwargs["context_url"] == f"/chat?id={conversation_id}&org={organization_id}"
+
+
+@pytest.mark.anyio
+async def test_a_mention_of_an_untitled_chat_with_no_text_is_still_worded():
+    """#3746: an attachment sent with only a name in it has nothing to quote."""
+    from app.db.models.notification import NotificationEventType
+    from app.services.notifications import NotificationService
+
+    recipient, organization_id = uuid.uuid4(), uuid.uuid4()
+    conversation_id, message_id = uuid.uuid4(), uuid.uuid4()
+    write = AsyncMock()
+    with patch("app.services.notification_center.NotificationCenterService.write", new=write):
+        await NotificationService(MagicMock()).mentioned(
+            recipient=recipient,
+            organization_id=organization_id,
+            conversation_id=conversation_id,
+            message_id=message_id,
+            title=None,
+            author="Ada",
+            excerpt="",
+            actor_user_id=uuid.uuid4(),
+        )
+
+    kwargs = write.await_args.kwargs
+    assert kwargs["event_type"] is NotificationEventType.MENTIONED
+    assert kwargs["occurrence_id"] == f"message:{message_id}:{recipient}"
+    assert kwargs["summary"] == "Ada mentioned you in 'a conversation'."
+    assert kwargs["render_context"] == {
+        "wording": "mentioned",
+        "resource_kind": "conversation",
+        "resource_id": str(conversation_id),
+        "mentioned_by": "Ada",
+    }
 
 
 @pytest.mark.anyio

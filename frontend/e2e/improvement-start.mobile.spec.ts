@@ -14,13 +14,12 @@ test("Improve has one entry in Evals and closes with Cancel, Back or Escape", as
   );
   if (typeof agent.id !== "string") throw new Error("The bootstrapped agent has no id");
   await page.goto(`/agents/${agent.id}`);
-  await expect(page.getByRole("tab", { name: "Build", exact: true })).toHaveAttribute(
-    "aria-selected",
-    "true",
-  );
+  const section = page.getByRole("combobox", { name: /^Section:/ });
+  await expect(section).toHaveText("Build");
   await expect(page.locator('[data-tour="agent-improve"]')).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Verify my edits", exact: true })).toHaveCount(0);
-  await page.getByRole("tab", { name: "Evals", exact: true }).click();
+  await section.click();
+  await page.getByRole("option", { name: "Evals", exact: true }).click();
   const openSetup = async () => {
     const improve = page.locator('[data-tour="agent-improve"]');
     await expect(improve).toHaveCount(1);

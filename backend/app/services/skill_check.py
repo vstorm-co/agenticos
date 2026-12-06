@@ -35,6 +35,7 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from uuid import UUID
 
+from pydantic import JsonValue, TypeAdapter
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.capabilities.skills import SkillBody, SkillBodyFile
@@ -50,9 +51,10 @@ from app.core.exceptions import (
 )
 from app.core.field_errors import refused_field
 from app.core.permissions import AuthContext, Perm
+from app.core.skill_files import ResourceEncoding
 from app.db.locks import LockScope, hold_subject
 from app.db.models.agent import Agent
-from app.db.models.dataset import Dataset
+from app.db.models.dataset import Dataset, DatasetCase
 from app.db.models.eval_run import EvalRunPurpose, EvalRunStatus
 from app.db.models.skill import Skill
 from app.db.models.skill_check import (
@@ -64,6 +66,7 @@ from app.db.models.skill_check import (
     CheckStatus,
     CheckVerdict,
     SampleKind,
+    SearchSource,
     SkillCheck,
     SkillCheckAgent,
     UnknownReason,
@@ -121,12 +124,13 @@ from app.services.criterion_access import readable_criterion_skill_ids
 from app.services.dataset import DatasetService
 from app.services.eval_comparison import CriterionMove
 from app.services.eval_run import EvalRunService, family_move
-from app.services.improvement_data import MIN_HOLDOUT_CASES
+from app.services.improvement_data import MIN_HOLDOUT_CASES, input_hash
 from app.services.improvement_states import criterion_details, family_details
 from app.services.notifications import NotificationService
 from app.services.scoring import ScoringService
 from app.services.skill_agents import LineAgent, SkillAgentService
 from app.services.skill_proposal import PROPOSAL_QUOTES_CREDENTIAL, proposal_quotes_credential
+from app.services.skill_search_access import may_read_text
 from app.services.skill_versions import SkillVersionService, manifest_of
 
 logger = logging.getLogger(__name__)
@@ -137,7 +141,12 @@ STALE_AFTER = timedelta(hours=24)
 TEST_SET_FROM_EVIDENCE = 12
 """How many recent answers a skill's first test questions are made from."""
 
-_SETTLED_RUNS = (EvalRunStatus.COMPLETED, EvalRunStatus.CANCELLED, EvalRunStatus.FAILED)
+_SETTLED_RUNS = (
+    EvalRunStatus.COMPLETED,
+    EvalRunStatus.CANCELLED,
+    EvalRunStatus.FAILED,
+    EvalRunStatus.BUDGET_EXCEEDED,
+)
 _AWAITING_LIMIT = 20
 """How many open checks "Waiting for you" lists; it shows the newest few."""
 
@@ -152,6 +161,7 @@ class Candidate:
     replaces: bool = False
     """`resources` is the whole set of files, so the line's others are dropped."""
     described: bool = False
+    manifest_metadata: dict[str, JsonValue] | None = None
     """`resources` carry their own descriptions, as a merge's files do; otherwise a
     replaced file keeps the line's."""
 
@@ -160,18 +170,29 @@ class Candidate:
             description=self.description,
             content=self.content,
             resources=self.resources,
+            manifest_metadata=self.manifest_metadata,
             fork_id=fork_id,
             over_pin=over_pin,
         )
 
     def digest(self) -> str:
-        document = {
+        document: dict[str, JsonValue] = {
             "description": self.description,
             "content": self.content,
             "resources": None
             if self.resources is None
-            else [[item.name, item.description, item.content] for item in self.resources],
+            else [
+                [
+                    item.name,
+                    item.description,
+                    item.content,
+                    *([item.encoding] if item.encoding != "utf8" else []),
+                ]
+                for item in self.resources
+            ],
         }
+        if self.manifest_metadata:
+            document["manifest_metadata"] = self.manifest_metadata
         return hashlib.sha256(
             json.dumps(document, sort_keys=True, separators=(",", ":")).encode()
         ).hexdigest()
@@ -203,6 +224,18 @@ class Planned:
 
 
 @dataclass(frozen=True)
+class Learned:
+    """What a change learned from beyond its conversations: runs, and the hashed inputs of
+    questions from other datasets. A question from either is not measured."""
+
+    run_ids: set[UUID] = field(default_factory=set)
+    input_hashes: set[str] = field(default_factory=set)
+
+    def taught(self, case: DatasetCase) -> bool:
+        return case.source_run_id in self.run_ids or input_hash(case.input) in self.input_hashes
+
+
+@dataclass(frozen=True)
 class Plan:
     skill: Skill
     fork: SkillFork | None
@@ -213,9 +246,12 @@ class Plan:
     agents: list[Planned]
     org_remaining: Decimal | None
     proposal: SkillProposal | None
+    candidate_hash: str
+    served: tuple[SkillBodyFile, ...]
     excluded: tuple[UUID, ...] = ()
+    evidence_run_ids: tuple[UUID, ...] = ()
+    evidence_input_hashes: tuple[str, ...] = ()
     skill_set_case_ids: list[UUID] | None = None
-    served: tuple[SkillBodyFile, ...] | None = None
     agent_id: UUID | None = None
     candidate_version_id: UUID | None = None
 
@@ -293,35 +329,47 @@ class SkillCheckService:
             raise BadRequestError(
                 message=PROPOSAL_QUOTES_CREDENTIAL, details={"proposal_id": proposal.id}
             )
+        from app.services.skill_proposal import PROPOSAL_HIDES_TEXT, proposal_hides_text
+
+        if proposal_hides_text(proposal):
+            raise BadRequestError(
+                message=PROPOSAL_HIDES_TEXT,
+                details={"proposal_id": proposal.id, "reason": "hidden_characters"},
+            )
         return _proposal_candidate(proposal), proposal, proposal.fork_id
 
-    async def _served(
-        self, candidate: Candidate, base: SkillVersion
-    ) -> tuple[SkillBodyFile, ...] | None:
+    async def _served(self, candidate: Candidate, base: SkillVersion) -> tuple[SkillBodyFile, ...]:
         """The files a candidate is served with: the line's, with its own replacing or added.
 
         The same files applying it writes, so the check measures what would ship.
         """
-        if candidate.resources is None:
-            return None
         files = {
-            name: SkillBodyFile(name=name, description=entry["description"], content="")
+            name: SkillBodyFile(
+                name=name,
+                description=entry["description"],
+                content="",
+                encoding=entry.get("encoding", "utf8"),
+            )
             for name, entry in base.resources.items()
         }
         for name, content in (await self.versions.files_of(base)).items():
             files[name] = SkillBodyFile(
-                name=name, description=files[name].description, content=content
+                name=name,
+                description=files[name].description,
+                content=content,
+                encoding=files[name].encoding,
             )
         # A replaced file keeps its description, on main (`put_resources`) and on a fork
         # (`_apply_to_fork`) alike; only a merge's files bring their own.
-        for item in candidate.resources:
+        for item in candidate.resources or ():
             kept = files[item.name].description if item.name in files else None
             files[item.name] = SkillBodyFile(
                 name=item.name,
                 description=item.description if candidate.described else kept,
                 content=item.content,
+                encoding=item.encoding,
             )
-        names = {item.name for item in candidate.resources} if candidate.replaces else files
+        names = {item.name for item in candidate.resources or ()} if candidate.replaces else files
         return tuple(files[name] for name in sorted(names))
 
     async def _held_out(
@@ -354,6 +402,8 @@ class SkillCheckService:
         only: Sequence[UUID] | None = None,
         holdout: Mapping[UUID, Collection[UUID]] | None = None,
         exclude_conversations: Sequence[UUID] = (),
+        evidence_run_ids: Sequence[UUID] = (),
+        evidence_input_hashes: Sequence[str] = (),
         pinned: UUID | None = None,
         files: tuple[SkillBodyFile, ...] | None = None,
     ) -> Plan:
@@ -365,7 +415,9 @@ class SkillCheckService:
         `only` narrows the agents to those named, for a caller checking one pinned
         agent's update rather than a line. `holdout` limits a dataset, by its id, to
         the questions a session keeps aside for measuring; `exclude_conversations`
-        leaves out the questions taken from the conversations a change learned from.
+        leaves out the questions taken from the conversations a change learned from,
+        and `evidence_run_ids` and `evidence_input_hashes` those taken from its runs
+        and the copies of questions it learned from in other datasets.
         `files` is a text's whole set of files, which replaces the line's: a merge of
         two lines takes its files from either.
         """
@@ -378,8 +430,11 @@ class SkillCheckService:
         proposal: SkillProposal | None = None
         fork: SkillFork | None = None
         target: SkillVersion | None = None
+        proposal_hash: str | None = None
         if pinned is None:
             candidate, proposal, fork_id = await self._candidate(ctx, skill, data)
+            if proposal is not None:
+                proposal_hash = _proposal_digest(proposal)
             if files is not None:
                 candidate = replace(candidate, resources=files, replaces=True, described=True)
             fork, base = await self._line(ctx, skill, fork_id)
@@ -408,7 +463,9 @@ class SkillCheckService:
         else:
             user, base, target = await self._pinned(ctx, skill, pinned)
             candidate = await self._version_candidate(target)
-            users, served = [user], candidate.resources
+            users, served = [user], candidate.resources or ()
+        if candidate.manifest_metadata is None:
+            candidate = replace(candidate, manifest_metadata=base.manifest_metadata or {})
         changed = candidate.description != base.description
         mode = CheckMode.THOROUGH if changed else data.mode
         runnable = await accessible_ids(
@@ -418,11 +475,25 @@ class SkillCheckService:
         size = rules.sample_size(
             await self._held_out(ctx, test_set, holdout or {}), minimum=MIN_HOLDOUT_CASES
         )
-        before = {} if served is None else await self.versions.files_of(base)
+        before = await self.versions.files_of(base)
         changed_words = rules.changed_words(
-            "\n".join([base.description, base.content, *before.values()]),
             "\n".join(
-                [candidate.description, candidate.content, *(item.content for item in served or ())]
+                [
+                    base.description,
+                    base.content,
+                    *(
+                        text
+                        for name, text in before.items()
+                        if base.resources[name].get("encoding", "utf8") == "utf8"
+                    ),
+                ]
+            ),
+            "\n".join(
+                [
+                    candidate.description,
+                    candidate.content,
+                    *(item.content for item in served or () if item.encoding == "utf8"),
+                ]
             ),
         )
         body = {
@@ -430,6 +501,7 @@ class SkillCheckService:
                 description=candidate.description,
                 content=candidate.content,
                 resources=served,
+                manifest_metadata=candidate.manifest_metadata,
                 fork_id=None if fork is None else fork.id,
                 over_pin=pinned is not None,
             )
@@ -454,6 +526,7 @@ class SkillCheckService:
                 holdout or {},
                 size,
                 excluded=exclude_conversations,
+                learned=Learned(set(evidence_run_ids), set(evidence_input_hashes)),
             )
             if not row.stages:
                 row.unknown = UnknownReason.NO_QUESTIONS
@@ -471,7 +544,11 @@ class SkillCheckService:
                         candidate_skills=body,
                         exclude_conversations=exclude_conversations,
                         proposal_check=ProposalCheckRecord(
-                            kind="skill", base_version=user.agent_version, suggestions=1
+                            kind="skill",
+                            base_version=user.agent_version,
+                            suggestions=1,
+                            evidence_run_ids=list(evidence_run_ids),
+                            evidence_input_hashes=list(evidence_input_hashes),
                         ),
                     )
                 except AuthorizationError, NotFoundError:
@@ -523,7 +600,10 @@ class SkillCheckService:
             agents=planned,
             org_remaining=org_remaining,
             proposal=proposal,
+            candidate_hash=proposal_hash if proposal_hash is not None else candidate.digest(),
             excluded=tuple(exclude_conversations),
+            evidence_run_ids=tuple(evidence_run_ids),
+            evidence_input_hashes=tuple(evidence_input_hashes),
             skill_set_case_ids=_kept(test_set, holdout or {}),
             served=served,
             agent_id=pinned,
@@ -589,9 +669,11 @@ class SkillCheckService:
                     name=name,
                     description=version.resources[name]["description"],
                     content=bodies[name],
+                    encoding=version.resources[name].get("encoding", "utf8"),
                 )
                 for name in sorted(bodies)
             ),
+            manifest_metadata=version.manifest_metadata or {},
         )
 
     async def _stages(
@@ -607,6 +689,7 @@ class SkillCheckService:
         size: int,
         *,
         excluded: Collection[UUID] = (),
+        learned: Learned,
     ) -> list[Stage]:
         """The skill's questions, then the agent's own, as far as each exists.
 
@@ -620,24 +703,7 @@ class SkillCheckService:
         kept = _kept(test_set, holdout)
         if test_set is not None and test_set.case_count and kept != []:
             stages.append(Stage("skill_set", test_set, kept, test_set.latest_version or None))
-        own = [
-            item
-            for item in await dataset_repo.testing_agent(
-                self.db, user.agent.id, organization_id=ctx.organization_id
-            )
-            if item.case_count and item.skill_id is None
-        ]
-        readable = await accessible_ids(
-            self.db, ctx, own, Perm.DATASETS_VIEW, resource_type=DATASET
-        )
-        sessions = await improvement_repo.list_for_agent(
-            self.db, organization_id=ctx.organization_id, agent_id=user.agent.id, limit=1
-        )
-        improving = sessions[0].dataset_id if sessions else None
-        dataset = next(
-            (item for item in own if item.id in readable and item.id == improving),
-            next((item for item in own if item.id in readable), None),
-        )
+        dataset = await self.own_dataset(ctx, user.agent.id)
         if dataset is None:
             if mode is CheckMode.QUICK:
                 row.sample = SampleKind.SKILL_SET_ONLY
@@ -656,6 +722,7 @@ class SkillCheckService:
             holdout.get(dataset.id),
             size=size,
             excluded=excluded,
+            learned=learned,
         )
         if picked:
             row.sample = SampleKind.OWN_QUESTIONS
@@ -663,6 +730,33 @@ class SkillCheckService:
         else:
             row.sample = SampleKind.SKILL_SET_ONLY
         return stages
+
+    async def own_dataset(self, ctx: AuthContext, agent_id: UUID) -> Dataset | None:
+        """The dataset a skill check asks an agent's own questions from, among those testing
+        it that the caller may read: the one its newest Improve session measures on, else
+        the first. A skill's own test set is never one.
+
+        A search on a skill learns from this dataset's training questions, so the questions
+        its check compares on - the same dataset's held-out ones - stay unseen.
+        """
+        own = [
+            item
+            for item in await dataset_repo.testing_agent(
+                self.db, agent_id, organization_id=ctx.organization_id
+            )
+            if item.case_count and item.skill_id is None
+        ]
+        readable = await accessible_ids(
+            self.db, ctx, own, Perm.DATASETS_VIEW, resource_type=DATASET
+        )
+        sessions = await improvement_repo.list_for_agent(
+            self.db, organization_id=ctx.organization_id, agent_id=agent_id, limit=1
+        )
+        improving = sessions[0].dataset_id if sessions else None
+        return next(
+            (item for item in own if item.id in readable and item.id == improving),
+            next((item for item in own if item.id in readable), None),
+        )
 
     async def _sample(
         self,
@@ -675,10 +769,11 @@ class SkillCheckService:
         *,
         size: int = rules.SAMPLE_SIZE,
         excluded: Collection[UUID] = (),
+        learned: Learned | None = None,
     ) -> list[UUID]:
         """Held-out questions whose newest answer loaded the skill, none taken from the
-        `excluded` conversations - the run leaves those out, so a sample of them would
-        ask fewer questions than it picked."""
+        `excluded` conversations nor `learned` from - the run leaves those out, so a sample
+        of them would ask fewer questions than it picked."""
         left_out = set(excluded)
         loaded = await skill_check_repo.loaded_cases(
             self.db,
@@ -702,6 +797,7 @@ class SkillCheckService:
             )
             if case.anonymised_at is None
             and case.source_conversation_id not in left_out
+            and (learned is None or not learned.taught(case))
             and (allowed is not None or case.improvement_partition == "holdout")
         }
         return rules.sample(
@@ -760,6 +856,8 @@ class SkillCheckService:
         only: Sequence[UUID] | None = None,
         holdout: Mapping[UUID, Collection[UUID]] | None = None,
         exclude_conversations: Sequence[UUID] = (),
+        evidence_run_ids: Sequence[UUID] = (),
+        evidence_input_hashes: Sequence[str] = (),
         files: tuple[SkillBodyFile, ...] | None = None,
     ) -> SkillCheckEstimate:
         """What a check would run on each agent, and what it would cost, as `start` takes it."""
@@ -770,6 +868,8 @@ class SkillCheckService:
             only=only,
             holdout=holdout,
             exclude_conversations=exclude_conversations,
+            evidence_run_ids=evidence_run_ids,
+            evidence_input_hashes=evidence_input_hashes,
             files=files,
         )
         return await self._estimate(ctx, plan)
@@ -793,22 +893,17 @@ class SkillCheckService:
             ConcurrentChangeError: The check would now cost more than `quoted_usd`,
                 or check another version than `base_version_id`.
         """
-        if data.quoted_usd is not None or data.base_version_id is not None:
-            quote = await self.estimate_update(ctx, skill_id, agent_id, data)
-            if (
-                data.base_version_id is not None and quote.base_version.id != data.base_version_id
-            ) or (data.quoted_usd is not None and quote.at_most_usd > data.quoted_usd):
-                raise ConcurrentChangeError(
-                    message="This check now costs more or checks another version than was "
-                    "quoted; estimate it again",
-                    details={
-                        "at_most_usd": str(quote.at_most_usd),
-                        "base_version_id": quote.base_version.id,
-                    },
-                )
-        return await self.start(
-            ctx, skill_id, _update_start(data), source=CheckSource.CATCH_UP, pinned=agent_id
-        )
+        plan = await self._plan(ctx, skill_id, _update_start(data), pinned=agent_id)
+        _, at_most = _priced(plan.agents)
+        if (data.base_version_id is not None and plan.base.id != data.base_version_id) or (
+            data.quoted_usd is not None and at_most > data.quoted_usd
+        ):
+            raise ConcurrentChangeError(
+                message="This check now costs more or checks another version than was "
+                "quoted; estimate it again",
+                details={"at_most_usd": str(at_most), "base_version_id": plan.base.id},
+            )
+        return await self._start(ctx, skill_id, plan, source=CheckSource.CATCH_UP, narrowed=False)
 
     async def start(
         self,
@@ -820,10 +915,16 @@ class SkillCheckService:
         only: Sequence[UUID] | None = None,
         holdout: Mapping[UUID, Collection[UUID]] | None = None,
         exclude_conversations: Sequence[UUID] = (),
+        evidence_run_ids: Sequence[UUID] = (),
+        evidence_input_hashes: Sequence[str] = (),
+        search_source: SearchSource | None = None,
         pinned: UUID | None = None,
         files: tuple[SkillBodyFile, ...] | None = None,
     ) -> SkillCheckRead:
         """Write a check and start each agent's first stage.
+
+        `search_source` names the agent and dataset a skill search wrote the text from,
+        which a reader of the check must be able to run to read the text.
 
         A check with nothing to run is finished at once: one of a line nobody reads
         passes, since the change reaches no agent, and one whose every agent could
@@ -843,9 +944,32 @@ class SkillCheckService:
             only=only,
             holdout=holdout,
             exclude_conversations=exclude_conversations,
+            evidence_run_ids=evidence_run_ids,
+            evidence_input_hashes=evidence_input_hashes,
             pinned=pinned,
             files=files,
         )
+        return await self._start(
+            ctx,
+            skill_id,
+            plan,
+            source=source,
+            narrowed=only is not None or bool(holdout),
+            search_source=search_source,
+        )
+
+    async def _start(
+        self,
+        ctx: AuthContext,
+        skill_id: UUID,
+        plan: Plan,
+        *,
+        source: CheckSource | None,
+        narrowed: bool,
+        search_source: SearchSource | None = None,
+    ) -> SkillCheckRead:
+        """Write the check `plan` describes and start it; `narrowed` when it checks part
+        of what a whole check would."""
         expected, at_most = _priced(plan.agents)
         if plan.org_remaining is not None and at_most > plan.org_remaining:
             raise BadRequestError(
@@ -861,8 +985,7 @@ class SkillCheckService:
         )
         if (
             source in (CheckSource.MANUAL, CheckSource.CATCH_UP)
-            and only is None
-            and not holdout
+            and not narrowed
             and not plan.excluded
         ):
             await hold_subject(self.db, LockScope.SKILL_CHECK_STARTS_PER_SKILL, plan.skill.id)
@@ -873,22 +996,28 @@ class SkillCheckService:
                 fork_id=None if plan.fork is None else plan.fork.id,
                 agent_id=plan.agent_id,
                 base_version_id=plan.base.id,
-                candidate_hash=plan.candidate.digest(),
+                candidate_hash=plan.candidate_hash,
                 mode=plan.mode.value,
                 source=source.value,
             )
             if running is not None:
                 return await self.read(ctx, skill_id, running.id)
         if plan.proposal is not None:
-            await skill_proposal_repo.lock(
+            locked = await skill_proposal_repo.lock(
                 self.db, plan.proposal.id, organization_id=ctx.organization_id
             )
+            if locked is None or locked.status != ProposalStatus.PENDING.value:
+                raise NotFoundError(message="No change to this skill is waiting")
+            if _proposal_digest(locked) != plan.candidate_hash:
+                raise ConcurrentChangeError(
+                    message="The proposal changed while its check was being planned. Check the current proposal again."
+                )
             for open_check in await skill_check_repo.open_for_proposal(
                 self.db, plan.proposal.id, organization_id=ctx.organization_id
             ):
                 # A finished check the line has moved past can no longer be decided, so
                 # it does not stand in the way of checking the change again.
-                if open_check.candidate_hash == plan.candidate.digest() and (
+                if open_check.candidate_hash == plan.candidate_hash and (
                     open_check.status == CheckStatus.RUNNING.value
                     or await self._drift(ctx, plan.skill, open_check) is None
                 ):
@@ -908,12 +1037,16 @@ class SkillCheckService:
                 candidate_description=plan.candidate.description,
                 candidate_content=plan.candidate.content,
                 candidate_resources=_resources_json(plan.served),
-                candidate_hash=plan.candidate.digest(),
+                candidate_manifest_metadata=plan.candidate.manifest_metadata,
+                candidate_hash=plan.candidate_hash,
                 description_changed=plan.description_changed,
                 mode=plan.mode.value,
                 source=source.value,
                 proposal_id=None if plan.proposal is None else plan.proposal.id,
                 excluded_conversation_ids=list(plan.excluded),
+                evidence_run_ids=list(plan.evidence_run_ids),
+                evidence_input_hashes=list(plan.evidence_input_hashes),
+                search_source=search_source,
                 skill_set_case_ids=plan.skill_set_case_ids,
                 status=CheckStatus.RUNNING.value,
                 expected_usd=expected,
@@ -953,29 +1086,61 @@ class SkillCheckService:
         await self._settle(check, no_readers=not rows)
         return await self.read(ctx, skill_id, check.id)
 
+    async def _stage_body(self, check: SkillCheck) -> SkillBody:
+        """Freeze legacy missing file snapshots against their immutable recorded base.
+
+        Candidate hashes identify the submitted change, not this served-file snapshot;
+        resuming an older check must not rewrite its fingerprint or use newer live files.
+        """
+        candidate = _candidate_of(check)
+        if candidate.resources is None:
+            base = await skill_version_repo.get_version(
+                self.db,
+                check.base_version_id,
+                organization_id=check.organization_id,
+                skill_id=check.skill_id,
+            )
+            if base is None:
+                raise NotFoundError(message="The skill check's immutable base is unavailable")
+            candidate = replace(candidate, resources=await self._served(candidate, base))
+        return candidate.body(check.fork_id, over_pin=check.agent_id is not None)
+
     async def _run_stage(
         self, ctx: AuthContext, check: SkillCheck, row: SkillCheckAgent, stage: Stage
     ) -> None:
-        """Start one stage of one agent; an agent whose run cannot start is unknown."""
+        """Start one stage of one agent; an agent whose run cannot start is unknown.
+
+        The stage's run is held to what is left of the agent's accepted most once
+        its earlier stage's run is paid for.
+        """
         assert row.agent_version is not None, "only a published agent is run"
+        spent = (
+            Decimal(0)
+            if row.skill_set_run_id is None
+            else (
+                await eval_run_repo.spending(
+                    self.db, row.skill_set_run_id, organization_id=ctx.organization_id
+                )
+            ).spent_usd
+        )
         try:
+            body = await self._stage_body(check)
             run = await self.evals.start(
                 ctx,
                 row.agent_id,
                 _request(stage, row.agent_version),
                 purpose=EvalRunPurpose.GATE,
-                candidate_skills={
-                    check.skill_id: _candidate_of(check).body(
-                        check.fork_id, over_pin=check.agent_id is not None
-                    )
-                },
+                candidate_skills={check.skill_id: body},
                 exclude_conversations=check.excluded_conversation_ids,
                 proposal_check=ProposalCheckRecord(
                     kind="skill",
                     base_version=row.agent_version,
                     suggestions=1,
                     skill_check_id=check.id,
+                    evidence_run_ids=check.evidence_run_ids,
+                    evidence_input_hashes=check.evidence_input_hashes,
                 ),
+                hold_usd=max(row.at_most_usd - spent, Decimal(0)),
             )
         except AppException as refused:
             logger.info(
@@ -1534,6 +1699,11 @@ class SkillCheckService:
         sessions = await skill_improvement_repo.sessions_of_checks(
             self.db, [check.id for check in checks], organization_id=ctx.organization_id
         )
+        searched_skills = await skill_repo.get_many(
+            self.db,
+            list({check.skill_id for check in checks if check.search_source is not None}),
+            organization_id=ctx.organization_id,
+        )
         by_check: dict[UUID, list[SkillCheckAgent]] = {}
         for row in rows:
             by_check.setdefault(row.check_id, []).append(row)
@@ -1569,16 +1739,23 @@ class SkillCheckService:
             agents, hidden, hidden_unknown = await self._agent_reads(ctx, mine, stages)
             status = CheckStatus(check.status)
             verdict = None if check.verdict is None else CheckVerdict(check.verdict)
+            text_hidden = check.search_source is not None and not await may_read_text(
+                self.db, ctx, searched_skills[check.skill_id], check.search_source
+            )
             reads.append(
                 SkillCheckRead(
                     id=check.id,
                     skill_id=check.skill_id,
+                    result_hash=result_hash(check, mine),
                     source=CheckSource(check.source),
                     agent_id=check.agent_id if check.agent_id in shown_agents else None,
                     candidate_version_id=check.candidate_version_id,
                     candidate=CandidateText(
-                        description=check.candidate_description, content=check.candidate_content
+                        description=check.candidate_description,
+                        content="" if text_hidden else check.candidate_content,
+                        manifest_metadata=check.candidate_manifest_metadata,
                     ),
+                    text_hidden=text_hidden,
                     status=status,
                     verdict=verdict,
                     warnings=["within_noise"]
@@ -1932,7 +2109,9 @@ class SkillCheckService:
         changed += list(gone.values())
         if not changed:
             return None
-        visible = await accessible_ids(self.db, ctx, changed, Perm.AGENTS_VIEW, resource_type=AGENT)
+        visible = await accessible_ids(
+            self.db, ctx, changed, Perm.AGENTS_CONFIGURATION, resource_type=AGENT
+        )
         return ConcurrentChangeError(
             message=(
                 "The agents of this line changed since the check: some started or stopped "
@@ -2120,6 +2299,7 @@ class SkillCheckService:
                     base_version_id=check.base_version_id,
                     description=check.candidate_description,
                     content=check.candidate_content,
+                    manifest_metadata=check.candidate_manifest_metadata,
                 ),
             )
             version = await skill_version_repo.get_version(
@@ -2150,6 +2330,7 @@ class SkillCheckService:
             description=candidate.description,
             content=candidate.content,
             files=candidate.resources,
+            manifest_metadata=candidate.manifest_metadata,
             merged_from_id=merged_from_id,
         )
 
@@ -2302,6 +2483,7 @@ class SkillCheckService:
             fork,
             description=check.candidate_description,
             content=check.candidate_content,
+            manifest_metadata=check.candidate_manifest_metadata,
             resources=resources,
             source=version_source(proposal) if proposal is not None else _source_of(check),
             proposal_id=check.proposal_id,
@@ -2559,6 +2741,34 @@ _NAME_TRIES = 10
 _HELPED = frozenset({AgentState.BETTER.value, AgentState.CRITERIA_BETTER.value})
 
 
+def result_hash(check: SkillCheck, rows: Sequence[SkillCheckAgent]) -> str:
+    """A fingerprint of a check's verdict and every agent's judged result, whoever reads it.
+
+    A person's review of a case judges the check's agents again in place, keeping
+    the check's id, so the id alone does not say what was measured.
+    """
+    agents = [
+        {
+            "agent_id": row.agent_id,
+            "state": row.state,
+            "unknown_reason": row.unknown_reason,
+            "fixed": row.fixed,
+            "broken": row.broken,
+            "held_out": row.held_out,
+            "fixed_confirmed": row.fixed_confirmed,
+            "regressions_confirmed": row.regressions_confirmed,
+            "noisy": row.noisy,
+            "stages": row.stages,
+            "criteria": row.criteria,
+            "families": row.families,
+        }
+        for row in sorted(rows, key=lambda row: str(row.agent_id))
+    ]
+    measured = {"verdict": check.verdict, "agents": agents}
+    canonical = json.dumps(measured, sort_keys=True, separators=(",", ":"), default=str)
+    return hashlib.sha256(canonical.encode()).hexdigest()
+
+
 def _chosen_for_fork(
     rows: Sequence[SkillCheckAgent], agent_ids: Sequence[UUID] | None
 ) -> list[SkillCheckAgent]:
@@ -2701,7 +2911,7 @@ def _refuse_update(check: SkillCheck) -> None:
 
 
 def _from_text(text: CandidateText) -> Candidate:
-    return Candidate(text.description, text.content)
+    return Candidate(text.description, text.content, manifest_metadata=text.manifest_metadata)
 
 
 def _candidate_of(check: SkillCheck) -> Candidate:
@@ -2712,19 +2922,32 @@ def _candidate_of(check: SkillCheck) -> Candidate:
         None
         if files is None
         else tuple(
-            SkillBodyFile(name=name, description=item.get("description"), content=item["content"])
+            SkillBodyFile(
+                name=name,
+                description=item.get("description"),
+                content=item["content"],
+                encoding=TypeAdapter(ResourceEncoding).validate_python(
+                    item.get("encoding", "utf8")
+                ),
+            )
             for name, item in sorted(files.items())
         ),
+        # Checks created before frontmatter snapshots existed had no metadata.
+        # Bind that empty snapshot explicitly rather than inherit a newer live skill.
+        manifest_metadata=check.candidate_manifest_metadata or {},
     )
 
 
 def _resources_json(
-    served: tuple[SkillBodyFile, ...] | None,
-) -> dict[str, dict[str, str | None]] | None:
-    if served is None:
-        return None
+    served: tuple[SkillBodyFile, ...],
+) -> dict[str, dict[str, str | None]]:
     return {
-        item.name: {"description": item.description, "content": item.content} for item in served
+        item.name: {
+            "description": item.description,
+            "content": item.content,
+            **({"encoding": item.encoding} if item.encoding != "utf8" else {}),
+        }
+        for item in served
     }
 
 

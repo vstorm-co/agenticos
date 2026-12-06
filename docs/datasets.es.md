@@ -1,5 +1,5 @@
 ---
-source_sha: "a4c2f48f28ee"
+source_sha: "75bae4cfb6e0"
 title: "Datasets"
 description: "Los datasets guardan las preguntas con las que se prueba un agent: casos versionados escritos a mano, importados de CSV o JSONL o tomados de una respuesta valorada."
 ---
@@ -18,7 +18,7 @@ y aceptados por una persona. Este último suele ser el más útil,
 porque es una pregunta que una persona hizo de verdad y una respuesta que de
 verdad la decepcionó.
 
-**Cases**, **Results** y **Settings** comparten un espacio con control de pantalla completa. Cases reúne casos escritos y generados; Results combina ejecuciones de prueba y revisión de respuestas; Settings contiene evaluación, generación y mejora. Añadir, importar, generar y abrir Activity están junto a la tabla de casos. Un caso se abre en un panel lateral; Edit abre el formulario. La pregunta y las respuestas van primero, con herramientas, comprobaciones y etiquetas en secciones desplegables.
+**Cases**, **Results** y **Settings** comparten un espacio que ocupa la página. Cases reúne casos escritos y generados; Results combina ejecuciones de prueba y revisión de respuestas; Settings contiene evaluación, generación y mejora. Añadir, importar, generar y abrir Activity están junto a la tabla de casos. Un caso se abre en un panel lateral; Edit abre el formulario. La pregunta y las respuestas van primero, con herramientas, comprobaciones y etiquetas en secciones desplegables.
 
 El modelo y las instrucciones del calificador, la generación y la mejora se eligen en **Settings**. Los modelos guardados tienen un selector compacto con búsqueda; **Add model** abre el formulario de provider, modelo y clave. Las instrucciones usan el editor Markdown. Los ayudantes se definen en código y no requieren crear ni publicar un agent. Un trabajo en cola conserva su configuración inicial.
 
@@ -517,6 +517,14 @@ contando como una llamada que hizo el agent.
 Una llamada se compara por el nombre de herramienta que registró el run, que es
 el nombre después de cualquier sustitución en el spec. Un caso escrito antes de
 que se renombrara una herramienta espera el nombre antiguo.
+
+Un agent en [modo código](governance.md#code-mode) llama a una sola herramienta,
+`run_code`, y su script llama al resto. En lugar del script se comparan sus
+llamadas, en el orden en que el script las pidió, y un script que no llamó a
+nada se compara como `run_code`. Un run guarda las primeras 100 llamadas de cada script, hasta alrededor de 1 MB; cuando un script hizo más, sus llamadas a herramientas esperadas no se
+califican, porque las llamadas omitidas podrían aprobar o suspender el caso. Un caso creado con
+**Añadir al dataset** a partir de una respuesta en modo código espera las
+llamadas del script, no `run_code`.
 
 ### El juez { #judge }
 El calificador es un ayudante de evaluación definido en código. Su modelo, instrucciones, criterios, escala y umbral pertenecen a **Grading** de este dataset. El selector de provider, modelo y clave y el editor Markdown son los mismos que en Agent Builder. Editar requiere `datasets:edit`; añadir modelos, `connections:manage`. No hace falta crear ni publicar otro agent.

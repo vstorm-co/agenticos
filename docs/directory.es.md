@@ -1,5 +1,5 @@
 ---
-source_sha: "c3245b98d9c8"
+source_sha: "6f39fe07dbce"
 ---
 
 # Inicio de sesión con el directorio y grupos { #directory-sign-in-and-groups }
@@ -175,7 +175,10 @@ La cuenta se indexa por el identificador estable del propio directorio:
 FreeIPA. No se indexa por la dirección, así que una persona que cambia de nombre
 conserva su historial. En su primer inicio de sesión la cuenta se crea según la
 [política de registro](deployment.md#who-may-register), y una cuenta existente con
-la misma dirección queda vinculada a ella.
+la misma dirección queda vinculada a ella una vez confirmada esa dirección. Una
+cuenta cuya dirección nadie confirmó se rechaza, y se envía un enlace de inicio de
+sesión a la dirección: abrirlo confirma la dirección, y el siguiente inicio de
+sesión por el directorio vincula.
 
 ```bash
 # backend/.env - Active Directory over LDAPS

@@ -154,6 +154,17 @@ function previewPrompt(prompt: string): string {
 }
 
 /**
+ * The alias a query was typed as, when it is not the command's own name: the
+ * palette shows an alias only then, so `/retry` explains why `/regen` is listed
+ * and an untyped alias is not one more thing to read on every row.
+ */
+export function typedAlias(command: SlashCommand, query: string): string | null {
+  const q = query.toLowerCase().replace(/^\/+/, "");
+  if (!q || command.name.startsWith(q)) return null;
+  return command.aliases?.find((alias) => alias.startsWith(q)) ?? null;
+}
+
+/**
  * Filter commands by a query - matches name + aliases by prefix, falls back
  * to substring on description.
  */

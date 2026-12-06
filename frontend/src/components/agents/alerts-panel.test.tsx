@@ -182,12 +182,15 @@ describe("the alerts panel", () => {
     expect(screen.getByText(/nobody is named/)).toBeInTheDocument();
   });
 
-  it("keeps the organization's own cap off this panel", () => {
+  it("keeps the organization's own cap off this panel", async () => {
     // It stops every agent in the organization and an agent's author cannot
     // raise it, so no agent may redirect or silence its alert.
     mount();
+    await userEvent.click(screen.getByRole("button", { name: "More information" }));
 
-    expect(screen.getByText(/organization's own monthly cap is not here/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/organization's own monthly cap is not here/),
+    ).toBeInTheDocument();
   });
 
   it("names a person to hear the alert", async () => {

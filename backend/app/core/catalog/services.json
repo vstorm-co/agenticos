@@ -54,6 +54,15 @@
     "icon": "llamaparse"
   },
   {
+    "id": "docling",
+    "label": "Docling Serve",
+    "category": "other",
+    "kind": "api_key",
+    "help_url": "https://docling-project.github.io/docling/usage/api_server/",
+    "description": "Key for a self-hosted Docling Serve, sent as X-Api-Key.",
+    "icon": ""
+  },
+  {
     "id": "elevenlabs",
     "label": "ElevenLabs",
     "category": "other",
@@ -100,6 +109,14 @@
     "kind": "api_key",
     "help_url": "https://e2b.dev/dashboard?tab=keys",
     "description": "Cloud sandboxes and desktops an agent works in, billed to this organization's own E2B account."
+  },
+  {
+    "id": "boxd",
+    "label": "boxd",
+    "category": "other",
+    "kind": "api_key",
+    "help_url": "https://docs.boxd.sh/cli/authentication?ref=agenticos#api-keys",
+    "description": "Isolated cloud machines an agent works in, billed to this organization's own boxd account."
   },
   {
     "id": "github_oauth_app",

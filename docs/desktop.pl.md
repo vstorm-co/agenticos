@@ -1,5 +1,5 @@
 ---
-source_sha: "db039742d4cc"
+source_sha: "21cccb918213"
 ---
 
 # Aplikacja desktopowa { #the-desktop-app }
@@ -86,8 +86,8 @@ App readiness lub przy użyciu, a nie wymagany krok przed wyborem połączenia.
 
 Przy łączeniu aplikacji desktopowej możesz wkleić oryginalny link zaproszenia zamiast samego adresu serwera. Aplikacja połączy się z serwerem z tego linku i otworzy zaproszenie, zachowując cel podczas logowania. Nie zaakceptuje go automatycznie ani nie zapisze tokenu w ustawieniach natywnych. Opcjonalny przegląd połączenia poczeka na zakończenie zaproszenia.
 
-Natywny start obsługuje angielski, polski, niemiecki, turecki, niderlandzki i portugalski w odmianie brazylijskiej, a konsola
-dodatkowo francuski. Wybór
+Natywny start obsługuje angielski, polski, niemiecki, turecki, niderlandzki, portugalski w odmianie brazylijskiej ukraiński i wietnamski. Konsola obsługuje też
+francuski. Wybór
 z instalatora trafia do konsoli; zapisany język istniejącego konta nadal ma
 pierwszeństwo. Konfiguracja lokalna pyta o jedną nazwę przestrzeni; oddzielna
 nazwa organizacji to opcja zaawansowana. Po przeglądzie połączenia **Pierwsze kroki**
@@ -110,6 +110,9 @@ Przy pierwszym uruchomieniu aplikacja pyta, gdzie jest AgenticOS:
 - **Na tym komputerze.** Aplikacja sprawdza Dockera, uruchamia opublikowane obrazy
   z konsolą i API tylko na loopbacku, tworzy twoją organizację i jej właściciela,
   a potem uruchamia, zatrzymuje i aktualizuje ten stos z paska menu.
+  Ten wybór brzmi „Runs on this computer” i podaje koszt, zanim go wybierzesz:
+  około 4 GB miejsca na dysku i 5–15 minut konfiguracji, głównie na pobranie
+  około 1 GB. Docker pojawia się tylko w komunikatach do rozwiązywania problemów.
 - **Na serwerze twojej organizacji.** Wpisz jego adres; sama nazwa hosta
   (`agenticos.acme.com`) jest otwierana przez HTTPS. Logujesz się we własnej
   przeglądarce (zobacz [Logowanie](#signing-in)).
@@ -162,6 +165,18 @@ wymaga też co najmniej 3 GB pamięci widocznej dla jego silnika. To kontrola st
 a nie gwarancja zasobów dla każdego zadania. Pobieranie obrazów pokazuje postęp i
 ma limit 30 minut. **Retry** kontynuuje tę samą instancję z zachowaniem kluczy.
 Zwykłe korzystanie z aplikacji nie wymaga Gita, Pythona, uv ani Node.js na hoście.
+
+Szacunki na ekranach konfiguracji wynikają z opublikowanych obrazów. Lokalny stos
+pobiera cztery: backend (około 580 MB po kompresji), frontend, PostgreSQL z
+pgvector i Valkey (razem około 320 MB), czyli około 1 GB do pobrania i około
+3,9 GB na dysku w magazynie obrazów containerd Dockera. 5–15 minut to to pobranie
+przy łączu 10–100 Mbit/s plus rozpakowanie i pierwsze uruchomienie.
+
+Gdy brakuje
+środowiska uruchomieniowego, jego przypięty instalator dodaje 460–600 MB do
+pobrania, zależnie od platformy, a zainstalowany Docker Desktop zajmuje około
+2,5 GB (2,4 GB zmierzone dla Docker Desktop 4.61 na macOS). Zaktualizuj te liczby,
+gdy zmieni się lista obrazów lub przypięte środowisko.
 
 Nowe instancje mają przypiętą wersję platformy dostarczoną z aplikacją. Aktualizacja
 aplikacji desktopowej nie zmienia automatycznie wersji działającej instancji.
@@ -273,8 +288,10 @@ Na macOS linki żądające nowego okna, także przez **Otwórz w nowym oknie**, 
 
 Na macOS pasek boczny konsoli trzyma przyciski okna i przeciąga okno, okno
 pamięta swój rozmiar i miejsce, a zamknięcie go zostawia aplikację w pasku menu.
-Pasek menu ma File, Edit, View, Go (`⌘1`-`⌘5`, `⌘[` i `⌘]`) i Window; menu w
-zasobniku robi to samo na Windows i Linuksie. Natywne powiadomienia mają Approve i
+Pasek menu ma File, Edit, View (Toggle Sidebar `⌃⌘S` oraz Actual Size, Zoom In i Zoom Out pod `⌘0`, `⌘=` i `⌘-`), Go (`⌘1`-`⌘5`, `⌘[` i `⌘]`) i Window; menu w
+zasobniku robi to samo na Windows i Linuksie.
+
+Natywne powiadomienia mają Approve i
 Reject dla czekającej akceptacji, a Dock lub pasek zadań pokazuje, ile czeka.
 **Ustawienia → Aplikacja desktopowa** uruchamia aplikację przy logowaniu, trzyma
 ją przy zamkniętym oknie i włącza lub wyłącza licznik.
@@ -329,8 +346,9 @@ pozwoliłeś AgenticOS czytać zaznaczenie.
 Przytrzymaj `⌥⇧Space`, żeby dyktować do szybkiego pytania; rozmowa głosowa z
 domyślnym agentem ma własny skrót. **Ustawienia → Skróty** zmieniają je
 wszystkie: kombinacja potrzebuje co najmniej jednego modyfikatora, taka, którą
-trzyma już inna aplikacja, jest odrzucana z zachowaniem starego skrótu, a
-**Wyczyść** go wyłącza.
+trzyma już inna aplikacja, jest odrzucana z zachowaniem starego skrótu.
+Nagrana kombinacja czeka na pasku zapisu, dopóki jej nie zapiszesz; **Wyczyść**
+wyłącza skrót od razu.
 
 **Zrzut ekranu do nowego czatu** (`⌘⇧A`) pokazuje systemowy celownik; wybrany
 obszar trafia do nowego czatu, już w załączniku. Pierwsze naciśnięcie prosi macOS
@@ -631,8 +649,10 @@ przejmuje sterowanie; **Oddaj agentowi** zwraca je agentowi.
 
 Przy szerokim czacie przeglądarka otwiera się obok rozmowy, zarówno lokalnie, jak
 i zdalnie. Przeciągnij separator lub użyj jego klawiszy strzałek, aby zmienić
-szerokość. **Maksymalizuj** otwiera pełny ekran, a **Wróć obok czatu** przywraca
-panel. Wąskie obszary czatu i telefony automatycznie używają pełnego ekranu.
+szerokość. **Otwórz obok czatu** w menu karty przeglądarki przenosi przeglądarkę
+do panelu bocznego. Karta pokazuje wtedy, że strona jest otwarta w panelu
+przeglądarki; kliknięcie jej zamyka panel i przywraca przeglądarkę pod wiadomość.
+Wąskie obszary czatu i telefony automatycznie używają pełnego ekranu.
 
 Natywna karta należy do komputera, organizacji, osoby, agenta i rozmowy. Pozostaje
 otwarta między runami, a `browser_read` ją wznawia. W danej chwili może jej używać
@@ -678,11 +698,11 @@ CI aplikacji natywnych zapisuje wyniki kompilacji według systemu, architektury,
 kompilatora, targetu i profilu buildu. Wydania tylko odczytują wspólny cache
 pobranych zależności. Nieudany build platformy blokuje publikację manifestu aktualizacji.
 
-Publikacja mobile jest obecnie wyłączona. Zmienna repozytorium
-`AGENTICOS_MOBILE_RELEASES_ENABLED=true` włącza podpisane wydania Androida;
-iOS wymaga dodatkowo flagi TestFlight opisanej poniżej. Zwykłe buildy CI pozostają
-aktywne. Do czasu uruchomienia dystrybucji skorzystaj z instrukcji
-[samodzielnej instalacji mobile](mobile.md#availability-and-self-installation).
+Podpisane wydania Androida wymagają zmiennej repozytorium
+`AGENTICOS_MOBILE_RELEASES_ENABLED=true`. TestFlight ma osobną flagę i konfigurację
+podpisywania opisaną poniżej. Aby przesłać sam build iOS, uruchom ręcznie **App release**
+dla opublikowanego stabilnego tagu z włączoną opcją `ios_only`. Zwykłe buildy CI
+działają niezależnie od obu flag.
 
 Przed wydaniem skonfiguruj środowisko GitHub `apps-release`:
 
@@ -699,8 +719,10 @@ Przed wydaniem skonfiguruj środowisko GitHub `apps-release`:
 - Android: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
   `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Aktualizacje wymagają tego samego keystore.
 - TestFlight: zmienna repozytorium `AGENTICOS_TESTFLIGHT_ENABLED=true`; sekrety
-  `IOS_CERTIFICATE_BASE64`, `IOS_CERTIFICATE_PASSWORD`, `IOS_PROFILES_BASE64_JSON`
-  (tablica JSON profili base64 aplikacji, widgetów i rozszerzenia udostępniania),
+  `IOS_CERTIFICATE_BASE64`, `IOS_CERTIFICATE_PASSWORD`, `IOS_PROFILES_GZIP_BASE64`
+  (tablica JSON z profilami base64 aplikacji, widżetów i rozszerzenia udostępniania,
+  spakowana za pomocą gzip i zakodowana w base64) albo `IOS_PROFILES_BASE64_JSON`
+  dla nieskompresowanego JSON-u,
   `APP_STORE_CONNECT_KEY_P8`, `APP_STORE_CONNECT_KEY_ID`,
   `APP_STORE_CONNECT_ISSUER_ID`, `APPLE_TEAM_ID`. Najpierw utwórz identyfikatory,
   wspólną App Group i aplikację App Store Connect. Push nadal wymaga istniejących
@@ -721,7 +743,9 @@ nie potwierdzi ich niepodpisany lokalny build.
 - **I na jego ekranie** - najpierw pytają, są obramowane, gdy działają, i
   zatrzymywane jednym skrótem.
 
-Quick Ask obsługuje do ośmiu niezależnych zakładek w oknie. Każda zachowuje własny szkic, załączniki, wybranego agenta i trwającą odpowiedź. Ostatnie rozmowy otwiera przeszukiwaną listę i przełącza na istniejącą zakładkę, jeśli rozmowa jest już otwarta; zapisane rozmowy wczytują wiadomości i wcześniejszą historię. Nieaktywne zakładki nie przechwytują plików, skrótów dyktowania ani fokusu. Ostatnie rozmowy pokazują avatary agentów w rozwijanej sekcji. Zajmuje ona tylko potrzebne miejsce, bez rezerwowania pustej wysokości okna. Nowy czat jest jedyną akcją otwierającą nową zakładkę. Sidebar w przeglądarce proponuje pobranie desktopu; zamknięcie przypomnienia wycisza je na 14 dni dla tego konta w tej przeglądarce.
+Quick Ask obsługuje do ośmiu niezależnych zakładek w oknie. Każda zachowuje własny szkic, załączniki, wybranego agenta i trwającą odpowiedź. Ostatnie rozmowy otwiera przeszukiwaną listę i przełącza na istniejącą zakładkę, jeśli rozmowa jest już otwarta; zapisane rozmowy wczytują wiadomości i wcześniejszą historię. Nieaktywne zakładki nie przechwytują plików, skrótów dyktowania ani fokusu. Ostatnie rozmowy pokazują avatary agentów w rozwijanej sekcji. Zajmuje ona tylko potrzebne miejsce, bez rezerwowania pustej wysokości okna. Nowy czat jest jedyną akcją otwierającą nową zakładkę.
+
+W przeglądarce ikona desktopu obok dzwonka w sidebarze proponuje pobranie; **Remind me in 14 days** wycisza propozycję na 14 dni dla tego konta w tej przeglądarce.
 
 Quick Ask ma przycisk mikrofonu do włączania dyktowania kliknięciem, obok istniejącego skrótu przytrzymywanego. Połączenia głosowe korzystają z tych samych kontrolek co chat: konfiguracji wybranego agenta, napisów, zatwierdzeń i pytań. Wypowiedziane tury zapisują się w rozmowie. Wysyłanie tekstu i dyktowanie czekają podczas połączenia. Przejście do innej zakładki lub zmiana agenta kończy połączenie i zwalnia mikrofon.
 

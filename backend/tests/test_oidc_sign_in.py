@@ -31,6 +31,7 @@ from app.core.oauth import (
     verified_identity,
 )
 from app.main import app
+from app.repositories import user as user_repo
 from app.services.user import OAuthAccount, UserService
 
 pytestmark = pytest.mark.anyio
@@ -225,9 +226,9 @@ class TestTheRoundTrip:
             "authorize_access_token",
             AsyncMock(return_value={"userinfo": _CLAIMS}),
         )
-        created = AsyncMock(
-            return_value=OAuthAccount(SimpleNamespace(id=uuid4(), is_active=True), False)
-        )
+        user = SimpleNamespace(id=uuid4(), is_active=True, credential_version=0, totp_secret=None)
+        monkeypatch.setattr(user_repo, "lock_for_authentication", AsyncMock(return_value=user))
+        created = AsyncMock(return_value=OAuthAccount(user, False))
         monkeypatch.setattr(UserService, "get_or_create_oauth_account", created)
 
         resp = await client.get(_CALLBACK)

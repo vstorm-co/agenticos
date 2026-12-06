@@ -543,7 +543,7 @@ it("explains the application administration requirement for deployment changes",
   expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
   expect(
     screen.getByText(
-      "Only the person this run acts for, signed in as an application administrator, can approve this. You can reject it.",
+      "Only the person this run acts for, signed in as a deployment admin, can approve this. You can reject it.",
     ),
   ).toBeInTheDocument();
 });

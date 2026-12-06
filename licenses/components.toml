@@ -301,13 +301,33 @@ fulfilled_by = "Pulled by the operator from Docker Hub and run unmodified beside
 
 [[component]]
 name = "ghcr.io/vstorm-co/sandboxd"
-version = "0.2.40"
+version = "0.3.0"
 kind = "service image, deployment (optional agent sandbox)"
 license = "MIT (pydantic-ai-backend, Vstorm); BSD-3-Clause (nfsembed)"
-source = "https://github.com/vstorm-co/pydantic-ai-backend"
+source = "https://github.com/vstorm-co/pydantic-ai-backend/tree/v0.3.0"
 status = "accepted"
 obligations = "Keep the copyright and MIT/BSD licence notices; do not imply endorsement by the nfsembed authors."
-fulfilled_by = "Published by Vstorm from pydantic-ai-backend; the image includes the bundled filesystem exporter, its nfsembed BSD notice, Cargo.lock and release SBOM."
+fulfilled_by = "The published sandboxd image includes the bundled filesystem exporter, its nfsembed BSD notice and Cargo.lock. Its release workflow publishes image SBOM and provenance attestations; the version tag identifies the matching source."
+
+[[component]]
+name = "busybox (Docker Official Image)"
+version = "1.37"
+kind = "service image, deployment (remote sandbox host, one-shot setup)"
+license = "GPL-2.0-only"
+source = "https://busybox.net"
+status = "accepted"
+obligations = "Copyleft: whoever distributes the binary owes its recipients the corresponding source. Not redistributed by this project."
+fulfilled_by = "Pulled by the operator from Docker Hub and run unmodified by docker-compose.sandbox-host.yml, once, to give the sandbox workspace folder to sandboxd's user; nothing here is built from or linked against it. Docker's official image publishes the matching source with each tag."
+
+[[component]]
+name = "caddy (Docker Official Image)"
+version = "2.10"
+kind = "service image, deployment (remote sandbox host, TLS front)"
+license = "Apache-2.0"
+source = "https://github.com/caddyserver/caddy"
+status = "accepted"
+obligations = "Keep the copyright and licence notices with copies. Not redistributed by this project."
+fulfilled_by = "Pulled by the operator from Docker Hub and run unmodified by docker-compose.sandbox-host.yml in front of sandboxd; named here with its source."
 
 [[component]]
 name = "Sandbox runtime `workbench` (built by sandboxd from backend/app/core/catalog/sandbox_runtimes.json)"
@@ -328,3 +348,13 @@ source = "https://github.com/meta-models/muse-code-sdk"
 status = "accepted"
 obligations = "Retain the copyright notice and MIT licence text."
 fulfilled_by = "The locked npm package includes LICENSE in the private managed runtime; desktop/runtime/package-lock.json pins its integrity. AgenticOS supplies the adapter; users install and license the Muse CLI separately."
+
+[[component]]
+name = "boxd brand mark"
+version = "9424e1b0fd1fe0ef8e41ae025330df7369b9e9e2"
+kind = "bundled brand artwork"
+license = "MIT"
+source = "https://github.com/boxd-sh/boxd-dify/blob/9424e1b0fd1fe0ef8e41ae025330df7369b9e9e2/_assets/icon.png"
+status = "accepted"
+obligations = "Retain the copyright notice and MIT license text."
+fulfilled_by = "The unchanged source, pinned provenance and complete MIT notice (copyright 2026 Azin) are bundled in backend/app/core/catalog/icons/sources/boxd/. The SVG composes a luminance mask without redrawing the mark."

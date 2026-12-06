@@ -100,6 +100,28 @@ describe("the notifications settings page", () => {
     expect(screen.getByRole("switch", { name: "Usage reports" })).toBeInTheDocument();
   });
 
+  it("announces each email switch with the run that triggers it", () => {
+    render(<NotificationsSettingsPage />);
+
+    expect(screen.getByRole("switch", { name: "Budget alerts" })).toHaveAccessibleDescription(
+      "An agent run stops because a spending limit was reached.",
+    );
+  });
+
+  it("folds the emails nobody can switch off into a card of their own", async () => {
+    render(<NotificationsSettingsPage />);
+
+    const toggle = screen.getByRole("button", { name: "Always sent" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(
+      screen.getByText(
+        "Once, when your account is created - and again for each sign-in link you request.",
+      ),
+    ).toBeVisible();
+  });
+
   it("offers exactly the togglable pairs the backend produces", async () => {
     render(<NotificationsSettingsPage />);
     const available = new Set<string>();
@@ -149,7 +171,8 @@ describe("the notifications settings page", () => {
     expect(
       [...available].filter((label) => label.startsWith("Memory deadline changes - ")),
     ).toEqual(["Memory deadline changes - In-app"]);
-    expect(available.size).toBe(105);
+    expect(available.has("Mentions - In-app")).toBe(true);
+    expect(available.size).toBe(109);
   });
 
   it("renders the stored preference, not a hardcoded on", () => {
@@ -260,7 +283,6 @@ describe("the notifications settings page", () => {
     expect(screen.getByText("Welcome")).toBeInTheDocument();
     expect(screen.getByText("Password reset")).toBeInTheDocument();
     expect(screen.getByText("Organization invitation")).toBeInTheDocument();
-    expect(screen.getAllByText(/Not optional/)).toHaveLength(3);
   });
 
   it("claims no category this deployment has no sender for", () => {

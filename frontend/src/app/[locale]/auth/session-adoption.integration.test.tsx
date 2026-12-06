@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -184,12 +185,12 @@ describe("where the OAuth callback lands", () => {
   }
 
   it.each([null, "/invitations/pending?flow=0123456789abcdef0123456789abcdef"])(
-    "starts a newly created OAuth account in onboarding with flow %s",
+    "starts a newly created OAuth account in onboarding, or first in the invitation %s",
     async (returnTo) => {
       rememberReturnTo(returnTo);
       expect(await signIn(true)).toBe(
         returnTo
-          ? "/onboarding?welcome=1&entry=account&flow=0123456789abcdef0123456789abcdef"
+          ? "/invitations/pending?flow=0123456789abcdef0123456789abcdef"
           : "/onboarding?welcome=1&entry=account",
       );
       expect(window.sessionStorage.getItem("oauthReturnTo")).toBeNull();
@@ -262,6 +263,28 @@ describe("the magic link", () => {
     mountOver(<MagicLinkPage />);
 
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/chat"));
+  });
+
+  it("sends an account whose old password the link ended to set one, after a second factor", async () => {
+    searchParams.set("token", "m-1");
+    vi.mocked(apiClient.post)
+      .mockResolvedValueOnce({ mfa_required: true, challenge: "pending" })
+      .mockResolvedValueOnce({
+        access_token: "t-new",
+        return_to: "/agents/a-1",
+        password_cleared: true,
+      });
+    vi.mocked(apiClient.get).mockResolvedValue(arriving);
+    mountOver(<MagicLinkPage />);
+
+    await userEvent.type(await screen.findByRole("textbox"), "123456");
+    await userEvent.click(screen.getByRole("button", { name: "verify" }));
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/forgot-password"));
+    expect(apiClient.post).toHaveBeenLastCalledWith("/auth/mfa/verify", {
+      challenge: "pending",
+      code: "123456",
+    });
   });
 
   it("refuses a path the token should never have carried", async () => {

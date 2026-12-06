@@ -51,6 +51,10 @@ const state = {
   permissionsLoaded: true,
 };
 
+vi.mock("@/components/agents/agent-access-page", () => ({
+  AgentAccessPage: ({ children }: { children: import("react").ReactNode }) => children,
+}));
+
 vi.mock("@/hooks/use-subscription-accounts", () => ({
   useSubscriptionAccounts: () => ({ accounts: { data: { enabled: true, items: [] } } }),
 }));
@@ -153,7 +157,8 @@ vi.mock("@/hooks/use-context", () => ({
   useContextFiles: () => ({ files: [], total: 0 }),
 }));
 
-vi.mock("@/stores", () => ({
+vi.mock("@/stores", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/stores")>()),
   useAgentSelectionStore: (select: (state: { select: () => void }) => unknown) =>
     select({ select: vi.fn() }),
   useConversationStore: (select: (state: { reset: () => void }) => unknown) =>

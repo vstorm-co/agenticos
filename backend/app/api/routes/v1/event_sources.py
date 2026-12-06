@@ -1,4 +1,4 @@
-"""Reusable source configuration and live capture; no sample operation executes a target."""
+"""Reusable source configuration, delivery history, and live capture."""
 
 from datetime import UTC, datetime
 from typing import Any
@@ -15,11 +15,14 @@ from app.schemas.event_source import (
     EventSourceList,
     EventSourceRead,
     EventSourceUpdate,
+    RecentSourceDeliveries,
     SourceCapture,
     SourceCredentials,
+    SourceDeliveryDetail,
     SourceListening,
     SourceUsageList,
 )
+from app.services.event_sources import source_acknowledgement
 from app.services.workflow_execution.resume import read_workflow_body
 
 router = APIRouter(dependencies=[PUBLIC])
@@ -80,6 +83,27 @@ async def source_usage(source_id: UUID, ctx: Auth, service: EventSourceSvc) -> A
     return await service.usage(ctx, source_id)
 
 
+@router.get("/{source_id}/deliveries", response_model=RecentSourceDeliveries)
+async def source_deliveries(source_id: UUID, ctx: Auth, service: EventSourceSvc) -> Any:
+    """List the 20 newest accepted receipts with dispatch counts, without payloads or headers.
+
+    Admitted means handed off to a target, not that its run completed successfully.
+    """
+    return await service.recent_deliveries(ctx, source_id)
+
+
+@router.get("/{source_id}/deliveries/{delivery_id}", response_model=SourceDeliveryDetail)
+async def source_delivery_detail(
+    source_id: UUID, delivery_id: UUID, ctx: Auth, service: EventSourceSvc, response: Response
+) -> Any:
+    """Inspect a retained authenticated request, its HTTP acknowledgement and dispatch outcomes.
+
+    Requires permission to use the source. Authentication headers are not exposed.
+    """
+    response.headers["Cache-Control"] = "no-store"
+    return await service.delivery_detail(ctx, source_id, delivery_id)
+
+
 @router.post("/{source_id}/listen", response_model=SourceListening)
 async def listen(source_id: UUID, ctx: Auth, service: EventSourceSampleSvc) -> Any:
     """Listen for the next delivery using this source's use permission; no target is required."""
@@ -93,7 +117,7 @@ async def caught(source_id: UUID, token: str, ctx: Auth, service: EventSourceSam
 
 
 @public_router.post(
-    "/sources/{source_id}",
+    "/{source_id:uuid}",
     dependencies=[Depends(limit_workflow_webhook)],
     response_model=None,
     status_code=status.HTTP_202_ACCEPTED,
@@ -102,7 +126,14 @@ async def caught(source_id: UUID, token: str, ctx: Auth, service: EventSourceSam
 async def receive(
     source_id: UUID, request: Request, service: EventSourceSvc, samples: EventSourceSampleSvc
 ) -> Any:
-    """Authenticate POST JSON once and acknowledge durable receipt, never wait for an agent."""
+    """Receive an authenticated JSON delivery at the Event Source's one public URL.
+
+    The UUID identifies the source, not a provider, workflow, or routine trigger.
+    If configured, a signature is verified against the raw body. The delivery is
+    acknowledged after durable receipt and queueing for active subscribers,
+    without waiting for their runs. Retries with the same delivery ID do not
+    dispatch again. Linear receives HTTP 200; other providers receive HTTP 202.
+    """
     body = await read_workflow_body(request.stream())
     received_at = datetime.now(UTC)
     source, receipt, _ = await service.receive(source_id, body=body, headers=request.headers)
@@ -113,6 +144,5 @@ async def receive(
         delivery_id=receipt.external_id or str(receipt.id),
         received_at=received_at,
     )
-    return Response(
-        status_code=status.HTTP_200_OK if source.provider == "linear" else status.HTTP_202_ACCEPTED
-    )
+    acknowledgement = source_acknowledgement(source.provider)
+    return Response(status_code=acknowledgement.status_code, headers=acknowledgement.headers)

@@ -1,5 +1,5 @@
 ---
-source_sha: "9d709767d4eb"
+source_sha: "cfd9c12278eb"
 ---
 
 # Apps { #artifacts }
@@ -990,6 +990,18 @@ und die Warnungen beim Veröffentlichen von oben. Das Bild ist höchstens 2400 P
 hoch; eine längere Seite sagt, wie hoch sie ist. Eine Seite, die nach 15 Sekunden
 noch läuft, wird als solche gemeldet, ohne Bild.
 
+Jeder Render lässt höchstens 2.048 Browser-Ereignisse zu, darunter Anfragen und
+Konsolenmeldungen; höchstens 256 dürfen auf Verarbeitung warten. Die in ASCII
+kodierte JSON-Nutzlast eines Ereignisses darf höchstens 64 KiB umfassen,
+insgesamt höchstens 1 MiB pro Render, einschließlich bereits verarbeiteter
+Ereignisse. Wird ein Grenzwert überschritten, bricht der Renderer ab, verwirft
+den Browserkontext und liefert weder Screenshot noch PDF. Reduziere vor einem
+neuen Versuch wiederholte oder große Protokollmeldungen und Anfragen.
+
+Die Browser-Verbindung begrenzt eingehende Nachrichten außerdem auf 4 MiB.
+Screenshot-Antworten und gestreamte PDF-Blöcke unterliegen dieser Transportgrenze,
+unabhängig vom Ereigniskontingent.
+
 Die Daten werden als die Person gelesen, für die der Run handelt, genau so, wie
 die Konsole sie für sie lesen würde, und zählen gegen deren Kontingent für
 Datenabrufe. In einem Gruppenchat lässt sich nur eine Seite der ganzen Organisation
@@ -1000,9 +1012,16 @@ eine Kanalnachricht, eine E-Mail oder ein Repository-Ereignis gestartet hat, gle
 als wer er ausgeführt wird. Eine Oberfläche, an der niemand angemeldet ist, zeigt
 keine Vorschau.
 
-Nichts, was die Seite anfragt,
-erreicht das Netzwerk: Die API beantwortet jede Anfrage mit der Seite, dem
-[Bibliothekssatz](#the-library-set) oder einer Ablehnung.
+Der Renderer beantwortet Anfragen mit der Seite, dem
+[Bibliothekssatz](#the-library-set) oder einer Ablehnung. `preview_visual`,
+App-Vorschauen und PDF-Exporte blockieren Kartenkacheln, auch bei Visuals ohne
+Bilder oder Live-Datenbindungen. Vom Modell erstellter Quelltext kann private
+Gesprächsinhalte enthalten, die durch von der Seite gewählte Kachelkoordinaten
+an den Anbieter gelangen könnten.
+
+Verwenden Sie die mitgelieferten SVG-Karten von `AOWorldMap` für Vorschauen ohne
+Netzwerkzugriff. Die konfigurierten Straßenkartenkacheln werden für diese
+Screenshots und PDF-Exporte nicht abgerufen.
 
 Das Bild braucht einen Browser, den der Betreiber bereitstellt, benannt durch
 [`ARTIFACT_RENDER_CDP_URL`](configuration.md#published-artifacts), und das Extra
@@ -1041,15 +1060,26 @@ linken Rand des Nachrichtentexts: ein SVG wird nach seiner `viewBox` eingepasst 
 über 900 verkleinert. Eine ruhige Zeile darunter nennt sie und sagt, ob sie noch
 gezeichnet wird; *Code anzeigen*, *Herunterladen* (`.svg`, `.html` oder die
 Mermaid-Quelle), *Als Bild kopieren* für ein SVG, *In Apps speichern* und
-*Vollbild* erscheinen in dieser Zeile, wenn der Zeiger über der Zeichnung ist, und
+*Seitenbereich öffnen* erscheinen in dieser Zeile, wenn der Zeiger über der Zeichnung ist, und
 auf einem Touchscreen immer. Während sie gestreamt wird, behält die Zeichnung die
 Höhe, die ihr Aufruf angegeben hat, auf einem leichten Ton, damit sich das Gespräch
-unter dem Leser nicht verschiebt. Vollbild zeigt sie in ihrer eigenen Größe; auf
-einem Telefon öffnet ein Tippen die Vorschau im Vollbild. Der Zoom sitzt unten
+unter dem Leser nicht verschiebt. Auf einem Telefon öffnet ein Tippen auf die
+Vorschau sie über dem Gespräch. Der Zoom sitzt unten
 rechts in der Zeichnung, solange der Zeiger darauf ist: ein SVG wird größer
 gezeichnet, eine Seite skaliert, und der Rahmen scrollt, sobald die Zeichnung ihm
 entwächst. Ein Fehler, den die Zeichnung meldet, kommt mit *Beheben*, das den
 Agent fragt.
+
+Für ein fertiges SVG bietet **Herunterladen** die Vektorquelle oder ein PNG mit
+2000 Pixeln Breite und denselben Proportionen. Das PNG wird im Browser erstellt und
+ist auch im Seitenbereich verfügbar. Während der Vorbereitung ist das Herunterladen
+gesperrt. Schlägt der Export fehl, weist eine Meldung auf die erneute Versuchsmöglichkeit hin.
+
+**Seitenbereich öffnen** zeigt eine Visualisierung auf breiten Bildschirmen neben dem Chat und dem Eingabefeld. Ziehen Sie die Begrenzung oder ändern Sie die Breite mit den Pfeiltasten und wechseln Sie zwischen **Vorschau** und **Code**. Schmale Chats nutzen das ganze Fenster. Dieselbe Seite bleibt beim Ansichtswechsel und beim Schließen des Bereichs geladen; Formularwerte, Regler und 3D-Kamerapositionen bleiben erhalten. Eine andere Visualisierung lässt die vorherige Seite unverändert. Ein Gesprächswechsel beendet diesen Workspace.
+
+Die Tabs **Visualisierungen**, **Browser** und **Dateien** teilen sich diesen Arbeitsbereich. Beim Wechsel bleiben die ausgewählte Visualisierung und Datei geladen, einschließlich Steuerelementen und Scrollposition. Auch die Browsersitzung bleibt ausgewählt; ihr Livebild pausiert, solange ihr Tab verborgen ist. Automatisches Surfen ersetzt keinen selbst gewählten Tab. Ein Anhang öffnet Dateien; **Zurück zu allen Dateien** zeigt wieder die Liste. Beim Schließen bleibt die Auswahl bis zum Gesprächswechsel erhalten.
+
+**Vor dem Speichern prüfen.** Bitte den Agenten nach dem Zeichnen oder Überarbeiten um `preview_visual`. Das Werkzeug liefert einen Screenshot und Diagnosen aus demselben isolierten Renderer wie Apps. Telefonbreite und dunkles Farbschema sind wählbar. Geprüft wird eine neue Kopie des Quelltexts, nicht die aktuellen Werte in deiner Vorschau. Dafür ist der Apps-Renderer der Bereitstellung erforderlich; ohne ihn meldet das Werkzeug ausdrücklich, dass kein Screenshot aufgenommen wurde.
 
 **Folgenachrichten.** Ein Bedienelement in einer Zeichnung kann die Wahl der
 Person an das Gespräch zurückgeben - *Diesen Stopp planen*, *Diese Zahlen
@@ -1124,6 +1154,11 @@ fensterfüllend unter einer Leiste mit Titel, Version und **Share**. Der Link al
 ein angemeldetes Mitglied, das die Regeln unten bereits hereinlassen. Er nennt
 die Organisation, in der die App liegt (`?org=`), sodass ein Mitglied
 mehrerer Organisationen in der richtigen landet.
+
+Wer die App bearbeiten darf, benennt sie in dieser Leiste um: Ein Klick auf ihren
+Titel oder **Rename** unter **More actions** öffnet den Titel als Feld, in dem Enter oder
+ein Klick daneben speichert und Escape ihn lässt, wie er war. Nur der Titel ändert sich;
+die Seite selbst ändert sich, wenn der Agent sie erneut veröffentlicht.
 
 Unter **Share**
 kann jeder, der sie verwalten darf, sie auf drei Wegen teilen:
@@ -1418,8 +1453,10 @@ gäbe es sie nicht:
   ihren Link öffnet, erfährt, dass sie nicht verfügbar ist. Wer sie bearbeiten
   darf, sieht, wann sie archiviert wurde, mit **Restore** und **Delete**.
 - **Listen.** Die Liste Apps und das Dashboard-Widget lassen sie weg. Wählen
-  Sie in der Liste **Archived included**, um sie zu sehen, markiert als
-  **Archived**. Dort sehen sie nur diejenigen, die sie bearbeiten dürfen.
+  Sie in der Liste **Archived included**, um sie zu sehen, mit einem
+  gestrichelten Ring um die Seite, wo eine ausgelieferte Seite einen grünen hat;
+  ein Screenreader liest ihn als **Archived** vor. Dort sehen sie nur
+  diejenigen, die sie bearbeiten dürfen.
 - **Der öffentliche Link und die Einbettung.** Beide öffnen nichts.
 - **Der Agent.** `publish_artifact` lehnt den Namen mit einer Meldung ab, die das
   Archiv nennt, sodass ein Run keine zweite Seite unter ihm anlegen kann.

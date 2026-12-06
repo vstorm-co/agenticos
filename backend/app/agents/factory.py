@@ -14,7 +14,8 @@ just another client" true rather than aspirational.
 import json
 import logging
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from datetime import datetime
 from decimal import Decimal
 from functools import partial
 from typing import Any
@@ -49,6 +50,7 @@ from app.agents.capabilities.approval import (
     approval_required_tools,
     approval_tool_ids,
     refuse_ungateable_approvals,
+    released_checks,
 )
 from app.agents.capabilities.artifacts import ARTIFACTS_CAPABILITY_ID
 from app.agents.capabilities.browser_use import BROWSER_CAPABILITY_ID, WebBrowser
@@ -80,29 +82,33 @@ from app.agents.capabilities.media import (
     ORGANIZATION_RESOURCE as MEDIA_ORGANIZATION_RESOURCE,
 )
 from app.agents.capabilities.memory_files import MEMORY_FILES_CAPABILITY_ID
+from app.agents.capabilities.run_limits import TOOL_NAMES_RESOURCE, tool_names_by_id
 from app.agents.capabilities.skills._loader import SkillLoader
 from app.agents.capabilities.system_reminders import (
     REMINDER_STATE_RESOURCE,
     ReminderState,
     SystemReminders,
 )
+from app.agents.capabilities.tool_output_limits import MeteredToolOutputLimits
 from app.agents.capabilities.tool_search import ConfiguredToolSearch, ToolSearchConfig
 from app.agents.capabilities.visuals import WEB_REACH_RESOURCE, web_reach
-from app.agents.code_mode import CodeCalls, code_mode
+from app.agents.code_mode import CodeCallArguments, CodeCalls, code_mode
 from app.agents.computer_on_use import REQUEST_COMPUTER_ACCESS, RequestComputerOnUse
 from app.agents.connect_on_use import CONNECT_ACCOUNT, ConnectOnUse
 from app.agents.deps import AgentDeps, ApprovalCallback
-from app.agents.isolation import IsolationGuard, RunIsolation, capability_tools
-from app.agents.loop_guard import LoopGuard
+from app.agents.isolation import IsolationGuard, RunIsolation, capability_tools, kept_local
+from app.agents.loop_guard import LoopGuard, carried_loop
 from app.agents.manifest import RecordedToolSearch, RecordingModel, RunRecorder
-from app.agents.model_resolver import PROMPT_CACHE, ModelRequestSpec
+from app.agents.model_resolver import ModelRequestSpec, prompt_cache_for, provider_session
 from app.agents.native_model_spec import NativeContext, NativeModelSpec
 from app.agents.observability import instrument_agent, suppress_content
 from app.agents.routine_actions import RoutineToolCheck
+from app.agents.run_counts import RUN_COUNTS_RESOURCE
 from app.agents.run_reviewer import RunReviewer
 from app.agents.setup_briefing import SetupBriefing
 from app.agents.spec import AgentSpec
 from app.agents.steering import Steering
+from app.agents.subagent_runtime import SUBAGENT_RUNTIME_RESOURCE, SubagentRuntime
 from app.agents.tool_call_ids import UniqueToolCallIds
 from app.agents.tool_errors import ToolErrors
 from app.agents.tool_identity import CaptureToolIdentity
@@ -231,6 +237,16 @@ class BuiltAgent:
     repairs: RepairTally = field(default_factory=RepairTally)
 
 
+def _after_compaction(capability: AbstractCapability[AgentDeps]) -> tuple[bool, bool, bool]:
+    """Sort key placing what rewrites a request after what rebuilds it from history."""
+    inner = capability.wrapped if isinstance(capability, ToolOverrides) else capability
+    return (
+        isinstance(capability, SystemReminders),
+        isinstance(inner, WebBrowser),
+        isinstance(inner, MeteredToolOutputLimits) and inner.pack_threshold is not None,
+    )
+
+
 def build_agent(
     spec: AgentSpec,
     model_spec: ModelRequestSpec,
@@ -238,11 +254,14 @@ def build_agent(
     organization_id: UUID,
     agent_id: UUID | None = None,
     run_id: UUID | None = None,
+    run_started_at: datetime | None = None,
     conversation_id: UUID | None = None,
+    provider_session_scope: tuple[str, ...] | None = None,
     user_id: str | None = None,
     user_name: str | None = None,
     audience: RunAudience | None = None,
     run_person: UUID | None = None,
+    person_pages: frozenset[str] | None = None,
     impersonated: bool = False,
     granted_scopes: frozenset[str] | None = None,
     resources: dict[str, Any] | None = None,
@@ -271,6 +290,9 @@ def build_agent(
 
     Args:
         spec: The published (or draft, when previewing) agent definition.
+        provider_session_scope: A routing scope for inline/dynamic specialists
+            whose cost is attributed to the parent agent_id. Published agents
+            default to their stable database identity; this grants no authority.
         offer_setup_tools: Whether to offer implicit setup actions. Restricted
             automatic turns and answer-only turns cannot expand their setup.
         model_spec: Already-resolved model and credentials.
@@ -278,8 +300,14 @@ def build_agent(
             does - derived by the runner, which alone knows the request. Handed
             to `AgentDeps` unchanged and never dropped, unlike `audience`: a
             tool that needs a person refuses on `None`.
+        person_pages: The page addresses that person wrote in this conversation,
+            or `None` where nobody typed what the run reads. Handed to
+            `AgentDeps` unchanged.
         impersonated: The run was started while an administrator impersonated its
             person. Handed to `AgentDeps` unchanged.
+        run_started_at: When the platform run started, from its row. Handed to
+            `AgentDeps` unchanged, so the clock reads the same moment after a
+            parked run resumes.
         granted_scopes: Scopes the organization allows. Passing `None` skips
             the check and is for internal runs only.
         gate_every_tool: Ask about every tool the agent can reach, not only the
@@ -357,6 +385,10 @@ def build_agent(
             the organization no longer has, or an approval the gate could not
             enforce because the model provider executes the tool.
     """
+    session_key = conversation_id if conversation_id is not None else run_id
+    session_scope = provider_session_scope or (
+        ("agent", str(agent_id)) if agent_id is not None else ("inline", spec.name)
+    )
     routine_policy = None
     if routine_action_check is not None:
         if agent_id is None:
@@ -373,6 +405,8 @@ def build_agent(
         bindings = [
             binding for binding in bindings if capability_def(binding.capability_id).voice == "live"
         ]
+    if isolation is not None:
+        bindings = [kept_local(binding) for binding in bindings]
     # Built before the capabilities, not after: compaction reads it to decide
     # whether this window has room for a summary at all, and the reading is
     # filled by the capability appended at the end of the list below.
@@ -420,22 +454,17 @@ def build_agent(
             # Which tools' arguments are what the person is shown, so the output
             # guardrails screen them the way they screen the text around them.
             ANSWER_TOOLS_RESOURCE: answer_tools(bindings),
+            # So a budget set by tool id reaches the name the model calls, renamed or not.
+            TOOL_NAMES_RESOURCE: tool_names_by_id(bindings),
         },
         secrets=secrets,
     )
     # Before hooks run in list order, and a compaction strategy rebuilds the
     # request from the run's history in its own: reminders appended before it
     # would be dropped (see `SystemReminders.before_model_request`).
-    # Browser tables must also be pruned after compaction rebuilds the request.
-    configured.sort(
-        key=lambda capability: (
-            isinstance(capability, SystemReminders),
-            isinstance(
-                capability.wrapped if isinstance(capability, ToolOverrides) else capability,
-                WebBrowser,
-            ),
-        )
-    )
+    # Browser tables must also be pruned after compaction rebuilds the request,
+    # and packed results placed after it, or the rebuild sends them whole.
+    configured.sort(key=_after_compaction)
     if any(binding.enabled and binding.capability_id == "skills" for binding in bindings) and (
         resources or {}
     ).get("skills"):
@@ -466,17 +495,20 @@ def build_agent(
         organization_id=organization_id,
         agent_id=agent_id,
         run_id=run_id,
+        run_started_at=run_started_at,
         conversation_id=conversation_id,
         user_id=user_id,
         user_name=user_name,
         audience=bound_audience,
         run_person=run_person,
+        person_pages=person_pages,
         impersonated=impersonated,
         # Read from `resources` rather than a parameter of its own: two sources
         # for one list is how they drift apart.
         kb_collection_names=list((resources or {}).get("kb_collection_names") or []),
         kb_vector_scopes=dict((resources or {}).get("kb_vector_scopes") or {}),
         request_approval=None if isolation is not None else request_approval,
+        redacts_question_secrets=redacts_question_secrets(spec),
     )
 
     # A child spends against the run's ledger and under the run's caps, but
@@ -539,11 +571,15 @@ def build_agent(
         required_tool_names=approval_required,
         always_asking_tool_names=always_asking_tools(spec),
         always_asking_checks=always_asking_checks(spec),
+        released_checks=released_checks(spec),
         gate_every_tool=gate_every_tool,
         describers=approval_describers(spec),
         tool_ids=approval_tool_ids(spec),
         asking_tool_names=asking,
     )
+    # Off unless the spec asks, and never under a session that asks before every
+    # tool: nothing could be folded into a script there.
+    scripts_run = spec.code_mode.enabled and not gate_every_tool and routine_action_check is None
     capabilities: list[Any] = [
         # First, so every hook after it - the approval gate and the guardrails
         # among them - sees the arguments the tool will actually be called with.
@@ -560,6 +596,9 @@ def build_agent(
         # request from that history must find them there.
         Steering(),
         budget,
+        # Outside the isolation guard and the approval gate: the manifest lists every
+        # call a script asks for, including those the two answer without running.
+        *([CodeCalls(recorder=recorder, isolation=isolation)] if scripts_run else []),
         *(
             ()
             if isolation is None
@@ -569,6 +608,7 @@ def build_agent(
                     tools=capability_tools(spec, test_bindings=test_bindings),
                     agent_id=agent_id,
                     approval=gate,
+                    remote_delegates=_remote_delegates(resources),
                 ),
             )
         ),
@@ -595,11 +635,17 @@ def build_agent(
         # After the configured ones, so a compaction that rebuilds the request in
         # its own before hook cannot drop the loop warning.
         *(
-            [LoopGuard(repeats=spec.loop_guard.repeats, cycles=spec.loop_guard.cycles)]
+            [
+                LoopGuard.for_spec(
+                    spec.loop_guard,
+                    resume_from=carried_loop,
+                    live=(resources or {}).get(RUN_COUNTS_RESOURCE),
+                )
+            ]
             if spec.loop_guard.enabled
             else []
         ),
-        *_reviewers(spec, reviewer_models or {}, recorder),
+        *_reviewers(spec, reviewer_models or {}, recorder, session_key, session_scope),
         # Off unless the spec asks, and never under a session that asks before
         # every tool: nothing could be folded into a script there.
         *(
@@ -609,9 +655,9 @@ def build_agent(
                     asking=asking,
                     max_tool_calls=spec.code_mode.max_tool_calls,
                 ),
-                CodeCalls(recorder=recorder),
+                CodeCallArguments(),
             ]
-            if spec.code_mode.enabled and not gate_every_tool and routine_action_check is None
+            if scripts_run
             else []
         ),
         # Every agent: a moved cache prefix costs the most on exactly the long,
@@ -641,13 +687,21 @@ def build_agent(
     # directions: it cannot blank out a value the model profile set, and it
     # cannot send `temperature: null` to a reasoning model, which rejects the
     # parameter however it is spelled. See `ModelSettingsSpec`.
-    model_settings = ModelSettings(
-        **{
-            **PROMPT_CACHE,
-            **model_spec.params,
-            **spec.model_settings.model_dump(),
-        }
+    model_settings = prompt_cache_for(
+        model_spec.provider,
+        model_spec.model,
+        model_spec.fallbacks,
+        settings=ModelSettings(**{**model_spec.params, **spec.model_settings.model_dump()}),
     )
+
+    # A provider that routes by conversation (OpenCode Go) sees one session per
+    # stable agent identity in it, across all runs and display-name changes.
+    # Inline/dynamic specialists use an explicit parent-and-name scope because
+    # their attribution agent_id remains the parent's; it must not be invented.
+    if session_key is not None:
+        model_spec = replace(
+            model_spec, provider_session=provider_session(session_key, *session_scope)
+        )
 
     if isinstance(model_spec, NativeModelSpec):
         capabilities.append(NativeContext())
@@ -699,8 +753,18 @@ def build_agent(
     )
 
 
+def _remote_delegates(resources: Mapping[str, Any] | None) -> frozenset[str]:
+    """The delegates of the run's delegation tree at this level that are remote agents."""
+    runtime = (resources or {}).get(SUBAGENT_RUNTIME_RESOURCE)
+    return runtime.remote_names if isinstance(runtime, SubagentRuntime) else frozenset()
+
+
 def _reviewers(
-    spec: AgentSpec, models: Mapping[UUID, ModelRequestSpec], recorder: RunRecorder
+    spec: AgentSpec,
+    models: Mapping[UUID, ModelRequestSpec],
+    recorder: RunRecorder,
+    session_key: UUID | None,
+    session_scope: tuple[str, ...],
 ) -> list[RunReviewer]:
     """The spec's run reviewers, each on the model the runner resolved for it (#2106).
 
@@ -729,7 +793,16 @@ def _reviewers(
         reviewers.append(
             RunReviewer(
                 name=reviewer.name,
-                model=model.build(),
+                model=(
+                    model
+                    if session_key is None
+                    else replace(
+                        model,
+                        provider_session=provider_session(
+                            session_key, *session_scope, "reviewer", reviewer.name
+                        ),
+                    )
+                ).build(),
                 model_settings=ModelSettings(**model.params),
                 instructions=reviewer.instructions,
                 every=reviewer.every,
@@ -746,6 +819,21 @@ def _input_screen(spec: AgentSpec) -> Callable[[str], GuardrailResult] | None:
         if binding.id == "guardrails" and binding.enabled:
             return input_screen(GuardrailsConfig.model_validate(binding.config))
     return None
+
+
+def redacts_question_secrets(spec: AgentSpec) -> bool:
+    """Whether this agent's guardrail clears secrets from what a person writes to it.
+
+    True when its `guardrails` binding is on with `redact_secrets_in`. A person's turn,
+    an answer to the agent's question and a decision's note are then stored, shown
+    and sent cleared of credentials; without it they are kept as they were written.
+    """
+    return any(
+        binding.id == "guardrails"
+        and binding.enabled
+        and GuardrailsConfig.model_validate(binding.config).redact_secrets_in
+        for binding in spec.capabilities
+    )
 
 
 def _defer_for_tool_search(

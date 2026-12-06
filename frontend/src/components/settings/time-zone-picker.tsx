@@ -2,7 +2,7 @@
 
 import { useId, useState, type ComponentProps } from "react";
 import { Command } from "cmdk";
-import { Check, ChevronsUpDown, Search } from "lucide-react";
+import { Check, ChevronDown, Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui";
 import { COMMAND_ITEM_FOCUS, FORM_CONTROL, MENU_ROW } from "@/components/ui/control-styles";
@@ -40,13 +40,13 @@ export function TimeZonePicker({ value, onChange, ...props }: Props) {
           aria-controls={listId}
           className={cn(
             FORM_CONTROL,
-            "touch:min-h-11 flex min-h-10 w-full items-center gap-2 px-3 py-2 text-left text-sm",
+            "touch:min-h-10 flex min-h-10 w-full items-center gap-2 px-3 py-2 text-left text-sm",
           )}
         >
           <span className={cn("min-w-0 flex-1 truncate", !value && "text-muted-foreground")}>
             {value || t("chooseTimeZone")}
           </span>
-          <ChevronsUpDown className="text-muted-foreground h-4 w-4 shrink-0" aria-hidden />
+          <ChevronDown className="text-foreground/60 size-4 shrink-0 stroke-2" aria-hidden />
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-[var(--radix-popover-trigger-width)] p-0">

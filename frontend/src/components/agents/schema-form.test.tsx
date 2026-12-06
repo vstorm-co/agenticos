@@ -273,8 +273,12 @@ describe("SchemaForm", () => {
 
     expect(screen.getByRole("textbox", { name: "Summary prompt" }).tagName).toBe("TEXTAREA");
     expect(screen.getByLabelText(/Tool name/).tagName).toBe("INPUT");
-    // The editor's own toggle, which is what distinguishes it from a textarea.
-    expect(screen.getByRole("button", { name: /Preview/i })).toBeVisible();
+    // The editor's own toggle, which is what distinguishes it from a textarea,
+    // on the label's row rather than one of its own under it.
+    const preview = screen.getByRole("button", { name: /Preview/i });
+    expect(preview).toBeVisible();
+    expect(preview.parentElement).toContainElement(screen.getByText("Summary prompt"));
+    expect(screen.getAllByText("Summary prompt")).toHaveLength(1);
   });
 
   it("points a refused prompt at the sentence explaining it", () => {
@@ -1238,6 +1242,71 @@ describe("x-enum-when", () => {
   });
 });
 
+describe("a field of per-tool budgets", () => {
+  const BUDGETS: JsonSchema = {
+    type: "object",
+    properties: {
+      per_tool: {
+        type: "object",
+        title: "Most calls per tool",
+        additionalProperties: { type: "integer" },
+        "x-widget": "tool-budgets",
+      },
+    },
+  };
+  const CHOICES = [{ id: "email.send", label: "Email · send" }];
+
+  it("is the budget editor rather than a text box", () => {
+    render(
+      <SchemaForm
+        idPrefix="run_limits"
+        schema={BUDGETS}
+        value={{ per_tool: { "email.send": 3 } }}
+        onChange={vi.fn()}
+        toolChoices={CHOICES}
+      />,
+    );
+
+    expect(screen.getByText("Email · send")).toBeVisible();
+    expect(screen.getByRole("spinbutton")).toHaveValue(3);
+    expect(screen.queryByRole("textbox")).toBeNull();
+  });
+
+  it("writes the edited budgets back under the field, by tool id", () => {
+    const onChange = vi.fn();
+    render(
+      <SchemaForm
+        idPrefix="run_limits"
+        schema={BUDGETS}
+        value={{ per_tool: { "email.send": 3 } }}
+        onChange={onChange}
+        toolChoices={CHOICES}
+      />,
+    );
+
+    fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "9" } });
+
+    expect(onChange).toHaveBeenLastCalledWith({ per_tool: { "email.send": 9 } });
+  });
+
+  it("drops the field when the last budget is removed", async () => {
+    const onChange = vi.fn();
+    render(
+      <SchemaForm
+        idPrefix="run_limits"
+        schema={BUDGETS}
+        value={{ per_tool: { "email.send": 3 } }}
+        onChange={onChange}
+        toolChoices={CHOICES}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: /Remove limit/ }));
+
+    expect(onChange.mock.lastCall?.[0]).toEqual({ per_tool: undefined });
+  });
+});
+
 describe("a hint on hover", () => {
   it("puts an x-hint on the label, for a pointer and a screen reader, not under the field", () => {
     render(
@@ -1589,3 +1658,33 @@ it("renders the catalog logo for Keenable in a search-engine choice", () => {
   expect(mark?.style.backgroundColor).toBe("currentcolor");
   expect(screen.getByRole("combobox")).toHaveTextContent("Keenable");
 });
+
+it.each(["", "https://approved.example"])(
+  "keeps managed CDP optional without hiding its explicit editor (%s)",
+  async (endpoint) => {
+    const onChange = vi.fn();
+    render(
+      <SchemaForm
+        schema={{
+          type: "object",
+          properties: {
+            cdp_url: {
+              type: "string",
+              title: "DevTools endpoint",
+              "x-advanced": true,
+              "x-managed-browser": true,
+            },
+          },
+        }}
+        value={{ cdp_url: endpoint }}
+        onChange={onChange}
+        idPrefix="managed"
+      />,
+    );
+    const disclosure = screen.getByText("Advanced settings").closest("details");
+    expect(disclosure?.hasAttribute("open")).toBe(Boolean(endpoint));
+    expect(screen.getByLabelText("DevTools endpoint")).toHaveValue(endpoint);
+    if (!endpoint) await userEvent.click(screen.getByText("Advanced settings"));
+    expect(screen.getByLabelText("DevTools endpoint")).toBeVisible();
+  },
+);

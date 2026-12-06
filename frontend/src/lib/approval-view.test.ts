@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { callSummary, quotedPrice, serviceAction, spokenArgs } from "./approval-view";
+import {
+  callSummary,
+  destinationArgs,
+  quotedPrice,
+  serviceAction,
+  spokenArgs,
+} from "./approval-view";
 
 describe("serviceAction", () => {
   it("reads an MCP tool as its service and the action, without the service twice", () => {
@@ -160,34 +166,87 @@ it("names a platform operation and its nested task before opaque IDs", () => {
 
 describe("quotedPrice", () => {
   it("reads the price a paid platform call carries", () => {
-    expect(
-      quotedPrice("agenticos_start_eval_run", { quoted_usd: "0.40" }, { platform_tool: "true" }),
-    ).toBe("0.40");
-    expect(
-      quotedPrice("agenticos_improve_again", { estimate_usd: 0.2 }, { platform_tool: "true" }),
-    ).toBe("0.2");
-    expect(
-      quotedPrice(
-        "agenticos_run_next_improvement_step",
-        { total_usd: "1.5" },
-        { platform_tool: "true" },
-      ),
-    ).toBe("1.5");
+    expect(quotedPrice("agenticos_start_eval_run", { quoted_usd: "0.40" }, true)).toBe("0.40");
+    expect(quotedPrice("agenticos_improve_again", { estimate_usd: 0.2 }, true)).toBe("0.2");
+    expect(quotedPrice("agenticos_run_next_improvement_step", { total_usd: "1.5" }, true)).toBe(
+      "1.5",
+    );
   });
 
   it("reads nothing from another tool or an argument that is not an amount", () => {
     expect(quotedPrice("send_email", { quoted_usd: "0.40" })).toBeNull();
-    expect(
-      quotedPrice("agenticos_start_eval_run", { quoted_usd: "soon" }, { platform_tool: "true" }),
-    ).toBeNull();
-    expect(quotedPrice("agenticos_publish_agent", {}, { platform_tool: "true" })).toBeNull();
+    expect(quotedPrice("agenticos_start_eval_run", { quoted_usd: "soon" }, true)).toBeNull();
+    expect(quotedPrice("agenticos_publish_agent", {}, true)).toBeNull();
   });
 });
 
 it("does not present a lookalike MCP service's argument as an enforced platform quote", () => {
   expect(quotedPrice("agenticos_start_eval_run", { quoted_usd: "0.40" })).toBeNull();
   for (const value of [" ", "-1", -1, Infinity, NaN, null, {}])
+    expect(quotedPrice("agenticos_start_eval_run", { quoted_usd: value }, true)).toBeNull();
+});
+
+describe("destinationArgs", () => {
+  it("names a destination inside a wrapping object after the top-level ones", () => {
     expect(
-      quotedPrice("agenticos_start_eval_run", { quoted_usd: value }, { platform_tool: "true" }),
-    ).toBeNull();
+      destinationArgs({
+        url: "https://a.example",
+        payload: { to: "a@example.com", subject: "Report" },
+        data: "not an object",
+        values: { channel: "C1" },
+      }),
+    ).toEqual([
+      ["url", "https://a.example"],
+      ["payload.to", "a@example.com"],
+      ["values.channel", "C1"],
+    ]);
+  });
+
+  it("names where a call goes, in a fixed order, leaving out what says nothing", () => {
+    expect(
+      destinationArgs({
+        title: "Fix typo",
+        repo: "leak",
+        owner: "someone",
+        to: "a@example.com",
+        channel: "",
+        recipients: ["b@example.com", ""],
+      }),
+    ).toEqual([
+      ["to", "a@example.com"],
+      ["recipients", "b@example.com"],
+      ["owner", "someone"],
+      ["repo", "leak"],
+    ]);
+  });
+
+  it("keeps numeric chat destinations and only readable recipient values", () => {
+    expect(
+      destinationArgs({
+        chat_id: -100123456,
+        recipients: ["a@example.com", 42, "", " ", false, null, {}],
+        channel_id: 0,
+        bcc: [false, null, ""],
+      }),
+    ).toEqual([
+      ["recipients", "a@example.com, 42"],
+      ["channel_id", "0"],
+      ["chat_id", "-100123456"],
+    ]);
+  });
+
+  it("names the address a page is fetched or opened from", () => {
+    expect(destinationArgs({ url: "https://example.test/a?d=1" })).toEqual([
+      ["url", "https://example.test/a?d=1"],
+    ]);
+    expect(destinationArgs({ task: "Read it", start_url: "https://example.test" })).toEqual([
+      ["start_url", "https://example.test"],
+    ]);
+  });
+});
+
+describe("callSummary and the agent's reason", () => {
+  it("never reads the reason the agent gives as what the call is about", () => {
+    expect(callSummary({ reason: "So the order shows as shipped." })).toBeNull();
+  });
 });

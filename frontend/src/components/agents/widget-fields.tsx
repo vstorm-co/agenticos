@@ -145,7 +145,7 @@ export function WidgetFields({
               onChange={(event) => onChange({ ...config, accent: event.target.value })}
               className={cn(
                 CONTROL_FOCUS,
-                "border-input bg-field touch:min-h-11 h-10 w-12 cursor-pointer rounded-xl border",
+                "border-input bg-field touch:min-h-10 h-10 w-12 cursor-pointer rounded-xl border",
               )}
             />
             <Input

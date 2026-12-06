@@ -1,7 +1,8 @@
 import { test, expect } from "./fixtures";
-import { AUTH_STATE, nowMatching, submitDialog } from "./helpers";
+import { AUTH_STATE, confirmItIsYou, nowMatching, submitDialog } from "./helpers";
+import { expectTouchTarget } from "./touch-hit";
 import { readFile } from "node:fs/promises";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 test.use({
   storageState: AUTH_STATE,
@@ -24,7 +25,7 @@ test("phone knowledge forms preserve a refused save, then index and search a fil
   test.setTimeout(150_000);
   await page.goto("/rag");
   const serverName = `Embedding fixture ${Date.now().toString(36)}`;
-  const createdServer = await page.request.post("/api/local-services", {
+  const createdServer = await page.request.post("/api/service-connections", {
     data: {
       name: serverName,
       kind: "embedding",
@@ -116,23 +117,36 @@ test("phone knowledge forms preserve a refused save, then index and search a fil
     "Done",
   );
   const fileRow = page.getByRole("row").filter({ hasText: "refund-policy.txt" });
-  await fileRow.getByRole("button", { name: "Preview file", exact: true }).click();
+  const preview = fileRow.getByRole("button", { name: "Preview file", exact: true });
+  const more = fileRow.getByRole("button", {
+    name: "More actions for refund-policy.txt",
+    exact: true,
+  });
+  const download = page.getByRole("menuitem", { name: "Download file", exact: true });
+  const expectFileActionFits = async (control: Locator) => {
+    await expectTouchTarget(control);
+    const action = await control.boundingBox();
+    if (!action) throw new Error("Expected a visible document action");
+    expect(action.x + action.width).toBeLessThanOrEqual(320);
+  };
+  await expectFileActionFits(preview);
+  await expectFileActionFits(more);
+  await preview.click();
   await expect(page.getByRole("dialog")).toContainText(policy);
   await page.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
-  for (const label of ["Preview file", "Download file", "Remove document"]) {
-    const action = await fileRow.getByRole("button", { name: label, exact: true }).boundingBox();
-    expect(action!.x + action!.width).toBeLessThanOrEqual(320);
-    expect(action?.width).toBeGreaterThanOrEqual(43.99);
-  }
   const downloadPath = `**/api/kb/${kbId}/documents/*/download`;
   await page.route(downloadPath, (route) =>
     route.fulfill({ status: 403, json: { detail: "Controlled download refusal" } }),
   );
-  await fileRow.getByRole("button", { name: "Download file", exact: true }).click();
+  await more.tap();
+  await expectFileActionFits(download);
+  await expectFileActionFits(page.getByRole("menuitem", { name: "Remove document", exact: true }));
+  await download.click();
   await expect(page.getByText("Controlled download refusal", { exact: true })).toBeVisible();
   await page.unroute(downloadPath);
+  await more.tap();
   const downloading = page.waitForEvent("download");
-  await fileRow.getByRole("button", { name: "Download file", exact: true }).click();
+  await download.click();
   const downloaded = await downloading;
   expect(downloaded.suggestedFilename()).toBe("refund-policy.txt");
   const downloadedPath = await downloaded.path();
@@ -158,7 +172,7 @@ test("phone knowledge forms preserve a refused save, then index and search a fil
   await query.fill("Annual leave entitlement");
   await expect(page.getByRole("main").getByText(policy, { exact: true })).toHaveCount(0);
   expect((await page.request.delete(`/api/kb/${kbId}`)).ok()).toBe(true);
-  expect((await page.request.delete(`/api/local-services/${server.id}`)).ok()).toBe(true);
+  expect((await page.request.delete(`/api/service-connections/${server.id}`)).ok()).toBe(true);
 });
 
 test("phone organization forms save identity, budget, voice and retention", async ({ page }) => {
@@ -176,6 +190,7 @@ test("phone organization forms save identity, budget, voice and retention", asyn
   const org = await nowMatching(page.request, "/api/orgs", (row) => row.name === name, name);
   await switchOrg(page, name);
   const path = `/orgs/${org.id}/members`;
+  const sections = page.getByRole("navigation", { name: "Organizations", exact: true });
   await page.goto(`${path}?tab=profile`);
   const field = page.getByRole("textbox", { name: "Organization name", exact: true });
   const edited = `${name} edited`;
@@ -216,9 +231,9 @@ test("phone organization forms save identity, budget, voice and retention", asyn
   await leave();
   await expect(page).toHaveURL(/\/orgs$/);
   await page.goto(`${path}?tab=governance`);
-  const budget = page.getByRole("spinbutton", { name: "Limit (USD)", exact: true });
+  const budget = page.getByRole("textbox", { name: "Limit (USD)", exact: true });
   await budget.fill("75.5");
-  await page.getByRole("tab", { name: "AI & services", exact: true }).click();
+  await sections.getByRole("link", { name: "AI & services", exact: true }).click();
   await page.getByRole("button", { name: "Speech to text", exact: true }).click();
   const length = page.getByRole("textbox", { name: "Max recording length", exact: true });
   await length.fill("8");
@@ -231,19 +246,15 @@ test("phone organization forms save identity, budget, voice and retention", asyn
     .getByRole("dialog", { name: "Edit workspace", exact: true })
     .getByRole("button", { name: "Close", exact: true })
     .click();
-  await page.getByRole("tab", { name: "AI & services", exact: true }).click();
+  await sections.getByRole("link", { name: "AI & services", exact: true }).click();
   await page.getByRole("button", { name: "Speech to text", exact: true }).click();
   await expect(length).toHaveValue("8");
-  await page.getByRole("tab", { name: "Budget and approvals", exact: true }).click();
+  await sections.getByRole("link", { name: "Budget and approvals", exact: true }).click();
   await expect(budget).toHaveValue("75.5");
   await page.goto(`/orgs/${org.id}/retention`);
   const runs = page.getByRole("spinbutton", { name: "Runs and their manifests", exact: true });
   await runs.fill("30");
-  const back = () =>
-    page
-      .getByRole("navigation", { name: "Breadcrumb" })
-      .getByRole("link", { name: "Members", exact: true })
-      .click();
+  const back = () => sections.getByRole("link", { name: "Members", exact: true }).click();
   await back();
   await guard.getByRole("button", { name: "Stay", exact: true }).click();
   await expect(runs).toHaveValue("30");
@@ -275,6 +286,7 @@ test("phone organization forms save identity, budget, voice and retention", asyn
   await expect(inviteSubmit).toBeVisible();
   await invitation.getByRole("button", { name: "Cancel", exact: true }).click();
   await switchOrg(page, "Personal");
+  await confirmItIsYou(page);
   expect((await page.request.delete(`/api/orgs/${org.id}`)).ok()).toBe(true);
 });
 
@@ -295,41 +307,51 @@ test("phone member actions stay in view and removal waits for confirmation", asy
   await page.goto(path);
   const row = page.getByRole("row").filter({ hasText: "colleague@example.com" });
   await expect(row).toBeVisible();
-  const remove = row.getByRole("button", { name: "Remove Colleague", exact: true });
-  const forget = row.getByRole("button", {
+  const details = row.getByRole("button", { name: "Details for Colleague", exact: true });
+  await details.click();
+  const member = page.getByRole("dialog", { name: "Colleague", exact: true });
+  await expect(member).toContainText("colleague@example.com");
+  const remove = member.getByRole("button", { name: "Remove Colleague", exact: true });
+  const forget = member.getByRole("button", {
     name: "Forget what agents know about Colleague",
     exact: true,
   });
-  const role = row.getByRole("combobox", { name: "Role for colleague@example.com", exact: true });
+  const role = member.getByRole("combobox", {
+    name: "Role for colleague@example.com",
+    exact: true,
+  });
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 740 });
     for (const control of [remove, forget, role]) {
       const bounds = await control.boundingBox();
       expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width);
-      expect(bounds?.height).toBeGreaterThanOrEqual(43.99);
+      await expectTouchTarget(control);
     }
   }
   await forget.click();
-  await expect(page.getByRole("dialog")).toContainText("Colleague");
-  await page.getByRole("dialog").getByRole("button", { name: "Cancel", exact: true }).click();
+  const forgetDialog = page.getByRole("dialog", {
+    name: "Forget what agents know about Colleague",
+    exact: true,
+  });
+  await expect(forgetDialog).toBeVisible();
+  await forgetDialog.getByRole("button", { name: "Cancel", exact: true }).click();
   let removals = 0;
   await page.route(`**/api${path}/${colleague.user_id}`, (route) => {
     if (route.request().method() !== "DELETE") return route.continue();
     removals += 1;
     return route.fulfill({ status: 403, json: { detail: "Controlled member removal refusal" } });
   });
+  const removalDialog = page.getByRole("dialog", { name: "Remove Colleague?", exact: true });
   await remove.click();
-  await expect(page.getByRole("dialog", { name: "Remove Colleague?", exact: true })).toBeVisible();
+  await expect(removalDialog).toBeVisible();
   expect(removals).toBe(0);
-  await page.getByRole("dialog").getByRole("button", { name: "Cancel", exact: true }).click();
+  await removalDialog.getByRole("button", { name: "Cancel", exact: true }).click();
   expect(removals).toBe(0);
   await remove.click();
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "Remove Colleague", exact: true })
-    .click();
+  await removalDialog.getByRole("button", { name: "Remove Colleague", exact: true }).click();
   await expect.poll(() => removals).toBe(1);
-  await expect(page.getByRole("dialog", { name: "Remove Colleague?", exact: true })).toBeVisible();
-  await page.getByRole("dialog").getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(removalDialog).toBeVisible();
+  await removalDialog.getByRole("button", { name: "Cancel", exact: true }).click();
+  await member.getByRole("button", { name: "Close", exact: true }).click();
   await expect(row).toBeVisible();
 });

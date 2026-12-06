@@ -26,13 +26,19 @@ handlers, not for habit.
 Use `PageHeader` for compact titles and actions. Grid catalogs use
 `ListCard layout="grid"` to avoid a panel around cards; tables keep the panel.
 Action buttons use neutral `action` tokens, independently of the `primary`
-ink used by checked controls and badges. Keep focus and input edges visible.
+ink used by checked controls and badges. Keep focus and input edges visible. Keyboard focus is one 2px outline in `--color-ring`, the text colour at 65%, on every control and link alike; never a hue of its own. The dark theme sets its own `--shadow-card`, `--shadow-float` and `--shadow-dialog`, since the light theme's barely show on a near-black page.
 
-Form controls come from `components/ui`: `Input`, `Textarea`, `SelectTrigger`, `NativeSelect`, `Button`, `Checkbox` and `Switch`. Reuse `control-styles.ts` for custom combobox triggers. Filled fields, soft 2px edges, keyboard focus, invalid and disabled states derive from the active look; do not override all descendant inputs in a page stylesheet. Standard fields and actions are 40px high on desktop, with explicit compact/large variants and 44px touch targets. Sign-in and registration respect the selected theme and look. Use the development component gallery to compare all five looks in light and dark.
+Form controls come from `components/ui`: `Input`, `Textarea`, `SelectTrigger`, `NativeSelect`, `Button`, `Checkbox` and `Switch`. Reuse `control-styles.ts` for custom combobox triggers. Filled fields, soft 2px edges, keyboard focus, invalid and disabled states derive from the active look; do not override all descendant inputs in a page stylesheet. Standard fields and actions are 40px high on desktop, with explicit compact/large variants and 44px touch targets.
+
+Sign-in and registration respect the selected theme and look; their fields take `AUTH_FIELD` from `components/auth/auth-field.ts`, the page's own surface with a light edge, since those pages are one surface and a filled well read heavier than the form. Use the development component gallery to compare all five looks in light and dark.
 
 People and organizations use `EntityAvatar`: uploaded photos are cropped into
-circles, with stable colours and initials as the fallback. Agents retain their
-generated faces. Gallery descriptions reserve two lines; opening an item shows
+circles, with initials in a stable colour, or the person's picked `colorSlot`,
+as the fallback. Agents use `AgentAvatar` and its generated face;
+`alive` makes a face follow the pointer and hop when clicked, for a single
+prominent face only. An icon-only `Button` shows its `tooltip`, `title` or
+`aria-label` in a tooltip, unless a `TooltipTrigger` already labels it;
+`IconTooltip` does the same for other icon controls. Gallery descriptions reserve two lines; opening an item shows
 the full description.
 
 Async actions use `Button loading` to preserve their label and footprint while preventing repeat submissions. Keep that state active until every step, including uploads, finishes. Link-backed buttons retain a single child and block activation while unavailable. Controls share keyboard focus treatment and compact desktop sizing, with 44px touch targets where space permits. Overlays animate from their anchor; tooltips wrap within the viewport. Calendar headings follow the console language, and progress exposes its actual value and maximum to assistive technology. Motion follows the person's Motion preference.
@@ -64,6 +70,29 @@ Server data lives in the query layer; **stores hold UI and ephemeral state
 only**. Register every query key in `query-keys.ts` so invalidation after a
 write stays consistent.
 
+## Session-bound retries
+
+The API client binds a 401 retry to the observed account and a local session
+generation. Signing out, changing identity, or replacing a known access-token
+session ID invalidates older work; a profile update or token renewal with the same
+session ID does not. Token `sid` and `sub` claims are unverified hints for rejecting
+stale work, never proof of authority. An initial session read can still refresh
+before the user or session ID is loaded.
+
+Refreshes are shared only within that context. A context change aborts the local
+refresh attempt, and checks after the auth lock and response parsing prevent a
+late result from installing a token, signing out a newer account, or replaying an
+older write. This cannot undo a request or cookie already accepted by the server
+or browser, or detect a cookie change in another tab before this tab observes it.
+
+All session-cookie-changing BFF calls and retries share the HTTP auth lock. Replacement or clearing requests invalidate older work when admitted under that lock, before their response cookies can land; session reads and refreshes retain the current generation. Even failed replacement attempts may therefore cancel earlier work. Without Web Locks, a same-tab queue preserves ordering; ordering across tabs requires Web Locks in a secure context. Session-change cancellation preserves the newer account during sign-out; ordinary network failures and transport aborts still clear the current session locally.
+
+The sign-in deadline includes waiting for the auth lock. Cancelling a queued request removes its abort listener and its eventual callback cannot send HTTP. After a cancelled session check, the guard makes one authoritative recheck before offering Retry. Protected content stays hidden while that recheck is pending, regardless of persisted sign-in state.
+
+If a refresh returns session hints inconsistent with the still-current view, the client drops only that local view and token. It neither adopts the token’s claimed owner nor sends logout or clears shared native credentials. The guard hides protected content until an authoritative `/auth/me` read establishes the current owner.
+
+An ordinary negative check on a fully empty anonymous view is idempotent and does not invalidate a queued first sign-in. Explicit sign-out and the loss of any observed user, owner, token or authenticated flag still invalidate pending work.
+
 ## Chat history and streamed updates
 
 The console opens the newest transcript page and loads earlier messages on demand.
@@ -79,7 +108,8 @@ conversation, account or organization discards buffered frames.
 Unchanged Markdown and tool output are reused. Scrolling follows measured content
 growth. Completed drawings mount near the viewport and unmount outside it,
 retaining their measured space; their scripts restart when they return. Streaming
-drawings remain live, and fullscreen suspends the inline copy.
+drawings remain live. Opening a drawing in the workspace moves the same live
+document there and keeps its height reserved in the transcript.
 
 ## Permissions are a rendering decision
 

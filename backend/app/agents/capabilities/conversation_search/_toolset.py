@@ -87,7 +87,7 @@ class ConversationSearchToolset(FunctionToolset[AgentDeps]):
         self.add_function(self.search_conversations, name="search_conversations")
         self.add_function(self.read_conversation, name="read_conversation")
 
-    def _corpus(self, ctx: RunContext[AgentDeps]) -> tuple[UUID, UUID] | str:
+    async def _corpus(self, ctx: RunContext[AgentDeps]) -> tuple[UUID, UUID] | str:
         """(organization_id, user_id), or the refusal to answer with.
 
         One resolver for both tools, so a search that finds a thread and a read
@@ -112,6 +112,10 @@ class ConversationSearchToolset(FunctionToolset[AgentDeps]):
             return _NO_CORPUS
         if not audience.searches_conversations:
             return _UNATTENDED
+        if deps.conversation_id is not None and await search.destination_is_shared(
+            organization_id=deps.organization_id, conversation_id=deps.conversation_id
+        ):
+            return _IN_A_ROOM
         return deps.organization_id, audience.user_id
 
     async def search_conversations(
@@ -148,7 +152,7 @@ class ConversationSearchToolset(FunctionToolset[AgentDeps]):
             matched when nothing did, and a refusal in a group chat, where searching
             is off.
         """
-        corpus = self._corpus(ctx)
+        corpus = await self._corpus(ctx)
         if isinstance(corpus, str):
             return corpus
         organization_id, user_id = corpus
@@ -209,7 +213,7 @@ class ConversationSearchToolset(FunctionToolset[AgentDeps]):
             got and what to pass as `skip` for the next one. A single very long turn
             is cut and marked.
         """
-        corpus = self._corpus(ctx)
+        corpus = await self._corpus(ctx)
         if isinstance(corpus, str):
             return corpus
         organization_id, user_id = corpus

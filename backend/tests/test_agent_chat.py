@@ -39,6 +39,7 @@ from app.agents.capabilities.guardrails import GuardrailBlocked
 from app.agents.capabilities.media import MediaOffload
 from app.agents.deps import AgentDeps
 from app.agents.loop_guard import ToolLoopStopped
+from app.agents.spec import AgentSpec, CapabilityBindingSpec
 from app.agents.steering import SteeringInbox
 from app.core.exceptions import AuthorizationError, BadRequestError
 from app.core.permissions import OrgRoleName
@@ -178,6 +179,9 @@ class _Iteration:
         return False
 
 
+_KEY = "sk-ant-api03-ABCDEFGHIJKLMNOPQR"
+
+
 def _user() -> MagicMock:
     return MagicMock(id=uuid.uuid4(), full_name="Ada Lovelace")
 
@@ -212,7 +216,7 @@ def _prepared(output: object = "the refund window is 30 days") -> PreparedRun:
         # `keep_plan` would otherwise write a plan through a mocked session.
         run=MagicMock(id=uuid.uuid4(), conversation_id=None),
         agent=MagicMock(),
-        spec=MagicMock(),
+        spec=MagicMock(skip_document_text_companions=False),
         built=built,
         approvals=MagicMock(parked={"approval-1": "call-1"}, requested=[]),
     )
@@ -283,6 +287,27 @@ async def _run(
         steering=steering,
         on_sandbox_wait=on_sandbox_wait,
     )
+
+
+@pytest.mark.security
+async def test_what_the_person_typed_reaches_preparation_even_without_its_row():
+    """A page it names may be fetched unasked although writing the prompt failed."""
+    prepared = _prepared()
+    with _runner(prepared) as runner:
+        await ChatAgentRunner(_db()).run(
+            user=_user(),
+            organization_id=uuid.uuid4(),
+            agent_id=uuid.uuid4(),
+            user_input="read https://example.com/pricing\n\n[briefing]",
+            said="read https://example.com/pricing",
+            message_history=[],
+            conversation_id=uuid.uuid4(),
+            prompt_message_id=None,
+            ask_user=AsyncMock(return_value=[]),
+            stream=_nothing,
+        )
+
+    assert runner.prepare.await_args.kwargs["said"] == "read https://example.com/pricing"
 
 
 class TestKeepingASummary:
@@ -1132,6 +1157,40 @@ class TestAttachmentsAreRoutedHereAndNotBySurfaces:
         assert "month,total" in written["context"]
 
     @pytest.mark.security
+    async def test_with_the_guardrail_a_key_in_a_file_s_briefing_is_kept_cleared(self):
+        attachment = SimpleNamespace(
+            id=uuid.uuid4(),
+            filename="deploy.env",
+            mime_type="text/plain",
+            size=64,
+            storage_path="u/1/deploy.env",
+            file_type="text",
+            parsed_content=f"ANTHROPIC_API_KEY={_KEY}",
+        )
+        prepared = _prepared()
+        prepared.workspace = None
+        prepared.built.deps.redacts_question_secrets = True
+
+        with (
+            _runner(prepared),
+            patch("app.services.agent_chat.conversation_repo.link_message_to_run", new=AsyncMock()),
+            patch(
+                "app.services.agent_chat.conversation_repo.set_attachment_context",
+                new=AsyncMock(),
+            ) as kept,
+        ):
+            await _run(
+                _db(),
+                attachments=[attachment],
+                conversation_id=uuid.uuid4(),
+                prompt_message_id=uuid.uuid4(),
+            )
+
+        context = kept.await_args.kwargs["context"]
+        assert "deploy.env" in context and "[redacted:" in context
+        assert _KEY not in context
+
+    @pytest.mark.security
     async def test_a_blocked_turn_does_not_keep_what_its_file_added(self):
         """#2578: the briefing is written before the input edge runs, and every
         later turn replays it - so a file the edge refused reached the model one
@@ -1207,6 +1266,43 @@ class TestAttachmentsAreRoutedHereAndNotBySurfaces:
             await _run(_db(), attachments=[attachment])
 
         assert any(path.startswith("/uploads/") for path in document.files)
+
+    @pytest.mark.parametrize("skip_companions", [False, True])
+    async def test_document_attachments_follow_the_agent_setting(self, skip_companions: bool):
+        from pydantic_ai_backends import StateBackend
+
+        from app.services.attachments import workspace_path
+        from tests.workspaces import document_workspace
+
+        attachment = SimpleNamespace(
+            id=uuid.uuid4(),
+            filename="report.xlsx",
+            mime_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            size=512,
+            storage_path="u/1/report.xlsx",
+            file_type="spreadsheet",
+            parsed_content="month,total",
+        )
+        workspace = document_workspace(StateBackend())
+        prepared = _prepared()
+        prepared.spec = AgentSpec(name="Clerk", skip_document_text_companions=skip_companions)
+        prepared.workspace = SimpleNamespace(workspace=workspace, parses_documents=False)
+
+        with (
+            _runner(prepared),
+            patch(
+                "app.services.attachments.get_file_storage",
+                return_value=SimpleNamespace(load=AsyncMock(return_value=b"original spreadsheet")),
+            ),
+        ):
+            await _run(_db(), attachments=[attachment])
+
+        path = workspace_path(attachment)
+        assert await workspace.read_bytes(path) == b"original spreadsheet"
+        assert await workspace.exists(f"{path}.txt") is (not skip_companions)
+        prompt = prepared.built.agent.iter.call_args.args[0]
+        assert "month,total" in prompt
+        assert (f"{path}.txt" in prompt) is (not skip_companions)
 
     @pytest.mark.security
     async def test_a_file_the_input_edge_refuses_is_not_written(self):
@@ -1384,6 +1480,51 @@ class TestAddingToTheTurnAndAskingAside:
             await _run(_db(), steering=inbox)
 
         assert prepared.deps.steering is inbox
+
+
+class TestTheAgentsGuardrailDecides:
+    """What the person writes is cleared only when the agent's guardrail asks."""
+
+    @pytest.mark.parametrize(("redacts", "cleared"), [(True, True), (False, False)])
+    async def test_a_delegate_s_question_is_answered_as_the_guardrail_says(
+        self, redacts: bool, cleared: bool
+    ):
+        prepared = _prepared()
+        prepared.built.deps.redacts_question_secrets = redacts
+
+        with _runner(prepared):
+            await _run(_db(), ask_user=AsyncMock(return_value=f"use {_KEY}"))
+
+        answer = await prepared.deps.ask_user("Which key?", [])
+        assert (_KEY not in answer) is cleared
+
+    @pytest.mark.parametrize("draft", [True, False])
+    async def test_the_turn_reads_the_spec_it_will_run(self, draft: bool):
+        guarded = AgentSpec(
+            name="Ops",
+            capabilities=[
+                CapabilityBindingSpec(id="guardrails", config={"redact_secrets_in": True})
+            ],
+        )
+        environment_id = uuid.uuid4()
+        with _runner(_prepared()) as runner:
+            runner.registry.get_draft_spec = AsyncMock(return_value=(MagicMock(), guarded))
+            runner.registry.get_runnable_spec = AsyncMock(
+                return_value=(MagicMock(), AgentSpec(name="Ops"), uuid.uuid4())
+            )
+            redacts = await ChatAgentRunner(_db()).turn_redacts_question_secrets(
+                user=_user(),
+                organization_id=uuid.uuid4(),
+                agent_id=uuid.uuid4(),
+                environment_id=environment_id,
+                draft=draft,
+            )
+
+        assert redacts is draft
+        if not draft:
+            assert runner.registry.get_runnable_spec.await_args.kwargs == {
+                "environment_id": environment_id
+            }
 
 
 class TestDrafts:

@@ -13,7 +13,9 @@ import pytest
 
 from app.core import secret_purposes
 from app.core.exceptions import BadRequestError
+from app.core.secret_kinds import SecretKind
 from app.services import model_catalog
+from app.services.ingestion_config import chosen_embedding
 from app.services.model_catalog import CatalogModel
 from app.services.rag import embedding_providers
 from app.services.rag.embedding_providers import EmbeddingModelEntry
@@ -31,26 +33,32 @@ class TestTheCatalog:
         """A collection's key is a vault entry whose purpose is the provider id.
         A provider nothing can be keyed for is a provider no collection could
         ever pay for. A keyless one is paid by nobody, so it needs no purpose."""
-        purposes = {entry.id for entry in secret_purposes.all_purposes()}
-        keyed = {entry.provider for entry in embedding_providers.providers() if not entry.keyless}
-
-        assert keyed <= purposes
+        purposes = {entry.id: entry.kind for entry in secret_purposes.all_purposes()}
+        for entry in embedding_providers.providers():
+            if not entry.keyless:
+                assert purposes[entry.provider] == entry.secret_kind
 
     def test_a_keyed_provider_states_a_vendor_address_and_a_keyless_one_states_none(self):
         """The file cannot know where somebody's Ollama runs, so a keyless entry
-        carries no address - the collection names a local service that does; a
-        keyed entry is a vendor across the internet, reached over TLS."""
+        carries no address - the collection names a service connection that does; a
+        keyed entry is a vendor across the internet, reached over TLS. The custom
+        entry is neither: its connection holds the address."""
         for entry in embedding_providers.providers():
-            if entry.keyless:
+            if entry.via_connection or entry.secret_kind == SecretKind.AWS_CREDENTIALS:
                 assert entry.base_url is None
             else:
                 assert entry.base_url is not None
                 assert entry.base_url.startswith("https://")
 
+    def test_every_listed_model_can_be_selected_at_its_advertised_width(self):
+        for entry in embedding_providers.providers():
+            for model in entry.models:
+                assert chosen_embedding(model.model) == (model.model, model.dim)
+
 
 class TestAKeylessProvider:
     def test_is_offered_and_carries_no_address_of_its_own(self):
-        """A collection on it names a local service for the address (#1632)."""
+        """A collection on it names a service connection for the address (#1632)."""
         offered = embedding_providers.get("ollama")
 
         assert offered is not None
@@ -79,6 +87,39 @@ class TestTheFirstEntry:
         org-scoped and waits for a key, and the first entry is the one it waits
         for a key *for*."""
         assert not embedding_providers.first().keyless
+
+
+class TestTheCustomProvider:
+    def test_the_custom_provider_is_appended_last_and_first_is_unchanged(self):
+        assert embedding_providers.providers()[-1].provider == "openai_compatible"
+        assert embedding_providers.first().provider == "openrouter"
+
+    def test_the_custom_provider_serves_any_model_at_a_width_from_1_to_4000(self):
+        entry = embedding_providers.get("openai_compatible")
+
+        assert entry is not None
+        assert entry.any_model and entry.via_connection and not entry.keyless
+        assert entry.serves("my-embed", 1)
+        assert entry.serves("x", 4000)
+        assert not entry.serves("x", 0)
+        assert not entry.serves("x", 4001)
+        assert not entry.serves("", 768)
+
+    def test_a_catalog_provider_still_refuses_an_unknown_model(self):
+        with pytest.raises(BadRequestError):
+            embedding_providers.require("openai", model="my-embed", dim=1024)
+
+    def test_requiring_the_custom_provider_accepts_a_typed_model(self):
+        assert (
+            embedding_providers.require("openai_compatible", model="corp", dim=1024).provider
+            == "openai_compatible"
+        )
+
+    def test_only_a_provider_with_no_address_of_its_own_is_reached_through_a_connection(self):
+        assert [e.provider for e in embedding_providers.providers() if e.via_connection] == [
+            "ollama",
+            "openai_compatible",
+        ]
 
 
 class TestRequiringOne:

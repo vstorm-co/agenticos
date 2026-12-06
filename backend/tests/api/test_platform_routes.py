@@ -136,6 +136,7 @@ _SERVICE_DEPS = (
     deps.get_agent_runner_service,
     deps.get_approval_service,
     deps.get_skill_service,
+    deps.get_skill_package_service,
     deps.get_context_service,
     deps.get_virtual_table_service,
     deps.get_durable_task_service,
@@ -220,6 +221,7 @@ class Call:
     """Appended verbatim, so it carries its own `?` - there is no route here that
     needs one twice and no reason for this to guess."""
 
+    upload_field: str = "file"
     upload: bool = False
     """A multipart route, which is sent a token file rather than a JSON body.
 
@@ -239,7 +241,7 @@ async def _send(client: AsyncClient, call: Call) -> Any:
         return await client.request(
             call.method,
             _url(call.path, call.query),
-            files={"file": ("probe.pdf", b"%PDF-1.4", "application/pdf")},
+            files={call.upload_field: ("probe.pdf", b"%PDF-1.4", "application/pdf")},
             data=call.body or {},
         )
     return await client.request(call.method, _url(call.path, call.query), json=call.body)
@@ -380,7 +382,6 @@ CALLS: tuple[Call, ...] = (
         query="?started_from=2020-01-01T00:00:00&started_to=2020-01-02T00:00:00",
     ),
     Call("GET", "/runs/{run_id}", Perm.RUNS_VIEW),
-    Call("GET", "/approvals", Perm.APPROVALS_DECIDE),
     Call(
         "GET",
         "/approvals/export",
@@ -394,7 +395,24 @@ CALLS: tuple[Call, ...] = (
         Perm.RUNS_VIEW,
         query="?from=2020-01-01T00:00:00&to=2020-01-02T00:00:00",
     ),
+    Call(
+        "POST",
+        "/skills/import/preview",
+        Perm.SKILLS_EDIT,
+        body={"format": "zip"},
+        upload=True,
+        upload_field="files",
+    ),
+    Call(
+        "POST",
+        "/skills/import",
+        Perm.SKILLS_EDIT,
+        body={"format": "zip", "fingerprint": "a" * 64},
+        upload=True,
+        upload_field="files",
+    ),
     Call("GET", "/skills", Perm.SKILLS_VIEW),
+    Call("GET", "/skills/sections", Perm.SKILLS_VIEW, query="?arrange=agent"),
     Call("GET", "/skills/gallery", Perm.SKILLS_VIEW),
     Call("GET", "/skills/gallery/preview", Perm.SKILLS_VIEW, query="?key=healthcare/consent"),
     Call("GET", "/skills/behind-main", Perm.SKILLS_VIEW),
@@ -503,6 +521,7 @@ CALLS: tuple[Call, ...] = (
     # the Builder's model picker, so it is gated on seeing agents rather than on
     # managing connections. Knowing Bedrock wants a key pair is not a secret.
     Call("GET", "/providers/catalog", Perm.AGENTS_VIEW),
+    Call("GET", "/providers/currencies", Perm.AGENTS_VIEW),
     # Which models a provider offers, for the field where one is typed. Gated
     # on seeing agents like the catalog beside it: the answer is a public list
     # for OpenRouter and a list of model names for everyone else.
@@ -546,6 +565,7 @@ CALLS: tuple[Call, ...] = (
     ),
     Call("DELETE", "/providers/model-profiles/{profile_id}", Perm.CONNECTIONS_MANAGE),
     Call("GET", "/audit", Perm.AUDIT_READ),
+    Call("GET", "/audit/member-accounts", Perm.ORG_DELETE),
     Call(
         "GET",
         "/audit/export",
@@ -627,6 +647,15 @@ CALLS: tuple[Call, ...] = (
     # caller's scope and grants against the row - `readable_kb`/`writable_kb`.
     Call("GET", "/kb", Perm.COLLECTIONS_VIEW),
     Call("POST", "/kb", Perm.COLLECTIONS_EDIT, body={"name": "Docs", "scope": "org"}),
+    Call(
+        "POST",
+        "/kb/embedding-probe",
+        Perm.COLLECTIONS_EDIT,
+        body={
+            "embedding_endpoint_id": "00000000-0000-0000-0000-000000000001",
+            "embedding_model": "m",
+        },
+    ),
     # The exception under /kb/{kb_id}: the organization's integrations - every
     # base's, not this one's - which `/org/integrations` gates the same way, so
     # no grant on the base in the path could widen it (#2745).
@@ -691,10 +720,10 @@ CALLS: tuple[Call, ...] = (
     # containers there. Every route including the per-resource ones: a connection
     # has no grants, so a gate here cannot refuse somebody a grant would have
     # admitted.
-    Call("GET", "/local-services", Perm.CONNECTIONS_VIEW),
+    Call("GET", "/service-connections", Perm.CONNECTIONS_VIEW),
     Call(
         "POST",
-        "/local-services",
+        "/service-connections",
         Perm.CONNECTIONS_MANAGE,
         body={
             "name": "GPU box",
@@ -703,7 +732,22 @@ CALLS: tuple[Call, ...] = (
             "base_url": "http://ollama:11434/v1",
         },
     ),
-    Call("PATCH", "/local-services/{service_id}", Perm.CONNECTIONS_MANAGE, body={}),
+    Call("PATCH", "/service-connections/{service_id}", Perm.CONNECTIONS_MANAGE, body={}),
+    # A test spends embedding quota and writes nothing; it is `connections:manage`
+    # because it sends a base's text to the address under test.
+    Call("GET", "/service-connections/{service_id}/probe/estimate", Perm.CONNECTIONS_MANAGE),
+    Call("POST", "/service-connections/{service_id}/probe", Perm.CONNECTIONS_MANAGE, body={}),
+    # A Docling test sends a stored key to the address under test and stores nothing.
+    Call(
+        "POST",
+        "/service-connections/test",
+        Perm.CONNECTIONS_MANAGE,
+        body={
+            "kind": "document_parser",
+            "provider": "docling",
+            "base_url": "http://docling.internal:5001",
+        },
+    ),
     # The standalone ML services, all on one permission. `ml:invoke` is separate
     # from `agents:run` so that an integration which parses documents cannot also
     # spend the organization's model budget.
@@ -717,7 +761,7 @@ CALLS: tuple[Call, ...] = (
     # `ml:invoke` alone (every Member) is not enough (#1797).
     Call("GET", "/ml/calls/summary", Perm.RUNS_VIEW),
     Call("GET", "/ml/calls/{call_id}", Perm.ML_INVOKE),
-    Call("DELETE", "/local-services/{service_id}", Perm.CONNECTIONS_MANAGE),
+    Call("DELETE", "/service-connections/{service_id}", Perm.CONNECTIONS_MANAGE),
     Call("GET", "/sandbox-connections", Perm.CONNECTIONS_VIEW),
     Call(
         "POST",
@@ -777,7 +821,16 @@ CALLS: tuple[Call, ...] = (
 # Planning validates caller-supplied content without reading resources or writing;
 # POST keeps the manifest out of query strings and access logs. Routine readiness
 # writes nothing either: POST carries up to 100 ids a query string would not.
-_READ_ONLY_POSTS = frozenset({"/solutions/plan", "/triggers/readiness"})
+_READ_ONLY_POSTS = frozenset(
+    {
+        "/solutions/plan",
+        "/triggers/readiness",
+        # An embedding test sends a few stored chunks out and stores nothing.
+        "/kb/embedding-probe",
+        "/service-connections/{service_id}/probe",
+        "/service-connections/test",
+    }
+)
 WRITE_CALLS: tuple[Call, ...] = tuple(
     call for call in CALLS if call.method != "GET" and call.path not in _READ_ONLY_POSTS
 )
@@ -1048,7 +1101,7 @@ _PLATFORM_PREFIXES = (
     "/solutions",
     # Where an organization's embedding and OCR servers are, on the deployment's
     # own network - the rows a collection names instead of a vault key.
-    "/local-services",
+    "/service-connections",
     # The standalone ML services. Reached by another component holding a key
     # rather than by a person in a browser, which is precisely why the sweep has
     # to see them: nobody would notice an ungated one from the console.
@@ -1160,6 +1213,9 @@ RESOURCE_AWARE_SERVICES = (
     # grants rather than tested as a role.
     deps.get_agent_embed_service,
     deps.get_agent_runner_service,
+    # The approvals queue is the organization's for `approvals:decide`; anybody else
+    # reads only their own waiting platform calls, which only they may approve.
+    deps.get_approval_service,
     deps.get_skill_service,
     # A context file is a shared resource shaped like a skill: who may read, edit
     # or delete one is its grants' answer, resolved inside the service. Every
@@ -1230,6 +1286,9 @@ RESOURCE_AWARE_SERVICES = (
     # through `readable_kb`, writes through `get_for_write`, both of which end
     # at `resolve_access` for org rows. Every per-KB route depends on it.
     deps.get_knowledge_base_service,
+    # The per-base embedding test resolves the base through `get_for_write`, the
+    # decision a save makes, so a test is available to exactly who may change it.
+    deps.get_embedding_probe_service,
     # A workspace is not a shared resource with grants, but the decision is the
     # same shape: the service scopes every read to what the caller is part of -
     # their own user-scoped files, their own conversations, the shared workspace of
@@ -1423,7 +1482,8 @@ class TestSharingRoutesRefuseWithoutAGrant:
         async with as_role(OrgRoleName.MEMBER, overrides) as client:
             response = await client.request(method, _url(path), json=body)
 
-        assert response.status_code == 403
+        # Agent discovery no longer grants access to its sharing configuration.
+        assert response.status_code == (404 if path.startswith("/agents/") else 403)
 
 
 class TestReadingWhatARunIsParkedOn:
@@ -1482,8 +1542,10 @@ class TestReadingWhatARunIsParkedOn:
                 "account": None,
                 "can_remember": False,
                 "subagent_name": None,
+                "subagent_agent_id": None,
                 "content_hidden": False,
                 "always_asks": False,
+                "platform_call": False,
                 "may_decide": False,
                 "may_approve": False,
             },
@@ -1498,8 +1560,10 @@ class TestReadingWhatARunIsParkedOn:
                 "account": None,
                 "can_remember": False,
                 "subagent_name": None,
+                "subagent_agent_id": None,
                 "content_hidden": False,
                 "always_asks": False,
+                "platform_call": False,
                 "may_decide": False,
                 "may_approve": False,
             },
@@ -1619,6 +1683,7 @@ class TestResumeAnswersWithWhatTheContinuationDid:
             conversation_id=uuid4(),
             status="awaiting_approval",
             cost_usd=Decimal("0.02"),
+            partial_reason=None,
             input_tokens=13,
             output_tokens=7,
             cache_read_tokens=9,
@@ -1694,6 +1759,7 @@ class TestAContinuationSaysWhereItsAnswerGoes:
             status="completed",
             cost_usd=Decimal("0"),
             cost_is_partial=False,
+            partial_reason=None,
             input_tokens=0,
             output_tokens=0,
             cache_read_tokens=0,
@@ -2092,6 +2158,9 @@ UNAUTHENTICATED_ROUTES: frozenset[tuple[str, str]] = frozenset(
         ("POST", f"{V1}/auth/password-reset/confirm"),
         ("POST", f"{V1}/auth/magic-link/request"),
         ("POST", f"{V1}/auth/magic-link/verify"),
+        # The pending first factor and second-factor code must both verify
+        # before this route creates a session.
+        ("POST", f"{V1}/auth/mfa/verify"),
         # A phone signing in by scanning the code a signed-in console shows
         # (#2097). The phone has no session yet - that is what it is getting -
         # and the single-use, one-minute code is the credential, as a magic
@@ -2105,6 +2174,11 @@ UNAUTHENTICATED_ROUTES: frozenset[tuple[str, str]] = frozenset(
         # the whole of the proof, and it is refused unless the address it names
         # is still the one staged on that account.
         ("POST", f"{V1}/auth/email-change/confirm"),
+        # Cancelling a staged email change from the link mailed to the current
+        # address. Whoever asked for the change may hold the sessions, so the
+        # person reading that mailbox must be able to stop it without signing
+        # in; the single-use token names the one request it cancels.
+        ("POST", f"{V1}/auth/email-change/cancel"),
         # Signing in with a directory account (#1773): an LDAP password, checked
         # by binding as the account, and a domain-joined browser's Kerberos
         # ticket. Both are the request made *before* there is a session, and both
@@ -2131,6 +2205,10 @@ UNAUTHENTICATED_ROUTES: frozenset[tuple[str, str]] = frozenset(
         # httpOnly-cookie handle so it never rides the sign-in round trip. It
         # returns nothing but the handle and refuses a forged token uniformly.
         ("POST", f"{V1}/invitations/stage"),
+        # What that staged handle stands for: the organization, the role and
+        # whether the invited address has an account, so the console can open
+        # sign-up instead of sign-in. Read with the handle alone, peeked not spent.
+        ("GET", f"{V1}/invitations/staged"),
         # Bearer-token surfaces where the token is in the URL, not a header.
         # A share link is a capability: whoever holds the token is the audience,
         # which is the whole point of being able to send it to somebody.
@@ -2150,6 +2228,12 @@ UNAUTHENTICATED_ROUTES: frozenset[tuple[str, str]] = frozenset(
         # carries a `sandbox` policy with no `allow-same-origin`, and a bucket per
         # address bounds one replayed on a loop.
         ("GET", f"{V1}/artifact-content/{{token}}"),
+        # An MCP server's page for a tool call (#3450), cookieless for the same
+        # reason: a third party's script in an opaque origin. Authorised by a
+        # five-minute token signed for the call and the person it was minted for,
+        # with the connection checked again on every load; served under a sandbox
+        # with scripts alone, and counted per address.
+        ("GET", f"{V1}/artifact-content/mcp-app/{{token}}"),
         # The same link with its password (#1972). Refusals: a wrong password is a
         # 403 that names nothing, and the link's bucket counts every attempt.
         ("POST", f"{V1}/public/apps/{{public_key}}/unlock"),
@@ -2234,13 +2318,17 @@ UNAUTHENTICATED_ROUTES: frozenset[tuple[str, str]] = frozenset(
         # against the issuer's published keys, this bot's app id as audience and
         # the activity's own service before anything in the body is used.
         ("POST", f"{V1}/teams/{{bot_id}}/messages"),
+        # Google Chat: every event carries a Google-signed ID token, verified
+        # against Google's published keys with this bot's own endpoint as audience
+        # and Chat's service account as subject before anything in the body is read.
+        ("POST", f"{V1}/google-chat/{{bot_id}}/events"),
         # An event trigger's inbound webhook. Same arrangement as Slack: GitHub
         # and the email relay sign the body with the trigger's own secret, and the
         # service verifies that HMAC against the trigger named in the path. A
         # session here would mean the integration could never deliver.
         ("POST", f"{V1}/webhooks/triggers/{{source}}/{{trigger_id}}"),
         # Reusable sources verify the sender against the named source's credentials.
-        ("POST", f"{V1}/webhooks/sources/{{source_id}}"),
+        ("POST", f"{V1}/webhooks/{{source_id:uuid}}"),
         # A GitHub App's single delivery URL. The same arrangement with the routing
         # moved into the body: an App has one URL and one signing secret per
         # installation, so the path names nothing and the installation id in the
@@ -2477,6 +2565,7 @@ class TestAQuestionTheRunParkedOn:
             status="completed",
             cost_usd=Decimal("0.01"),
             cost_is_partial=False,
+            partial_reason=None,
             input_tokens=3,
             output_tokens=2,
         )

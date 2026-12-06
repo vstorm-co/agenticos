@@ -1,12 +1,14 @@
 """Tests for user routes."""
 # ruff: noqa: I001 - Imports structured for Jinja2 template conditionals
 
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 # UserService methods are async for every database, so mock them with AsyncMock.
 ServiceMock = AsyncMock
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -144,6 +146,30 @@ async def test_read_current_user(auth_client: AsyncClient, mock_user: MockUser):
 
 
 @pytest.mark.anyio
+async def test_delete_own_account_targets_the_signed_in_user(
+    auth_client: AsyncClient,
+    mock_user: MockUser,
+    mock_user_service: MagicMock,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    proof = AsyncMock()
+    monkeypatch.setattr("app.api.routes.v1.users.require_recent_sign_in", proof)
+
+    async def erase(user_id: UUID, *, verify_sign_in: Callable[[], Awaitable[None]]) -> None:
+        assert user_id == mock_user.id
+        await verify_sign_in()
+
+    mock_user_service.delete_own = AsyncMock(side_effect=erase)
+    response = await auth_client.delete(f"{settings.API_V1_STR}/users/me")
+
+    assert response.status_code == 204
+    assert response.content == b""
+    proof.assert_awaited_once()
+    assert proof.await_args.args[0] == mock_user
+    mock_user_service.admin_delete.assert_not_awaited()
+
+
+@pytest.mark.anyio
 async def test_update_current_user(auth_client: AsyncClient, mock_user_service: MagicMock):
     """Test updating current user."""
     response = await auth_client.patch(
@@ -155,7 +181,7 @@ async def test_update_current_user(auth_client: AsyncClient, mock_user_service: 
 
 
 @pytest.mark.anyio
-@pytest.mark.parametrize("locale", ["en", "tr"])
+@pytest.mark.parametrize("locale", ["en", "tr", "uk"])
 async def test_the_console_language_is_kept_on_the_account(
     auth_client: AsyncClient, mock_user: MockUser, mock_user_service: MagicMock, locale: str
 ):
@@ -236,7 +262,7 @@ def test_a_key_reaches_the_person_s_own_routes_only_when_issued_for_runs(method,
     gates = [
         call
         for call in calls(route.dependant)
-        if getattr(call, "__qualname__", "").startswith("key_needs.")
+        if getattr(call, "__qualname__", "").startswith(("key_needs.", "personal_key_needs."))
     ]
 
     assert is_public_route(route)
@@ -264,6 +290,75 @@ async def test_key_needs_refuses_a_key_issued_for_less_and_admits_a_session():
 
 
 @pytest.mark.anyio
+@pytest.mark.security
+async def test_personal_settings_hold_a_key_to_its_issue_and_admit_a_session():
+    from app.api.deps import personal_key_needs
+    from app.core.exceptions import AuthorizationError
+    from app.core.permissions import AuthContext, OrgRoleName
+    from app.services.api_key import KeyCaller
+
+    def request(scopes=None, *, key=True):
+        state = SimpleNamespace()
+        if key:
+            context = AuthContext(
+                user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.MEMBER, key_scopes=scopes
+            )
+            state.api_key_caller = KeyCaller(
+                user=MagicMock(),
+                organization=MagicMock(),
+                context=context,
+                api_key_id=uuid4(),
+                prefix="sk_test",
+            )
+        return SimpleNamespace(state=state)
+
+    gate = personal_key_needs(Perm.AGENTS_RUN)
+
+    with pytest.raises(AuthorizationError, match="agents:run"):
+        await gate(request(frozenset({Perm.AGENTS_VIEW})), object())
+    assert await gate(request(frozenset({Perm.AGENTS_RUN})), object()) is None
+    assert await gate(request(key=False), object()) is None
+
+
+@pytest.mark.parametrize(
+    ("method", "path"),
+    [
+        ("GET", "/users/me/preferences"),
+        ("PATCH", "/users/me/preferences"),
+        ("PUT", "/users/me/locale"),
+    ],
+)
+def test_a_person_s_display_settings_resolve_no_organization(method, path):
+    """An organization requiring two-step verification refused a member's own theme
+    and language on the very screen that asks them to set it up: the key gate
+    resolved the active organization, and with it the organization's policy."""
+    from app.api.deps import get_auth_context
+    from app.main import app
+
+    def calls(dependant):
+        found = {dependant.call}
+        for child in dependant.dependencies:
+            found |= calls(child)
+        return found
+
+    def routes(entries):
+        for entry in entries:
+            if hasattr(entry, "effective_route_contexts"):
+                for context in entry.effective_route_contexts():
+                    yield context.original_route, context.path_format
+            else:
+                yield entry, getattr(entry, "path_format", None)
+
+    full = f"{settings.API_V1_STR}{path}"
+    (route,) = [
+        route
+        for route, template in routes(app.routes)
+        if template == full and method in (getattr(route, "methods", None) or ())
+    ]
+    assert get_auth_context not in calls(route.dependant)
+
+
+@pytest.mark.anyio
 async def test_a_language_the_console_is_not_translated_into_is_refused(
     auth_client: AsyncClient, mock_user_service: MagicMock
 ):
@@ -284,10 +379,14 @@ async def test_a_staged_email_change_mails_the_new_address_and_the_old_one(
     losing the account (#1772)."""
     mock_user.pending_email = "new@example.com"
     mock_user_service.update_current = ServiceMock(return_value=(mock_user, "a-token"))
+    mock_user_service.email_change_cancel_token = MagicMock(return_value="a-cancel-token")
     emails = MagicMock()
     emails.send_email_change_verification = AsyncMock()
     emails.send_email_change_notice = AsyncMock()
-    with patch("app.api.routes.v1.users.get_email_service", return_value=emails):
+    with (
+        patch("app.api.routes.v1.users.get_email_service", return_value=emails),
+        patch("app.api.routes.v1.users.require_recent_sign_in", AsyncMock()),
+    ):
         response = await auth_client.patch(
             f"{settings.API_V1_STR}/users/me",
             json={"email": "new@example.com"},
@@ -300,6 +399,27 @@ async def test_a_staged_email_change_mails_the_new_address_and_the_old_one(
     notice = emails.send_email_change_notice.await_args.kwargs
     assert notice["to"] == mock_user.email
     assert notice["new_email"] == "new@example.com"
+    assert notice["cancel_url"].endswith("/auth/email-change/cancel?token=a-cancel-token")
+
+
+@pytest.mark.anyio
+async def test_a_new_address_is_not_staged_until_the_person_confirms_it_is_them(
+    auth_client: AsyncClient, mock_user_service: MagicMock
+):
+    """The refusal comes before the service is asked, so nothing is staged or mailed."""
+    from app.core.exceptions import StepUpRequiredError
+
+    with patch(
+        "app.api.routes.v1.users.require_recent_sign_in",
+        AsyncMock(side_effect=StepUpRequiredError(details={"method": "password"})),
+    ):
+        response = await auth_client.patch(
+            f"{settings.API_V1_STR}/users/me", json={"email": "new@example.com"}
+        )
+
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == "STEP_UP_REQUIRED"
+    mock_user_service.update_current.assert_not_awaited()
 
 
 @pytest.mark.anyio
@@ -328,7 +448,10 @@ async def test_a_provider_that_cannot_send_does_not_undo_the_staging(
     mock_user_service.update_current = ServiceMock(return_value=(mock_user, "a-token"))
     emails = MagicMock()
     emails.send_email_change_verification = AsyncMock(side_effect=RuntimeError("smtp is down"))
-    with patch("app.api.routes.v1.users.get_email_service", return_value=emails):
+    with (
+        patch("app.api.routes.v1.users.get_email_service", return_value=emails),
+        patch("app.api.routes.v1.users.require_recent_sign_in", AsyncMock()),
+    ):
         response = await auth_client.patch(
             f"{settings.API_V1_STR}/users/me",
             json={"email": "new@example.com"},

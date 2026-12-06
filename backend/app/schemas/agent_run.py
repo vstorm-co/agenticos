@@ -7,6 +7,7 @@ from uuid import UUID
 
 from pydantic import AliasPath, Field, model_validator
 
+from app.db.models.agent_run import PartialReason
 from app.schemas.base import BaseSchema
 from app.schemas.conversation import MessageRead
 from app.schemas.eval_run import EvalCaseLinkRead
@@ -145,6 +146,16 @@ class AgentRunRead(BaseSchema):
     cost_usd: Decimal
     cost_is_partial: bool = Field(
         description="True when a model in this run had no price - the cost is a floor"
+    )
+    partial_reason: PartialReason | None = Field(
+        default=None,
+        description=(
+            "Set on a completed run whose answer is only part of what was asked: "
+            "`request_limit` or `tool_calls_limit` when it wrapped up at a limit, "
+            "`goal_unmet` when its goal was not reached, `unverified` when a required "
+            "check did not run. When several apply, the first listed wins. Null when "
+            "the answer is whole, and always null on a run that did not complete"
+        ),
     )
     tool_args_repaired: int = Field(
         default=0,
@@ -394,6 +405,17 @@ class ApprovalRead(BaseSchema):
             "carries the approval itself rather than the queue's projection of it"
         ),
     )
+    mcp_app_tool_call_id: UUID | None = Field(
+        default=None,
+        description="Stored MCP Apps call this approval releases; its source run must not be resumed.",
+    )
+    mcp_app_requester_id: UUID | None = Field(
+        default=None, description="The member who requested this exact page action."
+    )
+    mcp_app_consumed_at: datetime | None = Field(
+        default=None,
+        description="When this one-use page approval was claimed before dispatch; a missing answer never authorizes replay.",
+    )
     tool_id: str
     tool_args: dict[str, Any]
     capability_tool_id: str | None = Field(
@@ -417,10 +439,9 @@ class ApprovalRead(BaseSchema):
     triggered_by_user_id: UUID | None = Field(
         default=None,
         description=(
-            "Who started the run this call belongs to. Not on the approval itself: "
-            "an approval belongs to a run and a run belongs to a person. Null for "
-            "a run nobody started as themselves - an embedded widget's visitor is "
-            "anonymous - and for one whose user has since been deleted"
+            "Who initiated the action: the run's user for a model call, or the "
+            "stored requester for an MCP Apps action. Null when no member "
+            "initiated it or that member has since been deleted"
         ),
     )
     triggered_by_email: str | None = Field(
@@ -503,6 +524,13 @@ class ApprovalRead(BaseSchema):
             "Whether only a person's answer to this call could let it run - `share_memory`, "
             "or a correction of a shared fact. With `content_hidden`, the caller may "
             "reject the call but not approve it"
+        ),
+    )
+    platform_call: bool = Field(
+        default=False,
+        description=(
+            "Whether the call is one of the platform's own tools, as the platform binding "
+            "marked it when it parked - never read from its name"
         ),
     )
     may_approve: bool = Field(

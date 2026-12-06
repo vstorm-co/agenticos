@@ -9,6 +9,7 @@ import { ROUTES } from "@/lib/constants";
 import { Perm } from "@/types/permissions";
 import type { StorableSecretKind } from "@/types/secrets";
 import { useTranslations } from "next-intl";
+import { fieldProblems, getErrorMessage } from "@/lib/api-error";
 
 interface InlineSecretProps {
   /** What shape the caller needs. Almost always `api_key`. */
@@ -39,6 +40,12 @@ interface InlineSecretProps {
   suggestedName: string;
   /** Where to get the key, when there is an obvious answer. */
   helpUrl?: string;
+  /**
+   * The address the caller's form sends this key to, when one is typed there -
+   * a gateway, a sandbox service. The key is stored for it, since whoever types
+   * the value is the one who may say where it goes.
+   */
+  endpoint?: string;
   /** Called with the new secret's id once it is stored. */
   onCreated: (secretId: string) => void;
   disabled?: boolean;
@@ -81,10 +88,12 @@ export function InlineSecret({
   purpose,
   suggestedName,
   helpUrl,
+  endpoint,
   onCreated,
   disabled,
 }: InlineSecretProps) {
   const t = useTranslations("vault");
+  const tErrors = useTranslations("errors");
   const { create } = useSecrets();
   const { can } = usePermissions();
   const fieldId = useId();
@@ -96,6 +105,11 @@ export function InlineSecret({
   const [name, setName] = useState(suggestedName);
   const [value, setValue] = useState("");
   const [revealed, setRevealed] = useState(false);
+  // A refusal said under the key, where the fix is typed: the vault checks the
+  // value (a key too short to be whole, say), and a silent Save looks broken.
+  const refusal = create.error
+    ? (fieldProblems(create.error)[0]?.message ?? getErrorMessage(create.error, tErrors))
+    : null;
 
   // Before the button, not on it: a disabled control still says "you could do
   // this", and the answer here is that somebody else has to. Said rather than
@@ -105,22 +119,24 @@ export function InlineSecret({
     return <p className="text-muted-foreground text-xs">{t("storingNeedsPermission")}</p>;
   }
 
-  if (!open) {
+  if (!open || kind !== "api_key") {
     return (
       <div className="flex flex-wrap items-center gap-3">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={disabled}
-          onClick={() => {
-            setName(suggestedName);
-            setOpen(true);
-          }}
-        >
-          <Plus className="h-3.5 w-3.5" />
-          {t("addKeyNamed", { name: suggestedName })}
-        </Button>
+        {kind === "api_key" && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={disabled}
+            onClick={() => {
+              setName(suggestedName);
+              setOpen(true);
+            }}
+          >
+            <Plus className="h-3.5 w-3.5" />
+            {t("addKeyNamed", { name: suggestedName })}
+          </Button>
+        )}
         {/* Beside it, always. This form takes one shape - an opaque `api_key` -
             and the vault takes every other: an AWS pair, a service-account JSON,
             an Azure deployment. A picker offering only what is already stored,
@@ -139,9 +155,16 @@ export function InlineSecret({
     );
   }
 
+  const sentTo = endpoint?.trim() || null;
+
   const submit = () => {
     create.mutate(
-      { name: name.trim(), value: { kind, api_key: value }, purpose },
+      {
+        name: name.trim(),
+        value: { kind, api_key: value },
+        purpose,
+        ...(sentTo ? { endpoints: [sentTo] } : {}),
+      },
       {
         onSuccess: (secret) => {
           onCreated(secret.id);
@@ -161,6 +184,11 @@ export function InlineSecret({
         <KeyRound className="h-3.5 w-3.5 shrink-0" />
         {t("storedOrganizationAposS")}
       </p>
+      {sentTo && (
+        <p className="text-muted-foreground text-xs break-all">
+          {t("storedForEndpoint", { endpoint: sentTo })}
+        </p>
+      )}
 
       <div className="grid gap-3">
         <div className="space-y-1.5">
@@ -173,8 +201,12 @@ export function InlineSecret({
               ref={focusKey}
               type={revealed ? "text" : "password"}
               value={value}
-              onChange={(event) => setValue(event.target.value)}
+              onChange={(event) => {
+                setValue(event.target.value);
+                if (create.error) create.reset();
+              }}
               placeholder={t("pasteHere")}
+              aria-invalid={refusal !== null}
               autoComplete="off"
               className="pr-10 font-mono"
             />
@@ -191,6 +223,7 @@ export function InlineSecret({
               {revealed ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
           </div>
+          {refusal && <p className="text-destructive text-xs">{refusal}</p>}
         </div>
         <div className="space-y-1.5">
           <Label htmlFor={`${fieldId}-name`} className="text-xs">

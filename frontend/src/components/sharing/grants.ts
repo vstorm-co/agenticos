@@ -7,6 +7,7 @@ import type {
 } from "@/types/sharing";
 
 type LevelOption = { value: GrantLevel; words: string };
+const USE_ONLY_OPTION: LevelOption = { value: "use_only", words: "levelUse" };
 
 /** Each level's word is in the `sharing` catalog; `words` names the key. */
 export const LEVEL_OPTIONS: LevelOption[] = [
@@ -42,7 +43,17 @@ export function levelOptions(
   { mayGrantEditData, held }: { mayGrantEditData: boolean; held?: GrantLevel },
 ): LevelOption[] {
   const retired = RETIRED[resourceType];
-  const base = LEVEL_OPTIONS.filter((option) => option.value !== retired?.value);
+  const base: LevelOption[] =
+    resourceType === "agent"
+      ? [
+          USE_ONLY_OPTION,
+          { value: "use" as const, words: "levelReadConfiguration" },
+          { value: "edit" as const, words: "levelEdit" },
+          ...(held === "read"
+            ? [{ value: "read" as const, words: "levelReadConfigurationOnly" }]
+            : []),
+        ]
+      : LEVEL_OPTIONS.filter((option) => option.value !== retired?.value);
   const withRetired = retired !== undefined && held === retired.value ? [...base, retired] : base;
   const offered = resourceType === "artifact" && (mayGrantEditData || held === "edit_data");
   return offered ? [...withRetired, EDIT_DATA_OPTION] : withRetired;
@@ -60,7 +71,7 @@ export const EDIT_DATA_WORDING = {
 } as const;
 /** Radix hands back a plain string; a level the catalog does not know is a bug, not a default. */
 export function toLevel(value: string): GrantLevel {
-  const option = [...LEVEL_OPTIONS, EDIT_DATA_OPTION].find(
+  const option = [...LEVEL_OPTIONS, EDIT_DATA_OPTION, USE_ONLY_OPTION].find(
     (candidate) => candidate.value === value,
   );
   // i18n-exempt: a bug in the caller, never shown to a reader

@@ -1,5 +1,5 @@
 ---
-source_sha: "3b896741cc56"
+source_sha: "3d34d7c68d4d"
 ---
 
 # Konfiguration { #configuration }
@@ -54,7 +54,7 @@ Die Konfiguration lehnt einen nicht gesetzten `VAULT_MASTER_KEY` außerhalb von 
 
 | Variable | Standard | Beschreibung |
 | --- | --- | --- |
-| `PROJECT_NAME` | `agenticos` | Anzeigename des Projekts |
+| `PROJECT_NAME` | `AgenticOS` | Anzeigename des Projekts |
 | `API_V1_STR` | `/api/v1` | Präfix der API-Version |
 | `DEBUG` | `false` | Debug-Modus einschalten (ausführliche Fehler, Auto-Reload) |
 | `ENVIRONMENT` | `local` | Eines von: `development`, `local`, `staging`, `production` |
@@ -93,7 +93,9 @@ Die Konfiguration lehnt einen nicht gesetzten `VAULT_MASTER_KEY` außerhalb von 
 | `CHAT_PROMPT_TEXT_MAX_CHARS` | `200000` | Obergrenze pro Datei für den in einen Prompt ohne Workspace eingefügten geparsten Text |
 | `CHAT_TURN_TEXT_MAX_CHARS` | `500000` | Gesamtobergrenze für Anhangstext über eine Runde |
 | `DEFAULT_ORG_MONTHLY_BUDGET_USD` | `100` | Die monatliche Ausgabenobergrenze, mit der eine **neue** Organisation startet, in USD, damit sie nicht einen entlaufenen Agent von einer überraschenden Rechnung entfernt ist. Gilt nur bei der Erstellung; bestehende Organisationen bleiben unberührt, und jede Organisation lässt sich danach wieder auf kein Cap zurücksetzen. Muss positiv sein; lassen Sie den Wert **leer**, damit Organisationen ohne Cap starten (die ältere Opt-in-Haltung) |
-| `STAV_NOK_PER_USD` | leer | Vom Betreiber gepflegte NOK pro USD für von Stav berechnete Kosten. Endlich und positiv; etwa `10` teilt NOK durch 10 (nur ein Beispiel, kein aktueller Kurs). USD braucht keine Einstellung. Kein Kursabruf; ohne Umrechnung gilt der Preiskatalog und unbekannte Modelle bleiben unvollständig bepreist |
+| `STAV_NOK_PER_USD` | leer | Vom Betreiber gepflegte NOK pro USD für von Stav berechnete Kosten. Endlich und positiv; etwa `10` teilt NOK durch 10 (nur ein Beispiel, kein aktueller Kurs). USD-Beträge und Rechnungsbeträge von null benötigen keinen Kurs. Eine gültige Rechnung ungleich null ohne verwendbaren Kurs behält Betrag und Währung, bleibt unbepreist und blockiert weitere gedeckelte Anfragen; der Katalog ersetzt sie nicht |
+| `DEFAULT_ORG_CURRENCY` | `USD` | Standardwährung der Organisation ohne Überschreibung durch die Bereitstellung. Standard USD; die Währung benötigt einen Kurs. Bestehende Preise und USD-Limits behalten ihre Einheiten. |
+| `CURRENCY_RATES` | `{"USD":"1"}` | JSON-Objekt mit Währungseinheiten pro USD, etwa `{"USD":"1","EUR":"0.9","PLN":"4"}`. USD muss genau 1 sein; Kurse müssen endlich und positiv sein. Administrationseinstellungen überschreiben dieses Dokument. |
 
 Für Bilder in Produktionskanälen setzen Sie `VISUAL_RENDER_CDP_URL=http://visual-render:9222` und `BROWSER_CDP_ALLOWED_HOSTS=["visual-render"]` in `backend/.env`. `scripts/deploy.sh` aktiviert dann das Profil `visuals` in `docker-compose-prod.yml`; beim manuellen Start ergänzen Sie `--profile visuals`.
 
@@ -141,6 +143,7 @@ Portable ZIP-Uploads haben auf beiden Hosts eine eigene Grenze von 512 MiB. Die 
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | `30` | Lebensdauer des Access Tokens |
 | `REFRESH_TOKEN_EXPIRE_MINUTES` | `10080` | Lebensdauer des Refresh Tokens (7 Tage) |
 | `REFRESH_REUSE_GRACE_SECONDS` | `60` | Wie lange nach einer Rotation der verbrauchte Refresh Token noch beantwortet wird, jedes Mal mit demselben Nachfolger, damit eine verlorene Antwort oder eine Serie von Refreshes die Session nicht beendet; `0` schaltet es ab |
+| `SESSION_MAX_LIFETIME_DAYS` | `30` | Die längste Lebensdauer einer Session ab der Anmeldung, wie oft sie auch erneuert wird; danach meldet sich das Gerät erneut an |
 | `ALGORITHM` | `HS256` | Signaturalgorithmus für JWT |
 
 Prüfung für die Produktion: `SECRET_KEY` muss mindestens 32 Zeichen lang sein und
@@ -221,6 +224,12 @@ werden seine MFA und sein Offboarding zweimal gelöst.
 | `OIDC_SCOPES` | `openid email profile` | Durch Leerzeichen getrennt. Den eigenen Scope des Anbieters ergänzen, wo er einen für die Claims braucht |
 | `OIDC_VERIFIED_CLAIM` | (leer) | Ein dritter Claim, der als „diese Adresse ist bestätigt“ gilt, für einen Anbieter mit eigenem Namen dafür |
 | `OIDC_GROUPS_CLAIM` | (leer) | Der Claim, der die Gruppen einer Person auflistet, meist `groups`. Gesetzt, wendet jede Anmeldung die [Zuordnungen von Verzeichnisgruppen](directory.md#directory-group-mappings) an; leer lässt Mitgliedschaften unberührt. Zusammen mit `LDAP_URL` abgewiesen |
+| `MATRIX_OIDC_HOMESERVERS` | `{}` | Ein JSON-Objekt von einem Matrix-Servernamen zur Client-URL seines Homeservers, `{"example.org": "https://matrix.example.org"}`, für Homeserver, deren Konten nur die Anmeldung dieses Anbieters sind. Ein Absender dort, der einem Bot auf dieser URL schreibt, wird ohne `link` mit dem Mitglied verknüpft, dessen Anmeldung diesen Benutzernamen trug - siehe [Matrix](channels.md#matrix). Gesetzt, erfasst jede Anmeldung `preferred_username`. Nur für einen Anbieter, der einen Benutzernamen nie neu vergibt und niemanden den eigenen ändern lässt. Braucht `OIDC_ISSUER` |
+| `OIDC_REQUIRED_ACR_VALUES` | (empty) | Durch Leerzeichen getrennte Authentifizierungskontexte, mit denen der Anbieter MFA bestätigt. AgenticOS fordert diese Werte an und prüft `acr` im verifizierten ID-Token. |
+
+Um MFA über den Identitätsanbieter zu erzwingen, wenden Sie dessen MFA-Richtlinie auf den AgenticOS-Client an. Wenn der Anbieter einen `acr`-Claim im ID-Token liefert, tragen Sie seine dokumentierten MFA-Werte in `OIDC_REQUIRED_ACR_VALUES` ein. Die Werte hängen vom Anbieter ab. Fehlende oder andere Werte verhindern die Anmeldung. Die UserInfo-Antwort liefert Profildaten und spielt bei dieser Prüfung keine Rolle.
+
+Soll die Installation ausschließlich OIDC verwenden, schalten Sie die lokale Anmeldung aus und konfigurieren Sie nur den vorgesehenen Anbieter. Testen Sie die Richtlinie zunächst mit einem Testkonto. Widerrufen Sie bestehende Sitzungen, wenn die neue Richtlinie sofort gelten soll.
 
 Der Issuer ist die einzige URL. Authorization, Token, Userinfo und JWKS kommen
 aus `<issuer>/.well-known/openid-configuration`, das der Anbieter über eine
@@ -412,9 +421,11 @@ Hostnamen an der URL selbst, statt beides den Voreinstellungen von redis-py zu
     läuft als Benutzer ohne Root-Rechte, ohne einen Entrypoint, der ihn neu bauen
     könnte. asyncpg und libpq lesen beide die CA-Datei, die `PGSSLROOTCERT`
     nennt; redis-py vertraut dem Bundle, auf das OpenSSL zeigt, und das
-    überschreibt `SSL_CERT_FILE`. Hängen Sie die CA einmal ein und setzen Sie
-    beide Variablen darauf — `verify-ca` und `verify-full` scheitern ohne die
-    erste, weil asyncpg dann nach `~/.postgresql/root.crt` sucht und nichts findet.
+    überschreibt `SSL_CERT_FILE`. Setzen Sie `PGSSLROOTCERT` auf die CA und
+    `SSL_CERT_FILE` auf ein Bundle, das auch die öffentlichen Root-Zertifikate
+    enthält (siehe [Eigene CA](#custom-ca)) — `verify-ca` und `verify-full`
+    scheitern ohne die erste, weil asyncpg dann nach `~/.postgresql/root.crt`
+    sucht und nichts findet.
 
 !!! note "Jeder Dienst, der eine Verbindung zu einem Store öffnet, braucht die Änderung"
 
@@ -434,9 +445,10 @@ x-managed: &managed
     PGSSLROOTCERT: /run/tls/managed-ca.crt
     REDIS_HOST: redis.internal.example.com
     REDIS_SSL: "true"
-    SSL_CERT_FILE: /run/tls/managed-ca.crt
+    SSL_CERT_FILE: /run/tls/ca-bundle.pem
   volumes:
     - ./ca/managed-ca.crt:/run/tls/managed-ca.crt:ro
+    - ./ca/ca-bundle.pem:/run/tls/ca-bundle.pem:ro
 
 services:
   app: *managed
@@ -448,6 +460,18 @@ Die mitgelieferten Dienste `db` und `redis` starten weiter, ungenutzt;
 `agenticos cmd doctor` zeigt, welchen Store jede Verbindung tatsächlich erreicht
 hat und ob sie verschlüsselt war (`postgres: tls=on/off`, `redis: tls=on/off`,
 aus `pg_stat_ssl` und dem URL-Schema).
+
+## Eigene CA { #custom-ca }
+
+Das Backend läuft in Containern, die den Trust Store des Hosts nicht sehen, daher
+scheitern Verbindungen zu einem Modellserver oder einem anderen Endpunkt, dessen
+Zertifikat von Ihrer eigenen CA stammt, mit `CERTIFICATE_VERIFY_FAILED`. Hängen Sie
+ein PEM-Bundle in `app` und `worker` ein und setzen Sie `SSL_CERT_FILE` auf dessen
+Pfad: Modell-Provider, MCP-Verbindungen, Redis und die meisten anderen Clients lesen
+ihre vertrauenswürdigen CAs aus dieser Datei, S3 und Bedrock dagegen
+`AWS_CA_BUNDLE` und Git-Quellen `GIT_SSL_CAINFO`. Die Datei ersetzt die
+Standardliste, statt sie zu ergänzen, daher muss das Bundle neben Ihrer CA auch
+die öffentlichen Root-Zertifikate enthalten.
 
 ## E-Mail (SMTP) { #email-smtp }
 
@@ -780,14 +804,18 @@ worauf jede Compose-Datei hier pinnt.
 
 Nichts hier. Jede Collection benennt selbst den Provider, über den sie embeddet,
 das Model, und entweder den Vault-Schlüssel der Organisation, der dafür zahlt,
-oder — beim schlüssellosen Provider `ollama` — einen **lokalen Dienst**, eine
+oder — beim schlüssellosen Provider `ollama` — eine **Dienstverbindung**, eine
 Zeile unter Knowledge → Integrations, die sagt, wo das Ollama des Deployments
-oder der Organisation antwortet. Siehe [Dateiverarbeitung](file-processing.md#embeddings-the-model-whose-endpoint-answers-and-whose-key-pays).
+oder der Organisation antwortet. Der eigene Provider `openai_compatible` nimmt ebenfalls eine Verbindung,
+mit einem als Text eingegebenen Model und einem optionalen Vault-Schlüssel der Organisation; nur eine
+Verbindung der Organisation kann einen Schlüssel halten, eine Verbindung, die einen hat, kann ihn nicht
+verlieren, und eine deploymentweite Verbindung ist schlüssellos. Die API ist
+`/api/v1/service-connections`. Siehe [Dateiverarbeitung](file-processing.md#embeddings-the-model-whose-endpoint-answers-and-whose-key-pays).
 
 Früher standen hier zwei Variablen. `EMBEDDING_MODEL` wählte für neue Collections
 ein Model vor und ist weg: Das Formular bietet die Models an, die der gewählte
 Provider bereitstellt. `EMBEDDING_OLLAMA_BASE_URL` benannte ein Ollama für das
-ganze Deployment und ist jetzt ein lokaler Dienst, pro Organisation oder
+ganze Deployment und ist jetzt eine Dienstverbindung, pro Organisation oder
 deploymentweit.
 
 ### Dokument-Parsing — je Collection konfiguriert, nicht hier { #document-parsing-configured-per-collection-not-here }
@@ -811,7 +839,7 @@ Zwei Dinge, die früher hier blieben, sind jetzt Zeilen im Produkt. Ein
 LlamaParse-Schlüssel ist ein Vault-Eintrag, den die Ingestion-Konfiguration der
 Collection benennt (`llamaparse_secret_id`), und eine Collection auf LlamaParse
 ohne einen wird schon am Formular abgelehnt — `LLAMAPARSE_API_KEY` ist weg. Ein
-OCR-Server, an den LiteParse Seiten schickt, ist ein lokaler Dienst der Art `ocr`
+OCR-Server, an den LiteParse Seiten schickt, ist eine Dienstverbindung der Art `ocr`
 unter Knowledge → Integrations, pro Collection gewählt (`ocr_endpoint_id`),
 registriert vom Betreiber einer Organisation oder — für jede Organisation — vom
 Administrator des Deployments; `LITEPARSE_OCR_SERVER_URL` ist ebenfalls weg.
@@ -1812,3 +1840,14 @@ eigenes `SUBSCRIPTION_GATEWAY_TOKEN` in `.env`.
 ## GitHub Copilot OAuth { #github-copilot-oauth }
 
 Setzen Sie `GITHUB_COPILOT_OAUTH_CLIENT_ID` (standardmäßig leer) auf die eigene GitHub OAuth App des Deployments und aktivieren Sie Device Flow. Ohne sie wird persönliche Copilot-Anmeldung abgelehnt. Dies ist getrennt von GitHub Models und GitHub-Konnektoren. GitHub-Autorisierung bestätigt keine Copilot-Berechtigung; zusätzlich muss die kontobezogene Chat-Modellprüfung bestehen. Ablaufende GitHub-App-Freigaben und eigene Enterprise-Gateways werden nicht unterstützt. Siehe [Copilot-Konten](models.md#github-copilot-accounts).
+
+## Umgebungen privater Chats { #conversation-environment-limits }
+
+| Einstellung | Standard | Bedeutung |
+| --- | --- | --- |
+| `CONVERSATION_ENVIRONMENT_MAX_IDLE_SECONDS` | `900` | Deployment-Grenze der Browser-use-/Computer-use-Leerlaufaufbewahrung: 60–86400 Sekunden. Das Panel zeigt den kleineren Wert aus Grenze und `session_idle_seconds` der Capability. |
+| `CONVERSATION_ENVIRONMENTS_PER_USER` | `4` | Ausstehende Umgebungen pro Organisationsmitglied: 1–100. Bekannte Remote-Ressourcen zählen bis zur erfolgreichen Bereinigung mit. |
+
+Bindungen wählen `session_lifetime` (`run` oder `conversation`). Bestehende Bindungen ohne neue Felder behalten die Run-Laufzeit; neue Konsolenbindungen wählen ausdrücklich Unterhaltung und 900 Sekunden. Eine manuell geöffnete Run-Umgebung endet nach einem Run, der sie tatsächlich nutzt. Berücksichtigen Sie vor einer Erhöhung des Leerlauflimits die Ressourcenkosten des Anbieters. Öffnen und Betrachten benötigen keinen Modellaufruf.
+
+Der Worker muss Provisionierung, Ablaufkontrollen und dauerhafte Bereinigung ausführen können. Der ständig verbundene Browser-Eigentümer in API/Worker erzwingt die Egress-Policy; bei seinem Verlust wird der isolierte Kontext absichtlich verworfen. Ein Neustart kann den Browser daher vor Ablauf beenden, statt eine ungeschützte oder kopierte Sitzung wiederherzustellen. Siehe [Browser- und Desktop-Laufzeiten](sandbox.de.md#conversation-environments).

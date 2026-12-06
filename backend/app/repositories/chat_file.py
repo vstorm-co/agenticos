@@ -210,6 +210,7 @@ def _left_by_interrupted_turns[*Ts](
     released_by_another = (
         select(ToolApproval.id)
         .where(
+            ToolApproval.mcp_app_tool_call_id.is_(None),
             ToolApproval.run_id == closing.id,
             ToolApproval.decided_via == ApprovalDecidedVia.CLICK.value,
             ToolApproval.decided_by_user_id.is_distinct_from(closing.user_id),

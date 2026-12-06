@@ -135,7 +135,7 @@ There is no `(marketing)` route group.
   module-level table of labels cannot call a translator, so it holds *keys* and the
   component translates at the point of use; a pure helper either answers with a key
   or takes `t`.
-- **The product's own nouns stay English in every locale**, and this is the list:
+- **The product's own nouns stay English, with the Ukrainian console exception below**, and this is the list:
   **agent, spec, capability, skill, dataset, embed, budget, run, prompt, provider,
   token, vault, workspace, sandbox, MCP**. They name things a client also meets in
   `docs/`, in the API and in the YAML a spec exports into their own repository, so
@@ -147,6 +147,13 @@ There is no `(marketing)` route group.
   not say *der Sandbox* and the next *ein Sandbox*. Decided before the first
   namespace rather than after the third (#643); a word joining the list belongs
   here, not in one catalog entry.
+- **Ukrainian console copy uses natural Ukrainian product nouns.** Use `агент`,
+  `запуск` or `виконання` according to context, `навичка`, `постачальник`,
+  `набір даних`, `бюджет` and `сховище секретів`; Routines is `Регулярні завдання`
+  and Evals is `Оцінювання`. Inflect the whole sentence, including each ICU
+  plural branch. Keep brands, code, identifiers, argument names and select keys
+  unchanged. This exception does not change terminology in other locales.
+  The glossary and examples live in `docs/howto/translate.md`.
 - **Translate a namespace, not a branch.** Seventy translated strings among four
   hundred English ones in one dialog is worse than a consistently English one, so
   the unit of work is the namespace a person reads on one screen - which is why
@@ -161,8 +168,11 @@ There is no `(marketing)` route group.
   `@/lib/locale-navigation` writes `NEXT_LOCALE` as well as prefixing the path, and
   `src/middleware.ts` restores that prefix from the cookie on the way in - and records
   the cookie for a path that names a locale, which next-intl does only when
-  `accept-language` disagrees. Never switch locale through `next/navigation`, and keep
-  prefix parsing in `src/lib/locale-routing.ts`: next-intl matches a prefix
+  `accept-language` disagrees. Call sites never switch locale directly through
+  `next/navigation`. The owned adapter uses it only for a validated same-origin
+  default-locale destination after synchronizing the existing preference cookie,
+  avoiding a canonical-prefix redirect that drops fragments. Keep prefix parsing
+  in `src/lib/locale-routing.ts`: next-intl matches a prefix
   case-insensitively, and a second parser that does not turns `/PL/agents` into a 404.
 - Keep components under ~100 lines; extract when they grow.
 - **A response with no `Cache-Control` is not a response nobody caches.**
@@ -191,7 +201,8 @@ There is no `(marketing)` route group.
   just the identity-provider marks — because `BrandIcon` reads the 89-mark table
   by dynamic key, which no bundler can tree-shake, so importing it put every mark
   on the critical path of the sign-in page; the auth pages import `AUTH_GLYPHS`
-  and draw it through `GlyphIcon` instead (#955).
+  and draw it through `GlyphIcon` instead (#955). The same file holds
+  `AUTH_PANEL_GLYPHS`, the six service marks the sign-in side panel draws.
 - Do not hand-edit `src/lib/mcp-logos.generated.ts` — run `bun run gen:mcp-logos`.
 - **A dependency nothing imports fails `make lint`.** `bun run lint:deps` is knip
   narrowed to that one question, and it runs in `lint-frontend`. A false positive

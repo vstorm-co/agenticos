@@ -6,7 +6,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.agents.spec import AgentSpec
+from app.agents.spec import AgentSpec, CapabilityBindingSpec
 from app.core.exceptions import ConcurrentChangeError, NotFoundError
 from app.core.permissions import AuthContext, OrgRoleName, Perm
 from app.db.models.agent import Agent, AgentStatus
@@ -50,6 +50,26 @@ def _managed_spec(spec: AgentSpec, target: AgentSpec) -> AgentSpec:
     return AgentSpec.model_validate({**spec.model_dump(), **update})
 
 
+def _keep_environment_lifetimes(previous: AgentSpec, updated: AgentSpec) -> AgentSpec:
+    # Automatic catalog refreshes cannot extend an existing environment's lifetime.
+    # Absence is meaningful: older stored bindings inherit the run-only default.
+    existing = {binding.id: binding for binding in previous.capabilities}
+    bindings: list[CapabilityBindingSpec] = []
+    for binding in updated.capabilities:
+        before = existing.get(binding.id)
+        if binding.id not in {"browser_use", "computer_use"} or before is None:
+            bindings.append(binding)
+            continue
+        config = dict(binding.config)
+        for field in ("session_lifetime", "session_idle_seconds"):
+            if field in before.config:
+                config[field] = before.config[field]
+            else:
+                config.pop(field, None)
+        bindings.append(binding.model_copy(update={"config": config}))
+    return updated.model_copy(update={"capabilities": bindings})
+
+
 class ShippedAgentService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
@@ -58,8 +78,9 @@ class ShippedAgentService:
     async def setup_candidate(self, ctx: AuthContext, agent_id: UUID | None) -> Agent | None:
         """A setup reply belongs only to the shipped starter or the enabled Architect.
 
-        This grants no draft execution. Ordinary, renamed lookalikes, archived or
-        published agents always take the normal publication and run checks.
+        This grants no draft execution. Ordinary agents, renamed lookalikes and
+        archived agents take the normal publication and run checks. A published
+        model-independent starter still needs the caller to choose a chat model.
         """
         agent = await agent_repo.get_shipped_starter(self.db, organization_id=ctx.organization_id)
         # An explicit Architect selection is authenticated by the organization row,
@@ -69,14 +90,46 @@ class ShippedAgentService:
             if assistant is None or not assistant.enabled or assistant.agent_id != agent_id:
                 return None
             agent = await self.registry.get(ctx, agent_id, perm=Perm.AGENTS_RUN)
-        if (
-            agent is None
-            or (agent_id is not None and agent.id != agent_id)
-            or agent.status != AgentStatus.DRAFT.value
-            or agent.current_version_id is not None
-        ):
+        if agent is None or (agent_id is not None and agent.id != agent_id):
+            return None
+        if agent.status == AgentStatus.PUBLISHED.value and agent.current_version_id is not None:
+            if agent.shipped_template is None or agent.shipped_template.get("key") != STARTER:
+                return None
+            version = await agent_repo.get_version(
+                self.db, agent.current_version_id, organization_id=ctx.organization_id
+            )
+            if (
+                version is None
+                or AgentSpec.model_validate(version.spec).model_profile_id is not None
+            ):
+                return None
+        elif agent.status != AgentStatus.DRAFT.value or agent.current_version_id is not None:
             return None
         return await self.registry.get(ctx, agent.id, perm=Perm.AGENTS_RUN)
+
+    @staticmethod
+    def may_connect_model(ctx: AuthContext, agent: Agent) -> bool:
+        """Whether this person can give a setup candidate its model themselves.
+
+        The rule the console's setup card offers its connection choices by:
+        managing the organization's connections and editing the agent. The
+        Architect is also the organization's assistant, which only `org:settings`
+        changes. Everybody else is pointed at an administrator instead.
+        """
+        if not (ctx.has(Perm.CONNECTIONS_MANAGE) and ctx.has(Perm.AGENTS_EDIT)):
+            return False
+        template = agent.shipped_template or {}
+        return template.get("key") == STARTER or ctx.has(Perm.ORG_SETTINGS)
+
+    async def canonical_starter_spec(self, ctx: AuthContext) -> AgentSpec:
+        """Read deployment-owned starter defaults, without installing or borrowing draft edits."""
+        owner = await member_repo.first_owner_id(self.db, organization_id=ctx.organization_id)
+        if owner is None:
+            raise NotFoundError(message="This organization has no owner")
+        canonical_context = AuthContext(
+            user_id=owner, organization_id=ctx.organization_id, role=OrgRoleName.OWNER
+        )
+        return await self._target(canonical_context, self._template(STARTER), prepare=False)
 
     async def ensure_skills(self, organization_id: UUID) -> None:
         """Seed deployment-owned know-how without borrowing the current member's rights."""
@@ -152,7 +205,7 @@ class ShippedAgentService:
         if previous.get("key") != key:
             return agent
         target = await self._target(ctx, template, container_workspace=container_workspace)
-        new_draft = merge_defaults(draft, target, previous)
+        new_draft = _keep_environment_lifetimes(draft, merge_defaults(draft, target, previous))
         new_published: AgentSpec | None = None
         if agent.current_version_id is not None:
             version = await agent_repo.get_version(
@@ -161,7 +214,13 @@ class ShippedAgentService:
             if version is None:
                 raise NotFoundError(message="The shipped agent's published version is missing")
             published = AgentSpec.model_validate(version.spec)
-            new_published = merge_defaults(published, target, previous)
+            if key == STARTER and published.model_profile_id is None:
+                # RUN-only model choices cannot republish shared configuration. A builder
+                # may select an organization model and publish a normal version later.
+                return agent
+            new_published = _keep_environment_lifetimes(
+                published, merge_defaults(published, target, previous)
+            )
             # Editing either side of a field protects it on BOTH sides: do not
             # silently update the live prompt while its replacement is being drafted.
             protected = {
@@ -183,11 +242,16 @@ class ShippedAgentService:
                 }
             )
             if new_published != published:
-                await self.registry.save_draft(ctx, agent.id, new_published)
-                await self.registry.publish(ctx, agent.id, note="Refresh shipped agent defaults")
+                await self.registry.publish_spec(
+                    ctx,
+                    agent.id,
+                    new_published,
+                    draft=new_draft,
+                    note="Refresh shipped agent defaults",
+                )
         if AgentSpec.model_validate(agent.draft_spec) != new_draft:
             await self.registry.save_draft(ctx, agent.id, new_draft)
-        delivered = baseline(key, target)
+        delivered = baseline(key, _keep_environment_lifetimes(draft, target))
         for field in FIELDS:
             if fingerprint(new_draft, field) != delivered[field] or (
                 new_published is not None and fingerprint(new_published, field) != delivered[field]

@@ -16,7 +16,11 @@ import { useStartTransition } from "./start-experience";
 import { StartPreferencesAppearance } from "./start-preferences-appearance";
 import styles from "./start-preferences.module.css";
 
-/** Deliberate account preferences precede workspace setup; merely visiting saves nothing. */
+/**
+ * Deliberate account preferences precede workspace setup; merely visiting saves
+ * nothing. Only a server without setup stages still asks them this way: with
+ * stages, a member's conversation asks the language when the account has none.
+ */
 export function StartPreferences({
   onContinue,
   children,

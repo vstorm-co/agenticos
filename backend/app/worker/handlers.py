@@ -49,6 +49,7 @@ def production() -> Handlers:
     from app.services.sandbox_workspace import retry_pending_destroys
     from app.services.subscription_accounts import wipe_scopes
     from app.worker.tasks import (
+        account_mail_tasks,
         approval_tasks,
         authoring_tasks,
         case_generation_tasks,
@@ -56,6 +57,7 @@ def production() -> Handlers:
         channel_observation_tasks,
         channel_tasks,
         coding_tasks,
+        conversation_environment_tasks,
         conversation_tasks,
         diagnostics_tasks,
         eval_suite_tasks,
@@ -74,6 +76,7 @@ def production() -> Handlers:
         rag_tasks,
         report_tasks,
         run_tasks,
+        session_tasks,
         skill_check_tasks,
         task_tasks,
         teardown_tasks,
@@ -101,6 +104,22 @@ def production() -> Handlers:
             ),
             Handler(jobs.WAKE_TASK, task_tasks.wake_task),
             Handler(jobs.DELIVER_ROUTINE_ANSWER, trigger_tasks.deliver_routine_answer),
+            Handler(
+                jobs.PROVISION_CONVERSATION_ENVIRONMENT,
+                conversation_environment_tasks.provision_environment,
+            ),
+            Handler(
+                jobs.CLEANUP_CONVERSATION_ENVIRONMENT,
+                conversation_environment_tasks.cleanup_environment,
+            ),
+            Handler(
+                jobs.MAINTAIN_CONVERSATION_ENVIRONMENT,
+                conversation_environment_tasks.maintain_environment,
+            ),
+            Handler(
+                jobs.SWEEP_CONVERSATION_ENVIRONMENTS,
+                _each_tick(conversation_environment_tasks.sweep_environments),
+            ),
             Handler(jobs.RUN_AGENT, run_tasks.run_agent),
             Handler(jobs.REVERT_CODING_TASK, coding_tasks.revert_coding_task),
             Handler(jobs.RUN_EVAL, eval_tasks.run_eval),
@@ -108,6 +127,7 @@ def production() -> Handlers:
             Handler(jobs.ADVANCE_IMPROVEMENT, improvement_tasks.advance_improvement),
             Handler(jobs.SWEEP_IMPROVEMENTS, _each_tick(improvement_tasks.sweep_improvements)),
             Handler(jobs.SEARCH_IMPROVEMENT, improvement_tasks.search_improvement),
+            Handler(jobs.SEARCH_SKILL_IMPROVEMENT, improvement_tasks.search_skill_improvement),
             Handler(jobs.ADVANCE_SKILL_IMPROVEMENT, improvement_tasks.advance_skill_improvement),
             Handler(
                 jobs.SWEEP_SKILL_IMPROVEMENTS,
@@ -149,6 +169,9 @@ def production() -> Handlers:
             Handler(jobs.SYNC_DISCORD_ROLES, _each_tick(channel_tasks.sync_discord_roles)),
             Handler(jobs.EXPIRE_APPROVALS, _each_tick(approval_tasks.expire_approvals)),
             Handler(jobs.EXPIRE_INVITATIONS, _each_tick(invitation_tasks.expire_invitations)),
+            Handler(jobs.SEND_ADDRESS_PROOF, account_mail_tasks.send_address_proof),
+            Handler(jobs.SEND_SECURITY_NOTICE, account_mail_tasks.send_security_notice),
+            Handler(jobs.SWEEP_REFRESH_HISTORY, _each_tick(session_tasks.sweep_refresh_history)),
             Handler(jobs.REAP_STALE_RUNS, _each_tick(run_tasks.reap_stale_runs)),
             Handler(
                 jobs.SWEEP_TEARDOWN_RESERVATIONS,
@@ -217,6 +240,7 @@ def _settlers() -> dict[str, Settler]:
         case_generation_tasks,
         case_key_tasks,
         channel_tasks,
+        conversation_environment_tasks,
         conversation_tasks,
         eval_tasks,
         key_coverage_tasks,
@@ -226,6 +250,10 @@ def _settlers() -> dict[str, Settler]:
     )
 
     return {
+        jobs.PROVISION_CONVERSATION_ENVIRONMENT.kind: _settler(
+            jobs.PROVISION_CONVERSATION_ENVIRONMENT,
+            conversation_environment_tasks.settle_environment,
+        ),
         jobs.PORTABLE_TRANSFER.kind: _settler(
             jobs.PORTABLE_TRANSFER, portability_tasks.settle_transfer
         ),

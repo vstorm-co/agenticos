@@ -1,5 +1,8 @@
 "use client";
 
+import { useMonetaryInputs } from "@/hooks/use-monetary-inputs";
+import { canonicalUsd } from "@/lib/money";
+
 import { LiveSample } from "@/components/event-sources/live-sample";
 import { SourceSelector } from "@/components/event-sources/source-selector";
 import { SubscriptionFields } from "@/components/event-sources/subscription-fields";
@@ -87,6 +90,7 @@ import {
   type IntervalUnit,
   intervalToUnit,
   parseCron,
+  scheduleText,
   unitToSeconds,
   WEEKDAYS,
 } from "@/lib/trigger-format";
@@ -240,7 +244,10 @@ export function TriggerFormDialog({
   );
 
   const { create, update, runNow, rotateSecret } = useTriggers(effectiveAgentId);
-  const { environments } = useAgentEnvironments(effectiveAgentId);
+  const canViewConfiguration = agents.some(
+    (agent) => agent.id === effectiveAgentId && agent.can_view_configuration === true,
+  );
+  const { environments } = useAgentEnvironments(canViewConfiguration ? effectiveAgentId : null);
   const namedEnvironments = environments.filter((environment) => !environment.is_default);
   // Named on the default item rather than offered as a second row: binding to
   // "the default" is not the same choice as pinning to whichever row is default
@@ -275,8 +282,9 @@ export function TriggerFormDialog({
   const [localTarget, setLocalTarget] = useState<LocalTarget | null>(trigger?.local_target ?? null);
   const [overlap, setOverlap] = useState<TriggerOverlap>(trigger?.overlap ?? "skip");
   const [teamsPost, setTeamsPost] = useState(trigger?.teams_conversation_id ?? NO_TEAMS_POST);
+  const monetary = useMonetaryInputs(trigger?.id ?? "new");
   const [budget, setBudget] = useState(
-    trigger?.monthly_budget_usd != null ? String(Number(trigger.monthly_budget_usd)) : "",
+    trigger?.monthly_budget_usd != null ? String(trigger.monthly_budget_usd) : "",
   );
   const parsedBudget = parseBudget(budget);
   const [maxFailures, setMaxFailures] = useState<number | null>(
@@ -314,7 +322,7 @@ export function TriggerFormDialog({
     limitsLocked &&
     raisesBudget(
       parsedBudget,
-      trigger?.monthly_budget_usd != null ? Number(trigger.monthly_budget_usd) : null,
+      trigger?.monthly_budget_usd != null ? canonicalUsd(trigger.monthly_budget_usd) : null,
     );
   const budgetLimit = budgetRaised ? undefined : parsedBudget;
 
@@ -581,13 +589,13 @@ export function TriggerFormDialog({
       ...(teamsPost !== NO_TEAMS_POST ? { teams_conversation_id: teamsPost } : {}),
       chat_mode: chatMode,
       ...(budgetLimit !== null && budgetLimit !== undefined
-        ? { monthly_budget_usd: budgetLimit }
+        ? { monthly_budget_usd: budget.trim() }
         : {}),
     };
     if (type === "schedule") {
-      return { ...base, ...scheduleCadence(), overlap };
+      return monetary.payload({ ...base, ...scheduleCadence(), overlap });
     }
-    return {
+    return monetary.payload({
       ...base,
       event_source: eventSource,
       ...(sourceId ? { source_id: sourceId } : { event_secret: secret }),
@@ -596,7 +604,7 @@ export function TriggerFormDialog({
         : eventSource === "webhook" && Object.keys(extraConfig).length
           ? extraConfig
           : eventFilterConfig(eventSource, [filterA, filterB]),
-    };
+    });
   }
 
   async function approveTarget(): Promise<LocalTarget | null> {
@@ -721,8 +729,9 @@ export function TriggerFormDialog({
           patch.notification_channels = notificationChannels;
         const limit = parseBudget(budget);
         const stored =
-          trigger.monthly_budget_usd != null ? Number(trigger.monthly_budget_usd) : null;
-        if (limit !== undefined && limit !== stored) patch.monthly_budget_usd = limit;
+          trigger.monthly_budget_usd != null ? canonicalUsd(trigger.monthly_budget_usd) : null;
+        if (limit !== undefined && (limit !== stored || monetary.has("monthly_budget_usd")))
+          patch.monthly_budget_usd = budget.trim() || null;
         // A schedule's cadence, only when a cadence control was actually touched.
         // The server recomputes next_fire_at on any cadence field it receives, so
         // echoing the cadence on a prompt-only edit would needlessly reset the
@@ -755,7 +764,7 @@ export function TriggerFormDialog({
             };
           }
         }
-        await update.mutateAsync({ triggerId: trigger.id, patch });
+        await update.mutateAsync({ triggerId: trigger.id, patch: monetary.payload(patch) });
         if (approvalChoice === "custom") {
           setActivateAfterReview(false);
           setReviewing({ ...trigger, ...patch });
@@ -1022,6 +1031,7 @@ export function TriggerFormDialog({
       }}
     />
   );
+  const previewCadence = type === "schedule" && scheduleValid ? scheduleCadence() : null;
 
   if (editing) {
     return (
@@ -1130,12 +1140,13 @@ export function TriggerFormDialog({
               {approvalField}
               <ChatModeField value={chatMode} onChange={setChatMode} />
               <RoutineOptions invalid={invalidEnd || !versionValid || budgetLimit === undefined}>
-                {namedEnvironments.length > 0 && (
+                {(!canViewConfiguration || namedEnvironments.length > 0) && (
                   <EnvironmentField
                     value={environmentId}
                     onChange={changeEnvironment}
                     environments={namedEnvironments}
                     defaultEnvironment={defaultEnvironment}
+                    canViewConfiguration={canViewConfiguration}
                   />
                 )}
 
@@ -1146,6 +1157,7 @@ export function TriggerFormDialog({
                     value={pinnedVersion}
                     onChange={setPinnedVersion}
                     onValidChange={setVersionValid}
+                    canViewConfiguration={canViewConfiguration}
                   />
                 )}
 
@@ -1170,6 +1182,7 @@ export function TriggerFormDialog({
                 />
 
                 <BudgetField
+                  monetary={monetary}
                   value={budget}
                   onChange={setBudget}
                   error={budgetRaised ? t("budgetCreatorOnly") : undefined}
@@ -1324,10 +1337,21 @@ export function TriggerFormDialog({
             )}
             {approvalField}
             {type === "schedule" && scheduleFields}
-            <ChatModeField value={chatMode} onChange={setChatMode} />
-            <p role="note" className="text-muted-foreground text-sm">
-              {t(runsAsCreator ? "sourceConsents.runsAsYou" : "sourceConsents.agentIdentity")}
-            </p>
+            {previewCadence?.schedule_kind && (
+              <p className="text-muted-foreground bg-muted/50 rounded-lg px-3 py-2 text-sm">
+                {t("schedulePreview", {
+                  cadence: scheduleText(
+                    {
+                      schedule_kind: previewCadence.schedule_kind,
+                      interval_seconds: previewCadence.interval_seconds ?? null,
+                      cron_expression: previewCadence.cron_expression ?? null,
+                      time_zone: timeZone,
+                    },
+                    t,
+                  ),
+                })}
+              </p>
+            )}
             <RoutineOptions invalid={invalidEnd || !versionValid || budgetLimit === undefined}>
               {type === "schedule" && (
                 <TriggerTemplateSelector
@@ -1337,6 +1361,10 @@ export function TriggerFormDialog({
                   onScratch={scratchTemplate}
                 />
               )}
+              <ChatModeField value={chatMode} onChange={setChatMode} />
+              <p role="note" className="text-muted-foreground text-sm">
+                {t(runsAsCreator ? "sourceConsents.runsAsYou" : "sourceConsents.agentIdentity")}
+              </p>
               <div className="flex items-start gap-3 text-sm">
                 <Checkbox
                   id="routine-review-before-activation"
@@ -1357,12 +1385,13 @@ export function TriggerFormDialog({
                   </p>
                 </div>
               </div>
-              {namedEnvironments.length > 0 && (
+              {(!canViewConfiguration || namedEnvironments.length > 0) && (
                 <EnvironmentField
                   value={environmentId}
                   onChange={changeEnvironment}
                   environments={namedEnvironments}
                   defaultEnvironment={defaultEnvironment}
+                  canViewConfiguration={canViewConfiguration}
                 />
               )}
 
@@ -1373,6 +1402,7 @@ export function TriggerFormDialog({
                   value={pinnedVersion}
                   onChange={setPinnedVersion}
                   onValidChange={setVersionValid}
+                  canViewConfiguration={canViewConfiguration}
                 />
               )}
 
@@ -1388,7 +1418,7 @@ export function TriggerFormDialog({
 
               <EndsAtField value={endsAt} onChange={changeEnd} invalid={invalidEnd} />
 
-              <BudgetField value={budget} onChange={setBudget} />
+              <BudgetField monetary={monetary} value={budget} onChange={setBudget} />
 
               <RunAsCreatorField
                 checked={runsAsCreator}

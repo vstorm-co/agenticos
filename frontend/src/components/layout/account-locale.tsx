@@ -35,11 +35,14 @@ export function AccountLocale() {
   }, []);
 
   useEffect(() => {
-    // With the query string, read here rather than through `useSearchParams` -
-    // which would need a Suspense boundary around the whole dashboard - so a
-    // switch inside `/chat?id=...` or `/agents/<id>?test=open` stays put.
+    // Preserve query and fragment just as the explicit language picker does:
+    // this account-follow effect can run during the same language change.
+    // Read here rather than through `useSearchParams`, which would need a
+    // Suspense boundary around the whole dashboard.
     if (chosen && chosen !== locale) {
-      router.replace(`${pathname}${window.location.search}`, { locale: chosen });
+      router.replace(`${pathname}${window.location.search}${window.location.hash}`, {
+        locale: chosen,
+      });
     }
   }, [chosen, locale, pathname, router]);
 

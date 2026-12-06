@@ -1,5 +1,5 @@
 ---
-source_sha: "a4c2f48f28ee"
+source_sha: "75bae4cfb6e0"
 title: "Datasets"
 description: "Datasets enthalten die Fragen, an denen ein Agent getestet wird: versionierte Fälle, von Hand geschrieben, aus CSV oder JSONL importiert oder aus einer bewerteten Antwort übernommen."
 ---
@@ -19,7 +19,7 @@ und von einem Menschen angenommen. Die letzte Quelle
 ist meist die wertvollste, weil es eine Frage ist, die ein Mensch wirklich
 gestellt hat, und eine Antwort, die ihn wirklich enttäuscht hat.
 
-**Fälle**, **Ergebnisse** und **Einstellungen** teilen einen Arbeitsbereich mit Vollbildsteuerung. Fälle enthält geschriebene und generierte Fälle; Ergebnisse verbindet Testläufe mit der Antwortprüfung; Einstellungen enthält Bewertung, Generierung und Verbesserung. Hinzufügen, Importieren, Generieren und Aktivität stehen an der Falltabelle. Ein Fall öffnet sich im Seitenpanel, Bearbeiten öffnet sein Formular. Frage und erwartete Antworten stehen zuerst; Werkzeuge, Prüfungen und Labels haben aufklappbare Abschnitte.
+**Fälle**, **Ergebnisse** und **Einstellungen** teilen einen Arbeitsbereich, der die Seite füllt. Fälle enthält geschriebene und generierte Fälle; Ergebnisse verbindet Testläufe mit der Antwortprüfung; Einstellungen enthält Bewertung, Generierung und Verbesserung. Hinzufügen, Importieren, Generieren und Aktivität stehen an der Falltabelle. Ein Fall öffnet sich im Seitenpanel, Bearbeiten öffnet sein Formular. Frage und erwartete Antworten stehen zuerst; Werkzeuge, Prüfungen und Labels haben aufklappbare Abschnitte.
 
 Bewertungsmodell und Anweisungen stehen zusammen mit Generierung und Verbesserung unter **Einstellungen**. Gespeicherte Modelle haben einen kompakten durchsuchbaren Selektor; **Modell hinzufügen** öffnet das Formular für Provider, Modell und Schlüssel. Anweisungen verwenden den Markdown-Editor. Helfer sind im Code definiert und benötigen keinen zusätzlich erstellten oder veröffentlichten Agenten. Wartende Aufgaben behalten ihre Startkonfiguration.
 
@@ -542,6 +542,16 @@ hat, zählt weiterhin als Aufruf, den der Agent gemacht hat.
 Ein Aufruf wird über den Tool-Namen abgeglichen, den der Run aufgezeichnet hat,
 also den Namen nach einer etwaigen Überschreibung im Spec. Ein Fall, der vor der
 Umbenennung eines Tools geschrieben wurde, erwartet den alten Namen.
+
+Ein Agent im [Code-Modus](governance.md#code-mode) ruft ein einziges Tool auf,
+`run_code`, und sein Skript ruft die übrigen auf. An Stelle des Skripts werden
+seine Aufrufe abgeglichen, in der Reihenfolge, in der das Skript sie angefordert
+hat, und ein Skript, das nichts aufgerufen hat, wird als `run_code` abgeglichen.
+Ein Run behält die ersten 100 Aufrufe jedes Skripts, bis etwa 1 MB; hat ein Skript mehr gemacht,
+werden seine erwarteten Tool-Aufrufe nicht bewertet, weil die ausgelassenen
+Aufrufe den Fall bestehen oder durchfallen lassen könnten. Ein Fall, der mit **Zum Dataset hinzufügen** aus
+einer Antwort im Code-Modus angelegt wurde, erwartet die Aufrufe des Skripts,
+nicht `run_code`.
 
 ### Der Bewerter { #judge }
 Der Bewerter ist ein im Code definierter Evaluierungshelfer. Modell, Anweisungen, Kriterien, Skala und Bestehensgrenze gehören zum Tab **Einstellungen** dieses Datasets. Modellauswahl und Markdown-Editor entsprechen Agent Builder. Bearbeiten benötigt `datasets:edit`, das Hinzufügen eines Modells `connections:manage`. Ein separater Agent muss weder erstellt noch veröffentlicht werden.

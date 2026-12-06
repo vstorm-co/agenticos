@@ -50,6 +50,7 @@ from app.services.notification_center import (
     absolute_context_url,
 )
 from app.services.notification_routes import NotificationRouteService
+from app.services.notifications import onlooker_approval_calls
 from app.services.push import PushService
 from app.services.routine_notifications import allowed_channels as routine_channels
 from app.services.web_push import PushMessage
@@ -419,7 +420,12 @@ class NotificationDeliveryService:
         return recipient.is_app_admin, None
 
     def _render(
-        self, notification: Notification, *, recipient: User, role: str | None, own_call: bool
+        self,
+        notification: Notification,
+        *,
+        recipient: User,
+        role: str | None,
+        own_call: bool = False,
     ) -> tuple[EmailKey, dict[str, Any]]:
         """What re-derives at send time is the *gate*, never the whole
         rendering (Decision 3) - `render_context`, frozen at write time, is
@@ -446,6 +452,10 @@ class NotificationDeliveryService:
             # is asked of this reader, so nothing is offered" `notifications.py`
             # used to build directly; the sweep is what still means it.
             context.pop("approvals_url", None)
+            # Nor what the calls would be given, or whose run it is: without
+            # `approvals:decide` the queue shows this reader none of that either.
+            context.pop("on_behalf_of", None)
+            context["calls"] = onlooker_approval_calls(context.get("calls"))
             return EmailKey.APPROVAL_PENDING, context
         # A skipped monthly activation has no failed run or per-run spend to render.
         routine_budget_pause = event_type is NotificationEventType.BUDGET_EXCEEDED and (

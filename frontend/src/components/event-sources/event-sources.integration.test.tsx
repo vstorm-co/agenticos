@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -12,11 +12,47 @@ import {
   node,
 } from "@/components/workflows/validation/fixtures";
 import { apiClient } from "@/lib/api-client";
-import type { EventSource, SourceUsage } from "@/lib/event-sources-api";
+import { qk } from "@/lib/query-keys";
+import { useLiveUpdates } from "@/hooks/use-live-updates";
+import { useAuthStore, useOrgStore } from "@/stores";
+import type {
+  EventSource,
+  EventSourceDelivery,
+  EventSourceDeliveryDetail,
+  SourceUsage,
+} from "@/lib/event-sources-api";
+import { ActiveOrgGuard } from "@/components/layout/active-org-guard";
+import { ApiError } from "@/lib/api-error";
 import { SourceForm } from "./source-form";
 import { SourceManager } from "./source-manager";
 import { SourceSelector } from "./source-selector";
 import { LiveSample, PasteSample } from "./live-sample";
+
+const liveSocket = vi.hoisted(() => ({
+  onMessage: null as ((message: MessageEvent) => void) | null,
+  onClose: null as ((event: CloseEvent) => void) | null,
+  connect: vi.fn(),
+  disconnect: vi.fn(),
+}));
+vi.mock("@/hooks/use-websocket", () => ({
+  useWebSocket: (options: {
+    onMessage: (message: MessageEvent) => void;
+    onClose: (event: CloseEvent) => void;
+  }) => {
+    liveSocket.onMessage = options.onMessage;
+    liveSocket.onClose = options.onClose;
+    return { connect: liveSocket.connect, disconnect: liveSocket.disconnect };
+  },
+}));
+function SourceManagerWithFeed() {
+  useLiveUpdates();
+  return (
+    <>
+      <ActiveOrgGuard />
+      <SourceManager />
+    </>
+  );
+}
 
 vi.mock("@/lib/api-client", async () => ({
   ...(await vi.importActual<typeof import("@/lib/api-client")>("@/lib/api-client")),
@@ -63,7 +99,7 @@ const source: EventSource = {
   owner_user_id: "u1",
   delivery_id_header: null,
   is_active: true,
-  webhook_url: "https://example.test/api/v1/webhooks/sources/s1",
+  webhook_url: "https://example.test/api/v1/webhooks/s1",
   can_use: true,
   can_edit: true,
 };
@@ -150,7 +186,7 @@ it.each([
   await user.click(picker);
   await user.click(await screen.findByRole("option", { name: "Issues" }));
   expect(update).toHaveBeenLastCalledWith("webhook", { source_id: "s1" });
-  expect(screen.getByDisplayValue(source.webhook_url)).toBeVisible();
+  expect(screen.getByLabelText("Source webhook URL")).toHaveValue(source.webhook_url);
 
   await user.click(picker);
   await user.click(screen.getByRole("option", { name: /^Dedicated endpoint/ }));
@@ -214,6 +250,379 @@ describe("event source management", () => {
     expect(apiClient.post).toHaveBeenCalledExactlyOnceWith("/event-sources/s1/listen", {});
     expect(apiClient.patch).not.toHaveBeenCalled();
   });
+
+  it("loads recent deliveries only for the selected source, even without source-use permission", async () => {
+    const user = userEvent.setup();
+    permissions = ["event_sources:view"];
+    items = [
+      { ...source, can_use: false, can_edit: false },
+      { ...source, id: "s2", name: "Other source", can_use: false, can_edit: false },
+    ];
+    const receipt: EventSourceDelivery = {
+      id: "receipt-1",
+      received_at: "2026-11-27T15:42:00Z",
+      pending: 1,
+      admitted: 2,
+      skipped: 3,
+      failed: 4,
+    };
+    const response = {
+      items: [
+        receipt,
+        {
+          id: "receipt-2",
+          received_at: "2026-11-27T15:41:00Z",
+          pending: 0,
+          admitted: 0,
+          skipped: 0,
+          failed: 0,
+        },
+      ],
+    };
+    const get = vi.mocked(apiClient.get).getMockImplementation()!;
+    let finish!: (result: typeof response) => void;
+    const waiting = new Promise<typeof response>((resolve) => {
+      finish = resolve;
+    });
+    const deliveries = vi
+      .fn()
+      .mockReturnValueOnce(waiting)
+      .mockResolvedValueOnce({
+        items: [{ ...receipt, pending: 0, admitted: 3 }],
+      });
+    vi.mocked(apiClient.get).mockImplementation(async (path, options) =>
+      path.endsWith("/deliveries") ? deliveries(path) : get(path, options),
+    );
+    render(<SourceManager />, { wrapper });
+
+    const trigger = await screen.findByRole("button", { name: "Recent deliveries for Issues" });
+    expect(deliveries).not.toHaveBeenCalled();
+    await user.click(trigger);
+    const history = within(screen.getByRole("dialog", { name: "Recent deliveries for Issues" }));
+    expect(history.getByRole("table")).toHaveAttribute("aria-busy", "true");
+    expect(history.getByRole("button", { name: "Refresh" })).toBeDisabled();
+    expect(deliveries).toHaveBeenCalledExactlyOnceWith("/event-sources/s1/deliveries");
+    finish(response);
+
+    const row = await history.findByRole("row", { name: /receipt-1/ });
+    expect(row.querySelector("time")).toHaveAttribute("datetime", receipt.received_at);
+    expect(history.queryByRole("button", { name: /Inspect delivery/ })).not.toBeInTheDocument();
+    for (const label of ["1 pending", "2 handed off", "3 skipped", "4 failed"]) {
+      expect(within(row).getByText(label)).toBeVisible();
+    }
+    expect(history.getByRole("row", { name: /receipt-2/ })).toHaveTextContent("No dispatches");
+    await user.click(history.getByRole("button", { name: "Refresh" }));
+    expect(await history.findByText("3 handed off")).toBeVisible();
+    expect(history.queryByText("1 pending")).not.toBeInTheDocument();
+  });
+
+  it("distinguishes failed delivery history from no recent deliveries and can retry", async () => {
+    const get = vi.mocked(apiClient.get).getMockImplementation()!;
+    const deliveries = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("History unavailable"))
+      .mockResolvedValueOnce({ items: [] });
+    vi.mocked(apiClient.get).mockImplementation(async (path, options) =>
+      path.endsWith("/deliveries") ? deliveries() : get(path, options),
+    );
+    render(<SourceManager />, { wrapper });
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Recent deliveries for Issues" }),
+    );
+    const history = within(screen.getByRole("dialog", { name: "Recent deliveries for Issues" }));
+    expect(await history.findByRole("alert")).toHaveTextContent(
+      "Recent deliveries could not be loaded.",
+    );
+    expect(history.queryByText("No recent deliveries.")).not.toBeInTheDocument();
+    await userEvent.click(history.getByRole("button", { name: "Retry" }));
+    expect(await history.findByText("No recent deliveries.")).toBeVisible();
+    expect(history.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("lets source users drill into a receipt, refresh its details, and return to history", async () => {
+    const user = userEvent.setup();
+    items = [{ ...source, can_edit: false }];
+    const receivedAt = "2026-11-27T15:42:00Z";
+    const detail: EventSourceDeliveryDetail = {
+      id: "receipt-1",
+      received_at: receivedAt,
+      request: {
+        method: "POST",
+        headers: { "x-github-event": "issues" },
+        body: { action: "opened" },
+      },
+      response: { status_code: 202, headers: { "content-length": "0" }, body: null },
+      dispatches: [
+        {
+          id: "dispatch-1",
+          status: "failed",
+          error_code: "SUBSCRIBER_UNAVAILABLE",
+          completed_at: receivedAt,
+        },
+        { id: "dispatch-2", status: "pending", error_code: null, completed_at: null },
+      ],
+    };
+    const inspect = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("Details unavailable"))
+      .mockResolvedValueOnce(detail)
+      .mockResolvedValueOnce({
+        ...detail,
+        request: { ...detail.request, headers: {}, body: null },
+        dispatches: [],
+      });
+    const get = vi.mocked(apiClient.get).getMockImplementation()!;
+    vi.mocked(apiClient.get).mockImplementation(async (path, options) => {
+      if (path === "/event-sources/s1/deliveries") {
+        return {
+          items: [
+            {
+              id: detail.id,
+              received_at: receivedAt,
+              pending: 1,
+              admitted: 0,
+              skipped: 0,
+              failed: 1,
+            },
+          ],
+        };
+      }
+      if (path === "/event-sources/s1/deliveries/receipt-1") return inspect(options);
+      return get(path, options);
+    });
+    render(<SourceManager />, { wrapper });
+
+    await user.click(await screen.findByRole("button", { name: "Recent deliveries for Issues" }));
+    const action = await screen.findByRole("button", { name: "Inspect delivery receipt-1" });
+    expect(inspect).not.toHaveBeenCalled();
+    await user.click(action);
+    const inspector = within(screen.getByRole("dialog", { name: "Delivery details" }));
+    expect(await inspector.findByRole("alert")).toHaveTextContent(
+      "Delivery details could not be loaded.",
+    );
+    expect(inspect).toHaveBeenCalledExactlyOnceWith({ signal: expect.any(AbortSignal) });
+
+    const clipboard = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+    const execCommand = Object.getOwnPropertyDescriptor(document, "execCommand");
+    const copy = vi
+      .fn()
+      .mockReturnValueOnce(false)
+      .mockImplementationOnce(() => {
+        const selected = document.activeElement;
+        expect(selected).toBeInstanceOf(HTMLTextAreaElement);
+        expect(selected).toHaveValue(JSON.stringify(detail.request.body, null, 2));
+        return true;
+      });
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: undefined });
+    Object.defineProperty(document, "execCommand", { configurable: true, value: copy });
+    try {
+      await user.click(inspector.getByRole("button", { name: "Retry" }));
+      expect(await inspector.findByText(/"action": "opened"/)).toBeVisible();
+      expect(inspector.getByRole("heading", { name: "Request POST" })).toBeVisible();
+      expect(inspector.getByRole("heading", { name: "Response HTTP 202" })).toBeVisible();
+      expect(inspector.getByText("x-github-event")).toBeVisible();
+      expect(inspector.getByText("content-length")).toBeVisible();
+      expect(inspector.getByText("No response body.")).toBeVisible();
+      expect(inspector.getByText("SUBSCRIBER_UNAVAILABLE")).toBeVisible();
+      expect(inspector.getByText("Pending")).toBeVisible();
+
+      await user.click(inspector.getByRole("button", { name: "Copy request body" }));
+      expect(toast.error).toHaveBeenCalledWith("Copy failed");
+      await user.click(inspector.getByRole("button", { name: "Copy request body" }));
+      expect(inspector.getByRole("button", { name: "Copied to clipboard" })).toBeVisible();
+      expect(copy).toHaveBeenCalledTimes(2);
+      expect(copy).toHaveBeenLastCalledWith("copy");
+    } finally {
+      if (clipboard) Object.defineProperty(navigator, "clipboard", clipboard);
+      else Reflect.deleteProperty(navigator, "clipboard");
+      if (execCommand) Object.defineProperty(document, "execCommand", execCommand);
+      else Reflect.deleteProperty(document, "execCommand");
+    }
+
+    await user.click(inspector.getByRole("button", { name: "Refresh" }));
+    expect(await inspector.findByText("The request body is no longer retained.")).toBeVisible();
+    expect(inspector.queryByRole("button", { name: "Copy request body" })).toBeNull();
+    expect(inspector.getByText("No headers recorded.")).toBeVisible();
+    expect(inspector.getByText("No dispatches")).toBeVisible();
+    expect(inspect).toHaveBeenCalledTimes(3);
+
+    await user.click(inspector.getByRole("button", { name: "Back to deliveries" }));
+    const history = within(screen.getByRole("dialog", { name: "Recent deliveries for Issues" }));
+    expect(
+      await history.findByRole("button", { name: "Inspect delivery receipt-1" }),
+    ).toBeVisible();
+  });
+
+  it.each([
+    ["close", false],
+    ["close", true],
+    ["member", false],
+    ["member", true],
+    ["group", false],
+    ["group", true],
+    ["organization", false],
+    ["organization", true],
+    ["organization-hidden", false],
+    ["organization-hidden", true],
+    ["member-hidden", false],
+    ["member-hidden", true],
+    ["membership-removed", false],
+    ["membership-removed", true],
+    ["session-revoked", false],
+    ["session-revoked", true],
+  ] as const)("discards payloads and pending reads on %s (pending=%s)", async (ending, pending) => {
+    const user = userEvent.setup();
+    const cache = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const detail: EventSourceDeliveryDetail = {
+      id: "receipt-private",
+      received_at: "2026-11-27T15:42:00Z",
+      request: { method: "POST", headers: {}, body: { text: "private receipt body" } },
+      response: { status_code: 202, headers: {}, body: null },
+      dispatches: [],
+    };
+    const deferred = Promise.withResolvers<EventSourceDeliveryDetail>();
+    const permissionRead = Promise.withResolvers<never>();
+    let revoked = false;
+    const socketRevoked = ending === "membership-removed" || ending === "session-revoked";
+    let signal: AbortSignal | null | undefined;
+    const previous = vi.mocked(apiClient.get).getMockImplementation();
+    if (!previous) throw new Error("The source API fixture must be installed");
+    vi.mocked(apiClient.get).mockImplementation(async (path, options) => {
+      if (path === "/orgs") {
+        return {
+          items: [
+            { id: "org-1", name: "Work", is_personal: false },
+            { id: "org-2", name: "Personal", is_personal: true },
+          ],
+        };
+      }
+      if (path === "/me/permissions" && revoked && useOrgStore.getState().activeOrgId === "org-1")
+        return permissionRead.promise;
+      if (path === "/event-sources/s1/deliveries") {
+        return {
+          items: [
+            {
+              id: detail.id,
+              received_at: detail.received_at,
+              pending: 0,
+              admitted: 0,
+              skipped: 0,
+              failed: 0,
+            },
+          ],
+        };
+      }
+      if (path === "/event-sources/s1/deliveries/receipt-private") {
+        signal = options?.signal;
+        return pending ? deferred.promise : detail;
+      }
+      return previous(path, options);
+    });
+    useOrgStore.setState({ activeOrgId: "org-1" });
+    useAuthStore.setState({ accessToken: "synthetic-session" });
+    render(<SourceManagerWithFeed />, {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={cache}>{children}</QueryClientProvider>
+      ),
+    });
+    const open = await screen.findByRole("button", { name: "Recent deliveries for Issues" });
+    await user.click(open);
+    await user.click(
+      await screen.findByRole("button", { name: "Inspect delivery receipt-private" }),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { name: "Delivery details" })).toHaveFocus(),
+    );
+    await waitFor(() => expect(signal).toBeInstanceOf(AbortSignal));
+    const originalSignal = signal;
+    if (!pending) {
+      expect(await screen.findByText(/private receipt body/)).toBeVisible();
+      expect(cache.getQueryData(qk.eventSources.delivery("s1", detail.id))).toEqual(detail);
+    }
+    if (ending === "close") {
+      await user.keyboard("{Escape}");
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+      await waitFor(() => expect(open).toHaveFocus());
+    } else {
+      const hidden = ending.endsWith("-hidden");
+      items = hidden || socketRevoked ? [] : [{ ...source, can_use: false }];
+      if (ending === "member-hidden") permissions = [];
+      const event = {
+        organization_id: "org-1",
+        resource: ending.startsWith("organization")
+          ? "organization"
+          : ending.startsWith("member")
+            ? "member"
+            : "group",
+        id: ending.startsWith("organization") ? null : "changed-directory-row",
+        action: "updated",
+        surface: "console",
+        actor_user_id: null,
+        actor_name: null,
+        origin_tab: null,
+      };
+      if (socketRevoked) {
+        revoked = true;
+        expect(liveSocket.onClose).not.toBeNull();
+        act(() => liveSocket.onClose?.(new CloseEvent("close", { code: 4403 })));
+        // The authorization request is still held: disappearance cannot depend
+        // on its eventual refusal or the organization recovery finishing.
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+        expect(useOrgStore.getState().activeOrgId).toBe("org-1");
+        expect(cache.getQueryData(qk.eventSources.delivery("s1", detail.id))).toBeUndefined();
+        const membershipLost = ending === "membership-removed";
+        const failure = new ApiError(
+          membershipLost ? 404 : 401,
+          membershipLost ? "Organization access denied" : "Session revoked",
+          {
+            error: {
+              code: membershipLost ? "NOT_FOUND" : "AUTHENTICATION_ERROR",
+              message: membershipLost ? "Organization access denied" : "Session revoked",
+              details: membershipLost ? { org_id: "org-1" } : null,
+            },
+          },
+        );
+        await act(async () => permissionRead.reject(failure));
+        if (membershipLost)
+          await waitFor(() => expect(useOrgStore.getState().activeOrgId).toBe("org-2"));
+        else expect(useOrgStore.getState().activeOrgId).toBe("org-1");
+      } else {
+        expect(liveSocket.onMessage).not.toBeNull();
+        act(() =>
+          liveSocket.onMessage?.(new MessageEvent("message", { data: JSON.stringify(event) })),
+        );
+      }
+      if (hidden || socketRevoked) {
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+      } else {
+        await waitFor(() =>
+          expect(
+            screen.getByRole("dialog", { name: "Recent deliveries for Issues" }),
+          ).toBeVisible(),
+        );
+        await waitFor(() =>
+          expect(screen.getByRole("dialog").contains(document.activeElement)).toBe(true),
+        );
+      }
+      expect(screen.queryByRole("button", { name: /Inspect delivery/ })).not.toBeInTheDocument();
+    }
+    await waitFor(() =>
+      expect(
+        cache.getQueryCache().find({ queryKey: qk.eventSources.delivery("s1", detail.id) }),
+      ).toBeUndefined(),
+    );
+    if (pending) {
+      expect(originalSignal?.aborted).toBe(true);
+      expect(signal?.aborted).toBe(true);
+      await act(async () => {
+        deferred.resolve(detail);
+      });
+      expect(cache.getQueryData(qk.eventSources.delivery("s1", detail.id))).toBeUndefined();
+    }
+    expect(screen.queryByText(/private receipt body/)).not.toBeInTheDocument();
+    cache.clear();
+  });
+
   it("keeps the current source visible after use permission is revoked", async () => {
     permissions = ["event_sources:view"];
     items = [{ ...source, can_use: false, can_edit: false }];
@@ -279,19 +688,30 @@ describe("event source management", () => {
     expect(list).toHaveBeenCalledTimes(2);
   });
 
-  it("labels private and unnamed subscribers without changing user-provided names", async () => {
+  it("links visible subscribers and leaves private subscribers as plain text", async () => {
     subscribers = [
       { id: "1", kind: "routine", target_id: null, name: null, is_active: null },
       { id: "2", kind: "workflow", target_id: null, name: null, is_active: null },
       { id: "3", kind: "routine", target_id: "r3", name: null, is_active: false },
       { id: "4", kind: "routine", target_id: "r4", name: "Private workflow", is_active: true },
+      { id: "5", kind: "workflow", target_id: "w5", name: "Issue triage", is_active: true },
     ];
     render(<SourceManager />, { wrapper });
     await userEvent.click(await screen.findByRole("button", { name: "Subscribers" }));
-    expect(await screen.findByText("Private routine")).toBeVisible();
-    expect(screen.getByText("Private workflow")).toBeVisible();
-    expect(screen.getByText("Routine · Paused")).toBeVisible();
-    expect(screen.getByText("Private workflow · Routine · Active")).toBeVisible();
+    const dialog = within(screen.getByRole("dialog", { name: "Subscribers" }));
+    expect((await dialog.findByText("Private routine")).closest("a")).toBeNull();
+    expect(dialog.getByText("Private workflow").closest("a")).toBeNull();
+    expect(dialog.getByRole("link", { name: "Routine · Paused" })).toHaveAttribute(
+      "href",
+      "/routines?routine=r3",
+    );
+    expect(
+      dialog.getByRole("link", { name: "Private workflow · Routine · Active" }),
+    ).toHaveAttribute("href", "/routines?routine=r4");
+    expect(dialog.getByRole("link", { name: "Issue triage · Workflow · Active" })).toHaveAttribute(
+      "href",
+      "/workflows/w5",
+    );
   });
 
   it("pauses only the source and explains the subscribers blocking deletion", async () => {
@@ -541,6 +961,25 @@ describe("source authentication form", () => {
 });
 
 describe("editor samples", () => {
+  it("reports a failed copy without starting the live listener", async () => {
+    const user = userEvent.setup();
+    const writeText = vi
+      .spyOn(navigator.clipboard, "writeText")
+      .mockRejectedValue(new DOMException("Denied", "NotAllowedError"));
+    try {
+      render(<LiveSample sourceId="s1" onSample={vi.fn()} />, { wrapper });
+      await user.click(await screen.findByRole("button", { name: "Copy Source webhook URL" }));
+
+      expect(writeText).toHaveBeenCalledExactlyOnceWith(source.webhook_url);
+      await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Copy failed"));
+      expect(screen.getByRole("button", { name: "Copy Source webhook URL" })).toBeVisible();
+      expect(screen.queryByRole("button", { name: "Copied" })).not.toBeInTheDocument();
+      expect(apiClient.post).not.toHaveBeenCalled();
+    } finally {
+      writeText.mockRestore();
+    }
+  });
+
   it("listens on the existing URL and returns the JSON output shape without executing anything", async () => {
     vi.mocked(apiClient.post).mockResolvedValue({
       listener_id: "listen-token",
@@ -557,7 +996,7 @@ describe("editor samples", () => {
       }),
     );
     expect(apiClient.post).toHaveBeenCalledExactlyOnceWith("/event-sources/s1/listen", {});
-    expect(screen.getByText(/Active subscribers still execute/)).toBeVisible();
+    expect(screen.getByText(/Active subscribers continue to run normally/)).toBeVisible();
   });
   it("keeps paste available without offering a listener to a source viewer", async () => {
     vi.mocked(apiClient.get).mockResolvedValue({ ...source, can_use: false });

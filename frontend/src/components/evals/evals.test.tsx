@@ -23,7 +23,7 @@ import { RunsTable } from "./runs-table";
 import { VerdictChip } from "./run-row";
 import { sideName } from "./names";
 import { PassRateChart, passRateLines, trendRange } from "./pass-rate-chart";
-import { limitText, limitValue, percent, seconds, usd } from "./format";
+import { limitValue, percent, seconds } from "./format";
 
 const evalRuns = vi.hoisted(() => ({
   value: {} as Record<string, unknown>,
@@ -69,15 +69,6 @@ beforeEach(() => {
 
 describe("format", () => {
   it("reads money, shares and durations, and a dash for nothing", () => {
-    expect(usd("0.013333", "en")).toBe("$0.0133");
-    expect(usd("12.5", "en")).toBe("$12.50");
-    expect(usd(null, "en")).toBe("—");
-    expect(usd("0.005", "en")).toBe("$0.0050");
-    expect(usd("0", "en")).toBe("$0.00");
-    expect(limitText("0.850000", "en")).toBe("0.85");
-    expect(limitText("0.9101", "pl")).toBe("0,92");
-    expect(limitText("0.560000", "en")).toBe("0.56");
-    expect(limitText("1.1", "en")).toBe("1.10");
     expect(limitValue(" 0,92 ")).toBe("0.92");
     expect(percent(0.75, "en")).toBe("75%");
     expect(percent(null, "en")).toBe("—");
@@ -834,6 +825,30 @@ describe("VerdictChip", () => {
 });
 
 describe("CaseDetail", () => {
+  it.each([
+    ["external", "not executed (would have reached outside)"],
+    ["needs_approval", "not executed (needs approval)"],
+    ["writes", "not executed (would have written data)"],
+    [null, "not executed (would have written data)"],
+  ] as const)("names the actual %s reason a call was held", (reason, label) => {
+    render(
+      <CaseDetail
+        arms={[arm()]}
+        attempts={[
+          attempt({
+            calls: [{ tool: "lookup", args: { query: "kept" }, outcome: "blocked", reason }],
+          }),
+        ]}
+        expectation={null}
+        datasetId="ds-1"
+        caseId="case-1"
+      />,
+    );
+    expect(screen.getByText(label)).toBeVisible();
+    if (reason === "external" || reason === "needs_approval")
+      expect(screen.queryByText("not executed (would have written data)")).not.toBeInTheDocument();
+    expect(screen.getByText('lookup({"query":"kept"})')).toBeVisible();
+  });
   it("shows each arm's answers, calls and scorer reasons side by side", () => {
     render(
       <CaseDetail
@@ -922,6 +937,51 @@ describe("CaseDetail", () => {
     // Not graded is not undecided: the judge failed, and says why.
     expect(screen.getByText("not graded: The judge's run did not finish.")).toBeInTheDocument();
     expect(screen.getByText("not graded: judge_new_reason")).toBeInTheDocument();
+  });
+
+  it("lists the calls a code-mode script made under the script", () => {
+    render(
+      <CaseDetail
+        arms={[arm()]}
+        attempts={[
+          attempt({
+            calls: [
+              {
+                tool: "run_code",
+                args: { code: "await lookup()" },
+                outcome: "executed",
+                reason: null,
+                script: true,
+              },
+              {
+                tool: "lookup",
+                args: { q: "returns" },
+                outcome: "executed",
+                reason: null,
+                parent: "c1",
+              },
+              {
+                tool: "web_fetch",
+                args: { url: "u" },
+                outcome: "blocked",
+                reason: "external",
+                parent: "c1",
+              },
+              { tool: "answer", args: {}, outcome: "executed", reason: null },
+            ],
+          }),
+        ]}
+        expectation={null}
+        datasetId="ds-1"
+        caseId="case-1"
+      />,
+    );
+
+    const script = screen.getByText('run_code({"code":"await lookup()"})').closest("li")!;
+    expect(within(script).getByText('lookup({"q":"returns"})')).toBeInTheDocument();
+    expect(within(script).getByText('web_fetch({"url":"u"})')).toBeInTheDocument();
+    expect(within(script).queryByText("answer({})")).toBeNull();
+    expect(screen.getByText("answer({})")).toBeInTheDocument();
   });
 
   it("heads a skill check's answers with the agent and which skill each side read", () => {

@@ -113,6 +113,13 @@ export function useTable(tableId: string | null) {
     onError: (error) => toast.error(getErrorMessage(error, tErrors)),
   });
 
+  // No toasts: the renamed title is the confirmation, and a refused name is
+  // shown under the field that holds it.
+  const rename = useMutation({
+    mutationFn: (name: string) => updateTable(tableId as string, { name }),
+    onSuccess: invalidate,
+  });
+
   // No `onError`: the schema editor dialog itself shows the failure - field by
   // field when the server named one, or as a dialog-level message (a schema-
   // version conflict, a dependent view or workflow) when it named none - not a
@@ -154,6 +161,7 @@ export function useTable(tableId: string | null) {
     error,
     refetch,
     update,
+    rename,
     changeSchema,
     archive,
     unarchive,

@@ -45,13 +45,22 @@ class _FakeRedis:
     async def getdel(self, key: str) -> str | None:
         return self._store.pop(key, None)
 
+    async def expire(self, key: str, ttl: int) -> bool:
+        return key in self._store
+
 
 def _user() -> SimpleNamespace:
-    return SimpleNamespace(id=uuid4(), credential_version=2, is_active=True)
+    return SimpleNamespace(id=uuid4(), credential_version=2, is_active=True, totp_secret=None)
 
 
 @pytest.fixture
-def sign_in() -> MagicMock:
+def sign_in(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
+    from app.services.mfa import MfaService
+
+    async def loaded(_service, user):
+        return user
+
+    monkeypatch.setattr(MfaService, "lock_sign_in", loaded)
     service = MagicMock()
     service.require_kerberos = MagicMock()
     app.dependency_overrides[deps.get_directory_sign_in_service] = lambda: service

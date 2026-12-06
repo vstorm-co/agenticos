@@ -1,67 +1,28 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { DesktopInstallPrompt } from "./desktop-install-prompt";
-import { useAuthStore } from "@/stores";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
+import { DesktopInstallButton } from "./desktop-install-prompt";
 
-const env = vi.hoisted(() => ({ native: false }));
-vi.mock("@/hooks/use-shell", () => ({
-  useShell: () => (env.native ? { platform: "macos" } : null),
-}));
-beforeEach(() => {
-  localStorage.clear();
-  env.native = false;
-  vi.stubGlobal("navigator", { userAgent: "Macintosh", maxTouchPoints: 0 });
-  useAuthStore.setState({
-    user: { id: "alice", email: "a@example.com", is_active: true, created_at: "2026-10-01" },
-  });
-});
-afterEach(() => {
-  vi.useRealTimers();
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
-});
-it("offers public desktop releases to a signed-in browser user", () => {
-  render(<DesktopInstallPrompt />);
-  expect(screen.getByRole("link", { name: "Get the desktop app" })).toHaveAttribute(
+it("opens the public release from the footer icon and delegates dismissal to the server", () => {
+  const dismiss = vi.fn();
+  const storage = vi.spyOn(Storage.prototype, "setItem");
+  render(<DesktopInstallButton dismiss={dismiss} />);
+  fireEvent.click(screen.getByRole("button", { name: "Get the desktop app" }));
+  expect(screen.getByRole("link", { name: /Get the desktop app/ })).toHaveAttribute(
     "href",
     "https://github.com/vstorm-co/agenticos/releases/latest",
   );
-});
-it("keeps dismissal across remounts and offers it again after 14 days", () => {
-  vi.useFakeTimers();
-  const view = render(<DesktopInstallPrompt />);
   fireEvent.click(screen.getByRole("button", { name: "Remind me in 14 days" }));
-  expect(screen.queryByRole("link")).toBeNull();
-  view.unmount();
-  render(<DesktopInstallPrompt />);
-  expect(screen.queryByRole("link")).toBeNull();
-  act(() => vi.advanceTimersByTime(14 * 24 * 60 * 60 * 1000 + 2));
-  expect(screen.getByRole("link")).toBeInTheDocument();
+  expect(dismiss).toHaveBeenCalledOnce();
+  expect(storage).not.toHaveBeenCalled();
+  // The panel closes with the snooze rather than staying over the navigation.
+  expect(screen.queryByRole("link", { name: /Get the desktop app/ })).toBeNull();
 });
-it("does not transfer one account's dismissal to another", () => {
-  render(<DesktopInstallPrompt />);
-  fireEvent.click(screen.getByRole("button"));
-  act(() =>
-    useAuthStore.setState({
-      user: { id: "bob", email: "b@example.com", is_active: true, created_at: "2026-10-01" },
-    }),
-  );
-  expect(screen.getByRole("link")).toBeInTheDocument();
-});
-it("stays out of native apps and phone browsers", () => {
-  env.native = true;
-  const view = render(<DesktopInstallPrompt />);
-  expect(screen.queryByRole("link")).toBeNull();
-  env.native = false;
-  vi.stubGlobal("navigator", { userAgent: "iPhone", maxTouchPoints: 5 });
-  view.rerender(<DesktopInstallPrompt />);
-  expect(screen.queryByRole("link")).toBeNull();
-});
-it("can still be dismissed if browser storage is unavailable", () => {
-  vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
-    throw new DOMException("Blocked", "SecurityError");
-  });
-  render(<DesktopInstallPrompt />);
-  fireEvent.click(screen.getByRole("button"));
-  expect(screen.queryByRole("link")).toBeNull();
+it("blocks another dismissal while its server write is pending", () => {
+  const dismiss = vi.fn();
+  render(<DesktopInstallButton dismiss={dismiss} dismissing />);
+  fireEvent.click(screen.getByRole("button", { name: "Get the desktop app" }));
+  const snooze = screen.getByRole("button", { name: "Remind me in 14 days" });
+  expect(snooze).toBeDisabled();
+  fireEvent.click(snooze);
+  expect(dismiss).not.toHaveBeenCalled();
 });

@@ -65,6 +65,10 @@ const state = {
   permissions: [] as Permission[],
 };
 
+vi.mock("@/hooks/use-currencies", () => ({
+  useCurrencies: () => ({ data: { rates: { USD: "1", EUR: "0.9" } } }),
+}));
+
 vi.mock("./subscription-model-form", () => ({
   SubscriptionModelForm: ({
     provider,
@@ -88,6 +92,7 @@ vi.mock("@/hooks/use-subscription-accounts", () => ({
 }));
 
 const listingRequests = vi.fn();
+const listingRegions = vi.fn();
 const refreshModels = vi.fn();
 const onCreatedSecret = { handler: undefined as ((id: string) => void) | undefined };
 
@@ -100,8 +105,15 @@ vi.mock("@/hooks", () => ({
   }),
   useSecretPurposes: () => ({ purposes: state.purposes }),
   useSecrets: () => ({ secrets: state.secrets }),
-  useProviderModels: (...args: [string, string?, string?]) => {
-    listingRequests(...args);
+  useProviderModels: (
+    providerId: string,
+    baseUrl?: string,
+    secretId?: string,
+    decision?: boolean,
+    region?: string | null,
+  ) => {
+    listingRequests(providerId, baseUrl, secretId, decision);
+    listingRegions(region ?? null);
     return {
       models: state.models,
       refused: state.refused,
@@ -120,10 +132,16 @@ vi.mock("@/hooks", () => ({
 // The real one posts to the vault. What this form needs from it is the callback
 // that hands back a new secret id.
 vi.mock("@/components/vault/inline-secret", () => ({
-  InlineSecret: ({ onCreated }: { onCreated: (id: string) => void }) => {
+  InlineSecret: ({
+    onCreated,
+    disabled,
+  }: {
+    onCreated: (id: string) => void;
+    disabled?: boolean;
+  }) => {
     onCreatedSecret.handler = onCreated;
     return (
-      <button type="button" onClick={() => onCreated("s-new")}>
+      <button type="button" disabled={disabled} onClick={() => onCreated("s-new")}>
         Store a key
       </button>
     );
@@ -211,7 +229,7 @@ beforeEach(() => {
   // The form only exists for a caller holding `connections:manage`, and most of
   // what is asserted below is about the form rather than about the vault - so
   // the default caller may also store a key, and the tests that care say so.
-  state.permissions = [Perm.secretsEdit];
+  state.permissions = [Perm.secretsEdit, Perm.budgetsManage];
   onCreatedSecret.handler = undefined;
 });
 
@@ -664,6 +682,47 @@ describe("storing the key the model runs on", () => {
     await userEvent.type(screen.getByLabelText("Endpoint"), "http://localhost:11434/v1");
 
     expect(screen.getByRole("button", { name: "Add model" })).toBeEnabled();
+  });
+});
+
+describe("a model server the organization runs itself", () => {
+  it("asks Ollama for its endpoint and never for a key", async () => {
+    state.purposes = [...state.purposes, purpose("ollama", "Ollama")];
+    state.catalog = [
+      ...state.catalog,
+      capabilities("ollama", "Ollama", {
+        supports_base_url: true,
+        keyless: true,
+        requires_base_url: true,
+      }),
+    ];
+    mount();
+    await pickProvider("Ollama");
+    expect(screen.getByLabelText("Endpoint")).toHaveAttribute(
+      "placeholder",
+      "http://localhost:11434/v1",
+    );
+    expect(screen.queryByText(/No Ollama key in the vault yet/)).toBeNull();
+    // Its model is typed by hand: a Load button that waits for a key Ollama
+    // never has could not be pressed.
+    await userEvent.type(screen.getByLabelText("Endpoint"), "http://ollama:11434/v1");
+    expect(screen.queryByRole("button", { name: "Load models" })).toBeNull();
+  });
+
+  it("offers a LiteLLM proxy an optional key, for a proxy that checks one", async () => {
+    state.purposes = [...state.purposes, purpose("litellm", "LiteLLM proxy")];
+    state.catalog = [
+      ...state.catalog,
+      capabilities("litellm", "LiteLLM proxy", {
+        supports_base_url: true,
+        keyless: true,
+        requires_base_url: true,
+      }),
+    ];
+    mount();
+    await pickProvider("LiteLLM proxy");
+    expect(screen.getByText(/Only if your LiteLLM proxy checks a key/)).toBeVisible();
+    expect(screen.queryByText(/No LiteLLM proxy key in the vault yet/)).toBeNull();
   });
 });
 
@@ -1216,6 +1275,15 @@ describe("choosing where a Stav model's requests run", () => {
     );
   });
 
+  it("lists only the models a run in the chosen region may use (#3526)", async () => {
+    await fillStav();
+    expect(listingRegions).toHaveBeenLastCalledWith("eu");
+
+    await userEvent.click(screen.getByLabelText("Region"));
+    await userEvent.click(screen.getByRole("option", { name: "Global" }));
+    expect(listingRegions).toHaveBeenLastCalledWith("global");
+  });
+
   it("opens a Stav model stored with no region as unchanged", async () => {
     // A profile written with no region runs in the default one, which is where
     // the form starts - so it is the model in use, not an edit of it.
@@ -1708,15 +1776,38 @@ describe("the model the agent is already on", () => {
     await userEvent.click(screen.getByRole("option", { name: /Router key two/ }));
 
     // Said before it is pressed: the change is not this agent's alone.
-    expect(screen.getByText(/Everything that uses this model switches with it/)).toHaveTextContent(
-      "OpenRouter · openai/gpt-5.5",
-    );
+    expect(
+      screen.getByText(/Every agent and job using this model switches with it/),
+    ).toHaveTextContent("OpenRouter · openai/gpt-5.5");
     await userEvent.click(screen.getByRole("button", { name: "Update model" }));
 
     expect(state.updateProfile.mutateAsync).toHaveBeenCalledWith({
       id: "p-1",
       changes: { secret_id: "s-2", base_url: null, api: null },
     });
+  });
+
+  it("offers a separate model when the caller cannot rebind a model with custom prices", async () => {
+    state.permissions = [Perm.secretsEdit];
+    state.secrets = [
+      secret({ id: "s-1", purpose: "openrouter", name: "Router key" }),
+      secret({ id: "s-2", purpose: "openrouter", name: "Router key two" }),
+    ];
+    mount({
+      selected: inUse({ secret_id: "s-1", custom_pricing: { input: "0", output: "0" } }),
+    });
+
+    await userEvent.click(screen.getByLabelText("Key"));
+    await userEvent.click(screen.getByRole("option", { name: /Router key two/ }));
+    expect(screen.queryByRole("button", { name: "Update model" })).not.toBeInTheDocument();
+    expect(screen.getByText(/Changing the key or endpoint/)).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Add separate model" }));
+
+    expect(state.createProfile.mutateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ secret_id: "s-2" }),
+    );
+    expect(state.createProfile.mutateAsync.mock.calls[0]?.[0]).not.toHaveProperty("custom_pricing");
+    expect(state.updateProfile.mutateAsync).not.toHaveBeenCalled();
   });
 
   it("offers a model whose key was deleted the key the vault has", async () => {
@@ -2067,6 +2158,76 @@ describe("a custom endpoint", () => {
     );
   });
 
+  function customEndpointProvider() {
+    state.purposes = [
+      ...state.purposes,
+      purpose("openai_compatible", "Custom (OpenAI-compatible)"),
+    ];
+    state.catalog = [
+      ...state.catalog,
+      capabilities("openai_compatible", "Custom (OpenAI-compatible)", {
+        supports_base_url: true,
+        requires_base_url: true,
+        apis: ["chat"],
+      }),
+    ];
+  }
+
+  it("stores a key only once the endpoint it is for has been typed", async () => {
+    // A custom endpoint's key is sent only to the addresses stored with it, so a key
+    // stored before the address existed could never load a model or answer a run.
+    customEndpointProvider();
+    state.secrets = [];
+    mount();
+    await pickProvider("Custom \\(OpenAI-compatible\\)");
+
+    expect(screen.getByRole("button", { name: "Store a key" })).toBeDisabled();
+    expect(screen.getByText(/Enter the endpoint first/)).toBeInTheDocument();
+
+    await userEvent.type(screen.getByLabelText("Endpoint"), "https://models.example/v1");
+
+    expect(screen.getByRole("button", { name: "Store a key" })).toBeEnabled();
+    expect(screen.queryByText(/Enter the endpoint first/)).toBeNull();
+  });
+
+  it("says why a key stored for other addresses lists nothing here", async () => {
+    customEndpointProvider();
+    state.secrets = [secret({ id: "s-custom", name: "Gateway key", purpose: "openai_compatible" })];
+    const message = "A key is sent only to the addresses stored with it.";
+    state.listingError = new ApiError(400, message, {
+      error: {
+        code: "BAD_REQUEST",
+        message,
+        details: { reason: "not_stored_for_address", fields: [{ field: "base_url", message }] },
+      },
+    });
+    mount();
+    await pickProvider("Custom \\(OpenAI-compatible\\)");
+
+    expect(screen.getByRole("alert")).toHaveTextContent("This key is not stored for this endpoint");
+  });
+
+  it("names what is wrong with a malformed endpoint, not the key's addresses", async () => {
+    // The same field is refused for an address with no scheme or host; that is
+    // fixed in the endpoint field, so the key must not be blamed for it.
+    customEndpointProvider();
+    state.secrets = [secret({ id: "s-custom", name: "Gateway key", purpose: "openai_compatible" })];
+    const message = "A model endpoint must be an http or https URL";
+    state.listingError = new ApiError(400, message, {
+      error: {
+        code: "BAD_REQUEST",
+        message,
+        details: { fields: [{ field: "base_url", message }] },
+      },
+    });
+    mount();
+    await pickProvider("Custom \\(OpenAI-compatible\\)");
+
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent(message);
+    expect(alert).not.toHaveTextContent("This key is not stored for this endpoint");
+  });
+
   it("says what an Anthropic-compatible endpoint is, and asks for no API", async () => {
     // Anthropic's SDK posts to `<endpoint>/v1/messages`, so the endpoint is the
     // API root. An address that is right for a Chat Completions server is wrong
@@ -2292,4 +2453,205 @@ it("does not offer a refresh before endpoint discovery is allowed and reports it
   await userEvent.click(screen.getByRole("combobox", { name: "Model" }));
   expect(screen.queryByRole("button", { name: "Refresh models" })).not.toBeInTheDocument();
   expect(screen.getByRole("alert")).toHaveTextContent("The catalog could not be refreshed");
+});
+
+it("saves negotiated pricing on the current profile and can restore automatic pricing", async () => {
+  const user = userEvent.setup();
+  state.purposes = [
+    {
+      id: "openai",
+      label: "OpenAI",
+      kind: "api_key",
+      category: "model_provider",
+      description: "",
+      help_url: null,
+      icon: "",
+    },
+  ];
+  state.catalog = [
+    {
+      id: "openai",
+      name: "OpenAI",
+      secret_kind: "api_key",
+      supports_base_url: true,
+      keyless: true,
+      apis: ["chat", "responses"],
+      native_api: "responses",
+    },
+  ];
+  state.secrets = [{ id: "key", name: "prod", hint: "1234", purpose: "openai", kind: "api_key" }];
+  const selected = {
+    id: "profile",
+    label: "Prod",
+    provider: "openai",
+    model: "gpt-4.1",
+    secret_id: "key",
+    api: "responses" as const,
+    params: {},
+    fallback_profile_ids: [],
+  };
+  const view = render(<AddModel selected={selected} onCreated={vi.fn()} />);
+  await user.click(screen.getByRole("switch"));
+  await user.type(screen.getByLabelText("Input tokens"), "0");
+  await user.type(screen.getByLabelText("Output tokens"), "5");
+  await user.click(screen.getByRole("button", { name: "Update model" }));
+  expect(state.updateProfile.mutateAsync).toHaveBeenCalledWith(
+    expect.objectContaining({
+      id: "profile",
+      changes: expect.objectContaining({
+        custom_pricing: { input: "0", output: "5", cache_read: null, cache_write: null },
+      }),
+    }),
+  );
+  view.unmount();
+  render(
+    <AddModel
+      selected={{ ...selected, custom_pricing: { input: "0", output: "5" } }}
+      onCreated={vi.fn()}
+    />,
+  );
+  await user.click(screen.getByRole("switch"));
+  await user.click(screen.getByRole("button", { name: "Update model" }));
+  expect(state.updateProfile.mutateAsync).toHaveBeenLastCalledWith(
+    expect.objectContaining({ changes: expect.objectContaining({ custom_pricing: null }) }),
+  );
+});
+
+it("creates a model with custom rates only after both required prices are filled", async () => {
+  const user = userEvent.setup();
+  state.secrets = [secret()];
+  mount();
+  await pickProvider("OpenAI");
+  await user.click(screen.getByLabelText("Model"));
+  await user.click(screen.getByRole("option", { name: /gpt-5/i }));
+  await user.click(screen.getByRole("switch"));
+  expect(screen.getByRole("button", { name: "Add model" })).toBeDisabled();
+  await user.type(screen.getByLabelText("Input tokens"), "0");
+  await user.type(screen.getByLabelText("Output tokens"), "7.25");
+  await user.click(screen.getByRole("button", { name: "Add model" }));
+  expect(state.createProfile.mutateAsync).toHaveBeenCalledWith(
+    expect.objectContaining({
+      custom_pricing: { input: "0", output: "7.25", cache_read: null, cache_write: null },
+    }),
+  );
+});
+
+it("starts a different model with automatic pricing", async () => {
+  const user = userEvent.setup();
+  state.secrets = [secret()];
+  mount();
+  await pickProvider("OpenAI");
+  await user.click(screen.getByLabelText("Model"));
+  await user.click(screen.getByRole("option", { name: /gpt-5/i }));
+  await user.click(screen.getByRole("switch"));
+  await user.type(screen.getByLabelText("Input tokens"), "2");
+  await user.type(screen.getByLabelText("Output tokens"), "5");
+  await user.click(screen.getByLabelText("Model"));
+  await user.type(screen.getByPlaceholderText("Search models…"), "another-alias");
+  await user.click(screen.getByRole("option", { name: /another-alias/ }));
+  expect(screen.getByRole("switch")).not.toBeChecked();
+  await user.click(screen.getByRole("button", { name: "Add model" }));
+  expect(state.createProfile.mutateAsync).toHaveBeenCalledWith(
+    expect.not.objectContaining({ custom_pricing: expect.anything() }),
+  );
+});
+
+it.each(["openai", "subscription:claude"])(
+  "hides %s price controls without budget authority",
+  (fixedProviderId) => {
+    state.permissions = [Perm.secretsEdit];
+    mount({ fixedProviderId });
+    expect(screen.queryByRole("switch")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Input tokens")).not.toBeInTheDocument();
+  },
+);
+
+it("uses configured currencies when editing and restoring subscription pricing", async () => {
+  const user = userEvent.setup();
+  state.catalog = [
+    capabilities("subscription_accounts", "Subscription accounts", { personal_gateway: true }),
+  ];
+  const selected = {
+    id: "sub",
+    provider: "subscription_accounts",
+    model: "claude/sonnet",
+    label: "Claude Code (Pro, Max) · claude/sonnet",
+    secret_id: null,
+    params: {},
+    fallback_profile_ids: [],
+    custom_pricing: { input: "2", output: "5" },
+  };
+  mount({ selected });
+  expect(screen.getByLabelText("Input tokens")).toHaveValue(2);
+  await user.click(screen.getByRole("combobox", { name: "Pricing currency" }));
+  await user.click(screen.getByRole("option", { name: "EUR" }));
+  await user.click(screen.getByRole("button", { name: "Update model" }));
+  expect(state.updateProfile.mutateAsync).toHaveBeenNthCalledWith(1, {
+    id: "sub",
+    changes: { custom_pricing: { input: "2", output: "5", currency: "EUR" } },
+  });
+
+  await user.click(screen.getByRole("switch"));
+  await user.click(screen.getByRole("button", { name: "Update model" }));
+  expect(state.updateProfile.mutateAsync).toHaveBeenNthCalledWith(2, {
+    id: "sub",
+    changes: { custom_pricing: null },
+  });
+});
+
+it("shows a failed subscription price update and allows retrying it", async () => {
+  const user = userEvent.setup();
+  state.catalog = [
+    capabilities("subscription_accounts", "Subscription accounts", { personal_gateway: true }),
+  ];
+  const selected = {
+    id: "sub",
+    provider: "subscription_accounts",
+    model: "claude/sonnet",
+    label: "Claude Code (Pro, Max) · claude/sonnet",
+    secret_id: null,
+    params: {},
+    fallback_profile_ids: [],
+    custom_pricing: { input: "2", output: "5" },
+  };
+  const onCreated = vi.fn();
+  const pending = vi.fn();
+  state.updateProfile.mutateAsync.mockRejectedValueOnce(new Error("pricing unavailable"));
+  mount({ selected, onCreated, onCreationPendingChange: pending });
+  await user.click(screen.getByRole("switch"));
+  await user.click(screen.getByRole("button", { name: "Update model" }));
+  expect(await screen.findByText("pricing unavailable")).toBeVisible();
+  expect(onCreated).not.toHaveBeenCalled();
+  expect(pending).toHaveBeenLastCalledWith(false);
+  await user.click(screen.getByRole("button", { name: "Update model" }));
+  expect(onCreated).toHaveBeenCalledWith({ id: "p-1" });
+  expect(screen.queryByText("pricing unavailable")).not.toBeInTheDocument();
+});
+
+it("discovers Bedrock metadata with the selected AWS credential and updates it on key changes", async () => {
+  state.purposes = [{ ...purpose("bedrock", "AWS Bedrock"), kind: "aws_credentials" }];
+  state.catalog = [
+    capabilities("bedrock", "AWS Bedrock", { secret_kind: "aws_credentials", apis: ["chat"] }),
+  ];
+  state.secrets = [
+    secret({ id: "aws-a", name: "AWS A", purpose: "bedrock", kind: "aws_credentials" }),
+    secret({ id: "aws-b", name: "AWS B", purpose: "bedrock", kind: "aws_credentials" }),
+  ];
+  state.models = [{ id: "amazon.nova-pro-v1:0", name: "Nova Pro" }];
+  mount();
+  expect(listingRequests).toHaveBeenLastCalledWith("bedrock", undefined, "aws-a", false);
+  await userEvent.click(screen.getByLabelText("Model"));
+  expect(screen.getByRole("option", { name: /Nova Pro/ })).toBeVisible();
+  await userEvent.click(screen.getByRole("option", { name: /Nova Pro/ }));
+  await userEvent.click(screen.getByLabelText("Key"));
+  await userEvent.click(screen.getByRole("option", { name: /AWS B/ }));
+  expect(listingRequests).toHaveBeenLastCalledWith("bedrock", undefined, "aws-b", false);
+  await userEvent.click(screen.getByRole("button", { name: "Add model" }));
+  expect(state.createProfile.mutateAsync).toHaveBeenCalledWith(
+    expect.objectContaining({
+      provider: "bedrock",
+      model: "amazon.nova-pro-v1:0",
+      secret_id: "aws-b",
+    }),
+  );
 });

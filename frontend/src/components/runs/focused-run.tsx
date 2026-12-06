@@ -1,11 +1,12 @@
 "use client";
 
+import { useMoney } from "@/components/providers/currency-provider";
+
 import { useEffect } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 
-import { formatUsd } from "@/components/dashboard/format";
 import {
   FlaskConical,
   Activity,
@@ -22,6 +23,7 @@ import { ChatIcon as MessageSquare } from "@/components/icons/product-icons";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { RunStatusBadge } from "@/components/agents/status-badge";
+import { PartialBadge } from "@/components/runs/partial-badge";
 import { ModalityBadge, SurfaceIcon, surfaceLabel } from "@/components/runs/surface-icon";
 import { RunManifest } from "@/components/runs/run-manifest";
 import { RunMoreMenu } from "@/components/runs/run-more-menu";
@@ -29,14 +31,8 @@ import { RunTimeline } from "@/components/runs/run-timeline";
 import { ProviderIcon } from "@/components/vault/provider-icon";
 import { EmptyState, ErrorState, LoadingState } from "@/components/states";
 import { Button, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui";
-import {
-  useAgent,
-  useDelegatedRuns,
-  usePermissions,
-  usePrefetchRuns,
-  useResumeRun,
-  useRun,
-} from "@/hooks";
+import { useDelegatedRuns, usePermissions, usePrefetchRuns, useResumeRun, useRun } from "@/hooks";
+import { useAgentCard } from "@/hooks/use-agent-card";
 import { useRunsADataset } from "@/hooks/use-eval-runs";
 import { useAuthStore } from "@/stores";
 import { ApiError } from "@/lib/api-client";
@@ -96,6 +92,7 @@ export function FocusedRun({
   const t = useTranslations("pages.runs");
   const tTime = useTranslations("time");
   const locale = useLocale();
+  const { format: formatMoney } = useMoney();
   const { can } = usePermissions();
   const meId = useAuthStore((state) => state.user?.id ?? null);
   const { run, isLoading, error, refetch } = useRun(runId);
@@ -201,6 +198,7 @@ export function FocusedRun({
       </div>
     );
   }
+  const usedTokens = run.input_tokens > 0 || run.output_tokens > 0;
 
   return (
     // `Tabs` is the shell rather than a section of it, because the strip belongs
@@ -229,6 +227,7 @@ export function FocusedRun({
               header simply starts at the status - never a request that 403s. */}
             {can(Perm.agentsView) && <AgentIdentity agentId={run.agent_id} />}
             <RunStatusBadge status={run.status} />
+            <PartialBadge reason={run.partial_reason} status={run.status} />
             {run.eval_case && (
               <Link
                 href={evalCaseHref(run.eval_case)}
@@ -325,19 +324,24 @@ export function FocusedRun({
         {/* The three numbers somebody opens a run to check, on one filled
             strip rather than four columns of capitals - a date there wrapped
             onto two lines and set the strip's height. */}
+        {/* A run that never reached the model has no tokens to report, and
+            "0 → 0" beside its error only reads as a second failure. */}
         <dl
           className={cn(
-            "bg-muted/50 divide-foreground/[0.06] grid grid-cols-3 divide-x rounded-xl",
+            "bg-muted/50 divide-foreground/[0.06] grid divide-x rounded-xl",
+            usedTokens ? "grid-cols-3" : "grid-cols-2",
             settling && "opacity-60",
           )}
         >
-          <Fact label={t("tokens")}>
-            {run.input_tokens.toLocaleString(locale)}
-            <span className="text-muted-foreground"> → </span>
-            {run.output_tokens.toLocaleString(locale)}
-          </Fact>
+          {usedTokens && (
+            <Fact label={t("tokens")}>
+              {run.input_tokens.toLocaleString(locale)}
+              <span className="text-muted-foreground"> → </span>
+              {run.output_tokens.toLocaleString(locale)}
+            </Fact>
+          )}
           <Fact label={t("cost")}>
-            {formatUsd(run.cost_usd, locale, 4)}
+            {formatMoney(run.cost_usd, locale)}
             {run.cost_is_partial && (
               <span className="text-muted-foreground" title={t("modelRunHadNo")}>
                 {" +"}
@@ -479,7 +483,7 @@ function evalCaseHref(link: EvalCaseLink): string {
 
 function AgentIdentity({ agentId }: { agentId: string }) {
   const t = useTranslations("pages.runs");
-  const { agent } = useAgent(agentId);
+  const { data: agent } = useAgentCard(agentId);
   if (!agent) return null;
   return (
     <Link

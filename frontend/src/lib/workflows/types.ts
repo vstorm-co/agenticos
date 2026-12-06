@@ -65,6 +65,8 @@ export interface NodeDefinition {
   scopes: string[];
   /** Whether this version can be bound as a function in a Python actions step. */
   python_callable?: boolean;
+  /** Its default function name when all workflow tools are enabled. */
+  python_name?: string | null;
   /** Whether the node exists only inside a `control.foreach` body (`loop.item`, `loop.yield`). */
   loop_body_only?: boolean;
   /** Whether the node leaves by exactly one output port per run, so a merge may rejoin its branches. */
@@ -395,9 +397,9 @@ export interface WorkflowSettings {
   /** How many of its runs may be under way at once; no limit when null. */
   max_concurrent_runs: number | null;
   /** The most one run may spend, in US dollars; no limit when null. */
-  run_budget_usd: number | null;
+  run_budget_usd: string | number | null;
   /** The most its runs may spend in a calendar month, UTC; no limit when null. */
-  monthly_budget_usd: number | null;
+  monthly_budget_usd: string | number | null;
 }
 
 /** The settings as the workflow holds them. Mirrors `StoredWorkflowSettings`. */
@@ -466,7 +468,11 @@ export interface ReplyMailboxSelection {
 export interface WorkflowCreate {
   template_id?: "publicApi" | "markdownNotes" | "awaitReply";
   reply_mailbox?: ReplyMailboxSelection;
-  reply_draft?: { model_profile_id: string; max_cost_usd: number };
+  reply_draft?: {
+    model_profile_id: string;
+    max_cost_usd: string | number;
+    monetary_inputs?: Record<string, import("@/lib/money").CurrencyAmount>;
+  };
   name: string;
   description?: string | null;
   visibility?: "org" | "private" | "team";
@@ -590,6 +596,13 @@ type NodeAttemptStatus = "in_flight" | "completed" | "failed" | "uncertain";
 /** What a person decides for a step that needs attention. Mirrors `StepChoice`. */
 export type StepChoice = "run_again" | "use_error_route" | "fail_run" | "use_late_result";
 
+/** An originating run the viewer can open. */
+export interface WorkflowRunReference {
+  run_id: Uuid;
+  workflow_id: Uuid;
+  workflow_name: string;
+}
+
 /** One run of a workflow. Mirrors `WorkflowRunRead`. */
 export interface WorkflowRunRead {
   id: Uuid;
@@ -609,6 +622,8 @@ export interface WorkflowRunRead {
   output: Record<string, unknown> | null;
   root_run_id: Uuid;
   causation_run_id: Uuid | null;
+  /** Null when unavailable to the viewer. Older APIs omit this summary. */
+  causing_run?: WorkflowRunReference | null;
   /** The run this one retries; its succeeded steps were not run again. */
   retry_of_run_id: Uuid | null;
   depth: number;

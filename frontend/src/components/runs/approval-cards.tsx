@@ -1,11 +1,12 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { CheckCircle2, ExternalLink, XCircle } from "lucide-react";
+import { CheckCircle2, XCircle } from "lucide-react";
 
 import { AgentFace } from "@/components/dashboard/agent-face";
 import { ApprovalDelegate } from "@/components/runs/approval-delegate";
-import { AccountBadge, ApprovalDetails, useActionPhrase } from "@/components/runs/approval-request";
+import { AccountBadge, ApprovalDetails } from "@/components/runs/approval-request";
+import { useActionPhrase } from "@/hooks/use-approval-action";
 import { RejectionFeedback } from "@/components/runs/rejection-feedback";
 import { surfaceLabel } from "@/components/runs/surface-icon";
 import { Button, SwipeToDecide } from "@/components/ui";
@@ -79,7 +80,8 @@ export function PendingApproval({
   approval: ToolApproval;
   deciding: boolean;
   onDecide: (approved: boolean, note?: string) => void;
-  onOpenRun: () => void;
+  /** Absent where the reader may not open the run's page. */
+  onOpenRun?: () => void;
 }) {
   const t = useTranslations("pages.runs");
   const tTime = useTranslations("time");
@@ -121,7 +123,10 @@ export function PendingApproval({
                 })}
               </p>
               {summary !== null && (
-                <p className="text-foreground/80 mt-1 truncate text-sm" title={summary}>
+                <p
+                  className="text-foreground/80 mt-1 line-clamp-2 text-sm wrap-anywhere sm:line-clamp-1"
+                  title={summary}
+                >
                   {summary}
                 </p>
               )}
@@ -131,21 +136,22 @@ export function PendingApproval({
                 {ago !== null && (
                   <span title={formatDateTime(approval.created_at as string, locale)}>{ago}</span>
                 )}
-                <button
-                  type="button"
-                  onClick={onOpenRun}
-                  className="hover:text-foreground inline-flex items-center gap-1 underline underline-offset-4"
-                >
-                  {t("openTheRun")}
-                  <ExternalLink className="h-3 w-3" aria-hidden />
-                </button>
+                {onOpenRun && (
+                  <button
+                    type="button"
+                    onClick={onOpenRun}
+                    className="hover:text-foreground inline-flex items-center gap-1 underline underline-offset-4"
+                  >
+                    {t("openTheRun")}
+                  </button>
+                )}
               </p>
             </div>
-            <ApprovalDelegate approval={approval} />
+            <ApprovalDelegate name={approval.subagent_name} agentId={approval.subagent_agent_id} />
             <ApprovalDetails
               toolName={approval.tool_id}
               args={approval.tool_args}
-              context={approval.context}
+              platformCall={approval.platform_call}
               fallback={
                 tableLine !== null && (
                   <p className="text-foreground/80 truncate text-sm" title={tableLine}>
@@ -156,7 +162,7 @@ export function PendingApproval({
             />
           </div>
         </div>
-        <div className="flex shrink-0 flex-wrap gap-2 sm:flex-col">
+        <div className="touch:[&>button]:min-h-11 flex shrink-0 flex-wrap gap-2 sm:flex-col">
           {mayApprove ? (
             <Button size="sm" disabled={deciding} onClick={() => onDecide(true)}>
               <CheckCircle2 className="h-4 w-4" aria-hidden />
@@ -269,7 +275,8 @@ export function DecidedApproval({
           <ApprovalDetails
             toolName={approval.tool_id}
             args={approval.tool_args}
-            context={approval.context}
+            platformCall={approval.platform_call}
+            folded
           />
         </div>
       </div>

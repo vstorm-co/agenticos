@@ -1,5 +1,5 @@
 ---
-source_sha: "5d54063f1700"
+source_sha: "5b7d29f8a603"
 ---
 
 # Permisos { #permissions }
@@ -114,6 +114,10 @@ propia sesión, puede aprobarla, y no necesita ningún permiso para ello. Cualqu
 otra persona con `approvals:decide` puede rechazarla, y ni una clave de API ni una
 sesión mediante suplantación pueden aprobarla. La cola indica en esa llamada quién
 puede aprobarla.
+
+Sin `approvals:decide`, la cola solo lista esas llamadas propias de
+la persona, que también muestra su bandeja de entrada, así que la llamada de una
+rutina le llega aunque no se pidiera en ninguna conversación.
 
 `promotions:override` promociona una versión a un
 [entorno que guardan sus suites de evals](environments.md#guarding-a-promotion-with-evals)
@@ -236,7 +240,10 @@ asigna tiene y el otro no. Dos consecuencias, y las dos son el objetivo:
 - **Nadie asigna `owner`**, porque ningún rol lo supera. La propiedad se mueve
   por `POST /orgs/{id}/transfer-ownership`, que degrada al owner saliente en el
   mismo movimiento; un cambio de rol que solo promoviera dejaría dos owners y una
-  entrada de auditoría que diría `member.role_changed` (#672).
+  entrada de auditoría que diría `member.role_changed` (#672). La transferencia
+  requiere un [inicio de sesión reciente](api.md#confirming-its-you), como
+  eliminar la organización e invitar a personas, y se audita como
+  `organization.ownership_transferred`.
 - **Nadie asigna su propio nivel.** Un Admin puede hacer un Builder o un Viewer,
   nunca un segundo Admin - promover a un igual a tu propio nivel es una decisión
   de propiedad.
@@ -277,7 +284,7 @@ nueva.
 
 **La consola calcula esa misma relación en vez de que se la digan.**
 
-Cada selector de rol — los dos diálogos de invitación y la tabla de miembros —
+Cada selector de rol — los dos diálogos de invitación y los detalles del miembro —
 ofrece lo que responde `assignableRoles` en
 `frontend/src/lib/assignable-roles.ts`, sobre el catálogo de roles que
 `GET /roles/catalog` ya devuelve con los permisos de cada rol.
@@ -287,9 +294,7 @@ selector que llevaba una _lista_ ofrecía todos los roles menos `owner` a
 quienquiera que preguntara, así que a un Admin se le ofrecía Admin y se le
 rechazaba después de teclear la dirección de correo (#1028).
 
-Un rol que quien llama no puede asignar es además un rol para el que la tabla de
-miembros no dibuja selector, porque el disparador muestra el texto del elemento
-elegido y un valor ausente de la lista se pinta en blanco.
+Los detalles del miembro permiten editar su rol cuando el servidor autoriza el cambio y el catálogo incluye un rol que el solicitante puede asignar. Cambiar un rol asignado por el directorio o Discord requiere confirmar que la pertenencia pasará a gestionarse manualmente.
 
 Los roles personalizados son Fase 2 y solo podrán recombinar los permisos de
 arriba; los clientes no pueden inventar otros nuevos.
@@ -310,6 +315,8 @@ invisible y se compartía a mano — y a la segunda persona que lo buscaba se le
 decía que no existía. Un borrador no puede ejecutarse igualmente y ninguna
 exposición lo alcanza, así que esto decide quién lo ve, no lo que hace.
 
+Los niveles ordenados siguientes se aplican a recursos distintos de los agents; consulta [Perfiles de agents y configuración](#agent-profiles-and-configuration).
+
 | Nivel | Permite |
 | --- | --- |
 | `read` | ver la configuración |
@@ -327,7 +334,7 @@ En la consola es un solo diálogo, como se comparte un documento: el botón
 
 Una concesión a un grupo alcanza a quien esté en el grupo en el momento en que se
 comprueba el acceso, así que entrar en el grupo es ganar el acceso y salir de él
-es perderlo. Una persona con varias concesiones sobre una fila - la suya propia y
+es perderlo. En recursos distintos de los agents, una persona con varias concesiones sobre una fila - la suya propia y
 las de sus grupos - obtiene la más alta de ellas. La base de datos guarda cada
 concesión para exactamente un sujeto, una persona o un grupo, y un grupo de otra
 organización no alcanza a nadie aquí aunque una fila lo nombrara.
@@ -706,3 +713,15 @@ que ignore estas APIs no gana nada.
 ::: app.core.permissions.AuthContext
 
 La administración de la instalación mediante MCP requiere el indicador vigente de administrador de aplicación y el alcance OAuth `deployment:admin` aprobado por separado. No es un `Perm`, permiso de rol ni configuración predefinida. Administrar una organización no permite concederlo. Solo lo recibe un cliente externo autorizado explícitamente; los agentes internos, rutinas y claves API ordinarias nunca lo heredan. Las conexiones existentes requieren nueva autorización. Consulta [administración mediante MCP](mcp.es.md#administration-through-mcp).
+
+## Perfiles de agents y configuración { #agent-profiles-and-configuration }
+
+`agents:view` permite descubrir un agent y sus metadatos públicos de chat. No permite leer instrucciones, borradores de spec, enlaces de herramientas, exportaciones ni historial de versiones. `GET /agents/{id}/card` devuelve nombre, descripción, avatar, mensajes iniciales publicados y permisos del solicitante. La consola monta el Builder solo cuando se permite leer la configuración; los demás lectores ven el perfil público y, si tienen permiso, la acción para abrir el chat.
+
+`agents:configuration` permite leer configuración almacenada. Propietarios, administradores y builders tienen `ALL`; los demás roles incorporados tienen `OWN`. La concesión `use_only`, exclusiva de agents, permite descubrimiento y chat sin configuración. Las concesiones existentes `read` leen configuración, `use` también permite chat y `edit` permite además cambios. Las concesiones directas y de grupo se combinan: `read` junto con `use_only` conserva ambas acciones. El diálogo usa Can use (`use_only`) por defecto para nuevos destinatarios; Can view configuration utiliza `use`. Las concesiones existentes de solo lectura mantienen una etiqueta explícita.
+
+Los servicios vuelven a comprobar la autorización al exportar, leer versiones, consultar el alcance del conocimiento, inspeccionar enlaces y leer detalles de uso compartido. Los agents archivados no aparecen en perfiles públicos, resultados ni filtros salvo que el solicitante pueda leer su configuración. El selector de menciones de un usuario limitado al chat solo muestra identidades públicas de agents y conversaciones accesibles de forma independiente. El listado conserva identificadores públicos de funciones necesarios para las vistas de navegador y escritorio, consentimiento de trabajo local y controles del chat, sin exponer parámetros de los enlaces.
+
+Las concesiones existentes conservan su significado. Cambia `use` a `use_only` si el destinatario solo debe chatear. Las claves API no reciben `agents:configuration` automáticamente; los clientes de configuración necesitan ese alcance dentro de la autoridad actual del emisor y los de descubrimiento usan el endpoint de tarjeta. La migración `0393_agent_use_only_grants.py` añade el nivel sin reescribir filas. El retroceso se rechaza mientras existan concesiones `use_only`: un operador debe sustituirlas o revocarlas explícitamente porque los niveles anteriores no conservan autoridad exclusiva de chat.
+
+Los manifiestos de ejecución conservan los tiempos de las solicitudes, el consumo y los nombres de las herramientas invocadas. Los lectores sin acceso a la configuración no reciben instrucciones del modelo, esquemas de herramientas ni el contexto sin procesar.

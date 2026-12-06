@@ -135,6 +135,7 @@ class TestRun:
         ctx = _ctx()
 
         bases = [uuid.uuid4()]
+        opened = AsyncMock()
 
         await runner.run(
             ctx,
@@ -143,6 +144,7 @@ class TestRun:
             output_type=Verdict,
             model_profile_id=profile_id,
             knowledge_base_ids=bases,
+            on_run_open=opened,
         )
 
         args, kwargs = execute.call_args
@@ -156,6 +158,7 @@ class TestRun:
             "model_profile_id": profile_id,
             "candidate": None,
             "reports_failure": True,
+            "on_run_open": opened,
         }
         # Held like an eval's writes, answered from no recording, and searching
         # only the knowledge bases the caller picked for the run.

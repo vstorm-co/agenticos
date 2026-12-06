@@ -15,6 +15,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from app.agents.spec import AgentSpec
+from app.core.config import settings
 from app.core.exceptions import BadRequestError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.schemas.mention import MentionRef
@@ -131,6 +132,12 @@ class _World:
         return [
             patch.object(module.AgentRegistryService, "get_runnable_spec", new=runnable_spec),
             patch.object(module.AgentRegistryService, "get_draft_spec", new=draft_spec),
+            patch.object(module.AgentRegistryService, "get", new=AsyncMock(return_value=self.chat)),
+            patch.object(
+                module.AgentRegistryService,
+                "may_view_configuration",
+                new=AsyncMock(return_value=True),
+            ),
             patch.object(
                 module.mcp_connection_repo,
                 "get_org_scoped_by_ids",
@@ -178,7 +185,7 @@ class TestWhatIsOffered:
         for item in offered:
             by_kind.setdefault(item.kind, []).append(item.name)
 
-        assert by_kind["mcp"] == ["GitHub", "Notion", "not-in-catalog", "agenticos"]
+        assert by_kind["mcp"] == ["GitHub", "Notion", "not-in-catalog", settings.PROJECT_NAME]
         # What is switched on, never a capability that is off.
         offered_capabilities = [item.id for item in offered if item.kind == "capability"]
         assert "knowledge" in offered_capabilities
@@ -322,14 +329,16 @@ class TestResolvingAFrame:
         assert [item.name for item in resolved.mentions] == [
             "Contracts",
             "Locked",
-            "agenticos",
+            settings.PROJECT_NAME,
             "refund-policy",
             "Reviewer",
             "summariser",
         ]
         assert resolved.note is not None
         assert 'Knowledge base "Contracts" - search it with `search_documents`.' in resolved.note
-        assert 'MCP server "agenticos" - use its tools (agenticos_*).' in resolved.note
+        assert (
+            f'MCP server "{settings.PROJECT_NAME}" - use its tools (agenticos_*).' in resolved.note
+        )
         assert 'Skill "refund-policy"' in resolved.note
         assert 'Agent "Reviewer" - hand the work to this specialist' in resolved.note
         assert 'Agent "summariser" - hand the work to this specialist' in resolved.note
@@ -370,6 +379,14 @@ class TestTheFrame:
         with pytest.raises(BadRequestError, match="could not be read"):
             requested_mentions({"mentions": raw})
 
+    def test_a_person_carries_the_share_the_author_chose(self) -> None:
+        [ref] = requested_mentions({"mentions": [{"kind": "member", "id": "u-1", "share": "edit"}]})
+        assert (ref.kind, ref.id, ref.share) == ("member", "u-1", "edit")
+
+    def test_a_share_on_anything_but_a_person_is_refused(self) -> None:
+        with pytest.raises(BadRequestError, match="Only a mentioned person"):
+            requested_mentions({"mentions": [{"kind": "skill", "id": "s-1", "share": "view"}]})
+
     def test_more_than_anyone_points_at_is_refused(self) -> None:
         raw = [{"kind": "skill", "id": str(index)} for index in range(MAX_MENTIONS + 1)]
         with pytest.raises(BadRequestError, match="at most"):
@@ -394,7 +411,9 @@ class TestTheRoute:
         from app.schemas.mention import Mentionable
 
         service = MagicMock(
-            available=AsyncMock(return_value=[Mentionable(kind="skill", id="s", name="refunds")])
+            configuration_available=AsyncMock(
+                return_value=[Mentionable(kind="skill", id="s", name="refunds")]
+            )
         )
         listed = await list_mentionables(CHAT_AGENT, service, _ctx())
         assert (listed.total, listed.items[0].name) == (1, "refunds")
@@ -416,6 +435,12 @@ async def test_conversation_mentions_use_authorized_recent_topics_and_never_inli
     row = SimpleNamespace(id=uuid.uuid4(), title="Earlier export investigation")
     with (
         patch.object(MentionService, "_spec", new=AsyncMock(return_value=spec)),
+        patch.object(
+            module.AgentRegistryService, "get", new=AsyncMock(return_value=_agent("Assistant"))
+        ),
+        patch.object(
+            module.AgentRegistryService, "may_view_configuration", new=AsyncMock(return_value=False)
+        ),
         patch(
             "app.services.mentions.ConversationService.list_conversations",
             new=AsyncMock(return_value=([row], 1)),

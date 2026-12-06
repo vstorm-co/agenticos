@@ -61,6 +61,9 @@ export function getLocaleLabel(locale: Locale): string {
     fr: "Français",
     nl: "Nederlands",
     pt: "Português",
+    uk: "Українська",
+    // i18n-exempt: invariant native language autonym, as with the other language names.
+    vi: "Tiếng Việt",
   };
   return labels[locale];
 }
@@ -74,6 +77,8 @@ export function getLocaleFlag(locale: Locale): string {
     fr: "🇫🇷",
     nl: "🇳🇱",
     pt: "🇧🇷",
+    uk: "🇺🇦",
+    vi: "🇻🇳",
   };
   return flags[locale];
 }

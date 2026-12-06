@@ -15,7 +15,7 @@ imported from a file, taken from a real conversation where somebody rated
 the answer down, or drafted by the case generator and accepted by a person. The last is usually the most useful, because it is a question
 a person actually asked and an answer that actually disappointed them.
 
-**Cases**, **Results** and **Settings** share one workspace with a full-screen control. Cases holds written and generated cases; Results combines test runs and answer review; Settings holds grading, generation and improvement configuration. Add case, Import, Generate cases and Add from Activity stay beside the cases table. A case opens in a side panel; Edit opens its form. Input and expected answers come first, with optional tool expectations, checks and labels in expandable sections.
+**Cases**, **Results** and **Settings** share one workspace that fills the page. Cases holds written and generated cases; Results combines test runs and answer review; Settings holds grading, generation and improvement configuration. Add case, Import, Generate cases and Add from Activity stay beside the cases table. A case opens in a side panel; Edit opens its form. Input and expected answers come first, with optional tool expectations, checks and labels in expandable sections.
 
 **Generate cases** opens its configuration dialog directly from Cases. Starting generation opens the proposals view; cancelling keeps you with the cases. Reference and actual answers support Markdown, with expandable previews for long content. On a wide screen, answer details show them side by side.
 
@@ -487,6 +487,14 @@ agent made.
 A call is matched by the tool name the run recorded, which is the name after
 any override in the spec. A case written before a tool was renamed expects the
 old name.
+
+An agent in [code mode](https://vstorm-co.github.io/agenticos/governance/#code-mode) calls one tool, `run_code`, and
+its script calls the rest. The script's calls are matched in its place, in the
+order the script asked for them, and a script that called nothing is matched as
+`run_code`. A run keeps the first 100 calls of each script, up to about 1 MB; when a script
+made more, its expected tool calls are not graded, because the calls left out
+could pass or fail the case. A case drafted with **Add to dataset** from a code-mode reply
+expects the script's calls, not `run_code`.
 
 ### The judge { #judge }
 The grader is a code-defined evaluation helper. Its model, instructions, criteria, scale and pass mark belong to this dataset's **Settings** tab. Choose a saved model with search, or open Add model for the provider/model/key form. Instructions use the Markdown editor. Editing grading requires `datasets:edit`; adding a model requires `connections:manage`. Creating or publishing a separate agent is unnecessary.

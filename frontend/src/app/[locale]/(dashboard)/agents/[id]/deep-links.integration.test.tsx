@@ -63,6 +63,10 @@ const page = vi.hoisted(() => ({
   gaps: 0,
   gapsEnabled: [] as (boolean | undefined)[],
 }));
+vi.mock("@/components/agents/agent-access-page", () => ({
+  AgentAccessPage: ({ children }: { children: import("react").ReactNode }) => children,
+}));
+
 vi.mock("@/hooks/use-usage-stats", () => ({
   useAgentAttention: () => ({ agents: page.attention }),
 }));
@@ -180,13 +184,14 @@ vi.mock("@/components/authoring/assistant-strip", () => ({
 }));
 vi.mock("@/components/evals/start-eval-dialog", () => ({ StartEvalDialog: () => null }));
 vi.mock("@/components/knowledge-gaps/knowledge-gaps-panel", () => ({
-  KnowledgeGapsPanel: () => null,
+  KnowledgeGapsPanel: ({ action }: { action?: ReactNode }) => <>{action}</>,
 }));
 vi.mock("@/hooks/use-context", () => ({
   useContextFiles: () => ({ files: [], total: 0 }),
 }));
 
-vi.mock("@/stores", () => ({
+vi.mock("@/stores", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/stores")>()),
   useAgentSelectionStore: (select: (state: { select: () => void }) => unknown) =>
     select({ select: vi.fn() }),
   useConversationStore: (select: (state: { reset: () => void }) => unknown) =>
@@ -371,7 +376,7 @@ describe("the detail page's way into Improve", () => {
     allowed = new Set([Perm.runsView]);
     page.params = "tab=gaps";
     await mount();
-    const link = await screen.findByRole("link", { name: "Improve this agent from these gaps" });
+    const link = await screen.findByRole("link", { name: "Improve" });
     expect(link).toHaveAttribute("href", "/agents/a1?improve=resume");
     expect(link.querySelector("svg.lucide-trending-up")).toHaveAttribute("aria-hidden", "true");
   });

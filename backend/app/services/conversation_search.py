@@ -94,6 +94,14 @@ async def _readable(
     return search_repo.readable_by(user_id, participant_ids, project_ids)
 
 
+async def destination_is_shared(*, organization_id: UUID, conversation_id: UUID) -> bool:
+    """Check current readership before returning history into a conversation."""
+    async with get_db_context() as db:
+        return await search_repo.destination_is_shared(
+            db, organization_id=organization_id, conversation_id=conversation_id
+        )
+
+
 async def readable_message_conversations(
     db: AsyncSession,
     *,

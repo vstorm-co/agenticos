@@ -23,19 +23,23 @@
 
 import { useConsolePresentation } from "@/components/settings/console-experience-provider";
 import { useEffect, useRef } from "react";
+
+import { useMenuSidebarToggle } from "@/hooks/use-menu-sidebar-toggle";
 import { scrollWithin } from "@/lib/scroll-within";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { ChevronRight, Loader2, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { ChevronRight, Ellipsis, Loader2, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 
 import { ProjectRows } from "@/components/layout/project-rows";
+import { SidebarMore } from "@/components/layout/sidebar-more";
 
 import { BrandLink } from "@/components/layout/brand-link";
 import { stripLocale } from "@/lib/active-route";
 import { SIDEBAR_NAV_LINK } from "@/components/ui/control-styles";
 import { SidebarSearch } from "@/components/layout/sidebar-search";
 import { SidebarShell } from "@/components/layout/sidebar-shell";
+import { useResponsiveChatShell } from "./responsive-chat-shell";
 import { useMounted } from "@/hooks/use-mounted";
 import { useSuggestions } from "@/hooks/use-suggestions";
 import { usePendingApprovals } from "@/hooks/use-pending-approvals";
@@ -82,7 +86,7 @@ function NavLink({
         SIDEBAR_NAV_LINK,
         // One row height in both states, so collapsing the column moves no icon
         // up or down - the rail is the same list with its words taken away.
-        collapsed ? "touch:min-w-11 w-9 justify-center" : "gap-2.5 px-2.5",
+        collapsed ? "touch:min-w-10 w-9 justify-center" : "gap-2.5 px-2.5",
       )}
     >
       <NavIcon icon={item.icon} />
@@ -172,7 +176,12 @@ export function SidebarNav({
     <nav
       ref={nav}
       aria-label={t("primary")}
-      className={cn("flex flex-col gap-3 py-3", collapsed ? "items-center px-2" : "px-3")}
+      // On a touch screen a folded heading is already a 40px row; the gap on
+      // top of it spaced headings 54px apart against 42px links.
+      className={cn(
+        "touch:gap-0 flex flex-col gap-3 py-3",
+        collapsed ? "items-center px-2" : "px-3",
+      )}
     >
       {groups.map((group) => (
         <NavGroupBlock
@@ -182,6 +191,7 @@ export function SidebarNav({
           collapsed={collapsed}
         />
       ))}
+      <SidebarMore onNavigate={onNavigate} collapsed={collapsed} />
     </nav>
   );
 }
@@ -219,6 +229,10 @@ function NavGroupBlock({
         // control, at the height the heading has in the column.
         (collapsed ? (
           folds ? (
+            // Open, the fold is the same rule every other group draws, and a
+            // click on it folds the group; folded, the rule gives way to "⋯",
+            // the group's destinations waiting behind it. A rule with a
+            // chevron hanging off it read as a stray dash and a stray letter.
             <button
               type="button"
               onClick={() => toggleGroup(key)}
@@ -226,16 +240,16 @@ function NavGroupBlock({
               aria-expanded={open}
               aria-label={t(group.labelKey)}
               title={t(group.labelKey)}
-              className="text-muted-foreground hover:text-foreground touch:min-h-11 touch:min-w-11 flex h-6 w-8 items-center justify-center gap-0.5 rounded-md disabled:cursor-default"
+              className="text-muted-foreground hover:text-foreground hover:bg-foreground/5 group/fold touch-hit flex h-6 w-8 items-center justify-center rounded-md disabled:cursor-default disabled:hover:bg-transparent"
             >
-              <span aria-hidden className="bg-border h-px w-3" />
-              <ChevronRight
-                className={cn(
-                  "size-3 transition-transform duration-[var(--duration-fast)]",
-                  open && "rotate-90",
-                )}
-                aria-hidden
-              />
+              {open ? (
+                <span
+                  aria-hidden
+                  className="bg-border group-hover/fold:bg-foreground/40 h-px w-5"
+                />
+              ) : (
+                <Ellipsis className="size-4" aria-hidden />
+              )}
             </button>
           ) : (
             <div aria-hidden className="flex h-6 items-center">
@@ -248,7 +262,7 @@ function NavGroupBlock({
             onClick={() => toggleGroup(key)}
             disabled={holdsActive}
             aria-expanded={open}
-            className="text-muted-foreground hover:text-foreground disabled:hover:text-muted-foreground touch:min-h-11 flex h-7 items-center gap-1 rounded-md px-2.5 text-left text-xs font-medium transition-colors disabled:cursor-default"
+            className="text-muted-foreground hover:text-foreground disabled:hover:text-muted-foreground touch:min-h-10 flex h-7 items-center gap-1 rounded-md px-2.5 text-left text-xs font-medium transition-colors disabled:cursor-default"
           >
             <span className="flex-1">{t(group.labelKey)}</span>
             <ChevronRight
@@ -260,7 +274,7 @@ function NavGroupBlock({
             />
           </button>
         ) : (
-          <div className="text-muted-foreground flex h-7 items-center px-2.5 text-xs font-medium">
+          <div className="text-muted-foreground touch:min-h-10 flex h-7 items-center px-2.5 text-xs font-medium">
             {t(group.labelKey)}
           </div>
         ))}
@@ -287,6 +301,7 @@ function NavGroupBlock({
 }
 
 export function AppSidebar() {
+  const responsive = useResponsiveChatShell();
   const t = useTranslations("nav");
   // The stored value only after mount. `persist` reads `localStorage`
   // synchronously, so the browser's first render already knows the column was
@@ -297,16 +312,18 @@ export function AppSidebar() {
   // is a jump rather than an animation somebody watches on every reload.
   const mounted = useMounted();
   const stored = useSidebarStore((state) => state.isCollapsed);
-  const collapsed = mounted && stored;
+  const automatic = responsive?.collapseNavigation ?? false;
+  const collapsed = mounted && (stored || automatic);
   const toggleCollapsed = useSidebarStore((state) => state.toggleCollapsed);
+  useMenuSidebarToggle(automatic);
   const collapseControl = (
     <button
       type="button"
-      onClick={toggleCollapsed}
+      onClick={automatic ? useSidebarStore.getState().open : toggleCollapsed}
       aria-label={collapsed ? t("expandSidebar") : t("collapseSidebar")}
       aria-expanded={!collapsed}
       title={collapsed ? t("expandSidebar") : t("collapseSidebar")}
-      className="pressable-icon text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring touch:min-h-11 touch:min-w-11 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors outline-none focus-visible:ring-2"
+      className="pressable-icon text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring touch-hit flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors outline-none focus-visible:ring-2"
     >
       {collapsed ? (
         <PanelLeftOpen className="size-[18px]" strokeWidth={1.75} aria-hidden />
@@ -325,10 +342,11 @@ export function AppSidebar() {
     // navigation surface in both themes, and a deployment can
     // retheme it.
     <aside
+      data-app-sidebar
       data-collapsed={collapsed ? "" : undefined}
       className={cn(
         "bg-sidebar hidden shrink-0 md:flex md:flex-col",
-        mounted && "sidebar-width-motion",
+        mounted && !automatic && "sidebar-width-motion",
         collapsed ? "w-14" : "w-[240px]",
       )}
     >

@@ -19,6 +19,10 @@ A project also has a **default agent**, the one a new chat in it starts with.
 Any agent can still answer in a project chat; the default only decides where a
 chat begins.
 
+## Task table and automatic tracking
+
+**Task table** creates or opens the project's shared task table directly. The adjacent **Task table options** menu offers **Automatic project tracking**: review a source agent and its resources, then explicitly publish a private tracker and start its scheduled routine. The tracker uses the same project task table; opening the menu or the table does not publish an agent or start a routine.
+
 ## Planning ongoing work with Architect
 
 Ask Architect to plan continuing research, writing, coding or analysis in a
@@ -126,6 +130,28 @@ A restarted exporter invalidates its NFS handles: execution stops until the sand
 filesystem is explicitly recovered, preserving its own workspace rather than
 silently replacing it with an empty one.
 
+For a conversation-retained Computer use desktop on a mount-enabled private Docker
+conversation workspace, the GUI receives a separate immutable environment path from its
+first use. Its first actual Project file or execute tool can prepare the desktop; merely
+viewing chat or starting a model does not. `PROJECT_DIR` then names the same environment
+path before any shell-launched GUI app opens.
+
+Ending the agent run revokes its separate run lease, while an editor already open in the
+live desktop can still save through the environment path. Every filesystem request
+rechecks the current owner, published capability, exact executor, Project access and
+generation. End, idle expiry or revoked authority denies that path immediately.
+Filesystem traffic does not extend idle time. Another Project cannot replace the path's
+Project.
+
+Agent-, user- and channel-shared executors do not receive this private mount; direct
+Project execution retains its explicit sharing policy.
+
+Migration `0383_environment_project_files.py` adds this separate owner; downgrading
+removes environment paths without converting them into run authority. End retained
+desktops and drain their cleanup jobs before downgrading; the migration refuses while a
+desktop provider journal remains. Reopen the desktop after an upgrade or rollback rather
+than reviving its old path.
+
 `transfer_project_file` remains an optional explicit byte copy for a separate result
 or another supported storage target. It accepts binary files up to 8 MiB and returns
 paths, size and a SHA-256 receipt. An existing destination requires its current
@@ -178,6 +204,9 @@ stored files also has to fit the platform's stored-workspace size limit.
 **How project files and code execution work** explains storage, sharing and the
 execution environment beside the selector. Stored files have no shell; project
 context and execution remain separate as described above.
+
+Opening a fresh retained Project desktop starts a fresh GUI session so its launchers use the new Project path. Save your work before End: reopening does not restore the ended session's windows. The workspace container and Project files stay intact. Merely hiding the view or reconnecting keeps the current GUI unchanged.
+
 
 ## Files
 
@@ -367,3 +396,58 @@ The **Resources** tab groups existing agents, workflows, apps and tables without
 Links do not grant access: each resource keeps its own permissions, versions and schedules. Removing a link or deleting a project leaves the original resource intact. Deleting a resource removes its links. Marking a main workflow does not run it.
 
 A project opens on **Chats** by default; an explicit tab link still opens that tab. Use the plus beside a recent project in the chat sidebar to start a new chat there. Read-only projects do not offer this action.
+
+## Generate a shared workbook with a private skill { #private-skill-workbook }
+
+The [workbook example](https://github.com/vstorm-co/agenticos/tree/main/examples/project-workbook)
+contains an importable skill with instructions, a Python generator, references,
+a test and a real binary XLSX template. Import `quote-builder` into the skill
+library, keep it private, and bind its published version to an agent that users
+may run. Use a Docker runtime with `openpyxl`, private conversation or run scope,
+and live Project mounts. Leave the command target on **Automatic** or **Agent**.
+The template, scripts, credentials and scratch files stay with the agent.
+
+1. Share a project with the intended coworkers using a group or explicit grants.
+   Start its chat and attach `Wejście/Żółć 📊.xlsx` there. The example input has
+   numbers in A1/B1 and can retain formulas elsewhere. This upload is the shared
+   input; no second upload into the agent workspace or transfer tool is needed.
+2. Open **Tools & files**. Its status checks the selected agent's configuration
+   and, on updated hosts, the gateway's verified transport without provisioning
+   a sandbox or lease. An unavailable or unsupported command path names the
+   operator action. Text chat and authorized project file tools remain available.
+   Transport success does not promise binding authorization or mount health;
+   every command and file operation still enforces those checks.
+3. Ask the agent to use `quote-builder` and explicitly save
+   `Wyniki/Oferta v1.xlsx`. The generator resolves both arguments under the
+   server-provided `PROJECT_DIR`, uses its private template and writes a new file
+   exclusively. It preserves the input and refuses an existing result path.
+   Retrieve the exact result from the project's Files or the chat Files picker.
+4. A second authorized member starts a separate chat in the same project and
+   uses `Wyniki/Oferta v1.xlsx` as input, saving `Wyniki/Oferta v2.xlsx`. The optional
+   final generator argument changes the formula factor, for example `3`. The
+   first result stays intact. Project sharing never grants direct access to the
+   agent owner's private skill library or another chat's scratch files.
+
+For a gateway signed by an organizational CA, the deployment administrator must
+use an updated sandboxd/exporter build supporting
+`SANDBOXD_FILESYSTEM_CA_BUNDLE`. Mount a **public PEM CA bundle** read-only into
+sandboxd and set that variable to its container path, for example
+`/operator-ca/organization.pem`. The limit is 64 KiB; private keys are refused.
+The broker extends public roots and passes the same extra roots only to its
+private exporter. Hostname and expiry checks remain enabled. Enabling mounts or
+rotating this bundle does not silently replace an existing private workspace:
+start a new conversation or explicitly recreate its filesystem while preserving
+its files. Never disable certificate verification.
+
+The API client's HTTPS connection to sandboxd is a separate transport. If that
+endpoint also uses organizational trust, configure its normal `SSL_CERT_FILE`
+with a bundle containing **both public roots and organizational roots**. The
+filesystem setting covers sandboxd-to-gateway and exporter-to-gateway trust.
+Neither trust path is selectable by the model or a project member.
+
+The **Project files live acceptance** CI job builds the exact reviewed sandboxd
+source pinned in its workflow, without publishing a dependency release. It runs
+real PostgreSQL, an HTTPS gateway and Linux NFS: imported private assets, Unicode
+XLSX input, formulas, shared downloads, new versions, overwrite refusal and
+revoked/expired access. This deterministic command proof does not claim that a
+particular model selected the correct tool.

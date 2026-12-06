@@ -16,7 +16,8 @@ program and configuration root-owned: the API must not be able to modify them.
 
 The helper preserves the repository's nginx/Traefik overlays and configured
 sandbox, browser and visual-render profiles. It refuses remote workers, external
-file storage, removed services and changes to infrastructure image versions.
+file storage, removed services and changes to infrastructure image versions,
+except `sandboxd` moving to another exact `ghcr.io/vstorm-co/sandboxd` version.
 Custom Compose overlays, multiple API hosts, external databases and custom
 storage require your deployment pipeline instead. Set `UPDATE_PIPELINE_URL` to
 an HTTPS pipeline page to expose a link; the API does not trigger that pipeline.

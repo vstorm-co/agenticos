@@ -152,6 +152,23 @@ provider · token · vault · workspace · sandbox · MCP**
 
 Inflect them rather than replacing them, and translate everything around them.
 
+The Ukrainian console is an exception: use natural Ukrainian nouns and inflect
+the whole sentence, including every ICU plural branch. Keep brands, identifiers,
+code, ICU argument names and select keys unchanged. Other locales keep the rule
+above.
+
+| Console term | Ukrainian copy |
+|---|---|
+| agent | агент |
+| run | запуск for a recorded run; виконання for the process or action |
+| skill | навичка |
+| provider | постачальник |
+| dataset | набір даних |
+| budget | бюджет |
+| vault | сховище секретів |
+| Routines | Регулярні завдання |
+| Evals | Оцінювання |
+
 | English | Polish | German | Spanish |
 |---|---|---|---|
 | the agent's spec | spec agenta | der Spec des Agents | el spec del agent |
@@ -297,7 +314,14 @@ A page with no translation, like `docs/ROADMAP.md`, stays English, and the
 language bar is left alone: pointing at other languages is what it is for.
 
 **Each file carries a language bar** to its three translations, and the
-translations link back. Update all four when a language is added.
+translations link back. Update every README language bar when a language is added.
+
+A community translation can cover the README alone. Register it in
+`ROOT_EXTRA_LOCALES` in `scripts/docs_i18n.py`; `README.tr.md` is the Turkish
+example. It receives the same fingerprint, section-shape and link checks,
+without adding a site locale or requiring translated policy files. Its
+documentation links stay English where no translation exists; say so in the
+README. Site locales remain English, Polish, German and Spanish.
 
 `CHANGELOG.md` is not translated, for the reason `release-notes.md` is not: it is
 the commit history.
@@ -349,6 +373,7 @@ let the gate report them - what you cannot do is stamp `--update` over them.
 - `scripts/check_docs_i18n.py` fails `make lint` on a missing, stale or orphaned
   translation and on headings that do not line up, and the site marks an
   untranslated or stale page for the reader.
-- Code, commands, keys, paths and the product's own nouns stay English;
-  everything around them is translated.
+- Code, commands, keys and paths stay unchanged. Product nouns follow the
+  glossary above, including the Ukrainian console exception; surrounding prose
+  is translated.
 - Permission and governance wording is exact, not approximate.

@@ -252,6 +252,10 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[LifespanState]:
     # `create_app` ran the first call.
     setup_logging()
     setup_logfire()
+    from app.services.currency import CurrencyService
+
+    async with get_db_context() as currency_db:
+        await CurrencyService(currency_db).inherited_quotes()
     # Capability modules register themselves on import; nothing the Builder can
     # offer exists until this has run.
     load_builtins()
@@ -321,6 +325,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[LifespanState]:
     from app.services.channels.mattermost import MattermostAdapter
     from app.services.channels.slack import SlackAdapter
     from app.services.channels.email import EmailAdapter
+    from app.services.channels.google_chat import GoogleChatAdapter
     from app.services.channels.imessage import ImessageAdapter
     from app.services.channels.sms import SmsAdapter
     from app.services.channels import teams as channel_teams
@@ -350,6 +355,10 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[LifespanState]:
     channel_teams.configure(redis_client)
     _teams_adapter = TeamsAdapter()
     register_adapter(_teams_adapter)
+
+    # Google Chat posts every event to the app's endpoint; nothing to open.
+    _google_chat_adapter = GoogleChatAdapter()
+    register_adapter(_google_chat_adapter)
 
     # SMS arrives only by webhook and holds no connection to open (#2082).
     sms_prompts.configure(redis_client)
@@ -442,6 +451,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[LifespanState]:
         _mattermost_adapter,
         _slack_adapter,
         _teams_adapter,
+        _google_chat_adapter,
         _sms_adapter,
         _email_adapter,
         _imessage_adapter,

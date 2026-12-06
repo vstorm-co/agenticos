@@ -1,5 +1,6 @@
 "use client";
 
+import { MENU_BUTTON_HOVER } from "@/components/ui/control-styles";
 import { ProjectAvatar } from "@/components/projects/project-avatar";
 
 import { useState } from "react";
@@ -32,6 +33,9 @@ import { getErrorMessage } from "@/lib/api-error";
  * Only projects the reader may work in: one they can only read would take the
  * first message and refuse it.
  */
+/** How many projects make a list long enough to search. */
+const SEARCH_FROM = 8;
+
 export function ProjectPickerDialog({
   open,
   onOpenChange,
@@ -53,6 +57,9 @@ export function ProjectPickerDialog({
   // Asked when the dialog opens, not whenever a chat composer with a `+` renders.
   const { projects, isLoading, error, refetch } = useProjects({ search, limit: 50, enabled: open });
   const usable = projects.filter((project) => includeReadOnly || project.can_use);
+  // A field to filter two or three rows only takes their room. Once typed in,
+  // it stays, so narrowing the list never takes the field away.
+  const searchable = query !== "" || projects.length >= SEARCH_FROM;
 
   const choose = (project: Project | null) => {
     onPick(project);
@@ -70,12 +77,14 @@ export function ProjectPickerDialog({
             {t(includeReadOnly ? "resources.filterHint" : "pickHint")}
           </DialogDescription>
         </DialogHeader>
-        <SearchInput
-          value={query}
-          onChange={setQuery}
-          placeholder={t("search")}
-          className="min-w-0 shrink-0 sm:w-full"
-        />
+        {searchable && (
+          <SearchInput
+            value={query}
+            onChange={setQuery}
+            placeholder={t("search")}
+            className="min-w-0 shrink-0 sm:w-full"
+          />
+        )}
         <ul className={cn(DIALOG_BODY, "min-h-48 min-w-0 space-y-1 overscroll-contain")}>
           <li>
             <PickRow
@@ -149,7 +158,7 @@ function PickRow({
       aria-pressed={selected}
       className={cn(
         "focus-visible:ring-ring flex w-full min-w-0 items-center gap-3 rounded-xl px-3 py-3 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset",
-        selected ? "bg-control" : "hover:bg-muted",
+        selected ? "bg-control" : MENU_BUTTON_HOVER,
       )}
     >
       {projectName !== undefined ? (

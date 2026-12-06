@@ -1,5 +1,5 @@
 ---
-source_sha: "ce4c6fc377c9"
+source_sha: "79421772f2f7"
 ---
 
 # API HTTP { #the-http-api }
@@ -30,7 +30,8 @@ Klient API czyta rozmowę przez `GET /api/v1/conversations/{id}/transcript`.
 ### Klucze API organizacji { #organization-api-keys }
 
 Klucz wydaje członek, w jednej organizacji, w **Ustawienia → API** (albo
-przez `POST /api/v1/api-keys` z zalogowanej sesji). Niesie uprawnienia tego
+przez `POST /api/v1/api-keys` z zalogowanej sesji, która najpierw
+[potwierdza, że to ta osoba](#confirming-its-you)). Niesie uprawnienia tego
 członka, zawężone dwukrotnie:
 
 - **Do uprawnień, z którymi został wydany.** Wybierz preset — _Tylko odczyt_,
@@ -171,6 +172,69 @@ Odświeżenie nie zaczyna nowej sesji — refresh token rotuje w miejscu, a acce
 token dalej nazywa tę samą sesję — więc długo żyjące połączenie nie zostaje
 przerwane przez rutynowe odświeżenie.
 
+Refresh token, który sesja już zrotowała, kończy sesję, gdy zostanie pokazany
+ponownie, niezależnie od tego, która rotacja go zużyła, chyba że zużyto go w ciągu
+ostatnich `REFRESH_REUSE_GRACE_SECONDS`. Wylogowanie dowolnym tokenem z łańcucha
+sesji ją kończy. Sesja trwa `SESSION_MAX_LIFETIME_DAYS` od logowania, niezależnie
+od liczby odświeżeń, po czym urządzenie loguje się ponownie. Link logowania działa
+raz, najnowszy zastępuje wcześniejsze, a zmiana hasła unieważnia już wysłany.
+
+Wylogowanie się wszędzie kończy sesje i nic więcej. Klucze API wydane przez
+osobę, połączone przez nią aplikacje, powiązane z nią konta czatu i sekrety
+podpisu rutyn zdarzeniowych działających jako ona dalej działają.
+`GET /api/v1/users/me/credentials` wypisuje je ze wszystkich organizacji, a
+`POST /api/v1/users/me/credentials/revoke` kończy je razem wyłącznie na jawne
+żądanie. Zmiana hasła (`POST /auth/password/change`) albo jego reset
+(`POST /auth/password-reset/confirm`) kończy istniejące sesje, zachowując integracje.
+
+Wymieniony
+sekret rutyny nie jest nikomu pokazywany: zrotuj go jeszcze raz, żeby odczytać
+sekret do wklejenia u nadawcy. Webhooki workflow działające jako ta osoba dostają
+nowy sekret w ten sam sposób, źródła zdarzeń, których jest właścicielem, przestają
+przyjmować dostawy, a jej rutyny i workflow zasilane ze źródła należącego do kogoś
+innego zostają wstrzymane.
+
+Jawne zbiorcze unieważnienie zapisuje podsumowania `user.credentials_revoked` dla zmienionych
+poświadczeń organizacji i dla konta, dopiero po zakończeniu wszystkich zmian. Nie
+emituje osobnych wpisów rotacji, odłączenia kont ani synchronizacji Discorda z tej
+operacji. Ręczne operacje zachowują swój zwykły audyt; podsumowania zawierają
+liczniki, nigdy wartości poświadczeń.
+
+### Potwierdzanie, że to Ty { #confirming-its-you }
+
+Wrażliwe akcje tej samej osoby czekają na siebie do zatwierdzenia transakcji żądania. Zwykły chat, uruchomienia agentów i żądania z kluczami API zachowują dotychczasową współbieżność.
+
+Zmiana adresu e-mail konta, przekazanie własności organizacji, usunięcie
+organizacji, zapraszanie ludzi, wydanie klucza API i zatwierdzenie aplikacji
+wymagają sesji zalogowanej w ciągu ostatnich dziesięciu minut. Starsze sesje
+dostają odmowę `403` z kodem `STEP_UP_REQUIRED`:
+
+```json
+{
+  "error": {
+    "code": "STEP_UP_REQUIRED",
+    "message": "Confirm it's you to continue",
+    "details": { "method": "password", "within_minutes": 10 }
+  }
+}
+```
+
+Przy `method` równym `password` wyślij hasło do `POST /api/v1/auth/step-up`
+(`{"password": "..."}`) i powtórz żądanie. Przy `sign_in` konto nie ma tu hasła,
+więc zaloguj się ponownie. Odświeżenie nie liczy się jako logowanie. Urządzenie
+sparowane z innej sesji i impersonacja dostają odmowę, dopóki nie potwierdzą.
+Klucz API nie może potwierdzić, więc też dostaje odmowę, z wyjątkiem zapraszania
+ludzi.
+
+### Niepotwierdzony adres { #an-unconfirmed-address }
+
+Tam, gdzie wdrożenie [wymaga potwierdzonych adresów
+e-mail](deployment.md#confirmed-email-addresses), konto z niepotwierdzonym adresem
+dostaje odmowę z `403` i `EMAIL_CONFIRMATION_REQUIRED` — przy logowaniu, przy
+odświeżeniu, z tokenem dostępu i z kluczem API, który wydało. Otwarcie linku
+logowania wysłanego na adres potwierdza go; te same żądania wtedy się udają.
+Administratorzy aplikacji nigdy nie dostają takiej odmowy.
+
 ### Praca, która działa po żądaniu { #work-that-runs-after-the-request }
 
 [Eval run](evals.md) ani żądanie do [asystenta tworzenia](authoring.md) nie mogą zostać
@@ -271,6 +335,13 @@ kontem, `PUT /api/v1/users/me/locale` ustawia mu język konsoli na każdym
 urządzeniu, a `PATCH /api/v1/users/me/agent-context` zapisuje jego rolę
 (`job_title`) i to, czym się zajmuje (`about`), co słyszy każdy agent. Każda
 wymaga klucza wydanego na `agents:run`.
+
+Klucz może też zapisać odpowiedź agenta w datasecie:
+`POST /api/v1/datasets/{dataset_id}/cases/from-message` z `message_id` odpowiedzi,
+tak jak **Add to dataset** w Activity - na przykład zaplanowany workflow, który
+zbiera odpowiedzi ocenione negatywnie. Wymaga `datasets:edit` na datasecie oraz
+`runs:view` albo dostępu do rozmowy, aby odczytać odpowiedź. Ta sama odpowiedź po
+raz drugi jest odrzucana z `409`. Pozostałe trasy datasetów zostają tylko dla sesji.
 
 `POST /api/v1/agents` tworzy agenta ze speca w treści i zostawia puste pole
 puste. Z `"from_starter": true` uzupełnia to, czego spec nie podaje -
@@ -910,7 +981,9 @@ oznaczyć pole zamiast pokazywać zdanie, którego ktoś musi szukać, przegląd
 stronę ponownie.
 
 Odpowiedź `401` niesie `WWW-Authenticate: Bearer`. Odczyt spoza najemcy
-odpowiada `404`, a nie `403`, z podanego wyżej powodu.
+odpowiada `404`, a nie `403`, z podanego wyżej powodu. Odpowiedź `403` z
+`STEP_UP_REQUIRED` prosi osobę, by [potwierdziła, że to ona](#confirming-its-you),
+i spróbowała ponownie.
 
 **Run, który się zaczął i nie powiódł, podaje swoje id.** `POST /agents/{id}/run`
 odpowiada `502` z `MODEL_CALL_FAILED`, gdy dostawca modelu odrzucił żądanie albo

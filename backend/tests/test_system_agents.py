@@ -9,6 +9,7 @@ one that does not.
 
 import uuid
 import warnings
+from datetime import UTC, datetime
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -51,7 +52,20 @@ def _service(monkeypatch, *, profile=None, owner=None) -> SystemAgentService:
     db.begin_nested = MagicMock(return_value=savepoint)
     service = SystemAgentService(db)
     monkeypatch.setattr(agent_repo, "get_system", AsyncMock(return_value=None))
-    monkeypatch.setattr(credential_repo, "oldest_profile", AsyncMock(return_value=profile))
+    if profile is not None:
+        profile.provider = "openai"
+        profile.model = "gpt-4.1"
+        profile.api = "chat"
+        profile.base_url = None
+        profile.secret_id = uuid.uuid4()
+        profile.runs_without_key = False
+        profile.fallback_profile_ids = []
+        profile.created_at = datetime.now(UTC)
+    monkeypatch.setattr(
+        credential_repo,
+        "list_profiles",
+        AsyncMock(return_value=[] if profile is None else [profile]),
+    )
     monkeypatch.setattr(
         member_repo, "first_owner_id", AsyncMock(return_value=owner or uuid.uuid4())
     )

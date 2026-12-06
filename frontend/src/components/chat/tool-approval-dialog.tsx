@@ -13,17 +13,15 @@ import {
   AgentDraftProposal,
   draftArgs,
 } from "@/components/chat/agent-draft-proposal";
-import {
-  AccountBadge,
-  ApprovalDetails,
-  ToolMark,
-  useActionPhrase,
-} from "@/components/runs/approval-request";
+import { AccountBadge, ApprovalDetails, ToolMark } from "@/components/runs/approval-request";
+import { ApprovalDelegate } from "@/components/runs/approval-delegate";
 import { RejectionFeedback } from "@/components/runs/rejection-feedback";
 import { Button } from "@/components/ui";
 import { usePermissions } from "@/hooks";
+import { useActionPhrase } from "@/hooks/use-approval-action";
 import { approvalSummary } from "@/lib/agent-step-captions";
 import { callSummary } from "@/lib/approval-view";
+import { writtenOut } from "@/lib/hidden-characters";
 import { cn } from "@/lib/utils";
 import type { ActionRequest, ReviewConfig, Decision, PendingApproval } from "@/types";
 import { Perm } from "@/types/permissions";
@@ -165,10 +163,21 @@ export function ToolApprovalDialog({
                       : t("approvalAsk", { action: phrase(action.tool_name) })}
                   </p>
                   <AccountBadge account={action.account} />
+                  <ApprovalDelegate
+                    name={action.subagent_name}
+                    agentId={action.subagent_agent_id}
+                  />
                   {/* Why the agent asks, in its own words, first: a request to share a
                     view mid-way through "publish a page" reads as unrelated without it. */}
                   {typeof reason === "string" && reason !== "" && (
-                    <p className="text-sm leading-relaxed">{reason}</p>
+                    <p className="text-sm leading-relaxed">
+                      <span className="text-muted-foreground text-xs font-medium">
+                        {t("approvalAgentSays")}{" "}
+                      </span>
+                      <bdi dir="auto" className="[unicode-bidi:plaintext]">
+                        {writtenOut(reason)}
+                      </bdi>
+                    </p>
                   )}
                   {/* The one argument that says what the call is about. A command
                     is read by its characters, so it keeps a code face. */}
@@ -189,7 +198,7 @@ export function ToolApprovalDialog({
                     <ApprovalDetails
                       toolName={action.tool_name}
                       args={args}
-                      context={action.context}
+                      platformCall={action.platform_call}
                     />
                   )}
                 </div>

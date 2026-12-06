@@ -47,7 +47,7 @@ export type ProactiveTiming = "fixed" | "before_work";
 export interface ProactivityChanges {
   proactive_enabled?: boolean;
   proactive_model_profile_id?: string | null;
-  proactive_limit_usd?: number;
+  proactive_limit_usd?: string | number;
   proactive_days?: number[];
   proactive_hour?: number;
   proactive_timing?: ProactiveTiming;
@@ -74,9 +74,11 @@ export interface TextToSpeechSettingsUpdate {
 }
 
 export interface Organization {
+  require_mfa?: boolean;
   console_role_defaults?: Partial<Record<OrgRole, ConsoleRoleDefaults>>;
   console_notices?: ConsoleNotices;
   chat_cost_visibility?: ChatCostVisibility;
+  currency?: string | null;
   chat_home_defaults?: ChatHomeOverrides | null;
   onboarding_reminders?: OnboardingReminderOverrides | null;
   id: string;
@@ -180,6 +182,8 @@ export type VoiceSettingsUpdate = Pick<
   >;
 
 export interface OrganizationMember {
+  totp_enabled?: boolean | null;
+  oidc_mfa_verified_at?: string | null;
   onboarding_completed_at?: string | null;
   onboarding_current_step?: string | null;
   onboarding_updated_at?: string | null;
@@ -187,6 +191,7 @@ export interface OrganizationMember {
   organization_id: string;
   user_id: string;
   role: OrgRole;
+  is_app_admin: boolean;
   email: string;
   full_name: string | null;
   avatar_url: string | null;
@@ -245,6 +250,16 @@ export interface NewInviteLink {
 }
 
 /** The reply to accepting an invitation: the organization joined (#2156). */
+/** A staged invitation as the sign-in pages show it, before anybody has signed in. */
+export interface StagedInvitationPreview {
+  organization_name: string;
+  organization_avatar_color?: number | null;
+  role: string;
+  /** The address it was sent to; null for a shareable link. */
+  email: string | null;
+  /** Whether that address has an account; null for a link, which names none. */
+}
+
 export interface InvitationAccepted {
   organization_id: string;
 }

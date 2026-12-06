@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.exceptions import BadRequestError
 from app.db.locks import LockScope, hold_subject
-from app.db.models.workflow_run import WorkflowRunStatus
+from app.db.models.workflow_run import NodeRun, WorkflowRun, WorkflowRunStatus
 from app.repositories import workflow_run as workflow_run_repo
 from app.schemas.workflow_run import WorkflowResumed
 from app.services.workflow_execution import admission, dispatch_queue, script_calls
@@ -33,10 +33,31 @@ from app.services.workflow_execution.exceptions import (
 from app.services.workflow_execution.resume_link import resume_token
 from app.services.workflow_exposure import parse_webhook_body
 from app.workflows.contracts.payload import json_byte_size
-from app.workflows.graph.model import jsonb_value_fits
+from app.workflows.graph.model import NodeInstance, jsonb_value_fits
 from app.workflows.nodes.flow_wait._handler import FlowWaitConfig
 
 WAIT = "flow.wait"
+
+
+async def _accepts_callback(
+    db: AsyncSession, run: WorkflowRun, nodes: dict[UUID, NodeInstance], step: NodeRun
+) -> bool:
+    if step.resume_payload is not None:
+        return False
+    actual = script_calls.configured_step(nodes, step)
+    if actual is None or actual[0] != WAIT:
+        return False
+    alias = script_calls.child_alias(step)
+    if alias is not None:
+        from app.workflows.python_actions import PythonActionsConfig
+
+        parent = PythonActionsConfig.model_validate(nodes[step.node_instance_id].config)
+        binding = parent.action(alias)
+        if binding is not None and binding.direct:
+            request = await script_calls.pending_request(db, run, step)
+            config, _ = binding.resolve_call(request.inputs)
+            return isinstance(config, FlowWaitConfig) and config.until_called
+    return FlowWaitConfig.model_validate(actual[1]).until_called
 
 
 async def read_workflow_body(chunks: AsyncIterator[bytes], *, limit: int | None = None) -> bytes:
@@ -104,10 +125,7 @@ class WorkflowResumeService:
         steps = [
             step
             for step in await workflow_run_repo.list_waiting_timers(self.db, workflow_run_id=run.id)
-            if step.resume_payload is None
-            and (actual := script_calls.configured_step(nodes, step)) is not None
-            and actual[0] == WAIT
-            and FlowWaitConfig.model_validate(actual[1]).until_called
+            if await _accepts_callback(self.db, run, nodes, step)
         ]
         if not steps:
             raise WorkflowNotWaitingError(run_id=run_id)

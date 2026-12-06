@@ -13,11 +13,9 @@ export default async function MemoryPage({
       ? params.object
       : undefined;
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <MyMemory
-        initialObject={object}
-        initialLibrary={params.library === "organization" ? "organization" : "personal"}
-      />
-    </div>
+    <MyMemory
+      initialObject={object}
+      initialLibrary={params.library === "organization" ? "organization" : "personal"}
+    />
   );
 }

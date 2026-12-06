@@ -16,7 +16,7 @@
 import { apiClient } from "./api-client";
 
 /** What a sandbox connection points at. */
-export type SandboxConnectionKind = "docker" | "daytona" | "e2b" | "opensandbox";
+export type SandboxConnectionKind = "docker" | "daytona" | "e2b" | "opensandbox" | "boxd";
 
 export interface SandboxConnectionRecord {
   id: string;
@@ -91,6 +91,9 @@ export interface SandboxPolicy {
   idle_timeout: number | null;
   workspace_root: string | null;
   persist_containers: boolean | null;
+  interactive_environments?: boolean;
+  persist_browser_profiles?: boolean;
+  persist_desktop_home?: boolean;
 }
 
 /**

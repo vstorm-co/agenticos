@@ -4,7 +4,8 @@ The methods below are the tools, and their docstrings are the whole of what the
 model reads before calling them.
 
 Notes keep longer material. Short facts, preferences and decisions use the
-claims ledger. Existing MEMORY.md notes remain editable as ordinary notes.
+claims ledger. `MEMORY.md` is the person's own note: the agent may read it and
+never writes it.
 
 No tool takes a store. A run touches exactly one - the conversation's own, decided
 server-side from who is listening (`app.agents.memory_scope`) - so there is no
@@ -35,7 +36,10 @@ from app.services.memory._runtime import ClaimView, ShareRefused
 #: suppressed note's line out of the index needs it too, and importing it from
 #: here is a cycle.
 INDEX_NAME = _INDEX_NAME
-"""The note the capability injects. Ordinary to the tools, load-bearing to the prompt."""
+"""The person's own overview note. The agent may read it and never writes it, and its
+text does not reach the agent's instructions, whoever wrote it."""
+
+_RESERVED = f"{INDEX_NAME} is kept for the person; save this as a note under its own name."
 
 # Refusals the model reads as results, not retries: a store the run does not have
 # is not a mistake the model can correct by trying the same call again.
@@ -219,6 +223,8 @@ class MemoryToolset(FunctionToolset[AgentDeps]):
         if isinstance(scope, str):
             return scope
         organization_id, agent_id, owner_key = scope
+        if name.strip().casefold() == INDEX_NAME.casefold():
+            return _RESERVED
         if len(name) > _MAX_NAME:
             return f"That name is too long ({len(name)} chars); keep it under {_MAX_NAME}."
         if len(kind) > _MAX_KIND:
@@ -277,6 +283,8 @@ class MemoryToolset(FunctionToolset[AgentDeps]):
         if isinstance(scope, str):
             return scope
         organization_id, agent_id, owner_key = scope
+        if name.strip().casefold() == INDEX_NAME.casefold():
+            return _RESERVED
         try:
             edited = await memory_store.edit_file(
                 organization_id=organization_id,
@@ -301,8 +309,7 @@ class MemoryToolset(FunctionToolset[AgentDeps]):
         """Forget a note you saved, removing it entirely.
 
         Use it when a note is wrong or no longer wanted, or when the person asks
-        you to forget something. Take its line out of `MEMORY.md` too, or the index
-        will point at a note that is gone.
+        you to forget something. The overview stops listing it on its own.
 
         Args:
             name: The name of the note to remove.
@@ -314,6 +321,8 @@ class MemoryToolset(FunctionToolset[AgentDeps]):
         if isinstance(scope, str):
             return scope
         organization_id, agent_id, owner_key = scope
+        if name.strip().casefold() == INDEX_NAME.casefold():
+            return _RESERVED
         try:
             removed = await memory_store.delete_file(
                 organization_id=organization_id,
@@ -521,6 +530,7 @@ class MemoryToolset(FunctionToolset[AgentDeps]):
             related_to=related_to,
             subject=subject,
             reading_member=reader,
+            destination_conversation_id=ctx.deps.conversation_id,
             include_conversation_links=reader is not None
             and audience is not None
             and not audience.shared_transcript

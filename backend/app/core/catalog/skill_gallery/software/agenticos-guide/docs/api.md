@@ -27,7 +27,8 @@ session. API clients read conversation messages through `GET /api/v1/conversatio
 ### Organization API keys
 
 A key is issued by a member, in one organization, from **Settings → API**
-(or `POST /api/v1/api-keys` from a signed-in session). It carries that member's
+(or `POST /api/v1/api-keys` from a signed-in session, which
+[confirms it is them](#confirming-its-you) first). It carries that member's
 authority, narrowed twice:
 
 - **To the permissions it was issued with.** Pick a preset — *Read-only*,
@@ -162,6 +163,67 @@ Refreshing does not start a new session — the refresh token rotates in place a
 the access token keeps naming the same one — so a long-lived connection is not cut
 off by a routine refresh.
 
+A refresh token the session has already rotated away ends the session when it is
+presented again, whichever rotation spent it, unless it was spent within the last
+`REFRESH_REUSE_GRACE_SECONDS`. Signing out with any token of the session's chain
+ends it. A session lasts `SESSION_MAX_LIFETIME_DAYS` from its sign-in however often
+it refreshes, and the device then signs in again. A sign-in link works once, the
+newest replaces any earlier one, and a password change revokes one already sent.
+
+Signing out everywhere ends sessions and nothing else. API keys a person issued,
+applications they connected, chat accounts linked to them and the signing secrets
+of event routines that run as them keep working. `GET /api/v1/users/me/credentials`
+lists them across every organization, and `POST /api/v1/users/me/credentials/revoke`
+ends them together only when you explicitly request it. Changing the password
+(`POST /auth/password/change`) or resetting it (`POST /auth/password-reset/confirm`)
+ends existing sessions while preserving these integrations.
+
+A routine's replaced secret is shown to
+nobody: rotate it again to read one to paste into the sender. Workflow webhooks
+that run as the person get a new secret the same way, event sources they own stop
+admitting deliveries, and their routines and workflows fed by a source somebody
+else owns are paused.
+
+The explicit revocation batch records `user.credentials_revoked` summaries for changed
+organization credentials and for the account, after all changes finish. It does
+not emit separate rotation, unlink or Discord sync entries from that batch.
+Manual operations keep their normal audit entries; summaries contain counts,
+never credential values.
+
+### Confirming it's you { #confirming-its-you }
+
+Sensitive actions from the same account wait for each other until the request commits. Ordinary chat, agent runs and API-key requests keep their existing concurrency.
+
+Changing the account's email, transferring an organization's ownership, deleting
+an organization, inviting people, issuing an API key and approving an application
+need a session that signed in within the last ten minutes. Older sessions are
+refused with `403` and `STEP_UP_REQUIRED`:
+
+```json
+{
+  "error": {
+    "code": "STEP_UP_REQUIRED",
+    "message": "Confirm it's you to continue",
+    "details": { "method": "password", "within_minutes": 10 }
+  }
+}
+```
+
+With `method` `password`, send the password to `POST /api/v1/auth/step-up`
+(`{"password": "..."}`) and repeat the request. With `sign_in`, the account has no
+password here, so sign in again. A refresh does not count as signing in. A device
+paired from another session and an impersonation are refused until they confirm.
+An API key cannot confirm, so it is refused too, except when inviting people.
+
+### An unconfirmed address { #an-unconfirmed-address }
+
+Where the deployment [requires confirmed email
+addresses](https://vstorm-co.github.io/agenticos/deployment/#confirmed-email-addresses), an account whose address is
+not confirmed is refused with `403` and `EMAIL_CONFIRMATION_REQUIRED` - at sign-in,
+on a refresh, with an access token and with an API key it issued. Opening the
+sign-in link mailed to the address confirms it; the same requests then succeed.
+Application administrators are never refused this way.
+
 ### Work that runs after the request { #work-that-runs-after-the-request }
 
 An organization key cannot start an [eval run](evals.md) or a request to the [authoring
@@ -260,6 +322,13 @@ with their own account, `PUT /api/v1/users/me/locale` sets the console's
 language for them on every device, and `PATCH /api/v1/users/me/agent-context`
 saves their role (`job_title`) and what they work on (`about`), which every
 agent is told. Each needs a key issued for `agents:run`.
+
+A key can also file an agent's answer in a dataset:
+`POST /api/v1/datasets/{dataset_id}/cases/from-message` with the answer's
+`message_id`, as **Add to dataset** does in Activity - for example a scheduled
+workflow collecting the answers people rated down. It needs `datasets:edit` on the
+dataset and `runs:view`, or access to the conversation, to read the answer. The
+same answer twice is refused with `409`. The rest of the datasets stay session-only.
 
 `POST /api/v1/agents` creates an agent from the spec in its body, and keeps an
 empty field empty. With `"from_starter": true` it fills what the spec leaves out -
@@ -890,7 +959,8 @@ what lets a form mark the input instead of showing a sentence somebody has to
 re-scan the page for.
 
 A `401` carries `WWW-Authenticate: Bearer`. A cross-tenant read answers `404`,
-not `403`, for the reason above.
+not `403`, for the reason above. A `403` with `STEP_UP_REQUIRED` asks the person to
+[confirm it's them](#confirming-its-you) and try again.
 
 **A run that started and then failed names itself.** `POST /agents/{id}/run`
 answers `502` with `MODEL_CALL_FAILED` when the model provider refused or failed

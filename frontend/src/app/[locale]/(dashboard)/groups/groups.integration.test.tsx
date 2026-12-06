@@ -64,8 +64,13 @@ const QUALITY = {
 };
 
 /** The test catalog's roles, plus `runs:view` where a test reads spend. */
-function serve(role: string, { seesSpend = false, groupsFailed = false } = {}) {
+function serve(
+  role: string,
+  { seesSpend = false, groupsFailed = false, managesBudget = false, noGroups = false } = {},
+) {
   const granted = permissionsOf(role);
+  if (managesBudget)
+    granted.permissions = [...granted.permissions, { permission: "budgets:manage", scope: "all" }];
   if (seesSpend)
     granted.permissions = [...granted.permissions, { permission: "runs:view", scope: "all" }];
   vi.mocked(apiClient.get).mockImplementation((url: string) => {
@@ -75,7 +80,7 @@ function serve(role: string, { seesSpend = false, groupsFailed = false } = {}) {
     if (url === "/orgs/org-1/groups")
       return groupsFailed
         ? Promise.reject(new Error("Controlled group read refusal"))
-        : Promise.resolve({ items: [FINANCE], total: 1 });
+        : Promise.resolve(noGroups ? { items: [], total: 0 } : { items: [FINANCE], total: 1 });
     if (url === "/orgs/org-1/groups/spend")
       return Promise.resolve({
         since: "2026-10-01T00:00:00Z",
@@ -148,6 +153,17 @@ describe("the groups page", () => {
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
   });
 
+  it("opens the group form from the empty state's New group, not the templates", async () => {
+    serve("owner", { noGroups: true });
+    await mount(<GroupsPage />);
+
+    await screen.findByText("No groups yet");
+    const creates = screen.getAllByRole("button", { name: "New group" });
+    await userEvent.click(creates[creates.length - 1]!);
+    expect(await screen.findByRole("dialog")).toHaveAccessibleName(/group/i);
+    expect(screen.getByLabelText("Name")).toBeInTheDocument();
+  });
+
   it("gives a new group a mark, and takes it back on a second click", async () => {
     serve("owner");
     vi.mocked(apiClient.post).mockResolvedValue(FINANCE);
@@ -166,19 +182,18 @@ describe("the groups page", () => {
         name: "Legal",
         description: null,
         icon: "scale",
-        monthly_budget_usd: null,
       }),
     );
   });
 
   it("caps a department's month, and lifts the cap when the box is emptied (#2072)", async () => {
-    serve("owner");
+    serve("owner", { managesBudget: true });
     vi.mocked(apiClient.patch).mockResolvedValue(FINANCE);
     await mount(<GroupPage params={Promise.resolve({ id: "g-fin" })} />);
 
     await userEvent.click(await screen.findByRole("button", { name: "Edit group" }));
     const budget = screen.getByLabelText("Monthly budget (USD)");
-    expect(budget).toHaveValue(50);
+    expect(budget).toHaveValue("50");
     await userEvent.clear(budget);
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() =>
@@ -195,7 +210,10 @@ describe("the groups page", () => {
     await waitFor(() =>
       expect(apiClient.patch).toHaveBeenLastCalledWith(
         "/orgs/org-1/groups/g-fin",
-        expect.objectContaining({ monthly_budget_usd: 80 }),
+        expect.objectContaining({
+          monthly_budget_usd: "80",
+          monetary_inputs: { monthly_budget_usd: { amount: "80", currency: "USD" } },
+        }),
       ),
     );
   });

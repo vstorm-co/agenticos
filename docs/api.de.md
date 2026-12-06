@@ -1,5 +1,5 @@
 ---
-source_sha: "ce4c6fc377c9"
+source_sha: "79421772f2f7"
 ---
 
 # Die HTTP-API { #the-http-api }
@@ -33,7 +33,8 @@ benötigen eine angemeldete Sitzung. API-Clients lesen Unterhaltungen über `GET
 
 Ein Schlüssel wird von einem Mitglied in einer Organisation ausgestellt, unter
 **Einstellungen → API** (oder mit `POST /api/v1/api-keys` aus einer
-angemeldeten Sitzung). Er trägt die Befugnisse dieses Mitglieds, zweifach
+angemeldeten Sitzung, die zuerst [bestätigt, dass es die Person ist](#confirming-its-you)).
+Er trägt die Befugnisse dieses Mitglieds, zweifach
 eingeschränkt:
 
 - **Auf die Berechtigungen, mit denen er ausgestellt wurde.** Wählen Sie eine
@@ -184,6 +185,76 @@ Ein Refresh startet keine neue Session — das Refresh-Token rotiert an Ort und
 Stelle und das Access-Token nennt weiterhin dieselbe —, sodass eine langlebige
 Verbindung von einem routinemäßigen Refresh nicht gekappt wird.
 
+Ein Refresh-Token, das die Session bereits wegrotiert hat, beendet die Session,
+wenn es erneut vorgelegt wird, gleich welche Rotation es verbraucht hat, es sei
+denn, es wurde in den letzten `REFRESH_REUSE_GRACE_SECONDS` verbraucht. Eine
+Abmeldung mit einem beliebigen Token aus der Kette der Session beendet sie. Eine
+Session hält ab der Anmeldung `SESSION_MAX_LIFETIME_DAYS`, wie oft sie auch
+erneuert wird, danach meldet sich das Gerät erneut an. Ein Anmeldelink gilt einmal,
+der neueste ersetzt frühere, und eine Passwortänderung widerruft einen schon
+verschickten.
+
+Eine Abmeldung überall beendet Sessions und sonst nichts. API-Schlüssel, die eine
+Person ausgestellt hat, Anwendungen, die sie verbunden hat, mit ihr verknüpfte
+Chat-Konten und die Signaturgeheimnisse von Ereignis-Routinen, die als sie laufen,
+funktionieren weiter. `GET /api/v1/users/me/credentials` listet sie über alle
+Organisationen auf, und `POST /api/v1/users/me/credentials/revoke` beendet sie
+zusammen, nur wenn Sie dies ausdrücklich anfordern. Eine Passwortänderung
+(`POST /auth/password/change`) oder ein Zurücksetzen
+(`POST /auth/password-reset/confirm`) beendet bestehende Sessions und erhält
+diese Integrationen.
+
+Das ersetzte Geheimnis
+einer Routine wird niemandem gezeigt: Rotieren Sie es erneut, um eines zum
+Einfügen beim Absender zu lesen. Workflow-Webhooks, die als die Person laufen,
+erhalten auf dieselbe Weise ein neues Geheimnis, Ereignisquellen, die ihr gehören,
+nehmen keine Lieferungen mehr an, und ihre Routinen und Workflows, die aus einer
+Quelle einer anderen Person gespeist werden, werden pausiert.
+
+Der ausdrücklich angeforderte Sammelwiderruf protokolliert nach Abschluss aller Änderungen
+`user.credentials_revoked`-Zusammenfassungen für geänderte Organisationszugänge
+und das Konto. Sie erzeugt keine einzelnen Rotations-, Trennungs- oder
+Discord-Synchronisationseinträge aus diesem Vorgang. Manuelle Aktionen behalten
+ihre üblichen Audit-Einträge; Zusammenfassungen enthalten Anzahlen, niemals
+Zugangsdaten.
+
+### Bestätigen, dass Sie es sind { #confirming-its-you }
+
+Sensible Aktionen desselben Kontos warten bis zum Commit der jeweils laufenden Anfrage aufeinander. Normale Chats, Agentenausführungen und Anfragen mit API-Schlüsseln behalten ihre bisherige Parallelität.
+
+Die E-Mail-Adresse des Kontos ändern, die Eigentümerschaft einer Organisation
+übertragen, eine Organisation löschen, Personen einladen, einen API-Schlüssel
+ausstellen und eine Anwendung freigeben erfordern eine Session, die sich in den
+letzten zehn Minuten angemeldet hat. Ältere Sessions werden mit `403` und
+`STEP_UP_REQUIRED` abgelehnt:
+
+```json
+{
+  "error": {
+    "code": "STEP_UP_REQUIRED",
+    "message": "Confirm it's you to continue",
+    "details": { "method": "password", "within_minutes": 10 }
+  }
+}
+```
+
+Bei `method` `password` senden Sie das Passwort an `POST /api/v1/auth/step-up`
+(`{"password": "..."}`) und wiederholen die Anfrage. Bei `sign_in` hat das Konto
+hier kein Passwort, also melden Sie sich erneut an. Ein Refresh zählt nicht als
+Anmeldung. Ein von einer anderen Session gekoppeltes Gerät und eine
+Impersonation werden abgelehnt, bis sie bestätigen. Ein API-Schlüssel kann nicht
+bestätigen und wird daher ebenfalls abgelehnt, außer beim Einladen von Personen.
+
+### Eine unbestätigte Adresse { #an-unconfirmed-address }
+
+Wo das Deployment [bestätigte E-Mail-Adressen
+verlangt](deployment.md#confirmed-email-addresses), wird ein Konto, dessen Adresse
+nicht bestätigt ist, mit `403` und `EMAIL_CONFIRMATION_REQUIRED` abgelehnt — bei der
+Anmeldung, bei einem Refresh, mit einem Access-Token und mit einem von ihm
+ausgestellten API-Schlüssel. Das Öffnen des an die Adresse gesendeten
+Anmeldelinks bestätigt sie; danach gelingen dieselben Anfragen.
+App-Admins werden nie auf diese Weise abgelehnt.
+
 ### Arbeit, die nach der Anfrage läuft { #work-that-runs-after-the-request }
 
 Ein [Eval-Run](evals.md) oder eine Anfrage an den [Authoring-Assistenten](authoring.md)
@@ -292,6 +363,14 @@ Sprache der Konsole auf jedem Gerät, und `PATCH /api/v1/users/me/agent-context`
 speichert seine Rolle (`job_title`) und woran er arbeitet (`about`), was jeder
 Agent erfährt. Jede braucht einen Schlüssel, der für `agents:run` ausgestellt
 wurde.
+
+Ein Schlüssel kann auch die Antwort eines Agents in einem Dataset ablegen:
+`POST /api/v1/datasets/{dataset_id}/cases/from-message` mit der `message_id` der
+Antwort, wie **Add to dataset** in Activity - etwa ein geplanter Workflow, der die
+negativ bewerteten Antworten sammelt. Er braucht `datasets:edit` auf dem Dataset
+und `runs:view` oder Zugriff auf die Unterhaltung, um die Antwort zu lesen. Dieselbe
+Antwort ein zweites Mal wird mit `409` abgelehnt. Die übrigen Dataset-Routen
+bleiben der Sitzung vorbehalten.
 
 `POST /api/v1/agents` legt einen Agent aus dem Spec im Body an und lässt ein
 leeres Feld leer. Mit `"from_starter": true` füllt es, was der Spec auslässt -
@@ -966,7 +1045,9 @@ Aufrufer eingereicht hat, ist `details.fields` eine Liste aus
 statt einen Satz zu zeigen, für den jemand die Seite erneut absuchen muss.
 
 Ein `401` trägt `WWW-Authenticate: Bearer`. Ein Lesezugriff über Tenant-Grenzen
-hinweg antwortet mit `404`, nicht mit `403`, aus dem oben genannten Grund.
+hinweg antwortet mit `404`, nicht mit `403`, aus dem oben genannten Grund. Ein
+`403` mit `STEP_UP_REQUIRED` bittet die Person, [zu bestätigen, dass sie es
+ist](#confirming-its-you), und es erneut zu versuchen.
 
 **Ein Run, der begann und dann scheiterte, nennt sich selbst.**
 `POST /agents/{id}/run` antwortet `502` mit `MODEL_CALL_FAILED`, wenn der

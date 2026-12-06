@@ -502,6 +502,9 @@ async def persist_assistant_turn(
                     # request, and rendered identically to one measured exactly
                     # (#772).
                     cost_is_partial=None if usage is None else usage.cost_is_partial,
+                    # Kept on the row: a reopened chat draws its badge from here, and
+                    # the run it came from may have been deleted by retention.
+                    partial_reason=None if usage is None else usage.partial_reason,
                     # Only the token count. The window it is a share of belongs to
                     # whichever model answers next, and the chat lets somebody
                     # switch that between turns - a share stored against a model
@@ -535,6 +538,8 @@ async def persist_assistant_turn(
                         tool_id=tc.get("tool_id"),
                         presentation_kind=tc.get("presentation_kind")
                         or ("draft" if tc["tool_name"] in draft_tools else None),
+                        mcp_app=tc.get("mcp_app"),
+                        script_calls=tc.get("script_calls"),
                     )
                     result = tc.get("result")
                     if stopped and (

@@ -33,7 +33,7 @@ from sqlalchemy import delete as sql_delete
 from sqlalchemy import update as sql_update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import aliased
+from sqlalchemy.orm import aliased, load_only
 
 from app.db.locks import LockScope, hold_subject
 from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus, ToolApproval
@@ -185,6 +185,34 @@ async def get_run(db: AsyncSession, run_id: UUID, *, organization_id: UUID) -> W
         )
     )
     return result.scalar_one_or_none()
+
+
+async def workflows_for_runs(
+    db: AsyncSession, *, run_ids: set[UUID], organization_id: UUID, public_only: bool
+) -> dict[UUID, Workflow]:
+    """The owning workflows of matching runs in the organization, keyed by run ID."""
+    query = (
+        select(WorkflowRun.id, Workflow)
+        .join(Workflow, Workflow.id == WorkflowRun.workflow_id)
+        .options(
+            load_only(
+                Workflow.id,
+                Workflow.organization_id,
+                Workflow.owner_user_id,
+                Workflow.visibility,
+                Workflow.name,
+            )
+        )
+        .where(
+            WorkflowRun.id.in_(run_ids),
+            WorkflowRun.organization_id == organization_id,
+            Workflow.organization_id == organization_id,
+        )
+    )
+    if public_only:
+        query = query.where(WorkflowRun.public_origin.is_(True))
+    result = await db.execute(query)
+    return dict(result.all())
 
 
 async def run_organization_id(db: AsyncSession, run_id: UUID) -> UUID | None:
@@ -1120,6 +1148,7 @@ async def list_stale_approval_waits(db: AsyncSession, *, limit: int = 100) -> li
         select(ToolApproval.id)
         .where(
             ToolApproval.run_id == AgentRun.id,
+            ToolApproval.mcp_app_tool_call_id.is_(None),
             ToolApproval.status == ApprovalStatus.PENDING.value,
         )
         .exists()
@@ -1717,6 +1746,19 @@ async def renew_lease(
     Returns whether it was: `False` means the row was reclaimed, closed or
     cancelled since, and the holder has lost it.
     """
+    # An UPDATE can project clock_timestamp() before waiting on a row lock.
+    # Lock first so a slow begin_attempt cannot consume the renewed lease.
+    held = await db.scalar(
+        select(DispatchOutbox.id)
+        .where(
+            DispatchOutbox.node_run_id == node_run_id,
+            DispatchOutbox.claimed_by == token,
+            DispatchOutbox.status == DispatchOutboxStatus.CLAIMED.value,
+        )
+        .with_for_update()
+    )
+    if held is None:
+        return False
     result = await db.execute(
         sql_update(DispatchOutbox)
         .where(

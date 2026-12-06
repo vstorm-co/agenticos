@@ -37,7 +37,9 @@ vi.mock("@/lib/api-client", async (importOriginal) => ({
   ApiError: (await importOriginal<typeof import("@/lib/api-client")>()).ApiError,
   apiClient: { post, get },
 }));
-vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
+vi.mock("sonner", () => ({
+  toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() },
+}));
 // The outbox's copy on the device is `device-cache`'s to test; here, what the
 // hook hands it and what it does with what comes back.
 const { keepOutbox, keptOutbox } = vi.hoisted(() => ({
@@ -6206,6 +6208,16 @@ describe("useChat - coming back to a turn still being written", () => {
     expect(result.current.present).toEqual([]);
   });
 
+  it("warns that the people a sent message mentioned cannot open the chat and were not told", () => {
+    renderHook(() => useChat({ conversationId: "c-1" }), { wrapper });
+
+    receive("mentions_unreached", { conversation_id: "c-1", names: ["Anna", "Ola"] });
+
+    expect(toast.warning).toHaveBeenCalledExactlyOnceWith(
+      "Anna, Ola can't open this chat and weren't told.",
+    );
+  });
+
   it("says who else is typing here, until a while after their last keystroke", () => {
     vi.useFakeTimers();
     try {
@@ -8206,4 +8218,182 @@ it("does not carry the main chat executor into an embedded conversation", async 
   } finally {
     useWorkOnStore.setState({ executionByConversation: {}, draftExecutionByScope: {} });
   }
+});
+
+describe("useChat live workspace activity", () => {
+  it("uses canonical identity for aliases and retains a fast settled call", () => {
+    useAgentSelectionStore.getState().select("agent-1");
+    const { result } = renderHook(() => useChat({ conversationId: "c-1" }), { wrapper });
+    act(() => {
+      receive("tool_call", {
+        tool_name: "my_page_opener",
+        tool_id: "browser_open",
+        tool_call_id: "call-1",
+        args: {},
+      });
+      receive("tool_result", { tool_call_id: "call-1", content: "opened" });
+    });
+    expect(result.current.workspaceActivity).toMatchObject({
+      id: "call-1",
+      panel: "browser",
+      settled: true,
+    });
+    const original = result.current.workspaceActivity;
+    receive("turn_attached", { conversation_id: "c-1" });
+    receive("tool_call", {
+      tool_name: "my_page_opener",
+      tool_id: "browser_open",
+      tool_call_id: "call-1",
+      args: {},
+    });
+    expect(result.current.workspaceActivity).toBe(original);
+    receive("tool_call", {
+      tool_name: "my_page_opener",
+      tool_id: "browser_open",
+      tool_call_id: "call-2",
+      args: {},
+    });
+    expect(result.current.workspaceActivity).toMatchObject({ id: "call-2", settled: false });
+  });
+
+  it("announces computer_apps without a screenshot and never infers activity from history or partial arguments", () => {
+    useChatStore.getState().addMessage({
+      id: "saved",
+      role: "assistant",
+      content: "",
+      timestamp: new Date(),
+      toolCalls: [
+        {
+          id: "old",
+          name: "browser_open",
+          tool_id: "browser_open",
+          args: {},
+          status: "completed",
+        },
+      ],
+    });
+    const { result } = renderHook(() => useChat({ conversationId: "c-1" }), { wrapper });
+    expect(result.current.workspaceActivity).toBeNull();
+    receive("part_start", {
+      index: 0,
+      part_type: "ToolCallPart",
+      tool_name: "computer_apps",
+      tool_id: "computer_apps",
+      tool_call_id: "partial",
+    });
+    expect(result.current.workspaceActivity).toBeNull();
+    receive("tool_call", {
+      tool_name: "my_apps",
+      tool_id: "computer_apps",
+      tool_call_id: "apps",
+      args: {},
+    });
+    expect(result.current.workspaceActivity).toMatchObject({ id: "apps", panel: "desktop" });
+    expect(result.current.browses).toEqual([]);
+  });
+
+  it.each([
+    { tool_name: "browser_open" },
+    { tool_name: "browser_open", tool_id: "browser_open", presentation_kind: "generic" },
+    { tool_name: "computer_act", tool_id: "foreign_tool" },
+  ])("ignores untrusted or unrelated tool metadata %j", (identity) => {
+    const { result } = renderHook(() => useChat(), { wrapper });
+    receive("tool_call", { ...identity, tool_call_id: "untrusted", args: {} });
+    expect(result.current.workspaceActivity).toBeNull();
+  });
+
+  it("forgets activity on agent, target and conversation changes", () => {
+    useAgentSelectionStore.getState().select("agent-1");
+    const { result, rerender } = renderHook(
+      ({ id, target }: { id: string; target: "agent" | "project" }) =>
+        useChat({ conversationId: id, workspaceTarget: target }),
+      { wrapper, initialProps: { id: "c-1", target: "agent" } },
+    );
+    const useBrowser = (id: string) =>
+      receive("tool_call", {
+        tool_name: "page",
+        tool_id: "browser_open",
+        tool_call_id: id,
+        args: {},
+      });
+    useBrowser("first");
+    expect(result.current.workspaceActivity).not.toBeNull();
+    act(() => useAgentSelectionStore.getState().select("agent-2"));
+    expect(result.current.workspaceActivity).toBeNull();
+    useBrowser("second");
+    rerender({ id: "c-1", target: "project" });
+    expect(result.current.workspaceActivity).toBeNull();
+    useBrowser("third");
+    rerender({ id: "c-2", target: "project" });
+    expect(result.current.workspaceActivity).toBeNull();
+  });
+});
+
+it("marks only a fresh legacy browser frame as run-owned activity", () => {
+  const { result } = renderHook(() => useChat({ conversationId: "c-1" }), { wrapper });
+  receive("browser_opened", {
+    kind: "browser_opened",
+    call_id: "history",
+    step: 0,
+    navigable: true,
+  });
+  expect(result.current.workspaceActivity).toBeNull();
+  receive("tool_call", {
+    tool_name: "page",
+    tool_id: "browser_open",
+    tool_call_id: "call",
+    args: {},
+  });
+  receive("browser_opened", {
+    kind: "browser_opened",
+    call_id: "native",
+    step: 0,
+    navigable: true,
+    native_id: "chrome:1",
+  });
+  expect(result.current.workspaceActivity?.legacyBrowserCallId).toBeUndefined();
+  receive("browser_opened", {
+    kind: "browser_opened",
+    call_id: "managed",
+    step: 0,
+    navigable: true,
+    environment_id: "11111111-1111-4111-8111-111111111111",
+  });
+  expect(result.current.workspaceActivity?.legacyBrowserCallId).toBeUndefined();
+  receive("browser_opened", {
+    kind: "browser_opened",
+    call_id: "legacy",
+    step: 0,
+    navigable: true,
+  });
+  expect(result.current.workspaceActivity?.legacyBrowserCallId).toBe("legacy");
+});
+
+it("does not replace live activity with an older legacy frame replayed after reconnect", () => {
+  const { result } = renderHook(() => useChat({ conversationId: "c-1" }), { wrapper });
+  const call = (id: string) =>
+    receive("tool_call", {
+      tool_name: "page",
+      tool_id: "browser_open",
+      tool_call_id: id,
+      args: {},
+    });
+  call("old");
+  receive("browser_opened", {
+    kind: "browser_opened",
+    call_id: "old-view",
+    step: 0,
+    navigable: true,
+  });
+  call("new");
+  const current = result.current.workspaceActivity;
+  receive("turn_attached", { conversation_id: "c-1" });
+  call("old");
+  receive("browser_opened", {
+    kind: "browser_opened",
+    call_id: "old-view",
+    step: 0,
+    navigable: true,
+  });
+  expect(result.current.workspaceActivity).toBe(current);
 });

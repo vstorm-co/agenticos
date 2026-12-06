@@ -65,6 +65,12 @@ class RevertCodingTask(Payload):
     api_key_id: UUID | None = None
 
 
+class ConversationEnvironmentPayload(Payload):
+    environment_id: UUID
+    organization_id: UUID
+    revision: int = Field(ge=1)
+
+
 class PortableTransferPayload(Payload):
     operation_id: UUID
     organization_id: UUID
@@ -116,7 +122,9 @@ class ChannelMessage(Payload):
     organization_id: UUID
     bot_id: UUID
     authorization_generation: UUID
-    platform: Literal["slack", "telegram", "mattermost", "teams", "discord", "matrix"]
+    platform: Literal[
+        "slack", "telegram", "mattermost", "teams", "discord", "matrix", "google_chat"
+    ]
     platform_user_id: str
     server_url: str = ""
     platform_chat_id: str
@@ -140,6 +148,27 @@ class EmailDelivery(Payload):
     bot_id: UUID
     body: str = Field(max_length=25 * 1024 * 1024)
     attachment_handles: list[str] = Field(default_factory=list, max_length=10)
+
+
+class AddressProof(Payload):
+    user_id: UUID
+
+
+SecurityEvent = Literal[
+    "password_changed",
+    "password_reset",
+    "api_key_issued",
+    "application_approved",
+    "device_paired",
+    "credentials_revoked",
+    "earlier_access_ended",
+]
+"""Something lasting that changed on an account, which its address is told about."""
+
+
+class SecurityNotice(Payload):
+    user_id: UUID
+    event: SecurityEvent
 
 
 class ChannelHandbackCall(Payload):
@@ -211,6 +240,8 @@ class IngestDocument(Payload):
     replace: bool
     attempt: int
     """Which dispatch of the document this is (#1598) - not the job's attempt."""
+    replace_own_only: bool = False
+    """A retry's replace: only what no *other* row tracks, never another upload's copy."""
 
 
 class SyncCollection(Payload):
@@ -301,6 +332,13 @@ class SearchImprovement(Payload):
     organization_id: UUID
 
 
+class SearchSkillImprovement(Payload):
+    """One unit of a search over a skill's body: a round of proposals, or scoring one variant."""
+
+    run_id: UUID
+    organization_id: UUID
+
+
 class AdvanceSkillImprovement(Payload):
     """One short, restartable step of a session on a skill line; paid work runs in a child."""
 
@@ -370,12 +408,12 @@ class ClassifyGaps(Payload):
 class DraftTopic(Payload):
     """One knowledge gap topic drafted, as the person - or through the key - that asked."""
 
-    quoted_usd: Decimal | None = Field(default=None, ge=0)
-
     organization_id: UUID
     topic_id: UUID
     user_id: UUID | None
     api_key_id: UUID | None = None
+    quoted_usd: Decimal | None = Field(default=None, ge=0)
+    """The price the person agreed to, rechecked before the drafter runs."""
 
 
 class DispatchWorkflowNode(Payload):
@@ -627,6 +665,24 @@ SYNC_SOURCE = Task(
 # and a worker that died under it may already have paid for its model calls and
 # made its tools' side effects. The dead job waits on Admin -> Background jobs,
 # where somebody who knows what the run did can retry it.
+# One sign-in link to the account's own address. It is minted when the job runs, so a
+# link is valid only once the job, not the request that queued it, has committed.
+SEND_ADDRESS_PROOF = Task(
+    kind="send-address-proof",
+    payload_type=AddressProof,
+    pool=Pool.SYSTEM,
+    max_attempts=3,
+    timeout=timedelta(minutes=2),
+    priority=Priority.INTERACTIVE,
+)
+SEND_SECURITY_NOTICE = Task(
+    kind="send-security-notice",
+    payload_type=SecurityNotice,
+    pool=Pool.SYSTEM,
+    max_attempts=3,
+    timeout=timedelta(minutes=2),
+    priority=Priority.INTERACTIVE,
+)
 WAKE_TASK = Task(
     kind="wake-task",
     payload_type=WakeTask,
@@ -936,6 +992,15 @@ SEARCH_IMPROVEMENT = Task(
     timeout=timedelta(minutes=15),
     priority=Priority.BULK,
 )
+# As an agent's search: one attempt, and one unit per organization across both.
+SEARCH_SKILL_IMPROVEMENT = Task(
+    kind="search-skill-improvement",
+    payload_type=SearchSkillImprovement,
+    pool=Pool.EVAL,
+    max_attempts=1,
+    timeout=timedelta(minutes=15),
+    priority=Priority.BULK,
+)
 ADVANCE_SKILL_IMPROVEMENT = Task(
     kind="advance-skill-improvement",
     payload_type=AdvanceSkillImprovement,
@@ -976,6 +1041,7 @@ SWEEP_MCP_CONNECTIONS = _sweep("sweep-mcp-connections")
 SYNC_DISCORD_ROLES = _sweep("sync-discord-roles")
 EXPIRE_APPROVALS = _sweep("expire-approvals")
 EXPIRE_INVITATIONS = _sweep("expire-invitations")
+SWEEP_REFRESH_HISTORY = _sweep("sweep-refresh-history")
 EXPIRE_CASE_KEY_DRAFTS = _sweep("expire-case-key-drafts")
 REAP_STALE_RUNS = _sweep("reap-stale-runs")
 SWEEP_TEARDOWN_RESERVATIONS = _sweep("sweep-teardown-reservations")
@@ -1025,6 +1091,40 @@ REVERT_CODING_TASK = Task(
     max_attempts=3,
     timeout=timedelta(minutes=3),
     priority=Priority.INTERACTIVE,
+)
+
+PROVISION_CONVERSATION_ENVIRONMENT = Task(
+    kind="provision-conversation-environment",
+    payload_type=ConversationEnvironmentPayload,
+    pool=Pool.WORKFLOW,
+    max_attempts=1,
+    timeout=timedelta(minutes=3),
+    priority=Priority.INTERACTIVE,
+    retry_refusal="Open the environment again; interrupted provider creation must not be replayed implicitly",
+)
+CLEANUP_CONVERSATION_ENVIRONMENT = Task(
+    kind="cleanup-conversation-environment",
+    payload_type=ConversationEnvironmentPayload,
+    pool=Pool.SYSTEM,
+    max_attempts=3,
+    timeout=timedelta(minutes=1),
+    priority=Priority.BULK,
+)
+MAINTAIN_CONVERSATION_ENVIRONMENT = Task(
+    kind="maintain-conversation-environment",
+    payload_type=ConversationEnvironmentPayload,
+    pool=Pool.WORKFLOW,
+    max_attempts=1,
+    timeout=timedelta(seconds=45),
+    priority=Priority.BULK,
+)
+SWEEP_CONVERSATION_ENVIRONMENTS = Task(
+    kind="sweep-conversation-environments",
+    payload_type=Tick,
+    pool=Pool.SYSTEM,
+    max_attempts=1,
+    timeout=timedelta(seconds=30),
+    priority=Priority.BULK,
 )
 
 PORTABLE_TRANSFER = Task(
@@ -1127,6 +1227,8 @@ ROUTINE_CHAT_ANSWER = Task(
 TASKS: dict[str, TaskKind] = {
     task.kind: task
     for task in (
+        SEND_ADDRESS_PROOF,
+        SEND_SECURITY_NOTICE,
         PROCESS_CHANNEL_CONTROL,
         PROCESS_CHANNEL_MESSAGE,
         PROCESS_CHANNEL_DELIVERY,
@@ -1135,6 +1237,10 @@ TASKS: dict[str, TaskKind] = {
         DELIVER_CHANNEL_HANDBACK,
         ROUTINE_CHAT_ANSWER,
         MOVE_PROJECT_WORKSPACE,
+        PROVISION_CONVERSATION_ENVIRONMENT,
+        CLEANUP_CONVERSATION_ENVIRONMENT,
+        MAINTAIN_CONVERSATION_ENVIRONMENT,
+        SWEEP_CONVERSATION_ENVIRONMENTS,
         PORTABLE_TRANSFER,
         SWEEP_PORTABLE_TRANSFERS,
         REVERT_CODING_TASK,
@@ -1153,6 +1259,7 @@ TASKS: dict[str, TaskKind] = {
         ADVANCE_IMPROVEMENT,
         SWEEP_IMPROVEMENTS,
         SEARCH_IMPROVEMENT,
+        SEARCH_SKILL_IMPROVEMENT,
         ADVANCE_SKILL_IMPROVEMENT,
         SWEEP_SKILL_IMPROVEMENTS,
         ADVANCE_SKILL_CHECK,
@@ -1187,6 +1294,7 @@ TASKS: dict[str, TaskKind] = {
         SYNC_DISCORD_ROLES,
         EXPIRE_APPROVALS,
         EXPIRE_INVITATIONS,
+        SWEEP_REFRESH_HISTORY,
         EXPIRE_CASE_KEY_DRAFTS,
         REAP_STALE_RUNS,
         SWEEP_TEARDOWN_RESERVATIONS,

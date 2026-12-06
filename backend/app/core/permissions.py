@@ -36,6 +36,7 @@ class Perm(StrEnum):
     """
 
     AGENTS_VIEW = "agents:view"
+    AGENTS_CONFIGURATION = "agents:configuration"
     AGENTS_EDIT = "agents:edit"
     AGENTS_PUBLISH = "agents:publish"
     AGENTS_RUN = "agents:run"
@@ -146,6 +147,7 @@ class Perm(StrEnum):
 RESOURCE_PERMS: frozenset[Perm] = frozenset(
     {
         Perm.AGENTS_VIEW,
+        Perm.AGENTS_CONFIGURATION,
         Perm.AGENTS_EDIT,
         Perm.AGENTS_PUBLISH,
         Perm.AGENTS_RUN,
@@ -267,6 +269,7 @@ ROLE_PERMS: dict[str, dict[Perm, Scope]] = {
         Perm.SECRETS_VIEW: Scope.ALL,
         Perm.SECRETS_EDIT: Scope.ALL,
         Perm.AGENTS_VIEW: Scope.ALL,
+        Perm.AGENTS_CONFIGURATION: Scope.ALL,
         Perm.AGENTS_EDIT: Scope.ALL,
         Perm.AGENTS_PUBLISH: Scope.ALL,
         Perm.AGENTS_RUN: Scope.ALL,
@@ -300,6 +303,7 @@ ROLE_PERMS: dict[str, dict[Perm, Scope]] = {
         Perm.SECRETS_VIEW: Scope.ALL,
         Perm.SECRETS_EDIT: Scope.ALL,
         Perm.AGENTS_VIEW: Scope.ALL,
+        Perm.AGENTS_CONFIGURATION: Scope.ALL,
         Perm.AGENTS_EDIT: Scope.ALL,
         Perm.AGENTS_PUBLISH: Scope.ALL,
         Perm.AGENTS_RUN: Scope.ALL,
@@ -331,6 +335,7 @@ ROLE_PERMS: dict[str, dict[Perm, Scope]] = {
     # or was shared with them - so one builder cannot rewrite another's agent.
     OrgRoleName.BUILDER: {
         Perm.AGENTS_VIEW: Scope.ALL,
+        Perm.AGENTS_CONFIGURATION: Scope.ALL,
         Perm.AGENTS_EDIT: Scope.SHARED,
         Perm.AGENTS_PUBLISH: Scope.SHARED,
         Perm.AGENTS_RUN: Scope.ALL,
@@ -385,6 +390,7 @@ ROLE_PERMS: dict[str, dict[Perm, Scope]] = {
     # by anything that can point a host at a new address.
     OrgRoleName.OPERATOR: {
         Perm.AGENTS_VIEW: Scope.ALL,
+        Perm.AGENTS_CONFIGURATION: Scope.OWN,
         Perm.AGENTS_RUN: Scope.ALL,
         Perm.COLLECTIONS_VIEW: Scope.ALL,
         Perm.SKILLS_VIEW: Scope.ALL,
@@ -414,6 +420,7 @@ ROLE_PERMS: dict[str, dict[Perm, Scope]] = {
     # unless it was shared.
     OrgRoleName.MEMBER: {
         Perm.AGENTS_VIEW: Scope.SHARED,
+        Perm.AGENTS_CONFIGURATION: Scope.OWN,
         Perm.AGENTS_EDIT: Scope.OWN,
         Perm.AGENTS_RUN: Scope.SHARED,
         Perm.COLLECTIONS_VIEW: Scope.SHARED,
@@ -450,6 +457,7 @@ ROLE_PERMS: dict[str, dict[Perm, Scope]] = {
     },
     OrgRoleName.VIEWER: {
         Perm.AGENTS_VIEW: Scope.SHARED,
+        Perm.AGENTS_CONFIGURATION: Scope.OWN,
         Perm.COLLECTIONS_VIEW: Scope.SHARED,
         Perm.SKILLS_VIEW: Scope.SHARED,
         Perm.CONTEXT_VIEW: Scope.SHARED,

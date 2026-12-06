@@ -26,6 +26,7 @@ from app.repositories import (
     organization_repo,
     user_repo,
 )
+from app.schemas.conversation import WorkStatusFilter
 from app.schemas.conversation_share import (
     SharedConversationBody,
     SharedConversationRead,
@@ -37,6 +38,7 @@ from app.schemas.conversation_share import (
 from app.services import rate_limit
 from app.services import visual as visuals
 from app.services.conversation import ConversationService
+from app.services.mfa import require_organization_session
 from app.services.notifications import NotificationService
 
 logger = logging.getLogger(__name__)
@@ -131,10 +133,14 @@ class ConversationShareService:
         shared_with_email: str | None = None,
         generate_link: bool = False,
         permission: str = "view",
+        mfa_verified: bool = False,
+        announce: bool = True,
     ) -> dict:
         """Share a conversation with a user or generate a public link.
 
-        Only the conversation owner can share.
+        Only the conversation owner can share. `announce=False` leaves the share
+        unannounced, for a caller that tells the recipient itself - a mention
+        shares the chat and sends one notice, about the message (#3746).
         """
         conv = await conversation_repo.get_conversation_by_id(self.db, conversation_id)
         if not conv:
@@ -143,6 +149,7 @@ class ConversationShareService:
             )
         if conv.user_id != shared_by:
             raise AuthorizationError(message="Only the conversation owner can share it")
+        await require_organization_session(self.db, conv.organization_id, verified=mfa_verified)
         # Who reads a project's chat is the project's to say. A share - a public
         # link above all - would outlive its starter's place in the project and
         # go on showing teammates' later turns to whoever holds it.
@@ -213,6 +220,8 @@ class ConversationShareService:
             shared_with=shared_with,
             permission=permission,
         )
+        if not announce:
+            return {"share": share}
         # A share nobody hears of is one the recipient finds only by its link.
         sharer = await user_repo.get_by_id(self.db, shared_by)
         await NotificationService(self.db).conversation_shared(
@@ -225,13 +234,16 @@ class ConversationShareService:
         )
         return {"share": share}
 
-    async def list_shares(self, conversation_id: UUID, user_id: UUID) -> list:
+    async def list_shares(
+        self, conversation_id: UUID, user_id: UUID, *, mfa_verified: bool = False
+    ) -> list:
         """List all shares for a conversation. Owner only."""
         conv = await conversation_repo.get_conversation_by_id(self.db, conversation_id)
         if not conv:
             raise NotFoundError(message="Conversation not found")
         if conv.user_id != user_id:
             raise AuthorizationError(message="Only the conversation owner can view shares")
+        await require_organization_session(self.db, conv.organization_id, verified=mfa_verified)
 
         return await conversation_share_repo.get_shares_for_conversation(
             self.db, conversation_id, organization_id=conv.organization_id
@@ -290,7 +302,9 @@ class ConversationShareService:
             self.db, share=share, permission=permission
         )
 
-    async def revoke_share(self, share_id: UUID, user_id: UUID) -> None:
+    async def revoke_share(
+        self, share_id: UUID, user_id: UUID, *, mfa_verified: bool = False
+    ) -> None:
         """Revoke a share. Owner of conversation or the shared_with user can revoke."""
         share = await conversation_share_repo.get_by_id(self.db, share_id)
         if not share:
@@ -299,6 +313,14 @@ class ConversationShareService:
         if share.shared_by != user_id and share.shared_with != user_id:
             raise AuthorizationError(message="Not authorized to revoke this share")
 
+        conversation = await conversation_repo.get_conversation_by_id(
+            self.db, share.conversation_id
+        )
+        if conversation is None:
+            raise NotFoundError(message="Conversation not found")
+        await require_organization_session(
+            self.db, conversation.organization_id, verified=mfa_verified
+        )
         await conversation_share_repo.delete(self.db, share_id)
 
     async def leave(self, conversation_id: UUID, user_id: UUID, *, organization_id: UUID) -> None:
@@ -333,6 +355,7 @@ class ConversationShareService:
         skip: int = 0,
         limit: int = 50,
         include_archived: bool = True,
+        work_status: WorkStatusFilter | None = None,
     ) -> tuple[list, int]:
         """List the conversations shared with the current user in one organization.
 
@@ -354,9 +377,14 @@ class ConversationShareService:
             skip=skip,
             limit=limit,
             include_archived=include_archived,
+            work_status=work_status,
         )
         total = await conversation_share_repo.count_conversations_shared_with_user(
-            self.db, user_id, organization_id=organization_id, include_archived=include_archived
+            self.db,
+            user_id,
+            organization_id=organization_id,
+            include_archived=include_archived,
+            work_status=work_status,
         )
         starred = await conversation_repo.favourite_ids(
             self.db, user_id=user_id, conversation_ids=[item.id for item in items]

@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.audit import current_impersonator, record_audit
 from app.core.chat_costs import chat_cost_policy
 from app.core.config import settings
+from app.core.currency import ReportingQuote
 from app.core.exceptions import (
     AlreadyExistsError,
     AuthorizationError,
@@ -28,8 +29,10 @@ from app.repositories import (
     member_repo,
     organization_repo,
 )
+from app.repositories.monetary import set_terms as set_monetary_terms
 from app.schemas.console_experience import ChatHomeOverrides, OnboardingReminderOverrides
 from app.schemas.console_presentation import ConsoleNotices, stored_role_defaults
+from app.schemas.currency import CurrencyContext
 from app.schemas.organization import (
     OrganizationCreate,
     OrganizationList,
@@ -37,11 +40,15 @@ from app.schemas.organization import (
     OrganizationUpdate,
 )
 from app.services import skill_library, speech_to_text
+from app.services.currency import CurrencyService
 from app.services.deployment_settings import DeploymentSettingsService
 from app.services.file_storage import avatar_filename, get_file_storage
 from app.services.invitation_admission import admits
+from app.services.mfa import require_policy_editor, require_policy_session
 from app.services.model_outputs import model_outputs, not_chat_refusal
+from app.services.monetary import MonetaryService
 from app.services.proactive import ProactiveService
+from app.services.signup_policy import admitted_by_policy
 from app.services.skills import SkillService
 from app.services.speech_to_text_settings import SpeechToTextSettingsService
 from app.services.text_to_speech_settings import TextToSpeechSettingsService
@@ -102,12 +109,15 @@ def _org_read(
         name=org.name,
         slug=org.slug,
         is_personal=org.is_personal,
+        require_mfa=org.require_mfa is True,
         is_default=is_default,
         avatar_url=org.avatar_url,
         avatar_color=org.avatar_color,
         member_count=member_count,
         role=role,
         monthly_budget_usd=org.monthly_budget_usd,
+        monetary_terms=org.monetary_terms or {},
+        currency=org.currency,
         proactive_limit_usd=org.proactive_limit_usd,
         proactive_enabled=org.proactive_enabled,
         proactive_model_profile_id=org.proactive_model_profile_id,
@@ -141,6 +151,10 @@ class OrganizationService:
         # drop the tenant's vector tables with; None everywhere else, so ordinary
         # org operations do not pay for one they never use (#9).
         self._vector_store = vector_store
+
+    async def currency_context(self, org_id: UUID, requester_id: UUID) -> CurrencyContext:
+        await self.get_for_user(org_id, requester_id)
+        return await CurrencyService(self.db).context(org_id)
 
     async def get_by_id(self, org_id: UUID) -> Organization:
         org = await organization_repo.get_by_id(self.db, org_id)
@@ -234,6 +248,9 @@ class OrganizationService:
             created_by_user_id=owner_id,
             is_personal=False,
             monthly_budget_usd=settings.DEFAULT_ORG_MONTHLY_BUDGET_USD,
+            reporting_quote=ReportingQuote.from_settings(
+                await CurrencyService(self.db).settings()
+            ).model_dump(mode="json"),
         )
         await member_repo.create(
             self.db,
@@ -248,9 +265,13 @@ class OrganizationService:
     async def _seed_system_agents(self, organization_id: UUID, owner_id: UUID) -> None:
         # Imported locally: the system agents reach the agent registry, whose
         # browser capability imports this module back through the user service.
+        from app.services.assistant import AssistantService
         from app.services.system_agents import SystemAgentService
 
         await SystemAgentService(self.db).seed(organization_id=organization_id, owner_id=owner_id)
+        # Every organization opens with the Architect and AgenticOS, rather than
+        # waiting for somebody to open the console before it has either.
+        await AssistantService(self.db).seed(organization_id)
 
     async def _seed_bundled_skills(self, organization_id: UUID, owner_id: UUID) -> None:
         """Copy every bundled skill into a brand-new organization.
@@ -327,7 +348,8 @@ class OrganizationService:
         *,
         invitation_token: str | None = None,
         admitted_by_policy: bool = True,
-    ) -> None:
+        address_proved: bool = True,
+    ) -> bool:
         """Give an account created just now the organizations the deployment says it starts in.
 
         Its own, unless the deployment has turned personal organizations off, and
@@ -340,18 +362,57 @@ class OrganizationService:
         directory mapping was vouched for by that organization's managers, and
         joining it to the default one would let them add people to an
         organization they cannot manage.
+
+        An account the deployment holds back until its address is confirmed
+        (`address_proved=False`) joins later, through `settle_proved_account`.
+
+        Returns:
+            Whether a default organization waits for the address to be shown.
         """
         placement = await DeploymentSettingsService(self.db).new_account_placement()
         if placement.personal:
             await self.create_personal_org(user_id, email)
-        if placement.default_organization_id is not None and admitted_by_policy:
-            await self._join_default(
-                user_id,
-                email,
-                placement.default_organization_id,
-                role=placement.role,
-                invitation_token=invitation_token,
-            )
+        if placement.default_organization_id is None or not admitted_by_policy:
+            return False
+        if not address_proved:
+            return True
+        if await self._invitation_stands_in(
+            email, placement.default_organization_id, invitation_token=invitation_token
+        ):
+            return False
+        await self._join_default(
+            user_id,
+            email,
+            placement.default_organization_id,
+            role=placement.role,
+            invitation_token=invitation_token,
+        )
+        return False
+
+    async def settle_proved_account(
+        self, user_id: UUID, email: str, *, pending_invitation_id: UUID | None = None
+    ) -> None:
+        """Join the default organization an account waited for until its address was shown.
+
+        The deployment's rule is read again rather than remembered: what it admits
+        now decides, as it would for an account created now.
+        """
+        placement = await DeploymentSettingsService(self.db).new_account_placement()
+        organization_id = placement.default_organization_id
+        if (
+            organization_id is None
+            or not await admitted_by_policy(self.db, email=email)
+            or await member_repo.get(self.db, organization_id=organization_id, user_id=user_id)
+        ):
+            return
+        await self._join_default(
+            user_id,
+            email,
+            organization_id,
+            role=placement.role,
+            invitation_token=None,
+            pending_invitation_id=pending_invitation_id,
+        )
 
     async def _join_default(
         self,
@@ -361,6 +422,7 @@ class OrganizationService:
         *,
         role: str,
         invitation_token: str | None,
+        pending_invitation_id: UUID | None = None,
     ) -> None:
         """Join the default organization, unless an invitation to it is about to.
 
@@ -370,7 +432,34 @@ class OrganizationService:
         that no longer works. The invitation wins: the person joins when they
         accept it.
         """
+        if await self._invitation_stands_in(
+            email,
+            organization_id,
+            invitation_token=invitation_token,
+            pending_invitation_id=pending_invitation_id,
+        ):
+            return
+        await member_repo.create(
+            self.db, organization_id=organization_id, user_id=user_id, role=role
+        )
+        await ProactiveService(self.db).queue_welcome(organization_id, user_id)
+
+    async def _invitation_stands_in(
+        self,
+        email: str,
+        organization_id: UUID,
+        *,
+        invitation_token: str | None,
+        pending_invitation_id: UUID | None = None,
+    ) -> bool:
+        """Whether an invitation the person can still accept will join them instead."""
         invitations = [
+            # This ID only defers default placement. Acceptance rechecks and
+            # locks the invitation before granting anything. Taking its lock
+            # under the user's proof lock would invert invitation deletion's FK.
+            await invitation_repo.get_by_id(self.db, pending_invitation_id, fresh=True)
+            if pending_invitation_id is not None
+            else None,
             await invitation_repo.get_by_token(self.db, invitation_token)
             if invitation_token is not None
             else None,
@@ -380,17 +469,12 @@ class OrganizationService:
         ]
         # Only an invitation the person can still accept stands in for the join:
         # one past its expiry, used up or revoked would leave them in nothing.
-        if any(
+        return any(
             invitation is not None
             and invitation.organization_id == organization_id
             and admits(invitation, email=email)
             for invitation in invitations
-        ):
-            return
-        await member_repo.create(
-            self.db, organization_id=organization_id, user_id=user_id, role=role
         )
-        await ProactiveService(self.db).queue_welcome(organization_id, user_id)
 
     async def fallback_for(self, user_id: UUID) -> Organization | None:
         """The organization a session acts in when the request names none.
@@ -430,6 +514,9 @@ class OrganizationService:
             created_by_user_id=user_id,
             is_personal=True,
             monthly_budget_usd=settings.DEFAULT_ORG_MONTHLY_BUDGET_USD,
+            reporting_quote=ReportingQuote.from_settings(
+                await CurrencyService(self.db).settings()
+            ).model_dump(mode="json"),
         )
         await member_repo.create(
             self.db,
@@ -447,6 +534,7 @@ class OrganizationService:
         data: OrganizationUpdate,
         requester_id: UUID,
         key_scopes: frozenset[Perm] | None = None,
+        mfa_verified: bool = False,
     ) -> Organization:
         """Update org metadata and settings.
 
@@ -497,6 +585,7 @@ class OrganizationService:
             - {
                 "monthly_budget_usd",
                 "proactive_limit_usd",
+                "monetary_inputs",
                 "chat_may_waive_approvals",
                 "public_live_data",
             }
@@ -527,6 +616,21 @@ class OrganizationService:
                 )
             )
 
+        if data.require_mfa is not None and data.require_mfa != org.require_mfa:
+            require_policy_editor(
+                mfa_verified and key_scopes is None and current_impersonator() is None
+            )
+            before_mfa = org.require_mfa is True
+            org = await organization_repo.set_required_mfa(self.db, org, required=data.require_mfa)
+            await record_audit(
+                self.db,
+                actor_user_id=requester_id,
+                organization_id=org.id,
+                action="organization.mfa_policy_changed",
+                target_type="organization",
+                target_id=str(org.id),
+                details={"from": before_mfa, "to": data.require_mfa},
+            )
         if "console_role_defaults" in data.model_fields_set:
             org = await organization_repo.set_console_role_defaults(
                 self.db,
@@ -556,6 +660,18 @@ class OrganizationService:
                 target_type="organization",
                 target_id=str(org.id),
                 details={"fields": sorted(console_fields)},
+            )
+        if "currency" in data.model_fields_set and data.currency != org.currency:
+            currencies = await CurrencyService(self.db).settings()
+            if data.currency is not None and data.currency not in currencies.rates:
+                raise refused_field("currency", "Choose a currency with a configured exchange rate")
+            org = await organization_repo.set_currency(
+                self.db,
+                org,
+                currency=data.currency,
+                reporting_quote=ReportingQuote.from_settings(currencies, data.currency).model_dump(
+                    mode="json"
+                ),
             )
 
         if "onboarding_reminders" in data.model_fields_set:
@@ -591,6 +707,20 @@ class OrganizationService:
                 if data.chat_home_defaults is not None
                 else None,
             )
+
+        money_values = {}
+        if wants_budget:
+            money_values["monthly_budget_usd"] = data.monthly_budget_usd
+        if data.proactive_limit_usd is not None:
+            money_values["proactive_limit_usd"] = data.proactive_limit_usd
+        if money_values or data.monetary_inputs:
+            terms = await MonetaryService(self.db).terms(
+                org.id,
+                values=money_values,
+                inputs=data.monetary_inputs,
+                previous=org.monetary_terms,
+            )
+            await set_monetary_terms(self.db, org, terms=terms, fields=frozenset(money_values))
 
         if wants_budget:
             # Keyed on the field being named, not on its value: an explicit
@@ -830,7 +960,7 @@ class OrganizationService:
             max_seconds=max_seconds,
         )
 
-    async def delete(self, org_id: UUID, requester_id: UUID) -> None:
+    async def delete(self, org_id: UUID, requester_id: UUID, *, mfa_verified: bool = False) -> None:
         """Delete org. Requires OWNER role. Personal orgs cannot be deleted."""
         org, membership = await self.get_for_user(org_id, requester_id)
 
@@ -839,6 +969,19 @@ class OrganizationService:
         if not role_has(membership.role, Perm.ORG_DELETE):
             raise AuthorizationError(message="Only the Owner can delete the organization")
 
+        if org.require_mfa is True:
+            require_policy_session(verified=mfa_verified, organization_id=org.id)
+        # Written before the purge and kept after it: the trail is not one of the
+        # organization's rows, so the deletion stays on record once nothing else is.
+        await record_audit(
+            self.db,
+            actor_user_id=requester_id,
+            organization_id=org.id,
+            action="organization.deleted",
+            target_type="organization",
+            target_id=str(org.id),
+            details={"name": org.name, "slug": org.slug},
+        )
         await self.purge(org)
 
     async def purge(self, org: Organization) -> None:
@@ -990,6 +1133,8 @@ class OrganizationService:
         requester_id: UUID,
         file_data: bytes,
         content_type: str | None,
+        *,
+        mfa_verified: bool = False,
     ) -> Organization:
         """Replace the organization avatar. Requires ADMIN or OWNER role.
 
@@ -1005,6 +1150,9 @@ class OrganizationService:
         org, membership = await self.get_for_user(org_id, requester_id)
         if not role_has(membership.role, Perm.ORG_SETTINGS):
             raise AuthorizationError(message="Only Owner or Admin can update the org")
+
+        if org.require_mfa is True:
+            require_policy_session(verified=mfa_verified, organization_id=org.id)
 
         storage = get_file_storage()
         if org.avatar_url:

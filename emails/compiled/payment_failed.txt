@@ -9,4 +9,6 @@ Update payment method:
 
 If you have any questions, reply to this email.
 
-- The [[app_name]] Team
+--
+You received this because you manage billing on [[app_name]].
+AgenticOS is open source: https://github.com/vstorm-co/agenticos

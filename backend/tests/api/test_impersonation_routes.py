@@ -38,6 +38,7 @@ class _Account:
         self.full_name = None
         self.is_active = True
         self.is_app_admin = is_app_admin
+        self.email_verified_at = datetime.now(UTC)
         self.avatar_url = None
         self.avatar_color = None
         self.onboarding_completed_at = None
@@ -246,6 +247,10 @@ class TestARequestOnAnImpersonation:
                 "app.repositories.session.get_by_previous_refresh_token_hash",
                 new=AsyncMock(return_value=None),
             ) as reuse,
+            patch(
+                "app.repositories.session.get_live_by_spent_hash",
+                new=AsyncMock(return_value=None),
+            ),
         ):
             response = await client.post(
                 f"{settings.API_V1_STR}/auth/refresh", json={"refresh_token": self.token}

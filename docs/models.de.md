@@ -1,5 +1,5 @@
 ---
-source_sha: "b4f01f7af48e"
+source_sha: "e93d9eb0d9f9"
 ---
 
 # Modelle und Provider { #models-and-providers }
@@ -291,12 +291,25 @@ Pro Profile, und pro Agent über die `model_settings` des Specs überschreibbar:
 Anweisungen, die Tool-Schemas und den ganzen Verlauf erneut, also werden der
 stabile Präfix und das Gespräch als Cache-Breakpoints markiert, und jeder Request
 liest den vorigen aus dem Cache. Das greift überall, wo ein Anbieter explizites
-Caching annimmt - Anthropic, die Anthropic- und Nova-Modelle bei Bedrock, die
-Anthropic- und Gemini-Modelle bei OpenRouter, OpenAI ab GPT-5.6 - und ändert
-nichts bei einem, der selbst cacht, wie Google. Ein Profile schaltet es mit
+Caching annimmt - Anthropic, die Anthropic-Modelle bei Bedrock, die Anthropic-
+und Gemini-Modelle bei OpenRouter, OpenAI ab GPT-5.6 - und ändert nichts bei
+einem, der selbst cacht, wie Google. Die übrigen Bedrock-Modelle, Nova
+eingeschlossen, lehnen einen Cache-Punkt innerhalb einer Nachricht ab, deshalb
+werden bei ihnen nur Anweisungen und Tools gecacht. Enthält eine Fallback-Kette
+ein solches Modell, gilt die Präfixregel für alle Kandidaten, auch wenn ein Profil
+vollständiges Caching anfordert. Explizites `cache: false` bleibt ausgeschaltet;
+ein widersprechendes `bedrock_cache_messages` wird deaktiviert.
+
+Ein Profil schaltet es mit
 `cache: false` ab oder cacht mit `cache: {"messages": false}` nur Anweisungen und
-Tools. Ein anbieterspezifisches Flag, das ein Profile schon setzt, etwa
-`anthropic_cache_messages`, hat für dieses Profile weiter Vorrang.
+Tools. Andere anbieterspezifische Flags, die ein Profil schon setzt, etwa
+`anthropic_cache_messages`, haben für dieses Profil weiter Vorrang.
+
+Ein Endpunkt **Custom (Anthropic-compatible)** cacht die Unterhaltung mit einem
+Breakpoint auf der letzten Nachricht statt mit Anthropics automatischem Breakpoint
+auf Anfrageebene. Ein Gateway wie 9router ersetzt alle Breakpoints in Systemprompt,
+Tools und Nachrichten durch vier eigene, leitet den auf Anfrageebene aber weiter, und
+Anthropic lehnt eine Anfrage mit fünf ab.
 
 Tägliches Briefing, Vorschläge und Speicherpflege bieten diese Vorgaben zusammen
 mit dem Reasoning-Aufwand in der Modellauswahl der Organisation an. Änderungen
@@ -351,8 +364,15 @@ Gesetzt wird sie unter **Agents → add a model → Region**. Das Formular begin
 `eu`, und eine weggelassene Region wird als `eu` gespeichert - ein Profile verlässt
 die EU also nur, wenn es mit `eea` oder `global` gespeichert wurde.
 
+Die Integration nutzt den `StavProvider` von Pydantic AI. Er gibt jedem Modell das Profil seines Herstellers
+(Schema-Regeln, Reasoning-Tags, welche OpenAI-spezifischen Funktionen gelten) statt des Profils von OpenAI.
+
 Die Region geht bei jedem Request als Header `X-Stav-Runs-In` mit, nicht im Body,
 damit ein `extra_body` in den Settings des Profiles sie nicht ersetzen kann.
+
+Die Modellliste im Formular wird mit demselben Header abgefragt. Sie zeigt also nur
+Modelle, die ein Run in der gewählten Region nutzen darf, und ein Wechsel der Region
+lädt sie neu. `global` listet jedes Modell, das der Key erreicht.
 
 Ein eigener Stav-Katalog verwendet den im Formular ausgewählten Vault-Schlüssel. Der Benutzer muss auf diesen Schlüssel zugreifen dürfen; für eine eigene URL wird niemals ein verborgener Organisationsschlüssel gewählt. Authentifizierte Kataloge werden pro Zugangsdaten getrennt gecacht. `extra_headers` eines Requests können die EU- oder EEA-Beschränkung des Profils nicht überschreiben.
 
@@ -370,7 +390,7 @@ Direkte `provider:model`-Selektoren nutzen für AgenticOS-Budgets den gebündelt
 
 ## Provider { #providers }
 
-Chat-Provider von Pydantic AI sowie Otari über sein Integrationspaket, Stav mit regionalem Routing und MiniMax über seine kompatible API.
+Chat-Provider von Pydantic AI, darunter Stav mit regionalem Routing, sowie Otari über sein Integrationspaket und MiniMax über seine kompatible API.
 
 Standard-Provider verwenden die Modell- und Provider-Ableitung von Pydantic AI. Die Plattform beschreibt die Form der Zugangsdaten und bindet bei Bedarf Provider-Pakete ein.
 
@@ -383,6 +403,11 @@ Standard-Provider verwenden die Modell- und Provider-Ableitung von Pydantic AI. 
     Es ist ein Feld am **Profile**, nicht am Key. Ein Key sagt, was authentifiziert,
     ein Endpunkt sagt, wohin die Anfrage geht — derselbe Key kann also als zwei
     Profiles einen Staging-Proxy und einen Produktions-Proxy bedienen.
+
+    Ein Key wird nur an einen Endpunkt gesendet, für den er gespeichert ist. Fügen
+    Sie den Endpunkt dem Key im Vault hinzu, oder legen Sie den Key aus diesem
+    Formular an, das ihn für den hier eingegebenen Endpunkt speichert
+    ([Wohin ein Key gesendet werden darf](secrets.md#where-a-key-may-be-sent)).
 
     Setzen Sie es unter **Agents → add a model → Endpoint**, was nur für die unten
     markierten Provider erscheint. Eines für einen Provider zu speichern, der keinen
@@ -407,6 +432,8 @@ Standard-Provider verwenden die Modell- und Provider-Ableitung von Pydantic AI. 
 | Groq | `groq` | API-Key | |
 | Heroku AI | `heroku` | API-Key | ✓ |
 | LLMTR | `llmtr` | API-Key | |
+| MartLLM | `martllm` | API-Key | ✓ |
+| Requesty | `requesty` | API-Key | ✓ |
 | Mistral | `mistral` | API-Key | |
 | MiniMax | `minimax` | API-Key | ✓ |
 | Kimi Code (plan) | `kimi_code` | API-Key | ✓ |
@@ -448,15 +475,27 @@ Für einen **Z.AI GLM Coding Plan** wähle **Z.AI** und setze **Endpoint** ausdr
 
 Ein Planschlüssel ist nicht mit dem nutzungsabhängigen API-Schlüssel des Anbieters austauschbar. Manche Anbieter beschränken Planschlüssel auf Coding-Tools; die Nutzung über eine Agentenplattform ist deine Entscheidung und kann den Plan einschränken oder sperren. AgenticOS-Budgets behandeln diese Nutzung als unbepreiste Abo-Nutzung.
 
-**Weitere OpenAI-kompatible Konten.** Nous Portal, Inception, Cline, Chutes und Synthetic nehmen den Schlüssel aus der Konsole des jeweiligen Dienstes. Ein leerer Endpoint verwendet die Standardadresse unten, und die Modellliste stammt aus dem Katalog des Schlüssels. Abos von Nous Portal, Chutes und Synthetic gelten als unbepreist; Cline-Guthaben und Inception-Nutzung werden nur bepreist, wo AgenticOS den Modellpreis kennt.
+**OpenCode-Go-Sitzungen.** AgenticOS sendet `x-opencode-session` und den eigenen User-Agent `agenticos/<version>` bei Go-Modellanfragen. Ein veröffentlichter Agent nutzt seine stabile Agent-ID innerhalb der Unterhaltung; eine Umbenennung ändert die Sitzung nicht. Inline- und dynamische Spezialisten haben getrennte Eltern-und-Namens-Bereiche; Reviewer haben eigene Bereiche. Ohne Unterhaltung gilt die Run-ID; außerhalb eines Runs aufgebaute Modelle behalten eine generierte Sitzung über ihre Fallback-Kette. Explizite `extra_headers` überschreiben beide Header weiterhin.
+
+OpenCode Go ist für typische Coding-Agent-Anfragen vorgesehen. Diese Routing-Header ändern die erlaubte Nutzung des Abonnements nicht; ein Go-Profil ist keine uneingeschränkte Inferenz-API für allgemeine Zwecke.
+
+**Weitere OpenAI-kompatible Konten.** Nous Portal, Inception, Cline, MartLLM, Requesty, Chutes und Synthetic nehmen den Schlüssel aus der Konsole des jeweiligen Dienstes. Ein leerer Endpoint verwendet die Standardadresse unten, und die Modellliste stammt aus dem Katalog des Schlüssels. Abos von Nous Portal, Chutes und Synthetic gelten als unbepreist. AgenticOS bepreist Cline-Guthaben und Inception-Nutzung, wenn der Modellpreis bekannt ist.
 
 | Provider | Standard-Endpunkt |
 |---|---|
 | Nous Portal | `https://inference-api.nousresearch.com/v1` |
 | Inception | `https://api.inceptionlabs.ai/v1` |
 | Cline | `https://api.cline.bot/api/v1` |
+| MartLLM | `https://api.martllm.com/v1` |
+| Requesty | `https://router.requesty.ai/v1` |
 | Chutes | `https://llm.chutes.ai/v1` |
 | Synthetic | `https://api.synthetic.new/openai/v1` |
+
+**Requesty in der EU.** Mit dem Endpoint `https://router.eu.requesty.ai/v1` bleibt die Verarbeitung durch Requesty in der EU; die Inferenz bleibt dort nur mit einer EU-Modell-Id (Endung `@eu`).
+
+**Requesty-Preise.** Requesty kann auf den Tarif des Modellanbieters einen Aufschlag erheben. Lege für Läufe mit einem Kostenlimit eigene Tokenpreise im Profil fest. Ohne diese Preise bleiben Läufe ohne Kostenlimit verfügbar, und ihre Requesty-Kosten gelten als unbepreist. Siehe [Requesty-Preise](https://www.requesty.ai/pricing).
+
+**MartLLM-Preise.** Die Marktplatzpreise hängen von der Route ab. AgenticOS berechnet keine Rechnung aus der Preisliste des Modellherstellers oder dem gleitenden Katalogdurchschnitt. Lege für Runs mit einem Dollar-Limit eigene Tokenpreise im Profil fest; ohne diese bleiben Runs ohne Kostenlimit verfügbar und ihre Kosten unbepreist. Eigene Preise sind deine Abrechnungsregel, keine bestätigte Marktplatzrechnung. Siehe [MartLLM-Abrechnung und Preislimits](https://martllm.com/docs/pricing).
 
 **Eigenes CLIProxyAPI-Gateway.** Konten, für die der Anbieter keinen Planschlüssel ausgibt (Antigravity, Grok Build, Devin, Muse Code, Kimi-Code-Anmeldung und weitere), lassen sich über ein [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI)-Gateway nutzen, das du oder dein Betreiber außerhalb des Stacks betreibt. [Abonnement-Konten](#subscription-accounts) sind dieselbe Idee eingebaut, mit den Konten jeder Person getrennt voneinander. Melde die Konten mit den eigenen Login-Befehlen des Gateways an, lege unter `access.api-keys` einen Client-Schlüssel an und erstelle dann ein Profil **CLIProxyAPI (subscription gateway)** mit dessen Endpoint (zum Beispiel `http://cliproxyapi:8317/v1` für einen Gateway-Container im Netz des Deployments) und diesem Client-Schlüssel. Jedes Konto im Gateway steht allen offen, die das Profil nutzen dürfen; betreibe für ein persönliches Konto daher ein persönliches Gateway. Trage den Host des Gateways in `OUTBOUND_PRIVATE_ALLOWLIST` ein; Loopback-Adressen sind vom Server aus nie erreichbar. Anbieter können so genutzte Konten einschränken oder sperren; dieses Risiko trägt der Kontoinhaber.
 
@@ -466,11 +505,15 @@ Wähle den Vault-Schlüssel und bestätige das Ziel, bevor du Modelle lädst. Ei
 
 ### Abonnement-Konten { #subscription-accounts }
 
+Wenn für die Installation kein Abonnement-Gateway konfiguriert ist, erklärt **Einstellungen → Abonnements**, dass Abonnements nicht aktiviert sind, statt eine leere Seite anzuzeigen. **Erneut versuchen** aktualisiert die Verfügbarkeit nach der Einrichtung durch die Administration und startet keine Anbieteranmeldung. Fehlgeschlagene Abfragen zeigen einen Fehler mit Wiederholungsaktion.
+
 Beginne im Agenteneditor und in der Modellauswahl des Chats mit **Deine Abonnements**, wähle einen bekannten Anbieter wie **Claude Code (Pro, Max)** oder **ChatGPT (Codex)** und klicke auf **Verbinden**. Die Anmeldung öffnet sich direkt dort und führt zur Modellauswahl zurück. Die Liste stammt aus den verbundenen Konten dieses Anbieters, nicht aus Vermutungen anhand von Modellnamen. Nicht verfügbare Konten bieten eine erneute Anmeldung. Konten lassen sich unter **Einstellungen → Abonnements** verwalten und trennen. API-Schlüssel der Organisation bilden eine eigene Gruppe; manuell konfigurierte Gateways und Endpoints stehen unter **Erweitert / eigener Endpoint**. Bestehende Profile mit `subscription_accounts` und `cliproxyapi` behalten ihre API-IDs.
 
 Chatkataloge zeigen alle chatfähigen Einträge, statt die Liste unbemerkt auf 100 Modelle zu begrenzen. Die Auswahl zeigt die Anzahl, den aktuellen Katalog oder eine begrenzte Ersatzliste und eine Aktualisierung an. OpenRouter zeigt die aktuelle Katalogregion; Änderungen erfolgen ausdrücklich und das neu gespeicherte Modell behält die Region. Gespeicherte Modelle behalten ihre eigenen Verbindungseinstellungen.
 
-Im Onboarding können Mitglieder unter **Welche Abonnements hast du bereits?** vorhandene Abonnements auswählen und sich vor dem ersten Chat anmelden. Dies ist optional; die Konten bleiben persönlich und konfigurieren nicht das gemeinsame Startmodell der Organisation.
+Im Einrichtungsgespräch kann der Anwendungsadministrator die KI-Frage mit **My subscription** beantworten und sich mit einem Claude- oder ChatGPT-Abonnement anmelden, das er bereits bezahlt. Das ist optional, wird ausgeblendet, wenn das Deployment kein Abonnement-Gateway hat, und das Konto bleibt persönlich: Es konfiguriert nicht das gemeinsame Startmodell der Organisation. Der Start eines Mitglieds hat keinen Abonnementschritt; Mitglieder verbinden ihre eigenen Konten unter **Einstellungen → Abonnements**.
+
+Mit `connections:manage` kannst du in einer neuen Organisation den integrierten AgenticOS nutzen, indem du ein eigenes Chatmodell auswählst. Dabei gelten die mitgelieferten Einstellungen; das gemeinsame Modell und unveröffentlichte Änderungen im Builder bleiben unverändert. Ohne diese Berechtigung zeigt die Auswahl das verwendete Modell und sagt, dass es jemand ändern kann, der die Verbindungen der Organisation verwalten darf. Ohne ein Chatmodell oder ein für die Organisation konfiguriertes Modell bleibt die Einrichtungskarte sichtbar und sagt allen, die kein Modell verbinden dürfen, dass ein Administrator eines für das Team verbindet. Andere Agenten müssen vor einem normalen Chat weiterhin veröffentlicht werden.
 
 Bei mehreren verbundenen persönlichen Konten öffnen Sie den Reiter **Konto** und wählen Sie das Konto wie einen gespeicherten API-Schlüssel. Abonnementmodelle verwenden dieselbe durchsuchbare Liste wie API-Anbieter; die Auswahl eines Modells wendet es sofort an. Die Modellauswahl bindet es über eine undurchsichtige Route an dieses Konto; sie wechselt nicht still zu einem anderen Konto. Kontogebundene Profile benötigen das verbundene Konto der ausführenden Person. Beim erneuten Öffnen werden Konto und Modell wiederhergestellt, ohne die Kontoroute im Modellnamen anzuzeigen.
 
@@ -523,8 +566,8 @@ Gateways beschreibt die [Konfiguration](configuration.md#subscription-accounts).
 | Provider | id | Zugangsdaten | Custom URL |
 |---|---|---|---|
 | System One API | `system-one` | API key, or none | ✓ |
-| Ollama | `ollama` | keine | ✓ |
-| LiteLLM proxy | `litellm` | keine | ✓ (`api_base`) |
+| Ollama | `ollama` | keine | erforderlich |
+| LiteLLM proxy | `litellm` | keine | erforderlich (`api_base`) |
 
 Diese beiden sind der Grund, warum "keine Zugangsdaten" eine gespeicherte **Art**
 ist und keine leere Zeichenkette. Ein Model Server im eigenen Netz hat meist
@@ -535,7 +578,10 @@ fehlenden Wert als Sonderfall zu behandeln.
 **Ein Profile ohne Key braucht seinen Endpunkt, und das ist das Einzige, was es
 braucht.** Das Key-Feld wird optional, sobald ein Endpunkt eingetragen ist. Ohne
 Endpunkt wird das Profile abgelehnt: es gibt keine öffentliche API, auf die man
-zurückfallen könnte, und nichts, womit man authentifizieren könnte.
+zurückfallen könnte, und nichts, womit man authentifizieren könnte. Das Formular
+zum Hinzufügen eines Modells fragt Ollama und einen LiteLLM-Proxy deshalb nach dem
+Endpunkt, mit einem lokalen Beispiel. Von Ollama verlangt es keinen Key; ein
+LiteLLM-Proxy, der einen Master Key prüft, kann optional einen bekommen.
 
 !!! note "Der Endpunkt ist es, was ein Profile als selbst gehostet kennzeichnet, nicht `keyless`"
 
@@ -588,6 +634,12 @@ Anbieters spricht über diesen Anbieter.
 dass die Auswahl genau das anbietet, was Ihr Server ausliefert. Die Modell-ID
 bleibt Freitext: Ein Server ohne veröffentlichte Liste ist trotzdem benutzbar,
 wenn Sie die ID eintippen.
+
+**Embeddings über dasselbe Gateway.** Ein Gateway, das ein `openai_compatible`-Chatprofil erreicht, kann auch
+embedden: Registrieren Sie es unter Knowledge → Integrations als **Dienstverbindung** mit dem API-Stil
+*OpenAI-compatible* und wählen Sie denselben Vault-Schlüssel (sein Zweck ist `openai_compatible`). Die
+Collection nutzt dann den Embedding-Provider **Custom (OpenAI-compatible)** mit einem Model, das Sie
+eingeben, nach einem Test gegen ihre gespeicherten Chunks. Siehe [Dateiverarbeitung](file-processing.md#a-custom-openai-compatible-endpoint-and-the-test).
 
 ### Wenn die Zugangsdaten kein API-Key sind { #when-the-credential-is-not-an-api-key }
 
@@ -744,14 +796,13 @@ und bei sieben Providern aus keiner von beiden, was die Antwort laut ausspricht.
 
 ### Live { #live }
 
-Dreißig Provider veröffentlichen einen Listen-Endpunkt, und das ist die einzige
-Quelle, die von einem heute Morgen veröffentlichten Modell weiß:
+Live-Katalog-Endpunkte liefern aktuelle Modelllisten für diese Provider:
 
 `anthropic`, `openai`, `google`, `openrouter`, `groq`, `mistral`, `together`,
 `cohere`, `deepseek`, `xai`, `sambanova`, `vercel`, `ovhcloud`, `huggingface`,
 `cerebras`, `fireworks`, `nebius`, `moonshotai`, `zai`, `alibaba`,
 `kimi_code`, `alibaba_coding_plan`, `opencode_go`, `ollama_cloud`, `cliproxyapi`, `nous_portal`,
-`inception`, `cline`, `chutes`, `synthetic`.
+`inception`, `cline`, `martllm`, `requesty`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
 
 Die Antwortformen sind uneinheitlich — das Array liegt bei `data`, bei `models`
 oder in der Dokumentwurzel; die Id ist `id`, `name` oder `model`; Gemini stellt
@@ -762,21 +813,34 @@ im Wochenrhythmus.
 **Fünf davon brauchen überhaupt keine Zugangsdaten** — `openrouter`,
 `sambanova`, `vercel`, `ovhcloud` und `huggingface` — und genau das macht sie
 wertvoll: die Auswahl füllt sich, bevor irgendjemand einen Key für diesen
-Provider hinterlegt hat. Die anderen fünfzehn werden mit dem eigenen Key der
+Provider hinterlegt hat. Die übrigen Provider werden mit dem eigenen Key der
 Organisation gefragt, sofern es einen gibt.
 
-Sechs Provider veröffentlichen weiterhin nichts, was sich hier lesen ließe:
+Fünf Provider veröffentlichen weiterhin nichts, was sich hier lesen ließe:
 `github` (der Pfad seines Katalogs ist verschwunden), `heroku`, `azure`,
-`bedrock`, `google_cloud`, und ein `litellm`-Proxy, dessen Liste das ist, was das
-Deployment dahintergesetzt hat. `ollama` antwortet im eigenen Netz des
-Deployments statt unter einem festen Host und ist deshalb ebenfalls nicht
-aufgeführt.
+`google_cloud`, und ein `litellm`-Proxy, dessen Liste das ist, was das Deployment
+dahintergesetzt hat. `ollama` antwortet im eigenen Netz des Deployments statt
+unter einem festen Host und ist deshalb ebenfalls nicht aufgeführt.
+
+**Bedrock liest Verfügbarkeitsmetadaten mit dem gewählten Schlüsselpaar.** Ein AWS-Schlüsselpaar ist kein Bearer-Token. Die Auswahl ruft `ListInferenceProfiles`, `ListFoundationModels` und `GetFoundationModelAvailability` in der Region des gewählten Schlüssels auf. Sie behält die aktiven Systemprofile, die für diese Quellregion zurückgegeben werden, einschließlich `au.`-Profilen aus Sydney, ohne die Verfügbarkeit aus einem ID-Präfix abzuleiten. Siehe [AWS-Profile nach Quellregion](https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-support.html).
+
+Die ARNs der Basismodelle in den Zielregionen bestimmen das Modell jedes Profils. Fehlende oder widersprüchliche Modellidentitäten führen zu einem Metadatenfehler. Direkte Modelle werden nur angeboten, wenn die Metadaten `ON_DEMAND` angeben, kein beibehaltenes Profil sie abdeckt und die lokale regionale Verfügbarkeit bestätigt ist. Ein nicht autorisiertes Konto, eine nicht verfügbare Berechtigung (Entitlement) oder ein fehlgeschlagenes (`ERROR`) Abkommen schließt beide Arten aus. Ein Drittanbietermodell, das das Konto noch nie ausgeführt hat, meldet `NOT_AVAILABLE`, bis sein erster Aufruf das Marketplace-Abkommen anlegt; dieser Status und `PENDING` schließen es daher nicht aus; ein Systemprofil kann in andere Regionen routen, wenn direkte Inferenz lokal nicht verfügbar ist.
+
+Der Basismodellkatalog wird ohne `TEXT`-Filter gelesen. Profile übernehmen Ausgabemodalitäten nur aus passenden Modellmetadaten. Einträge mit ausschließlich `EMBEDDING` oder `IMAGE` werden als nicht chatfähig gekennzeichnet. Fehlende Modalitäten bleiben unbekannt und belegen keine `Converse`-Unterstützung. Das Listing ruft weder `Converse` noch `InvokeModel` auf, sendet keinen Prompt und legt kein Marketplace-Abkommen an.
+
+Diese Metadaten **beweisen keine** wirksamen IAM/SCP-Rechte für Inferenz,
+regionsübergreifendes Routing, verfügbare Kontingente oder das First-Time-Use-Formular
+von Anthropic, das ältere Claude-Modelle weiterhin einmal pro Konto verlangen. Prüfe das gewählte
+Profil mit einem ausdrücklichen Agententest oder Lauf. Ergebnisse werden eine
+Stunde je Organisation und vollständiger Credential-Version gecacht; Aktualisieren
+liest die Metadaten erneut. Ohne gewähltes Schlüsselpaar bleibt Bedrock `unlisted`.
 
 !!! warning "Eine leere Modalitätsliste bedeutet *nicht angegeben*, niemals 'nur Text'"
 
     `openrouter` und der Hugging-Face-Router tragen beide
     `architecture.output_modalities`, und ein Listing-Eintrag kann diesen Pfad
-    benennen. Sonst gibt ihn niemand an.
+    benennen. Bedrock liest außerdem `outputModalities` aus den Metadaten der
+    Basismodelle. Inferenzprofile übernehmen sie nur, wenn passende Metadaten sie angeben.
 
     Ein Client, der danach filtert, muss Abwesenheit als unbekannt behandeln, sonst
     verbirgt er Modelle, die funktionieren. Es sind Metadaten, auf die ein Client
@@ -831,9 +895,10 @@ Die Modellauswahl verwendet beim Öffnen die Liste des Deployments. Ein kontospe
 
 ### Keins von beiden, und es sagt das auch { #neither-and-it-says-so }
 
-Sieben Provider veröffentlichen kein Listing, das diese Plattform lesen kann, und
+Sechs Provider veröffentlichen kein Listing, das diese Plattform lesen kann, und
 haben keinen kuratierten Eintrag — `github`, `heroku`, `ollama`, `litellm`,
-`azure`, `bedrock` und `google_cloud`.
+`azure` und `google_cloud` — und ebenso `bedrock`, solange kein Schlüsselpaar
+gewählt ist.
 
 Das `source` der Antwort lautet für diese `unlisted`, **nicht** `curated`. Eine
 leere Auswahlliste ist keine Auswahlliste, und eine zu behaupten ist das, was aus
@@ -898,13 +963,58 @@ dafür zu Hause an, was zwei wissenswerte Dinge bedeutet:
   Anthropics `claude-sonnet-5-5` kostet.
 - Preise zu aktualisieren ist ein Abhängigkeits-Update.
 
-!!! warning "Ein Provider ohne Key erfasst keine Ausgaben"
+Im Abschnitt **Preise** eines Modellprofils können Sie automatische Tokenpreise
+überschreiben. Eingabe und Ausgabe werden pro Million Tokens in der gewählten Währung angegeben (standardmäßig USD).
+Cache-Lese- und Schreibpreise sind optional und übernehmen bei leerem Feld den
+Eingabepreis. Eine ausdrückliche Null ist ein Preis. Die API verwendet dafür
+`custom_pricing`: Auslassen beim Aktualisieren behält die Einstellung bei,
+`null` stellt die automatische Preisermittlung wieder her.
 
-    Ausgaben werden dem [Vault-Secret](secrets.md) zugerechnet, auf das der Run
-    aufgelöst hat, und ein Provider ohne Key hat keines, dem sie zuzurechnen wären.
+Das Ändern oder Zurücksetzen von Preisen erfordert neben der Verwaltung von Modellverbindungen auch `budgets:manage`. Diese Berechtigung gilt auch für Änderungen an Schlüssel, Endpunkt, `extra_body` oder `extra_headers` eines Profils mit eigenen Preisen: Rohe Anforderungseinstellungen können Modell oder zahlendes Konto wechseln. Andere Generierungseinstellungen wie die Temperatur behalten ihre bisherigen Berechtigungen.
+
+Abonnementprofile unterstützen dieselben optionalen Tokenpreise; diese messen den Budgetverbrauch, nicht das Abonnementkontingent. Wenn eigene Preise die Abrechnung ersetzen, bleiben die ursprünglichen Anbieterbeträge in den Nutzungsmetadaten erhalten.
+
+Eigene Preise haben Vorrang vor Katalogpreisen und Anbieterrechnungen.
+Es gelten die Preise des tatsächlich antwortenden Profils, auch bei Fallbacks,
+Delegationen und Modellen ohne Schlüssel. Normalisierte Cache-Tokens werden nur
+einmal berechnet. Schätzungen verwenden Profilpreise, wo sie sonst den Katalog
+verwenden würden; historische Schätzungen verwenden weiterhin gespeicherte Kosten.
+
+Preisänderungen gelten für neu aufgelöste Nutzung und ändern keine historischen
+Run- oder Nachrichtenkosten. Ungültige Tokenzahlen oder fehlende Nutzungsdaten
+bleiben teilweise bepreist. Bekannte Teilbeträge bleiben erhalten; nach unvollständiger
+Nutzung mit eigenen Preisen lehnt ein aktives Dollarbudget weitere Anfragen ab.
+Der automatische Modus behält Katalog und Anbieterrechnungen bei. Das Formular
+zeigt verfügbare Richtpreise der Basisstufe; die tatsächliche Anbieterrechnung
+ist erst nach der Anfrage bekannt. Eigene Preise konfigurieren weder Realtime-
+Sprachanrufe noch die nach Einheiten berechnete Bild-, Audio- und Videoerzeugung.
+
+Bepreiste Anfragen ohne Schlüssel zählen zu Ausgaben und Budgets der Organisation.
+Sie haben kein [Vault-Secret](secrets.md) für eine Zuordnung im Schlüsselbericht.
 
 Die Kosten werden *vor* jeder Modellanfrage geprüft und auch dann erfasst, wenn
 der Run fehlschlägt. Siehe [Budgets](governance.md#budgets).
+
+Eigene Preise enthalten einen `currency`-Code, unabhängig von Organisation und
+Oberflächensprache. Administratoren pflegen manuelle Kurse unter **Währungen und
+Wechselkurse**. Ein Kurs bedeutet Währungseinheiten pro USD: Bei EUR `0.9` werden
+`9 EUR` als `10 USD` erfasst. Die Nutzung behält ursprünglichen Betrag, Währung und
+angewendeten Kurs; spätere Änderungen überschreiben diese USD-Kosten nicht.
+Kosten von null werden auch ohne Wechselkurs als `0 USD` erfasst. Bei einem
+Ausgabenlimit ist vor der Inferenz ein Wechselkurs erforderlich, sobald einer
+der Tokenpreise des Profils Kosten verursachen kann. Das gilt auch für
+Lese- und Schreibzugriffe auf den Cache.
+
+Eigene Preise in einer anderen Währung als USD benötigen beim Speichern einen
+konfigurierten Wechselkurs. Administratoren können keinen Kurs entfernen, den ein
+Modellprofil verwendet, auch nicht beim Zurücksetzen auf Umgebungsstandards.
+Ändern Sie zuerst die Preiswährung dieser Profile oder stellen Sie automatische
+Preise wieder her. Kursänderungen betreffen künftige Modellkosten; gespeicherte
+Kosten und Berichtskurse der Organisation bleiben unverändert.
+
+Workflow-Statistiken, Dashboard-Ausgaben, Laufverlauf, Gesprächskosten und verbleibendes Budget verwenden den gespeicherten Berichtskurs der Organisation. Er wird bei der Organisationserstellung, einer ausdrücklichen Änderung der bevorzugten oder standardmäßigen Währung sowie beim Abgleich nach Migration oder Start festgelegt. Änderungen der Preiskurse erneuern ihn nicht. Ein ausdrücklicher Währungswechsel ändert angezeigte Gegenwerte, niemals gespeicherte USD-Belege oder Limits. Fehlende Berichtskurse bleiben sichtbar unbekannt.
+
+Limitformulare verwenden denselben Kurs. Ursprünglicher Betrag, Währung und Kurs bleiben neben dem USD-Buchungslimit erhalten; andere Änderungen ersetzen sie nicht. Workflow-Limits, Improve-Budgets und Kostenkriterien behalten ihre Durchsetzungsregeln. Ältere Agentenspezifikationen speichern ihr USD-Budget weiter als Float und lehnen einen deklarierten Betrag ab, der an dieser Grenze nicht exakt darstellbar ist. Der API-Vertrag steht unter [Limitwährung](governance.md#limit-currency).
 
 ### Eine Delegation löst ihr eigenes Profile auf { #a-delegation-resolves-its-own-profile }
 

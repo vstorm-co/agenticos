@@ -2,8 +2,9 @@
 
 import { useQuery } from "@tanstack/react-query";
 
-import { InlineLocalService } from "@/components/kb/inline-local-service";
+import { InlineServiceConnection } from "@/components/kb/inline-service-connection";
 import { InlineSecret } from "@/components/vault/inline-secret";
+import { ContextHelp } from "@/components/ui/context-help";
 import { ProviderRow } from "@/components/vault/provider-row";
 import {
   Input,
@@ -15,9 +16,13 @@ import {
   SelectValue,
   useDebounced,
 } from "@/components/ui";
-import { useLocalServices, usePermissions, useSecrets } from "@/hooks";
+import { useServiceConnections, usePermissions, useSecrets } from "@/hooks";
 import { Perm } from "@/types/permissions";
 import { apiClient } from "@/lib/api-client";
+import {
+  SERVICE_CONNECTION_STYLES,
+  type ServiceConnectionStyle,
+} from "@/lib/service-connections-api";
 import type { EmbeddingModels, EndpointEmbeddingModels } from "@/types";
 import { useTranslations } from "next-intl";
 
@@ -76,6 +81,11 @@ export function useEndpointEmbeddingModels(provider: string, baseUrl: string) {
   return { served: asks && typed === url ? data : undefined, checking };
 }
 
+/** The connection style a catalog provider is reached through, or null for a keyed provider. */
+function connectionStyle(provider: string): ServiceConnectionStyle | null {
+  return SERVICE_CONNECTION_STYLES.embedding.find((style) => style === provider) ?? null;
+}
+
 /**
  * Whose endpoint serves a collection's embedding model, and whose key pays.
  *
@@ -90,8 +100,13 @@ export function useEndpointEmbeddingModels(provider: string, baseUrl: string) {
  *
  * A keyless provider - an Ollama on the deployment's own network - asks a
  * different question: not whose key, but *which server*. It is drawn as a select
- * over the local services registered for that provider, the organization's own
- * and the deployment-wide ones, with the same way to add one in place.
+ * over the service connections registered for that provider, the organization's
+ * own and the deployment-wide ones, with the same way to add one in place.
+ *
+ * A custom provider (`any_model`) is reached the same way - through a connection
+ * of the OpenAI-compatible style, which holds its key - but serves whatever model
+ * its endpoint names, so the model is typed rather than chosen. Where the model
+ * is fixed by vectors already stored (`allowFreeModel` off) it is not offered.
  */
 export function EmbeddingProviderFields({
   models,
@@ -103,32 +118,53 @@ export function EmbeddingProviderFields({
   onProvider,
   onSecretId,
   onEndpointId,
+  model,
+  onModel,
+  allowFreeModel,
   idPrefix,
+  deploymentOnly = false,
 }: {
   models: EmbeddingModels;
+  /** App-scoped collections cannot bind organization-owned resources. */
+  deploymentOnly?: boolean;
   provider: string;
   /** The chosen vault key, or null while none is. */
   secretId: string | null;
-  /** The chosen local service for a keyless provider, or null while none is. */
+  /** The chosen service connection for a keyless or custom provider, or null while none is. */
   endpointId: string | null;
   baseUrl: string;
   onBaseUrl: (url: string) => void;
   onProvider: (provider: string) => void;
   onSecretId: (secretId: string | null) => void;
   onEndpointId: (endpointId: string | null) => void;
+  /** The typed model of a custom provider. */
+  model: string;
+  onModel: (model: string) => void;
+  /** Whether a custom provider's model may be typed here. */
+  allowFreeModel: boolean;
   /** So two of these on one screen do not share an input id. */
   idPrefix: string;
 }) {
   const t = useTranslations("kb");
+  const tVault = useTranslations("vault");
   const { secrets } = useSecrets();
   const { can } = usePermissions();
   const entry = models.providers.find((item) => item.provider === provider);
-  const keyless = entry?.keyless === true;
-  const { services } = useLocalServices(keyless);
-  const keys = secrets.filter((secret) => secret.purpose === provider);
-  const servers = services.filter(
-    (service) => service.kind === "embedding" && service.provider === provider && service.is_active,
+  const anyModel = entry?.any_model === true;
+  const secretKind = entry?.secret_kind ?? "api_key";
+  const viaConnection = entry?.keyless === true || anyModel;
+  const { connections } = useServiceConnections(viaConnection);
+  const keys = secrets.filter(
+    (secret) => secret.purpose === provider && secret.kind === secretKind,
   );
+  const servers = connections.filter(
+    (service) =>
+      service.kind === "embedding" &&
+      service.provider === provider &&
+      service.is_active &&
+      (!deploymentOnly || service.organization_id === null),
+  );
+  const style = connectionStyle(provider);
 
   return (
     <>
@@ -150,17 +186,22 @@ export function EmbeddingProviderFields({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {models.providers.map((item) => (
-              <SelectItem key={item.provider} value={item.provider} textValue={item.name}>
-                <ProviderRow provider={item.provider} name={item.name} />
-              </SelectItem>
-            ))}
+            {models.providers
+              .filter((item) => !deploymentOnly || item.keyless || item.any_model)
+              .map((item) => (
+                <SelectItem key={item.provider} value={item.provider} textValue={item.name}>
+                  <ProviderRow provider={item.provider} name={item.name} />
+                </SelectItem>
+              ))}
           </SelectContent>
         </Select>
       </div>
       {provider === "openrouter" && (can(Perm.connectionsManage) || baseUrl !== "") && (
         <div className="space-y-1.5">
-          <Label htmlFor={`${idPrefix}-url`}>{t("embeddingEndpoint")}</Label>
+          <div className="flex items-center gap-1">
+            <Label htmlFor={`${idPrefix}-url`}>{t("embeddingEndpoint")}</Label>
+            <ContextHelp>{t("embeddingEndpointHint")}</ContextHelp>
+          </div>
           <Input
             id={`${idPrefix}-url`}
             type="url"
@@ -169,12 +210,18 @@ export function EmbeddingProviderFields({
             onChange={(event) => onBaseUrl(event.target.value)}
             placeholder="https://openrouter.ai/api/v1"
           />
-          <p className="text-muted-foreground text-xs">{t("embeddingEndpointHint")}</p>
         </div>
       )}
-      {keyless ? (
+      {viaConnection ? (
         <div className="space-y-1.5">
-          <Label htmlFor={`${idPrefix}-server`}>{t("server")}</Label>
+          <div className="flex items-center gap-1">
+            <Label htmlFor={`${idPrefix}-server`}>{t("server")}</Label>
+            {!anyModel && (
+              <ContextHelp>
+                {t("keylessProvider", { provider: entry?.name ?? provider })}
+              </ContextHelp>
+            )}
+          </div>
           <Select value={endpointId ?? ""} onValueChange={onEndpointId}>
             <SelectTrigger id={`${idPrefix}-server`}>
               <SelectValue placeholder={t("chooseServer")} />
@@ -194,22 +241,36 @@ export function EmbeddingProviderFields({
               ))}
             </SelectContent>
           </Select>
-          <p className="text-muted-foreground text-xs">
-            {t("keylessProvider", { provider: entry.name })}
-          </p>
-          <InlineLocalService kind="embedding" provider={provider} onCreated={onEndpointId} />
+          {style !== null && !deploymentOnly && (
+            <InlineServiceConnection kind="embedding" provider={style} onCreated={onEndpointId} />
+          )}
+          {anyModel && allowFreeModel && (
+            <div className="space-y-1.5 pt-2">
+              <Label htmlFor={`${idPrefix}-custom-model`}>{t("customModel")}</Label>
+              <Input
+                id={`${idPrefix}-custom-model`}
+                value={model}
+                onChange={(event) => onModel(event.target.value)}
+                autoComplete="off"
+              />
+              <p className="text-muted-foreground text-xs">{t("customModelHint")}</p>
+            </div>
+          )}
         </div>
-      ) : (
+      ) : !deploymentOnly ? (
         <div className="space-y-1.5">
-          <Label htmlFor={`${idPrefix}-key`}>{t("key")}</Label>
+          <div className="flex items-center gap-1">
+            <Label htmlFor={`${idPrefix}-key`}>{t("key")}</Label>
+            <ContextHelp>{t("keyRequiredHere")}</ContextHelp>
+          </div>
           {/* Controlled throughout: an empty string is how Radix is told "nothing
             chosen, show the placeholder", where `undefined` would flip the
             select to uncontrolled and leave the last key on the trigger. */}
           <Select value={secretId ?? ""} onValueChange={onSecretId}>
-            <SelectTrigger id={`${idPrefix}-key`}>
+            <SelectTrigger id={`${idPrefix}-key`} aria-describedby={`${idPrefix}-key-hint`}>
               <SelectValue placeholder={t("chooseKey")} />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent empty={tVault("noKeysYet")}>
               {keys.map((secret) => (
                 <SelectItem key={secret.id} value={secret.id} textValue={secret.name}>
                   <ProviderRow provider={provider} name={secret.name} hint={secret.hint} />
@@ -217,20 +278,24 @@ export function EmbeddingProviderFields({
               ))}
             </SelectContent>
           </Select>
-          <p className="text-muted-foreground text-xs">{t("keyRequiredHere")}</p>
+          <p id={`${idPrefix}-key-hint`} className="sr-only">
+            {t("keyRequiredHere")}
+          </p>
           {/* Rather than only telling somebody to go and add one: a picker with
             nothing in it and no way to fill it is a dead end, and the answer to
             "add a key in the vault" is a form, not a sentence. Unconditional
             because the permission is its own decision to make - it says who has
             to add the key rather than rendering a gap. */}
           <InlineSecret
-            kind="api_key"
+            key={provider}
+            kind={secretKind}
             purpose={provider}
             suggestedName={t("embeddingsKeyName", { provider: entry?.name ?? provider })}
+            endpoint={baseUrl}
             onCreated={onSecretId}
           />
         </div>
-      )}
+      ) : null}
     </>
   );
 }

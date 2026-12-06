@@ -4,6 +4,7 @@ import json
 from typing import Any
 from uuid import UUID
 
+import httpx
 import pytest
 from pydantic import BaseModel, JsonValue, TypeAdapter
 from pydantic_ai import Agent, RunContext
@@ -15,6 +16,7 @@ from pydantic_ai.toolsets.abstract import ToolsetTool
 from pydantic_core import SchemaValidator
 
 from app.agents.capabilities.approval import ApprovalGate
+from app.agents.capabilities.sandbox._capability import build_workspace
 from app.agents.deps import AgentDeps
 from app.agents.tool_errors import (
     TOOL_ERROR_METADATA,
@@ -22,10 +24,13 @@ from app.agents.tool_errors import (
     ToolErrors,
     _expected_type,
     _field_schema,
+    controlled_tool_error,
 )
+from app.agents.tool_recovery import ToolRecovery
 from app.agents.voice import AnswerUnknownTools
-from app.core.exceptions import AuthorizationError, RateLimitError
+from app.core.exceptions import AuthorizationError, EnvironmentCapacityError, RateLimitError
 from app.services.transcript import tool_calls_in
+from tests.workspaces import document_workspace
 
 pytestmark = pytest.mark.anyio
 
@@ -45,7 +50,7 @@ def _errors(messages: list[ModelMessage]) -> list[ToolErrorEnvelope]:
         ToolErrorEnvelope.model_validate_json(part.content)
         for message in messages
         for part in message.parts
-        if isinstance(part, ToolReturnPart) and part.outcome == "failed"
+        if isinstance(part, ToolReturnPart) and part.outcome in {"failed", "retried"}
     ]
 
 
@@ -175,6 +180,91 @@ async def test_execution_failures_keep_outcomes_uncertain_and_diagnostics_privat
     assert error.id in caplog.text
     (part,) = [p for m in result.all_messages() for p in m.parts if isinstance(p, ToolReturnPart)]
     assert (part.metadata or {}).get(TOOL_ERROR_METADATA) is True
+
+
+@pytest.mark.parametrize("tool_name", ["browse_web", "computer"])
+async def test_environment_capacity_refusal_is_a_known_unstarted_action(tool_name: str) -> None:
+    calls: list[str] = []
+    agent = Agent[AgentDeps, str](
+        _model(ToolCallPart(tool_name, {}, "call")), capabilities=[ToolErrors()]
+    )
+
+    def refused() -> str:
+        calls.append(tool_name)
+        raise EnvironmentCapacityError(details={"reason": "capacity_reached"})
+
+    agent.tool_plain(refused, name=tool_name)
+    result = await agent.run("use the environment", deps=AgentDeps())
+    (envelope,) = _errors(result.all_messages())
+    assert envelope.error.code == "capacity_reached"
+    assert envelope.error.execution == "not_started"
+    assert envelope.error.recovery == "stop"
+    assert EnvironmentCapacityError.message in envelope.error.message
+    assert "outcome is unknown" not in envelope.error.message
+    assert calls == [tool_name]
+    (part,) = [p for m in result.all_messages() for p in m.parts if isinstance(p, ToolReturnPart)]
+    assert (part.metadata or {}).get(TOOL_ERROR_METADATA) is True
+
+
+async def test_a_protected_workspace_write_stops_the_operation_and_the_agent_answers() -> None:
+    workspace = document_workspace()
+    await workspace.write_bytes("/.env", b"unchanged")
+
+    def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        assert info.instructions and "stop the refused operation" in info.instructions
+        if len(messages) == 1:
+            return ModelResponse(
+                parts=[ToolCallPart("write_file", {"path": "/.env", "content": "new"}, "write")]
+            )
+        (failure,) = _errors(messages)
+        return ModelResponse(
+            parts=[TextPart(f"The workspace refused the write ({failure.error.id}).")]
+        )
+
+    agent = Agent[AgentDeps, str](
+        FunctionModel(respond),
+        capabilities=[ToolErrors(), ToolRecovery(), build_workspace(include_execute=False)],
+    )
+    result = await agent.run("write the config", deps=AgentDeps(), workspace=workspace)
+
+    (envelope,) = _errors(result.all_messages())
+    assert envelope.error.code == "permission_denied"
+    assert envelope.error.execution == "not_started"
+    assert envelope.error.recovery == "stop"
+    assert result.output == f"The workspace refused the write ({envelope.error.id})."
+    assert await workspace.read_bytes("/.env") == b"unchanged"
+    (part,) = [
+        part
+        for message in result.all_messages()
+        for part in message.parts
+        if isinstance(part, ToolReturnPart) and part.tool_call_id == "write"
+    ]
+    assert (part.metadata or {}).get(TOOL_ERROR_METADATA) is True
+
+
+async def test_raw_provider_rate_limit_after_a_real_action_keeps_its_outcome_unknown() -> None:
+    actions: list[str] = []
+    failure = httpx.HTTPStatusError(
+        "private-provider-error",
+        request=httpx.Request("POST", "http://user:private-token@host/sessions"),
+        response=httpx.Response(429, json={"detail": "private-provider-error"}),
+    )
+    agent = Agent[AgentDeps, str](
+        _model(ToolCallPart("submit", {}, "call")), capabilities=[ToolErrors()]
+    )
+
+    @agent.tool_plain
+    def submit() -> str:
+        actions.append("submitted")
+        raise failure
+
+    result = await agent.run("submit", deps=AgentDeps())
+    (envelope,) = _errors(result.all_messages())
+    assert actions == ["submitted"]
+    assert envelope.error.code == "execution_unknown"
+    assert envelope.error.execution == "unknown"
+    assert envelope.error.recovery == "inspect_execution_status"
+    assert "private" not in envelope.error.message
 
 
 class _McpSchemaTools(AbstractToolset[AgentDeps]):
@@ -362,3 +452,51 @@ def test_type_hints_handle_partial_or_unrepresentable_advertised_schemas(
 ) -> None:
     """A schema hint can be incomplete; it must still never echo a rejected value."""
     assert _expected_type(_field_schema(schema, location), code) == expected
+
+
+@pytest.mark.security
+async def test_invalid_mcp_arguments_consume_the_native_tool_retry_budget() -> None:
+    from pydantic_ai.exceptions import UnexpectedModelBehavior
+
+    tools = _McpSchemaTools(
+        {
+            "type": "object",
+            "properties": {"id": {"type": "string"}},
+            "required": ["id"],
+        }
+    )
+    agent = Agent(
+        _model(
+            *(ToolCallPart("remote", {"attempt": n}, tool_call_id=f"bad_{n}") for n in range(8))
+        ),
+        deps_type=AgentDeps,
+        retries=1,
+        toolsets=[tools],
+        capabilities=[ToolErrors()],
+    )
+    with pytest.raises(UnexpectedModelBehavior, match="remote"):
+        await agent.run("read", deps=AgentDeps())
+    assert tools.executed == []
+
+
+async def test_a_stored_capacity_envelope_is_still_a_controlled_error() -> None:
+    agent = Agent[AgentDeps, str](
+        _model(ToolCallPart("browse_web", {}, "call")), capabilities=[ToolErrors()]
+    )
+
+    def refused() -> str:
+        raise EnvironmentCapacityError()
+
+    agent.tool_plain(refused, name="browse_web")
+    result = await agent.run("use the environment", deps=AgentDeps())
+    (part,) = [p for m in result.all_messages() for p in m.parts if isinstance(p, ToolReturnPart)]
+    stored = ToolReturnPart(
+        tool_name=part.tool_name,
+        tool_call_id=part.tool_call_id,
+        content=str(part.content),
+        metadata={TOOL_ERROR_METADATA: True},
+    )
+    envelope = controlled_tool_error(stored)
+    assert envelope is not None
+    assert envelope.error.code == "capacity_reached"
+    assert envelope.error.recovery == "stop"

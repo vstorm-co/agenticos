@@ -1,5 +1,5 @@
 ---
-source_sha: "ce4c6fc377c9"
+source_sha: "79421772f2f7"
 ---
 
 # La API HTTP { #the-http-api }
@@ -32,7 +32,8 @@ la consola requieren una sesión iniciada. Los clientes API leen conversaciones 
 ### Claves de API de la organización { #organization-api-keys }
 
 Una clave la emite un miembro, en una organización, desde **Settings → API**
-(o con `POST /api/v1/api-keys` desde una sesión iniciada). Lleva la autoridad de
+(o con `POST /api/v1/api-keys` desde una sesión iniciada, que primero
+[confirma que es esa persona](#confirming-its-you)). Lleva la autoridad de
 ese miembro, limitada dos veces:
 
 - **A los permisos con los que se emitió.** Elige una plantilla — _Read-only_,
@@ -178,6 +179,71 @@ Renovar no abre una sesión nueva — el refresh token rota en su sitio y el acc
 token sigue nombrando la misma — así que una conexión de larga vida no se corta
 por una renovación rutinaria.
 
+Un refresh token que la sesión ya rotó termina la sesión cuando se vuelve a
+presentar, sea cual sea la rotación que lo gastó, salvo que se gastara en los
+últimos `REFRESH_REUSE_GRACE_SECONDS`. Cerrar sesión con cualquier token de la
+cadena de la sesión la termina. Una sesión dura `SESSION_MAX_LIFETIME_DAYS` desde
+su inicio de sesión por mucho que se renueve, y después el dispositivo vuelve a
+iniciar sesión. Un enlace de inicio de sesión sirve una vez, el más reciente
+sustituye a los anteriores y un cambio de contraseña revoca uno ya enviado.
+
+Cerrar sesión en todas partes termina las sesiones y nada más. Las claves API que
+emitió una persona, las aplicaciones que conectó, las cuentas de chat vinculadas a
+ella y los secretos de firma de las rutinas de eventos que se ejecutan como ella
+siguen funcionando. `GET /api/v1/users/me/credentials` las enumera en todas las
+organizaciones, y `POST /api/v1/users/me/credentials/revoke` las termina juntas.
+Solo se revocan mediante esa acción explícita. Cambiar la contraseña
+(`POST /auth/password/change`) o restablecerla (`POST /auth/password-reset/confirm`)
+termina las sesiones existentes y conserva estas integraciones.
+
+El secreto reemplazado de una rutina no se
+muestra a nadie: rótalo otra vez para leer uno que pegar en el emisor. Los webhooks
+de workflow que se ejecutan como la persona reciben un secreto nuevo de la misma
+forma, las fuentes de eventos que le pertenecen dejan de admitir entregas, y sus
+rutinas y workflows alimentados por una fuente de otra persona se pausan.
+
+La revocación conjunta explícita registra resúmenes `user.credentials_revoked` de las
+credenciales de organización modificadas y de la cuenta, una vez terminados todos
+los cambios. No emite entradas separadas de rotación, desvinculación o
+sincronización de Discord desde ese lote. Las operaciones manuales conservan su
+auditoría habitual; los resúmenes contienen cantidades, nunca credenciales.
+
+### Confirmar que eres tú { #confirming-its-you }
+
+Las acciones sensibles de una misma cuenta se serializan hasta que se confirma cada solicitud. El chat normal, las ejecuciones de agentes y las solicitudes con claves API mantienen su concurrencia habitual.
+
+Cambiar el correo de la cuenta, transferir la propiedad de una organización,
+eliminar una organización, invitar a personas, emitir una clave API y aprobar una
+aplicación requieren una sesión iniciada en los últimos diez minutos. Las sesiones
+más antiguas se rechazan con `403` y `STEP_UP_REQUIRED`:
+
+```json
+{
+  "error": {
+    "code": "STEP_UP_REQUIRED",
+    "message": "Confirm it's you to continue",
+    "details": { "method": "password", "within_minutes": 10 }
+  }
+}
+```
+
+Con `method` `password`, envía la contraseña a `POST /api/v1/auth/step-up`
+(`{"password": "..."}`) y repite la petición. Con `sign_in`, la cuenta no tiene
+contraseña aquí, así que vuelve a iniciar sesión. Una renovación no cuenta como
+iniciar sesión. Un dispositivo emparejado desde otra sesión y una suplantación se
+rechazan hasta que confirmen. Una clave API no puede confirmar, así que también se
+rechaza, salvo al invitar a personas.
+
+### Una dirección sin confirmar { #an-unconfirmed-address }
+
+Donde el despliegue [exige direcciones de correo
+confirmadas](deployment.md#confirmed-email-addresses), una cuenta cuya dirección no
+está confirmada se rechaza con `403` y `EMAIL_CONFIRMATION_REQUIRED`: al iniciar
+sesión, en una renovación, con un token de acceso y con una clave API que haya
+emitido. Abrir el enlace de inicio de sesión enviado a la dirección la confirma;
+las mismas peticiones tienen éxito entonces. A los app admins nunca se
+les rechaza de esta forma.
+
 ### Trabajo que se ejecuta después de la petición { #work-that-runs-after-the-request }
 
 Una clave de la organización no puede iniciar un [eval run](evals.md) ni una petición al
@@ -283,6 +349,14 @@ con su propia cuenta, `PUT /api/v1/users/me/locale` le fija el idioma de la cons
 en cada dispositivo, y `PATCH /api/v1/users/me/agent-context` guarda su rol
 (`job_title`) y en qué trabaja (`about`), lo que se le dice a cada agent. Cada una
 necesita una clave emitida para `agents:run`.
+
+Una clave también puede archivar la respuesta de un agent en un dataset:
+`POST /api/v1/datasets/{dataset_id}/cases/from-message` con el `message_id` de la
+respuesta, como hace **Add to dataset** en Activity - por ejemplo, un workflow
+programado que recoge las respuestas valoradas negativamente. Necesita
+`datasets:edit` sobre el dataset y `runs:view`, o acceso a la conversación, para
+leer la respuesta. La misma respuesta dos veces se rechaza con `409`. El resto de
+los datasets sigue siendo solo de sesión.
 
 `POST /api/v1/agents` crea un agent a partir del spec del cuerpo y deja vacío un
 campo vacío. Con `"from_starter": true` rellena lo que el spec omite - las
@@ -938,7 +1012,8 @@ que permite a un formulario marcar el campo en lugar de mostrar una frase que
 alguien tiene que buscar releyendo la página.
 
 Un `401` lleva `WWW-Authenticate: Bearer`. Una lectura entre inquilinos responde
-`404`, no `403`, por el motivo de arriba.
+`404`, no `403`, por el motivo de arriba. Un `403` con `STEP_UP_REQUIRED` pide a la
+persona que [confirme que es ella](#confirming-its-you) y lo intente de nuevo.
 
 **Un run que empezó y luego falló se nombra a sí mismo.** `POST /agents/{id}/run`
 responde `502` con `MODEL_CALL_FAILED` cuando el proveedor del modelo rechazó la

@@ -179,6 +179,31 @@ describe("RecordDetailSheet", () => {
     );
   });
 
+  it("shows a refused value's reason under its field, and clears it once a value is saved", async () => {
+    vi.mocked(apiClient.patch).mockRejectedValueOnce(
+      new ApiError(422, "Name: refused", {
+        error: {
+          code: "INVALID_RECORD",
+          message: "Name: refused",
+          details: { fields: [{ field: "values.c1", message: 'A name cannot contain "#"' }] },
+        },
+      }),
+    );
+    renderSheet();
+    const input = screen.getByRole("textbox");
+    fireEvent.change(input, { target: { value: "#" } });
+    fireEvent.blur(input);
+
+    expect(await screen.findByText('A name cannot contain "#"')).toBeVisible();
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(toast.error).not.toHaveBeenCalled();
+
+    vi.mocked(apiClient.patch).mockResolvedValueOnce({ ...record, revision: 2 });
+    fireEvent.change(input, { target: { value: "Grace" } });
+    fireEvent.blur(input);
+    await waitFor(() => expect(screen.queryByText('A name cannot contain "#"')).toBeNull());
+  });
+
   it("reports the server's updated record after a successful commit", async () => {
     vi.mocked(apiClient.patch).mockResolvedValue({ ...record, values: { c1: "x" }, revision: 2 });
     const onRecordUpdated = vi.fn();
@@ -669,7 +694,7 @@ describe("RecordDetailSheet", () => {
         renderSheet({ canEdit: false });
         const close = screen.getByRole("button", { name: "Close" });
         await userEvent.tab();
-        expect(screen.getByRole("button", { name: "Full screen" })).toHaveFocus();
+        expect(close).toHaveFocus();
         await userEvent.tab();
         expect(close).toHaveFocus();
       });
@@ -727,16 +752,6 @@ function cleanupAndRender(overrides: Partial<SheetProps>) {
   cleanup();
   renderSheet(overrides);
 }
-
-it("expands the whole record while preserving the current editor", async () => {
-  renderSheet();
-  const input = screen.getByRole("textbox", { name: "Name" });
-  await userEvent.click(screen.getByRole("button", { name: "Full screen" }));
-  expect(screen.getByRole("dialog").className).toContain("sm:w-screen");
-  expect(screen.getByRole("textbox", { name: "Name" })).toBe(input);
-  await userEvent.click(screen.getByRole("button", { name: "Exit full screen" }));
-  expect(screen.getByRole("dialog").className).toContain("sm:w-[44rem]");
-});
 
 it("places every property before document bodies, preserving property order", () => {
   const document = { ...columns[0]!, id: "doc", label: "Notes", type: "rich_text" as const };

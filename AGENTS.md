@@ -62,7 +62,10 @@ template-inherited subsystems have different coverage gates, described below.
   connects and `VoiceCallSession` commits again in its teardown (per-turn
   messages, heartbeats and approval writes use their own `get_db_context()`
   sessions); `SessionService.detect_refresh_reuse` commits the security
-  response its caller is about to raise past; and `WorkflowExposureService._answer`
+  response its caller is about to raise past; `MfaService._consume_factor` records
+  failure counters and lock-transition audits in a bounded independent NullPool
+  transaction before refusing verification, never committing request writes;
+  and `WorkflowExposureService._answer`
   commits a webhook's admission before waiting for its Respond to webhook step. See
   `docs/architecture.md#the-requests-transaction`.
 - Queue background work that must happen as a job with
@@ -270,6 +273,7 @@ retranslated is how a stale translation stops being visible.
 | The console: dashboard widgets, chat, slash commands, the map | `docs/console.md` |
 | Every module, screenshotted in both themes | `docs/screens.md` |
 | The sandbox: sessions, runtimes, isolation, lifetimes | `docs/sandbox.md` |
+| Running sandboxes on a machine of their own, beside or instead of the local one | `docs/howto/remote-sandbox.md` |
 | Routes → services → repositories | `docs/architecture.md` |
 | The Next.js console, for a contributor | `docs/frontend.md` |
 | Authenticating and calling the HTTP API | `docs/api.md` |

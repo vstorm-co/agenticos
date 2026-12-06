@@ -2,10 +2,11 @@ Subject: Verify your [[app_name]] email address
 
 Hi [[name]],
 
-Please verify your email address to complete your registration.
+Please verify your email address to complete your registration. The link expires in [[expires_in]].
 
+Verify your email:
 [[verify_url]]
 
-This link expires in [[expires_in]].
-
-- The [[app_name]] Team
+--
+You received this because this address was used to sign up for [[app_name]].
+AgenticOS is open source: https://github.com/vstorm-co/agenticos

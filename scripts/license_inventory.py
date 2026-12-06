@@ -15,7 +15,9 @@ the production closure of `frontend/package.json`, with platform-specific option
 packages kept only when they build for Linux. A package this machine does not
 have installed - `jeepney` on macOS, `@img/sharp-libvips-linux-x64` on anything
 but Linux - has its metadata read from the package index instead, and a lookup
-that fails is a failure of the run, never an omission from the notices.
+that fails is a failure of the run, never an omission from the notices. An immutable
+Git dependency instead requires installed metadata with a matching PEP 610 repository
+and commit receipt; a registry release with the same version cannot stand in for it.
 
 **A scanner's "unknown" is a question, not an answer.** A component whose
 metadata names no licence, or names one this script has no policy for, fails
@@ -118,6 +120,8 @@ PERMISSIVE_LICENSES = frozenset(
         "MIT-CMU",
         "PSF-2.0",
         "Python-2.0",
+        # CPython licence bundle: Monty ships its complete text and change notices.
+        "Python-2.0.1",
         "Unlicense",
         "Zlib",
     }
@@ -216,6 +220,28 @@ class MetadataUnavailableError(Exception):
     property of this run and not of the component; the notices must not be
     regenerated from it and the check must not pass on it.
     """
+
+
+@dataclass(frozen=True)
+class GitSource:
+    """The exact HTTPS repository and full commit the frozen lock installs."""
+
+    repository: str
+    commit: str
+
+    @property
+    def requirement_url(self) -> str:
+        return f"git+{self.repository}@{self.commit}"
+
+    @property
+    def lock_url(self) -> str:
+        return f"{self.repository}?rev={self.commit}#{self.commit}"
+
+
+@dataclass(frozen=True)
+class PythonRequirement:
+    version: str
+    git: GitSource | None = None
 
 
 @dataclass(frozen=True)
@@ -442,8 +468,8 @@ def as_str_list(value: object) -> list[str]:
     return []
 
 
-def runtime_requirements(backend_dir: Path = BACKEND_DIR) -> dict[str, str]:
-    """Name to version for everything the backend image installs, on Linux.
+def runtime_requirements(backend_dir: Path = BACKEND_DIR) -> dict[str, PythonRequirement]:
+    """Name to frozen version and source for everything the backend image installs, on Linux.
 
     `uv export --no-dev` is the lock resolved to what `uv sync --frozen --no-dev`
     in the Dockerfile installs, markers included; a requirement whose marker is
@@ -456,7 +482,7 @@ def runtime_requirements(backend_dir: Path = BACKEND_DIR) -> dict[str, str]:
         text=True,
         check=True,
     ).stdout
-    versions: dict[str, str] = {}
+    versions: dict[str, PythonRequirement] = {}
     for line in export.splitlines():
         stripped = line.strip()
         if not stripped or stripped.startswith(("#", "-")):
@@ -466,11 +492,58 @@ def runtime_requirements(backend_dir: Path = BACKEND_DIR) -> dict[str, str]:
             requirement.marker.evaluate(environment) for environment in LINUX_ENVIRONMENTS
         ):
             continue
+        name = canonical_python_name(requirement.name)
+        if requirement.url is not None:
+            versions[name] = locked_git_requirement(name, requirement.url, backend_dir)
+            continue
         pinned = [spec.version for spec in requirement.specifier if spec.operator == "=="]
         if len(pinned) != 1:
             raise ValueError(f"`uv export` line is not pinned to one version: {stripped}")
-        versions[canonical_python_name(requirement.name)] = pinned[0]
+        versions[name] = PythonRequirement(pinned[0])
     return versions
+
+
+def locked_git_requirement(name: str, url: str, backend_dir: Path) -> PythonRequirement:
+    """Accept only an immutable Git export whose source exactly matches the frozen lock."""
+    matched = re.fullmatch(r"git\+(https://[^@?#\s]+)@([0-9a-f]{40})", url)
+    if matched is None:
+        raise ValueError(f"Git requirement must use HTTPS and a full immutable commit: {name}")
+    source = GitSource(matched[1], matched[2])
+    lock: Mapping[str, object] = tomllib.loads((backend_dir / "uv.lock").read_text())
+    packages = lock.get("package")
+    matches: list[str] = []
+    for package in packages if isinstance(packages, list) else []:
+        if not isinstance(package, dict) or package.get("name") != name:
+            continue
+        origin = package.get("source")
+        version = package.get("version")
+        if (
+            isinstance(origin, dict)
+            and origin.get("git") == source.lock_url
+            and isinstance(version, str)
+            and version
+        ):
+            matches.append(version)
+    if len(matches) != 1:
+        raise ValueError(f"Git requirement does not match one immutable frozen lock entry: {name}")
+    return PythonRequirement(matches[0], source)
+
+
+def installed_git_source(distribution: metadata.Distribution, source: GitSource) -> bool:
+    """PEP 610 binds installed metadata to the locked repository and commit, not its version."""
+    receipt = distribution.read_text("direct_url.json")
+    if receipt is None:
+        return False
+    try:
+        document: object = json.loads(receipt)
+    except json.JSONDecodeError:
+        return False
+    if not isinstance(document, dict) or document.get("url") != source.repository:
+        return False
+    vcs = document.get("vcs_info")
+    return (
+        isinstance(vcs, dict) and vcs.get("vcs") == "git" and vcs.get("commit_id") == source.commit
+    )
 
 
 def canonical_python_name(name: str) -> str:
@@ -502,8 +575,10 @@ def first_project_url(urls: Iterable[str], fallback: str) -> str:
     return fallback
 
 
-def python_component(name: str, version: str, policy: Policy) -> Component:
-    """One backend distribution, from the local environment or from PyPI."""
+def python_component(
+    name: str, version: str, policy: Policy, *, git_source: GitSource | None = None
+) -> Component:
+    """Read exact installed Git metadata, or registry-release metadata locally or from PyPI."""
     key = f"python:{name}"
     fallback_source = f"https://pypi.org/project/{name}/{version}/"
     try:
@@ -511,7 +586,15 @@ def python_component(name: str, version: str, policy: Policy) -> Component:
     except metadata.PackageNotFoundError:
         distribution = None
 
-    if distribution is not None and distribution.version == version:
+    matching = distribution is not None and distribution.version == version
+    if git_source is not None and (
+        not matching or distribution is None or not installed_git_source(distribution, git_source)
+    ):
+        raise MetadataUnavailableError(
+            f"{name} {version}: install the frozen Git commit before inventorying its licence "
+            f"({git_source.requirement_url}); registry metadata cannot describe this source"
+        )
+    if matching and distribution is not None:
         meta = distribution.metadata
         expression = as_str(meta.get("License-Expression"))
         license_field = as_str(meta.get("License"))
@@ -519,7 +602,7 @@ def python_component(name: str, version: str, policy: Policy) -> Component:
         project_urls = list(meta.get_all("Project-URL") or [])
         home_page = as_str(meta.get("Home-page"))
         license_texts = [
-            path.locate().read_text(errors="replace")
+            Path(path.locate()).read_text(errors="replace")
             for path in (distribution.files or [])
             if LICENSE_FILE_NAMES.match(path.name)
         ]
@@ -551,7 +634,11 @@ def python_component(name: str, version: str, policy: Policy) -> Component:
             info.get("maintainer_email"),
         )
 
-    source = first_project_url(project_urls, home_page or fallback_source)
+    source = (
+        git_source.requirement_url
+        if git_source is not None
+        else first_project_url(project_urls, home_page or fallback_source)
+    )
     resolved, evidence = python_license(expression, license_field, classifiers, license_texts)
     resolved, evidence = apply_override(policy, key, resolved, evidence)
     license_file = bool(license_texts) if distribution is not None else None
@@ -614,8 +701,8 @@ def apply_override(
 
 def python_components(policy: Policy, backend_dir: Path = BACKEND_DIR) -> list[Component]:
     return [
-        python_component(name, version, policy)
-        for name, version in sorted(runtime_requirements(backend_dir).items())
+        python_component(name, requirement.version, policy, git_source=requirement.git)
+        for name, requirement in sorted(runtime_requirements(backend_dir).items())
     ]
 
 

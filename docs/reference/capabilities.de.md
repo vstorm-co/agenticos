@@ -1,5 +1,5 @@
 ---
-source_sha: "13019dd32ff1"
+source_sha: "122f8c75290f"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -79,9 +79,14 @@ dass die Aktion fehlgeschlagen ist. Prüfe vor einem erneuten Versuch ihren Stat
 | --- | --- |
 | `invalid_arguments` | `correct_arguments`: Korrigiere das genannte Feld vor einem neuen Versuch. |
 | `tool_unavailable` | `rediscover_tools`: Suche die in diesem Kontext verfügbaren Tools und Aufrufwege. |
+| `capacity_reached` | `stop`: Die Plattform hat ein Kapazitätslimit erreicht und nichts wurde ausgeführt; sage der Person, was der Fehler empfiehlt. |
 | `permission_denied` | `stop`: Erkläre die Ablehnung. |
 | `transient_failure` | `retry`, wenn das Ergebnis bekannt und ein weiterer Versuch sicher ist; sonst `inspect_execution_status`. |
 | `execution_unknown` | `inspect_execution_status`: Stelle zuerst das Ergebnis der bestehenden Aktion fest. |
+
+Lehnen die Arbeitsbereichsregeln einen Pfad vor der Ausführung ab, gibt das
+Tool `permission_denied` mit `execution: not_started` zurück. Die abgelehnte
+Aktion endet, und der Agent kann der Person den Grund erklären.
 
 Die Suche macht nicht jeden zurückgegebenen Tool-Namen direkt aufrufbar. Ein
 Registrierungsfehler bedeutet, dass das Tool im aktuellen Aufrufkontext nicht
@@ -137,10 +142,9 @@ Der Code-Modus erhält diese Stopps über die Sandbox-Grenze hinweg.
 | `browser_use` | Webbrowser | research | `browse_web`, `browser_open`, `browser_new_tab`, `browser_tabs`, `browser_switch_tab`, `browser_close_tab`, `browser_read`, `browser_click`, `browser_type`, `browser_select`, `browser_scroll`, `browser_back` | `web:browse` | über das Extra `browser` | übergeben |
 | `computer_use` | Computer-Bedienung | research | `computer_screenshot`, `computer_act`, `computer_apps`, `computer_save_screenshot` | `computer:use` | für einen Daemon | übergeben |
 | `code_execution` | Berechnungen | analysis | `run_python` | `code:execute` | — | unverändert |
-| `sandbox` | Sandbox | analysis | `ls`, `read_file`, `glob`, `grep`, `write_file`, `edit_file`, `execute`, `select_project_workspace`, `select_execution_target` | `sandbox:execute` | für Daytona | übergeben |
 | `mirage` | Virtuelles Terminal | analysis | `mirage_ls`, `mirage_read_file`, `mirage_glob`, `mirage_grep`, `mirage_write_file`, `mirage_edit_file`, `mirage_execute` | — | pro Ordner, über das Extra `mirage` | übergeben |
 | `charts` | Diagramme | analysis | `create_chart` | — | — | unverändert |
-| `visuals` | Visuals | analysis | `draw`, `revise_visual`, `read_visual` | — | — | unverändert |
+| `visuals` | Visuals | analysis | `draw`, `revise_visual`, `list_visuals`, `read_visual`, `preview_visual` | — | — | unverändert |
 | `image_generation` | Bilderzeugung | analysis | `generate_image` | — | erforderlich | unverändert |
 | `text_to_speech` | Sprachausgabe | analysis | `generate_speech` | — | erforderlich | unverändert |
 | `video_generation` | Videoerzeugung | analysis | `generate_video` | — | erforderlich | übergeben |
@@ -156,6 +160,9 @@ Der Code-Modus erhält diese Stopps über die Sandbox-Grenze hinweg.
 | `guardrails` | Schutzregeln | utility | keine, mit Absicht | — | — | auf Transkripten |
 | `compaction` | Lange Gespräche | utility | keine, mit Absicht | — | — | ohne Wirkung |
 | `media` | Bilder auslagern | utility | keine, mit Absicht | — | — | ohne Wirkung |
+| `run_limits` | [Run-Limits](#run-limits) | utility | keine, mit Absicht | — | — | ohne Wirkung |
+| `require_verification` | [Verifikation verlangen](#require-verification) | utility | keine, mit Absicht | — | — | ohne Wirkung |
+| `completion_check` | [Abschlussprüfung](#completion-check) | utility | keine, mit Absicht | — | — | ohne Wirkung |
 | `tool_output_limits` | Grenzen für Tool-Ergebnisse | utility | `read_tool_result` | — | — | unverändert |
 | `artifacts` | Apps | utility | `publish_artifact`, `read_artifact`, `list_artifacts`, `preview_artifact`, `export_artifact`, `share_artifact` | — | — | unverändert |
 | `channel_tools` | Infos zum Chat-Kanal | channels | `get_channel_info`, `list_channel_members`, `search_channels`, `read_channel_history`, `send_channel_file` | — | — | nicht verfügbar |
@@ -172,6 +179,8 @@ es nichts —, `guardrails` prüft und überschreibt den Text, der durch einen R
 fließt, `compaction` schreibt die Historie um, die eine Anfrage mitführt, `media`
 schreibt um, wie eine verdichtete Historie _gespeichert_ wird, und
 `system_reminders` hängt steuernden Text an das Ende der Anfrage.
+
+`run_limits`, `require_verification` und `completion_check` haben ebenfalls keine: Sie halten einen Run an Limits und Prüfungen.
 
 Keine der sieben lässt etwas übrig, das eine Person genehmigen müsste, also
 deklariert auch keine ein Tool. Eine Capability, die wirklich keine Tools hat, sagt das mit `tools=()`,
@@ -216,7 +225,7 @@ einen Spec ab, der diese Capability zu führen versucht — siehe
 ## Was ein Eval ausführt { #what-an-eval-runs }
 
 Ein Eval führt den Agent wirklich aus, also führt es ein Tool nur aus, wenn das
-Tool außerhalb des Runs nichts ändert oder eine Testverbindung der
+Tool die eigenen Daten dieses Deployments liest oder eine Testverbindung der
 [Umgebung](../environments.md#in-an-eval) erreicht. Jede Capability erklärt,
 welche ihrer Tools nur lesen — `read_only`, neben `side_effecting` —, und ein
 Tool, das nichts erklärt, schreibt. Dies sind die Tools, die schreiben und die
@@ -246,11 +255,40 @@ ein Eval anhält und aufzeichnet:
 | `visuals` | `draw`, `revise_visual`, `read_visual` |
 | `workflows` | `run_workflow` |
 
-Jedes andere Tool oben liest nur. Delegieren zählt als Lesen: Die eigenen Tools
-eines Delegaten unterliegen ihren eigenen Erklärungen. `side_effecting` und
-`read_only` beantworten verschiedene Fragen: Das erste ist, wonach die Freigabe
-standardmäßig fragt, das zweite, was ein Eval ausführen darf, und ein nicht
-erklärtes Tool ist beim ersten ungesperrt und beim zweiten blockiert.
+Jedes andere Tool oben liest nur, aber Lesen reicht nicht, um in einem Eval zu
+laufen. Ein Eval führt Text aus, den noch niemand geprüft hat — die Varianten
+von Improve, eine Skill-Änderung in Prüfung —, und ein Lesezugriff kann
+trotzdem aus dem Deployment hinaustragen, was das Modell in ihn hineinlegt.
+Deshalb führt ein Eval einen Lesezugriff nur aus, wenn er auf einer
+festgeschriebenen Liste von Lesezugriffen steht, die drinnen bleiben
+(`LIVE_IN_ISOLATION` in `app/agents/isolation.py`), und hält diese an und
+zeichnet sie mit dem Grund `external` auf:
+
+| id | Tools, die nur lesen und trotzdem angehalten werden |
+| --- | --- |
+| `artifacts` | `preview_artifact` |
+| `channel_actions` | `list_chat_connections`, `find_chat_channels`, `read_chat_messages` |
+| `channel_tools` | `get_channel_info`, `list_channel_members`, `search_channels`, `read_channel_history`, `send_channel_file` |
+| `web_fetch` | `web_fetch`, unabhängig von seinen `allowed_domains` |
+| `web_research` | `web_search` |
+
+Ein Binding von `web_fetch` oder `web_research`, das den Aufruf an den
+Modell-Provider übergibt (`native`, oder `auto` bei einem Abruf), wird in einem
+Eval mit der eigenen Methode dieses Deployments gebaut, sodass der Aufruf den
+Wächter erreicht und angehalten wird. Ein Tool, das der Registry hinzugefügt
+wird, wird angehalten, bis es auf die Liste gesetzt wird.
+
+Delegation bleibt auf der Liste: Ein Delegat dieses Deployments läuft unter
+derselben Isolation, und seine eigenen Tools unterliegen ihren eigenen
+Erklärungen. Ein Delegat, der der Agent eines anderen Systems ist
+([A2A](#remote-agents)), nicht: Eine Aufgabe für ihn wird mit dem Grund
+`external` angehalten, und der Delegat selbst wird ohne seinen Endpunkt und
+ohne seinen Schlüssel gebaut.
+
+`side_effecting` und `read_only` beantworten verschiedene Fragen: Das erste
+markiert die Tools, die der Builder als auf die Welt wirkend zeigt, und sperrt
+für sich allein nichts; das zweite sagt, ob ein Tool überhaupt etwas ändert. Ein
+nicht erklärtes Tool ist beim ersten unmarkiert und beim zweiten blockiert.
 
 Eine Umgebung kann den Vault-Schlüssel einer Capability gegen einen Testschlüssel
 tauschen, aber ein getauschter Schlüssel macht einen Schreibvorgang nicht von
@@ -448,20 +486,27 @@ werden unter `/api/v1/context` verwaltet und per id an einen Agent gebunden
 
 `list_memory`, `read_memory`, `write_memory`, `edit_memory`, `delete_memory`
 
-Notizen, die ein Agent über Unterhaltungen hinweg selbst führt, indiziert durch
-eine, die er selbst pflegt. Wo `context` eine Bibliothek ist, die eine Person
-verfasst und an viele Agents bindet, ist das Gedächtnis das eigene des Agents: Er
+Notizen, die ein Agent über Unterhaltungen hinweg selbst führt. Wo `context` eine
+Bibliothek ist, die eine Person verfasst und an viele Agents bindet, ist das Gedächtnis das eigene des Agents: Er
 schreibt mitten im Run über Tools hinein. Eine Person kann ihre eigenen Notizen unter **Settings → Memory → Notes** korrigieren, ohne Zugriff auf fremde Notizen zu erhalten. Korrekturen bewahren den ursprünglichen Agent-Zeitstempel und den Unterdrückungsstatus, prüfen die Revision und protokollieren den Vorgang ohne Notizinhalt. Es wird
 nicht per id gebunden — die Capability zu aktivieren, gibt dem Agent seine Notizen.
 
-**`MEMORY.md` ist der Index, und er wird dem Agent bei jeder Anfrage gezeigt.** Er
-ist eine gewöhnliche Notiz, die der Agent mit denselben Tools schreibt und
-bearbeitet wie jede andere, und die Capability fügt ihn in die Instruktionen ein,
-so wie eine gebundene Kontextdatei eingefügt wird. So begegnet der Agent dem, was
-er gespeichert hat, bevor er irgendetwas entscheidet, und öffnet eine gelistete
-Notiz mit `read_memory`, wenn die Zeile sagt, dass sie lesenswert ist — statt sich
-entscheiden zu müssen, ein Auflistungs-Tool aufzurufen, das ein leichteres Modell
-selten aufruft.
+**Dem Agent wird eine Liste seiner Notizen gezeigt, nie ihr Text.** In einer
+privaten Unterhaltung fügt die Capability den Instruktionen eine Übersicht hinzu:
+höchstens 12 neuere Notizen, jede mit Name und Beschreibung, wobei ein Name bei
+128 Zeichen und eine Beschreibung bei 150 Zeichen abgeschnitten wird. Die Liste
+steht in einem abgegrenzten Block und ist als Daten gekennzeichnet, sodass eine
+Beschreibung den Rahmen nicht schließen und nicht als Instruktion gelesen werden
+kann. Der Agent öffnet eine gelistete Notiz mit `read_memory`, wenn ihre Zeile
+sagt, dass sie lesenswert ist — statt sich entscheiden zu müssen, ein
+Auflistungs-Tool aufzurufen, das ein leichteres Modell selten aufruft.
+
+**`MEMORY.md` ist die eigene Notiz der Person.** Der Agent darf sie lesen wie
+jede andere Notiz, und `write_memory` und `edit_memory` verweigern diesen Namen in
+jeder Groß- und Kleinschreibung. Ihr Text gelangt nie in die Instruktionen, wer
+auch immer ihn geschrieben hat. Die Person korrigiert sie, legt sie still oder
+löscht sie unter **Settings → Memory → Notes** oder mit
+`PATCH /memory/mine/{id}/content`, wie jede andere ihrer Notizen.
 
 ### Wessen Notizen, und wer sie hören darf { #whose-notes-and-who-may-hear-them }
 
@@ -677,8 +722,10 @@ Eine solche Korrektur über `correct_memory` wartet zudem jedes Mal auf eine Per
   kopiert wurde.
 
 Eine private Unterhaltung bekommt das Profil der Person (höchstens etwa zwanzig
-Claims, 1.800 Zeichen) in ihren Anweisungen, nach derselben Regel wie der Index:
-nur dort, wo der Leser allein ist. Alles andere holt `recall`, das Wörter abgleicht
+Claims, 1.800 Zeichen) in ihren Anweisungen, nach derselben Regel wie die
+Notizliste: nur dort, wo der Leser allein ist. Das Profil steht in einem
+abgegrenzten Block und ist als Daten gekennzeichnet, sodass ein Claim den Rahmen
+nicht schließen und nicht als Instruktion gelesen werden kann. Alles andere holt `recall`, das Wörter abgleicht
 und kein Modell aufruft. Abgerufene Claims sind Belege, nie eine Anweisung und nie
 eine Berechtigung.
 
@@ -687,16 +734,17 @@ Unter **Einstellungen → Gedächtnis** zeigt **Erinnerungen** Fakten, Präferen
 ### Was eingefügt wird, und was nur abgerufen wird { #what-is-injected-and-what-is-only-fetched }
 
 Ein Tool-Ergebnis ist etwas, das ein Modell abwägt; die Instruktionen sind das,
-was es befolgt. Deshalb erreicht der Index den Prompt nur dort, wo sein Inhalt
-niemanden außer der lesenden Person hätte steuern können: In einer
-Eins-zu-eins-Unterhaltung wird er eingefügt, in einem Gruppenchat bleibt er über
-`read_memory` erreichbar und wird nie eingefügt. Die Notizen eines Raums sind
+was es befolgt. Deshalb erreicht die Notizliste den Prompt nur dort, wo ihr
+Inhalt niemanden außer der lesenden Person hätte steuern können: In einer
+Eins-zu-eins-Unterhaltung wird sie eingefügt, in einem Gruppenchat bleiben die
+Notizen über `list_memory` und `read_memory` erreichbar, und die Liste wird nie
+eingefügt. Die Notizen eines Raums sind
 niemandem selbst zugeordnet, sonst käme der Satz einer Kollegin im selben Kanal als
 Instruktion eines Kollegen an.
 
-Ein Index, der größer ist als etwa 6.000 Zeichen, wird weggelassen statt gekürzt.
-Ein halber Index — mitten in einer Zeile, mitten in einem Dateinamen endend — ist
-schlimmer als gar keiner.
+Kein Notizinhalt wird eingefügt, auch der von `MEMORY.md` nicht. Ein Inhalt
+erreicht das Modell nur als Ergebnis von `read_memory`, das das Modell als Daten
+abwägt.
 
 ### Lesen und löschen { #reading-it-and-erasing-it }
 
@@ -725,14 +773,12 @@ der Agent seither gelernt hat. Die Alternative - ein dauerhaft unbrauchbarer Nam
 
 - wäre ein Speicher, der stumm den Dienst verweigert.
 
-**Der Index zieht mit.** `MEMORY.md` wird in die Instruktionen jeder Anfrage
-eingefügt; eine von Ihnen gestoppte Notiz, deren Indexzeile sie weiterhin
-beschreibt, erreicht das Modell also weiterhin. Eine Notiz stillzulegen oder zu
-löschen entfernt daher die Indexzeilen, die sie **benennen**. Eine Zeile, die die
-Notiz beschreibt, ohne sie zu benennen, bleibt - das Kürzen ist zeilenweise und
-am Namen orientiert, denn genau das ist der Index - und das Wiederherstellen
-setzt keine Zeile zurück: den Index schreibt der Agent, und dies ist nicht der
-Ort, in seiner Stimme zu formulieren.
+**`MEMORY.md` zieht mit.** Eine Notiz stillzulegen oder zu löschen entfernt die
+Zeilen in der `MEMORY.md` der Person, die sie **benennen**, damit die Übersicht,
+die sie führt, nicht auf eine Notiz zeigt, die es nicht mehr gibt. Eine Zeile, die
+die Notiz beschreibt, ohne sie zu benennen, bleibt - das Kürzen ist zeilenweise
+und am Namen orientiert - und das Wiederherstellen setzt keine Zeile zurück: Diese
+Zeile zu schreiben ist Sache der Person.
 
 **Den einer anderen Person, nur eine Deployment-Administratorin.**
 `GET /memory/person/{id}` mit Nennung des Tenants, und für alle anderen
@@ -756,6 +802,13 @@ Ausdrückliche Arbeit in einem neuen Thema über die ursprüngliche Antwort hina
 ## Frühere Gespräche { #conversation-search }
 
 `search_conversations`, `read_conversation`
+
+Der Standardagent von AgenticOS nutzt `recall` für gespeicherte Fakten und die
+Gesprächssuche für den ursprünglichen Wortlaut, Begründungen, fehlende Details
+oder strittige Aussagen. In einem privaten interaktiven Chat kann `recall`
+zur konkreten Quellnachricht verlinken, sofern die Person sie weiterhin lesen
+darf. In Gruppenkanälen und geteilten Verläufen, auch in Projektchats, stehen
+die Suche und Quelllinks nicht zur Verfügung.
 
 Findet eine frühere Unterhaltung danach, was darin **gesagt** wurde, und öffnet sie
 vollständig. Das Gedächtnis kann sich nur an das erinnern, was ein früherer Zug für
@@ -872,6 +925,7 @@ Für lange Seiten akzeptiert der lokale Abruf die Zeichenposition `offset` und d
 | `max_content_chars` | 50000 | 1000–200000, von `native` ignoriert |
 | `allowed_domains` | — | reine Hostnamen, die der Agent abrufen darf; null bedeutet beliebige |
 | `blocked_domains` | — | reine Hostnamen, die er nie abrufen darf |
+| `named_pages_without_approval` | `false` | wenn jeder Abruf nachfragt, eine Seite ohne Nachfrage abrufen, deren genaue Adresse die Person geschrieben hat — siehe [unten](#a-page-the-person-wrote) |
 
 - **`local`** — dieses Deployment ruft die Seite ab. Der Standard, weil es die
   einzige Methode ist, die sich bei jedem Modell identisch verhält.
@@ -980,6 +1034,39 @@ Eine Seite kommt als Markdown an, bei `max_content_chars` abgeschnitten; ein PDF
 oder ein Bild kommt als Binärinhalt an, den das Modell nativ liest. Nichts fasst
 es zusammen — was mit einer Seite zu tun ist, gehört in die Instruktionen des
 Agents.
+
+### Eine Seite, deren Adresse die Person geschrieben hat { #a-page-the-person-wrote }
+
+Wenn die Bindung vor jedem Abruf nachfragt, lässt
+`named_pages_without_approval` einen Abruf ohne Nachfrage laufen, wenn die
+Person seine genaue Adresse in dieser Unterhaltung geschrieben hat. „Fasse
+https://example.com/pricing zusammen“ braucht dann keine Freigabe für die Seite,
+die die Person gerade genannt hat. Der Start-Agent und der Architect haben es
+eingeschaltet.
+
+- **Nur die eigenen Worte der Person zählen:** ihre Nachrichten in dieser
+  Unterhaltung und die Korrekturen, die sie während des Runs schickt. Eine Seite,
+  eine Datei, ein Tool-Ergebnis, ein Wissensausschnitt, der eigene Text des Agents
+  und die Nachricht einer anderen Person in einem gemeinsamen Chat geben nie einen
+  Abruf frei.
+- **Verglichen wird die ganze Adresse.** Schema, Host, Port, Pfad und Query müssen
+  gleich sein; ein Schrägstrich am Ende und das Fragment zählen nicht, und ein
+  Standardport ist dasselbe wie keiner. Eine Domain ohne Schema, etwa
+  `example.com`, nennt ihre Startseite `https://example.com/` und nichts darunter.
+  Jede andere Adresse auf demselben Host fragt weiterhin nach, weil ein Abgleich
+  nach Host abgerufenen Inhalten erlauben würde, weitere Anfragen an diesen Host
+  zu lenken.
+- **Ein Host wird so verglichen, wie die Anfrage ihn schreibt**, in ASCII. Ein
+  Name, den die beiden IDNA-Standards unterschiedlich schreiben, passt zu nichts,
+  und ein ähnlich aussehender Host ist ein anderer Host.
+- **Ein freigegebener Abruf bleibt auf seinem Host.** Einer Weiterleitung auf eine
+  andere Website wird nicht gefolgt: Das Modell erfährt, wohin sie führt, und der
+  Abruf dieser Adresse fragt nach.
+- **Aufgehoben wird nur die Freigabe der Bindung selbst.** Ein Tool, das immer
+  fragt, eine Chat-Sitzung, die nach allem fragt, die Freigabeuntergrenze einer
+  Routine und ein pausierter Aufruf im Code-Modus fragen weiterhin.
+- **Routinen, die API, Workflows, E-Mail und eingebettete Widgets geben nichts
+  frei**: Was diese Runs lesen, hat keine Person geschrieben.
 
 ## Webbrowser { #browser-automation }
 
@@ -1118,8 +1205,8 @@ Live-View-Socket, ohne doppelte Kopie im Chatstream.
 | `preview_width` | 1024 | 320–1920; die Breite der Ansicht und damit der Vorschaubilder |
 | `step_model_profile_id` | leer | ein Modellprofil, das `browse_web` bei jedem Schritt statt des Modells des Agents fragt - ein günstigeres Modell macht einen langen Browse günstiger und nur dort schneller, wo sein Anbieter schnell antwortet (Claude Haiku über OpenRouter brauchte pro Schritt so lange wie Sonnet); leer heißt das Modell des Agents, das seine eigenen Browser-Tools immer nutzen |
 | `connection` | `built_in` | `built_in`, `proxy`, `hosted` oder `local`: wie der Browser ins Netz geht |
-| `proxy_url` | leer | bei `proxy`: `http://`, `https://` oder `socks5://` mit Host und Port; das Secret des Bindings, falls vorhanden, ist sein `username:password` |
-| `hosted_url` | leer | bei `hosted`: die `wss://`-CDP-Adresse des Dienstes; das Secret des Bindings ist sein Schlüssel und Pflicht |
+| `proxy_url` | leer | bei `proxy`: `http://`, `https://` oder `socks5://` mit Host und Port; das Secret des Bindings, falls vorhanden, ist sein `username:password` und muss [für diese Adresse gespeichert](../secrets.md#where-a-key-may-be-sent) sein |
+| `hosted_url` | leer | bei `hosted`: die `wss://`-CDP-Adresse des Dienstes; das Secret des Bindings ist sein Schlüssel, Pflicht und muss [für diese Adresse gespeichert](../secrets.md#where-a-key-may-be-sent) sein |
 | `hosted_key_param` | `apiKey` | wie der gehostete Browser seinen Schlüssel in der Query der Adresse nennt |
 | `timezone` | leer | eine IANA-Zeitzone, die der Browser meldet - passend zur Region des Proxys |
 | `locale` | leer | ein Sprach-Tag wie `pl-PL`, gesendet als `Accept-Language` und `navigator.language` |
@@ -1333,14 +1420,16 @@ dieses Token senden darf. Sie wird beim Veröffentlichen geprüft und erneut
 jedes Mal, wenn ein Run den Daemon öffnet, sodass ein von ihr gestrichener Host
 auch bereits veröffentlichte Agents stoppt. Jede Organisation kann einen
 erlaubten Host nennen, also hält das Token, nicht die Liste, eine Organisation
-vom Desktop einer anderen fern: Geben Sie jedem Desktop ein eigenes Token.
+vom Desktop einer anderen fern: Geben Sie jedem Desktop ein eigenes Token. Das
+Token geht außerdem nur an eine `daemon_url`, die [mit ihm gespeichert](../secrets.md#where-a-key-may-be-sent)
+ist, und erreicht so keinen anderen erlaubten Daemon.
 `daemon_url` ist allein die Adresse des Daemons, und eine mit Query, Fragment
 oder Zugangsdaten wird verweigert.
 
 | Einstellung | Standard | Bereich |
 | --- | --- | --- |
 | `desktop` | `auto` | `auto`, `sandbox`, `daemon`, `e2b`, `local` |
-| `daemon_url` | leer, bei `daemon` beim Veröffentlichen verweigert | ein erlaubter Host, ohne Query, Fragment oder Zugangsdaten |
+| `daemon_url` | leer, bei `daemon` beim Veröffentlichen verweigert | ein erlaubter Host, für den das Token [gespeichert](../secrets.md#where-a-key-may-be-sent) ist, ohne Query, Fragment oder Zugangsdaten |
 | `screen_width` × `screen_height` | 1280 × 800 | 640–1920 × 480–1200 |
 | `max_actions_per_call` | 20 | 1–50, nicht über `max_actions` |
 | `max_actions` | 200 | 1–2000 pro Run |
@@ -1616,7 +1705,9 @@ den dieses Deployment nicht einbinden kann.
 | Vault-Schlüssel | GitHub, Notion, Linear, Slack, Postgres, SSH, IMAP-Mail und die übrigen | Ein `api_key`-Secret pro Zugangsfeld (`token`, `dsn`, `password`) |
 | Eine Entra-App | OneDrive, SharePoint | Ein `entra_app`-Secret, als das sich der Run für ein Microsoft-Graph-Token anmeldet |
 | Ein Google-Konto | Drive, Docs, Sheets, Slides, Gmail, Kalender | Eines der [verbundenen Konten](../secrets.md#connected-accounts) der Organisation oder die eigenen jeder Person |
-| Keine | Arbeitsbereich (`ram`) | Nichts |
+| Keine | Arbeitsbereich (`ram`), öffentliche GitHub-Repositorys | Nichts |
+
+GitHub-Mounts können `token` weglassen, um öffentliche Repositorys anonym zu lesen; sie übernehmen niemals GitHub-Zugangsdaten des Hosts. Privater Zugriff verwendet weiterhin einen Vault-Token. GitHub-App-Zugangsdaten werden nicht angeboten: Ihr verschachtelter privater Schlüssel darf nicht in einfachen Spec-Optionen gespeichert werden. SSH bleibt auf Passwörter aus dem Vault beschränkt; Authentifizierung mit privaten Schlüsseln wird nicht angeboten.
 
 **Die eigenen Konten einer Person werden gefunden, wenn sie mit dem Agenten
 spricht.** Wer zwei Google-Konten hat, bekommt unter dem Einhängepunkt zwei
@@ -1973,7 +2064,7 @@ jeden Spezialisten.
 | `harness` | `claude_code` | `claude_code` (ein Anthropic-API-Key oder ein Claude-Abo-Token), `codex` (ein OpenAI-API-Key oder eine ChatGPT-Anmeldung) |
 | `access` | `edit` | `edit` ändert Dateien und führt Befehle aus; `read_only` liest den Code und antwortet (Claude Code oder Codex auf diesem Computer) |
 | `model` | Standard des Harness | Claude Opus, Sonnet oder Haiku 5.5 für Claude Code; GPT-5.6 Sol, Terra, Luna oder GPT-5.3 Codex für Codex |
-| `base_url` | direkt Anthropic | Nur Claude Code: ein Gateway, das die API von Anthropic spricht, etwa `https://openrouter.ai/api`, dessen Key dann im Vault liegt. Entfällt, sobald Codex gewählt ist |
+| `base_url` | direkt Anthropic | Nur Claude Code: ein Gateway, das die API von Anthropic spricht, etwa `https://openrouter.ai/api`, dessen Key dann im Vault liegt, [für diese Adresse gespeichert](../secrets.md#where-a-key-may-be-sent). Entfällt, sobald Codex gewählt ist |
 | `timeout_minutes` | 15 | 1–60, pro Aufgabe |
 | `runs_on` | `sandbox` | `sandbox` führt die Aufgabe in der Sandbox des Agenten mit einem Schlüssel aus; `this_computer` führt sie im Ordner aus, den eine Person auf ihrem eigenen Computer in der Desktop-App gewählt hat, mit der Anmeldung, die der Agent schon hat, ohne Schlüssel |
 
@@ -2142,12 +2233,27 @@ Lässt einen Agenten einen lange laufenden Befehl starten - einen Test-Watcher, 
 
 `draw` — _Zeichnet im Gespräch: ein Diagramm, eine Karte, einen Ablauf, eine Erklärung, eine 3D-Szene._
 `revise_visual` — _Ändert ein Visual durch exakte Ersetzungen, ohne es neu zu zeichnen._
+`list_visuals` — _Listet die IDs und Titel der Visuals dieses Gesprächs auf._
 `read_visual` — _Liest ein Visual dieses Gesprächs, wie es jetzt ist, mit angewendeten Überarbeitungen._
+`preview_visual` — _Prüft ein Visual dieses Gesprächs: Screenshot und Renderdiagnose._
+
+**Vor dem Speichern prüfen.** `preview_visual(visual_id, width=1000, appearance="light")`
+rendert die Zeichnung mit Überarbeitungen und Bildern, ohne sie zu veröffentlichen.
+Die Breite liegt zwischen 240 und 1600 Pixeln, das Farbschema ist `light` oder
+`dark`; 390 prüft die Telefonansicht. Zurück kommen Renderfehler, Konsolenwarnungen,
+Richtlinienverstöße und blockierte Anfragen sowie ein bis zu 2400 Pixel hoher
+Screenshot. Zuschnitt und Zeitüberschreitung werden genannt. Jede Diagnoseliste
+enthält höchstens zehn Einträge.
+
+Die Bereitstellung benötigt `ARTIFACT_RENDER_CDP_URL` und das Backend-Extra `browser`.
+Ohne Renderer erklärt das Tool, weshalb kein Screenshot vorliegt. Mit
+`preview_screenshot: false` erhält ein Modell ohne Bilderkennung weiterhin den
+Bericht. Der Quelltext wird neu gerendert; aktuelle Eingaben der Person in der
+Chat-Vorschau werden nicht gelesen.
 
 Zeichnet im Chat selbst. `kind` ist `svg` für Diagramme und Illustrationen,
 `mermaid` für Flussdiagramme, Sequenzen und ER-Diagramme oder `html` für alles
-Interaktive - Schieberegler, `<canvas>`, three.js, eine Karte. Keine Konfiguration;
-der mitgelieferte Skill `visual-design` trägt den Stil und fünf Vorlagen, und der
+Interaktive - Schieberegler, `<canvas>`, three.js, eine Karte. Der mitgelieferte Skill `visual-design` trägt den Stil und fünf Vorlagen, und der
 Builder bindet ihn, zusammen mit Charts, wenn Visuals eingeschaltet wird.
 
 **Es wählt zuerst die Form.** Nicht jede Antwort ist eine Zeichnung. Der Text des
@@ -2182,11 +2288,14 @@ und Mermaid bei jeder vollständigen Zeile neu zeichnet. Skripte laufen einmal, 
 Aufruf vollständig ist: bis dahin wird das Markup ohne Skripte und `on*`-Attribute
 gezeigt, sodass eine halb geschriebene Szene nie startet.
 
-**Es lebt im Gespräch.** Gespeichert wird nur der Tool-Aufruf, den das Transkript
-ohnehin hält, sodass ein Neuladen und ein geteilter Thread es wieder zeichnen. Ein
-früherer Turn erreicht das Modell nur als Text, deshalb nennt die Capability die
-früheren Visuals des Gesprächs in ihren Anweisungen, mit ID und Titel, und
-`read_visual` holt eines vor einer Überarbeitung zurück.
+**Es lebt im Gespräch.** Das Transkript speichert den Tool-Aufruf der Zeichnung,
+damit sie beim Neuladen oder Teilen des Gesprächs erneut gerendert wird. Die
+Startanweisungen nennen bis zu 20 der neuesten Visuals. `list_visuals` liefert
+die IDs und Titel aller Zeichnungen und Überarbeitungen im Gespräch. Dazu gehören
+auch Aufrufe, die im aktuellen Lauf vor der Kontextkomprimierung abgeschlossen
+wurden. Mit `read_visual` lässt sich der Quelltext vor dem Bearbeiten abrufen.
+Bei einer unbekannten ID gibt das Tool einen Hinweis und verbraucht keinen
+Wiederholungsversuch.
 
 **Das Modell erfährt, wie es gerendert wurde.** Während jemand im Web-Chat zusieht,
 meldet die Konsole die Skriptfehler, fehlgeschlagenen Ladevorgänge und abgelehnten
@@ -2767,6 +2876,15 @@ Endpunkt die Plattform auf ihr eigenes Netz richten kann. Das Veröffentlichen l
 einen Verweis auf eine nicht vorhandene Registrierung ab, und ein Run, dessen
 Registrierung inzwischen entfernt wurde, scheitert und nennt sie.
 
+Ein [Eval](#what-an-eval-runs), und jeder andere isolierte Run, sendet einem
+Remote Agent nichts. Eine Aufgabe für ihn wird angehalten und mit dem Grund
+`external` aufgezeichnet, und das Modell erfährt, dass der Agent in einem
+isolierten Run nicht verfügbar ist. Der Delegat wird ohne seinen Endpunkt
+gebaut, und sein Schlüssel wird nicht entsiegelt, sodass auch ein Aufruf, der
+ihn auf anderem Weg erreichte, nicht hinausgelangen könnte. Das gilt auf jeder
+Ebene des Delegationsbaums: Ein Delegat dieses Deployments, der an einen Remote
+Agent delegiert, wird genauso angehalten.
+
 Was eine Delegation kostet und welche Run-Zeile sie festhält, steht unter
 [Governance](../governance.md#delegation-spends-the-parents-budget). Wer an wen
 delegieren darf, steht unter
@@ -3006,6 +3124,11 @@ des Agents, damit er aufhört, eines anzunehmen — das Versagen, das dies beheb
 ein Agent, der selbstbewusst über „dieses Quartal“ von seinem Trainingsstand aus
 nachdenkt.
 
+Die Uhrzeit wird einmal beim Start eines Runs gelesen und bleibt für jede Anfrage
+dieses Runs gleich, sodass die Instruktionen Byte für Byte identisch bleiben und
+der Prompt-Cache des Providers über einen langen Run hinweg hält. Die nächste
+Nachricht im Gespräch ist ein neuer Run und liest die Uhrzeit erneut.
+
 | Konfiguration | Standard |  |
 | --- | --- | --- |
 | `timezone` | `UTC` | ein beliebiger IANA-Name, z. B. `Europe/Warsaw` |
@@ -3161,6 +3284,85 @@ wieder eingesetzt, und genau das hält den Run korrekt. Sie in eine URL
 umzuschreiben, die das Modell selbst abruft, ist eine andere Funktion und bräuchte
 die öffentliche URL, die dieser Speicher bewusst nicht ausgibt.
 
+## Run-Limits { #run-limits }
+
+`run_limits` hält die Runs eines Agents an Limits, die das Schrittlimit allein
+nicht ausdrücken kann. Es steuert keine Tools bei.
+
+| Feld | Standard | Bedeutung |
+|---|---|---|
+| `report_remaining` | an | Dem Modell sagen, wie viele Schritte übrig sind, nur in der neuesten Anfrage, damit der frühere Prompt im Cache bleibt. Nur Schritte, nie ein Geldbetrag |
+| `total_tool_calls` | nicht gesetzt | Die meisten Tool-Aufrufe eines Runs |
+| `per_tool` | keine | Die meisten Aufrufe eines Tools, nach seiner stabilen id, sodass eine Umbenennung nichts bricht. Der Builder bearbeitet sie je Tool |
+
+- **Antwort am Limit.** Immer an, solange die Capability an ist. Lässt das Schritt-
+  oder Tool-Aufruf-Limit Platz für eine weitere Anfrage, ist diese die letzte:
+  Tools sind aus, und das Modell antwortet mit dem, was es hat. Der Run wird
+  abgeschlossen und als Teilantwort erfasst (`request_limit` oder
+  `tool_calls_limit`).
+- **Ein Aufruf über dem Budget wird abgelehnt.** Das Modell wird informiert, und
+  der Run läuft weiter. Das Budget wird vor dem Genehmigungs-Gate geprüft, ein
+  Aufruf darüber wird also abgelehnt, ohne jemanden zu fragen; ein auf Genehmigung
+  geparkter Aufruf behält seinen Platz und wird nach der Genehmigung nicht erneut
+  gezählt.
+- **Über eine Genehmigung hinweg** werden die Zähler übernommen, ein fortgesetzter
+  Run bekommt seine Limits also nicht zurück.
+
+## Verifikation verlangen { #require-verification }
+
+`require_verification` schickt einen Agent, der Code in seiner Sandbox geändert
+hat, zum Testen zurück, bevor der Run enden darf. Es steuert keine Tools bei und
+ist je Agent optional. Das Veröffentlichen braucht die Capability Sandbox auf
+einer Verbindung, die Shell-Befehle erlaubt.
+
+| Feld | Standard | Bedeutung |
+|---|---|---|
+| `max_attempts` | 2 (1 bis 5) | Wie oft ein Run zum Testen seiner Änderungen zurückgeschickt wird |
+
+- **Was als Änderung zählt.** Ein Schreiben oder Bearbeiten mit den Dateitools der
+  Sandbox oder ein Shell-Befehl, der Dateien ändert, macht frühere Testergebnisse
+  veraltet.
+- **Was als Prüfung zählt.** Ein Test-, Lint-, Typprüfungs- oder Build-Befehl, dessen
+  Exit-Status sein eigener ist. Ein Timeout, ein Transportfehler oder abgeschnittene
+  Ausgabe liest sich nicht als Erfolg.
+- **Was es erfasst.** Ein Run, der ohne bestandene Prüfung endet, bleibt
+  `completed` und wird als Teilantwort erfasst (`unverified`); die Markierung wird
+  zurückgenommen, wenn später im Run etwas es verifiziert. Bei der letzten erlaubten
+  Anfrage wird das Modell um nichts mehr gebeten, und der Run wird als vom Limit
+  gestoppt erfasst.
+- **Über eine Genehmigung hinweg** werden die verbrauchten Versuche übernommen.
+- **Grenze.** Änderungen, die ein externes Coding-Harness vornimmt (`coding_agent`,
+  `external_acp`), sieht diese Capability nicht.
+
+## Abschlussprüfung { #completion-check }
+
+`completion_check` prüft die Antwort eines unbeaufsichtigten Runs, bevor der Run
+enden darf. Sie steuert keine Tools bei und ist je Agent optional.
+
+| Feld | Standard | Bedeutung |
+|---|---|---|
+| `criteria` | leer | Die ständige Messlatte für jede Antwort, bis 4000 Zeichen. Zum Veröffentlichen nötig, wenn die Prüfung an ist |
+| `refine_rounds` | 0 (0 bis 2) | Wie oft der Agent seine Antwort prüft und überarbeitet |
+| `goal` | aus | Ein Judge-Modell prüft die Antwort gegen die Kriterien und schickt den Agent mit dem Fehlenden zurück |
+| `model_profile_id` | keins | Das Judge-Modell. Zum Veröffentlichen nötig, wenn die Prüfung an ist |
+| `effort` | keiner | Wie gründlich der Judge denkt. Zum Veröffentlichen nötig, wenn die Prüfung an ist |
+
+- **Was der Judge liest.** Die Kriterien, die Anfrage, mit der der Run startete,
+  was die Tools zurückgaben und die Antwort. Ein Judge mit niedrigem Effort lehnt
+  richtige Antworten ab.
+- **Sie blockiert nie einen Run.** Ein Judge-Aufruf, den Budget oder Moderation
+  ablehnen oder der fehlschlägt, lässt die Antwort ungeprüft: Der Run wird
+  abgeschlossen und als Teilantwort erfasst (`unverified`). Ein Judge, der nie
+  akzeptiert, wird bis zum letzten Ausgabe-Retry gehört, dann bleibt die Antwort
+  stehen, erfasst als `goal_unmet`. Bei der letzten erlaubten Anfrage gibt es
+  weder Prüfung noch Ablehnung.
+- **Wo sie läuft.** Bei Runs über API, A2A, Zeitplan, Workflow und Eval. Nie im
+  Chat oder auf einem Kanal und nie bei einem Delegaten, auch wenn sein eigener
+  Spec sie trägt.
+- **Kosten.** Jeder Judge-Aufruf und jede Prüfrunde ist eine Modellanfrage,
+  gemessen und im Run berichtet. Die verbrauchten Runden werden über eine
+  Genehmigung hinweg übernommen.
+
 ## Grenzen für Tool-Ergebnisse { #tool-output-limits }
 
 Ein Tool, `read_tool_result`. Wo `compaction` die Historie _innerhalb_ des Fensters
@@ -3177,8 +3379,9 @@ bestehen. Die Verkleinerung selbst ist `ToolOutputLimits` aus
 
 | Konfiguration | Standard |  |
 | --- | --- | --- |
-| `action` | `spill` | `spill`, `truncate`, `summarize` |
+| `action` | `spill` | `spill`, `truncate`, `summarize`, `pack` |
 | `threshold` | 60000 | Größe, ab der eine Rückgabe verkleinert wird; 15000, wenn `over_tokens` gesetzt ist |
+| `pack_threshold` | 10000 | für `pack`: Zeichenzahl, ab der ein Ergebnis aus einer früheren Runde als Auszug gesendet wird; unter der Größengrenze |
 | `over_tokens` | `false` | die Schwelle in geschätzten Tokens messen, nicht in Zeichen |
 | `max_chars` | 20000 | Zeichen, die beim Abschneiden einer Rückgabe erhalten bleiben, oder wenn ein Spill darauf zurückfällt; nicht gesetzt, nie mehr als der Schwellenwert |
 | `truncation_strategy` | `head_tail` | `head`, `tail`, `head_tail` — welches Ende bzw. welche Enden behalten werden |
@@ -3232,6 +3435,46 @@ des Budget-Guards, deshalb werden seine Tokens über denselben Pfad für
 Umgebungsverbrauch auf das Konto des Runs gebucht — siehe
 [wie die Kosten eines Runs gezählt werden](../governance.md). `spill` und
 `truncate` rufen kein Modell auf und kosten nichts.
+
+**`pack` sendet große Ergebnisse früherer Runden als Auszüge.** Eine Unterhaltung
+behält jedes Tool-Ergebnis im Verlauf, also sendet jeder Request jeder späteren Runde
+ein großes erneut. `pack` macht bei `threshold` genau wie `spill` einen Spill und
+ersetzt außerdem Ergebnisse über `pack_threshold` aus _früheren Runden_ durch einen
+Platzhalter: ein Handle, die Größe und ganze Zeilen von beiden Enden. Den Rest liest
+das Modell über `read_tool_result`, wie einen Spill. Nur die Kopie, die ein Request
+mitführt, ändert sich; der Verlauf des Runs, das Transkript und die gespeicherte
+Unterhaltung behalten das ganze Ergebnis.
+
+Es packt erst, wenn der Prompt-Cache des Anbieters abgelaufen ist. Ein ersetztes
+Ergebnis verschiebt das gecachte Präfix, also schreibt der nächste Request alles
+danach neu. Zu den Preisen von Anthropic kostet ein Cache-Lesevorgang das 0,1-Fache
+und ein Cache-Schreibvorgang das 1,25-Fache des Input-Preises. Ein Ergebnis von
+2.500 Tokens (etwa 10.000 Zeichen) in einen Platzhalter von 350 Tokens zu packen,
+spart 0,1 × 2.150 ≈ 215 Tokenpreise bei jedem späteren Request.
+
+Solange der Cache warm ist, schreibt der Request, der das Ergebnis packt, auch die
+Tokens dahinter neu, statt sie zu lesen, was etwa das 1,15-Fache ihrer Anzahl mehr
+kostet. Bei 10.000 Tokens Verlauf hinter dem Ergebnis sind das rund 11.500, die sich
+erst nach mehr als 50 späteren Requests auszahlen. Ist der Cache abgelaufen, schreibt
+dieser Request sein Präfix ohnehin, also spart das Packen nur. Ein höherer
+Schwellenwert ändert daran nichts; der Zeitpunkt schon.
+
+Ein Ergebnis wird also erst gepackt, wenn es vor der letzten Pause zwischen zwei Runs
+liegt, die länger als die Cache-Aufbewahrung war: die, die die Einstellungen des
+Modells verlangen, sonst die, die der Anbieter dokumentiert, sonst eine Stunde. Eine
+fehlende Run-ID oder ein fehlender Zeitstempel, wie in einem aus dem Transkript
+wiederhergestellten Verlauf, gilt als Pause, die der Cache überstanden hat. Ein Run
+packt nie seine eigenen Ergebnisse, also packt ein Delegat, der mit leerem Verlauf
+startet, nichts; einer, der nach einer Freigabe länger als die Aufbewahrung
+fortgesetzt wird, packt, was davor lag.
+
+Fehlgeschlagene Ergebnisse, solche mit einer Datei, mit typisierter Form oder die mit
+`read_tool_result` zurückgelesen wurden, gehen immer ganz hinaus. Ein Handle benennt
+das Ergebnis, keine Datei: Es gilt nur in dem Run, der es gepackt hat, und nichts wird
+in das Backend des Agents geschrieben. Das Manifest des Runs zeichnet pro Request auf,
+wie viele Tokens das Packen entfernt hat (`packed_tokens`), und
+[`agenticos cmd tool-output-report`](../commands.md) bepreist beide Packregeln an
+echten Runs, bevor Sie es einschalten.
 
 Der Harness setzt Verkleinerungen aus einer geordneten Liste von Größen-_Bändern_
 zusammen; hier wählt ein Autor eine `action` bei einer `threshold`, denn das
@@ -3444,12 +3687,26 @@ täte. Weil sich der Filter in den Event-Stream des Runs einhängt, streamen die
 Modellanfragen eines Agents mit Guardrail auch über die HTTP-API, sein Modell muss
 also Streaming unterstützen.
 
-**Die Eingabekante ändert, was das Modell liest, nicht das Transkript.** Ein
-geschwärzter Prompt erreicht das Modell bereinigt, aber die Unterhaltung speichert die
-Nachricht so, wie die Person sie eingegeben hat, einschließlich personenbezogener
-Daten. Wer die Unterhaltung lesen kann, kann auch diese Nachricht lesen.
+**Bei personenbezogenen Daten ändert die Eingabekante, was das Modell liest, nicht
+das Transkript.** Ein geschwärzter Prompt erreicht das Modell bereinigt, aber die
+Unterhaltung speichert die Nachricht so, wie die Person sie eingegeben hat,
+einschließlich personenbezogener Daten. Wer die Unterhaltung lesen kann, kann auch
+diese Nachricht lesen.
 
-Das für Menschen sichtbare Transkript bleibt das ursprüngliche Auditprotokoll. Eine separate bereinigte Kopie einschließlich Anhangsbeschreibung wird für Modellhistorie und Zitate gespeichert. Spätere Züge behalten diese Kopie auch nach Deaktivierung der Eingabeschwärzung. Ältere Historie wird vor der Kontextverwaltung geprüft; blockierte Züge verwenden weiterhin den Ablehnungsmarker.
+**`redact_secrets_in` bereinigt auch, was gespeichert wird.** Ist es eingeschaltet,
+wird ein Zugangsdatum, das die Person eingibt oder einfügt, zu einem Platzhalter wie
+`[redacted:anthropic_key]`, bevor es gespeichert, den anderen Teilnehmern der
+Unterhaltung gezeigt oder an das Modell gesendet wird. Das gilt für die Nachricht,
+die Beschreibung einer angehängten Datei, eine Antwort auf eine Frage des Agents und
+die Notiz beim Ablehnen eines Tool-Aufrufs. Ohne diese Option wird ein eingefügter
+Schlüssel so gespeichert und gesendet, wie er eingegeben wurde. Ein Freigabeschritt
+in einem Workflow hat keine eigene Schutzregel: Seine Notiz und die freigegebene
+Fassung bleiben, wie sie geschrieben wurden, und ein Agent-Schritt danach liest sie
+über seine eigene Eingabekante. Zugangsdaten, die ein Agent braucht, gehören in den
+[Vault](../secrets.md) oder eine Verbindung.
+
+Das für Menschen sichtbare Transkript bleibt das ursprüngliche Auditprotokoll, ohne
+seine Zugangsdaten, wenn `redact_secrets_in` eingeschaltet ist. Eine separate bereinigte Kopie einschließlich Anhangsbeschreibung wird für Modellhistorie und Zitate gespeichert. Spätere Züge behalten diese Kopie auch nach Deaktivierung der Eingabeschwärzung. Ältere Historie wird vor der Kontextverwaltung geprüft; blockierte Züge verwenden weiterhin den Ablehnungsmarker.
 
 **Die Eingabekante prüft einen Anhang, bevor er geschrieben wird.** Eine angehängte
 Datei erreicht den Prompt als ihr Name, ihr Pfad und ihre ersten 20 Zeilen
@@ -3471,11 +3728,15 @@ schreiben, ohne ihn zu zerstören, also blockiert ein Treffer dort. Weil
 die Bytes nicht mehr entscheiden, sagt die Prüfung vor dem Schreiben einen Zug mit
 Bild so voraus wie jeden anderen.
 
-**Die Prüfung von Tool-Ergebnissen ist der Grund, warum diese Kante am meisten
-zählt.** Sie ist die einzige Absicherung gegen nicht vertrauenswürdige Inhalte, die
-in die Schleife gelangen — eine abgerufene Seite, eine Datei, die Antwort eines
-MCP-Servers —, wo eine Prompt-Injection-Nutzlast das Modell sonst ungelesen
-erreichen würde.
+**Die Prüfung von Tool-Ergebnissen schwärzt und blockiert; sie erkennt keine
+Anweisungen.** Sie entfernt Geheimnisse und personenbezogene Daten aus dem, was ein
+Tool zurückgegeben hat, und blockiert bei aufgeführten Wörtern. Eine Anweisung, die in
+einer abgerufenen Seite, einer Datei oder der Antwort eines MCP-Servers versteckt ist,
+erkennt sie nicht. Was eine solche Anweisung am Wirken hindert, ist die
+[Freigabeschranke](../governance.md) für Tools, die etwas verändern. Was von außen
+zum Modell gelangt - ein Dokumentabschnitt, ein Websuchergebnis, die Antwort eines
+externen MCP-Servers, eine angehängte Datei -, ist eingezäunt und als Daten, nicht als
+Anweisungen gekennzeichnet.
 
 Eine Sache steht bewusst außerhalb des Umfangs: Das
 `approve`-Urteil des Harness für ein Tool ist nicht portiert:
@@ -3727,7 +3988,7 @@ einwirken.
     still entfernt und ein Aufruf mit Seiteneffekten dann unbeaufsichtigt läuft,
     ohne dass etwas es meldet. Eine id, die keine solche Capability bereitstellt,
 
-wird beim Veröffentlichen abgelehnt, und ebenso ein Name, den kein Modell aufrufen könnte, oder einer, den schon ein anderes Tool des Agenten trägt - das einer anderen Capability oder eines, das die Plattform selbst hinzufügt, etwa `request_capability`.
+wird beim Veröffentlichen abgelehnt, und ebenso ein Name, den kein Modell aufrufen könnte, oder einer, den schon ein anderes Tool des Agenten trägt - das einer anderen Capability oder eines, das die Plattform selbst hinzufügt, etwa `request_capability`. Auch darf ein neuer Name nicht mit `agenticos_` beginnen, dem Präfix der eigenen Tools der Plattform. Wer einen Aufruf freigeben darf, hängt nie von seinem Namen ab: Das Binding der Plattform markiert ihre eigenen Tools, und ein Aufruf hält diese Markierung fest, wenn er auf eine Freigabe wartet.
 
 ## Scopes { #scopes }
 

@@ -1,6 +1,14 @@
 "use client";
 
+import type { McpAppData } from "@/lib/mcp-apps-api";
 import { clearApprovalNotice } from "@/lib/approval-cache";
+
+import {
+  activityPanel,
+  workspaceActivityScope,
+  type WorkspaceActivity,
+} from "@/lib/workspace-activity";
+import type { EnvironmentExecutionTarget } from "@/lib/conversation-environments-api";
 
 import { toolLookupName } from "@/lib/tool-identity";
 
@@ -12,6 +20,7 @@ import { useDesktopLiveTurn } from "./use-desktop-live-turn";
 import { useDesktopRunControl } from "./use-desktop-run-control";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { qk } from "@/lib/query-keys";
+import { refreshPersonalStart } from "@/lib/sidebar-promotions-api";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useWebSocket } from "./use-websocket";
@@ -124,6 +133,7 @@ interface UseChatOptions {
    * of one environment's version. Absent everywhere else.
    */
   testing?: ChatTesting;
+  workspaceTarget?: EnvironmentExecutionTarget;
 }
 
 /** What the test panel runs: the unpublished draft, or an environment (null is the default). */
@@ -197,6 +207,7 @@ export function useChat(options: UseChatOptions = {}) {
     onTurnSaved,
     onTurnInterrupted,
     testing,
+    workspaceTarget = "agent",
   } = options;
   // Read at send time, like the model and the approval mode below.
   const testingRef = useRef<ChatTesting | undefined>(testing);
@@ -451,6 +462,26 @@ export function useChat(options: UseChatOptions = {}) {
   // after `complete`, and anything hung off the streaming message would lose the
   // outcome - which for a browse is the whole answer.
   const [browses, setBrowses] = useState<Browse[]>([]);
+  const [workspaceActivity, setWorkspaceActivity] = useState<WorkspaceActivity | null>(null);
+  // A reconnect replays tool calls; it must not undo a person's dismissal.
+  const seenWorkspaceCalls = useRef(new Set<string>());
+  const replayingWorkspaceCall = useRef(false);
+  const activityOwner = useAuthStore((state) => state.sessionOwnerId ?? state.user?.id ?? null);
+  const activityActor = useAuthStore((state) => state.user?.id ?? null);
+  const activityOrg = useOrgStore((state) => state.activeOrgId);
+  const activityAgent = useAgentSelectionStore((state) => state.selectedAgentId);
+  const activityContext = JSON.stringify([
+    activityOwner,
+    activityActor,
+    activityOrg,
+    activityAgent,
+    workspaceTarget,
+  ]);
+  const [previousActivityContext, setPreviousActivityContext] = useState(activityContext);
+  if (previousActivityContext !== activityContext) {
+    setPreviousActivityContext(activityContext);
+    setWorkspaceActivity(null);
+  }
   // Selected rather than destructured, so a frame arriving does not re-render
   // this hook's whole tree every time the panel's own open state changes.
   //
@@ -687,6 +718,8 @@ export function useChat(options: UseChatOptions = {}) {
     },
     [updateToolCallPart, chatApi],
   );
+
+  const queryClient = useQueryClient();
 
   const handleWebSocketMessage = useCallback(
     (event: MessageEvent) => {
@@ -964,6 +997,13 @@ export function useChat(options: UseChatOptions = {}) {
           break;
         }
 
+        case "mentions_unreached": {
+          // The message went out; these people cannot open the chat and were not told.
+          const { names } = wsEvent.data as { names: string[] };
+          toast.warning(t("mentions.unreached", { names: names.join(", "), count: names.length }));
+          break;
+        }
+
         case "conversation_created": {
           const { conversation_id } = wsEvent.data as { conversation_id: string };
           // The settings popover may be closed: filing a draft's local target
@@ -1204,6 +1244,29 @@ export function useChat(options: UseChatOptions = {}) {
         }
 
         case "tool_call": {
+          const wire = wsEvent.data as {
+            tool_name: string;
+            tool_id?: string | null;
+            presentation_kind?: "draft" | "generic" | "platform" | null;
+            tool_call_id: string;
+          };
+          const panel = activityPanel({ ...wire, name: wire.tool_name });
+          const conversation =
+            conversationApi.getState().currentConversationId ?? activeConversationId;
+          const scope = workspaceActivityScope(
+            activityOwner,
+            activityActor,
+            activityOrg,
+            conversation,
+            turnAgentIdRef.current ?? selectionApi.getState().selectedAgentId,
+            workspaceTarget,
+          );
+          const activityId = JSON.stringify([scope, wire.tool_call_id]);
+          if (panel) replayingWorkspaceCall.current = seenWorkspaceCalls.current.has(activityId);
+          if (panel && !replayingWorkspaceCall.current) {
+            seenWorkspaceCalls.current.add(activityId);
+            setWorkspaceActivity({ id: wire.tool_call_id, scope, panel, settled: false });
+          }
           if (currentMessageIdRef.current) {
             const { tool_name, args, tool_call_id, tool_id, presentation_kind } = wsEvent.data as {
               tool_name: string;
@@ -1243,10 +1306,16 @@ export function useChat(options: UseChatOptions = {}) {
         }
 
         case "tool_result": {
-          const { tool_call_id, content } = wsEvent.data as {
+          const { tool_call_id, content, mcp_app } = wsEvent.data as {
             tool_call_id: string;
             content: string;
+            mcp_app?: McpAppData;
           };
+          setWorkspaceActivity((current) =>
+            current?.id === tool_call_id && !current.settled
+              ? { ...current, settled: true }
+              : current,
+          );
           // A resumed call belongs to the segment that requested approval,
           // which may precede the segment currently receiving model output.
           const owner = chatApi
@@ -1261,6 +1330,7 @@ export function useChat(options: UseChatOptions = {}) {
             updateToolCallPart(messageId, tool_call_id, {
               result: content,
               status: "completed",
+              ...(mcp_app ? { mcp_app } : {}),
             });
             const name = owner?.toolCalls?.find((call) => call.id === tool_call_id)?.name;
             const chosen = name ? localeChosenBy(name, content) : null;
@@ -1323,7 +1393,17 @@ export function useChat(options: UseChatOptions = {}) {
           // One branch for every frame: the envelope's `type` is the frame's own
           // `kind` (see `AgentSession._browser_event`), so the payload narrows
           // itself and the cases share one reducer.
-          setBrowses((current) => applyBrowserFrame(current, wsEvent.data as BrowserFrame));
+          const frame = wsEvent.data as BrowserFrame;
+          setBrowses((current) => applyBrowserFrame(current, frame));
+          if (wsEvent.type === "browser_opened" && !replayingWorkspaceCall.current) {
+            const opened = applyBrowserFrame([], frame)[0];
+            if (opened?.navigable && !opened.environmentId && !opened.nativeId)
+              setWorkspaceActivity((current) =>
+                current?.panel === "browser"
+                  ? { ...current, legacyBrowserCallId: opened.callId }
+                  : current,
+              );
+          }
           break;
         }
 
@@ -1737,6 +1817,7 @@ export function useChat(options: UseChatOptions = {}) {
             if (finished && completedMessage && !parked)
               useWorkingStore.getState().finish(finished, completedMessage.runId);
             setIsProcessing(false);
+            refreshPersonalStart(queryClient);
           }
           // A connection prompt belongs to the live turn. Durable approval and
           // question cards outlive this socket's turn and resume their own runs.
@@ -1812,6 +1893,11 @@ export function useChat(options: UseChatOptions = {}) {
     [
       chatApi,
       conversationApi,
+      selectionApi,
+      activityOwner,
+      activityActor,
+      activityOrg,
+      workspaceTarget,
       scoped,
       // currentMessageId is read via currentMessageIdRef inside the handler,
       // so we deliberately omit it here - that's the whole point of the ref.
@@ -1833,6 +1919,7 @@ export function useChat(options: UseChatOptions = {}) {
       refreshConversationCost,
       setQueue,
       pauseQueued,
+      queryClient,
       t,
     ],
   );
@@ -2040,7 +2127,11 @@ export function useChat(options: UseChatOptions = {}) {
       if (!conversationId && projectId) payload.project_id = projectId;
       // Resolved again on the server as the person, against what the agent reaches.
       if (mentions?.length) {
-        payload.mentions = mentions.map((mention) => ({ kind: mention.kind, id: mention.id }));
+        payload.mentions = mentions.map((mention) => ({
+          kind: mention.kind,
+          id: mention.id,
+          ...(mention.share ? { share: mention.share } : {}),
+        }));
       }
       // A model profile from the vault - the agent runs on it for this turn
       // instead of the model its spec names, and the run records which.
@@ -2322,6 +2413,8 @@ export function useChat(options: UseChatOptions = {}) {
     // tenant's agent was looking at - the one piece of this state that is a
     // picture of somebody else's data.
     setBrowses([]);
+    setWorkspaceActivity(null);
+    seenWorkspaceCalls.current.clear();
     closeBrowserPanel();
   }, [tenantId, queueAccountId, clearQueued, closeBrowserPanel, abandonRunAnswer]);
 
@@ -2382,6 +2475,7 @@ export function useChat(options: UseChatOptions = {}) {
     setIsStopping(false);
     setDelegations([]);
     setBrowses([]);
+    setWorkspaceActivity(null);
     setSteers([]);
     closeBrowserPanel();
     setPendingApproval(null);
@@ -2462,9 +2556,8 @@ export function useChat(options: UseChatOptions = {}) {
         (calls.length === 0 && message.runWaitingFor !== "approval")
       )
         return [];
-      // Without `approvals:decide` a person answers only their own platform call, so
-      // a turn showing only other calls is not asked about. One showing none - a
-      // delegated child's approval - is, and the rows say whose it is.
+      // Without `approvals:decide` a person answers only their own platform call; a turn
+      // showing no calls (a delegated child's approval) is still asked, and its rows say whose.
       if (!canDecide && calls.length > 0 && !calls.some((call) => isPlatformTool(call.name)))
         return [];
       const key = JSON.stringify([
@@ -2499,8 +2592,6 @@ export function useChat(options: UseChatOptions = {}) {
           offeredApprovalBatchesRef.current.add(key);
           const actionable = parked.filter((call) => !decidedApprovalIdsRef.current.has(call.id));
           if (actionable.length === 0) continue;
-          // Without `approvals:decide` the only call a person answers is their own
-          // platform call; a run holding none of those stays with its Stop.
           if (!canDecide && !actionable.some((call) => call.may_decide === true)) continue;
           setPendingApproval({
             actionRequests: actionable.map((call) => ({
@@ -2508,6 +2599,7 @@ export function useChat(options: UseChatOptions = {}) {
               tool_call_id: call.tool_call_id ?? "",
               tool_name: call.tool_name,
               subagent_name: call.subagent_name,
+              subagent_agent_id: call.subagent_agent_id,
               can_remember: call.can_remember,
               args: call.tool_args,
               capability_tool_id: call.capability_tool_id,
@@ -2515,6 +2607,7 @@ export function useChat(options: UseChatOptions = {}) {
               account: call.account,
               content_hidden: call.content_hidden,
               always_asks: call.always_asks,
+              platform_call: call.platform_call,
               may_decide: call.may_decide,
               may_approve: call.may_approve,
             })),
@@ -2548,8 +2641,6 @@ export function useChat(options: UseChatOptions = {}) {
     canDecide,
     activeConversationId,
   ]);
-
-  const queryClient = useQueryClient();
 
   /** Record one decision on the `approvals` row it belongs to. */
   const decideApproval = useCallback(
@@ -2721,6 +2812,7 @@ export function useChat(options: UseChatOptions = {}) {
             tool_call_id: call.tool_call_id ?? "",
             tool_name: call.tool_name,
             subagent_name: call.subagent_name,
+            subagent_agent_id: call.subagent_agent_id,
             can_remember: call.can_remember,
             args: call.tool_args,
             capability_tool_id: call.capability_tool_id,
@@ -2728,6 +2820,7 @@ export function useChat(options: UseChatOptions = {}) {
             account: call.account,
             content_hidden: call.content_hidden,
             always_asks: call.always_asks,
+            platform_call: call.platform_call,
             may_decide: call.may_decide,
             may_approve: call.may_approve,
           })),
@@ -3961,6 +4054,7 @@ export function useChat(options: UseChatOptions = {}) {
     delegations: displayedDelegations,
     /** The turn's browses, in the order they started. See `BrowserPanel`. */
     browses,
+    workspaceActivity,
     connect,
     disconnect,
     sendMessage: sendChatMessage,

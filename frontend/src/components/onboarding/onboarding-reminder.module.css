@@ -1,140 +1,203 @@
 .card {
-  margin: 0 12px 8px;
-  padding: 14px;
-  flex-shrink: 0;
-  border: 1px solid var(--color-brand-line);
-  border-radius: 14px;
-  background: var(--color-brand-subtle);
-}
-.heading {
   display: flex;
-  align-items: center;
-  gap: 10px;
+  flex: none;
+  flex-direction: column;
+  min-inline-size: 0;
+  margin: 4px 12px 8px;
+  padding: 4px 0 6px;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-card);
 }
-.heading h3 {
-  min-width: 0;
-  flex: 1;
-  font-size: 13px;
-  font-weight: 550;
-  line-height: 1.4;
-}
-.artwork {
-  position: relative;
+
+/* How far the setup has got: a hairline under the row, filled to the steps
+   behind. Decoration only; the link's name says the count. */
+.track {
   display: block;
-  flex-shrink: 0;
-  width: 34px;
-  height: 34px;
+  block-size: 4px;
+  margin: 2px 12px 4px;
+  border-radius: 2px;
+  background: var(--color-muted);
 }
-.artwork > div {
-  width: 100%;
-  height: 100%;
+
+.fill {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--color-foreground);
 }
-.spark {
-  position: absolute;
-  right: -1px;
-  top: 0;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--color-brand);
-  box-shadow: 0 0 0 3px var(--color-card);
-}
-.hint {
-  margin-top: 10px;
+
+.count {
+  flex: none;
   color: var(--color-muted-foreground);
   font-size: 12px;
-  line-height: 1.65;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
 }
-.action {
-  margin-top: 12px;
+
+/* Each offer is one line drawn like the navigation above it: an icon, a
+   label and where it leads. Two-line rows with boxed icons and a second line
+   repeating the first read as a different product in a narrow sidebar. */
+.row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 34px;
+  min-inline-size: 0;
+  padding-inline: 4px;
+}
+
+.rowLink {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-inline-size: 0;
+  min-block-size: 36px;
+  padding: 6px 8px;
   border-radius: 8px;
-  padding: 7px 10px;
-  background: var(--color-brand);
-  color: var(--color-brand-foreground);
-  font-size: 12px;
-  font-weight: 550;
+  color: var(--color-foreground);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
 }
-.action:hover {
-  background: var(--color-brand-hover);
+
+.rowLink:hover {
+  background: var(--color-accent);
 }
-.action:focus-visible,
+
+.rowLink:focus-visible,
 .dismiss:focus-visible {
   outline: 2px solid var(--color-ring);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
+
+.rowIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  color: var(--color-muted-foreground);
+}
+
+.rowIcon > svg {
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+.rowTitle {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowLink:hover .rowIcon {
+  color: var(--color-foreground);
+}
+
 .dismiss {
   display: grid;
+  flex: none;
   place-items: center;
-  width: 28px;
-  height: 28px;
-  margin: -4px -4px 0 0;
-  flex-shrink: 0;
+  inline-size: 28px;
+  block-size: 28px;
   border-radius: 6px;
   color: var(--color-muted-foreground);
 }
+
 .dismiss:hover {
   background: var(--color-accent);
   color: var(--color-foreground);
 }
+
 .dismiss:disabled {
   opacity: 0.5;
 }
+
+/* With a mouse the close button takes the arrow's place while the row is
+   hovered, so the label keeps the whole width and the row shows one icon. */
+@media (hover: hover) and (pointer: fine) {
+  .row {
+    position: relative;
+  }
+
+  .row .dismiss {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-end: 8px;
+    inline-size: 26px;
+    block-size: 26px;
+    background: var(--color-accent);
+    transform: translateY(-50%);
+  }
+
+  .row:not(:hover, :focus-within) .dismiss:not(:disabled) {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .row:has(.dismiss):is(:hover, :focus-within) .count {
+    opacity: 0;
+  }
+}
+
+.failure {
+  padding: 0 12px 8px 38px;
+  color: var(--color-destructive);
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
 .railMark {
   position: relative;
   display: grid;
   place-items: center;
 }
+
 .unfinished::after {
-  content: "";
   position: absolute;
   top: -3px;
   right: -4px;
-  width: 5px;
-  height: 5px;
+  inline-size: 5px;
+  block-size: 5px;
   border-radius: 50%;
-  background: var(--color-brand);
+  background: var(--color-muted-foreground);
+  content: "";
 }
+
 @media (pointer: coarse) {
-  .action,
-  .dismiss {
-    min-height: 44px;
+  .rowLink {
+    min-block-size: 44px;
   }
+
+  .rowTitle {
+    display: -webkit-box;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
   .dismiss {
-    min-width: 44px;
+    min-inline-size: 44px;
+    min-block-size: 44px;
   }
 }
+
 @media (prefers-reduced-motion: no-preference) {
-  :global(html:not([data-motion="reduce"])) .artwork {
-    animation: setup-greeting 2.8s ease-in-out 2;
-  }
   :global(html:not([data-motion="reduce"])) .unfinished::after {
     animation: setup-signal 2.8s ease-in-out 2;
   }
 }
-@keyframes setup-greeting {
-  0%,
-  100% {
-    transform: translateY(0) rotate(0);
-  }
-  45% {
-    transform: translateY(-2px) rotate(-5deg);
-  }
-  65% {
-    transform: translateY(-1px) rotate(3deg);
-  }
-}
+
 @keyframes setup-signal {
   0%,
   100% {
     opacity: 0.65;
   }
+
   50% {
     opacity: 1;
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-brand) 12%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-foreground) 8%, transparent);
   }
 }

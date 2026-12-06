@@ -33,6 +33,7 @@ from decimal import Decimal
 from typing import Literal
 from uuid import UUID
 
+from pydantic import JsonValue
 from pydantic.main import IncEx
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -48,17 +49,27 @@ from app.core.exceptions import (
     ConcurrentChangeError,
     NotFoundError,
     PaymentRequiredError,
+    ValidationError,
 )
-from app.core.field_errors import refused_field
+from app.core.field_errors import field_details, refused_field
+from app.core.hidden_text import holds_refused
 from app.core.permissions import AuthContext, Perm, Scope
+from app.core.skill_files import same_skill_metadata
 from app.db.models.authoring import (
     AuthoringKind,
     AuthoringRequest,
     AuthoringStatus,
+    BatchStatus,
     HunkKind,
     SpecProposalHunk,
 )
-from app.db.models.improvement import DroppedHunk, ImprovementVerdict, StopReason
+from app.db.models.improvement import (
+    DroppedHunk,
+    ImprovementMode,
+    ImprovementVerdict,
+    SearchVariantStatus,
+    StopReason,
+)
 from app.db.models.improvement import ImprovementStage as Stage
 from app.db.models.improvement import ImprovementStatus as Status
 from app.db.models.skill import Skill
@@ -83,18 +94,21 @@ from app.repositories import (
     agent_repo,
     agent_run_repo,
     authoring_repo,
+    dataset_repo,
     skill_check_repo,
     skill_improvement_repo,
     skill_repo,
     skill_version_repo,
     user_repo,
 )
+from app.repositories.monetary import set_terms as set_monetary_terms
 from app.schemas.authoring import EvidenceItemRead, HunkRead
 from app.schemas.improvement import (
     ChangeEdit,
     ImprovementDiscard,
     ImprovementEvent,
     ImprovementSelection,
+    SearchChoice,
 )
 from app.schemas.skill_check import (
     CandidateText,
@@ -129,22 +143,38 @@ from app.schemas.skill_improvement import (
     SkillMergeStart,
     SkillProblemExample,
     SkillProblemRead,
+    SkillSearchAgent,
     SkillVersionRef,
 )
 from app.schemas.skill_version import PersonRef, ReturnToMain
 from app.services import authoring_hunks
 from app.services import improvement_states as rules
-from app.services.access import AGENT, SKILL, accessible_ids, resolve_access
+from app.services.access import AGENT, DATASET, SKILL, accessible_ids, resolve_access
 from app.services.api_key import job_context
 from app.services.authoring import AuthoringService
 from app.services.authoring_evidence import EvidencePack
 from app.services.background_jobs import enqueue
 from app.services.dataset import redact_credentials
+from app.services.improvement_data import quotes_a_question
 from app.services.improvement_pipeline import ImprovementPipelineService
+from app.services.improvement_search import (
+    MAX_VARIANT_CHARS,
+    MIN_TRAIN_QUESTIONS,
+    check_grading_model,
+    search_settings,
+)
 from app.services.improvement_skills import SkillSeed
+from app.services.monetary import MonetaryService
 from app.services.skill_agents import SkillAgentService
 from app.services.skill_catch_up import MergeSides, SkillCatchUpService
-from app.services.skill_check import SkillCheckService
+from app.services.skill_check import SkillCheckService, result_hash
+from app.services.skill_improvement_search import (
+    SEARCH_ACCESS_LOST,
+    SearchAgentOption,
+    SkillSearchService,
+    search_settings_of,
+)
+from app.services.skill_search_access import may_read_text, runs_search_source, source_of
 from app.services.skill_versions import SkillVersionService
 from app.worker.jobs import ADVANCE_SKILL_IMPROVEMENT, AdvanceSkillImprovement
 
@@ -181,8 +211,24 @@ class SkillStanding:
 _RESUMABLE = (StopReason.BUDGET.value, StopReason.PERMISSION.value)
 """Stops a person can lift - a higher limit, regained access - and take the same step again."""
 
-_BEFORE_A_PROPOSAL = (Stage.ANALYZING.value, Stage.CLASSIFYING.value, Stage.PROPOSING.value)
+_BEFORE_A_PROPOSAL = (
+    Stage.ANALYZING.value,
+    Stage.CLASSIFYING.value,
+    Stage.PROPOSING.value,
+    Stage.SEARCHING.value,
+)
 """Steps of an attempt that has not written its edits yet."""
+
+
+@dataclass(frozen=True)
+class LearnedFrom:
+    """What an attempt's change was written from, which its check never measures: the
+    conversations and runs it read, and the hashed inputs of a search's training questions,
+    whose copies may sit in any dataset the check asks."""
+
+    conversations: list[UUID]
+    run_ids: list[UUID]
+    input_hashes: list[str]
 
 
 @dataclass(frozen=True)
@@ -248,7 +294,15 @@ def merge_hash(
             {
                 "description": start.candidate.description,
                 "content": start.candidate.content,
-                "files": [[item.name, item.description, item.content] for item in files],
+                "files": [
+                    [
+                        item.name,
+                        item.description,
+                        item.content,
+                        *([item.encoding] if item.encoding != "utf8" else []),
+                    ]
+                    for item in files
+                ],
                 "plan": check.model_dump(mode="json", exclude=_UNPRICED),
             }
         )
@@ -261,14 +315,20 @@ def _same_skill(
     files: Sequence[SkillBodyFile],
     version: SkillVersion,
     version_files: Sequence[SkillBodyFile],
+    *,
+    manifest_metadata: Mapping[str, JsonValue] | None = None,
 ) -> bool:
-    def keyed(items: Sequence[SkillBodyFile]) -> dict[str, tuple[str | None, str]]:
-        return {item.name: (item.description, item.content) for item in items}
+    def keyed(items: Sequence[SkillBodyFile]) -> dict[str, tuple[str | None, str, str]]:
+        return {item.name: (item.description, item.content, item.encoding) for item in items}
 
     return (
         description == version.description
         and content == version.content
         and keyed(files) == keyed(version_files)
+        and (
+            manifest_metadata is None
+            or same_skill_metadata(manifest_metadata, version.manifest_metadata or {})
+        )
     )
 
 
@@ -311,26 +371,43 @@ def candidate_text(base: SkillVersion, hunks: Sequence[SpecProposalHunk]) -> tup
     return description, content
 
 
+def _placed(hunk: SpecProposalHunk) -> tuple[str, str, str, str]:
+    return (hunk.context_before, hunk.old_text, hunk.context_after, hunk.new_text)
+
+
+def shown(hunk: SpecProposalHunk) -> bool:
+    """Whether an edit has text a person reads before it is checked or applied."""
+    if hunk.kind == HunkKind.SKILL_DESCRIPTION.value:
+        return bool((hunk.edited_text or hunk.new_description or "").strip())
+    return bool((hunk.old_text or "").strip() or (hunk.edited_text or hunk.new_text or "").strip())
+
+
 def filtered(
     hunks: Sequence[SpecProposalHunk], base: SkillVersion
 ) -> tuple[list[SpecProposalHunk], list[DroppedHunk]]:
     """The edits a session offers, and the ones its policy drops with why.
 
-    An edit repeating one already kept is dropped, and so is one whose passage an
-    edit kept before it already changed - both cannot be applied - and every
-    description after the first.
+    An edit repeating one already kept at the same place is dropped, and so is one
+    whose passage an edit kept before it already changed - both cannot be applied -
+    every description after the first, an edit with no text to show, and an edit
+    holding characters a person cannot see. The same change made at two places, as a
+    search's variant often does, is two edits.
     """
     kept: list[SpecProposalHunk] = []
     dropped: list[DroppedHunk] = []
     content = base.content
-    seen: set[tuple[str, str]] = set()
+    seen: set[tuple[str, str, str, str]] = set()
     described = False
     for hunk in hunks:
         reason: str | None = None
-        if hunk.kind == HunkKind.SKILL_DESCRIPTION.value:
+        if not shown(hunk):
+            reason = "nothing_to_show"
+        elif holds_refused([hunk.new_text, hunk.edited_text, hunk.new_description]):
+            reason = "hidden_characters"
+        elif hunk.kind == HunkKind.SKILL_DESCRIPTION.value:
             reason = "repeated" if described else None
             described = True
-        elif (hunk.old_text, hunk.new_text) in seen:
+        elif _placed(hunk) in seen:
             reason = "repeated"
         else:
             applied = authoring_hunks.apply_text(content, hunk, hunk.new_text)
@@ -338,7 +415,7 @@ def filtered(
                 reason = "overlaps"
             else:
                 content = applied
-                seen.add((hunk.old_text, hunk.new_text))
+                seen.add(_placed(hunk))
         if reason is None:
             kept.append(hunk)
         else:
@@ -362,6 +439,7 @@ class SkillImprovementService:
         self.authoring = AuthoringService(db)
         self.checks = SkillCheckService(db)
         self.merges = SkillCatchUpService(db)
+        self.search = SkillSearchService(db)
 
     async def estimate(
         self, ctx: AuthContext, skill_id: UUID, target: SkillImprovementTarget
@@ -371,12 +449,12 @@ class SkillImprovementService:
         With `from_run`, the line is the one the handing agent follows, whatever
         `fork_id` says.
         """
-        estimate, _ = await self._estimate(ctx, skill_id, target)
+        estimate, _, _ = await self._estimate(ctx, skill_id, target)
         return estimate
 
     async def _estimate(
         self, ctx: AuthContext, skill_id: UUID, target: SkillImprovementTarget
-    ) -> tuple[SkillImprovementEstimate, SkillSeed | None]:
+    ) -> tuple[SkillImprovementEstimate, SkillSeed | None, SearchAgentOption | None]:
         self._require_runs_view(ctx)
         await self.versions.skill_for(ctx, skill_id, Perm.SKILLS_EDIT)
         if target.improver_agent_id is not None:
@@ -430,7 +508,37 @@ class SkillImprovementService:
             affordable=priced.affordable,
             reason="no_evidence" if not pack.runs else None,
         )
-        return estimate, seed
+        if target.search is None:
+            return estimate, seed, None
+        if len(base.content) > MAX_VARIANT_CHARS:
+            raise refused_field(
+                "mode",
+                f"A search rewrites the whole body, so it takes a body of at most "
+                f"{MAX_VARIANT_CHARS:,} characters; this one has {len(base.content):,}",
+                max_chars=MAX_VARIANT_CHARS,
+            )
+        options, _ = await self.search.options(
+            ctx, line.skill, line.fork_id, window_days=target.window_days
+        )
+        chosen = await self.search.chosen(ctx, options, target.search_agent_id)
+        # The search runs after Understand and its winner's check after Changes: the
+        # session's limit must already cover both.
+        estimate.search_usd = target.search.budget_usd
+        estimate.total_usd += target.search.budget_usd + check.at_most_usd
+        estimate.search_agents = [
+            SkillSearchAgent(
+                agent_id=option.agent.id,
+                name=option.agent.name,
+                uses=option.uses,
+                train_questions=option.train_questions,
+                available=option.available,
+                reason=option.reason,
+            )
+            for option in options
+        ]
+        estimate.search_agent_id = None if chosen is None else chosen.agent.id
+        estimate.train_questions = None if chosen is None else chosen.train_questions
+        return estimate, seed, chosen
 
     async def start(
         self, ctx: AuthContext, skill_id: UUID, data: SkillImprovementStart
@@ -444,7 +552,7 @@ class SkillImprovementService:
             PaymentRequiredError: The budget, the improver's or the organization's, is too small.
             AlreadyExistsError: The line has an open session.
         """
-        estimate, seed = await self._estimate(ctx, skill_id, data)
+        estimate, seed, searched = await self._estimate(ctx, skill_id, data)
         line = await self._line(ctx, skill_id, estimate.line.fork_id, Perm.SKILLS_EDIT)
         if estimate.reason == "no_evidence":
             raise BadRequestError(
@@ -454,6 +562,8 @@ class SkillImprovementService:
                 ),
                 details={"reason": estimate.reason},
             )
+        if data.search is not None:
+            await self._check_search(ctx, data, searched)
         if not estimate.affordable or data.budget_usd < estimate.total_usd:
             raise PaymentRequiredError(
                 message="The spending limit does not cover grouping the problems",
@@ -485,8 +595,22 @@ class SkillImprovementService:
                         "run_ids": [str(run_id) for run_id in seed.run_ids],
                         "problems": list(seed.problems),
                         "quotes": list(seed.quotes),
+                        "withheld": seed.withheld,
                     },
                 )
+                terms = await MonetaryService(self.db).terms(
+                    ctx.organization_id,
+                    values={
+                        "budget_usd": data.budget_usd,
+                        **(
+                            {"search.budget_usd": data.search.budget_usd}
+                            if data.search is not None
+                            else {}
+                        ),
+                    },
+                    inputs=data.monetary_inputs,
+                )
+                await set_monetary_terms(self.db, run, terms=terms, fields=frozenset(terms))
         except IntegrityError as exc:
             # The skill and its fork were read in this transaction, so the open-session
             # index is the one constraint the insert can break.
@@ -494,12 +618,62 @@ class SkillImprovementService:
                 message="This line of the skill already has an open improvement session",
                 details={"skill_id": line.skill.id, "fork_id": line.fork_id},
             ) from exc
-        await skill_improvement_repo.create_iteration(
+        first = await skill_improvement_repo.create_iteration(
             self.db, organization_id=ctx.organization_id, run_id=run.id, number=1, note=None
         )
+        if data.search is not None and searched is not None:
+            await skill_improvement_repo.update_run(
+                self.db, run=run, values={"mode": ImprovementMode.SEARCH.value}
+            )
+            await skill_improvement_repo.update_iteration(
+                self.db,
+                iteration=first,
+                values={
+                    "search": {
+                        "settings": search_settings(data.search),
+                        "agent_id": str(searched.agent.id),
+                    }
+                },
+            )
         await self._audit(run, "started", actor_user_id=ctx.subject_id)
         await self._queue(run)
         return await self._read(ctx, run, line)
+
+    async def _check_search(
+        self, ctx: AuthContext, data: SkillImprovementStart, searched: SearchAgentOption | None
+    ) -> None:
+        """Refuse a search no agent of the line can answer, or one the limit or the chosen
+        grading model cannot carry."""
+        assert data.search is not None
+        if searched is None or searched.reason == "too_few_questions":
+            count = 0 if searched is None else searched.train_questions
+            message = (
+                f"A search needs at least {MIN_TRAIN_QUESTIONS} training questions from the "
+                f"agent it answers with; this one has {count}. Add questions, or improve step "
+                "by step."
+            )
+            raise ValidationError(
+                message=message,
+                details=field_details(
+                    "mode", message, train_questions=count, needed=MIN_TRAIN_QUESTIONS
+                ),
+            )
+        if searched.reason is not None:
+            raise refused_field(
+                "search_agent_id",
+                {
+                    "no_run_access": "You may not run this agent",
+                    "no_dataset": "No dataset tests this agent",
+                    "no_dataset_access": "You may not run the dataset this agent is checked on",
+                }[searched.reason],
+            )
+        if data.search.budget_usd > data.budget_usd:
+            raise refused_field(
+                "search.budget_usd", "The search's budget must fit within the session's limit"
+            )
+        chosen = data.search.grading_model_profile_id
+        if chosen is not None:
+            await check_grading_model(self.db, chosen, organization_id=ctx.organization_id)
 
     async def estimate_merge(
         self, ctx: AuthContext, skill_id: UUID, fork_id: UUID, purpose: Purpose
@@ -565,6 +739,14 @@ class SkillImprovementService:
                     seed=None,
                     purpose=purpose.value,
                     source_fork_id=source.fork_id if purpose is Purpose.TO_MAIN else None,
+                )
+                terms = await MonetaryService(self.db).terms(
+                    ctx.organization_id,
+                    values={"budget_usd": data.budget_usd},
+                    inputs=data.monetary_inputs,
+                )
+                await set_monetary_terms(
+                    self.db, run, terms=terms, fields=frozenset({"budget_usd"})
                 )
         except IntegrityError as exc:
             raise AlreadyExistsError(
@@ -805,6 +987,7 @@ class SkillImprovementService:
         )
         if iteration is None:
             raise NotFoundError(message="Attempt not found", details={"attempt": attempt})
+        await self._require_text(ctx, skill, iteration)
         if iteration.batch_id is None:
             return []
         base = await self.base_of(run)
@@ -887,6 +1070,19 @@ class SkillImprovementService:
         line, run = await self._editable_row(ctx, skill_id, run_id, lock=True)
         if Status(run.status).active:
             return await self._read(ctx, run, line)
+        await self._require_text(ctx, line.skill, await self._iteration(run))
+        requested_terms = await MonetaryService(self.db).terms(
+            ctx.organization_id,
+            values={"budget_usd": consent.budget_usd}
+            if consent.budget_usd != run.budget_usd or consent.monetary_inputs
+            else {},
+            inputs=consent.monetary_inputs,
+            previous=run.monetary_terms,
+        )
+        if consent.budget_usd >= run.budget_usd:
+            await set_monetary_terms(
+                self.db, run, terms=requested_terms, fields=frozenset({"budget_usd"})
+            )
         if run.purpose != Purpose.IMPROVE.value:
             await self._continue_merge(ctx, line, run, consent)
             return await self._read(ctx, run, line)
@@ -921,15 +1117,33 @@ class SkillImprovementService:
             "actor_api_key_id": ctx.api_key_id,
         }
         if quote.mode == "next_round":
+            if consent.note is not None and quotes_a_question(
+                consent.note, await self._measured_questions(ctx, line, run)
+            ):
+                raise refused_field(
+                    "note", "The note quotes a question this attempt is measured on"
+                )
             await self._set_aside_checks(run)
             number = run.iteration + 1
-            await skill_improvement_repo.create_iteration(
+            previous = await self._iteration(run)
+            following = await skill_improvement_repo.create_iteration(
                 self.db,
                 organization_id=ctx.organization_id,
                 run_id=run.id,
                 number=number,
                 note=consent.note,
             )
+            if previous.search is not None:
+                await skill_improvement_repo.update_iteration(
+                    self.db,
+                    iteration=following,
+                    values={
+                        "search": {
+                            "settings": previous.search["settings"],
+                            "agent_id": previous.search.get("agent_id"),
+                        }
+                    },
+                )
             values["iteration"] = number
         elif consent.note is not None:
             raise refused_field("note", "A note goes with Try again only")
@@ -943,7 +1157,13 @@ class SkillImprovementService:
                 await self._remeasure(ctx, run, await self._iteration(run))
             await self._start_check(ctx, run, line, consent.mode, base=base)
         else:
-            stage = Stage(run.stage) if quote.mode == "resume" else Stage.PROPOSING
+            stage = (
+                Stage(run.stage)
+                if quote.mode == "resume"
+                else Stage.SEARCHING
+                if run.mode == ImprovementMode.SEARCH.value
+                else Stage.PROPOSING
+            )
             await self._move(
                 run, rules.Transition(Status.RUNNING, stage), actor_user_id=ctx.subject_id
             )
@@ -959,7 +1179,10 @@ class SkillImprovementService:
         newest; a move to main makes it main's newest version, taken in from the fork.
         """
         line, run = await self._editable_row(ctx, skill_id, run_id, lock=True)
-        check_id = await self._decidable(run)
+        await self._require_text(ctx, line.skill, await self._iteration(run))
+        check = await self._decidable(run)
+        await self._refuse_unreviewed(data, check)
+        check_id = check.id
         if run.purpose == Purpose.CATCH_UP.value:
             return await self._catch_up(ctx, line, run, check_id, data)
         merged_from_id = None
@@ -1023,6 +1246,7 @@ class SkillImprovementService:
             )
         await self._decidable(run)
         await self._refuse_merge_moved(run, line.skill)
+        alone = await self._main_alone_check(run, lock=True)
         read = await self._read(ctx, run, line)
         if "return_to_main" not in read.outcomes:
             raise BadRequestError(
@@ -1031,8 +1255,8 @@ class SkillImprovementService:
                 details={"main_alone": read.main_alone},
             )
         assert run.fork_id is not None, "a catch-up runs on its fork"
-        alone = await self._main_alone_check(run)
         assert alone is not None, "return to main is offered after main alone was checked"
+        await self._refuse_unreviewed(data, alone)
         await self.checks.decidable_for_session(ctx, run.skill_id, alone.id)
         measured = await self.checks.read(ctx, run.skill_id, alone.id)
         unknown = measured.hidden_unknown + sum(
@@ -1121,7 +1345,10 @@ class SkillImprovementService:
                 message="A merge is taken in or moved back, not made a fork",
                 details={"purpose": run.purpose},
             )
-        check_id = await self._decidable(run)
+        await self._require_text(ctx, line.skill, await self._iteration(run))
+        check = await self._decidable(run)
+        await self._refuse_unreviewed(data, check)
+        check_id = check.id
         forked = await self.checks.fork(
             ctx,
             skill_id,
@@ -1171,6 +1398,15 @@ class SkillImprovementService:
             PaymentRequiredError: The spending limit does not cover the check.
         """
         line, run = await self._editable_row(ctx, skill_id, run_id, lock=True)
+        await self._require_text(ctx, line.skill, await self._iteration(run))
+        requested_terms = await MonetaryService(self.db).terms(
+            ctx.organization_id,
+            values={"budget_usd": consent.budget_usd}
+            if consent.budget_usd != run.budget_usd or consent.monetary_inputs
+            else {},
+            inputs=consent.monetary_inputs,
+            previous=run.monetary_terms,
+        )
         mode = consent.mode or await self._mode_of(run)
         quote = await self._recheck_quote(ctx, line, run, mode, budget=consent.budget_usd)
         if consent.candidate_hash != quote.candidate_hash or consent.estimate_usd < quote.total_usd:
@@ -1186,6 +1422,10 @@ class SkillImprovementService:
             raise PaymentRequiredError(
                 message="The spending limit does not cover this check",
                 details={"estimate_usd": str(quote.total_usd), "budget_usd": str(budget)},
+            )
+        if consent.budget_usd >= run.budget_usd:
+            await set_monetary_terms(
+                self.db, run, terms=requested_terms, fields=frozenset({"budget_usd"})
             )
         previous = await self._check(run)
         assert previous is not None, "a result is the outcome of its check"
@@ -1234,11 +1474,14 @@ class SkillImprovementService:
         iteration = await self._iteration(run)
         start = await self._check_start(ctx, run, line, iteration, mode, base=base)
         assert start.candidate is not None, "a session checks a text it wrote"
+        learned = await self._learned(iteration)
         check = await self.checks.estimate(
             ctx,
             run.skill_id,
             start,
-            exclude_conversations=await self._evidence_conversations(iteration),
+            exclude_conversations=learned.conversations,
+            evidence_run_ids=learned.run_ids,
+            evidence_input_hashes=learned.input_hashes,
         )
         spent = await skill_improvement_repo.spent(
             self.db, run.id, organization_id=ctx.organization_id
@@ -1268,7 +1511,10 @@ class SkillImprovementService:
             await self._retry_check(ctx, run, line)
             return await self._read(ctx, run, line)
         stage = Stage.ANALYZING if run.stage in (None, Stage.ANALYZING, Stage.CLASSIFYING) else None
-        if stage is not None:
+        if run.stage == Stage.SEARCHING:
+            # A search picks up where it stopped: what it scored stays scored.
+            stage = Stage.SEARCHING
+        elif stage is not None:
             await skill_improvement_repo.update_run(
                 self.db, run=run, values={"analysis_request_id": None}
             )
@@ -1347,11 +1593,14 @@ class SkillImprovementService:
         failed = await self._check(run)
         assert failed is not None, "a failed check is the attempt's"
         start = await self._check_start(ctx, run, line, iteration, CheckMode(failed.mode))
+        learned = await self._learned(iteration)
         quote = await self.checks.estimate(
             ctx,
             run.skill_id,
             start,
-            exclude_conversations=await self._evidence_conversations(iteration),
+            exclude_conversations=learned.conversations,
+            evidence_run_ids=learned.run_ids,
+            evidence_input_hashes=learned.input_hashes,
         )
         if not await self._affordable(run, quote.at_most_usd):
             raise PaymentRequiredError(
@@ -1622,6 +1871,8 @@ class SkillImprovementService:
             await self._analyze(ctx, run, line)
         elif stage == Stage.CLASSIFYING:
             await self._classified(run)
+        elif stage == Stage.SEARCHING:
+            await self._search_step(ctx, run, line)
         elif stage == Stage.PROPOSING:
             await self._propose(ctx, run, line)
         elif stage == Stage.FILTERING:
@@ -1782,13 +2033,15 @@ class SkillImprovementService:
             details={"moved": moved},
         )
 
-    async def _main_alone_check(self, run: SkillImprovementRun) -> SkillCheck | None:
+    async def _main_alone_check(
+        self, run: SkillImprovementRun, *, lock: bool = False
+    ) -> SkillCheck | None:
         """A catch-up's second check, of main's newest version alone, once it started."""
         iteration = await self._iteration(run)
         if iteration.main_alone_check_id is None:
             return None
         return await skill_check_repo.get(
-            self.db, iteration.main_alone_check_id, organization_id=run.organization_id
+            self.db, iteration.main_alone_check_id, organization_id=run.organization_id, lock=lock
         )
 
     async def _propose(self, ctx: AuthContext, run: SkillImprovementRun, line: SessionLine) -> None:
@@ -1838,6 +2091,121 @@ class SkillImprovementService:
             )
         await self._move(run, moved)
 
+    async def _search_step(
+        self, ctx: AuthContext, run: SkillImprovementRun, line: SessionLine
+    ) -> None:
+        """Begin the attempt's search, keep a unit of it queued, or hand on what it found.
+
+        A lost unit leaves its work pending and is queued again here, so the sweep that
+        advances every working session is what resumes a search.
+        """
+        iteration = await self._iteration(run)
+        progress = iteration.search
+        assert progress is not None, "every attempt of a search session is given its settings"
+        target = progress.get("target")
+        if target is None:
+            refused = await self.search.begin(
+                ctx, run, iteration, skill=line.skill, base=await self.base_of(run)
+            )
+            if refused is not None:
+                await skill_improvement_repo.update_run(
+                    self.db, run=run, values={"error": refused.message}
+                )
+                await self._move(
+                    run, rules.Transition(Status.STOPPED, Stage.SEARCHING, refused.reason)
+                )
+            return
+        stale = await self.search.stale(run, target)
+        if stale is not None:
+            await skill_improvement_repo.update_run(self.db, run=run, values={"error": stale})
+            await self._move(
+                run, rules.Transition(Status.STOPPED, Stage.SEARCHING, StopReason.STALE)
+            )
+            return
+        if not await may_read_text(self.db, ctx, line.skill, source_of(progress)):
+            await skill_improvement_repo.update_run(
+                self.db, run=run, values={"error": SEARCH_ACCESS_LOST}
+            )
+            await self._move(
+                run, rules.Transition(Status.STOPPED, Stage.SEARCHING, StopReason.PERMISSION)
+            )
+            return
+        if progress.get("stop_reason") is None:
+            last_progress = max(
+                value
+                for value in (run.heartbeat_at, run.stage_started_at, run.created_at)
+                if value is not None
+            )
+            if rules.stalled(
+                Stage.SEARCHING, waiting=False, last_progress=last_progress, now=datetime.now(UTC)
+            ):
+                await self._move(run, rules.stall(Stage.SEARCHING))
+                return
+            await self.search.queue(run)
+            return
+        best = await self.search.winners(run, iteration)
+        if not best:
+            await self._move(
+                run, rules.Transition(Status.STOPPED, Stage.SEARCHING, StopReason.NO_VARIANT)
+            )
+            return
+        await self.search.adopt(run, iteration, base=await self.base_of(run), variant=best[0])
+        await self._audit(run, "search_ended")
+        await self._move(run, rules.Transition(Status.RUNNING, Stage.FILTERING))
+
+    async def choose_variant(
+        self, ctx: AuthContext, skill_id: UUID, run_id: UUID, data: SearchChoice
+    ) -> SkillImprovementRead:
+        """Bring another of the search's best variants to Changes, while the attempt waits
+        there and before its check. Free: nothing is answered or graded.
+
+        Raises:
+            AuthorizationError: The caller may not edit the skill, read runs, or run the agent
+                and the dataset the search answered from.
+            BadRequestError: The session is not at Changes before its check.
+            NotFoundError: The variant is not one of the search's best.
+        """
+        line, run = await self._editable_row(ctx, skill_id, run_id, lock=True)
+        iteration = await self._iteration(run)
+        if (
+            run.status != Status.WAITING
+            or run.stage != Stage.FILTERING
+            or iteration.search is None
+            or iteration.batch_id is None
+            or iteration.skill_check_id is not None
+        ):
+            raise BadRequestError(
+                message="Another variant can be chosen only at Changes, before the check"
+            )
+        source = source_of(iteration.search)
+        assert source is not None, "a search brings a winner to Changes only once it began"
+        if not await runs_search_source(self.db, ctx, source):
+            raise AuthorizationError(
+                message="Choosing a variant needs run access to the agent and the dataset the "
+                "search answered from",
+                details={"permissions": [Perm.AGENTS_RUN.value, Perm.DATASETS_RUN.value]},
+            )
+        offered = (await self.search.winners(run, iteration))[: rules.SEARCH_CHOICES]
+        variant = next((item for item in offered if item.id == data.variant_id), None)
+        if variant is None or variant.status != SearchVariantStatus.SCORED:
+            raise NotFoundError(
+                message="That variant is not one of the search's best",
+                details={"variant_id": data.variant_id},
+            )
+        if str(variant.id) == iteration.search.get("chosen_variant_id"):
+            return await self._read(ctx, run, line)
+        if line.latest != run.base_version_id:
+            self._refuse_moved(run, line)
+        previous = await authoring_repo.get_batch(
+            self.db, iteration.batch_id, organization_id=ctx.organization_id
+        )
+        assert previous is not None, "deleting a batch sets the attempt's batch_id to null"
+        await self.search.adopt(run, iteration, base=await self.base_of(run), variant=variant)
+        await authoring_repo.close_batch(self.db, batch=previous, status=BatchStatus.SUPERSEDED)
+        await self._audit(run, "variant_chosen", actor_user_id=ctx.subject_id)
+        await self._move(run, rules.Transition(Status.RUNNING, Stage.FILTERING))
+        return await self._read(ctx, run, line)
+
     async def _filter(self, ctx: AuthContext, run: SkillImprovementRun) -> None:
         iteration = await self._iteration(run)
         assert iteration.batch_id is not None, "an attempt reaches filtering with its batch"
@@ -1867,12 +2235,16 @@ class SkillImprovementService:
         base: SkillVersion | None = None,
     ) -> None:
         iteration = await self._iteration(run)
+        learned = await self._learned(iteration)
         check = await self.checks.start(
             ctx,
             run.skill_id,
             await self._check_start(ctx, run, line, iteration, mode, base=base),
             source=CheckSource.SESSION,
-            exclude_conversations=await self._evidence_conversations(iteration),
+            exclude_conversations=learned.conversations,
+            evidence_run_ids=learned.run_ids,
+            evidence_input_hashes=learned.input_hashes,
+            search_source=source_of(iteration.search),
         )
         await skill_improvement_repo.update_iteration(
             self.db, iteration=iteration, values={"skill_check_id": check.id}
@@ -1893,6 +2265,18 @@ class SkillImprovementService:
     ) -> SkillCheckStart:
         chosen = await self._chosen(ctx, iteration)
         authoring_hunks.refuse_quoted_credentials(chosen)
+        if not all(shown(hunk) for hunk in chosen):
+            raise refused_field(
+                "hunk_ids",
+                "A chosen change has no text to show, so it is neither checked nor applied; "
+                "leave it out",
+            )
+        if any(holds_refused([h.new_text, h.edited_text, h.new_description]) for h in chosen):
+            raise refused_field(
+                "hunk_ids",
+                "A chosen change holds characters a person cannot see, so it is neither "
+                "checked nor applied; leave it out",
+            )
         text = candidate_text(base or await self.base_of(run), chosen)
         if text is None:
             raise refused_field(
@@ -1931,6 +2315,32 @@ class SkillImprovementService:
             )
         )
         return list(found)
+
+    async def _require_text(
+        self, ctx: AuthContext, skill: Skill, iteration: SkillImprovementIteration
+    ) -> None:
+        """Refuse a caller who may not read the attempt's text: seeing, checking or applying a
+        text are one right.
+
+        Raises:
+            AuthorizationError: The attempt searched with an agent or a dataset the caller
+                may not run.
+        """
+        if not await may_read_text(self.db, ctx, skill, source_of(iteration.search)):
+            raise AuthorizationError(
+                message="This attempt's text was written from questions of an agent and a "
+                "dataset you may not run, so you may not see, check or apply it",
+                details={"permissions": [Perm.AGENTS_RUN.value, Perm.DATASETS_RUN.value]},
+            )
+
+    async def _learned(self, iteration: SkillImprovementIteration) -> LearnedFrom:
+        conversations = await self._evidence_conversations(iteration)
+        trained = await self.search.trained_on(iteration)
+        return LearnedFrom(
+            conversations=list(dict.fromkeys([*conversations, *trained.conversations])),
+            run_ids=trained.run_ids,
+            input_hashes=trained.input_hashes,
+        )
 
     async def _judge(self, run: SkillImprovementRun) -> None:
         """Carry the attempt's check into its result once every agent of the line is in.
@@ -2069,25 +2479,92 @@ class SkillImprovementService:
                 details={"base_version_id": run.base_version_id, "latest": line.latest},
             )
 
-    async def _check(self, run: SkillImprovementRun) -> SkillCheck | None:
+    async def _measured_questions(
+        self, ctx: AuthContext, line: SessionLine, run: SkillImprovementRun
+    ) -> list[str]:
+        """The questions the next check may grade that the caller may read.
+
+        The next check asks the skill's own test questions, every one held out, and for
+        each agent the line serves now, the held-out questions of a dataset testing it
+        that its starter may read - so every such dataset is read here. A question the
+        caller may not read is left out: refusing a note for one would confirm a guess.
+        """
+        org = run.organization_id
+        test_set = await dataset_repo.for_skill(self.db, run.skill_id, organization_id=org)
+        candidates = [] if test_set is None else [test_set]
+        for reached in await self.skill_agents.line_agents(line.skill, line.fork_id):
+            candidates.extend(
+                item
+                for item in await dataset_repo.testing_agent(
+                    self.db, reached.agent.id, organization_id=org
+                )
+                if item.skill_id is None
+            )
+        readable = await accessible_ids(
+            self.db, ctx, candidates, Perm.DATASETS_VIEW, resource_type=DATASET
+        )
+        sets = [
+            (item.id, item.latest_version, item.skill_id is not None)
+            for item in candidates
+            if item.id in readable
+        ]
+        questions: list[str] = []
+        for dataset_id, number, whole in dict.fromkeys(sets):
+            version = await dataset_repo.get_version(
+                self.db, dataset_id, number, organization_id=org
+            )
+            if version is None:
+                continue
+            questions.extend(
+                case.input
+                for case in await dataset_repo.list_cases(
+                    self.db, version.id, organization_id=org, limit=None
+                )
+                if whole or case.improvement_partition == "holdout"
+            )
+        return questions
+
+    async def _check(self, run: SkillImprovementRun, *, lock: bool = False) -> SkillCheck | None:
         """The current attempt's check, once it started."""
         iteration = await self._iteration(run)
         if iteration.skill_check_id is None:
             return None
         return await skill_check_repo.get(
-            self.db, iteration.skill_check_id, organization_id=run.organization_id
+            self.db, iteration.skill_check_id, organization_id=run.organization_id, lock=lock
         )
 
-    async def _decidable(self, run: SkillImprovementRun) -> UUID:
+    async def _refuse_unreviewed(
+        self,
+        data: SkillImprovementApply | SkillImprovementFork | SkillImprovementReturn,
+        current: SkillCheck,
+    ) -> None:
+        """Refuse a decision on any result but the one the person reviewed, as judged then.
+
+        `current` is held locked: a review that judges its agents again does so under the
+        check's lock, so the result hashed here is the one the decision is made on.
+        """
+        rows = await skill_check_repo.list_agents(
+            self.db, [current.id], organization_id=current.organization_id
+        )
+        if data.check_id != current.id or data.result_hash != result_hash(current, rows):
+            raise ConcurrentChangeError(
+                message=(
+                    "The result waiting to be decided changed since you reviewed it. "
+                    "Refresh the session and review it again."
+                ),
+                details={"check_id": current.id, "reviewed_check_id": data.check_id},
+            )
+
+    async def _decidable(self, run: SkillImprovementRun) -> SkillCheck:
         """The check a person decides on: the result the session waits with."""
         if run.status != Status.READY:
             raise ConcurrentChangeError(
                 message="The session has no result to decide on now",
                 details={"status": run.status},
             )
-        check = await self._check(run)
+        check = await self._check(run, lock=True)
         assert check is not None, "a session waits with a result only after its check"
-        return check.id
+        return check
 
     async def _decide(
         self,
@@ -2240,7 +2717,11 @@ class SkillImprovementService:
             (
                 SkillCheckStart(
                     fork_id=line.fork_id,
-                    candidate=CandidateText(description=merged.description, content=merged.content),
+                    candidate=CandidateText(
+                        description=merged.description,
+                        content=merged.content,
+                        manifest_metadata=merged.manifest_metadata,
+                    ),
                     mode=mode,
                 ),
                 merged.files,
@@ -2249,7 +2730,14 @@ class SkillImprovementService:
         if run.purpose == Purpose.CATCH_UP.value and main_alone:
             main = await self._main_latest(line.skill)
             files = await self._files_of(main)
-            if not _same_skill(merged.description, merged.content, merged.files, main, files):
+            if not _same_skill(
+                merged.description,
+                merged.content,
+                merged.files,
+                main,
+                files,
+                manifest_metadata=merged.manifest_metadata,
+            ):
                 starts.append(
                     (
                         SkillCheckStart(
@@ -2311,7 +2799,12 @@ class SkillImprovementService:
         """A version's files in full, as a check serves them."""
         contents = await self.versions.files_of(version)
         return tuple(
-            SkillBodyFile(name=name, description=entry["description"], content=contents[name])
+            SkillBodyFile(
+                name=name,
+                description=entry["description"],
+                content=contents[name],
+                encoding=entry.get("encoding", "utf8"),
+            )
             for name, entry in sorted(version.resources.items())
         )
 
@@ -2345,11 +2838,14 @@ class SkillImprovementService:
                 ctx, run, line, iteration, mode, base=await self._base(line)
             )
             assert start.candidate is not None, "a session checks a text it wrote"
+            learned = await self._learned(iteration)
             check = await self.checks.estimate(
                 ctx,
                 run.skill_id,
                 start,
-                exclude_conversations=await self._evidence_conversations(iteration),
+                exclude_conversations=learned.conversations,
+                evidence_run_ids=learned.run_ids,
+                evidence_input_hashes=learned.input_hashes,
             )
             return SkillContinuationEstimate(
                 mode="next_step",
@@ -2392,6 +2888,25 @@ class SkillImprovementService:
                 message="The session has no step for a person to take now",
                 details={"status": run.status, "stage": run.stage},
             )
+        if run.mode == ImprovementMode.SEARCH.value:
+            # A search learns from training questions, not the line's evidence, and spends
+            # up to its own budget; its winner's check is priced at Changes. Resumed, it
+            # goes on with what its attempt has not spent yet.
+            attempt = await self._iteration(run)
+            budget = Decimal(search_settings_of(attempt)["budget_usd"])
+            if step == "resume":
+                budget = max(Decimal(0), budget - attempt.search_cost_usd)
+            return SkillContinuationEstimate(
+                mode=step,
+                number=number,
+                total_usd=budget,
+                expected_usd=budget,
+                budget_usd=limit,
+                affordable=rules.affordable(spent=spent, step_estimate=budget, budget=limit),
+                candidate_hash=hashlib.sha256(
+                    f"{run.base_version_id}:{number}".encode()
+                ).hexdigest(),
+            ), True
         pack = await self._evidence(ctx, line, run.window_days, handed_from=_handed_from(run))
         priced = await self.authoring.estimate_pack(
             ctx, pack, improver_agent_id=run.improver_agent_id
@@ -2441,17 +2956,36 @@ class SkillImprovementService:
             None if base is None else SkillVersionRef(id=base.id, number=base.number)
         )
         result.agents, result.hidden_agents = visible, hidden
+        result.seed_withheld = (run.seed or {}).get("withheld", 0)
         if people is None:
             people = await self.versions.people(ctx, [run.created_by_user_id])
         result.created_by = _starter(people, run.created_by_user_id)
         result.iterations = [
             SkillImprovementIterationRead.model_validate(item) for item in iterations
         ]
+        searched = [
+            (attempt, row)
+            for attempt, row in zip(result.iterations, iterations, strict=True)
+            if row.search is not None
+        ]
+        for attempt, row in searched:
+            readable = await may_read_text(self.db, ctx, line.skill, source_of(row.search))
+            attempt.text_hidden = not readable
+            # What a person may do next acts on the current attempt alone.
+            if row.number == run.iteration:
+                result.text_hidden = not readable
+            attempt.variant_search = await self.search.read(ctx, run, row, variants_text=readable)
         result.spent_usd = await skill_improvement_repo.spent(
             self.db, run.id, organization_id=ctx.organization_id
         )
         if run.status == Status.WAITING:
-            result.next_step = "check" if run.stage == Stage.FILTERING else "propose"
+            result.next_step = (
+                "check"
+                if run.stage == Stage.FILTERING
+                else "search"
+                if run.mode == ImprovementMode.SEARCH.value
+                else "propose"
+            )
         if run.status in _AWAITING_PERSON:
             result.expires_at = (run.stage_started_at or run.created_at) + rules.WAIT_LIMIT
         result.can_restart = (
@@ -2511,7 +3045,12 @@ class SkillImprovementService:
         merged = await self.merges.candidate_of(merge)
         main = await self._main_latest(line.skill)
         if merged is not None and _same_skill(
-            merged.description, merged.content, merged.files, main, await self._files_of(main)
+            merged.description,
+            merged.content,
+            merged.files,
+            main,
+            await self._files_of(main),
+            manifest_metadata=merged.manifest_metadata,
         ):
             return "same"
         return "off"
@@ -2584,8 +3123,11 @@ class SkillImprovementService:
             kind=hunk.kind,
             origin=hunk.origin,
             status=hunk.status,
-            old_text=hunk.old_text,
-            new_text=redact_credentials(hunk.new_text)[0] or hunk.new_text,
+            old_text=(hunk.base_description or "") if description else hunk.old_text,
+            new_text=redact_credentials(
+                (hunk.new_description or "") if description else hunk.new_text
+            )[0]
+            or "",
             edited_text=redact_credentials(hunk.edited_text)[0],
             accepted_text=redact_credentials(hunk.accepted_text)[0],
             context_before=hunk.context_before,
@@ -2626,6 +3168,7 @@ class SkillImprovementService:
             )
         iteration = await self._iteration(run)
         assert iteration.batch_id is not None, "a session waits at Changes with its batch"
+        await self._require_text(ctx, line.skill, iteration)
         return line, run, iteration
 
     async def _editable_row(

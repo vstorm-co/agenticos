@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -24,6 +24,8 @@ import type { AgentRun } from "@/types/runs";
  * friction this view exists to remove.
  */
 
+vi.mock("@/hooks/use-agent-card", () => ({ useAgentCard: () => ({ data: undefined }) }));
+
 const useRunMock = vi.fn();
 const prefetched = vi.fn();
 const refetch = vi.fn();
@@ -34,7 +36,6 @@ vi.mock("@/hooks", () => ({
   usePermissions: () => ({ can: () => true, isLoading: false }),
   usePrefetchRuns: (ids: unknown[]) => prefetched(ids),
   useResumeRun: (options?: unknown) => useResumeRunMock(options),
-  useAgent: () => ({ agent: undefined }),
 }));
 vi.mock("@/components/runs/run-timeline", () => ({
   RunTimeline: ({ runId }: { runId: string }) => <div data-testid="timeline">{runId}</div>,
@@ -161,6 +162,18 @@ describe("stepping to a neighbour", () => {
     expect(
       screen.getByText(/900 read from the provider's cache and 100 written to it/),
     ).toBeVisible();
+  });
+
+  it("shows the tokens a run used, and no 0 → 0 for one that never reached the model", () => {
+    serve({ run: run() });
+    renderRun();
+    expect(screen.getByText("Tokens")).toBeVisible();
+    cleanup();
+
+    serve({ run: run({ input_tokens: 0, output_tokens: 0 }) });
+    renderRun();
+    expect(screen.queryByText("Tokens")).toBeNull();
+    expect(screen.getByText("Cost")).toBeVisible();
   });
 
   it("warms both neighbours on arrival, so the step is a cache hit", () => {

@@ -40,6 +40,7 @@ export function EnvironmentField({
   onChange,
   environments,
   defaultEnvironment = null,
+  canViewConfiguration = true,
   id = "trigger-environment",
 }: {
   value: string;
@@ -47,10 +48,12 @@ export function EnvironmentField({
   environments: AgentEnvironment[];
   /** The agent's default environment, named on the default item. */
   defaultEnvironment?: AgentEnvironment | null;
+  canViewConfiguration?: boolean;
   id?: string;
 }) {
   const t = useTranslations("triggers");
-  const selected = environments.find((environment) => environment.id === value) ?? null;
+  const offered = canViewConfiguration ? environments : [];
+  const selected = offered.find((environment) => environment.id === value) ?? null;
   const caption =
     selected === null
       ? t("environmentCaptionDefault")
@@ -58,7 +61,11 @@ export function EnvironmentField({
         ? t("environmentCaptionTracking", { version: selected.version })
         : t("environmentCaptionPinned", { version: selected.version });
   return (
-    <FormField label={t("environment")} htmlFor={id} description={caption}>
+    <FormField
+      label={t("environment")}
+      htmlFor={id}
+      description={canViewConfiguration || value === DEFAULT_ENV ? caption : undefined}
+    >
       <Select value={value} onValueChange={onChange}>
         <SelectTrigger id={id}>
           <SelectValue />
@@ -67,7 +74,7 @@ export function EnvironmentField({
           <SelectItem value={DEFAULT_ENV}>
             <span className="flex items-center gap-2">
               <span>{t("defaultEnvironment")}</span>
-              {defaultEnvironment !== null && (
+              {canViewConfiguration && defaultEnvironment !== null && (
                 <>
                   <span className="text-muted-foreground text-xs">{defaultEnvironment.name}</span>
                   <span className="text-muted-foreground text-xs">
@@ -77,7 +84,12 @@ export function EnvironmentField({
               )}
             </span>
           </SelectItem>
-          {environments.map((environment) => (
+          {!canViewConfiguration && value !== DEFAULT_ENV && (
+            <SelectItem value={value} disabled>
+              {t("environment")}
+            </SelectItem>
+          )}
+          {offered.map((environment) => (
             <SelectItem key={environment.id} value={environment.id}>
               <span className="flex items-center gap-2">
                 <span>{environment.name}</span>

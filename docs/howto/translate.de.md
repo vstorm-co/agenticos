@@ -1,5 +1,5 @@
 ---
-source_sha: "85e967e18444"
+source_sha: "ab718afc45fa"
 ---
 
 # Eine Seite übersetzen { #translate-a-page }
@@ -165,6 +165,23 @@ provider · token · vault · workspace · sandbox · MCP**
 
 Flektieren Sie sie, statt sie zu ersetzen, und übersetzen Sie alles darum herum.
 
+Die ukrainische Konsole ist eine Ausnahme: Verwenden Sie natürliche ukrainische
+Substantive und flektieren Sie den ganzen Satz, auch jeden ICU-Pluralzweig.
+Marken, Bezeichner, Code, ICU-Argumentnamen und Select-Schlüssel bleiben unverändert.
+Für andere Sprachen gilt weiterhin die obige Regel.
+
+| Begriff in der Konsole | Ukrainische Übersetzung |
+|---|---|
+| agent | агент |
+| run | запуск für einen gespeicherten Lauf; виконання für den Vorgang oder die Aktion |
+| skill | навичка |
+| provider | постачальник |
+| dataset | набір даних |
+| budget | бюджет |
+| vault | сховище секретів |
+| Routines | Регулярні завдання |
+| Evals | Оцінювання |
+
 | Englisch | Polnisch | Deutsch | Spanisch |
 |---|---|---|---|
 | the agent's spec | spec agenta | der Spec des Agents | el spec del agent |
@@ -323,6 +340,14 @@ unangetastet: auf andere Sprachen zu zeigen ist genau ihr Zweck.
 Übersetzungen verlinken zurück. Aktualisieren Sie alle vier, wenn eine Sprache
 dazukommt.
 
+Eine Community-Übersetzung kann sich auf die README beschränken. Registrieren
+Sie sie in `ROOT_EXTRA_LOCALES` in `scripts/docs_i18n.py`; `README.tr.md` ist
+das türkische Beispiel. Dieselben Prüfungen für Fingerabdruck, Abschnittsform
+und Links gelten, ohne eine Website-Sprache oder übersetzte Richtlinien
+zu verlangen. Dokumentationslinks bleiben ohne Übersetzung englisch;
+weisen Sie in der README darauf hin. Die Website bleibt englisch, polnisch,
+deutsch und spanisch.
+
 `CHANGELOG.md` wird nicht übersetzt, aus dem Grund, aus dem `release-notes.md` es
 nicht wird: Es ist die Commit-Historie.
 
@@ -379,6 +404,7 @@ nicht tun dürfen, ist `--update` darüber zu stempeln.
   oder verwaisten Übersetzung und an nicht zusammenpassenden Überschriften
   scheitern, und die Site markiert eine unübersetzte oder veraltete Seite für den
   Leser.
-- Code, Befehle, Schlüssel, Pfade und die eigenen Substantive des Produkts
-  bleiben englisch; alles darum herum wird übersetzt.
+- Code, Befehle, Schlüssel und Pfade bleiben unverändert. Produktbegriffe
+  folgen dem obigen Glossar einschließlich der Ausnahme für die ukrainische
+  Konsole; der umgebende Text wird übersetzt.
 - Formulierungen zu Berechtigungen und Governance sind exakt, nicht ungefähr.

@@ -1,5 +1,5 @@
 ---
-source_sha: "8893d5c7fe0b"
+source_sha: "2079d6ce52a0"
 ---
 
 # Kod konsoli { #the-consoles-code }
@@ -30,12 +30,19 @@ handlerów, a nie z przyzwyczajenia.
 Używaj `PageHeader` do zwartych tytułów i akcji. Katalogi kart korzystają z
 `ListCard layout="grid"`, bez dodatkowego panelu; tabele zachowują panel.
 Przyciski używają neutralnych tokenów `action`, niezależnych od `primary`
-dla zaznaczonych kontrolek i odznak. Fokus i krawędzie pól pozostają widoczne.
+dla zaznaczonych kontrolek i odznak. Fokus i krawędzie pól pozostają widoczne. Fokus klawiatury to jeden obrys 2px w `--color-ring`, czyli kolorze tekstu w 65%, taki sam na każdej kontrolce i każdym linku; nigdy we własnym odcieniu. Ciemny motyw ustawia własne `--shadow-card`, `--shadow-float` i `--shadow-dialog`, bo cienie jasnego motywu prawie nie widać na niemal czarnej stronie.
 
-Kontrolki formularzy pochodzą z `components/ui`: `Input`, `Textarea`, `SelectTrigger`, `NativeSelect`, `Button`, `Checkbox` i `Switch`. Własne przyciski combobox korzystają z `control-styles.ts`. Wypełnienie pól, miękkie krawędzie 2px, fokus klawiatury oraz stany błędu i niedostępności wynikają z aktywnego stylu; arkusz strony nie powinien nadpisywać wszystkich zagnieżdżonych inputów. Standardowe pola i przyciski mają na desktopie 40px wysokości, z jawnymi wariantami zwartymi i dużymi oraz polami dotykowymi 44px. Logowanie i rejestracja respektują wybrany motyw i styl. Galeria komponentów w trybie developerskim pozwala porównać pięć stylów w jasnym i ciemnym motywie.
+Kontrolki formularzy pochodzą z `components/ui`: `Input`, `Textarea`, `SelectTrigger`, `NativeSelect`, `Button`, `Checkbox` i `Switch`. Własne przyciski combobox korzystają z `control-styles.ts`. Wypełnienie pól, miękkie krawędzie 2px, fokus klawiatury oraz stany błędu i niedostępności wynikają z aktywnego stylu; arkusz strony nie powinien nadpisywać wszystkich zagnieżdżonych inputów. Standardowe pola i przyciski mają na desktopie 40px wysokości, z jawnymi wariantami zwartymi i dużymi oraz polami dotykowymi 44px.
+
+Logowanie i rejestracja respektują wybrany motyw i styl; ich pola biorą `AUTH_FIELD` z `components/auth/auth-field.ts`, czyli tło strony z jasną krawędzią, bo te strony są jedną powierzchnią, a wypełnione pole wyglądało ciężej niż formularz. Galeria komponentów w trybie developerskim pozwala porównać pięć stylów w jasnym i ciemnym motywie.
 
 Osoby i organizacje korzystają z `EntityAvatar`: zdjęcia są kadrowane do koła,
-a zastępują je inicjały na stałym kolorze. Agenci zachowują generowane twarze.
+a zastępują je inicjały na stałym kolorze albo w wybranym przez osobę
+`colorSlot`. Agenci używają `AgentAvatar` i jego generowanej twarzy; `alive` sprawia, że
+twarz wodzi oczami za kursorem i podskakuje po kliknięciu - tylko dla jednej,
+wyeksponowanej twarzy. `Button` z samą ikoną pokazuje swój `tooltip`, `title`
+albo `aria-label` w podpowiedzi, chyba że podpisuje go już `TooltipTrigger`;
+`IconTooltip` robi to samo dla innych kontrolek z ikoną.
 Opisy w katalogach zajmują dwa wiersze; otwarcie elementu pokazuje pełny opis.
 
 Akcje asynchroniczne korzystają z `Button loading`, aby zachować etykietę i wymiary oraz blokować ponowne wysłanie. Stan oczekiwania trwa do końca wszystkich kroków, także przesyłania plików. Przyciski oparte na linkach zachowują jedno dziecko i blokują aktywację, gdy są niedostępne. Kontrolki mają spójny fokus klawiatury, zwarte rozmiary na desktopie i pola dotykowe 44px tam, gdzie jest miejsce. Nakładki animują się od swojego punktu zaczepienia; podpowiedzi zawijają tekst w granicach okna. Kalendarz używa języka konsoli, a postęp udostępnia rzeczywistą wartość i maksimum technologiom asystującym. Animacje respektują ustawienie Motion użytkownika.
@@ -67,6 +74,31 @@ Dane serwerowe mieszkają w warstwie zapytań; **store'y trzymają wyłącznie s
 UI i stan ulotny**. Zarejestruj każdy klucz zapytania w `query-keys.ts`, żeby
 unieważnianie po zapisie pozostawało spójne.
 
+## Ponawianie w granicach sesji { #session-bound-retries }
+
+Klient API wiąże ponowienie po 401 z zaobserwowanym kontem i lokalną generacją
+sesji. Wylogowanie, zmiana tożsamości albo zastąpienie znanego identyfikatora sesji
+w tokenie dostępu unieważnia starsze operacje; aktualizacja profilu lub odnowienie
+tokenu z tym samym identyfikatorem sesji tego nie robi. Pola `sid` i `sub` tokenu
+są niezweryfikowanymi wskazówkami do odrzucania nieaktualnych operacji, nigdy
+dowodem uprawnień. Pierwszy odczyt sesji może nadal odświeżyć token, zanim zostanie
+załadowany użytkownik lub identyfikator sesji.
+
+Odświeżenia są współdzielone wyłącznie w tym kontekście. Zmiana kontekstu przerywa
+lokalną próbę odświeżenia, a kontrole po blokadzie uwierzytelniania i odczycie
+odpowiedzi zapobiegają zapisaniu tokenu, wylogowaniu nowszego konta lub ponowieniu
+starszego zapisu przez spóźniony wynik. Nie cofa to żądania ani pliku cookie już
+przyjętego przez serwer lub przeglądarkę ani nie wykrywa zmiany cookie w innej
+karcie, zanim ta karta ją zaobserwuje.
+
+Wszystkie wywołania BFF zmieniające cookie sesji oraz ponowienia korzystają ze wspólnej blokady HTTP. Żądania zastępujące lub usuwające sesję unieważniają starsze operacje przy dopuszczeniu pod tą blokadą, zanim przeglądarka przyjmie ich cookie; odczyt i odświeżanie sesji zachowują bieżącą generację. Także nieudana próba zastąpienia sesji może więc anulować wcześniejsze operacje. Bez Web Locks kolejka zachowuje kolejność w tej samej karcie; kolejność między kartami wymaga Web Locks w bezpiecznym kontekście. Anulowanie z powodu zmiany sesji chroni nowsze konto podczas wylogowania; zwykły błąd sieci lub przerwanie transportu nadal czyści lokalnie bieżącą sesję.
+
+Limit czasu logowania obejmuje także oczekiwanie na blokadę uwierzytelniania. Anulowanie żądania w kolejce usuwa jego nasłuchiwanie przerwania, a późniejsze wywołanie nie może wysłać HTTP. Po anulowanym odczycie sesji bramka wykonuje jeden autorytatywny odczyt sprawdzający, zanim zaoferuje ponowienie. Chroniona zawartość pozostaje ukryta podczas tego sprawdzenia niezależnie od zapisanego stanu logowania.
+
+Jeśli odświeżenie zwróci wskazówki sesji sprzeczne z nadal aktualnym widokiem, klient usuwa wyłącznie ten lokalny widok i token. Nie przyjmuje właściciela wskazanego przez token, nie wysyła wylogowania ani nie usuwa współdzielonych natywnych poświadczeń. Bramka ukrywa chronioną zawartość, dopóki autorytatywny odczyt `/auth/me` nie ustali bieżącego właściciela.
+
+Zwykły negatywny wynik sprawdzenia przy całkowicie pustym widoku anonimowym jest idempotentny i nie unieważnia pierwszego logowania czekającego w kolejce. Jawne wylogowanie i utrata wcześniej zaobserwowanego użytkownika, właściciela, tokenu lub stanu uwierzytelnienia nadal unieważniają oczekujące operacje.
+
 ## Historia czatu i aktualizacje streamu { #chat-history-and-streamed-updates }
 
 Konsola otwiera najnowszą stronę transcriptu i doczytuje wcześniejsze wiadomości na
@@ -82,8 +114,9 @@ rozmowy, konta lub organizacji usuwa oczekujące ramki.
 Niezmieniony Markdown i wyniki narzędzi są wykorzystywane ponownie. Przewijanie
 śledzi zmierzony przyrost treści. Gotowe wizualizacje montują się blisko viewportu
 i odmontowują poza nim, zachowując zmierzone miejsce; ich skrypty uruchamiają się
-ponownie po powrocie. Streamowane wizualizacje pozostają aktywne, a pełny ekran
-wstrzymuje kopię w transcripcie.
+ponownie po powrocie. Streamowane wizualizacje pozostają aktywne. Otwarcie
+wizualizacji w obszarze roboczym przenosi tam ten sam żywy dokument, a w transcripcie
+zostaje zarezerwowana jego wysokość.
 
 ## Uprawnienia to decyzja o renderowaniu { #permissions-are-a-rendering-decision }
 

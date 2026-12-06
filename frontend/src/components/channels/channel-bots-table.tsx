@@ -33,6 +33,8 @@ const PLATFORM_LABEL: Record<ChannelPlatform, string> = {
 
   discord: "Discord",
   matrix: "Matrix",
+  // i18n-exempt: a product's own name, written the same in every language
+  google_chat: "Google Chat",
 };
 
 interface ChannelBotsTableProps {
@@ -249,7 +251,7 @@ export function ChannelBotsTable({
               </ActionTooltip>
               <ActionTooltip label={t("removeBot", { bot: bot.name })} disabled={busy}>
                 <Button
-                  variant="ghost"
+                  variant="destructive-ghost"
                   size="icon"
                   disabled={busy}
                   aria-label={t("removeBot", { bot: bot.name })}
@@ -272,6 +274,8 @@ export function ChannelBotsTable({
         <ChannelDiagnosticsDialog bot={diagnosticBot} onClose={() => setDiagnosticBot(null)} />
       )}
       <DataTable
+        // Paged only past one page: the card's header already counts the bots,
+        // and a "0-0 of 0 · 1/1" bar under an empty list said nothing.
         clientPagination
         empty={empty}
         fillHeight

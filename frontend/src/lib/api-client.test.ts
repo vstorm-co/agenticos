@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ApiError, apiClient } from "./api-client";
+import { ApiError, apiClient, forceSignOut } from "./api-client";
+import { SessionChangedError } from "./api-error";
 import { markRefreshed } from "./auth-lock";
 import { CONSOLE_TAB, CONSOLE_TAB_HEADER } from "./console-tab";
 import { useAuthStore, useOrgStore } from "@/stores";
@@ -172,6 +173,83 @@ describe("apiClient", () => {
 });
 
 describe("recovering from an expired token", () => {
+  it.each([
+    "<html>Authentication required</html>",
+    JSON.stringify({ error: { code: "AUTHENTICATION_ERROR", message: "Session ended" } }),
+  ])("recovers an MFA management session whose refusal has no factor reason: %s", async (body) => {
+    fetchMock
+      .mockResolvedValueOnce(new Response(body, { status: 401 }))
+      .mockResolvedValueOnce(ok({ access_token: "fresh" }))
+      .mockResolvedValueOnce(ok({ enabled: true }));
+
+    await expect(apiClient.post("/auth/mfa/totp/enroll", {})).resolves.toEqual({ enabled: true });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it.each(["enroll", "confirm", "disable"])(
+    "refreshes an expired session before retrying MFA %s",
+    async (action) => {
+      fetchMock
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ detail: "Token expired" }), { status: 401 }),
+        )
+        .mockResolvedValueOnce(ok({ access_token: "fresh" }))
+        .mockResolvedValueOnce(ok({ enabled: true }));
+
+      await expect(apiClient.post(`/auth/mfa/totp/${action}`, {})).resolves.toEqual({
+        enabled: true,
+      });
+      expect(fetchMock.mock.calls.map((call) => call[0])).toEqual([
+        `/api/auth/mfa/totp/${action}`,
+        "/api/auth/refresh",
+        `/api/auth/mfa/totp/${action}`,
+      ]);
+    },
+  );
+
+  it.each([
+    { reason: "mfa_invalid_code", factor: "totp" },
+    { reason: "mfa_wrong_password", factor: "totp" },
+    { reason: "mfa_expired", factor: "totp" },
+    { reason: "mfa_factor_locked", factor: "totp" },
+    { reason: "mfa_factor_locked", factor: "recovery" },
+  ])(
+    "does not refresh or end the session for $reason ($factor), including after token recovery",
+    async ({ reason, factor }) => {
+      const endpoint =
+        reason === "mfa_factor_locked" ? "/auth/mfa/totp/disable" : "/auth/mfa/totp/confirm";
+      const refusal = () =>
+        new Response(
+          JSON.stringify({
+            error: {
+              code: "AUTHENTICATION_ERROR",
+              message: "Factor refused",
+              details: { reason, factor },
+            },
+          }),
+          { status: 401 },
+        );
+      useAuthStore.setState({ isAuthenticated: true });
+      fetchMock.mockResolvedValueOnce(refusal());
+      await expect(apiClient.post(endpoint, {})).rejects.toMatchObject({
+        status: 401,
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(useAuthStore.getState().isAuthenticated).toBe(true);
+
+      fetchMock.mockClear();
+      fetchMock
+        .mockResolvedValueOnce(new Response("{}", { status: 401 }))
+        .mockResolvedValueOnce(ok({ access_token: "fresh" }))
+        .mockResolvedValueOnce(refusal());
+      await expect(apiClient.post(endpoint, {})).rejects.toMatchObject({
+        status: 401,
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+      expect(useAuthStore.getState().isAuthenticated).toBe(true);
+    },
+  );
+
   it("refreshes once and retries the request", async () => {
     fetchMock
       .mockResolvedValueOnce(refused(401, { detail: "Token expired" }))
@@ -282,6 +360,138 @@ describe("recovering from an expired token", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(useAuthStore.getState().isAuthenticated).toBe(true);
     expect(useAuthStore.getState().sessionOwnerId).toBe("signed-in");
+  });
+
+  it("bounds a session writer's wait for the lock without handing the deadline to its request", async () => {
+    useAuthStore.setState({ isAuthenticated: true });
+    fetchMock.mockResolvedValueOnce(ok({ access_token: "rotated" }));
+    const deadline = new AbortController();
+
+    await expect(
+      apiClient.post(
+        "/auth/mfa/totp/confirm",
+        { enrollment: "e", code: "012345" },
+        { lockWaitDeadline: deadline.signal },
+      ),
+    ).resolves.toEqual({ access_token: "rotated" });
+
+    const init = fetchMock.mock.calls[0]![1] as RequestInit & { lockWaitDeadline?: AbortSignal };
+    expect(init.signal).toBeUndefined();
+    expect(init).not.toHaveProperty("lockWaitDeadline");
+  });
+
+  it("revokes the session a writer brings back after a forced sign-out", async () => {
+    // A two-step confirmation still in flight when Sign out gave up waiting:
+    // its answer sets fresh cookies, which must not sign the person back in.
+    useAuthStore.setState({ isAuthenticated: true });
+    let answer: (response: Response) => void = () => undefined;
+    fetchMock.mockImplementationOnce(() => new Promise<Response>((resolve) => (answer = resolve)));
+
+    const confirming = apiClient
+      .post("/auth/mfa/totp/confirm", { enrollment: "e", code: "012345" })
+      .catch((error: unknown) => error);
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    await forceSignOut();
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      "/api/auth/logout",
+      expect.objectContaining({ method: "POST" }),
+    );
+    answer(ok({ access_token: "late" }));
+
+    expect(await confirming).toBeInstanceOf(SessionChangedError);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock.mock.calls[2]![0]).toBe("/api/auth/logout");
+  });
+
+  it("revokes a late session even after the sign-out also cleared this tab's session", async () => {
+    // Sign out forces the cookies clear and then ends the session in the store;
+    // the late answer must still be revoked, not dropped by the session check.
+    useAuthStore.setState({ isAuthenticated: true });
+    let answer: (response: Response) => void = () => undefined;
+    fetchMock.mockImplementationOnce(() => new Promise<Response>((resolve) => (answer = resolve)));
+
+    const confirming = apiClient
+      .post("/auth/mfa/totp/confirm", { enrollment: "e", code: "012345" })
+      .catch((error: unknown) => error);
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    await forceSignOut();
+    useAuthStore.getState().logout();
+    answer(ok({ access_token: "late" }));
+
+    expect(await confirming).toBeInstanceOf(SessionChangedError);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock.mock.calls[2]![0]).toBe("/api/auth/logout");
+  });
+
+  it("revokes a writer's session when another tab forced the sign-out", async () => {
+    // The cookies are the browser's, not the tab's: a sign-out in another tab
+    // is seen here only through the shared mark.
+    useAuthStore.setState({ isAuthenticated: true });
+    let answer: (response: Response) => void = () => undefined;
+    fetchMock.mockImplementationOnce(() => new Promise<Response>((resolve) => (answer = resolve)));
+
+    const confirming = apiClient
+      .post("/auth/mfa/totp/confirm", { enrollment: "e", code: "012345" })
+      .catch((error: unknown) => error);
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    window.localStorage.setItem("agenticos:forced-sign-out", "other-tab");
+    answer(ok({ access_token: "late" }));
+
+    expect(await confirming).toBeInstanceOf(SessionChangedError);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls[1]![0]).toBe("/api/auth/logout");
+  });
+
+  it("still revokes a writer's late session when the browser refuses the shared mark", async () => {
+    // A locked-down profile: the mark cannot be shared, so this tab's own count fences it.
+    const MARK = "agenticos:forced-sign-out";
+    const storage = window.localStorage;
+    const read = storage.getItem.bind(storage);
+    const write = storage.setItem.bind(storage);
+    const refuse = () => {
+      throw new DOMException("Storage disabled", "SecurityError");
+    };
+    useAuthStore.setState({ isAuthenticated: true });
+    const getItem = vi
+      .spyOn(storage, "getItem")
+      .mockImplementation((key) => (key === MARK ? refuse() : read(key)));
+    const setItem = vi
+      .spyOn(storage, "setItem")
+      .mockImplementation((key, value) => (key === MARK ? refuse() : write(key, value)));
+    try {
+      let answer: (response: Response) => void = () => undefined;
+      fetchMock.mockImplementationOnce(
+        () => new Promise<Response>((resolve) => (answer = resolve)),
+      );
+
+      const confirming = apiClient
+        .post("/auth/mfa/totp/confirm", { enrollment: "e", code: "012345" })
+        .catch((error: unknown) => error);
+      await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+      await forceSignOut();
+      answer(ok({ access_token: "late" }));
+
+      expect(await confirming).toBeInstanceOf(SessionChangedError);
+      expect(fetchMock.mock.calls.map((call) => call[0])).toEqual([
+        "/api/auth/mfa/totp/confirm",
+        "/api/auth/logout",
+        "/api/auth/logout",
+      ]);
+    } finally {
+      getItem.mockRestore();
+      setItem.mockRestore();
+    }
+  });
+
+  it("leaves a writer that started after a forced sign-out alone", async () => {
+    useAuthStore.setState({ isAuthenticated: true });
+    await forceSignOut();
+    fetchMock.mockResolvedValueOnce(ok({ access_token: "fresh" }));
+
+    await expect(
+      apiClient.post("/auth/mfa/totp/confirm", { enrollment: "e", code: "012345" }),
+    ).resolves.toEqual({ access_token: "fresh" });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it("keeps the impersonation exit when a retried request reports it ended", async () => {
@@ -408,7 +618,17 @@ describe("refreshing alongside other tabs", () => {
   // so a second tab spending it a moment after the first used to end the session.
 
   function withLocks() {
-    const request = vi.fn((_name: string, fn: () => Promise<unknown>) => fn());
+    const request = vi.fn(
+      (
+        _name: string,
+        option: LockOptions | (() => Promise<unknown>),
+        callback?: () => Promise<unknown>,
+      ) => {
+        const fn = typeof option === "function" ? option : callback;
+        if (!fn) throw new Error("Missing lock callback");
+        return fn();
+      },
+    );
     vi.stubGlobal("navigator", { ...navigator, locks: { request } });
     return request;
   }
@@ -465,15 +685,23 @@ describe("refreshing alongside other tabs", () => {
 
   it("recovers a session read's 401 outside the lock, which would otherwise wait on itself", async () => {
     let held = false;
-    const request = vi.fn(async (_name: string, fn: () => Promise<unknown>) => {
-      expect(held).toBe(false);
-      held = true;
-      try {
-        return await fn();
-      } finally {
-        held = false;
-      }
-    });
+    const request = vi.fn(
+      async (
+        _name: string,
+        option: LockOptions | (() => Promise<unknown>),
+        callback?: () => Promise<unknown>,
+      ) => {
+        const fn = typeof option === "function" ? option : callback;
+        if (!fn) throw new Error("Missing lock callback");
+        expect(held).toBe(false);
+        held = true;
+        try {
+          return await fn();
+        } finally {
+          held = false;
+        }
+      },
+    );
     vi.stubGlobal("navigator", { ...navigator, locks: { request } });
     fetchMock
       .mockResolvedValueOnce(refused(401, {}))
@@ -481,7 +709,7 @@ describe("refreshing alongside other tabs", () => {
       .mockResolvedValueOnce(ok({ id: 1 }));
 
     await expect(apiClient.get("/auth/me")).resolves.toEqual({ id: 1 });
-    expect(request).toHaveBeenCalledTimes(2);
+    expect(request).toHaveBeenCalledTimes(3);
   });
 });
 
@@ -725,4 +953,54 @@ it("sends ZIP bytes without JSON encoding and keeps organization authority", asy
   expect(fetchMock.mock.calls[0]?.[1].body).toBe(file);
   expect(fetchMock.mock.calls[0]?.[1].headers["Content-Type"]).toBe("application/zip");
   expect(fetchMock.mock.calls[0]?.[1].headers["X-Organization-Id"]).toBe("organization");
+});
+
+it("preserves opaque binary bytes and supplies an octet-stream type when the Blob has none", async () => {
+  const data = new Blob([new Uint8Array([0x00, 0x7f, 0xff])]);
+  await apiClient.post("/binary", data);
+  expect(init().body).toBe(data);
+  expect(headers()["Content-Type"]).toBe("application/octet-stream");
+});
+
+describe("an account whose address must be confirmed first", () => {
+  const refusal = {
+    error: {
+      code: "EMAIL_CONFIRMATION_REQUIRED",
+      message: "Confirm your email address to continue.",
+    },
+  };
+
+  it("ends the session when a request is refused for it", async () => {
+    useAuthStore.setState({ isAuthenticated: true });
+    fetchMock.mockResolvedValueOnce(refused(403, refusal));
+
+    await expect(apiClient.get("/agents")).rejects.toMatchObject({
+      status: 403,
+      code: "EMAIL_CONFIRMATION_REQUIRED",
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(useAuthStore.getState().isAuthenticated).toBe(false);
+  });
+
+  it("ends the session when the refresh is refused for it", async () => {
+    useAuthStore.setState({ isAuthenticated: true });
+    fetchMock
+      .mockResolvedValueOnce(refused(401, {}))
+      .mockResolvedValueOnce(refused(403, { code: "EMAIL_CONFIRMATION_REQUIRED" }));
+
+    await expect(apiClient.get("/agents")).rejects.toMatchObject({ status: 401 });
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(useAuthStore.getState().isAuthenticated).toBe(false);
+  });
+
+  it("leaves a refused password sign-in to the sign-in form", async () => {
+    useAuthStore.setState({ isAuthenticated: true });
+    fetchMock.mockResolvedValueOnce(refused(403, refusal));
+
+    await expect(apiClient.post("/auth/login", {})).rejects.toMatchObject({ status: 403 });
+
+    expect(useAuthStore.getState().isAuthenticated).toBe(true);
+  });
 });

@@ -73,22 +73,39 @@ export const useChatBandsStore = create<ChatBandsState>()(
 
 interface ChatListPreferences {
   groupedByUser: Record<string, boolean>;
+  /** Who opened the conversation list by hand; everybody else gets the rail. */
+  expandedByUser: Record<string, boolean>;
   setGrouped: (userId: string, grouped: boolean) => void;
+  setExpanded: (userId: string, expanded: boolean) => void;
 }
 
-/** Account-scoped, so sharing a browser never carries another person's list choice. */
+/**
+ * Account-scoped, so sharing a browser never carries another person's list choice.
+ *
+ * The list starts folded to its rail: the conversation is what a person came
+ * for, and somebody with no chats yet opened /chat onto an empty column. Opening
+ * it is remembered until they fold it again.
+ */
 export const useChatListPreferencesStore = create<ChatListPreferences>()(
   persist(
     (set) => ({
       groupedByUser: {},
+      expandedByUser: {},
       setGrouped: (userId, grouped) =>
         set((state) => ({
           groupedByUser: { ...state.groupedByUser, [userId]: grouped },
         })),
+      setExpanded: (userId, expanded) =>
+        set((state) => ({
+          expandedByUser: { ...state.expandedByUser, [userId]: expanded },
+        })),
     }),
     {
       name: "chat-list-preferences",
-      partialize: (state) => ({ groupedByUser: state.groupedByUser }),
+      partialize: (state) => ({
+        groupedByUser: state.groupedByUser,
+        expandedByUser: state.expandedByUser,
+      }),
     },
   ),
 );

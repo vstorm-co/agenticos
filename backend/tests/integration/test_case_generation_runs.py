@@ -318,6 +318,15 @@ async def test_a_member_who_may_not_run_the_generator_cannot_start_one(db, monke
             level=GrantLevel.EDIT.value,
         )
     )
+    db.add(
+        ResourceGrant(
+            organization_id=org.id,
+            subject_user_id=viewer.user_id,
+            resource_type="agent",
+            resource_id=agent.id,
+            level=GrantLevel.READ.value,
+        )
+    )
     await db.flush()
     await SystemAgentService(db).ensure(organization_id=org.id, key="case_generator")
 
@@ -917,7 +926,13 @@ async def test_queued_generation_retains_and_rechecks_api_key_authority(
         owner,
         ApiKeyCreate(
             name="case generation",
-            scopes=[Perm.DATASETS_EDIT, Perm.AGENTS_VIEW, Perm.AGENTS_RUN, Perm.COLLECTIONS_VIEW],
+            scopes=[
+                Perm.DATASETS_EDIT,
+                Perm.AGENTS_VIEW,
+                Perm.AGENTS_CONFIGURATION,
+                Perm.AGENTS_RUN,
+                Perm.COLLECTIONS_VIEW,
+            ],
         ),
     )
     key = await db.get(ApiKey, created.id)
@@ -957,7 +972,13 @@ async def test_queued_generation_continues_after_its_admitting_key_expires(db, m
     created = await ApiKeyService(db).create(
         owner,
         ApiKeyCreate(
-            name="case generation", scopes=[Perm.DATASETS_EDIT, Perm.AGENTS_VIEW, Perm.AGENTS_RUN]
+            name="case generation",
+            scopes=[
+                Perm.DATASETS_EDIT,
+                Perm.AGENTS_VIEW,
+                Perm.AGENTS_CONFIGURATION,
+                Perm.AGENTS_RUN,
+            ],
         ),
     )
     key = await db.get(ApiKey, created.id)
@@ -989,3 +1010,19 @@ async def test_queued_generation_continues_after_its_admitting_key_expires(db, m
     await db.refresh(row)
     assert row.status == "ready" and row.error is None
     calls.assert_awaited_once()
+
+
+async def test_case_generation_estimate_uses_the_chosen_profiles_custom_price(db):
+    owner, org, agent, dataset, _ = await _setup(db)
+    chosen = await _profile(db, org)
+    chosen.custom_pricing = {"input": "0", "output": "0"}
+    await db.flush()
+    await DatasetService(db).update(
+        owner,
+        dataset.id,
+        DatasetUpdate(
+            helper_settings=DatasetHelpers(generator=DatasetHelper(model_profile_id=chosen.id))
+        ),
+    )
+    estimate = await _service(db).estimate(owner, dataset.id, _request(agent, "agent"))
+    assert estimate.estimated_cost_usd == Decimal(0)

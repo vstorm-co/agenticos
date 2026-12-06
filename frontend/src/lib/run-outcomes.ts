@@ -12,7 +12,8 @@
  * `docs/design/activity-plan.md` §8a.4.
  */
 
-import type { StatusCount, VersionUsageRow } from "@/types/stats";
+import { PROBLEM_STATUSES } from "@/lib/runs/filter-params";
+import type { StatusCount, TimeBucket, VersionUsageRow } from "@/types/stats";
 
 /** Runs that completed, over every run in the window with nothing excluded. */
 export interface RunTally {
@@ -31,26 +32,44 @@ export function completedShare({ completed, total }: RunTally): number | null {
 }
 
 /**
- * The donut's tally: the `completed` status count over the sum of every status.
+ * The donut's tally: the clean `completed` count over the sum of every status.
+ * `partialRuns` is the window's `partial_runs`, of the runs counted `completed`.
  *
  * Summed here rather than read off `total_runs` so numerator and denominator
  * come from one place and cannot disagree; the backend's own invariant is that
  * the two are equal, since the status counts are the same rows counted twice
  * (`app/schemas/stats.py`).
  */
-export function statusTally(byStatus: readonly StatusCount[]): RunTally {
+export function statusTally(
+  byStatus: readonly StatusCount[],
+  partialRuns?: number | null,
+): RunTally {
   let completed = 0;
   let total = 0;
   for (const row of byStatus) {
     total += row.runs;
     if (row.status === "completed") completed += row.runs;
   }
-  return { completed, total };
+  return { completed: cleanCompletions(completed, partialRuns), total };
 }
 
-/** One version strip row's tally: its completed runs over all of its runs. */
-export function versionTally(row: Pick<VersionUsageRow, "runs" | "completed_runs">): RunTally {
-  return { completed: row.completed_runs, total: row.runs };
+/**
+ * A partial answer is a `completed` run on the wire, and counting it as a clean
+ * completion would flatter the window. It keeps its place in the total, so the
+ * statuses still sum to the whole, and leaves `completed`.
+ */
+function cleanCompletions(completed: number, partialRuns: number | null | undefined): number {
+  return completed - Math.min(partialRuns ?? 0, completed);
+}
+
+/**
+ * One version strip row's tally: its clean completions over all of its runs,
+ * partial answers taken out of `completed` the way `statusTally` takes them.
+ */
+export function versionTally(
+  row: Pick<VersionUsageRow, "runs" | "completed_runs"> & { partial_runs?: number | null },
+): RunTally {
+  return { completed: cleanCompletions(row.completed_runs, row.partial_runs), total: row.runs };
 }
 
 /**
@@ -62,4 +81,28 @@ export function formatCompletedShare(share: number | null, locale?: string): str
   return new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 }).format(
     share,
   );
+}
+
+/** Runs that ended in one of {@link PROBLEM_STATUSES}. */
+export function problemCount(byStatus: readonly StatusCount[]): number {
+  const problems = new Set<string>(PROBLEM_STATUSES);
+  return byStatus.reduce((sum, row) => sum + (problems.has(row.status) ? row.runs : 0), 0);
+}
+
+/**
+ * Below this many runs a share is read as counts: "0% of 2 runs" says less
+ * than "0 finished, 2 failed", and a percentage of a handful moves in steps
+ * too large to mean anything.
+ */
+export const MIN_RUNS_FOR_SHARE = 5;
+
+/**
+ * One point per step of a series: its clean completions, partial answers taken
+ * out of `completed` the way `statusTally` takes them, so a sparkline climbs and
+ * falls with the share printed beside it.
+ */
+export function completedSeries(
+  steps: readonly Pick<TimeBucket, "completed" | "partial">[],
+): number[] {
+  return steps.map((step) => cleanCompletions(step.completed, step.partial));
 }

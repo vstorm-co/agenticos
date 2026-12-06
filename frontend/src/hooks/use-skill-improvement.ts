@@ -1,5 +1,7 @@
 "use client";
 
+import type { CurrencyAmount } from "@/lib/money";
+
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { qk } from "@/lib/query-keys";
@@ -15,7 +17,7 @@ import {
   startSkillImprovement,
   type SkillImprovementOrigin,
 } from "@/lib/skill-improvement-api";
-import type { SkillContinuationEstimate } from "@/types/skill-improvement";
+import type { SkillContinuationEstimate, SkillSearchTarget } from "@/types/skill-improvement";
 
 /** One line's sessions, and starting a new one on it. */
 export function useSkillImprovements(skillId: string, origin: SkillImprovementOrigin) {
@@ -24,9 +26,20 @@ export function useSkillImprovements(skillId: string, origin: SkillImprovementOr
     queryKey: qk.skills.improvements(skillId, origin.forkId),
     queryFn: () => listSkillImprovements(skillId, origin.forkId),
   });
-  const estimate = useMutation({ mutationFn: () => estimateSkillImprovement(skillId, origin) });
+  const estimate = useMutation({
+    mutationFn: (search: SkillSearchTarget | null) =>
+      estimateSkillImprovement(skillId, origin, search),
+  });
   const start = useMutation({
-    mutationFn: (budgetUsd: string) => startSkillImprovement(skillId, origin, budgetUsd),
+    mutationFn: ({
+      budgetUsd,
+      search = null,
+      monetaryInputs,
+    }: {
+      budgetUsd: string;
+      search?: SkillSearchTarget | null;
+      monetaryInputs?: Record<string, CurrencyAmount>;
+    }) => startSkillImprovement(skillId, origin, budgetUsd, search, monetaryInputs),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: qk.skills.all() }),
   });
   return {
@@ -110,14 +123,25 @@ export function useSkillAccept(skillId: string, sessionId: string) {
     ]);
   };
   const apply = useMutation({
-    mutationFn: (body: { acknowledge_unknown: boolean; pin_worse: boolean }) =>
-      applySkillImprovement(skillId, sessionId, body),
+    mutationFn: (body: {
+      check_id: string;
+      result_hash: string;
+      acknowledge_unknown: boolean;
+      pin_worse: boolean;
+    }) => applySkillImprovement(skillId, sessionId, body),
     onSuccess: settle,
+    onError: settle,
   });
   const fork = useMutation({
-    mutationFn: (body: { name: string; agent_ids: string[]; acknowledge_unknown: boolean }) =>
-      forkSkillImprovement(skillId, sessionId, body),
+    mutationFn: (body: {
+      check_id: string;
+      result_hash: string;
+      name: string;
+      agent_ids: string[];
+      acknowledge_unknown: boolean;
+    }) => forkSkillImprovement(skillId, sessionId, body),
     onSuccess: settle,
+    onError: settle,
   });
   return { apply, fork };
 }
@@ -129,8 +153,15 @@ export function useSkillRecheck(skillId: string, sessionId: string) {
     mutationFn: (budget: string) => estimateSkillRecheck(skillId, sessionId, budget),
   });
   const recheck = useMutation({
-    mutationFn: ({ quote, budget }: { quote: SkillContinuationEstimate; budget: string }) =>
-      recheckSkillImprovement(skillId, sessionId, quote, budget),
+    mutationFn: ({
+      quote,
+      budget,
+      monetary_inputs,
+    }: {
+      quote: SkillContinuationEstimate;
+      budget: string;
+      monetary_inputs?: Record<string, CurrencyAmount>;
+    }) => recheckSkillImprovement(skillId, sessionId, quote, budget, monetary_inputs),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: qk.improvements.all() }),
   });
   return { estimate, recheck };

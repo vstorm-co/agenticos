@@ -45,23 +45,30 @@ no spec can redirect it.
 import hashlib
 import json
 import logging
-from collections.abc import Sequence
+import re
+import unicodedata
+from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
-from typing import Literal
+from functools import cache
+from typing import Literal, TypedDict
 from urllib.parse import urlencode
 from uuid import UUID
 
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agents.capabilities.approval import private_approval_fields
 from app.agents.capabilities.budget import BudgetScope
+from app.agents.mcp import PLATFORM_MCP_PREFIX, tool_prefix
 from app.agents.spec import AgentSpec, AlertAudience, AlertSpec
 from app.core.background import spawn_after_commit
 from app.core.config import settings
+from app.core.currency import sum_usd
 from app.core.permissions import OrgRoleName
+from app.core.redaction import scrubbed
 from app.db.models.agent import Agent, AgentVersion
-from app.db.models.agent_run import AgentRun, RunStatus, ToolApproval
+from app.db.models.agent_run import AgentRun, PartialReason, RunStatus, ToolApproval
 from app.db.models.artifact import Artifact
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.case_generation import CaseGeneration, GenerationStatus
@@ -95,6 +102,8 @@ from app.schemas.eval_suite import EvalSuiteSummary, ThresholdReason
 from app.schemas.improvement import NextStepBlocked
 from app.schemas.notification import CriterionSources, MovedCriterion
 from app.services.channels.base import platform_name
+from app.services.currency import CurrencyService
+from app.services.mcp_catalog import CATALOG
 from app.services.notification_center import (
     APPROVABLE_BY,
     APPROVABLE_CALLS,
@@ -129,6 +138,7 @@ _SECURITY_EVENT_SUMMARY: dict[str, str] = {
     "admin.user.impersonate": "An administrator started impersonating a user.",
     "admin.user.impersonation_ended": "An administrator ended an impersonation session.",
     "admin.user.update": "An administrator updated a user account.",
+    "admin.user.email_confirmation": "An administrator changed whether a user's email address is confirmed.",
     "admin.user.delete": "An administrator deleted a user account.",
     "secret.created": "A vault secret was created.",
     "secret.rotated": "A vault secret was rotated.",
@@ -186,6 +196,7 @@ RoutineDetail = Literal[
     "run_failed",
     "run_budget",
     "run_guardrail",
+    "run_partial",
     "trigger_auto_stopped",
     "computer_start_failed",
     "review_sources",
@@ -204,10 +215,19 @@ RoutineDetail = Literal[
 ]
 """What a routine needing attention is told to do; the console words each in its language."""
 
+_PARTIAL_REASON_WORDS: dict[str, str] = {
+    PartialReason.REQUEST_LIMIT.value: "it reached its step limit",
+    PartialReason.TOOL_CALLS_LIMIT.value: "it reached its tool-call limit",
+    PartialReason.GOAL_UNMET.value: "it did not meet its goal",
+    PartialReason.UNVERIFIED.value: "its work was not verified",
+}
+"""The English for each `partial_reason`; the console words them in its language."""
+
 _ROUTINE_DETAIL: dict[RoutineDetail, str] = {
     "run_failed": "The run did not finish successfully. Review Activity before retrying.",
     "run_budget": "The run stopped on a spending limit. Review its budget and Activity.",
     "run_guardrail": "A guardrail stopped the run. Review Activity and its policy.",
+    "run_partial": "The run finished with a partial answer: {reason}.",
     "trigger_auto_stopped": "Paused automatically after {failures} unsuccessful executions. "
     "Review Activity and resume when ready.",
     "computer_start_failed": "Three attempts to start on its computer failed before model "
@@ -241,6 +261,269 @@ BUDGET_WARNING_SHARE = Decimal("0.8")
 
 ROUTINE_EXCERPT_CHARS = 200
 """How much of a routine's answer its notification carries - enough to decide to open it."""
+
+APPROVAL_EMAIL_CALLS = 3
+"""How many parked calls an approval email spells out; it counts the rest."""
+
+APPROVAL_EMAIL_VALUE_CHARS = 140
+"""How much of one argument an approval email quotes before it stops."""
+
+# The arguments an approval email quotes are the ones the console's approval card
+# shows before its Details fold (`frontend/src/lib/approval-view.ts`): where the
+# call sends or writes, and the one argument that says what it is about. These
+# lists are that file's, in its order.
+_DESTINATION_ARGS = (
+    "to",
+    "cc",
+    "bcc",
+    "recipient",
+    "recipients",
+    "email",
+    "channel",
+    "channel_id",
+    "chat_id",
+    "owner",
+    "repo",
+    "repository",
+    "url",
+    "start_url",
+    "host",
+    "path",
+    "file_path",
+    "account",
+)
+_TELLING_ARGS = (
+    "command",
+    "cmd",
+    "query",
+    "q",
+    "url",
+    "path",
+    "file_path",
+    "title",
+    "subject",
+    "name",
+    "to",
+    "text",
+    "content",
+    "message",
+    "prompt",
+    "task",
+)
+_WRAPPER_ARGS = ("task", "record", "data", "draft", "payload", "values")
+
+# An argument named like a credential is never quoted, whatever its value looks
+# like: the redactor finds a key by its shape, and `"password": "hunter2"` has none.
+_CREDENTIAL_NAME = re.compile(
+    r"pass(?:word|wd|phrase)|secret|token|api_?key|access_?key|private_?key|authori[sz]ation"
+    r"|cookie|credential",
+    re.IGNORECASE,
+)
+_OPAQUE_ID = re.compile(r"^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$", re.IGNORECASE)
+
+
+class ApprovalEmailField(TypedDict):
+    label: str
+    value: str
+
+
+class ApprovalEmailCall(TypedDict):
+    """One parked call as an approval email shows it, kept in `render_context`."""
+
+    action: str
+    tool: str
+    account: str
+    delegate: str
+    fields: list[ApprovalEmailField]
+    more: str
+
+
+@cache
+def _catalog_services() -> dict[str, str]:
+    """Each catalog server's tool prefix, and the name people know it by."""
+    return {tool_prefix(entry.key): entry.name for entry in CATALOG}
+
+
+def _sentence(words: Sequence[str]) -> str:
+    text = " ".join(words)
+    return text[:1].upper() + text[1:]
+
+
+def approval_action(tool_id: str) -> str:
+    """What a parked call does, in words, the way the console's approval card says it.
+
+    `agenticos_publish_agent` reads "Publish agent in AgenticOS", a catalog server's
+    `notion_notion-search` "Search in Notion", and any other tool its name spelled
+    out - `send_email` is "Send email". A prefix names a service only where the
+    catalog knows it or the rest carries the hyphens MCP servers use and this
+    platform's own tools never do; otherwise `send_email` would be "Email in Send".
+    """
+    service, _, rest = tool_id.partition("_")
+    services = _catalog_services()
+    if rest and (service == PLATFORM_MCP_PREFIX or service in services or "-" in rest):
+        words = [word for word in re.split(r"[-_]+", rest) if word and word.lower() != service]
+        if words:
+            name = "AgenticOS" if service == PLATFORM_MCP_PREFIX else services.get(service)
+            return f"{_sentence(words)} in {name or service.capitalize()}"
+    return _sentence([word for word in re.split(r"[-_]+", tool_id) if word]) or tool_id
+
+
+def _plain(value: object) -> str:
+    """A scalar argument as one line of text; empty for anything else."""
+    if isinstance(value, str) or (isinstance(value, int | float) and not isinstance(value, bool)):
+        return " ".join(str(value).split())
+    return ""
+
+
+def _quoted(value: object) -> str | None:
+    """An argument's value as an email may quote it, or `None` when it says nothing.
+
+    One line, with any credential the redactor finds replaced and every invisible or
+    direction-changing character written out - an email is a reason to approve, and
+    text that reads differently from what the call will be given must not be one.
+    An id that is only an id names nothing to the reader and is left for the console.
+    """
+    if isinstance(value, list):
+        text = ", ".join(part for part in map(_plain, value) if part)
+    else:
+        text = _plain(value)
+    if not text or _OPAQUE_ID.match(text):
+        return None
+    shown = "".join(
+        f"\\u{{{ord(char):04X}}}" if unicodedata.category(char) in ("Cc", "Cf") else char
+        for char in scrubbed(text)
+    )
+    if len(shown) <= APPROVAL_EMAIL_VALUE_CHARS:
+        return shown
+    return f"{shown[: APPROVAL_EMAIL_VALUE_CHARS - 1].rstrip()}…"
+
+
+def _says_something(value: object) -> bool:
+    """Whether the console lists an argument at all: it leaves out the empty ones."""
+    if value is None:
+        return False
+    if isinstance(value, str):
+        return bool(value.strip())
+    if isinstance(value, list):
+        return any(map(_says_something, value))
+    if isinstance(value, dict):
+        return any(map(_says_something, value.values()))
+    return True
+
+
+def _label(path: str) -> str:
+    """`payload.file_path` as the console titles an argument: "Payload", "File Path", joined
+    by a single right-pointing angle quotation mark."""
+    return " \u203a ".join(
+        " ".join(word.capitalize() for word in re.split(r"[-_]+", part) if word)
+        for part in path.split(".")
+    )
+
+
+def _approval_fields(args: Mapping[str, object]) -> tuple[list[ApprovalEmailField], int]:
+    """The arguments a decision is made on, and how many others stay in the console.
+
+    Where the call goes first - at the top level, then inside the objects a call wraps
+    its subject in - and then the one argument that says what it is about.
+    """
+    scopes: list[tuple[str, Mapping[str, object]]] = [("", args)]
+    scopes += [
+        (f"{wrapper}.", nested)
+        for wrapper in _WRAPPER_ARGS
+        if isinstance(nested := args.get(wrapper), dict)
+    ]
+    shown: dict[str, str] = {}
+
+    def show(path: str, name: str, value: object) -> bool:
+        quoted = None if _CREDENTIAL_NAME.search(name) else _quoted(value)
+        if quoted is not None:
+            shown.setdefault(path, quoted)
+        return quoted is not None
+
+    for prefix, scope in scopes:
+        for name in _DESTINATION_ARGS:
+            show(f"{prefix}{name}", name, scope.get(name))
+    candidates = [
+        (f"{prefix}{name}", name, scope.get(name))
+        for prefix, scope in scopes
+        for name in _TELLING_ARGS
+    ]
+    # The agent's own `reason` for asking is never what the call is about.
+    candidates += [(name, name, value) for name, value in args.items() if name != "reason"]
+    for path, name, value in candidates:
+        if isinstance(value, str) and show(path, name, value):
+            break
+    left = sum(1 for name, value in args.items() if name not in shown and _says_something(value))
+    fields = [ApprovalEmailField(label=_label(path), value=value) for path, value in shown.items()]
+    return fields, left
+
+
+def approval_email_calls(approvals: Sequence[ToolApproval]) -> list[ApprovalEmailCall]:
+    """The first few parked calls as an approval email shows them.
+
+    Built when the run parks and kept in `render_context`, like the rest of what the
+    email reads. The keys a capability marks private are never in it, whoever reads
+    it: the queue shows them only to somebody who may see the run, and who that is
+    cannot be settled for an email written once for every recipient.
+    """
+    # Imported here: the approvals service reaches this module through its chat handback.
+    from app.services.approvals import withhold
+
+    calls: list[ApprovalEmailCall] = []
+    for approval in approvals[:APPROVAL_EMAIL_CALLS]:
+        args, _ = withhold(
+            private_approval_fields(approval.capability_tool_id),
+            tool_args=approval.tool_args,
+            context=None,
+        )
+        fields, left = _approval_fields(args)
+        calls.append(
+            ApprovalEmailCall(
+                action=approval_action(approval.tool_id),
+                tool=approval.tool_id,
+                account=approval.account or "",
+                delegate=approval.subagent_name or "",
+                fields=fields,
+                more=f"{left} more {'argument' if left == 1 else 'arguments'} in the console"
+                if left
+                else "",
+            )
+        )
+    return calls
+
+
+def _wanted(calls: Sequence[ApprovalEmailCall], total: int) -> str:
+    """What the agent wants to do, to follow "wants to" in a sentence; empty for no call."""
+    if total > 1:
+        return f"make {total} tool calls"
+    if not calls:
+        return ""
+    action = calls[0]["action"]
+    return action[:1].lower() + action[1:]
+
+
+def onlooker_approval_calls(calls: object) -> list[ApprovalEmailCall]:
+    """Stored approval-email calls as somebody who may not decide them reads them.
+
+    What each call is and which account it acts as - all the tool list ever told
+    them - and nothing it would be given or who is asking: without
+    `approvals:decide` the queue shows them none of that. A row stored before the
+    calls were kept has none, and its email falls back to the tool list.
+    """
+    if not isinstance(calls, list):
+        return []
+    return [
+        ApprovalEmailCall(
+            action=str(call.get("action", "")),
+            tool=str(call.get("tool", "")),
+            account=str(call.get("account", "")),
+            delegate="",
+            fields=[],
+            more="",
+        )
+        for call in calls
+        if isinstance(call, dict)
+    ]
 
 
 class NotificationService:
@@ -303,6 +586,15 @@ class NotificationService:
         if not recipients:
             return set()
 
+        quote = await CurrencyService(self.db).reporting_quote(run.organization_id)
+        budget_reason = (
+            f"{scope.value} budget exhausted "
+            f"({CurrencyService.amount(quote, spent_usd)} spent; "
+            f"{CurrencyService.amount(quote, limit_usd)} limit)."
+            if limit_usd is not None and spent_usd is not None
+            else reason
+        )
+        budget_summary = f"{agent.name} stopped: {budget_reason}"
         native_context: dict[str, str] = {}
         owner: UUID | None = None
         incident_reason: Literal["run", "check", "delivery"] = "run"
@@ -363,7 +655,7 @@ class NotificationService:
                         user_id=owner,
                         cause=cause,
                         observed_at=clock,
-                        summary=f"{agent.name} stopped: {reason}",
+                        summary=budget_summary,
                         run_id=run.id,
                     )
                     if occurrence is None:
@@ -384,11 +676,15 @@ class NotificationService:
         organization_name = organization.name if organization else "your organization"
         run_path = self._link(f"/agents/{agent.id}", run.organization_id)
         render_context = {
+            "reporting_quote": quote.model_dump(mode="json"),
             "agent_name": agent.name,
             **agent_face(agent),
             "org_name": organization_name,
-            "reason": reason,
+            "reason": budget_reason,
             "spent": f"{run.cost_usd:.2f}" if run.cost_usd is not None else "0.00",
+            "reported_spent": CurrencyService.amount(
+                quote, None if run.cost_is_partial else run.cost_usd
+            ),
             # The refusal's own numbers, which the console words in the reader's
             # language; `reason` above is the same sentence in English.
             **(
@@ -406,7 +702,7 @@ class NotificationService:
             recipients=list(recipients),
             event_type=NotificationEventType.BUDGET_EXCEEDED,
             occurrence_id=str(run.id),
-            summary=f"{agent.name} stopped: {reason}",
+            summary=budget_summary,
             context_url=run_path,
             render_context=render_context,
             organization_id=run.organization_id,
@@ -436,16 +732,18 @@ class NotificationService:
                 continue
             recipients = await self._department_audience(run.organization_id, [group.id])
             share = int(spent / group.monthly_budget_usd * 100)
+            quote = await CurrencyService(self.db).reporting_quote(run.organization_id)
             await self._center.write(
                 recipients=list(recipients),
                 event_type=NotificationEventType.BUDGET_WARNING,
                 occurrence_id=f"{group.id}:{month_start():%Y-%m}",
                 summary=(
                     f"{group.name} has used {share}% of its "
-                    f"${group.monthly_budget_usd:.2f} monthly budget."
+                    f"{CurrencyService.amount(quote, group.monthly_budget_usd)} monthly budget."
                 ),
                 context_url=self._link(f"/groups/{group.id}", run.organization_id),
                 render_context={
+                    "reporting_quote": quote.model_dump(mode="json"),
                     "group_name": group.name,
                     "spent": f"{spent:.2f}",
                     "limit": str(group.monthly_budget_usd),
@@ -496,7 +794,30 @@ class NotificationService:
             owner_user_id=agent.owner_user_id,
             initiator_user_id=run.user_id,
         )
-        if not recipients:
+        # Imported here: the approvals service reaches this module through its chat handback.
+        from app.services.approvals import runs_as_its_person
+
+        own = [
+            str(approval.id)
+            for approval in approvals
+            if runs_as_its_person(
+                always_asks=approval.always_asks, platform_call=approval.platform_call
+            )
+        ]
+        # Only the run's person may approve their platform call, so they are told of it
+        # whatever audience the agent's approval alert names, or none.
+        person = (
+            run.user_id
+            if own
+            and run.user_id is not None
+            and await member_repo.list_member_ids_for(
+                self.db, organization_id=run.organization_id, user_ids=[run.user_id]
+            )
+            else None
+        )
+        if person is not None:
+            recipients.discard(person)
+        elif not recipients:
             return
 
         # The queue, not the agent. This addressed `/agents/{id}` - the
@@ -514,43 +835,42 @@ class NotificationService:
             for approval in approvals
         ]
         asked_by, summary = await self._asked_by(run, agent)
+        calls = approval_email_calls(approvals)
+        left = len(approvals) - len(calls)
         render_context = {
             "agent_name": agent.name,
             **agent_face(agent),
             **_outcome_links(run),
             "tools": ", ".join(tools) if tools else "a tool call",
+            "wants_to": _wanted(calls, len(approvals)),
+            "calls": calls,
+            "calls_more": f"{left} more {'call' if left == 1 else 'calls'} in the console"
+            if left
+            else "",
             "asked_by": asked_by,
+            "on_behalf_of": await self._on_behalf_of(run),
             "approvals_url": absolute_context_url(approvals_path),
             "app_name": settings.PROJECT_NAME,
         }
-        # Imported here: the approvals service reaches this module through its chat handback.
-        from app.services.approvals import bound_platform_call
-
-        own = [
-            str(approval.id)
-            for approval in approvals
-            if bound_platform_call(
-                approval.tool_id, always_asks=approval.always_asks, context=approval.context
-            )
-        ]
         occurrence_id = hashlib.sha256(
             ":".join(sorted(str(approval.id) for approval in approvals)).encode()
         ).hexdigest()
-        person = run.user_id
-        if own and person is not None and person in recipients and run.conversation_id is not None:
-            # The run's person answers their own platform call in the conversation it
-            # was asked in, which brings its card back; the queue is not theirs to read.
-            recipients.discard(person)
-            chat_path = self._link(f"/chat?id={run.conversation_id}", run.organization_id)
+        if person is not None:
+            # In the conversation the call was asked in its card comes back; a run asked
+            # in none waits in their Inbox, which lists it with or without the permission.
+            own_path = self._link(
+                "/inbox" if run.conversation_id is None else f"/chat?id={run.conversation_id}",
+                run.organization_id,
+            )
             await self._center.write(
                 recipients=[person],
                 event_type=NotificationEventType.APPROVAL_REQUESTED,
                 occurrence_id=occurrence_id,
                 summary=summary,
-                context_url=chat_path,
+                context_url=own_path,
                 render_context={
                     **render_context,
-                    "approvals_url": absolute_context_url(chat_path),
+                    "approvals_url": absolute_context_url(own_path),
                     APPROVABLE_BY: str(person),
                     APPROVABLE_CALLS: own,
                 },
@@ -580,6 +900,19 @@ class NotificationService:
             organization_id=run.organization_id,
             use_savepoint=True,
         )
+
+    async def _on_behalf_of(self, run: AgentRun) -> str:
+        """Whose run is waiting, as the approvals queue names them; empty for nobody's.
+
+        Not the publisher a chat stranger's run stands in for: they asked nothing,
+        and `asked_by` names who did.
+        """
+        if run.user_id is None or run.initiated_by_publisher_fallback:
+            return ""
+        user = await user_repo.get_by_id(self.db, run.user_id)
+        if user is None:
+            return ""
+        return user.full_name or user.email
 
     async def _asked_by(self, run: AgentRun, agent: Agent) -> tuple[str, str]:
         """The sentence naming who asked, and the in-app summary, for an approval.
@@ -754,18 +1087,21 @@ class NotificationService:
         )
         cause = f"routine:{routine_kind}:{routine_id}:budget:{period_start.date().isoformat()}"
         path = self._link("/routines", organization_id)
+        quote = await CurrencyService(self.db).reporting_quote(organization_id)
         await self._center.write(
             recipients=list(recipients),
             event_type=NotificationEventType.BUDGET_EXCEEDED,
             occurrence_id=f"{cause}:{limit.normalize()}",
             summary=(
                 f"{name or 'Your routine'} is waiting: {budget_name} of "
-                f"${limit:.2f} is used up (${spent:.2f} spent). {remedy} "
+                f"{CurrencyService.amount(quote, limit)} is used up "
+                f"({CurrencyService.amount(quote, spent)} spent). {remedy} "
                 "or wait for the next month to resume."
             ),
             context_url=path,
             render_context={
                 "wording": "routine_budget_paused",
+                "reporting_quote": quote.model_dump(mode="json"),
                 **({"routine_name": name} if name else {}),
                 "routine_budget_paused": True,
                 "routine_origin_id": str(routine_id),
@@ -796,6 +1132,7 @@ class NotificationService:
         budget: bool = False,
         external_delivery: bool = True,
         auto_stopped_at: datetime | None = None,
+        partial_reason: str | None = None,
     ) -> None:
         """Keep continuing failures quiet while their single case remains actionable.
 
@@ -810,7 +1147,10 @@ class NotificationService:
         )
         if not recipients:
             return
-        said = _ROUTINE_DETAIL[detail].format(failures=failures)
+        said = _ROUTINE_DETAIL[detail].format(
+            failures=failures,
+            reason=_PARTIAL_REASON_WORDS.get(partial_reason or "", "see Activity for why"),
+        )
         summary = f"{name or 'Your routine'} needs attention: {said}"
         cause = routine_failure_cause(routine_kind, routine_id, reason)
         occurrence = await OutcomeService(self.db).routine_failure_occurrence(
@@ -838,6 +1178,7 @@ class NotificationService:
                 "routine_detail": detail,
                 **({"routine_name": name} if name else {}),
                 **({"failures": failures} if failures else {}),
+                **({"partial_reason": partial_reason} if partial_reason else {}),
                 "cause": cause,
                 "routine_origin_id": str(routine_id),
                 "routine_kind": routine_kind,
@@ -960,9 +1301,12 @@ class NotificationService:
     async def _routine_result(
         self, run: AgentRun, *, origin_id: UUID, budget_recipients: set[UUID]
     ) -> None:
+        whole = run.status == RunStatus.COMPLETED.value and run.partial_reason is None
         if run.routine_kind == "watch":
             if run.status == RunStatus.COMPLETED.value:
-                return  # The watch must validate its source receipt and reading first.
+                # The watch validates its source receipt and reading first, delivers the
+                # summary and records a partial answer as needing attention itself.
+                return
             watch = await watch_repo.get_by_id(self.db, origin_id, fresh=True, for_update=True)
             if (
                 watch is None
@@ -1013,7 +1357,7 @@ class NotificationService:
         clock = trigger.auto_stopped_at or run.ended_at or run.started_at
         if clock is None:
             return
-        if run.status == RunStatus.COMPLETED.value:
+        if whole:
             if trigger.auto_stopped_at is not None:
                 return
             await OutcomeService(self.db).resolve_routine_failure(
@@ -1026,7 +1370,9 @@ class NotificationService:
             )
             return
         detail: RoutineDetail = "run_failed"
-        if run.status == RunStatus.BUDGET_EXCEEDED.value:
+        if run.status == RunStatus.COMPLETED.value:
+            detail = "run_partial"  # Not `whole`, so the answer is partial.
+        elif run.status == RunStatus.BUDGET_EXCEEDED.value:
             detail = "run_budget"
         elif run.status == RunStatus.GUARDRAIL_BLOCKED.value:
             detail = "run_guardrail"
@@ -1047,6 +1393,7 @@ class NotificationService:
             run=run,
             conversation_id=run.conversation_id,
             auto_stopped_at=trigger.auto_stopped_at,
+            partial_reason=run.partial_reason if detail == "run_partial" else None,
         )
 
     async def capability_requested(
@@ -1565,6 +1912,46 @@ class NotificationService:
             use_savepoint=True,
         )
 
+    async def mentioned(
+        self,
+        *,
+        recipient: UUID,
+        organization_id: UUID,
+        conversation_id: UUID,
+        message_id: UUID,
+        title: str | None,
+        author: str,
+        excerpt: str,
+        actor_user_id: UUID,
+    ) -> None:
+        """Somebody named the recipient with `@` in a chat they can open (#3746).
+
+        One occurrence per message and recipient, so a message naming somebody
+        twice tells them once. The link opens the chat at that message, and the
+        row is read only while the recipient can still open the chat.
+        """
+        shown = title or "a conversation"
+        await self._center.write(
+            recipients=[recipient],
+            event_type=NotificationEventType.MENTIONED,
+            occurrence_id=f"message:{message_id}:{recipient}",
+            summary=f"{author} mentioned you in '{shown}'.",
+            context_url=self._link(
+                f"/chat?id={conversation_id}&message={message_id}", organization_id
+            ),
+            render_context={
+                "wording": "mentioned",
+                **({"conversation_title": title} if title else {}),
+                **({"excerpt": excerpt} if excerpt else {}),
+                "resource_kind": "conversation",
+                "resource_id": str(conversation_id),
+                "mentioned_by": author,
+            },
+            organization_id=organization_id,
+            actor_user_id=actor_user_id,
+            use_savepoint=True,
+        )
+
     async def mcp_server_down(
         self, connection: McpConnection, *, organization_id: UUID, since: datetime
     ) -> None:
@@ -1609,12 +1996,14 @@ class NotificationService:
             use_savepoint=True,
         )
 
-    async def eval_run_finished(self, run: EvalRun) -> None:
+    async def eval_run_finished(self, run: EvalRun, *, at_quote: bool = False) -> None:
         """Announce a terminal eval; only a manual check notifies its requester.
 
         Suite and improvement checks have their own terminal notification, so
         every child finishing must not produce another inbox entry. Answers,
-        grading notes and provider errors never enter this notice.
+        grading notes and provider errors never enter this notice. `at_quote` is a
+        run that stopped at the price it was started at rather than at a budget,
+        and its notice says so.
         """
         from app.services import change_feed
 
@@ -1653,7 +2042,12 @@ class NotificationService:
             event_type=NotificationEventType.EVAL_RUN_FINISHED,
             occurrence_id=run.id,
             status=run.status,
-            summary=_EVAL_SUMMARY.get(run.status, "Your test has ended."),
+            reason=_AT_QUOTE if at_quote else None,
+            summary=(
+                "Your test stopped at the price you accepted."
+                if at_quote
+                else _EVAL_SUMMARY.get(run.status, "Your test has ended.")
+            ),
             path=f"/agents/{run.agent_id}/evals/{run.id}",
         )
 
@@ -1683,6 +2077,7 @@ class NotificationService:
         status: str,
         summary: str,
         path: str,
+        reason: str | None = None,
     ) -> None:
         if user_id is None:
             return
@@ -1698,6 +2093,7 @@ class NotificationService:
             context_url=link,
             render_context={
                 "status": status,
+                **({} if reason is None else {"reason": reason}),
                 "app_name": settings.PROJECT_NAME,
                 "run_url": absolute_context_url(link),
             },
@@ -2124,25 +2520,43 @@ class NotificationService:
         )
         if not recipients:
             return
+        # The real administrator, for the reason `security_event` above gives
+        # in full: an impersonated settings change records the impersonated
+        # account as the actor, so the bare actor gives one human a fresh
+        # allowance per account they can act as - and it is that human the
+        # row names as the one who changed it.
+        actor_id = entry.impersonator_user_id or entry.actor_user_id
+        actor = None if actor_id is None else await user_repo.get_by_id(self.db, actor_id)
+        actor_name = None if actor is None else actor.full_name or actor.email
+        details = entry.details or {}
+        raw_fields = details.get("fields")
+        fields = (
+            ", ".join(str(field).replace("_", " ") for field in raw_fields)
+            if isinstance(raw_fields, list)
+            else None
+        ) or None
+        changed = (
+            "The deployment's settings were updated"
+            if actor_name is None
+            else f"{actor_name} changed the deployment's settings"
+        )
         link_path = "/admin/settings"
         await self._center.write(
             recipients=list(recipients),
             event_type=NotificationEventType.CONFIGURATION_CHANGED,
             occurrence_id=str(entry.id),
-            summary="The deployment's settings were updated.",
+            summary=f"{changed}: {fields}." if fields else f"{changed}.",
             context_url=link_path,
             render_context={
                 "wording": "configuration_changed",
                 "action": entry.action,
+                "actor_name": actor_name,
+                "fields": fields,
                 "app_name": settings.PROJECT_NAME,
                 "url": absolute_context_url(link_path),
             },
             organization_id=None,
-            # The real administrator, for the reason `security_event` above
-            # gives in full: an impersonated settings change records the
-            # impersonated account as the actor, so the bare actor gives one
-            # human a fresh allowance per account they can act as.
-            actor_user_id=entry.impersonator_user_id or entry.actor_user_id,
+            actor_user_id=actor_id,
             use_savepoint=True,
         )
 
@@ -2193,7 +2607,10 @@ class NotificationService:
         last_day = (window_start - timedelta(microseconds=1)).date()
         report_period = f"{since.date().isoformat()}..{last_day.isoformat()}"
         dashboard_path = self._link(f"/dashboard?view=org&period={report_period}", organization_id)
+        quote = await CurrencyService(self.db).reporting_quote(organization_id)
         render_context = {
+            "reporting_quote": quote.model_dump(mode="json"),
+            "reported_total": CurrencyService.amount(quote, total),
             "wording": "usage_report",
             "period": "week" if period == "weekly" else "month",
             "org_name": organization_name,
@@ -2275,12 +2692,15 @@ class NotificationService:
         organization = await organization_repo.get_by_id(self.db, agent.organization_id)
         organization_name = organization.name if organization else "your organization"
         dashboard_path = self._link(f"/agents/{agent.id}", agent.organization_id)
+        quote = await CurrencyService(self.db).reporting_quote(agent.organization_id)
         render_context = {
+            "reporting_quote": quote.model_dump(mode="json"),
+            "reported_total": CurrencyService.amount(quote, sum_usd(row[2] for row in mine)),
             "wording": "agent_usage_report",
             "agent_name": agent.name,
             "period": "week" if period == "weekly" else "month",
             "org_name": organization_name,
-            "total": f"{sum((row[2] for row in mine), Decimal(0)):.2f}",
+            "total": f"{sum_usd(row[2] for row in mine):.2f}",
             "runs": str(sum(row[3] for row in mine)),
             "agents": agent.name,
             "dashboard_url": absolute_context_url(dashboard_path),
@@ -2724,6 +3144,7 @@ def _reason_text(reason: ThresholdReason) -> str:
             return "the comparison is invalid"
 
 
+_AT_QUOTE = "quote"
 _EVAL_SUMMARY = {
     "completed": "Your test finished.",
     "failed": "Your test could not finish.",

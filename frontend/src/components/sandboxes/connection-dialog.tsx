@@ -61,6 +61,7 @@ const PURPOSE: Record<SandboxConnectionKind, string> = {
   daytona: "daytona",
   e2b: "e2b",
   opensandbox: "opensandbox",
+  boxd: "boxd",
 };
 
 const SUGGESTED_NAME: Record<SandboxConnectionKind, string> = {
@@ -68,6 +69,7 @@ const SUGGESTED_NAME: Record<SandboxConnectionKind, string> = {
   daytona: "secretNameDaytona",
   e2b: "secretNameE2b",
   opensandbox: "secretNameOpenSandbox",
+  boxd: "secretNameBoxd",
 };
 
 interface FormState {
@@ -152,6 +154,7 @@ interface ProbeAnswer {
 export function ConnectionDialog({ editing, onOpenChange, onSubmit }: ConnectionDialogProps) {
   const tErrors = useTranslations("errors");
   const t = useTranslations("sandboxes.connection");
+  const tVault = useTranslations("vault");
   const { secrets } = useSecrets();
   // Only asked for a new connection. An operator editing an existing row has
   // already decided which host it points at, and probing on their behalf would be
@@ -270,7 +273,10 @@ export function ConnectionDialog({ editing, onOpenChange, onSubmit }: Connection
    * the local token would undo it.
    */
   const usesDeploymentToken =
-    form.kind === "docker" && local?.token_available === true && form.secretId === null;
+    form.kind === "docker" &&
+    local?.token_available === true &&
+    form.secretId === null &&
+    address === knownAddress;
 
   async function submit(): Promise<void> {
     setSaving(true);
@@ -381,6 +387,12 @@ export function ConnectionDialog({ editing, onOpenChange, onSubmit }: Connection
                       {t("kindE2b")}
                     </span>
                   </SelectItem>
+                  <SelectItem value="boxd">
+                    <span className="flex items-center gap-2">
+                      <ConnectionKindIcon kind="boxd" />
+                      {t("kindBoxd")}
+                    </span>
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </FormField>
@@ -427,7 +439,7 @@ export function ConnectionDialog({ editing, onOpenChange, onSubmit }: Connection
               <SelectTrigger id="connection-secret">
                 <SelectValue placeholder={t("pickFromVault")} />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent empty={tVault("noKeysYet")}>
                 {usable.map((secret) => (
                   <SelectItem key={secret.id} value={secret.id} textValue={secret.name}>
                     {/* Every API key in the vault is offered here, whatever it
@@ -451,7 +463,9 @@ export function ConnectionDialog({ editing, onOpenChange, onSubmit }: Connection
                   ? t("e2bKeyHint")
                   : form.kind === "opensandbox"
                     ? t("openSandboxKeyHint")
-                    : t("daytonaKeyHint")}
+                    : form.kind === "boxd"
+                      ? t("boxdKeyHint")
+                      : t("daytonaKeyHint")}
             </p>
             {/* The token is not something to go and find: `make sandbox-token`
                 generated it into `backend/.env`, and that is the file the service
@@ -466,6 +480,7 @@ export function ConnectionDialog({ editing, onOpenChange, onSubmit }: Connection
               kind="api_key"
               purpose={PURPOSE[form.kind]}
               suggestedName={t(SUGGESTED_NAME[form.kind])}
+              endpoint={baseUrl}
               onCreated={(secretId) => setForm({ ...form, secretId })}
             />
           </div>
@@ -541,7 +556,11 @@ export function ConnectionDialog({ editing, onOpenChange, onSubmit }: Connection
                 onChange={(event) => setForm({ ...form, defaultRuntime: event.target.value })}
               />
               <p className="text-muted-foreground text-xs">
-                {form.kind === "e2b" ? t("e2bTemplateWhat") : t("daytonaSnapshotImageWhat")}
+                {form.kind === "e2b"
+                  ? t("e2bTemplateWhat")
+                  : form.kind === "boxd"
+                    ? t("boxdSnapshotWhat")
+                    : t("daytonaSnapshotImageWhat")}
               </p>
             </div>
           )}
@@ -582,7 +601,14 @@ export function ConnectionDialog({ editing, onOpenChange, onSubmit }: Connection
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             {t("cancel")}
           </Button>
-          <Button onClick={submit} disabled={saving || !isComplete(form, baseUrl)}>
+          <Button
+            onClick={submit}
+            disabled={
+              saving ||
+              !isComplete(form, baseUrl) ||
+              (editing === null && form.kind === "docker" && !form.secretId && !usesDeploymentToken)
+            }
+          >
             {editing ? t("save") : t("add")}
           </Button>
         </DialogFooter>

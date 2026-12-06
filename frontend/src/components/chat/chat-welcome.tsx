@@ -83,11 +83,14 @@ export function ChatWelcome({
         className={cn(
           "chat-welcome-suggestions grid",
           limitMobileSuggestions && "max-sm:[&>*:nth-child(n+3)]:hidden",
-          quiet
-            ? "mt-4 auto-rows-fr gap-2 sm:grid-cols-2"
-            : compact
-              ? "mt-4 auto-rows-fr gap-1.5"
-              : "mt-6 auto-rows-fr gap-2 sm:grid-cols-2",
+          // A narrow window lists its starts in one column, a title per row.
+          quiet && compact
+            ? "mt-3 gap-0.5"
+            : quiet
+              ? "mt-4 auto-rows-fr gap-2 sm:grid-cols-2"
+              : compact
+                ? "mt-4 auto-rows-fr gap-1.5"
+                : "mt-6 auto-rows-fr gap-2 sm:grid-cols-2",
         )}
       >
         {loading
@@ -120,7 +123,7 @@ export function ChatWelcome({
                       : quiet
                         ? "bg-transparent"
                         : "bg-muted/60",
-                    quiet ? "px-3 py-3" : compact ? "px-3 py-2.5" : "px-3 py-3",
+                    quiet && compact ? "px-3 py-2" : compact ? "px-3 py-2.5" : "px-3 py-3",
                   )}
                 >
                   {/* Off in a narrow column, where it took a third of a card's

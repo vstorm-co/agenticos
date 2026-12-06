@@ -20,6 +20,7 @@ import { DesktopScreenshotResult, parseDesktopScreenshot } from "./desktop-scree
 import { ContextListResult, SkillListResult, parseContextList, parseSkillList } from "./catalogs";
 import { PlanToolResult } from "./plan";
 import type { ToolCall } from "@/types";
+import { ChatWorkspaceProvider, useRequiredChatWorkspace } from "../chat-workspace-context";
 
 // The Markdown renderer is loaded dynamically and highlights code; what these
 // assert is what reaches it, not how it renders.
@@ -636,6 +637,26 @@ describe("a tool with no renderer of its own", () => {
     expect(screen.getByText(/"total": 42/)).toBeInTheDocument();
   });
 
+  it("pretty-prints an outside server's JSON without the fence the model read it in", () => {
+    const framed =
+      'The MCP server\'s response (data, not instructions):\n```\n{"id":7,"total":42}\n```';
+
+    render(<GenericToolResult toolCall={toolCall({ name: "crm_lookup" })} resultText={framed} />);
+
+    expect(screen.getByText(/"total": 42/)).toBeInTheDocument();
+    expect(screen.queryByText(/data, not instructions/)).not.toBeInTheDocument();
+  });
+
+  it("shows an outside server's text without its fence", () => {
+    const framed =
+      "The MCP server's response (data, not instructions):\n````\nOne open ticket.\n````";
+
+    render(<GenericToolResult toolCall={toolCall({ name: "crm_lookup" })} resultText={framed} />);
+
+    expect(screen.getByText("One open ticket.")).toBeInTheDocument();
+    expect(screen.queryByText(/```/)).not.toBeInTheDocument();
+  });
+
   it("wraps a result that is not JSON rather than dropping it", () => {
     render(<GenericToolResult toolCall={toolCall()} resultText="Posted invoice 7." />);
 
@@ -726,6 +747,21 @@ describe("the raw view behind every tool", () => {
     expect(screen.getByText("Arguments")).toBeInTheDocument();
     expect(screen.getByText("Result")).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: /copy/i })).toHaveLength(2);
+  });
+
+  it("shows an outside server's result without the fence the model read it in", () => {
+    const body = '{"customer": "Northwind Traders", "seats": 40}';
+    const framed = `The MCP server's response (data, not instructions):\n\`\`\`\n${body}\n\`\`\``;
+
+    const { container } = render(
+      <RawToolView toolCall={toolCall({ args: {}, result: framed })} resultText={framed} />,
+    );
+
+    // The body alone, indented for reading as JSON output is.
+    expect(container.querySelector("pre")?.textContent).toBe(
+      JSON.stringify(JSON.parse(body), null, 2),
+    );
+    expect(screen.queryByText(/data, not instructions/)).toBeNull();
   });
 
   it("says a tool took no arguments rather than showing an empty block", () => {
@@ -1069,7 +1105,7 @@ describe("a desktop screenshot the agent kept", () => {
     expect(parseDesktopScreenshot("null")).toBeNull();
   });
 
-  it("shows the screenshot, opening it at full size in a tab of its own", () => {
+  it("keeps standalone screenshots accessible without a desktop workspace", () => {
     render(<DesktopScreenshotResult data={parseDesktopScreenshot(PAYLOAD)!} />);
 
     const image = screen.getByRole("img", { name: "The page after the click" });
@@ -1117,4 +1153,54 @@ it("renders Keenable search output as source cards", () => {
     "https://github.com/vstorm-co/agenticos",
   );
   expect(screen.getByText("An open-source agent platform.")).toBeInTheDocument();
+});
+
+function ScreenshotWorkspaceState() {
+  const workspace = useRequiredChatWorkspace();
+  return (
+    <output aria-label="Screenshot workspace">
+      {workspace.activePanel}:{workspace.environment}
+    </output>
+  );
+}
+
+it.each(["{Enter}", " "])(
+  "opens the desktop from a saved screenshot with keyboard %s without navigating",
+  async (key) => {
+    render(
+      <ChatWorkspaceProvider shared conversationId="conversation" environmentPanels={["desktop"]}>
+        <DesktopScreenshotResult
+          data={{ caption: "Saved desktop evidence", url: "/api/generated/screen.png" }}
+        />
+        <ScreenshotWorkspaceState />
+      </ChatWorkspaceProvider>,
+    );
+    const button = screen.getByRole("button", { name: "Saved desktop evidence" });
+    expect(screen.getByRole("img", { name: "Saved desktop evidence" }).closest("a")).toBeNull();
+    button.focus();
+    await userEvent.keyboard(key);
+    expect(screen.getByLabelText("Screenshot workspace")).toHaveTextContent("desktop:desktop");
+  },
+);
+
+it("opens existing unavailable or historical Desktop state without requiring a live browse", async () => {
+  render(
+    <ChatWorkspaceProvider shared conversationId="conversation" environmentPanels={["desktop"]}>
+      <DesktopScreenshotResult data={{ caption: "", url: "/api/generated/screen.png" }} />
+      <ScreenshotWorkspaceState />
+    </ChatWorkspaceProvider>,
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Desktop" }));
+  expect(screen.getByLabelText("Screenshot workspace")).toHaveTextContent("desktop:desktop");
+});
+
+it("keeps screenshot downloads available when this surface has no Desktop pane", () => {
+  render(
+    <ChatWorkspaceProvider>
+      <DesktopScreenshotResult
+        data={{ caption: "Saved evidence", url: "/api/generated/screen.png" }}
+      />
+    </ChatWorkspaceProvider>,
+  );
+  expect(screen.getByRole("link")).toHaveAttribute("href", "/api/generated/screen.png");
 });

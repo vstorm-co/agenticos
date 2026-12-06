@@ -194,3 +194,28 @@ it("does not load an unauthorized catalog or enable linking while candidate data
   expect(screen.getByRole("button", { name: "Add selected (0)" })).toBeDisabled();
   expect(screen.queryByRole("checkbox")).toBeNull();
 });
+
+it("keeps long picker descriptions to two visual lines without losing their accessible text", async () => {
+  const description = "Evidence and assumptions for the quarterly research project. "
+    .repeat(12)
+    .trim();
+  candidates.data = [{ id: "long-description", name: "Research", description, slug: "research" }];
+  render(<ProjectResources project={project} />);
+  await userEvent.click(screen.getByRole("button", { name: "Add existing resources" }));
+  const checkbox = screen.getByRole("checkbox", { name: "Research" });
+  expect(checkbox).toHaveAccessibleDescription(description);
+  const text = screen.getByText(description);
+  expect(text).toHaveAttribute("title", description);
+  // Tailwind line-clamp requires display:-webkit-box; block cancels it on phones.
+  expect(text).toHaveClass("line-clamp-2");
+  expect(text).not.toHaveClass("block");
+});
+
+it("clears a search that matched nothing", async () => {
+  state.data = { items: [], total: 0 };
+  render(<ProjectResources project={project} />);
+  const search = screen.getByPlaceholderText("Search resources");
+  await userEvent.type(search, "nothing");
+  await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+  expect(search).toHaveValue("");
+});

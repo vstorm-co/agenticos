@@ -1,5 +1,5 @@
 ---
-source_sha: "db039742d4cc"
+source_sha: "21cccb918213"
 ---
 
 # La app de escritorio { #the-desktop-app }
@@ -87,7 +87,7 @@ no son un requisito para elegir la conexión.
 
 Al conectar la aplicación de escritorio, puedes pegar el enlace original de invitación en lugar de solo la dirección del servidor. La aplicación se conecta al servidor del enlace y abre la invitación, conservando el destino durante el inicio de sesión. No acepta la invitación automáticamente ni guarda su token en los ajustes nativos. La revisión opcional de conexión espera a que termine la invitación.
 
-El inicio nativo admite inglés, polaco, alemán, turco, neerlandés y portugués de Brasil; la consola admite además
+El inicio nativo admite inglés, polaco, alemán, turco, neerlandés, portugués de Brasil ucraniano y vietnamita. La consola admite además
 francés. La elección
 se pasa a la consola; el idioma guardado en una cuenta existente sigue teniendo
 prioridad. La instalación local pide un nombre de espacio; un nombre de organización
@@ -112,6 +112,9 @@ La primera vez, la app pregunta dónde está AgenticOS:
 - **En este ordenador.** La app comprueba Docker, prepara las imágenes publicadas
   con la consola y la API solo en loopback, crea tu organización y su propietario,
   y desde entonces arranca, para y actualiza ese stack desde la barra de menús.
+  La opción dice «Runs on this computer» e indica el coste antes de elegirla:
+  unos 4 GB de disco y 5–15 minutos de configuración, casi todo para descargar
+  alrededor de 1 GB. Docker solo aparece en los mensajes de diagnóstico.
 - **En el servidor de tu organización.** Escribe su dirección; un host a secas
   (`agenticos.acme.com`) se abre por HTTPS. Inicias sesión en tu propio navegador
   (ver [Iniciar sesión](#signing-in)).
@@ -167,6 +170,19 @@ Son comprobaciones de inicio, no garantías de capacidad para cualquier tarea. L
 descargas de imágenes muestran progreso y tienen un límite de 30 minutos.
 **Retry** continúa la misma instancia conservando sus claves. El uso normal de
 la app no requiere Git, Python, uv ni Node.js en el equipo.
+
+Las estimaciones de las pantallas de configuración salen de las imágenes
+publicadas. El stack local descarga cuatro: el backend (unos 580 MB comprimido),
+el frontend, PostgreSQL con pgvector y Valkey (unos 320 MB en total), es decir,
+alrededor de 1 GB de descarga y unos 3,9 GB en disco en el almacén de imágenes
+containerd de Docker. Los 5–15 minutos son esa descarga con una conexión de
+10–100 Mbit/s, más la descompresión y el primer arranque.
+
+Si falta el entorno de
+ejecución, su instalador fijado añade 460–600 MB de descarga según la plataforma,
+y Docker Desktop instalado ocupa unos 2,5 GB (2,4 GB medidos con Docker Desktop
+4.61 en macOS). Actualiza las cifras cuando cambie la lista de imágenes o el
+entorno de ejecución fijado.
 
 Las instancias nuevas fijan la versión de plataforma incluida con la app.
 Actualizar la app de escritorio no cambia automáticamente una instancia en uso.
@@ -286,8 +302,10 @@ En macOS, los enlaces que solicitan una ventana nueva, también mediante **Abrir
 
 En macOS la barra lateral de la consola lleva los botones de la ventana y la
 arrastra, la ventana recuerda su tamaño y posición, y cerrarla deja la app en la
-barra de menús. La barra de menús tiene File, Edit, View, Go (`⌘1`-`⌘5`, `⌘[` y
-`⌘]`) y Window; un menú de bandeja hace lo mismo en Windows y Linux. Las
+barra de menús. La barra de menús tiene File, Edit, View (Toggle Sidebar `⌃⌘S`, y Actual Size, Zoom In y Zoom Out en `⌘0`, `⌘=` y `⌘-`), Go (`⌘1`-`⌘5`, `⌘[` y
+`⌘]`) y Window; un menú de bandeja hace lo mismo en Windows y Linux.
+
+Las
 notificaciones nativas llevan Approve y Reject para una aprobación pendiente, y el
 Dock o la barra de tareas muestra cuántas esperan. **Ajustes → App de escritorio**
 abre la app al iniciar sesión, la mantiene con la ventana cerrada y activa o
@@ -344,7 +362,8 @@ enviarlo y solo si has permitido a AgenticOS leer la selección.
 Mantén `⌥⇧Space` para dictar en la pregunta rápida; una llamada de voz con el
 agent por defecto tiene su propio atajo. **Ajustes → Atajos** los reasigna todos:
 una combinación necesita al menos un modificador, una que ya tiene otra app se
-rechaza conservando la anterior, y **Borrar** la desactiva.
+rechaza conservando la anterior. Una combinación grabada espera en la barra de
+guardado hasta que la guardas; **Borrar** desactiva un atajo al instante.
 
 **Captura a un chat nuevo** (`⌘⇧A`) muestra la mira del sistema; la zona que
 eliges llega a un chat nuevo, ya adjunta. La primera pulsación pide a macOS
@@ -659,9 +678,11 @@ lo devuelve al agente.
 
 En un chat ancho, el navegador se abre junto a la conversación, tanto local como
 remoto. Arrastra el separador o usa sus teclas de flecha para ajustar el ancho.
-Maximizar abre la pantalla completa y la acción de volver junto al chat restaura
-el panel. Las áreas de chat estrechas y los teléfonos usan la pantalla completa
-automáticamente.
+**Abrir junto al chat**, en el menú de la tarjeta del navegador, lleva el
+navegador al panel lateral. La tarjeta indica entonces que la página está abierta
+en el panel del navegador; al pulsarla se cierra el panel y el navegador vuelve
+bajo el mensaje. Las áreas de chat estrechas y los teléfonos usan la pantalla
+completa automáticamente.
 
 La pestaña nativa pertenece al equipo, organización, persona, agente y conversación.
 Permanece abierta entre runs; `browser_read` la reanuda. Solo un run puede usarla
@@ -707,11 +728,11 @@ arquitectura, compilador, target y perfil de build. Las versiones solo restauran
 las dependencias descargadas del caché compartido. Un build fallido impide publicar
 el manifiesto de actualización.
 
-La publicación móvil está desactivada actualmente. La variable del repositorio
-`AGENTICOS_MOBILE_RELEASES_ENABLED=true` habilita las versiones firmadas de Android;
-iOS requiere además la opción de TestFlight indicada abajo. Las compilaciones
-habituales de CI siguen activas. Hasta habilitar la distribución, consulta la
-[instalación móvil por tu cuenta](mobile.md#availability-and-self-installation).
+Las versiones firmadas de Android requieren la variable de repositorio
+`AGENTICOS_MOBILE_RELEASES_ENABLED=true`. TestFlight usa su propia variable y la
+configuración de firma que se indica abajo. Para subir solo la compilación de iOS,
+ejecuta **App release** de forma manual para una etiqueta estable publicada con
+`ios_only` activado. Las compilaciones habituales de CI se ejecutan con independencia de ambas opciones.
 
 Configura el entorno GitHub `apps-release` antes de publicar:
 
@@ -728,8 +749,10 @@ Configura el entorno GitHub `apps-release` antes de publicar:
 - Android: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
   `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Conserva el keystore para actualizar.
 - TestFlight: variable del repositorio `AGENTICOS_TESTFLIGHT_ENABLED=true`; secretos
-  `IOS_CERTIFICATE_BASE64`, `IOS_CERTIFICATE_PASSWORD`, `IOS_PROFILES_BASE64_JSON`
-  (array JSON de perfiles base64 para aplicación, widgets y extensión de compartir),
+  `IOS_CERTIFICATE_BASE64`, `IOS_CERTIFICATE_PASSWORD`, `IOS_PROFILES_GZIP_BASE64`
+  (un array JSON con perfiles en base64 para la aplicación, los widgets y la extensión
+  para compartir, comprimido con gzip y codificado en base64) o `IOS_PROFILES_BASE64_JSON`
+  para el JSON sin comprimir,
   `APP_STORE_CONNECT_KEY_P8`, `APP_STORE_CONNECT_KEY_ID`,
   `APP_STORE_CONNECT_ISSUER_ID`, `APPLE_TEAM_ID`. Crea primero los identificadores,
   el App Group compartido y la aplicación en App Store Connect. Push sigue
@@ -750,7 +773,9 @@ cuentas del operador; no pueden verificarse con un build local sin firma.
 - **Y en su pantalla** - preguntando primero, enmarcados mientras actúan y
   detenidos con un atajo.
 
-Quick Ask admite hasta ocho pestañas independientes por ventana. Cada una conserva su borrador, adjuntos, agente y respuestas en curso. Conversaciones recientes abre una lista con búsqueda y reutiliza una pestaña ya abierta; los chats guardados recuperan mensajes e historial anterior. Las pestañas inactivas no capturan archivos, atajos de dictado ni el foco. Conversaciones recientes muestra avatares de agentes en una sección desplegable que ocupa solo el espacio necesario. Nuevo chat es la única acción para abrir una pestaña nueva. La barra lateral del navegador ofrece la descarga de escritorio; cerrar el aviso lo silencia durante 14 días para esa cuenta en ese navegador.
+Quick Ask admite hasta ocho pestañas independientes por ventana. Cada una conserva su borrador, adjuntos, agente y respuestas en curso. Conversaciones recientes abre una lista con búsqueda y reutiliza una pestaña ya abierta; los chats guardados recuperan mensajes e historial anterior. Las pestañas inactivas no capturan archivos, atajos de dictado ni el foco. Conversaciones recientes muestra avatares de agentes en una sección desplegable que ocupa solo el espacio necesario. Nuevo chat es la única acción para abrir una pestaña nueva.
+
+En el navegador, un icono de escritorio junto a la campana de la barra lateral ofrece la descarga; **Remind me in 14 days** silencia la oferta durante 14 días para esa cuenta en ese navegador.
 
 Quick Ask tiene un botón de micrófono para iniciar el dictado con un clic, además del atajo de mantener pulsado. Las llamadas usan los mismos controles que el chat, con el transporte configurado del agente seleccionado, subtítulos, aprobaciones y preguntas. Los turnos hablados se guardan en la conversación. El envío de texto y el dictado esperan durante una llamada. Cambiar de pestaña o agente finaliza la llamada y libera el micrófono.
 

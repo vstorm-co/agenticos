@@ -1,23 +1,24 @@
 /** Render starter-agent pictures without changing the application's brand mark. */
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, resolve } from "node:path";
-import { blobatar, type BlobatarOptions } from "blobatar";
 import sharp from "sharp";
-import { AVATAR_TRAITS } from "../src/lib/avatar-policy";
+import { blobSvg } from "../src/lib/avatar-blob";
 
-export const portraits: { folder: string; seed: string; options: BlobatarOptions }[] = [
-  {
-    folder: "agenticos",
-    seed: "agenticos",
-    options: { hue: 265, tone: 0.1, palette: { head: "#c4b5fd", eye: "#252039" } },
-  },
+/**
+ * Each starter agent's picture: the console's own blob for its seed, with the
+ * colour pinned, because the colour is part of who the agent is - AgenticOS is
+ * the house lavender, whatever its seed would pick.
+ */
+export const portraits: { folder: string; seed: string; color: string }[] = [
+  { folder: "agenticos", seed: "agenticos", color: "#c7b8ff" },
 ];
 export function portraitSvg(portrait: (typeof portraits)[number]): string {
-  return blobatar(portrait.seed, {
-    size: 256,
+  // A still picture, transparent around the body: the console frames it itself.
+  return blobSvg(portrait.seed, null, {
     background: false,
-    traits: AVATAR_TRAITS,
-    ...portrait.options,
+    motion: false,
+    size: 256,
+    color: portrait.color,
   });
 }
 

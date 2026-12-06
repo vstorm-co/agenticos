@@ -14,7 +14,11 @@ vi.mock("@/components/settings/console-navigation-dialog", () => ({
  * full: a long nav that scrolls the organization out of reach, or pushes
  * signing out past the bottom of the screen.
  */
-vi.mock("@/components/onboarding/onboarding-reminder", () => ({ OnboardingReminder: () => null }));
+vi.mock("./sidebar-promotions", () => ({
+  SidebarPromotions: () => null,
+  SidebarDesktopOffer: () => null,
+}));
+vi.mock("@/hooks/use-sidebar-promotions", () => ({ useSidebarPromotions: () => ({}) }));
 vi.mock("@/hooks/use-release-update", () => ({
   useReleaseUpdate: () => ({ data: { latest: null } }),
 }));
@@ -47,9 +51,11 @@ vi.mock("@/components/language-switcher", () => ({
 }));
 vi.mock("@/components/theme", () => ({ ThemeToggle: () => <button>the theme toggle</button> }));
 
-function renderShell(props: { collapsed?: boolean; onNavigate?: () => void } = {}) {
+function renderShell(
+  props: { collapsed?: boolean; onNavigate?: () => void; drawer?: boolean } = {},
+) {
   return render(
-    <SidebarShell collapsed={props.collapsed} onNavigate={props.onNavigate}>
+    <SidebarShell collapsed={props.collapsed} onNavigate={props.onNavigate} drawer={props.drawer}>
       <nav aria-label="Primary">the destinations</nav>
     </SidebarShell>,
   );
@@ -131,6 +137,11 @@ describe("SidebarShell", () => {
     }
   });
 
+  it("leaves the bell to the phone's top bar in the drawer", () => {
+    renderShell({ drawer: true });
+    expect(screen.queryByRole("button", { name: "the bell" })).not.toBeInTheDocument();
+  });
+
   it("hands the account its compact shape on the rail", () => {
     renderShell({ collapsed: true });
 
@@ -162,9 +173,12 @@ describe("SidebarShell", () => {
   });
 });
 
-it.each([false, true])("shows the running console version with collapsed=%s", (collapsed) => {
-  renderShell({ collapsed });
+it("shows the running console version in the column, and leaves it off the rail", () => {
+  const { unmount } = renderShell();
   expect(screen.getByLabelText(`Console version ${version}`)).toHaveTextContent(`v${version}`);
+  unmount();
+  renderShell({ collapsed: true });
+  expect(screen.queryByLabelText(`Console version ${version}`)).toBeNull();
 });
 
 it.each([false, true])(

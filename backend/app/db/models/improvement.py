@@ -328,6 +328,10 @@ class ImprovementRun(Base):
 
     __tablename__ = "improvement_runs"
 
+    monetary_terms: Mapped[dict[str, JsonValue]] = mapped_column(
+        JSONB, nullable=False, default=dict, server_default=text("'{}'")
+    )
+
     helper_settings: Mapped[dict[str, JsonValue]] = mapped_column(
         JSONB, nullable=False, default=dict, server_default="{}"
     )
@@ -405,11 +409,11 @@ class ImprovementRun(Base):
     # against a bar other than the one it started with.
     suite_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     window_days: Mapped[int] = mapped_column(Integer, nullable=False)
-    estimate_usd: Mapped[Decimal] = mapped_column(Numeric(12, 6), nullable=False)
-    budget_usd: Mapped[Decimal] = mapped_column(Numeric(12, 6), nullable=False)
-    spent_usd: Mapped[Decimal] = mapped_column(Numeric(12, 6), nullable=False, default=Decimal(0))
+    estimate_usd: Mapped[Decimal] = mapped_column(Numeric(38, 6), nullable=False)
+    budget_usd: Mapped[Decimal] = mapped_column(Numeric(38, 6), nullable=False)
+    spent_usd: Mapped[Decimal] = mapped_column(Numeric(38, 6), nullable=False, default=Decimal(0))
     archived_cost_usd: Mapped[Decimal] = mapped_column(
-        Numeric(12, 6), nullable=False, default=Decimal(0), server_default="0"
+        Numeric(38, 6), nullable=False, default=Decimal(0), server_default="0"
     )
     """Cost of paid root runs already removed by activity retention; no evidence text."""
     best_iteration_id: Mapped[uuid.UUID | None] = mapped_column(
@@ -558,7 +562,7 @@ class ImprovementIteration(Base):
         nullable=True,
     )
     search: Mapped[SearchProgress | None] = mapped_column(JSONB(none_as_null=True), nullable=True)
-    cost_usd: Mapped[Decimal] = mapped_column(Numeric(12, 6), nullable=False, default=Decimal(0))
+    cost_usd: Mapped[Decimal] = mapped_column(Numeric(38, 6), nullable=False, default=Decimal(0))
     started_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
@@ -606,12 +610,13 @@ class SearchVariantStatus(StrEnum):
 
 
 class ImprovementSearchVariant(Base):
-    """One variant of an agent's instructions a search attempt tried on training questions.
+    """One variant a search attempt tried on training questions: of an agent's instructions,
+    under `iteration_id`, or of a skill's body, under `skill_iteration_id` - never both.
 
-    Holds the variant's text and its score - the share of required checks its
-    answers passed - never a question's or an answer's text. The text and its
-    rationale are written from the dataset's training questions and reference
-    answers, so they can repeat what a case holds: erasing a person whose words
+    Holds the variant's text - in `instructions` whichever it is - and its score, the
+    share of required checks its answers passed; never a question's or an answer's text.
+    The text and its rationale are written from the dataset's training questions and
+    reference answers, so they can repeat what a case holds: erasing a person whose words
     are in that dataset empties both and keeps the score.
     """
 
@@ -626,7 +631,10 @@ class ImprovementSearchVariant(Base):
         nullable=False,
         index=True,
     )
-    iteration_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), nullable=False)
+    iteration_id: Mapped[uuid.UUID | None] = mapped_column(PG_UUID(as_uuid=True), nullable=True)
+    skill_iteration_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), nullable=True
+    )
     generation: Mapped[int] = mapped_column(Integer, nullable=False)
     parent_id: Mapped[uuid.UUID | None] = mapped_column(
         PG_UUID(as_uuid=True),
@@ -648,9 +656,9 @@ class ImprovementSearchVariant(Base):
     attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     """How often scoring this variant began; one that never finishes is given up on."""
     estimate_usd: Mapped[Decimal] = mapped_column(
-        Numeric(12, 6), nullable=False, default=Decimal(0)
+        Numeric(38, 6), nullable=False, default=Decimal(0)
     )
-    cost_usd: Mapped[Decimal] = mapped_column(Numeric(12, 6), nullable=False, default=Decimal(0))
+    cost_usd: Mapped[Decimal] = mapped_column(Numeric(38, 6), nullable=False, default=Decimal(0))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
@@ -662,7 +670,19 @@ class ImprovementSearchVariant(Base):
             ["improvement_iterations.id", "improvement_iterations.organization_id"],
             ondelete="CASCADE",
         ),
+        ForeignKeyConstraint(
+            ["skill_iteration_id", "organization_id"],
+            ["skill_improvement_iterations.id", "skill_improvement_iterations.organization_id"],
+            ondelete="CASCADE",
+        ),
         UniqueConstraint("iteration_id", "text_hash", name="uq_improvement_search_variant_text"),
+        UniqueConstraint(
+            "skill_iteration_id", "text_hash", name="uq_improvement_search_variant_skill_text"
+        ),
+        CheckConstraint(
+            "(iteration_id IS NULL) <> (skill_iteration_id IS NULL)",
+            name="ck_search_variant_owner",
+        ),
         CheckConstraint(
             f"status IN ({_values(SearchVariantStatus)})", name="ck_search_variant_status"
         ),
@@ -676,10 +696,17 @@ class ImprovementSearchVariant(Base):
             name="ck_search_variant_counts",
         ),
         Index("ix_improvement_search_variants_rank", "iteration_id", "status", "train_score"),
+        Index(
+            "ix_improvement_search_variants_skill_rank",
+            "skill_iteration_id",
+            "status",
+            "train_score",
+        ),
     )
 
     def __repr__(self) -> str:
         return (
-            f"<ImprovementSearchVariant(id={self.id}, iteration={self.iteration_id}, "
+            f"<ImprovementSearchVariant(id={self.id}, "
+            f"iteration={self.iteration_id or self.skill_iteration_id}, "
             f"generation={self.generation}, status={self.status}, score={self.train_score})>"
         )

@@ -57,6 +57,7 @@ from app.db.models.agent_run import RunSurface
 from app.schemas.agent import (
     AgentA2ARequest,
     AgentAvatarColorRequest,
+    AgentCard,
     AgentCeiling,
     AgentClone,
     AgentCreate,
@@ -524,6 +525,13 @@ async def get_knowledge_reach(agent_id: UUID, service: KnowledgeReachSvc, ctx: A
     return await service.for_agent(ctx, agent_id)
 
 
+@router.get("/{agent_id}/chat-mentions", response_model=MentionableList)
+async def list_chat_mentions(agent_id: UUID, service: MentionSvc, ctx: Auth) -> Any:
+    """Safe public identities for a chat picker, without inspecting agent bindings."""
+    items = await service.chat_available(ctx, agent_id)
+    return MentionableList(items=items, total=len(items))
+
+
 @router.get("/{agent_id}/mentionables", response_model=MentionableList)
 async def list_mentionables(
     agent_id: UUID,
@@ -539,8 +547,14 @@ async def list_mentionables(
     to, and its knowledge bases, skills and context files - nothing the agent
     could not already reach, and nothing the caller could not use.
     """
-    items = await service.available(ctx, agent_id, draft=draft)
+    items = await service.configuration_available(ctx, agent_id, draft=draft)
     return MentionableList(items=items, total=len(items))
+
+
+@router.get("/{agent_id}/card", response_model=AgentCard)
+async def get_agent_card(agent_id: UUID, service: AgentRegistrySvc, ctx: Auth) -> Any:
+    """Public discovery metadata and chat starters, without instructions or bindings."""
+    return await service.card(ctx, agent_id)
 
 
 @router.get("/{agent_id}", response_model=AgentDetail)
@@ -1133,6 +1147,7 @@ async def run_agent(
         status=run.status,
         cost_usd=run.cost_usd,
         cost_is_partial=run.cost_is_partial,
+        partial_reason=run.partial_reason,
         input_tokens=run.input_tokens,
         output_tokens=run.output_tokens,
         cache_read_tokens=run.cache_read_tokens,

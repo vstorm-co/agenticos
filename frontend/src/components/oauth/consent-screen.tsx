@@ -122,7 +122,7 @@ function ConsentForm({
       </div>
       <ScopePicker catalog={request.catalog} choice={choice} id="consent-access" disabled={busy} />
       {request.deployment_admin_available && (
-        <div className="border-border space-y-2 rounded-lg border p-4">
+        <div className="border-border space-y-2 border-t pt-4">
           <div className="flex items-center gap-2">
             <Checkbox
               id="deployment-admin"

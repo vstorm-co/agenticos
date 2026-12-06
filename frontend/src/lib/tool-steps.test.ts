@@ -328,8 +328,24 @@ it("names the built-in AgenticOS MCP without a configured server connection", ()
   expect(mcpCall("agenticos_list_projects", [])).toEqual({
     server: "AgenticOS",
     action: "list_projects",
+    prefix: "agenticos",
     domain: null,
   });
+});
+
+it("names a server by the catalog and matches its tools by the prefix the backend gave", () => {
+  const servers = [{ name: "GitHub", url: "https://api.githubcopilot.com", prefix: "github" }];
+  expect(mcpCall("github_search_code", servers)).toEqual({
+    server: "GitHub",
+    action: "search_code",
+    prefix: "github",
+    domain: "api.githubcopilot.com",
+  });
+  // A labelled account still strips the service's own name from the tool.
+  const labelled = [{ name: "Work Notion", url: "", prefix: "notion" }];
+  expect(toolStep("notion_notion-search", {}, true, t, labelled).label).toBe(
+    "Work Notion · Search",
+  );
 });
 
 it("leads platform steps with the operation and the nested object title", () => {

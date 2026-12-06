@@ -16,6 +16,7 @@ from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import AgentRun, RunStatus
 from app.db.models.conversation import Conversation, Message
+from app.db.models.conversation_share import ConversationShare
 from app.db.models.memory import AgentMemoryFile, MemoryNoteRevision
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
@@ -450,13 +451,14 @@ async def test_one_session_can_record_the_same_property_on_distinct_projects(
     owner = data.owner.subject_id
     owner_key = person_owner_key(owner)
 
-    async def recall_atlas():
+    async def recall_atlas(destination_id: UUID | None = None):
         return await runtime.recall(
             organization_id=data.owner.organization_id,
             scopes=[ClaimScope(owner_key, data.agent_id)],
             query="Atlas",
             reading_member=owner,
             include_conversation_links=True,
+            destination_conversation_id=destination_id,
         )
 
     hits = await recall_atlas()
@@ -467,6 +469,17 @@ async def test_one_session_can_record_the_same_property_on_distinct_projects(
     assert source.source_url == (
         f"/chat?id={conversation_id}&message={message_id}&org={data.owner.organization_id}"
     )
+
+    destination = Conversation(user_id=owner, organization_id=data.owner.organization_id)
+    db.add(destination)
+    await db.flush()
+    assert (await recall_atlas(destination.id))[0].evidence
+    share = ConversationShare(
+        conversation_id=destination.id, shared_by=owner, share_token="public", permission="view"
+    )
+    db.add(share)
+    await db.flush()
+    assert (await recall_atlas(destination.id))[0].evidence == ()
 
     conversation = await db.get_one(Conversation, conversation_id)
     conversation.user_id = None

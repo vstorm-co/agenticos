@@ -2,7 +2,7 @@
 
 import { NativeDisclosure } from "@/components/ui/native-disclosure";
 
-import { AlertTriangle, Check, ChevronDown, Loader2 } from "lucide-react";
+import { AlertTriangle, Check, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import {
@@ -273,7 +273,6 @@ export function TableColumnPicker({
               className="group rounded-lg border px-3 py-2"
             >
               <summary className="text-muted-foreground flex cursor-pointer list-none items-center gap-2 text-xs [&::-webkit-details-marker]:hidden">
-                <ChevronDown className="size-3.5 transition-transform group-open:rotate-180" />
                 <span>{t("pickerColumnsLabel")}</span>
                 <span className="ml-auto">
                   {value.column_ids === null ? t("pickerColumnsAll") : value.column_ids.length}

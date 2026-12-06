@@ -11,6 +11,7 @@ What reaches the model is a short note naming each thing and how to use it, neve
 the thing's content.
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 from uuid import UUID
@@ -26,7 +27,8 @@ from app.agents.spec import (
     PersonalMcpServerRef,
 )
 from app.core.config import settings
-from app.core.permissions import AuthContext
+from app.core.exceptions import NotFoundError
+from app.core.permissions import AuthContext, Perm
 from app.repositories import agent as agent_repo
 from app.repositories import context as context_repo
 from app.repositories import knowledge_base as knowledge_base_repo
@@ -82,8 +84,55 @@ class MentionService:
         """
         return await self._offered(ctx, await self._spec(ctx, agent_id, draft=draft))
 
+    async def configuration_available(
+        self, ctx: AuthContext, agent_id: UUID, *, draft: bool = False
+    ) -> list[Mentionable]:
+        """Binding inspection requires configuration access, even for a published spec."""
+        await AgentRegistryService(self.db).get(ctx, agent_id)
+        return await self.available(ctx, agent_id, draft=draft)
+
+    async def chat_available(self, ctx: AuthContext, agent_id: UUID) -> list[Mentionable]:
+        """Only independently accessible public identities reach a chat-only picker."""
+        registry = AgentRegistryService(self.db)
+        agent = await registry.get(ctx, agent_id, perm=Perm.AGENTS_RUN)
+        items = await self.available(ctx, agent_id)
+        if await registry.may_view_configuration(ctx, agent):
+            return items
+        return await self._public_chat_items(ctx, items)
+
+    async def _public_chat_items(
+        self, ctx: AuthContext, items: list[Mentionable]
+    ) -> list[Mentionable]:
+        registry = AgentRegistryService(self.db)
+        public: list[Mentionable] = []
+        for item in items:
+            if item.kind == "conversation":
+                public.append(item)
+            elif item.kind == "agent" and not item.id.startswith(INLINE_PREFIX):
+                try:
+                    delegate = await registry.get(ctx, UUID(item.id), perm=Perm.AGENTS_RUN)
+                except NotFoundError:
+                    continue
+                public.append(
+                    Mentionable(
+                        kind="agent",
+                        id=str(delegate.id),
+                        name=delegate.name,
+                        detail=delegate.description,
+                        slug=delegate.slug,
+                        has_avatar=delegate.has_avatar,
+                        avatar_color=delegate.avatar_color,
+                    )
+                )
+        return public
+
     async def resolve(
-        self, ctx: AuthContext, agent_id: UUID, refs: list[MentionRef], *, draft: bool = False
+        self,
+        ctx: AuthContext,
+        agent_id: UUID,
+        refs: Sequence[MentionRef],
+        *,
+        draft: bool = False,
     ) -> ResolvedMentions:
         """A frame's mentions against what the person could have picked.
 
@@ -93,7 +142,13 @@ class MentionService:
         if not refs:
             return ResolvedMentions(mentions=[], note=None)
         spec = await self._spec(ctx, agent_id, draft=draft)
-        offered = {(item.kind, item.id): item for item in await self._offered(ctx, spec)}
+        items = await self._offered(ctx, spec)
+        if not draft:
+            registry = AgentRegistryService(self.db)
+            agent = await registry.get(ctx, agent_id, perm=Perm.AGENTS_RUN)
+            if not await registry.may_view_configuration(ctx, agent):
+                items = await self._public_chat_items(ctx, items)
+        offered = {(item.kind, item.id): item for item in items}
         picked: list[Mentionable] = []
         for ref in refs:
             item = offered.get((ref.kind, ref.id))

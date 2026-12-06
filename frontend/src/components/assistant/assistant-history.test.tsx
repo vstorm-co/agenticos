@@ -44,7 +44,7 @@ function conversation(id: string, overrides: Partial<Conversation> = {}): Conver
 function mount(onClose = vi.fn()) {
   render(
     <NextIntlClientProvider locale="en" messages={messages}>
-      <AssistantHistory agentId="a1" onClose={onClose} onNew={vi.fn()} />
+      <AssistantHistory agentId="a1" onClose={onClose} />
     </NextIntlClientProvider>,
   );
   return onClose;

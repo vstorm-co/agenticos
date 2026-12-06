@@ -14,10 +14,6 @@ import {
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
-import { useWorkspaceFullscreen } from "@/hooks/use-workspace-fullscreen";
-import { WorkspaceFullscreenButton } from "@/components/ui/workspace-fullscreen-button";
-import { cn } from "@/lib/utils";
-
 import { CaseEditorDialog, type CaseCopy } from "@/components/datasets/case-editor-dialog";
 import { draftOf, EMPTY_DRAFT, type CaseDraft } from "@/components/datasets/case-form";
 import { CasesTable } from "@/components/datasets/cases-table";
@@ -64,7 +60,6 @@ import { useOrgStore } from "@/stores/org-store";
 import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
 import type { DatasetCase, DatasetCaseContent } from "@/types/datasets";
 import { Perm } from "@/types/permissions";
-import { FULLSCREEN_SAFE_PADDED } from "@/lib/safe-area";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -104,7 +99,6 @@ export default function DatasetPage({ params }: PageProps) {
   const tErrors = useTranslations("errors");
   const tUnsaved = useTranslations("unsaved");
   const router = useRouter();
-  const { ref: workspaceRef, expanded, toggle } = useWorkspaceFullscreen();
   const [tabParam, setTabParam] = useUrlState("tab");
   const tab = tabParam !== null && TABS.includes(tabParam) ? tabParam : "cases";
   const setTab = (next: string) => setTabParam(next === "cases" ? null : next);
@@ -259,27 +253,16 @@ export default function DatasetPage({ params }: PageProps) {
           }}
         />
       )}
-      <div
-        ref={workspaceRef}
-        role={expanded ? "dialog" : undefined}
-        aria-modal={expanded || undefined}
-        aria-label={dataset.name}
-        className={cn(
-          "flex min-h-0 min-w-0 flex-1 flex-col",
-          expanded && "bg-background fixed inset-0 z-40 overflow-y-auto p-4 sm:p-6",
-          expanded && FULLSCREEN_SAFE_PADDED,
-        )}
-      >
+      <div aria-label={dataset.name} className="flex min-h-0 min-w-0 flex-1 flex-col">
         <Tabs
           value={primaryTab}
           onValueChange={(next) => showTab(next === "results" ? "review" : next)}
           className="flex min-h-0 flex-1 flex-col gap-4"
         >
-          {expanded && <h2 className="mb-4 text-lg font-semibold break-words">{dataset.name}</h2>}
           <div className="flex min-w-0 items-center gap-2">
-            <TabsList className="min-w-0 flex-1">
+            <TabsList aria-label={dataset.name} className="min-w-0 flex-1">
               <TabsTrigger value="cases">
-                <ListChecks className="mr-1.5 size-4 shrink-0" aria-hidden />
+                <ListChecks className="size-4 shrink-0" aria-hidden />
                 {t("cases")}
               </TabsTrigger>
               <TabsTrigger value="results" data-tour="datasets-results-tab">
@@ -298,7 +281,6 @@ export default function DatasetPage({ params }: PageProps) {
                 )}
               </TabsTrigger>
             </TabsList>
-            <WorkspaceFullscreenButton expanded={expanded} onToggle={toggle} />
           </div>
           <TabsContent value="cases" className="flex min-h-0 flex-1 flex-col gap-4">
             {shown === "generated" && dataset.can_edit ? (
@@ -417,7 +399,7 @@ export default function DatasetPage({ params }: PageProps) {
           <TabsContent
             value="settings"
             forceMount
-            className="flex w-full max-w-5xl flex-1 flex-col gap-6 data-[state=inactive]:hidden"
+            className="flex w-full min-w-0 flex-1 flex-col gap-6 data-[state=inactive]:hidden"
           >
             <section className="space-y-3" aria-labelledby="dataset-grading-heading">
               <h2 id="dataset-grading-heading" className="text-sm font-medium">
@@ -446,50 +428,43 @@ export default function DatasetPage({ params }: PageProps) {
             )}
           </TabsContent>
           <TabsContent value="results" className="flex min-h-0 flex-1 flex-col gap-4">
-            <div className="flex flex-wrap gap-2" aria-label={t("workspace.results")}>
+            <Tabs
+              value={shown}
+              onValueChange={showTab}
+              className="flex min-h-0 flex-1 flex-col gap-4"
+            >
+              <TabsList aria-label={t("workspace.results")}>
+                {canViewRuns && (
+                  <TabsTrigger value="evals">
+                    <FlaskConical className="size-4" aria-hidden />
+                    {t("workspace.testRuns")}
+                  </TabsTrigger>
+                )}
+                <TabsTrigger value="review" data-tour="datasets-review-tab">
+                  <ClipboardCheck className="size-4" aria-hidden />
+                  {t("workspace.reviewAnswers")}
+                </TabsTrigger>
+                <TabsTrigger value="coverage" data-tour="datasets-coverage-tab">
+                  <SearchCheck className="size-4" aria-hidden />
+                  {t("workspace.keyCoverage")}
+                </TabsTrigger>
+              </TabsList>
               {canViewRuns && (
-                <Button
-                  size="sm"
-                  variant={shown === "evals" ? "secondary" : "ghost"}
-                  aria-pressed={shown === "evals"}
-                  onClick={() => showTab("evals")}
-                >
-                  <FlaskConical className="size-4" aria-hidden />
-                  {t("workspace.testRuns")}
-                </Button>
+                <TabsContent value="evals" className="flex min-h-0 flex-1 flex-col">
+                  <DatasetEvalsPanel
+                    datasetId={id}
+                    title={t("workspace.testRuns")}
+                    onReview={() => showTab("review")}
+                  />
+                </TabsContent>
               )}
-              <Button
-                size="sm"
-                variant={shown === "review" ? "secondary" : "ghost"}
-                aria-pressed={shown === "review"}
-                data-tour="datasets-review-tab"
-                onClick={() => showTab("review")}
-              >
-                <ClipboardCheck className="size-4" aria-hidden />
-                {t("workspace.reviewAnswers")}
-              </Button>
-              <Button
-                size="sm"
-                variant={shown === "coverage" ? "secondary" : "ghost"}
-                aria-pressed={shown === "coverage"}
-                data-tour="datasets-coverage-tab"
-                onClick={() => showTab("coverage")}
-              >
-                <SearchCheck className="size-4" aria-hidden />
-                {t("workspace.keyCoverage")}
-              </Button>
-            </div>
-            {shown === "evals" && canViewRuns ? (
-              <DatasetEvalsPanel
-                datasetId={id}
-                title={t("workspace.testRuns")}
-                onReview={() => showTab("review")}
-              />
-            ) : shown === "coverage" ? (
-              <KeyCoveragePanel datasetId={id} />
-            ) : (
-              <ReviewPanel dataset={dataset} />
-            )}
+              <TabsContent value="review" className="flex min-h-0 flex-1 flex-col">
+                <ReviewPanel dataset={dataset} />
+              </TabsContent>
+              <TabsContent value="coverage" className="flex min-h-0 flex-1 flex-col">
+                <KeyCoveragePanel datasetId={id} />
+              </TabsContent>
+            </Tabs>
           </TabsContent>
         </Tabs>
       </div>

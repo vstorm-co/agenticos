@@ -124,6 +124,13 @@ class TestPricing:
             _usage(input_tokens=MILLION), "claude-sonnet-5-5", "anthropic"
         )
 
+    def test_martllm_does_not_guess_marketplace_rates_from_the_model_maker(self):
+        assert (
+            price_request(_usage(input_tokens=MILLION), "anthropic/claude-sonnet-5.5", "martllm")
+            is None
+        )
+        assert price_request(_usage(input_tokens=MILLION), "gpt-4o", "martllm") is None
+
     def test_an_embedding_model_openrouter_serves_by_its_bare_name_is_priced_as_openais(self):
         through_openrouter = price_request(
             _usage(input_tokens=MILLION), "text-embedding-3-small", "openrouter"

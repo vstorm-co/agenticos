@@ -19,13 +19,15 @@ class SandboxConnectionCreate(BaseSchema):
     """Register a place an organization's sandboxes run."""
 
     name: str = Field(min_length=1, max_length=128, description="What operators call this host")
-    kind: Literal["docker", "daytona", "e2b", "opensandbox"] = Field(
+    kind: Literal["docker", "daytona", "e2b", "opensandbox", "boxd"] = Field(
         description=(
             "docker: a sandboxd service on a host you run. "
             "daytona: cloud sandboxes on this organization's own Daytona account. "
             "e2b: cloud sandboxes on this organization's own E2B account; the "
             "default runtime names an E2B template, and `desktop` is the one "
-            "computer use drives. opensandbox: your server, vault key and sandbox image."
+            "computer use drives. opensandbox: your server, vault key and sandbox image. "
+            "boxd: isolated machines on this organization's own boxd account; the "
+            "default runtime names a boxd snapshot to start from."
         )
     )
     base_url: ServiceAddress | None = Field(
@@ -43,7 +45,7 @@ class SandboxConnectionCreate(BaseSchema):
     default_runtime: str | None = Field(
         default=None,
         max_length=512,
-        description="Runtime alias, E2B template, or OpenSandbox image an agent gets by default",
+        description="Runtime alias, E2B template, OpenSandbox image or boxd snapshot an agent gets by default",
     )
     secure_access: bool = Field(
         default=False,
@@ -59,7 +61,7 @@ class SandboxConnectionUpdate(BaseSchema):
     """Change one. Every field optional; unset means unchanged."""
 
     name: str | None = Field(default=None, min_length=1, max_length=128)
-    kind: Literal["docker", "daytona", "e2b", "opensandbox"] | None = None
+    kind: Literal["docker", "daytona", "e2b", "opensandbox", "boxd"] | None = None
     base_url: ServiceAddress | None = Field(default=None, max_length=512)
     secret_id: UUID | None = None
     default_runtime: str | None = Field(default=None, max_length=512)
@@ -204,6 +206,11 @@ class SandboxPolicyRead(BaseSchema):
     idle_timeout: int | None = None
     workspace_root: str | None = None
     persist_containers: bool | None = None
+    interactive_environments: bool = False
+    persist_browser_profiles: bool = False
+    persist_desktop_home: bool = False
+    filesystem_readiness: bool = False
+    filesystem_additional_ca: bool = False
     filesystem_mounts: bool = False
     filesystem_mount_path: str | None = None
 
@@ -281,7 +288,7 @@ class SandboxSessionList(BaseSchema):
     """
 
     sessions: list[SandboxSessionRead] = Field(default_factory=list)
-    kind: Literal["docker", "daytona", "e2b", "opensandbox"] = Field(
+    kind: Literal["docker", "daytona", "e2b", "opensandbox", "boxd"] = Field(
         description="Which sort of host answered, so an empty daytona listing is told apart from an idle docker one",
     )
     limit: int | None = None
@@ -355,3 +362,11 @@ class SandboxEventList(BaseSchema):
     events: list[SandboxEventRead] = Field(default_factory=list)
     latest_seq: int = 0
     """Pass back as `after` to poll without re-reading the whole log."""
+
+
+class SandboxFilesystemReadiness(BaseSchema):
+    """Transport diagnostic from an authenticated sandbox host, without mount admission."""
+
+    configured: bool
+    gateway_transport_ready: bool
+    additional_ca: bool = False

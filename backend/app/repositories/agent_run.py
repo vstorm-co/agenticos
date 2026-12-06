@@ -40,6 +40,7 @@ from app.db.models.agent_run import (
     AgentRun,
     ApprovalDecidedVia,
     ApprovalStatus,
+    PartialReason,
     RunOrder,
     RunRating,
     RunSource,
@@ -217,6 +218,7 @@ async def finish_run(
     cost_is_partial: bool,
     ended_at: datetime,
     error: str | None = None,
+    partial_reason: PartialReason | None = None,
     logfire_trace_id: str | None = None,
     paused_state: dict[str, Any] | None = None,
     tool_args_repaired: int | None = None,
@@ -237,6 +239,9 @@ async def finish_run(
         run.cache_write_tokens = cache_write_tokens
     run.cost_usd = cost_usd
     run.cost_is_partial = cost_is_partial
+    # Written even when null: a resumed run is finished once per segment, and a
+    # segment that is not partial must not keep the reason of an earlier one.
+    run.partial_reason = None if partial_reason is None else partial_reason.value
     # Left alone by a path that ran no model - an approval that expired - so it
     # does not wipe what the run's earlier segments counted.
     if tool_args_repaired is not None:
@@ -301,6 +306,7 @@ async def record_delegated_run(
     started_at: datetime,
     ended_at: datetime,
     error: str | None = None,
+    partial_reason: PartialReason | None = None,
     cache_read_tokens: int = 0,
     cache_write_tokens: int = 0,
     cache_busts: int = 0,
@@ -350,6 +356,7 @@ async def record_delegated_run(
         output_tokens=output_tokens,
         cost_usd=cost_usd,
         cost_is_partial=cost_is_partial,
+        partial_reason=None if partial_reason is None else partial_reason.value,
         started_at=started_at,
         ended_at=ended_at,
         error=error,
@@ -595,6 +602,12 @@ class RunFilters:
             been renamed or deleted, and the dashboard's model card counts these
             same strings - so "the runs behind this bar" is the same set on both
             screens.
+        partial: `True` counts a completed run whose answer is only partial as a
+            match. Beside `statuses` it adds those runs to them - the attention
+            list is "failed, out of budget, or answered only in part" - and alone
+            it selects only them. `False` takes those runs out of whatever the
+            selection is, so `completed` with `False` is the clean completions.
+            Unset, a `completed` status alone still includes them.
         modality: Typed runs (`text`) or calls (`voice`) (#54).
         one_row_per_call: Leave out the runs that continue a call after a
             reconnect, so a call reads as one row on its first run - what the
@@ -628,6 +641,7 @@ class RunFilters:
     one_row_per_call: bool = False
     is_test: bool | None = None
     source: RunSource | None = None
+    partial: bool | None = None
 
     def conditions(self) -> list[ColumnElement[bool]]:
         """One `WHERE` clause per filter that was actually set.
@@ -636,8 +650,17 @@ class RunFilters:
         page query and the count query and cannot diverge between them.
         """
         clauses: list[ColumnElement[bool]] = []
-        if self.statuses:
+        partial_answer = and_(
+            AgentRun.status == RunStatus.COMPLETED.value, AgentRun.partial_reason.is_not(None)
+        )
+        if self.statuses and self.partial:
+            clauses.append(or_(AgentRun.status.in_(list(self.statuses)), partial_answer))
+        elif self.statuses:
             clauses.append(AgentRun.status.in_(list(self.statuses)))
+        elif self.partial:
+            clauses.append(partial_answer)
+        if self.partial is False:
+            clauses.append(~partial_answer)
         if self.surface is not None:
             clauses.append(AgentRun.surface == self.surface)
         if self.exclude_surface is not None:
@@ -2225,11 +2248,13 @@ class WindowBreakdown:
     the provider bill biggest first.
     """
 
-    by_day: list[tuple[date, int, int, Decimal]]
+    by_day: list[tuple[date, int, int, Decimal, int]]
     by_surface: list[tuple[str | None, int]]
     by_status: list[tuple[str | None, int]]
     by_model: list[tuple[str | None, str | None, int, int]]
     by_provider: list[tuple[str | None, Decimal]]
+    partial_runs: int = 0
+    """Completed runs that carry a partial reason; they stay in the `completed` count."""
 
 
 async def window_breakdown(
@@ -2255,6 +2280,9 @@ async def window_breakdown(
     completed = func.count(AgentRun.id).filter(AgentRun.status == RunStatus.COMPLETED.value)
     cost = func.coalesce(func.sum(AgentRun.cost_usd), 0)
     repaired = func.coalesce(func.sum(AgentRun.tool_args_repaired), 0)
+    partial = func.count(AgentRun.id).filter(
+        AgentRun.status == RunStatus.COMPLETED.value, AgentRun.partial_reason.is_not(None)
+    )
     result = await db.execute(
         select(
             func.grouping(day),
@@ -2271,6 +2299,7 @@ async def window_breakdown(
             completed,
             cost,
             repaired,
+            partial,
         )
         .where(*conditions)
         .group_by(
@@ -2283,21 +2312,24 @@ async def window_breakdown(
             )
         )
     )
-    by_day: list[tuple[date, int, int, Decimal]] = []
+    by_day: list[tuple[date, int, int, Decimal, int]] = []
     by_surface: list[tuple[str | None, int]] = []
     by_status: list[tuple[str | None, int]] = []
     by_model: list[tuple[str | None, str | None, int, int]] = []
     by_provider: list[tuple[str | None, Decimal]] = []
+    partial_runs = 0
     for row in result.all():
         g_day, g_surface, g_status, g_model, g_provider = row[0], row[1], row[2], row[3], row[4]
         day_value, surface, status, model_label, provider = row[5], row[6], row[7], row[8], row[9]
         run_count, completed_count, cost_usd, repaired_count = row[10], row[11], row[12], row[13]
         if g_day == 0:
-            by_day.append((day_value, run_count, completed_count, Decimal(cost_usd)))
+            by_day.append((day_value, run_count, completed_count, Decimal(cost_usd), int(row[14])))
         elif g_surface == 0:
             by_surface.append((surface, run_count))
         elif g_status == 0:
             by_status.append((status, run_count))
+            # Each run is in exactly one status row, so the rows sum to the window.
+            partial_runs += int(row[14])
         elif g_model == 0:
             by_model.append((model_label, provider, run_count, int(repaired_count)))
         elif g_provider == 0:
@@ -2317,6 +2349,7 @@ async def window_breakdown(
         by_status=by_status,
         by_model=by_model,
         by_provider=by_provider,
+        partial_runs=partial_runs,
     )
 
 
@@ -2328,8 +2361,11 @@ async def runs_by_bin(
     end: datetime,
     step: timedelta,
     where: RunFilter | None = None,
-) -> list[tuple[datetime, int, int, Decimal]]:
-    """Runs, completions and cost per `step`-wide bin, ascending and sparse.
+) -> list[tuple[datetime, int, int, Decimal, int]]:
+    """Runs, completions, cost and partial answers per `step`-wide bin, ascending and sparse.
+
+    The last count is of the completions that are partial answers; they stay in
+    the completed count.
 
     Bins are aligned to `start` with `date_bin`, so a caller zero-filling from
     `start` in steps of `step` meets every bin this returns on the same instant.
@@ -2344,12 +2380,15 @@ async def runs_by_bin(
             func.count(AgentRun.id),
             func.count(AgentRun.id).filter(AgentRun.status == RunStatus.COMPLETED.value),
             func.coalesce(func.sum(AgentRun.cost_usd), 0),
+            func.count(AgentRun.id).filter(
+                AgentRun.status == RunStatus.COMPLETED.value, AgentRun.partial_reason.is_not(None)
+            ),
         )
         .where(*conditions)
         .group_by(bucket)
         .order_by(bucket)
     )
-    return [(row[0], row[1], row[2], Decimal(row[3])) for row in result.all()]
+    return [(row[0], row[1], row[2], Decimal(row[3]), row[4]) for row in result.all()]
 
 
 async def runs_by_hour(
@@ -2456,12 +2495,13 @@ async def usage_by_version(
     start: datetime,
     end: datetime,
     where: RunFilter | None = None,
-) -> list[tuple[UUID | None, int | None, int, int, float | None, Decimal | None]]:
+) -> list[tuple[UUID | None, int | None, int, int, int, float | None, Decimal | None]]:
     """Per-version aggregates for one agent's runs in the window.
 
-    Returns (agent_version_id, version, runs, completed_runs, p95_ms,
-    avg_cost_usd) rows, oldest version first. LEFT JOIN because the runs'
-    version id SET-NULLs when a version is deleted - the row survives as
+    Returns (agent_version_id, version, runs, completed_runs, partial_runs,
+    p95_ms, avg_cost_usd) rows, oldest version first. `partial_runs` is the
+    part of `completed_runs` whose answer is only part of the ask. LEFT JOIN
+    because the runs' version id SET-NULLs when a version is deleted - the row survives as
     "version deleted", which is the whole reason the column is kept.
 
     Counts delegations, for the reason `list_runs` gives when narrowed to one
@@ -2488,6 +2528,9 @@ async def usage_by_version(
             AgentVersion.version,
             func.count(AgentRun.id),
             func.count(AgentRun.id).filter(AgentRun.status == RunStatus.COMPLETED.value),
+            func.count(AgentRun.id).filter(
+                AgentRun.status == RunStatus.COMPLETED.value, AgentRun.partial_reason.is_not(None)
+            ),
             func.percentile_cont(0.95)
             .within_group(duration_ms)
             .filter(AgentRun.ended_at.is_not(None)),
@@ -2504,8 +2547,9 @@ async def usage_by_version(
             row[1],
             row[2],
             row[3],
-            float(row[4]) if row[4] is not None else None,
-            Decimal(row[5]) if row[5] is not None else None,
+            row[4],
+            float(row[5]) if row[5] is not None else None,
+            Decimal(row[6]) if row[6] is not None else None,
         )
         for row in result.all()
     ]
@@ -2601,6 +2645,7 @@ async def count_pending_approval_runs(
         select(func.count(func.distinct(ToolApproval.run_id)))
         .join(AgentRun, AgentRun.id == ToolApproval.run_id)
         .where(
+            ToolApproval.mcp_app_tool_call_id.is_(None),
             ToolApproval.organization_id == organization_id,
             ToolApproval.status == ApprovalStatus.PENDING.value,
             AgentRun.user_id == user_id,
@@ -2625,6 +2670,9 @@ async def create_approval(
     subagent_agent_id: UUID | None = None,
     standing_consent_by: UUID | None = None,
     always_asks: bool = False,
+    platform_call: bool = False,
+    mcp_app_tool_call_id: UUID | None = None,
+    mcp_app_requester_id: UUID | None = None,
 ) -> ToolApproval:
     """Write one approval row: pending, or already approved by standing consent.
 
@@ -2647,6 +2695,9 @@ async def create_approval(
         subagent_name=subagent_name,
         subagent_agent_id=subagent_agent_id,
         always_asks=always_asks,
+        platform_call=platform_call,
+        mcp_app_tool_call_id=mcp_app_tool_call_id,
+        mcp_app_requester_id=mcp_app_requester_id,
         status=ApprovalStatus.APPROVED.value if standing else ApprovalStatus.PENDING.value,
         decided_by_user_id=standing_consent_by,
         decided_at=datetime.now(UTC) if standing else None,
@@ -2800,11 +2851,16 @@ class ApprovalRow:
     """Set by the service when this reader may not see what the call quotes."""
     always_asks: bool = False
     """Only a person's answer to this call could let it run, so nobody may approve it unread."""
+    platform_call: bool = False
+    """One of the platform's own tools, as its binding marked it when the call parked."""
     may_approve: bool = False
     """Set by the service: whether an approval from this reader would be accepted."""
     acts_for_user_id: UUID | None = None
     """Whose authority the run carries: who started it, or the binding's publisher for
     a run a chat account asked. Decides who may approve; never shown."""
+    mcp_app_tool_call_id: UUID | None = None
+    mcp_app_requester_id: UUID | None = None
+    mcp_app_consumed_at: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -2823,6 +2879,8 @@ class ApprovalFilters:
         created_to: Inclusive upper bound.
         outside_live_calls: Leave out the calls parked by a run a voice call is
             still on: the call decides those, and the console may not.
+        answerable_by: Only the platform's own calls that always ask, on runs acting
+            for this person.
     """
 
     statuses: Sequence[str] | None = None
@@ -2830,6 +2888,7 @@ class ApprovalFilters:
     created_from: datetime | None = None
     created_to: datetime | None = None
     outside_live_calls: bool = False
+    answerable_by: UUID | None = None
 
 
 async def list_approvals(
@@ -2861,14 +2920,20 @@ async def list_approvals(
     neither.
     """
     narrowing = filters or ApprovalFilters()
+    requester_id = case(
+        (ToolApproval.mcp_app_tool_call_id.is_not(None), ToolApproval.mcp_app_requester_id),
+        else_=AgentRun.user_id,
+    )
     triggered_by = aliased(User)
     decided_by = aliased(User)
     chat_identity = aliased(ChannelIdentity)
     chat_exposure = aliased(AgentExposure)
     chat_bot = aliased(ChannelBot)
     # A chat account asked, and the run stood in under the binding's publisher.
-    asked_by_stranger = AgentRun.initiated_by_publisher_fallback & (
-        AgentRun.channel_identity_id.is_not(None)
+    asked_by_stranger = (
+        ToolApproval.mcp_app_tool_call_id.is_(None)
+        & AgentRun.initiated_by_publisher_fallback
+        & AgentRun.channel_identity_id.is_not(None)
     )
     clauses: list[ColumnElement[bool]] = [ToolApproval.organization_id == organization_id]
     clauses.append(
@@ -2877,7 +2942,7 @@ async def list_approvals(
         else ToolApproval.status == ApprovalStatus.PENDING.value
     )
     if narrowing.triggered_by_user_id is not None:
-        clauses.append(AgentRun.user_id == narrowing.triggered_by_user_id)
+        clauses.append(requester_id == narrowing.triggered_by_user_id)
         clauses.append(~asked_by_stranger)
     if narrowing.created_from is not None:
         clauses.append(ToolApproval.created_at >= narrowing.created_from)
@@ -2885,17 +2950,24 @@ async def list_approvals(
         clauses.append(ToolApproval.created_at <= narrowing.created_to)
     if narrowing.outside_live_calls:
         clauses.append(
-            ~select(VoiceCall.id)
-            .where(VoiceCall.run_id == ToolApproval.run_id, VoiceCall.ended_at.is_(None))
-            .exists()
+            or_(
+                ToolApproval.mcp_app_tool_call_id.is_not(None),
+                ~select(VoiceCall.id)
+                .where(VoiceCall.run_id == ToolApproval.run_id, VoiceCall.ended_at.is_(None))
+                .exists(),
+            )
         )
+    if narrowing.answerable_by is not None:
+        clauses.append(AgentRun.user_id == narrowing.answerable_by)
+        clauses.append(ToolApproval.always_asks.is_(True))
+        clauses.append(ToolApproval.platform_call.is_(True))
 
     ordering = ToolApproval.created_at.asc() if oldest_first else ToolApproval.created_at.desc()
     rows = await db.execute(
         select(
             ToolApproval,
             Agent.name,
-            AgentRun.user_id,
+            requester_id,
             triggered_by.email,
             decided_by.email,
             AgentRun.surface.in_([surface.value for surface in CHANNEL_SURFACES])
@@ -2916,7 +2988,7 @@ async def list_approvals(
         # account being deleted - that is what an audit trail is for.
         .join(Agent, Agent.id == ToolApproval.agent_id)
         .join(AgentRun, AgentRun.id == ToolApproval.run_id)
-        .outerjoin(triggered_by, triggered_by.id == AgentRun.user_id)
+        .outerjoin(triggered_by, triggered_by.id == requester_id)
         .outerjoin(decided_by, decided_by.id == ToolApproval.decided_by_user_id)
         # Each of these reaches at most one row: an identity by its key, a
         # binding by its key, and a bot by the binding's, so none multiplies
@@ -2952,8 +3024,12 @@ async def list_approvals(
             note=approval.note,
             created_at=approval.created_at,
             always_asks=approval.always_asks,
+            platform_call=approval.platform_call,
             acts_for_user_id=run_user_id,
-            parked_in_chat=bool(parked_in_chat),
+            mcp_app_tool_call_id=approval.mcp_app_tool_call_id,
+            mcp_app_requester_id=approval.mcp_app_requester_id,
+            mcp_app_consumed_at=approval.mcp_app_consumed_at,
+            parked_in_chat=bool(parked_in_chat) and approval.mcp_app_tool_call_id is None,
             asked_in_chat=(
                 ChatAsker(
                     platform=identity.platform,
@@ -2992,6 +3068,7 @@ async def list_approvals_for_run(
     result = await db.execute(
         select(ToolApproval)
         .where(
+            ToolApproval.mcp_app_tool_call_id.is_(None),
             ToolApproval.run_id == run_id,
             ToolApproval.organization_id == organization_id,
         )
@@ -3053,7 +3130,7 @@ async def list_stale_approvals(
         .where(
             ToolApproval.status == ApprovalStatus.PENDING.value,
             ToolApproval.created_at < older_than,
-            AgentRun.modality != "voice",
+            or_(ToolApproval.mcp_app_tool_call_id.is_not(None), AgentRun.modality != "voice"),
         )
         .order_by(ToolApproval.created_at.asc())
         .limit(limit)
@@ -3084,6 +3161,7 @@ async def list_stranded_runs(
         select(AgentRun, last_decided)
         .join(ToolApproval, ToolApproval.run_id == AgentRun.id)
         .where(
+            ToolApproval.mcp_app_tool_call_id.is_(None),
             AgentRun.status == RunStatus.AWAITING_APPROVAL.value,
             AgentRun.surface.in_(surfaces),
             AgentRun.modality != "voice",
@@ -3215,7 +3293,11 @@ async def expire_pending_approvals(db: AsyncSession, *, run_id: UUID, decided_at
     """
     result = await db.execute(
         sql_update(ToolApproval)
-        .where(ToolApproval.run_id == run_id, ToolApproval.status == ApprovalStatus.PENDING.value)
+        .where(
+            ToolApproval.run_id == run_id,
+            ToolApproval.status == ApprovalStatus.PENDING.value,
+            ToolApproval.mcp_app_tool_call_id.is_(None),
+        )
         .values(status=ApprovalStatus.EXPIRED.value, decided_by_user_id=None, decided_at=decided_at)
         .returning(ToolApproval.id)
     )
@@ -3371,6 +3453,7 @@ async def remembered_tool_approval(
             ),
         )
         .where(
+            ToolApproval.mcp_app_tool_call_id.is_(None),
             ToolApproval.organization_id == run.organization_id,
             ToolApproval.agent_id == run.agent_id,
             ToolApproval.tool_id == tool_name,
@@ -3405,6 +3488,7 @@ async def list_tool_consents(
         select(ToolApproval, Agent.name)
         .join(Agent, Agent.id == ToolApproval.agent_id)
         .where(
+            ToolApproval.mcp_app_tool_call_id.is_(None),
             ToolApproval.organization_id == organization_id,
             ToolApproval.decided_by_user_id == user_id,
             ToolApproval.remember_scope.is_not(None),
@@ -3477,3 +3561,12 @@ async def record_workspace_origins(
     kept.update({entry["workspace_id"]: entry for entry in origins})
     run.workspace_origins = list(kept.values())
     await db.flush()
+
+
+async def consume_mcp_app_approval(
+    db: AsyncSession, *, approval: ToolApproval, at: datetime
+) -> None:
+    """Consume an already row-locked page approval before dispatch, never after the network call."""
+    approval.mcp_app_consumed_at = at
+    await db.flush()
+    await db.refresh(approval)

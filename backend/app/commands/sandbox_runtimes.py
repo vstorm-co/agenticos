@@ -23,8 +23,13 @@ import click
 from app.commands import command, error, info, success
 from app.services.sandbox_runtimes import CATALOG, allowlist_value
 
-COMPOSE_FILES = ("docker-compose.yml", "docker-compose-dev.yml", "docker-compose-prod.yml")
-"""Every file that starts a `sandboxd`. Local, the dev server, production."""
+COMPOSE_FILES = (
+    "docker-compose.yml",
+    "docker-compose-dev.yml",
+    "docker-compose-prod.yml",
+    "docker-compose.sandbox-host.yml",
+)
+"""Every file that starts a `sandboxd`. Local, the dev server, production, a sandbox-only host."""
 
 _KEY = "SANDBOXD_RUNTIMES"
 _INDENT = " " * 6
@@ -69,7 +74,14 @@ def compose_value(*, network_mode: Literal["none", "bridge"] = "none") -> str:
     between the catalogue and the file generated from it -
     `test_a_shell_variable_survives_composes_interpolation` is what keeps it true.
     """
-    return allowlist_value(network_mode=network_mode).replace("$", "$$")
+    return (
+        allowlist_value(network_mode=network_mode)
+        .replace("$", "$$")
+        .replace(
+            '"network_mode":"agenticos_browser_sessions"',
+            '"network_mode":"${AGENTICOS_BROWSER_NETWORK:-${COMPOSE_PROJECT_NAME}_browser_sessions}"',
+        )
+    )
 
 
 def _rendered(text: str) -> str:

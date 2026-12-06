@@ -287,6 +287,7 @@ class TestSecretPaths:
         ("address", "expected"),
         [
             ("/api/v1/artifact-content/{s}", "/api/v1/artifact-content/[REDACTED]"),
+            ("/api/v1/artifact-content/mcp-app/{s}", "/api/v1/artifact-content/mcp-app/[REDACTED]"),
             ("/api/v1/artifact-embed/{s}", "/api/v1/artifact-embed/[REDACTED]"),
             ("/api/v1/public/artifacts/{s}", "/api/v1/public/artifacts/[REDACTED]"),
             (
@@ -337,6 +338,7 @@ class TestSecretPaths:
             # and an administrator lists, creates and revokes by the organization's
             # and the invitation's ids.
             "/api/v1/invitations/stage",
+            "/api/v1/invitations/staged",
             "/api/v1/invitations/staged/accept",
             "/api/v1/orgs/0b3c8f4e-6a1d-4c2e-9f7a-5d8e1b2c3a4f/invitations?status=pending",
             "/api/v1/orgs/0b3c8f4e-6a1d-4c2e-9f7a-5d8e1b2c3a4f/invitations/link",

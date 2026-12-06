@@ -6,6 +6,7 @@ import {
   bffRefusal,
   forwardedFor,
   forwardRateLimit,
+  refusedForConfirmation,
 } from "@/lib/server-api";
 import { ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE, secureCookies } from "@/lib/session-cookie";
 import type { User } from "@/types";
@@ -47,6 +48,7 @@ export async function GET(request: NextRequest) {
       if (error instanceof BackendApiError && error.status === 429) {
         return forwardRateLimit(error);
       }
+      if (refusedForConfirmation(error)) return bffRefusal("EMAIL_CONFIRMATION_REQUIRED", 403);
       if (!(error instanceof BackendApiError) || error.status !== 401) {
         const status = error instanceof BackendApiError ? error.status : 500;
         return bffRefusal("FAILED_TO_GET_USER", status);
@@ -77,6 +79,7 @@ export async function GET(request: NextRequest) {
     if (error instanceof BackendApiError && error.status === 429) {
       return forwardRateLimit(error);
     }
+    if (refusedForConfirmation(error)) return bffRefusal("EMAIL_CONFIRMATION_REQUIRED", 403);
     // Only a refusal of the token ends the session. An unreachable backend, or a
     // 502 while it redeploys, may even have rotated the token before the answer
     // was lost - the backend's reuse grace accepts the cookie still held here,

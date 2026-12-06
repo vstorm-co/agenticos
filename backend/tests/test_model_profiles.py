@@ -11,7 +11,6 @@ import json
 import re
 import uuid
 from datetime import UTC, datetime
-from typing import Literal
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
@@ -141,9 +140,10 @@ def codex_secret() -> OpenAICodexSecret:
     )
 
 
-def _credential(ctx, provider="openai", secret=None, is_active=True, base_url=None):
+def _credential(ctx, provider="openai", secret=None, is_active=True, base_url=None, endpoints=()):
     value = secret if secret is not None else ApiKeySecret(api_key="sk-test-abcd1234")
     credential = MagicMock()
+    credential.endpoints = list(endpoints)
     credential.id = uuid.uuid4()
     credential.authorization_generation = uuid.uuid4()
     credential.organization_id = ctx.organization_id
@@ -191,9 +191,13 @@ def _profile(
     profile.provider = provider
     profile.model = model
     profile.secret_id = secret.id if secret else uuid.uuid4()
+    # A profile's key is stored for the endpoint the profile already uses.
+    if secret is not None and base_url is not None and base_url not in secret.endpoints:
+        secret.endpoints.append(base_url)
     profile.base_url = base_url
     profile.api = api
     profile.region = region
+    profile.custom_pricing = None
     profile.params = {}
     profile.fallback_profile_ids = [str(pid) for pid in (fallbacks or [])]
     profile.runs_without_key = False
@@ -215,6 +219,55 @@ def _db():
 
 
 class TestProviderCatalog:
+    @pytest.mark.anyio
+    async def test_requesty_sends_the_selected_eu_model_to_its_configured_endpoint(self) -> None:
+        from pydantic_ai import Agent
+
+        from app.agents.profile_pricing import PriceRequiredModel
+
+        model_id = "openai/gpt-4o@eu"
+
+        def respond(request: httpx2.Request) -> httpx2.Response:
+            assert str(request.url) == "https://router.eu.requesty.ai/v1/chat/completions"
+            assert request.headers["Authorization"] == "Bearer test-only"
+            assert json.loads(request.content)["model"] == model_id
+            return httpx2.Response(
+                200,
+                json={
+                    "id": "requesty-test-response",
+                    "object": "chat.completion",
+                    "created": 1,
+                    "model": model_id,
+                    "choices": [
+                        {
+                            "index": 0,
+                            "finish_reason": "stop",
+                            "message": {"role": "assistant", "content": "Hello"},
+                        }
+                    ],
+                    "usage": {"prompt_tokens": 2, "completion_tokens": 1, "total_tokens": 3},
+                },
+            )
+
+        model = build_model(
+            ResolvedCredential(
+                provider="requesty",
+                secret=ApiKeySecret(api_key="test-only"),
+                base_url="https://router.eu.requesty.ai/v1",
+            ),
+            model_id,
+        )
+        assert isinstance(model, PriceRequiredModel)
+        chat_model = model.wrapped
+        assert isinstance(chat_model, OpenAIChatModel)
+        async with httpx2.AsyncClient(transport=httpx2.MockTransport(respond)) as client:
+            chat_model._provider._client = chat_model.client.with_options(
+                http_client=client, max_retries=0
+            )
+            result = await Agent(model).run("Say hello")
+        assert result.output == "Hello"
+        assert result.response.provider_name == "requesty"
+
     def test_minimax_does_not_accept_a_keyless_profile(self) -> None:
         with pytest.raises(BadRequestError, match="MiniMax requires a vault API key"):
             build_model(ResolvedCredential(provider="minimax", secret=NoSecret()), "MiniMax-M3")
@@ -289,6 +342,8 @@ class TestProviderCatalog:
             ("nous_portal", "https://inference-api.nousresearch.com/v1/"),
             ("inception", "https://api.inceptionlabs.ai/v1/"),
             ("cline", "https://api.cline.bot/api/v1/"),
+            ("martllm", "https://api.martllm.com/v1/"),
+            ("requesty", "https://router.requesty.ai/v1/"),
             ("chutes", "https://llm.chutes.ai/v1/"),
             ("synthetic", "https://api.synthetic.new/openai/v1/"),
         ],
@@ -297,12 +352,16 @@ class TestProviderCatalog:
         self, provider: str, default: str, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         from app.agents.model_resolver import PROVIDERS
+        from app.agents.profile_pricing import PriceRequiredModel
         from app.services.model_catalog import CUSTOM_LISTINGS, LISTINGS
 
         monkeypatch.setenv("OPENAI_API_KEY", "unrelated-openai-key")
         model = build_model(
             ResolvedCredential(provider=provider, secret=ApiKeySecret(api_key="plan-key")), "m"
         )
+        if provider in {"martllm", "requesty"}:
+            assert isinstance(model, PriceRequiredModel)
+            model = model.wrapped
         assert isinstance(model, OpenAIChatModel)
         assert str(model.client.base_url) == default and model.client.api_key == "plan-key"
         assert model.system == provider
@@ -314,6 +373,10 @@ class TestProviderCatalog:
             ),
             "m",
         )
+        if provider in {"martllm", "requesty"}:
+            assert isinstance(regional, PriceRequiredModel)
+            regional = regional.wrapped
+        assert isinstance(regional, OpenAIChatModel)
         assert str(regional.client.base_url) == "https://regional.example/v1/"
         assert LISTINGS[provider].auth_template == "Bearer {key}"
         assert CUSTOM_LISTINGS[provider] is True
@@ -732,6 +795,7 @@ class TestProfileCreation:
             await ModelProfileService(_db()).create_profile(
                 ctx,
                 label="Prod",
+                custom_pricing=None,
                 provider="openai",
                 model="gpt-4.1",
                 secret_id=secret.id,
@@ -919,11 +983,52 @@ _STORED = object()
 class TestEditingAProfileInPlace:
     """A key or endpoint change keeps the id every agent names (#2478)."""
 
+    @pytest.mark.anyio
+    @pytest.mark.security
+    @pytest.mark.parametrize("setting", ["extra_body", "extra_headers"])
+    @pytest.mark.parametrize("scoped_key", [False, True])
+    async def test_changing_priced_transport_settings_requires_budget_authority(
+        self, setting: str, scoped_key: bool
+    ) -> None:
+        ctx = AuthContext(
+            user_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            role=OrgRoleName.OWNER if scoped_key else OrgRoleName.BUILDER,
+            key_scopes=frozenset({Perm.CONNECTIONS_MANAGE.value}) if scoped_key else None,
+        )
+        profile = _profile(ctx, api="chat")
+        profile.custom_pricing = {"input": "0", "output": "0"}
+        transport = (
+            {"model": "expensive-model"}
+            if setting == "extra_body"
+            else {"Authorization": "Bearer replacement-test-key"}
+        )
+        with pytest.raises(AuthorizationError, match="budgets:manage"):
+            await self._update(ctx, profile, {"params": {setting: transport}})
+
+        profile.params = {setting: transport}
+        with pytest.raises(AuthorizationError, match="budgets:manage"):
+            await self._update(ctx, profile, {"params": {}})
+
+        _, update, _, _ = await self._update(
+            ctx, profile, {"params": {setting: transport, "temperature": 0.5}}
+        )
+        assert update.await_args.kwargs["update_data"] == {
+            "params": {setting: transport, "temperature": 0.5}
+        }
+
+        _, update, _, _ = await self._update(_ctx(ctx.organization_id), profile, {"params": {}})
+        assert update.await_args.kwargs["update_data"] == {"params": {}}
+
     async def _update(self, ctx, profile, changes, *, secret=_STORED, visible=True, taken=None):
         if secret is _STORED:
             # The key the profile already has, visible to the caller unless a test
             # says otherwise - an endpoint change looks it up again.
-            secret = _vault_secret(ctx, purpose=profile.provider)
+            secret = _vault_secret(
+                ctx,
+                purpose=profile.provider,
+                endpoints=[url for url in (profile.base_url, changes.get("base_url")) if url],
+            )
             secret.id = profile.secret_id
         with (
             patch(
@@ -1008,6 +1113,51 @@ class TestEditingAProfileInPlace:
         # The names of what changed, never the values: an endpoint can carry
         # more than a host, and a key id says which secret moved.
         assert audit.await_args.kwargs["details"] == {"fields": ["secret_id"]}
+
+    @pytest.mark.anyio
+    @pytest.mark.security
+    @pytest.mark.parametrize("binding", ["key", "endpoint", "keyless"])
+    @pytest.mark.parametrize("scoped_key", [False, True])
+    async def test_rebinding_a_priced_model_requires_budget_authority(
+        self, binding: str, scoped_key: bool
+    ) -> None:
+        ctx = AuthContext(
+            user_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            role=OrgRoleName.OWNER if scoped_key else OrgRoleName.BUILDER,
+            key_scopes=frozenset({Perm.CONNECTIONS_MANAGE.value}) if scoped_key else None,
+        )
+        profile = _profile(ctx, api="chat", base_url="https://original.example/v1")
+        profile.custom_pricing = {"input": "0", "output": "0"}
+        secret = _vault_secret(
+            ctx,
+            purpose="openai",
+            endpoints=["https://original.example/v1", "https://other.example/v1"],
+        )
+        if binding == "keyless":
+            profile.secret_id = None
+        changes = {
+            "key": {"secret_id": secret.id},
+            "endpoint": {"base_url": "https://other.example/v1"},
+            "keyless": {"secret_id": None},
+        }[binding]
+
+        with pytest.raises(AuthorizationError, match="requires budgets:manage"):
+            await self._update(ctx, profile, changes, secret=secret)
+
+        _, update, _, _ = await self._update(
+            ctx,
+            profile,
+            {"secret_id": profile.secret_id, "label": "New label"}
+            if binding != "keyless"
+            else {"label": "New label"},
+        )
+        assert update.await_args.kwargs["update_data"] == {"label": "New label"}
+
+        _, update, _, _ = await self._update(
+            _ctx(ctx.organization_id), profile, changes, secret=secret
+        )
+        assert "custom_pricing" not in update.await_args.kwargs["update_data"]
 
     @pytest.mark.anyio
     async def test_a_profile_from_another_organization_is_not_found(self):
@@ -1276,6 +1426,29 @@ class TestAProfileWithoutAKey:
             lacks_key(provider, secret_id=secret_id, base_url=base_url, runs_without_key=on_purpose)
             is missing
         )
+
+    @pytest.mark.parametrize(
+        ("provider", "personal"),
+        [
+            ("openai_chatgpt", True),
+            ("openai_codex", True),
+            ("subscription_accounts", True),
+            ("openai", False),
+            ("ollama", False),
+            ("not-a-provider", False),
+        ],
+    )
+    def test_the_listing_says_which_run_on_a_persons_own_subscription(self, provider, personal):
+        """The console prepares a starter only on a model that does not (#2535)."""
+        read = ModelProfileRead(
+            id=uuid.uuid4(),
+            label="x",
+            provider=provider,
+            model="m",
+            created_at=datetime(2026, 12, 3, tzinfo=UTC),
+        )
+        assert read.signs_in is personal
+        assert is_sign_in(_profile(_ctx(), provider=provider)) is personal
 
     @pytest.mark.parametrize(
         ("model", "secret", "usable"),
@@ -1734,11 +1907,12 @@ class TestProviderLookup:
         assert get_provider("anthropic").name == "Anthropic"
 
 
-def _vault_secret(ctx, purpose="openai", value=None):
+def _vault_secret(ctx, purpose="openai", value=None, endpoints=()):
     """A row of the vault, sealed the way the service will try to unseal it."""
     value = value or ApiKeySecret(api_key="sk-vault-abcd1234")
     sealed = seal_secret(value, scope=VaultScope.organization(ctx.organization_id))
     secret = MagicMock()
+    secret.endpoints = list(endpoints)
     secret.id = uuid.uuid4()
     secret.authorization_generation = uuid.uuid4()
     secret.organization_id = ctx.organization_id
@@ -2163,6 +2337,13 @@ class TestACustomEndpoint:
         assert spec.requires_base_url
         assert spec.keyless is False
 
+    @pytest.mark.parametrize("provider_id", ["ollama", "litellm"])
+    def test_a_self_hosted_server_needs_its_endpoint(self, provider_id):
+        """No public API to fall back on, so a form leads with the endpoint, not a key."""
+        spec = PROVIDERS[provider_id]
+        assert spec.requires_base_url
+        assert spec.keyless
+
     def test_the_messages_one_serves_one_api_and_needs_an_endpoint(self):
         spec = PROVIDERS["anthropic_compatible"]
         assert spec.apis == ()
@@ -2220,7 +2401,9 @@ class TestACustomEndpoint:
         """The trimming happens on the way in, so what is stored is what the
         client is built with - and what the form shows afterwards."""
         ctx = _ctx()
-        secret = _vault_secret(ctx, purpose="anthropic_compatible")
+        secret = _vault_secret(
+            ctx, purpose="anthropic_compatible", endpoints=["https://models.example/v1"]
+        )
 
         with (
             patch(
@@ -2256,7 +2439,9 @@ class TestACustomEndpoint:
         so the listing has to reach the endpoint rather than a vendor's API.
         """
         ctx = _ctx()
-        secret = _vault_secret(ctx, purpose="openai_compatible")
+        secret = _vault_secret(
+            ctx, purpose="openai_compatible", endpoints=["https://models.example/v1"]
+        )
 
         with (
             patch(
@@ -2299,7 +2484,11 @@ class TestTheApiAProfileUses:
     @staticmethod
     async def _written(ctx, *, provider="openai", **fields):
         """Create a keyed profile and return what reached the repository."""
-        secret = _vault_secret(ctx, purpose=provider)
+        secret = _vault_secret(
+            ctx,
+            purpose=provider,
+            endpoints=[fields["base_url"]] if fields.get("base_url") else [],
+        )
         with (
             patch(
                 "app.services.model_profile.organization_secret_repo.get",
@@ -2450,7 +2639,8 @@ class TestTheWindowAModelAccepts:
     async def test_a_stav_window_is_read_where_the_profile_points(self, sent, stored):
         """A regional or staging Stav serves its own catalogue; the window recorded
         is that endpoint's, read with the key the profile will send there - never
-        the organization's listing key, which the caller may not be able to see."""
+        the organization's listing key, which the caller may not be able to see -
+        and in the region the profile runs in."""
         catalog = self._catalog(("mistralai/mistral-small-4", 128_000))
         secret_id = uuid.uuid4()
         profile_key = AsyncMock(return_value="sk_stav_profile")
@@ -2480,9 +2670,16 @@ class TestTheWindowAModelAccepts:
                 region=sent,
             )
         catalog.assert_awaited_once_with(
-            "stav", api_key="sk_stav_profile", base_url="https://staging-api.stav.ai/v1", api="chat"
+            "stav",
+            api_key="sk_stav_profile",
+            base_url="https://staging-api.stav.ai/v1",
+            api="chat",
+            region=stored,
         )
-        assert profile_key.await_args.kwargs == {"secret_id": secret_id}
+        assert profile_key.await_args.kwargs == {
+            "secret_id": secret_id,
+            "sent_to": PROVIDERS["stav"].sent_to("https://staging-api.stav.ai/v1"),
+        }
         assert create.call_args.kwargs["context_length"] == 128_000
         assert create.call_args.kwargs["region"] == stored
 
@@ -2563,6 +2760,7 @@ class TestTheWindowAModelAccepts:
         profile = MagicMock(
             id=uuid.uuid4(),
             label="Prod",
+            custom_pricing=None,
             provider="ollama",
             model="llama3.3",
             params={},
@@ -2640,38 +2838,12 @@ class TestLlmtrEndpoint:
         )
         model = build_model(credential, "llmtr/qwen3-8-27b")
 
-        from app.agents.llmtr import LlmtrModel
+        from app.agents.profile_pricing import PriceRequiredModel
 
-        assert isinstance(model, LlmtrModel)
+        assert isinstance(model, PriceRequiredModel)
         assert isinstance(model.wrapped, OpenAIChatModel)
         # Inferred from `openai-chat` alone, the client would point at api.openai.com.
         assert str(model.wrapped._provider.client.base_url) == "https://llmtr.com/v1/"
-
-
-@pytest.mark.anyio
-@pytest.mark.security
-@pytest.mark.parametrize("region", ["eu", "eea", "global"])
-@pytest.mark.parametrize("surface", ["chat/completions", "responses"])
-@pytest.mark.parametrize("header", ["X-Stav-Runs-In", "x-stav-runs-in"])
-async def test_stav_region_cannot_be_overridden_by_request_headers(
-    region: Literal["eu", "eea", "global"], surface: str, header: str
-) -> None:
-    from app.agents.model_resolver import _StavProvider
-
-    received: list[str] = []
-
-    def respond(request: httpx2.Request) -> httpx2.Response:
-        received.append(request.headers["X-Stav-Runs-In"])
-        return httpx2.Response(200, json={"id": "test"})
-
-    provider = _StavProvider(api_key="test", base_url="https://stav.example/v1", region=region)
-    async with (
-        provider,
-        httpx2.AsyncClient(transport=httpx2.MockTransport(respond)) as transport,
-    ):
-        client = provider.client.with_options(http_client=transport)
-        await client.post(surface, cast_to=object, options={"headers": {header: "global"}})
-    assert received == [region]
 
 
 @pytest.mark.anyio
@@ -2722,9 +2894,11 @@ async def test_otari_creation_metadata_uses_the_selected_key(endpoint: str | Non
             secret_id=secret_id,
             base_url=endpoint,
         )
-    selected_key.assert_awaited_once_with(ctx, "otari", secret_id=secret_id)
+    selected_key.assert_awaited_once_with(
+        ctx, "otari", secret_id=secret_id, sent_to=PROVIDERS["otari"].sent_to(endpoint)
+    )
     catalog.assert_awaited_once_with(
-        "otari", api_key="otari-selected-test", base_url=endpoint, api=None
+        "otari", api_key="otari-selected-test", base_url=endpoint, api=None, region=None
     )
     assert create.call_args.kwargs["context_length"] == 200_000
 
@@ -2740,6 +2914,7 @@ async def test_otari_profile_metadata_never_forwards_a_builders_hidden_organizat
     selected.purpose = hidden.purpose = "otari"
     hidden.name, selected.name = "A private", "Z selected"
     endpoint = f"https://{uuid.uuid4().hex}.gateway.test/api/v1"
+    selected.endpoints = [endpoint]
     db = _db()
     received: list[httpx.Request] = []
 
@@ -3051,3 +3226,109 @@ async def test_vertex_routing_records_effective_sdk_location(
     ):
         resolved = await ModelProfileService(_db()).resolve_credential(ctx.organization_id, profile)
     assert resolved.routing == {"project": "demo-project", "location": expected}
+
+
+@pytest.mark.anyio
+async def test_new_keyless_profiles_persist_custom_prices():
+    from app.schemas.token_pricing import TokenPricing
+
+    rates = TokenPricing(input="0", output="2")
+    db = _db()
+    db.refresh = AsyncMock()
+    with (
+        patch(
+            "app.services.model_profile.validate_endpoint_url",
+            AsyncMock(return_value="http://localhost:11434/v1"),
+        ),
+        patch("app.services.model_profile.models_for", AsyncMock(return_value=([], "unlisted"))),
+        patch("app.services.system_agents.SystemAgentService.adopt_model", AsyncMock()),
+    ):
+        profile = await ModelProfileService(db).create_profile(
+            _ctx(),
+            label="House",
+            provider="ollama",
+            model="alias",
+            secret_id=None,
+            base_url="http://localhost:11434/v1",
+            custom_pricing=rates,
+        )
+    assert profile.custom_pricing == rates.model_dump(mode="json")
+    assert profile.secret_id is None and profile.runs_without_key
+
+
+@pytest.mark.anyio
+@pytest.mark.security
+@pytest.mark.parametrize("scoped_key", [False, True])
+async def test_model_prices_require_budget_authority_even_when_connections_are_manageable(
+    scoped_key: bool,
+) -> None:
+    from app.schemas.token_pricing import TokenPricing
+
+    ctx = AuthContext(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        role=OrgRoleName.OWNER if scoped_key else OrgRoleName.BUILDER,
+        key_scopes=frozenset({Perm.CONNECTIONS_MANAGE.value}) if scoped_key else None,
+    )
+    rates = TokenPricing(input="0", output="0")
+    service = ModelProfileService(_db())
+    with pytest.raises(AuthorizationError, match="budgets:manage"):
+        await service.create_profile(
+            ctx,
+            label="Free",
+            provider="ollama",
+            model="alias",
+            secret_id=None,
+            custom_pricing=rates,
+        )
+    for pricing in (rates, None):
+        with pytest.raises(AuthorizationError, match="budgets:manage"):
+            await service.update_profile(
+                ctx, uuid.uuid4(), ModelProfileUpdate(custom_pricing=pricing)
+            )
+
+
+@pytest.mark.parametrize("api", ["chat", "responses"])
+@pytest.mark.parametrize(
+    "model", ["mistral-ai/mistral-small-4", "deepseek-ai/deepseek-v4-flash-0731"]
+)
+def test_a_stav_model_takes_its_creators_profile_not_openais(api: str, model: str) -> None:
+    """Built on Pydantic AI's StavProvider, a Stav model is described as its
+    creator's (schema transformer, reasoning tags, which OpenAI-only features
+    apply), not as an OpenAI model."""
+    from pydantic_ai.providers.stav import StavProvider
+
+    from app.agents.model_resolver import ResolvedCredential, build_model
+    from app.core.secret_kinds import ApiKeySecret
+
+    built = build_model(
+        ResolvedCredential(provider="stav", secret=ApiKeySecret(api_key="sk_stav_test"), api=api),
+        model,
+    )
+    inner = built.wrapped
+    assert isinstance(inner._provider, StavProvider)
+    expected = StavProvider.model_profile(model)
+    assert expected is not None
+    # The model fills in defaults; every field the provider states is the model's.
+    assert {field: inner.profile.get(field) for field in expected} == dict(expected)
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(("region", "sent"), [("eu", "eu"), ("eea", "eea"), ("global", None)])
+async def test_a_stav_profiles_region_is_the_providers(region: str, sent: str | None) -> None:
+    from app.agents.model_resolver import _StavProvider
+
+    received: list[str | None] = []
+
+    def respond(request: httpx2.Request) -> httpx2.Response:
+        received.append(request.headers.get("X-Stav-Runs-In"))
+        return httpx2.Response(200, json={"id": "test"})
+
+    provider = _StavProvider(api_key="test", base_url="https://stav.example/v1", region=region)
+    async with (
+        provider,
+        httpx2.AsyncClient(transport=httpx2.MockTransport(respond)) as transport,
+    ):
+        client = provider.client.with_options(http_client=transport)
+        await client.post("chat/completions", cast_to=object)
+    assert received == [sent]

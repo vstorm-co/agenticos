@@ -9,7 +9,7 @@ from pydantic import ConfigDict, EmailStr, Field, field_validator, model_validat
 
 from app.schemas.base import BaseSchema, TimestampSchema
 
-ConsoleLocale = Literal["en", "pl", "de", "tr", "fr", "nl", "pt"]
+ConsoleLocale = Literal["en", "pl", "de", "tr", "fr", "nl", "pt", "uk", "vi"]
 """The languages the console is translated into - `frontend/src/lib/locales.ts`."""
 
 ConsoleTheme = Literal["light", "dark", "system"]
@@ -236,10 +236,20 @@ class AdminUserRead(BaseSchema):
     full_name: str | None = None
     is_active: bool = True
     is_app_admin: bool = False
+    email_verified_at: datetime | None = None
+    """When the account's address was confirmed, or null while it is not."""
     conversation_count: int = 0
     last_seen_at: datetime | None = None
     active_sessions: int = 0
+    totp_enabled: bool = False
+    oidc_mfa_verified_at: datetime | None = None
     created_at: datetime
+
+
+class AdminAddressConfirmationUpdate(BaseSchema):
+    """An administrator marking a person's email address confirmed, or not."""
+
+    confirmed: bool
 
 
 class AdminUserList(BaseSchema):
@@ -298,6 +308,8 @@ class MeRead(UserRead):
         description="This session proved the current mailbox; other sessions do not inherit proof",
     )
     impersonation: ImpersonationRead | None = None
+    mfa_verified: bool = False
+    mfa_required: bool = False
 
 
 class AdminUserMembership(BaseSchema):

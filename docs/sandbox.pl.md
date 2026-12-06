@@ -1,5 +1,5 @@
 ---
-source_sha: "4810cee98986"
+source_sha: "be720216b670"
 ---
 
 # Sandbox { #the-sandbox }
@@ -8,6 +8,10 @@ Kontener, w którym agent może zapisywać pliki i uruchamiać polecenia.
 
 W ten sposób run czyta arkusz, który ktoś załączył, rysuje wykres, klonuje
 repozytorium albo trzyma notatki pomiędzy wiadomościami.
+
+!!! info "Wydane zarządzane środowiska"
+
+    AgenticOS korzysta z opublikowanego klienta `pydantic-ai-backend` i obrazu `ghcr.io/vstorm-co/sandboxd` w wersji `0.3.0`. Compose pobiera wydany obraz; budowanie ze źródeł Git nie jest potrzebne. Na zewnętrznych hostach uruchom zgodną wersję daemona przed włączeniem zarządzanych sesji Browser lub Computer. Podczas aktualizacji zachowaj zgodność zamrożonego pliku lock Pythona i wersji obrazu usługi.
 
 !!! danger "To jedyna część platformy, która uruchamia kod napisany przez kogoś z zewnątrz"
 
@@ -50,10 +54,14 @@ flowchart LR
 
 `sandboxd` to serwer z [`pydantic-ai-backend`](https://github.com/vstorm-co/pydantic-ai-backend),
 dostarczany jako `ghcr.io/vstorm-co/sandboxd`; backend rozmawia z nim po HTTP,
-z tokenem w `SANDBOXD_TOKEN`. Pozostałe backendy sandboksa — połączenia `daytona`
-i `e2b` oraz `state` — to usługi hostowane i dokument w Postgresie i żaden z nich
+z tokenem w `SANDBOXD_TOKEN`. Pozostałe backendy sandboksa — połączenia `daytona`,
+`e2b` i `boxd` oraz `state` — to usługi hostowane i dokument w Postgresie i żaden z nich
 nie ma nic wspólnego z powyższym; własny komputer osoby też nie (zobacz
 [Poza sandboxd](#beyond-sandboxd)).
+
+`sandboxd` może też działać na osobnej maszynie, z dala od API i bazy danych,
+jako drugie połączenie obok lokalnego:
+[Uruchamianie sandboxów na osobnej maszynie](howto/remote-sandbox.md).
 
 ### Pliki projektu na żywo w sandboxie agenta { #live-project-files-in-the-agent-sandbox }
 
@@ -86,9 +94,9 @@ odzyskania systemu plików; nie uruchamia pustego zamiennika.
 
 Natywny magazyn projektu wymaga trwałych rozszerzonych atrybutów i atomowych twardych
 dowiązań; obsługiwane są zweryfikowany magazyn Linux oraz state w bazie. Bind mounty
-macOS mogą odmawiać wymagań natywnych. Dowiązania symboliczne i zmiany właściciela
-nie są obsługiwane. [Projekty](projects.md#what-an-agent-gets-in-a-project) opisują
-dostęp przez dzierżawę i opcjonalnego jawnego wykonawcę projektu.
+macOS mogą odmawiać wymagań natywnych. Dowiązania symboliczne i zmiany właściciela nie
+są obsługiwane. [Projekty](projects.md#what-an-agent-gets-in-a-project) opisują dostęp
+przez dzierżawę i opcjonalnego jawnego wykonawcę projektu.
 
 ### Usługa i backend zmieniają się razem { #the-service-and-the-backend-move-together }
 
@@ -792,7 +800,7 @@ działają i są rozliczane na jej własnym koncie. Sandbox jest na koniec swoje
 godziny wstrzymywany, a nie zabijany, więc workspace o dłuższym zakresie zachowuje
 pliki, a sweep niszczenia kończy go tak jak sandbox Daytona.
 
-**Połączenie OpenSandbox.** Wybierz `opensandbox` w **Ustawienia → Sandboksy → Połączenia**, wpisz adres serwera dostępny z backendu, wybierz jego klucz API z sejfu i podaj obraz, np. `python:3.12-slim`. Obraz wymaga powłoki POSIX i podstawowych narzędzi plików. Serwer jest utrzymywany osobno; obsługiwane są wdrożenia Docker i Kubernetes. Zobacz [konfigurację serwera OpenSandbox](https://open-sandbox.ai/getting-started/configuration). Użyj server/execd `release-1.2.0` lub późniejszej zgodnej wersji; execd musi mieć co najmniej 1.1.1 dla wyników poleceń. AgenticOS używa SDK 1.2 bez ponawiania poleceń i tworzenia.
+**Połączenie OpenSandbox.** Wybierz `opensandbox` w **Ustawienia → Sandboksy → Połączenia**, wpisz adres serwera dostępny z backendu, wybierz jego klucz API z sejfu, [zapisany dla tego adresu](secrets.md#where-a-key-may-be-sent), i podaj obraz, np. `python:3.12-slim`. Obraz wymaga powłoki POSIX i podstawowych narzędzi plików. Serwer jest utrzymywany osobno; obsługiwane są wdrożenia Docker i Kubernetes. Zobacz [konfigurację serwera OpenSandbox](https://open-sandbox.ai/getting-started/configuration). Użyj server/execd `release-1.2.0` lub późniejszej zgodnej wersji; execd musi mieć co najmniej 1.1.1 dla wyników poleceń. AgenticOS używa SDK 1.2 bez ponawiania poleceń i tworzenia.
 
 Przycisk **Testuj serwer i obraz** tworzy tymczasowy sandbox, sprawdza powłokę i usuwa go. Jawny test może pobrać obraz i zużyć zasoby; otwarcie formularza niczego nie tworzy. Opublikuj agenta z dotychczasową zdolnością sandboxa na tym połączeniu; narzędzia plików, powłoki i zakresy współdzielenia działają jak wcześniej. Domyślny obraz połączenia może mieć 512 znaków; opcjonalne nadpisanie runtime agenta nadal ma limit 64.
 
@@ -805,6 +813,39 @@ Walidacja objęła cykl życia na Dockerze, trwałość plików, ponowne połąc
 Lokalna walidacja OpenShift 5.0.0 objęła również Kubernetes BatchSandbox, Secure Access, próbę powłoki i trwałość plików na server/controller/execd/gateway 1.2.1. Usuwanie rozmowy wymaga poprawki kolejności sprzątania opisanej w [przewodniku Kubernetes](kubernetes.md#oidc-and-sandbox-configuration); wydana wersja 1.80.0 zostawia zdalne workspace. Narzędzia agenta odczytują i zapisują pliki, ale API archiwum workspace konsoli nie przegląda ani nie pobiera plików OpenSandbox.
 
  Cofnięcie migracji `0317_opensandbox_connections.py` jest odrzucane, dopóki istnieją połączenia OpenSandbox lub nazwy runtime dłuższe niż 64 znaki.
+
+**Połączenie boxd.** Połączenie sandboksa rodzaju `boxd` uruchamia każdą
+przestrzeń roboczą we własnej maszynie [boxd](https://boxd.sh/?ref=agenticos),
+maszynie wirtualnej z Linuksem i własnym dyskiem, na własnym koncie boxd
+organizacji. Utwórz klucz API dla organizacji boxd, zapisz go w sejfie i wybierz
+`boxd` w **Ustawienia → Sandboksy → Połączenia**. Domyślne środowisko połączenia
+wskazuje snapshot boxd, z którego startują nowe maszyny; puste oznacza domyślny
+obraz boxd. Każde utworzenie, podłączenie i usunięcie odbywa się tym kluczem,
+nigdy kluczem `BOXD_API_KEY` z procesu wdrożenia ani poświadczeniem maszyny boxd,
+w której działa samo wdrożenie, więc maszyny każdej organizacji działają i są
+rozliczane w jej własnej organizacji boxd.
+
+Każda maszyna powstaje jako izolowana: nie ma drogi do innych maszyn boxd
+organizacji i nie przechowuje żadnego poświadczenia boxd. AgenticOS odmawia
+podłączenia się do maszyny, która nie jest izolowana, i jej usunięcia, więc
+zmieniony identyfikator nie skieruje agenta na inną maszynę. Maszyny mają nazwy
+`agenticos-` z losowym sufiksem. Domyślny snapshot zapisz z maszyny, która nie
+należy do żadnej nazwanej sieci boxd: maszyna utworzona ze snapshotu zachowuje
+sieci maszyny, z której go zapisano, a AgenticOS odrzuca maszynę w sieci, więc
+każda tura na tym połączeniu kończy się błędem.
+
+Maszyna zachowuje pliki między turami; gdy jest bezczynna, ustawienia
+organizacji boxd usypiają ją lub hibernują, a następne polecenie ją budzi.
+Kolejna tura łączy się z zapisaną maszyną. Tak jak w OpenSandbox brakująca
+maszyna jest odrzucana, a jej identyfikator zostaje, zamiast zastąpienia go pustą
+maszyną; zatrzymana maszyna jest uruchamiana ponownie. Maszyna przestrzeni o
+zakresie `run` jest usuwana po zakończeniu przebiegu, a usunięcie rozmowy usuwa
+jej maszynę przez opisaną wyżej kolejkę usuwania.
+
+Pulpit sandboksa dla obsługi komputera nie jest dostępny na tym połączeniu,
+ponieważ jego środowisko wskazuje snapshot, a nie środowisko `desktop`. Narzędzia
+agenta czytają i zapisują pliki; panel Pliki w konsoli i panele sesji sandboxd
+nie opisują tego dostawcy.
 
 **Własny komputer osoby.** W [aplikacji desktopowej](desktop.md#work-on-this-computer)
 czat może pracować w folderze na komputerze, na którym działa. Narzędzia sięgają
@@ -840,3 +881,63 @@ ani sesji do sprzątania.
 Backend `state` wlicza pliki i puste katalogi do limitu przechowywania, również przy końcowym scalaniu równoległych zmian. Jeśli osobno zaakceptowane dokumenty nie mieszczą się razem, wspólny dokument pozostaje bez zmian, a późniejszy zapis trafia do kopii odzyskiwania w **Documents**. Run zapisuje błąd z identyfikatorem kopii; operacja na projekcie zwraca konflikt zamiast sukcesu. Kopie projektów wymagają uprawnień do przeglądania i używania projektu. Klucz obcy usuwa kopię wraz ze źródłem, także przy równoczesnym usuwaniu danych. Obniżenie limitu poniżej rozmiaru istniejącego dokumentu nadal pozwala go zmniejszać.
 
 Instrukcje workbench wyjaśniają agentom, że polecenia działają w POSIX `/bin/sh`, a nie w Bashu. Na przykład `mkdir -p sources inbox notes` tworzy trzy foldery; ta powłoka nie rozwija `{sources,inbox,notes}`. Aktywny wykonawca zachowuje własny katalog roboczy. Przy dostępie na żywo `PROJECT_DIR` wskazuje `/project/<UUID dzierżawy>`; używaj tej ścieżki dla wspólnych plików projektu. Katalog domowy (`~`) jest poza nimi. Każde polecenie uruchamia nowy proces, więc zmienne powłoki i zmiany katalogu nie przechodzą do kolejnego wywołania. Agent ma sprawdzać błędy i pliki przed zgłoszeniem powodzenia.
+
+## Czas życia przeglądarki i pulpitu w rozmowie { #conversation-environments }
+
+Uprawniony obserwator przeglądarki dopasowuje bezczynną stronę do faktycznej szerokości, wysokości i gęstości pikseli panelu. Każde dopasowanie chroni krótka, wyłączna dzierżawa sterownika fizycznego; nie przyznaje ona prawa do wpisywania danych ani nie przedłuża czasu bezczynności. Gdy steruje agent lub inny obserwator, dopasowanie czeka na potwierdzony stan bezczynności; obraz zachowuje w tym czasie proporcje. Fizyczny ekran pulpitu nie jest skalowany zdalnie. Pasek narzędzi wskazuje, kto steruje, i pokazuje tekstowe przyciski przejęcia oraz oddania kontroli.
+
+`browser_use` i `computer_use` konfigurują `session_lifetime` (`run` lub `conversation`) oraz `session_idle_seconds` (60–86400). Brak pól w istniejącym bindingu zachowuje `run`; publikacja starej specyfikacji nie włącza ukrytego dłuższego naliczania. Nowe bindingi w konsoli jawnie wybierają `conversation` i 900 sekund; autor może to zmienić. `CONVERSATION_ENVIRONMENT_MAX_IDLE_SECONDS` ogranicza efektywny czas bezczynności widoczny w panelu. `CONVERSATION_ENVIRONMENTS_PER_USER` ogranicza liczbę środowisk osoby, wliczając znane zasoby czekające na sprzątanie.
+
+Retencja dotyczy zwykłego uwierzytelnionego prywatnego czatu webowego. API, kanały, evale i sparowane urządzenia zachowują dotychczasowy kontrakt. Zasób nie startuje przed jawnym **Open** lub pierwszym faktycznym użyciem narzędzia. Ręcznie przygotowane środowisko jest przejmowane po sprawdzeniu aktualnego właściciela, członkostwa, prawa do uruchamiania agenta i połączenia. Prawo zapisu we współdzielonym czacie nie daje dostępu do cudzej prywatnej przeglądarki. Zmiana samych instrukcji może zachować dokładnie ten sam zasób niezmienionego bindingu; zmiana połączenia, klucza, generacji projektu lub celu wykonania wymaga nowego środowiska. Pulpit projektu korzysta z wybranego uprawnionego executora i rzeczywistego katalogu, bez fikcyjnego runu ani wygasłej dzierżawy plików projektu.
+
+Każda żywa zdalna przeglądarka ma stale podłączonego właściciela CDP egzekwującego politykę żądań, również po odłączeniu wszystkich paneli i obserwatorów agenta. Izolowany kontekst używa Chromium `disposeOnDetach`: utrata procesu API/workera lub połączenia właściciela kończy przeglądarkę, zamiast pozostawiać JavaScript bez ochrony ruchu wychodzącego. Po restarcie oryginalna karta jest pokazywana jako wygasła; nie powstaje zastępstwo z zapisanego URL lub cookies. Ponowne użycie pulpitu sprawdza oryginalną referencję dostawcy i katalog. Osobny pulpit E2B nadal jest osobnym ekranem, a nie deklaracją wspólnego workspace powłoki.
+
+Dzierżawy fizycznego sterowania serializują wejście człowieka i agenta, także dla prywatnych podglądów tego samego executora lub zdalnego komputera. Heartbeaty chronią aktywną pracę; utrata uprawnień lub tokenu blokuje kolejne komendy. Jawne End unieważnia dostęp przed trwałym zadaniem sprzątania. Okresowe kontrole i zadania zachowują zaszyfrowane uchwyty po usunięciu obiektów nadrzędnych i ponawiają nieudane usuwanie. Przed cofnięciem `0376_conversation_environments.py` zakończ środowiska i opróżnij kolejkę sprzątania; migracja odmawia porzucenia żywego rejestru zasobów.
+
+Konteksty przeglądarki są izolowane dla właściciela i rozmowy. Pulpit ma zakres skonfigurowanego workspace lub projektu: executor o zakresie agenta albo inny współdzielony executor ma wspólny fizyczny interfejs. Dzierżawa serializuje sterowanie, ale nie zmienia wspólnego pulpitu w prywatny. Menu dostępne tylko właścicielowi ogranicza podłączenie podglądu czatu, a nie widoczność ekranu celowo współdzielonego executora.
+
+Przejęcie sterowania, faktyczne ręczne wejście i oddanie sterowania są aktywnością. Bierny podgląd i heartbeaty ręcznego sterowania nie przesuwają terminu bezczynności; aktywny sterujący agent chroni trwającą pracę. Starsze przeglądanie w trybie run bez ręcznie przygotowanej karty zachowuje dotychczasową przeglądarkę na turę i checkpoint adresów/cookies. Ręcznie przygotowana karta run zachowuje natomiast dokładnie swój żywy DOM do zakończenia runu, który jej używa.
+
+Pulpit zachowywany w sandboxie wymaga kontenerowego executora o zakresie konwersacji, użytkownika, agenta lub projektu. Istniejące pulpity o czasie życia jednego uruchomienia, korzystające z efemerycznych executorów run/channel, zachowują dotychczasową fabrykę uruchomienia i nie mogą być otwierane ręcznie między uruchomieniami. End i wygaśnięcie bezczynności zamykają własny widok oraz sesję sterowania; nie niszczą współdzielonego daemona ani kontenera workspace, których cykl życia zależy od osobnej konfiguracji. Własne konteksty przeglądarki i oddzielne pulpity E2B są usuwane.
+
+Zachowany prywatny pulpit Docker może utrzymywać osobną [ścieżkę plików
+projektu](projects.pl.md#what-an-agent-gets-in-a-project) po zakończeniu runu agenta.
+Pierwsze rzeczywiste narzędzie projektu może przygotować pulpit. Operacje na plikach nie
+przedłużają bezczynności; zakończenie środowiska cofa dostęp do ścieżki.
+
+## Stan po uśpieniu przeglądarki i pulpitu { #state-after-browser-and-desktop-sleep }
+
+Compose tworzy dla każdego projektu osobną sieć zarządzanych przeglądarek: `${COMPOSE_PROJECT_NAME}_browser_sessions`. `AGENTICOS_BROWSER_NETWORK` zmienia tę nazwę zarówno w deklaracji sieci, jak i w runtime sandboxd. Używaj osobnej sieci dla każdej instalacji.
+
+Przed cofnięciem `0387_private_browser_profiles.py` usuń zapisane profile przeglądarek przez aplikację i poczekaj na zakończenie zadań usuwających ich dane z hostów. Migracja odmawia cofnięcia, dopóki istnieje jakikolwiek wpis profilu, także oczekujący na zdalne usunięcie.
+
+Trwałość wymaga włączenia `SANDBOXD_PERSIST_BROWSER_PROFILES` w sandboxd i trwałego `SANDBOXD_WORKSPACE_ROOT`. Dostarczone pliki compose włączają tę flagę; AgenticOS nadal wymaga `BROWSER_SANDBOX_ENABLED`. Tryby trwałe wymagają jednego procesu sandboxd zarządzającego danym katalogiem roboczym.
+
+Zarządzana przeglądarka zachowuje prywatny, zaszyfrowany profil Chromium po uśpieniu GUI: cookies, local storage i IndexedDB. Klucz szyfrowania jest zapieczętowany w osobistym zakresie Vault. Zakres user pozostaje osobny dla osoby **i agenta**, tak jak pliki executora; nie oznacza jednej wspólnej przeglądarki dla wszystkich agentów. Tożsamość logiczna wynika z zakresu executora: rozmowy, użytkownika lub agenta, z dodatkowym podziałem według osoby i połączenia. Bez capability Sandbox domyślnym zakresem jest rozmowa. Zakresy run/channel oraz współdzielone projekty i rozmowy udostępnione do edycji używają profili tymczasowych bez osobistych zapisanych logowań.
+
+Odczyt wygasłego celu nie budzi przeglądarki. Otwórz środowisko jawnie, aby uruchomić nową generację z zapisanego profilu. Nie zakładaj, że niezapisane formularze, pamięć JavaScript lub uruchomione procesy przetrwają uśpienie GUI. Zakończenie środowiska jednej rozmowy zamyka jej zakładki; inna rozmowa używająca tego samego prywatnego profilu pozostaje dostępna. Zamknięcie panelu jedynie odłącza podgląd.
+
+Wcześniej jawnie zapamiętane logowania zasilają wyłącznie pierwszy nowy pusty profil prywatny. Kolejne uruchomienia zachowują bieżący stan wylogowania zamiast ponownie importować stare cookies logowania. Jeżeli pierwsze przygotowanie nie powiedzie się przed importem, zaloguj się ręcznie przy ponowieniu. Usunięcie zapamiętanego logowania unieważnia wszystkie Twoje zarządzane profile w tej organizacji, aby stare archiwum go nie odtworzyło. Potwierdzenia sprzątania przetrwają usunięcie właściciela i awarie providera do czasu skutecznego usunięcia zdalnych danych.
+
+Dla runtime pulpitu `SANDBOXD_PERSIST_DESKTOP_HOME=true` zachowuje HOME i ustawienia aplikacji niezależnie od `/workspace`. Katalog runtime określa zapisywalny `home_path`; dostarczony pulpit używa `/home/agent`. Dane podlegają istniejącemu zakresowi współdzielenia executora: pulpit agenta lub projektu jest współdzielony wraz z ustawieniami aplikacji. Pliki projektu zachowują oddzielną autoryzację i montowanie.
+
+HOME pulpitu pozostaje poza przestrzenią Files i jej pobieranymi archiwami, więc konfiguracja aplikacji nie jest automatycznie publikowana jako plik agenta.
+
+Zarządzana przeglądarka i pulpit mogą działać na zdalnym hoście sandboxd. Zarejestruj URL usługi i token z Vault w Połączenia → Sandboxy. Oba używają wybranego połączenia usługi Sandbox agenta; bez niego przeglądarka korzysta z domyślnego hosta organizacji. Wykrywanie lokalnej usługi jest opcjonalnym ułatwieniem konfiguracji.
+
+Builder odczytuje uwierzytelnioną politykę wybranego hosta bez tworzenia kontenera. Rozróżnia niedostępny host od brakującego runtime przeglądarki lub pulpitu. Dostępny runtime można uruchomić na żądanie; nie oznacza to działającego GUI. Zarządzany tryb Built in nie wymaga URL DevTools ani osobnego klucza przeglądarki. Własny zatwierdzony endpoint CDP pozostaje edytowalny w ustawieniach zaawansowanych i wybiera dotychczasową ścieżkę przeglądarki.
+
+### Testowanie nieopublikowanego buildu lokalnego { #testing-an-unpublished-local-build }
+
+Zbuduj wheel SDK w jego repozytorium poleceniem `uv build --wheel`. Ustaw `BACKEND_WHEEL` na jego bezwzględną ścieżkę, a `SDK_CHECKOUT` na repozytorium SDK. Poniższe polecenia uruchom z `backend/` AgenticOS po zwykłej synchronizacji zależności. Oddzielne środowisko sandboxd instaluje z lockfile SDK dodatki `server` i `docker`, w tym szyfrowanie profili przez `cryptography`. W obu środowiskach nałóż dokładnie ten wheel z `--no-deps`: instalacja nie może ponownie rozwiązywać ani aktualizować zależności Pydantic AI aplikacji. Zachowaj istniejące ustawienia i poświadczenia sandboxd w jego środowisku.
+
+```bash
+uv pip install --python .venv/bin/python --reinstall --no-deps "$BACKEND_WHEEL"
+UV_PROJECT_ENVIRONMENT=/tmp/agenticos-local-sandboxd \
+  uv sync --project "$SDK_CHECKOUT" --locked --no-dev --extra server --extra docker
+uv pip install --python /tmp/agenticos-local-sandboxd/bin/python --reinstall --no-deps "$BACKEND_WHEEL"
+/tmp/agenticos-local-sandboxd/bin/python -c "import cryptography, docker; print(cryptography.__version__)"
+/tmp/agenticos-local-sandboxd/bin/python -m pydantic_ai_backends.remote.server
+```
+
+Uruchamiaj API i worker dotychczasowymi poleceniami przez `.venv/bin/python` albo ustaw `UV_NO_SYNC=1` dla `uv run`. Zwykła synchronizacja przywraca opublikowaną zależność z `uv.lock` (obecnie 0.2.40), zastępując lokalny build. Nie wpisuj nieopublikowanej wersji do lockfile. Po instalacji tego samego wheel uruchom ponownie sandboxd interpreterem jego środowiska; nie uruchamiaj dwóch trwałych serwerów z jednym katalogiem roboczym.

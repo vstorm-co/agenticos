@@ -23,6 +23,7 @@ function member(index: number): OrganizationMember {
     user_id: `u-${index}`,
     organization_id: "org-1",
     role: "member",
+    is_app_admin: false,
     email: `person-${index}@example.com`,
     full_name: `Person ${index}`,
     avatar_url: null,

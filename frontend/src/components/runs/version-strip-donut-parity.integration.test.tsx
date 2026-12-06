@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { OutcomesWidget } from "@/components/dashboard/widgets/outcomes";
 import { VersionStrip } from "@/components/runs/version-strip";
-import { useAgent, useUsageStats, useVersionUsage } from "@/hooks";
+import { useUsageStats, useVersionUsage } from "@/hooks";
+import { useAgentCard } from "@/hooks/use-agent-card";
 import type { Period } from "@/lib/dashboard/period";
 import type { UsageStats, VersionUsageRow } from "@/types/stats";
 
@@ -21,8 +22,9 @@ import type { UsageStats, VersionUsageRow } from "@/types/stats";
 vi.mock("@/hooks", () => ({
   useUsageStats: vi.fn(),
   useVersionUsage: vi.fn(),
-  useAgent: vi.fn(),
 }));
+
+vi.mock("@/hooks/use-agent-card", () => ({ useAgentCard: vi.fn() }));
 
 // The donut paints inside recharts, which measures 0x0 in jsdom and draws no
 // SVG text - so its centre label is captured here rather than read off a chart
@@ -91,7 +93,49 @@ beforeEach(() => {
     error: null,
     refetch: vi.fn(),
   } as ReturnType<typeof useVersionUsage>);
-  vi.mocked(useAgent).mockReturnValue({ agent: undefined } as ReturnType<typeof useAgent>);
+  vi.mocked(useAgentCard).mockReturnValue({ data: undefined } as ReturnType<typeof useAgentCard>);
+});
+
+describe("a window with partial answers", () => {
+  it("reads one completed share on the strip and the donut", () => {
+    // Four completed runs, two of them partial, and one failed: clean completions
+    // are two of five on every surface.
+    vi.mocked(useUsageStats).mockReturnValue({
+      usage: {
+        ...USAGE,
+        total_runs: 5,
+        by_status: [
+          { status: "completed" as const, runs: 4 },
+          { status: "failed" as const, runs: 1 },
+        ],
+        partial_runs: 2,
+      },
+      isLoading: false,
+      isStale: false,
+      error: null,
+      refetch: vi.fn(),
+    } as ReturnType<typeof useUsageStats>);
+    vi.mocked(useVersionUsage).mockReturnValue({
+      byVersion: [{ ...VERSION, runs: 5, completed_runs: 4, partial_runs: 2 }],
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    } as ReturnType<typeof useVersionUsage>);
+
+    render(
+      <>
+        <OutcomesWidget title="Outcomes" hint="" period={PERIOD} />
+        <VersionStrip agentId="a1" period={PERIOD} />
+      </>,
+    );
+
+    const donutShare = screen.getByTestId("donut-share").textContent;
+    const stripShare = screen
+      .getByText("completed")
+      .parentElement?.querySelector("dd")?.textContent;
+    expect(donutShare).toBe("40%");
+    expect(stripShare).toBe("40%");
+  });
 });
 
 describe("the version strip and the Outcomes donut, rendered from the same rows", () => {

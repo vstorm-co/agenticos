@@ -1,5 +1,7 @@
+import type { McpAppData } from "@/lib/mcp-apps-api";
 import type { ChatPerson } from "./conversation";
 import type { Mentionable } from "./mention";
+import type { PartialReason } from "./runs";
 
 export type MessageRole = "user" | "assistant" | "system";
 /** Rating values for message feedback. */
@@ -183,6 +185,8 @@ export interface ToolCall {
   name: string;
   args: Record<string, unknown>;
   result?: unknown;
+  /** The page its MCP server shows with the result, where the connection shows pages (#3450). */
+  mcp_app?: McpAppData | null;
   status:
     | "pending"
     | "running"
@@ -298,6 +302,7 @@ export interface ChartSpec {
 export type WSEventType =
   // Read by `use-chat.ts`.
   | "conversation_created"
+  | "mentions_unreached"
   | "message_saved"
   | "next_steps"
   | "user_prompt"
@@ -409,6 +414,8 @@ export interface BrowserFrame {
     | "browser_control_error";
   /** Which `browse_web` call this belongs to; one turn can browse twice. */
   call_id: string;
+  /** The actual retained target, when this activity adopted an owned environment. */
+  environment_id?: string | null;
   step: number;
   url?: string | null;
   title?: string | null;
@@ -467,6 +474,8 @@ export interface TurnUsage {
    * more than nothing, provided it does not claim to be exact.
    */
   cost_is_partial?: boolean | null;
+  /** Why the answer is only part of what was asked; null or absent for a whole one. */
+  partial_reason?: PartialReason | null;
   budget_percent: number | null;
   /** This agent's own monthly cap, which is the one an author can raise. */
   agent_budget_percent: number | null;
@@ -521,6 +530,7 @@ export interface WSEvent {
 export interface ActionRequest {
   can_remember?: boolean;
   subagent_name?: string | null;
+  subagent_agent_id?: string | null;
   /** The `approvals` row. What a decision is recorded against. */
   id: string;
   /** The model's own id for the call, so the card drawn for it can be resolved. */
@@ -546,6 +556,8 @@ export interface ActionRequest {
   content_hidden?: boolean;
   /** Only a person's answer could let the call run; with `content_hidden`, only Reject is offered. */
   always_asks?: boolean;
+  /** One of the platform's own tools, as the platform binding marked it - never by its name. */
+  platform_call?: boolean;
   /** Whether this person may answer the call at all: `approvals:decide`, or it is their own platform call. */
   may_decide?: boolean;
   /** Whether an approval from this person would be accepted. */

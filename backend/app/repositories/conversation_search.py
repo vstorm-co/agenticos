@@ -248,6 +248,28 @@ class ReadableConversation(NamedTuple):
     title: str | None
 
 
+async def destination_is_shared(
+    db: AsyncSession, *, organization_id: UUID, conversation_id: UUID
+) -> bool:
+    """A read-only or public share also lets others see new turns."""
+    has_share = (
+        select(ConversationShare.id)
+        .where(ConversationShare.conversation_id == Conversation.id)
+        .correlate(Conversation)
+        .exists()
+    )
+    shared = (
+        select(Conversation.id)
+        .where(
+            Conversation.id == conversation_id,
+            Conversation.organization_id == organization_id,
+            or_(Conversation.project_id.is_not(None), has_share),
+        )
+        .exists()
+    )
+    return bool(await db.scalar(select(shared)))
+
+
 async def message_conversations(
     db: AsyncSession,
     *,
@@ -266,7 +288,7 @@ async def message_conversations(
             readable,
         )
     )
-    return dict(result.tuples())
+    return dict(result.tuples().all())
 
 
 async def readable_conversation(

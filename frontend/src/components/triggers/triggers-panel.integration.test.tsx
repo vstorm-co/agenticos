@@ -538,7 +538,8 @@ describe("TriggersPanel", () => {
     await user.type(budget, "2");
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
     expect(apiClient.patch).toHaveBeenCalledWith(`/agents/${AGENT_ID}/triggers/t1`, {
-      monthly_budget_usd: 2,
+      monthly_budget_usd: "2",
+      monetary_inputs: { monthly_budget_usd: { amount: "2", currency: "USD" } },
     });
   });
 
@@ -1008,6 +1009,19 @@ describe("TriggersPanel", () => {
   it("offers a named environment and sends the one chosen", async () => {
     const user = userEvent.setup();
     vi.mocked(apiClient.get).mockImplementation(async (path: string) => {
+      if (path === "/agents")
+        return {
+          items: [
+            {
+              id: AGENT_ID,
+              name: "Support",
+              status: "published",
+              can_run: true,
+              can_view_configuration: true,
+            },
+          ],
+          total: 1,
+        };
       if (path === `/agents/${AGENT_ID}/triggers`) return { items: [], total: 0 };
       if (path === `/agents/${AGENT_ID}/environments`) {
         return {

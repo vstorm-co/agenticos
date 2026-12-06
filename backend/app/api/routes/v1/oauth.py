@@ -18,11 +18,16 @@ from fastapi.responses import RedirectResponse
 from app.api.deps import (
     DirectorySyncSvc,
     InvitationStagingSvc,
+    MfaSvc,
     OAuthExchangeSvc,
     SessionSvc,
     UserSvc,
 )
-from app.api.routes.v1._oauth_claims import claims_for
+from app.api.routes.v1._oauth_claims import (
+    claims_for,
+    require_matching_subject,
+    verify_authentication_context,
+)
 from app.core.config import settings
 from app.core.exceptions import AppException, AuthenticationError
 from app.core.oauth import (
@@ -30,12 +35,15 @@ from app.core.oauth import (
     identity_key,
     redirect_uri_for,
     refusal_reason,
+    required_authentication_contexts,
     sign_in_client,
+    username_claim,
     verification_claim_names,
     verified_identity,
 )
 from app.core.security import create_access_token, create_refresh_token
 from app.schemas.token import OAuthExchangeRequest, SignInToken
+from app.services.mfa import require_external_sign_in
 from app.services.oauth_exchange import native_code_challenge
 
 logger = logging.getLogger(__name__)
@@ -171,6 +179,11 @@ async def provider_login(
     # sign-ins in one browser would hand to each other.
     state = secrets.token_urlsafe(32)
     _remember_client(request, state, client=client, nonce=desktop_nonce)
+    contexts = required_authentication_contexts(provider)
+    if contexts:
+        return await provider_client.authorize_redirect(
+            request, redirect_uri_for(provider), state=state, acr_values=" ".join(contexts)
+        )
     return await provider_client.authorize_redirect(
         request, redirect_uri_for(provider), state=state
     )
@@ -183,6 +196,7 @@ async def provider_callback(
     user_service: UserSvc,
     exchange_service: OAuthExchangeSvc,
     session_service: SessionSvc,
+    mfa: MfaSvc,
     directory_sync: DirectorySyncSvc,
 ):
     """Finish the round trip and hand the frontend a code for its tokens.
@@ -195,7 +209,10 @@ async def provider_callback(
     frontend = settings.FRONTEND_URL.rstrip("/")
     try:
         token = await client.authorize_access_token(request)
-        claims = await claims_for(client, token)
+        mfa_subject = verify_authentication_context(
+            token, required_authentication_contexts(provider)
+        )
+        claims = await claims_for(client, token, provider=provider)
         identity = verified_identity(claims)
 
         if identity is None:
@@ -218,6 +235,7 @@ async def provider_callback(
             return RedirectResponse(url=f"{frontend}/login?{params}")
 
         subject, email, full_name = identity
+        require_matching_subject(mfa_subject, subject)
         # Google reports no groups, and only the deployment's own provider is
         # trusted to say which of its groups somebody is in.
         groups = groups_claim(claims) if provider == "oidc" else None
@@ -244,10 +262,19 @@ async def provider_callback(
             logger.warning("oauth_callback_account_disabled", extra={"user_id": str(user.id)})
             params = urlencode({"error": "User account is disabled"})
             return RedirectResponse(url=f"{frontend}/login?{params}")
+        user = await mfa.lock_sign_in(user)
+        require_external_sign_in(user, verified_mfa=mfa_subject is not None)
+        # Before the group sync: that audits, taking the organization's audit
+        # chain, and nothing may lock a row for this person after it (#1763).
+        username = username_claim(claims) if provider == "oidc" else None
+        if username is not None:
+            await user_service.record_oidc_username(user, username)
         if groups is not None:
             await directory_sync.apply(user.id, groups, provider=provider)
 
-        refresh_token = create_refresh_token(subject=str(user.id))
+        refresh_token = create_refresh_token(
+            subject=str(user.id), credential_version=user.credential_version
+        )
 
         # An OAuth sign-in is an ordinary session, so the access token names its
         # session row in `sid` - otherwise signing out everywhere could not revoke
@@ -276,7 +303,12 @@ async def provider_callback(
             user_agent=request.headers.get("User-Agent"),
             session_id=session_id,
             proved_email=email,
+            mfa_method="oidc" if mfa_subject is not None else None,
+            signed_in=True,
+            method="provider",
         )
+        if mfa_subject is not None:
+            await user_service.record_oidc_mfa(user)
         return RedirectResponse(url=_return_url(request, code))
 
     except AppException as exc:

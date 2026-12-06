@@ -70,6 +70,14 @@ async def list_runs(
     status: str | None = Query(
         None, description="Comma-separated run statuses, e.g. failed,budget_exceeded"
     ),
+    partial: bool | None = Query(
+        None,
+        description=(
+            "`true` also matches completed runs whose answer is only partial: beside "
+            "`status` they are added to it, alone they are the only runs listed. `false` "
+            "leaves them out, so `status=completed&partial=false` is the clean completions"
+        ),
+    ),
     parent_run_id: UUID | None = Query(
         None, description="List one run's delegations instead of the top level"
     ),
@@ -163,6 +171,7 @@ async def list_runs(
         include_delegations=include_delegations,
         filters=RunFilters(
             statuses=RunStatus.parse_csv(status),
+            partial=partial,
             surface=None if surface is None else surface.value,
             exclude_surface=None if exclude_surface is None else exclude_surface.value,
             user_id=user_id,
@@ -233,6 +242,10 @@ async def export_runs(
     started_to: datetime | None = Query(None, description="Window end, inclusive. Required"),
     agent_id: UUID | None = Query(None),
     status: str | None = Query(None, description="Comma-separated run statuses"),
+    partial: bool | None = Query(
+        None,
+        description="As on `GET /runs`: `true` adds the partial answers, `false` leaves them out",
+    ),
     parent_run_id: UUID | None = Query(None),
     include_delegations: bool = Query(False),
     surface: RunSurface | None = Query(None),
@@ -265,6 +278,7 @@ async def export_runs(
         include_delegations=include_delegations,
         filters=RunFilters(
             statuses=RunStatus.parse_csv(status),
+            partial=partial,
             surface=None if surface is None else surface.value,
             exclude_surface=None if exclude_surface is None else exclude_surface.value,
             user_id=user_id,
@@ -616,7 +630,6 @@ async def answer_run(
 @router.get(
     "/approvals",
     response_model=ApprovalList,
-    dependencies=[Depends(require(Perm.APPROVALS_DECIDE))],
 )
 async def list_approvals(
     service: ApprovalSvc,
@@ -645,6 +658,10 @@ async def list_approvals(
     Oldest first by default, and the default is load-bearing. Nothing expires a
     parked call, so the oldest row can be from months ago; a newest-first queue
     would bury exactly the row somebody needs to see.
+
+    Needs `approvals:decide` for the organization's queue. Without it, the
+    caller's own pending platform calls that always ask, the ones only they may
+    answer, signed in as themselves; `status` does not widen that.
     """
     items, total = await service.list_approvals(
         ctx,
@@ -725,7 +742,11 @@ async def decide_approval(
         **({"remember_scope": data.remember_scope} if data.remember_scope else {}),
     )
     read = ApprovalRead.model_validate(decided.approval)
-    tool_args, context = withhold(decided.hidden, tool_args=read.tool_args, context=read.context)
+    tool_args, context = withhold(
+        decided.hidden,
+        tool_args=read.tool_args,
+        context=read.context if decided.described else None,
+    )
     return read.model_copy(
         update={
             "continues_in_chat": decided.continues_in_chat,

@@ -102,9 +102,15 @@ class TestSpecContract:
             name="Support Copilot",
             description="Answers from the product wiki.",
             instructions="Cite your sources.",
+            skip_document_text_companions=True,
             capabilities=[{"id": "knowledge", "config": {"default_top_k": 8}}],
         )
         assert AgentSpec.from_yaml(spec.to_yaml()) == spec
+
+    def test_existing_specs_keep_document_text_companions_by_default(self):
+        spec = AgentSpec.from_yaml("name: Support Copilot\n")
+
+        assert spec.skip_document_text_companions is False
 
     def test_several_accounts_of_one_server_round_trip(self):
         """Two of the organization's Outlook connections and each person's own
@@ -381,6 +387,22 @@ class TestFactory:
         assert built.model_label == "GPT-4.1 (prod)"
         assert [type(c).__name__ for c in built.capabilities] == ["Clock", "Knowledge"]
 
+    def test_the_runs_stored_start_reaches_the_deps_and_its_delegates(self):
+        """The clock reads the run's start from its deps, so it must arrive there
+        from the runner and survive the clone a delegate is handed."""
+        from datetime import UTC, datetime
+
+        started = datetime(2026, 7, 27, 9, 0, tzinfo=UTC)
+        built = build_agent(
+            AgentSpec(name="Support", capabilities=[{"id": "clock"}]),
+            _model_spec(),
+            organization_id=uuid.uuid4(),
+            run_started_at=started,
+        )
+
+        assert built.deps.run_started_at == started
+        assert built.deps.clone_for_subagent().run_started_at == started
+
     def test_the_workflows_an_agent_binds_reach_page_publishing(self):
         """A page's actions are checked against what the spec binds, never what the model
         says: the factory hands the Workflows binding's ids to the Artifacts capability."""
@@ -539,12 +561,13 @@ class TestFactory:
     def test_every_provider_is_asked_to_cache_prompts_by_default(self, provider: str):
         """A long history re-sent uncached on every request is what drained an
         OpenRouter account mid-run. The setting is provider-neutral, so Bedrock and
-        OpenAI are cached too, and a provider that caches implicitly ignores it (#2169)."""
-        built = build_agent(
-            AgentSpec(name="x"),
-            replace(_model_spec(), provider=provider),
-            organization_id=uuid.uuid4(),
-        )
+        OpenAI are cached too, and a provider that caches implicitly ignores it (#2169).
+        On Bedrock that is Claude; its other models cache the prefix only, which
+        `test_model_settings.TestPromptCacheOnBedrock` pins."""
+        spec = replace(_model_spec(), provider=provider)
+        if provider == "bedrock":
+            spec = replace(spec, model="eu.anthropic.claude-sonnet-4-6")
+        built = build_agent(AgentSpec(name="x"), spec, organization_id=uuid.uuid4())
 
         assert built.agent.model_settings is not None
         assert built.agent.model_settings.get("cache") is True
@@ -983,6 +1006,7 @@ class TestStoppingToolLoops:
     def test_a_spec_written_before_it_existed_loads_with_it_on(self):
         spec = AgentSpec.from_yaml("name: Clerk\ninstructions: Answer briefly.\n")
         assert spec.loop_guard == LoopGuardSpec(enabled=True, repeats=4, cycles=3)
+        assert spec.loop_guard.within_response is False
         assert AgentSpec.from_yaml(spec.to_yaml()) == spec
 
     def test_the_factory_attaches_it_with_the_agents_thresholds_and_not_when_off(self):
@@ -993,7 +1017,7 @@ class TestStoppingToolLoops:
             return [one for one in attached if isinstance(one, LoopGuard)]
 
         (guard,) = guards(AgentSpec(name="Clerk", loop_guard=LoopGuardSpec(repeats=6, cycles=2)))
-        assert (guard.repeats, guard.cycles) == (6, 2)
+        assert (guard.repeated_result_threshold, guard.alternating_calls_threshold) == (6, 2)
         assert guards(AgentSpec(name="Clerk", loop_guard=LoopGuardSpec(enabled=False))) == []
 
     @pytest.mark.parametrize("field", [{"repeats": 1}, {"cycles": 11}, {"other": 1}])
@@ -1576,8 +1600,89 @@ class TestVoiceSpec:
             VoiceSpec(max_call_seconds=3001)
 
     def test_the_spec_version_did_not_move(self):
-        # 15 is the skill binding; an optional section with a default adds none.
-        assert SPEC_VERSION == 15
+        # 16 is the MCP binding's default approval; an optional section adds none.
+        assert SPEC_VERSION == 16
+
+
+@pytest.mark.security
+class TestAnMcpBindingsDefaultApproval:
+    """A binding that states no approval asks before writes, unless it was stored
+    before that was the default - then it keeps running as it ran."""
+
+    CONNECTION = uuid.UUID("5d2e8c1a-3b4f-4e6a-9c7d-8e1f2a3b4c5d")
+
+    def test_a_new_binding_that_states_none_asks_before_writes(self):
+        spec = AgentSpec.from_yaml(
+            "spec_version: 16\n"
+            "name: Mailer\n"
+            "mcp_servers:\n"
+            "  - account: organization\n"
+            f"    connection_id: {self.CONNECTION}\n"
+            "  - account: personal\n"
+            "    catalog_key: github\n"
+        )
+
+        assert [binding.approval for binding in spec.mcp_servers] == ["writes", "writes"]
+
+    def test_a_document_that_names_no_version_is_read_as_this_one(self):
+        spec = AgentSpec.model_validate(
+            {
+                "name": "x",
+                "mcp_servers": [{"account": "organization", "connection_id": str(self.CONNECTION)}],
+            }
+        )
+
+        assert spec.spec_version == SPEC_VERSION
+        assert spec.mcp_servers[0].approval == "writes"
+
+    @pytest.mark.parametrize(
+        "stored",
+        [
+            {"account": "organization", "connection_id": str(CONNECTION)},
+            {"account": "organization", "connection_id": str(CONNECTION), "approval": "none"},
+            {"connection_id": str(CONNECTION)},
+        ],
+        ids=["no-approval", "explicit-none", "version-10-binding"],
+    )
+    def test_a_version_15_binding_keeps_running_every_tool(self, stored: dict[str, Any]):
+        spec = AgentSpec.model_validate({"spec_version": 15, "name": "x", "mcp_servers": [stored]})
+
+        assert spec.mcp_servers[0].approval == "none"
+        assert AgentSpec.from_yaml(spec.to_yaml()) == spec
+
+    def test_a_version_9_server_id_keeps_running_every_tool(self):
+        spec = AgentSpec.model_validate(
+            {"spec_version": 9, "name": "x", "mcp_server_ids": [str(self.CONNECTION)]}
+        )
+
+        assert spec.mcp_servers[0].approval == "none"
+
+    def test_an_older_binding_that_chose_a_gate_keeps_it(self):
+        spec = AgentSpec.model_validate(
+            {
+                "spec_version": 15,
+                "name": "x",
+                "mcp_servers": [
+                    {"account": "personal", "catalog_key": "github", "approval": "all"},
+                    {"account": "platform"},
+                ],
+            }
+        )
+
+        assert [binding.approval for binding in spec.mcp_servers] == ["all", "writes"]
+
+    def test_a_version_16_export_reads_back_as_it_was_written(self):
+        written = AgentSpec.model_validate(
+            {
+                "name": "x",
+                "mcp_servers": [{"account": "organization", "connection_id": str(self.CONNECTION)}],
+            }
+        )
+
+        read = AgentSpec.from_yaml(written.to_yaml())
+
+        assert read == written
+        assert read.spec_version == 16 and read.mcp_servers[0].approval == "writes"
 
 
 class TestSkillBindings:
@@ -1706,6 +1811,19 @@ def test_browser_history_pruning_runs_after_compaction_and_before_reminders(
     )
     assert isinstance(browser, WebBrowser)
     assert ("press" in browser.report_tool_names) is (override == "name")
+
+
+@pytest.mark.parametrize(
+    ("config", "redacts"),
+    [({"redact_secrets_in": True}, True), ({"redact_secrets_out": True}, False)],
+)
+def test_the_run_knows_whether_its_guardrail_clears_what_the_person_writes(config, redacts):
+    spec = AgentSpec(name="Clerk", capabilities=[{"id": "guardrails", "config": config}])
+
+    built = build_agent(spec, _model_spec(), organization_id=uuid.uuid4())
+
+    assert built.deps.redacts_question_secrets is redacts
+    assert built.deps.clone_for_subagent(max_depth=0).redacts_question_secrets is redacts
 
 
 def test_the_factory_hands_guardrails_the_tools_whose_arguments_are_the_answer():

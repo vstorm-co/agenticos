@@ -66,7 +66,7 @@ from app.core.permissions import AuthContext, Perm
 from app.core.secret_kinds import GithubAppSecret, SecretKind
 from app.core.vault import VaultScope, seal, unseal
 from app.db.models.agent import Agent, AgentStatus
-from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
+from app.db.models.agent_run import AgentRun, PartialReason, RunStatus, RunSurface
 from app.db.models.agent_trigger import (
     AgentTrigger,
     EventSource,
@@ -96,6 +96,7 @@ from app.repositories import background_job as background_job_repo
 from app.repositories import channel_bot as channel_bot_repo
 from app.repositories import routine_delivery as routine_delivery_repo
 from app.repositories import routine_device_wait as device_wait_repo
+from app.repositories.monetary import set_terms as set_monetary_terms
 from app.schemas.agent_trigger import (
     _EVENT_CONFIG_MODELS,
     GithubFilteredEvent,
@@ -136,6 +137,7 @@ from app.services.background_jobs import enqueue
 from app.services.channels.teams_post import post_to_teams
 from app.services.conversation import ConversationService
 from app.services.mcp_connection import McpConnectionService
+from app.services.monetary import MonetaryService
 from app.services.notifications import NotificationService
 from app.services.outcome import OutcomeService
 from app.services.personal_model_surfaces import require_organization_agent
@@ -1168,6 +1170,14 @@ class AgentTriggerService:
             notification_channels=data.notification_channels,
             monthly_budget_usd=data.monthly_budget_usd,
         )
+        terms = await MonetaryService(self.db).terms(
+            ctx.organization_id,
+            values={"monthly_budget_usd": data.monthly_budget_usd},
+            inputs=data.monetary_inputs,
+        )
+        await set_monetary_terms(
+            self.db, trigger, terms=terms, fields=frozenset({"monthly_budget_usd"})
+        )
         if data.source_id is not None:
             from app.services.event_sources import EventSourceService
 
@@ -1440,6 +1450,16 @@ class AgentTriggerService:
         """
         trigger = await self._owned(ctx, agent_id, trigger_id, for_update=True)
         changes = writable(data, over=AgentTrigger)
+        if "monthly_budget_usd" in data.model_fields_set or data.monetary_inputs:
+            terms = await MonetaryService(self.db).terms(
+                ctx.organization_id,
+                values={"monthly_budget_usd": data.monthly_budget_usd}
+                if "monthly_budget_usd" in data.model_fields_set
+                else {},
+                inputs=data.monetary_inputs,
+                previous=trigger.monetary_terms,
+            )
+            changes["monetary_terms"] = terms
         if "answer_to" in changes and "chat_mode" not in changes:
             changes["chat_mode"] = "shared" if changes["answer_to"] == "run_log" else "per_run"
 
@@ -1901,7 +1921,7 @@ class AgentTriggerService:
         return validated
 
     async def rotate_secret(
-        self, ctx: AuthContext, agent_id: UUID, trigger_id: UUID
+        self, ctx: AuthContext, agent_id: UUID, trigger_id: UUID, *, audit_changes: bool = True
     ) -> AgentTrigger:
         """Re-seal an event trigger's signing secret, revealing the new one once.
 
@@ -1963,17 +1983,18 @@ class AgentTriggerService:
         )
         if _is_auto_webhook(updated):
             await self._reregister_hook(ctx, updated, secret=plaintext)
-        await record_audit(
-            self.db,
-            actor_user_id=ctx.subject_id,
-            organization_id=ctx.organization_id,
-            action="agent.trigger_secret_rotated",
-            target_type="agent",
-            target_id=str(agent_id),
-            # The new secret never reaches the trail - only that it was rotated and
-            # how the trigger delivers now.
-            details={"trigger_id": str(updated.id), "delivery_mode": updated.delivery_mode},
-        )
+        if audit_changes:
+            await record_audit(
+                self.db,
+                actor_user_id=ctx.subject_id,
+                organization_id=ctx.organization_id,
+                action="agent.trigger_secret_rotated",
+                target_type="agent",
+                target_id=str(agent_id),
+                # The new secret never reaches the trail - only that it was rotated and
+                # how the trigger delivers now.
+                details={"trigger_id": str(updated.id), "delivery_mode": updated.delivery_mode},
+            )
         # Reload before returning, exactly as create does: re-registering the hook
         # mutates and flushes the row after the update's refresh, which expires the
         # server-side `updated_at` - and serializing the response reads every
@@ -4184,6 +4205,9 @@ class AgentTriggerService:
                     content=f"**{trigger.name or agent.name}**\n\n{answer}",
                     agent_id=agent.id,
                     run_id=run.id,
+                    partial_reason=(
+                        None if run.partial_reason is None else PartialReason(run.partial_reason)
+                    ),
                 )
                 self._announce_answer(
                     organization_id=trigger.organization_id,

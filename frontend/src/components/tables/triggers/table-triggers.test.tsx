@@ -106,6 +106,7 @@ describe("TableTriggersPanel", () => {
     hook.isLoading = false;
     rerender(<TableTriggersPanel tableId="tbl" columns={COLUMNS} canEdit />);
     expect(screen.getByText(/No workflow starts from this table/)).toBeTruthy();
+    expect(screen.getByText(/Table record/)).toBeTruthy();
   });
 
   it("pauses a trigger, links its workflow and shows what it decided", async () => {
@@ -149,7 +150,8 @@ describe("TableTriggersPanel", () => {
     expect(hook.setActive.mutate).toHaveBeenCalledWith({ id: "t2", active: true });
     // Made and changed by publishing its workflow, not here.
     expect(screen.queryByRole("button", { name: /New trigger|Edit|Delete/ })).toBeNull();
-    expect(screen.getByText(/Table record/)).toBeTruthy();
+    // How to add one is the empty state's line; a listed trigger already shows the way.
+    expect(screen.queryByText(/Table record/)).toBeNull();
 
     await userEvent.click(screen.getByRole("button", { name: "History of Lead follow-up" }));
     const history = await screen.findByRole("dialog");

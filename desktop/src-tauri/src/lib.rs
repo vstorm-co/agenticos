@@ -98,6 +98,12 @@ const QUICK_ASK: &str = "quick-ask";
 const NEW_CHAT: &str = "new-chat";
 const OPEN_CONSOLE: &str = "open-console";
 const BACK: &str = "back";
+const ZOOM_IN: &str = "zoom-in";
+const ZOOM_OUT: &str = "zoom-out";
+const ZOOM_RESET: &str = "zoom-reset";
+const TOGGLE_SIDEBAR: &str = "toggle-sidebar";
+/// The console's zoom steps, Safari's: each press of ⌘= or ⌘- moves one.
+const ZOOM_STEPS: [f64; 11] = [0.5, 0.67, 0.75, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0];
 const FORWARD: &str = "forward";
 const DOCUMENTATION: &str = "documentation";
 const EXPORT_DIAGNOSTICS: &str = "export-diagnostics";
@@ -466,7 +472,7 @@ fn oauth_verifier(app: AppHandle, code: String) -> Result<String, String> {
 
 fn connection_setup_path(language: Option<&str>) -> String {
     language
-        .filter(|language| ["en", "pl", "de", "tr", "nl", "pt"].contains(language))
+        .filter(|language| ["en", "pl", "de", "tr", "nl", "pt", "uk", "vi"].contains(language))
         .map(|language| format!("{language}/{CONNECTION_SETUP}"))
         .unwrap_or_else(|| CONNECTION_SETUP.to_string())
 }
@@ -482,7 +488,9 @@ fn connection_target(typed: &str) -> Result<(Url, Option<String>), String> {
     let segments: Vec<_> = server.path().trim_matches('/').split('/').collect();
     let invitation = match segments.as_slice() {
         ["invitations", token] => Some(*token),
-        [locale, "invitations", token] if ["en", "pl", "de", "tr", "fr", "nl", "pt"].contains(locale) => Some(*token),
+        [locale, "invitations", token] if ["en", "pl", "de", "tr", "fr", "nl", "pt", "uk", "vi"].contains(locale) => {
+            Some(*token)
+        }
         _ => None,
     };
     if let Some(token) = invitation {
@@ -522,6 +530,10 @@ mod onboarding_language_tests {
         assert_eq!(destination.as_deref(), Some("nl/invitations/abc_DEF-123"));
         let (_, destination) = connection_target("https://team.example/pt/invitations/abc_DEF-123").unwrap();
         assert_eq!(destination.as_deref(), Some("pt/invitations/abc_DEF-123"));
+        let (_, destination) = connection_target("https://team.example/uk/invitations/abc_DEF-123").unwrap();
+        assert_eq!(destination.as_deref(), Some("uk/invitations/abc_DEF-123"));
+        let (_, destination) = connection_target("https://team.example/vi/invitations/abc_DEF-123").unwrap();
+        assert_eq!(destination.as_deref(), Some("vi/invitations/abc_DEF-123"));
         assert_eq!(connection_target("team.example").unwrap().1, None);
         assert!(connection_target("https://team.example/invitations/pending?flow=secret").is_err());
         assert!(connection_target("https://team.example/invitations/%2F%2Fevil.example").is_err());
@@ -538,6 +550,8 @@ mod onboarding_language_tests {
         assert_eq!(connection_setup_path(Some("pl")), format!("pl/{CONNECTION_SETUP}"));
         assert_eq!(connection_setup_path(Some("nl")), format!("nl/{CONNECTION_SETUP}"));
         assert_eq!(connection_setup_path(Some("pt")), format!("pt/{CONNECTION_SETUP}"));
+        assert_eq!(connection_setup_path(Some("uk")), format!("uk/{CONNECTION_SETUP}"));
+        assert_eq!(connection_setup_path(Some("vi")), format!("vi/{CONNECTION_SETUP}"));
         assert_eq!(connection_setup_path(None), CONNECTION_SETUP);
         assert_eq!(connection_setup_path(Some("https://example.com")), CONNECTION_SETUP);
         assert_eq!(connection_setup_path(Some("../other")), CONNECTION_SETUP);
@@ -546,7 +560,7 @@ mod onboarding_language_tests {
 
 #[tauri::command]
 fn set_onboarding_language(app: AppHandle, language: String) -> Result<(), String> {
-    if !["en", "pl", "de", "tr", "nl", "pt"].contains(&language.as_str()) {
+    if !["en", "pl", "de", "tr", "nl", "pt", "uk", "vi"].contains(&language.as_str()) {
         return Err("Unsupported language".into());
     }
     settings::update(&app, |settings| settings.onboarding_language = Some(language))?;
@@ -1379,6 +1393,12 @@ impl ShellMenu {
             "View",
             true,
             &[
+                &MenuItem::with_id(app, TOGGLE_SIDEBAR, "Toggle Sidebar", true, Some("Ctrl+Cmd+S"))?,
+                &separator()?,
+                &MenuItem::with_id(app, ZOOM_RESET, "Actual Size", true, Some("CmdOrCtrl+0"))?,
+                &MenuItem::with_id(app, ZOOM_IN, "Zoom In", true, Some("CmdOrCtrl+="))?,
+                &MenuItem::with_id(app, ZOOM_OUT, "Zoom Out", true, Some("CmdOrCtrl+-"))?,
+                &separator()?,
                 &MenuItem::with_id(app, RELOAD, "Reload", true, Some("CmdOrCtrl+R"))?,
                 &separator()?,
                 &PredefinedMenuItem::fullscreen(app, None)?,
@@ -1429,6 +1449,39 @@ impl ShellMenu {
             ],
         )
     }
+}
+
+/// The console's zoom, as View → Zoom In, Zoom Out and Actual Size last set it:
+/// an index into `ZOOM_STEPS`. A webview cannot be asked for its zoom, so the
+/// shell keeps it.
+struct ConsoleZoom(std::sync::Mutex<usize>);
+
+/// Where `ZOOM_STEPS` holds 100%.
+const ACTUAL_SIZE: usize = 5;
+
+impl Default for ConsoleZoom {
+    fn default() -> Self {
+        Self(std::sync::Mutex::new(ACTUAL_SIZE))
+    }
+}
+
+/// The step a zoom command lands on, from the one it starts at.
+fn zoom_step(current: usize, id: &str) -> usize {
+    match id {
+        ZOOM_IN => (current + 1).min(ZOOM_STEPS.len() - 1),
+        ZOOM_OUT => current.saturating_sub(1),
+        _ => ACTUAL_SIZE,
+    }
+}
+
+fn zoom_console(app: &AppHandle, id: &str) -> Result<(), String> {
+    let Some(console) = app.get_webview_window(WINDOW) else {
+        return bring_console(app);
+    };
+    let state = app.state::<ConsoleZoom>();
+    let mut current = state.0.lock().map_err(|e| e.to_string())?;
+    *current = zoom_step(*current, id);
+    console.set_zoom(ZOOM_STEPS[*current]).map_err(|e| e.to_string())
 }
 
 /// The tray icon's menu, under blobby's right mouse button.
@@ -1565,6 +1618,13 @@ fn install_menu(app: &AppHandle, settings: &Settings) -> tauri::Result<TrayIcon>
                 Ok(())
             }
             CHANGE_SERVER => change_server(app.clone()),
+            ZOOM_IN | ZOOM_OUT | ZOOM_RESET => zoom_console(app, id),
+            TOGGLE_SIDEBAR => match app.get_webview_window(WINDOW) {
+                Some(console) => console
+                    .eval("window.dispatchEvent(new Event('agenticos:toggle-sidebar'))")
+                    .map_err(|e| e.to_string()),
+                None => bring_console(app),
+            },
             RELOAD | BACK | FORWARD => match native_browser::handle_menu(app, id) {
                 Ok(true) => Ok(()),
                 Err(error) => Err(error),
@@ -1740,6 +1800,7 @@ pub fn run() {
             local_services::local_save_service,
             local_services::local_remove_service
         ])
+        .manage(ConsoleZoom::default())
         .manage(PendingSignIn::default())
         .manage(SignInProof::default())
         .manage(console::Granted::default())
@@ -1882,6 +1943,18 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
+    use super::{zoom_step, ACTUAL_SIZE, ZOOM_IN, ZOOM_OUT, ZOOM_RESET, ZOOM_STEPS};
+
+    #[test]
+    fn zoom_moves_one_step_and_stops_at_either_end() {
+        assert_eq!(ZOOM_STEPS[ACTUAL_SIZE], 1.0);
+        assert_eq!(zoom_step(ACTUAL_SIZE, ZOOM_IN), ACTUAL_SIZE + 1);
+        assert_eq!(zoom_step(ACTUAL_SIZE, ZOOM_OUT), ACTUAL_SIZE - 1);
+        assert_eq!(zoom_step(ZOOM_STEPS.len() - 1, ZOOM_IN), ZOOM_STEPS.len() - 1);
+        assert_eq!(zoom_step(0, ZOOM_OUT), 0);
+        assert_eq!(zoom_step(2, ZOOM_RESET), ACTUAL_SIZE);
+    }
+
     #[cfg(target_os = "macos")]
     #[test]
     fn console_popups_only_forward_web_addresses_without_credentials() {

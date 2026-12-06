@@ -52,6 +52,8 @@ class DecidedApproval:
     continues_in_chat: bool
     hidden: frozenset[str] = frozenset()
     """The keys of the call the decider may not read, from `ApprovalService.hidden_fields`."""
+    described: bool = True
+    """Whether the decider may read the call's description, from `ApprovalService.described_to`."""
 
 
 @dataclass(frozen=True)
@@ -95,7 +97,7 @@ class ParkedRunService:
                 note=note,
                 remember_scope=remember_scope,
             )
-            return DecidedApproval(decided, False, await self.approvals.hidden_fields(ctx, decided))
+            return await self._decided(ctx, decided, continues=False)
         # Computed on the row held now, not on one read before the claim.
         flag = continues_in_chat(run, ctx)
         await channel_prompt_repo.settle_open(
@@ -146,7 +148,17 @@ class ParkedRunService:
                 name=f"channel-continuation:{run.id}",
             )
         # True while other calls are pending too: the browser must not resume either way.
-        return DecidedApproval(decided, flag, await self.approvals.hidden_fields(ctx, decided))
+        return await self._decided(ctx, decided, continues=flag)
+
+    async def _decided(
+        self, ctx: AuthContext, approval: ToolApproval, *, continues: bool
+    ) -> DecidedApproval:
+        return DecidedApproval(
+            approval,
+            continues,
+            await self.approvals.hidden_fields(ctx, approval),
+            await self.approvals.described_to(ctx, approval),
+        )
 
     async def _claimed_chat_run(self, ctx: AuthContext, approval_id: UUID) -> AgentRun | None:
         """The approval's run, held, when it is a channel run; None for any other."""
@@ -261,6 +273,7 @@ async def run_result(
         status=run.status,
         cost_usd=run.cost_usd,
         cost_is_partial=run.cost_is_partial,
+        partial_reason=run.partial_reason,
         input_tokens=run.input_tokens,
         output_tokens=run.output_tokens,
         cache_read_tokens=run.cache_read_tokens,

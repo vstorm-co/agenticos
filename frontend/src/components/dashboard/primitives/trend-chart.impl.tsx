@@ -1,5 +1,7 @@
 "use client";
 
+import { useMoney } from "@/components/providers/currency-provider";
+
 import { CHART_TOOLTIP_CONTENT, CHART_TOOLTIP_ITEM, CHART_TOOLTIP_LABEL } from "@/lib/chart-styles";
 
 import { useTranslations } from "next-intl";
@@ -17,13 +19,22 @@ import {
   YAxis,
 } from "recharts";
 
-import { formatUsd } from "../format";
-
 import { AREA_FILL_OPACITY, LINE_WIDTH } from "@/lib/dashboard/system";
 
 export interface TrendPoint {
   label: string;
   value: number;
+}
+
+/**
+ * The y-axis of a window where nothing happened: one baseline at zero. Left to
+ * itself recharts invents a 0-3 scale for all-zero data, so "$3.00" stood over
+ * a month that cost nothing.
+ */
+export function zeroBaseline(
+  data: readonly TrendPoint[],
+): { domain: [number, number]; ticks: number[] } | undefined {
+  return data.every((point) => point.value === 0) ? { domain: [0, 1], ticks: [0] } : undefined;
 }
 
 /**
@@ -42,6 +53,7 @@ export function TrendChartImpl({
   money?: boolean;
 }) {
   const locale = useLocale();
+  const { format: formatMoney } = useMoney();
   // One axis configuration, two marks. Recharts wants a different chart element
   // for each, and duplicating the axes to switch between them is how the two
   // drift into disagreeing about their own scale.
@@ -49,6 +61,7 @@ export function TrendChartImpl({
   const Chart = variant === "bars" ? BarChart : AreaChart;
   // `useId` answers with characters (`:` or `«`) a `url(#…)` reference cannot hold.
   const washId = `wash-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  const baseline = zeroBaseline(data);
   return (
     <ResponsiveContainer width="100%" height="100%">
       {/* The right margin is the last tick's other half. Recharts anchors an
@@ -82,9 +95,11 @@ export function TrendChartImpl({
           axisLine={false}
           width={money ? 56 : 40}
           tickCount={4}
+          domain={baseline?.domain}
+          ticks={baseline?.ticks}
           // Counts are whole; dollars are not, and a run costs cents.
           allowDecimals={money}
-          tickFormatter={money ? (value: number) => formatUsd(value, locale) : undefined}
+          tickFormatter={money ? (value: number) => formatMoney(value, locale) : undefined}
           tick={{
             fontFamily: "var(--font-mono)",
             fill: "var(--color-muted-foreground)",
@@ -99,7 +114,7 @@ export function TrendChartImpl({
           contentStyle={CHART_TOOLTIP_CONTENT}
           itemStyle={CHART_TOOLTIP_ITEM}
           labelStyle={CHART_TOOLTIP_LABEL}
-          formatter={money ? (value) => formatUsd(Number(value), locale, 4) : undefined}
+          formatter={money ? (value) => formatMoney(Number(value), locale) : undefined}
         />
         <defs>
           <linearGradient id={washId} x1="0" y1="0" x2="0" y2="1">

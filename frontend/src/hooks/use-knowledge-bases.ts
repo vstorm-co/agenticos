@@ -19,6 +19,7 @@ import type {
   SyncSourceRead,
   SyncSourceUpdate,
 } from "@/lib/rag-api";
+import { retryKBDocument } from "@/lib/rag-api";
 import { overrideSize } from "@/lib/ingestion-config";
 import { useTenantGuard, useTenantId } from "@/hooks/use-organizations";
 import { usePermissions } from "./use-permissions";
@@ -122,29 +123,11 @@ export function useKnowledgeBases() {
     [writeCache, listOrgId, t, created],
   );
 
-  /**
-   * Rename a collection, letting the caller decide how a refusal is shown.
-   *
-   * The refusal is rethrown, like `createKB` and `updateIngestion`: a rename is
-   * driven from a dialog that owns the name field, and a name already taken
-   * belongs beside that field, not in a generic toast the dialog cannot read.
-   */
-  const patchKB = useCallback(
-    async (id: string, patch: Partial<Pick<KnowledgeBase, "name" | "description">>) => {
-      const startedIn = listOrgId;
-      const updated = await apiClient.patch<KnowledgeBaseDetail>(`/kb/${id}`, patch);
-      writeCache((prev) => prev.map((k) => (k.id === id ? updated : k)), startedIn);
-      toast.success(t("updated"));
-      return updated;
-    },
-    [writeCache, listOrgId, t],
-  );
-
   // There is deliberately no delete here. A collection is deleted from its own
   // page, where the document count is on screen - `useKBDetail.deleteCollection`
   // - and a second path that swallowed the refusal and patched this cache
   // optimistically was two answers to one question.
-  return { kbs, isLoading, isFetching, listError, fetchKBs, createKB, patchKB };
+  return { kbs, isLoading, isFetching, listError, fetchKBs, createKB };
 }
 
 /**
@@ -407,6 +390,32 @@ export function useKBDetail(id: string | null) {
     [id, activeOrgId, stillSameTenant, queryClient],
   );
 
+  /**
+   * Rename or redescribe this collection.
+   *
+   * Written into the detail query, which the header and breadcrumb read, and the
+   * list invalidated, which the knowledge base list reads. The refusal is
+   * rethrown, like `updateIngestion`: the dialog owns the name field, and a name
+   * that is too long belongs beside it.
+   */
+  const updateDetails = useCallback(
+    async (
+      details: Partial<Pick<KnowledgeBase, "name" | "description">>,
+    ): Promise<KnowledgeBase> => {
+      // i18n-exempt: a narrowing guard on a hook only mounted with an id, not copy.
+      if (!id) throw new Error("No knowledge base is open");
+      const startedIn = activeOrgId;
+      const updated = await apiClient.patch<KnowledgeBaseDetail>(`/kb/${id}`, details);
+      if (stillSameTenant(startedIn)) {
+        queryClient.setQueryData(qk.kb.detail(id), updated);
+        void queryClient.invalidateQueries({ queryKey: qk.kb.list() });
+        toast.success(t("updated"));
+      }
+      return updated;
+    },
+    [id, activeOrgId, stillSameTenant, queryClient, t],
+  );
+
   const updateIngestion = useCallback(
     async (config: IngestionConfig): Promise<KnowledgeBase> => {
       // i18n-exempt: a narrowing guard on a hook only mounted with an id, not copy.
@@ -544,11 +553,15 @@ export function useKBDetail(id: string | null) {
   );
 
   const retryDocument = useCallback(
-    async (docId: string) => {
+    async (docId: string, override?: IngestionOverride) => {
       if (!id) return;
       const startedIn = activeOrgId;
       try {
-        await apiClient.post(`/rag/documents/${docId}/retry`);
+        if (override === undefined) {
+          await apiClient.post(`/rag/documents/${docId}/retry`);
+        } else {
+          await retryKBDocument(docId, override);
+        }
         if (!stillSameTenant(startedIn)) return;
         queryClient.removeQueries({ queryKey: qk.kb.documentParsed(id, docId) });
         await refreshIngestion();
@@ -762,6 +775,7 @@ export function useKBDetail(id: string | null) {
     refresh,
     refreshIngestion,
     loadMoreDocuments,
+    updateDetails,
     updateIngestion,
     updateGapHelpers,
     updateEmbeddings,

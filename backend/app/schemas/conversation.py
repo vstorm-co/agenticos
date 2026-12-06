@@ -10,7 +10,9 @@ from uuid import UUID
 
 from pydantic import ConfigDict, Field, JsonValue, field_validator
 
+from app.db.models.agent_run import PartialReason
 from app.schemas.base import BaseSchema, TimestampSchema
+from app.schemas.mcp_app import McpAppRead
 from app.schemas.mention import MentionKind
 
 if TYPE_CHECKING:
@@ -240,6 +242,10 @@ class ToolCallRead(ToolCallBase):
     started_at: datetime
     completed_at: datetime | None = None
     duration_ms: int | None = None
+    mcp_app: McpAppRead | None = Field(
+        default=None,
+        description="The page the call's MCP server shows with it, where its connection shows pages.",
+    )
 
 
 class MessageBase(BaseSchema):
@@ -307,6 +313,15 @@ class MessageCreate(MessageBase):
             "Whether `cost_usd` is a floor. True when the turn reached a model with no "
             "price entry, whose request the ledger books at zero. Null means not "
             "recorded, not exact."
+        ),
+    )
+    partial_reason: PartialReason | None = Field(
+        default=None,
+        description=(
+            "Why this answer is only part of what was asked: `request_limit` or "
+            "`tool_calls_limit` when the run wrapped up at a limit, `goal_unmet` when its "
+            "goal was not reached, `unverified` when a required check did not run. Null "
+            "for a whole answer."
         ),
     )
     context_used_tokens: int | None = Field(
@@ -457,6 +472,16 @@ class MessageRead(MessageBase, TimestampSchema):
             "same claim as `false`."
         ),
     )
+    partial_reason: PartialReason | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description=(
+            "Why this answer is only part of what was asked: `request_limit` or "
+            "`tool_calls_limit` when the run wrapped up at a limit, `goal_unmet` when its "
+            "goal was not reached, `unverified` when a required check did not run. Absent "
+            "for a whole answer and on every message written before this was recorded."
+        ),
+    )
     context_used_tokens: int | None = Field(
         default=None,
         description=(
@@ -555,11 +580,22 @@ class ConversationCreate(ConversationBase):
     )
 
 
+ConversationWorkStatus = Literal["todo", "in_progress", "done"]
+"""Where the work a chat holds stands, for everyone who reads it."""
+
+WorkStatusFilter = Literal["none", "todo", "in_progress", "done"]
+"""A listing narrowed to one status; `none` is the chats nobody gave one."""
+
+
 class ConversationUpdate(BaseSchema):
     """Schema for updating a conversation."""
 
     title: str | None = Field(default=None, max_length=255)
     is_archived: bool | None = None
+    work_status: ConversationWorkStatus | None = Field(
+        default=None,
+        description="To do, In progress or Done for everyone who reads it; null clears it",
+    )
 
 
 class ConversationAgent(BaseSchema):
@@ -601,6 +637,9 @@ class ConversationRead(ConversationBase, TimestampSchema):
         default=None, description="The project this chat was started in, if any"
     )
     is_archived: bool = False
+    work_status: ConversationWorkStatus | None = Field(
+        default=None, description="To do, In progress or Done; null while nobody set one"
+    )
     origin: Literal["api", "workflow", "routine"] | None = Field(
         default=None,
         description="`api` for organization-key runs, `workflow` for private agent-step threads, `routine` for read-only shared routine histories; null otherwise",

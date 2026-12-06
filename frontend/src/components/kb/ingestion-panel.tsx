@@ -12,6 +12,7 @@ import {
 } from "@/lib/ingestion-config";
 import type { KnowledgeBase } from "@/types";
 import { useTranslations } from "next-intl";
+import { ContextHelp } from "@/components/ui/context-help";
 
 interface IngestionPanelProps {
   kb: KnowledgeBase;
@@ -63,6 +64,9 @@ export function IngestionPanel({ kb, onEdit, onEditEmbeddings }: IngestionPanelP
           {config.pdf_parser === "llamaparse" &&
             ` · ${labelOf(LLAMAPARSE_TIERS, config.llamaparse_tier, t)}`}
           {config.pdf_parser === "liteparse" && ` · ${config.ocr_language.trim()}`}
+          {config.pdf_parser === "docling" &&
+            config.docling_ocr_languages.length > 0 &&
+            ` · ${config.docling_ocr_languages.join("+")}`}
         </Fact>
 
         <Fact term={t("scannedPages")}>{config.ocr ? t("readAsImages") : t("notRead")}</Fact>
@@ -117,11 +121,17 @@ export function IngestionPanel({ kb, onEdit, onEditEmbeddings }: IngestionPanelP
 function Fact({ term, note, children }: { term: string; note?: string; children: ReactNode }) {
   return (
     <div className="grid gap-1 px-4 py-3 sm:grid-cols-[10rem_1fr] sm:gap-4">
-      <dt className="text-muted-foreground text-xs">{term}</dt>
-      <dd className="text-foreground min-w-0 text-sm">
-        {children}
-        {note && <p className="text-muted-foreground mt-1 text-xs leading-relaxed">{note}</p>}
-      </dd>
+      {/* The note waits behind the term's mark: two lines of explanation under
+          one fact outweighed every other row of the panel. */}
+      <dt className="text-muted-foreground flex items-start gap-1 text-xs">
+        {term}
+        {note && (
+          <span className="-my-1">
+            <ContextHelp>{note}</ContextHelp>
+          </span>
+        )}
+      </dt>
+      <dd className="text-foreground min-w-0 text-sm">{children}</dd>
     </div>
   );
 }

@@ -2,14 +2,25 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Suspense, type ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { qk } from "@/lib/query-keys";
 import { DEFAULT_TABLE_DISPLAY } from "@/lib/table-display";
 import TableDetailPage from "./page";
+import { TableDetail } from "@/components/tables/table-detail";
+import type { TaskBoard } from "@/lib/tasks-api";
+import { useAuthStore } from "@/stores/auth-store";
+import { useOrgStore } from "@/stores/org-store";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { toast } from "sonner";
 import { PAGE_SIZE } from "@/components/ui";
-import type { RecordRead, TableRead, TableViewList, TableViewCreate } from "@/types/tables";
+import type {
+  RecordRead,
+  RecordFilter,
+  TableRead,
+  TableViewList,
+  TableViewCreate,
+} from "@/types/tables";
 
 /**
  * The table detail page: tab/URL wiring, the `can_edit` gate on the columns
@@ -117,7 +128,11 @@ vi.mock("@/components/tables/new-record-dialog", () => ({
     ) : null,
 }));
 vi.mock("@/components/tables/table-list-view", () => ({
-  TableListView: () => <div data-testid="list-view" />,
+  TableListView: ({ onAddRecord }: { onAddRecord?: () => void }) => (
+    <div data-testid="list-view">
+      {onAddRecord && <button onClick={onAddRecord}>add-from-list</button>}
+    </div>
+  ),
 }));
 vi.mock("@/components/tables/table-kanban-view", () => ({
   TableKanbanView: ({
@@ -137,7 +152,7 @@ vi.mock("@/components/tables/table-kanban-view", () => ({
     />
   ),
 }));
-const COMPLETE = { column_id: "c1", op: "contains", value: "ad" };
+const COMPLETE: RecordFilter = { column_id: "c1", op: "contains", value: "ad" };
 const DRAFT = { column_id: "c1", op: "contains", value: null };
 vi.mock("@/components/tables/record-filters-popover", () => ({
   RecordFiltersPopover: ({
@@ -1155,6 +1170,109 @@ describe("the table detail page", () => {
     expect(screen.getByRole("button", { name: "Default view" })).toBeDisabled();
   });
 
+  it("uses the default Kanban for an explicit format URL, including after reload", async () => {
+    serve({ tableFixture: table({ default_view_id: "v-kanban" }) });
+    arriveAt("view=kanban");
+    const page = renderPage();
+    expect(await screen.findByTestId("kanban-view")).toHaveAttribute("data-group-by", "c2");
+    await userEvent.click(screen.getByRole("combobox", { name: "Select a kanban view" }));
+    await userEvent.click(screen.getByRole("option", { name: "All records" }));
+    expect(screen.getByRole("combobox", { name: "Select a kanban view" })).toHaveTextContent(
+      "All records",
+    );
+    await userEvent.click(screen.getByRole("tab", { name: "List" }));
+    await screen.findByTestId("list-view");
+    await userEvent.click(screen.getByRole("tab", { name: "Kanban" }));
+    expect(screen.getByRole("combobox", { name: "Select a kanban view" })).toHaveTextContent(
+      "All records",
+    );
+    const query = window.location.search.slice(1);
+    expect(new URLSearchParams(query).get("viewId")).toBe("all");
+    page.unmount();
+    arriveAt(query);
+    renderPage();
+    expect(await screen.findByRole("combobox", { name: "Select a kanban view" })).toHaveTextContent(
+      "All records",
+    );
+  });
+
+  it("restores Kanban through the phone format selector without changing its saved view", async () => {
+    serve({ tableFixture: table({ default_view_id: "v-kanban" }) });
+    renderPage();
+    await screen.findByTestId("kanban-view");
+    await userEvent.click(screen.getByRole("combobox", { name: "Format" }));
+    await userEvent.click(screen.getByRole("option", { name: "List" }));
+    await screen.findByTestId("list-view");
+    await userEvent.click(screen.getByRole("combobox", { name: "Format" }));
+    await userEvent.click(screen.getByRole("option", { name: "Kanban" }));
+    expect(await screen.findByTestId("kanban-view")).toHaveAttribute("data-group-by", "c2");
+    expect(apiClient.patch).not.toHaveBeenCalled();
+  });
+
+  it.each(["List", "Table"])(
+    "restores the default Kanban after switching to %s",
+    async (format) => {
+      const extra = { ...table().columns[1]!, id: "c4", label: "Priority" };
+      serve({
+        tableFixture: table({ default_view_id: "v-kanban", columns: [...table().columns, extra] }),
+      });
+      await act(async () => {
+        renderPage();
+      });
+      expect(await screen.findByTestId("kanban-view")).toHaveAttribute("data-group-by", "c2");
+      await userEvent.click(screen.getByRole("tab", { name: format }));
+      await userEvent.click(screen.getByRole("tab", { name: "Kanban" }));
+      expect(await screen.findByTestId("kanban-view")).toHaveAttribute("data-group-by", "c2");
+      expect(apiClient.patch).not.toHaveBeenCalled();
+    },
+  );
+
+  it("restores each format's selected saved view instead of losing Kanban grouping", async () => {
+    const fixture = views();
+    fixture.items.push({
+      ...fixture.items[1]!,
+      id: "v-list",
+      kind: "list",
+      name: "List by customer",
+    });
+    const extra = { ...table().columns[1]!, id: "c4", label: "Priority" };
+    serve({ tableFixture: table({ columns: [...table().columns, extra] }), viewsFixture: fixture });
+    arriveAt("view=kanban&viewId=v-kanban");
+    await act(async () => {
+      renderPage();
+    });
+    await screen.findByTestId("kanban-view");
+    await userEvent.click(screen.getByRole("tab", { name: "List" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Select a list view" }));
+    await userEvent.click(screen.getByRole("option", { name: "List by customer" }));
+    await userEvent.click(screen.getByRole("tab", { name: "Kanban" }));
+    expect(await screen.findByTestId("kanban-view")).toHaveAttribute("data-group-by", "c2");
+    expect(new URLSearchParams(window.location.search).get("viewId")).toBe("v-kanban");
+    await userEvent.click(screen.getByRole("tab", { name: "List" }));
+    expect(screen.getByRole("combobox", { name: "Select a list view" })).toHaveTextContent(
+      "List by customer",
+    );
+    expect(new URLSearchParams(window.location.search).get("viewId")).toBe("v-list");
+    expect(apiClient.patch).not.toHaveBeenCalled();
+  });
+
+  it("remembers a nondefault Kanban when the saved-view picker switches formats directly", async () => {
+    const fixture = views();
+    fixture.items.push({ ...fixture.items[0]!, id: "v-other", name: "Other board" });
+    serve({ tableFixture: table({ default_view_id: "v-kanban" }), viewsFixture: fixture });
+    arriveAt("view=kanban&viewId=v-other");
+    renderPage();
+    await screen.findByTestId("kanban-view");
+    await userEvent.click(screen.getByRole("combobox", { name: "Select a kanban view" }));
+    await userEvent.click(screen.getByRole("option", { name: "By customer" }));
+    await screen.findByTestId("grid-view");
+    await userEvent.click(screen.getByRole("tab", { name: "Kanban" }));
+    expect(await screen.findByRole("combobox", { name: "Select a kanban view" })).toHaveTextContent(
+      "Other board",
+    );
+    expect(new URLSearchParams(window.location.search).get("viewId")).toBe("v-other");
+  });
+
   it("sets the current Kanban and its grouping as the default", async () => {
     serve();
     arriveAt("view=kanban&viewId=v-kanban");
@@ -1277,6 +1395,10 @@ describe("the table detail page", () => {
     await userEvent.click(screen.getByRole("combobox", { name: "Group by" }));
     await userEvent.click(screen.getByRole("option", { name: "Priority" }));
     expect(screen.getByTestId("kanban-view")).toHaveAttribute("data-group-by", "c4");
+    await userEvent.click(screen.getByRole("tab", { name: "List" }));
+    await screen.findByTestId("list-view");
+    await userEvent.click(screen.getByRole("tab", { name: "Kanban" }));
+    expect(await screen.findByTestId("kanban-view")).toHaveAttribute("data-group-by", "c4");
     expect(apiClient.patch).not.toHaveBeenCalled();
     expect(screen.queryByRole("button", { name: "Set as default" })).not.toBeInTheDocument();
   });
@@ -1515,6 +1637,74 @@ describe("the table detail page", () => {
     await waitFor(() => expect(apiClient.get).toHaveBeenCalledWith("/tables/t1"));
   });
 
+  describe("renaming the table", () => {
+    it("renames from the title and shows the new name in the header", async () => {
+      serve();
+      vi.mocked(apiClient.patch).mockImplementation((path: string) => {
+        if (path !== "/tables/t1") return Promise.resolve({});
+        // What the table reads as once the rename has landed.
+        serve({ tableFixture: table({ name: "Invoices" }) });
+        return Promise.resolve(table({ name: "Invoices" }));
+      });
+      const user = userEvent.setup();
+      renderPage();
+      await screen.findByTestId("grid-view");
+
+      await user.click(screen.getByRole("button", { name: "Orders", description: "Rename" }));
+      const field = screen.getByRole("textbox", { name: "Rename Orders" });
+      await user.clear(field);
+      await user.type(field, "Invoices{Enter}");
+
+      expect(apiClient.patch).toHaveBeenCalledWith("/tables/t1", { name: "Invoices" });
+      expect(await screen.findByRole("heading", { name: "Invoices" })).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Tables" })).toBeInTheDocument();
+      expect(screen.getByText("Invoices", { selector: "[aria-current=page]" })).toBeVisible();
+    });
+
+    it("opens the title as a field from More actions, focused", async () => {
+      serve();
+      const user = userEvent.setup();
+      renderPage();
+      await screen.findByTestId("grid-view");
+
+      await user.click(screen.getByRole("button", { name: "More actions" }));
+      await user.click(screen.getByRole("menuitem", { name: "Rename" }));
+
+      expect(await screen.findByRole("textbox", { name: "Rename Orders" })).toHaveFocus();
+    });
+
+    it("shows the server's refusal under the field and keeps the attempt", async () => {
+      serve();
+      vi.mocked(apiClient.patch).mockRejectedValue(
+        new ApiError(409, "A table named 'Invoices' already exists. Choose a different name."),
+      );
+      const user = userEvent.setup();
+      renderPage();
+      await screen.findByTestId("grid-view");
+
+      await user.click(screen.getByRole("button", { name: "Orders", description: "Rename" }));
+      const field = screen.getByRole("textbox", { name: "Rename Orders" });
+      await user.clear(field);
+      await user.type(field, "Invoices{Enter}");
+
+      expect(await screen.findByText(/already exists\. Choose a different name/)).toBeVisible();
+      expect(field).toHaveValue("Invoices");
+      expect(toast.error).not.toHaveBeenCalled();
+    });
+
+    it("offers no rename to a reader who may not change the table", async () => {
+      serve({ tableFixture: table({ can_manage: false }) });
+      const user = userEvent.setup();
+      renderPage();
+      await screen.findByTestId("grid-view");
+
+      expect(screen.getByRole("heading", { name: "Orders" })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Orders" })).not.toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "More actions" }));
+      expect(screen.queryByRole("menuitem", { name: "Rename" })).not.toBeInTheDocument();
+    });
+  });
+
   describe("archiving and restoring the table", () => {
     const ARCHIVED = { archived_at: "2026-10-01T09:00:00Z", can_edit: false };
 
@@ -1663,6 +1853,351 @@ describe("the table detail page", () => {
     expect(screen.getByRole("dialog", { name: "schema-dialog" })).toHaveAttribute(
       "data-error",
       "none",
+    );
+  });
+});
+
+it.each(["url", "default"])(
+  "does not substitute unfiltered records after a failed %s saved-view read",
+  async (source) => {
+    if (source === "url") arriveAt("viewId=v-table");
+    const fixtures = {
+      tableFixture: table(source === "default" ? { default_view_id: "v-table" } : {}),
+      viewsFixture: views({
+        items: views().items.map((view) =>
+          view.id === "v-table"
+            ? { ...view, config: { ...view.config, filters: [COMPLETE] } }
+            : view,
+        ),
+      }),
+    };
+    serve(fixtures);
+    const read = vi.mocked(apiClient.get).getMockImplementation();
+    if (!read) throw new Error("Expected the table fixture server");
+    const pending = Promise.withResolvers<TableViewList>();
+    vi.mocked(apiClient.get).mockImplementation((path, ...args) =>
+      path === "/tables/t1/views" ? pending.promise : read(path, ...args),
+    );
+    renderPage();
+    await waitFor(() =>
+      expect(apiClient.get).toHaveBeenCalledWith("/tables/t1/views", expect.anything()),
+    );
+    expect(screen.queryByTestId("grid-view")).not.toBeInTheDocument();
+    await act(async () => pending.reject(new Error("Saved views unavailable")));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Saved views unavailable");
+    expect(screen.queryByTestId("grid-view")).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Format" })).not.toBeInTheDocument();
+    serve(fixtures);
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByTestId("grid-view")).toHaveAttribute("data-sort", "c1:desc");
+    await waitFor(() =>
+      expect(apiClient.post).toHaveBeenCalledWith(
+        "/tables/t1/records/query",
+        expect.objectContaining({ filters: [COMPLETE], sort: { by: "c1", direction: "desc" } }),
+      ),
+    );
+    expect(apiClient.patch).not.toHaveBeenCalled();
+    expect(apiClient.put).not.toHaveBeenCalled();
+  },
+);
+
+it("retains the loaded saved view and unsaved sort when a background view refresh fails", async () => {
+  arriveAt("viewId=v-table");
+  const fixtures = {
+    viewsFixture: views({
+      items: views().items.map((view) =>
+        view.id === "v-table" ? { ...view, config: { ...view.config, filters: [COMPLETE] } } : view,
+      ),
+    }),
+  };
+  serve(fixtures);
+  const cache = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={cache}>
+      <Suspense fallback={null}>
+        <TableDetailPage params={PARAMS} />
+      </Suspense>
+    </QueryClientProvider>,
+  );
+  const grid = await screen.findByTestId("grid-view");
+  expect(grid).toHaveAttribute("data-sort", "c1:desc");
+  await userEvent.click(screen.getByRole("button", { name: "resort-by-name" }));
+  await waitFor(() => expect(grid).toHaveAttribute("data-sort", "name:desc"));
+  const read = vi.mocked(apiClient.get).getMockImplementation();
+  if (!read) throw new Error("Expected the table fixture server");
+  vi.mocked(apiClient.get).mockImplementation((path, ...args) =>
+    path === "/tables/t1/views"
+      ? Promise.reject(new Error("Saved views refresh failed"))
+      : read(path, ...args),
+  );
+  await act(async () => {
+    await cache.invalidateQueries({ queryKey: qk.tables.views("t1") });
+  });
+  expect(await screen.findByRole("alert")).toHaveTextContent("Saved views refresh failed");
+  expect(screen.getByTestId("grid-view")).toBe(grid);
+  expect(grid).toHaveAttribute("data-sort", "name:desc");
+  expect(apiClient.post).toHaveBeenCalledWith(
+    "/tables/t1/records/query",
+    expect.objectContaining({ filters: [COMPLETE], sort: { by: "name", direction: "desc" } }),
+  );
+  serve(fixtures);
+  await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+  await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+  expect(screen.getByTestId("grid-view")).toBe(grid);
+  expect(grid).toHaveAttribute("data-sort", "name:desc");
+  expect(apiClient.patch).not.toHaveBeenCalled();
+  expect(apiClient.put).not.toHaveBeenCalled();
+});
+
+describe("the table's own controls", () => {
+  /**
+   * Signed in as the owner of the fixture views, in an organization - where the
+   * task boards are read, so the person's boards are served too.
+   */
+  function signIn(boards: TaskBoard[] = []) {
+    useAuthStore.setState({ user: { id: "u1" } as never });
+    useOrgStore.setState({ activeOrgId: "org" });
+    const get = vi.mocked(apiClient.get).getMockImplementation()!;
+    vi.mocked(apiClient.get).mockImplementation((path, options) =>
+      path === "/tasks/boards" ? Promise.resolve(boards) : get(path, options),
+    );
+  }
+
+  /** Rendered inside `act`, so the page's `use(params)` settles however the run is filtered. */
+  async function arrive() {
+    await act(async () => {
+      renderPage();
+    });
+  }
+
+  afterEach(() => {
+    useAuthStore.setState({ user: null });
+    useOrgStore.setState({ activeOrgId: null });
+  });
+
+  describe("on a task board", () => {
+    const BOARD: TaskBoard = {
+      id: "b1",
+      scope_kind: "project",
+      scope_id: "p1",
+      scope_name: null,
+      can_edit: true,
+      table_id: "t1",
+    };
+
+    it("names the board's audience and adds a task instead of a record", async () => {
+      serve();
+      signIn([BOARD]);
+      const user = userEvent.setup();
+      await arrive();
+
+      await user.click(await screen.findByRole("button", { name: "New task" }));
+      expect(screen.getByText("Project tasks")).toBeInTheDocument();
+      expect(screen.getByRole("dialog", { name: "New task" })).toBeInTheDocument();
+      expect(screen.queryByRole("dialog", { name: "new-record-dialog" })).toBeNull();
+      await user.keyboard("{Escape}");
+      await user.click(screen.getByRole("button", { name: "More actions" }));
+      expect(screen.queryByRole("menuitem", { name: "Share" })).toBeNull();
+    });
+
+    it("leaves renaming to the project's page when embedded in it", async () => {
+      serve();
+      signIn([BOARD]);
+      const user = userEvent.setup();
+      render(<TableDetail id="t1" embedded />, { wrapper });
+
+      await screen.findByRole("button", { name: "New task" });
+      await user.click(screen.getByRole("button", { name: "More actions" }));
+      expect(screen.getByRole("menuitem", { name: "Archive table" })).toBeInTheDocument();
+      expect(screen.queryByRole("menuitem", { name: "Rename" })).toBeNull();
+    });
+  });
+
+  it("changes the table's icon", async () => {
+    serve();
+    vi.mocked(apiClient.patch).mockResolvedValue(table({ icon: "calendar" }));
+    const user = userEvent.setup();
+    await arrive();
+    await screen.findByTestId("grid-view");
+
+    await user.click(screen.getByRole("button", { name: "Change icon" }));
+    await user.click(screen.getByRole("button", { name: "Calendar" }));
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenCalledWith(
+        "/tables/t1",
+        expect.objectContaining({ icon: "calendar" }),
+      ),
+    );
+  });
+
+  it("renames the saved view on screen, and shares it", async () => {
+    serve();
+    signIn();
+    arriveAt("viewId=v-table");
+    vi.mocked(apiClient.patch).mockResolvedValue(views().items[1]);
+    const user = userEvent.setup();
+    await arrive();
+    await screen.findByTestId("grid-view");
+
+    // The view's own controls sit together beside its picker.
+    const viewControls = screen.getByRole("button", { name: "Private" }).parentElement!;
+    await user.click(within(viewControls).getByRole("button", { name: "Private" }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("View shared"));
+    expect(apiClient.patch).toHaveBeenCalledWith("/tables/t1/views/v-table", {
+      visibility: "shared",
+    });
+
+    await user.click(within(viewControls).getByRole("button", { name: "Rename" }));
+    const name = within(screen.getByRole("dialog")).getByRole("textbox");
+    await user.clear(name);
+    await user.type(name, "Top customers");
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: /^save$/i }));
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenCalledWith("/tables/t1/views/v-table", {
+        name: "Top customers",
+      }),
+    );
+  });
+
+  it("says when a shared view is made private again", async () => {
+    const fixture = views();
+    fixture.items[1] = { ...fixture.items[1]!, visibility: "shared" };
+    serve({ viewsFixture: fixture });
+    signIn();
+    arriveAt("viewId=v-table");
+    vi.mocked(apiClient.patch).mockResolvedValue(fixture.items[1]);
+    const user = userEvent.setup();
+    await arrive();
+    await screen.findByTestId("grid-view");
+
+    await user.click(screen.getByRole("button", { name: "Shared" }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("View made private"));
+  });
+
+  it("names a new board apart from a view that already has its name", async () => {
+    const fixture = views({
+      items: [{ ...views().items[1]!, id: "v-taken", name: "Kanban by Priority" }],
+      total: 1,
+    });
+    serve({
+      tableFixture: table({
+        columns: [...table().columns, { ...table().columns[1]!, id: "c4", label: "Priority" }],
+      }),
+      viewsFixture: fixture,
+    });
+    const post = vi.mocked(apiClient.post).getMockImplementation()!;
+    vi.mocked(apiClient.post).mockImplementation((path, body) =>
+      path === "/tables/t1/views"
+        ? Promise.resolve({ ...views().items[0]!, id: "v-created" })
+        : post(path, body),
+    );
+    arriveAt("view=kanban");
+    const user = userEvent.setup();
+    await arrive();
+
+    await user.click(await screen.findByRole("combobox", { name: "Group by" }));
+    await user.click(screen.getByRole("option", { name: "Priority" }));
+    await waitFor(() =>
+      expect(apiClient.post).toHaveBeenCalledWith(
+        "/tables/t1/views",
+        expect.objectContaining({ name: "Kanban by Priority 2", kind: "kanban" }),
+      ),
+    );
+  });
+
+  it("regroups a board from the view settings, where a phone finds it", async () => {
+    const fixture = views();
+    const board = fixture.items[0]!;
+    serve({
+      tableFixture: table({
+        columns: [...table().columns, { ...table().columns[1]!, id: "c4", label: "Priority" }],
+      }),
+      viewsFixture: fixture,
+    });
+    arriveAt("view=kanban&viewId=v-kanban");
+    vi.mocked(apiClient.patch).mockImplementation((_path, body) =>
+      Promise.resolve(Object.assign(board, body)),
+    );
+    const user = userEvent.setup();
+    await arrive();
+    await screen.findByTestId("kanban-view");
+
+    await user.click(screen.getByRole("button", { name: "View settings" }));
+    const inSettings = screen
+      .getAllByRole("combobox", { name: "Group by" })
+      .find((control) => control.closest("[data-table-view-toolbar]") === null)!;
+    await user.click(inSettings);
+    await user.click(screen.getByRole("option", { name: "Priority" }));
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenCalledWith("/tables/t1/views/v-kanban", {
+        config: expect.objectContaining({ group_by: "c4" }),
+      }),
+    );
+  });
+
+  it("shows and hides columns, the record's own ones too, from the view settings", async () => {
+    serve();
+    const user = userEvent.setup();
+    await arrive();
+    const grid = await screen.findByTestId("grid-view");
+    expect(grid.dataset.columnIds?.split(",")).toEqual(
+      expect.arrayContaining(["c1", "__created_at"]),
+    );
+
+    await user.click(screen.getByRole("button", { name: "View settings" }));
+    const created = screen.getByRole("checkbox", { name: "Show Created" });
+    await user.click(created);
+    expect(screen.getByTestId("grid-view").dataset.columnIds).not.toContain("__created_at");
+    await user.click(created);
+    expect(screen.getByTestId("grid-view").dataset.columnIds).toContain("__created_at");
+
+    await user.click(screen.getByRole("checkbox", { name: "Show Customer" }));
+    expect(screen.getByTestId("grid-view").dataset.columnIds?.split(",")).not.toContain("c1");
+  });
+
+  it("offers a column to group by when a board has none", async () => {
+    serve({ tableFixture: table({ columns: [table().columns[0]!] }) });
+    arriveAt("view=kanban");
+    const user = userEvent.setup();
+    await arrive();
+
+    await user.click(await screen.findByRole("button", { name: "Add a column" }));
+    expect(screen.getByRole("dialog", { name: "Add column" })).toBeInTheDocument();
+  });
+
+  it("adds a record from the list", async () => {
+    serve();
+    arriveAt("view=list");
+    const user = userEvent.setup();
+    await arrive();
+
+    await user.click(await screen.findByRole("button", { name: "add-from-list" }));
+    expect(screen.getByRole("dialog", { name: "new-record-dialog" })).toBeInTheDocument();
+  });
+
+  it("closes the column rename without saving it", async () => {
+    serve();
+    const user = userEvent.setup();
+    await arrive();
+    await screen.findByTestId("grid-view");
+
+    await user.click(screen.getByRole("button", { name: "rename-c1" }));
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByLabelText("Name")).not.toBeInTheDocument());
+    expect(apiClient.put).not.toHaveBeenCalled();
+  });
+
+  it("closes the schema editor once its save lands", async () => {
+    serve();
+    vi.mocked(apiClient.put).mockResolvedValueOnce(table());
+    const user = userEvent.setup();
+    await arrive();
+    await screen.findByTestId("grid-view");
+
+    await user.click(screen.getByRole("button", { name: /columns/i }));
+    await user.click(screen.getByRole("button", { name: "save-schema" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "schema-dialog" })).not.toBeInTheDocument(),
     );
   });
 });

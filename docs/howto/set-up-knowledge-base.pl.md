@@ -1,5 +1,5 @@
 ---
-source_sha: "bd9c21e1a80b"
+source_sha: "c57f1845adb8"
 ---
 
 # Zbuduj bazę wiedzy { #set-up-a-knowledge-base }
@@ -15,7 +15,9 @@ przepis.
 
 **Knowledge → New**. Nadaj jej nazwę, którą człowiek rozpozna — to ją ktoś
 wybiera później z listy — oraz scope, który decyduje o tym, czy należy do ciebie,
-czy do organizacji.
+czy do organizacji. Później możesz zmienić jej nazwę albo opis na jej stronie:
+**More actions → Edit details**. Zmiana nazwy nie zmienia niczego, co jest
+zaindeksowane.
 
 !!! danger "Model embeddingowy jest zamrażany przy tworzeniu"
 
@@ -39,11 +41,14 @@ formularz obok listy go zapisze. Providera i klucz można zmienić później, mo
 nie — zobacz [Przetwarzanie plików](../file-processing.md#embeddings-the-model-whose-endpoint-answers-and-whose-key-pays).
 
 Na liście providerów jest też **Ollama**. Nie bierze klucza: wybierz ją, jeden z
-jej modeli i **serwer**, pod którym odpowiada — usługę lokalną zarejestrowaną w
+jej modeli i **serwer**, pod którym odpowiada — połączenie usługi zarejestrowane w
 Knowledge → Integrations, własną organizacji albo taką, którą administrator
 wdrożenia zarejestrował dla wszystkich — a dokumenty kolekcji nigdy nie opuszczą
 sieci samego wdrożenia. Ta sama zakładka trzyma serwery OCR dla LiteParse,
-wybierane w ustawieniach parsowania.
+wybierane w ustawieniach parsowania. Aby embedować przez gateway zgodny z OpenAI, dodaj go tam jako
+połączenie ze stylem API *OpenAI-compatible* i, jeśli chce klucza, kluczem z vaultu organizacji; potem
+wybierz **Custom (OpenAI-compatible)**, wpisz model i naciśnij **Test** przed utworzeniem kolekcji.
+Późniejsze przeniesienie na inny endpoint jest testowane na zapisanych chunkach tak samo.
 
 Knowledge base utworzona na nazwie kolekcji, która już istnieje, przejmuje
 zamiast tego providera i klucz tamtej kolekcji — łącznie z brakiem klucza, bo

@@ -1,5 +1,5 @@
 ---
-source_sha: "75480de53aad"
+source_sha: "2a8c2741205c"
 ---
 
 # Glosario { #glossary }
@@ -66,6 +66,8 @@ tal como se ven en pantalla.
 | En la consola | Qué es | En la API y el spec |
 |---|---|---|
 | Organization | La empresa o el equipo al que pertenece todo | `organization` |
+| Administrador del despliegue | Una cuenta que administra el despliegue y tiene todos los permisos en cada organización a la que pertenece | `users.is_app_admin` |
+| Administrador de la organización | Un miembro con el rol Admin en una organización concreta | `organization_members.role = admin` |
 | Group | Un departamento o equipo con el que se comparten agents, skills y conocimiento | `group` |
 | Lead | Un miembro del grupo que decide quién más está en él | `is_lead` |
 | Approval | Una llamada a herramienta que espera a que una persona la permita | `approval` |
@@ -160,6 +162,9 @@ se describe en [Capabilities](capabilities.md).
 | Text to speech | `text_to_speech` |
 | Thinking | `thinking` |
 | Tool output limits | `tool_output_limits` |
+| Run limits | `run_limits` |
+| Verificación obligatoria | `require_verification` |
+| Comprobación de finalización | `completion_check` |
 | Tool search | `tool_search` |
 | Video generation | `video_generation` |
 | Visuals | `visuals` |

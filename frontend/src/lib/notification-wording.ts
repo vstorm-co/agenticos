@@ -1,11 +1,12 @@
 import type { Translate } from "@/lib/agent-step-captions";
-import { formatCostUsd } from "@/lib/utils";
+import { moneyForQuote } from "@/lib/money";
 
 /** The routine sentences the server names by code; any other keeps the English summary. */
 const ROUTINE_DETAILS = [
   "run_failed",
   "run_budget",
   "run_guardrail",
+  "run_partial",
   "trigger_auto_stopped",
   "computer_start_failed",
   "review_sources",
@@ -29,6 +30,7 @@ const SECURITY_ACTIONS: Record<string, string> = {
   "admin.user.impersonation_ended": "admin_user_impersonation_ended",
   "admin.user.update": "admin_user_update",
   "admin.user.delete": "admin_user_delete",
+  "admin.user.email_confirmation": "admin_user_email_confirmation",
   "secret.created": "secret_created",
   "secret.rotated": "secret_rotated",
   "secret.updated": "secret_updated",
@@ -54,8 +56,7 @@ interface Reason {
 
 /** Dollars to the cent, or to the place spend is shown at when the cent would read as nothing. */
 export function usd(value: string): string {
-  const amount = Number(value);
-  return amount > 0 && amount < 0.01 ? formatCostUsd(amount) : `$${amount.toFixed(2)}`;
+  return moneyForQuote(null).cost(value, "en-US");
 }
 
 /** A row's value by name; the server serves a wording only with every value it requires. */
@@ -139,7 +140,11 @@ function logAlert(v: Values, t: Translate): string {
  * kept; `null` for a wording or a code this console does not know, which keeps the
  * English summary.
  */
-export function wordedSummary(params: Record<string, string>, t: Translate): string | null {
+export function wordedSummary(
+  params: Record<string, string>,
+  t: Translate,
+  amount: (value: string) => string = usd,
+): string | null {
   const v: Values = (key) => params[key] ?? "";
   switch (params.wording) {
     case "run_completed":
@@ -161,8 +166,8 @@ export function wordedSummary(params: Record<string, string>, t: Translate): str
         named: named(v("routine_name")),
         routine: v("routine_name"),
         kind: v("routine_kind"),
-        limit: usd(v("limit")),
-        spent: usd(v("spent")),
+        limit: amount(v("limit")),
+        spent: amount(v("spent")),
       });
     case "routine_blocked": {
       const code = v("routine_detail");
@@ -170,7 +175,10 @@ export function wordedSummary(params: Record<string, string>, t: Translate): str
       return t("kind.routineBlocked", {
         named: named(v("routine_name")),
         routine: v("routine_name"),
-        detail: t(`kind.routineDetail.${code}`, { failures: Number(v("failures")) }),
+        detail: t(`kind.routineDetail.${code}`, {
+          failures: Number(v("failures")),
+          reason: v("partial_reason"),
+        }),
       });
     }
     case "capability_requested":
@@ -222,6 +230,12 @@ export function wordedSummary(params: Record<string, string>, t: Translate): str
         titled: named(v("conversation_title")),
         title: v("conversation_title"),
       });
+    case "mentioned":
+      return t("kind.mentioned", {
+        by: v("mentioned_by"),
+        titled: named(v("conversation_title")),
+        title: v("conversation_title"),
+      });
     case "mcp_server_down":
       return t("kind.mcpServerDown", { server: v("server_name") });
     case "mcp_server_recovered":
@@ -266,7 +280,12 @@ export function wordedSummary(params: Record<string, string>, t: Translate): str
         reason: v("reason"),
       });
     case "configuration_changed":
-      return t("kind.configurationChanged");
+      return t("kind.configurationChanged", {
+        by: named(v("actor_name")),
+        actor: v("actor_name"),
+        listed: named(v("fields")),
+        fields: v("fields"),
+      });
     case "usage_report":
       return t("kind.usageReport", { name: v("org_name") });
     case "agent_usage_report":

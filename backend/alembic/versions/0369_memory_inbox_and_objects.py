@@ -2,6 +2,7 @@
 
 import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
+from sqlalchemy.sql.elements import conv
 
 from alembic import op
 
@@ -38,10 +39,33 @@ def _replace_checks(*, add_memory: bool) -> None:
     for table, name in _EVENT_TYPE_MIGRATIONS:
         if not add_memory:
             op.execute(sa.text(f"DELETE FROM {table} WHERE event_type = 'memory_deadline_change'"))
-        op.drop_constraint(name, table, type_="check")
-        # The old, stricter constraint proves every retained row valid. Avoid
-        # scanning Inbox history while holding the replace operation's lock.
-        op.create_check_constraint(name, table, expression, postgresql_not_valid=True)
+        # The mention migration can already be installed on the other branch.
+        with_mentions = expression.removesuffix(")") + ", 'mentioned')"
+        constraint = (
+            op.get_context().dialect.identifier_preparer.truncate_and_render_constraint_name(
+                conv(f"{table}_{name}_check")
+            )
+        )
+        op.execute(
+            f"""
+            DO $$
+            DECLARE has_mentions boolean;
+            BEGIN
+                SELECT strpos(pg_get_constraintdef(oid), quote_literal('mentioned')) > 0
+                  INTO STRICT has_mentions
+                  FROM pg_constraint
+                 WHERE conrelid = '{table}'::regclass AND conname = '{constraint}';
+                ALTER TABLE {table} DROP CONSTRAINT {constraint};
+                IF has_mentions THEN
+                    ALTER TABLE {table} ADD CONSTRAINT {constraint}
+                        CHECK ({with_mentions}) NOT VALID;
+                ELSE
+                    ALTER TABLE {table} ADD CONSTRAINT {constraint}
+                        CHECK ({expression}) NOT VALID;
+                END IF;
+            END $$;
+            """
+        )
 
 
 def _backfill_index(*, create: bool) -> None:

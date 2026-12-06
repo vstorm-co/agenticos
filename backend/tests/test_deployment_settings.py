@@ -26,10 +26,11 @@ from uuid import uuid4
 
 import pytest
 from pydantic import ValidationError
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import background
 from app.core.config import Settings, settings
-from app.core.exceptions import BadRequestError
+from app.core.exceptions import AuthorizationError, BadRequestError
 from app.db.models.deployment_settings import DeploymentSettings
 from app.repositories import deployment_settings_repo
 from app.schemas.deployment_settings import DeploymentSettingsUpdate
@@ -55,6 +56,7 @@ def a_row(**overrides) -> DeploymentSettings:
         terms_url=None,
         privacy_url=None,
         signup_mode="open",
+        email_confirmation_required=False,
         password_sign_in_enabled=True,
         allowed_email_domains=[],
         announcement=None,
@@ -946,6 +948,34 @@ def test_notice_deadlines_require_an_offset_and_are_normalized_to_utc() -> None:
         assert cleared.model_dump(exclude_unset=True) == {field: None}
 
 
+@pytest.mark.security
+async def test_currency_settings_are_written_as_json_and_audited_without_rewriting_budgets(
+    repo, mock_db_session, monkeypatch
+):
+    from app.core.currency import CurrencySettings
+
+    currencies = CurrencySettings(
+        default_currency="PLN", rates={"USD": "1", "PLN": "4", "EUR": "0.9"}
+    )
+    monkeypatch.setattr("app.services.currency.deployment_settings_repo", repo)
+    recorded = AsyncMock()
+    monkeypatch.setattr(module, "record_audit", recorded)
+    organizations = AsyncMock(return_value=[])
+    monkeypatch.setattr(
+        "app.services.currency.organization_repo.inherited_reporting_quotes", organizations
+    )
+    service = DeploymentSettingsService(mock_db_session)
+    await service.update(
+        actor_user_id=uuid4(), data=DeploymentSettingsUpdate(currency_settings=currencies)
+    )
+    organizations.assert_awaited_once_with(mock_db_session)
+    saved = repo.upsert.await_args.kwargs["update_data"]["currency_settings"]
+    assert saved == {"default_currency": "PLN", "rates": {"USD": "1", "PLN": "4", "EUR": "0.9"}}
+    assert "monthly_budget_usd" not in repo.upsert.await_args.kwargs["update_data"]
+    assert recorded.await_args.kwargs["action"] == "deployment.settings_updated"
+    assert recorded.await_args.kwargs["details"] == {"fields": ["currency_settings"]}
+
+
 class TestLocalSignInPolicy:
     @pytest.mark.parametrize("stored", [None, True])
     async def test_existing_deployments_keep_local_admission(
@@ -959,8 +989,6 @@ class TestLocalSignInPolicy:
     async def test_disabled_local_admission_refuses_before_credentials(
         self, mock_db_session, repo, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        from app.core.exceptions import AuthorizationError
-
         monkeypatch.setattr(settings, "AUTH_PASSWORD_SIGN_IN_FORCE_ENABLED", False)
         repo.get.return_value = a_row(password_sign_in_enabled=False)
         with pytest.raises(AuthorizationError, match="identity provider"):
@@ -1002,3 +1030,55 @@ class TestLocalSignInPolicy:
             with pytest.raises(BadRequestError, match="Configure an identity provider"):
                 await service.update(actor_user_id=uuid4(), data=patch)
             repo.upsert.assert_not_awaited()
+
+    @pytest.mark.parametrize(
+        ("patch", "has_oidc", "acr", "refused"),
+        [
+            (DeploymentSettingsUpdate(require_mfa=True), False, "mfa", True),
+            (DeploymentSettingsUpdate(require_mfa=True), True, "", True),
+            (DeploymentSettingsUpdate(password_sign_in_enabled=False), False, "", True),
+            (DeploymentSettingsUpdate(password_sign_in_enabled=False), True, "mfa", False),
+        ],
+    )
+    async def test_required_mfa_and_local_sign_in_need_an_oidc_alternative(
+        self,
+        mock_db_session,
+        repo,
+        monkeypatch: pytest.MonkeyPatch,
+        patch: DeploymentSettingsUpdate,
+        has_oidc: bool,
+        acr: str,
+        refused: bool,
+    ) -> None:
+        monkeypatch.setattr(
+            module, "configured_sign_in_providers", lambda _: ["oidc"] if has_oidc else ["google"]
+        )
+        monkeypatch.setattr(settings, "OIDC_REQUIRED_ACR_VALUES", acr)
+        repo.upsert.return_value = a_row(password_sign_in_enabled=False, require_mfa=True)
+        service = DeploymentSettingsService(mock_db_session)
+        if refused:
+            with pytest.raises(BadRequestError, match="configure verified OIDC MFA"):
+                await service.update(actor_user_id=uuid4(), data=patch, mfa_verified=True)
+        else:
+            await service.update(actor_user_id=uuid4(), data=patch, mfa_verified=True)
+
+    @pytest.mark.security
+    async def test_email_confirmation_rejects_an_administrator_who_no_longer_exists(
+        self, mock_db_session: AsyncSession, repo: MagicMock, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        repo.upsert.return_value = a_row(email_confirmation_required=True)
+        actor_id = uuid4()
+        find_admin = AsyncMock(return_value=None)
+        mail = MagicMock(delivers=True, send_security_notice=AsyncMock())
+        monkeypatch.setattr(module.user_repo, "get_by_id", find_admin)
+        monkeypatch.setattr(module, "get_email_service", lambda: mail)
+        service = DeploymentSettingsService(mock_db_session)
+
+        with pytest.raises(AuthorizationError, match="administrator account no longer exists"):
+            await service.update(
+                actor_user_id=actor_id,
+                data=DeploymentSettingsUpdate(email_confirmation_required=True),
+            )
+
+        find_admin.assert_awaited_once_with(mock_db_session, actor_id)
+        mail.send_security_notice.assert_not_awaited()

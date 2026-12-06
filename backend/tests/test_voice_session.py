@@ -427,7 +427,7 @@ async def test_an_aged_token_on_a_live_session_still_allows_the_call(monkeypatch
     auth = _allowed_world(monkeypatch, None)
     caller = _caller()
     ctx = await still_allowed(MagicMock(), caller, agent_id=uuid4())
-    auth.assert_awaited_once_with(ANY, "t", allow_expired=True)
+    auth.assert_awaited_once_with(ANY, "t", allow_expired=True, organization_id=ctx.organization_id)
     # The role as it stands now, not the one the call started with.
     assert ctx is not None and ctx.role == "member" and ctx.user_id == caller.user_id
 

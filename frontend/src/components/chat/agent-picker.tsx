@@ -1,18 +1,22 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Bot, Check, ChevronDown, Star } from "lucide-react";
+import { Bot, CalendarClock, Check, ChevronDown, Star } from "lucide-react";
 import { WorkflowIcon as Workflow } from "@/components/icons/product-icons";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui";
 import { useAgents, usePermissions, useWorkflows } from "@/hooks";
-import { useAgentSelectionStore, useConversationStore } from "@/stores";
+import { useTriggers } from "@/hooks/use-triggers";
+import { useWatches } from "@/hooks/use-watches";
+import { useAgentSelectionStore } from "@/stores";
 import { cn } from "@/lib/utils";
 import { CHAT_TRIGGER } from "@/lib/workflows/triggers";
+import { ROUTES } from "@/lib/constants";
 import type { WorkflowRead } from "@/lib/workflows/types";
 import type { Agent } from "@/types/agents";
 import { Perm } from "@/types/permissions";
@@ -60,6 +64,7 @@ export const isChattable = (workflow: WorkflowRead): boolean =>
  */
 export function AgentPicker() {
   const t = useTranslations("chat.agentPicker");
+  const routinesText = useTranslations("triggers");
   // Archived agents included so a conversation that was had with one still
   // resolves its name; `isRunnable` is what decides who can be picked.
   const { agents, isLoading, isFetching } = useAgents({ includeArchived: true });
@@ -67,7 +72,6 @@ export function AgentPicker() {
   const selectAgent = useAgentSelectionStore((state) => state.select);
   const defaultAgentId = useAgentSelectionStore((state) => state.defaultAgentId);
   const setDefaultAgent = useAgentSelectionStore((state) => state.setDefault);
-  const currentConversationId = useConversationStore((state) => state.currentConversationId);
   const selectedWorkflowId = useAgentSelectionStore((state) => state.selectedWorkflowId);
   const selectWorkflow = useAgentSelectionStore((state) => state.selectWorkflow);
   const { can } = usePermissions();
@@ -80,6 +84,14 @@ export function AgentPicker() {
   const chattable = workflows.filter(isChattable);
   const selectedWorkflow = chattable.find((workflow) => workflow.id === selectedWorkflowId) ?? null;
   const answererName = selectedWorkflow?.name ?? selected?.name;
+  const routineAgentId = selectedWorkflow === null ? (selected?.id ?? null) : null;
+  const { triggers, error: routineError } = useTriggers(routineAgentId);
+  const { watches, error: watchError } = useWatches({ enabled: routineAgentId !== null });
+  const routineCount =
+    routineAgentId === null
+      ? 0
+      : (routineError ? 0 : triggers.length) +
+        (watchError ? 0 : watches.filter((watch) => watch.agent_id === routineAgentId).length);
 
   // No selection, or one pointing at an agent that has since been unpublished,
   // resolves to the explicit default, starter, then a published agent. The store is
@@ -128,11 +140,14 @@ export function AgentPicker() {
               : t("current", { name: answererName ?? t("noneSelected") })
           }
           aria-busy={isLoading && !selected && !selectedWorkflow}
+          aria-description={
+            routineCount > 0 ? routinesText("routineCount", { count: routineCount }) : undefined
+          }
           disabled={isLoading && !selected && !selectedWorkflow}
           // `min-w-0` so the name inside can actually give way: the trigger is
           // in a row that runs out of room at 390px, and `max-w-[160px]` on the
           // name is a cap rather than permission to shrink.
-          className="group/agent bg-foreground/[0.06] hover:bg-foreground/[0.1] data-[state=open]:bg-foreground/[0.12] text-foreground focus-visible:ring-ring touch:min-h-11 inline-flex min-w-0 touch-manipulation items-center gap-1.5 rounded-lg py-1 pr-2 pl-1 transition-colors outline-none focus-visible:ring-2"
+          className="group/agent bg-foreground/[0.06] hover:bg-foreground/[0.1] data-[state=open]:bg-foreground/[0.12] text-foreground focus-visible:ring-ring touch-hit touch:min-h-10 inline-flex min-w-0 touch-manipulation items-center gap-1.5 rounded-lg py-1 pr-2 pl-1 transition-colors outline-none focus-visible:ring-2"
         >
           {isLoading && !selected && !selectedWorkflow ? (
             <Skeleton
@@ -161,29 +176,28 @@ export function AgentPicker() {
               (answererName ?? t("none"))
             )}
           </span>
+          {routineCount > 0 && (
+            <CalendarClock className="text-muted-foreground size-3.5 shrink-0" aria-hidden />
+          )}
           <ChevronDown
             aria-hidden
-            className="text-muted-foreground h-3 w-3 transition-transform group-data-[state=open]/agent:rotate-180 motion-reduce:transition-none"
+            className="text-muted-foreground h-3 w-3 shrink-0 transition-transform group-data-[state=open]/agent:rotate-180 motion-reduce:transition-none"
           />
         </button>
       </PopoverTrigger>
 
       <PopoverContent
+        data-chat-popover
         align="start"
         onOpenAutoFocus={(event) => {
           event.preventDefault();
           options.current?.focus();
         }}
+        side="top"
         sideOffset={8}
-        className="border-border bg-popover w-[300px] rounded-xl border p-1.5 shadow-md"
+        collisionPadding={12}
+        className="border-border bg-popover w-[min(300px,calc(100vw-1.5rem))] rounded-xl border p-1.5 shadow-md"
       >
-        {/* One line, and the smallest type in the menu. It is a footnote about when the
-            change takes effect; at twelve pixels over two lines it was the loudest
-            thing in a list of agents. */}
-        <p className="text-muted-foreground border-foreground/8 mb-1 border-b px-2 pt-1 pb-2 text-xs leading-snug">
-          {currentConversationId ? t("appliesNext") : t("whoAnswers")}
-        </p>
-
         <div
           ref={options}
           tabIndex={-1}
@@ -225,6 +239,16 @@ export function AgentPicker() {
             />
           ))}
         </div>
+
+        {routineCount > 0 && routineAgentId !== null && (
+          <Link
+            href={`${ROUTES.ROUTINES}?agent=${encodeURIComponent(routineAgentId)}`}
+            className="text-muted-foreground hover:bg-foreground/5 hover:text-foreground mt-1 flex min-h-11 items-center gap-2 rounded-md border-t px-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2"
+          >
+            <CalendarClock className="size-4 shrink-0" aria-hidden />
+            {routinesText("routineCount", { count: routineCount })}
+          </Link>
+        )}
 
         {chattable.length > 0 && (
           <>
@@ -298,19 +322,12 @@ function AgentOption({
           colorSlot={agent.avatar_color}
           size="sm"
         />
-        <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-1.5">
-            <span className="truncate text-[13px] font-medium">{agent.name}</span>
-            {isDefault && (
-              <span className="text-muted-foreground shrink-0 text-xs">{t("default")}</span>
-            )}
-          </span>
-          {/* One line, truncated. Wrapped to two, a description made every row a
-              different height and the list stopped scanning as a list. */}
-          {agent.description && (
-            <span className="text-muted-foreground block truncate text-xs">
-              {agent.description}
-            </span>
+        {/* Names only: in a popover this narrow a description was cut mid-word,
+            and the face and name already say who answers. */}
+        <span className="flex min-w-0 flex-1 items-center gap-1.5">
+          <span className="truncate text-[13px] font-medium">{agent.name}</span>
+          {isDefault && (
+            <span className="text-muted-foreground shrink-0 text-xs">{t("default")}</span>
           )}
         </span>
         {selected && <Check className="text-foreground h-3.5 w-3.5 shrink-0" aria-hidden />}
@@ -342,7 +359,7 @@ function AgentOption({
 
 function WorkflowMark() {
   return (
-    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-300">
+    <span className="bg-muted text-muted-foreground flex h-6 w-6 items-center justify-center rounded-full">
       <Workflow aria-hidden="true" className="h-3.5 w-3.5" />
     </span>
   );
@@ -369,14 +386,7 @@ function WorkflowOption({
       )}
     >
       <WorkflowMark />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-[13px] font-medium">{workflow.name}</span>
-        {workflow.description && (
-          <span className="text-muted-foreground block truncate text-[11px]">
-            {workflow.description}
-          </span>
-        )}
-      </span>
+      <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{workflow.name}</span>
       {selected && <Check className="text-foreground h-3.5 w-3.5 shrink-0" aria-hidden />}
     </button>
   );

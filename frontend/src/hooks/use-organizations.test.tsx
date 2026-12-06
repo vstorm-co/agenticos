@@ -211,6 +211,16 @@ describe("useOrganizations", () => {
     expect(toast.success).toHaveBeenCalledWith("Organization created");
   });
 
+  it("creates quietly for a caller that announces the organization itself", async () => {
+    const result = await hook();
+    vi.mocked(apiClient.post).mockResolvedValue(org({ id: "org-2", name: "Beta" }));
+
+    await result.current.createOrg({ name: "Beta" }, { announce: false });
+
+    await waitFor(() => expect(result.current.orgs.map((o) => o.id)).toEqual(["org-1", "org-2"]));
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
   it("lets a refused creation through, because the form has a field to blame", async () => {
     // This used to toast "Failed to create organization" and discard what the
     // server said was wrong.
@@ -453,4 +463,16 @@ it("uploads an organization logo and refreshes the shared organization list", as
   await result.current.uploadAvatar("org-1", file);
   expect(apiClient.upload).toHaveBeenCalledWith("/orgs/org-1/avatar", file);
   expect(apiClient.get).toHaveBeenCalledWith("/orgs");
+});
+
+it("updates the selected organization's MFA policy and caches the server response", async () => {
+  const other = org({ id: "another", require_mfa: false });
+  const result = await hook([org({ require_mfa: false }), other]);
+  const updated = org({ require_mfa: true });
+  vi.mocked(apiClient.patch).mockResolvedValueOnce(updated);
+  await act(async () => {
+    await result.current.setMfaPolicy(updated.id, true);
+  });
+  expect(apiClient.patch).toHaveBeenCalledWith("/orgs/org-1", { require_mfa: true });
+  await waitFor(() => expect(result.current.orgs).toEqual([updated, other]));
 });

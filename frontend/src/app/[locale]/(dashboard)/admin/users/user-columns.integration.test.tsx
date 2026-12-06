@@ -130,3 +130,38 @@ it("keeps organization onboarding out of the deployment-wide user table", async 
   await screen.findByText("kacper@example.com");
   expect(screen.queryByRole("columnheader", { name: "Onboarding" })).not.toBeInTheDocument();
 });
+
+it("distinguishes an enabled authenticator, previous OIDC verification, and no setup", async () => {
+  const [first, second] = USERS;
+  vi.mocked(apiClient.get).mockResolvedValue({
+    items: [
+      { ...first, totp_enabled: true },
+      { ...second, oidc_mfa_verified_at: "2026-11-19T11:35:00Z" },
+      { ...second, id: "u-3", email: "sam@example.com", totp_enabled: false },
+    ],
+    total: 3,
+  });
+  render(<AdminUsersPage />, { wrapper });
+
+  expect(await screen.findByText("Authenticator enabled")).toBeInTheDocument();
+  expect(screen.getByText("OIDC verified")).toHaveAttribute(
+    "title",
+    expect.stringMatching(/OIDC MFA last verified/),
+  );
+  expect(screen.getByText("Not configured")).toBeInTheDocument();
+});
+
+it("marks an account whose address is not confirmed, and only that one", async () => {
+  vi.mocked(apiClient.get).mockResolvedValue({
+    items: [
+      { ...USERS[0], email_verified_at: "2026-07-01T00:00:00Z" },
+      { ...USERS[1], email_verified_at: null },
+    ],
+    total: 2,
+  });
+  render(<AdminUsersPage />, { wrapper });
+  const unconfirmed = await screen.findByRole("row", { name: /ada@example.com/ });
+  expect(within(unconfirmed).getByText("Unconfirmed")).toBeInTheDocument();
+  const confirmed = screen.getByRole("row", { name: /kacper@example.com/ });
+  expect(within(confirmed).queryByText("Unconfirmed")).toBeNull();
+});

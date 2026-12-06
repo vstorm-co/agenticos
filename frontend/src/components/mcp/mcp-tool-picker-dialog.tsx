@@ -132,7 +132,12 @@ export function McpToolPickerDialog({
             <li key={tool.name}>
               {/* The whole row is the control: twenty-five small targets at the
                   right edge is a lot of travel to switch six things off. */}
-              <label className="hover:bg-muted touch:min-h-11 flex cursor-pointer items-start gap-3 px-4 py-2.5">
+              <label
+                className={cn(
+                  "touch:min-h-10 flex items-start gap-3 px-4 py-2.5",
+                  submitting ? "cursor-not-allowed" : "hover:bg-foreground/[0.09] cursor-pointer",
+                )}
+              >
                 <Checkbox
                   disabled={submitting}
                   checked={toolPicker?.checked.has(tool.name) ?? false}

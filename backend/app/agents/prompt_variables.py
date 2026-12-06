@@ -41,6 +41,8 @@ LANGUAGE_NAMES = {
     "fr": "French",
     "nl": "Dutch",
     "pt": "Brazilian Portuguese",
+    "uk": "Ukrainian",
+    "vi": "Vietnamese",
 }
 """The account's console locales, rendered as language names for instructions."""
 
@@ -86,6 +88,7 @@ _CHANNELS = {
     "telegram": "Telegram",
     "mattermost": "Mattermost",
     "teams": "Microsoft Teams",
+    "google_chat": "Google Chat",
     "sms": "SMS",
     "email": "e-mail",
     "discord": "Discord",

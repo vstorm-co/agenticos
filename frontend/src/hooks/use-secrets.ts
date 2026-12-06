@@ -3,14 +3,16 @@
 import type { ChatGPTSignInKind } from "@/types/secrets";
 
 import { useCallback, useMemo } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { getErrorMessage } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client";
+import { persistedQuery } from "@/lib/persisted-query";
 import { invalidateSpeechSettings } from "@/lib/dictation-api";
 import { qk } from "@/lib/query-keys";
+import { resetCredentialCatalogs } from "@/lib/provider-catalog-cache";
 import type {
   NewSecret,
   Secret,
@@ -36,15 +38,39 @@ import type {
  * field added to `AwsCredentialsSecret` from being a field this app never
  * offers.
  */
+/** How old a kept purpose list may be: it changes on redeploy, read again hourly. */
+const KEPT_PURPOSES_AGE = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * What a secret can be for, kept in the browser: the model picker's provider
+ * column is drawn from it, and should be there when the picker opens.
+ */
+export function secretPurposesQuery() {
+  return queryOptions({
+    queryKey: qk.secrets.purposes(),
+    ...persistedQuery(
+      qk.secrets.purposes(),
+      () => apiClient.get<SecretPurposeList>("/secrets/purposes"),
+      KEPT_PURPOSES_AGE,
+    ),
+    staleTime: 60 * 60 * 1000,
+  });
+}
+
+/** The organization's secrets, as `useSecrets` reads them, for a prefetch. */
+export function secretListQuery() {
+  return queryOptions({
+    queryKey: qk.secrets.list(),
+    queryFn: () => apiClient.get<SecretList>("/secrets"),
+  });
+}
+
 export function useSecrets() {
   const tErrors = useTranslations("errors");
   const t = useTranslations("vault");
   const queryClient = useQueryClient();
 
-  const secrets = useQuery({
-    queryKey: qk.secrets.list(),
-    queryFn: () => apiClient.get<SecretList>("/secrets"),
-  });
+  const secrets = useQuery(secretListQuery());
 
   const kinds = useQuery({
     queryKey: qk.secrets.kinds(),
@@ -74,15 +100,21 @@ export function useSecrets() {
   const create = useMutation({
     mutationFn: (data: NewSecret) => apiClient.post<Secret>("/secrets", data),
     onSuccess: async (secret) => {
-      await invalidate();
+      await Promise.all([
+        resetCredentialCatalogs(queryClient, secret.id, secret.purpose),
+        invalidate(),
+      ]);
       toast.success(t("secretStored", { name: secret.name, hint: secret.hint }));
     },
   });
 
   const rotate = useMutation({
     mutationFn: ({ id, ...data }: SecretEdit) => apiClient.patch<Secret>(`/secrets/${id}`, data),
-    onSuccess: async (secret) => {
-      await invalidate();
+    onSuccess: async (secret, { id, value }) => {
+      await Promise.all([
+        ...(value === undefined ? [] : [resetCredentialCatalogs(queryClient, id, secret.purpose)]),
+        invalidate(),
+      ]);
       // Said in full because rotation is the one operation here that destroys
       // something: the id survives, so every agent bound to it keeps working,
       // and the value it used a second ago is gone.
@@ -92,8 +124,8 @@ export function useSecrets() {
 
   const remove = useMutation({
     mutationFn: (id: string) => apiClient.delete<void>(`/secrets/${id}`),
-    onSuccess: async () => {
-      await invalidate();
+    onSuccess: async (_result, id) => {
+      await Promise.all([resetCredentialCatalogs(queryClient, id), invalidate()]);
       toast.success(t("secretDeleted"));
     },
     onError: (error) => toast.error(getErrorMessage(error, tErrors)),
@@ -144,11 +176,7 @@ const PROVIDER_PRIORITY: Readonly<Record<string, number>> = {
  * Cached indefinitely; it changes on redeploy, not on a mutation.
  */
 export function useSecretPurposes() {
-  const { data, isLoading } = useQuery({
-    queryKey: qk.secrets.purposes(),
-    queryFn: () => apiClient.get<SecretPurposeList>("/secrets/purposes"),
-    staleTime: Infinity,
-  });
+  const { data, isLoading } = useQuery(secretPurposesQuery());
 
   const purposes = useMemo(
     () =>

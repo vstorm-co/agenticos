@@ -61,6 +61,8 @@ rename.
 | In the console | What it is | In the API and spec |
 |---|---|---|
 | Organization | The company or team everything belongs to | `organization` |
+| Deployment admin | An account that administers the deployment and has all organization permissions wherever it holds membership | `users.is_app_admin` |
+| Organization admin | A member with the Admin role in a particular organization | `organization_members.role = admin` |
 | Group | A department or team that agents, skills and knowledge are shared with | `group` |
 | Lead | A group member who manages who else is in it | `is_lead` |
 | Approval | A tool call waiting for a person to allow it | `approval` |
@@ -155,6 +157,9 @@ in [Capabilities](capabilities.md).
 | Text to speech | `text_to_speech` |
 | Thinking | `thinking` |
 | Tool output limits | `tool_output_limits` |
+| Run limits | `run_limits` |
+| Require verification | `require_verification` |
+| Completion check | `completion_check` |
 | Tool search | `tool_search` |
 | Video generation | `video_generation` |
 | Visuals | `visuals` |

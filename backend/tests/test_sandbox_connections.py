@@ -115,9 +115,14 @@ def _service(monkeypatch, *, secret: Any = None) -> SandboxConnectionService:
     db.execute = AsyncMock()
     db.execute.return_value.scalar_one_or_none.return_value = None
     service = SandboxConnectionService(db)
+    monkeypatch.setattr(organization_secret_repo, "get_by_name", AsyncMock(return_value=None))
     resolved = {} if secret is None else {secret[0]: secret[1]}
     service.secrets = MagicMock()
     service.secrets.resolve_for_bindings = AsyncMock(return_value=resolved)
+    service.secrets.check_sendable = AsyncMock()
+    service.secrets.open_for_address = AsyncMock(
+        side_effect=lambda _ctx, secret_id, _url: resolved.get(secret_id)
+    )
     monkeypatch.setattr(project_repo, "active_moves_for_connection", AsyncMock(return_value=False))
     monkeypatch.setattr(sandbox_connection_repo, "clear_default", AsyncMock())
     # This file is about the connection and the audit entry `record_audit`
@@ -161,7 +166,10 @@ class TestRegistering:
         monkeypatch.setattr(sandbox_connection_repo, "create", created)
 
         await service.create(
-            _ctx(), SandboxConnectionCreate(name="Big box", kind="docker", base_url="http://b:8080")
+            _ctx(),
+            SandboxConnectionCreate(
+                name="Big box", kind="docker", base_url="http://b:8080", secret_id=uuid.uuid4()
+            ),
         )
 
         assert created.await_args.kwargs["is_default"] is False
@@ -180,7 +188,11 @@ class TestRegistering:
         await service.create(
             _ctx(),
             SandboxConnectionCreate(
-                name="Big box", kind="docker", base_url="http://b:8080", is_default=True
+                name="Big box",
+                kind="docker",
+                base_url="http://b:8080",
+                is_default=True,
+                secret_id=uuid.uuid4(),
             ),
         )
 
@@ -299,6 +311,65 @@ class TestEditing:
         await service.update(_ctx(), row.id, SandboxConnectionUpdate(is_default=True))
 
         cleared.assert_awaited_once()
+
+    @pytest.mark.parametrize(("before", "after"), [("e2b", "boxd"), ("boxd", "docker")])
+    @pytest.mark.parametrize(("workspaces", "pending"), [(1, 0), (0, 2)])
+    async def test_a_connection_with_sandboxes_does_not_switch_to_or_from_boxd(
+        self, monkeypatch, before, after, workspaces, pending
+    ):
+        """A workspace keeps the provider's id for its sandbox, not the provider.
+        On another kind that id never opens, and a purge would send it to the
+        wrong provider and leave the sandbox standing."""
+        service = _service(monkeypatch)
+        row = _row(kind=before)
+        monkeypatch.setattr(sandbox_connection_repo, "get", AsyncMock(return_value=row))
+        updated = AsyncMock(return_value=row)
+        monkeypatch.setattr(sandbox_connection_repo, "update_connection", updated)
+        monkeypatch.setattr(
+            agent_workspace_repo, "count_on_connection", AsyncMock(return_value=workspaces)
+        )
+        monkeypatch.setattr(
+            pending_destroy_repo, "count_on_connection", AsyncMock(return_value=pending)
+        )
+
+        with pytest.raises(BadRequestError) as refused:
+            await service.update(_ctx(), row.id, SandboxConnectionUpdate(kind=after))
+
+        assert refused.value.details["workspaces"] == workspaces
+        assert refused.value.details["pending_destroys"] == pending
+        assert refused.value.details["fields"][0]["field"] == "kind"
+        updated.assert_not_awaited()
+
+    async def test_a_connection_with_no_sandboxes_yet_can_switch_to_boxd(self, monkeypatch):
+        service = _service(monkeypatch)
+        row = _row(kind="e2b", base_url=None)
+        monkeypatch.setattr(sandbox_connection_repo, "get", AsyncMock(return_value=row))
+        updated = AsyncMock(return_value=row)
+        monkeypatch.setattr(sandbox_connection_repo, "update_connection", updated)
+        monkeypatch.setattr(agent_workspace_repo, "count_on_connection", AsyncMock(return_value=0))
+        monkeypatch.setattr(pending_destroy_repo, "count_on_connection", AsyncMock(return_value=0))
+        monkeypatch.setattr(service, "_validate_credential_host", AsyncMock())
+
+        await service.update(_ctx(), row.id, SandboxConnectionUpdate(kind="boxd"))
+
+        updated.assert_awaited_once()
+
+    async def test_editing_a_boxd_connection_in_use_without_switching_is_allowed(self, monkeypatch):
+        service = _service(monkeypatch)
+        row = _row(kind="boxd", base_url=None)
+        monkeypatch.setattr(sandbox_connection_repo, "get", AsyncMock(return_value=row))
+        updated = AsyncMock(return_value=row)
+        monkeypatch.setattr(sandbox_connection_repo, "update_connection", updated)
+        counted = AsyncMock(return_value=3)
+        monkeypatch.setattr(agent_workspace_repo, "count_on_connection", counted)
+        monkeypatch.setattr(service, "_validate_credential_host", AsyncMock())
+
+        await service.update(
+            _ctx(), row.id, SandboxConnectionUpdate(kind="boxd", default_runtime="snap")
+        )
+
+        counted.assert_not_awaited()
+        updated.assert_awaited_once()
 
     async def test_deleting_leaves_the_workspaces_alone(self, monkeypatch):
         """Their rows record what an agent did and where; forgetting a host is
@@ -529,12 +600,25 @@ class TestReadingThePolicy:
             monkeypatch, secret=(row.secret_id, ApiKeySecret(api_key="tok-12345678"))
         )
         monkeypatch.setattr(sandbox_connection_repo, "get", AsyncMock(return_value=row))
-        _serve(monkeypatch, _Response(200, {"runtimes": [{"alias": "python"}]}))
+        _serve(
+            monkeypatch,
+            _Response(
+                200,
+                {
+                    "runtimes": [{"alias": "python"}],
+                    "interactive_environments": True,
+                    "persist_browser_profiles": True,
+                    "persist_desktop_home": True,
+                },
+            ),
+        )
 
         policy = await service.policy(_ctx(), row.id)
 
         assert [runtime.alias for runtime in policy.runtimes] == ["python"]
         assert policy.kind == "docker"
+        assert policy.interactive_environments and policy.persist_browser_profiles
+        assert policy.persist_desktop_home
 
     async def test_the_token_is_sent_as_a_header_and_not_in_the_url(self, monkeypatch):
         """A token in a query string reaches every access log on the way."""
@@ -1813,3 +1897,114 @@ class TestWhetherAContainerWorkspaceWouldPublish:
         monkeypatch.setattr(sandbox_connection_repo, "get_default", AsyncMock(return_value=_row()))
 
         assert await service.can_provide(ctx.organization_id) is True
+
+
+async def test_new_remote_host_requires_an_explicit_vault_credential(monkeypatch):
+    service = _service(monkeypatch)
+    monkeypatch.setattr(sandbox_connection_repo, "get_by_name", AsyncMock(return_value=None))
+    create = AsyncMock()
+    monkeypatch.setattr(sandbox_connection_repo, "create", create)
+    with pytest.raises(BadRequestError, match="remote host's Vault credential"):
+        await service.create(
+            _ctx(),
+            SandboxConnectionCreate(
+                name="Remote", kind="docker", base_url="https://remote.example"
+            ),
+        )
+    create.assert_not_awaited()
+
+
+@pytest.mark.parametrize("operation", ["resolve", "probe"])
+async def test_automatic_deployment_credential_never_reaches_an_existing_remote_host(
+    monkeypatch, operation
+):
+    row = _row(base_url="https://remote.example")
+    service = _service(
+        monkeypatch, secret=(row.secret_id, ApiKeySecret(api_key="private-local-token"))
+    )
+    monkeypatch.setattr(
+        organization_secret_repo,
+        "get_by_name",
+        AsyncMock(return_value=SimpleNamespace(id=row.secret_id)),
+    )
+    monkeypatch.setattr(sandbox_connection_repo, "get", AsyncMock(return_value=row))
+    with pytest.raises(BadRequestError, match="automatic sandbox credential cannot be sent"):
+        if operation == "resolve":
+            await service.resolve(_ctx(), row.id)
+        else:
+            await service._probe_token(
+                _ctx(), SandboxProbeRequest(base_url=row.base_url, secret_id=row.secret_id)
+            )
+    service.secrets.resolve_for_bindings.assert_not_awaited()
+
+
+async def test_remote_host_uses_its_explicit_key_even_if_value_matches_local_env(monkeypatch):
+    row = _row(base_url="https://remote.example")
+    monkeypatch.setattr(settings, "SANDBOXD_TOKEN", "intentionally-same-token")
+    service = _service(
+        monkeypatch, secret=(row.secret_id, ApiKeySecret(api_key="intentionally-same-token"))
+    )
+    monkeypatch.setattr(
+        organization_secret_repo,
+        "get_by_name",
+        AsyncMock(return_value=SimpleNamespace(id=uuid.uuid4())),
+    )
+    monkeypatch.setattr(sandbox_connection_repo, "get", AsyncMock(return_value=row))
+    assert (await service.resolve(_ctx(), row.id)).token == "intentionally-same-token"
+
+
+async def test_remote_credential_detach_and_other_providers_remain_allowed(monkeypatch):
+    service = _service(monkeypatch)
+    await service._validate_credential_host(_ctx(), "docker", "https://remote.example", None)
+    await service._validate_credential_host(_ctx(), "e2b", None, None, require_remote_key=True)
+
+
+@pytest.mark.parametrize("kind", ["opensandbox", "e2b", "daytona", "boxd"])
+async def test_reserved_deployment_key_cannot_bypass_host_binding_by_changing_provider(
+    monkeypatch, kind
+):
+    secret_id = uuid.uuid4()
+    service = _service(monkeypatch, secret=(secret_id, ApiKeySecret(api_key="private-local-token")))
+    monkeypatch.setattr(
+        organization_secret_repo,
+        "get_by_name",
+        AsyncMock(return_value=SimpleNamespace(id=secret_id)),
+    )
+    row = _row(kind=kind, base_url="https://remote.example", secret_id=secret_id)
+    monkeypatch.setattr(sandbox_connection_repo, "get", AsyncMock(return_value=row))
+    with pytest.raises(BadRequestError, match="automatic sandbox credential cannot be sent"):
+        if kind == "opensandbox":
+            await service._probe_token(
+                _ctx(),
+                SandboxProbeRequest(
+                    kind=kind,
+                    base_url="https://remote.example",
+                    secret_id=secret_id,
+                    default_runtime="desktop",
+                ),
+            )
+        else:
+            await service.resolve(_ctx(), row.id)
+    service.secrets.resolve_for_bindings.assert_not_awaited()
+
+
+@pytest.mark.parametrize("actual", ["boxd", "e2b", None])
+async def test_retained_workspace_checks_the_authoritative_provider_kind(
+    monkeypatch: pytest.MonkeyPatch, actual: str | None
+) -> None:
+    from app.core.exceptions import ConcurrentChangeError
+
+    row = _row(kind="boxd", base_url=None)
+    read = AsyncMock(return_value=actual)
+    monkeypatch.setattr(sandbox_connection_repo, "workspace_kind", read)
+    service = SandboxConnectionService(AsyncMock())
+    if actual == "boxd":
+        await service.assert_workspace_kind(
+            organization_id=row.organization_id, connection_id=row.id, expected_kind="boxd"
+        )
+    else:
+        with pytest.raises(ConcurrentChangeError):
+            await service.assert_workspace_kind(
+                organization_id=row.organization_id, connection_id=row.id, expected_kind="boxd"
+            )
+    read.assert_awaited_once_with(service.db, row.id, organization_id=row.organization_id)

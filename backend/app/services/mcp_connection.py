@@ -37,7 +37,7 @@ import re
 import secrets
 from collections import Counter
 from collections.abc import Awaitable, Callable, Collection, Mapping, Sequence
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from datetime import UTC, datetime
 from typing import Any, Literal
 from uuid import UUID, uuid4
@@ -66,6 +66,7 @@ from app.agents.mcp import (
     tool_prefix,
     validate_mcp_url,
 )
+from app.agents.mcp_apps import binding_key
 from app.agents.mcp_oauth import McpOAuthPayload, OAuthError
 from app.agents.spec import (
     McpServerRef,
@@ -86,7 +87,12 @@ from app.core.exceptions import (
 from app.core.field_errors import refused_field
 from app.core.permissions import AuthContext, Perm
 from app.core.sanitize import UrlRefusedError
-from app.core.secret_kinds import GithubAppSecret, MicrosoftOAuthAppSecret, SecretKind
+from app.core.secret_kinds import (
+    GithubAppSecret,
+    MicrosoftOAuthAppSecret,
+    SecretKind,
+    endpoint_origin,
+)
 from app.core.vault import SealedSecret, VaultScope, current_key_version, seal, unseal
 from app.db.locks import LockScope, hold_name
 from app.db.models.mcp_connection import AUTHORIZATION_EXPIRED, McpConnection
@@ -138,6 +144,29 @@ def _oauth_redirect_uri() -> str:
 
 def _now_epoch() -> float:
     return datetime.now(UTC).timestamp()
+
+
+def _refuse_token_left_behind(connection: McpConnection, update_data: dict[str, Any]) -> None:
+    """A stored token does not follow its connection to another host.
+
+    It was typed for one server, and a move by somebody who never saw it would
+    hand it to whatever answers at the new one. So a move to another host names
+    the token again, or clears it with an empty one; a new path on the same host
+    keeps it.
+
+    Raises:
+        BadRequestError: On `auth_token`, for a move to another host that does
+            not send it.
+    """
+    if (
+        connection.auth_token is not None
+        and "auth_token" not in update_data
+        and endpoint_origin(update_data["url"]) != endpoint_origin(connection.url)
+    ):
+        raise refused_field(
+            "auth_token",
+            "Enter the token again: moving this connection to another host sends it there",
+        )
 
 
 async def _checked_url(url: str) -> str:
@@ -892,6 +921,19 @@ class McpConnectionService:
         return await mcp_connection_repo.list_for_user(self.db, user_id=user_id)
 
     async def create(self, *, user_id: UUID, data: McpConnectionCreate) -> McpConnection:
+        """Add one of the member's own connections, and put it on their account's trail."""
+        connection = await self._create_personal(user_id=user_id, data=data)
+        await record_audit(
+            self.db,
+            actor_user_id=user_id,
+            action="mcp_connection.created",
+            target_type="mcp_connection",
+            target_id=str(connection.id),
+            details={"name": connection.name},
+        )
+        return connection
+
+    async def _create_personal(self, *, user_id: UUID, data: McpConnectionCreate) -> McpConnection:
         """Store one member's own account on a server.
 
         Raises:
@@ -933,7 +975,7 @@ class McpConnectionService:
             refuse_binding_while_impersonating("Adding an integration token")
         sealed = seal(token, scope=VaultScope.user(user_id)) if token else None
         try:
-            return await mcp_connection_repo.create(
+            created = await mcp_connection_repo.create(
                 self.db,
                 user_id=user_id,
                 name=data.name,
@@ -950,6 +992,7 @@ class McpConnectionService:
                 message="MCP connection with this name already exists",
                 details={"name": data.name},
             ) from exc
+        return created
 
     async def update(
         self, *, user_id: UUID, connection_id: UUID, data: McpConnectionUpdate
@@ -974,9 +1017,13 @@ class McpConnectionService:
         update_data: dict[str, Any] = writable(
             data, over=McpConnection, exclude={"clear_allowed_tools"}
         )
+        edited_fields = set(update_data)
+        if data.clear_allowed_tools:
+            edited_fields.add("allowed_tools")
 
         if "url" in update_data:
             update_data["url"] = await _checked_url(update_data["url"])
+            _refuse_token_left_behind(db_connection, update_data)
 
         if "name" in update_data and update_data["name"] != db_connection.name:
             collision = await mcp_connection_repo.get_by_name(
@@ -1065,13 +1112,33 @@ class McpConnectionService:
 
         if not update_data:
             return db_connection
-        return await mcp_connection_repo.update(
+        connection = await mcp_connection_repo.update(
             self.db, db_connection=db_connection, update_data=update_data
         )
+        # Repointing or re-keying a member's own credential is a security event too.
+        # Field names only: the token is sealed and must not reach the log.
+        await record_audit(
+            self.db,
+            actor_user_id=user_id,
+            organization_id=connection.organization_id,
+            action="mcp_connection.updated",
+            target_type="mcp_connection",
+            target_id=str(connection.id),
+            details={"fields": sorted(edited_fields)},
+        )
+        return connection
 
     async def delete(self, *, user_id: UUID, connection_id: UUID) -> None:
         db_connection = await self._get_owned(user_id=user_id, connection_id=connection_id)
         await mcp_connection_repo.delete(self.db, db_connection=db_connection)
+        await record_audit(
+            self.db,
+            actor_user_id=user_id,
+            action="mcp_connection.deleted",
+            target_type="mcp_connection",
+            target_id=str(connection_id),
+            details={"name": db_connection.name},
+        )
 
     async def test(
         self, *, user_id: UUID, connection_id: UUID
@@ -2592,6 +2659,7 @@ class McpConnectionService:
 
         if "url" in update_data:
             update_data["url"] = await _checked_url(update_data["url"])
+            _refuse_token_left_behind(db_connection, update_data)
 
         if "label" in update_data:
             update_data["label"] = _stored_label(update_data["label"])
@@ -3073,8 +3141,14 @@ async def build_toolsets_for_agent(
     organization_sources: Mapping[UUID, McpSourceIdentity] | None = None,
     taken_names: Mapping[str, str] | None = None,
     recheck_sources: bool = False,
+    agent_id: UUID | None = None,
+    allow_mcp_apps: bool = False,
 ) -> ResolvedMcpToolsets:
     """Agent toolsets for a published agent: exactly the servers its spec names.
+
+    `allow_mcp_apps` is explicit only for authenticated text web chat. Other
+    surfaces keep the ordinary MCP client and text result, even when the account
+    opted into pages, so the server sees the same host capabilities as before.
 
     Deliberately never the servers the person running the turn has enabled:
     what an agent can reach is part of the agent, and one that answers
@@ -3117,6 +3191,10 @@ async def build_toolsets_for_agent(
 
     `recheck_sources` guards delegated external runs against connected-account
     revocation or narrowing before each tool call, using a fresh session.
+
+    `agent_id` is the agent whose spec `refs` are. Each server carries it and the
+    binding it came from, so an MCP Apps page shown with one of its calls is held
+    to that binding as the agent has it now (#3450).
 
     Runs in the caller's session rather than opening its own: an OAuth refresh
     spent here has to be persisted by the same transaction that recorded the run.
@@ -3168,11 +3246,12 @@ async def build_toolsets_for_agent(
                 organization_id=organization_id,
             )
             for account in own:
-                specs.append(account.spec)
-                bindings[id(account.spec)] = f"each person's own {ref.catalog_key}"
-                reaches[id(account.spec)] = AccountNote(
+                own_spec = _bound(account.spec, agent_id, ref, allow_mcp_apps=allow_mcp_apps)
+                specs.append(own_spec)
+                bindings[id(own_spec)] = f"each person's own {ref.catalog_key}"
+                reaches[id(own_spec)] = AccountNote(
                     service=ref.catalog_key,
-                    prefix=tool_prefix(account.spec.name),
+                    prefix=tool_prefix(own_spec.name),
                     account=account.label,
                     whose="personal",
                 )
@@ -3196,6 +3275,7 @@ async def build_toolsets_for_agent(
                 found=found,
             )
             if spec is not None:
+                spec = _bound(spec, agent_id, ref, allow_mcp_apps=allow_mcp_apps)
                 specs.append(spec)
                 bindings[id(spec)] = f"the connection {spec.name!r}"
             continue
@@ -3243,12 +3323,15 @@ async def build_toolsets_for_agent(
             approval=ref.approval,
             tool_approval=ref.tool_approval,
             include_instructions=connection.include_instructions,
+            mcp_apps=allow_mcp_apps and connection.mcp_apps,
             # Its label, where it has one: an organization holding two accounts on a
             # service names the second (#2125), and an approval should say which.
             account=connection.label,
             connection_id=connection.id,
             source_connection_id=connection.id,
             authorization_generation=connection.authorization_generation,
+            agent_id=agent_id,
+            binding_key=binding_key(ref),
         )
         specs.append(spec)
         bindings[id(spec)] = f"the connection {connection.name!r}"
@@ -3366,6 +3449,7 @@ def _delegated_source_check(
                 or connection.url != spec.url
                 or connection.authorization_generation != spec.authorization_generation
                 or (spec.include_instructions and not connection.include_instructions)
+                or (spec.mcp_apps and not connection.mcp_apps)
                 or (spec.trust_read_only_hints and not connection.trust_read_only_hints)
                 or (
                     connection.scope == "user"
@@ -3490,6 +3574,7 @@ async def _test_spec(
         approval=ref.approval,
         tool_approval=ref.tool_approval,
         include_instructions=test.include_instructions,
+        mcp_apps=test.mcp_apps,
         account=test.label,
         connection_id=test.id,
         source_connection_id=test.id,
@@ -3619,6 +3704,7 @@ async def _own_specs(
             approval=ref.approval,
             tool_approval=ref.tool_approval,
             include_instructions=account.include_instructions,
+            mcp_apps=account.mcp_apps,
             # Named on an approval wherever it is a question: one of several accounts
             # on the service, or one its person labelled.
             account=_account_name(account) if len(owned) > 1 else account.label,
@@ -3742,6 +3828,18 @@ def presented_tool_names(
         for tool in connection.last_tools
         if allowed is None or tool["name"] in allowed
     ]
+
+
+def _bound(
+    spec: McpServerSpec, agent_id: UUID | None, ref: McpServerRef, *, allow_mcp_apps: bool = False
+) -> McpServerSpec:
+    """`spec`, naming the agent and the binding of its spec it was attached by."""
+    return replace(
+        spec,
+        agent_id=agent_id,
+        binding_key=binding_key(ref),
+        mcp_apps=allow_mcp_apps and spec.mcp_apps,
+    )
 
 
 def _narrowed_tools(connection: list[str] | None, binding: list[str] | None) -> list[str] | None:

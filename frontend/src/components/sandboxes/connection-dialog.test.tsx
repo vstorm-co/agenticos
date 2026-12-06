@@ -97,7 +97,7 @@ describe("ConnectionDialog", () => {
     // address is the field that genuinely cannot be guessed until a host answers.
     mount();
 
-    expect(screen.getByLabelText("Name")).toHaveValue("Local Docker");
+    expect(screen.getByLabelText("Name")).toHaveValue("Sandbox host");
     expect(screen.getByRole("button", { name: "Add connection" })).toBeDisabled();
   });
 
@@ -118,6 +118,8 @@ describe("ConnectionDialog", () => {
     await userEvent.clear(screen.getByLabelText("Name"));
     await userEvent.type(screen.getByLabelText("Name"), "Big box");
     await userEvent.type(screen.getByLabelText("Address"), "http://big:8080");
+    await userEvent.click(screen.getByLabelText("Credential"));
+    await userEvent.click(await screen.findByRole("option", { name: /Sandbox token/ }));
     await userEvent.click(screen.getByRole("button", { name: "Add connection" }));
 
     expect(onSubmit).toHaveBeenCalledWith(
@@ -251,6 +253,8 @@ describe("ConnectionDialog", () => {
 
     await userEvent.type(screen.getByLabelText("Name"), "Big box");
     await userEvent.type(screen.getByLabelText("Address"), "http://big:8080");
+    await userEvent.click(screen.getByLabelText("Credential"));
+    await userEvent.click(await screen.findByRole("option", { name: /Sandbox token/ }));
     await userEvent.click(screen.getByRole("button", { name: "Add connection" }));
 
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ is_active: true }));
@@ -803,5 +807,64 @@ describe("OpenSandbox connections", () => {
     mount(connection({ kind: "opensandbox", default_runtime: "python:3.12-slim" }));
     await new Promise((resolve) => setTimeout(resolve, 650));
     expect(state.probe).not.toHaveBeenCalled();
+  });
+});
+
+it("requires an explicit remote key instead of silently binding the deployment token", async () => {
+  state.local = {
+    url: "http://sandboxd:8080",
+    token_available: true,
+    registered_connection_id: null,
+  };
+  const { onSubmit } = mount();
+  await userEvent.clear(screen.getByLabelText("Address"));
+  await userEvent.type(screen.getByLabelText("Address"), "https://remote.example");
+  expect(screen.getByRole("button", { name: "Add connection" })).toBeDisabled();
+  expect(state.storeCredential).not.toHaveBeenCalled();
+  await userEvent.click(screen.getByLabelText("Credential"));
+  await userEvent.click(await screen.findByRole("option", { name: /Sandbox token/ }));
+  await userEvent.click(screen.getByRole("button", { name: "Add connection" }));
+  expect(onSubmit).toHaveBeenCalledWith(
+    expect.objectContaining({ base_url: "https://remote.example", secret_id: "s-1" }),
+  );
+  expect(state.storeCredential).not.toHaveBeenCalled();
+});
+
+describe("boxd connections", () => {
+  it("saves a key and a snapshot, and asks for no address", async () => {
+    const { onSubmit } = mount();
+
+    await userEvent.click(screen.getByLabelText("Kind"));
+    await userEvent.click(screen.getByRole("option", { name: /^boxd/ }));
+
+    expect(screen.queryByLabelText("Address")).toBeNull();
+    expect(screen.getByText(/An API key for your boxd organization/)).toBeVisible();
+    expect(screen.getByText(/A boxd snapshot name/)).toBeVisible();
+
+    await userEvent.click(screen.getByLabelText("Credential"));
+    await userEvent.click(await screen.findByRole("option", { name: /Sandbox token/ }));
+    await userEvent.type(screen.getByLabelText("Default runtime"), "data-tools");
+    await userEvent.click(screen.getByRole("button", { name: "Add connection" }));
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: "boxd",
+        base_url: null,
+        secret_id: "s-1",
+        default_runtime: "data-tools",
+      }),
+    );
+  });
+
+  it("drops a credential chosen for another kind of service", async () => {
+    const { onSubmit } = mount(connection());
+
+    await userEvent.click(screen.getByLabelText("Kind"));
+    await userEvent.click(screen.getByRole("option", { name: /^boxd/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: "boxd", base_url: null, secret_id: null }),
+    );
   });
 });

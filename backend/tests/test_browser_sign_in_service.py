@@ -52,15 +52,21 @@ async def test_forgetting_one_that_is_not_the_caller_s_is_not_found(
 
 
 async def test_forgetting_the_caller_s_own_deletes_it(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.services import browser_profile
+
+    revoke = AsyncMock()
+    monkeypatch.setattr(browser_profile, "forget_person", revoke)
     row = SimpleNamespace(site="linkedin.com")
     monkeypatch.setattr(sign_in_repo, "get", AsyncMock(return_value=row))
     deleted = AsyncMock()
     monkeypatch.setattr(sign_in_repo, "delete", deleted)
     db = MagicMock()
 
-    await BrowserSignInService(db).forget(_ctx(), uuid.uuid4())
+    ctx = _ctx()
+    await BrowserSignInService(db).forget(ctx, uuid.uuid4())
 
     deleted.assert_awaited_once_with(db, db_sign_in=row)
+    revoke.assert_awaited_once_with(db, organization_id=ctx.organization_id, user_id=ctx.subject_id)
 
 
 async def test_the_routes_answer_with_a_count_and_hand_forgetting_to_the_service() -> None:

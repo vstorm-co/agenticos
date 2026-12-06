@@ -34,5 +34,23 @@
     "widget.subtitle": "Escribe, dicta o llama a tu agente.",
     "widget.name": "Atajos de AgenticOS",
     "widget.description": "Tus agentes, a un clic."
+  },
+  "uk": {
+    "widget.ask": "Швидке запитання",
+    "widget.chat": "Чат",
+    "widget.inbox": "Вхідні",
+    "widget.activity": "Активність",
+    "widget.subtitle": "Напишіть, продиктуйте або зателефонуйте своєму агенту.",
+    "widget.name": "Швидкі дії AgenticOS",
+    "widget.description": "Ваші агенти за один клік."
+  },
+  "vi": {
+    "widget.ask": "Hỏi nhanh",
+    "widget.chat": "Hội thoại",
+    "widget.inbox": "Hộp thư",
+    "widget.activity": "Hoạt động",
+    "widget.subtitle": "Gõ, đọc chính tả hoặc gọi agent của bạn.",
+    "widget.name": "Lối tắt AgenticOS",
+    "widget.description": "Các agent của bạn chỉ cách một cú nhấp."
   }
 }

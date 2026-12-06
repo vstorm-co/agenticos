@@ -1,8 +1,10 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ConsolePresentationContext } from "@/components/settings/console-experience-provider";
 import { scrollWithin } from "@/lib/scroll-within";
+import { Perm } from "@/types/permissions";
 import { NAV_GROUPS, SidebarNav, isActive } from "./app-sidebar";
 
 vi.mock("@/lib/scroll-within", () => ({ scrollWithin: vi.fn() }));
@@ -122,11 +124,14 @@ describe("SidebarNav", () => {
   it("hides what the caller's role does not allow", () => {
     // Presentation, not enforcement - but a link that can only refuse them is
     // an invitation to try something that cannot work.
-    can.mockImplementation((permission) => permission !== "skills:view");
+    can.mockImplementation(
+      (permission) => permission !== "skills:view" && permission !== "event_sources:view",
+    );
 
     renderNav();
 
     expect(screen.queryByRole("link", { name: "skills" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "eventSources" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "agents" })).toBeInTheDocument();
   });
 
@@ -202,6 +207,12 @@ describe("SidebarNav", () => {
     renderNav();
 
     expect(screen.queryByRole("link", { name: "mcpServers" })).not.toBeInTheDocument();
+    // Folded, the group is a "⋯" button rather than a rule.
+    expect(screen.getByRole("button", { name: "connections" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    expect(screen.getByRole("button", { name: "connections" }).querySelector("svg")).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "connections" }));
     expect(sidebar.toggleGroup).toHaveBeenCalledWith("connections");
   });
@@ -279,6 +290,12 @@ describe("SidebarNav", () => {
     render(<SidebarNav collapsed />);
 
     expect(screen.queryByRole("link", { name: "mcpServers" })).not.toBeInTheDocument();
+    // Folded, the group is a "⋯" button rather than a rule.
+    expect(screen.getByRole("button", { name: "connections" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    expect(screen.getByRole("button", { name: "connections" }).querySelector("svg")).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "connections" }));
     expect(sidebar.toggleGroup).toHaveBeenCalledWith("connections");
     expect(screen.getByRole("link", { name: "Q3 launch" })).toHaveAttribute("title", "Q3 launch");
@@ -406,7 +423,7 @@ describe("daily-work navigation", () => {
     sidebar.openGroups = [];
     renderNav();
     const hrefs = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
-    expect(hrefs.slice(0, 7)).toEqual([
+    expect(hrefs.slice(0, 8)).toEqual([
       "/dashboard",
       "/chat",
       "/inbox",
@@ -414,6 +431,7 @@ describe("daily-work navigation", () => {
       "/agents",
       "/workflows",
       "/routines",
+      "/event-sources",
     ]);
     expect(screen.queryByRole("link", { name: "backgroundWork" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "monitoring" })).toHaveAttribute(
@@ -486,4 +504,73 @@ it("reports a failed navigation policy and lets the reader retry", () => {
   expect(screen.queryByRole("link", { name: "chat" })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "retry" }));
   expect(retry).toHaveBeenCalledOnce();
+});
+
+describe("the More row", () => {
+  function renderWithHidden(
+    hiddenNavigation: string[],
+    props: { collapsed?: boolean; onNavigate?: () => void } = {},
+  ) {
+    return render(
+      <ConsolePresentationContext.Provider
+        value={{
+          navigation: ["dashboard", "chat"],
+          hiddenNavigation,
+          dashboardDefault: null,
+          pending: false,
+          desktopInstallPrompt: false,
+          productNotices: false,
+          problem: false,
+        }}
+      >
+        <SidebarNav {...props} />
+      </ConsolePresentationContext.Provider>,
+    );
+  }
+
+  it("lists exactly the hidden pages the reader may open, in the sidebar's order", async () => {
+    // Skills is hidden too, but this reader cannot view skills: the full
+    // sidebar would not have shown it, so More must not either.
+    can.mockImplementation((permission) => permission !== Perm.skillsView);
+    renderWithHidden(["skills", "eventSources", "agents"]);
+
+    expect(screen.queryByRole("link", { name: "agents" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "more" }));
+
+    const menu = await screen.findByRole("menu");
+    expect(
+      within(menu)
+        .getAllByRole("menuitem")
+        .map((item) => item.textContent),
+    ).toEqual(["agents", "eventSources"]);
+    expect(within(menu).getByRole("menuitem", { name: "agents" })).toHaveAttribute(
+      "href",
+      "/agents",
+    );
+  });
+
+  it("is absent when the reader's selection hides nothing", () => {
+    can.mockReturnValue(true);
+    renderWithHidden([]);
+    expect(screen.queryByRole("button", { name: "more" })).not.toBeInTheDocument();
+  });
+
+  it("is absent when everything hidden is something the reader may not open", () => {
+    can.mockImplementation((permission) => permission !== Perm.skillsView);
+    renderWithHidden(["skills"]);
+    expect(screen.queryByRole("button", { name: "more" })).not.toBeInTheDocument();
+  });
+
+  it("keeps its name on the rail and closes the drawer when a page is chosen", async () => {
+    can.mockReturnValue(true);
+    const onNavigate = vi.fn();
+    renderWithHidden(["agents"], { collapsed: true, onNavigate });
+
+    const trigger = screen.getByRole("button", { name: "more" });
+    expect(trigger).toHaveAttribute("title", "more");
+    expect(trigger).not.toHaveTextContent("more");
+    await userEvent.click(trigger);
+    await userEvent.click(await screen.findByRole("menuitem", { name: "agents" }));
+    expect(onNavigate).toHaveBeenCalledOnce();
+  });
 });

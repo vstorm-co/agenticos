@@ -111,9 +111,10 @@ describe("the workflows list", () => {
   it("shows a load failure with retry instead of an empty catalog", async () => {
     vi.mocked(apiClient.get).mockRejectedValue(new Error("network unavailable"));
     render(<WorkflowsPage />, { wrapper });
-    expect(await screen.findByText("Something went wrong")).toBeVisible();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load this list");
+    expect(screen.getByText("network unavailable")).toBeVisible();
     serve(WORKFLOWS);
-    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("link", { name: "Open Live" })).toBeVisible();
   });
 
@@ -147,13 +148,18 @@ describe("the workflows list", () => {
     expect(screen.getAllByRole("button", { name: /^Duplicate / })).toHaveLength(WORKFLOWS.length);
   });
 
-  it("opens the import dialog from Import", async () => {
-    render(<WorkflowsPage />, { wrapper });
-    await screen.findByRole("link", { name: "Open Live" });
+  it("loads the list and opens Import on plain HTTP without randomUUID", async () => {
+    vi.stubGlobal("crypto", { getRandomValues: crypto.getRandomValues.bind(crypto) });
+    try {
+      render(<WorkflowsPage />, { wrapper });
+      await screen.findByRole("link", { name: "Open Live" });
 
-    await userEvent.click(screen.getByRole("button", { name: "Import" }));
+      await userEvent.click(screen.getByRole("button", { name: "Import" }));
 
-    expect(await screen.findByRole("dialog", { name: "Import workflow" })).toBeVisible();
+      expect(await screen.findByRole("dialog", { name: "Import workflow" })).toBeVisible();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("hides both creation controls from a caller who may only view", async () => {
@@ -180,14 +186,14 @@ describe("the workflows list", () => {
     expect(apiClient.get).not.toHaveBeenCalledWith("/workflows");
   });
 
-  it("offers a first workflow inside the empty catalog, only to a caller who may create", async () => {
+  it("leaves creating a first workflow to the header, only for a caller who may create", async () => {
     serve([]);
     const { unmount } = render(<WorkflowsPage />, { wrapper });
     await screen.findByText("No workflows yet");
-    // The header's, and the empty catalog's own.
-    const offered = screen.getAllByRole("button", { name: "New workflow" });
-    expect(offered).toHaveLength(2);
-    await userEvent.click(offered[1]!);
+    // The header offers both ways in; the empty catalog does not repeat them.
+    expect(screen.getAllByRole("button", { name: "New workflow" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Workflow templates" })).toHaveLength(1);
+    await userEvent.click(screen.getByRole("button", { name: "New workflow" }));
     expect(await screen.findByText("How does it start?")).toBeInTheDocument();
     unmount();
 

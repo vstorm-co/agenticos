@@ -1,5 +1,5 @@
 ---
-source_sha: "8893d5c7fe0b"
+source_sha: "2079d6ce52a0"
 ---
 
 # Der Code der Konsole { #the-consoles-code }
@@ -31,13 +31,24 @@ Verwende `PageHeader` für kompakte Titel und Aktionen. Kartenkataloge verwenden
 `ListCard layout="grid"` ohne zusätzlichen Rahmen; Tabellen behalten ihr Panel.
 Aktionsschaltflächen nutzen neutrale `action`-Tokens, unabhängig von den
 `primary`-Tokens für aktivierte Steuerelemente und Badges. Fokus und
-Eingabefeldränder bleiben sichtbar.
+Eingabefeldränder bleiben sichtbar. Der Tastaturfokus ist eine 2px-Umrandung in
+`--color-ring`, der Textfarbe zu 65 %, gleich an jedem Steuerelement und Link; nie ein
+eigener Farbton. Das dunkle Design setzt eigene `--shadow-card`, `--shadow-float` und
+`--shadow-dialog`, weil die Schatten des hellen auf einer fast schwarzen Seite kaum zu
+sehen sind.
 
-Formularfelder stammen aus `components/ui`: `Input`, `Textarea`, `SelectTrigger`, `NativeSelect`, `Button`, `Checkbox` und `Switch`. Eigene Combobox-Auslöser verwenden `control-styles.ts`. Gefüllte Flächen, weiche 2px-Ränder, Tastaturfokus sowie Fehler- und deaktivierte Zustände folgen dem aktiven Stil; Seiten-Stylesheets dürfen nicht alle untergeordneten Eingabefelder überschreiben. Standardfelder und Aktionen sind auf dem Desktop 40px hoch, mit ausdrücklich kompakten/großen Varianten und 44px-Touch-Zielen. Anmeldung und Registrierung beachten das gewählte Theme und den Stil. Die Komponentengalerie im Entwicklungsmodus zeigt alle fünf Stile in Hell und Dunkel.
+Formularfelder stammen aus `components/ui`: `Input`, `Textarea`, `SelectTrigger`, `NativeSelect`, `Button`, `Checkbox` und `Switch`. Eigene Combobox-Auslöser verwenden `control-styles.ts`. Gefüllte Flächen, weiche 2px-Ränder, Tastaturfokus sowie Fehler- und deaktivierte Zustände folgen dem aktiven Stil; Seiten-Stylesheets dürfen nicht alle untergeordneten Eingabefelder überschreiben. Standardfelder und Aktionen sind auf dem Desktop 40px hoch, mit ausdrücklich kompakten/großen Varianten und 44px-Touch-Zielen.
+
+Anmeldung und Registrierung beachten das gewählte Theme und den Stil; ihre Felder nehmen `AUTH_FIELD` aus `components/auth/auth-field.ts`, die Fläche der Seite mit heller Kante, denn diese Seiten sind eine Fläche, und ein gefülltes Feld wirkte schwerer als das Formular. Die Komponentengalerie im Entwicklungsmodus zeigt alle fünf Stile in Hell und Dunkel.
 
 Personen und Organisationen verwenden `EntityAvatar`: Fotos werden kreisförmig
-zugeschnitten; Initialen auf einer stabilen Farbe dienen als Ersatz. Agenten
-behalten ihre generierten Gesichter. Katalogbeschreibungen belegen zwei Zeilen;
+zugeschnitten; Initialen auf einer stabilen Farbe oder dem von der Person
+gewählten `colorSlot` dienen als Ersatz. Agenten verwenden `AgentAvatar` mit
+seinem generierten Gesicht; `alive` lässt ein Gesicht dem Zeiger mit den Augen folgen
+und beim Klicken hüpfen, nur für ein einzelnes, prominentes Gesicht. Ein `Button`
+nur mit Symbol zeigt `tooltip`, `title` oder `aria-label` als Tooltip, außer ein
+`TooltipTrigger` beschriftet ihn bereits; `IconTooltip` leistet dasselbe für
+andere Symbol-Steuerelemente. Katalogbeschreibungen belegen zwei Zeilen;
 beim Öffnen eines Eintrags erscheint die vollständige Beschreibung.
 
 Asynchrone Aktionen verwenden `Button loading`, damit Beschriftung und Abmessungen erhalten bleiben und wiederholtes Absenden verhindert wird. Dieser Zustand endet erst nach allen Schritten, einschließlich Uploads. Linkbasierte Schaltflächen behalten ein einzelnes Kind und blockieren die Aktivierung, solange sie nicht verfügbar sind. Steuerelemente teilen einen einheitlichen Tastaturfokus und kompakte Desktop-Größen; bei ausreichend Platz sind Touch-Ziele 44px groß. Overlays animieren von ihrem Anker aus; Tooltips umbrechen innerhalb des Fensters. Kalenderüberschriften folgen der Konsolensprache, und Fortschrittsanzeigen melden tatsächlichen Wert und Höchstwert an assistive Technologien. Animationen beachten die Motion-Einstellung der Person.
@@ -71,6 +82,32 @@ Serverdaten wohnen in der Query-Schicht; **Stores halten nur UI- und flüchtigen
 State**. Registrieren Sie jeden Query Key in `query-keys.ts`, damit die
 Invalidierung nach einem Schreibvorgang konsistent bleibt.
 
+## Wiederholungen innerhalb einer Sitzung { #session-bound-retries }
+
+Der API-Client bindet eine Wiederholung nach 401 an das beobachtete Konto und eine
+lokale Sitzungsgeneration. Abmelden, ein Identitätswechsel oder der Austausch einer
+bekannten Sitzungs-ID im Zugriffstoken macht ältere Vorgänge ungültig; eine
+Profiländerung oder Token-Erneuerung mit derselben Sitzungs-ID tut dies nicht.
+Die Token-Felder `sid` und `sub` sind ungeprüfte Hinweise zum Ablehnen veralteter
+Vorgänge, niemals ein Berechtigungsnachweis. Ein erster Sitzungsabruf kann weiterhin
+ein Token erneuern, bevor Benutzer oder Sitzungs-ID geladen sind.
+
+Erneuerungen werden nur innerhalb dieses Kontexts gemeinsam genutzt. Ein
+Kontextwechsel bricht den lokalen Erneuerungsversuch ab. Prüfungen nach der
+Authentifizierungssperre und dem Lesen der Antwort verhindern, dass ein spätes
+Ergebnis ein Token installiert, ein neueres Konto abmeldet oder einen älteren
+Schreibvorgang wiederholt. Bereits vom Server oder Browser angenommene Anfragen
+oder Cookies werden dadurch nicht rückgängig gemacht. Eine Cookie-Änderung in
+einem anderen Tab wird erst erkannt, wenn dieser Tab sie beobachtet.
+
+Alle BFF-Aufrufe, die Sitzungscookies ändern, und alle Wiederholungen verwenden dieselbe HTTP-Authentifizierungssperre. Anfragen zum Ersetzen oder Löschen einer Sitzung machen ältere Vorgänge beim Eintritt in diese Sperre ungültig, bevor ihre Antwort-Cookies eintreffen; Sitzungsabrufe und Erneuerungen behalten die aktuelle Generation. Auch fehlgeschlagene Ersetzungsversuche können daher frühere Vorgänge abbrechen. Ohne Web Locks erhält eine Warteschlange die Reihenfolge im selben Tab; zwischen Tabs sind Web Locks in einem sicheren Kontext erforderlich. Ein Abbruch wegen Sitzungswechsels schützt beim Abmelden das neuere Konto; gewöhnliche Netzwerkfehler und Transportabbrüche löschen die aktuelle Sitzung weiterhin lokal.
+
+Die Anmeldefrist umfasst auch das Warten auf die Authentifizierungssperre. Wird eine wartende Anfrage abgebrochen, wird ihr Abbruch-Listener entfernt; ihr späterer Aufruf darf kein HTTP senden. Nach einem abgebrochenen Sitzungsabruf führt die Zugriffssperre genau eine maßgebliche erneute Prüfung durch, bevor sie einen weiteren Versuch anbietet. Geschützte Inhalte bleiben während dieser Prüfung unabhängig vom gespeicherten Anmeldestatus verborgen.
+
+Liefert eine Erneuerung Sitzungshinweise, die der weiterhin aktuellen Ansicht widersprechen, verwirft der Client nur diese lokale Ansicht und das Token. Er übernimmt weder den im Token behaupteten Kontoinhaber noch sendet er eine Abmeldung oder löscht gemeinsam genutzte native Zugangsdaten. Die Zugriffssperre verbirgt geschützte Inhalte, bis ein maßgeblicher Abruf von `/auth/me` den aktuellen Kontoinhaber feststellt.
+
+Ein gewöhnlicher negativer Sitzungscheck bei vollständig leerer anonymer Ansicht ist idempotent und macht eine wartende erste Anmeldung nicht ungültig. Eine ausdrückliche Abmeldung sowie der Verlust eines zuvor beobachteten Benutzers, Kontoinhabers, Tokens oder Anmeldestatus machen ausstehende Vorgänge weiterhin ungültig.
+
 ## Chatverlauf und Stream-Aktualisierungen { #chat-history-and-streamed-updates }
 
 Die Konsole öffnet die neueste Transcript-Seite und lädt frühere Nachrichten auf
@@ -88,8 +125,9 @@ Organisation verwirft gepufferte Frames.
 Unverändertes Markdown und Tool-Ausgaben werden wiederverwendet. Das Scrollen folgt
 dem gemessenen Inhaltswachstum. Fertige Zeichnungen werden nahe dem Viewport
 eingebunden und außerhalb entfernt, behalten aber ihren gemessenen Platz; bei der
-Rückkehr starten ihre Skripte neu. Gestreamte Zeichnungen bleiben aktiv, und der
-Vollbildmodus pausiert die Inline-Kopie.
+Rückkehr starten ihre Skripte neu. Gestreamte Zeichnungen bleiben aktiv. Wird eine
+Zeichnung im Arbeitsbereich geöffnet, wandert dasselbe aktive Dokument dorthin, und
+im Verlauf bleibt seine Höhe reserviert.
 
 ## Permissions sind eine Rendering-Entscheidung { #permissions-are-a-rendering-decision }
 

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { InboxPage } from "./inbox-page";
 import type { ToolApproval } from "@/types/runs";
@@ -57,6 +57,7 @@ const pending = vi.hoisted(() => ({
   >[],
   steps: [] as { id: string; title: string; workflow_name: string }[],
   count: 0,
+  decidesAll: true,
   isLoading: false,
   error: null as Error | null,
   refetch: vi.fn(),
@@ -145,6 +146,7 @@ beforeEach(() => {
   pending.tools = [];
   pending.steps = [];
   pending.count = 0;
+  pending.decidesAll = true;
   pending.isLoading = false;
   pending.error = null;
   pending.refetch.mockReset();
@@ -202,7 +204,7 @@ describe("parked chat questions", () => {
         screen.getByRole("link", { name: "Open chat: Delivery, question from Support" }),
       ).toHaveAttribute("href", "/chat?id=chat-1&question=chat-1%3Arun-1");
       expect(screen.getByRole("link", { name: /Open chat: Untitled chat/ })).toBeVisible();
-      expect(screen.getByText("3 waiting")).toBeVisible();
+      expect(screen.getByLabelText("3 waiting")).toBeVisible();
       expect(screen.queryByRole("button", { name: /answer/i })).not.toBeInTheDocument();
     },
   );
@@ -236,11 +238,34 @@ describe("parked chat questions", () => {
     questions.isLoading = true;
     render(<InboxPage />);
     expect(screen.queryByText("Nothing waits here")).toBeNull();
-    expect(screen.queryByText("3 waiting")).toBeNull();
+    expect(screen.queryByLabelText("3 waiting")).toBeNull();
   });
 });
 
 describe("InboxPage", () => {
+  it("filters the phone inbox through its accessible picker", async () => {
+    const media = vi.spyOn(window, "matchMedia").mockReturnValue({
+      matches: true,
+      media: "(max-width: 767px)",
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(() => true),
+    });
+    onTestFinished(() => media.mockRestore());
+    const urgent = item("u", { urgent: true });
+    state.open = [urgent, item("normal")];
+    render(<InboxPage />);
+
+    const filter = screen.getByRole("combobox", { name: "Show" });
+    await userEvent.click(filter);
+    await userEvent.click(screen.getByRole("option", { name: "Urgent" }));
+    expect(filter).toHaveTextContent("Urgent");
+    expect(state.shown).toEqual([urgent]);
+  });
+
   it("narrows what waits to the urgent, the watches' or the suggestions", async () => {
     const finding = item("f", { kind: "finding" });
     const urgent = item("u", { kind: "finding", urgent: true });
@@ -249,7 +274,7 @@ describe("InboxPage", () => {
     render(<InboxPage />);
 
     expect(screen.getByRole("heading", { name: "Inbox" })).toBeInTheDocument();
-    expect(screen.getByText("3 waiting")).toBeInTheDocument();
+    expect(screen.getByLabelText("3 waiting")).toBeInTheDocument();
     expect(state.shown).toEqual([finding, urgent, routine]);
     await chooseFilter("Urgent");
     expect(state.shown).toEqual([urgent]);
@@ -275,6 +300,7 @@ describe("InboxPage", () => {
   it("says nothing waits, and sends the person to set up a watch", async () => {
     render(<InboxPage />);
     expect(screen.getByText("Nothing waits here")).toBeInTheDocument();
+    expect(screen.queryByText("Nothing waiting")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Set up a routine" }));
     expect(state.push).toHaveBeenCalledWith("/routines");
 
@@ -287,13 +313,16 @@ describe("InboxPage", () => {
     state.open = [item("f", { kind: "finding" }), item("r")];
     state.filter = "watches";
     const { unmount } = render(<InboxPage />);
-    expect(screen.getByRole("combobox", { name: "Show" })).toHaveTextContent("Routine results");
+    expect(screen.getByRole("tab", { name: "Routine results" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
     expect(state.shown.map((each) => each.id)).toEqual(["f"]);
     unmount();
 
     state.filter = "spam";
     render(<InboxPage />);
-    expect(screen.getByRole("combobox", { name: "Show" })).toHaveTextContent("All");
+    expect(screen.getByRole("tab", { name: /^All/ })).toHaveAttribute("aria-selected", "true");
   });
 
   it("lists what was answered and brings a declined one back", async () => {
@@ -374,16 +403,20 @@ it("keeps Done history in a loading state until its read finishes", () => {
 });
 
 async function chooseFilter(name: string) {
-  await userEvent.click(screen.getByRole("combobox", { name: "Show" }));
-  await userEvent.click(screen.getByRole("option", { name }));
+  await userEvent.click(screen.getByRole("tab", { name: new RegExp(`^${name}`) }));
 }
 
-it("changes the desktop filters without opening a duplicate select", async () => {
+it("draws the filters as the page's tabs, not as controls inside the card", async () => {
   render(<InboxPage />);
-  await userEvent.click(screen.getByRole("button", { name: "Urgent" }));
-  expect(screen.getByRole("button", { name: "Urgent" })).toHaveAttribute("aria-pressed", "true");
-  await userEvent.click(screen.getByRole("button", { name: "All" }));
-  expect(screen.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByRole("tablist", { name: "Show" })).toBeInTheDocument();
+  expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+  expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+  await chooseFilter("Urgent");
+  expect(screen.getByRole("tab", { name: "Urgent" })).toHaveAttribute("aria-selected", "true");
+  expect(screen.getByRole("tabpanel")).toHaveAttribute(
+    "id",
+    screen.getByRole("tab", { name: "Urgent" }).getAttribute("aria-controls"),
+  );
 });
 
 describe("approvals waiting on the reader", () => {
@@ -411,14 +444,15 @@ describe("approvals waiting on the reader", () => {
     expect(section).toHaveTextContent(/Support wants to send email/i);
     expect(section).not.toHaveTextContent("send_email");
     expect(section).toHaveTextContent(/create lead/i);
-    expect(section.closest("[data-list-layout]")).toHaveClass("flex-1");
+    // Fills the page from md up; a phone scrolls the page, not the card.
+    expect(section.closest("[data-list-layout]")).toHaveClass("md:flex-1");
     // A call whose agent the queue could not name still says where it came from.
     expect(section).toHaveTextContent("An agent");
     expect(screen.getByRole("link", { name: "Open approvals" })).toHaveAttribute(
       "href",
       "/runs?tab=approvals",
     );
-    expect(screen.getByText("2 waiting")).toBeInTheDocument();
+    expect(screen.getByLabelText("2 waiting")).toBeInTheDocument();
     // Something waits, so the inbox does not say nothing does.
     expect(screen.queryByText("Nothing waits here")).toBeNull();
   });
@@ -443,6 +477,20 @@ describe("approvals waiting on the reader", () => {
     const section = screen.getByRole("region", { name: "Approval requests" });
     expect(section).toHaveTextContent("Delivery exceptions");
     expect(section).not.toHaveTextContent("Private run content");
+  });
+
+  it("lets a person who decides nothing else answer their own call where it waits", async () => {
+    pending.decidesAll = false;
+    pending.steps = [];
+    pending.count = 1;
+    render(<InboxPage />);
+
+    const section = screen.getByRole("region", { name: "Approval requests" });
+    expect(screen.queryByRole("link", { name: "Open approvals" })).toBeNull();
+    const [own] = section.querySelectorAll("li");
+    expect(within(own as HTMLElement).queryByRole("button", { name: "Open the run" })).toBeNull();
+    await userEvent.click(within(own as HTMLElement).getByRole("button", { name: "Reject" }));
+    expect(decideTool).toHaveBeenCalledWith({ id: "t1", approved: false });
   });
 
   it("decides requests through the same actions as the approvals queue", async () => {
@@ -509,7 +557,7 @@ describe("approvals waiting on the reader", () => {
       "href",
       "/runs?tab=approvals",
     );
-    expect(screen.getByText("7 waiting")).toBeInTheDocument();
+    expect(screen.getByLabelText("7 waiting")).toBeInTheDocument();
   });
 
   it("stays among the urgent items and out of routine results", () => {
@@ -537,7 +585,7 @@ describe("approvals waiting on the reader", () => {
     render(<InboxPage />);
     expect(screen.queryByText("Nothing waits here")).toBeNull();
     expect(screen.queryByRole("region", { name: "Approval requests" })).toBeNull();
-    expect(screen.getByText("—")).toBeInTheDocument();
+    expect(screen.queryByLabelText(/waiting/)).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(pending.refetch).toHaveBeenCalledOnce();
     expect(state.refetch).toHaveBeenCalledOnce();

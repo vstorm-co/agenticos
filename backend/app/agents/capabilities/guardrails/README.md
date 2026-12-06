@@ -12,7 +12,10 @@ Four edges, each configured independently:
 - **input** — the user's prompt, before the first model request. A prompt with a
   picture is screened by its text parts alone (an inline UTF-8 text file as
   text, a link too, where a redaction blocks), and a redaction rewrites those
-  parts and keeps the picture (`ScreenedPrompt`, #2566). The original human transcript remains intact; a separate screened replay copy includes attachment briefings and survives later guardrail changes. Legacy user turns and compaction summaries are screened before context management.
+  parts and keeps the picture (`ScreenedPrompt`, #2566). With `redact_secrets_in`
+  on, a person's turn, an attachment briefing, an answer to a question and a
+  rejection note are also stored and shown without their secrets
+  (`redacts_question_secrets`); otherwise the original human transcript remains intact; a separate screened replay copy includes attachment briefings and survives later guardrail changes. Legacy user turns and compaction summaries are screened before context management.
 - **output** — the agent's final answer, and everything a streaming surface shows
   on the way to it. `ScreenedStream` holds each text and reasoning part back until
   it is complete and runs the same detector over it, so a redacted key never reaches the screen or the transcript's parts (#1900).
@@ -21,9 +24,11 @@ Four edges, each configured independently:
   summarised history. A delegate's streamed text and reasoning pass the same check
   in its delegation panel (`SubagentRuntime.output_screen`, #2000). Such an agent
   streams a step at a time.
-- **tool result** — what a tool returned, before the model reads it. This is the
-  only guard on untrusted content entering the loop: a fetched page, a file, an MCP
-  server's response.
+- **tool result** — what a tool returned, before the model reads it: a fetched page,
+  a file, an MCP server's response. It redacts secrets and personal data and blocks
+  listed words; it does not detect instructions planted in that content. What stops
+  a planted instruction from acting is the approval gate on side-effecting tools,
+  and what reaches the model from outside is framed as data where it is read.
 - **tool arguments** — what the agent passes a tool. `ScreenedToolArgs` screens
   every string in a call's arguments as the model's response arrives, so the tool,
   the transcript and the stream all hold the screened value, and holds a streamed
@@ -82,9 +87,6 @@ Redaction keeps the harness semantics: `replace` rewrites and the run finishes.
 - **No `guard=<callable>`.** An agent is data, not code. The config selects and
   parameterises detectors; it cannot carry a Python function. A detector the config
   cannot express is a follow-up to the detector library, not a hole here.
-- **No tool-argument screening.** The harness's text detectors adapt to the prompt,
-  the output and a tool *result*; tool *arguments* are a structured mapping with no
-  text adapter. Screening them needs a bespoke, non-shipped adapter — out of scope.
 - **No `approve` verdict.** The harness tool guard can defer a call for human
   approval. AgenticOS already has that: the approval gate (`approval/`) parks a run
   at `AWAITING_APPROVAL` per tool. A second, rule-driven path to the same mechanism

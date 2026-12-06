@@ -66,9 +66,11 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.core.permissions import AuthContext, OrgRoleName
+from app.db.models.sandbox_connection import SandboxConnection
 from app.repositories import agent_workspace as workspace_repo
 from app.services import sandbox_workspace
 from app.services.sandbox_connection import ResolvedConnection, SandboxConnectionService
+from app.services.sandbox_runtimes import CATALOG
 from app.services.sandbox_workspace import (
     RETRY_CAP,
     SandboxWorkspaceService,
@@ -150,12 +152,14 @@ def _resolved(
     and the resolution half in `tests/test_sandbox_connections.py`; here the
     question is only what the workspace service does with the answer.
     """
-    row = MagicMock()
-    row.id = uuid4()
-    row.kind = kind
-    row.base_url = base_url
-    row.default_runtime = default_runtime
-    row.name = "Local Docker"
+    row = SandboxConnection(
+        id=uuid4(),
+        kind=kind,
+        base_url=base_url,
+        default_runtime=default_runtime,
+        name="Local Docker",
+        secure_access=False,
+    )
     return ResolvedConnection(row=row, token=token)
 
 
@@ -173,6 +177,7 @@ def _serve(monkeypatch, resolved: ResolvedConnection | Exception) -> None:
             raise resolved
         return resolved
 
+    monkeypatch.setattr(SandboxConnectionService, "assert_workspace_kind", AsyncMock())
     monkeypatch.setattr(SandboxConnectionService, "resolve", _resolve)
     # Teardown resolves the same connection without the switched-off check.
     monkeypatch.setattr(SandboxConnectionService, "resolve_for_teardown", _resolve)
@@ -3347,6 +3352,7 @@ class TestContainerBackedWorkspaces:
             asked.append(connection_id)
             return _resolved()
 
+        monkeypatch.setattr(SandboxConnectionService, "assert_workspace_kind", AsyncMock())
         monkeypatch.setattr(SandboxConnectionService, "resolve", _resolve)
         _a_row_is_created(monkeypatch)
         named = uuid4()
@@ -3712,6 +3718,13 @@ class TestASessionAcrossRuns:
         """It runs its own image whatever the spec says, so a runtime in its key
         would only move a workspace away from its files."""
         assert _keyed_runtime(SandboxConfig(runtime="desktop"), _resolved(kind="daytona")) is None
+
+    def test_a_boxd_snapshot_named_like_the_default_alias_keys_by_its_name(self):
+        """A boxd runtime is a snapshot, so one called `workbench` is not boxd's
+        default image and must not reattach a machine started without it."""
+        boxd = _resolved(kind="boxd", base_url=None)
+        assert _keyed_runtime(SandboxConfig(runtime=CATALOG[0].alias), boxd) == CATALOG[0].alias
+        assert _keyed_runtime(SandboxConfig(), boxd) is None
 
     async def test_a_purged_session_is_reported_rather_than_replaced(
         self, monkeypatch, mock_db_session, sandboxes

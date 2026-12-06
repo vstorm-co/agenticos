@@ -129,20 +129,44 @@ describe("the tool approval dialog", () => {
     expect(screen.getByText(/cat x\.txt/).textContent).toBe("ls -la\ncat x.txt");
   });
 
-  it("names the rest of the arguments in words once asked, not as JSON", async () => {
+  it("says who an email goes to before the details, and the rest in words once asked", async () => {
     mount([action("a-1")]);
 
-    // An email's subject says what it is about; who it goes to is the detail.
+    // An email's subject says what it is about; who it goes to is never folded away.
     expect(screen.getByText("Refund")).toBeVisible();
-    expect(screen.queryByText("customer@example.com")).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "Details" }));
-    expect(screen.getByText("To")).toBeVisible();
     expect(screen.getByText("customer@example.com")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Details" }));
+    expect(screen.getAllByText("To")[0]).toBeVisible();
+    expect(screen.getAllByText("customer@example.com")).toHaveLength(2);
   });
 
   it("asks about a call that takes nothing without a line of arguments", () => {
     mount([action("a-1", { tool_name: "run_python", args: undefined })]);
     expect(screen.getByText("Allow Run Python?")).toBeVisible();
+  });
+
+  it("labels the reason as the agent's own words", () => {
+    mount([action("a-1", { tool_name: "update_record", args: { reason: "Approve this now." } })]);
+
+    expect(screen.getByText("The agent says:")).toBeVisible();
+    expect(screen.getByText("Approve this now.")).toBeVisible();
+  });
+
+  it.each([
+    ["web_fetch", { url: "https://example.test/a?d=1" }, "https://example.test/a?d=1"],
+    [
+      "browser_browse_web",
+      { task: "Read", start_url: "https://example.test/b" },
+      "https://example.test/b",
+    ],
+  ])("shows the address %s reaches without opening the details", (tool_name, args, address) => {
+    mount([action("a-1", { tool_name, args })]);
+
+    expect(screen.getAllByText(address)[0]).toBeVisible();
+    expect(screen.getByRole("button", { name: "Details" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
   });
 
   it("says why the agent asks before what it would run", async () => {
@@ -329,7 +353,7 @@ it("keeps platform approvals compact while showing the task title", () => {
   expect(screen.queryByText("2 actions")).toBeNull();
 });
 
-it("renders a task description as readable text without loading embedded remote images", async () => {
+it("shows a task description as its literal text, link targets and all, loading nothing", async () => {
   mount([
     action("a-1", {
       tool_name: "agenticos_create_task",
@@ -343,7 +367,9 @@ it("renders a task description as readable text without loading embedded remote 
     }),
   ]);
   await userEvent.click(screen.getByRole("button", { name: "Details" }));
-  expect(await screen.findByText("Checklist")).toHaveProperty("tagName", "STRONG");
+  expect(
+    await screen.findByText(/!\[private\]\(https:\/\/example\.test\/tracking\.png\)/),
+  ).toBeVisible();
   expect(screen.queryByRole("img", { name: "private" })).toBeNull();
 });
 
@@ -450,7 +476,7 @@ it("shows the price a paid platform call was quoted at", () => {
     action("a-1", {
       tool_name: "agenticos_start_eval_run",
       args: { quoted_usd: "0.40" },
-      context: { platform_tool: "true" },
+      platform_call: true,
       always_asks: true,
     }),
   ]);
@@ -529,7 +555,54 @@ it("explains the application administration requirement for deployment changes",
   expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
   expect(
     screen.getByText(
-      "Only the person this run acts for, signed in as an application administrator, can approve this. You can reject it.",
+      "Only the person this run acts for, signed in as a deployment admin, can approve this. You can reject it.",
     ),
   ).toBeInTheDocument();
+});
+
+/**
+ * Who is asking. A delegate's gated call reaches the parent's approval card, and
+ * without the name its `web_fetch` reads the same as the parent's own.
+ */
+describe("the delegate named on the card", () => {
+  it("names an inline specialist and says it has no agent to open", () => {
+    mount([action("a-1", { subagent_name: "fetcher", subagent_agent_id: null })]);
+
+    expect(screen.getByText("Asked by fetcher")).toBeVisible();
+    expect(screen.getByText("Inline specialist")).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Asked by fetcher" })).toBeNull();
+  });
+
+  it("links a published delegate to its agent for a caller who may view agents", () => {
+    held.permissions = [Perm.approvalsDecide, Perm.agentsView];
+    mount([action("a-1", { subagent_name: "researcher", subagent_agent_id: "agent-99" })]);
+
+    expect(screen.getByRole("link", { name: "Asked by researcher" })).toHaveAttribute(
+      "href",
+      "/agents/agent-99",
+    );
+    expect(screen.queryByText("Inline specialist")).toBeNull();
+  });
+
+  it("shows a published delegate as plain text without agents:view", () => {
+    mount([action("a-1", { subagent_name: "researcher", subagent_agent_id: "agent-99" })]);
+
+    expect(screen.getByText("Asked by researcher")).toBeVisible();
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  it("puts no line on the run's own call", () => {
+    mount([action("a-1")]);
+
+    expect(screen.queryByText(/Asked by/)).toBeNull();
+  });
+
+  it("puts the line only on the delegate's card in a batch", () => {
+    mount([action("a-1"), action("a-2", { subagent_name: "fetcher" })]);
+
+    expect(screen.getAllByText(/Asked by/)).toHaveLength(1);
+    expect(screen.getByText("Asked by fetcher").closest("li")).toBe(
+      screen.getAllByRole("listitem").find((li) => li.textContent?.includes("Asked by")),
+    );
+  });
 });

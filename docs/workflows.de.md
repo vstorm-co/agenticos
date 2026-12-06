@@ -1,5 +1,5 @@
 ---
-source_sha: "40313f92dbc9"
+source_sha: "d6bc842d043b"
 ---
 
 # Workflows { #workflows }
@@ -64,7 +64,7 @@ Kanäle unter Beachtung persönlicher Einstellungen und privater Kanalzustimmung
 Der [Warteschritt](reference/workflow-nodes.md#flow-await-reply) behält Abgleich,
 Pause, Korrektur, Abbruch und Fristregeln bei.
 
-Die Run-Historie füllt den verfügbaren Seitenbereich automatisch, ohne zusätzlichen Vergrößerungsknopf. Der Katalog füllt den verfügbaren Seitenbereich und bietet einen eigenen Vollbildknopf. Seitennavigation erscheint nur bei weiteren Seiten. Der Dateiimport bietet einen beschrifteten Bereich zum Auswählen oder Ablegen einer JSON-Datei.
+Die Run-Historie füllt den verfügbaren Seitenbereich automatisch, ohne zusätzlichen Vergrößerungsknopf. Der Katalog füllt den verfügbaren Seitenbereich. Seitennavigation erscheint nur bei weiteren Seiten. Der Dateiimport bietet einen beschrifteten Bereich zum Auswählen oder Ablegen einer JSON-Datei.
 
 Die Seitennavigation der Run-Historie steht am unteren Panelrand. Run-Details bieten eine kompakte Zusammenfassung, eine Canvas über den Arbeitsbereich und ein Seitenpanel für Steps, Output und verfügbare Dateien. Ein Klick auf einen Schritt öffnet seine gespeicherten Daten. Dateiimport und eingefügtes JSON haben eigene Tabs; das JSON-Codefeld bietet Formatierung und behält ungültige Eingaben bei einer Fehlermeldung.
 
@@ -76,16 +76,17 @@ Der Tab kann eine Übertragung nach dem Neuladen für dieselbe angemeldete Perso
 
 ### Workflows finden, benennen und stilllegen { #finding-naming-and-retiring-a-workflow }
 
-Jede Karte sagt, was den Workflow startet und wie viele Schritte er hat, ob er live
-oder ein Entwurf ist und wie und wann sein letzter Lauf ausging - bis zum ersten Lauf
-das Datum der Bearbeitung.
+Jede Karte sagt, was den Workflow startet und wie viele Schritte er hat und wie und wann
+sein letzter Lauf ausging - bis zum ersten Lauf das Datum der Bearbeitung. Der Ring um
+sein Symbol ist grün, wenn er live ist, bernsteinfarben bei einem Entwurf und
+gestrichelt, wenn er archiviert ist; der Statusfilter zeigt dieselben Farben.
 
 Über den Karten findet eine Suche einen Workflow nach Name, Beschreibung oder Tags,
 ein Tag-Filter grenzt die Liste auf einen Tag ein, und sortiert wird nach letzter
 Bearbeitung, Name oder den neuesten zuerst. Alles bleibt in der Adresse, sodass ein
 Neuladen oder ein geteilter Link dieselbe Liste zeigt.
 
-**More → Settings** enthält Name, Beschreibung, Tags und Laufzeiteinstellungen des Workflows; Änderungen werden automatisch gespeichert. Der Schritteditor nutzt das verfügbare Fenster: Input links, Parameters und Settings in der Mitte, Output rechts. Trigger haben zwei Bereiche, da sie keine eingehenden Daten haben. Auf großen Bildschirmen scrollt jeder Bereich separat, auf Telefonen gibt es eine Spalte. Gespeicherte Ausführungen zeigen ihre Parameter schreibgeschützt neben den Daten. Datensatzwerte verwenden die Spaltennamen der Tabelle. Notizen bieten Open note, Größen und Ziehgriffe.
+**More → Settings** enthält Name, Beschreibung, Tags und Laufzeiteinstellungen des Workflows; Änderungen werden automatisch gespeichert. Der Schritteditor nutzt das verfügbare Fenster: Input links, Parameters und Settings in der Mitte, Output rechts. Trigger haben zwei Bereiche, da sie keine eingehenden Daten haben. Auf großen Bildschirmen scrollt jeder Bereich separat, auf Telefonen gibt es eine Spalte. Gespeicherte Ausführungen zeigen ihre Parameter schreibgeschützt neben den Daten. Datensatzwerte verwenden die Spaltennamen der Tabelle. Notizen bieten Größen und Ziehgriffe; eine lange Notiz scrollt in ihrer Karte.
 
 Die App-Auswahl zeigt MCP-Katalogserver bereits vor dem Verbinden; der allgemeine Eintrag Call an MCP tool ist ausgeblendet, und Dienste, die niemand verbunden hat, warten unter **Apps zum Verbinden** am Ende ihres Abschnitts. Verbinde einen Dienst direkt und wähle anschließend eines seiner erkannten Werkzeuge. Die Werkzeug-Freigabeliste bleibt wirksam.
 
@@ -128,9 +129,25 @@ Nach **Test draft** zeigt die Zeichenfläche den Status des Runs und die Anzahl 
 Der Editor zeigt **Runs**, **Test draft** und **Publish** direkt. **More** enthält **Versions** und den Wechsel zwischen Bearbeiten und Ansicht. **Canvas options** enthält Minimap, Verbindungsstil und Tastenkürzel. Ein Schritt ohne eingehende Verbindung lässt das leere Input-Panel weg und gibt Parametern mehr Platz; **Expected output fields** öffnet das Ausgabeschema. **Review setup before testing** zeigt die unvollständige Einrichtung.
 
 Die **Zeichenfläche** ist der Ort, an dem die Schritte und Verbindungen eines
-Workflows erscheinen, und sie hat die ganze Breite des Editors unter dem Kopf. Ein
+Workflows erscheinen, unter dem Kopf. Ein
 **Knoten** ist ein Schritt; eine **Kante** ist eine Verbindung, die die Reihenfolge
 festlegt: Der Schritt, auf den sie zeigt, läuft nach dem, von dem sie ausgeht.
+
+Auf einem breiten Bildschirm steht rechts neben der Zeichenfläche eine
+**Zusammenfassung**, solange kein Schritt ausgewählt ist: Name und Beschreibung des
+Workflows, eine Checkliste dessen, was zwischen Entwurf und Veröffentlichung steht,
+und seine Details - ob er ein Entwurf ist oder läuft, was ihn startet, wie viele
+Schritte er hat, wann er zuletzt lief (ein Testlauf zählt mit) und wie viele Läufe er
+hatte. Die Auswahl eines Schritts gibt der Zeichenfläche diesen Platz für die
+Einstellungen des Schritts zurück. Das Feld klappt mit seiner Schaltfläche zu einer
+schmalen Leiste zusammen und bleibt in diesem Browser zugeklappt. Unter 1280 px Breite
+wird es nicht angezeigt.
+
+Die Zeichenfläche öffnet in einer Größe, in der ihre Karten lesbar sind. Ein Ablauf,
+der dabei nicht ganz passt, öffnet an seinem Anfang - dem Auslöser und den Schritten
+danach, die passen - und der Rest ist einen Schwenk entfernt; **Fit to view** zeigt
+alles. Auf einem Telefon zeigt der erste Blick den ganzen Ablauf, und Zoomen mit zwei
+Fingern macht ihn lesbar.
 
 Jeder Knoten ist eine Karte mit dem Symbol des Schritts, seinem Namen und einer Zeile
 darunter: was er tun soll - eine Bedingung, eine URL, die Zahl der zugeordneten
@@ -142,8 +159,10 @@ trägt eine Einrichtungsmarkierung (rot nach einem Test- oder Veröffentlichungs
 ein Klick darauf öffnet den Schritt.
 
 Ein Trackpad oder ein Mausrad bewegt die Zeichenfläche,
-und eine Pinch-Geste - oder Strg bzw. Cmd mit dem Rad - zoomt sie; ihre Steuerung
-sitzt in der Ecke.
+und eine Pinch-Geste - oder Strg bzw. Cmd mit dem Rad - zoomt sie. Die Leiste unten in der Mitte zeigt den Zoom, dessen Menü hinein-,
+herauszoomt, auf 100 % stellt oder einpasst; daneben liegen das Hand-Werkzeug, mit dem
+ein Ziehen die Zeichenfläche bewegt statt Schritte auszuwählen, das Auswahlwerkzeug,
+**An Ansicht anpassen** (Fit to view) und **Aufräumen** (Tidy up).
 
 Schritte wählen Sie in der **Schrittauswahl**. Sie zeigt Abschnitte - **Start**,
 **AI**, **Flow**, **Data**, **Apps and the web** - mit den Gruppen darunter. Eine
@@ -233,66 +252,82 @@ Notiz wird im Graphen gespeichert, sodass
 Versionen, Wiederherstellungen und Kopien des Workflows sie behalten, aber nichts führt
 sie aus oder prüft sie. Eine ausgewählte Verbindung bietet ein **+**, das den nächsten
 gewählten Schritt in ihre Mitte setzt, auf beiden Seiten verbunden, wo die Ports passen.
-**Aufräumen** (Tidy up) in der Werkzeugleiste ordnet die sichtbaren Schritte von links nach rechts
-als eine rückgängig machbare Bearbeitung, die Kartenschaltfläche zeigt eine Minikarte,
-die Palettenschaltfläche schaltet die Schritte zwischen Farbe und Schlicht um (siehe [Wie ein Schritt gezeichnet wird](#how-a-step-is-drawn)),
-und die Tastaturschaltfläche - oder **?** - listet jedes Kürzel; **Tab** öffnet die
+**Aufräumen** (Tidy up) in der unteren Leiste ordnet die sichtbaren Schritte von links nach rechts
+als eine rückgängig machbare Bearbeitung. **Canvas-Optionen** (Canvas options) neben
+**Schritt hinzufügen** zeigen eine Minikarte, schalten die Schritte zwischen Farbe und Schlicht um (siehe [Wie ein Schritt gezeichnet wird](#how-a-step-is-drawn))
+und listen jedes Kürzel, wie **?**; **Tab** öffnet die
 Schrittauswahl. Keines davon greift, während Sie in einem Feld schreiben.
 
 ### Wie ein Schritt gezeichnet wird { #how-a-step-is-drawn }
 
-Eine Karte sagt, was für ein Schritt es ist, bevor sie sagt, was er tut. Über dem Namen
-steht ein kleines Etikett **Familie · Art** - **KI · Classify**, **Daten · Save a
-record** -, und das Symbol sitzt auf einer Kachel in der Familie des Schritts, also in
-denselben Abschnitten, die die Schrittauswahl verwendet:
+Jeder Schritt hat dieselbe Form: eine Karte mit einem Kopfstreifen über den Zeilen des
+Schritts. Der Kopf sagt, was für ein Schritt es ist, bevor die Zeilen sagen, was er tut -
+**Familie · Art** in kleinen Großbuchstaben, wie **KI · CLASSIFY** oder **DATEN · SAVE A
+RECORD** -, und der Kopf ist in der Farbe der Familie getönt, die Karte in derselben Farbe
+umrandet, nach denselben Abschnitten, die die Schrittauswahl verwendet. Jeder Ausgang eines
+Schritts mit mehreren, etwa **True** und **False** eines If, ist eine eigene Zeile unten
+auf der Karte, mit seinem Anfasser am Rand:
 
-| Familie | Ihre Kachel |
+| Familie | Ihre Kopfzeile |
 |---|---|
-| **Start** | In der Schriftfarbe - dunkel im hellen Design, hell im dunklen - und rund, auf einer Karte mit abgerundetem linken Ende |
-| **KI** | Volles Violett |
+| **Start** | Ein Blitz in der Schriftfarbe - dunkel im hellen Design, hell im dunklen |
+| **KI** | Funken, violett |
 | **Ablauf** (Flow) | Grau |
-| **Daten** (Data) | Petrol (Teal) |
-| **Apps** | Weiß mit blauem Rand, damit das Zeichen einer Marke unverändert darauf sitzt |
+| **Daten** (Data) | Geschweifte Klammern, petrol (Teal) |
+| **Apps** | Blau |
 | **Fehler** (Error) | Rot |
 
-Die Familien unterscheiden sich in Helligkeit und Form, nicht nur in der Farbe, sodass
-sie auch bei Farbfehlsichtigkeit und auf einer so weit herausgezoomten Canvas, dass
-nichts lesbar ist, zu unterscheiden bleiben. Auch die Minikarte zeichnet jeden Schritt
-in der Farbe seiner Familie. Rand und Ring einer Karte gehören nie einer Familie: Sie
-gehören dem Run (siehe unten), einer Änderung, einer Auswahl oder einem
-ausgeschalteten Schritt.
+Jede Familie hat ihr eigenes Symbol, nicht nur ihre Farbe, sodass sie auch bei
+Farbfehlsichtigkeit zu unterscheiden bleiben. Auch die Minikarte zeichnet jeden Schritt
+in der Farbe seiner Familie. Der Ring einer Karte gehört nie einer Familie, ihr Rand nur,
+bis der Run (siehe unten), eine Änderung oder das Ausschalten des Schritts einen eigenen
+darüber zeichnet. Ein ausgewählter Schritt wird umrandet, über dem Rand, den er hat.
+
+Das eigene Symbol des Schritts sitzt klein und grau neben seinem Namen; eine App behält
+ihr Markenzeichen, ein Agent zeigt sein Gesicht. Pillen am Ende der Kopfzeile sagen,
+was auf einen Blick zählt: **Aktiv** oder **Pausiert** (Active, Paused) an einem
+Auslöser, der Runs von selbst startet, sobald eine Version veröffentlicht ist; **N
+Regeln** an einem If oder Filter mit mehr als einer Regel; die Schrittzahl einer
+Schleife; und **Hinzugefügt**, **Entfernt** oder **Geändert** beim Vergleich von
+Versionen.
+
+Ein Schritt, dessen einziger Ausgang noch nirgends hinführt, endet mit einer
+Zeile **Schritt hinzufügen** (Add step), die die Schrittauswahl öffnet und den
+gewählten Schritt dahinter verbindet. Verbindungen laufen rechtwinklig mit gerundeten
+Ecken und enden in einer Pfeilspitze; eine Verzweigung erkennt man an der Beschriftung
+ihrer Linie.
 
 Die Zeile unter dem Namen beginnt mit dem, womit der Schritt arbeitet - Agent, Modell,
 Tabelle - und fährt fort mit dem, was er tun soll, wie in **gpt-4.1-mini · 3
 categories**.
 
-Ein Schritt, der den Run anhalten kann, trägt oben auf seiner Karte ein Band, formuliert
+Ein Schritt, der den Run anhalten kann, hat unter seinem Namen eine Zeile, formuliert
 nach seinen Einstellungen und nie nach einem Run:
 
-| Schritt | Das Band lautet |
+| Schritt | Die Zeile lautet |
 |---|---|
 | Approval | **Wartet auf eine Person** |
 | Wait | **Wartet 2 Tage** (oder Stunden, Minuten, Sekunden), **Wartet bis zu einem Zeitpunkt** oder **Wartet eine festgelegte Zeit**, wenn ein früherer Schritt den Zeitpunkt oder die Dauer liefert, oder **Wartet auf einen Aufruf** - das gewinnt, wenn Dauer und Aufruf gesetzt sind |
-| Run a workflow | **Wartet auf den aufgerufenen Workflow**; kein Band, wenn **Wait for it to finish** aus ist |
-| MCP call | **Fragt vor Schreibzugriffen** oder **Fragt vor jedem Aufruf**, je nach Freigabe-Einstellung; kein Band, wenn er nie fragt |
+| Run a workflow | **Wartet auf den aufgerufenen Workflow**; keine Zeile, wenn **Wait for it to finish** aus ist |
+| MCP call | **Fragt vor Schreibzugriffen** oder **Fragt vor jedem Aufruf**, je nach Freigabe-Einstellung; keine Zeile, wenn er nie fragt |
 
-Ein Schritt, der eine Person fragt, zeigt das Band in Rosa; ein Timer oder ein Aufruf
-in Grau. Der Agent-Schritt hat keines: Seine Freigaben stammen aus der Spec des Agents
+Ein Schritt, der eine Person fragt, zeigt die Zeile in Rosa; ein Timer oder ein Aufruf
+in Grau. Der Agent-Schritt hat keine: Seine Freigaben stammen aus der Spec des Agents
 selbst, die die Karte nicht sehen kann.
 
 Auf der Canvas eines Runs wird ein Schritt, der auf eine Person wartet, in Rosa mit
 einer Sanduhr in seiner Plakette gezeichnet, gleich wie die Schritte sonst gezeichnet
 werden.
 
-**Schlicht** zeichnet jede Kachel neutral und die Minikarte grau, so wie die Canvas
+**Schlicht** zeichnet jede Kopfzeile grau, mit grauem Symbol und grauer Beschriftung, den Rand der Karte schlicht und die Minikarte ebenfalls grau, so wie die Canvas
 aussah, bevor Schritte Familien hatten. Es behält, was nicht von der Farbe abhängt: das
-graue Etikett, das abgerundete Ende des Starts und ein neutrales Band. Umgeschaltet wird
-es mit der Palettenschaltfläche in der Werkzeugleiste der Canvas oder unter
+graue Etikett und eine neutrale Wartezeile. Umgeschaltet wird
+es unter **Canvas-Optionen** (Canvas options) oder unter
 **Einstellungen → Profil → Darstellung (Settings → Profile → Appearance) →
 Workflow-Schritte**; es wird pro Browser gespeichert, wie das Design.
 
 Ziehen Sie die rechte Kante, die untere Kante oder die untere rechte Ecke eines
-ausgewählten Schritts, um seine Größe zu ändern. Eine Karte ist 200 bis 560 px breit und
+ausgewählten Schritts, um seine Größe zu ändern. Eine Karte ist anfangs 300 px breit, 240 bis 560 px breit und
 bis zu 400 px hoch und nie niedriger, als ihr Inhalt braucht. Mehr Breite nimmt mehr vom
 Namen und von der Zusammenfassung auf; mehr Höhe lässt den Namen auf bis zu drei Zeilen
 umbrechen und danach die Zusammenfassung auf zwei, und die Ports bleiben am unteren Rand
@@ -685,7 +720,7 @@ so breit, wie die Arbeit es verlangt.
 
 ## Validierungs-Rückmeldung { #validation-feedback }
 
-Der Editor prüft den Graphen während der Bearbeitung. Vor dem Test tragen unvollständige Schritte eine neutrale Einrichtungsmarkierung; die Zeichenfläche zeigt **Finish setup**. Öffnen Sie die Checkliste, um zu einem Schritt zu springen. Testen oder Veröffentlichen zeigt Fehler an; beim Verlassen eines leeren Pflichtfelds erscheint dessen Meldung inline. Die Veröffentlichung bleibt gesperrt, bis alle Validierungsprobleme behoben sind.
+Der Editor prüft den Graphen während der Bearbeitung. Vor dem Test tragen unvollständige Schritte eine neutrale Einrichtungsmarkierung; die Zeichenfläche zeigt **Finish setup**. Öffnen Sie die Checkliste, um zu einem Schritt zu springen. Die Zusammenfassung neben der Zeichenfläche listet dieselben Probleme - gedämpft, bis ein Test oder eine Veröffentlichung versucht wurde, danach bernsteinfarben - und ein Klick öffnet den betroffenen Schritt. Testen oder Veröffentlichen zeigt Fehler an; beim Verlassen eines leeren Pflichtfelds erscheint dessen Meldung inline. Die Veröffentlichung bleibt gesperrt, bis alle Validierungsprobleme behoben sind.
 
 Die Einstellungen eines Schritts bleiben kurz. Was der Schritt braucht und was Sie
 bereits gesetzt haben, steht sofort da; optionale Einstellungen mit ihren Standardwerten
@@ -789,6 +824,10 @@ oder fehlschlägt. Einen Schritt verschieben und angeheftete Testdaten sind kein
 ## Workflow-Einstellungen { #workflow-settings }
 
 **Settings** gruppiert Zeitsteuerung und Fehlerbehandlung, Verlauf und Aufbewahrung sowie Limits in aufklappbare Bereiche. Bereiche mit geänderten Werten sind zunächst offen. Die Run-Seite beginnt mit dem Verlauf; **Live performance** zeigt Statistiken veröffentlichter Runs. Runs und Logs halten weitere Steuerelemente unter **Filters**. Ein abgelehnter Run-Filter aus einem Link öffnet sein Feld samt Fehlermeldung automatisch.
+
+Im Verlauf aller Workflows und im Verlauf eines einzelnen Workflows siehst du
+eine kurze Run-ID. Wähle sie aus, um den Run zu öffnen. Über die Kopierschaltfläche
+in der Verlaufszeile oder im Kopfbereich der Run-Details kopierst du die vollständige UUID.
 
 Für gespeicherte Inline-Ergebnisse gelten gemeinsame Grenzen: `WORKFLOW_RUN_MAX_INLINE_RESULT_BYTES` (64 MiB je Ausführung) und `WORKFLOW_ORG_MAX_INLINE_RESULT_BYTES` (1 GiB über aufbewahrte Ausführungen). Reservierungen zählen kompakte Versuchsergebnisse, einschließlich synthetischer Schleifenausgaben, und mögliche Ausführungs-, Webhook- und Fehlerkopien. Sie messen weder den physischen PostgreSQL-Speicher noch ersetzen sie eine Deployment-weite Speicherpolitik. Kleine abschließende Fehlerdatensätze dürfen das volle Limit überschreiten, damit die Ausführung enden kann. `WORKFLOW_INLINE_RESULT_LIMIT` lässt sich nicht durch Fehlerpfade umgehen; Kosten bleiben erhalten, Auswirkungen werden nicht automatisch wiederholt. Ein Handler kann vor Ablehnung seines Ergebnisses bereits gehandelt haben. Dateireferenzen oder Verlaufslöschung geben Reservierungen frei.
 
@@ -1135,11 +1174,11 @@ Streams erneut. Die Frames stehen in [Die HTTP-API](api.md#following-a-run-over-
 
 ### Wiederverwendbare Webhook-Quellen { #reusable-webhook-sources }
 
-Die Quellenauswahl verlinkt zur Quellenverwaltung, ohne einen weiteren Standardeintrag in der Seitenleiste hinzuzufügen. Zugangsdaten neuer Quellen wählen oder erstellen Sie im Vault: organisationsweit sichtbare `api_key` für Signierschlüssel und Token oder `webhook_credentials` für eingehende Basic Auth. Der Workflow behält nur seine Quellenbindung; die Rotation der Zugangsdaten erfolgt im Vault.
+Die Quellenauswahl verlinkt zu **Ereignisquellen**, die auch in der Seitenleiste verfügbar sind. Zugangsdaten neuer Quellen wählen oder erstellen Sie im Vault: organisationsweit sichtbare `api_key` für Signierschlüssel und Token oder `webhook_credentials` für eingehende Basic Auth. Der Workflow behält nur seine Quellenbindung; die Rotation der Zugangsdaten erfolgt im Vault.
 
 Neue **Webhook**-Schritte im Workflow-Editor fragen zuerst nach einer vorhandenen oder neuen Ereignisquelle. Sie können den Entwurf speichern und mit eingefügtem JSON testen, auch bevor Sie eine Quelle ausgewählt haben. Zum Veröffentlichen müssen Sie eine Quelle oder ausdrücklich einen **dedizierten Endpunkt** wählen. Verwenden Sie einen dedizierten Endpunkt, wenn der Absender eine synchrone Antwort benötigt. Vorhandene dedizierte Schritte behalten ihre Einstellungen und URLs.
 
-Wählen Sie im **Webhook**-Trigger eine vorhandene **Ereignisquelle** oder erstellen Sie eine. Veröffentlichen abonniert diesen Workflow-Einstieg; bei unveränderter Quelle und unverändertem Einstieg bleibt das Abonnement bestehen. Die Quelle verwahrt Zugangsdaten außerhalb der Workflow-Definition. Andere verbundene Routinen und Workflows empfangen dieselben authentifizierten Ereignisse unabhängig. [Ereignisquellen](triggers.md#reusable-event-sources) erklärt Provider, Authentifizierung, Rechte, Pausen und Aufbewahrung.
+Wählen Sie im **Webhook**-Trigger eine vorhandene **Ereignisquelle** oder erstellen Sie eine. Veröffentlichen abonniert diesen Workflow-Einstieg; bei unveränderter Quelle und unverändertem Einstieg bleibt das Abonnement bestehen. Geben Sie Absendern die Webhook-URL der Quelle, nicht eine URL für den Workflow-Einstieg. Die Quelle verwahrt Zugangsdaten außerhalb der Workflow-Definition. Andere verbundene Routinen und Workflows empfangen dieselben authentifizierten Ereignisse unabhängig. [Ereignisquellen](triggers.md#reusable-event-sources) erklärt die URL, Provider, Authentifizierung, Rechte, Pausen und Aufbewahrung.
 
 Sie können eine Quelle, die Sie nicht mehr nutzen dürfen, durch eine für Sie nutzbare Quelle ersetzen. Das aktive Abonnement ändert sich erst beim Veröffentlichen. Um ein Beispiel im Workflow-Entwurf anzuheften, benötigen Sie Bearbeitungsrechte.
 
@@ -1401,15 +1440,17 @@ Ort. Er deklariert seine Felder wie **Manual**, und der Schritt **Run a workflow
 eines anderen Workflows, der nur so veröffentlichte Workflows anbietet, startet ihn
 mit der gebundenen Eingabe, die zuerst gegen diese Felder geprüft wird.
 
-Der Schritt
-wartet auf den aufgerufenen Lauf und gibt dessen `output` weiter, oder geht sofort
-weiter, wenn **Wait for it to finish** aus ist. Der aufgerufene Lauf ist mit dem
-aufrufenden in beide Richtungen verknüpft - seine Seite sagt **Called by** diesen Lauf,
-und die Zeile des Schritts auf der Seite des Aufrufers öffnet den Lauf, den er gestartet
-hat - und erscheint auf den Laufseiten wie jeder andere. Ein von einem Fehler-Workflow
-gestarteter Lauf sagt, welcher fehlgeschlagene Lauf ihn gestartet hat. Ein Aufruf
-zurück in einen Workflow, der in der Kette schon läuft, oder tiefer als fünf Aufrufe,
-wird abgelehnt.
+Der Schritt wartet auf den aufgerufenen Run und gibt dessen `output` weiter.
+Wenn **Wait for it to finish** deaktiviert ist, fährt er sofort fort. Über den
+Schritt auf der Seite des Aufrufers kannst du den gestarteten Run öffnen. Im
+Verlauf und in den Run-Details verlinkt **Aufgerufen von (Called by)** auf den
+direkt aufrufenden Run und zeigt den Workflow-Namen und die kurze Run-ID an.
+Ein durch einen Fehler gestarteter Run verlinkt auf den fehlgeschlagenen Run.
+Die Links erscheinen, wenn du den jeweiligen Quell-Run öffnen kannst. Ein
+erneuter Versuch verlinkt separat auf den Run, den er wiederholt.
+
+Ein Aufruf wird abgelehnt, wenn der Workflow bereits in der Kette läuft oder
+die Aufrufkette tiefer als fünf Ebenen wird.
 
 Aufgerufene Workflows übernehmen das verbleibende Laufbudget des Aufrufers und
 die frühere Frist. Ihre Kosten zählen zum Gesamtbetrag des Aufrufers; `own_cost`

@@ -58,6 +58,7 @@ class Visuals(AbstractCapability[AgentDeps]):
 
     web_reach: tuple[WebReach, ...] = ()
     """Where the agent's web readers may go, and so where a picture may come from."""
+    screenshot: bool = True
 
     _tools: VisualsToolset = field(init=False, repr=False)
     _toolset: AbstractToolset[Any] | None = field(
@@ -66,7 +67,7 @@ class Visuals(AbstractCapability[AgentDeps]):
     _listed: dict[UUID, str] = field(default_factory=dict, init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
-        self._tools = VisualsToolset(web_reach=self.web_reach)
+        self._tools = VisualsToolset(web_reach=self.web_reach, screenshot=self.screenshot)
 
     def get_toolset(self) -> AbstractToolset[Any]:
         if self._toolset is None:
@@ -79,14 +80,18 @@ class Visuals(AbstractCapability[AgentDeps]):
 
     async def _instructions(self, ctx: RunContext[AgentDeps]) -> str:
         earlier = await self._earlier(ctx)
-        return f"{maps_line()}\n\n{earlier}" if earlier else maps_line()
+        instructions = (
+            f"{maps_line()}\n\nCall `list_visuals` if you need a drawing's ID, "
+            "including after context compaction."
+        )
+        return f"{instructions}\n\n{earlier}" if earlier else instructions
 
     async def _earlier(self, ctx: RunContext[AgentDeps]) -> str:
         """The conversation's earlier visuals by id, read once per run.
 
         An earlier turn reaches the model as its text alone, so without this the
         model would not know a drawing it made yesterday exists, let alone its id.
-        Once per run: a turn's own drawings are in its messages already.
+        This is a startup snapshot. The `list_visuals` tool reads the current inventory.
         """
         deps = ctx.deps
         if deps.run_id is None or deps.organization_id is None:

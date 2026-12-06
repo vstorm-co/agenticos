@@ -23,6 +23,7 @@ from app.core.background import spawn_after_commit
 from app.core.exceptions import AuthorizationError, BadRequestError, ConflictError, NotFoundError
 from app.core.field_errors import refused_field
 from app.core.permissions import AuthContext, Perm, assignable_roles
+from app.core.secret_kinds import endpoint_origin
 from app.core.vault import SealedSecret, VaultScope, seal, unseal
 from app.db.models.agent import AgentStatus
 from app.db.models.agent_exposure import AgentExposure
@@ -61,6 +62,7 @@ from app.services.channels import (
 from app.services.channels.base import IncomingMessage
 from app.services.channels.email import is_address
 from app.services.channels.exceptions import ChannelNotConfigured
+from app.services.channels.google_chat_auth import GoogleChatCredentials
 from app.services.channels.identity_scope import canonical_matrix_server
 from app.services.channels.imessage import TAPBACK_REACTIONS
 from app.services.channels.imessage_transport import BridgeCredentials
@@ -105,6 +107,10 @@ def unseal_bot_token(bot: ChannelBot) -> str:
             tenant_id=bot.teams_tenant_id or "",
             client_secret=token,
         ).encode()
+    if bot.platform == "google_chat":
+        return GoogleChatCredentials.decode(token).encode(
+            cache_scope=f"{bot.organization_id}:{bot.id}:{bot.authorization_generation}"
+        )
     if bot.platform == "imessage":
         secret = unseal_webhook_secret(bot)
         return BridgeCredentials(
@@ -347,7 +353,8 @@ class ChannelBotService:
         self._check_sms(data)
         self._check_email(data)
         self._check_imessage_reaction(data.platform, data.ack_reaction)
-        sealed = seal_bot_token(data.token, organization_id=self._org_id)
+        token = self._checked_token(data.platform, data.token)
+        sealed = seal_bot_token(token, organization_id=self._org_id)
         webhook_secret = self._initial_webhook_secret(data)
         bot = await channel_bot_repo.create(
             self.db,
@@ -504,6 +511,29 @@ class ChannelBotService:
             raise refused_field("speech_to_text_secret_id", problem)
 
     @staticmethod
+    def _refuse_token_left_behind(bot: ChannelBot, api_base_url: str | None, token: object) -> None:
+        """A self-hosted bot's token does not follow it to another server.
+
+        The token was entered for one server and goes with every reply, stream and
+        attachment fetch, so moving the bot to another host takes the token again
+        in the same request. A new path on the same host keeps it.
+
+        Raises:
+            BadRequestError: On `token`, for a move to another host without one.
+        """
+        if (
+            bot.platform in SELF_HOSTED
+            and token is None
+            and api_base_url is not None
+            and bot.api_base_url is not None
+            and endpoint_origin(api_base_url) != endpoint_origin(bot.api_base_url)
+        ):
+            raise refused_field(
+                "token",
+                "Enter the bot token again: moving the bot to another server sends it there",
+            )
+
+    @staticmethod
     def _check_server_url(platform: str, api_base_url: str | None) -> None:
         """Which platform may carry a server URL, and which may not lose one.
 
@@ -551,6 +581,23 @@ class ChannelBotService:
             raise refused_field(
                 "ack_reaction", "Choose a supported iMessage tapback or turn it off"
             )
+
+    @staticmethod
+    def _checked_token(platform: str, token: str) -> str:
+        """The token to seal: a Google Chat key reduced to what signing needs, others as given.
+
+        A service account key file carries its project, client id and
+        certificate URLs beside the private key; only the address and the key
+        sign, so only those are sealed.
+        """
+        if platform != "google_chat":
+            if len(token) > 500:
+                raise refused_field("token", "A bot token is at most 500 characters")
+            return token
+        try:
+            return GoogleChatCredentials.decode(token).encode()
+        except ValueError as exc:
+            raise refused_field("token", str(exc)) from exc
 
     @staticmethod
     def _check_sms(data: ChannelBotCreate) -> None:
@@ -922,6 +969,15 @@ class ChannelBotService:
             self._check_imessage_reaction(bot.platform, update_data["ack_reaction"])
         if bot.platform == "imessage" and update_data.get("webhook_mode") is False:
             raise refused_field("webhook_mode", "iMessage arrives only through its bridge webhook")
+        if bot.platform == "google_chat":
+            if update_data.get("webhook_mode") is False:
+                raise refused_field("webhook_mode", "Google Chat requires its HTTPS endpoint")
+            if update_data.get("webhook_secret") is not None:
+                raise refused_field(
+                    "webhook_secret", "Google Chat events use Google's signed token"
+                )
+            if update_data.get("webhook_url") is not None:
+                raise refused_field("webhook_url", "Use the endpoint displayed in the bot settings")
         if bot.platform == "imessage" and "webhook_secret" in update_data:
             raise refused_field(
                 "webhook_secret", "The iMessage callback credential is generated by AgenticOS"
@@ -947,6 +1003,7 @@ class ChannelBotService:
             )
         if "api_base_url" in update_data:
             self._check_server_url(bot.platform, update_data["api_base_url"])
+            self._refuse_token_left_behind(bot, update_data["api_base_url"], data.token)
         await self._check_transcription(bot, update_data)
         if "slack_signing_secret" in update_data or "slack_app_token" in update_data:
             self._check_slack_fields(
@@ -968,6 +1025,7 @@ class ChannelBotService:
                 update_data.pop("slack_app_token"), key_version=bot.secret_key_version
             )
         if update_data.get("token") is not None:
+            update_data["token"] = self._checked_token(bot.platform, update_data["token"])
             self._check_sms_token(bot.platform, update_data["token"])
             self._check_email_token(bot.platform, update_data["token"])
 

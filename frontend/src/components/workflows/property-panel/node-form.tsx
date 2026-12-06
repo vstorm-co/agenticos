@@ -1,5 +1,9 @@
 "use client";
 
+import { MonetaryInput } from "@/components/money/monetary-input";
+import { useMonetaryInputs } from "@/hooks/use-monetary-inputs";
+import { useMoney } from "@/components/providers/currency-provider";
+
 import { SourceSelector } from "@/components/event-sources/source-selector";
 import { NativeDisclosure } from "@/components/ui/native-disclosure";
 
@@ -52,10 +56,12 @@ import {
 import { ModelProfilePicker } from "@/components/agents/model-profile-picker";
 import { useOrgStore } from "@/stores";
 import { COMPUTED_TYPES, type ColumnDef } from "@/types/tables";
+import { columnLabelFold } from "@/lib/workflows/column-label-fold";
 import { cn } from "@/lib/utils";
 import { Perm } from "@/types/permissions";
 import {
   bindingFieldPath,
+  parseBindingFieldPath,
   type Binding,
   type NodeCatalog,
   type NodeDefinition,
@@ -521,6 +527,10 @@ function ConfigLeaf({
   const label = labelOf(schema, name);
   const resource = resourceKind(schema);
 
+  if (name === "max_cost_usd" && path.length === 1) {
+    return <ConfigMoney schema={schema} ctx={ctx} value={value} error={error} />;
+  }
+
   if (ctx.node.definition_id === "notification.send" && name === "channels") {
     return <NotificationChannels value={value} disabled={ctx.disabled} onChange={onChange} />;
   }
@@ -595,7 +605,13 @@ function ConfigLeaf({
         error={error}
         disabled={ctx.disabled}
         onUpsert={ctx.upsertBinding}
-        onRemove={ctx.removeBinding}
+        onRemove={(nodeId, target) => {
+          ctx.removeBinding(nodeId, target);
+          // The configured value is what the field showed: clearing the field
+          // has to clear it too, or a run still uses it.
+          if (value !== undefined) onChange(undefined);
+        }}
+        configValue={value}
       />
     );
   }
@@ -609,6 +625,54 @@ function ConfigLeaf({
       errors={error === undefined ? undefined : { [name]: error }}
       onChange={(next) => onChange(next[name])}
     />
+  );
+}
+
+function ConfigMoney({
+  schema,
+  ctx,
+  value,
+  error,
+}: {
+  schema: Schema;
+  ctx: FieldCtx;
+  value: unknown;
+  error?: string;
+}) {
+  const money = useMoney();
+  const monetary = useMonetaryInputs(`${ctx.node.id}|${ctx.actionAlias ?? ""}`);
+  const t = useTranslations("currencies");
+  const id = `cfg-${ctx.actionAlias ? ctx.actionAlias + "-" : ""}max-cost-usd`;
+  const effectiveSchema = unwrapOptional(schema);
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={id}>{t("limitLabel", { currency: money.currency ?? "—" })}</Label>
+      <MonetaryInput
+        id={id}
+        field="max_cost_usd"
+        monetary={monetary}
+        positive
+        maxUsd={typeof effectiveSchema.maximum === "number" ? effectiveSchema.maximum : undefined}
+        value={typeof value === "string" || typeof value === "number" ? value : null}
+        disabled={ctx.disabled}
+        aria-invalid={Boolean(error)}
+        onInvalidValueChange={(value) =>
+          ctx.updateNodeConfig(ctx.node.id, {
+            ...ctx.node.config,
+            max_cost_usd: value,
+            monetary_inputs: { max_cost_usd: { amount: value, currency: money.currency } },
+          })
+        }
+        onValueChange={(usd, input) =>
+          ctx.updateNodeConfig(ctx.node.id, {
+            ...ctx.node.config,
+            max_cost_usd: usd === "" ? null : usd,
+            monetary_inputs: usd === "" ? {} : { max_cost_usd: input },
+          })
+        }
+      />
+      {error && <p className="text-destructive text-xs">{error}</p>}
+    </div>
   );
 }
 
@@ -1117,6 +1181,19 @@ function TableValues(props: FieldProps) {
     (binding) => binding.target_node_id === props.ctx.node.id && binding.target_field === "values",
   );
   if (table === null || whole) return <InputNode {...props} />;
+  // The server keys a value by column id or by label, so a template or an
+  // imported graph may bind `values/Title`. Each field takes the key its
+  // binding already uses; otherwise the id, which survives a rename.
+  const boundKeys = props.ctx.bindings.flatMap((binding) => {
+    if (binding.target_node_id !== props.ctx.node.id) return [];
+    const [head, key, ...rest] = parseBindingFieldPath(binding.target_field);
+    return head === "values" && key !== undefined && rest.length === 0 ? [key] : [];
+  });
+  const keyOf = (column: ColumnDef) =>
+    boundKeys.includes(column.id)
+      ? column.id
+      : (boundKeys.find((key) => columnLabelFold(key) === columnLabelFold(column.label)) ??
+        column.id);
   const properties: Record<string, Schema> = {};
   const required: string[] = [];
   for (const column of table.columns.filter(
@@ -1125,13 +1202,14 @@ function TableValues(props: FieldProps) {
       !COMPUTED_TYPES.has(column.type) &&
       (selected === null || selected.includes(column.id)),
   )) {
-    properties[column.id] = columnSchema(column);
+    const key = keyOf(column);
+    properties[key] = columnSchema(column);
     if (
       props.ctx.node.definition_id === "table.record.create" &&
       !column.nullable &&
       column.default === null
     )
-      required.push(column.id);
+      required.push(key);
   }
   return (
     <InputNode
@@ -1398,7 +1476,13 @@ function NodeFields({
   const configSchema = definition.config_schema;
   const inputSchema = actionAlias ? null : definition.input_schema;
   const configFields =
-    configSchema === null ? [] : objectFields(configSchema, defsOf(configSchema));
+    configSchema === null
+      ? []
+      : objectFields(configSchema, defsOf(configSchema)).filter(
+          (entry) =>
+            entry.schema["x-internal"] !== true &&
+            (definition.id !== "code.python.actions" || entry.name !== "use_workflow_tools"),
+        );
   // An MCP tool's arguments, once its schema is known, are one field per
   // argument - each bound on its own as `arguments/<name>` - not one object.
   const toolArguments =
@@ -1533,9 +1617,7 @@ function NodeFields({
     <div className="space-y-6">
       {account !== undefined && <PortalAccount account={account} />}
       {!actionAlias && definition.id === "code.python.simple" && (
-        <p className="text-muted-foreground text-xs" data-tour="workflow-python-actions">
-          {t("pythonActionsDiscover")}
-        </p>
+        <p className="text-muted-foreground text-xs">{t("pythonActionsDiscover")}</p>
       )}
       {definition.id === "flow.await_reply" && (
         <ReplyMailboxPicker
@@ -1575,8 +1657,8 @@ function NodeFields({
             {definition.id === "code.python.actions" && entry.name === "actions" ? (
               <PythonActions
                 editingAction={editingAction}
-                schema={entry.schema}
                 catalog={catalog}
+                schema={entry.schema}
                 value={record(node.config.actions)}
                 disabled={disabled}
                 onChange={(actions) => updateNodeConfig(node.id, { ...node.config, actions })}
