@@ -31,6 +31,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- **"All accessible published agents" no longer refuses the delegate it picked for a deployment administrator chatting in the console.** The chat socket runs a person with the role their membership holds and does not carry the deployment-admin flag, while the check made before each delegation read it back from the user and took the difference for a change of authority: a deployment administrator who is also the organization's Owner, such as the account `bootstrap` creates, saw "Delegation refused: this person can no longer run that published agent." Only an admin flag the run held and has since lost refuses now, and the delegate is never lent more than the run itself holds.
 - An unreadable chart result leaves the rest of the chat reply visible. Activity can page through pending workflow approvals and retry failed queue or history reads. A personal Approvals link opens the person's requests or decision history, falling back to Runs when both are empty.
 
 ### Upgrading
