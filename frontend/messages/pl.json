@@ -72,6 +72,7 @@
     "logout": "Wyloguj"
   },
   "nav": {
+    "connectedAccounts": "Połączone konta",
     "members": "Członkowie",
     "roles": "Role",
     "directory": "Katalog",
@@ -5200,7 +5201,7 @@
         "manageAccounts": "Zarządzaj połączonymi kontami",
         "chooseAccounts": "Wybierz podłączone konta",
         "multipleAccountsHint": "Wybierz konta organizacji dostępne dla tego agenta. Przy wielu kontach agent w razie potrzeby dopyta, które masz na myśli.",
-        "userAccountsHint": "Każda osoba podłącza własne konta w czacie lub ustawieniach profilu.",
+        "userAccountsHint": "Każda osoba łączy własne konta.",
         "legacyAccountFilter": "Ta zapisana konfiguracja ogranicza konta użytkownika do „{name}”.",
         "removeAccountFilter": "Usuń filtr konta",
         "personalDescription": "Podłącz konta, z których mogą korzystać Twoi agenci. Możesz dodać kilka kont tej samej usługi.",

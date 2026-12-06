@@ -5169,6 +5169,7 @@
     "you": "(Sie)"
   },
   "nav": {
+    "connectedAccounts": "Verbundene Konten",
     "members": "Mitglieder",
     "roles": "Rollen",
     "directory": "Verzeichnis",
@@ -8554,7 +8555,7 @@
         "manageAccounts": "Verbundene Konten verwalten",
         "chooseAccounts": "Verbundene Konten auswählen",
         "multipleAccountsHint": "Wählen Sie alle Organisationskonten aus, die dieser Agent verwenden darf. Bei Bedarf fragt er nach, welches Konto gemeint ist.",
-        "userAccountsHint": "Jede Person verbindet ihre eigenen Konten im Chat oder in den Profileinstellungen.",
+        "userAccountsHint": "Jede Person verbindet ihre eigenen Konten.",
         "legacyAccountFilter": "Diese gespeicherte Konfiguration beschränkt Nutzerkonten auf „{name}“.",
         "removeAccountFilter": "Kontofilter entfernen",
         "personalDescription": "Verbinden Sie die Konten, die Ihre Agenten verwenden können. Mehrere Konten desselben Dienstes sind möglich.",

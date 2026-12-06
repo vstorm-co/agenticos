@@ -114,6 +114,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
+- Personal integration accounts have a **Connected accounts** tab under Settings. An agent’s **Toolbox** can also open the personal connection dialog with the selected service already chosen.
+
 - A renamed file in a synced folder shows its new name in the knowledge base.
 
 - The sync modes are renamed to say what they do: **New and changed** (the new default in the source wizard) adds new files and re-indexes changed ones, **Changed only** re-indexes changed files already in the knowledge base, and **Full** still re-indexes everything every run.

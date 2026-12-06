@@ -5313,6 +5313,7 @@
     "you": "(bạn)"
   },
   "nav": {
+    "connectedAccounts": "Tài khoản đã kết nối",
     "members": "Thành viên",
     "roles": "Vai trò",
     "directory": "Danh bạ",
@@ -9330,7 +9331,7 @@
         "manageAccounts": "Quản lý tài khoản đã kết nối",
         "chooseAccounts": "Chọn tài khoản đã kết nối",
         "multipleAccountsHint": "Hãy chọn mỗi tài khoản tổ chức mà tác nhân này có thể dùng.",
-        "userAccountsHint": "Mỗi người kết nối tài khoản của mình trong giao tiếp hoặc thiết lập hồ sơ cá nhân.",
+        "userAccountsHint": "Mỗi người kết nối tài khoản của mình.",
         "removeAccountFilter": "Bỏ bộ lọc tài khoản",
         "personalDescription": "Kết nối các tài khoản mà đại diện của bạn có thể sử dụng. Bạn có thể thêm vài tài khoản cho cùng dịch vụ.",
         "noPersonalAccounts": "Chưa có tài khoản kết nối.",

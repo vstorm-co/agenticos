@@ -5236,6 +5236,7 @@
     "you": "(jij)"
   },
   "nav": {
+    "connectedAccounts": "Gekoppelde accounts",
     "members": "Leden",
     "roles": "Rollen",
     "directory": "Directory",
@@ -9257,7 +9258,7 @@
         "removeAccountFilter": "Accountfilter verwijderen",
         "updateAccess": "Toegang bijwerken",
         "updateAccessNamed": "Toegang bijwerken voor {email}",
-        "userAccountsHint": "Iedereen koppelt eigen accounts via de chat of profielinstellingen.",
+        "userAccountsHint": "Iedereen koppelt zijn eigen accounts.",
         "userAccountsTitle": "Gekoppelde accounts per gebruiker"
       },
       "emptyTitle": "Nog geen inloggegevens",

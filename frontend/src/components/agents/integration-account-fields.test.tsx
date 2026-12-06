@@ -4,7 +4,9 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { IntegrationAccountFields } from "./integration-account-fields";
 
 const accounts = vi.hoisted(() => vi.fn());
+const setup = vi.hoisted(() => vi.fn(() => null));
 vi.mock("@/hooks/use-connected-accounts", () => ({ useConnectedAccounts: accounts }));
+vi.mock("@/components/vault/connected-account-setup", () => ({ ConnectedAccountSetup: setup }));
 beforeEach(() => {
   vi.clearAllMocks();
   accounts.mockReturnValue({
@@ -22,13 +24,31 @@ it("binds each user's accounts without asking the author for an account name", (
     "Each user’s connected accounts",
   );
   expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
-  expect(
-    screen.getByText("Each person connects their own accounts in chat or profile settings."),
-  ).toBeInTheDocument();
+  expect(screen.getByText("Each person connects their own accounts.")).toBeInTheDocument();
   expect(accounts).toHaveBeenCalledWith("personal", { provider: "google", enabled: false });
   expect(screen.getByRole("link", { name: "Manage connected accounts" })).toHaveAttribute(
     "href",
-    "/settings/profile",
+    "/settings/connected-accounts",
+  );
+  expect(change).not.toHaveBeenCalled();
+});
+it("starts the personal account flow with the Toolbox product selected", async () => {
+  const change = vi.fn();
+  render(
+    <IntegrationAccountFields productId="gmail" provider="google" config={{}} onChange={change} />,
+  );
+
+  await userEvent.click(screen.getByRole("button", { name: "Connect an account" }));
+
+  expect(setup).toHaveBeenCalledWith(
+    expect.objectContaining({
+      target: expect.objectContaining({
+        owner: "personal",
+        provider: "google",
+        products: ["gmail"],
+      }),
+    }),
+    undefined,
   );
   expect(change).not.toHaveBeenCalled();
 });
@@ -80,6 +100,7 @@ it("makes a read-only capability unable to change accounts", () => {
     />,
   );
   expect(screen.getByRole("combobox", { name: "Whose accounts to use" })).toBeDisabled();
+  expect(screen.queryByRole("button", { name: "Connect an account" })).not.toBeInTheDocument();
   expect(accounts).toHaveBeenCalledWith("personal", { provider: "google", enabled: false });
 });
 

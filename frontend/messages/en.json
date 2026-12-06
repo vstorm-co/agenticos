@@ -5352,6 +5352,7 @@
     "you": "(you)"
   },
   "nav": {
+    "connectedAccounts": "Connected accounts",
     "members": "Members",
     "roles": "Roles",
     "directory": "Directory",
@@ -9353,7 +9354,7 @@
         "manageAccounts": "Manage connected accounts",
         "chooseAccounts": "Choose connected accounts",
         "multipleAccountsHint": "Select every organization account this agent may use. With several accounts, it asks which one you mean when needed.",
-        "userAccountsHint": "Each person connects their own accounts in chat or profile settings.",
+        "userAccountsHint": "Each person connects their own accounts.",
         "legacyAccountFilter": "This saved configuration restricts user accounts to “{name}”.",
         "removeAccountFilter": "Remove account filter",
         "personalDescription": "Connect the accounts your agents can use. You can add several accounts for the same service.",

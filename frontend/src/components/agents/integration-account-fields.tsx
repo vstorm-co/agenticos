@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useConnectedAccounts, type IntegrationProvider } from "@/hooks/use-connected-accounts";
 import { ErrorState } from "@/components/states";
+import { ConnectedAccountSetup } from "@/components/vault/connected-account-setup";
 import {
   Checkbox,
   FormField,
@@ -16,6 +18,7 @@ import {
 } from "@/components/ui";
 import { getErrorMessage } from "@/lib/api-error";
 import { ROUTES } from "@/lib/constants";
+import { hereForMcpOAuthReturn } from "@/lib/mcp-oauth";
 
 /** Account identifiers are selected from the signed-in member's visible accounts. */
 export function IntegrationAccountFields({
@@ -35,6 +38,7 @@ export function IntegrationAccountFields({
 }) {
   const t = useTranslations("pages.vault.connectedAccounts");
   const errors = useTranslations("errors");
+  const [connecting, setConnecting] = useState(false);
   const owner = config.account === "organization" ? "organization" : "personal";
   const { accounts, isLoading, error } = useConnectedAccounts(owner, {
     provider,
@@ -124,12 +128,30 @@ export function IntegrationAccountFields({
           </Button>
         </div>
       ) : null}
-      <Link
-        href={owner === "organization" ? ROUTES.VAULT : ROUTES.SETTINGS_PROFILE}
-        className="text-muted-foreground text-xs underline underline-offset-4"
-      >
-        {t("manageAccounts")}
-      </Link>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        {owner === "personal" && !disabled && (
+          <Button type="button" size="sm" variant="outline" onClick={() => setConnecting(true)}>
+            {t("picker.title")}
+          </Button>
+        )}
+        <Link
+          href={owner === "organization" ? ROUTES.VAULT : ROUTES.SETTINGS_CONNECTED_ACCOUNTS}
+          className="text-muted-foreground text-xs underline underline-offset-4"
+        >
+          {t("manageAccounts")}
+        </Link>
+      </div>
+      {connecting && owner === "personal" && !disabled && (
+        <ConnectedAccountSetup
+          target={{
+            owner,
+            provider,
+            products: [productId],
+            returnTo: hereForMcpOAuthReturn(),
+          }}
+          onClose={() => setConnecting(false)}
+        />
+      )}
     </div>
   );
 }

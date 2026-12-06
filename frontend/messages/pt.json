@@ -5236,6 +5236,7 @@
     "you": "(você)"
   },
   "nav": {
+    "connectedAccounts": "Contas conectadas",
     "members": "Membros",
     "roles": "Funções",
     "directory": "Diretório",
@@ -9257,7 +9258,7 @@
         "removeAccountFilter": "Remover filtro de conta",
         "updateAccess": "Atualizar acesso",
         "updateAccessNamed": "Atualizar o acesso de {email}",
-        "userAccountsHint": "Cada pessoa conecta as próprias contas pelo chat ou nas configurações de perfil.",
+        "userAccountsHint": "Cada pessoa conecta as próprias contas.",
         "userAccountsTitle": "Contas conectadas de cada usuário"
       },
       "emptyTitle": "Nenhuma credencial ainda",

@@ -1,10 +1,12 @@
 ---
-source_sha: "d9fa3f18fad0"
+source_sha: "2f2eec7b4437"
 ---
 
 # Wbudowane integracje { #built-in-integrations }
 
-Konta osobiste podłączysz w **Ustawienia czatu → Preferencje → Twoje konta** pod `/chat` albo **Ustawienia → Profil → Twoje podłączone konta**. Konta organizacji podłącza się w **Vault → Podłącz konto**. Możesz dodać kilka kont tej samej usługi. Każdy produkt Google, Microsoft lub Slack jest osobną capability w **Toolbox** agenta. Integracje korzystają bezpośrednio z API dostawców; nie wymagają ich serwerów MCP, Google Workspace MCP preview ani licencji Microsoft Copilot.
+Konta osobiste podłączysz w **Ustawienia czatu → Preferencje → Twoje konta** pod `/chat` albo **Ustawienia → Połączone konta**. Konta organizacji podłącza się w **Vault → Podłącz konto**. Możesz dodać kilka kont tej samej usługi. Każdy produkt Google, Microsoft lub Slack jest osobną capability w **Toolbox** agenta. Integracje korzystają bezpośrednio z API dostawców; nie wymagają ich serwerów MCP, Google Workspace MCP preview ani licencji Microsoft Copilot.
+
+Własne konto możesz też połączyć bezpośrednio w ustawieniach danej usługi w **Toolboxie** agenta.
 
 
 ## Kontynuuj z AgenticOS { #continue-with-agenticos }

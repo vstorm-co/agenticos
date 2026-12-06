@@ -288,6 +288,7 @@
     "emailConfirmationRequired": "Devam etmek için e-posta adresinizi doğrulayın. Adresinize gönderilen oturum açma bağlantısını açın."
   },
   "nav": {
+    "connectedAccounts": "Bağlı hesaplar",
     "members": "Üyeler",
     "roles": "Roller",
     "directory": "Dizin",
@@ -4200,7 +4201,7 @@
         "manageAccounts": "Bağlı hesapları yönet",
         "chooseAccounts": "Bağlı hesapları seçin",
         "multipleAccountsHint": "Bu aracının kullanabileceği kuruluş hesaplarını seçin. Birden fazla hesap varsa gerektiğinde hangisini kastettiğinizi sorar.",
-        "userAccountsHint": "Her kişi kendi hesaplarını sohbetten veya profil ayarlarından bağlar.",
+        "userAccountsHint": "Her kişi kendi hesaplarını bağlar.",
         "legacyAccountFilter": "Bu kayıtlı yapılandırma kullanıcı hesaplarını “{name}” ile sınırlar.",
         "removeAccountFilter": "Hesap filtresini kaldır",
         "personalDescription": "Aracılarınızın kullanabileceği hesapları bağlayın. Aynı hizmetten birden fazla hesap ekleyebilirsiniz.",
