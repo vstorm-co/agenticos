@@ -5,17 +5,10 @@ from typing import TYPE_CHECKING, Literal
 if TYPE_CHECKING:
     from app.core.config import Settings
 
-BrandedSignInProvider = Literal["microsoft", "github"]
-SignInProvider = Literal["google", "microsoft", "github", "oidc", "ldap", "kerberos"]
+SignInProvider = Literal["google", "github", "oidc", "ldap", "kerberos"]
 
 
-def branded_sign_in_configured(config: Settings, provider: BrandedSignInProvider) -> bool:
-    if provider == "microsoft":
-        return (
-            config.MICROSOFT_TENANT_ID is not None
-            and bool(config.MICROSOFT_CLIENT_ID)
-            and bool(config.MICROSOFT_CLIENT_SECRET)
-        )
+def github_sign_in_configured(config: Settings) -> bool:
     return bool(config.GITHUB_CLIENT_ID) and bool(config.GITHUB_CLIENT_SECRET)
 
 
@@ -23,9 +16,7 @@ def configured_sign_in_providers(config: Settings) -> list[SignInProvider]:
     providers: list[SignInProvider] = []
     if config.GOOGLE_CLIENT_ID and config.GOOGLE_CLIENT_SECRET:
         providers.append("google")
-    if branded_sign_in_configured(config, "microsoft"):
-        providers.append("microsoft")
-    if branded_sign_in_configured(config, "github"):
+    if github_sign_in_configured(config):
         providers.append("github")
     if config.OIDC_ISSUER and config.OIDC_CLIENT_ID:
         providers.append("oidc")

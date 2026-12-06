@@ -53,7 +53,7 @@ async def claims_for(client: Any, token: dict[str, Any], *, provider: str) -> di
     Args:
         client: The authlib client the round trip was made with.
         token: What `authorize_access_token` returned.
-        provider: `google` or `oidc`. Groups and the username are read only
+        provider: `google`, `github` or `oidc`. Groups and the username are read only
             from the deployment's own provider, so only its sign-in fetches
             UserInfo for them.
 

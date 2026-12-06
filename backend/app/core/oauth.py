@@ -1,9 +1,8 @@
 """The identity providers this deployment can sign somebody in with.
 
-Google and Microsoft use OpenID Connect; GitHub uses OAuth with a separate
-verified-email lookup. The generic `oidc` provider remains available for a
-company's own identity provider and directory group mappings. Microsoft uses a
-configured tenant's discovery document so issuer validation stays exact.
+Google and the generic `oidc` provider use OpenID Connect. GitHub uses OAuth
+with a separate verified-email lookup. The generic provider supports a
+company's own identity provider and directory group mappings.
 
 For OIDC, discovery supplies the endpoints. A deployment gives the issuer and
 the client pair; the authorization, token, userinfo and JWKS endpoints come from
@@ -25,11 +24,11 @@ from authlib.integrations.starlette_client import OAuth, StarletteOAuth2App
 
 from app.core.config import settings
 from app.core.exceptions import AuthenticationError, NotFoundError
-from app.core.sign_in_methods import BrandedSignInProvider, branded_sign_in_configured
+from app.core.sign_in_methods import github_sign_in_configured
 
 #: The provider a route may name. Not every one is configured - `sign_in_client`
 #: answers that - but a name outside this tuple never reaches authlib at all.
-SIGN_IN_PROVIDERS: tuple[str, ...] = ("google", "microsoft", "github", "oidc")
+SIGN_IN_PROVIDERS: tuple[str, ...] = ("google", "github", "oidc")
 
 oauth = OAuth()
 
@@ -50,59 +49,34 @@ oauth.register(
 #: metadata and the JWKS authlib has already cached on it.
 _oidc_client: tuple[tuple[str, str], Any] | None = None
 
-_branded_clients: dict[str, tuple[tuple[str, ...], StarletteOAuth2App]] = {}
+_github_client: tuple[tuple[str, str], StarletteOAuth2App] | None = None
 
 
-def _branded(provider: BrandedSignInProvider) -> StarletteOAuth2App | None:
-    """Build a configured sign-in client, retaining Authlib's discovery/JWKS cache."""
-    if not branded_sign_in_configured(settings, provider):
+def _github() -> StarletteOAuth2App | None:
+    """Build the GitHub OAuth client and reuse it while its credentials stay current."""
+    global _github_client
+    if not github_sign_in_configured(settings):
         return None
-    if provider == "microsoft":
-        key = (
-            str(settings.MICROSOFT_TENANT_ID),
-            settings.MICROSOFT_CLIENT_ID,
-            settings.MICROSOFT_CLIENT_SECRET.get_secret_value(),
-        )
-    else:
-        key = (settings.GITHUB_CLIENT_ID, settings.GITHUB_CLIENT_SECRET.get_secret_value())
-    cached = _branded_clients.get(provider)
-    if cached is not None and cached[0] == key:
-        return cached[1]
-    registry = OAuth()
-    if provider == "microsoft":
-        registered = registry.register(
-            name=provider,
-            overwrite=True,
-            client_id=settings.MICROSOFT_CLIENT_ID,
-            client_secret=settings.MICROSOFT_CLIENT_SECRET.get_secret_value(),
-            server_metadata_url=(
-                f"https://login.microsoftonline.com/{settings.MICROSOFT_TENANT_ID}"
-                "/v2.0/.well-known/openid-configuration"
+    key = (settings.GITHUB_CLIENT_ID, settings.GITHUB_CLIENT_SECRET.get_secret_value())
+    if _github_client is None or _github_client[0] != key:
+        _github_client = (
+            key,
+            OAuth().register(
+                name="github",
+                client_id=key[0],
+                client_secret=key[1],
+                authorize_url="https://github.com/login/oauth/authorize",
+                access_token_url="https://github.com/login/oauth/access_token",
+                client_kwargs={
+                    "scope": "user:email",
+                    "code_challenge_method": "S256",
+                    "token_endpoint_auth_method": "client_secret_post",
+                    "headers": {"Accept": "application/json"},
+                    "timeout": 10,
+                },
             ),
-            client_kwargs={
-                "scope": "openid email profile",
-                "code_challenge_method": "S256",
-                "timeout": 10,
-            },
         )
-    else:
-        registered = registry.register(
-            name=provider,
-            overwrite=True,
-            client_id=settings.GITHUB_CLIENT_ID,
-            client_secret=settings.GITHUB_CLIENT_SECRET.get_secret_value(),
-            authorize_url="https://github.com/login/oauth/authorize",
-            access_token_url="https://github.com/login/oauth/access_token",
-            client_kwargs={
-                "scope": "user:email",
-                "code_challenge_method": "S256",
-                "token_endpoint_auth_method": "client_secret_post",
-                "headers": {"Accept": "application/json"},
-                "timeout": 10,
-            },
-        )
-    _branded_clients[provider] = (key, registered)
-    return registered
+    return _github_client[1]
 
 
 def _oidc() -> Any | None:
@@ -149,8 +123,8 @@ def sign_in_client(provider: str) -> Any:
             identity provider a company runs is not a fact a stranger gets to
             enumerate by guessing paths.
     """
-    if provider in {"microsoft", "github"}:
-        client = _branded("microsoft" if provider == "microsoft" else "github")
+    if provider == "github":
+        client = _github()
     else:
         client = _oidc() if provider == "oidc" else oauth.google if provider == "google" else None
     if client is None:
@@ -173,7 +147,6 @@ def redirect_uri_for(provider: str) -> str:
     """
     return {
         "google": settings.GOOGLE_REDIRECT_URI,
-        "microsoft": settings.MICROSOFT_REDIRECT_URI,
         "github": settings.GITHUB_REDIRECT_URI,
         "oidc": settings.OIDC_REDIRECT_URI,
     }[provider]
@@ -353,8 +326,6 @@ def identity_key(provider: str, subject: str) -> str:
     `google` keeps its bare subject: its issuer is a constant, and rewriting the
     key would orphan every account that has signed in with it.
     """
-    if provider == "microsoft":
-        return f"https://login.microsoftonline.com/{settings.MICROSOFT_TENANT_ID}/v2.0#{subject}"
     if provider != "oidc":
         return subject
     return f"{settings.OIDC_ISSUER.rstrip('/')}#{subject}"

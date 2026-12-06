@@ -1,6 +1,6 @@
 """Signing somebody in through an identity provider.
 
-One pair of routes for Google, Microsoft, GitHub and generic OIDC. The shared
+One pair of routes for Google, GitHub and generic OIDC. The shared
 authorization-code flow ends in a single-use code the frontend swaps for the
 local token pair. Provider identity normalization lives outside these handlers.
 """

@@ -24,8 +24,8 @@ Two things are versioned separately from this file and worth knowing about:
 - Inspect BlueBubbles authentication and bot callback configuration from the
   terminal without sending messages, exposing passwords or reading conversations.
 
-- Microsoft Entra and GitHub console sign-in, with PKCE, verified email checks,
-  tenant-bound Microsoft identities and the existing invitation/session policies.
+- GitHub console sign-in with PKCE, verified primary email addresses and the
+  existing invitation and session policies.
 
 - Prepare native change-trigger routines from the terminal, inspect accessible
   accounts and explicitly create paused routines with source review required.

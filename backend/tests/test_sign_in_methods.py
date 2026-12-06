@@ -1,7 +1,5 @@
 """Only usable deployment identity providers belong on the public sign-in page."""
 
-from uuid import uuid4
-
 import pytest
 from pydantic import SecretStr
 
@@ -49,7 +47,6 @@ def test_only_configured_providers_are_offered(
             "OIDC_CLIENT_ID": oidc_id,
             "LDAP_URL": ldap_url,
             "KERBEROS_ENABLED": kerberos,
-            "MICROSOFT_TENANT_ID": None,
             "GITHUB_CLIENT_ID": "",
         }
     )
@@ -57,34 +54,22 @@ def test_only_configured_providers_are_offered(
 
 
 @pytest.mark.parametrize(
-    ("has_tenant", "microsoft_id", "microsoft_secret", "github_id", "github_secret", "expected"),
+    ("github_id", "github_secret", "expected"),
     [
-        (False, "ms-client", "ms-secret", "", "", []),
-        (True, "", "ms-secret", "", "", []),
-        (True, "ms-client", "", "", "", []),
-        (True, "ms-client", "ms-secret", "", "", ["microsoft"]),
-        (False, "", "", "gh-client", "", []),
-        (False, "", "", "", "gh-secret", []),
-        (False, "", "", "gh-client", "gh-secret", ["github"]),
-        (True, "ms-client", "ms-secret", "gh-client", "gh-secret", ["microsoft", "github"]),
+        ("", "", []),
+        ("gh-client", "", []),
+        ("", "gh-secret", []),
+        ("gh-client", "gh-secret", ["github"]),
     ],
 )
-def test_branded_sign_in_requires_each_providers_configuration(
-    has_tenant: bool,
-    microsoft_id: str,
-    microsoft_secret: str,
-    github_id: str,
-    github_secret: str,
-    expected: list[str],
+def test_github_sign_in_requires_both_credentials(
+    github_id: str, github_secret: str, expected: list[str]
 ) -> None:
     config = settings.model_copy(
         update={
             "GOOGLE_CLIENT_ID": "",
             "OIDC_ISSUER": "",
             "LDAP_URL": "",
-            "MICROSOFT_TENANT_ID": uuid4() if has_tenant else None,
-            "MICROSOFT_CLIENT_ID": microsoft_id,
-            "MICROSOFT_CLIENT_SECRET": SecretStr(microsoft_secret),
             "GITHUB_CLIENT_ID": github_id,
             "GITHUB_CLIENT_SECRET": SecretStr(github_secret),
         }

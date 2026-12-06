@@ -1,5 +1,5 @@
 ---
-source_sha: "53b0daed17c6"
+source_sha: "4dfe1438c72c"
 ---
 
 # Configuración { #configuration }
@@ -210,29 +210,23 @@ siguiente petición del mismo origen, y el refresh token vale una semana. El
 frontend canjea el código por el par de tokens de servidor a servidor en
 `POST /api/v1/oauth/exchange`, que lo redime exactamente una vez.
 
-### Inicio de sesión con Microsoft y GitHub { #microsoft-and-github-sign-in }
+### Inicio de sesión con GitHub { #github-sign-in }
 
-Tras configurar las credenciales del backend, añade `microsoft,github` junto a
-`google` en `OAUTH_PROVIDERS` del frontend. Usa aplicaciones de inicio de sesión
-separadas de las integraciones nativas y las credenciales de Bridge. Iniciar
-sesión no concede a los agentes acceso al correo, archivos, repositorios o Teams.
+Tras configurar las credenciales del backend, añade `github` a
+`OAUTH_PROVIDERS` del frontend. Usa una GitHub OAuth App específica para iniciar
+sesión en la consola. El acceso de agentes a los repositorios se configura por
+separado.
 
 | Ajuste del backend | Propósito |
 | --- | --- |
-| `MICROSOFT_TENANT_ID` | UUID obligatorio del tenant Entra; Microsoft autentica mediante este tenant |
-| `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET` | Credenciales de una aplicación Web confidencial de Entra |
-| `MICROSOFT_REDIRECT_URI` | Predeterminado: `http://localhost:8000/api/v1/oauth/microsoft/callback` |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | Credenciales de una GitHub OAuth App |
 | `GITHUB_REDIRECT_URI` | Predeterminado: `http://localhost:8000/api/v1/oauth/github/callback` |
 
-Registra el callback exacto en cada proveedor. Microsoft solicita solo `openid
-email profile`; habilita el claim opcional `xms_edov` del ID token y asegura que
-se devuelva `email`. La ausencia de verificación o un valor false impide el
-acceso. GitHub solicita solo `user:email` y usa la dirección principal verificada
-de `/user/emails`, incluidas las privadas. Una dirección pública del perfil no
-prueba su propiedad. Ambos flujos usan PKCE y las reglas existentes de
-invitaciones, registro y sesiones. Los proveedores sin configurar responden 404;
-los tokens del proveedor no se guardan.
+Registra la URL de callback exacta en la GitHub OAuth App. El flujo solicita
+`user:email` y lee la dirección principal verificada en `/user/emails`, incluidas
+las direcciones privadas. Usa PKCE y las reglas existentes de invitaciones,
+registro y sesiones. El backend descarta el token del proveedor después del
+inicio de sesión.
 
 ### Inicio de sesión único (OIDC genérico) { #single-sign-on-generic-oidc }
 
