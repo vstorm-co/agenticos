@@ -96,6 +96,7 @@ def _run_row(**overrides: object):
     run.created_at = datetime.now(UTC)
     run.updated_at = None
     run.organization_id = _ORGANIZATION_ID
+    run.for_app_task = False
     for field, value in overrides.items():
         setattr(run, field, value)
     return run
@@ -1074,7 +1075,11 @@ class TestFileRoute:
         run = _run_row()
         workflow = _workflow(id=run.workflow_id)
         row = MagicMock(
-            id=uuid.uuid4(), storage_path="p", content_type="application/pdf", filename="a.pdf"
+            id=uuid.uuid4(),
+            workflow_run_id=run.id,
+            storage_path="p",
+            content_type="application/pdf",
+            filename="a.pdf",
         )
         with (
             patch(f"{FACADE_PATH}.workflow_run_repo.get_run", new=AsyncMock(return_value=run)),
@@ -1098,7 +1103,13 @@ class TestFileRoute:
     ):
         run = _run_row()
         workflow = _workflow(id=run.workflow_id)
-        row = MagicMock(id=uuid.uuid4(), storage_path="p", content_type="text/plain", filename=None)
+        row = MagicMock(
+            id=uuid.uuid4(),
+            workflow_run_id=run.id,
+            storage_path="p",
+            content_type="text/plain",
+            filename=None,
+        )
         with (
             patch(f"{FACADE_PATH}.workflow_run_repo.get_run", new=AsyncMock(return_value=run)),
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),

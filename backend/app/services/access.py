@@ -20,7 +20,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.permissions import AuthContext, OrgRoleName, Perm, Scope
 from app.db.models.resource_grant import GRANT_ORDER, GrantLevel, Visibility
 from app.db.models.skill import Skill
+from app.db.models.workflow_run import WorkflowRun
 from app.repositories import member_repo, resource_grant_repo, user_repo
+from app.repositories import project as project_repo
 
 
 class OwnedResource(Protocol):
@@ -224,6 +226,22 @@ async def resolve_access(
     if granted is None or (perm is Perm.AGENTS_RUN and granted is GrantLevel.READ):
         return False
     return GRANT_ORDER[granted] >= GRANT_ORDER[required]
+
+
+async def can_read_workflow_task(db: AsyncSession, ctx: AuthContext, run: WorkflowRun) -> bool:
+    """Apply the App task's access rules after checking access to the workflow."""
+    if not run.for_app_task:
+        return True
+    if ctx.api_key_id is not None and not run.public_origin:
+        return False
+    if ctx.has(Perm.RUNS_VIEW):
+        return True
+    if run.project_id is None:
+        return ctx.user_id is not None and run.execution_principal_user_id == ctx.user_id
+    project = await project_repo.get(db, run.project_id, organization_id=ctx.organization_id)
+    return project is not None and await resolve_access(
+        db, ctx, project, Perm.PROJECTS_VIEW, resource_type=PROJECT
+    )
 
 
 async def accessible_ids(

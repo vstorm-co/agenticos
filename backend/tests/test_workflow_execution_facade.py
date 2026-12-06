@@ -9,6 +9,7 @@ and job) is patched to a no-op: its own mechanics belong to
 
 import uuid
 from collections.abc import Iterator
+from dataclasses import replace
 from datetime import UTC, datetime
 from decimal import Decimal
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -21,6 +22,7 @@ from app.core.exceptions import NotFoundError
 from app.core.permissions import AuthContext, OrgRoleName, Perm
 from app.db.models.resource_grant import Visibility
 from app.db.models.workflow import WorkflowStatus
+from app.db.models.workflow_file import WorkflowFile
 from app.db.models.workflow_run import (
     NodeAttempt,
     NodeRun,
@@ -915,18 +917,52 @@ class TestGet:
             ),
             patch(
                 f"{FACADE_PATH}.resolve_access",
-                new=AsyncMock(
-                    side_effect=lambda _db, _ctx, resource, *_a, **_k: (
-                        resource is workflow or may_view
-                    )
-                ),
+                new=AsyncMock(return_value=True),
             ),
+            patch("app.services.access.resolve_access", new=AsyncMock(return_value=may_view)),
         ):
             if readable:
                 assert (await service.get(ctx, run.id)).id == run.id
             else:
                 with pytest.raises(WorkflowRunNotFoundError):
                     await service.get(ctx, run.id)
+
+    @pytest.mark.security
+    @pytest.mark.parametrize(
+        ("principal_reads", "producer_exists", "api_key"),
+        [(True, True, False), (False, True, False), (True, False, False), (True, True, True)],
+    )
+    async def test_imported_raw_files_keep_their_source_tasks_access(
+        self, principal_reads: bool, producer_exists: bool, api_key: bool
+    ) -> None:
+        ctx = _ctx(OrgRoleName.MEMBER.value)
+        if api_key:
+            ctx = replace(ctx, api_key_id=uuid.uuid4())
+        importer = _run_row(public_origin=True)
+        producer = _run_row(
+            for_app_task=True,
+            public_origin=False,
+            project_id=None,
+            execution_principal_user_id=ctx.user_id if principal_reads else uuid.uuid4(),
+        )
+        file = WorkflowFile(id=uuid.uuid4(), workflow_run_id=producer.id)
+        service = WorkflowExecutionService(MagicMock())
+        with (
+            patch(
+                f"{FACADE_PATH}.workflow_run_repo.get_run",
+                new=AsyncMock(side_effect=[importer, producer if producer_exists else None]),
+            ),
+            patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=_workflow())),
+            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                f"{FACADE_PATH}.workflow_file_repo.get_for_run", new=AsyncMock(return_value=file)
+            ),
+        ):
+            if principal_reads and producer_exists and not api_key:
+                assert await service.run_file(ctx, importer.id, file.id) is file
+            else:
+                with pytest.raises(NotFoundError, match="File not found"):
+                    await service.run_file(ctx, importer.id, file.id)
 
     @pytest.mark.security
     @pytest.mark.parametrize(

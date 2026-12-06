@@ -79,6 +79,7 @@ from app.services.access import (
     PROJECT,
     WORKFLOW,
     accessible_ids,
+    can_read_workflow_task,
     resolve_access,
     visible_resource_ids,
 )
@@ -1164,7 +1165,7 @@ class WorkflowExecutionService:
         )
 
     async def _task_reader(self, ctx: AuthContext) -> TaskWorkReader:
-        """Which App tasks' runs `ctx` reads, as `_reads_task_work` decides one run."""
+        """Which App tasks' runs `ctx` reads, as `can_read_workflow_task` decides one run."""
         if ctx.has(Perm.RUNS_VIEW):
             return TaskWorkReader(every=True)
         if ctx.user_id is None or ctx.api_key_id is not None:
@@ -1476,6 +1477,8 @@ class WorkflowExecutionService:
     async def run_file(self, ctx: AuthContext, run_id: UUID, file_id: UUID) -> WorkflowFile:
         """A file this run made or was started with, for a caller who may view the run.
 
+        An imported App task file still requires access to the task that produced it.
+
         Raises:
             WorkflowRunNotFoundError: The run is missing or out of reach.
             NotFoundError: The run has no such file - a file of another run, of
@@ -1485,6 +1488,13 @@ class WorkflowExecutionService:
         row = await workflow_file_repo.get_for_run(
             self.db, file_id, organization_id=ctx.organization_id, workflow_run_id=run.id
         )
+        if row is not None and row.workflow_run_id != run.id:
+            producer = await workflow_run_repo.get_run(
+                self.db, row.workflow_run_id, organization_id=ctx.organization_id
+            )
+            # A reference in another run must not widen the source App task's access.
+            if producer is None or not await can_read_workflow_task(self.db, ctx, producer):
+                row = None
         if row is None:
             raise NotFoundError(message="File not found", details={"file_id": str(file_id)})
         return row
@@ -1586,28 +1596,9 @@ class WorkflowExecutionService:
             if run is not None and (ctx.api_key_id is None or run.public_origin)
             else None
         )
-        if run is None or workflow is None or not await self._reads_task_work(ctx, run):
+        if run is None or workflow is None or not await can_read_workflow_task(self.db, ctx, run):
             raise WorkflowRunNotFoundError(run_id=run_id)
         return run, workflow
-
-    async def _reads_task_work(self, ctx: AuthContext, run: WorkflowRun) -> bool:
-        """Whether `ctx` may read `run` as it would the App task it was done for.
-
-        A task's run carries its inputs and answers, so reaching the workflow is not
-        enough: a Project's run is read by whoever may view the Project, a personal
-        one by its principal alone. A role holding `runs:view` reads it as it reads
-        every agent's run, conversations included. Any other run answers true.
-        """
-        if not run.for_app_task or ctx.has(Perm.RUNS_VIEW):
-            return True
-        if run.project_id is None:
-            return ctx.user_id is not None and run.execution_principal_user_id == ctx.user_id
-        project = await project_repo.get(
-            self.db, run.project_id, organization_id=ctx.organization_id
-        )
-        return project is not None and await resolve_access(
-            self.db, ctx, project, Perm.PROJECTS_VIEW, resource_type=PROJECT
-        )
 
     async def _may_cancel(self, ctx: AuthContext, run: WorkflowRun, workflow: Workflow) -> bool:
         if await resolve_access(
