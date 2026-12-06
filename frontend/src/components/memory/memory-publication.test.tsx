@@ -185,7 +185,7 @@ it("opts a note into updates and restores a previous body using the new revision
     expect(screen.getByText("stepApprovalUnchangedLines")).toBeVisible();
     expect(screen.getByRole("link", { name: "noteRevisionSource" })).toHaveAttribute(
       "href",
-      "/chat/source-1",
+      "/chat?id=source-1",
     );
     await user.click(screen.getByRole("button", { name: "noteRestoreVersion" }));
     expect(post).toHaveBeenCalledWith("/memory/mine/note/revisions/revision/restore", {

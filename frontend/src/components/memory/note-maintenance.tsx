@@ -94,7 +94,7 @@ export function NoteMaintenance({
               {item.source_conversation_id && (
                 <Link
                   className="block text-sm underline"
-                  href={`/chat/${item.source_conversation_id}`}
+                  href={`/chat?${new URLSearchParams({ id: item.source_conversation_id })}`}
                 >
                   {t("noteRevisionSource")}
                 </Link>

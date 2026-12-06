@@ -103,16 +103,6 @@ async def apply_observation(
                 _claims.Remembered(claim, created=False, disputed=claim.status == "disputed")
             )
 
-    def same_stream(claim: MemoryClaim) -> bool:
-        return claim.origin == "agent" and (
-            claim.observation_source == observation.source_key
-            or (
-                claim.observation_source is None
-                and claim.mail_event_id is not None
-                and identity == observation.source_key
-            )
-        )
-
     late = any(
         claim.effective_from is not None and claim.effective_from > effective for claim in previous
     )
@@ -126,6 +116,21 @@ async def apply_observation(
         else None
     )
     trusted = authority is not None and workflow_id == authority
+
+    def can_revise_stream(claim: MemoryClaim) -> bool:
+        return (
+            (authority is None or trusted)
+            and claim.origin == "agent"
+            and (
+                claim.observation_source == observation.source_key
+                or (
+                    claim.observation_source is None
+                    and claim.mail_event_id is not None
+                    and identity == observation.source_key
+                )
+            )
+        )
+
     preserve = (
         authority is not None
         and not trusted
@@ -144,18 +149,18 @@ async def apply_observation(
             advances_authority
             or (
                 active is not None
-                and same_stream(active)
+                and can_revise_stream(active)
                 and active.effective_from is not None
                 and active.effective_from < effective
             )
         )
     )
-    # An out-of-order revision can split the history of its own stream.
+    # A source allowed to revise its stream can split an existing historical interval.
     # Independent and tied observations must go through the normal dispute rules.
     if late:
         for claim in candidates:
             if (
-                same_stream(claim)
+                can_revise_stream(claim)
                 and claim.effective_to is not None
                 and claim.effective_from is not None
                 and claim.effective_from < effective

@@ -1,5 +1,5 @@
 ---
-source_sha: "5dce463a6847"
+source_sha: "f6852be0d69f"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -576,8 +576,8 @@ podaj pełny zweryfikowany adres nadawcy. W kroku zapisu wybierz właściwość
 Podpisany Webhook może przyjąć typowaną obserwację z integracji pośredniczącej
 z CRM. Osoba, w imieniu której działa workflow, potrzebuje organizacyjnego
 `context:edit` przy publikacji i wykonaniu. Użyj istniejących kroków
-akceptacji i powiadomień według potrzeb. Krok zwraca `changed` przy
-zmianie aktualnej wartości z tego samego źródła. Ponowienia, spory
+akceptacji i powiadomień według potrzeb. Krok zwraca `changed`, gdy uprawnione
+źródło aktualizuje obowiązującą wartość. Ponowienia, spory
 i opóźnione obserwacje mają własne wyniki do użycia w grafie.
 
 Aby połączyć dowody z workflow i czatu, użyj tego samego klucza obiektu,
@@ -590,6 +590,7 @@ nadal stosują się uprawnienia, retencja i zasady usuwania pamięci organizacji
 W **Organizacyjna → Memories → Tylko konflikty** osoba z organizacyjnym
 `context:edit` może zatwierdzić wartość. Alternatywy pozostają na osi czasu,
 a decyzja trafia do audytu. Zmiana kandydatów wymaga ponownego przeglądu.
+Konsolidacja tekstu zachowuje typowane obserwacje i dotyczące ich spory.
 
 Jeden przełącznik, **Allow personal memory**, znosi magazyn osobowy w całości ze
 względu na zgodność albo prywatność; notatki prowadzone na czatach grupowych

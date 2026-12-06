@@ -1,5 +1,5 @@
 ---
-source_sha: "5dce463a6847"
+source_sha: "f6852be0d69f"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -602,9 +602,9 @@ Ein Testlauf des Entwurfs speichert nichts.
 Ein signierter Webhook kann typisierte Beobachtungen aus einer CRM-Anbindung
 annehmen. Die ausführende Person braucht bei Veröffentlichung und Ausführung
 organisationsweites `context:edit`. Verwende die bestehenden Genehmigungs-
-und Benachrichtigungsschritte. `changed` bezeichnet eine Aktualisierung
-derselben Quelle. Wiederholungen, Konflikte und verspätete Beobachtungen
-haben eigene Ergebnisse.
+und Benachrichtigungsschritte. Der Schritt liefert `changed`, wenn eine
+berechtigte Quelle einen bestehenden Wert aktualisiert. Wiederholungen,
+Konflikte und verspätete Beobachtungen haben eigene Ergebnisse.
 
 Verwende zum Zusammenführen derselben Beobachtung aus Workflow und Chat
 denselben Geschäftsschlüssel, dieselbe Eigenschaft und denselben typisierten
@@ -618,7 +618,8 @@ des Organisationsgedächtnisses.
 Unter **Organisation → Memories → Nur Konflikte** bestätigt ein Mitglied mit
 organisationsweitem `context:edit` einen Wert. Die Alternativen bleiben
 auf der Zeitachse und die Entscheidung wird protokolliert. Ändert sich
-die Auswahl, wird sie erneut geprüft.
+die Auswahl, wird sie erneut geprüft. Bei der Konsolidierung von Text bleiben
+typisierte Beobachtungen und die dazugehörigen Konflikte erhalten.
 
 Ein Schalter, **Allow personal memory**, streicht den personenbezogenen Speicher
 vollständig, aus Compliance- oder Datenschutzgründen; die in Gruppenchats

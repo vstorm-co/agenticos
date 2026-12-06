@@ -2224,6 +2224,7 @@ async def test_workflow_authority_is_property_scoped_and_audited(db: AsyncSessio
     assert (await store.shared_claim_detail(ctx, original.claim_id)).status == "current"
     replacement = await observe(primary, "official-two", 42, 20)
     assert replacement.status == "changed"
+    assert replacement.claim_id is not None
     assert (await store.shared_claim_detail(ctx, original.claim_id)).status == "superseded"
     history = await claims.recall(
         db,
@@ -2233,9 +2234,25 @@ async def test_workflow_authority_is_property_scoped_and_audited(db: AsyncSessio
         as_of=now - timedelta(minutes=35),
     )
     assert [row.value for row in history] == [40]
+
+    await store.update_source_authority(ctx, policy.model_copy(update={"workflow_id": report.id}))
+    old_update = await observe(primary, "previous-authority", 46, 15)
+    assert old_update.status == "disputed"
+    assert (await store.shared_claim_detail(ctx, replacement.claim_id)).effective_to is None
+
+    late_update = await observe(primary, "previous-authority-late", 41, 25)
+    assert late_update.status == "late"
+    assert (await store.shared_claim_detail(ctx, original.claim_id)).effective_to == (
+        now - timedelta(minutes=20)
+    )
+
+    accepted = await observe(backup, "new-authority", 47, 12)
+    assert accepted.claim_id is not None
+    assert (await store.shared_claim_detail(ctx, accepted.claim_id)).status == "current"
+
     await store.update_source_authority(ctx, policy.model_copy(update={"workflow_id": None}))
     assert await store.source_authorities(ctx) == []
-    assert (await observe(backup, "backup-after-clear", 48, 10)).status == "disputed"
+    assert (await observe(primary, "previous-authority-after-clear", 48, 10)).status == "disputed"
 
 
 async def test_shadow_model_compares_without_notifying_and_checks_revocation(

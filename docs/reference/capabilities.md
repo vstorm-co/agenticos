@@ -551,8 +551,8 @@ property. The accepted email line is `Deadline: YYYY-MM-DD` or
 A signed Webhook trigger can receive a typed observation from a CRM relay.
 The workflow principal needs organization-wide `context:edit` at publish
 and run time. Use existing approval and notification steps where the
-workflow calls for them. The action returns `changed` for a revision of
-an existing value from the same source. Replays, disputes and late
+workflow calls for them. The action returns `changed` when an eligible source
+advances an existing value. Replays, disputes and late
 observations can be routed separately through their status.
 
 To combine evidence from a workflow and chat, use the same business object
@@ -565,7 +565,8 @@ organization's memory permissions, retention and deletion rules.
 Open **Organization → Memories → Conflicts only** to review contradictory
 values. An editor with organization-wide `context:edit` confirms the value.
 The alternatives stay on the timeline, and the decision is audited. If the
-set of candidates changes, the editor reviews the updated list.
+set of candidates changes, the editor reviews the updated list. Text-only
+consolidation leaves typed observations and their disputes intact.
 
 One switch, **Allow personal memory**, drops the per-person store entirely for
 compliance or privacy; the notes kept in group chats stay.

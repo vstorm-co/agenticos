@@ -725,6 +725,7 @@ def _consolidation_candidates(organization_id: UUID, scope_key: str) -> ColumnEl
         MemoryClaim.object_id.is_(None),
         MemoryClaim.effective_from.is_(None),
         MemoryClaim.effective_to.is_(None),
+        or_(MemoryClaim.value.is_(None), MemoryClaim.value == JSON.NULL),
         or_(MemoryClaim.episode.is_(None), MemoryClaim.episode == JSON.NULL),
         _visible(),
     )

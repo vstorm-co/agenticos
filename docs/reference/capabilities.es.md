@@ -1,5 +1,5 @@
 ---
-source_sha: "5dce463a6847"
+source_sha: "f6852be0d69f"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -588,9 +588,9 @@ completa de un remitente verificado y elige `deadline`. Se acepta una línea
 Un webhook firmado puede recibir observaciones tipadas de una integración
 con CRM. La persona que ejecuta el workflow necesita `context:edit` para
 toda la organización al publicar y ejecutar. Usa los pasos de aprobación
-y notificación existentes. `changed` identifica una revisión de la misma
-fuente. Las repeticiones, disputas y observaciones tardías tienen resultados
-propios que el grafo puede utilizar.
+y notificación existentes. El paso devuelve `changed` cuando una fuente
+habilitada actualiza un valor vigente. Las repeticiones, disputas y
+observaciones tardías tienen resultados propios que el grafo puede utilizar.
 
 Para combinar evidencia del workflow y del chat, usa la misma clave del
 objeto, propiedad y valor tipado, y publica la afirmación revisada a la
@@ -603,7 +603,8 @@ conservación y eliminación de la memoria de la organización.
 En **Organización → Memories → Solo conflictos**, una persona con
 `context:edit` para toda la organización confirma un valor. Las alternativas
 siguen en la cronología y la decisión queda registrada. Si cambia la lista
-de candidatos, se revisa de nuevo.
+de candidatos, se revisa de nuevo. La consolidación de texto conserva las
+observaciones tipadas y sus disputas.
 
 Un interruptor, **Allow personal memory**, elimina por completo el almacén por
 persona, por motivos de cumplimiento o de privacidad; las notas guardadas en chats

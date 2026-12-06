@@ -10,7 +10,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from sqlalchemy import insert
+from sqlalchemy import JSON, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.memory_keys import organization_owner_key, person_owner_key
@@ -264,6 +264,30 @@ async def test_consolidation_reaches_agreement_hidden_by_newer_claims(db: AsyncS
     assert private.status == "current"
 
 
+async def test_consolidation_preserves_disputed_typed_values(db: AsyncSession) -> None:
+    org, user, *_ = await _tenant(db)
+    scope = ClaimScope(person_owner_key(user.id))
+    for value in (20, 30):
+        await claims.remember(
+            db,
+            organization_id=org.id,
+            scope=scope,
+            statement="Recorded headcount",
+            subject="headcount",
+            value=value,
+        )
+
+    await claims.consolidate(db, organization_id=org.id, scope_key=scope.scope_key)
+
+    live = await claim_repo.list_in_scopes(
+        db, organization_id=org.id, scopes=[scope], statuses=("current", "disputed")
+    )
+    assert {(claim.status, claim.value) for claim in live} == {
+        ("disputed", 20),
+        ("disputed", 30),
+    }
+
+
 async def test_consolidation_resumes_and_revisits_subjects_changed_between_batches(
     db: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -308,6 +332,7 @@ async def test_consolidation_folds_agreement_once_and_is_idempotent(db: AsyncSes
         agent_id=None,
         subject="channel",
         statement="prefers x",
+        value=JSON.NULL,
         kind="fact",
         origin="agent",
         status="current",
