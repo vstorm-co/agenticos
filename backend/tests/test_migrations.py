@@ -3857,7 +3857,11 @@ def test_code_mode_calls_upgrade_from_the_released_history_and_downgrade_without
             assert "holdout_share" in {
                 col["name"] for col in inspect(connection).get_columns("improvement_runs")
             }
-            assert connection.scalar(text("SELECT version_num FROM alembic_version")) == released
+            # These downgrades target code mode, so the independent memory branch stays applied.
+            assert set(connection.scalars(text("SELECT version_num FROM alembic_version"))) == {
+                released,
+                "0378_memory_claim_supersedes_idx",
+            }
         upgraded_again = _alembic("upgrade", "head")
         assert upgraded_again.returncode == 0, upgraded_again.stderr
     finally:
