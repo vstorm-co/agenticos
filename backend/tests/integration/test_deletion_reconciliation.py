@@ -14,6 +14,7 @@ import asyncio
 import contextlib
 import json
 import uuid
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -33,6 +34,7 @@ from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.organization_secret import OrganizationSecret
 from app.db.models.rag_document import DocumentStatus, RAGDocument
+from app.db.models.session import Session
 from app.db.models.user import User
 from app.db.vector_tables import VectorScope
 from app.repositories import (
@@ -54,6 +56,7 @@ from app.services.rag.models import (
     IngestionStatus,
 )
 from app.services.rag.vectorstore import KnowledgeBaseRemovedError, PgVectorStore
+from app.services.session import SessionService
 from app.services.user import UserService
 
 pytestmark = pytest.mark.anyio
@@ -899,6 +902,86 @@ arrives, pays it once and the suite does not notice.
 
 
 class TestConcurrentSelfDeletes:
+    async def test_only_one_of_two_non_creator_owners_can_delete_their_account(
+        self, engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        factory = async_sessionmaker(engine, expire_on_commit=False)
+        async with factory() as setup:
+            creator, first, second = _user(), _user(), _user()
+            setup.add_all([creator, first, second])
+            await setup.flush()
+            org = await _org(setup, creator)
+            creator_membership = await member_repo.get(
+                setup, organization_id=org.id, user_id=creator.id
+            )
+            assert creator_membership is not None
+            await member_repo.update_role(setup, creator_membership, role="admin")
+            now = datetime.now(UTC)
+            sessions = {}
+            for owner in (first, second):
+                await _org(setup, owner, is_personal=True)
+                await _member(setup, org.id, owner.id, "owner")
+                session_id = uuid.uuid4()
+                sessions[owner.id] = session_id
+                setup.add(
+                    Session(
+                        id=session_id,
+                        user_id=owner.id,
+                        refresh_token_hash=uuid.uuid4().hex,
+                        authenticated_at=now,
+                        expires_at=now + timedelta(hours=1),
+                    )
+                )
+            await setup.commit()
+
+        both_found_owner = asyncio.Event()
+        checking: set[AsyncSession] = set()
+        checked: set[AsyncSession] = set()
+        real_other_owner = member_repo.other_owner_id
+
+        async def other_owner(
+            db: AsyncSession, *, organization_id: uuid.UUID, exclude_user_id: uuid.UUID
+        ) -> uuid.UUID | None:
+            peer = await real_other_owner(
+                db, organization_id=organization_id, exclude_user_id=exclude_user_id
+            )
+            if db in checking and peer is not None:
+                # Meet after the decisive read. With the peer row locked, only one
+                # transaction can get here before the first deletion commits.
+                checked.add(db)
+                if len(checked) == 2:
+                    both_found_owner.set()
+                with contextlib.suppress(TimeoutError):
+                    await asyncio.wait_for(both_found_owner.wait(), _RENDEZVOUS_SECONDS)
+            return peer
+
+        async def delete_own(user_id: uuid.UUID) -> None:
+            async with factory() as db:
+                user = await db.get(User, user_id)
+                assert user is not None
+
+                async def verify_sign_in() -> None:
+                    await SessionService(db).require_recent_sign_in(
+                        payload={"sid": str(sessions[user_id])}, user=user
+                    )
+                    checking.add(db)
+
+                await UserService(db).delete_own(user_id, verify_sign_in=verify_sign_in)
+                await db.commit()
+                discard_deferred(db)
+
+        monkeypatch.setattr(member_repo, "other_owner_id", other_owner)
+        results = await asyncio.gather(
+            delete_own(first.id), delete_own(second.id), return_exceptions=True
+        )
+        assert results.count(None) == 1, results
+        denied = next(result for result in results if result is not None)
+        assert isinstance(denied, BadRequestError), denied
+        assert "sole owner" in denied.message
+        survivor = first.id if results[0] is not None else second.id
+        async with factory() as check:
+            assert await member_repo.first_owner_id(check, organization_id=org.id) == survivor
+
     async def test_mutual_co_owners_deleting_at_once_never_deadlock(
         self, engine: AsyncEngine
     ) -> None:

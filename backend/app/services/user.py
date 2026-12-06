@@ -1185,14 +1185,15 @@ class UserService:
         fresh read under READ COMMITTED - rather than 500ing on a CHECK/RESTRICT
         blocker that landed between the reconcile and the DELETE.
 
-        The heirs are locked here too, and in a stable order with self, because
+        The peer owners are locked here too, and in a stable order with self, because
         `reassign_creator` hands a solely-created shared org to an heir and so
         takes FOR KEY SHARE on the heir's user row through the FK. Two users who
         co-own each other's shared orgs self-deleting at once would each hold a
         lock on their own row and then wait for the other's - a cycle Postgres
         breaks by aborting one with a 40P01 500. Taking every user-row lock in
         ascending id order makes both requests queue on the lower id first, so
-        the cycle cannot form (#1134).
+        the cycle cannot form (#1134). The same locks serialize concurrent
+        deletion of the last two owners even when neither created the organization.
 
         Self is FOR UPDATE (for #1115); the heirs are FOR NO KEY UPDATE, one step
         weaker. It still conflicts with the other self-delete's FOR UPDATE, so the
@@ -1215,12 +1216,18 @@ class UserService:
         administrators: list[UUID] = []
         if app_admins:
             administrators = await user_repo.app_admin_ids_for_no_key_update(self.db, nowait=nowait)
+        shared_org_ids = {
+            org.id
+            for org in await organization_repo.list_created_by(self.db, user_id)
+            if not org.is_personal
+        }
+        shared_org_ids.update(
+            org.id for org in await organization_repo.list_owned_by(self.db, user_id)
+        )
         heir_ids: set[UUID] = set()
-        for org in await organization_repo.list_created_by(self.db, user_id):
-            if org.is_personal:
-                continue
+        for org_id in shared_org_ids:
             heir = await member_repo.other_owner_id(
-                self.db, organization_id=org.id, exclude_user_id=user_id
+                self.db, organization_id=org_id, exclude_user_id=user_id
             )
             if heir is not None:
                 heir_ids.add(heir)
@@ -1274,50 +1281,33 @@ class UserService:
         # the heir each shared org is handed to is captured here and reused below
         # rather than re-read after the cleanup.
         created = await organization_repo.list_created_by(self.db, user_id)
+        # Ownership can move without the creator FK. The same guard protects
+        # each shared organization the user owns or created.
+        shared_org_ids = {org.id for org in created if not org.is_personal}
+        shared_org_ids.update(
+            org.id for org in await organization_repo.list_owned_by(self.db, user_id)
+        )
         heirs: dict[UUID, UUID] = {}
-        for org in created:
-            if org.is_personal:
-                continue
+        for org_id in shared_org_ids:
             heir = await member_repo.other_owner_id(
-                self.db, organization_id=org.id, exclude_user_id=user_id
+                self.db, organization_id=org_id, exclude_user_id=user_id
             )
             if heir is None:
                 raise BadRequestError(
                     message="Cannot delete the sole owner of a shared organization; "
                     "transfer ownership or delete the organization first",
-                    details={"user_id": user_id, "organization_id": org.id},
+                    details={"user_id": user_id, "organization_id": org_id},
                 )
             if heir not in locked_heirs:
-                # Ownership moved between the lock pass and this one. Handing the
-                # org to somebody whose row is not locked takes their FK lock
-                # outside the ascending sequence, which is the deadlock #1134
-                # closed. Refusing is safe and the caller can simply try again;
-                # taking the lock here is not (#1268).
+                # The replacement owner's own deletion could already be in
+                # progress. Taking their lock here would break the row order
+                # above, including the creator handoff protected by #1268.
                 raise BadRequestError(
                     message="Ownership of one of this account's organizations changed while "
                     "the deletion was being prepared; try again",
-                    details={"user_id": user_id, "organization_id": org.id},
+                    details={"user_id": user_id, "organization_id": org_id},
                 )
-            heirs[org.id] = heir
-
-        # Ownership moves without the creator FK, so a user can be the sole Owner
-        # of an org they did not create - one `list_created_by` never returns.
-        # Deleting them cascades that last owner membership away and leaves the
-        # org ownerless: no 500, but nobody can manage it through the owner-gated
-        # APIs (#1117). Refuse, unless another owner is there to keep it.
-        created_ids = {org.id for org in created}
-        for org in await organization_repo.list_owned_by(self.db, user_id):
-            if org.id in created_ids:
-                continue
-            other_owner = await member_repo.other_owner_id(
-                self.db, organization_id=org.id, exclude_user_id=user_id
-            )
-            if other_owner is None:
-                raise BadRequestError(
-                    message="Cannot delete the sole owner of a shared organization; "
-                    "transfer ownership or delete the organization first",
-                    details={"user_id": user_id, "organization_id": org.id},
-                )
+            heirs[org_id] = heir
 
         await organization_secret_repo.promote_owned_private_to_org(self.db, owner_user_id=user_id)
         # A project's chat is the team's, not its starter's: teammates read and
