@@ -19,6 +19,18 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Changed
+
+- Chat tool details give Python output and MCP results a readable view and keep MCP arguments available on demand. Embedded MCP pages use readable action names, draft cards simplify field labels, and app previews leave more room for their titles on phones. Wide Markdown tables can be scrolled with the keyboard.
+- The default AgenticOS agent distinguishes drafts, pending approvals and finished actions, and checks routine schedules, destinations and notification expectations before reporting that a routine is ready.
+- Chat shows routines for the selected agent. The routine form previews the schedule and keeps conversation and execution options together.
+
+### Upgrading
+
+- New Human approval requests from steps with no explicit approvers or groups go to the active member who started the workflow or to its active owner for an unattended run. The organization approval queue is the fallback when neither is available. Configure approvers or groups explicitly for steps that must always notify a particular team. Existing requests keep their recorded audience.
+
+## [1.110.0] - 2026-12-06
+
 ### Added
 
 - An organization member with `budgets:manage` can set what a keyed embedding server registered under Knowledge → Integrations charges, in US dollars per million tokens (`price_per_million_tokens`, `0` for free). An organization with a monthly dollar budget can then test, index and search through a model with no published price, such as a self-hosted `bge-m3`, instead of being refused with "the model's price is unknown". Indexing and searching are billed at that price.
@@ -28,9 +40,6 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
-- Chat tool details give Python output and MCP results a readable view and keep MCP arguments available on demand. Embedded MCP pages use readable action names, draft cards simplify field labels, and app previews leave more room for their titles on phones. Wide Markdown tables can be scrolled with the keyboard.
-- The default AgenticOS agent distinguishes drafts, pending approvals and finished actions, and checks routine schedules, destinations and notification expectations before reporting that a routine is ready.
-- Chat shows routines for the selected agent. The routine form previews the schedule and keeps conversation and execution options together.
 - Made the chat easier to read with shorter lines, lighter headings and a smaller composer. Dictation has its own button, and Call becomes Send as soon as there is a draft. On phones, focusing the editor clears the Inbox preview and suggested prompts from the writing area.
 - Mobile sign-in can open the saved server picker. The iPhone app uses the system photo picker without requesting library access, and approval Live Activities show the action label without exposing its arguments.
 - On phones, longer chat titles can wrap in the conversation list. Chat actions, navigation links, tabs and the settings section picker have larger touch targets, and compact switches sit beside their labels.
@@ -57,7 +66,6 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Upgrading
 
-- New Human approval requests from steps with no explicit approvers or groups go to the active member who started the workflow or to its active owner for an unattended run. The organization approval queue is the fallback when neither is available. Configure approvers or groups explicitly for steps that must always notify a particular team. Existing requests keep their recorded audience.
 - Migration `0400_embedding_endpoint_price` adds `service_connections.price_per_million_tokens` and a CHECK that only an embedding connection carries a price. Existing connections keep no price, which is how they behaved before. The revision follows `0412_mention_notifications` despite its number.
 - Migration `backend/alembic/versions/0401_google_chat_channel.py` widens `channel_bots.token_encrypted` to text, so a Google Chat service account key fits, and lets `agent_exposures.surface` be `google_chat`.
 - Migration `backend/alembic/versions/0413_merge_chat_embedding.py` joins the embedding-price and Google Chat migration histories. `alembic upgrade head` applies any missing migration before recording the merge revision. A rollback to `0412_mention_notifications` drops saved embedding prices and deletes Google Chat bots and their bindings.
@@ -23987,7 +23995,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.109.1...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.110.0...HEAD
+[1.110.0]: https://github.com/vstorm-co/agenticos/compare/v1.109.1...v1.110.0
 [1.109.1]: https://github.com/vstorm-co/agenticos/compare/v1.109.0...v1.109.1
 [1.109.0]: https://github.com/vstorm-co/agenticos/compare/v1.108.0...v1.109.0
 [1.108.0]: https://github.com/vstorm-co/agenticos/compare/v1.107.0...v1.108.0

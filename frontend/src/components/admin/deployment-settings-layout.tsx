@@ -109,7 +109,7 @@ export function DeploymentSettingsLayout({
           onChange={changeSection}
           className="md:hidden"
         />
-        <TabsList aria-label={t("title")} className="hidden md:flex">
+        <TabsList aria-label={t("title")} className="hidden md:flex" data-responsive-tab-activation>
           {SECTIONS.map(({ id, icon: Icon }) => (
             <TabsTrigger key={id} value={id} data-tour={`deployment-${id}-tab`} className="gap-2">
               <Icon className="size-4 shrink-0" aria-hidden />

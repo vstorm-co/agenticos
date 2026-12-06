@@ -343,6 +343,7 @@ export function OnboardingTour() {
           `[data-tour="${activation}"]`,
           signal,
           step.optional ? OPTIONAL_WAIT_MS : undefined,
+          { allowResponsiveTab: true },
         );
         if (signal.aborted) return;
         // Only a tab, popover or wizard step that is not already open. Consecutive
@@ -357,11 +358,15 @@ export function OnboardingTour() {
           (trigger.matches('[role="tab"], a[href]') ||
             trigger.getAttribute("aria-expanded") !== "true")
         ) {
-          await show(trigger);
-          if (signal.aborted) return;
-          await pulse(trigger, signal, REVEAL_MS);
-          if (signal.aborted) return;
-          activateTab(trigger);
+          if (isRendered(trigger)) {
+            await show(trigger);
+            if (signal.aborted) return;
+            await pulse(trigger, signal, REVEAL_MS);
+            if (signal.aborted) return;
+            activateTab(trigger);
+          } else {
+            activateTab(trigger, { moveFocus: false });
+          }
           pressed = true;
         }
       }

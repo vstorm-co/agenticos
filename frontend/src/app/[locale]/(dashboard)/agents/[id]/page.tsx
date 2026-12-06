@@ -1831,7 +1831,7 @@ function AgentBuilderPage({ params }: PageProps) {
               onChange={setTab}
             />
           )}
-          <TabsList hidden={phone}>
+          <TabsList hidden={phone} data-responsive-tab-activation>
             <TabsTrigger value="build" data-tour="agent-tab-build">
               <SlidersHorizontal className="size-4 shrink-0" aria-hidden />
               {t("build")}
