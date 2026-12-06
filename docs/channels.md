@@ -2153,8 +2153,10 @@ settings:
   thumbs-down. A press is the presser's rating of that run's answer, the same
   rating the console records, and pressing again changes it. A thumbs-down then
   asks **what was wrong?** in a Slack modal or a Mattermost dialog; the reply is
-  kept as the rating's comment. Telegram and Teams accept votes without opening
-  a comment form.
+  kept as the rating's comment. In Teams, a rating card follows the answer and
+  its attachments. In a personal chat, a thumbs-down opens the comment form.
+  In a shared conversation, the card stays available to every participant.
+  Telegram takes the thumbs without the question.
 
 **Mattermost does not require an AgenticOS account to rate.** The server-signed
 participant identity owns the vote. Each participant can change their vote;

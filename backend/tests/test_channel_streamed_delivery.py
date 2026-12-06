@@ -142,6 +142,30 @@ class TestAnEditedAnswerIsRated:
         assert adapter.offer_feedback.await_args.args[2:] == ("h1", str(RUN_ID))
         assert adapter.offer_feedback.await_args.kwargs == {"bot_id": "bot-1"}
 
+    async def test_the_thumbs_wait_for_a_chart_or_a_file_to_arrive(self) -> None:
+        router, send_reply = _router()
+        send_reply.return_value = True
+        adapter = MagicMock(update_reply=AsyncMock(return_value=None), offer_feedback=AsyncMock())
+        order = MagicMock()
+        order.attach_mock(send_reply, "send_reply")
+        order.attach_mock(adapter.offer_feedback, "offer_feedback")
+
+        await _deliver(router, adapter, _answered(image_png=b"png"), handle="h1")
+
+        assert [call[0] for call in order.mock_calls] == ["send_reply", "offer_feedback"]
+        assert send_reply.await_args.args[2] == ""
+        assert adapter.offer_feedback.await_args.args[1].text == "the answer"
+
+    async def test_no_thumbs_when_the_chart_or_file_did_not_arrive(self) -> None:
+        router, send_reply = _router()
+        send_reply.return_value = False
+        adapter = MagicMock(update_reply=AsyncMock(return_value=None), offer_feedback=AsyncMock())
+
+        await _deliver(router, adapter, _answered(attachments=[MagicMock()]), handle="h1")
+
+        send_reply.assert_awaited_once()
+        adapter.offer_feedback.assert_not_awaited()
+
     async def test_thumbs_a_platform_refuses_cost_the_answer_nothing(self) -> None:
         router, send_reply = _router()
         adapter = MagicMock(

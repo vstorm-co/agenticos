@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- In a personal Teams chat, a thumbs-down opens a comment form. The comment is kept with that person's rating. In shared Teams conversations, the rating card stays available to every participant and appears after the answer's attachments.
+
 ### Changed
 
 - Chat tool details give Python output and MCP results a readable view and keep MCP arguments available on demand. Embedded MCP pages use readable action names, draft cards simplify field labels, and app previews leave more room for their titles on phones. Wide Markdown tables can be scrolled with the keyboard.

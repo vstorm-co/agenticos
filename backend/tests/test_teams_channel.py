@@ -163,6 +163,19 @@ class TestTheEndpoint:
         assert answered == PRESS_RECEIVED
         assert spawn.call_args.kwargs["name"].startswith("teams_press:")
 
+    async def test_a_comment_from_a_feedback_card_is_kept_in_the_background(self) -> None:
+        activity = _activity(
+            type="invoke",
+            name="adaptiveCard/action",
+            replyToId="card-1",
+            value={"action": {"verb": "aos", "data": {"aos": "aosfbc:r1", "comment": "wrong"}}},
+        )
+        answered, _, spawn = await _post(activity, bot=_bot())
+
+        assert answered == PRESS_RECEIVED
+        (call,) = spawn.call_args_list
+        assert call.kwargs["name"].startswith("teams_feedback:")
+
     async def test_a_press_that_is_not_ours_is_an_error_card(self) -> None:
         activity = _activity(type="invoke", name="adaptiveCard/action", value={})
         answered, _, spawn = await _post(activity, bot=_bot())
