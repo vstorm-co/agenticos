@@ -21,7 +21,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
-- The chat transcript uses the same content width as the composer. Channel-message approvals render Markdown in the summary and message body, with destinations shown as text.
+- The chat transcript uses the same content width as the composer. Inbox and Runs put approval decisions together below the request. Channel messages have one Markdown preview with an option to expand long messages, and destinations remain visible as text.
 
 ## [1.111.0] - 2026-12-06
 

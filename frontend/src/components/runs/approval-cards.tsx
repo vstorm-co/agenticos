@@ -5,7 +5,11 @@ import { CheckCircle2, XCircle } from "lucide-react";
 
 import { AgentFace } from "@/components/dashboard/agent-face";
 import { ApprovalDelegate } from "@/components/runs/approval-delegate";
-import { AccountBadge, ApprovalDetails, ApprovalMessage } from "@/components/runs/approval-request";
+import {
+  AccountBadge,
+  ApprovalDetails,
+  ApprovalMessagePreview,
+} from "@/components/runs/approval-request";
 import { useActionPhrase } from "@/hooks/use-approval-action";
 import { RejectionFeedback } from "@/components/runs/rejection-feedback";
 import { surfaceLabel } from "@/components/runs/surface-icon";
@@ -70,8 +74,7 @@ function isChannelMessage(approval: ToolApproval): boolean {
  *
  * A sentence leads rather than a tool id: "Architect wants to Save to memory"
  * is a request somebody can weigh; `write_memory` in a table cell is one they
- * stamp. The arguments are open, because approving without them is the same
- * stamp.
+ * stamp. Show the proposed content and destination with the decision.
  */
 export function PendingApproval({
   approval,
@@ -96,7 +99,10 @@ export function PendingApproval({
   const summary = useCallLine(approval, true);
   const channelMessage = isChannelMessage(approval);
   const message = channelMessage && !approval.content_hidden ? approval.tool_args.text : null;
-  const messagePreview = typeof message === "string" ? message.trim().split("\n", 1)[0] : null;
+  const channelText = typeof message === "string" && message.trim() ? message : null;
+  const detailArgs = channelText
+    ? Object.fromEntries(Object.entries(approval.tool_args).filter(([name]) => name !== "text"))
+    : approval.tool_args;
   // Kept for a table write whose table this approver cannot read, so the card
   // still says what it targets; replaced by the named summary when it can.
   const tableLine =
@@ -116,91 +122,84 @@ export function PendingApproval({
         rejectLabel={t("reject")}
         disabled={deciding}
         rejectOnly={!mayApprove}
-        className={cn("flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-start", className)}
+        className={cn("flex items-start gap-3 px-5 py-4", className)}
       >
-        <div className="flex min-w-0 flex-1 gap-3">
-          <AgentFace agentId={approval.agent_id} className="size-9 shrink-0" />
-          <div className="min-w-0 flex-1 space-y-2">
-            <div>
-              <p className="text-sm">
-                {t.rich("wantsTo", {
-                  actor,
-                  tool: lowerFirst(phrase(approval.tool_id)),
-                  strong: (chunks) => <span className="text-foreground font-medium">{chunks}</span>,
-                })}
-              </p>
-              {messagePreview ? (
-                <ApprovalMessage
-                  text={messagePreview}
-                  className="text-foreground/80 mt-1 line-clamp-2 text-sm *:my-0 *:text-sm *:leading-normal sm:line-clamp-1"
-                />
-              ) : (
-                summary !== null && (
-                  <p
-                    className="text-foreground/80 mt-1 line-clamp-2 text-sm wrap-anywhere sm:line-clamp-1"
-                    title={summary}
-                  >
-                    {summary}
-                  </p>
-                )
+        <AgentFace agentId={approval.agent_id} className="size-9 shrink-0" />
+        <div className="min-w-0 flex-1 space-y-3">
+          <div>
+            <p className="text-sm">
+              {t.rich("wantsTo", {
+                actor,
+                tool: lowerFirst(phrase(approval.tool_id)),
+                strong: (chunks) => <span className="text-foreground font-medium">{chunks}</span>,
+              })}
+            </p>
+            <p className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+              <AccountBadge account={approval.account} />
+              {askedLine && <span>{askedLine}</span>}
+              {ago !== null && (
+                <span title={formatDateTime(approval.created_at as string, locale)}>{ago}</span>
               )}
-              <p className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-                <AccountBadge account={approval.account} />
-                {askedLine && <span>{askedLine}</span>}
-                {ago !== null && (
-                  <span title={formatDateTime(approval.created_at as string, locale)}>{ago}</span>
-                )}
-                {onOpenRun && (
-                  <button
-                    type="button"
-                    onClick={onOpenRun}
-                    className="hover:text-foreground inline-flex items-center gap-1 underline underline-offset-4"
-                  >
-                    {t("openTheRun")}
-                  </button>
-                )}
+              {onOpenRun && (
+                <button
+                  type="button"
+                  onClick={onOpenRun}
+                  className="hover:text-foreground inline-flex items-center gap-1 underline underline-offset-4"
+                >
+                  {t("openTheRun")}
+                </button>
+              )}
+            </p>
+          </div>
+          {channelText ? (
+            <ApprovalMessagePreview text={channelText} />
+          ) : (
+            summary !== null && (
+              <p className="text-foreground/80 line-clamp-2 text-sm wrap-anywhere" title={summary}>
+                {summary}
               </p>
-            </div>
-            <ApprovalDelegate name={approval.subagent_name} agentId={approval.subagent_agent_id} />
-            <ApprovalDetails
-              toolName={approval.tool_id}
-              args={approval.tool_args}
-              platformCall={approval.platform_call}
-              channelMessage={channelMessage}
-              fallback={
-                tableLine !== null && (
-                  <p className="text-foreground/80 truncate text-sm" title={tableLine}>
-                    {tableLine}
-                  </p>
-                )
-              }
+            )
+          )}
+          <ApprovalDelegate name={approval.subagent_name} agentId={approval.subagent_agent_id} />
+          <ApprovalDetails
+            toolName={approval.tool_id}
+            args={detailArgs}
+            platformCall={approval.platform_call}
+            channelMessage={channelMessage}
+            fallback={
+              tableLine !== null && (
+                <p className="text-foreground/80 truncate text-sm" title={tableLine}>
+                  {tableLine}
+                </p>
+              )
+            }
+          />
+          <div className="touch:[&>button]:min-h-11 touch:[&>button]:min-w-11 flex flex-wrap items-center gap-2">
+            {mayApprove ? (
+              <Button size="sm" disabled={deciding} onClick={() => onDecide(true)}>
+                <CheckCircle2 className="h-4 w-4" aria-hidden />
+                {t("approve")}
+              </Button>
+            ) : (
+              <p className="text-muted-foreground max-w-48 text-xs">
+                {hiddenFromThem
+                  ? t("approveNeedsTheRun")
+                  : approval.tool_id === "agenticos_change_deployment"
+                    ? t("approveNeedsItsAdminPerson")
+                    : t("approveNeedsItsPerson")}
+              </p>
+            )}
+            <Button size="sm" variant="outline" disabled={deciding} onClick={() => onDecide(false)}>
+              <XCircle className="h-4 w-4" aria-hidden />
+              {t("reject")}
+            </Button>
+            <RejectionFeedback
+              requests={[{ id: approval.id }]}
+              disabled={deciding}
+              onReject={([note]) => onDecide(false, note)}
+              compact
             />
           </div>
-        </div>
-        <div className="touch:[&>button]:min-h-11 flex shrink-0 flex-wrap gap-2 sm:flex-col">
-          {mayApprove ? (
-            <Button size="sm" disabled={deciding} onClick={() => onDecide(true)}>
-              <CheckCircle2 className="h-4 w-4" aria-hidden />
-              {t("approve")}
-            </Button>
-          ) : (
-            <p className="text-muted-foreground max-w-48 text-xs">
-              {hiddenFromThem
-                ? t("approveNeedsTheRun")
-                : approval.tool_id === "agenticos_change_deployment"
-                  ? t("approveNeedsItsAdminPerson")
-                  : t("approveNeedsItsPerson")}
-            </p>
-          )}
-          <Button size="sm" variant="outline" disabled={deciding} onClick={() => onDecide(false)}>
-            <XCircle className="h-4 w-4" aria-hidden />
-            {t("reject")}
-          </Button>
-          <RejectionFeedback
-            requests={[{ id: approval.id }]}
-            disabled={deciding}
-            onReject={([note]) => onDecide(false, note)}
-          />
         </div>
       </SwipeToDecide>
     </li>

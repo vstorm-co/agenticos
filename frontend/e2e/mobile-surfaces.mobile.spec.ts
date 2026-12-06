@@ -261,13 +261,14 @@ for (const platform of ["ios", "android"] as const) {
     test("fits approval summaries and touch actions on a narrow Inbox", async ({ page }) => {
       const message =
         "The renewal proposal is ready. Could the account team check the updated terms before we share it with the customer?";
+      const lastLine = "Let us also confirm the timeline before sending.";
       const approval: ToolApproval = {
         id: "00000000-0000-4000-8000-000000000003",
         run_id: "00000000-0000-4000-8000-000000000002",
         agent_id: "00000000-0000-4000-8000-000000000001",
         agent_name: "Account agent",
         tool_id: "send_chat_message",
-        tool_args: { text: message },
+        tool_args: { text: `${message.repeat(4)}\n\n${lastLine}` },
         may_approve: true,
         subagent_name: null,
         subagent_agent_id: null,
@@ -283,15 +284,17 @@ for (const platform of ["ios", "android"] as const) {
       await page.setViewportSize({ width: 320, height: 844 });
       await page.goto("/inbox");
       const queue = page.getByRole("region", { name: "Approval requests" });
-      const summary = queue.getByText(message, { exact: true });
-      await expect(summary).toBeVisible();
-      const clampedPreview = queue.locator(".line-clamp-2").filter({ hasText: message });
-      expect(await clampedPreview.evaluate((node) => getComputedStyle(node).webkitLineClamp)).toBe(
-        "2",
-      );
+      const preview = queue.getByRole("button", { name: "More", exact: true });
+      await expect(preview).toHaveAttribute("aria-expanded", "false");
       await expectTouchTarget(queue.getByRole("button", { name: "Approve", exact: true }));
       await expectTouchTarget(queue.getByRole("button", { name: "Reject", exact: true }));
       await expectContained(page);
+      await preview.tap();
+      await expect(queue.getByRole("button", { name: "Less", exact: true })).toHaveAttribute(
+        "aria-expanded",
+        "true",
+      );
+      await expect(queue.getByText(lastLine, { exact: true })).toBeVisible();
     });
 
     test("keeps organization actions and sections reachable", async ({ page }) => {

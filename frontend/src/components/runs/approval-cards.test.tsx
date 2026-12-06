@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
@@ -71,18 +71,36 @@ describe("PendingApproval - a request a person reads", () => {
     expect(await screen.findByText("Weekly report", { selector: "strong" })).toBeVisible();
     expect(screen.getByText("ready", { selector: "code" })).toBeVisible();
     expect(screen.getByText("**channel-name**")).toBeVisible();
-    expect(screen.queryByText("Report", { exact: true })).not.toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole("button", { name: "Details" }));
-    const body = screen.getByText("Text", { selector: "dt" }).nextElementSibling;
-    if (!(body instanceof HTMLElement)) throw new Error("Expected the outgoing message details");
-    expect(await within(body).findByText("Weekly report", { selector: "strong" })).toBeVisible();
-    expect(await within(body).findByText("https://example.test/report")).toBeVisible();
-    expect(within(body).getByText("https://example.test/preview.png")).toBeVisible();
-    expect(within(body).queryByRole("link")).not.toBeInTheDocument();
-    expect(within(body).queryByRole("img")).not.toBeInTheDocument();
+    expect(await screen.findByText("https://example.test/report")).toBeVisible();
+    expect(screen.getByText("https://example.test/preview.png")).toBeVisible();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Details" })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Approve" }));
     expect(onDecide).toHaveBeenCalledWith(true);
+  });
+
+  it("keeps a channel message and its destination visible once when details are opened", async () => {
+    inIntl(
+      <PendingApproval
+        approval={approval({
+          tool_id: "send_chat_message",
+          tool_args: {
+            channel_id: "channel-name",
+            text: "**Weekly report**",
+            thread_id: "thread-1",
+          },
+        })}
+        deciding={false}
+        onDecide={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByText("thread-1")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Details" }));
+    expect(screen.getByText("thread-1")).toBeVisible();
+    expect(screen.getAllByText("Weekly report")).toHaveLength(1);
+    expect(screen.getAllByText("channel-name")).toHaveLength(1);
   });
 
   it("says who wants to do what, and opens the run it belongs to", async () => {
