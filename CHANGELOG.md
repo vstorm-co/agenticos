@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Changed
+
+- The sidebar's version and update notice are visible to deployment administrators. Members still receive the installed version's product announcements according to their console settings.
+
 ## [1.111.0] - 2026-12-06
 
 ### Added
