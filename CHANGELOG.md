@@ -19,6 +19,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+## [1.110.0] - 2026-12-06
+
 ### Added
 
 - An organization member with `budgets:manage` can set what a keyed embedding server registered under Knowledge → Integrations charges, in US dollars per million tokens (`price_per_million_tokens`, `0` for free). An organization with a monthly dollar budget can then test, index and search through a model with no published price, such as a self-hosted `bge-m3`, instead of being refused with "the model's price is unknown". Indexing and searching are billed at that price.
@@ -23983,7 +23985,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.109.1...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.110.0...HEAD
+[1.110.0]: https://github.com/vstorm-co/agenticos/compare/v1.109.1...v1.110.0
 [1.109.1]: https://github.com/vstorm-co/agenticos/compare/v1.109.0...v1.109.1
 [1.109.0]: https://github.com/vstorm-co/agenticos/compare/v1.108.0...v1.109.0
 [1.108.0]: https://github.com/vstorm-co/agenticos/compare/v1.107.0...v1.108.0
