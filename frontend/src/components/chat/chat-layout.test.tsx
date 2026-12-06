@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { SubscriptionAccount } from "@/lib/subscription-accounts-api";
-import { ChatComposerControls, ComposerModel } from "./chat-layout";
+import { ChatComposerControls, ChatLayout, ComposerModel } from "./chat-layout";
 
 const state = vi.hoisted(() => ({
   override: "chosen" as string | null,
@@ -285,6 +285,35 @@ it("opens a phone sheet with settings and usage collapsed", async () => {
   ).toHaveTextContent("Fixture readings");
   await userEvent.click(within(sheet).getByRole("button", { name: "Fixture sheet action" }));
   expect(screen.queryByRole("dialog", { name: "Quarterly plan" })).not.toBeInTheDocument();
+});
+
+it("keeps the main chat's model picker reachable from the phone settings sheet", async () => {
+  state.phone = true;
+  const onChange = vi.fn();
+  render(
+    <ChatLayout>
+      <ChatComposerControls
+        floating
+        desktop={false}
+        harnesses={[]}
+        onModelProfileChange={onChange}
+      />
+    </ChatLayout>,
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Chat controls" }));
+  const sheet = screen.getByRole("dialog", { name: "Chat controls" });
+  await userEvent.click(within(sheet).getByText("Settings"));
+  const modelButton = within(sheet).getByRole("button", { name: "Model" });
+  await userEvent.click(modelButton);
+  const library = screen.getByRole("dialog", { name: "Model" });
+  expect(library).toHaveTextContent("Model catalog");
+  await userEvent.click(
+    within(library).getByRole("button", { name: "Back to the agent's own model" }),
+  );
+  expect(state.update).toHaveBeenCalledWith({ modelProfileId: null });
+  expect(onChange).toHaveBeenCalledExactlyOnceWith(null);
+  expect(screen.queryByRole("dialog", { name: "Model" })).not.toBeInTheDocument();
+  expect(modelButton).toHaveFocus();
 });
 
 it("offers the workspace as the phone sheet's first row, closing the sheet to open it", async () => {

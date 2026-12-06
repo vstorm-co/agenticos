@@ -44,7 +44,7 @@ import { useProjectOfConversation } from "@/hooks/use-projects";
 import { useConversationStore } from "@/stores";
 import type { WorkStatus } from "@/types";
 
-import { MainChatContext } from "./main-chat-context";
+import { MainChatContext, useMainChat } from "./main-chat-context";
 
 /** The main chat composition; embedded agent and Architect chats stay independent. */
 export function ChatLayout({ children }: { children: ReactNode }) {
@@ -103,14 +103,15 @@ function useComposerModel() {
 }
 
 /**
- * The model the next message runs on, at the right of the composer's row: its
- * logo and name on a desktop, the logo alone on a phone, where the row has room
- * for little else. The library opens above it.
+ * The model the next message runs on. A phone can also open the same library
+ * from chat settings when the composer row has no room for its model button.
  */
 export function ComposerModel({
   onModelProfileChange,
+  inMenu = false,
 }: {
   onModelProfileChange?: (id: string | null) => void;
+  inMenu?: boolean;
 }) {
   const t = useTranslations("chat.controls");
   const common = useTranslations("common");
@@ -123,23 +124,27 @@ export function ComposerModel({
     onModelProfileChange?.(id);
   };
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover modal={inMenu} open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <button
           type="button"
           aria-label={t("modelSection")}
           aria-describedby={current.model ? captionId : undefined}
-          data-chat-model
-          data-tour="chat-model-open"
+          data-chat-model={inMenu ? undefined : true}
+          data-tour={inMenu ? undefined : "chat-model-open"}
           title={open ? undefined : [current.caption, current.identity].filter(Boolean).join(" · ")}
-          className="group/model focus-visible:ring-ring hover:bg-muted inline-flex min-h-10 min-w-0 items-center gap-2 rounded-lg px-2.5 text-sm outline-none focus-visible:ring-2"
+          className={cn(
+            "group/model focus-visible:ring-ring hover:bg-muted inline-flex min-h-10 min-w-0 items-center gap-2 rounded-lg px-2.5 text-sm outline-none focus-visible:ring-2",
+            inMenu && "min-h-11 w-full",
+          )}
         >
           {current.model ? (
             <ModelIcon model={current.model.model} provider={current.model.provider} />
           ) : (
             <Cpu className="text-muted-foreground size-4 shrink-0" aria-hidden />
           )}
-          <span id={captionId} className="chat-model-caption">
+          {inMenu && <span className="shrink-0">{t("modelSection")}</span>}
+          <span id={captionId} className={cn("chat-model-caption", inMenu && "ms-auto")}>
             <span className="chat-model-name">{current.caption}</span>{" "}
             {current.identity && <span className="chat-model-identity">{current.identity}</span>}
           </span>
@@ -258,6 +263,7 @@ export function ChatComposerControls({
   harnesses,
   agentCapabilities,
   floating = false,
+  onModelProfileChange,
 }: {
   /** What this chat has used, as readings. */
   usageSlot?: ReactNode;
@@ -271,6 +277,7 @@ export function ChatComposerControls({
   harnesses: readonly ("claude_code" | "codex")[];
   agentCapabilities?: readonly string[] | null;
   floating?: boolean;
+  onModelProfileChange?: (id: string | null) => void;
 }) {
   const t = useTranslations("chat.controls");
   const chat = useTranslations("chat");
@@ -280,6 +287,7 @@ export function ChatComposerControls({
   const nav = useTranslations("nav");
   const { can } = usePermissions();
   const phone = usePhoneLayout();
+  const mainChat = useMainChat();
   const inProject = useChatInProject();
   const [open, setOpen] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
@@ -394,7 +402,12 @@ export function ChatComposerControls({
                       <span>{nav("settings")}</span>
                       <ChevronDown className="chat-settings-chevron size-3.5" aria-hidden />
                     </summary>
-                    <div className="chat-settings-section-body">{settings}</div>
+                    <div className="chat-settings-section-body">
+                      {mainChat && (
+                        <ComposerModel inMenu onModelProfileChange={onModelProfileChange} />
+                      )}
+                      {settings}
+                    </div>
                   </NativeDisclosure>
                   {usageSlot && (
                     <NativeDisclosure className="chat-settings-section">

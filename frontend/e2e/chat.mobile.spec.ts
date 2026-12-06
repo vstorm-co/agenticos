@@ -66,7 +66,9 @@ test.describe("Chat on a phone", () => {
     await expect(menu.getByRole("button", { name: "Voice input", exact: true })).toHaveCount(0);
   });
 
-  test("replaces Call with Send while keeping a separate dictation button", async ({ page }) => {
+  test("keeps dictation and model selection available with either Call or Send", async ({
+    page,
+  }) => {
     await page.route(/\/api\/agents\/[^/]+\/voice(?:\?|$)/, (route) =>
       route.fulfill({ json: { available: true, transport: "webrtc", unavailable: null } }),
     );
@@ -77,12 +79,30 @@ test.describe("Chat on a phone", () => {
     const composer = page.locator(".composer-box");
     const call = composer.getByRole("button", { name: "Start a voice call" });
     const microphone = composer.getByRole("button", { name: "Voice input" });
+    const checkModelInSettings = async () => {
+      await expect(composer.locator("[data-chat-model]")).toBeHidden();
+      await page
+        .locator("[data-phone-chat-bar]")
+        .getByRole("button", { name: "Chat controls", exact: true })
+        .tap();
+      const settings = page.getByRole("dialog", { name: "Chat controls", exact: true });
+      await settings.getByText("Settings", { exact: true }).tap();
+      await settings.getByRole("button", { name: "Model", exact: true }).tap();
+      const model = page.getByRole("dialog", { name: "Model", exact: true });
+      await expect(model).toBeVisible();
+      await model.getByRole("button", { name: "Close", exact: true }).tap();
+      await settings.getByRole("button", { name: "Close", exact: true }).tap();
+    };
     await expect(call).toBeVisible();
     await expect(microphone).toBeVisible();
+    await checkModelInSettings();
+    await expect(call).toBeVisible();
     await composer.getByRole("textbox").fill("A draft");
     await expect(composer.getByRole("button", { name: "Send message" })).toBeVisible();
     await expect(call).toHaveCount(0);
     await expect(microphone).toBeVisible();
+    await checkModelInSettings();
+    await expect(composer.getByRole("textbox")).toHaveText("A draft");
     await composer.getByRole("textbox").clear();
     await expect(call).toBeVisible();
   });
