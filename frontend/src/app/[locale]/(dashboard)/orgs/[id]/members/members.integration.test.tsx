@@ -506,27 +506,41 @@ describe("the members table's role control", () => {
 });
 
 describe("members' account activity", () => {
-  it("is shown to an Owner, the one role holding org:delete", async () => {
-    serve("owner", [{ permission: Perm.orgDelete, scope: "all" }]);
+  function activityRequests() {
+    return vi
+      .mocked(apiClient.get)
+      .mock.calls.filter(([path]) => path.startsWith("/audit/member-accounts"));
+  }
+
+  it("loads only when an Owner opens account activity in Security", async () => {
+    serve("owner", [
+      { permission: Perm.orgDelete, scope: "all" },
+      { permission: Perm.orgSettings, scope: "all" },
+    ]);
     await mount();
 
-    expect(await screen.findByText("Members' account activity")).toBeInTheDocument();
+    await screen.findByText("peer@acme.test");
+    expect(screen.queryByText("Members' account activity")).toBeNull();
+    expect(activityRequests()).toEqual([]);
+    await userEvent.click(await screen.findByRole("link", { name: "Security" }));
+
+    const activity = screen.getByRole("button", { name: "Members' account activity" });
+    expect(activity).toHaveAttribute("aria-expanded", "false");
+    expect(activityRequests()).toEqual([]);
+    await userEvent.click(activity);
+    expect(await screen.findByText("Nothing yet.")).toBeVisible();
     expect(apiClient.get).toHaveBeenCalledWith("/audit/member-accounts?limit=20", {
       headers: { "X-Organization-Id": "org-1" },
     });
   });
 
   it("is not shown to an Admin, who manages members but not their accounts", async () => {
-    serve("admin");
+    serve("admin", [{ permission: Perm.orgSettings, scope: "all" }]);
     await mount();
-    await roleCell("peer@acme.test");
+    await userEvent.click(await screen.findByRole("link", { name: "Security" }));
 
     expect(screen.queryByText("Members' account activity")).toBeNull();
-    expect(
-      vi
-        .mocked(apiClient.get)
-        .mock.calls.filter(([path]) => path.startsWith("/audit/member-accounts")),
-    ).toEqual([]);
+    expect(activityRequests()).toEqual([]);
   });
 });
 

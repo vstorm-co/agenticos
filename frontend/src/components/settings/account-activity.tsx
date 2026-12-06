@@ -1,10 +1,11 @@
 "use client";
 
-import { History, ShieldCheck } from "lucide-react";
+import { History } from "lucide-react";
+import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui";
-import { SectionCard } from "@/components/settings/settings-section";
+import { SectionCard, SettingsSection } from "@/components/settings/settings-section";
 import { useMemberAccountActivity, useSecurityActivity } from "@/hooks/use-account-activity";
 import { timeAgo } from "@/lib/utils";
 import type { AccountActivity } from "@/types/account-activity";
@@ -67,21 +68,29 @@ export function SecurityActivitySection() {
 /** What happened to the accounts of an organization's members. The caller gates it on Owners. */
 export function MemberAccountActivitySection({ organizationId }: { organizationId: string }) {
   const t = useTranslations("accountActivity");
-  const activity = useMemberAccountActivity(organizationId);
+  const [open, setOpen] = useState(false);
   return (
-    <SectionCard
-      icon={ShieldCheck}
+    <SettingsSection
       title={t("membersTitle")}
       description={t("membersDescription")}
-      className="shrink-0"
+      collapsible
+      open={open}
+      onOpenChange={setOpen}
     >
-      {activity.isError ? (
-        <p role="alert" className="text-destructive text-sm">
-          {t("failedLoad")}
-        </p>
-      ) : activity.data ? (
-        <AccountActivityRows items={activity.data.items} showPerson />
-      ) : null}
-    </SectionCard>
+      {open && <MemberAccountActivity organizationId={organizationId} />}
+    </SettingsSection>
   );
+}
+
+function MemberAccountActivity({ organizationId }: { organizationId: string }) {
+  const t = useTranslations("accountActivity");
+  const activity = useMemberAccountActivity(organizationId);
+  if (activity.isError) {
+    return (
+      <p role="alert" className="text-destructive text-sm">
+        {t("failedLoad")}
+      </p>
+    );
+  }
+  return activity.data ? <AccountActivityRows items={activity.data.items} showPerson /> : null;
 }

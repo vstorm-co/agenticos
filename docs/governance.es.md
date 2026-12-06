@@ -1,5 +1,5 @@
 ---
-source_sha: "4d46c4acf5c2"
+source_sha: "6a7d06419d82"
 ---
 
 # Governance { #governance }
@@ -2404,7 +2404,7 @@ organización y van a la cadena de todo el despliegue:
 
 La persona lee las suyas en Ajustes → Cuenta (`GET /users/me/security-activity`), con
 la dirección de cada inicio de sesión. Los propietarios de una organización leen las
-de sus miembros actuales en la página de miembros (`GET /audit/member-accounts`).
+de sus miembros actuales en la sección desplegable de actividad de cuentas de la pestaña **Seguridad** de la organización (`GET /audit/member-accounts`).
 `org:delete` lo protege, porque ningún otro rol lo tiene. Un propietario ve la
 acción, cuándo y cómo, desde que el miembro se unió, nunca los detalles de una entrada ni la dirección de un inicio
 de sesión. Un inicio de sesión fallido no se registra: lo responde el límite de

@@ -1,10 +1,10 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import messages from "../../../messages/en.json";
-import { ApprovalDetails, ApprovalMessagePreview, ToolMark } from "./approval-request";
+import { ApprovalDetails, ToolMark } from "./approval-request";
 
 function inIntl(node: React.ReactNode) {
   return render(
@@ -37,60 +37,7 @@ describe("ToolMark - what is asking", () => {
   });
 });
 
-it("lets the reviewer expand and collapse a clipped channel message", async () => {
-  // JSDOM does not calculate the size of the message or its preview viewport.
-  const contentSize = vi
-    .spyOn(Element.prototype, "getBoundingClientRect")
-    .mockReturnValue(new DOMRect(0, 0, 320, 180));
-  const previewSize = vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(112);
-  try {
-    inIntl(<ApprovalMessagePreview text="Read the entire message before deciding." />);
-
-    const showMore = screen.getByRole("button", { name: messages.common.showMore });
-    const viewport = document.getElementById(showMore.getAttribute("aria-controls") ?? "");
-    expect(showMore).toHaveAttribute("aria-expanded", "false");
-    expect(viewport).toHaveClass("overflow-clip");
-
-    await userEvent.click(showMore);
-
-    const showLess = screen.getByRole("button", { name: messages.common.showLess });
-    expect(showLess).toHaveAttribute("aria-expanded", "true");
-    expect(viewport).not.toHaveClass("overflow-clip");
-
-    await userEvent.click(showLess);
-
-    expect(screen.getByRole("button", { name: messages.common.showMore })).toHaveAttribute(
-      "aria-expanded",
-      "false",
-    );
-    expect(viewport).toHaveClass("overflow-clip");
-  } finally {
-    previewSize.mockRestore();
-    contentSize.mockRestore();
-  }
-});
-
-it("keeps a short channel message readable without a resize observer", () => {
-  vi.stubGlobal("ResizeObserver", undefined);
-  try {
-    inIntl(<ApprovalMessagePreview text="A short update." />);
-
-    expect(screen.getByText("A short update.")).toBeVisible();
-    expect(screen.queryByRole("button", { name: messages.common.showMore })).toBeNull();
-  } finally {
-    vi.unstubAllGlobals();
-  }
-});
-
 describe("ApprovalDetails - the evidence, folded", () => {
-  it("omits an empty details section when a channel message already has its own preview", () => {
-    const { container } = inIntl(
-      <ApprovalDetails toolName="send_chat_message" args={{}} channelMessage />,
-    );
-
-    expect(container).toBeEmptyDOMElement();
-  });
-
   it("formats the text of a decided channel message under Details", async () => {
     inIntl(
       <ApprovalDetails

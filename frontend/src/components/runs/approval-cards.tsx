@@ -5,11 +5,7 @@ import { CheckCircle2, XCircle } from "lucide-react";
 
 import { AgentFace } from "@/components/dashboard/agent-face";
 import { ApprovalDelegate } from "@/components/runs/approval-delegate";
-import {
-  AccountBadge,
-  ApprovalDetails,
-  ApprovalMessagePreview,
-} from "@/components/runs/approval-request";
+import { AccountBadge, ApprovalDetails } from "@/components/runs/approval-request";
 import { useActionPhrase } from "@/hooks/use-approval-action";
 import { RejectionFeedback } from "@/components/runs/rejection-feedback";
 import { surfaceLabel } from "@/components/runs/surface-icon";
@@ -74,7 +70,7 @@ function isChannelMessage(approval: ToolApproval): boolean {
  *
  * A sentence leads rather than a tool id: "Architect wants to Save to memory"
  * is a request somebody can weigh; `write_memory` in a table cell is one they
- * stamp. Show the proposed content and destination with the decision.
+ * stamp. Channel messages keep their arguments under Details.
  */
 export function PendingApproval({
   approval,
@@ -96,13 +92,8 @@ export function PendingApproval({
   const actor = useActor(approval);
   const phrase = useActionPhrase();
   const ago = approval.created_at ? timeAgo(approval.created_at, tTime, locale) : null;
-  const summary = useCallLine(approval, true);
   const channelMessage = isChannelMessage(approval);
-  const message = channelMessage && !approval.content_hidden ? approval.tool_args.text : null;
-  const channelText = typeof message === "string" && message.trim() ? message : null;
-  const detailArgs = channelText
-    ? Object.fromEntries(Object.entries(approval.tool_args).filter(([name]) => name !== "text"))
-    : approval.tool_args;
+  const summary = useCallLine(approval, !channelMessage);
   // Kept for a table write whose table this approver cannot read, so the card
   // still says what it targets; replaced by the named summary when it can.
   const tableLine =
@@ -151,19 +142,15 @@ export function PendingApproval({
               )}
             </p>
           </div>
-          {channelText ? (
-            <ApprovalMessagePreview text={channelText} />
-          ) : (
-            summary !== null && (
-              <p className="text-foreground/80 line-clamp-2 text-sm wrap-anywhere" title={summary}>
-                {summary}
-              </p>
-            )
+          {summary !== null && (
+            <p className="text-foreground/80 line-clamp-2 text-sm wrap-anywhere" title={summary}>
+              {summary}
+            </p>
           )}
           <ApprovalDelegate name={approval.subagent_name} agentId={approval.subagent_agent_id} />
           <ApprovalDetails
             toolName={approval.tool_id}
-            args={detailArgs}
+            args={approval.tool_args}
             platformCall={approval.platform_call}
             channelMessage={channelMessage}
             fallback={

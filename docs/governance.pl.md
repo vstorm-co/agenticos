@@ -1,5 +1,5 @@
 ---
-source_sha: "4d46c4acf5c2"
+source_sha: "6a7d06419d82"
 ---
 
 # Governance { #governance }
@@ -2392,7 +2392,7 @@ organizacji i trafiają do łańcucha całego wdrożenia:
 
 Osoba czyta własne w Ustawieniach → Konto (`GET /users/me/security-activity`), z
 adresem każdego logowania. Właściciele organizacji czytają wpisy jej obecnych
-członków na stronie członków (`GET /audit/member-accounts`). Bramkuje to
+członków w rozwijanej sekcji aktywności kont w zakładce **Bezpieczeństwo** organizacji (`GET /audit/member-accounts`). Bramkuje to
 `org:delete`, bo żadna inna rola go nie ma. Właściciel widzi akcję, czas i sposób od chwili dołączenia członka,
 nigdy szczegółów wpisu ani adresu logowania. Nieudane logowanie nie jest zapisywane:
 odpowiada na nie limit prób.

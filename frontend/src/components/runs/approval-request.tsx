@@ -2,7 +2,7 @@
 
 import { useMoney } from "@/components/providers/currency-provider";
 
-import { createElement, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { createElement, useId, useState, type ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -87,55 +87,10 @@ function Literal({ text }: { text: string }) {
 }
 
 /** Preview prose sent as a channel message while leaving destinations and tool arguments literal. */
-export function ApprovalMessage({ text, className }: { text: string; className?: string }) {
+function ApprovalMessage({ text }: { text: string }) {
   return (
-    <div dir="auto" className={cn("min-w-0 wrap-anywhere [unicode-bidi:plaintext]", className)}>
+    <div dir="auto" className="min-w-0 wrap-anywhere [unicode-bidi:plaintext]">
       <MarkdownContent content={writtenOut(text)} bareCode inertLinks />
-    </div>
-  );
-}
-
-/** Keep a single copy of the proposed message, with room to read longer replies in place. */
-export function ApprovalMessagePreview({ text }: { text: string }) {
-  const t = useTranslations("common");
-  const id = useId();
-  const viewport = useRef<HTMLDivElement>(null);
-  const [expanded, setExpanded] = useState(false);
-  const [clipped, setClipped] = useState(false);
-
-  useEffect(() => {
-    const element = viewport.current;
-    const content = element?.firstElementChild;
-    if (!element || !content || expanded) return;
-    const measure = () =>
-      setClipped(content.getBoundingClientRect().height > element.clientHeight + 1);
-    measure();
-    if (typeof ResizeObserver === "undefined") return;
-    // The full content can grow when the Markdown renderer replaces its loading state.
-    const observer = new ResizeObserver(measure);
-    observer.observe(content);
-    return () => observer.disconnect();
-  }, [text, expanded]);
-
-  return (
-    <div className="bg-muted/40 rounded-md px-3 py-2.5 text-sm">
-      <div id={id} ref={viewport} className={cn(!expanded && "max-h-28 overflow-clip")}>
-        <ApprovalMessage
-          text={text}
-          className="[&_p]:mb-2 [&_p]:leading-normal [&_p:last-child]:mb-0"
-        />
-      </div>
-      {(clipped || expanded) && (
-        <button
-          type="button"
-          className="text-muted-foreground hover:text-foreground touch:min-h-11 focus-visible:outline-ring inline-flex min-h-7 items-center rounded-sm text-xs underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2"
-          aria-expanded={expanded}
-          aria-controls={id}
-          onClick={() => setExpanded(!expanded)}
-        >
-          {expanded ? t("showLess") : t("showMore")}
-        </button>
-      )}
     </div>
   );
 }
@@ -211,8 +166,7 @@ function Fields({
 /**
  * Everything the call will be given, folded until somebody asks.
  *
- * The sentence and the one telling argument above it are what a decision is
- * made on; this is the evidence for the person who wants it. The empty fields
+ * Channel messages keep both the text and destination here. The empty fields
  * an MCP schema always sends are left out, and the tool's own id closes it for
  * whoever needs to look it up.
  */
@@ -232,24 +186,17 @@ export function ApprovalDetails({
   platformCall?: boolean;
   /** Whether the text argument is the body of the built-in channel send. */
   channelMessage?: boolean;
-  /** A decided record: where the call went stays under Details with the rest of its arguments. */
+  /** Keep destinations under Details in a decided record. */
   folded?: boolean;
 }) {
   const t = useTranslations("pages.runs");
   const locale = useLocale();
   const money = useMoney();
+  const id = useId();
   const [open, setOpen] = useState(false);
   const fields = spokenArgs(args);
-  const destinations = folded ? [] : destinationArgs(fields);
-  const inlineChannel = channelMessage && !folded;
-  const detailFields = inlineChannel
-    ? Object.fromEntries(
-        Object.entries(fields).filter(([name]) => !destinations.some(([key]) => key === name)),
-      )
-    : fields;
-  const hasDetails = !inlineChannel || Object.keys(detailFields).length > 0;
+  const destinations = folded || channelMessage ? [] : destinationArgs(fields);
   const price = quotedPrice(toolName, args, platformCall);
-  if (!hasDetails && destinations.length === 0 && price === null) return null;
   return (
     <div className="space-y-2">
       {price !== null && (
@@ -260,15 +207,7 @@ export function ApprovalDetails({
       {destinations.length > 0 && (
         <dl aria-label={t("approvalDestination")} className="space-y-1 text-sm">
           {destinations.map(([name, value]) => (
-            <div
-              key={name}
-              className={cn(
-                "gap-x-2",
-                inlineChannel
-                  ? "text-muted-foreground flex flex-wrap items-baseline text-xs"
-                  : "grid @sm:grid-cols-[7rem_minmax(0,1fr)]",
-              )}
-            >
+            <div key={name} className="grid gap-x-2 @sm:grid-cols-[7rem_minmax(0,1fr)]">
               <dt className="text-muted-foreground text-xs leading-5 font-medium">
                 {name.split(".").map(titleWords).join(" › ")}
               </dt>
@@ -281,31 +220,36 @@ export function ApprovalDetails({
       )}
       {/* A table write in the table's own labels, above the ids it will run with. */}
       <TableCallReadout toolName={toolName} args={args} fallback={fallback} />
-      {hasDetails && (
-        <button
-          type="button"
-          onClick={() => setOpen((shown) => !shown)}
-          aria-expanded={open}
-          data-press-feedback="quiet"
-          className="text-muted-foreground hover:bg-muted/45 hover:text-foreground active:bg-muted/60 focus-visible:ring-ring inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-xs font-medium focus-visible:ring-2 focus-visible:outline-none"
-        >
-          <ChevronRight
-            className={cn("size-3.5 transition-transform", open && "rotate-90")}
-            aria-hidden
-          />
-          {t("approvalDetails")}
-        </button>
-      )}
-      {open && (
-        <div className="max-h-[min(28dvh,18rem)] scrollbar-thin space-y-2 overflow-y-auto overscroll-contain pr-1">
-          {Object.keys(detailFields).length > 0 ? (
-            <Fields args={detailFields} channelMessage={channelMessage} />
-          ) : (
-            <p className="text-muted-foreground text-xs">{t("approvalNoArguments")}</p>
-          )}
-          <p className="text-muted-foreground font-mono text-xs">{toolName}</p>
-        </div>
-      )}
+      <button
+        type="button"
+        onClick={() => setOpen((shown) => !shown)}
+        aria-expanded={open}
+        aria-controls={id}
+        data-press-feedback="quiet"
+        className="text-muted-foreground hover:bg-muted/45 hover:text-foreground active:bg-muted/60 focus-visible:ring-ring inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-xs font-medium focus-visible:ring-2 focus-visible:outline-none"
+      >
+        <ChevronRight
+          className={cn("size-3.5 transition-transform", open && "rotate-90")}
+          aria-hidden
+        />
+        {t("approvalDetails")}
+      </button>
+      <div
+        id={id}
+        hidden={!open}
+        className="max-h-[min(28dvh,18rem)] scrollbar-thin space-y-2 overflow-y-auto overscroll-contain pr-1"
+      >
+        {open && (
+          <>
+            {Object.keys(fields).length > 0 ? (
+              <Fields args={fields} channelMessage={channelMessage} />
+            ) : (
+              <p className="text-muted-foreground text-xs">{t("approvalNoArguments")}</p>
+            )}
+            <p className="text-muted-foreground font-mono text-xs">{toolName}</p>
+          </>
+        )}
+      </div>
     </div>
   );
 }

@@ -406,7 +406,6 @@ export default function OrgMembersPage({ params }: PageProps) {
             </ul>
           </SectionCard>
         )}
-        {can(Perm.orgDelete) && <MemberAccountActivitySection organizationId={id} />}
       </section>
       <section
         data-tour="org-governance"
@@ -424,6 +423,7 @@ export default function OrgMembersPage({ params }: PageProps) {
       {tab === "security" && org && canSettings && (
         <section className="space-y-4">
           <OrgMfaPolicy org={org} />
+          {can(Perm.orgDelete) && <MemberAccountActivitySection organizationId={id} />}
         </section>
       )}
       <section

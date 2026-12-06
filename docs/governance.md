@@ -2260,7 +2260,7 @@ carry no organization and join the deployment-wide chain:
 
 The person reads their own at Settings → Account (`GET /users/me/security-activity`),
 with the address of each sign-in. An organization's Owners read those of its current
-members on the members page (`GET /audit/member-accounts`). `org:delete` gates it,
+members under **Members’ account activity** on the organization’s **Security** tab (`GET /audit/member-accounts`). `org:delete` gates it,
 because no other role holds it. An Owner sees the action, when and how, from when the
 member joined, and never an entry's details or a sign-in's address. A failed sign-in is not recorded: the rate
 limit answers it.

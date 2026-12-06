@@ -1,5 +1,5 @@
 ---
-source_sha: "4d46c4acf5c2"
+source_sha: "6a7d06419d82"
 ---
 
 # Governance { #governance }
@@ -2538,7 +2538,7 @@ tragen keine Organisation und landen in der Kette des ganzen Deployments:
 
 Die Person liest ihre eigenen unter Einstellungen → Konto
 (`GET /users/me/security-activity`), mit der Adresse jeder Anmeldung. Die Owner
-einer Organisation lesen die ihrer aktuellen Mitglieder auf der Mitgliederseite
+einer Organisation lesen die Aktivität ihrer aktuellen Mitglieder im aufklappbaren Abschnitt der Registerkarte **Sicherheit**
 (`GET /audit/member-accounts`). `org:delete` gatet das, weil keine andere Rolle es
 hält. Ein Owner sieht die Aktion, wann und wie, ab dem Beitritt des Mitglieds, nie die Details eines Eintrags oder
 die Adresse einer Anmeldung. Eine fehlgeschlagene Anmeldung wird nicht festgehalten:

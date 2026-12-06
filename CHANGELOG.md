@@ -21,7 +21,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
-- The chat transcript uses the same content width as the composer. Inbox and Runs put approval decisions together below the request. Channel messages have one Markdown preview with an option to expand long messages, and destinations remain visible as text.
+- The chat transcript uses the same content width as the composer. Inbox and Runs put approval decisions together below the request. Channel message cards start with the request header and decision controls. Open Details to read the formatted message and its destination.
+- Owners can open members’ account activity on the organization’s Security tab.
 
 ## [1.111.0] - 2026-12-06
 
