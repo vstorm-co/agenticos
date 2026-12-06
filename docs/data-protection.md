@@ -391,6 +391,11 @@ retention is [#1420](https://github.com/vstorm-co/agenticos/issues/1420).
 
 Channel messages store only the sender’s text. Author labels are resolved from channel identities immediately before model dispatch, outside system instructions. The console and copy, pin and shortcut actions receive the plain body. Persisted histories and paused runs keep opaque identity references, and manifests omit the injected channel reference parts. Deleting an account removes its channel identities, so future requests cannot resolve that person’s platform labels; shared message bodies remain.
 
+Account deletion keeps shared organization records. Private Vault credentials
+the person leaves in a shared organization become available under that
+organization’s Vault permissions. To keep a credential private, remove it from
+the Vault before deleting the account.
+
 None of these reach a backup. A restore brings back what was erased, so the
 backup expiry is part of the retention policy and is written down with it.
 

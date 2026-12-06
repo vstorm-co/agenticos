@@ -3965,7 +3965,7 @@
       "useStrongUniquePassword": "Użyj silnego, unikalnego hasła - 8+ znaków, wielkie i małe litery, cyfry.",
       "visibleTeammatesSharedOrganizations": "Widoczne dla współpracowników we wspólnych organizacjach.",
       "yesDeleteMyAccount": "Tak, usuń moje konto",
-      "yourConversationsKnowledgeBase": "Twoje rozmowy, zawartość baz wiedzy, klucze API i wszystkie dane osobowe zostaną trwale usunięte. Aktywne subskrypcje zostaną anulowane. Tego nie da się cofnąć.",
+      "yourConversationsKnowledgeBase": "Twoje konto i organizacja osobista zostaną trwale usunięte. Dane organizacji współdzielonych zostaną zachowane. Prywatne poświadczenia pozostawione w sejfie współdzielonej organizacji staną się dostępne zgodnie z jej uprawnieniami do sejfu. Aby zachować je jako prywatne, usuń je z sejfu przed usunięciem konta.",
       "prefArtifactVersionPublished": "Aplikacja zaktualizowana",
       "prefArtifactVersionPublishedTrigger": "Aplikacja, którą obserwujesz, dostaje nową wersję - opublikowaną ponownie przez agenta albo przywróconą przez człowieka.",
       "prefResourceShared": "Udostępnione Tobie lub Twojej grupie",

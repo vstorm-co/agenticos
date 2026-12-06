@@ -1,5 +1,5 @@
 ---
-source_sha: "3ba678e86c08"
+source_sha: "ca4c76408fcb"
 ---
 
 # Datenschutz { #data-protection }
@@ -426,6 +426,11 @@ Aufbewahrung ist [#1420](https://github.com/vstorm-co/agenticos/issues/1420).
 | Eine Organisation löschen | Alles, was auf sie gescoped ist, mit demselben aufgeschobenen Abbau - ihre erzeugten Medien per Präfix, einschließlich der Dateien, die geschrieben wurden, bevor sie erfasst wurden | Persönliche Collections, die die Id lediglich mitführten |
 
 Kanalnachrichten speichern nur den Text des Absenders. Autorenbezeichnungen werden unmittelbar vor der Modellanfrage aus Kanalidentitäten aufgelöst, außerhalb der Systemanweisungen. Konsole, Kopieren, Anheften und Kurzbefehle erhalten den reinen Text. Gespeicherte Verläufe und pausierte Runs behalten opake Identitätsreferenzen; Manifeste lassen die eingefügten Kanalreferenzteile aus. Die Kontolöschung entfernt dessen Kanalidentitäten, sodass spätere Anfragen die Plattformbezeichnungen der Person nicht mehr auflösen können. Geteilte Nachrichtentexte bleiben erhalten.
+
+Beim Löschen eines Kontos bleiben die Daten gemeinsamer Organisationen
+erhalten. Private Zugangsdaten, die die Person in einer gemeinsamen Organisation
+hinterlässt, werden nach deren Vault-Berechtigungen verfügbar. Wer Zugangsdaten
+privat halten möchte, entfernt sie vor dem Löschen des Kontos aus dem Vault.
 
 Keines davon erreicht ein Backup. Eine Wiederherstellung bringt zurück, was
 gelöscht wurde, der Backup-Ablauf gehört also zur Aufbewahrungsrichtlinie und

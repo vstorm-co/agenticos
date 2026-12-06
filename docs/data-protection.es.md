@@ -1,5 +1,5 @@
 ---
-source_sha: "3ba678e86c08"
+source_sha: "ca4c76408fcb"
 ---
 
 # Protección de datos { #data-protection }
@@ -413,6 +413,11 @@ programada es [#1420](https://github.com/vstorm-co/agenticos/issues/1420).
 | Borrar una organización | Todo lo acotado a ella, con el mismo desmontaje diferido - sus medios generados por prefijo, incluidos los archivos escritos antes de que se registraran | Las colecciones personales que solo llevaban el id |
 
 Los mensajes de canal guardan solo el texto del remitente. Las etiquetas del autor se resuelven desde las identidades de canal justo antes de enviar la solicitud al modelo, fuera de las instrucciones del sistema. La consola y las acciones de copiar, fijar y crear atajos reciben el texto original. Los historiales guardados y las ejecuciones pausadas conservan referencias opacas; los manifiestos omiten las partes de referencia del canal añadidas. Al eliminar la cuenta se borran sus identidades, por lo que las solicitudes futuras no pueden resolver sus etiquetas; se conservan los mensajes compartidos.
+
+El borrado de una cuenta conserva los registros de las organizaciones
+compartidas. Las credenciales privadas que la persona deja en el Vault de una
+organización compartida quedan disponibles según los permisos de ese Vault.
+Para mantener una credencial privada, elimínala del Vault antes de borrar la cuenta.
 
 Ninguno de estos alcanza una copia de seguridad. Una restauración devuelve lo
 que se había borrado, así que la caducidad de las copias forma parte de la

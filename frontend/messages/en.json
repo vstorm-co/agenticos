@@ -8933,7 +8933,7 @@
       "useStrongUniquePassword": "Use a strong, unique password - 8+ characters, mixed case, numbers.",
       "visibleTeammatesSharedOrganizations": "Visible to teammates in shared organizations.",
       "yesDeleteMyAccount": "Yes, delete my account",
-      "yourConversationsKnowledgeBase": "Your conversations, knowledge base contents, API keys, and all personal data will be permanently deleted. Active subscriptions will be canceled. This cannot be undone.",
+      "yourConversationsKnowledgeBase": "Your account and personal organization will be permanently deleted. Shared organization records remain. Private credentials you leave in a shared organization’s Vault become available under that organization’s Vault permissions. Remove those credentials before deleting your account to keep them private.",
       "prefArtifactVersionPublished": "App updated",
       "prefArtifactVersionPublishedTrigger": "An app you follow gets a new version - republished by its agent or restored by a person.",
       "prefResourceShared": "Shared with you or your group",

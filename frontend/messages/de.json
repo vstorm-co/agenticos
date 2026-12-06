@@ -8137,7 +8137,7 @@
       "useStrongUniquePassword": "Verwenden Sie ein starkes, einmaliges Passwort – 8+ Zeichen, Groß- und Kleinschreibung, Ziffern.",
       "visibleTeammatesSharedOrganizations": "Sichtbar für Kolleginnen und Kollegen in gemeinsamen Organisationen.",
       "yesDeleteMyAccount": "Ja, mein Konto löschen",
-      "yourConversationsKnowledgeBase": "Ihre Unterhaltungen, die Inhalte der Wissensdatenbank, API-Schlüssel und alle persönlichen Daten werden endgültig gelöscht. Aktive Abonnements werden gekündigt. Das lässt sich nicht rückgängig machen.",
+      "yourConversationsKnowledgeBase": "Ihr Konto und Ihre persönliche Organisation werden endgültig gelöscht. Daten gemeinsamer Organisationen bleiben erhalten. Private Zugangsdaten, die Sie im Vault einer gemeinsamen Organisation belassen, werden nach deren Vault-Berechtigungen verfügbar. Entfernen Sie diese Zugangsdaten vor dem Löschen des Kontos, damit sie privat bleiben.",
       "prefArtifactVersionPublished": "App aktualisiert",
       "prefArtifactVersionPublishedTrigger": "Eine App, der Sie folgen, erhält eine neue Version - vom Agent neu veröffentlicht oder von einer Person wiederhergestellt.",
       "prefResourceShared": "Mit Ihnen oder Ihrer Gruppe geteilt",

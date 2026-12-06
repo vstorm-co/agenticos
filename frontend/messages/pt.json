@@ -8816,7 +8816,7 @@
       "useStrongUniquePassword": "Use uma senha forte e exclusiva - 8+ caracteres, com letras maiúsculas e minúsculas e números.",
       "visibleTeammatesSharedOrganizations": "Visível para colegas de equipe em organizações compartilhadas.",
       "yesDeleteMyAccount": "Sim, excluir minha conta",
-      "yourConversationsKnowledgeBase": "Suas conversas, o conteúdo da base de conhecimento, as chaves de API e todos os dados pessoais serão excluídos permanentemente. As assinaturas ativas serão canceladas. Isso não pode ser desfeito.",
+      "yourConversationsKnowledgeBase": "Sua conta e sua organização pessoal serão excluídas permanentemente. Os registros das organizações compartilhadas são preservados. As credenciais privadas que você deixar no cofre de uma organização compartilhada ficarão disponíveis de acordo com as permissões desse cofre. Remova essas credenciais antes de excluir sua conta para mantê-las privadas.",
       "prefArtifactVersionPublished": "App atualizado",
       "prefArtifactVersionPublishedTrigger": "Um app que você acompanha recebe uma nova versão - republicada pelo seu agente ou restaurada por uma pessoa.",
       "prefResourceShared": "Compartilhado com você ou com seu grupo",

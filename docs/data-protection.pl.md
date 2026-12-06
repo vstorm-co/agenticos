@@ -1,5 +1,5 @@
 ---
-source_sha: "3ba678e86c08"
+source_sha: "ca4c76408fcb"
 ---
 
 # Ochrona danych { #data-protection }
@@ -403,6 +403,11 @@ harmonogramu to [#1420](https://github.com/vstorm-co/agenticos/issues/1420).
 | Usunięcie organizacji | Wszystko do niej ograniczone, tym samym odroczonym rozmontowaniem - jej wygenerowane media po prefiksie, łącznie z plikami zapisanymi, zanim zaczęto je rejestrować | Kolekcje osobiste, które jedynie niosły to id |
 
 Wiadomości kanałowe zapisują wyłącznie tekst nadawcy. Etykiety autora są odczytywane z tożsamości kanałowych tuż przed wysłaniem zapytania do modelu, poza instrukcjami systemowymi. Konsola oraz kopiowanie, przypinanie i skróty otrzymują samą treść. Zapisana historia i wstrzymane runy przechowują niejawne odwołania do tożsamości, a manifesty pomijają dopisane części kontekstu kanałowego. Usunięcie konta usuwa jego tożsamości, więc kolejne zapytania nie odczytają etykiet tej osoby; treść wspólnych wiadomości zostaje.
+
+Usunięcie konta zachowuje dane współdzielonych organizacji. Prywatne
+poświadczenia pozostawione w sejfie współdzielonej organizacji stają się
+dostępne zgodnie z jej uprawnieniami do sejfu. Aby zachować poświadczenie jako
+prywatne, usuń je z sejfu przed usunięciem konta.
 
 Żadne z tych nie sięga kopii zapasowej. Odtworzenie przywraca to, co usunięto,
 więc wygaśnięcie kopii jest częścią polityki retencji i jest spisane razem z nią.

@@ -8816,7 +8816,7 @@
       "useStrongUniquePassword": "Gebruik een sterk, uniek wachtwoord - 8+ tekens, hoofdletters en kleine letters, cijfers.",
       "visibleTeammatesSharedOrganizations": "Zichtbaar voor teamgenoten in gedeelde organisaties.",
       "yesDeleteMyAccount": "Ja, verwijder mijn account",
-      "yourConversationsKnowledgeBase": "Je gesprekken, inhoud van kennisbanken, API-sleutels en alle persoonlijke gegevens worden definitief verwijderd. Actieve abonnementen worden opgezegd. Dit kan niet ongedaan worden gemaakt.",
+      "yourConversationsKnowledgeBase": "Je account en persoonlijke organisatie worden definitief verwijderd. Gegevens van gedeelde organisaties blijven bewaard. Privé-inloggegevens die je in de kluis van een gedeelde organisatie achterlaat, worden beschikbaar volgens de rechten van die kluis. Verwijder deze inloggegevens uit de kluis voordat je je account verwijdert om ze privé te houden.",
       "prefArtifactVersionPublished": "App bijgewerkt",
       "prefArtifactVersionPublishedTrigger": "Een app die je volgt, krijgt een nieuwe versie - opnieuw gepubliceerd door zijn agent of hersteld door een persoon.",
       "prefResourceShared": "Gedeeld met jou of je groep",
