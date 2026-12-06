@@ -30,6 +30,7 @@ from app.repositories import message_rating_repo as rating_repo
 from app.services.channel_bot import unseal_bot_token
 from app.services.channels import get_adapter
 from app.services.channels.base import ChannelAdapter, FeedbackComment, IncomingPress, read_feedback
+from app.services.channels.i18n import DEFAULT_LOCALE, sender_locale
 from app.services.channels.prompts import linked_member
 
 logger = logging.getLogger(__name__)
@@ -74,6 +75,9 @@ class ChannelFeedback:
         bot = await channel_bot_repo.get_for_inbound(self.db, UUID(press.bot_id))
         if bot is None or not bot.is_active:
             return FeedbackOutcome.UNAVAILABLE
+        press.locale = await sender_locale(
+            self.db, bot, press.platform, press.platform_user_id, press.locale
+        )
         adapter = get_adapter(press.platform)
         token = unseal_bot_token(bot)
         # Telegram spins the pressed button until it is told; whatever follows.
@@ -90,6 +94,13 @@ class ChannelFeedback:
         else:
             await response
         return FeedbackOutcome.SAVED
+
+    async def locale_for(self, comment: FeedbackComment) -> str:
+        """The language to say whether a comment was kept in: its writer's, or English."""
+        bot = await channel_bot_repo.get_for_inbound(self.db, UUID(comment.bot_id))
+        if bot is None:
+            return DEFAULT_LOCALE
+        return await sender_locale(self.db, bot, comment.platform, comment.platform_user_id)
 
     async def comment(self, comment: FeedbackComment) -> bool:
         """Keep what somebody said was wrong, on their rating of that answer."""

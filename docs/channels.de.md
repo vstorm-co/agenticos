@@ -1,5 +1,5 @@
 ---
-source_sha: "ce74c59f45ef"
+source_sha: "e3067d79e265"
 ---
 
 # Einen Agent dorthin bringen, wo die Menschen schon sind { #putting-an-agent-where-people-already-are }
@@ -2396,6 +2396,17 @@ behält Kontobewertungen.
 
 Die Dashboard-Karte *Answer quality* zählt diese Stimmen und trennt sie nach
 Oberfläche, damit Unterschiede zwischen Konsole und Mattermost sichtbar bleiben.
+
+**Die eigenen Worte des Bots folgen der Sprache der fragenden Person.** Der Agent
+antwortet in der Sprache, in der er gefragt wird. Was der Bot um diese Antwort
+herum ergänzt - die Bewertungskarte und ihr Kommentarformular, `/help` und die
+anderen Befehle, die Einladung zum Verknüpfen, die Antwort auf eine leere
+Antwort - folgt der Sprache, die das verknüpfte Mitglied für die Konsole gewählt
+hat. Französisch ist übersetzt; ein noch nicht übersetzter Satz bleibt Englisch.
+Wer nicht verknüpft ist, erhält Englisch, außer auf Discord, wo das
+Bewertungsformular der Sprache des Discord-Clients folgt. Das Befehlsmenü von
+Telegram und das Teams-App-Paket werden einmal pro Bot festgelegt und bleiben
+Englisch.
 
 ## Was jeder Kanal gemeinsam hat { #what-every-channel-shares }
 

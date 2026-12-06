@@ -19,6 +19,7 @@ from app.worker.background.channel import (
 pytestmark = pytest.mark.anyio
 
 MODULE = "app.services.channels.feedback"
+I18N = "app.services.channels.i18n"
 BOT_ID = uuid.uuid4()
 RUN_ID = uuid.uuid4()
 USER_ID = uuid.uuid4()
@@ -42,6 +43,7 @@ class _World:
         self.run = MagicMock(id=RUN_ID)
         self.answer = MagicMock(id=uuid.uuid4(), role="assistant")
         self.ctx = MagicMock(user_id=USER_ID)
+        self.locale: str | None = None
         self.existing: Any = None
         self.adapter = MagicMock(
             settle_feedback=AsyncMock(), acknowledge=AsyncMock(), ask_feedback_comment=AsyncMock()
@@ -65,6 +67,14 @@ class _World:
             patch(f"{MODULE}.rating_repo.comment_on_downvote", AsyncMock()),
             patch(f"{MODULE}.get_adapter", return_value=self.adapter),
             patch(f"{MODULE}.unseal_bot_token", return_value="xoxb"),
+            patch(
+                f"{I18N}.channel_identity_repo.get_by_platform_user",
+                AsyncMock(return_value=MagicMock(user_id=USER_ID)),
+            ),
+            patch(
+                f"{I18N}.user_repo.get_by_id",
+                AsyncMock(return_value=MagicMock(locale=self.locale)),
+            ),
         ]
 
 
@@ -102,6 +112,21 @@ def _said(text: str = "Wrong dates", run: str | None = None) -> FeedbackComment:
     )
 
 
+@pytest.mark.parametrize(("bot", "said_in"), [(MagicMock(platform="slack"), "fr"), (None, "en")])
+async def test_whether_a_comment_was_kept_is_said_in_its_writers_language(
+    bot: Any, said_in: str
+) -> None:
+    with (
+        patch(f"{MODULE}.channel_bot_repo.get_for_inbound", AsyncMock(return_value=bot)),
+        patch(
+            f"{I18N}.channel_identity_repo.get_by_platform_user",
+            AsyncMock(return_value=MagicMock(user_id=USER_ID)),
+        ),
+        patch(f"{I18N}.user_repo.get_by_id", AsyncMock(return_value=MagicMock(locale="fr"))),
+    ):
+        assert await ChannelFeedback(MagicMock()).locale_for(_said()) == said_in
+
+
 async def test_a_thumbs_up_is_the_presser_s_rating_of_the_run_s_answer() -> None:
     world = _World()
 
@@ -134,6 +159,19 @@ async def test_a_thumbs_down_asks_what_was_wrong() -> None:
     await _rate(world, _press(feedback_value(str(RUN_ID), helpful=False)))
 
     assert world.adapter.ask_feedback_comment.await_args.args[2] == str(RUN_ID)
+
+
+@pytest.mark.parametrize(("chosen", "answered_in"), [("fr", "fr"), (None, "en")])
+async def test_the_vote_is_answered_in_the_pressers_console_language(
+    chosen: str | None, answered_in: str
+) -> None:
+    world = _World()
+    world.locale = chosen
+
+    await _rate(world, _press(feedback_value(str(RUN_ID), helpful=False)))
+
+    assert world.adapter.settle_feedback.await_args.args[1].locale == answered_in
+    assert world.adapter.ask_feedback_comment.await_args.args[1].locale == answered_in
 
 
 async def test_a_teams_feedback_card_waits_for_the_vote_commit() -> None:
@@ -245,10 +283,30 @@ async def test_a_teams_comment_says_on_its_card_whether_it_was_kept(saved: bool)
     with (
         patch(f"{module}.process_feedback_comment", AsyncMock(return_value=saved)),
         patch(f"{module}.teams_adapter", return_value=adapter),
+        patch(f"{module}.get_db_context") as db_context,
+        patch(f"{module}.ChannelFeedback") as feedback,
+    ):
+        db_context.return_value.__aenter__ = AsyncMock(return_value=MagicMock())
+        db_context.return_value.__aexit__ = AsyncMock(return_value=False)
+        feedback.return_value.locale_for = AsyncMock(return_value="fr")
+        await process_teams_feedback_comment(_said(), "token", "chat", "card-1")
+
+    adapter.settle_feedback_comment.assert_awaited_once_with(
+        "token", "chat", "card-1", saved=saved, locale="fr"
+    )
+
+
+async def test_a_teams_card_is_settled_in_english_when_its_writer_cannot_be_looked_up() -> None:
+    module = "app.worker.background.channel"
+    adapter = MagicMock(settle_feedback_comment=AsyncMock())
+    with (
+        patch(f"{module}.process_feedback_comment", AsyncMock(return_value=True)),
+        patch(f"{module}.teams_adapter", return_value=adapter),
+        patch(f"{module}.get_db_context", side_effect=RuntimeError("database down")),
     ):
         await process_teams_feedback_comment(_said(), "token", "chat", "card-1")
 
-    adapter.settle_feedback_comment.assert_awaited_once_with("token", "chat", "card-1", saved=saved)
+    assert adapter.settle_feedback_comment.await_args.kwargs["locale"] == "en"
 
 
 async def test_a_teams_card_that_cannot_be_settled_is_only_logged() -> None:

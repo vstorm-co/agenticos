@@ -93,8 +93,14 @@ def test_native_command_suffixes_keep_the_control_lane(text, control):
     assert is_run_control(text) is control
 
 
+@pytest.mark.parametrize(
+    ("locale", "said"),
+    [("en", "You have no task in this thread."), ("fr", "Vous n'avez aucune tâche dans ce fil.")],
+)
 @pytest.mark.parametrize("session", [False, True])
-async def test_a_sender_without_a_task_receives_an_explicit_result(monkeypatch, session):
+async def test_a_sender_without_a_task_receives_an_explicit_result(
+    monkeypatch, session, locale, said
+):
     monkeypatch.setattr(
         channel_session_repo,
         "get_by_bot_and_chat",
@@ -103,10 +109,10 @@ async def test_a_sender_without_a_task_receives_an_explicit_result(monkeypatch, 
     monkeypatch.setattr(agent_run_repo, "latest_for_channel_sender", AsyncMock(return_value=None))
     result = await ChannelMessageRouter()._handle_command(
         "status",
-        SimpleNamespace(platform_chat_id="room:thread"),
+        SimpleNamespace(platform_chat_id="room:thread", locale=locale),
         SimpleNamespace(id=uuid4(), organization_id=uuid4()),
         MagicMock(),
         SimpleNamespace(id=uuid4(), user_id=None),
         True,
     )
-    assert result == "You have no task in this thread."
+    assert result == said

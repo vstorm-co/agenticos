@@ -346,6 +346,9 @@ class IncomingMessage:
 
     discord_interaction: tuple[str, str] | None = field(default=None, repr=False)
     """Application and token for a deferred response, encrypted before persistence."""
+    locale: str = "en"
+    """The language the bot's own words take for this sender (`channels.i18n`), set once the
+    router knows who sent it."""
 
 
 @dataclass
@@ -364,6 +367,8 @@ class OutgoingMessage:
     image_filename: str = "chart.png"
     final: bool = False
     """The last edit of a reply written in place: the answer is whole and may be formatted."""
+    locale: str = "en"
+    """The language of the words an adapter adds itself - a rating card's question and buttons."""
     attachments: list[OutgoingAttachment] = field(default_factory=list)
     """Files to post with the reply.
 
@@ -527,6 +532,8 @@ class IncomingPress:
     """What a platform needs told the press arrived - Telegram's callback query id."""
     trigger_id: str | None = None
     """What opens a form in reply to the press - Slack's modal, Mattermost's dialog."""
+    locale: str = "en"
+    """The language of what the press is answered with, once the presser is known."""
 
 
 @dataclass

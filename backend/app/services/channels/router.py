@@ -65,6 +65,7 @@ from app.services.channels.discord_roles import PLATFORM as DISCORD_PLATFORM
 from app.services.channels.discord_roles import DiscordRoleSync
 from app.services.channels.exceptions import ChannelNotConfigured, PartlyDelivered
 from app.services.channels.formatting import LINK_ACCOUNT_INSTRUCTION, PICTURE_DELIVERY_UNCONFIRMED
+from app.services.channels.i18n import DEFAULT_LOCALE, member_locale, phrase
 from app.services.channels.identity_scope import (
     identity_scope,
     unlink_holds_everywhere,
@@ -238,7 +239,7 @@ transcript still short enough to be a prompt.
 """
 
 
-def _needs_approval(run_id: Any) -> str:
+def _needs_approval(run_id: Any, locale: str = DEFAULT_LOCALE) -> str:
     """What to say when the turn parked on a decision instead of answering.
 
     With the run's own address in it. "Check the approvals queue" asks somebody
@@ -249,11 +250,11 @@ def _needs_approval(run_id: Any) -> str:
     """
     where = f"{settings.FRONTEND_URL.rstrip('/')}/runs"
     if run_id is not None:
-        return f"That needs approval before it can run: {where}?run={run_id}"
-    return f"That needs approval before it can run - decide it here: {where}"
+        return phrase("answer.needs_approval_of_run", locale, url=f"{where}?run={run_id}")
+    return phrase("answer.needs_approval", locale, url=where)
 
 
-def _empty_answer(answered: Any) -> str:
+def _empty_answer(answered: Any, locale: str = DEFAULT_LOCALE) -> str:
     """What to say when a turn ended with no words, told apart by why.
 
     An empty answer used to always read as "that needs approval", but the three
@@ -264,15 +265,15 @@ def _empty_answer(answered: Any) -> str:
     page over a decision that was never raised.
     """
     if answered.awaiting_approval_run_id is not None:
-        return _needs_approval(answered.awaiting_approval_run_id)
+        return _needs_approval(answered.awaiting_approval_run_id, locale)
     if answered.status == RunStatus.AWAITING_ANSWER:
         # The question itself follows, as its own message with buttons (#2064).
-        return "I have a question for you before I go on."
+        return phrase("answer.question", locale)
     if answered.status == RunStatus.BUDGET_EXCEEDED:
-        return "This assistant has reached its usage limit."
+        return phrase("answer.budget", locale)
     if answered.status == RunStatus.LOOP_STOPPED:
-        return "I kept repeating the same steps without getting anywhere, so I stopped. Try asking in a different way."
-    return "Sorry, I could not produce an answer to that. Please try again."
+        return phrase("answer.loop", locale)
+    return phrase("answer.empty", locale)
 
 
 def _kept_back(paths: list[str]) -> list[str]:
@@ -568,7 +569,7 @@ class ChannelMessageRouter:
         """
         bot = await channel_bot_repo.get_for_inbound(db, UUID(incoming.bot_id))
         if not bot or not bot.is_active:
-            return "This bot is not available."
+            return phrase("bot.unavailable")
         try:
             self._check_access(incoming, bot)
             identity = await self._resolve_identity(incoming, bot, db)
@@ -882,7 +883,7 @@ class ChannelMessageRouter:
         A finished answer is offered thumbs to rate it (#2084): in a streamed
         answer as it ends, on an edited one once the edit landed.
         """
-        text = answer or _empty_answer(answered)
+        text = answer or _empty_answer(answered, incoming.locale)
         rated = (
             str(answered.run_id)
             if bot.rate_answers
@@ -1291,6 +1292,7 @@ class ChannelMessageRouter:
             reply_to_message_id=incoming.message_id if in_reply else None,
             api_base_url=getattr(bot, "api_base_url", None),
             final=final,
+            locale=incoming.locale,
         )
 
     async def _post_placeholder(
@@ -1821,11 +1823,9 @@ class ChannelMessageRouter:
         so a channel gets the instruction and the direct message gets the link.
         """
         if incoming.chat_type != "private":
-            return LINK_ACCOUNT_INSTRUCTION
+            return phrase("link.instruction", incoming.locale)
         url = await ChannelLinkService(db).request(incoming)
-        return (
-            f"Connect your account to start: {url}\n\nThe link is yours alone and expires shortly."
-        )
+        return phrase("link.invitation", incoming.locale, url=url)
 
     async def _handle_command(
         self,
@@ -1873,15 +1873,18 @@ class ChannelMessageRouter:
         # dashboard - which is the flow this replaced.
         cmd = text.split(maxsplit=1)[0].lower().split("@")[0]  # strip @botname suffix
 
+        locale = incoming.locale
         if cmd == "/start":
-            return (
-                f"Welcome! I'm {bot.name}. How can I help you today?\n\n"
-                "Use /help to see available commands."
-            )
+            return phrase("command.start", locale, bot=bot.name)
 
         if cmd == "/help":
-            return "Available commands:\n" + "\n".join(
-                f"/{name} - {what}" for name, what in CHANNEL_COMMANDS
+            return (
+                phrase("command.help", locale)
+                + "\n"
+                + "\n".join(
+                    f"/{name} - {phrase(f'command.{name}.about', locale)}"
+                    for name, _what in CHANNEL_COMMANDS
+                )
             )
 
         if cmd in {"/status", "/stop"}:
@@ -1902,13 +1905,13 @@ class ChannelMessageRouter:
                 )
                 if run is not None:
                     if cmd == "/status":
-                        return f"Your latest task in this thread: {run.status}."
+                        return phrase("command.status.latest", locale, status=run.status)
                     if run.status == RunStatus.RUNNING.value:
                         await agent_run_repo.request_channel_stop(db, run=run)
                         await db.commit()
-                        return "Stop requested. I will stop before the next model request; an action already in progress may still finish."
-                    return f"That task is {run.status}; it is not actively running."
-            return "You have no task in this thread."
+                        return phrase("command.stop.requested", locale)
+                    return phrase("command.stop.not_running", locale, status=run.status)
+            return phrase("command.no_task", locale)
 
         if cmd == "/agents":
             # A bot serves exactly one agent, so "which agents are here" is "who am
@@ -1920,9 +1923,15 @@ class ChannelMessageRouter:
                 else None
             )
             if agent is None:
-                return "No agent answers on this bot yet - ask an administrator to add one."
-            about = f": {agent.description}" if agent.description else "."
-            return f"I am {agent.name}{about}\nAsk me anything, or send /new to start over."
+                return phrase("command.agents.none", locale)
+            if agent.description:
+                return phrase(
+                    "command.agents.described",
+                    locale,
+                    agent=agent.name,
+                    description=agent.description,
+                )
+            return phrase("command.agents.named", locale, agent=agent.name)
 
         if cmd == "/new":
             admitted, issuer = await _admission()
@@ -1953,7 +1962,7 @@ class ChannelMessageRouter:
                         "thread_history_version": 0,
                     },
                 )
-            return "New conversation started! How can I help you?"
+            return phrase("command.new", locale)
 
         if cmd == "/link":
             # Takes no argument any more: it asks for a fresh link rather than
@@ -1974,7 +1983,7 @@ class ChannelMessageRouter:
                 return await self._invite_to_link(incoming, db)
             except Exception:
                 logger.exception("Unexpected error processing /link command")
-                return "A system error occurred. Please try again later."
+                return phrase("command.failed", locale)
 
         if cmd == "/unlink":
             admitted, _issuer = await _admission()
@@ -1988,7 +1997,7 @@ class ChannelMessageRouter:
             )
             if incoming.platform == DISCORD_PLATFORM and previous is not None:
                 await DiscordRoleSync(db).release(previous)
-            return "Your account has been unlinked."
+            return phrase("command.unlinked", locale)
 
         return None
 
@@ -2000,6 +2009,10 @@ class ChannelMessageRouter:
         Whether an unlinked one may be answered is `_admits_unlinked`'s decision,
         made after this returns, so the refusal can carry the link where it is safe
         to send. A second refusal here answered a plain sentence and no link.
+
+        Also settles the language the bot's own words take for this sender
+        (`incoming.locale`): their linked member's console language, once any link
+        a vouch makes here is in place.
         """
         identity = await channel_identity_repo.get_or_create(
             db,
@@ -2018,6 +2031,7 @@ class ChannelMessageRouter:
             )
         if identity.user_id is None and not identity.vouch_declined:
             await self._link_vouched(incoming, bot, db, identity)
+        incoming.locale = await member_locale(db, identity.user_id, incoming.locale)
         return identity
 
     @staticmethod

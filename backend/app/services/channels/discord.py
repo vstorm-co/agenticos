@@ -91,6 +91,7 @@ from app.services.channels.discord_protocol import (
     without_mention,
 )
 from app.services.channels.exceptions import ChannelNotConfigured
+from app.services.channels.i18n import DEFAULT_LOCALE, locale_or_default, phrase
 from app.worker.background.channel import (
     process_channel_press,
     process_feedback_comment,
@@ -577,7 +578,7 @@ class DiscordAdapter(ChannelAdapter):
             "POST",
             f"/webhooks/{app_id}/{press.ack_id}",
             None,
-            body={"content": "Thanks for rating this answer.", "flags": 64},
+            body={"content": phrase("feedback.thanks", press.locale), "flags": 64},
         )
         response.raise_for_status()
 
@@ -1211,12 +1212,16 @@ class DiscordAdapter(ChannelAdapter):
         elif kind == 3:
             await self._on_press(data, bot_id, interaction_id, token)
         elif kind == 5:
+            reported = locale_or_default(data.get("locale"))
             parsed = read_comment(data.get("data") or {})
             if parsed is None:
                 await self._answer_interaction(
                     interaction_id,
                     token,
-                    {"type": 4, "data": {"content": "There was no comment to keep.", "flags": 64}},
+                    {
+                        "type": 4,
+                        "data": {"content": phrase("feedback.no_comment", reported), "flags": 64},
+                    },
                 )
                 return
             # Deferred: only saving it finds out whether it can be kept - an
@@ -1236,11 +1241,14 @@ class DiscordAdapter(ChannelAdapter):
                         run_id=run_id,
                         text=text,
                     ),
+                    reported,
                 ),
                 name=f"discord-feedback:{bot_id}",
             )
 
-    async def _keep_comment(self, app_id: str, token: str, comment: FeedbackComment) -> None:
+    async def _keep_comment(
+        self, app_id: str, token: str, comment: FeedbackComment, locale: str = DEFAULT_LOCALE
+    ) -> None:
         """Save a comment from the thumbs-down form, then tell its writer whether it was kept."""
         kept = await process_feedback_comment(comment)
         response = await self._call(
@@ -1248,10 +1256,9 @@ class DiscordAdapter(ChannelAdapter):
             f"/webhooks/{app_id}/{token}/messages/@original",
             None,
             body={
-                "content": "Thanks - that goes to the agent's builders."
+                "content": phrase("feedback.comment_kept", locale)
                 if kept
-                else "That comment could not be kept. If your Discord account is not linked "
-                "yet, run /link and try again.",
+                else phrase("feedback.comment_not_kept_discord", locale),
                 "allowed_mentions": NO_MENTIONS,
             },
         )
@@ -1418,9 +1425,12 @@ class DiscordAdapter(ChannelAdapter):
         value = pressed_value(data.get("data") or {})
         if value is None:
             return
+        # The language the presser's Discord client runs in: the form opens before
+        # anybody is looked up, and stands for an unlinked account afterwards.
+        reported = locale_or_default(data.get("locale"))
         rating = read_feedback(value)
         if rating is not None and not rating[1]:
-            await self._answer_interaction(interaction_id, token, comment_form(rating[0]))
+            await self._answer_interaction(interaction_id, token, comment_form(rating[0], reported))
         else:
             await self._answer_interaction(interaction_id, token, {"type": 6})
         message = data.get("message") or {}
@@ -1437,6 +1447,7 @@ class DiscordAdapter(ChannelAdapter):
                     message_id=message.get("id"),
                     prompt_text=message.get("content"),
                     ack_id=token,
+                    locale=reported,
                 )
             ),
             name=f"discord-press:{bot_id}",
