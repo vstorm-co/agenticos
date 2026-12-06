@@ -827,6 +827,12 @@ describe("the collapsed rail", () => {
     const general = within(rail).getByRole("button", { name: "General notes" });
     expect(within(general).getByTestId("brand-glyph")).toBeVisible();
     expect(general.querySelector("[data-agent-avatar]")).toBeNull();
+
+    await userEvent.click(
+      within(rail).getByRole("button", { name: "Expand conversations sidebar" }),
+    );
+    const expanded = within(list()).getByRole("button", { name: "General notes" });
+    expect(expanded.parentElement?.querySelector('[data-testid="brand-glyph"]')).toBeVisible();
   });
 
   it("shows a shared chat with a new answer too", async () => {

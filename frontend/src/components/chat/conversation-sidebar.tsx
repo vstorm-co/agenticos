@@ -334,24 +334,17 @@ function ConversationItem({
       <span className="relative shrink-0">
         {layout === "compact" && !inSheet ? (
           <MessageSquare className="text-muted-foreground size-4" aria-hidden />
+        ) : agents.length > 0 || conversation.coding_agents?.length ? (
+          <ConversationAgents
+            agents={agents}
+            codingAgents={conversation.coding_agents}
+            showName={false}
+            size="md"
+            compact={inSheet}
+            unframed
+          />
         ) : (
-          <>
-            {agents.length > 0 || conversation.coding_agents?.length ? (
-              <ConversationAgents
-                agents={agents}
-                codingAgents={conversation.coding_agents}
-                showName={false}
-                size="md"
-                compact={inSheet}
-                unframed
-              />
-            ) : inSheet ? (
-              <BrandMark size={36} />
-            ) : (
-              // A box the size of a face, so every title starts at the same x.
-              <span className="block size-9" aria-hidden />
-            )}
-          </>
+          <BrandMark size={36} />
         )}
         {/* An answer arrived while the reader was elsewhere: a badge on the face,
             as a count sits on an app icon - part of the row's own mark rather
