@@ -1,5 +1,5 @@
 ---
-source_sha: "cba6e5c400ac"
+source_sha: "09d410624d6b"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -824,12 +824,22 @@ z innymi bazami wiedzy; przeniesienie niesprawdzone jest odrzucane, gdy kolekcja
 współdzielona, a jej ustawienia różniłyby się od ustawień pozostałych.
 
 Płatne embeddingi w runie z limitem oraz własne endpointy z kluczem opłacane przez organizację
-z limitem USD wymagają modelu z ceną w katalogu i poprawnego raportowania zużycia. Jeśli endpoint
+z limitem USD wymagają modelu z ceną i poprawnego raportowania zużycia. Jeśli endpoint
 później pominie lub uszkodzi zużycie, częściowe rozliczenie zostaje zapisane, a zadanie zatrzymuje
 się przed kolejnym batchem lub plikiem; odmowa zasad nie jest automatycznie ponawiana. Endpointy
 bez limitu lub bez klucza nadal mogą zwrócić poprawne wektory z częściową informacją o kosztach.
 Budżety ingestii i synchronizacji nadal dopuszczają całe zadanie lub okno pracy, więc dopuszczona
 wcześniej praca może przekroczyć limit; częściowe rozliczenie nie ujawnia nieznanych opłat providera.
+
+Model, którego katalog nie wycenia - samodzielnie hostowany `bge-m3` albo własna nazwa bramy -
+dostaje cenę na swoim połączeniu: **Cena (USD za 1 mln tokenów)** przy dodawaniu lub edycji serwera,
+`price_per_million_tokens` w API, `0` dla endpointu, który nic nie pobiera. Cena dotyczy tokenów
+wejściowych, ma pierwszeństwo przed ceną z katalogu, obowiązuje dla każdej kolekcji na połączeniu i
+dla Testu, a jej zmiana nie wymaga Testu, bo nie przesuwa żadnego wektora.
+
+Połączenie musi używać
+klucza organizacji z Vault. Ustawienie lub usunięcie stawki, zmiana adresu lub klucza połączenia
+ze stawką oraz test takiej zmiany wymagają `budgets:manage`.
 
 Odpowiedź embeddingowa z indeksami musi wskazać każde wejście dokładnie raz. Przestawione indeksy
 są porządkowane według wejścia; duplikaty, mieszane, puste lub przekroczone indeksy są odrzucane.
@@ -841,7 +851,7 @@ Ograniczenia:
   istniejącego indeksu na inny model.
 - Każde wywołanie Testu z kluczem sprawdza miesięczny limit płacącej organizacji i zapisuje
   zgłoszone zużycie embeddingów przed zwróceniem wyniku lub ponowieniem, również przy
-  nieudanym porównaniu lub anulowaniu żądania. Nieznana cena blokuje Test przy limicie USD;
+  nieudanym porównaniu lub anulowaniu żądania. Model bez ceny w katalogu i bez ceny połączenia blokuje Test przy limicie USD;
   brak zużycia pozostaje jawnie częściowym rozliczeniem i zatrzymuje dalsze płatne wywołania.
   Wcześniej dopuszczone równoległe wywołania mogą przekroczyć limit. Anulowanie czeka na
   ograniczone czasowo rozliczenie; utracona odpowiedź lub awaria procesu nie pozwala ustalić

@@ -1,5 +1,5 @@
 ---
-source_sha: "5cd0d560af11"
+source_sha: "79421772f2f7"
 ---
 
 # Die HTTP-API { #the-http-api }
@@ -363,6 +363,14 @@ Sprache der Konsole auf jedem Gerät, und `PATCH /api/v1/users/me/agent-context`
 speichert seine Rolle (`job_title`) und woran er arbeitet (`about`), was jeder
 Agent erfährt. Jede braucht einen Schlüssel, der für `agents:run` ausgestellt
 wurde.
+
+Ein Schlüssel kann auch die Antwort eines Agents in einem Dataset ablegen:
+`POST /api/v1/datasets/{dataset_id}/cases/from-message` mit der `message_id` der
+Antwort, wie **Add to dataset** in Activity - etwa ein geplanter Workflow, der die
+negativ bewerteten Antworten sammelt. Er braucht `datasets:edit` auf dem Dataset
+und `runs:view` oder Zugriff auf die Unterhaltung, um die Antwort zu lesen. Dieselbe
+Antwort ein zweites Mal wird mit `409` abgelehnt. Die übrigen Dataset-Routen
+bleiben der Sitzung vorbehalten.
 
 `POST /api/v1/agents` legt einen Agent aus dem Spec im Body an und lässt ein
 leeres Feld leer. Mit `"from_starter": true` füllt es, was der Spec auslässt -

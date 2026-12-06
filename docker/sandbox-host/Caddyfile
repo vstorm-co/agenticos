@@ -1,0 +1,9 @@
+# TLS for SANDBOX_DOMAIN, and nothing past it for an address outside
+# SANDBOX_ALLOWED_IPS. The token is the only other control on a port that runs
+# containers on this machine, so a leaked one must not work from anywhere.
+{$SANDBOX_DOMAIN} {
+	@outside not remote_ip {$SANDBOX_ALLOWED_IPS}
+	respond @outside 403
+
+	reverse_proxy sandboxd:8080
+}
