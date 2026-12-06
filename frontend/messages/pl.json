@@ -3202,6 +3202,10 @@
       "imessageReactionHint": "Opcjonalne. Reakcje iMessage wymagają Private API BlueBubbles; pozostaw wyłączone, jeśli używasz tylko AppleScript.",
       "botTokenHintDiscord": "Token z sekcji Bot w Discord Developer Portal. Włącz tam Message Content Intent, wyłącz Public Bot i zaproś bota z zakresami bot oraz applications.commands.",
       "botTokenHintMatrix": "Token dostępu konta Matrix bota: token zgodności z `mas-cli manage issue-compatibility-token` na homeserverze z MAS albo, bez MAS, token z logowania hasłem. Następnie zaproś bota do każdego pokoju, w którym ma odpowiadać.",
+      "botTokenHintGoogleChat": "Klucz JSON konta usługi, jako które odpowiada aplikacja Chat: w Google Cloud utwórz konto usługi w projekcie aplikacji, dodaj klucz i wklej tutaj pobrany plik. Chat API musi być włączone w tym projekcie.",
+      "googleChatServiceAccountKey": "Klucz konta usługi (JSON)",
+      "googleChatEndpoint": "Adres URL punktu końcowego HTTP",
+      "googleChatEndpointHint": "W konfiguracji Google Chat API wybierz „HTTP endpoint URL” jako połączenie, wklej ten adres i ustaw „Authentication Audience” na „HTTP endpoint URL”. Następnie dodaj aplikację do pokoju lub napisz do niej bezpośrednio.",
       "mapDiscordRoles": "Role Discorda dla {bot}",
       "discordGuilds": "Zatwierdzone ID serwerów Discorda",
       "discordGuildsHint": "Włącz tryb deweloperski Discorda i skopiuj ID każdego zatwierdzonego serwera. Oddziel ID przecinkami lub spacjami. Pusta lista pozwala tylko na wiadomości prywatne; wiadomości z serwerów pozostają zablokowane.",
@@ -3664,6 +3668,7 @@
       "surfaceTeams": "Microsoft Teams",
       "surfaceDiscord": "Discord",
       "surfaceMatrix": "Matrix",
+      "surfaceGoogleChat": "Google Chat",
       "surfaceFollowUps": "Następne kroki",
       "surfaceSchedule": "Harmonogram",
       "surfaceSlack": "Slack",
@@ -11217,7 +11222,9 @@
     "connectionSettings": "Ustawienia połączenia · {provider} · {endpoint}",
     "customEndpoint": "Własny endpoint",
     "noMatchingModels": "Brak pasujących modeli.",
-    "testedSpecUnread": "Nie udało się odczytać wersji, którą przetestował ten run. {reason}"
+    "testedSpecUnread": "Nie udało się odczytać wersji, którą przetestował ten run. {reason}",
+    "keyNotStoredForEndpoint": "Ten klucz nie jest zapisany dla tego endpointu, więc nigdy nie jest tu wysyłany. Otwórz klucz w vault i dodaj ten adres albo wybierz klucz zapisany dla niego.",
+    "endpointBeforeKey": "Najpierw wpisz endpoint: klucz jest zapisywany dla tego adresu i nie jest wysyłany nigdzie indziej."
   },
   "steps": {
     "skills-gallery": {

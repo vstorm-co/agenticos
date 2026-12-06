@@ -1228,7 +1228,9 @@
     "appWideNotForAgents": "App-brede kennisbanken kunnen niet door agents worden gebruikt. Vink de kennisbank uit om deze te verwijderen.",
     "otherOrganization": "Andere organisatie",
     "otherOrganizationNotForAgents": "Deze kennisbank hoort bij een andere organisatie. Agents hier kunnen deze niet gebruiken. Vink de kennisbank uit om deze te verwijderen.",
-    "testedSpecUnread": "De versie die deze run testte, kon niet worden gelezen. {reason}"
+    "testedSpecUnread": "De versie die deze run testte, kon niet worden gelezen. {reason}",
+    "keyNotStoredForEndpoint": "Deze sleutel is niet opgeslagen voor dit endpoint en wordt hier dus nooit naartoe gestuurd. Open de sleutel in de vault en voeg dit adres toe, of kies een sleutel die ervoor is opgeslagen.",
+    "endpointBeforeKey": "Vul eerst het endpoint in: de sleutel wordt voor dat adres opgeslagen en nergens anders naartoe gestuurd."
   },
   "auth": {
     "mfa": {
@@ -8043,6 +8045,10 @@
       "imessageReactionHint": "Optioneel. Tapbacks in iMessage vereisen de Private API van BlueBubbles; laat dit uit als je alleen AppleScript gebruikt.",
       "botTokenHintDiscord": "Het token onder Bot in de Discord Developer Portal. Schakel daar Message Content Intent in en Public Bot uit, en nodig de bot dan uit met de scopes bot en applications.commands.",
       "botTokenHintMatrix": "Het toegangstoken van het Matrix-account van de bot: een compatibiliteitstoken uit `mas-cli manage issue-compatibility-token` op een homeserver met MAS, of zonder MAS het token van een login met wachtwoord. Nodig de bot daarna uit in elke ruimte waarin hij moet antwoorden.",
+      "botTokenHintGoogleChat": "De JSON-sleutel van het serviceaccount waarmee de Chat-app antwoordt: maak in Google Cloud een serviceaccount aan in het project van de app, voeg een sleutel toe en plak het gedownloade bestand hier. De Chat API moet in dat project zijn ingeschakeld.",
+      "googleChatServiceAccountKey": "Serviceaccountsleutel (JSON)",
+      "googleChatEndpoint": "HTTP-endpoint-URL",
+      "googleChatEndpointHint": "Kies in de configuratie van de Google Chat API ‘HTTP endpoint URL’ als verbinding, plak dit adres en zet ‘Authentication Audience’ op ‘HTTP endpoint URL’. Voeg de app daarna toe aan een ruimte of stuur hem rechtstreeks een bericht.",
       "mapDiscordRoles": "Discord-rollen voor {bot}",
       "discordGuilds": "Goedgekeurde Discord-server-ID's",
       "discordGuildsHint": "Schakel Developer Mode in Discord in en kopieer de ID van elke goedgekeurde server. Scheid ID's met komma's of spaties. Een lege lijst staat alleen directe berichten toe; serverberichten blijven geblokkeerd.",
@@ -8517,6 +8523,7 @@
       "surfaceTeams": "Microsoft Teams",
       "surfaceDiscord": "Discord",
       "surfaceMatrix": "Matrix",
+      "surfaceGoogleChat": "Google Chat",
       "surfaceFollowUps": "Follow-ups",
       "surfaceSchedule": "Planning",
       "surfaceWorkflow": "Workflow",

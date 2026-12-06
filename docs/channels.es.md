@@ -1,5 +1,5 @@
 ---
-source_sha: "fa395d40d47e"
+source_sha: "17cae7b4b5e7"
 ---
 
 # Poner un agent donde la gente ya está { #putting-an-agent-where-people-already-are }
@@ -1675,6 +1675,77 @@ grupo de la organización: la respuesta de cada ejecución se publica entonces a
 un mensaje nuevo, con el nombre del trigger. Nunca se ofrece un chat personal — es de
 alguien.
 
+## Google Chat { #google-chat }
+
+Registra una aplicación de Chat independiente en un proyecto de Google Cloud con
+una cuenta de Google Workspace. Elige la configuración de aplicaciones de Chat
+que no sean complementos de Google Workspace.
+
+1. En la consola de Google Cloud, elige o crea un proyecto, habilita la **API de
+   Google Chat** y crea en él una **cuenta de servicio**. Añade una **clave JSON**
+   a la cuenta de servicio y descárgala.
+2. Registra el bot: **Canales → Añadir canal**, plataforma **Google Chat**, y pega
+   la clave descargada como **clave de la cuenta de servicio**. Solo se guardan la
+   dirección de la cuenta y la clave privada, selladas en el vault.
+3. En la **Configuration** de la API de Chat, da a la aplicación un nombre y un
+   avatar, elige **HTTP endpoint URL** como conexión y pega la **URL del endpoint
+   HTTP** que muestran los ajustes del bot. Pon también **Authentication
+   Audience** en **HTTP endpoint URL**. En *Visibility*, elige quién de tu dominio
+   puede añadir la aplicación.
+4. Publica el agente y vincúlalo al bot en **Canales → Vincular agente** o en
+   la pestaña **Disponibilidad** del agente. Añade la aplicación de Chat a un
+   espacio o abre un mensaje directo.
+
+**Cada evento se verifica antes de leerlo.** Google firma cada uno con un token
+de ID de OpenID Connect: su firma se comprueba con las claves que publica Google,
+el emisor debe ser Google, la audiencia debe ser la propia URL del endpoint de
+este bot, no debe haber caducado y debe haberse emitido para la cuenta de
+servicio de Chat (`chat@system.gserviceaccount.com`). Una petición que no supera
+alguna de estas comprobaciones recibe un 401 antes de usar ningún campo del
+cuerpo. La audiencia *Project number* firma de otro modo y no se acepta, así que
+la audiencia debe ser la URL del endpoint.
+
+Usa el endpoint HTTPS público que muestran los ajustes del bot. Su origen se
+obtiene de `PUBLIC_BASE_URL`. Reserva ese endpoint para esta aplicación. Si lo
+cambias, actualiza también la configuración en Google Cloud para que el webhook
+y la audiencia del token sigan coincidiendo.
+
+Los mensajes se ponen en cola para el agente y la cuenta de servicio publica
+la respuesta por la API de Chat. Así el run puede superar los 30 segundos que
+Chat espera una respuesta síncrona.
+
+| Dónde | Cuándo responde |
+|---|---|
+| Un mensaje directo | A cada mensaje. El chat es una conversación |
+| Un espacio con hilos | Cuando se le @menciona o se usa su comando de barra, en el hilo donde se preguntó — cada hilo es su propia conversación |
+| Un espacio sin hilos | Cuando se le @menciona o se usa su comando de barra. El espacio es una conversación |
+
+Los temas de los espacios agrupados antiguos también tienen conversaciones
+independientes. La respuesta a un hilo que ya no está disponible queda en la consola.
+
+**Quién habla** se determina por el ID de usuario de Chat del remitente.
+Para usar el bot como miembro de AgenticOS, envía `/link` en un mensaje directo
+y confirma la vinculación en la consola con tu propia cuenta. Esto también se
+aplica al iniciar sesión en AgenticOS con Google.
+
+**Las aprobaciones y las preguntas son tarjetas.** Una pulsación se decide como
+el miembro que pulsó, y la tarjeta se sustituye por lo elegido. Las respuestas se
+transmiten en un mensaje que se reescribe a medida que el agente escribe, y una
+respuesta más larga que un mensaje continúa en el siguiente.
+
+**Lo que una aplicación de Chat no puede hacer.** La API de Chat acepta un
+archivo de una aplicación solo con las credenciales de una persona, nunca con las
+de la propia aplicación, así que un archivo o gráfico que crea el agente se
+nombra en la respuesta en lugar de adjuntarse; está en la consola. Las reacciones
+también necesitan las credenciales de una persona, así que un bot de Google Chat
+no confirma un mensaje con una reacción. Se lee un archivo que alguien sube en un
+mensaje al bot; uno compartido desde Drive no, porque la aplicación no tiene
+acceso al Drive de la persona.
+
+Una rutina creada en un mensaje directo con el bot publica sus respuestas de
+vuelta en ese mensaje directo, como en las demás plataformas de chat
+([Respuestas de rutinas en un chat privado](#routine-answers-in-a-private-chat)).
+
 ## Discord { #discord }
 
 Un bot de Discord es una aplicación del Discord Developer Portal, a la que se habla
@@ -2154,7 +2225,7 @@ la confirmación. Los intentos agotados aparecen en **Admin → Background jobs*
 
 ### Respuestas de rutinas en un chat privado { #routine-answers-in-a-private-chat }
 
-Cuando una rutina creada en un chat privado de Telegram, Slack, Mattermost, Teams, Discord o Matrix abre un chat nuevo para cada ejecución (`chat_mode=per_run`), el bot también publica la respuesta de cada ejecución en el chat donde se creó, para que la persona la lea donde la pidió. La ejecución completa queda en su propio chat de la consola.
+Cuando una rutina creada en un chat privado de Telegram, Slack, Mattermost, Teams, Google Chat, Discord o Matrix abre un chat nuevo para cada ejecución (`chat_mode=per_run`), el bot también publica la respuesta de cada ejecución en el chat donde se creó, para que la persona la lea donde la pidió. La ejecución completa queda en su propio chat de la consola.
 
 El envío de la respuesta de una rutina a un chat privado tiene un único intento registrado de forma duradera. Si el worker se detiene o la plataforma no confirma la recepción, la entrega se marca como no disponible y no se repite automáticamente. La respuesta completa permanece en la consola. Así se evitan mensajes duplicados tras un envío de resultado incierto.
 
@@ -2230,7 +2301,7 @@ para mostrar diferencias entre la consola y Mattermost.
 
     La conversación canónica usa el mismo historial y mecanismo de compaction que el chat web: una ventana de 200 mensajes guardados y su resumen conservado. No se vuelve a añadir el hilo original después de resumirlo. `/new` crea una conversación nueva sin recargar la discusión anterior. Cuando la plataforma lo permite, se recuperan una sola vez hasta cuatro archivos anteriores del hilo, con los límites habituales de adjuntos y los requisitos de cuenta vinculada.
 
-- **Los mensajes entrantes normales son duraderos.** Los mensajes de Slack, Mattermost, Telegram, Teams y Discord entran en la cola de PostgreSQL antes de responder al webhook o completar la admisión del flujo nativo. Los workers los procesan en orden por bot e hilo. Tras comenzar la ejecución, perder un worker no repite automáticamente el run de pago ni los efectos de sus herramientas. El operador puede inspeccionar los trabajos fallidos; una petición nueva debe considerar las acciones ya realizadas.
+- **Los mensajes entrantes normales son duraderos.** Los mensajes de Slack, Mattermost, Telegram, Teams, Google Chat y Discord entran en la cola de PostgreSQL antes de responder al webhook o completar la admisión del flujo nativo. Los workers los procesan en orden por bot e hilo. Tras comenzar la ejecución, perder un worker no repite automáticamente el run de pago ni los efectos de sus herramientas. El operador puede inspeccionar los trabajos fallidos; una petición nueva debe considerar las acciones ya realizadas.
 
     La respuesta final se guarda en la transacción terminal del run. Una respuesta cuyo envío no se ha intentado puede entregarse desde esa copia sin volver a ejecutar el modelo. Se reclama el intento antes de contactar al proveedor: un resultado de transporte ambiguo queda sin confirmar y no se reintenta a ciegas. Los indicadores de streaming y las interacciones opcionales de UI siguen siendo best-effort. Los comandos `/agent` y atajos de mensajes de Slack usan admisión duradera tanto por HTTP como por Socket Mode; la confirmación sigue al commit del trabajo. El polling de Telegram guarda cada lote antes de que el SDK avance el offset. Discord resuelve los metadatos fuera del bucle de recepción del Gateway para no bloquear interacciones posteriores. Las decisiones de prompts y otras acciones nativas de UI conservan su gestión actual.
 

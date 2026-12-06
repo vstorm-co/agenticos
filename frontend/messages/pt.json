@@ -1228,7 +1228,9 @@
     "appWideNotForAgents": "Agentes não podem usar bases de conhecimento de toda a aplicação. Desmarque a base para removê-la.",
     "otherOrganization": "Outra organização",
     "otherOrganizationNotForAgents": "Esta base de conhecimento pertence a outra organização, então os agentes daqui não podem usá-la. Desmarque a base para removê-la.",
-    "testedSpecUnread": "Não foi possível ler a versão que este run testou. {reason}"
+    "testedSpecUnread": "Não foi possível ler a versão que este run testou. {reason}",
+    "keyNotStoredForEndpoint": "Esta chave não está guardada para este endpoint, por isso nunca é enviada para aqui. Abra a chave no vault e adicione este endereço, ou escolha uma chave guardada para ele.",
+    "endpointBeforeKey": "Introduza primeiro o endpoint: a chave é guardada para esse endereço e não é enviada para mais nenhum."
   },
   "auth": {
     "mfa": {
@@ -8043,6 +8045,10 @@
       "imessageReactionHint": "Opcional. Os tapbacks do iMessage exigem a Private API do BlueBubbles; deixe desativado ao usar somente AppleScript.",
       "botTokenHintDiscord": "O token em Bot no Discord Developer Portal. Ative Message Content Intent e desative Public Bot ali, depois convide o bot com os escopos bot e applications.commands.",
       "botTokenHintMatrix": "O token de acesso da conta Matrix do bot: um token de compatibilidade gerado com `mas-cli manage issue-compatibility-token` em um homeserver com MAS, ou o token de um login por senha, caso não haja MAS. Depois, convide o bot para cada sala em que ele deve responder.",
+      "botTokenHintGoogleChat": "A chave JSON da conta de serviço com que a aplicação Chat responde: no Google Cloud, crie uma conta de serviço no projeto da aplicação, adicione uma chave e cole aqui o ficheiro transferido. A Chat API tem de estar ativada nesse projeto.",
+      "googleChatServiceAccountKey": "Chave da conta de serviço (JSON)",
+      "googleChatEndpoint": "URL do endpoint HTTP",
+      "googleChatEndpointHint": "Na configuração da Google Chat API, escolha «HTTP endpoint URL» como ligação, cole este endereço e defina «Authentication Audience» como «HTTP endpoint URL». Depois, adicione a aplicação a um espaço ou envie-lhe uma mensagem direta.",
       "mapDiscordRoles": "Cargos do Discord para {bot}",
       "discordGuilds": "IDs de servidores Discord aprovados",
       "discordGuildsHint": "Ative o Modo Desenvolvedor no Discord e copie o ID de cada servidor aprovado. Separe os IDs com vírgulas ou espaços. Uma lista vazia permite apenas DMs; mensagens de servidores continuam bloqueadas.",
@@ -8517,6 +8523,7 @@
       "surfaceTeams": "Microsoft Teams",
       "surfaceDiscord": "Discord",
       "surfaceMatrix": "Matrix",
+      "surfaceGoogleChat": "Google Chat",
       "surfaceFollowUps": "Acompanhamentos",
       "surfaceSchedule": "Agendamento",
       "surfaceWorkflow": "Workflow",

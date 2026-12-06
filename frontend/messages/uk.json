@@ -1201,7 +1201,9 @@
     "customEndpoint": "Нетипова кінцева точка",
     "noMatchingModels": "Немає відповідних моделей.",
     "testedSpecUnread": "Не вдалося прочитати версію, перевірену цим запуском. {reason}",
-    "pricedModelConnectionLocked": "Щоб змінити ключ або кінцеву точку моделі з власними цінами, потрібен дозвіл на керування бюджетами."
+    "pricedModelConnectionLocked": "Щоб змінити ключ або кінцеву точку моделі з власними цінами, потрібен дозвіл на керування бюджетами.",
+    "keyNotStoredForEndpoint": "Цей ключ не збережено для цієї кінцевої точки, тому його ніколи не надсилають сюди. Відкрийте ключ у сховищі секретів і додайте цю адресу або виберіть ключ, збережений для неї.",
+    "endpointBeforeKey": "Спершу введіть кінцеву точку: ключ зберігається для цієї адреси й більше нікуди не надсилається."
   },
   "auth": {
     "mfa": {
@@ -7913,6 +7915,10 @@
       "imessageReactionHint": "Необов’язкові. iMessage резервних копій потребують BlueBubbles Рядовий API; залиште цей пункт, якщо ви використовуєте лише AppleScript.",
       "botTokenHintDiscord": "token на сторінці Bot у Discord розробникі Портал. Смикніть позначку з пункту меню Повідомлення Вміст і вимкніть Public Bot у цьому полі, а потім запросіть bot за допомогою bot і applications. commands області видимості.",
       "botTokenHintMatrix": "Доступ до token облікового запису Bot: сумісність token з `mas-cli manage issue-compatibility-token` на домашньому сервері з MAS або token пароля без нього. Потім запрошуйте бот до кожної з кімнат, на які він має відповісти.",
+      "botTokenHintGoogleChat": "JSON-ключ сервісного облікового запису, від імені якого відповідає застосунок Chat: у Google Cloud створіть сервісний обліковий запис у проєкті застосунку, додайте ключ і вставте сюди завантажений файл. У цьому проєкті має бути ввімкнено Chat API.",
+      "googleChatServiceAccountKey": "Ключ сервісного облікового запису (JSON)",
+      "googleChatEndpoint": "URL HTTP-ендпоінта",
+      "googleChatEndpointHint": "У конфігурації Google Chat API виберіть «HTTP endpoint URL» як спосіб підключення, вставте цю адресу й установіть «Authentication Audience» на «HTTP endpoint URL». Потім додайте застосунок до простору або напишіть йому напряму.",
       "mapDiscordRoles": "Discord roles for {bot}",
       "discordGuilds": "Підтверджені ІД сервера Discord",
       "discordGuildsHint": "Увімкнути режим розробника у Discord і скопіювати кожен схвалений ідентифікатор сервера. Окремі ІД з комами або пробілами. Порожній список дозволяє лише DM; повідомлення сервера залишаються заблокованими.",
@@ -8375,6 +8381,7 @@
       "surfaceTeams": "Microsoft Teams",
       "surfaceDiscord": "Discord",
       "surfaceMatrix": "Матриця",
+      "surfaceGoogleChat": "Google Chat",
       "surfaceFollowUps": "Відповісти",
       "surfaceSchedule": "Розклад",
       "surfaceWorkflow": "Робочий процес",

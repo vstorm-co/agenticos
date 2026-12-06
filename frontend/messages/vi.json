@@ -1201,7 +1201,9 @@
     "sharedCapabilityNotBound": "Chưa bật trên agent này. Hãy ngừng chia sẻ capability này để xuất bản.",
     "malformedDelegateSharing": "Các lựa chọn chia sẻ đã lưu không phải danh sách ID capability. Hãy áp dụng những lựa chọn đang hiển thị để sửa bản nháp.",
     "repairDelegateSharing": "Áp dụng các lựa chọn chia sẻ đang hiển thị",
-    "delegationCannotBeShared": "Ủy quyền không thể chia sẻ chính nó. Hãy ngừng chia sẻ capability này để xuất bản."
+    "delegationCannotBeShared": "Ủy quyền không thể chia sẻ chính nó. Hãy ngừng chia sẻ capability này để xuất bản.",
+    "keyNotStoredForEndpoint": "Key này không được lưu cho endpoint này nên sẽ không được gửi tới đây. Mở key trong Vault và thêm địa chỉ này, hoặc chọn một key đã lưu cho địa chỉ này.",
+    "endpointBeforeKey": "Nhập Endpoint trước: key được lưu cho đúng địa chỉ đó và không được gửi tới nơi nào khác."
   },
   "auth": {
     "agreeToTerms": "Khi tạo tài khoản, bạn đồng ý với <terms>Điều khoản</terms> và <privacy>Chính sách quyền riêng tư</privacy> của chúng tôi.",
@@ -8120,6 +8122,10 @@
       "imessageReactionHint": "Tuỳ chọn. Tapback của iMessage cần BlueBubbles Private API; hãy tắt mục này nếu chỉ dùng AppleScript.",
       "botTokenHintDiscord": "Token nằm dưới mục Bot trong Discord Developer Portal. Bật Message Content Intent và tắt Public Bot tại đó, rồi mời bot với các scope bot và applications.commands.",
       "botTokenHintMatrix": "Access token của tài khoản Matrix của bot: token tương thích từ `mas-cli manage issue-compatibility-token` trên homeserver có MAS, hoặc token của đăng nhập bằng mật khẩu nếu không có MAS. Sau đó hãy mời bot vào từng phòng mà nó cần trả lời.",
+      "botTokenHintGoogleChat": "Khóa JSON của service account mà Chat app dùng để trả lời: trong Google Cloud, tạo service account trong project của app, thêm khóa rồi dán nội dung file vừa tải về vào đây. Project đó phải bật Google Chat API.",
+      "googleChatServiceAccountKey": "Khóa service account (JSON)",
+      "googleChatEndpoint": "URL HTTP endpoint",
+      "googleChatEndpointHint": "Trong phần Configuration của Google Chat API, chọn HTTP endpoint URL làm kiểu kết nối, dán địa chỉ này, và đặt Authentication Audience là HTTP endpoint URL. Sau đó thêm app vào một space hoặc nhắn tin trực tiếp cho nó.",
       "mapDiscordRoles": "Vai trò Discord cho {bot}",
       "discordGuilds": "ID máy chủ Discord được duyệt",
       "discordGuildsHint": "Bật Developer Mode trong Discord và sao chép ID của từng máy chủ được duyệt. Phân tách các ID bằng dấu phẩy hoặc khoảng trắng. Danh sách trống chỉ cho phép tin nhắn riêng; tin nhắn trong máy chủ vẫn bị chặn.",
@@ -8590,6 +8596,7 @@
       "surfaceTeams": "Microsoft Teams",
       "surfaceDiscord": "Discord",
       "surfaceMatrix": "Matrix",
+      "surfaceGoogleChat": "Google Chat",
       "surfaceFollowUps": "Theo dõi tiếp",
       "surfaceSchedule": "Lịch",
       "surfaceWorkflow": "Quy trình",
