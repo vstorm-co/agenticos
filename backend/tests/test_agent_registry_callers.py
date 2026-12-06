@@ -233,6 +233,21 @@ class TestListingCallers:
 
 
 class TestPublishingWithCallers:
+    async def test_a_builder_can_republish_a_caller_without_an_installed_architect(
+        self, monkeypatch: pytest.MonkeyPatch
+    ):
+        world = _World(monkeypatch, _ctx(OrgRoleName.BUILDER))
+        lead = world.caller("Lead")
+        service = world.service()
+
+        listed = await service.callers(world.ctx, world.delegate.id)
+        assert [(item.agent_id, item.can_publish) for item in listed.items] == [(lead.id, True)]
+
+        published = await service.publish_with_callers(
+            world.ctx, world.delegate.id, note=None, update_callers=[lead.id]
+        )
+        assert [item.agent_id for item in published.callers_updated] == [lead.id]
+
     async def test_publish_locks_the_delegate_with_its_callers_in_id_order(self, world):
         lead = world.caller("Lead")
         reviewer = world.caller("Reviewer")
