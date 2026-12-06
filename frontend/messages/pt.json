@@ -4784,7 +4784,9 @@
     "deploymentWideCollection": "Todas as organizações (todo o deployment)",
     "deploymentWideCollectionHint": "Pertence ao deployment, não a uma organização: todas as organizações podem pesquisá-la. Só pode usar conexões de todo o deployment e providers sem chave, sem chaves do vault.",
     "editDetails": "Editar detalhes",
-    "editDetailsBody": "Mude o nome da base de conhecimento ou a sua descrição. Nada do que já está indexado é alterado."
+    "editDetailsBody": "Mude o nome da base de conhecimento ou a sua descrição. Nada do que já está indexado é alterado.",
+    "endpointPrice": "Preço (USD por 1 milhão de tokens)",
+    "endpointPriceHint": "Quanto este endpoint cobra pelo modelo, quando ninguém publica um preço para ele - um modelo auto-hospedado ou o nome próprio de um gateway. 0 se for gratuito. Sem preço, uma organização com orçamento mensal em dólares não pode gerar embeddings por um modelo sem preço publicado."
   },
   "knowledgeBases": {
     "active": "Ativa",

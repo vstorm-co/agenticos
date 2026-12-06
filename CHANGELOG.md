@@ -19,6 +19,12 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- An organization member with `budgets:manage` can set what a keyed embedding server registered under Knowledge → Integrations charges, in US dollars per million tokens (`price_per_million_tokens`, `0` for free). An organization with a monthly dollar budget can then test, index and search through a model with no published price, such as a self-hosted `bge-m3`, instead of being refused with "the model's price is unknown". Indexing and searching are billed at that price.
+- An organization API key can add an agent's answer to an evaluation dataset. A scheduled workflow can collect answers rated down in Activity as counterexamples, including the feedback comment. The key must be allowed to edit the dataset and read the answer. A repeated submission returns `409`.
+- **Sandboxes on a machine of their own.** `docker-compose.sandbox-host.yml` and `sandbox-host.env.example` run `sandboxd` alone on another host, behind Caddy with TLS and with live Project files, to register as a `docker` connection beside the local one. Each agent picks its connection, so heavy builds can leave the host that runs the API and database. Caddy answers only the addresses in `SANDBOX_ALLOWED_IPS`, so a leaked token is no use from elsewhere, and a host-wide cap bounds concurrent sessions across organizations. The how-to shows how to block access to cloud metadata and update the host. See [Run sandboxes on their own machine](docs/howto/remote-sandbox.md).
+
 ### Changed
 
 - Made the chat easier to read with shorter lines, lighter headings and a smaller composer. Dictation has its own button, and Call becomes Send as soon as there is a draft. On phones, focusing the editor clears the Inbox preview and suggested prompts from the writing area.
@@ -33,14 +39,27 @@ Two things are versioned separately from this file and worth knowing about:
 - The mobile Chats drawer makes search and New chat easy to find, with filters, sorting and the board under the options button.
 - On phones, Agents, Workflows, Apps and Tables keep search beside one options button. Table creation stays in the header, with the task board under More actions.
 - Mobile Inbox, Agent Builder and deployment settings use a section picker. Skills, Context and Run History move their filters into a popover. The phone's server form labels both fields and keeps its Back control easy to reach.
-
-### Fixed
-
 - Mobile catalog filter icons stay centered with or without a filter count, and sign-up controls can scroll clear of the browser cookie notice.
 - The collapsed conversation sidebar keeps older chats selectable and shows their agent avatars, with the console logo for general-assistant chats. The iPhone status bar refreshes when the console changes appearance or the window becomes active.
 - Members can delete their own account from Account & security after confirming their identity.
 - Conversation actions stay available to the owner when the open chat has yet to reach the conversation list.
 - The iPhone home-screen widget keeps the full budget percentage and longer counts visible.
+
+### Fixed
+
+- Microsoft Teams now shows thumbs-up and thumbs-down buttons after a completed reply when answer ratings are enabled (#3780).
+
+### Upgrading
+
+- Migration `0400_embedding_endpoint_price` adds `service_connections.price_per_million_tokens` and a CHECK that only an embedding connection carries a price. Existing connections keep no price, which is how they behaved before. The revision follows `0412_mention_notifications` despite its number.
+
+## [1.109.1] - 2026-12-05
+
+### Fixed
+
+- **The shipped agents keep their own name behind a gateway that names another assistant.** Served through a subscription proxy, the Architect answered that it was Claude Code, made by Anthropic, because the proxy puts that identity before the agent's prompt. Both shipped prompts now say such text describes how the model is served; the agent answers under its own name and names the model only when asked which model it runs on. The rule covers only how the agent describes itself; comparing model prices or recommending a model still names vendors.
+- **A Custom (Anthropic-compatible) model no longer fails once a run calls a tool behind a gateway that sets its own cache breakpoints.** Its conversation was cached with Anthropic's automatic breakpoint, the request's top-level `cache_control`. A gateway such as 9router replaces every other breakpoint with four of its own and forwards that one, so Anthropic counted five and refused the request with "A maximum of 4 blocks with cache_control may be provided". Such an endpoint now marks the last message instead. A profile set to `cache: {"messages": false}` to work around it can drop that setting.
+- **The Clock capability keeps the prompt cache warm in a long run.** It put the current time, to the second, into the instructions on every model request, and the instructions head the provider's prompt cache, so every step of a run cache-wrote its whole history again: a 36-minute run wrote 5.6M cache tokens and read back 1.5M. The time is now the run's own start, kept for every request in that run, including after it parks on an approval or a question and resumes; the next message reads it again.
 
 ## [1.109.0] - 2026-12-05
 
@@ -23959,7 +23978,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.109.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.109.1...HEAD
+[1.109.1]: https://github.com/vstorm-co/agenticos/compare/v1.109.0...v1.109.1
 [1.109.0]: https://github.com/vstorm-co/agenticos/compare/v1.108.0...v1.109.0
 [1.108.0]: https://github.com/vstorm-co/agenticos/compare/v1.107.0...v1.108.0
 [1.107.0]: https://github.com/vstorm-co/agenticos/compare/v1.106.0...v1.107.0

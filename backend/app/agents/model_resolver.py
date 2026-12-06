@@ -1130,6 +1130,8 @@ def _build_model(credential: ResolvedCredential, model: str, session: str | None
         )
     if spec.prefix == "openrouter":
         return _openrouter_model(spec, credential, model)
+    if spec.id == "anthropic_compatible":
+        return _anthropic_compatible_model(spec, credential, model, session)
     return infer_model(
         f"{spec.prefix}:{model}",
         provider_factory=lambda _: _build_provider(spec, credential, session),
@@ -1200,6 +1202,31 @@ def _openrouter_model(spec: ProviderSpec, credential: ResolvedCredential, model:
         model,
         provider=_build_provider(spec, credential),
         profile=OpenRouterModelProfile(openrouter_supports_cache_ttl=False),
+    )
+
+
+def _anthropic_compatible_model(
+    spec: ProviderSpec, credential: ResolvedCredential, model: str, session: str | None
+) -> Model:
+    """An Anthropic model for a custom endpoint, its conversation cached block by block.
+
+    Pydantic AI caches the conversation with Anthropic's automatic breakpoint, the
+    request's top-level `cache_control`, which counts as one of the four Anthropic
+    allows. A gateway that places breakpoints of its own does not see it: 9router
+    removes every breakpoint on the system prompt, the tools and the messages, sets
+    its own four, and forwards the top-level one untouched - five, which Anthropic
+    refuses ("A maximum of 4 blocks with cache_control may be provided. Found 5.")
+    as soon as a run calls a tool. Marking the last message instead puts every
+    breakpoint where such a gateway replaces it, and an endpoint that forwards the
+    request as sent caches the same conversation.
+    """
+    from pydantic_ai.models.anthropic import AnthropicModel
+    from pydantic_ai.profiles.anthropic import AnthropicModelProfile
+
+    return AnthropicModel(
+        model,
+        provider=_build_provider(spec, credential, session),
+        profile=AnthropicModelProfile(supports_auto_cache=False),
     )
 
 

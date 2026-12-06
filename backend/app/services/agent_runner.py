@@ -3718,6 +3718,7 @@ def _delegate_builder(
             organization_id=delegation.ctx.organization_id,
             agent_id=agent_id,
             run_id=delegation.run.id,
+            run_started_at=delegation.run.started_at or delegation.run.created_at,
             conversation_id=delegation.run.conversation_id,
             provider_session_scope=provider_session_scope,
             user_id=delegation.user_id,
@@ -6092,6 +6093,7 @@ class AgentRunnerService:
                     organization_id=ctx.organization_id,
                     agent_id=agent.id,
                     run_id=run.id,
+                    run_started_at=run.started_at or run.created_at,
                     conversation_id=run.conversation_id,
                     user_id=None if audience_user_id is None else str(audience_user_id),
                     user_name=user_name,
@@ -6254,6 +6256,7 @@ class AgentRunnerService:
             organization_id=ctx.organization_id,
             agent_id=agent.id,
             run_id=run.id,
+            run_started_at=run.started_at or run.created_at,
             conversation_id=run.conversation_id,
             # The guard keeps a subject-less context stringifying to None, never "None".
             user_id=None if audience_user_id is None else str(audience_user_id),

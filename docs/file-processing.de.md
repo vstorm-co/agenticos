@@ -1,5 +1,5 @@
 ---
-source_sha: "cba6e5c400ac"
+source_sha: "09d410624d6b"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -872,12 +872,23 @@ Wissensbasen geteilt wird; eine ungeprüfte Verschiebung wird abgelehnt, wenn di
 Collection geteilt wird und ihre Einstellungen von denen der anderen abwichen.
 
 Bezahlte Embeddings unter einem Run-Limit sowie eigene Endpunkte mit Schlüssel, deren Organisation
-ein Dollar-Limit hat, benötigen ein Modell mit Katalogpreis und gültige Nutzungsangaben. Fehlen diese
+ein Dollar-Limit hat, benötigen ein Modell mit Preis und gültige Nutzungsangaben. Fehlen diese
 später oder sind sie ungültig, bleibt die Teilabrechnung erhalten und der Auftrag stoppt vor dem
 nächsten Batch oder der nächsten Datei; diese Richtlinienablehnung wird nicht automatisch wiederholt.
 Unbegrenzte und schlüssellose Endpunkte dürfen weiterhin gültige Vektoren mit unvollständigen Kosten
 zurückgeben. Ingestion und Sync lassen weiterhin einen Auftrag oder ein Arbeitsfenster zu; bereits
 zugelassene Arbeit kann das Limit überschreiten. Teilabrechnungen ermitteln keine unbekannten Gebühren.
+
+Ein Modell, das der Katalog nicht bepreist - ein selbst gehostetes `bge-m3` oder der eigene Name
+eines Gateways -, erhält seinen Preis an der Verbindung: **Preis (USD pro 1 Mio. Tokens)** beim
+Hinzufügen oder Bearbeiten des Servers, `price_per_million_tokens` in der API, `0` für einen
+Endpunkt, der nichts berechnet. Der Preis gilt für Eingabe-Tokens, hat Vorrang vor dem Katalogpreis,
+gilt für jede Sammlung an der Verbindung und für den Test und lässt sich ohne Test ändern, weil er
+keinen Vektor verschiebt.
+
+Die Verbindung muss einen Vault-Schlüssel der Organisation verwenden.
+`budgets:manage` ist nötig, um den Preis festzulegen oder zu löschen, die Adresse oder den Schlüssel
+einer bepreisten Verbindung zu ändern oder eine solche Änderung zu testen.
 
 Eine Embedding-Antwort mit Indizes muss jede Eingabe genau einmal benennen. Vertauschte Indizes
 werden in Eingabereihenfolge gebracht; doppelte, gemischte, leere oder ungültige Indizes werden abgelehnt.
@@ -889,8 +900,8 @@ Einschränkungen:
   **keinen Neuaufbau** eines bestehenden Index auf ein anderes Model.
 - Jeder Testaufruf mit Schlüssel prüft das Monatslimit der zahlenden Organisation und
   speichert die gemeldete Embedding-Nutzung vor Rückgabe oder Wiederholung, auch bei
-  fehlgeschlagenem Vergleich oder abgebrochener Anfrage. Unbekannte Preise verhindern Tests
-  unter einem Dollar-Limit; fehlende Nutzung bleibt ausdrücklich unvollständig und stoppt
+  fehlgeschlagenem Vergleich oder abgebrochener Anfrage. Ein Modell ohne Katalog- und ohne
+  Verbindungspreis verhindert Tests unter einem Dollar-Limit; fehlende Nutzung bleibt ausdrücklich unvollständig und stoppt
   weitere begrenzte Aufrufe. Bereits zugelassene parallele Aufrufe können das Limit überschreiten.
   Ein Abbruch wartet auf zeitlich begrenzte Abrechnung; eine verlorene Antwort oder ein
   Prozessausfall macht unbekannte Gebühren nicht ermittelbar. Die Abrechnung wiederholt nach Abbruch oder Speicherfehler keinen Aufruf.

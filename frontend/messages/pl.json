@@ -2525,7 +2525,9 @@
     "deploymentWideCollection": "Każda organizacja (całe wdrożenie)",
     "deploymentWideCollectionHint": "Należy do wdrożenia, nie do organizacji: każda organizacja może ją przeszukiwać. Może używać tylko połączeń całego wdrożenia i providerów bez klucza, bez kluczy z Vaulta.",
     "editDetails": "Edytuj szczegóły",
-    "editDetailsBody": "Zmień nazwę bazy wiedzy lub jej opis. Nic, co już zaindeksowano, się nie zmienia."
+    "editDetailsBody": "Zmień nazwę bazy wiedzy lub jej opis. Nic, co już zaindeksowano, się nie zmienia.",
+    "endpointPrice": "Cena (USD za 1 mln tokenów)",
+    "endpointPriceHint": "Ile ten punkt końcowy pobiera za model, jeśli nikt nie publikuje jego ceny - model hostowany samodzielnie lub własna nazwa bramy. 0, jeśli jest bezpłatny. Bez ceny organizacja z miesięcznym budżetem w dolarach nie może tworzyć osadzeń przez model bez opublikowanej ceny."
   },
   "legal": {
     "functional": "Funkcjonalne",

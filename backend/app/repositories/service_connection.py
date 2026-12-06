@@ -1,5 +1,6 @@
 """Data access for service connections."""
 
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
@@ -24,7 +25,7 @@ def _visible_to(organization_id: UUID | None):
 
 
 async def get_visible(
-    db: AsyncSession, service_id: UUID, *, organization_id: UUID | None
+    db: AsyncSession, service_id: UUID, *, organization_id: UUID | None, for_update: bool = False
 ) -> ServiceConnection | None:
     """One service, if this organization may name it.
 
@@ -32,11 +33,12 @@ async def get_visible(
     resolves, and what it resolves to is a host somebody else's documents would
     be sent to.
     """
-    result = await db.execute(
-        select(ServiceConnection).where(
-            ServiceConnection.id == service_id, _visible_to(organization_id)
-        )
+    statement = select(ServiceConnection).where(
+        ServiceConnection.id == service_id, _visible_to(organization_id)
     )
+    if for_update:
+        statement = statement.with_for_update().execution_options(populate_existing=True)
+    result = await db.execute(statement)
     return result.scalar_one_or_none()
 
 
@@ -83,6 +85,7 @@ async def create(
     created_by_user_id: UUID | None,
     secret_id: UUID | None,
     requires_key: bool,
+    price_per_million_tokens: Decimal | None = None,
 ) -> ServiceConnection:
     row = ServiceConnection(
         organization_id=organization_id,
@@ -93,6 +96,7 @@ async def create(
         created_by_user_id=created_by_user_id,
         secret_id=secret_id,
         requires_key=requires_key,
+        price_per_million_tokens=price_per_million_tokens,
     )
     db.add(row)
     await db.flush()

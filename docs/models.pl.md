@@ -1,5 +1,5 @@
 ---
-source_sha: "183900007c6b"
+source_sha: "e93d9eb0d9f9"
 ---
 
 # Modele i providery { #models-and-providers }
@@ -276,6 +276,12 @@ Profil wyłącza je
 ustawieniem `cache: false` albo cache'uje tylko instrukcje i narzędzia przez
 `cache: {"messages": false}`. Inne flagi konkretnego dostawcy, które profil już
 ustawia, np. `anthropic_cache_messages`, nadal mają dla niego pierwszeństwo.
+
+Punkt końcowy **Custom (Anthropic-compatible)** cachuje rozmowę punktem na
+ostatniej wiadomości, a nie automatycznym punktem Anthropic na poziomie żądania.
+Brama taka jak 9router zastępuje wszystkie punkty w prompcie systemowym, narzędziach
+i wiadomościach czterema własnymi, ale przekazuje ten z poziomu żądania, a Anthropic
+odrzuca żądanie z pięcioma.
 
 Codzienny briefing, sugestie i utrzymanie pamięci udostępniają te parametry oraz
 poziom rozumowania w selektorze modelu organizacji. Zmiany wymagają jawnego zapisu
