@@ -1023,7 +1023,7 @@ describe("useAgent mutations", () => {
     });
   });
 
-  it("names the callers a publish moved onto the new version", async () => {
+  it("names the republished callers and invalidates their environments", async () => {
     vi.mocked(apiClient.get).mockResolvedValue({ id: "a1" });
     vi.mocked(apiClient.post).mockResolvedValue({
       version: 4,
@@ -1032,7 +1032,13 @@ describe("useAgent mutations", () => {
         { agent_id: "qa", name: "QA", version: 3 },
       ],
     });
-    const { result } = renderHook(() => useAgent("a1"), { wrapper });
+    const context = shared();
+    const affected = ["a1", "lead", "qa"].map((id) => qk.environments.list(id));
+    const unrelated = qk.environments.list("other");
+    for (const key of [...affected, unrelated]) {
+      context.client.setQueryData(key, { items: [], total: 0 });
+    }
+    const { result } = renderHook(() => useAgent("a1"), { wrapper: context.wrapper });
 
     await result.current.publish.mutateAsync({ updateCallers: ["lead", "qa"] });
 
@@ -1044,6 +1050,8 @@ describe("useAgent mutations", () => {
       position: "bottom-center",
       duration: 3000,
     });
+    for (const key of affected) expect(context.client.getQueryState(key)?.isInvalidated).toBe(true);
+    expect(context.client.getQueryState(unrelated)?.isInvalidated).toBe(false);
   });
 
   it("lists who pins an agent only when asked", async () => {
