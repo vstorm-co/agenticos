@@ -279,6 +279,7 @@ async def send_whatsapp_nudges() -> int:
 
 
 async def process_whatsapp_delivery(job: WhatsAppDelivery) -> None:
+    from app.core.exceptions import BadRequestError
     from app.repositories import channel_bot_repo
     from app.services.channels.whatsapp_inbound import handle_customer
     from app.services.channels.whatsapp_payload import WhatsAppMessage
@@ -293,6 +294,10 @@ async def process_whatsapp_delivery(job: WhatsAppDelivery) -> None:
             or bot.platform != "whatsapp"
         ):
             return
+        if job.authorization_generation != bot.authorization_generation:
+            raise BadRequestError(
+                message="The WhatsApp connection changed after this message was received. Send a new message."
+            )
     messages = TypeAdapter(list[WhatsAppMessage]).validate_json(job.messages_json)
     if not messages or any(message.bsuid != job.chat_id for message in messages):
         raise ValueError("Stored WhatsApp delivery has mismatched customer identifiers")
@@ -300,6 +305,7 @@ async def process_whatsapp_delivery(job: WhatsAppDelivery) -> None:
 
 
 async def process_whatsapp_window_refusal(job: WhatsAppWindowRefusal) -> None:
+    from app.core.exceptions import BadRequestError
     from app.repositories import channel_bot_repo
     from app.services.channels.whatsapp_inbound import reclaim_after_refusal
 
@@ -313,6 +319,10 @@ async def process_whatsapp_window_refusal(job: WhatsAppWindowRefusal) -> None:
             or bot.platform != "whatsapp"
         ):
             return
+        if job.authorization_generation != bot.authorization_generation:
+            raise BadRequestError(
+                message="The WhatsApp connection changed after this delivery status was received."
+            )
     await reclaim_after_refusal(
         str(job.bot_id), job.organization_id, job.chat_id, job.run_id, job.at
     )

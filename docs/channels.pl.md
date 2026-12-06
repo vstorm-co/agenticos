@@ -1,5 +1,5 @@
 ---
-source_sha: "725deb5b2a82"
+source_sha: "6e1c17927547"
 ---
 
 # Postawić agenta tam, gdzie ludzie już są { #putting-an-agent-where-people-already-are }
@@ -2140,6 +2140,11 @@ dostawcy nie może być taka sama jak jedno z nich.
 ## WhatsApp { #whatsapp }
 
 Zweryfikowane wiadomości i statusy zamkniętego okna trafiają do trwałych zadań PostgreSQL w transakcji webhooka. Uruchom pule workerów `agent` i `system`. Worker sprawdza, czy bot nadal jest aktywny w tej samej organizacji. Kolejka szereguje paczki klienta i ponawia błędy; przetwarzanie jest co najmniej jednokrotne, bez gwarancji pojedynczego wysłania do zewnętrznej usługi. Ładunek zawiera tekst i metadane nadawcy lokalnie, nigdy w AgenticOS Bridge. Obowiązuje retencja zadań; zapomnienie klienta usuwa zadania, które nie są wykonywane, a trwające mogą się zakończyć.
+
+Wymiana tokena dostępu, klucza aplikacji, identyfikatora numeru telefonu lub
+identyfikatora konta WhatsApp Business unieważnia oczekujące wiadomości i statusy
+dostarczenia z poprzedniego połączenia. Poproś nadawcę o nową wiadomość po
+ponownym połączeniu bota.
 
 Bot WhatsApp to numer firmowy w **WhatsApp Business Cloud API** Mety, a agent
 odpowiada **wyłącznie w czatach bezpośrednich** (#2076). Bot czyta **tekst**,

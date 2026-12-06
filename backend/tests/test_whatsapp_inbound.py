@@ -68,7 +68,7 @@ NOW = int(time.time())
 
 
 def _bot() -> MagicMock:
-    return MagicMock(id=uuid.uuid4(), organization_id=ORG)
+    return MagicMock(id=uuid.uuid4(), organization_id=ORG, authorization_generation=uuid.uuid4())
 
 
 def _fixture(name: str) -> dict[str, Any]:
@@ -195,8 +195,16 @@ async def test_each_customer_is_handled_after_the_commit_oldest_first():
     _, spawn, bot, routed = await _receive(parsed)
 
     assert all(call.args[2].bot_id == bot.id for call in spawn.call_args_list)
+    assert all(
+        call.args[2].authorization_generation == bot.authorization_generation
+        for call in spawn.call_args_list
+    )
     assert len({call.kwargs["concurrency_key"] for call in spawn.call_args_list}) == 2
     assert all(call.kwargs["dedupe_active"] for call in spawn.call_args_list)
+    assert all(
+        str(bot.authorization_generation) in call.kwargs["dedupe_key"]
+        for call in spawn.call_args_list
+    )
     assert [[e.text for e in events] for events in routed] == [["first", "second"], ["other"]]
 
 
@@ -1538,6 +1546,7 @@ async def test_a_closed_window_status_is_queued_once_per_run(caplog):
     queued.reclaim.assert_awaited_once_with(
         str(bot.id), ORG, CHAT, RUN, datetime.fromtimestamp(later, UTC)
     )
+    assert queued.spawn.await_args.args[2].authorization_generation == bot.authorization_generation
     assert [c.kwargs["concurrency_key"] for c in queued.spawn.call_args_list] == [
         f"whatsapp-window:{bot.id}:{RUN}"
     ]

@@ -1,5 +1,5 @@
 ---
-source_sha: "725deb5b2a82"
+source_sha: "6e1c17927547"
 ---
 
 # Poner un agent donde la gente ya está { #putting-an-agent-where-people-already-are }
@@ -2190,6 +2190,11 @@ nombre de usuario del proveedor puede coincidir con una de ellas.
 ## WhatsApp { #whatsapp }
 
 Los mensajes verificados y los estados de ventana cerrada se admiten como trabajos duraderos de PostgreSQL en la transacción del webhook. Ejecuta los pools `agent` y `system`. El worker verifica que el bot siga activo en la misma organización. Los trabajos serializan lotes por cliente y reintentan errores; es procesamiento al menos una vez, sin garantía de envío externo exactamente una vez. El texto y los metadatos quedan en el deployment local, nunca en AgenticOS Bridge. Rige la retención de trabajos; olvidar al cliente elimina copias no ejecutándose, mientras que el trabajo en curso puede terminar.
+
+Cambiar el token de acceso, el secreto de la aplicación, el ID del número de
+teléfono o el ID de la cuenta de WhatsApp Business invalida los mensajes y
+estados de entrega pendientes de la conexión anterior. Pide al remitente que
+envíe un nuevo mensaje después de restablecer la conexión.
 
 Un bot de WhatsApp es un número de empresa en la **WhatsApp Business Cloud API** de
 Meta, y el agent responde **solo en chats directos** (#2076). El bot lee **texto**,

@@ -2080,6 +2080,10 @@ them.
 
 Verified inbound messages and closed-window delivery statuses are admitted to durable PostgreSQL jobs in the webhook transaction. Run the `agent` and `system` worker pools. A worker checks that the bot is still active in the same organization before processing. Jobs serialize each customer’s batches and retry failures; this is at-least-once processing, not an exactly-once guarantee for external sends. Queued payloads contain message text and sender metadata in the local deployment, never in AgenticOS Bridge. Job retention applies; Forget this customer removes non-running delivery jobs, while running work may finish.
 
+Replacing the access token, app secret, phone number ID or WhatsApp Business
+account ID invalidates queued messages and delivery statuses for the old
+connection. Ask the sender to send a new message after reconnecting.
+
 A WhatsApp bot is a business number on Meta's **WhatsApp Business Cloud API**, and
 the agent answers **direct chats only** (#2076). The bot reads **text**, **images**,
 **documents** and **voice notes**, and a shared **location** arrives as text. A voice

@@ -253,12 +253,13 @@ class WhatsAppInbound:
                 WhatsAppDelivery(
                     organization_id=bot.organization_id,
                     bot_id=bot.id,
+                    authorization_generation=bot.authorization_generation,
                     chat_id=chat_id,
                     messages_json=TypeAdapter(list[WhatsAppMessage]).dump_json(group).decode(),
                 ),
                 organization_id=bot.organization_id,
                 concurrency_key=f"whatsapp:{recipient}",
-                dedupe_key=f"whatsapp:{recipient}:{batch}",
+                dedupe_key=f"whatsapp:{recipient}:{bot.authorization_generation}:{batch}",
                 dedupe_active=True,
             )
         await self._queue_closed_window_statuses(bot, parsed)
@@ -299,6 +300,7 @@ class WhatsAppInbound:
                 WhatsAppWindowRefusal(
                     organization_id=bot.organization_id,
                     bot_id=bot.id,
+                    authorization_generation=bot.authorization_generation,
                     chat_id=chat_id,
                     run_id=run_id,
                     at=at,

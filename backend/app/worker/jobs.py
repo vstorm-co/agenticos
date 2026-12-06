@@ -108,6 +108,7 @@ class ChannelDelivery(Payload):
 class WhatsAppDelivery(Payload):
     organization_id: UUID
     bot_id: UUID
+    authorization_generation: UUID | None = None
     chat_id: str = Field(max_length=255, repr=False)
     messages_json: str = Field(max_length=4 * 1024 * 1024, repr=False)
 
@@ -115,6 +116,7 @@ class WhatsAppDelivery(Payload):
 class WhatsAppWindowRefusal(Payload):
     organization_id: UUID
     bot_id: UUID
+    authorization_generation: UUID | None = None
     chat_id: str = Field(max_length=255, repr=False)
     run_id: UUID
     at: datetime | None = None

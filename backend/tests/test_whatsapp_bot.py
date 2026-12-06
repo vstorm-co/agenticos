@@ -292,7 +292,33 @@ class TestUpdating:
             _row(), whatsapp_phone_number_id="999999", whatsapp_account_id="888888"
         )
 
-        assert data == {"whatsapp_phone_number_id": "999999", "whatsapp_account_id": "888888"}
+        assert data["whatsapp_phone_number_id"] == "999999"
+        assert data["whatsapp_account_id"] == "888888"
+
+    @pytest.mark.parametrize(
+        "fields",
+        [
+            {"whatsapp_phone_number_id": "999999"},
+            {"whatsapp_account_id": "888888"},
+            {"webhook_secret": "fresh-app-secret"},
+            {"token": "fresh-access-token"},
+        ],
+    )
+    async def test_changing_connection_details_invalidates_previously_admitted_deliveries(
+        self, fields: dict[str, str]
+    ) -> None:
+        bot = _row()
+        bot.authorization_generation = uuid.uuid4()
+
+        updated = await _updated(bot, **fields)
+
+        assert isinstance(updated["authorization_generation"], uuid.UUID)
+        assert updated["authorization_generation"] != bot.authorization_generation
+
+    async def test_renaming_a_bot_keeps_the_current_delivery_generation(self) -> None:
+        updated = await _updated(_row(), name="New display name")
+
+        assert "authorization_generation" not in updated
 
     @pytest.mark.parametrize(
         "field",

@@ -1,5 +1,5 @@
 ---
-source_sha: "725deb5b2a82"
+source_sha: "6e1c17927547"
 ---
 
 # Einen Agent dorthin bringen, wo die Menschen schon sind { #putting-an-agent-where-people-already-are }
@@ -2294,6 +2294,11 @@ gleichen.
 ## WhatsApp { #whatsapp }
 
 Verifizierte Nachrichten und Statusmeldungen zum geschlossenen Fenster werden in der Webhook-Transaktion als dauerhafte PostgreSQL-Jobs gespeichert. Starten Sie die Worker-Pools `agent` und `system`. Vor der Verarbeitung prüft der Worker den weiterhin aktiven Bot und seine Organisation. Jobs serialisieren Kundenpakete und wiederholen Fehler; die Verarbeitung erfolgt mindestens einmal, externe Sendungen sind nicht garantiert genau einmalig. Nachrichtentext und Absendermetadaten bleiben im lokalen Deployment, niemals in AgenticOS Bridge. Die Job-Aufbewahrung gilt; Kundenlöschung entfernt nicht laufende Zustelljobs, laufende Arbeit kann enden.
+
+Werden das Zugriffstoken, das App-Geheimnis, die Telefonnummer-ID oder die
+WhatsApp-Business-Konto-ID geändert, verwirft der Worker wartende Nachrichten
+und Zustellstatus der bisherigen Verbindung. Bitten Sie die absendende Person
+nach dem erneuten Verbinden um eine neue Nachricht.
 
 Ein WhatsApp-Bot ist eine Geschäftsnummer an der **WhatsApp Business Cloud API**
 von Meta, und der Agent antwortet **nur in Direktchats** (#2076). Der Bot liest
