@@ -137,7 +137,7 @@ PHRASES: dict[str, dict[str, str]] = {
         "en": "Connect your account to start: {url}\n\nThe link is yours alone and expires shortly.",
         "fr": (
             "Reliez votre compte pour commencer : {url}\n\n"
-            "Ce lien n'est valable que pour vous et expire bientôt."
+            "Ce lien n'est valable que pour vous et expire bientôt."  # codespell:ignore lien
         ),
     },
     "link.instruction": {
@@ -148,8 +148,8 @@ PHRASES: dict[str, dict[str, str]] = {
         ),
         "fr": (
             "Pour relier votre compte, ouvrez une conversation privée avec ce bot et envoyez "
-            "`link` (sans barre oblique). Ouvrez le lien de connexion privé en étant connecté "
-            "à AgenticOS, puis revenez ici et reposez votre question. Ne publiez pas ce lien "
+            "`link` (sans barre oblique). Ouvrez le lien de connexion privé en étant connecté "  # codespell:ignore lien
+            "à AgenticOS, puis revenez ici et reposez votre question. Ne publiez pas ce lien "  # codespell:ignore lien
             "dans un canal."
         ),
     },
@@ -167,7 +167,7 @@ PHRASES: dict[str, dict[str, str]] = {
     },
     "answer.budget": {
         "en": "This assistant has reached its usage limit.",
-        "fr": "Cet assistant a atteint sa limite d'utilisation.",
+        "fr": "Cet assistant a atteint sa limite d'utilisation.",  # codespell:ignore limite
     },
     "answer.loop": {
         "en": (
