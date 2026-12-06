@@ -49,10 +49,6 @@ export async function mobileSettings(): Promise<MobileSettings> {
 export async function setMobileLock(enabled: boolean): Promise<void> {
   await invokeShell("set_mobile_lock", { enabled });
 }
-/** Open the bundled picker. A signed-out screen has no server credential to revoke. */
-export async function openMobileServerPicker(): Promise<void> {
-  await invokeShell("choose_server");
-}
 /** Stop old-server delivery before the global phone token can belong to another server. */
 export async function chooseMobileServer(platform: string): Promise<void> {
   if (platform === "ios") {
@@ -62,5 +58,5 @@ export async function chooseMobileServer(platform: string): Promise<void> {
     const push = await phonePushStatus();
     if (push.subscription) await disablePhonePush(push);
   }
-  await openMobileServerPicker();
+  await invokeShell("choose_server");
 }

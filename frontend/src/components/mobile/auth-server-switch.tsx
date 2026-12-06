@@ -7,24 +7,24 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { useShell } from "@/hooks/use-shell";
-import { isMobileShell } from "@/lib/desktop/shell";
-import { mobileSettings, openMobileServerPicker } from "@/lib/mobile/settings";
+import { isMobileShell, type ShellPlatform } from "@/lib/desktop/shell";
+import { chooseMobileServer, mobileSettings } from "@/lib/mobile/settings";
 import { qk } from "@/lib/query-keys";
 
 export function AuthServerSwitch() {
   const shell = useShell();
-  return isMobileShell(shell) ? <ServerButton /> : null;
+  return isMobileShell(shell) ? <ServerButton platform={shell.platform} /> : null;
 }
 
-function ServerButton() {
+function ServerButton({ platform }: { platform: ShellPlatform }) {
   const t = useTranslations("mobile.setup");
   const { data: settings } = useQuery({ queryKey: qk.mobile.settings(), queryFn: mobileSettings });
   const change = useMutation({
-    mutationFn: openMobileServerPicker,
+    mutationFn: () => chooseMobileServer(platform),
     onError: () => toast.error(t("failed")),
   });
-  const current = settings?.servers.find((server) => server.url === settings.active);
-  if (settings?.locked_server) return null;
+  if (!settings || settings.locked_server) return null;
+  const current = settings.servers.find((server) => server.url === settings.active);
 
   return (
     <Button

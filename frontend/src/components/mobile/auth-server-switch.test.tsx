@@ -3,17 +3,18 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 
+import { qk } from "@/lib/query-keys";
 import { AuthServerSwitch } from "./auth-server-switch";
 
 const env = vi.hoisted(() => ({
   shell: { platform: "ios", window: "main" } as { platform: string; window: string } | null,
   settings: vi.fn(),
-  picker: vi.fn(),
+  switchServer: vi.fn(),
 }));
 vi.mock("@/hooks/use-shell", () => ({ useShell: () => env.shell }));
 vi.mock("@/lib/mobile/settings", () => ({
   mobileSettings: env.settings,
-  openMobileServerPicker: env.picker,
+  chooseMobileServer: env.switchServer,
 }));
 
 const settings = {
@@ -24,32 +25,42 @@ const settings = {
 
 function mount() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
+  render(
     <QueryClientProvider client={client}>
       <AuthServerSwitch />
     </QueryClientProvider>,
   );
+  return client;
 }
 
 beforeEach(() => {
   vi.resetAllMocks();
   env.shell = { platform: "ios", window: "main" };
   env.settings.mockResolvedValue(settings);
-  env.picker.mockResolvedValue(undefined);
+  env.switchServer.mockResolvedValue(undefined);
 });
 
-it("opens the native picker from a signed-out screen and shows the current connection", async () => {
+it("uses the push-safe switch from an auth screen and shows the current connection", async () => {
   mount();
   expect(await screen.findByText("Work")).toBeVisible();
   await userEvent.click(screen.getByRole("button", { name: /Switch server/ }));
-  expect(env.picker).toHaveBeenCalledOnce();
+  expect(env.switchServer).toHaveBeenCalledExactlyOnceWith("ios");
 });
 
 it("respects deployment management", async () => {
-  env.settings.mockResolvedValue({ ...settings, locked_server: true });
+  const managedSettings = { ...settings, locked_server: true };
+  env.settings.mockResolvedValue(managedSettings);
+  const client = mount();
+  await waitFor(() => expect(client.getQueryData(qk.mobile.settings())).toEqual(managedSettings));
+  expect(screen.queryByRole("button")).toBeNull();
+  expect(env.switchServer).not.toHaveBeenCalled();
+});
+
+it("waits for the server policy before offering to switch", () => {
+  env.settings.mockReturnValue(new Promise(() => {}));
   mount();
-  await waitFor(() => expect(screen.queryByRole("button")).toBeNull());
-  expect(env.picker).not.toHaveBeenCalled();
+  expect(screen.queryByRole("button")).toBeNull();
+  expect(env.switchServer).not.toHaveBeenCalled();
 });
 
 it("leaves ordinary web login without a shell picker", () => {
