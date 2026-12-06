@@ -80,13 +80,9 @@ async def require_reviewed_accounts(
     # including the pre-provenance trigger ID, distinguishes an actual routine.
     if run.routine_kind != "trigger" or (run.routine_origin_id is None and run.trigger_id is None):
         return
-    if run.routine_policy is None:
-        raise AuthorizationError(
-            message="Review this routine's sources before using integration accounts"
-        )
-    from app.schemas.routine_sources import RoutineSourcePolicy
+    from app.services.routine_sources import read_policy
 
-    policy = RoutineSourcePolicy.model_validate(run.routine_policy)
+    policy = read_policy((run.routine_policy or {}).get("approved_sources"))
     if any(
         policy.mirage_accounts.get(account.id) != account.authorization_generation
         for account in accounts

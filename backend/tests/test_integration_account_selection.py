@@ -233,9 +233,9 @@ async def test_shared_surfaces_do_not_disclose_personal_account_metadata(
     lookup.assert_not_awaited()
 
 
-@pytest.mark.parametrize("kind", [None, "trigger"])
+@pytest.mark.parametrize("provenance", ["routine_origin_id", "trigger_id"])
 async def test_a_running_routine_cannot_acquire_an_account_added_after_review(
-    monkeypatch: pytest.MonkeyPatch, kind: str | None
+    monkeypatch: pytest.MonkeyPatch, provenance: str
 ) -> None:
     org, identifier = uuid4(), uuid4()
     row = account(authorization_generation=uuid4())
@@ -249,20 +249,27 @@ async def test_a_running_routine_cannot_acquire_an_account_added_after_review(
         mirage_accounts={row.id: row.authorization_generation},
     )
     run = AgentRun(
-        routine_kind=kind,
-        routine_origin_id=uuid4() if kind else None,
-        routine_policy=policy.model_dump(mode="json"),
+        routine_kind="trigger",
+        routine_policy={
+            "activation_id": str(uuid4()),
+            "acts_as_creator": True,
+            "result_mode": "report",
+            "chat_mode": "per_run",
+            "approved_sources": policy.model_dump(mode="json"),
+            "local_target_hash": None,
+            "mcp_sources": {},
+        },
+        **{provenance: uuid4()},
     )
     monkeypatch.setattr(authority.agent_run_repo, "get_run", AsyncMock(return_value=run))
     await authority.require_reviewed_accounts(
         AsyncMock(), [row], organization_id=org, agent_run_id=identifier
     )
-    if kind:
-        row.authorization_generation = uuid4()
-        with pytest.raises(AuthorizationError, match="Review"):
-            await authority.require_reviewed_accounts(
-                AsyncMock(), [row], organization_id=org, agent_run_id=identifier
-            )
+    row.authorization_generation = uuid4()
+    with pytest.raises(AuthorizationError, match="changed integration accounts"):
+        await authority.require_reviewed_accounts(
+            AsyncMock(), [row], organization_id=org, agent_run_id=identifier
+        )
     monkeypatch.setattr(authority.agent_run_repo, "get_run", AsyncMock(return_value=None))
     with pytest.raises(AuthorizationError, match="no longer exists"):
         await authority.require_reviewed_accounts(
@@ -281,10 +288,14 @@ async def test_ordinary_chat_does_not_require_a_routine_source_policy(
 
 
 @pytest.mark.parametrize("provenance", ["routine_origin_id", "trigger_id"])
+@pytest.mark.parametrize(
+    "policy",
+    [None, {}, {"approved_sources": None}, {"approved_sources": {"mode": "unknown"}}],
+)
 async def test_routines_without_review_remain_refused_after_source_deletion(
-    monkeypatch: pytest.MonkeyPatch, provenance: str
+    monkeypatch: pytest.MonkeyPatch, provenance: str, policy: dict[str, object] | None
 ) -> None:
-    run = AgentRun(routine_kind="trigger", routine_policy=None, **{provenance: uuid4()})
+    run = AgentRun(routine_kind="trigger", routine_policy=policy, **{provenance: uuid4()})
     monkeypatch.setattr(authority.agent_run_repo, "get_run", AsyncMock(return_value=run))
     with pytest.raises(AuthorizationError, match="Review"):
         await authority.require_reviewed_accounts(
