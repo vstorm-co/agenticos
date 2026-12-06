@@ -46,6 +46,7 @@ from app.repositories import (
 )
 from app.services.file_storage import get_file_storage
 from app.services.knowledge_base import KnowledgeBaseService
+from app.services.member import MemberService
 from app.services.organization import OrganizationService
 from app.services.rag.ingestion import IngestionService
 from app.services.rag.models import (
@@ -902,6 +903,77 @@ arrives, pays it once and the suite does not notice.
 
 
 class TestConcurrentSelfDeletes:
+    async def test_owner_removal_serializes_with_the_requesters_account_deletion(
+        self, engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        factory = async_sessionmaker(engine, expire_on_commit=False)
+        async with factory() as setup:
+            owner, peer = _user(), _user()
+            setup.add_all((owner, peer))
+            await setup.flush()
+            await _org(setup, owner, is_personal=True)
+            org = await _org(setup, owner)
+            await _member(setup, org.id, peer.id, "owner")
+            session = await SessionService(setup).create_session(
+                owner.id, uuid.uuid4().hex, signed_in=True
+            )
+            await setup.commit()
+
+        saw_peer = asyncio.Event()
+        removed = asyncio.Event()
+        admitted: set[AsyncSession] = set()
+        real_other_owner = member_repo.other_owner_id
+        real_count = MemberService._count_owners
+
+        async def delete_own() -> None:
+            async with factory() as db:
+
+                async def verify_sign_in() -> None:
+                    await SessionService(db).require_recent_sign_in(
+                        payload={"sid": str(session.id)}, user=owner
+                    )
+                    admitted.add(db)
+
+                await UserService(db).delete_own(owner.id, verify_sign_in=verify_sign_in)
+                await db.commit()
+                discard_deferred(db)
+
+        async def other_owner(
+            db: AsyncSession, *, organization_id: uuid.UUID, exclude_user_id: uuid.UUID
+        ) -> uuid.UUID | None:
+            found = await real_other_owner(
+                db, organization_id=organization_id, exclude_user_id=exclude_user_id
+            )
+            if db in admitted and found is not None:
+                saw_peer.set()
+                await asyncio.wait_for(removed.wait(), timeout=10)
+            return found
+
+        deleting: list[asyncio.Task[None]] = []
+
+        async def count(service: MemberService, org_id: uuid.UUID) -> int:
+            owners = await real_count(service, org_id)
+            # The removal has already observed both owners. On the old path the
+            # concurrent account deletion can now also observe a peer.
+            deleting.append(asyncio.create_task(delete_own()))
+            with contextlib.suppress(TimeoutError):
+                await asyncio.wait_for(saw_peer.wait(), timeout=_RENDEZVOUS_SECONDS)
+            return owners
+
+        monkeypatch.setattr(member_repo, "other_owner_id", other_owner)
+        monkeypatch.setattr(MemberService, "_count_owners", count)
+        try:
+            async with factory() as removal:
+                await MemberService(removal).remove(org.id, peer.id, requester_id=owner.id)
+                await removal.commit()
+        finally:
+            removed.set()
+        assert len(deleting) == 1
+        with pytest.raises(BadRequestError, match="sole owner"):
+            await asyncio.wait_for(deleting[0], timeout=15)
+        async with factory() as check:
+            assert await member_repo.first_owner_id(check, organization_id=org.id) == owner.id
+
     async def test_only_one_of_two_non_creator_owners_can_delete_their_account(
         self, engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch
     ) -> None:
