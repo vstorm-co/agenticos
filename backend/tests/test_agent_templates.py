@@ -522,7 +522,9 @@ def test_shipped_agents_have_async_work_and_bounded_search_defaults() -> None:
             assert bindings["computer_use"]["config"]["desktop"] == "sandbox"
         else:
             assert not (bindings.keys() & agent_templates.AGENTICOS_ONLY)
-    assert not (agent_templates.starter_capabilities().keys() & agent_templates.AGENTICOS_ONLY)
+    common = agent_templates.starter_capabilities()
+    assert not (common.keys() & agent_templates.AGENTICOS_ONLY)
+    assert "conversation_search" not in common
 
 
 def test_shipped_agents_fetch_a_page_the_person_wrote_without_asking() -> None:

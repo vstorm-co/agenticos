@@ -2299,6 +2299,9 @@ async def test_shadow_model_compares_without_notifying_and_checks_revocation(
         return DeliverMemoryInbox.model_validate(job.payload)
 
     admitted = await latest()
+    missing_previous = admitted.model_copy(update={"previous_id": uuid.uuid4()})
+    assert await memory_inbox.classify_memory_inbox(db, missing_previous) == 0
+    assert not seen
     assert (
         await memory_inbox.classify_memory_inbox(
             db, admitted.model_copy(update={"policy_version": -1})
