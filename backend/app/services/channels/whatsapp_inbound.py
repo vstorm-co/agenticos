@@ -793,28 +793,34 @@ async def _reclaim(
     if at is not None:
         # A status with no time of its own cannot say it is newer than the customer's message.
         await store.close(bot_id, chat_id, at=at)
-    if not await store.hold_new(bot_id, chat_id, run_id=str(run_id)):
-        return
     async with chat_lock(bot_id, chat_id):
-        if await store.window(bot_id, chat_id, now=_now()) is not False:
+        closed = await store.window(bot_id, chat_id, now=_now()) is False
+        token = await _bot_token(bot_id, organization_id) if closed else None
+        preview = None
+        if token is not None:
+            async with get_db_context() as db:
+                run = await agent_run_repo.get_run(db, run_id, organization_id=organization_id)
+                if run is not None and await _run_is_admitted(
+                    db, run, bot_id=bot_id, chat_id=chat_id
+                ):
+                    preview = OutgoingMessage(
+                        platform_chat_id=chat_id,
+                        text=await _latest_answer(db, run),
+                        run_id=str(run_id),
+                    )
+
+        # A failed read can be retried. Once the hold exists, a provider call
+        # may already have been made, so a later attempt must not send a preview.
+        if not await store.hold_new(bot_id, chat_id, run_id=str(run_id)):
+            return
+        if not closed:
             # The customer wrote since: the answer goes out as text, not as a preview.
             delivered = await _deliver_answers(bot_id, organization_id, chat_id, store)
             owing = [held for held in delivered if held.prompts_owed]
             if owing:
                 await _offer_again(bot_id, organization_id, chat_id, owing, store)
-            return
-        token = await _bot_token(bot_id, organization_id)
-        if token is None:
-            return
-        async with get_db_context() as db:
-            run = await agent_run_repo.get_run(db, run_id, organization_id=organization_id)
-            if run is None or not await _run_is_admitted(db, run, bot_id=bot_id, chat_id=chat_id):
-                return
-            text = await _latest_answer(db, run)
-        await whatsapp_adapter().send_held_preview(
-            token,
-            OutgoingMessage(platform_chat_id=chat_id, text=text, run_id=str(run_id)),
-        )
+        elif token is not None and preview is not None:
+            await whatsapp_adapter().send_held_preview(token, preview)
 
 
 async def process_channel_events_in_order(events: list[IncomingMessage | IncomingPress]) -> None:

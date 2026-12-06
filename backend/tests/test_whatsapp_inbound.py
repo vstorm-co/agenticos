@@ -1808,6 +1808,23 @@ class TestReclaim:
         assert (record.bot_id, record.run_id, record.error) == (BOT, str(RUN), "RuntimeError")
         assert "boom" not in caplog.text and record.exc_info is None
 
+    async def test_a_failed_preview_read_can_be_retried_before_holding_the_run(self, claim):
+        store = claim.store([], window=False)
+
+        with (
+            patch(f"{MODULE}._latest_answer", side_effect=RuntimeError("database unavailable")),
+            pytest.raises(RuntimeError, match="database unavailable"),
+        ):
+            await self._reclaim(store)
+
+        assert store.held_new == []
+        claim.adapter.send_held_preview.assert_not_awaited()
+
+        await self._reclaim(store)
+
+        assert store.held_new == [RUN]
+        claim.adapter.send_held_preview.assert_awaited_once()
+
     async def test_the_default_store_is_the_real_one(self, claim):
         with patch(f"{MODULE}.WindowStore") as created:
             created.return_value = claim.store([], window=False)
