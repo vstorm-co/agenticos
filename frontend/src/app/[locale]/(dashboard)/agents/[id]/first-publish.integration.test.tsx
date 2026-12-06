@@ -123,6 +123,7 @@ vi.mock("@/hooks", async () => {
     useCapabilityCatalog: () => ({ capabilities: [] }),
     usePromptVariables: () => ({ variables: [] }),
     useDelegationTree: () => ({ tree: null, isLoading: false, error: null }),
+    useAgentCallers: () => ({ callers: null, isLoading: false }),
     useExposures: () => ({ exposures: [] }),
     useEmbeds: () => ({ embeds: [] }),
     useKnowledgeBases: () => ({ kbs: [] }),

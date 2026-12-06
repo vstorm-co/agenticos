@@ -173,6 +173,7 @@ import {
   useDraftBase,
   useCapabilityCatalog,
   usePromptVariables,
+  useAgentCallers,
   useDelegationTree,
   useEmbeds,
   useExposures,
@@ -507,6 +508,10 @@ function AgentBuilderPage({ params }: PageProps) {
   }, [isSystem, setSystemAgentPage]);
   const canViewRuns = can(Perm.runsView);
   const { runs: publishTests } = useDraftEvalRuns(canViewRuns && !isSystem ? id : null, {
+    enabled: publishOpen,
+  });
+  // Fetched when the dialog opens: who pins this agent is only asked at publish.
+  const { callers: publishCallers } = useAgentCallers(isSystem ? null : id, {
     enabled: publishOpen,
   });
   const { suites: publishSuites } = useAgentEvalSuites(id, {
@@ -1673,9 +1678,10 @@ function AgentBuilderPage({ params }: PageProps) {
                 }
               : undefined
           }
-          onConfirm={async () => {
+          callers={publishCallers}
+          onConfirm={async (updateCallers) => {
             try {
-              await publish.mutateAsync(null);
+              await publish.mutateAsync({ updateCallers });
               setPublishOpen(false);
               if (nextVersion === 1) setFirstPublished(true);
             } catch {

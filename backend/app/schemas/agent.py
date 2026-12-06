@@ -600,6 +600,17 @@ class AgentPublish(BaseSchema):
         max_length=500,
         description="Why this version exists - a commit message for agents",
     )
+    update_callers: list[UUID] = Field(
+        default_factory=list,
+        max_length=50,
+        description=(
+            "Agents that delegate to this one to move onto the new version in the "
+            "same publish: each is republished with its pin moved, and its draft "
+            "takes the same change. Every id must be a caller listed by "
+            "`GET /agents/{agent_id}/callers` that you may publish; otherwise "
+            "nothing is published."
+        ),
+    )
 
 
 class AgentRollback(BaseSchema):
@@ -661,6 +672,42 @@ class AgentVersionRead(BaseSchema):
             "Each time this version was promoted onto an environment past eval suites "
             "that had not passed on it - who, why, and each suite's state then"
         ),
+    )
+
+
+class CallerUpdated(BaseSchema):
+    """A caller republished because the delegate it pins was published."""
+
+    agent_id: UUID
+    name: str
+    version: int = Field(description="The caller's new version number.")
+
+
+class AgentPublished(AgentVersionRead):
+    """The version just published, and the callers moved onto it."""
+
+    callers_updated: list[CallerUpdated] = Field(default_factory=list)
+
+
+class AgentCaller(BaseSchema):
+    """An agent whose published version pins this one as a delegate."""
+
+    agent_id: UUID
+    name: str
+    pinned_version: int | None = Field(
+        default=None, description="The pinned version's number, when it still exists."
+    )
+    stale: bool = Field(description="The pin is behind this agent's current version.")
+    can_publish: bool = Field(description="Whether you may republish the caller.")
+
+
+class AgentCallerList(BaseSchema):
+    """The callers a publish can move along with it."""
+
+    items: list[AgentCaller]
+    hidden: int = Field(
+        default=0,
+        description="Callers you may not see; a publish never moves them.",
     )
 
 

@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { PublishDialog } from "./publish-dialog";
-import type { AgentEnvironment } from "@/types/agents";
+import type { AgentCallerList, AgentEnvironment } from "@/types/agents";
 
 /**
  * Publish saying what it moves before it does it (#519).
@@ -190,4 +190,96 @@ it("states the guard count when suite names are unavailable", () => {
       "production is guarded by 2 guard suites: it moves to v3 only after all guards pass.",
     ),
   ).toBeVisible();
+});
+
+describe("the callers a publish can move", () => {
+  const callers: AgentCallerList = {
+    items: [
+      { agent_id: "lead", name: "Lead", pinned_version: 2, stale: true, can_publish: true },
+      { agent_id: "qa", name: "QA", pinned_version: null, stale: true, can_publish: true },
+      { agent_id: "ops", name: "Ops", pinned_version: 1, stale: true, can_publish: false },
+    ],
+    hidden: 2,
+  };
+
+  it("offers every caller the person may republish, ticked, and moves what stays ticked", async () => {
+    const user = userEvent.setup();
+    const onConfirm = vi.fn();
+    render(
+      <PublishDialog
+        open
+        onOpenChange={vi.fn()}
+        version={3}
+        environments={null}
+        callers={callers}
+        onConfirm={onConfirm}
+      />,
+    );
+
+    expect(screen.getByRole("group", { name: "Agents that delegate to this one" })).toBeVisible();
+    const lead = screen.getByRole("checkbox", { name: "Move Lead from v2 to v3" });
+    const qa = screen.getByRole("checkbox", {
+      name: "Move QA to v3 - the version it pins no longer exists",
+    });
+    expect(lead).toBeChecked();
+    expect(qa).toBeChecked();
+    expect(screen.getByText("You may not republish Ops, so it keeps its pin.")).toBeVisible();
+    expect(
+      screen.getByText(
+        "2 more agents you cannot see also delegate to this one and keep their pins.",
+      ),
+    ).toBeVisible();
+
+    await user.click(qa);
+    expect(qa).not.toBeChecked();
+    await user.click(screen.getByRole("button", { name: "Publish" }));
+    expect(onConfirm).toHaveBeenCalledWith(["lead"]);
+
+    await user.click(qa);
+    await user.click(screen.getByRole("button", { name: "Publish" }));
+    expect(onConfirm).toHaveBeenLastCalledWith(["lead", "qa"]);
+  });
+
+  it("explains nothing it cannot move, and says nothing when nobody pins the agent", () => {
+    const { rerender } = render(
+      <PublishDialog
+        open
+        onOpenChange={vi.fn()}
+        version={3}
+        environments={null}
+        callers={{ items: callers.items.slice(2), hidden: 0 }}
+        onConfirm={vi.fn()}
+      />,
+    );
+    expect(screen.queryByText(/republished with v3 pinned/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+
+    rerender(
+      <PublishDialog
+        open
+        onOpenChange={vi.fn()}
+        version={3}
+        environments={null}
+        callers={{ items: [], hidden: 0 }}
+        onConfirm={vi.fn()}
+      />,
+    );
+    expect(screen.queryByText("Agents that delegate to this one")).not.toBeInTheDocument();
+  });
+
+  it("names a single hidden caller in the singular", () => {
+    render(
+      <PublishDialog
+        open
+        onOpenChange={vi.fn()}
+        version={3}
+        environments={null}
+        callers={{ items: [], hidden: 1 }}
+        onConfirm={vi.fn()}
+      />,
+    );
+    expect(
+      screen.getByText("1 more agent you cannot see also delegates to this one and keeps its pin."),
+    ).toBeVisible();
+  });
 });

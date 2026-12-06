@@ -127,14 +127,18 @@ from app.repositories import workflow as workflow_repo
 from app.schemas.agent import (
     MAX_CATEGORIES,
     MAX_TAGS,
+    AgentCaller,
+    AgentCallerList,
     AgentCard,
     AgentCeiling,
     AgentDetail,
     AgentDraftRevision,
+    AgentPublished,
     AgentRead,
     AgentTemplateCatalog,
     AgentTemplateRead,
     AgentVersionRead,
+    CallerUpdated,
     CapabilityEnabled,
     DelegationTree,
     DelegationTreeNode,
@@ -1015,6 +1019,27 @@ def bound_skill_ids(spec: AgentSpec) -> set[UUID]:
     config = _subagents_config(spec)
     inline = [] if config is None else config.inline
     return set(spec.skill_ids).union(*(specialist.skill_ids for specialist in inline))
+
+
+def _pin_of(spec: AgentSpec, delegate_id: UUID) -> UUID | None:
+    """The version `spec` pins `delegate_id` at, or None when it does not pin it."""
+    return next(
+        (ref.agent_version_id for ref in spec.subagents if ref.agent_id == delegate_id), None
+    )
+
+
+def _repinned(spec: AgentSpec, delegate_id: UUID, version_id: UUID) -> AgentSpec:
+    """`spec` with its pin on `delegate_id`, if any, moved to `version_id`."""
+    return spec.model_copy(
+        update={
+            "subagents": [
+                ref.model_copy(update={"agent_version_id": version_id})
+                if ref.agent_id == delegate_id
+                else ref
+                for ref in spec.subagents
+            ]
+        }
+    )
 
 
 def _subagents_config(spec: AgentSpec) -> SubagentsConfig | None:
@@ -4220,6 +4245,149 @@ class AgentRegistryService:
         )
         await self.validate_spec(ctx, spec, agent_id=agent.id)
         return await self._freeze(ctx, agent, spec, note=note, draft=draft)
+
+    async def callers(self, ctx: AuthContext, agent_id: UUID) -> AgentCallerList:
+        """The agents whose published version pins this one, as far as the caller may see.
+
+        What the publish dialog offers to move along with a publish. A caller the
+        person may not view is counted in `hidden` and never named.
+        """
+        agent = await self.get(ctx, agent_id)
+        pairs = await agent_repo.pinning_callers(
+            self.db, agent_id=agent.id, organization_id=ctx.organization_id
+        )
+        rows = [caller for caller, _ in pairs]
+        visible = await accessible_ids(self.db, ctx, rows, Perm.AGENTS_VIEW, resource_type=AGENT)
+        publishable = await accessible_ids(
+            self.db, ctx, rows, Perm.AGENTS_PUBLISH, resource_type=AGENT
+        )
+        pins = {
+            caller.id: _pin_of(AgentSpec.model_validate(published.spec), agent.id)
+            for caller, published in pairs
+            if caller.id in visible
+        }
+        numbers = await agent_repo.get_versions_by_ids(
+            self.db,
+            [pin for pin in pins.values() if pin is not None],
+            organization_id=ctx.organization_id,
+        )
+        items = []
+        for caller, _ in pairs:
+            if caller.id not in visible:
+                continue
+            pin = pins[caller.id]
+            pinned = numbers.get(pin) if pin is not None else None
+            items.append(
+                AgentCaller(
+                    agent_id=caller.id,
+                    name=caller.name,
+                    pinned_version=pinned.version if pinned is not None else None,
+                    stale=pin != agent.current_version_id,
+                    can_publish=caller.id in publishable,
+                )
+            )
+        return AgentCallerList(items=items, hidden=len(pairs) - len(items))
+
+    async def publish_with_callers(
+        self,
+        ctx: AuthContext,
+        agent_id: UUID,
+        *,
+        note: str | None,
+        update_callers: Sequence[UUID],
+    ) -> AgentPublished:
+        """Publish the draft, then republish each named caller pinned to the new version.
+
+        One transaction: a caller that may not be republished, or whose spec
+        refuses with the new pin, refuses the whole publish, this agent's
+        version included. Pinning stays a decision - the person names every
+        caller that moves - but it is one decision instead of one per caller.
+        """
+        version = await self.publish(ctx, agent_id, note=note)
+        updated = await self._move_callers(ctx, agent_id, version, update_callers)
+        return AgentPublished.model_validate(version).model_copy(
+            update={"callers_updated": updated}
+        )
+
+    async def _move_callers(
+        self,
+        ctx: AuthContext,
+        agent_id: UUID,
+        version: AgentVersion,
+        caller_ids: Sequence[UUID],
+    ) -> list[CallerUpdated]:
+        """Republish each caller with its pin on `agent_id` moved to `version`."""
+        wanted = sorted(set(caller_ids), key=str)
+        if not wanted:
+            return []
+        delegate = await agent_repo.get(self.db, agent_id, organization_id=ctx.organization_id)
+        assert delegate is not None, "the agent was published in this transaction"
+        # Locked in id order before reading what they publish, so a caller
+        # published concurrently is read after that publish, not overwritten.
+        locked: list[Agent] = []
+        for caller_id in wanted:
+            row = await agent_repo.lock(self.db, caller_id, organization_id=ctx.organization_id)
+            if row is not None:
+                locked.append(row)
+        visible = await accessible_ids(self.db, ctx, locked, Perm.AGENTS_VIEW, resource_type=AGENT)
+        published: dict[UUID, AgentSpec] = {}
+        for row in locked:
+            if row.id not in visible or row.status == AgentStatus.ARCHIVED.value:
+                continue
+            if row.current_version_id is None:
+                continue
+            current = await agent_repo.get_version(
+                self.db, row.current_version_id, organization_id=ctx.organization_id
+            )
+            if current is None:
+                continue
+            spec = AgentSpec.model_validate(current.spec)
+            if _pin_of(spec, agent_id) is not None:
+                published[row.id] = spec
+        unknown = [caller_id for caller_id in wanted if caller_id not in published]
+        if unknown:
+            raise refused_field(
+                "update_callers",
+                f"Not an agent that delegates to '{delegate.name}': "
+                + ", ".join(str(caller_id) for caller_id in unknown),
+                agent_ids=unknown,
+            )
+        callers = [row for row in locked if row.id in published]
+        publishable = await accessible_ids(
+            self.db, ctx, callers, Perm.AGENTS_PUBLISH, resource_type=AGENT
+        )
+        blocked = [row for row in callers if row.id not in publishable]
+        if blocked:
+            raise AuthorizationError(
+                message="You may not republish "
+                + ", ".join(f"'{row.name}'" for row in blocked)
+                + f", so they cannot move onto '{delegate.name}' version {version.version}",
+                details={"agent_ids": [row.id for row in blocked]},
+            )
+        updated: list[CallerUpdated] = []
+        for row in callers:
+            draft = AgentSpec.model_validate(row.draft_spec)
+            try:
+                frozen = await self.publish_spec(
+                    ctx,
+                    row.id,
+                    _repinned(published[row.id], agent_id, version.id),
+                    draft=_repinned(draft, agent_id, version.id),
+                    note=f"Moved {delegate.name} to version {version.version}",
+                )
+            except BadRequestError as exc:
+                raise BadRequestError(
+                    message=(
+                        f"'{row.name}' does not publish with '{delegate.name}' version "
+                        f"{version.version}: {exc.message}"
+                    ),
+                    details={
+                        "agent_id": row.id,
+                        "problems": (exc.details or {}).get("problems", []),
+                    },
+                ) from exc
+            updated.append(CallerUpdated(agent_id=row.id, name=row.name, version=frozen.version))
+        return updated
 
     async def _freeze(
         self,

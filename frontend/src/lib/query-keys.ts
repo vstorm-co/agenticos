@@ -233,6 +233,7 @@ export const qk = {
     // caching it as a page would hand a pager the whole history.
     allVersions: (id: string) => ["agents", id, "versions", "all"] as const,
     delegationTree: (id: string) => ["agents", id, "delegation-tree"] as const,
+    callers: (id: string) => ["agents", id, "callers"] as const,
     version: (id: string, versionId: string) => ["agents", id, "versions", versionId] as const,
     capabilityCatalog: () => ["agents", "capability-catalog"] as const,
     // What the virtual terminal can mount here; fixed until the deployment changes.

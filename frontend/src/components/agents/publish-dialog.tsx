@@ -1,18 +1,20 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
 import {
   Button,
+  Checkbox,
   Dialog,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  Label,
 } from "@/components/ui";
-import type { AgentEnvironment } from "@/types/agents";
+import type { AgentCallerList, AgentEnvironment } from "@/types/agents";
 import { DIALOG_CONFIRM } from "@/lib/dialog-sizes";
 
 interface PublishDialogProps {
@@ -29,7 +31,14 @@ interface PublishDialogProps {
   draftBreaks?: boolean;
   onTest?: () => void;
   guardNames?: Record<string, string>;
-  onConfirm: () => void | Promise<void>;
+  /**
+   * The agents whose published version pins this one. Those the person may
+   * republish are offered, ticked, to move onto the new version in the same
+   * publish; the rest are named as keeping their pin.
+   */
+  callers?: AgentCallerList | null;
+  /** Called with the ids of the callers left ticked. */
+  onConfirm: (updateCallers: string[]) => void | Promise<void>;
   /** What the evals said about this draft, said before it goes live. */
   children?: ReactNode;
 }
@@ -52,12 +61,27 @@ export function PublishDialog({
   draftBreaks = false,
   onTest,
   guardNames = {},
+  callers = null,
   onConfirm,
   children,
 }: PublishDialogProps) {
   const t = useTranslations("agents");
   const tUi = useTranslations("ui");
   const defaultEnvironment = environments?.find((environment) => environment.is_default);
+  // The ones the person unticked: a caller listed later starts ticked, so a
+  // list that arrives after the dialog opens needs no effect to seed it.
+  const [unticked, setUnticked] = useState<ReadonlySet<string>>(new Set());
+  const movable = (callers?.items ?? []).filter((caller) => caller.can_publish);
+  const ticked = movable
+    .map((caller) => caller.agent_id)
+    .filter((agentId) => !unticked.has(agentId));
+  const toggle = (agentId: string) =>
+    setUnticked((current) => {
+      const next = new Set(current);
+      if (next.has(agentId)) next.delete(agentId);
+      else next.add(agentId);
+      return next;
+    });
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className={DIALOG_CONFIRM}>
@@ -99,6 +123,47 @@ export function PublishDialog({
             )}
           </div>
         )}
+        {callers !== null && (callers.items.length > 0 || callers.hidden > 0) && (
+          <fieldset className="space-y-2 text-sm">
+            <legend className="mb-1 font-medium">{t("publishCallersTitle")}</legend>
+            {movable.length > 0 && (
+              <p className="text-muted-foreground">{t("publishCallersExplain", { version })}</p>
+            )}
+            {callers.items.map((caller) => {
+              const id = `publish-caller-${caller.agent_id}`;
+              if (!caller.can_publish)
+                return (
+                  <p key={caller.agent_id} className="text-muted-foreground">
+                    {t("publishCallerLocked", { name: caller.name })}
+                  </p>
+                );
+              return (
+                <div key={caller.agent_id} className="flex items-start gap-2.5">
+                  <Checkbox
+                    id={id}
+                    checked={!unticked.has(caller.agent_id)}
+                    disabled={publishing}
+                    onCheckedChange={() => toggle(caller.agent_id)}
+                  />
+                  <Label htmlFor={id} className="-mt-0.5 text-sm font-normal">
+                    {caller.pinned_version === null
+                      ? t("publishCallerMoveGone", { name: caller.name, version })
+                      : t("publishCallerMove", {
+                          name: caller.name,
+                          pinned: caller.pinned_version,
+                          version,
+                        })}
+                  </Label>
+                </div>
+              );
+            })}
+            {callers.hidden > 0 && (
+              <p className="text-muted-foreground">
+                {t("publishCallersHidden", { count: callers.hidden })}
+              </p>
+            )}
+          </fieldset>
+        )}
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={publishing}>
             {tUi("cancel")}
@@ -111,7 +176,7 @@ export function PublishDialog({
           <Button
             variant={draftBreaks ? "outline" : "default"}
             disabled={publishing}
-            onClick={() => void onConfirm()}
+            onClick={() => void onConfirm(ticked)}
           >
             {publishing ? "…" : t(draftBreaks ? "publishAnyway" : "publishConfirm")}
           </Button>

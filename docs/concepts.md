@@ -638,6 +638,19 @@ finds out.
 The cost of that is paid in the Builder, which compares each pin against what the
 delegate publishes now and offers to move it.
 
+It is also paid at publish. Publishing an agent that others pin lists those
+callers in the publish dialog, each ticked if you may republish it, and the
+callers left ticked are republished in the same transaction with the pin moved
+to the new version. Their drafts take the same change. Callers you may not
+republish keep their pin, and callers you may not see are counted but never
+named.
+
+Through the API, `GET /api/v1/agents/{agent_id}/callers` lists them, and
+`update_callers` on `POST /api/v1/agents/{agent_id}/publish` names the ones to
+move. If one caller refuses, nothing is published. A caller whose default
+environment is pinned gets a new version, but that environment stays where it
+is, the same as for any other publish.
+
 See the [`subagents` capability](reference/capabilities.md#delegation) for the
 ceilings and the tools, and
 [Permissions](permissions.md#delegation-is-not-a-privilege-boundary) for who may

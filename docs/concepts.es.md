@@ -1,5 +1,5 @@
 ---
-source_sha: "635845a5ed85"
+source_sha: "13893d7665bd"
 ---
 
 # Conceptos { #concepts }
@@ -672,6 +672,20 @@ una actualización silenciosa es peor que un rechazo porque nadie se entera.
 
 El coste de eso se paga en el Builder, que compara cada pin con lo que el
 delegado publica ahora y ofrece moverlo.
+
+También se paga al publicar. Al publicar un agente que otros fijan, el diálogo
+de publicación enumera esos llamadores, cada uno marcado si puedes volver a
+publicarlo, y los que siguen marcados se vuelven a publicar en la misma
+transacción con el pin movido a la nueva versión. Sus borradores reciben el
+mismo cambio. Los llamadores que no puedes volver a publicar conservan su pin,
+y los que no puedes ver se cuentan pero nunca se nombran.
+
+Por la API,
+`GET /api/v1/agents/{agent_id}/callers` los enumera, y `update_callers` en
+`POST /api/v1/agents/{agent_id}/publish` nombra los que se mueven. Si uno se
+niega, no se publica nada. Un llamador cuyo entorno predeterminado está fijado
+recibe una versión nueva, pero ese entorno se queda donde estaba, igual que en
+cualquier otra publicación.
 
 Mira la [capability `subagents`](reference/capabilities.md#delegation) para los
 techos y las tools, y
