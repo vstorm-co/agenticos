@@ -1,5 +1,5 @@
 ---
-source_sha: "7228008c9623"
+source_sha: "4a02afe9d86a"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -1458,7 +1458,7 @@ con un borrador aprobado](howto/answer-mail-with-approved-draft.md) muestra cóm
 responde al correo desde un workflow.
 
 Outlook también está disponible mediante servicios MCP de terceros. El registro
-incluido contiene entradas de MintMCP para correo y calendario:
+incluido contiene entradas de Mintive (formerly MintMCP) para correo y calendario:
 
 | Entrada del registro | URL del servidor |
 | --- | --- |
@@ -1466,7 +1466,7 @@ incluido contiene entradas de MintMCP para correo y calendario:
 | `com.mintmcp/outlook-calendar` | `https://outlook-calendar.mintmcp.com/mcp` |
 
 Busca la entrada en el catálogo MCP o añade su URL como servidor personalizado.
-Sigue las [instrucciones del proveedor](https://www.mintmcp.com/servers), configura
+Sigue las [instrucciones del proveedor](https://mintive.com/servers), configura
 la cuenta y la autorización, prueba la conexión y selecciona las herramientas
 del agente. La disponibilidad, los permisos y los posibles cargos dependen del
 proveedor. Una entrada del registro no equivale a una prueba completa de la

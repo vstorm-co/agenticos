@@ -1,5 +1,5 @@
 ---
-source_sha: "d0431cbb9261"
+source_sha: "e173fa3fca9f"
 ---
 
 # Nodos de workflow { #workflow-nodes }
@@ -1039,9 +1039,12 @@ Activity o por `GET /api/v1/workflow-approvals`. `approvers` y
 `approver_groups` nombran quién puede decidir: esas personas y los miembros de
 los grupos que tienen `approvals:decide`
 ([grupos de aprobación](../governance.md#approval-groups)). Reciben un aviso en
-la aplicación. Si ambos están vacíos, puede decidir cualquiera con
-`approvals:decide`, y todas esas personas reciben el aviso. La
-solicitud también encabeza el Inbox de quien puede decidirla. Pasado `timeout_hours` la solicitud caduca y el
+la aplicación. Si ambas listas están vacías, la solicitud llega al miembro
+activo que inició el run o al propietario activo del workflow si fue
+automático. Si ninguno está disponible, la reciben los miembros con
+`approvals:decide`. Cada miembro puede decidir las solicitudes que se le
+asignaron en su sesión iniciada. La solicitud encabeza su Inbox.
+Pasado `timeout_hours` la solicitud caduca y el
 paso sale por `rejected` con `decision: "expired"`. Cancelar el run cancela lo que
 pidió, y también cancelar un workflow que llamó a ese run. Cada ejecución del paso pregunta una vez, así que un reintento o una
 iteración de un bucle nunca preguntan dos veces lo mismo.

@@ -1,7 +1,7 @@
 """Deciding what a `human.approval` step asks, and waking the step once it is decided.
 
-The queue is the organization's, like the tool approvals queue, and gated on
-`approvals:decide`; a step that names approvers narrows it to them. A decision
+Approval operators can read the organization's queue. Other signed-in members
+can read and decide requests assigned directly to them. A decision
 is final, is recorded in the audit trail with what was asked, and wakes the
 parked step after it commits - the step then reads it and goes on by it.
 `workflow-reconcile` wakes a step whose wake was lost, or whose request ran
@@ -16,7 +16,7 @@ from uuid import UUID
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.audit import record_audit
+from app.core.audit import current_impersonator, record_audit
 from app.core.background import spawn_after_commit
 from app.core.exceptions import (
     AuthorizationError,
@@ -25,7 +25,7 @@ from app.core.exceptions import (
     ValidationError,
 )
 from app.core.field_errors import field_details
-from app.core.permissions import AuthContext
+from app.core.permissions import AuthContext, Perm
 from app.db.models.workflow_approval import WorkflowApproval, WorkflowApprovalStatus
 from app.db.models.workflow_run import (
     NodeRun,
@@ -51,6 +51,17 @@ from app.services.workflow_execution.approval_audience import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+def _is_personal_session(ctx: AuthContext) -> bool:
+    """Direct assignments may be answered by the signed-in person."""
+    return (
+        ctx.acts_in_person
+        and ctx.api_key_id is None
+        and ctx.key_scopes is None
+        and ctx.source_conversation_id is None
+        and current_impersonator() is None
+    )
 
 
 def _normalised(text: str) -> str:
@@ -116,7 +127,7 @@ class WorkflowApprovalService:
         oldest_first: bool = True,
         decidable: bool = False,
     ) -> WorkflowApprovalList:
-        """The organization's requests in `statuses` - pending when none.
+        """The caller's visible requests in `statuses` - pending when none.
 
         Oldest first, as the queue drains; newest first reads the record of
         decisions. `created_from` and `created_to` narrow it to a window.
@@ -125,8 +136,11 @@ class WorkflowApprovalService:
         page and the count alike, with the caller's groups read once, because
         the console polls this for every decider.
         """
+        organization_decider = ctx.has(Perm.APPROVALS_DECIDE)
+        if not organization_decider and not _is_personal_session(ctx):
+            raise AuthorizationError(message="This credential cannot read workflow approvals")
         my_groups: set[str] = set()
-        if decidable:
+        if decidable and organization_decider:
             my_groups = await groups_deciding_through(
                 self.db, organization_id=ctx.organization_id, user_id=ctx.subject_id
             )
@@ -139,16 +153,23 @@ class WorkflowApprovalService:
             created_from=created_from,
             created_to=created_to,
             oldest_first=oldest_first,
-            decidable_by=ctx.subject_id if decidable else None,
+            decidable_by=ctx.subject_id if decidable or not organization_decider else None,
             through_groups=my_groups,
+            include_unassigned=organization_decider,
         )
         items = [
-            _read(row, name, can_decide=decidable or await self._eligible(ctx, row))
+            _read(
+                row,
+                name,
+                can_decide=(decidable and organization_decider) or await self._eligible(ctx, row),
+            )
             for row, name in rows
         ]
         return WorkflowApprovalList(items=items, total=total)
 
     async def _eligible(self, ctx: AuthContext, approval: WorkflowApproval) -> bool:
+        if not ctx.has(Perm.APPROVALS_DECIDE):
+            return _is_personal_session(ctx) and str(ctx.user_id) in approval.approver_user_ids
         approvers = {str(user_id) for user_id in approval.approver_user_ids}
         groups = [UUID(group_id) for group_id in approval.approver_group_ids or []]
         if groups:
@@ -191,10 +212,15 @@ class WorkflowApprovalService:
                 its time has run out - a decision after the step stopped
                 waiting would decide nothing.
         """
+        operates_queue = ctx.has(Perm.APPROVALS_DECIDE)
+        if not operates_queue and not _is_personal_session(ctx):
+            raise AuthorizationError(message="This credential cannot decide workflow approvals")
         approval = await approval_repo.get_for_update(
             self.db, approval_id, organization_id=ctx.organization_id
         )
-        if approval is None:
+        if approval is None or (
+            not operates_queue and str(ctx.user_id) not in approval.approver_user_ids
+        ):
             raise NotFoundError(
                 message="Approval not found", details={"approval_id": str(approval_id)}
             )

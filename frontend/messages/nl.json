@@ -1675,6 +1675,7 @@
       "copiedToClipboard": "Gekopieerd naar klembord",
       "copy": "Kopiëren",
       "copyTable": "Tabel kopiëren",
+      "dataTable": "Gegevenstabel",
       "copyToClipboard": "Kopiëren naar klembord",
       "copyQuote": "Citaat kopiëren"
     },
@@ -2108,6 +2109,7 @@
       "messageDelegate": "Bericht aan gedelegeerde",
       "moreEntries": "en {count, plural, =1 {nog 1} other {nog #}} - open de ruwe weergave voor alles",
       "noArguments": "Geen argumenten",
+      "technicalDetails": "Technische details",
       "noContext": "Er zijn geen contextbestanden aan deze agent gekoppeld.",
       "noSkills": "Er zijn geen skills aan deze agent gekoppeld.",
       "noRelevantDocuments": "Geen relevante documenten gevonden",
@@ -2255,6 +2257,7 @@
       "generatingVideo": "Een video maken",
       "selectingWorkspace": "Een projectworkspace selecteren",
       "selectedWorkspace": "Projectworkspace selecteren",
+      "chartPreviewUnavailable": "Diagramvoorbeeld niet beschikbaar.",
       "videoNotStored": "De video is gemaakt maar niet opgeslagen.",
       "suggestingNextSteps": "Volgende stappen voorstellen",
       "nextSteps": "Volgende stappen",
@@ -11017,6 +11020,7 @@
     "searchRoutines": "Routines zoeken",
     "noRoutineMatches": "Geen routines gevonden.",
     "routineCount": "{count, plural, =1 {1 routine} other {# routines}}",
+    "schedulePreview": "Schema: {cadence}",
     "activityEmptyDescription": "Plan een wekelijks rapport, reageer op een binnenkomende gebeurtenis of bewaak een gekoppelde service op wijzigingen. Routines tonen wat er als volgende draait en laten je het pauzeren.",
     "agent": "Agent",
     "chooseAgent": "Een agent kiezen",
@@ -21446,7 +21450,7 @@
           },
           "approvers": {
             "title": "Goedkeurders",
-            "description": "Wie mag beslissen. Als dit leeg is: iedereen die over goedkeuringen beslist."
+            "description": "Wie mag beslissen. Als er geen personen of groepen zijn ingevuld, gaat het verzoek naar degene die de workflow heeft gestart of naar de eigenaar bij een uitvoering zonder toezicht. Als geen van beiden beschikbaar is, gaat het naar de goedkeuringsbeheerders."
           },
           "timeout_hours": {
             "title": "Tijdslimiet (uren)",
