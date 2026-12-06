@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- In a personal Teams chat, a thumbs-down opens a comment form. The comment is kept with that person's rating. In shared Teams conversations, the rating card stays available to every participant and appears after the answer's attachments.
+
 ## [1.110.0] - 2026-12-06
 
 ### Added

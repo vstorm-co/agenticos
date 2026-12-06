@@ -679,6 +679,22 @@ class TestRatingAnAnswer:
         await adapter.settle_feedback(TOKEN, self._press(message_id=None), True)
         assert connector.posts() == []
 
+    async def test_a_shared_feedback_card_remains_available_to_every_participant(
+        self, adapter: TeamsAdapter, connector: _Connector
+    ) -> None:
+        press = IncomingPress(
+            "teams",
+            "bot-1",
+            "aad-ada",
+            f"{conversation_key(CHANNEL)}:thread",
+            "vote",
+            message_id="shared-card",
+        )
+        await adapter.settle_feedback(TOKEN, press, True)
+        await adapter.ask_feedback_comment(TOKEN, press, self.RUN, bot_id="bot-1")
+
+        assert connector.posts() == []
+
     async def test_a_thumbs_down_turns_its_card_into_a_box_for_what_was_wrong(
         self, adapter: TeamsAdapter, connector: _Connector
     ) -> None:
@@ -737,6 +753,17 @@ class TestRatingAnAnswer:
         parsed = adapter.parse_feedback_comment(activity, "bot-1")
         assert parsed is not None
         assert len(parsed[0].text) == teams.COMMENT_MAX_CHARS
+
+    @pytest.mark.security
+    def test_a_shared_chat_cannot_submit_a_personal_feedback_form(
+        self, adapter: TeamsAdapter
+    ) -> None:
+        activity = self._invoke(
+            {"aos": f"aosfbc:{self.RUN}", "comment": "x"},
+            conversation={"id": CHANNEL, "conversationType": "channel"},
+        )
+
+        assert adapter.parse_feedback_comment(activity, "bot-1") is None
 
     @pytest.mark.parametrize(
         "data",

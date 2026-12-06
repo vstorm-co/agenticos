@@ -62,6 +62,7 @@ class _World:
             ),
             patch(f"{MODULE}.rating_repo.create_rating", AsyncMock()),
             patch(f"{MODULE}.rating_repo.update_rating", AsyncMock()),
+            patch(f"{MODULE}.rating_repo.comment_on_downvote", AsyncMock()),
             patch(f"{MODULE}.get_adapter", return_value=self.adapter),
             patch(f"{MODULE}.unseal_bot_token", return_value="xoxb"),
         ]
@@ -135,6 +136,22 @@ async def test_a_thumbs_down_asks_what_was_wrong() -> None:
     assert world.adapter.ask_feedback_comment.await_args.args[2] == str(RUN_ID)
 
 
+async def test_a_teams_feedback_card_waits_for_the_vote_commit() -> None:
+    world = _World()
+    press = replace(_press(feedback_value(str(RUN_ID), helpful=False)), platform="teams")
+    with patch(f"{MODULE}.spawn_after_commit") as defer:
+        rated, mocks = await _rate(world, press)
+
+    assert rated
+    mocks["create_rating"].assert_awaited_once()
+    world.adapter.settle_feedback.assert_not_awaited()
+    world.adapter.ask_feedback_comment.assert_not_awaited()
+    await defer.call_args.args[1]
+    world.adapter.ask_feedback_comment.assert_awaited_once_with(
+        "xoxb", press, str(RUN_ID), bot_id=press.bot_id
+    )
+
+
 async def test_a_form_that_would_not_open_leaves_the_rating() -> None:
     world = _World()
     world.adapter.ask_feedback_comment.side_effect = RuntimeError("no trigger")
@@ -162,6 +179,27 @@ async def test_a_comment_with_no_rating_yet_is_a_thumbs_down() -> None:
     assert kept
     assert mocks["create_rating"].await_args.kwargs["rating"] == -1
     assert mocks["create_rating"].await_args.kwargs["comment"] == "Wrong dates"
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("downvote_exists", [True, False])
+async def test_a_teams_comment_requires_the_same_member_s_current_downvote(
+    downvote_exists: bool,
+) -> None:
+    world = _World()
+    with ExitStack() as stack:
+        mocks = {p.attribute: stack.enter_context(p) for p in world.patches()}
+        mocks["comment_on_downvote"].return_value = downvote_exists
+        kept = await ChannelFeedback(MagicMock()).comment(replace(_said(), platform="teams"))
+
+    assert kept is downvote_exists
+    assert mocks["comment_on_downvote"].await_args.kwargs == {
+        "message_id": world.answer.id,
+        "user_id": USER_ID,
+        "comment": "Wrong dates",
+    }
+    mocks["create_rating"].assert_not_awaited()
+    mocks["update_rating"].assert_not_awaited()
 
 
 async def test_a_rating_without_a_comment_keeps_the_one_it_had() -> None:

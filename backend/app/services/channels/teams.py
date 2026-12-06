@@ -646,12 +646,13 @@ class TeamsAdapter(ChannelAdapter):
         )
 
     async def settle_feedback(self, bot_token: str, press: IncomingPress, helpful: bool) -> None:
-        """Replace a thumbs-up's card with thanks.
+        """Replace a personal chat's thumbs-up card with thanks.
 
         A thumbs-down's card is left for `ask_feedback_comment`, which turns it
-        into the question of what was wrong.
+        into the question of what was wrong. Shared votes remain available to
+        every participant.
         """
-        if helpful:
+        if helpful and press.message_id and await self._personal_chat(press.platform_chat_id):
             await self._settle_card(
                 bot_token,
                 press.platform_chat_id,
@@ -662,7 +663,9 @@ class TeamsAdapter(ChannelAdapter):
     async def ask_feedback_comment(
         self, bot_token: str, press: IncomingPress, run_id: str, *, bot_id: str
     ) -> None:
-        """Turn the card that was rated down into a box for what was wrong."""
+        """Open a follow-up form only in a personal chat."""
+        if not await self._personal_chat(press.platform_chat_id):
+            return
         activity = {
             "type": "message",
             "attachments": [{"contentType": ADAPTIVE_CARD, "content": _comment_card(run_id)}],
@@ -682,9 +685,13 @@ class TeamsAdapter(ChannelAdapter):
         text = (
             "👎 Thanks - that goes to the agent's builders."
             if saved
-            else "Your comment was not saved. This answer is no longer available to rate."
+            else "Your comment was not saved. A current thumbs-down is required."
         )
         await self._settle_card(bot_token, platform_chat_id, message_id, text)
+
+    async def _personal_chat(self, platform_chat_id: str) -> bool:
+        key, _ = split_thread(platform_chat_id)
+        return (await self._ref(key)).conversation_type == "personal"
 
     async def _settle_card(
         self, bot_token: str, platform_chat_id: str, message_id: str | None, text: str
@@ -1054,6 +1061,8 @@ class TeamsAdapter(ChannelAdapter):
         rating is then held to the same checks as the press that opened the card.
         """
         if activity.get("type") != "invoke" or activity.get("name") != "adaptiveCard/action":
+            return None
+        if (activity.get("conversation") or {}).get("conversationType") != "personal":
             return None
         action = (activity.get("value") or {}).get("action") or {}
         data = action.get("data") or {}
