@@ -35,13 +35,7 @@ ConnectionAddress = Annotated[ServiceAddress, AfterValidator(_no_query)]
 
 ServiceConnectionKindLiteral = Literal["embedding", "ocr", "document_parser"]
 
-_PRICE_DESCRIPTION = (
-    "What an `embedding` endpoint charges, in US dollars per million input tokens, "
-    "for a model with no published price - a self-hosted or gateway model. `0` says "
-    "it is free. Null uses the published price, if there is one; an organization "
-    "with a monthly dollar budget cannot embed through an unpriced model. Only an "
-    "`embedding` connection may carry one."
-)
+_PRICE_DESCRIPTION = "USD per million input tokens for a keyed embedding connection. Zero is free. Null uses catalog pricing."
 
 
 class ServiceConnectionCreate(BaseSchema):
@@ -50,19 +44,15 @@ class ServiceConnectionCreate(BaseSchema):
     name: str = Field(min_length=1, max_length=128, description="What operators call it")
     kind: ServiceConnectionKindLiteral = Field(
         description=(
-            "`embedding` for an OpenAI-compatible embeddings endpoint a collection may "
-            "embed through; `ocr` for a LiteParse OCR server a collection's parses may "
-            "send pages to; `document_parser` for a Docling Serve a collection's "
-            "documents may be parsed by."
+            "`embedding` for an embedding endpoint, `ocr` for LiteParse OCR, "
+            "or `document_parser` for Docling Serve."
         )
     )
     provider: str = Field(
         max_length=32,
         description=(
-            "The API style. For `embedding`, an entry of `GET /rag/embedding-models` "
-            "reached through a connection: `ollama`, or `openai_compatible` for any "
-            "OpenAI-compatible endpoint. For `ocr`, `liteparse`. For `document_parser`, `docling`. It cannot be "
-            "changed afterwards."
+            "Fixed API style. Embedding uses `ollama` or `openai_compatible` from "
+            "`GET /rag/embedding-models`. OCR uses `liteparse`. Parsing uses `docling`."
         ),
     )
     base_url: ConnectionAddress = Field(
@@ -108,9 +98,7 @@ class ServiceConnectionUpdate(BaseSchema):
             "delete it and register another."
         ),
     )
-    price_per_million_tokens: TokenRate | None = Field(
-        default=None, description=f"{_PRICE_DESCRIPTION} Send null to remove it."
-    )
+    price_per_million_tokens: TokenRate | None = Field(default=None, description=_PRICE_DESCRIPTION)
     probe_token: str | None = Field(
         default=None,
         max_length=2048,

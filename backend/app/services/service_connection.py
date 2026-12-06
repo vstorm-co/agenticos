@@ -23,7 +23,6 @@ would otherwise be called bare by every collection naming it.
 
 import logging
 from collections.abc import Sequence
-from decimal import Decimal
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -90,9 +89,11 @@ class ServiceConnectionService:
             self.db, organization_id=ctx.organization_id
         )
 
-    async def get_visible(self, ctx: AuthContext, service_id: UUID) -> ServiceConnection:
+    async def get_visible(
+        self, ctx: AuthContext, service_id: UUID, *, for_update: bool = False
+    ) -> ServiceConnection:
         row = await service_connection_repo.get_visible(
-            self.db, service_id, organization_id=ctx.organization_id
+            self.db, service_id, organization_id=ctx.organization_id, for_update=for_update
         )
         if row is None:
             raise NotFoundError(
@@ -105,7 +106,8 @@ class ServiceConnectionService:
 
         Raises:
             AuthorizationError: If a deployment-wide row is asked for by somebody
-                who is not the deployment's administrator.
+                who is not the deployment's administrator, or a price is set without
+                budgets:manage.
             BadRequestError: If the provider does not fit the kind, or the key is
                 not one this connection may carry - named on the field, because that
                 is the control that was wrong.
@@ -114,7 +116,11 @@ class ServiceConnectionService:
         """
         owner = self._owner_for(ctx, deployment_wide=data.deployment_wide)
         _check_provider_fits(kind=data.kind, provider=data.provider)
-        _check_price_fits(kind=data.kind, price=data.price_per_million_tokens)
+        if data.price_per_million_tokens is not None:
+            _require_price_authority(ctx)
+            _check_price_fits(
+                kind=data.kind, keyed=data.secret_id is not None and owner is not None
+            )
         if data.secret_id is not None:
             await self._check_key(
                 ctx, data.secret_id, owner=owner, provider=data.provider, base_url=data.base_url
@@ -158,11 +164,22 @@ class ServiceConnectionService:
             BadRequestError: If the new key is not one this connection may carry,
                 or the edit would clear the key of a keyed connection.
             AlreadyExistsError: If the new name is taken.
+            AuthorizationError: If the price is changed or reset, or a priced
+                connection is moved, without budgets:manage.
         """
-        row = await self._editable(ctx, service_id)
+        # A concurrent tariff edit must settle before authorizing an endpoint move.
+        row = await self._editable(ctx, service_id, for_update=True)
         changes = writable(data, over=ServiceConnection, exclude={"probe_token", "unverified"})
-        if changes.get("price_per_million_tokens") is not None:
-            _check_price_fits(kind=row.kind, price=changes["price_per_million_tokens"])
+        if "price_per_million_tokens" in changes:
+            _require_price_authority(ctx)
+            if data.price_per_million_tokens is not None:
+                _check_price_fits(
+                    kind=row.kind, keyed=row.requires_key or data.secret_id is not None
+                )
+        else:
+            authorize_priced_connection_move(
+                ctx, row, base_url=data.base_url, secret_id=data.secret_id
+            )
         if "secret_id" in changes:
             new_key = changes["secret_id"]
             if new_key is None:
@@ -485,10 +502,12 @@ class ServiceConnectionService:
             details={"name": row.name, "kind": row.kind},
         )
 
-    async def _editable(self, ctx: AuthContext, service_id: UUID) -> ServiceConnection:
+    async def _editable(
+        self, ctx: AuthContext, service_id: UUID, *, for_update: bool = False
+    ) -> ServiceConnection:
         """A row this caller may change: the organization's own, or the
         deployment's for its administrator. A visible row is not an editable one."""
-        row = await self.get_visible(ctx, service_id)
+        row = await self.get_visible(ctx, service_id, for_update=for_update)
         if row.organization_id is None and not ctx.is_app_admin:
             raise AuthorizationError(
                 message="Only the deployment's administrator can change a deployment-wide service",
@@ -525,11 +544,29 @@ def _address_and_key(base_url: str, secret_id: UUID | None) -> dict[str, str | N
     }
 
 
-def _check_price_fits(*, kind: str, price: Decimal | None) -> None:
-    if price is not None and kind != ServiceConnectionKind.EMBEDDING.value:
+def authorize_priced_connection_move(
+    ctx: AuthContext, row: ServiceConnection, *, base_url: str | None, secret_id: UUID | None
+) -> None:
+    """Spending at the saved rate on a new endpoint also requires budget authority."""
+    if row.price_per_million_tokens is not None and (
+        base_url not in (None, row.base_url) or secret_id not in (None, row.secret_id)
+    ):
+        _require_price_authority(ctx)
+
+
+def _require_price_authority(ctx: AuthContext) -> None:
+    if not ctx.has(Perm.BUDGETS_MANAGE):
+        raise AuthorizationError(
+            message="Changing the price or endpoint of a priced connection requires budgets:manage",
+            details={"permission": Perm.BUDGETS_MANAGE.value},
+        )
+
+
+def _check_price_fits(*, kind: str, keyed: bool) -> None:
+    if kind != ServiceConnectionKind.EMBEDDING.value or not keyed:
         raise refused_field(
             "price_per_million_tokens",
-            "Only an embedding connection is billed by the token, so only one carries a price.",
+            "Only an embedding connection with an organization's vault key can carry a price.",
         )
 
 

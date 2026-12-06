@@ -795,8 +795,10 @@ A model the catalog does not price - a self-hosted `bge-m3`, or a gateway's own 
 priced on its connection: **Price (USD per 1M tokens)** when adding or editing the server,
 `price_per_million_tokens` in the API, `0` for an endpoint that charges nothing. The price is
 applied to input tokens, takes precedence over the catalog price, holds for every collection on the
-connection and the Test, and can be changed without a Test because it moves no vector. Only an
-embedding connection carries one.
+connection and the Test, and can be changed without a Test because it moves no vector.
+
+The connection must carry an organization’s vault key. Setting, clearing or moving a priced connection to a different
+address or key requires `budgets:manage`. The same permission applies when testing such a move.
 
 An indexed embedding response must identify each input exactly once. Shuffled indices are put back
 in input order; duplicate, mixed, null or out-of-range indices are refused. Compatible endpoints

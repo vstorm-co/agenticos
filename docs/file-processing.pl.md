@@ -1,5 +1,5 @@
 ---
-source_sha: "e4920d093f47"
+source_sha: "09d410624d6b"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -835,8 +835,11 @@ Model, którego katalog nie wycenia - samodzielnie hostowany `bge-m3` albo włas
 dostaje cenę na swoim połączeniu: **Cena (USD za 1 mln tokenów)** przy dodawaniu lub edycji serwera,
 `price_per_million_tokens` w API, `0` dla endpointu, który nic nie pobiera. Cena dotyczy tokenów
 wejściowych, ma pierwszeństwo przed ceną z katalogu, obowiązuje dla każdej kolekcji na połączeniu i
-dla Testu, a jej zmiana nie wymaga Testu, bo nie przesuwa żadnego wektora. Cenę może mieć tylko
-połączenie embeddingowe.
+dla Testu, a jej zmiana nie wymaga Testu, bo nie przesuwa żadnego wektora.
+
+Połączenie musi używać
+klucza organizacji z Vault. Ustawienie lub usunięcie stawki, zmiana adresu lub klucza połączenia
+ze stawką oraz test takiej zmiany wymagają `budgets:manage`.
 
 Odpowiedź embeddingowa z indeksami musi wskazać każde wejście dokładnie raz. Przestawione indeksy
 są porządkowane według wejścia; duplikaty, mieszane, puste lub przekroczone indeksy są odrzucane.

@@ -470,16 +470,25 @@ class TestACustomConnection:
 
     async def test_a_price_change_alone_does_not_count_as_another_target(self):
         """A Test passed before the price was edited still describes the vectors."""
-        row = _service_connection(provider="openai_compatible", price=Decimal("0.02"))
+        row = _service_connection(
+            provider="openai_compatible",
+            requires_key=True,
+            secret_id=uuid.uuid4(),
+            price=Decimal("0.02"),
+        )
         arguments = {
-            "provider": "openai_compatible",
+            "provider": row.provider,
             "base_url": row.base_url,
-            "secret_id": None,
-            "requires_key": False,
+            "secret_id": row.secret_id,
+            "requires_key": True,
         }
-        before = await identify_connection(MagicMock(), row, **arguments)
-        row.price_per_million_tokens = None
-        after = await identify_connection(MagicMock(), row, **arguments)
+        with patch(
+            f"{_MODULE}.organization_secret_repo.authorization_generation",
+            new=AsyncMock(return_value=uuid.uuid4()),
+        ):
+            before = await identify_connection(MagicMock(), row, **arguments)
+            row.price_per_million_tokens = None
+            after = await identify_connection(MagicMock(), row, **arguments)
 
         assert before.pricing is not None and after.pricing is None
         assert before == after

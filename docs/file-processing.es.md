@@ -1,5 +1,5 @@
 ---
-source_sha: "e4920d093f47"
+source_sha: "09d410624d6b"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -853,8 +853,11 @@ Un modelo que el catálogo no tasa - un `bge-m3` autoalojado o el nombre propio 
 recibe su precio en la conexión: **Precio (USD por 1 M de tokens)** al añadir o editar el servidor,
 `price_per_million_tokens` en la API, `0` para un endpoint que no cobra. El precio se aplica a los
 tokens de entrada, prevalece sobre el del catálogo, vale para cada colección de la conexión y para
-el Test, y se cambia sin Test porque no mueve ningún vector. Solo una conexión de embeddings lleva
-precio.
+el Test, y se cambia sin Test porque no mueve ningún vector.
+
+La conexión debe usar una clave del
+Vault de la organización. Para fijar o borrar el precio, cambiar la dirección o la clave de una
+conexión con precio, o probar ese cambio, se necesita `budgets:manage`.
 
 Una respuesta de embeddings con índices debe identificar cada entrada exactamente una vez. Los
 índices desordenados se devuelven al orden de entrada; se rechazan los duplicados, mixtos, nulos o

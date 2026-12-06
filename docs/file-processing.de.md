@@ -1,5 +1,5 @@
 ---
-source_sha: "e4920d093f47"
+source_sha: "09d410624d6b"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -884,7 +884,11 @@ eines Gateways -, erhält seinen Preis an der Verbindung: **Preis (USD pro 1 Mio
 Hinzufügen oder Bearbeiten des Servers, `price_per_million_tokens` in der API, `0` für einen
 Endpunkt, der nichts berechnet. Der Preis gilt für Eingabe-Tokens, hat Vorrang vor dem Katalogpreis,
 gilt für jede Sammlung an der Verbindung und für den Test und lässt sich ohne Test ändern, weil er
-keinen Vektor verschiebt. Nur eine Embedding-Verbindung trägt einen Preis.
+keinen Vektor verschiebt.
+
+Die Verbindung muss einen Vault-Schlüssel der Organisation verwenden.
+`budgets:manage` ist nötig, um den Preis festzulegen oder zu löschen, die Adresse oder den Schlüssel
+einer bepreisten Verbindung zu ändern oder eine solche Änderung zu testen.
 
 Eine Embedding-Antwort mit Indizes muss jede Eingabe genau einmal benennen. Vertauschte Indizes
 werden in Eingabereihenfolge gebracht; doppelte, gemischte, leere oder ungültige Indizes werden abgelehnt.

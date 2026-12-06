@@ -40,6 +40,7 @@ from app.db.vector_tables import (
 )
 from app.repositories import collection_teardown_repo, knowledge_base_repo, rag_document_repo
 from app.schemas.rag import RAGDocumentItem, RAGDocumentList
+from app.schemas.token_pricing import TokenPricing
 from app.services.rag.filters import AppScope, RetrievalQuery, RetrievalScope, TenantScope
 from app.services.rag.models import (
     CollectionInfo,
@@ -695,7 +696,7 @@ class PgVectorStore(BaseVectorStore):
         self._resolver = resolver
         self._services: dict[
             tuple[str, str, str, str, str, EmbeddingKeySource, bool],
-            EmbeddingService,
+            tuple[TokenPricing | None, EmbeddingService],
         ] = {}
         self.async_session = async_sessionmaker(engine, expire_on_commit=False)
 
@@ -759,11 +760,12 @@ class PgVectorStore(BaseVectorStore):
             resolved.key_source,
             resolved.require_usage,
         )
-        service = self._services.get(cache_key)
-        if service is None:
-            service = embedder_for(name, resolved)
-            self._services[cache_key] = service
-        return service, resolved.dim
+        cached = self._services.get(cache_key)
+        if cached is None or cached[0] != resolved.pricing:
+            # Keep one client at this target; price edits must replace its metering.
+            cached = resolved.pricing, embedder_for(name, resolved)
+            self._services[cache_key] = cached
+        return cached[1], resolved.dim
 
     @staticmethod
     def _distance_expr(dim: int) -> str:

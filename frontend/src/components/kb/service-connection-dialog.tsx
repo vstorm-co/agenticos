@@ -30,7 +30,7 @@ import { ServiceConnectionIcon } from "@/components/kb/service-connection-icon";
 import { UnverifiedSaveDialog } from "@/components/kb/unverified-save-dialog";
 import { InlineSecret } from "@/components/vault/inline-secret";
 import { ProviderRow } from "@/components/vault/provider-row";
-import { useSecrets } from "@/hooks";
+import { usePermissions, useSecrets } from "@/hooks";
 import { useProbeGate } from "@/hooks/use-probe-gate";
 import { getErrorMessage, submitFailure } from "@/lib/api-error";
 import { DIALOG_FORM } from "@/lib/dialog-sizes";
@@ -114,6 +114,8 @@ export function ServiceConnectionDialog({
   const tVault = useTranslations("vault");
   const tErrors = useTranslations("errors");
   const { secrets } = useSecrets();
+  const { can } = usePermissions();
+  const canManageBudgets = can("budgets:manage");
   const editing = connection !== undefined;
   const [name, setName] = useState(connection?.name ?? "");
   const [kind, setKind] = useState<ServiceConnectionKind>(
@@ -139,10 +141,15 @@ export function ServiceConnectionDialog({
   const keyed = isKeyedStyle(style) && !deploymentOwned;
   const keyPurpose = isKeyedStyle(style) ? KEY_PURPOSE_BY_STYLE[style] : null;
   const keys = secrets.filter((secret) => secret.purpose === keyPurpose);
-  // Only a keyed embedding endpoint bills anyone: a deployment's own is keyless.
-  const priced = kind === "embedding" && keyed;
-  const trimmedPrice = price.trim();
   const storedPrice = connection?.price_per_million_tokens ?? null;
+  const canMove = storedPrice === null || canManageBudgets;
+  // The chosen key, or a retained requirement to replace a deleted key, establishes a payer.
+  const priced =
+    canManageBudgets &&
+    kind === "embedding" &&
+    keyed &&
+    (secretId !== null || connection?.requires_key === true);
+  const trimmedPrice = price.trim();
   const priceChanged =
     editing &&
     priced &&
@@ -167,8 +174,9 @@ export function ServiceConnectionDialog({
     setTested(result === null ? null : { values: testValues, result });
 
   const trimmedUrl = baseUrl.trim();
-  const addressChanged = editing && trimmedUrl !== connection.base_url;
-  const keyChanged = editing && keyed && secretId !== null && secretId !== connection.secret_id;
+  const addressChanged = editing && canMove && trimmedUrl !== connection.base_url;
+  const keyChanged =
+    editing && canMove && keyed && secretId !== null && secretId !== connection.secret_id;
   // Only an embedding connection can move a vector space; renaming or pausing
   // one, or editing an OCR address, asks for no test.
   const needsTest = editing && kind === "embedding" && (addressChanged || keyChanged);
@@ -390,6 +398,7 @@ export function ServiceConnectionDialog({
           >
             <Input
               id="service-connection-url"
+              disabled={!canMove}
               value={baseUrl}
               onChange={(e) => {
                 setBaseUrl(e.target.value);
@@ -404,6 +413,7 @@ export function ServiceConnectionDialog({
                 <Label htmlFor="service-connection-key">{t("connectionKey")}</Label>
                 <Select
                   value={secretId ?? ""}
+                  disabled={!canMove}
                   onValueChange={(next) => {
                     setSecretId(next);
                     setTestResult(null);
@@ -425,20 +435,22 @@ export function ServiceConnectionDialog({
                 </Select>
                 <p className="text-muted-foreground text-xs">{t("connectionKeyHint")}</p>
                 {errors.secret_id && <p className="text-destructive text-xs">{errors.secret_id}</p>}
-                <InlineSecret
-                  kind="api_key"
-                  purpose={KEY_PURPOSE_BY_STYLE[style]}
-                  suggestedName={
-                    style === "docling"
-                      ? t("apiStyleDocling")
-                      : t("embeddingsKeyName", { provider: t("apiStyleOpenAICompatible") })
-                  }
-                  endpoint={trimmedUrl}
-                  onCreated={(id) => {
-                    setSecretId(id);
-                    setTestResult(null);
-                  }}
-                />
+                {canMove && (
+                  <InlineSecret
+                    kind="api_key"
+                    purpose={KEY_PURPOSE_BY_STYLE[style]}
+                    suggestedName={
+                      style === "docling"
+                        ? t("apiStyleDocling")
+                        : t("embeddingsKeyName", { provider: t("apiStyleOpenAICompatible") })
+                    }
+                    endpoint={trimmedUrl}
+                    onCreated={(id) => {
+                      setSecretId(id);
+                      setTestResult(null);
+                    }}
+                  />
+                )}
               </div>
             ) : (
               <p className="text-muted-foreground text-xs">{t("deploymentWideKeyless")}</p>

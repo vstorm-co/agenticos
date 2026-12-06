@@ -53,6 +53,7 @@ const SHARED = service({
 /** Who is asking, and what is registered. The section keys on `connections:manage`. */
 function serve({
   manage,
+  manageBudgets = false,
   appAdmin = false,
   services = [OWN, SHARED],
   estimate = { calls: 3, max_calls: 6, knowledge_bases: 1 },
@@ -60,6 +61,7 @@ function serve({
 }: {
   secrets?: { id: string; name: string; hint: string; purpose: string }[];
   manage: boolean;
+  manageBudgets?: boolean;
   appAdmin?: boolean;
   services?: ServiceConnectionRecord[];
   estimate?: { calls: number; max_calls: number; knowledge_bases: number } | "pending" | "error";
@@ -70,7 +72,10 @@ function serve({
         organization_id: "org-1",
         role: manage ? "admin" : "member",
         is_app_admin: appAdmin,
-        permissions: manage ? [{ permission: "connections:manage", scope: "all" }] : [],
+        permissions: [
+          ...(manage ? [{ permission: "connections:manage", scope: "all" }] : []),
+          ...(manageBudgets ? [{ permission: "budgets:manage", scope: "all" }] : []),
+        ],
       };
     if (path === "/orgs/org-1/integrations") return { items: [], total: 0 };
     if (path === "/orgs/org-1/integrations/connectors") return { items: [], total: 0 };
@@ -334,7 +339,7 @@ describe("ServiceConnections", () => {
   });
 
   it("registers a keyed embedding endpoint with the price it charges", async () => {
-    serve({ manage: true });
+    serve({ manage: true, manageBudgets: true });
     render(<KnowledgeIntegrations targets={[]} />, { wrapper });
     await screen.findByText("GPU box");
 
@@ -345,6 +350,9 @@ describe("ServiceConnections", () => {
     await userEvent.click(screen.getByLabelText("API style"));
     await userEvent.click(await screen.findByRole("option", { name: "OpenAI-compatible" }));
     await userEvent.type(screen.getByLabelText("Address"), "https://gw.example/v1");
+    expect(screen.queryByLabelText("Price (USD per 1M tokens)")).toBeNull();
+    await userEvent.click(screen.getByLabelText("Vault key"));
+    await userEvent.click(await screen.findByRole("option", { name: /Gateway key/ }));
     await userEvent.type(screen.getByLabelText("Price (USD per 1M tokens)"), "0.02");
     await userEvent.click(screen.getByRole("button", { name: "Register" }));
 
@@ -354,6 +362,7 @@ describe("ServiceConnections", () => {
         kind: "embedding",
         provider: "openai_compatible",
         base_url: "https://gw.example/v1",
+        secret_id: "sec-1",
         price_per_million_tokens: "0.02",
       }),
     );
@@ -369,7 +378,7 @@ describe("ServiceConnections", () => {
       requires_key: true,
       price_per_million_tokens: "0.500000",
     });
-    serve({ manage: true, services: [gateway] });
+    serve({ manage: true, manageBudgets: true, services: [gateway] });
     vi.mocked(apiClient.patch).mockResolvedValue(gateway);
     render(<KnowledgeIntegrations targets={[]} />, { wrapper });
     await userEvent.click(await screen.findByRole("button", { name: "Edit GPU box" }));
@@ -396,7 +405,7 @@ describe("ServiceConnections", () => {
       secret_id: "sec-1",
       requires_key: true,
     });
-    serve({ manage: true, services: [gateway] });
+    serve({ manage: true, manageBudgets: true, services: [gateway] });
     vi.mocked(apiClient.patch).mockResolvedValue(gateway);
     render(<KnowledgeIntegrations targets={[]} />, { wrapper });
     await userEvent.click(await screen.findByRole("button", { name: "Edit GPU box" }));
@@ -406,6 +415,30 @@ describe("ServiceConnections", () => {
     await waitFor(() =>
       expect(apiClient.patch).toHaveBeenCalledWith("/service-connections/ls-1", {
         price_per_million_tokens: "0",
+      }),
+    );
+  });
+
+  it("a connection manager without budget authority can rename a priced connection", async () => {
+    const gateway = service({
+      provider: "openai_compatible",
+      secret_id: "sec-1",
+      requires_key: true,
+      price_per_million_tokens: "0.5",
+    });
+    serve({ manage: true, services: [gateway] });
+    vi.mocked(apiClient.patch).mockResolvedValue(gateway);
+    render(<KnowledgeIntegrations targets={[]} />, { wrapper });
+    await userEvent.click(await screen.findByRole("button", { name: "Edit GPU box" }));
+    expect(screen.queryByLabelText("Price (USD per 1M tokens)")).toBeNull();
+    expect(screen.getByLabelText("Address")).toBeDisabled();
+    expect(screen.getByLabelText("Vault key")).toBeDisabled();
+    await userEvent.clear(screen.getByLabelText("Name"));
+    await userEvent.type(screen.getByLabelText("Name"), "Renamed gateway");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenCalledWith("/service-connections/ls-1", {
+        name: "Renamed gateway",
       }),
     );
   });

@@ -493,10 +493,9 @@ async def identify_connection(
 
     The row's own values for a stored connection; a proposed edit's for a test of
     one - which is why the address and the key are arguments and not read from
-    `row`. Only the row's owner and id are taken from it. A keyed connection whose
+    `row`. The row supplies the owner, id and stated rate. A keyed connection whose
     key is not in its owner's vault resolves to the reason, never to a bare call.
     """
-    pricing = connection_pricing(row)
     if not requires_key:
         return TargetIdentity(
             provider=provider,
@@ -506,7 +505,6 @@ async def identify_connection(
             key_generation=None,
             key_organization_id=None,
             key_source=EmbeddingKeySource.KEYLESS,
-            pricing=pricing,
         )
     generation = (
         None
@@ -526,7 +524,7 @@ async def identify_connection(
         key_generation=generation,
         key_organization_id=row.organization_id,
         key_source=EmbeddingKeySource.CONNECTION,
-        pricing=pricing,
+        pricing=connection_pricing(row),
     )
 
 

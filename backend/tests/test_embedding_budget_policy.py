@@ -255,3 +255,47 @@ async def test_a_stated_price_lets_a_capped_payer_embed_a_model_nobody_publishes
     assert ledger.input_tokens == 8
     assert ledger.total_usd == cost
     assert not ledger.has_unpriced_models
+
+
+async def test_a_price_edit_replaces_the_cached_embedder() -> None:
+    from dataclasses import replace
+
+    from app.db.vector_tables import VectorScope
+    from app.services.embedding_resolution import ResolvedEmbeddings
+    from app.services.rag.vectorstore import PgVectorStore
+
+    resolved = ResolvedEmbeddings(
+        model="private-embedding-model",
+        dim=1,
+        api_key="fixture",
+        key_source=EmbeddingKeySource.CONNECTION,
+        base_url="https://gateway.test/v1",
+        provider="openai_compatible",
+        vector_scope=VectorScope(tenant=uuid4()),
+        require_usage=True,
+    )
+    rate = Decimal("0.25")
+    priced = replace(resolved, pricing=TokenPricing(input=rate, output=rate))
+    store = PgVectorStore.__new__(PgVectorStore)
+    store._resolver = AsyncMock(side_effect=[resolved, priced, priced, resolved])
+    store._services = {}
+    original, _ = await store._for_collection("docs")
+    current, _ = await store._for_collection("docs")
+    repeated, _ = await store._for_collection("docs")
+    reset, _ = await store._for_collection("docs")
+    assert current is repeated and current is not original and reset is not current
+    assert isinstance(current.provider, OpenAIEmbeddingProvider)
+    current.provider._client = MagicMock(
+        embeddings=MagicMock(
+            with_raw_response=MagicMock(
+                create=MagicMock(
+                    return_value=embedding_response([[1.0]], prompt_tokens=8),
+                )
+            )
+        )
+    )
+    with metered_by(ledger := SpendLedger()):
+        assert current.embed_query("query") == [1.0]
+    assert ledger.total_usd == Decimal("0.000002")
+    with pytest.raises(EmbeddingBudgetError):
+        reset.embed_query("query")
