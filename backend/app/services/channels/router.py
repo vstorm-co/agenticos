@@ -929,13 +929,17 @@ class ChannelMessageRouter:
                     return True
                 text = ""
 
-        return await self._send_reply(
+        delivered = await self._send_reply(
             bot,
             incoming,
             text,
             answered.attachments,
             image_png=answered.image_png,
         )
+        if delivered and rated is not None and text and incoming.platform == "teams":
+            # The Teams card is its own activity, so it needs no answer ID.
+            await self._offer_feedback(bot, incoming, text, "", rated)
+        return delivered
 
     async def _answer_mention(
         self,
@@ -2318,7 +2322,7 @@ class ChannelMessageRouter:
     async def _offer_feedback(
         self, bot: ChannelBot, incoming: IncomingMessage, text: str, handle: str, run_id: str
     ) -> None:
-        """Thumbs under an edited answer; a platform refusing them costs nothing else."""
+        """Offer feedback after delivery without making it part of the answer send."""
         try:
             await get_adapter(incoming.platform).offer_feedback(
                 unseal_bot_token(bot),

@@ -2088,13 +2088,14 @@ settings:
   thumbs-down. A press is the presser's rating of that run's answer, the same
   rating the console records, and pressing again changes it. A thumbs-down then
   asks **what was wrong?** in a Slack modal or a Mattermost dialog; the reply is
-  kept as the rating's comment. Telegram takes the thumbs without the question.
+  kept as the rating's comment. Telegram and Teams accept votes without opening
+  a comment form.
 
 **Mattermost does not require an AgenticOS account to rate.** The server-signed
 participant identity owns the vote. Each participant can change their vote;
 buttons stay available to everybody, and confirmation is private. A thumbs-down
-comment belongs to the same participant. Slack and Telegram retain their
-linked-member requirement; approving a tool call still requires membership.
+comment belongs to the same participant. Slack, Telegram and Teams require a
+linked member to rate. Approving a tool call still requires membership.
 Channel-authored ratings have a null `user_id` in API responses, rather than
 being attributed to the bot owner. Upgrade the database before enabling this
 version. A downgrade removes channel-authored ratings and keeps account votes.
