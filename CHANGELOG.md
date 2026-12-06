@@ -40,6 +40,7 @@ Two things are versioned separately from this file and worth knowing about:
 - The collapsed conversation sidebar keeps older chats selectable and shows their agent avatars, with the console logo for general-assistant chats. The iPhone status bar refreshes when the console changes appearance or the window becomes active.
 - Members can delete their own account from Account & security after confirming their identity.
 - Conversation actions stay available to the owner when the open chat has yet to reach the conversation list.
+- The iPhone home-screen widget keeps the full budget percentage and longer counts visible.
 
 ## [1.109.0] - 2026-12-05
 
