@@ -1,14 +1,21 @@
-"""What a person can point an agent at with `@` in the chat composer (#2189)."""
+"""What a person can point at with `@` in the chat composer (#2189).
+
+Everything but a `member` is something the agent can reach; a `member` is a
+teammate the message is addressed to (#3746), which the agent is not told about.
+"""
 
 from typing import Literal
+from uuid import UUID
 
 from pydantic import Field
 
 from app.schemas.base import BaseSchema
 
 MentionKind = Literal[
-    "mcp", "capability", "agent", "collection", "skill", "context", "conversation"
+    "mcp", "capability", "agent", "collection", "skill", "context", "conversation", "member"
 ]
+
+MentionShare = Literal["view", "edit"]
 
 
 class MentionRef(BaseSchema):
@@ -21,7 +28,21 @@ class MentionRef(BaseSchema):
         description=(
             "The thing's id: a connection or agent id, `inline:<name>` for an inline "
             "specialist, a capability id, a collection, skill or context file id, a "
-            "catalog key for a person's own MCP account, a conversation id, or `platform`"
+            "catalog key for a person's own MCP account, a conversation id, a member's "
+            "user id, or `platform`"
+        ),
+    )
+
+
+class MentionRequest(MentionRef):
+    """A mention as the composer sends it, with what the author settled before sending."""
+
+    share: MentionShare | None = Field(
+        default=None,
+        description=(
+            "For a `member` who cannot open the chat yet: share it with them at this "
+            "permission before they are told. Only the chat's owner can, and only for a "
+            "chat outside a project"
         ),
     )
 
@@ -56,3 +77,29 @@ class Mentionable(MentionRef):
 class MentionableList(BaseSchema):
     items: list[Mentionable]
     total: int
+
+
+class MentionAccessRequest(BaseSchema):
+    """Who the composer is about to mention, in which chat."""
+
+    conversation_id: UUID | None = Field(
+        default=None, description="The chat the message goes to; none for one it starts"
+    )
+    project_id: UUID | None = Field(
+        default=None, description="The project a new chat starts in, when it starts in one"
+    )
+    user_ids: list[UUID] = Field(min_length=1, max_length=10)
+
+
+class MentionAccess(BaseSchema):
+    """Whether one mentioned member can open the chat, and whether the caller can share it."""
+
+    user_id: UUID
+    can_open: bool
+    can_share: bool = Field(
+        description="The caller may share the chat with them: they own it and it is not a project's"
+    )
+
+
+class MentionAccessList(BaseSchema):
+    items: list[MentionAccess]

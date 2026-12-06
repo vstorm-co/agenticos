@@ -425,7 +425,7 @@ it("leaves the choice out when one attempt was measured", () => {
 
 it("gives the whole session's cost above the attempts, so a row's cost is not read as it", () => {
   show({ ...EXHAUSTED, spent_usd: "0.0912" });
-  expect(screen.getByText("The whole session, analysis included: $0.0912")).toBeInTheDocument();
+  expect(screen.getByText("The whole session, analysis included: $0.09")).toBeInTheDocument();
 });
 
 const PRICE_BREAK = {

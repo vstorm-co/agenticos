@@ -109,7 +109,8 @@ export default function AdminOrganizationsPage() {
               <span className="text-muted-foreground block w-full truncate font-mono text-xs sm:hidden">
                 {org.slug}
               </span>
-              {org.is_personal && (
+              {/* A personal workspace is usually named "Personal" already. */}
+              {org.is_personal && org.name !== t("personal") && (
                 <Badge variant="outline" className="text-xs">
                   {t("personal")}
                 </Badge>

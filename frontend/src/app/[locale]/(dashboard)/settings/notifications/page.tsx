@@ -1,18 +1,8 @@
 "use client";
 
-import { NativeDisclosure } from "@/components/ui/native-disclosure";
+import { ContextHelp } from "@/components/ui/context-help";
 
 import { useState } from "react";
-import {
-  ChevronRight,
-  CircleDollarSign,
-  Hand,
-  KeyRound,
-  Mail,
-  PieChart,
-  UserPlus,
-  type LucideIcon,
-} from "lucide-react";
 import { toast } from "sonner";
 
 import { getErrorMessage } from "@/lib/api-error";
@@ -21,7 +11,8 @@ import { PhoneSettings } from "@/components/phone/phone-settings";
 import { NotificationRoutes } from "@/components/settings/notification-routes";
 import { PushSettings } from "@/components/settings/push-settings";
 import { NotificationEventPreferences } from "@/components/settings/notification-event-preferences";
-import { SectionCard, SettingsSection } from "@/components/settings/settings-section";
+import { ServiceCard } from "@/components/settings/service-card";
+import { SectionCard, SettingsRow } from "@/components/settings/settings-section";
 import { useAuth } from "@/hooks";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { useAuthStore } from "@/stores";
@@ -43,7 +34,7 @@ import { useTranslations } from "next-intl";
  *
  * The transactional emails are listed without switches on purpose: each one
  * carries access to an account or an organization, so the honest control is
- * no control, with the reason stated. `security_event`/`configuration_changed`
+ * no control. `security_event`/`configuration_changed`
  * are the same shape, one layer up (#1598, Decision 4) - mandatory, and so
  * never offered a toggle by `GET /notifications/preferences` either.
  */
@@ -54,27 +45,24 @@ interface OptionalEmail {
   key: PreferenceKey;
   /** Catalog key: the name, plus `Trigger` and `Audience` for its two sentences. */
   words: string;
-  icon: LucideIcon;
 }
 
 const OPTIONAL_EMAILS: readonly OptionalEmail[] = [
-  { key: "notify_budget_alerts", words: "optionalBudget", icon: CircleDollarSign },
-  { key: "notify_approval_requests", words: "optionalApprovals", icon: Hand },
-  { key: "notify_usage_reports", words: "optionalUsage", icon: PieChart },
+  { key: "notify_budget_alerts", words: "optionalBudget" },
+  { key: "notify_approval_requests", words: "optionalApprovals" },
+  { key: "notify_usage_reports", words: "optionalUsage" },
 ];
 
 interface SentEmail {
   key: string;
-  /** Catalog key: the name, plus `Trigger` and `Reason`. Every entry needs a reason;
-   * that is the point of the section. */
+  /** Catalog key: the name, plus `Trigger`. */
   words: string;
-  icon: LucideIcon;
 }
 
 const SENT_EMAILS: readonly SentEmail[] = [
-  { key: "welcome", words: "sentWelcome", icon: Mail },
-  { key: "password_reset", words: "sentPasswordReset", icon: KeyRound },
-  { key: "invitation", words: "sentInvitation", icon: UserPlus },
+  { key: "welcome", words: "sentWelcome" },
+  { key: "password_reset", words: "sentPasswordReset" },
+  { key: "invitation", words: "sentInvitation" },
 ];
 
 export default function NotificationsSettingsPage() {
@@ -106,92 +94,51 @@ export default function NotificationsSettingsPage() {
 
   return (
     <div className="flex flex-1 flex-col gap-4">
-      <SectionCard
-        title={t("agentActivity")}
-        description={t("emailsAboutRunsNobody")}
-        className="[&>header]:py-2"
-        contentClassName="pt-1 pb-3"
-      >
-        <ul className="grid gap-3 md:grid-cols-3">
-          {OPTIONAL_EMAILS.map((email) => (
-            <li key={email.key} className="flex min-w-0 items-start gap-3 rounded-xl border p-3">
-              <span className="bg-muted text-muted-foreground inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg">
-                <email.icon className="h-4 w-4" />
+      <SectionCard framed title={t("agentActivity")} description={t("emailsAboutRunsNobody")}>
+        {OPTIONAL_EMAILS.map((email) => (
+          <SettingsRow
+            key={email.key}
+            label={
+              <span className="inline-flex items-center gap-1">
+                {t(email.words)}
+                <ContextHelp>{t(`${email.words}Audience`)}</ContextHelp>
               </span>
-              <div className="min-w-0 flex-1 space-y-1">
-                <p className="text-foreground text-sm font-medium [overflow-wrap:anywhere]">
-                  {t(email.words)}
-                </p>
-                <p className="text-muted-foreground text-xs leading-relaxed">
-                  {t(`${email.words}Trigger`)}
-                </p>
-                <NativeDisclosure className="group/audience text-muted-foreground text-xs">
-                  <summary className="hover:text-foreground touch:min-h-11 flex min-h-6 w-fit cursor-pointer list-none items-center gap-1 py-1 [&::-webkit-details-marker]:hidden">
-                    <ChevronRight
-                      className="h-3 w-3 transition-transform group-open/audience:rotate-90 motion-reduce:transition-none"
-                      aria-hidden
-                    />
-                    {t("whoReceivesThis")}
-                  </summary>
-                  <p className="max-w-2xl pt-1 leading-relaxed">{t(`${email.words}Audience`)}</p>
-                </NativeDisclosure>
-              </div>
+            }
+            description={t(`${email.words}Trigger`)}
+            descriptionId={`notify-${email.key}-trigger`}
+            control={
               <Switch
+                id={`notify-${email.key}`}
                 aria-label={t(email.words)}
+                aria-describedby={`notify-${email.key}-trigger`}
                 checked={user[email.key] ?? true}
                 disabled={saving !== null}
                 onCheckedChange={(enabled) => handleToggle(email.key, enabled)}
               />
-            </li>
-          ))}
-        </ul>
+            }
+          />
+        ))}
       </SectionCard>
 
       <NotificationEventPreferences />
-      <div className="grid items-stretch gap-4 lg:grid-cols-2">
-        <PushSettings />
-        <NotificationRoutes />
-      </div>
+      <PushSettings />
+      <NotificationRoutes />
       <PhoneSettings />
 
-      <div className="bg-card rounded-xl border px-4 pb-1">
-        <SettingsSection collapsible title={t("alwaysSent")}>
-          <ul className="divide-border divide-y">
-            {SENT_EMAILS.map((email) => (
-              <li key={email.key} className="flex gap-3 py-4 first:pt-0 last:pb-0">
-                <span className="bg-muted text-muted-foreground inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg">
-                  <email.icon className="h-4 w-4" />
-                </span>
-                <div className="min-w-0 space-y-1">
-                  <p className="text-foreground text-sm font-medium [overflow-wrap:anywhere]">
-                    {t(email.words)}
-                  </p>
-                  <p className="text-muted-foreground text-xs leading-relaxed">
-                    {t(`${email.words}Trigger`)}
-                  </p>
-                  <p className="text-muted-foreground text-xs leading-relaxed">
-                    <span className="text-foreground/70 font-medium">{t("notOptional")}</span>
-                    {t(`${email.words}Reason`)}
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </SettingsSection>
-
-        <SettingsSection collapsible title={t("whatNotSent")} className="border-b-0">
-          <ul className="text-muted-foreground space-y-2 text-xs leading-relaxed">
-            <li>
-              <span className="text-foreground/70 font-medium">{t("noMarketingEmail")}</span>
-              {t("selfHostedDeploymentThere")}
+      <ServiceCard collapsible action={null} title={t("alwaysSent")}>
+        <ul className="divide-border divide-y">
+          {SENT_EMAILS.map((email) => (
+            <li key={email.key} className="space-y-0.5 py-3 first:pt-0 last:pb-0">
+              <p className="text-foreground text-sm font-medium [overflow-wrap:anywhere]">
+                {t(email.words)}
+              </p>
+              <p className="text-muted-foreground text-[13px] leading-5">
+                {t(`${email.words}Trigger`)}
+              </p>
             </li>
-            <li>
-              <span className="text-foreground/70 font-medium">{t("noBillingEmail")}</span>
-              {t("nothingHereChargesYou")}
-            </li>
-          </ul>
-        </SettingsSection>
-      </div>
+          ))}
+        </ul>
+      </ServiceCard>
     </div>
   );
 }

@@ -1,0 +1,124 @@
+/* The landing's blink and glance (content-os `kit/kit.css`), without its hop:
+   an avatar sits in a row of text, and a jump there reads as a notification.
+   Idle faces move only under the pointer; a face that is thinking moves on
+   its own, with a slow bob on top. */
+.face {
+  overflow: visible;
+}
+
+.eyes,
+.look {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Under the pointer means the face, or the card, link or button it sits in: a
+   gallery card is covered edge to edge by its own link, so a pointer on the
+   card never reaches the face drawn on it. */
+.face:hover .eyes,
+:global(:is(a, button, [data-slot="resource-card"]):hover) .face .eyes,
+.thinking .eyes,
+.alive .eyes {
+  animation: avatar-blink 5.2s ease-in-out infinite;
+}
+
+.face:hover .look,
+:global(:is(a, button, [data-slot="resource-card"]):hover) .face .look,
+.thinking .look {
+  animation: avatar-look 7.5s ease-in-out infinite;
+}
+
+.thinking .bob {
+  animation: avatar-bob 2.6s ease-in-out infinite;
+}
+
+/* The eyes follow the pointer (`useBlobGaze` writes the variables, in face
+   units). Eased, so a fast pointer is followed rather than tracked. */
+.gaze {
+  transform: translate(calc(var(--gaze-x, 0) * 1px), calc(var(--gaze-y, 0) * 1px));
+  transition: transform 0.35s ease-out;
+}
+
+/* A living face says hello once, with the landing's hop. */
+.alive :global(.mo-root) {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: avatar-hop 0.9s ease-out 0.25s 1 both;
+}
+
+@keyframes avatar-hop {
+  0%,
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+  30% {
+    transform: translateY(-6px) scale(0.94, 1.06);
+  }
+  55% {
+    transform: translateY(0) scale(1.07, 0.93);
+  }
+  75% {
+    transform: translateY(-1.5px) scale(0.99, 1.01);
+  }
+}
+
+/* Hover starts the cycle at its eventful part, so a pointer passing over a
+   face sees it blink rather than a second of nothing. */
+.face:hover .eyes,
+:global(:is(a, button, [data-slot="resource-card"]):hover) .face .eyes {
+  animation-delay: -2.2s;
+}
+
+.face:hover .look,
+:global(:is(a, button, [data-slot="resource-card"]):hover) .face .look {
+  animation-delay: -2.6s;
+}
+
+@keyframes avatar-blink {
+  0%,
+  44%,
+  50%,
+  100% {
+    transform: scaleY(1);
+  }
+  47% {
+    transform: scaleY(0.1);
+  }
+}
+
+@keyframes avatar-look {
+  0%,
+  30%,
+  100% {
+    transform: translateX(0);
+  }
+  38%,
+  55% {
+    transform: translateX(7%);
+  }
+  63%,
+  80% {
+    transform: translateX(-6%);
+  }
+}
+
+@keyframes avatar-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+/* Still under either switch: the system setting, or the console's own. */
+@media (prefers-reduced-motion: reduce) {
+  .face * {
+    animation: none !important;
+  }
+}
+
+:global(:root[data-motion="reduce"]) .face * {
+  animation: none !important;
+}

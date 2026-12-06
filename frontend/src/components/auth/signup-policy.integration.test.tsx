@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -27,9 +28,11 @@ vi.mock("@/components/auth/oauth-buttons", () => ({ OAuthBlock: () => null }));
 function branded(overrides: Partial<Branding> = {}) {
   return function Wrapper({ children }: { children: ReactNode }) {
     return (
-      <BrandingProvider branding={{ ...BUILT_IN_BRANDING, ...overrides }}>
-        {children}
-      </BrandingProvider>
+      <QueryClientProvider client={new QueryClient()}>
+        <BrandingProvider branding={{ ...BUILT_IN_BRANDING, ...overrides }}>
+          {children}
+        </BrandingProvider>
+      </QueryClientProvider>
     );
   };
 }
@@ -58,7 +61,7 @@ describe("a closed deployment", () => {
     // The most likely visitor is somebody who already has an account.
     render(<RegisterForm />, { wrapper: branded({ signupMode: "closed" }) });
 
-    expect(screen.getByRole("link", { name: /login/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Sign in" })).toBeInTheDocument();
   });
 
   it("names the deployment as its administrator named it", () => {

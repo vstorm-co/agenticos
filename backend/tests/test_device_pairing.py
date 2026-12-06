@@ -60,6 +60,12 @@ def _service(
     return DevicePairingService(redis or _FakeRedis(), users, sessions), sessions
 
 
+@pytest.fixture(autouse=True)
+def _no_mail(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Pairing queues a notice in the session's transaction, which these stand-ins have not."""
+    monkeypatch.setattr("app.services.device_pairing.queue_security_notice", AsyncMock())
+
+
 def _sessions() -> MagicMock:
     """Sessions that open one, find the issuing session still signed in, and audit."""
     return MagicMock(

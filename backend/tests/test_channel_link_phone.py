@@ -18,7 +18,13 @@ MODULE = "app.services.channel_link"
 
 def _identity(platform: str = "whatsapp") -> SimpleNamespace:
     return SimpleNamespace(
-        id=uuid.uuid4(), platform=platform, platform_user_id=f"{ORG}:US.111", user_id=None
+        id=uuid.uuid4(),
+        platform=platform,
+        platform_user_id=f"{ORG}:US.111",
+        user_id=None,
+        vouch_declined=False,
+        vouch_declined_everywhere=False,
+        vouched_username=None,
     )
 
 
@@ -35,6 +41,7 @@ def _patches(identity: SimpleNamespace):
     stack = (
         patch(f"{MODULE}.channel_identity_repo.get_or_create", AsyncMock(return_value=identity)),
         patch(f"{MODULE}.channel_identity_repo.update", AsyncMock()),
+        patch(f"{MODULE}.record_audit", AsyncMock()),
         patch(f"{MODULE}.message_rating_repo.adopt_channel_ratings", AsyncMock()),
         patch(f"{MODULE}.whatsapp_customer_repo.clear_phone", clear),
     )
@@ -50,13 +57,20 @@ async def _within(stack, body):
         return await body()
 
 
-async def test_linking_through_a_browser_confirmation_clears_the_number():
-    identity = _identity()
-    clear, stack = _patches(identity)
+async def test_whatsapp_browser_confirmation_keeps_the_number_until_the_chat_replies():
+    clear, stack = _patches(_identity())
+    request = _request()
+    request.confirmed_user_id = request.confirm_code = None
+    extra = (
+        patch(f"{MODULE}.channel_link_request_repo.get_valid", AsyncMock(return_value=request)),
+        patch(f"{MODULE}.channel_link_request_repo.claim_for_code", AsyncMock(return_value=True)),
+    )
 
-    await _within(stack, lambda: ChannelLinkService(MagicMock())._link(_request(), USER))
+    db = MagicMock(refresh=AsyncMock())
+    confirmed = await _within((*stack, *extra), lambda: ChannelLinkService(db).confirm("tok", USER))
 
-    assert clear.await_args.kwargs == {"organization_id": ORG, "bsuid": "US.111"}
+    assert confirmed is request
+    clear.assert_not_awaited()
 
 
 async def test_linking_with_the_code_sent_back_clears_the_number():
@@ -79,13 +93,18 @@ async def test_linking_with_the_code_sent_back_clears_the_number():
 
     assert outcome == "linked"
     clear.assert_awaited_once()
+    assert clear.await_args.kwargs == {"organization_id": ORG, "bsuid": "US.111"}
 
 
 async def test_a_directory_vouched_link_clears_the_number():
     identity = _identity()
     clear, stack = _patches(identity)
-    user = SimpleNamespace(id=USER, is_active=True, oauth_provider="oidc")
-    extra = (patch(f"{MODULE}.user_repo.get_by_email", AsyncMock(return_value=user)),)
+    user = SimpleNamespace(id=USER, is_active=True, oauth_provider="oidc", totp_secret=None)
+    extra = (
+        patch(f"{MODULE}.user_repo.get_by_email", AsyncMock(return_value=user)),
+        patch.object(ChannelLinkService, "vouching_allowed", AsyncMock(return_value=True)),
+        patch(f"{MODULE}.channel_identity_repo.link_vouched", AsyncMock(return_value=True)),
+    )
 
     linked = await _within(
         (*stack, *extra),
@@ -100,6 +119,15 @@ async def test_another_platforms_link_clears_nothing():
     identity = _identity("slack")
     clear, stack = _patches(identity)
 
-    await _within(stack, lambda: ChannelLinkService(MagicMock())._link(_request("slack"), USER))
+    request = _request("slack")
+    extra = (
+        patch(f"{MODULE}.channel_link_request_repo.get_valid", AsyncMock(return_value=request)),
+        patch(f"{MODULE}.channel_link_request_repo.delete_by_id", AsyncMock(return_value=True)),
+    )
 
+    confirmed = await _within(
+        (*stack, *extra), lambda: ChannelLinkService(MagicMock()).confirm("tok", USER)
+    )
+
+    assert confirmed is request
     clear.assert_not_awaited()

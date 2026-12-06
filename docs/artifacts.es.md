@@ -1,5 +1,5 @@
 ---
-source_sha: "efadd9573dca"
+source_sha: "cfd9c12278eb"
 ---
 
 # Aplicaciones { #artifacts }
@@ -965,19 +965,19 @@ desde el borde izquierdo del texto del mensaje: un SVG se ajusta por su `viewBox
 se reduce por encima de 560 píxeles, una página se compone al ancho de la columna y
 se reduce por encima de 900. Una línea discreta debajo lo nombra y dice si todavía
 se está dibujando; *Mostrar código*, *Descargar* (`.svg`, `.html` o la fuente
-Mermaid), *Copiar como imagen* para un SVG, *Guardar en Apps* y *Pantalla
-completa* aparecen en esa línea cuando el puntero está sobre el dibujo, y siempre
+Mermaid), *Copiar como imagen* para un SVG, *Guardar en Apps* y *Abrir panel
+lateral* aparecen en esa línea cuando el puntero está sobre el dibujo, y siempre
 en una pantalla táctil. Mientras se transmite, el dibujo conserva la altura que
 declaró su llamada, sobre un tono suave, para que la conversación no se mueva bajo
-el lector. La pantalla completa lo muestra a su propio tamaño; en un teléfono, un
-toque abre la vista previa a pantalla completa. El zoom está en la esquina
+el lector. En un teléfono, un toque en la vista previa la abre sobre la
+conversación. El zoom está en la esquina
 inferior derecha del dibujo mientras el puntero está encima: un SVG se dibuja más
 grande, una página se escala, y el marco se desplaza cuando el dibujo lo supera.
 Un error que el dibujo informa llega con *Arreglarlo*, que se lo pide al agent.
 
 Para un SVG terminado, **Descargar** ofrece el archivo vectorial o un PNG de
 2000 píxeles de ancho con las mismas proporciones. El PNG se prepara en el navegador
-y también se puede descargar desde la pantalla completa. Durante la preparación,
+y también se puede descargar desde el panel lateral. Durante la preparación,
 la descarga queda desactivada. Si la exportación falla, un mensaje indica que puedes intentarlo de nuevo.
 
 **Abrir panel lateral** muestra la visualización junto a la conversación y el cuadro de mensaje en pantallas anchas. Arrastra el borde o ajusta el ancho con las flechas y cambia entre **Vista previa** y **Código**. Los chats estrechos usan toda la ventana. La misma página permanece montada al cambiar de vista y cerrar el panel; se conservan los formularios, controles deslizantes y posiciones de cámara 3D. Abrir otra visualización no reinicia la anterior. Cambiar de conversación termina ese workspace.
@@ -1059,6 +1059,11 @@ por sí solo no deja entrar a nadie: solo se abre para un miembro con sesión
 iniciada al que las reglas de abajo ya dejan entrar.
 Nombra la organización en la que está el artefacto (`?org=`), así que un miembro
 de varias llega a la correcta.
+
+Quien puede editar la app la renombra en esa barra: hacer clic en su título, o
+**Rename** en **More actions**, abre el título como un campo, donde Enter o hacer clic
+fuera guarda y Escape lo deja como estaba. Solo cambia el título; la página cambia
+cuando el agente la vuelve a publicar.
 
 En **Share**, cualquiera que pueda gestionarla puede compartirla de tres maneras:
 
@@ -1331,8 +1336,9 @@ no existiera:
   se le dice que no está disponible. Quien puede editarla ve cuándo se archivó,
   con **Restore** y **Delete**.
 - **Las listas.** La lista Apps y el widget del dashboard la omiten. Elige
-  **Archived included** en la lista para verla, marcada como **Archived**. Solo la ven
-  quienes pueden editarla.
+  **Archived included** en la lista para verla, con un anillo discontinuo alrededor
+  de la página donde una página servida lo tiene verde; un lector de pantalla lo lee
+  como **Archived**. Solo la ven quienes pueden editarla.
 - **El enlace público y el embed.** Ninguno de los dos abre nada.
 - **El agent.** `publish_artifact` rechaza el nombre con un mensaje que menciona
   el archivado, así que un run no puede crear una segunda página con él.

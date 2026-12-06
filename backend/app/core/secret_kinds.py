@@ -371,6 +371,12 @@ NOT_STORED_FOR_ADDRESS = (
     "value in the vault and add this address, or choose a key stored for it."
 )
 
+NOT_STORED_FOR_ADDRESS_REASON = "not_stored_for_address"
+"""`details.reason` on that refusal, so a form can tell it from a malformed address.
+
+Both are field problems on the same input; only this one is fixed in the vault.
+"""
+
 _PATH_SAFE = "!$&'()*+,;=:@-._~"
 
 _DEFAULT_PORTS = {"http": 80, "https": 443, "ws": 80, "wss": 443, "socks5": 1080}

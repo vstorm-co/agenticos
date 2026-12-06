@@ -205,6 +205,9 @@ vi.mock("@/components/workflows/editor", () => ({
   VersionHistory: ({ onRestore }: { onRestore?: unknown }) => (
     <div data-testid="version-history" data-restorable={String(onRestore !== undefined)} />
   ),
+  WorkflowSummary: ({ editing }: { editing: boolean }) => (
+    <aside data-testid="workflow-summary" data-editing={String(editing)} />
+  ),
   useRestoreVersion: () => vi.fn(),
 }));
 
@@ -297,6 +300,17 @@ describe("the workflow editor page permission gate", () => {
     expect(screen.getByTestId("version-history")).toHaveAttribute("data-restorable", "true");
   });
 
+  it("puts the summary beside the canvas, in the editor's own row, so the canvas narrows for it", async () => {
+    state.canEdit = true;
+    await renderPage();
+
+    const summary = await screen.findByTestId("workflow-summary");
+    expect(summary).toHaveAttribute("data-editing", "true");
+    const editor = summary.parentElement;
+    expect(editor).toHaveAttribute("data-workflow-editor");
+    expect(editor?.firstElementChild).toContainElement(screen.getByTestId("canvas"));
+  });
+
   it("shows a run started from Run on the canvas until it is hidden", async () => {
     state.canEdit = true;
     await renderPage();
@@ -364,6 +378,8 @@ describe("the workflow editor page permission gate", () => {
     expect(screen.queryByTestId("draft-autosave")).not.toBeInTheDocument();
     expect(screen.getByTestId("node-editor")).toHaveAttribute("data-readonly", "true");
     expect(screen.queryByTestId("conflict-banner")).not.toBeInTheDocument();
+    // The summary still describes the workflow, with no checklist to keep.
+    expect(screen.getByTestId("workflow-summary")).toHaveAttribute("data-editing", "false");
     // History stays readable, but a version cannot be restored over the draft.
     await openHistory();
     expect(screen.getByTestId("version-history")).toHaveAttribute("data-restorable", "false");

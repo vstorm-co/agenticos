@@ -14,6 +14,7 @@ import type { AskedBefore } from "@/components/datasets/follows-on";
 import type { ChatMessage, TurnUsage, Delegation, ToolCall } from "@/types";
 import type { PinnedPrompts } from "./chat-container";
 import { MessageItem } from "./message-item";
+import { RunFailedNotice } from "./run-failed-notice";
 
 interface MessageListProps {
   messages: ChatMessage[];
@@ -62,6 +63,22 @@ export function continuesTurn(messages: ChatMessage[], index: number): boolean {
     return message.runId === previous.runId;
   }
   return message.groupId !== undefined && message.groupId === previous.groupId;
+}
+
+/**
+ * Whether this question's run failed before it stored any answer.
+ *
+ * A run that fails after writing something leaves an assistant message, and the
+ * notice goes under that. One that fails first leaves only the question, which a
+ * reloaded chat drew with nothing under it.
+ */
+export function failedUnanswered(messages: ChatMessage[], index: number): boolean {
+  const message = messages[index];
+  return (
+    message?.role === "user" &&
+    message.runFailed === true &&
+    messages[index + 1]?.role !== "assistant"
+  );
 }
 
 /**
@@ -287,12 +304,27 @@ export function MessageList({
             request={pins ? undefined : row.request}
             onFork={onFork}
             forkingMessageId={forkingMessageId}
+            latest={index === lastAssistantIndex && !message.isStreaming}
             onRegenerate={
               onRegenerate && index === lastAssistantIndex && !message.isStreaming
                 ? regenerateLast
                 : undefined
             }
           />
+          {failedUnanswered(messages, index) && (
+            <div className="pb-3">
+              <RunFailedNotice
+                error={message.runError}
+                answered={false}
+                runId={message.runId}
+                onRetry={
+                  onRegenerate && index === messages.length - 1
+                    ? () => onRegenerate(message.id)
+                    : undefined
+                }
+              />
+            </div>
+          )}
         </Fragment>
       ))}
     </div>

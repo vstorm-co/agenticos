@@ -9,17 +9,26 @@ import type { MentionKind, Mentionable } from "@/types/mention";
 /** The server refuses messages above this limit (agent_chat.MAX_MENTIONS). */
 export const MAX_MENTIONS = 10;
 
-/** The order the menu groups them in: servers, who it hands work to, what it can do, how, and what it reads. */
+/**
+ * The order the menu groups them in: people and agents first, as who a message
+ * is for; then what the agent reads and works in; and last its capabilities and
+ * skills, the longest lists and the least often named.
+ */
 export const MENTION_KIND_ORDER: readonly MentionKind[] = [
-  "mcp",
+  "member",
   "agent",
-  "capability",
-  "skill",
+  "mcp",
   "collection",
   "context",
   "conversation",
   "project",
+  "capability",
+  "skill",
 ];
+
+/** Kinds shown a few at a time until something is typed: there are dozens of each. */
+const SHORTLISTED: ReadonlySet<MentionKind> = new Set(["capability", "skill"]);
+const SHORTLIST_SIZE = 3;
 
 /** A mention being typed: where its `@` is, and what follows it. */
 export interface MentionQuery {
@@ -64,6 +73,30 @@ export function matching(items: readonly Mentionable[], query: string): Mentiona
         MENTION_KIND_ORDER.indexOf(left.kind) - MENTION_KIND_ORDER.indexOf(right.kind) ||
         rank(left) - rank(right),
     );
+}
+
+/**
+ * What the menu shows for `query`: every match once something is typed, and
+ * before that only the first few capabilities and skills, with how many more
+ * of each typing would find.
+ */
+export function shortlisted(
+  items: readonly Mentionable[],
+  query: string,
+): { items: Mentionable[]; more: Partial<Record<MentionKind, number>> } {
+  const matched = matching(items, query);
+  if (query.trim()) return { items: matched, more: {} };
+  const shown = new Map<MentionKind, number>();
+  const more: Partial<Record<MentionKind, number>> = {};
+  const kept = matched.filter((item) => {
+    if (!SHORTLISTED.has(item.kind)) return true;
+    const count = (shown.get(item.kind) ?? 0) + 1;
+    shown.set(item.kind, count);
+    if (count <= SHORTLIST_SIZE) return true;
+    more[item.kind] = (more[item.kind] ?? 0) + 1;
+    return false;
+  });
+  return { items: kept, more };
 }
 
 /** What the composer writes for a picked mention, and what it looks for to keep it. */

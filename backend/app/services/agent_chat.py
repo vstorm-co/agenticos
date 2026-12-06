@@ -58,13 +58,13 @@ from app.core.exceptions import AuthorizationError, BadRequestError, RunFailedEr
 from app.core.field_errors import field_problems
 from app.core.permissions import AuthContext, Perm
 from app.core.redaction import scrubbed
-from app.db.models.agent_run import RunStatus, RunSurface
+from app.db.models.agent_run import PartialReason, RunStatus, RunSurface
 from app.db.models.chat_file import ChatFile
 from app.db.models.organization import Organization
 from app.db.models.user import User
 from app.repositories import conversation_repo, member_repo
 from app.schemas.conversation import HistoryCheckpointFrontier, HistoryProvenance
-from app.schemas.mention import MentionRef
+from app.schemas.mention import MentionRef, MentionRequest
 from app.schemas.project_context import ProjectExecutionTarget
 from app.services import change_feed
 from app.services.agent_runner import (
@@ -75,6 +75,7 @@ from app.services.agent_runner import (
     PreparedRun,
     _classify_output,
     _outcome,
+    _partial_reason,
     input_screen_for,
 )
 from app.services.attachments import AttachmentRouter
@@ -232,10 +233,10 @@ def requested_local(frame: Mapping[str, Any]) -> LocalTarget | None:
 MAX_MENTIONS = 10
 """More than a person points at in one message; a frame past it is malformed."""
 
-_MENTIONS = TypeAdapter(list[MentionRef])
+_MENTIONS = TypeAdapter(list[MentionRequest])
 
 
-def requested_mentions(frame: Mapping[str, Any]) -> list[MentionRef]:
+def requested_mentions(frame: Mapping[str, Any]) -> list[MentionRequest]:
     """What the person pointed the agent at with `@`, as the frame names it (#2189).
 
     Only the shape is checked here; whether each one could have been picked is
@@ -259,6 +260,11 @@ def requested_mentions(frame: Mapping[str, Any]) -> list[MentionRef]:
         raise BadRequestError(
             message=f"A message can point at {MAX_MENTIONS} things at most",
             details={"mentions": len(mentions)},
+        )
+    if any(mention.share is not None and mention.kind != "member" for mention in mentions):
+        raise BadRequestError(
+            message="Only a mentioned person can be given a share",
+            details={"mentions": "share"},
         )
     return mentions
 
@@ -732,6 +738,7 @@ class ChatAgentRunner:
         status = RunStatus.FAILED
         error: str | None = None
         paused: PausedRunState | None = None
+        partial_reason: PartialReason | None = None
         budget_scope: BudgetScope | None = None
         budget: BudgetExceeded | None = None
         output = ""
@@ -800,7 +807,10 @@ class ChatAgentRunner:
                 if isinstance(message_history, ModelHistory)
                 else None,
                 history_provenance=prepared.history_provenance,
+                live=prepared.stash.live,
             )
+            if status is RunStatus.COMPLETED:
+                partial_reason = _partial_reason(result, prepared.stash.live)
             if paused is not None:
                 paused.tool_identities = dict(prepared.built.deps.tool_identities)
             finished_cleanly = True
@@ -859,6 +869,7 @@ class ChatAgentRunner:
                     paused_state=paused,
                     budget_scope=budget_scope,
                     budget=budget,
+                    partial_reason=partial_reason,
                 )
                 if prepared.run.status == RunStatus.FAILED.value:
                     status = RunStatus.FAILED
@@ -954,7 +965,7 @@ class ChatAgentRunner:
         user: User,
         organization_id: UUID,
         agent_id: UUID,
-        refs: list[MentionRef],
+        refs: Sequence[MentionRef],
         draft: bool = False,
     ) -> ResolvedMentions:
         """A turn's `@`-mentions, checked as the person typing - see `MentionService.resolve`."""

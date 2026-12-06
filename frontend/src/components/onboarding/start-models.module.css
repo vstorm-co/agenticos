@@ -3,6 +3,19 @@
   min-inline-size: 0;
   gap: 1.5rem;
 }
+.library {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  max-block-size: min(32rem, 64dvh);
+  overflow: clip;
+}
+/* The catalog takes what the box has left, so only its list scrolls. */
+.library > .stage {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+}
 .hint,
 .scope {
   color: var(--color-muted-foreground);
@@ -77,11 +90,17 @@
   color: var(--color-success);
 }
 .stage,
-.connection,
-.catalog {
+.connection {
   display: grid;
   min-inline-size: 0;
   gap: 1.25rem;
+}
+.catalog {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  min-inline-size: 0;
+  gap: 0.75rem;
 }
 .stageTitle {
   font-size: 1.125rem;
@@ -108,93 +127,148 @@
   justify-self: start;
   min-block-size: 2.75rem;
 }
-.catalog > [cmdk-root] {
+.chosen {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.875rem;
+  min-block-size: 4.5rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.875rem;
+  background: var(--color-muted);
+}
+.chosenText {
+  display: flex;
+  flex: 1 1 12rem;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-inline-size: 0;
+}
+.chosenName {
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.chosenFacts,
+.chosenEmpty {
+  color: var(--color-muted-foreground);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+.use {
+  min-block-size: 2.5rem;
+}
+.inUse {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--color-muted-foreground);
+  font-size: 0.875rem;
+}
+.catalogBox {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-block-size: 0;
   min-inline-size: 0;
   border: 1px solid var(--color-border);
   border-radius: 0.875rem;
+  overflow: clip;
 }
 .catalogToolbar {
-  position: sticky;
-  inset-block-start: 0;
-  z-index: 1;
-  background: var(--color-background);
   display: flex;
+  flex: none;
   align-items: center;
-  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.5rem;
   border-block-end: 1px solid var(--color-border);
-  padding-inline-end: 0.75rem;
-}
-.catalogConnection {
-  padding: 0.375rem;
-}
-.catalogConnection > div > p {
-  display: none;
-}
-.catalogConnection label {
-  color: var(--color-muted-foreground);
-  font-size: 0.75rem;
 }
 .search {
   display: flex;
+  flex: 1 1 auto;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.75rem 1rem;
-  flex: 1 1 14rem;
+  gap: 0.625rem;
   min-inline-size: 0;
+  min-block-size: 2.5rem;
+  padding-inline: 0.75rem;
+  border-radius: 0.625rem;
+  background: var(--color-muted);
 }
 .search input {
   inline-size: 100%;
   min-inline-size: 0;
-  min-block-size: 2rem;
   background: transparent;
   font-size: 1rem;
   outline: none;
 }
 .search:focus-within {
   outline: 2px solid var(--color-ring);
-  outline-offset: -2px;
-  border-radius: 0.875rem 0.875rem 0 0;
+  outline-offset: 0;
+}
+/* The trigger reads "Global" or "European Union"; its label stays for screen readers. */
+.catalogConnection > div > p {
+  display: none;
+}
+.catalogConnection label {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.catalogConnection button {
+  block-size: 2.5rem;
+  border-color: transparent;
+  border-radius: 0.625rem;
+  background: var(--color-muted);
+}
+.catalogNote {
+  flex: none;
+  padding: 0.5rem 0.875rem;
+  border-block-end: 1px solid var(--color-border);
+  color: var(--color-muted-foreground);
+  font-size: 0.75rem;
+  line-height: 1.5;
 }
 .modelList {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 0.375rem;
 }
 .model {
-  scroll-margin-block-start: 12rem;
-  scroll-margin-block-end: 1rem;
   display: flex;
   min-inline-size: 0;
-  min-block-size: 3.25rem;
+  min-block-size: 2.5rem;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.75rem;
+  padding: 0.375rem 0.625rem;
   border-radius: 0.5rem;
   font-size: 0.875rem;
   cursor: pointer;
+}
+.model[data-chosen] {
+  font-weight: 550;
 }
 .model > span:not([aria-hidden]) {
   flex: 1;
   min-inline-size: 0;
   overflow-wrap: anywhere;
 }
+.modelContext {
+  color: var(--color-muted-foreground);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
 .model[aria-disabled="true"] {
   opacity: 0.5;
   cursor: default;
-}
-.catalogFooter {
-  flex: 1 0 100%;
-  padding: 0 0.375rem 0.375rem 1rem;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  color: var(--color-muted-foreground);
-  font-size: 0.75rem;
-  line-height: 1.6;
-}
-.catalogFooter > div {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 0.75rem;
 }
 .empty {
   padding: 1.5rem 1rem;

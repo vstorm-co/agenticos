@@ -18,6 +18,7 @@ from app.agents.capabilities.budget import (
 )
 from app.core.exceptions import AuthorizationError, BadRequestError
 from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.schemas.token_pricing import TokenPricing
 from app.services import embedding_probe_call as calls
 from app.services.embedding_resolution import EmbeddingKeySource, TargetIdentity
 from app.services.rag.embeddings import EmbeddingProbeError
@@ -384,3 +385,21 @@ async def test_concurrent_probes_do_not_share_receipts(actor, identity, boundary
         _run(actor, identity, lambda: request(8)), _run(actor, identity, lambda: request(16))
     )
     assert sorted(row.kwargs["input_tokens"] for row in boundary.record.call_args_list) == [8, 16]
+
+
+async def test_a_stated_price_admits_a_capped_test_of_an_unpublished_model(
+    actor, identity, boundary
+):
+    priced = replace(identity, pricing=TokenPricing(input=Decimal("0.5"), output=Decimal("0.5")))
+
+    async def stated() -> list[float]:
+        usage = RequestUsage(input_tokens=8)
+        usage.cost = Decimal("0.000004")
+        setattr(usage, "profile_priced_requests", 1)  # noqa: B010 - SDK usage counter
+        record_ambient_usage("bge-m3", usage, "openai")
+        return [1.0]
+
+    assert await _run(actor, priced, stated, model="bge-m3") == [1.0]
+    row = boundary.record.call_args.kwargs
+    assert row["cost_usd"] == Decimal("0.000004")
+    assert row["cost_is_partial"] is False

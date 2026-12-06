@@ -362,10 +362,7 @@ export default function WorkflowRunPage({ params }: PageProps) {
       </div>
 
       {run.mode === "test" && (
-        <p
-          className="bg-muted/40 text-muted-foreground shrink-0 rounded-lg border px-4 py-3 text-sm"
-          role="note"
-        >
+        <p className="text-muted-foreground shrink-0 text-sm" role="note">
           {t(
             run.status === "succeeded" &&
               graph !== null &&
@@ -436,7 +433,7 @@ export default function WorkflowRunPage({ params }: PageProps) {
       )}
 
       <div className={WORKFLOW_RUN_PANELS}>
-        <div className="border-border bg-card min-h-[28rem] overflow-hidden rounded-xl border lg:min-h-0">
+        <div className="border-border bg-card min-h-72 overflow-hidden rounded-xl border sm:min-h-[28rem] lg:min-h-0">
           {graph === null ? (
             <Skeleton className="h-full w-full" />
           ) : (
@@ -450,9 +447,11 @@ export default function WorkflowRunPage({ params }: PageProps) {
         </div>
         {/* Size containment: a long step list scrolls in its tab rather than
             growing the row, and the canvas beside it with it. */}
+        {/* On a phone the whole flow fits the canvas as small chips, so the steps,
+            their times and states come first and the graph is the overview below. */}
         <Tabs
           defaultValue="steps"
-          className="bg-card flex min-h-0 flex-col overflow-hidden rounded-xl border lg:[contain:size]"
+          className="bg-card flex min-h-0 flex-col overflow-hidden rounded-xl border max-sm:order-first lg:[contain:size]"
         >
           <div className="shrink-0 border-b px-3 pt-3">
             <TabsList>

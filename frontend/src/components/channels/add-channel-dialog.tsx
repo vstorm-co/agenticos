@@ -59,6 +59,7 @@ const PLATFORMS: readonly ChannelPlatform[] = [
   "mattermost",
   "slack",
   "teams",
+  "google_chat",
   "telegram",
   "sms",
   "email",
@@ -80,6 +81,8 @@ const PLATFORM_LABEL: Record<ChannelPlatform, string> = {
 
   discord: "Discord",
   matrix: "Matrix",
+  // i18n-exempt: a product's own name, written the same in every language
+  google_chat: "Google Chat",
   // i18n-exempt: a product\'s own name, written the same in every language
   whatsapp: "WhatsApp",
 };
@@ -96,6 +99,7 @@ const TOKEN_HINT: Record<ChannelPlatform, string> = {
 
   discord: "botTokenHintDiscord",
   matrix: "botTokenHintMatrix",
+  google_chat: "botTokenHintGoogleChat",
   whatsapp: "botTokenHintWhatsapp",
 };
 
@@ -480,7 +484,13 @@ export function AddChannelDialog({
                   </FormField>
 
                   <FormField
-                    label={t(platform === "email" ? "emailAddress" : "botToken")}
+                    label={t(
+                      platform === "email"
+                        ? "emailAddress"
+                        : platform === "google_chat"
+                          ? "googleChatServiceAccountKey"
+                          : "botToken",
+                    )}
                     htmlFor="channel-token"
                     error={errors.token}
                     description={t(TOKEN_HINT[platform])}

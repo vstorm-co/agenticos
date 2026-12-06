@@ -1,5 +1,6 @@
 "use client";
 
+import { ContextHelp } from "@/components/ui/context-help";
 import { useState } from "react";
 import Link from "next/link";
 import { Pause, Play, Trash2 } from "lucide-react";
@@ -117,11 +118,13 @@ export function ExposuresPanel({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t("whereAgentAvailable")}</CardTitle>
-        <CardDescription>
-          {t("mentionableOnBoundBots")}
-          {hasWorkspace && <> {t("approvalParksTheRun")}</>}
-        </CardDescription>
+        <div className="flex items-center gap-1">
+          <CardTitle>{t("whereAgentAvailable")}</CardTitle>
+          <ContextHelp>{t("mentionableOnBoundBots")}</ContextHelp>
+        </div>
+        {/* A warning, not background: without it the bot looks broken while an
+            approval waits in another tab. */}
+        {hasWorkspace && <CardDescription>{t("approvalParksTheRun")}</CardDescription>}
       </CardHeader>
       <CardContent className="space-y-3">
         {exposures.map((exposure) => (

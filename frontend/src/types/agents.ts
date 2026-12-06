@@ -186,6 +186,8 @@ export interface LoopGuardSpec {
   enabled: boolean;
   repeats: number;
   cycles: number;
+  /** Also catch a loop inside one response; off unless set. */
+  within_response?: boolean;
 }
 
 export interface BudgetSpec {
@@ -935,6 +937,8 @@ export interface JsonSchemaProperty {
   title?: string;
   description?: string;
   default?: unknown;
+  /** The value schema of a map field, as Pydantic writes a `dict[str, int]`. */
+  additionalProperties?: JsonSchemaProperty;
   minimum?: number;
   maximum?: number;
   "x-percent"?: boolean;
@@ -1017,7 +1021,11 @@ export interface JsonSchemaProperty {
    * the same picker the Builder uses for the agent's own model.
    */
   "x-widget"?:
-    "model-profile" | "browser-connection" | "computer-environment" | "coding-environment";
+    | "model-profile"
+    | "browser-connection"
+    | "computer-environment"
+    | "coding-environment"
+    | "tool-budgets";
   /**
    * The choices an enum offers for each value of another field of the form -
    * the coding agent's models, which depend on its harness. A choice the other

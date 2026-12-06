@@ -52,16 +52,16 @@ export function TableTriggersPanel({
 
   return (
     <div className="space-y-4">
-      <p className="text-muted-foreground text-sm">{t("panelDescription")}</p>
       {triggers.length === 0 ? (
-        <p className="text-muted-foreground rounded-lg border border-dashed p-4 text-center text-sm">
-          {t("empty")}
+        <div className="space-y-1 py-8 text-center">
+          <p className="text-sm font-medium">{t("empty")}</p>
+          <p className="text-muted-foreground text-xs">{t("howToAdd")}</p>
           {can(Perm.workflowsView) && (
             <Button asChild variant="outline" size="sm" className="mt-3">
               <Link href={ROUTES.WORKFLOWS}>{t("openWorkflows")}</Link>
             </Button>
           )}
-        </p>
+        </div>
       ) : (
         <ul className="space-y-2">
           {triggers.map((trigger) => (
@@ -128,7 +128,6 @@ export function TableTriggersPanel({
           ))}
         </ul>
       )}
-      <p className="text-muted-foreground text-xs">{t("howToAdd")}</p>
       {history && (
         <AdmissionsDialog tableId={tableId} trigger={history} onClose={() => setHistory(null)} />
       )}

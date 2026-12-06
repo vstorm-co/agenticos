@@ -6,9 +6,7 @@ import { FULLSCREEN_SAFE } from "@/lib/safe-area";
 function panel() {
   return render(
     <BrowserPanelFrame>
-      {({ fullscreen, toggleFullscreen }) => (
-        <button onClick={toggleFullscreen}>{fullscreen ? "dock" : "expand"}</button>
-      )}
+      <button>Content</button>
     </BrowserPanelFrame>,
   );
 }
@@ -16,8 +14,8 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
-it("resizes by keyboard within bounds and keeps its width across expansion", () => {
-  const view = panel();
+it("resizes by keyboard within bounds and resets on double-click", () => {
+  panel();
   const resize = screen.getByRole("separator");
   expect(resize).toHaveAttribute("aria-valuenow", "55");
   fireEvent.keyDown(resize, { key: "ArrowLeft" });
@@ -32,11 +30,7 @@ it("resizes by keyboard within bounds and keeps its width across expansion", () 
   expect(resize).toHaveAttribute("aria-valuenow", "65");
   fireEvent.keyDown(resize, { key: "Enter" });
   expect(resize).toHaveAttribute("aria-valuenow", "65");
-  fireEvent.click(screen.getByText("expand"));
-  expect(screen.queryByRole("separator")).toBeNull();
-  expect(view.container.querySelector("aside")).toHaveAttribute("data-browser-panel", "fullscreen");
-  fireEvent.click(screen.getByText("dock"));
-  expect(screen.getByRole("separator")).toHaveAttribute("aria-valuenow", "65");
+  expect(screen.queryByRole("button", { name: "Maximize" })).toBeNull();
   fireEvent(screen.getByRole("separator"), new MouseEvent("dblclick", { bubbles: true }));
   expect(screen.getByRole("separator")).toHaveAttribute("aria-valuenow", "55");
 });
@@ -72,7 +66,7 @@ it("bounds pointer resizing and removes the native blocker when the drag ends", 
 it("keeps Sources at a readable bounded pixel width while leaving room for the chat", () => {
   const view = render(
     <BrowserPanelFrame sizing="sources" layout="sources">
-      {() => <span>Sources</span>}
+      <span>Sources</span>
     </BrowserPanelFrame>,
   );
   const resize = screen.getByRole("separator");
@@ -115,7 +109,7 @@ it("announces the capped dock width and resizes from it on the first keypress", 
   );
   const view = render(
     <BrowserPanelFrame sizing="sources" layout="sources">
-      {() => <span>Files</span>}
+      <span>Files</span>
     </BrowserPanelFrame>,
   );
   const resize = screen.getByRole("separator");
@@ -142,6 +136,6 @@ it("keeps its header clear of a phone's status bar when it covers the screen", (
   // Docked beside the chat it sits below the console's header instead.
   expect(aside.className).toContain("@min-[900px]/browser-layout:pt-0");
   // Inside another surface, that surface clears the status bar.
-  const inside = render(<BrowserPanelFrame contained>{() => null}</BrowserPanelFrame>);
+  const inside = render(<BrowserPanelFrame contained>{null}</BrowserPanelFrame>);
   expect(inside.container.querySelector("aside")!.className).not.toContain("fullscreen-inset-top");
 });

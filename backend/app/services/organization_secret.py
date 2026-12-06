@@ -52,6 +52,7 @@ from app.core.field_errors import refused_field
 from app.core.permissions import AuthContext, Perm
 from app.core.secret_kinds import (
     NOT_STORED_FOR_ADDRESS,
+    NOT_STORED_FOR_ADDRESS_REASON,
     ApiKeySecret,
     AwsCredentialsSecret,
     DropboxAppSecret,
@@ -625,7 +626,7 @@ class OrganizationSecretService:
         ):
             raise refused_field("secret_id", "That key is not in this organization's vault")
         if url is not None and not may_send(secret.endpoints, url):
-            raise refused_field(field, NOT_STORED_FOR_ADDRESS)
+            raise refused_field(field, NOT_STORED_FOR_ADDRESS, reason=NOT_STORED_FOR_ADDRESS_REASON)
         return secret
 
     async def open_for_address(
@@ -721,7 +722,9 @@ class OrganizationSecretService:
             if secret.purpose != provider or secret.kind != SecretKind.API_KEY.value:
                 raise BadRequestError(message="Choose an API key for this provider")
             if sent_to is not None and not may_send(secret.endpoints, sent_to):
-                raise refused_field("base_url", NOT_STORED_FOR_ADDRESS)
+                raise refused_field(
+                    "base_url", NOT_STORED_FOR_ADDRESS, reason=NOT_STORED_FOR_ADDRESS_REASON
+                )
             value = unseal_kind(
                 secret.sealed_secret,
                 model=ApiKeySecret,

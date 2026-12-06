@@ -86,7 +86,7 @@ class TestWhereTheClaimComesFrom:
     async def test_userinfo_is_asked_when_the_token_lacks_the_groups(self, reads_groups) -> None:
         client = SimpleNamespace(userinfo=AsyncMock(return_value={"groups": ["Finance"]}))
 
-        claims = await claims_for(client, {"userinfo": dict(_CLAIMS)})
+        claims = await claims_for(client, {"userinfo": dict(_CLAIMS)}, provider="oidc")
 
         assert claims is not None
         assert claims["groups"] == ["Finance"]
@@ -95,7 +95,7 @@ class TestWhereTheClaimComesFrom:
     async def test_a_token_already_carrying_them_needs_no_round_trip(self, reads_groups) -> None:
         client = SimpleNamespace(userinfo=AsyncMock())
 
-        claims = await claims_for(client, {"userinfo": {**_CLAIMS, "groups": []}})
+        claims = await claims_for(client, {"userinfo": {**_CLAIMS, "groups": []}}, provider="oidc")
 
         assert claims is not None
         client.userinfo.assert_not_awaited()
@@ -110,7 +110,7 @@ class TestAFailedFetchIsNotNoGroups:
         client = SimpleNamespace(userinfo=AsyncMock(side_effect=RuntimeError("timeout")))
 
         with pytest.raises(AuthenticationError):
-            await claims_for(client, {"userinfo": dict(_CLAIMS)})
+            await claims_for(client, {"userinfo": dict(_CLAIMS)}, provider="oidc")
 
     async def test_a_failed_fetch_is_harmless_when_the_token_already_has_the_groups(
         self, reads_groups
@@ -119,7 +119,7 @@ class TestAFailedFetchIsNotNoGroups:
         claims = {**_CLAIMS, "groups": ["Finance"]}
         del claims["email_verified"]
 
-        assert await claims_for(client, {"userinfo": claims}) == claims
+        assert await claims_for(client, {"userinfo": claims}, provider="oidc") == claims
 
 
 class TestTheCallback:

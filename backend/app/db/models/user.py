@@ -85,6 +85,27 @@ class User(Base, TimestampMixin):
     email_change_nonce: Mapped[str | None] = mapped_column(String(32), nullable=True)
     # The one sign-in link that may still be used; issuing another replaces it.
     magic_link_nonce: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    # When whoever holds `email` showed it. Until then no provider, directory or
+    # domain-limited invitation trusts the address.
+    email_verified_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    pending_registration_invitation_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey(
+            "invitations.id", name="fk_users_pending_registration_invitation", ondelete="SET NULL"
+        ),
+        nullable=True,
+    )
+    # The deployment's default organization is joined once the address is confirmed.
+    joins_default_on_confirmation: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=text("false"), nullable=False
+    )
+    # When a first confirmation ended what came before it; set while what the
+    # account set up earlier waits for its owner's review.
+    pre_confirmation_cutoff: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     hashed_password: Mapped[str | None] = mapped_column(String(255), nullable=True)
     # Bumped on every password change; a refresh token carries the version it was
     # minted with, and the refresh path refuses one that is behind. That is what

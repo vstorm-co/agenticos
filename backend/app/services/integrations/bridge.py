@@ -124,7 +124,10 @@ async def start(
         raise OAuthError("The account bridge returned an invalid consent response") from None
     # The broker may return only the intended provider consent endpoint, never
     # an arbitrary browser redirect or a URL carrying a different client identity.
-    url = urlsplit(result.authorization_url)
+    try:
+        url = urlsplit(result.authorization_url)
+    except ValueError:
+        raise OAuthError("The account bridge returned an invalid consent response") from None
     expected = {
         "google": ("accounts.google.com", "/o/oauth2/v2/auth"),
         "microsoft": ("login.microsoftonline.com", "/common/oauth2/v2.0/authorize"),
@@ -139,7 +142,7 @@ async def start(
         or params.get("redirect_uri")
         != [settings.OAUTH_BRIDGE_URL + "/v1/oauth/callback/" + provider]
         or params.get("response_type") != ["code"]
-        or not params.get("state")
+        or len(params.get("state", [])) != 1
         or (
             provider != "slack"
             and (

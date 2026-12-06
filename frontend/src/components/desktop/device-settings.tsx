@@ -10,7 +10,7 @@ import { Laptop, Link2, Unlink } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { DesktopOnly } from "@/components/desktop/desktop-only";
-import { SectionCard } from "@/components/settings/settings-section";
+import { SectionCard, SettingsRow } from "@/components/settings/settings-section";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -41,34 +41,41 @@ export function DeviceSettings() {
     <DesktopOnly>
       {() => (
         <>
-          <SectionCard title={t("title")} description={t("description")}>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <span className="text-foreground flex items-center gap-2 text-sm">
-                <Laptop className="text-muted-foreground h-4 w-4" aria-hidden />
-                {!status?.linked
-                  ? t("notLinked")
-                  : status.connected
-                    ? t("connected")
-                    : t("reconnecting")}
-                {status?.linked && status.connected && (
-                  <Badge variant="secondary">{t("live")}</Badge>
-                )}
-              </span>
-              {status?.linked ? (
-                <UnlinkButton pending={unlink.isPending} onConfirm={() => unlink.mutate()} />
-              ) : (
-                <Button size="sm" disabled={link.isPending} onClick={() => link.mutate()}>
-                  <Link2 className="h-4 w-4" />
-                  {t("link")}
-                </Button>
-              )}
-            </div>
+          <SectionCard framed title={t("title")} description={t("description")}>
+            <SettingsRow
+              label={
+                <span className="flex items-center gap-2">
+                  <Laptop className="text-muted-foreground h-4 w-4" aria-hidden />
+                  {!status?.linked
+                    ? t("notLinked")
+                    : status.connected
+                      ? t("connected")
+                      : t("reconnecting")}
+                  {status?.linked && status.connected && (
+                    <Badge variant="secondary">{t("live")}</Badge>
+                  )}
+                </span>
+              }
+              control={
+                status?.linked ? (
+                  <UnlinkButton pending={unlink.isPending} onConfirm={() => unlink.mutate()} />
+                ) : (
+                  <Button size="sm" disabled={link.isPending} onClick={() => link.mutate()}>
+                    <Link2 className="h-4 w-4" />
+                    {t("link")}
+                  </Button>
+                )
+              }
+            />
           </SectionCard>
-          <RoutinePermissions />
-
-          <LocalAgentSettings />
-          <ExternalAgentSettings />
-          <LocalServiceSettings />
+          {/* Sections the profile page also embeds unframed; here they share one
+              card rather than sitting loose between this page's cards. */}
+          <div className="bg-card min-w-0 rounded-xl border px-(--card-pad)">
+            <RoutinePermissions />
+            <LocalAgentSettings />
+            <ExternalAgentSettings />
+            <LocalServiceSettings />
+          </div>
         </>
       )}
     </DesktopOnly>

@@ -6,8 +6,8 @@ import { Camera } from "lucide-react";
 import { toast } from "sonner";
 
 import { ApiError, getErrorMessage } from "@/lib/api-error";
-import { AvatarColorPicker, Button, FormField, Input, MoreOptions } from "@/components/ui";
-import { AvatarFace } from "@/components/ui/avatar-face";
+import { AvatarColorPicker, Button, FormField, Input } from "@/components/ui";
+import { EntityAvatar } from "@/components/ui/entity-avatar";
 import { AgentContextSettings } from "@/components/settings/agent-context-settings";
 import { SectionCard } from "@/components/settings/settings-section";
 import { useAuth } from "@/hooks";
@@ -18,7 +18,6 @@ import type { User } from "@/types";
 import { useUploadAccountAvatar, type AgentContext } from "@/hooks/use-account-profile";
 import { useChanged } from "@/hooks/use-changed";
 import { useLocale, useTranslations } from "next-intl";
-import { AvatarLookCarousel } from "./avatar-look-carousel";
 import styles from "./profile-identity-settings.module.css";
 
 export function ProfileIdentitySettings({
@@ -28,7 +27,6 @@ export function ProfileIdentitySettings({
   renderActions,
   section = "all",
   unifiedSave = false,
-  avatarPresentation = "palette",
 }: {
   onContinue?: () => void;
   saveLabel?: string;
@@ -36,13 +34,11 @@ export function ProfileIdentitySettings({
   renderActions?: (actions: ReactNode) => ReactNode;
   section?: "all" | "identity" | "context";
   unifiedSave?: boolean;
-  avatarPresentation?: "palette" | "carousel";
 }) {
   const sharedFormId = useId();
   const IdentityContainer = unifiedSave ? "div" : "form";
   const tErrors = useTranslations("errors");
   const t = useTranslations("pages.settings");
-  const colors = useTranslations("avatarColor");
   const locale = useLocale();
   const { user } = useAuth();
   const { setUser, avatarVersion } = useAuthStore();
@@ -182,7 +178,7 @@ export function ProfileIdentitySettings({
   return (
     <div
       className={cn(
-        unifiedSave ? styles.overview : "flex flex-1 flex-col space-y-4",
+        unifiedSave ? "flex min-w-0 flex-col gap-4" : "flex flex-1 flex-col space-y-4",
         onContinue && section === "identity" && styles.guided,
       )}
     >
@@ -203,49 +199,45 @@ export function ProfileIdentitySettings({
           >
             <fieldset disabled={identityFieldsBusy} className="min-w-0 space-y-5">
               <legend className="sr-only">{t("personalInfo")}</legend>
-              <div
-                className={cn(
-                  "space-y-4",
-                  onContinue && styles.avatarEditor,
-                  avatarPresentation === "carousel" && styles.carouselEditor,
-                )}
-              >
+              <div className={cn("space-y-4", onContinue && styles.avatarEditor)}>
                 <div
-                  className={cn(
-                    "flex items-center gap-4",
-                    onContinue && avatarPresentation !== "carousel" && styles.portraitControls,
-                  )}
+                  className={cn("flex items-center gap-4", onContinue && styles.portraitControls)}
                 >
-                  {(avatarPresentation !== "carousel" || user.avatar_url) && (
-                    <button
-                      type="button"
-                      onClick={() => avatarInputRef.current?.click()}
-                      disabled={busy}
-                      aria-label={user.avatar_url ? t("replaceAvatar3") : t("uploadAvatar3")}
-                      className={cn(
-                        "border-border hover:bg-accent group relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full border transition-colors",
-                        user.avatar_url && "bg-muted",
-                        onContinue && avatarPresentation !== "carousel" && styles.portrait,
-                      )}
-                    >
-                      {user.avatar_url && failedAvatar !== avatarSrc ? (
-                        <Image
-                          src={avatarSrc}
-                          onError={() => setFailedAvatar(avatarSrc)}
-                          alt=""
-                          width={80}
-                          height={80}
-                          className="h-full w-full object-cover"
-                          unoptimized
-                        />
-                      ) : (
-                        <AvatarFace seed={user.id} colorSlot={user.avatar_color} />
-                      )}
-                      <span className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
-                        <Camera className="size-5 text-white" aria-hidden />
-                      </span>
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => avatarInputRef.current?.click()}
+                    disabled={busy}
+                    aria-label={user.avatar_url ? t("replaceAvatar3") : t("uploadAvatar3")}
+                    className={cn(
+                      "border-border hover:bg-accent group relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full border transition-colors",
+                      user.avatar_url && "bg-muted",
+                      onContinue && styles.portrait,
+                    )}
+                  >
+                    {user.avatar_url && failedAvatar !== avatarSrc ? (
+                      <Image
+                        src={avatarSrc}
+                        onError={() => setFailedAvatar(avatarSrc)}
+                        alt=""
+                        width={80}
+                        height={80}
+                        className="h-full w-full object-cover"
+                        unoptimized
+                      />
+                    ) : (
+                      <EntityAvatar
+                        seed={user.id}
+                        name={user.full_name || user.email}
+                        colorSlot={user.avatar_color}
+                        size="xl"
+                        className="size-full text-xl"
+                        ariaHidden
+                      />
+                    )}
+                    <span className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                      <Camera className="size-5 text-white" aria-hidden />
+                    </span>
+                  </button>
                   <input
                     ref={avatarInputRef}
                     type="file"
@@ -254,67 +246,42 @@ export function ProfileIdentitySettings({
                     disabled={busy}
                     className="hidden"
                   />
-                  <div className="min-w-0">
-                    {(!onContinue || avatarPresentation === "carousel") && (
+                  {!onContinue && (
+                    <div className="min-w-0">
                       <Button
                         type="button"
-                        variant={avatarPresentation === "carousel" ? "ghost" : "outline"}
+                        variant="outline"
                         size="sm"
                         onClick={() => avatarInputRef.current?.click()}
                         disabled={busy}
                         className={colorSaving ? "disabled:opacity-100" : undefined}
                       >
-                        {avatarPresentation === "carousel" && <Camera size={14} aria-hidden />}
                         {avatarUploading
                           ? t("uploading3")
                           : user.avatar_url
                             ? t("replaceAvatar4")
                             : t("uploadAvatar4")}
                       </Button>
-                    )}
-                    {avatarPresentation !== "carousel" && (
-                      <>
-                        <p className="text-muted-foreground mt-2 text-xs">
-                          {isAppAdmin(user) ? t("admin") : ""}
-                          {t("memberSince", { date: formatDate(user.created_at, locale) })}
-                        </p>
-                        <p className="text-muted-foreground mt-1 text-xs">
-                          {t("squareImagesLookBest")}
-                        </p>
-                      </>
-                    )}
-                  </div>
+                      <p className="text-muted-foreground mt-2 text-xs">
+                        {isAppAdmin(user) ? t("admin") : ""}
+                        {t("memberSince", { date: formatDate(user.created_at, locale) })}
+                      </p>
+                    </div>
+                  )}
                 </div>
-                {avatarPresentation === "carousel" ? (
-                  <AvatarLookCarousel
-                    seed={user.id}
-                    hint={user.avatar_url ? colors("photoLookHint") : undefined}
-                    value={user.avatar_color ?? null}
-                    disabled={busy}
-                    onChange={handleColorChange}
-                  />
-                ) : onContinue ? (
+                {onContinue && !user.avatar_url && (
                   <AvatarColorPicker
                     value={user.avatar_color ?? null}
                     disabled={busy}
                     onChange={handleColorChange}
                     className="max-w-full justify-center"
                   />
-                ) : (
-                  <MoreOptions label={t("avatarColour")}>
-                    <p className="text-muted-foreground text-xs">{t("avatarColourHint")}</p>
-                    <AvatarColorPicker
-                      value={user.avatar_color ?? null}
-                      disabled={busy}
-                      onChange={handleColorChange}
-                    />
-                  </MoreOptions>
                 )}
               </div>
               <div
                 className={cn(
                   "grid items-start gap-4",
-                  unifiedSave ? "@min-[60rem]/profile:grid-cols-2" : "md:grid-cols-2",
+                  unifiedSave ? "max-w-2xl sm:grid-cols-2" : "md:grid-cols-2",
                 )}
               >
                 <FormField label={t("displayName")} htmlFor="profile-name">
@@ -340,8 +307,9 @@ export function ProfileIdentitySettings({
                   description={
                     user.pending_email
                       ? t("emailChangePending", { email: user.pending_email })
-                      : t("changingEmailMayRequire")
+                      : undefined
                   }
+                  help={t("changingEmailMayRequire")}
                 >
                   <Input
                     id="profile-email"
@@ -376,6 +344,14 @@ export function ProfileIdentitySettings({
           formId={unifiedSave ? sharedFormId : undefined}
           onSave={unifiedSave ? saveProfileTab : undefined}
           identityChanged={unifiedSave ? profileChanged : undefined}
+          onDiscard={
+            unifiedSave
+              ? () => {
+                  setName(user.full_name ?? "");
+                  setEmail(user.email);
+                }
+              : undefined
+          }
           disabled={identityBusy}
           onSavingChange={setContextSaving}
           beforeSave={onContinue && section !== "context" ? handleSaveProfile : undefined}

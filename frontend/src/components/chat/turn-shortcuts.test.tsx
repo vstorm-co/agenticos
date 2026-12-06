@@ -42,7 +42,7 @@ vi.mock("@/components/triggers/trigger-form-dialog", () => ({
 const REQUEST = "Summarise yesterday's support tickets";
 
 beforeEach(() => {
-  state.held = [Perm.agentsRun, Perm.agentsEdit];
+  state.held = [Perm.agentsRun, Perm.agentsEdit, Perm.agentsPublish];
   state.assistant = { status: "ready", can_use: true };
   state.dialogs = [];
   useArchitectAskStore.setState({ request: null });
@@ -77,6 +77,14 @@ describe("TurnShortcuts", () => {
     render(<TurnShortcuts request={REQUEST} agentId={null} />);
 
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("offers no agent to somebody who could edit one but never publish it", () => {
+    state.held = [Perm.agentsRun, Perm.agentsEdit];
+    render(<TurnShortcuts request={REQUEST} agentId="a-1" />);
+
+    expect(screen.queryByRole("button", { name: "Make an agent of this" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Run this on a schedule" })).toBeVisible();
   });
 
   it("offers no agent while the Architect is not there to ask", () => {

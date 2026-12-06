@@ -193,6 +193,7 @@ export function VoiceCallBar({
           transition={reduced ? { duration: 0 } : { layout: PILL_SPRING }}
           role="group"
           aria-label={tView("bar")}
+          data-chat-call-bar={subtle || undefined}
           tabIndex={-1}
           className={cn(
             subtle

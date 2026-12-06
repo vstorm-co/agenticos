@@ -55,6 +55,10 @@ and `boxd` connections, and `state` — are hosted services and a document in Po
 none of them involves any of the above; neither does the person's own computer
 (see [Beyond sandboxd](#beyond-sandboxd)).
 
+`sandboxd` can also run on a machine of its own, away from the API and the
+database, as a second connection beside the local one:
+[Run sandboxes on their own machine](howto/remote-sandbox.md).
+
 ### Live project files in the agent sandbox
 
 An opted-in sandboxd 0.2.40 host exposes selected project files inside a private

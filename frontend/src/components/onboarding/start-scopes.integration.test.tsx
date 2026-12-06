@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
@@ -13,9 +14,17 @@ const env = vi.hoisted(() => ({
   pending: false,
   failed: false,
   org: "org",
+  models: 1,
 }));
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(window.location.search),
+  // The owner's setup conversation navigates through next-intl, which wraps
+  // these at import time.
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
+  usePathname: () => "/start",
+  useParams: () => ({}),
+  redirect: vi.fn(),
+  permanentRedirect: vi.fn(),
 }));
 vi.mock("@/hooks/use-start", () => ({
   useStart: () => ({
@@ -28,6 +37,17 @@ vi.mock("@/hooks/use-organizations", () => ({
   useOrganizations: () => ({ activeOrg: { id: env.org, name: "Acme" }, switchOrg: env.switchOrg }),
   useOrganizationList: () => ({ data: [{ id: "org", name: "Acme" }] }),
 }));
+vi.mock("@/hooks/use-permissions", () => ({ usePermissions: () => ({ can: () => true }) }));
+vi.mock("@/hooks/use-model-providers", () => ({
+  useModelProfiles: () => ({
+    profiles: Array.from({ length: env.models }, (_, index) => ({ id: `model-${index}` })),
+    loaded: true,
+  }),
+  useProviderCatalog: () => ({}),
+}));
+// The setup conversation loads its later questions' data up front.
+vi.mock("@/hooks/use-console-experience", () => ({ useConsoleExperience: () => ({}) }));
+vi.mock("@/hooks/use-mcp-servers", () => ({ useMcpServers: () => ({}) }));
 vi.mock("@/hooks/use-report-start-step", () => ({
   useReportStartStep: (...args: unknown[]) => env.report(...args),
 }));
@@ -50,27 +70,19 @@ vi.mock("./start-shared-stage", () => ({
   ),
 }));
 vi.mock("./start-member", () => ({
-  StartMember: ({ resumeStep }: { resumeStep: string | null }) => (
-    <h1>Personal review {resumeStep}</h1>
-  ),
-}));
-vi.mock("./start-preferences", () => ({
-  StartPreferences: ({
-    onContinue,
-    continuing,
-  }: {
-    onContinue: () => void;
-    continuing: boolean;
-  }) => (
-    <>
-      <h1>Personal preferences</h1>
-      <button disabled={continuing} onClick={onContinue}>
-        Finish preferences
-      </button>
-    </>
+  StartMember: ({ data, notice }: { data: Onboarding; notice?: ReactNode }) => (
+    <section aria-label="Personal conversation">
+      <h1>Personal start in {data.organization_name}</h1>
+      {notice}
+    </section>
   ),
 }));
 vi.mock("./start-language", () => ({ StartLanguage: () => null }));
+vi.mock("./start-quick-summary", () => ({
+  StartQuickReview: ({ notice }: { notice?: ReactNode }) => (
+    <section aria-label="Setup summary">{notice}</section>
+  ),
+}));
 function sample(): Onboarding {
   return {
     organization_id: "org",
@@ -121,6 +133,7 @@ beforeEach(() => {
   env.pending = false;
   env.failed = false;
   env.org = "org";
+  env.models = 1;
   window.history.replaceState(null, "", "/onboarding");
   useAuthStore.setState({
     user: {
@@ -133,6 +146,30 @@ beforeEach(() => {
   });
   useOrgStore.setState({ activeOrgId: "org" });
 });
+/** The stages as the dashboard's Finish setup list opens them. */
+function openStages() {
+  window.history.replaceState(null, "", "/onboarding?start-scope=deployment");
+}
+
+it("opens an application administrator's first run as the setup conversation", () => {
+  render(<StartScopedHub data={state()} />);
+  expect(screen.getByRole("log", { name: "Setup conversation" })).toBeVisible();
+  expect(screen.queryByText("Body deployment")).toBeNull();
+});
+
+it("puts an invitation inside the setup conversation's frame, under its top bar", () => {
+  render(
+    <StartScopedHub data={state()}>
+      <aside>Invitation slot</aside>
+    </StartScopedHub>,
+  );
+  // Above the frame it would push the dock off a screen the frame exactly fills.
+  const slot = screen.getByText("Invitation slot");
+  expect(slot.parentElement?.nextElementSibling).toContainElement(
+    screen.getByRole("log", { name: "Setup conversation" }),
+  );
+});
+
 it("does not let a future personal URL bypass new shared setup or reset completed personal progress", () => {
   window.history.replaceState(
     null,
@@ -142,13 +179,14 @@ it("does not let a future personal URL bypass new shared setup or reset complete
   render(<StartScopedHub data={state()} />);
   expect(screen.getByText("Body deployment")).toBeVisible();
   expect(screen.getByRole("button", { name: /Your personal setup/ })).toBeDisabled();
-  expect(screen.queryByRole("heading", { name: "Personal preferences" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("heading", { name: /Personal start/ })).not.toBeInTheDocument();
   expect(env.save).not.toHaveBeenCalled();
   expect(env.saveScope).not.toHaveBeenCalled();
   expect(env.report).toHaveBeenCalledWith("admin.deployment", "org", true, "deployment");
   expect(state().completed).toBe(true);
 });
 it("keeps the open shared draft after another administrator completes it, until explicit Continue", async () => {
+  openStages();
   const view = render(<StartScopedHub data={state()} />);
   const deploymentDraft = screen.getByRole("textbox", { name: "Unsent deployment name" });
   await userEvent.type(deploymentDraft, "Unsent deployment edit");
@@ -165,16 +203,15 @@ it("keeps the open shared draft after another administrator completes it, until 
   view.rerender(<StartScopedHub data={state()} />);
   expect(organizationDraft).toHaveValue("Unsent team name");
   expect(screen.getByRole("textbox", { name: "Unsent workspace name" })).toBe(organizationDraft);
-  expect(
-    screen.queryByRole("heading", { name: /Personal review|Personal preferences/ }),
-  ).not.toBeInTheDocument();
+  expect(screen.queryByRole("heading", { name: /Personal start/ })).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Continue to the next stage" }));
-  expect(screen.getByRole("heading", { name: "Setup is complete" })).toBeVisible();
+  expect(screen.getByRole("region", { name: "Setup summary" })).toBeVisible();
   expect(env.save).not.toHaveBeenCalled();
   expect(env.saveScope).not.toHaveBeenCalled();
 });
 
 it("allows explicit earlier-stage review and clears it when its current authority disappears", async () => {
+  openStages();
   complete("deployment");
   const view = render(<StartScopedHub data={state()} />);
   await userEvent.click(screen.getByRole("button", { name: /Set up the deployment/ }));
@@ -198,6 +235,7 @@ it("allows explicit earlier-stage review and clears it when its current authorit
   expect(screen.getByText("Body workspace")).toBeVisible();
 });
 it("marks only the explicit shared scope on completion and fences a late callback after logout", async () => {
+  openStages();
   render(<StartScopedHub data={state()} />);
   await userEvent.click(screen.getByRole("button", { name: "Next deployment" }));
   expect(env.saveScope).toHaveBeenCalledWith(
@@ -214,6 +252,7 @@ it("marks only the explicit shared scope on completion and fences a late callbac
   expect(screen.queryByText("Body deployment")).not.toBeInTheDocument();
 });
 it("shows saving failures and disables phase changes without pretending completion", () => {
+  openStages();
   env.pending = true;
   env.failed = true;
   render(<StartScopedHub data={state()} />);
@@ -230,7 +269,7 @@ it("does not render another organization's cached stage", () => {
   expect(screen.queryByText("Body deployment")).not.toBeInTheDocument();
   expect(env.report).not.toHaveBeenCalled();
 });
-it("starts personal preferences only after applicable shared phases, then preserves a saved personal resume", async () => {
+it("starts the personal conversation only after applicable shared phases, with no preferences screen first", () => {
   complete("deployment");
   complete("organization");
   env.data = {
@@ -241,21 +280,49 @@ it("starts personal preferences only after applicable shared phases, then preser
     current_step: null,
     scopes: state().scopes?.map((scope) =>
       scope.scope === "personal"
-        ? { ...scope, completed: false, current_step: null, completed_at: null }
+        ? { ...scope, completed: false, current_step: "admin.context", completed_at: null }
         : scope,
     ),
   };
-  const view = render(<StartScopedHub data={state()} />);
-  expect(screen.getByRole("heading", { name: "Personal preferences" })).toBeVisible();
-  await userEvent.click(screen.getByRole("button", { name: "Finish preferences" }));
-  expect(env.save).toHaveBeenCalledWith({ current_step: "member.welcome" }, expect.any(Object));
+  render(
+    <StartScopedHub data={state()}>
+      <aside>Invitation slot</aside>
+    </StartScopedHub>,
+  );
+  expect(screen.getByRole("heading", { name: "Personal start in Acme" })).toBeVisible();
+  expect(screen.getByRole("region", { name: "Personal conversation" })).toContainElement(
+    screen.getByText("Invitation slot"),
+  );
+  expect(screen.queryByRole("navigation", { name: "Setup stages" })).toBeNull();
+  expect(env.save).not.toHaveBeenCalled();
+  expect(env.saveScope).not.toHaveBeenCalled();
+  expect(state().completed).toBe(false);
+});
+
+it("opens a finished setup as its summary, not the stages", () => {
+  for (const scope of START_SCOPES) complete(scope);
+  render(
+    <StartScopedHub data={state()}>
+      <aside>Invitation slot</aside>
+    </StartScopedHub>,
+  );
+  expect(screen.getByRole("region", { name: "Setup summary" })).toContainElement(
+    screen.getByText("Invitation slot"),
+  );
+  expect(screen.queryByRole("navigation", { name: "Setup stages" })).toBeNull();
+  expect(screen.queryByRole("log", { name: "Setup conversation" })).toBeNull();
+});
+
+it("shows someone whose only stage is their own the summary, with no stage counter", () => {
   env.data = {
     ...state(),
+    active_scope: null,
     scopes: state().scopes?.map((scope) =>
-      scope.scope === "personal" ? { ...scope, current_step: "admin.context" } : scope,
+      scope.scope === "personal" ? scope : { ...scope, applicable: false },
     ),
   };
-  view.rerender(<StartScopedHub data={state()} />);
-  expect(screen.getByRole("heading", { name: "Personal review member.context" })).toBeVisible();
-  expect(state().completed).toBe(false);
+  render(<StartScopedHub data={state()} />);
+  expect(screen.getByRole("region", { name: "Setup summary" })).toBeVisible();
+  expect(screen.queryByRole("navigation", { name: "Setup stages" })).toBeNull();
+  expect(screen.queryByText(/Stage \d of \d/)).toBeNull();
 });

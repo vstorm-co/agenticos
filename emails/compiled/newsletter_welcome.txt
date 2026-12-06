@@ -1,7 +1,7 @@
 Subject: You're subscribed to [[app_name]] updates!
 
-Hi there,
+Thanks for subscribing to [[app_name]] updates. We'll keep you in the loop with product news and announcements.
 
-Thanks for subscribing to [[app_name]] updates! We'll keep you in the loop with product news and announcements.
-
-- The [[app_name]] Team
+--
+You received this because this address subscribed to [[app_name]] updates.
+AgenticOS is open source: https://github.com/vstorm-co/agenticos

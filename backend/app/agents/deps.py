@@ -12,6 +12,7 @@ it, it belongs here, not in the signature.
 
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
@@ -23,6 +24,7 @@ from app.agents.browser_events import BrowserEventSink
 from app.agents.code_checkpoint import CodeContinuations
 from app.agents.compaction_events import CompactionEvent
 from app.agents.named_urls import addresses_named_in
+from app.agents.run_counts import CarriedRunCounts
 from app.agents.runtime_questions import RuntimeQuestionsCallback
 from app.agents.steering import SteeringInbox
 from app.agents.subagent_events import SubagentEventSink
@@ -88,6 +90,10 @@ class AgentDeps:
     acts_as_agent: bool = False
     agent_id: UUID | None = None
     run_id: UUID | None = None
+    # When the platform run started. Stored on its row, so a run that parked and
+    # resumed - rebuilt from scratch, possibly in another process - still reads
+    # the same moment; the clock line in the instructions depends on it.
+    run_started_at: datetime | None = None
     # The thread the run answers in, where it has one. What a tool keeps between
     # turns is the conversation's, even in a sandbox several conversations share.
     conversation_id: UUID | None = None
@@ -202,6 +208,8 @@ class AgentDeps:
     # starting from an image) reaches only these, never a leaf it was told.
     generated_files: set[str] = field(default_factory=set)
     metadata: dict[str, Any] = field(default_factory=dict)
+    carried_counts: CarriedRunCounts | None = None
+    """What the parked run this one continues had counted: steps, tool calls, limits."""
 
     def named_pages(self) -> frozenset[str] | None:
         """The person's pages, with those in corrections they sent while this run worked."""
@@ -289,6 +297,7 @@ class AgentDeps:
             impersonated=self.impersonated,
             agent_id=self.agent_id,
             run_id=self.run_id,
+            run_started_at=self.run_started_at,
             conversation_id=self.conversation_id,
             ask_user=self.ask_user,
             ask_questions=None if self.parks_questions else self.ask_questions,

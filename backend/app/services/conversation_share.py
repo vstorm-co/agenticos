@@ -26,6 +26,7 @@ from app.repositories import (
     organization_repo,
     user_repo,
 )
+from app.schemas.conversation import WorkStatusFilter
 from app.schemas.conversation_share import (
     SharedConversationBody,
     SharedConversationRead,
@@ -133,10 +134,13 @@ class ConversationShareService:
         generate_link: bool = False,
         permission: str = "view",
         mfa_verified: bool = False,
+        announce: bool = True,
     ) -> dict:
         """Share a conversation with a user or generate a public link.
 
-        Only the conversation owner can share.
+        Only the conversation owner can share. `announce=False` leaves the share
+        unannounced, for a caller that tells the recipient itself - a mention
+        shares the chat and sends one notice, about the message (#3746).
         """
         conv = await conversation_repo.get_conversation_by_id(self.db, conversation_id)
         if not conv:
@@ -216,6 +220,8 @@ class ConversationShareService:
             shared_with=shared_with,
             permission=permission,
         )
+        if not announce:
+            return {"share": share}
         # A share nobody hears of is one the recipient finds only by its link.
         sharer = await user_repo.get_by_id(self.db, shared_by)
         await NotificationService(self.db).conversation_shared(
@@ -349,6 +355,7 @@ class ConversationShareService:
         skip: int = 0,
         limit: int = 50,
         include_archived: bool = True,
+        work_status: WorkStatusFilter | None = None,
     ) -> tuple[list, int]:
         """List the conversations shared with the current user in one organization.
 
@@ -370,9 +377,14 @@ class ConversationShareService:
             skip=skip,
             limit=limit,
             include_archived=include_archived,
+            work_status=work_status,
         )
         total = await conversation_share_repo.count_conversations_shared_with_user(
-            self.db, user_id, organization_id=organization_id, include_archived=include_archived
+            self.db,
+            user_id,
+            organization_id=organization_id,
+            include_archived=include_archived,
+            work_status=work_status,
         )
         starred = await conversation_repo.favourite_ids(
             self.db, user_id=user_id, conversation_ids=[item.id for item in items]

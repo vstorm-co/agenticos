@@ -103,8 +103,8 @@ describe("DictationBar", () => {
 
     const cancel = screen.getByRole("button", { name: "Cancel dictation" });
     const stop = screen.getByRole("button", { name: "Stop and transcribe" });
-    expect(cancel).toHaveAttribute("title", "Cancel (Esc)");
-    expect(stop).toHaveAttribute("title", "Stop and transcribe (Enter)");
+    expect(cancel).toHaveAccessibleDescription("Cancel (Esc)");
+    expect(stop).toHaveAccessibleDescription("Stop and transcribe (Enter)");
     expect(screen.getByRole("timer", { name: "Recording time" })).toHaveTextContent("0:07");
     expect(screen.getAllByRole("button")).toHaveLength(2);
 
@@ -247,13 +247,12 @@ describe("DictationBar", () => {
     expect(screen.queryByTestId("waveform")).not.toBeInTheDocument();
   });
 
-  it("gives Cancel and Stop a 44 px target on a coarse pointer", () => {
+  it("keeps Cancel and Stop compact with a 44 px touch target", () => {
     render(<DictationBar state={dictationState()} actions={fakeActions()} />);
 
     for (const name of ["Cancel dictation", "Stop and transcribe"]) {
       const button = screen.getByRole("button", { name });
-      expect(button.className).toContain("pointer-coarse:h-11");
-      expect(button.className).toContain("pointer-coarse:w-11");
+      expect(button.className).toContain("touch-hit");
     }
   });
 });

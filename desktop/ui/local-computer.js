@@ -4,7 +4,7 @@ const VIEWS = {
   no_docker: {
     title: "Prepare this computer",
     message:
-      "AgenticOS will install what it needs to run on this computer. Approve any system prompts that appear.",
+      "AgenticOS will first install the runtime it needs on this computer: about 600 MB to download and 2.5 GB of disk space. Approve any system prompts that appear.",
     actions: ["docker"],
   },
   docker_stopped: {

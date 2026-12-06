@@ -1,6 +1,7 @@
 "use client";
 
 import { BuildSection } from "./build-section";
+import { ContextHelp } from "@/components/ui/context-help";
 import { AudioLines, Headphones, Info, Mic } from "lucide-react";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
@@ -274,7 +275,7 @@ export function VoiceCard({
           calls: conversation?.value ? "on" : "off",
           dictation: dictation ? "on" : "off",
         })}
-        description={t("voiceDescription")}
+        headerEnd={<ContextHelp>{t("voiceDescription")}</ContextHelp>}
         defaultOpen={linked}
       >
         {fields}

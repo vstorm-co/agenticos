@@ -104,14 +104,14 @@ struct GlanceView: View {
         header
         HStack(spacing: 10) {
           Link(destination: ActivityLink.approvals) {
-            tile(entry.approvals, label: "glance.waiting", tint: waiting)
+            tile(Text(number(entry.approvals)), label: "glance.waiting", tint: waiting)
           }
           Link(destination: ActivityLink.runs) {
-            tile(entry.running, label: "glance.running", tint: false)
+            tile(Text(number(entry.running)), label: "glance.running", tint: false)
           }
           if let left = entry.budgetLeft {
             Link(destination: ActivityLink.dashboard) {
-              budgetTile(left)
+              tile(Text("\(left)%"), label: "glance.budgetLeft", tint: left <= 10)
             }
           }
         }
@@ -156,24 +156,13 @@ struct GlanceView: View {
     }
   }
 
-  private func budgetTile(_ left: Int) -> some View {
+  private func tile(_ value: Text, label: LocalizedStringKey, tint: Bool) -> some View {
     VStack(alignment: .leading, spacing: 2) {
-      Text("\(left)%")
+      value
         .font(.system(.largeTitle, design: .rounded).weight(.semibold))
         .monospacedDigit()
-        .foregroundStyle(left <= 10 ? Color.orange : Color.primary)
-      Text("glance.budgetLeft").font(.footnote).foregroundStyle(.secondary).lineLimit(1)
-    }
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .padding(12)
-    .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-  }
-
-  private func tile(_ value: Int, label: LocalizedStringKey, tint: Bool) -> some View {
-    VStack(alignment: .leading, spacing: 2) {
-      Text(number(value))
-        .font(.system(.largeTitle, design: .rounded).weight(.semibold))
-        .monospacedDigit()
+        .lineLimit(1)
+        .minimumScaleFactor(0.65)
         .foregroundStyle(tint ? Color.orange : Color.primary)
       Text(label).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
     }

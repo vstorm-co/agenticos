@@ -304,6 +304,7 @@ class TestCheckingAPairing:
             )
 
         assert refused.value.details["fields"][0]["field"] == "base_url"
+        assert refused.value.details["reason"] == "not_stored_for_address"
 
     async def test_a_providers_own_address_needs_nothing_stored(self) -> None:
         ctx = _ctx()
@@ -383,6 +384,7 @@ class TestSandboxConnections:
             )
 
         assert refused.value.details["fields"][0]["field"] == "base_url"
+        assert refused.value.details["reason"] == "not_stored_for_address"
         service._get_json.assert_not_awaited()
 
     async def test_a_probe_to_a_stored_address_authenticates_with_the_key(
@@ -438,6 +440,7 @@ class TestSandboxConnections:
             )
 
         assert refused.value.details["fields"][0]["field"] == "base_url"
+        assert refused.value.details["reason"] == "not_stored_for_address"
 
     async def test_moving_a_connection_away_from_its_keys_address_is_refused(
         self, monkeypatch
@@ -464,6 +467,7 @@ class TestSandboxConnections:
             )
 
         assert refused.value.details["fields"][0]["field"] == "base_url"
+        assert refused.value.details["reason"] == "not_stored_for_address"
         sandbox_connection_repo.update_connection.assert_not_awaited()
 
     async def test_a_run_sends_no_key_to_an_address_not_stored_with_it(self, monkeypatch) -> None:
@@ -579,6 +583,7 @@ class TestModelProfiles:
             )
 
         assert refused.value.details["fields"][0]["field"] == "base_url"
+        assert refused.value.details["reason"] == "not_stored_for_address"
         written.update.assert_not_awaited()
 
     async def test_a_new_profile_does_not_pair_a_key_with_an_endpoint_it_is_not_stored_for(
@@ -599,6 +604,7 @@ class TestModelProfiles:
             )
 
         assert refused.value.details["fields"][0]["field"] == "base_url"
+        assert refused.value.details["reason"] == "not_stored_for_address"
         written.create.assert_not_awaited()
 
     async def test_a_profile_on_the_providers_own_api_needs_nothing_stored(self) -> None:

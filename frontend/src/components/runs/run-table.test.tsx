@@ -50,6 +50,28 @@ function row() {
   return within(screen.getByRole("table")).getAllByRole("row")[1] as HTMLElement;
 }
 
+describe("a completed run that wrapped up partway", () => {
+  it("is marked Partial beside its status, with the reason on hover", () => {
+    render(<RunTable runs={[run({ partial_reason: "request_limit" })]} />);
+
+    const badge = within(row()).getByText("Partial");
+    expect(badge.closest("[title]")).toHaveAttribute("title", expect.stringContaining("request"));
+    expect(within(row()).getByText("Completed")).toBeVisible();
+  });
+
+  it("carries no mark when the answer is whole", () => {
+    render(<RunTable runs={[run({ partial_reason: null })]} />);
+
+    expect(within(row()).queryByText("Partial")).toBeNull();
+  });
+
+  it("carries no mark on a run that did not complete", () => {
+    render(<RunTable runs={[run({ status: "failed", partial_reason: "goal_unmet" })]} />);
+
+    expect(within(row()).queryByText("Partial")).toBeNull();
+  });
+});
+
 describe("a run history row", () => {
   it("keeps essential columns while allowing metadata to be revealed", () => {
     const view = render(<RunTable runs={[run()]} detailColumns={["surface"]} />);
@@ -96,9 +118,15 @@ describe("a run history row", () => {
     );
 
     const [chat, answer, grade, api] = screen.getAllByRole("row").slice(1);
-    expect(within(chat!).getByText("Where is my order?")).toBeInTheDocument();
-    expect(within(answer!).getByText("Can I return it?")).toBeInTheDocument();
-    expect(within(grade!).getByText("Grading: Can I return it?")).toBeInTheDocument();
+    for (const [result, request] of [
+      [chat!, "Where is my order?"],
+      [answer!, "Can I return it?"],
+      [grade!, "Grading: Can I return it?"],
+    ] as const) {
+      const [compact, desktop] = within(result).getAllByText(request);
+      expect(compact?.closest("td")).toBe(within(result).getAllByRole("cell")[0]);
+      expect(desktop?.closest("td")).not.toBe(compact?.closest("td"));
+    }
     expect(within(api!).queryByText(/\?/)).toBeNull();
   });
 
@@ -305,11 +333,14 @@ describe("when a run started", () => {
     const startedAt = new Date(Date.now() - 2 * 3600 * 1000).toISOString();
     render(<RunTable runs={[run({ started_at: startedAt })]} />);
 
-    const cell = within(row()).getByText("2h ago");
-    expect(cell).toHaveAttribute(
-      "title",
-      expect.stringContaining(String(new Date().getFullYear())),
-    );
+    const times = within(row()).getAllByText("2h ago");
+    expect(times).toHaveLength(2);
+    for (const time of times) {
+      expect(time).toHaveAttribute(
+        "title",
+        expect.stringContaining(String(new Date().getFullYear())),
+      );
+    }
   });
 });
 
@@ -430,9 +461,11 @@ describe("a voice call's row", () => {
         ]}
       />,
     );
-    expect(within(row()).getByText("Voice call")).toHaveClass("sr-only");
+    const labels = within(row()).getAllByText("Voice call");
+    expect(labels).toHaveLength(2);
+    for (const label of labels) expect(label).toHaveClass("sr-only");
     expect(within(row()).getByText("9:05")).toBeInTheDocument();
-    expect(within(row()).getByText(/\$0\.4200/)).toBeInTheDocument();
+    expect(within(row()).getByText(/\$0\.42/)).toBeInTheDocument();
     expect(within(row()).getByText("Reconnected 2 times")).toBeInTheDocument();
   });
 
@@ -453,7 +486,7 @@ describe("a voice call's row", () => {
 
   it("falls back to the run's own figures where the list sent no chain", () => {
     render(<RunTable runs={[run({ modality: "voice" })]} />);
-    expect(within(row()).getByText("Voice call")).toBeInTheDocument();
+    expect(within(row()).getAllByText("Voice call")).toHaveLength(2);
     expect(within(row()).getByText("30 s")).toBeInTheDocument();
   });
 });

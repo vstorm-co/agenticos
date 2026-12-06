@@ -1,5 +1,5 @@
 ---
-source_sha: "55bdedc91bc7"
+source_sha: "3bccaa9d016e"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -19,7 +19,9 @@ describe el servicio y sus rutas HTTP bajo `/api/v1/tables`; el documento OpenAP
 contrato.
 
 
-El espacio de la tabla ocupa automáticamente el área disponible, sin botón de ampliación. El panel de registro tiene su propio botón **Full screen**, que amplía todos los campos conservando las modificaciones; **Exit full screen** restaura el panel lateral. Las filas quedan directamente bajo la barra, sin un segundo marco ni un panel vacío con márgenes. El catálogo ocupa el espacio disponible, ofrece su propio botón de pantalla completa y solo muestra paginación cuando hay varias páginas.
+El espacio de la tabla ocupa automáticamente el área disponible, sin botón de ampliación. Un registro se abre en un panel lateral, que en el teléfono ocupa la pantalla. Las filas quedan directamente bajo la barra, sin un segundo marco ni un panel vacío con márgenes. El catálogo ocupa el espacio disponible y solo muestra paginación cuando hay varias páginas.
+
+En el teléfono, la tabla se abre en **Lista** cuando no hay una vista predeterminada guardada ni un formato elegido en el enlace. En **Formato**, elige **Tabla** para abrir la cuadrícula editable.
 
 Cada tabla muestra los campos bloqueados `created_at`, `updated_at`, `created_by` y `updated_by` del registro. Son las mismas propiedades que aparecen sobre Markdown, no copias editables en celdas. Antes de la primera actualización, `updated_at` muestra la fecha de creación. Permanecen visibles al ocultar columnas propias. Sus nombres están reservados al añadir o renombrar columnas; los nombres antiguos existentes siguen siendo legibles.
 
@@ -33,7 +35,15 @@ Los tipos de columna `user` y `agent` hacen referencia a un miembro de la organi
 
 **Plantillas de documentos** en un campo Markdown abre la biblioteca de esa columna. Guarda el documento actual, personaliza una plantilla inicial, edita o elimina plantillas con nombre y elige una predeterminada. Esta completa automáticamente los registros nuevos; editarla no reescribe los documentos existentes. Cada columna admite hasta 10 plantillas con un total de 100.000 caracteres. Las propiedades normales del registro aparecen encima del contenido de los documentos en el panel del registro.
 
-Seleccionar registros muestra una barra de acciones flotante sin desplazar la cuadrícula. El botón para abrir el registro permanece junto a su casilla, incluso al desplazar horizontalmente la tabla. Todos los paneles de registros muestran las fechas y los autores de creación y actualización, con avatares. Los paneles laterales empiezan en Preview y los documentos a página completa en Write.
+Seleccionar registros muestra una barra flotante en la parte inferior de la cuadrícula, sin desplazarla: cuántos registros hay seleccionados, un control que borra la selección y **Eliminar**. Escape también borra la selección, salvo que antes lo atienda un menú, un diálogo o un campo en el que estés escribiendo.
+
+La primera columna numera las filas; en una tabla que puedes editar, el número de una fila se convierte en su casilla al señalar la fila, y en cuanto marcas una, todas las filas muestran la suya. El botón para abrir el registro permanece junto a ella, incluso al desplazar horizontalmente la tabla, y en el escritorio aparece al pasar el puntero.
+
+Todos los paneles de registros muestran las fechas y los autores de creación y actualización, con avatares. Los paneles laterales empiezan en Preview y los documentos a página completa en Write. Cada encabezado de columna lleva el icono de su tipo, también las columnas del sistema, y el selector de vistas muestra cuántos registros contiene la vista.
+
+La fila bajo los registros muestra **Calcular** en cada columna. Elige en su menú qué calcula: **Recuento**, **Vacíos** y **Rellenos** para cualquier columna, **Marcados** y **Sin marcar** para una columna sí/no, y **Suma**, **Promedio**, **Mín** y **Máx** para un número, un entero o un rollup, escritos como las celdas de la columna.
+
+La cuadrícula carga los registros por páginas a medida que te desplazas, así que una cifra abarca los registros cargados hasta ahora: hasta que se cargan todos los registros que coinciden, la cifra aparece subrayada con puntos, y su descripción emergente y su menú indican cuántos registros abarca. Las elecciones se recuerdan por tabla y vista en este navegador; no se guardan con la vista, y quienes comparten la vista eligen las suyas.
 
 ## Clientes externos { #external-clients }
 
@@ -83,7 +93,7 @@ columna rellena solo las celdas que omites; una celda que envías como `null` qu
 | `rich_text` | Fuente Markdown de hasta 100.000 caracteres | igual que `text` |
 | `email` | Una dirección con una `@` y un punto en el dominio, de hasta 254 caracteres | igual que `text` |
 | `url` | Una dirección `http` o `https` con host, de hasta 2.048 caracteres | igual que `text` |
-| `phone` | Dígitos, espacios y `+ ( ) - . /`, al menos cinco dígitos | igual que `text` |
+| `phone` | Dígitos, espacios y `+ ( ) - . /`, al menos cinco dígitos, y una extensión como `x12` o `ext. 12` al final. Un espacio de no separación, un guion tipográfico o un prefijo `tel:` pegados se guardan como un espacio, un guion y nada | igual que `text` |
 | `number` | Un número finito | `eq` `ne` `lt` `lte` `gt` `gte` `in` `is_null` |
 | `integer` | Un número entero, como máximo 2^53 - 1 | igual que `number` |
 | `rating` | Un número entero de 1 a 5 | igual que `number` |
@@ -101,6 +111,11 @@ saltos de línea y los valores formados solo por espacios son datos del usuario,
 no se recortan. Solo se aplica un límite de longitud, y el carácter NUL se rechaza, en las celdas y también en nombres, etiquetas,
 descripciones y external ids, porque PostgreSQL no puede almacenarlo.
 
+Un valor rechazado nombra su columna por su etiqueta en el mensaje del rechazo, y
+`details.fields` conserva la ruta `values.<column id>`. En la consola, un valor
+rechazado se queda en su celda, o en su campo del panel del registro, con el motivo
+debajo.
+
 Las comparaciones solo coinciden con celdas que tienen valor. Usa `is_null` para
 encontrar las vacías. `contains` y `starts_with` toman un trozo de un valor, así que
 `@example.com` encuentra en una columna `email` las direcciones de un dominio.
@@ -113,7 +128,7 @@ la columna.
 
 ### Texto enriquecido y Markdown { #rich-text }
 
-Elige **Rich text (Markdown)** para notas con títulos, listas, tareas, tablas, enlaces y código. Al pulsar una celda se abre el registro. **Write** ofrece un campo de documento y herramientas para negrita, cursiva, enlaces, imágenes y vídeo. **Preview** usa el renderizador del chat para enlaces e imágenes; los enlaces HTTP(S) directos a MP4, WebM u Ogg se muestran como vídeos con controles y sin reproducción automática. El HTML sin procesar no se ejecuta. **Expand editor** abre más espacio. Los documentos guardados comienzan en la vista previa; **Write** abre la edición.
+Elige **Rich text (Markdown)** para notas con títulos, listas, tareas, tablas, enlaces y código. Al pulsar una celda se abre el registro. **Write** ofrece un campo de documento y herramientas para negrita, cursiva, enlaces, imágenes y vídeo. **Preview** usa el renderizador del chat para enlaces e imágenes; los enlaces HTTP(S) directos a MP4, WebM u Ogg se muestran como vídeos con controles y sin reproducción automática. El HTML sin procesar no se ejecuta. En pantallas más anchas, **Expand editor** abre más espacio. Los documentos guardados comienzan en la vista previa; **Write** abre la edición.
 
 Kanban muestra la tarjeta bajo el puntero y resalta el destino; durante el guardado la tarjeta ya aparece en la columna elegida. Un rechazo restaura la columna anterior y conserva las acciones del conflicto. Move to sigue disponible con el teclado.
 
@@ -270,8 +285,10 @@ enlace. Las vistas guardadas y los triggers solo bloquean el archivado de una co
 La página de una tabla archivada indica cuándo se archivó. Para un miembro que puede
 editar la tabla, el aviso incluye **Restore**, que la devuelve con su nombre; cualquier
 otro lee sus registros y se le dice quién puede restaurarla. El catálogo muestra las
-tablas activas hasta que se elige **Archived included** encima de él, y la tarjeta de una
-tabla archivada indica que está archivada.
+tablas activas hasta que se elige **Archived included** encima de él. La tarjeta de una
+tabla archivada tiene un anillo discontinuo alrededor de su icono, y la de una tabla
+activa, uno verde; una tabla que solo puedes leer muestra una pequeña marca de lápiz
+con **Read only** como texto de ayuda.
 
 | Acción | Ruta | Se rechaza con |
 |---|---|---|
@@ -328,14 +345,20 @@ cabecera muestra el tipo de su columna con un icono, los números van alineados 
 derecha y las fechas se leen como las escribe tu idioma. El panel de un registro lleva
 como título su primera columna y dice cuándo se añadió y cuándo cambió por última vez.
 
+Hacer clic en el nombre de una tabla, arriba en su página, la renombra, igual que
+**Rename** en **More actions**: Enter o hacer clic fuera guarda, Escape deja el nombre
+como estaba, y un nombre que ya tiene otra tabla activa se rechaza bajo el campo, con el
+intento dentro. Solo ve ambas opciones quien permite el `can_manage` de la tabla; en un
+tablero de tareas, un owner o admin, o quien lidera el ámbito del tablero.
+
 Un miembro que puede editar la tabla añade, cambia y elimina registros desde su página.
 **Add record** pide un valor por cada columna activa, con el tipo de la columna. Una
 columna obligatoria sin valor predeterminado lleva la marca `*` y hay que rellenarla
 antes de escribir el registro; cualquier otra columna vacía toma su valor
 predeterminado. Al hacer clic en una celda se edita en su sitio: Enter o hacer clic
 fuera la guarda, Escape la deja sin cambios, y un sí/no que no puede quedar vacío
-cambia con un clic. Las flechas mueven entre celdas, y el botón de expandir al final de
-una fila abre el registro entero.
+cambia con un clic. Las flechas mueven entre celdas, y el botón de expandir al principio de
+una fila, junto a su número, abre el registro entero.
 
 La línea bajo la cuadrícula añade registros mientras escribes: lo que escribes va a la
 primera columna de texto, y Enter crea el registro y deja la línea lista para el

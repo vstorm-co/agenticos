@@ -1,5 +1,5 @@
 ---
-source_sha: "b7123c2b9218"
+source_sha: "38f34d164b92"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -83,6 +83,10 @@ działanie się nie powiodło. Sprawdź stan wykonania przed ponowną próbą.
 | `transient_failure` | `retry`, gdy wynik jest znany, a kolejna próba bezpieczna; w innym przypadku `inspect_execution_status`. |
 | `execution_unknown` | `inspect_execution_status`: najpierw ustal wynik istniejącego działania. |
 
+Jeśli reguła obszaru roboczego odrzuci ścieżkę przed uruchomieniem narzędzia,
+narzędzie zwraca `permission_denied` z `execution: not_started`.
+Operacja zostaje zatrzymana, a agent może wyjaśnić użytkownikowi przyczynę odmowy.
+
 Wyszukanie narzędzia nie sprawia, że każdą zwróconą nazwę można wywołać bezpośrednio.
 Błąd rejestracji oznacza niedostępność narzędzia w bieżącym kontekście wywołania;
 nie dowodzi braku uprawnień użytkownika. Środowisko wykonawcze podaje obsługiwany
@@ -153,6 +157,9 @@ zatrzymania po przejściu przez granicę sandboxa.
 | `guardrails` | Zabezpieczenia | użytkowe | brak, celowo | — | — | na transkrypcjach |
 | `compaction` | Długie rozmowy | użytkowe | brak, celowo | — | — | bez efektu |
 | `media` | Odciążenie z obrazów | użytkowe | brak, celowo | — | — | bez efektu |
+| `run_limits` | [Limity runa](#run-limits) | użytkowe | brak, celowo | — | — | bez efektu |
+| `require_verification` | [Wymagana weryfikacja](#require-verification) | użytkowe | brak, celowo | — | — | bez efektu |
+| `completion_check` | [Kontrola ukończenia](#completion-check) | użytkowe | brak, celowo | — | — | bez efektu |
 | `tool_output_limits` | Limity wyników narzędzi | użytkowe | `read_tool_result` | — | — | bez zmian |
 | `artifacts` | Aplikacje | użytkowe | `publish_artifact`, `read_artifact`, `list_artifacts`, `preview_artifact`, `export_artifact`, `share_artifact` | — | — | bez zmian |
 | `channel_tools` | Informacje o kanale czatu | kanały | `get_channel_info`, `list_channel_members`, `search_channels`, `read_channel_history`, `send_channel_file` | — | — | niedostępna |
@@ -169,6 +176,8 @@ narzędzi zawierający narzędzia odroczone — w izolacji nie deklaruje niczego
 historię, którą niesie żądanie, `media` przepisuje to, jak _zapisywana_ jest
 skompaktowana historia, a `system_reminders` dokleja tekst sterujący na końcu
 żądania.
+
+`run_limits`, `require_verification` i `completion_check` też ich nie mają: trzymają run w limitach i kontrolach.
 
 Żadna z tej siódemki nie zostawia niczego, co człowiek mógłby
 zatwierdzić, więc żadna nie deklaruje narzędzia. Capability, która naprawdę nie
@@ -2826,6 +2835,11 @@ Bez narzędzi. Wstawia bieżącą datę i godzinę do instrukcji agenta, żeby p
 ich zgadywać — porażką, którą to naprawia, jest agent pewnie rozumujący o „tym
 kwartale" na podstawie daty odcięcia swojego treningu.
 
+Godzina jest odczytywana raz, na początku runu, i pozostaje taka sama w każdym
+żądaniu tego runu, więc instrukcje są identyczne bajt w bajt, a cache promptu
+dostawcy działa przez cały długi run. Kolejna wiadomość w rozmowie to nowy run,
+który odczytuje godzinę ponownie.
+
 | Konfiguracja | Domyślnie |  |
 | --- | --- | --- |
 | `timezone` | `UTC` | dowolna nazwa IANA, np. `Europe/Warsaw` |
@@ -2964,6 +2978,80 @@ wysłaniem żądania, i właśnie to utrzymuje poprawność runa. Przepisanie ic
 który model pobiera sam, to inna funkcja i wymagałaby publicznego URL-a, którego
 ten magazyn świadomie nie wystawia.
 
+## Limity runa { #run-limits }
+
+`run_limits` trzyma runy agenta w limitach, których sam limit kroków nie wyrazi.
+Nie wnosi narzędzi.
+
+| Pole | Domyślnie | Znaczenie |
+|---|---|---|
+| `report_remaining` | włączone | Mówi modelowi, ile kroków zostało, tylko w najnowszym żądaniu, więc wcześniejszy prompt zostaje w cache. Tylko kroki, nigdy kwota |
+| `total_tool_calls` | brak | Największa liczba wywołań narzędzi w jednym runie |
+| `per_tool` | brak | Największa liczba wywołań jednego narzędzia, po jego stałym id, więc zmiana nazwy narzędzia niczego nie psuje. Builder edytuje je per narzędzie |
+
+- **Odpowiedź przy limicie.** Zawsze włączona z capability. Gdy limit kroków lub
+  wywołań narzędzi zostawia miejsce na jeszcze jedno żądanie, to żądanie jest
+  ostatnie: narzędzia są wyłączone, a model odpowiada tym, co ma. Run kończy się
+  jako ukończony i jest zapisany jako częściowy (`request_limit` lub
+  `tool_calls_limit`).
+- **Wywołanie ponad budżet jest odrzucane.** Model dostaje informację, a run trwa.
+  Budżet jest sprawdzany przed bramką zatwierdzeń, więc wywołanie ponad budżet jest
+  odrzucane bez pytania kogokolwiek; wywołanie zaparkowane na zatwierdzenie
+  zachowuje swoje miejsce i po zatwierdzeniu nie jest liczone ponownie.
+- **Przez zatwierdzenie** liczniki są przenoszone, więc wznowiony run nie dostaje
+  limitów z powrotem.
+
+## Wymagana weryfikacja { #require-verification }
+
+`require_verification` odsyła agenta, który edytował kod w sandboxie, do
+przetestowania go, zanim run może się zakończyć. Nie wnosi narzędzi i jest
+opcjonalna per agent. Publikacja wymaga capability Sandbox na połączeniu
+dopuszczającym polecenia powłoki.
+
+| Pole | Domyślnie | Znaczenie |
+|---|---|---|
+| `max_attempts` | 2 (od 1 do 5) | Ile razy jeden run jest odsyłany do przetestowania edycji |
+
+- **Co jest edycją.** Zapis lub edycja narzędziami plikowymi sandboxa albo polecenie
+  powłoki zmieniające pliki unieważnia wcześniejsze wyniki testów.
+- **Co jest kontrolą.** Polecenie testu, lintu, sprawdzenia typów lub builda,
+  którego status wyjścia jest jego własny. Timeout, błąd transportu lub ucięte
+  wyjście nie wygląda jak sukces.
+- **Co zapisuje.** Run, który kończy się bez przechodzącej kontroli, zostaje
+  `completed` i jest zapisany jako częściowy (`unverified`); znacznik jest zdejmowany,
+  jeśli coś później w runie to zweryfikuje. Przy ostatnim dozwolonym żądaniu model
+  o nic już nie jest proszony, a run jest zapisany jako zatrzymany przez limit.
+- **Przez zatwierdzenie** wykorzystane próby są przenoszone.
+- **Ograniczenie.** Edycji, które wykonuje zewnętrzna uprząż kodująca
+  (`coding_agent`, `external_acp`), ta capability nie widzi.
+
+## Kontrola ukończenia { #completion-check }
+
+`completion_check` sprawdza odpowiedź runa bez nadzoru, zanim run może się
+zakończyć. Nie wnosi narzędzi i jest opcjonalna per agent.
+
+| Pole | Domyślnie | Znaczenie |
+|---|---|---|
+| `criteria` | puste | Stała poprzeczka dla każdej odpowiedzi, do 4000 znaków. Wymagana do publikacji, gdy kontrola jest włączona |
+| `refine_rounds` | 0 (od 0 do 2) | Ile razy agent przegląda i poprawia odpowiedź |
+| `goal` | wyłączone | Model-sędzia sprawdza odpowiedź względem kryteriów i odsyła agenta z tym, co zostało |
+| `model_profile_id` | brak | Model sędziego. Wymagany do publikacji, gdy kontrola jest włączona |
+| `effort` | brak | Jak mocno sędzia rozumuje. Wymagany do publikacji, gdy kontrola jest włączona |
+
+- **Co czyta sędzia.** Kryteria, prośbę, z którą run ruszył, to, co zwróciły
+  narzędzia, i odpowiedź. Sędzia o niskim effort odrzuca poprawne odpowiedzi.
+- **Nigdy nie blokuje runa.** Wywołanie sędziego odrzucone przez budżet lub
+  moderację albo zakończone błędem zostawia odpowiedź niesprawdzoną: run kończy się,
+  zapisany jako częściowy (`unverified`). Sędzia, który nigdy nie akceptuje, jest
+  wysłuchany do ostatniej ponowionej próby wyniku, po czym odpowiedź zostaje,
+  zapisana jako `goal_unmet`. Przy ostatnim dozwolonym żądaniu nie ma przeglądu ani
+  odrzucenia.
+- **Gdzie działa.** W runach przez API, A2A, harmonogram, workflow i eval. Nigdy
+  w czacie ani na kanale, i nigdy na delegacie, nawet gdy jego własny spec ją ma.
+- **Koszt.** Każde wywołanie sędziego i runda przeglądu to żądanie do modelu,
+  mierzone i raportowane na runie. Wykorzystane rundy są przenoszone przez
+  zatwierdzenie.
+
 ## Limity wyników narzędzi { #tool-output-limits }
 
 Jedno narzędzie, `read_tool_result`. Tam gdzie `compaction` przycina historię
@@ -2979,8 +3067,9 @@ redukcja to `ToolOutputLimits` z
 
 | Konfiguracja | Domyślnie |  |
 | --- | --- | --- |
-| `action` | `spill` | `spill`, `truncate`, `summarize` |
+| `action` | `spill` | `spill`, `truncate`, `summarize`, `pack` |
 | `threshold` | 60000 | rozmiar, od którego zwrot jest redukowany; 15000, gdy ustawione jest `over_tokens` |
+| `pack_threshold` | 10000 | dla `pack`: liczba znaków, powyżej której wynik z wcześniejszej tury idzie jako fragment; mniej niż limit rozmiaru |
 | `over_tokens` | `false` | mierz próg w szacowanych tokenach, nie w znakach |
 | `max_chars` | 20000 | znaki zachowane przy przycięciu zwrotu albo gdy zrzut cofa się do przycięcia; nieustawione, nigdy więcej niż próg |
 | `truncation_strategy` | `head_tail` | `head`, `tail`, `head_tail` — który koniec (lub końce) zachować |
@@ -3028,6 +3117,41 @@ idzie przez `Agent`, którego harness buduje sam, poza strażnikiem budżetu, wi
 tokeny są księgowane w rejestrze runa tą samą ścieżką zużycia otoczkowego — zobacz
 [jak liczony jest koszt runa](../governance.md). `spill` i `truncate` nie wołają
 żadnego modelu i nie kosztują nic.
+
+**`pack` wysyła duże wyniki z wcześniejszych tur jako fragmenty.** Rozmowa trzyma
+w historii każdy wynik narzędzia, więc każdy request każdej kolejnej tury wysyła duży
+wynik ponownie. `pack` robi zrzut przy `threshold` dokładnie tak jak `spill`, a do
+tego zastępuje wyniki powyżej `pack_threshold` z _wcześniejszych tur_ placeholderem:
+uchwytem, rozmiarem i całymi liniami z obu końców. Resztę model czyta przez
+`read_tool_result`, tak jak czyta zrzut. Zmienia się tylko kopia, którą niesie
+request; historia runa, transkrypt i zapisana rozmowa zachowują cały wynik.
+
+Pakuje dopiero po wygaśnięciu cache promptu u dostawcy. Zastąpienie wyniku przesuwa
+zcache'owany prefiks, więc następny request zapisuje wszystko za nim od nowa. W cenach
+Anthropic odczyt z cache kosztuje 0,1, a zapis 1,25 ceny inputu. Spakowanie wyniku
+o 2 500 tokenach (około 10 000 znaków) do placeholdera o 350 tokenach oszczędza
+0,1 × 2 150 ≈ 215 cen tokena na każdym kolejnym requeście.
+
+Gdy cache jest ciepły, request, który pakuje wynik, zapisuje też od nowa tokeny za nim,
+zamiast je odczytać, co kosztuje około 1,15 razy ich liczbę więcej. Przy 10 000 tokenów
+historii za wynikiem to około 11 500, co zwraca się dopiero po ponad 50 kolejnych
+requestach. Gdy cache już wygasł, ten request i tak zapisuje swój prefiks, więc
+pakowanie tylko oszczędza. Wyższy próg tego nie zmienia; zmienia to wybór momentu.
+
+Wynik jest więc pakowany dopiero wtedy, gdy leży przed ostatnią przerwą między dwoma
+runami dłuższą niż retencja cache: tą, o którą proszą ustawienia modelu, a jeśli nie
+proszą — tą, którą podaje dostawca, a jeśli nie podaje — godzina. Brak identyfikatora
+runa albo znacznika czasu, jak w historii odtworzonej z transkryptu, liczy się jako
+przerwa, którą cache przetrwał. Run nigdy nie pakuje własnych wyników, więc delegat,
+który zaczyna z pustą historią, nic nie pakuje; wznowiony po zatwierdzeniu dłuższym
+niż retencja pakuje to, co było przed nim.
+
+Wyniki zakończone błędem, niosące plik, o typowanym kształcie albo odczytane przez
+`read_tool_result` zawsze idą w całości. Uchwyt nazywa wynik, nie plik: działa tylko
+w runie, który go spakował, i nic nie jest zapisywane w backendzie agenta. Manifest
+runa zapisuje przy każdym requeście, ile tokenów usunęło pakowanie (`packed_tokens`),
+a [`agenticos cmd tool-output-report`](../commands.md) wycenia obie reguły pakowania
+na prawdziwych runach, zanim je włączysz.
 
 Harness składa redukcje z uporządkowanej listy _pasm_ rozmiaru; tutaj autor wybiera
 jedno `action` przy jednym `threshold`, bo formularz Buildera nie umie narysować

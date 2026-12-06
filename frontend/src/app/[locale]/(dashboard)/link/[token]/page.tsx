@@ -3,7 +3,7 @@
 import { ChannelPlatformIcon } from "@/components/channels/channel-platform-icon";
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Check, Link2, ShieldCheck } from "lucide-react";
+import { Check, Link2, ShieldCheck } from "lucide-react";
 
 import { Button, Card, CardContent, Skeleton } from "@/components/ui";
 import { getErrorMessage } from "@/lib/api-error";
@@ -24,6 +24,8 @@ const PLATFORM_LABEL: Record<string, string> = {
   whatsapp: "WhatsApp",
   discord: "Discord",
   matrix: "Matrix",
+  // i18n-exempt: a product's own name, written the same in every language
+  google_chat: "Google Chat",
 };
 
 /**
@@ -114,7 +116,7 @@ export default function ChannelLinkPage({ params }: { params: Promise<{ token: s
         </h1>
         <p className="text-muted-foreground mx-auto mt-2 max-w-sm text-sm">
           {linked
-            ? t("goBackToTheChat")
+            ? t(request?.platform === "whatsapp" ? "goBackToTheChat" : "nowSaySomething")
             : awaitingCode
               ? t("notConnectedYet")
               : t("theAgentWillRunAsYou")}
@@ -152,7 +154,7 @@ export default function ChannelLinkPage({ params }: { params: Promise<{ token: s
       {request !== null && !awaitingCode && !linked && (
         <Card>
           <CardContent className="space-y-5 p-5">
-            <div className="bg-muted/40 flex items-center gap-3 rounded-lg border p-4">
+            <div className="border-border flex items-center gap-3 border-b pb-4">
               <ChannelPlatformIcon
                 platform={request.platform}
                 className="bg-background h-10 w-10 border"
@@ -192,7 +194,7 @@ export default function ChannelLinkPage({ params }: { params: Promise<{ token: s
               </li>
             </ul>
 
-            <Button onClick={confirm} disabled={confirming} className="w-full" size="lg">
+            <Button onClick={confirm} disabled={confirming} className="w-full">
               {t("connectThisAccount")}
             </Button>
           </CardContent>
@@ -200,17 +202,11 @@ export default function ChannelLinkPage({ params }: { params: Promise<{ token: s
       )}
 
       {linked && (
-        <Card>
-          <CardContent className="space-y-4 p-5">
-            <p className="text-sm">{t("nowSaySomething")}</p>
-            <Button asChild variant="outline" className="w-full">
-              <Link href={ROUTES.SETTINGS_PROFILE}>
-                {t("seeConnectedAccounts")}
-                <ArrowRight className="ml-2 h-4 w-4" />
-              </Link>
-            </Button>
-          </CardContent>
-        </Card>
+        <div className="text-center">
+          <Button asChild variant="outline">
+            <Link href={ROUTES.SETTINGS_PROFILE}>{t("seeConnectedAccounts")}</Link>
+          </Button>
+        </div>
       )}
     </div>
   );

@@ -1,10 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useShell } from "@/hooks/use-shell";
 import { useAuthStore } from "@/stores";
 import Link from "next/link";
-import { Cookie, X } from "lucide-react";
+import { X } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 
 import { ROUTES } from "@/lib/constants";
 import { usePathname } from "@/lib/locale-navigation";
@@ -58,6 +61,7 @@ export function CookieBanner() {
   const [showPrefs, setShowPrefs] = useState(false);
   const [analytics, setAnalytics] = useState(true);
   const [functional, setFunctional] = useState(true);
+  const banner = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const decide = () => {
@@ -72,6 +76,22 @@ export function CookieBanner() {
       window.removeEventListener("cookie-consent-change", decide);
     };
   }, [isAuthenticated, surface, inShell]);
+
+  useLayoutEffect(() => {
+    const element = banner.current;
+    if (!show || !element) return;
+    const root = document.documentElement;
+    const reserveSpace = () => {
+      root.style.setProperty("--cookie-banner-height", `${element.offsetHeight}px`);
+    };
+    const observer = new ResizeObserver(reserveSpace);
+    observer.observe(element);
+    reserveSpace();
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--cookie-banner-height");
+    };
+  }, [show]);
 
   const close = () => setShow(false);
 
@@ -109,23 +129,18 @@ export function CookieBanner() {
 
   return (
     <div
+      ref={banner}
       role="dialog"
       aria-labelledby="cookie-banner-title"
-      className="fixed inset-x-0 bottom-0 z-[55] p-4 md:right-4 md:bottom-4 md:left-auto md:max-w-md"
+      className="fixed inset-x-0 bottom-0 z-[55] p-3 pb-[calc(0.75rem+var(--safe-bottom,0px))] max-md:max-h-[min(60dvh,var(--app-height,100dvh))] max-md:overflow-y-auto max-md:overscroll-contain md:right-4 md:bottom-4 md:left-auto md:max-w-sm md:p-0"
     >
-      <div className="border-foreground/15 bg-card text-foreground rounded-2xl border shadow-2xl">
-        <div className="flex items-start gap-3 p-5">
-          <span className="bg-brand/15 text-foreground inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full">
-            <Cookie className="h-4 w-4" />
-          </span>
+      <div className="border-border bg-card text-foreground shadow-float rounded-2xl border">
+        <div className="flex items-start gap-2 p-4 pb-3">
           <div className="min-w-0 flex-1">
-            <p
-              id="cookie-banner-title"
-              className="text-foreground text-sm font-semibold tracking-tight"
-            >
+            <p id="cookie-banner-title" className="text-sm font-medium">
               {t("weUseCookies")}
             </p>
-            <p className="text-foreground/65 mt-1 text-xs leading-relaxed">
+            <p className="text-muted-foreground mt-0.5 text-xs leading-5">
               {t.rich("cookieBannerBody", {
                 policy: (chunks) => (
                   <Link
@@ -138,19 +153,15 @@ export function CookieBanner() {
               })}
             </p>
           </div>
-          <button
-            type="button"
-            aria-label={t("close")}
-            onClick={close}
-            className="text-muted-foreground hover:text-foreground hover:bg-foreground/5 -mt-1 -mr-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          <Button variant="ghost" size="icon-sm" aria-label={t("close")} onClick={close}>
+            <X />
+          </Button>
         </div>
 
         {showPrefs && (
-          <div className="border-foreground/10 space-y-3 border-t px-5 py-4">
+          <div className="border-border space-y-3 border-t px-4 py-3">
             <Toggle
+              id="cookie-essential"
               label={t("essential")}
               description={t("requiredKeepYouSigned")}
               checked
@@ -158,12 +169,14 @@ export function CookieBanner() {
               onChange={() => {}}
             />
             <Toggle
+              id="cookie-analytics"
               label={t("analytics")}
               description={t("aggregatedAnonymizedUsageData")}
               checked={analytics}
               onChange={setAnalytics}
             />
             <Toggle
+              id="cookie-functional"
               label={t("functional")}
               description={t("remembersPreferencesThemeCookie")}
               checked={functional}
@@ -172,47 +185,32 @@ export function CookieBanner() {
           </div>
         )}
 
-        <div className="border-foreground/10 flex flex-wrap items-center gap-2 border-t px-5 py-3">
+        <div className="flex flex-wrap items-center gap-2 px-4 pb-4 max-md:[&>button]:min-h-11">
           {showPrefs ? (
             <>
-              <button
-                type="button"
-                onClick={savePrefs}
-                className="bg-foreground text-background hover:bg-foreground/90 inline-flex items-center rounded-full px-4 py-1.5 text-xs font-medium transition-colors"
-              >
+              <Button size="sm" onClick={savePrefs}>
                 {t("savePreferences")}
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowPrefs(false)}
-                className="text-muted-foreground hover:text-foreground text-xs font-medium"
-              >
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setShowPrefs(false)}>
                 {t("back")}
-              </button>
+              </Button>
             </>
           ) : (
             <>
-              <button
-                type="button"
-                onClick={acceptAll}
-                className="bg-foreground text-background hover:bg-foreground/90 inline-flex items-center rounded-full px-4 py-1.5 text-xs font-medium transition-colors"
-              >
+              <Button size="sm" onClick={acceptAll}>
                 {t("acceptAll")}
-              </button>
-              <button
-                type="button"
-                onClick={rejectAll}
-                className="border-foreground/15 hover:border-foreground/40 text-foreground inline-flex items-center rounded-full border px-4 py-1.5 text-xs font-medium transition-colors"
-              >
+              </Button>
+              <Button size="sm" variant="outline" onClick={rejectAll}>
                 {t("rejectOptional")}
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                className="text-muted-foreground ml-auto px-2"
                 onClick={() => setShowPrefs(true)}
-                className="text-muted-foreground hover:text-foreground ml-auto text-xs font-medium"
               >
                 {t("preferences")}
-              </button>
+              </Button>
             </>
           )}
         </div>
@@ -222,12 +220,14 @@ export function CookieBanner() {
 }
 
 function Toggle({
+  id,
   label,
   description,
   checked,
   disabled,
   onChange,
 }: {
+  id: string;
   label: string;
   description: string;
   checked: boolean;
@@ -235,36 +235,14 @@ function Toggle({
   onChange: (v: boolean) => void;
 }) {
   return (
-    // Label wraps a real (visually-hidden) <input type="checkbox"> plus its
-    // descriptive text - an accessible pattern the static rule can't verify
-    // through the nested span wrapper.
-    // eslint-disable-next-line jsx-a11y/label-has-associated-control
-    <label className="flex items-start justify-between gap-3">
-      <span className="min-w-0 flex-1">
-        <span className="text-foreground block text-xs font-semibold">{label}</span>
+    <div className="flex items-start justify-between gap-3">
+      <label htmlFor={id} className="min-w-0 flex-1">
+        <span className="block text-xs font-medium">{label}</span>
         <span className="text-muted-foreground mt-0.5 block text-xs leading-snug">
           {description}
         </span>
-      </span>
-      <span
-        className={`relative inline-block h-5 w-9 shrink-0 rounded-full transition-colors ${
-          checked ? "bg-brand" : "bg-foreground/20"
-        } ${disabled ? "opacity-50" : ""}`}
-      >
-        <input
-          type="checkbox"
-          checked={checked}
-          disabled={disabled}
-          onChange={(e) => onChange(e.target.checked)}
-          className="sr-only"
-        />
-        <span
-          aria-hidden
-          className={`bg-card absolute top-0.5 h-4 w-4 rounded-full shadow transition-transform ${
-            checked ? "translate-x-[1.125rem]" : "translate-x-0.5"
-          }`}
-        />
-      </span>
-    </label>
+      </label>
+      <Switch id={id} checked={checked} disabled={disabled} onCheckedChange={onChange} />
+    </div>
   );
 }

@@ -124,6 +124,13 @@ for (const device of [
         ).toContainText("0 members");
         await page.getByRole("link", { name, exact: true }).click();
         await expect(page).toHaveURL(new RegExp(`/groups/${groupId}$`));
+        // A phone keeps the header's secondary actions, the member count among
+        // them, under its "…" menu.
+        const morePageActions = page.getByRole("button", {
+          name: "More page actions",
+          exact: true,
+        });
+        if (device.phone) await morePageActions.click();
         await page.getByRole("button", { name: "0 members", exact: true }).click();
         await dialog.getByRole("combobox", { name: "Add a member", exact: true }).click();
         await page.getByRole("option", { name: ownerOption, exact: true }).click();
@@ -211,7 +218,7 @@ for (const device of [
         );
         expect(resource.level).toBe("read");
         if (device.phone) {
-          await page.getByRole("button", { name: "More page actions", exact: true }).click();
+          await morePageActions.click();
           await page.setViewportSize({ width: 320, height: 568 });
         }
         await page.getByRole("button", { name: "Edit group", exact: true }).click();
@@ -245,7 +252,12 @@ for (const device of [
           page.getByRole("heading", { name: `${name} updated`, exact: true }),
         ).toBeVisible();
         await expect(page.getByText(fileName, { exact: true })).toBeVisible();
+        if (device.phone) await morePageActions.click();
         await expect(page.getByRole("button", { name: "1 member", exact: true })).toBeVisible();
+        if (device.phone) {
+          await page.keyboard.press("Escape");
+          await expect(page.getByRole("button", { name: "1 member", exact: true })).toBeHidden();
+        }
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
           device.viewport.width,
         );

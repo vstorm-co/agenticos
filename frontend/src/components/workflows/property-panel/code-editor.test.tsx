@@ -1,10 +1,9 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import type { CodeLanguage } from "@/lib/workflows/code-editing";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 
 import { CodeEditor } from "./code-editor";
 
@@ -101,130 +100,20 @@ describe("CodeEditor", () => {
     expect(editor().selectionEnd).toBe(editor().value.length);
   });
 
-  it("edits the same script in full view, with function insertion and numbered lines", async () => {
-    const user = userEvent.setup();
-    render(<Harness compact withActionCalls initial={"first\nsecond"} />);
-    editor().setSelectionRange(6, 12);
-    const trigger = screen.getByRole("button", { name: "Full view" });
-    await user.click(trigger);
-
-    const dialog = within(screen.getByRole("dialog", { name: "Code" }));
-    const fullEditor = dialog.getByRole<HTMLTextAreaElement>("textbox", { name: "Code" });
-    const gutter = dialog.getByTestId("code-line-numbers");
-    expect(fullEditor).toHaveFocus();
-    expect(fullEditor.value.slice(fullEditor.selectionStart, fullEditor.selectionEnd)).toBe(
-      "second",
-    );
-    expect(gutter.textContent).toBe("1\n2");
-
-    await user.selectOptions(
-      dialog.getByRole("combobox", { name: "Insert function call at cursor" }),
-      "list_items()",
-    );
-    await user.keyboard("{Enter}third");
-    expect(gutter.textContent).toBe("1\n2\n3");
-    fullEditor.scrollTop = 40;
-    fireEvent.scroll(fullEditor);
-    expect(gutter).toHaveStyle({ transform: "translateY(-40px)" });
-
-    await user.click(dialog.getByRole("button", { name: "Done" }));
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(trigger).toHaveFocus();
-    expect(editor()).toHaveValue("first\nlist_items()\nthird");
-  });
-
-  it("reveals the active end of a selection on both axes when opening full view", async () => {
-    const user = userEvent.setup();
-    const prefix = "row = 0\n".repeat(90) + "long_".repeat(70);
-    let caret = new DOMRect(1000, 1800, 0, 20);
-    const range = Object.assign(document.createRange(), {
-      getBoundingClientRect: () => caret,
-    });
-    const createRange = vi.spyOn(document, "createRange").mockReturnValue(range);
-    const height = vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(200);
-    const width = vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(300);
-    try {
-      render(<Harness compact initial={`${prefix}selection`.replaceAll("\n", "\r\n")} />);
-      editor().setSelectionRange(prefix.length, prefix.length + 9, "backward");
-      await user.click(screen.getByRole("button", { name: "Full view" }));
-
-      const dialog = within(screen.getByRole("dialog"));
-      const fullEditor = dialog.getByRole<HTMLTextAreaElement>("textbox", { name: "Code" });
-      expect(fullEditor.selectionStart).toBe(prefix.length);
-      expect(fullEditor.selectionEnd).toBe(prefix.length + 9);
-      expect(fullEditor.selectionDirection).toBe("backward");
-      expect(range.startContainer.textContent?.slice(range.startOffset)).toBe("selection\n");
-      expect(fullEditor.scrollTop).toBe(1700);
-      expect(fullEditor.scrollLeft).toBe(850);
-
-      await user.click(dialog.getByRole("button", { name: "Done" }));
-      editor().setSelectionRange(0, 3, "forward");
-      caret = new DOMRect(35, 12, 0, 20);
-      await user.click(screen.getByRole("button", { name: "Full view" }));
-
-      const reopened = within(screen.getByRole("dialog")).getByRole("textbox", { name: "Code" });
-      expect(reopened.scrollTop).toBe(0);
-      expect(reopened.scrollLeft).toBe(0);
-    } finally {
-      createRange.mockRestore();
-      height.mockRestore();
-      width.mockRestore();
-    }
-  });
-
-  it("reaches the last full-view suggestion with the keyboard", async () => {
-    const user = userEvent.setup();
-    const argKeys = Array.from({ length: 36 }, (_, index) => `field_${index}`);
-    render(<Harness compact withActionCalls argKeys={argKeys} />);
-    await user.click(screen.getByRole("button", { name: "Full view" }));
-    const dialog = within(screen.getByRole("dialog"));
-
-    await user.keyboard("args[['{ArrowUp}");
-    const menu = within(dialog.getByRole("listbox"));
-    expect(menu.getByRole("option", { selected: true })).toHaveTextContent("field_35");
-    await user.keyboard("{Enter}");
-    expect(dialog.getByRole("textbox", { name: "Code" })).toHaveValue("args['field_35']");
-    expect(dialog.getByRole("combobox", { name: "Insert function call at cursor" })).toBeVisible();
-  });
-
-  it("lets Escape and Tab leave the full-view textarea without closing the step editor", async () => {
-    const user = userEvent.setup();
-    render(
-      <Dialog defaultOpen>
-        <DialogContent aria-describedby={undefined}>
-          <DialogTitle>Step</DialogTitle>
-          <Harness compact />
-        </DialogContent>
-      </Dialog>,
-    );
-    await user.click(screen.getByRole("button", { name: "Full view" }));
-    const fullView = screen.getByRole("dialog", { name: "Code" });
-    await user.keyboard("{Escape}{Tab}");
-    expect(within(fullView).getByRole("button", { name: "Done" })).toHaveFocus();
-
-    await user.keyboard("{Escape}");
-    expect(screen.queryByRole("dialog", { name: "Code" })).not.toBeInTheDocument();
-    expect(screen.getByRole("dialog", { name: "Step" })).toBeInTheDocument();
-  });
-
-  it("lets readers open and select a script without enabling editing", async () => {
+  it("lets readers select a script without enabling editing", async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     render(<Harness compact disabled initial="args" withActionCalls onChange={onChange} />);
-    expect(editor()).toBeDisabled();
-    await user.click(screen.getByRole("button", { name: "Full view" }));
-
-    const dialog = within(screen.getByRole("dialog", { name: "Code" }));
-    const field = dialog.getByRole<HTMLTextAreaElement>("textbox", { name: "Code" });
-    expect(field).toHaveFocus();
+    expect(screen.queryByRole("button", { name: "Full view" })).not.toBeInTheDocument();
+    const field = editor();
     expect(field).toHaveAttribute("readonly");
-    expect(dialog.getByRole("combobox", { name: "Insert function call at cursor" })).toBeDisabled();
+    expect(screen.getByRole("combobox", { name: "Insert function call at cursor" })).toBeDisabled();
+    field.focus();
     field.select();
     expect(field.selectionEnd - field.selectionStart).toBe(4);
     await user.keyboard("{Backspace}{Enter}");
     expect(onChange).not.toHaveBeenCalled();
-    await user.keyboard("{Escape}");
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(field).toHaveValue("args");
   });
 
   it("indents with Tab, keeps indentation on Enter and closes brackets", async () => {

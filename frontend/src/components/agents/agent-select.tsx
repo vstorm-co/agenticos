@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import { Command } from "cmdk";
-import { Check, ChevronsUpDown } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui";
 import { FORM_CONTROL, MENU_ROW, COMMAND_ITEM_FOCUS } from "@/components/ui/control-styles";
@@ -58,7 +58,7 @@ export function AgentSelect({
           disabled={disabled || loading}
           className={cn(
             FORM_CONTROL,
-            "touch:min-h-11 flex min-h-10 items-center gap-2 px-3 py-1.5 text-left text-sm",
+            "touch:min-h-10 flex min-h-10 items-center gap-2 px-3 py-1.5 text-left text-sm",
           )}
         >
           {chosen && (
@@ -73,7 +73,7 @@ export function AgentSelect({
           <span className={cn("min-w-0 flex-1 truncate", !chosen && "text-muted-foreground")}>
             {chosen?.name ?? (loading ? t("loading") : placeholder)}
           </span>
-          <ChevronsUpDown className="text-muted-foreground size-4 shrink-0" aria-hidden />
+          <ChevronDown className="text-foreground/60 size-4 shrink-0 stroke-2" aria-hidden />
         </button>
       </PopoverTrigger>
       <PopoverContent
@@ -84,7 +84,7 @@ export function AgentSelect({
           <Command.Input
             aria-label={t("search")}
             placeholder={t("search")}
-            className="placeholder:text-muted-foreground h-11 w-full border-b bg-transparent px-3 text-sm outline-none"
+            className="placeholder:text-muted-foreground h-10 w-full border-b bg-transparent px-3 text-sm outline-none"
           />
           <Command.List
             id={listId}

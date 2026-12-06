@@ -39,6 +39,9 @@ export const MAX_RATING = 5;
 export const REFERENCE_TYPES: ReadonlySet<ColumnTypeName> = new Set(["link", "lookup", "rollup"]);
 
 /** Types worked out when a record is read: never written, filtered or sorted by. */
+/** The longest table or column name; `Label` in the service's schema. */
+export const MAX_TABLE_LABEL = 64;
+
 export const COMPUTED_TYPES: ReadonlySet<ColumnTypeName> = new Set(["lookup", "rollup", "formula"]);
 
 /** Types the service cannot sort by. */

@@ -227,7 +227,11 @@ it as `writes`. A spec saved at version 15 or earlier keeps `none` for a binding
 that stated nothing, so a stored agent runs as it did. In the Builder, a server
 card shows **Changes run unasked** while its binding is `none` and an allowed tool
 changes something without asking. Review those bindings and choose **Ask first**
-where a change should wait for a person.
+where a change should wait for a person, or move them all with
+[`agenticos cmd mcp-approvals`](commands.md#moving-mcp-bindings-to-ask-before-writes).
+
+The versions it publishes are recorded as published by the organization's first owner,
+with a note that the operator's command made them.
 
 The platform binding enforces at least `writes`. Its trusted defaults let authorized
 reads, draft preparation, ordinary task and table-record changes, empty knowledge
@@ -850,9 +854,12 @@ connection or narrow its tools.
 
 ### Health, users and calls
 
-A server's card on the MCP servers page says when one of its accounts did not
-answer its last check, and its accounts list says which and what it said;
-whoever manages MCP servers can check it again there.
+A server's card on the MCP servers page shows where it stands as a ring round
+its logo: green when its accounts answer, amber when one of them did not answer
+its last check or needs authorizing, dashed when they are all turned off, and
+none for a server nobody connected. A screen reader reads the state in words.
+**Manage** on the card opens its accounts list, which says which account and
+what it said; whoever manages MCP servers can check it again there.
 An OAuth account whose sign-in could not be renewed is shown as needing
 authorization rather than as unreachable, with **Authorize** to sign in again.
 
@@ -1362,7 +1369,7 @@ thread, and works with Calendar, Drive and Sheets. Enter its address, ending in
 shows it answering mail from a workflow.
 
 Outlook is also available through third-party MCP services. The bundled registry
-includes MintMCP entries for email and calendar:
+includes Mintive (formerly MintMCP) entries for email and calendar:
 
 | Registry entry | Server URL |
 | --- | --- |
@@ -1370,7 +1377,7 @@ includes MintMCP entries for email and calendar:
 | `com.mintmcp/outlook-calendar` | `https://outlook-calendar.mintmcp.com/mcp` |
 
 Search the MCP catalog for the entry or add its URL as a custom server. Follow
-the [provider's setup instructions](https://www.mintmcp.com/servers), configure
+the [provider's setup instructions](https://mintive.com/servers), configure
 the account and authorization, then test the connection and select the tools
 the agent may use. Availability, permissions and any service charges depend on
 that provider. A registry listing is not an AgenticOS end-to-end test of the

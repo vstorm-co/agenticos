@@ -35,6 +35,8 @@ const PLATFORM_LABEL: Record<ChannelPlatform, string> = {
   matrix: "Matrix",
   // i18n-exempt: a product\'s own name, written the same in every language
   whatsapp: "WhatsApp",
+  // i18n-exempt: a product's own name, written the same in every language
+  google_chat: "Google Chat",
 };
 
 interface ChannelBotsTableProps {
@@ -311,6 +313,8 @@ export function ChannelBotsTable({
         <ChannelDiagnosticsDialog bot={diagnosticBot} onClose={() => setDiagnosticBot(null)} />
       )}
       <DataTable
+        // Paged only past one page: the card's header already counts the bots,
+        // and a "0-0 of 0 · 1/1" bar under an empty list said nothing.
         clientPagination
         empty={empty}
         fillHeight

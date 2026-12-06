@@ -1,5 +1,5 @@
 ---
-source_sha: "5b7909f5abc7"
+source_sha: "762675566014"
 ---
 
 # El despliegue en sí { #the-deployment-itself }
@@ -19,7 +19,7 @@ redespliegue, sin variable de entorno, sin reconstrucción.
     Es la misma autoridad que ya administra usuarios y tenants en toda la
     instalación.
 
-La consola agrupa los ajustes en Identidad, Acceso y cuentas, Anuncios y modo de mantenimiento, Servicios y costes, y Actualizaciones y diagnóstico. Cada sección tiene una URL que puedes compartir con `?section=`. Abrir otro enlace de sección conserva los cambios sin guardar. Guardar aplica los campos editados de todas las secciones; Descartar cambios restaura sus valores guardados. Las imágenes y las credenciales de notificaciones móviles mantienen su guardado independiente.
+La consola agrupa los ajustes en Identidad, Acceso y cuentas, Anuncios y modo de mantenimiento, Servicios y costes, y Actualizaciones y diagnóstico. Cada sección tiene una URL que puedes compartir con `?section=`. Abrir otro enlace de sección conserva los cambios sin guardar. Mientras haya algo sin guardar, una barra de guardado al pie de la columna de ajustes ofrece **Save**, que aplica los campos editados de todas las secciones, y **Discard**, que restaura sus valores guardados. Las imágenes y las credenciales de notificaciones móviles mantienen su guardado independiente; los anuncios y el modo de mantenimiento son tarjetas separadas.
 
 Servicios y costes también contiene tipos manuales y la preferencia monetaria predeterminada de la organización. Los tipos son unidades de moneda por USD; USD debe ser exactamente 1. Borrar la sustitución restaura `DEFAULT_ORG_CURRENCY` y `CURRENCY_RATES`. No se reinterpretan precios guardados ni límites USD existentes.
 
@@ -188,7 +188,7 @@ Una sesión existente sin MFA verificada permite configurar la aplicación de au
 
 La lista de usuarios del despliegue y la lista de miembros para los administradores de la organización muestran la aplicación local y la verificación previa de MFA mediante OIDC. La insignia de OIDC indica la última verificación. El control de acceso se basa en la sesión actual.
 
-En la configuración guiada puedes añadir una aplicación de autenticación al configurar tu perfil. Cuando MFA es opcional, puedes continuar sin configurarla. Los administradores del despliegue pueden establecer el requisito en el paso de acceso y los de la organización en los ajustes del espacio de trabajo. Ambos pueden configurar su aplicación de autenticación en ese mismo paso antes de aplicar el requisito.
+La conversación de configuración del administrador y el inicio de un miembro no piden una aplicación de autenticación; en su lugar, la lista **Finish setup** del dashboard ofrece **Require two-step verification**. Las etapas de configuración del despliegue y de la organización conservan sus pasos de política: los administradores del despliegue pueden establecer el requisito en el paso de acceso y los de la organización en los ajustes del espacio de trabajo. Ambos pueden configurar su aplicación de autenticación en ese mismo paso antes de aplicar el requisito.
 
 ## Quién puede registrarse { #who-may-register }
 
@@ -207,6 +207,19 @@ formulario de registro.
 | `open` | Cualquiera puede registrarse. El valor por defecto, y lo que era todo despliegue antes de esta funcionalidad. |
 | `invite_only` | Solo una dirección que alguna organización haya invitado de verdad. |
 | `closed` | Nadie se registra, por ninguna vía: una invitación no lo anula. |
+
+La conversación de configuración del administrador de la aplicación cambia `open`
+a `invite_only` cuando se abre su última intervención mientras la etapa de
+despliegue sigue sin terminar, de modo que un despliegue configurado así no acepta
+desconocidos por defecto. **Decide who can join** en la lista **Finish setup** del
+dashboard lleva a **Administración → Despliegue → Acceso y cuentas**, donde se
+vuelve a cambiar el modo. Un despliegue cuyo administrador terminó antes la etapa
+de despliegue conserva su modo.
+
+Con `closed`, la página de registro indica a quien tiene una invitación que inicie
+sesión, porque solo una cuenta existente puede aceptarla, y el diálogo de
+invitación avisa al administrador de que alguien sin cuenta no podrá unirse hasta
+que el registro se abra a las personas invitadas.
 
 En los tres, un `allowed_email_domains` no vacío restringe quién puede
 registrarse siquiera. **Una invitación anula esa lista**: alguien con
@@ -269,8 +282,8 @@ registro que por lo demás estaría permitido en un error sobre algo que la pers
 no puede arreglar.
 
 **Registrarse con un token no acepta la invitación.** Admite la cuenta y nada
-más; unirse a la organización sigue siendo `InvitationService.accept`, que el
-cliente llama cuando ya tiene sesión. Un token en el cuerpo de un registro no
+más; unirse a la organización sigue siendo `InvitationService.accept`, que la
+consola llama por su cuenta en cuanto la cuenta nueva tiene sesión. Un token en el cuerpo de un registro no
 autenticado que además concediera membresía sería una concesión de membresía en
 una ruta pública.
 
@@ -280,10 +293,21 @@ el servidor por un identificador opaco que guarda en una cookie `httpOnly` que e
 navegador no puede leer, y lo envía a
 `/login?returnTo=/invitations/pending?flow=…`: un destino sin credencial, así que
 el token no está ni en el `returnTo`, ni en el historial del navegador, ni en el
-almacenamiento de sesión. Si el canje falla —servidor inalcanzable, un rate
+almacenamiento de sesión.
+
+La página de inicio de sesión ofrece el registro con la misma dirección de
+retorno. Ambos formularios muestran «Join *organización*» con la organización,
+el rol y la dirección de la vista previa. El registro rellena la dirección invitada.
+
+Si el canje falla —servidor inalcanzable, un rate
 limit—, el guard se queda en el enlace de invitación y ofrece reintentar en lugar
 de marcharse sin nada preparado, porque el enlace es la única credencial del
-invitado.
+invitado. Un enlace que el servidor rechaza —caducado, retirado o ya usado— no
+recibe reintento, porque ninguno podría salir bien: la página dice que el enlace
+ya no se puede usar, pide uno nuevo y ofrece iniciar sesión a quien ya se unió.
+
+Quien ya ha iniciado sesión tiene el enlace preparado del mismo modo y ve «Join
+*organización*» con el rol que concede. Nada lo une hasta que lo confirma.
 
 El `flow` es un id aleatorio que el canje acuña por cada preparación, y la cookie
 lleva su nombre. No es una credencial: sin la cookie no nombra nada. Está ahí
@@ -295,12 +319,47 @@ exactamente la cookie que nombra su propio flow.
 «Create an account» continúa desde ese destino sin credencial, y el proxy de
 registro reenvía como cabecera el handle preparado del flow nombrado, así que la
 admisión del registro sigue teniendo el token que necesita sin que este pise
-nunca una URL ni el cuerpo. Tras iniciar sesión, la página pendiente canjea el
-handle y acepta: la misma forma que el intercambio del código OAuth, un sustituto
+nunca una URL ni el cuerpo.
+
+Tras iniciar sesión o registrarse, la página pendiente
+canjea el handle y acepta al momento, sin una segunda confirmación, y abre la
+configuración en la organización a la que se unió: la misma forma que el intercambio del código OAuth, un sustituto
 opaco, de un solo uso y caducable, para que la credencial nunca viaje por URL.
-La cookie se borra tras ejecutarse el canje; un 401, un 429 o un fallo del
-servidor la dejan, porque el handle puede seguir sin gastar y un reintento lo
-necesita.
+
+El backend gasta el handle solo cuando la aceptación sale bien, y entonces la
+consola borra la cookie. Ante un rechazo solo la borra cuando ya no se puede
+aceptar desde este navegador nada de lo que nombra el handle: una invitación
+muerta (400), un handle que el servidor ya no guarda (404) o una pertenencia que
+la persona ya tiene (409). Una cuenta equivocada (403), una organización llena
+(402), un rate limit (429), un fallo del servidor o un backend inalcanzable la
+dejan, para que pueda iniciar sesión otra cuenta, se libere una plaza o un
+reintento termine el mismo flujo.
+
+Un handle preparado vive 30 minutos en Redis y se renueva cada vez que se lee: la
+vista previa, la admisión de un registro, el inicio de sesión con un proveedor y
+la aceptación. Las páginas de inicio de sesión y de registro lo leen cada diez
+minutos mientras están abiertas, así que un registro lento o un restablecimiento
+de contraseña no lo pierden, y la vida de 24 horas de la cookie limita las
+renovaciones. Un handle caducado pide al invitado que vuelva a abrir el enlace de
+invitación.
+
+Cada rechazo de una aceptación lleva un `code`, porque cada uno tiene una salida
+distinta:
+
+| Estado | `code` | Salida |
+|---|---|---|
+| 400 | `INVITATION_EXPIRED`, `INVITATION_REVOKED` (retirada o rechazada), `INVITATION_ALREADY_USED`, `INVITATION_USED_UP` | Pide un enlace nuevo a quien te invitó |
+| 409 | `INVITATION_ALREADY_MEMBER`, con `organization_id` y `organization_name` | Abre esa organización; también es la respuesta a una invitación gastada que se reabre tras unirse |
+| 403 | `INVITATION_WRONG_ACCOUNT`, solo con un `invited_email` enmascarado (`j***@acme.com`) o el `email_domain` del enlace | Cierra la sesión y continúa con la cuenta invitada |
+| 402 | ninguno; `seats_limit` y `current` en los detalles | Espera a que un administrador libere o añada una plaza |
+
+La cuenta equivocada es un 403, no un 401: la sesión es válida, y la consola lee
+un 401 como una sesión caducada y cierra la sesión de la persona.
+
+**Forgot password** conserva la página desde la que se abrió, como una invitación
+pendiente, a lo largo del correo y el formulario de restablecimiento, y el inicio
+de sesión posterior vuelve allí. El correo de invitación indica el rol y cuándo
+caduca la invitación.
 
 **Un enlace con `max_uses` limita cuentas, no solo adhesiones.**
 
@@ -348,6 +407,121 @@ existe y lee el rechazo como que el producto está roto. Por eso también se
 publican los dominios permitidos: no son un secreto, y el despliegue está en el
 host de la propia empresa.
 
+## Direcciones de correo confirmadas { #confirmed-email-addresses }
+
+Una cuenta creada con contraseña tiene una dirección que alguien escribió. La
+dirección está **confirmada** (`users.email_verified_at`) cuando quien la tiene la
+demuestra: un enlace de inicio de sesión, un restablecimiento de contraseña
+completado, un cambio de dirección completado, una cuenta que creó un proveedor o
+el directorio, el operador avalando la cuenta que creó `bootstrap`, o un
+administrador.
+
+**Por defecto, la confirmación no es obligatoria.** Una cuenta funciona desde su
+primer inicio de sesión y se une enseguida a la organización por defecto. Tres
+cosas siguen esperando una dirección confirmada, porque en ninguna de ellas se
+trata de la propia persona que usa el despliegue:
+
+- **Un proveedor o el directorio no se engancha a una cuenta con contraseña sin
+  confirmar.** Se rechaza iniciar sesión con Google, OIDC o el directorio con esa
+  dirección, y se envía un enlace de inicio de sesión a la dirección. Abrirlo
+  confirma la dirección; el siguiente inicio de sesión con el proveedor vincula las
+  cuentas. Sin esto, quien registró con contraseña la dirección de otra persona
+  compartiría la cuenta con ella tras su primer inicio de sesión con el proveedor.
+- **Un enlace de invitación limitado a un dominio necesita una dirección
+  confirmada.** Es la confianza de otra organización en el dominio. Una invitación
+  nominal no la necesita.
+- **La primera confirmación termina lo que había antes,** salvo que venga de un
+  navegador que ya tiene una sesión de la cuenta iniciada con su contraseña.
+  Consulta [lo que una cuenta configuró antes de confirmar su dirección](#what-an-account-set-up-before-its-address-was-confirmed).
+
+**Un administrador puede exigirla:** *Require confirmed email addresses* en los
+ajustes del despliegue (`email_confirmation_required`). Con el ajuste activado, una
+cuenta cuya dirección no está confirmada no puede usar el despliegue:
+
+- un inicio de sesión con contraseña se rechaza con
+  `403 EMAIL_CONFIRMATION_REQUIRED`, y se envía un enlace de inicio de sesión a la
+  dirección; abrirlo confirma la dirección e inicia la sesión;
+- un refresco, un token de acceso, un socket y una clave API que emitió la cuenta
+  se rechazan igual, así que una cuenta que ya tenía la sesión iniciada al
+  activarse el requisito se detiene en su siguiente petición;
+- un registro envía el enlace enseguida, y la cuenta se une a la organización por
+  defecto cuando se confirma la dirección.
+
+El requisito gobierna cómo la cuenta inicia sesión y llama a la API. Lo que
+configuró antes de que se activara el requisito —rutinas, triggers, vigilancias,
+cuentas de chat vinculadas— sigue ejecutándose como ella. Para detener también
+eso, un administrador suspende la cuenta en *Administration → Users*, o la persona
+confirma la dirección fuera de una sesión iniciada con la contraseña, lo que los
+pausa (abajo).
+
+Los administradores de la aplicación nunca quedan sujetos al requisito, así que no
+puede dejar fuera de la consola a quienes lo gestionan. Para activar el requisito,
+mantén habilitado el inicio de sesión local y configura el servidor SMTP del
+despliegue. Antes de guardar, el servidor debe aceptar un mensaje de prueba para
+el administrador. El proceso de tareas en segundo plano envía los enlaces de
+confirmación y debe tener la misma configuración de correo que la API. El
+ajuste solo se lee para una cuenta sin confirmar.
+
+**Un administrador puede confirmar una dirección a mano.** En *Administration →
+Users*, una cuenta sin confirmar lleva una insignia, y su panel lateral tiene
+*Mark address confirmed* (`PUT /admin/users/{id}/email-confirmation`,
+`{"confirmed": true}`). Es el administrador avalando la dirección: nada de lo que
+tiene la cuenta termina, y se une a la organización por defecto si estaba
+esperando eso. *Mark address unconfirmed* lo vuelve a quitar, y el siguiente
+enlace de inicio de sesión de la persona es una primera confirmación, con todo lo
+que eso conlleva. Ambas acciones se auditan (`admin.user.email_confirmation`) y se
+avisa a todos los administradores.
+
+### Lo que una cuenta configuró antes de confirmar su dirección { #what-an-account-set-up-before-its-address-was-confirmed }
+
+Mientras una dirección no está confirmada, cualquiera pudo haberla registrado y
+fijado la contraseña. Cuando la primera confirmación viene de alguien que no tiene
+esa contraseña, el despliegue trata lo que había antes como posiblemente ajeno:
+
+- la contraseña anterior se borra (la persona fija una nueva en la página de
+  restablecimiento), todas las sesiones terminan, y las claves API, las
+  aplicaciones conectadas, las cuentas de chat vinculadas y las fuentes de eventos
+  de la cuenta se revocan o se detienen;
+- todo lo que se ejecuta por sí solo como la cuenta queda **pausado**: las rutinas
+  y programaciones que creó, los triggers de workflow y de tabla que se ejecutan
+  como ella, las vigilancias y sus propias conexiones MCP;
+- se avisa a la dirección.
+
+Una cuenta que viene de una versión anterior con contraseña y además con una
+identidad en un proveedor o en el directorio empieza sin confirmar, porque antes
+un proveedor se enganchaba a cualquier cuenta con contraseña de la misma
+dirección. Su siguiente inicio de sesión por el proveedor o el directorio es su
+primera confirmación, con todo lo anterior, así que hay que volver a emitir sus
+claves de API.
+
+La pausa abarca toda la cuenta, en cada organización, incluida una que la persona
+ya ha dejado. Nada avisa a los administradores de esa organización; ven la rutina
+o el trigger como pausado en su propia página y pueden volver a activarlo allí.
+
+No se borra nada. Tras iniciar sesión, la persona encuentra *Set up before you
+confirmed this address* en los ajustes de su cuenta
+(`GET /users/me/pre-confirmation`). Enumera lo que se configuró antes de la
+confirmación y lo que todavía puede alcanzar:
+
+| En la lista | Se puede |
+|---|---|
+| Rutinas y programaciones | Volver a activar, o borrar |
+| Triggers de workflow y de tabla | Volver a activar |
+| Vigilancias | Volver a activar, o borrar |
+| Sus propias conexiones MCP | Volver a activar, o borrar |
+| Agents | Borrar, o conservar |
+| Organizaciones que creó y conexiones MCP de organización que añadió | Ver, para que la persona sepa que existen |
+
+Cada acción pasa por el mismo servicio, con la misma comprobación de acceso, que
+en la propia página del elemento. Una rutina sigue necesitando que se revisen sus
+fuentes antes de volver a ejecutarse, y una vigilancia, un agent que la ejecute.
+Lo que está en una organización que la persona ha dejado, o que ya no puede ver,
+no aparece en la lista. *Done* cierra la revisión; lo que siga pausado sigue
+pausado.
+
+Una confirmación desde el navegador que tiene la contraseña, de un administrador o
+del operador no pausa nada: es la misma persona, o alguien que la avala.
+
 ## Dónde empieza una cuenta nueva { #where-a-new-account-starts }
 
 Lo deciden dos ajustes junto al modo de registro, ambos en **Cuentas nuevas** de
@@ -374,12 +548,30 @@ pertenece se rechaza; así que quien se registra con una invitación a la
 organización por defecto, o tiene una pendiente para su dirección, no se une a ella
 al registrarse. Se une al aceptarla, con el rol de la invitación.
 
+Donde el despliegue [exige direcciones confirmadas](#confirmed-email-addresses),
+el registro conserva el ID de la invitación hasta confirmar la dirección, nunca
+su token de acceso. La confirmación comprueba de nuevo la invitación y la regla
+actual del despliegue; la aceptación sigue comprobando el rol, la caducidad, la
+revocación y el límite de usos. El ID no concede membresía por sí solo. La
+actualización no reconstruye el contexto de invitaciones de registros anteriores.
+
 **Solo la regla propia del despliegue une a alguien a ella.** Una cuenta admitida
 por el propio modo de registro — un despliegue abierto, una dirección de un
 dominio permitido — se une a la organización por defecto. Una admitida solo por la
 invitación o el mapeo de directorio de otra organización, no: los responsables de
 esa organización avalaron a la persona ante su propia organización, y unirla a la
 por defecto les permitiría añadir personas a una organización que no gestionan.
+
+**Donde el despliegue exige direcciones confirmadas, solo cuando la dirección
+está confirmada.** Por defecto, una cuenta creada con contraseña se une al
+registrarse. Con [el requisito](#confirmed-email-addresses) activado, se une al
+abrir el enlace de inicio de sesión que se le envía al registrarse, o al confirmar
+su dirección de otro modo: un enlace de inicio de sesión posterior, un
+restablecimiento de contraseña, un cambio de dirección o un administrador. La regla
+del despliegue se vuelve a leer entonces, así que una cuenta que la regla ya no
+admite no se une. Una cuenta que esperó y inicia sesión después de desactivarse el
+requisito se une entonces. Una cuenta creada por un proveedor de inicio de sesión o
+el directorio se une enseguida, porque el proveedor ya confirmó la dirección.
 
 **La organización por defecto es también donde aterriza una sesión.** Una petición
 con token de sesión y sin `X-Organization-Id` actúa en la organización por defecto
@@ -507,8 +699,9 @@ describe [Gobernanza](governance.md#audit).
 
 ## Avisos, y cerrar el despliegue { #notices-and-closing-the-deployment }
 
-**El anuncio** es una frase con uno de tres estilos, mostrada encima de cada
-página a los usuarios con sesión hasta que la descartan. Es el único campo de esta
+**El anuncio** es una frase con uno de tres estilos, mostrada como una franja
+en la parte superior de la consola, encima de la navegación y de cada página, a
+los usuarios con sesión hasta que la descartan. Es el único campo de esta
 fila que *no* está en el endpoint público: un anuncio es un operador hablando con
 la gente que usa el despliegue —una ventana de actualización, a quién escribir—,
 así que tiene su propia ruta, `GET /api/v1/branding/notice`, detrás de una

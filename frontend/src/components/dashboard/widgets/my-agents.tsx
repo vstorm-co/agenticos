@@ -9,7 +9,7 @@ import { useAuthStore } from "@/stores";
 import { agentTag, filterAgentRows, myAgentsPolicy } from "@/lib/dashboard/my-agents";
 import { ROUTES } from "@/lib/constants";
 import { WidgetFrame } from "../widget-frame";
-import { ArrowUpRight, Bot } from "lucide-react";
+import { Bot } from "lucide-react";
 
 import { WidgetEmptyBody, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
 import type { DashboardWidgetProps } from "./types";
@@ -33,7 +33,13 @@ export function MyAgentsWidget({ title, hint, period, seeAll, options }: Dashboa
   );
   const runCounts = new Map((usage.usage?.by_agent ?? []).map((row) => [row.agent_id, row.runs]));
 
-  const rows = filterAgentRows(agents, policy, userId).slice(0, 6);
+  // Most used first, which is the question "Agents you use most" answered
+  // beside this card before the two were one.
+  const rows = filterAgentRows(agents, policy, userId)
+    .map((agent, index) => ({ agent, index, runs: runCounts.get(agent.id) ?? 0 }))
+    .sort((a, b) => b.runs - a.runs || a.index - b.index)
+    .map(({ agent }) => agent)
+    .slice(0, 6);
 
   return (
     <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>
@@ -46,7 +52,6 @@ export function MyAgentsWidget({ title, hint, period, seeAll, options }: Dashboa
       ) : (
         <ul className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
           {rows.map((agent) => {
-            const tag = agentTag(agent, userId);
             return (
               <li key={agent.id} className="flex min-w-0 flex-col gap-2">
                 <div className="flex items-center gap-2.5">
@@ -69,7 +74,10 @@ export function MyAgentsWidget({ title, hint, period, seeAll, options }: Dashboa
                   >
                     {agent.name}
                   </Link>
-                  <span className="text-muted-foreground shrink-0 text-xs">{t(tag)}</span>
+                  {/* Only the exception is tagged: every row saying "yours" said nothing. */}
+                  {agentTag(agent, userId) === "shared" ? (
+                    <span className="text-muted-foreground shrink-0 text-xs">{t("shared")}</span>
+                  ) : null}
                 </div>
                 <div className="text-muted-foreground flex items-center justify-between gap-2 text-xs">
                   {policy.showRunCounts ? (
@@ -78,12 +86,13 @@ export function MyAgentsWidget({ title, hint, period, seeAll, options }: Dashboa
                     <span />
                   )}
                   {policy.showOpenChat ? (
+                    // A new chat with this agent, not whichever chat was open
+                    // last with whichever agent answered it.
                     <Link
-                      href={ROUTES.CHAT}
+                      href={`${ROUTES.CHAT}?with=${encodeURIComponent(agent.id)}`}
                       className="hover:text-foreground inline-flex items-center gap-1"
                     >
                       {t("openChat")}
-                      <ArrowUpRight className="h-3 w-3" aria-hidden />
                     </Link>
                   ) : null}
                 </div>

@@ -55,6 +55,8 @@ export interface DeploymentSettings extends BrandingResponse {
    * impersonation either way.
    */
   notify_impersonated_users: boolean;
+  /** Whether an account must confirm its address before it can sign in or use the API. */
+  email_confirmation_required?: boolean;
   /** Whether a new account gets an organization of its own (#2156). */
   personal_organizations: boolean;
   /** The organization every new account joins, or null for none. */
@@ -109,6 +111,7 @@ export interface DeploymentSettingsPatch {
   default_organization_id?: string | null;
   default_organization_role?: DefaultOrganizationRole;
   dictation_compressed_audio?: boolean;
+  email_confirmation_required?: boolean;
 }
 
 /** Which of the two marks an upload replaces. */

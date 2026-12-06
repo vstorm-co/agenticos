@@ -15,6 +15,12 @@ vi.mock("@/hooks", () => ({
 vi.mock("@/components/settings/totp-settings", () => ({
   TotpSettings: () => <div>Authenticator settings</div>,
 }));
+vi.mock("@/components/settings/account-activity", () => ({
+  SecurityActivitySection: () => null,
+}));
+vi.mock("@/components/settings/pre-confirmation-review", () => ({
+  PreConfirmationReview: () => <div>Set up before confirmation</div>,
+}));
 vi.mock("@/components/settings/acting-credentials", () => ({
   ActingCredentialsSection: () => <div>What acts as you</div>,
 }));
@@ -43,6 +49,7 @@ describe("account security form", () => {
     expect(screen.getByText("Session list")).toBeVisible();
     expect(screen.getByText("Authenticator settings")).toBeVisible();
     expect(screen.getByText("What acts as you")).toBeVisible();
+    expect(screen.getByText("Set up before confirmation")).toBeVisible();
     expect(screen.getByRole("button", { name: "Update password" })).toBeDisabled();
     expect(screen.getByLabelText("Current password")).toHaveAttribute(
       "autocomplete",

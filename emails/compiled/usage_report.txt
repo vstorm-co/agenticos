@@ -2,12 +2,15 @@ Subject: [[org_name]] - agent usage this [[period]]
 
 What [[org_name]] spent over the past [[period]]:
 
-  [[reported_total]] across [[runs]] runs and [[agents]] agents.
+  Spent: [[reported_total]]
+  Runs: [[runs]]
+  Agents: [[agents]]
 
-Costs are what the models actually charged, priced per run rather than
-estimated from a rate table.
+Costs are what the models actually charged, priced per run rather than estimated from a rate table.
 
 Full breakdown:
 [[dashboard_url]]
 
-- The [[app_name]] Team
+--
+You received this because you get usage reports for [[org_name]]. They can be turned off in your [[app_name]] notification settings.
+AgenticOS is open source: https://github.com/vstorm-co/agenticos

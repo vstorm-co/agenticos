@@ -61,6 +61,24 @@ export class BackendApiError extends Error {
 }
 
 /**
+ * Whether the backend refused an account because its email address is not
+ * confirmed. A session route passes that on by name rather than as a generic
+ * failure, so the browser can send the person to sign in with the reason.
+ */
+export function refusedForConfirmation(error: unknown): boolean {
+  if (!(error instanceof BackendApiError) || error.status !== 403) return false;
+  const body = error.data;
+  if (typeof body !== "object" || body === null || !("error" in body)) return false;
+  const refusal = body.error;
+  return (
+    typeof refusal === "object" &&
+    refusal !== null &&
+    "code" in refusal &&
+    refusal.code === "EMAIL_CONFIRMATION_REQUIRED"
+  );
+}
+
+/**
  * Forward the incoming caller's address to the backend on an auth call.
  *
  * The auth rate limiter keys its per-IP bucket on `caller_ip`, which reads

@@ -242,7 +242,10 @@ class TestTheCollectionsKeyPays:
             )
             services.get_visible = AsyncMock(
                 return_value=MagicMock(
-                    base_url="http://ollama:11434/v1", is_active=True, requires_key=False
+                    base_url="http://ollama:11434/v1",
+                    is_active=True,
+                    requires_key=False,
+                    price_per_million_tokens=None,
                 )
             )
             db_ctx.return_value.__aenter__ = AsyncMock(return_value=MagicMock())

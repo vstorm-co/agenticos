@@ -1,8 +1,7 @@
 """The decisions workflow runs wait on - what `human.approval` steps ask.
 
-Organization-wide like the tool approvals queue, and gated the same way on
-`approvals:decide`; a step that names its approvers narrows who may decide it,
-which the service checks.
+Approval operators can read the organization's queue. The service scopes other
+members to their own assignments and enforces the audience on every decision.
 """
 
 from datetime import date, datetime
@@ -28,7 +27,6 @@ router = APIRouter()
 @router.get(
     "",
     response_model=WorkflowApprovalList,
-    dependencies=[Depends(require(Perm.APPROVALS_DECIDE))],
 )
 async def list_workflow_approvals(
     service: WorkflowApprovalSvc,
@@ -87,7 +85,6 @@ async def summarize_workflow_approvals(
 @router.post(
     "/{approval_id}",
     response_model=WorkflowApprovalRead,
-    dependencies=[Depends(require(Perm.APPROVALS_DECIDE))],
 )
 async def decide_workflow_approval(
     approval_id: UUID, data: WorkflowApprovalDecision, service: WorkflowApprovalSvc, ctx: Auth

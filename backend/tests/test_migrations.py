@@ -35,6 +35,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from time import monotonic, sleep
+from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
@@ -65,7 +66,22 @@ MIGRATION_DATABASE = f"agenticos_migrations_test_p{os.getpid()}"
 # uses ships it.
 _MAINTENANCE_DATABASE = "postgres"
 
+
 # Historical schemas must not receive columns introduced by today's User mapping.
+def _historical_conversation(db: DatabaseSession, **values: object) -> SimpleNamespace:
+    """A conversation row holding only `values` and the model's Python defaults.
+
+    The ORM writes NULL into every nullable column the model has at head, and a
+    column added after the revision under test does not exist yet; a Core insert
+    names only what it is given.
+    """
+    from app.db.models.conversation import Conversation
+
+    conversation_id = uuid4()
+    db.execute(insert(Conversation.__table__).values(id=conversation_id, **values))
+    return SimpleNamespace(id=conversation_id)
+
+
 _HISTORICAL_USER_INSERT = text(
     "INSERT INTO users (id, email, is_active, is_app_admin) VALUES (:id, :email, true, false)"
 )
@@ -196,7 +212,6 @@ def migration_database() -> Iterator[None]:
 
 def test_coding_task_revert_columns_round_trip_without_changing_existing_diffs() -> None:
     """0322_coding_task_revert.py and 0323_coding_revert_admission.py preserve legacy diffs."""
-    from app.db.models.conversation import Conversation
 
     result = _alembic("upgrade", "head")
     assert result.returncode == 0, result.stderr
@@ -231,11 +246,9 @@ def test_coding_task_revert_columns_round_trip_without_changing_existing_diffs()
                     "owner": owner_id,
                 },
             )
-            conversation = Conversation(
-                organization_id=organization_id, user_id=owner_id, title="Old task"
+            conversation = _historical_conversation(
+                db, organization_id=organization_id, user_id=owner_id, title="Old task"
             )
-            db.add(conversation)
-            db.flush()
             db.execute(
                 text(
                     "INSERT INTO coding_task_changes (id, organization_id, conversation_id, harness, files, omitted, truncated) "
@@ -295,7 +308,6 @@ def test_delete_crosslink_migration_preserves_rows_and_defers_only_checks() -> N
     from app.db.models.agent_environment import AgentEnvironment
     from app.db.models.agent_trigger import AgentTrigger
     from app.db.models.artifact import Artifact
-    from app.db.models.conversation import Conversation
 
     for action, revision in (
         ("upgrade", "head"),
@@ -325,8 +337,10 @@ def test_delete_crosslink_migration_preserves_rows_and_defers_only_checks() -> N
                 {"id": org_id, "slug": f"crosslinks-{org_id}", "creator": creator_id},
             )
             agent = Agent(organization_id=org_id, name="Reporter", slug=f"reporter-{uuid4()}")
-            chat = Conversation(organization_id=org_id, user_id=owner_id, title="Private")
-            db.add_all([agent, chat])
+            chat = _historical_conversation(
+                db, organization_id=org_id, user_id=owner_id, title="Private"
+            )
+            db.add(agent)
             db.flush()
             version = AgentVersion(organization_id=org_id, agent_id=agent.id, version=1, spec={})
             db.add(version)
@@ -535,7 +549,6 @@ def test_run_conversation_check_waits_for_every_account_delete_cascade() -> None
     """Deleting an account succeeds in either trigger order once its runs were written."""
     from app.db.models.agent import Agent
     from app.db.models.agent_run import AgentRun
-    from app.db.models.conversation import Conversation
 
     constraint = "agent_runs_conversation_id_fkey"
     for action, revision in (
@@ -565,8 +578,10 @@ def test_run_conversation_check_waits_for_every_account_delete_cascade() -> None
                 {"id": org_id, "slug": f"erasure-{org_id}", "creator": creator_id},
             )
             agent = Agent(organization_id=org_id, name="Helper", slug=f"helper-{uuid4()}")
-            chat = Conversation(organization_id=org_id, user_id=owner_id, title="Private")
-            db.add_all([agent, chat])
+            chat = _historical_conversation(
+                db, organization_id=org_id, user_id=owner_id, title="Private"
+            )
+            db.add(agent)
             db.flush()
             # Core inserts still apply current Python defaults to later columns;
             # historical SQL must stay independent of the model at head.
@@ -730,6 +745,8 @@ class TestMigrations:
         "0350_member_onboarding_progress",
         "0375_native_integration_triggers",
         "0330_linear_trigger",
+        "0400_embedding_endpoint_price",
+        "0401_google_chat_channel",
     ],
 )
 def test_improvement_merge_upgrades_either_existing_history(starting_revision: str) -> None:
@@ -3248,6 +3265,119 @@ def test_native_integration_upgrade_preserves_matrix_and_reusable_webhooks() -> 
         engine.dispose()
 
 
+@pytest.mark.parametrize(
+    ("starting_revision", "surface", "event_type", "other_surface", "other_event"),
+    [
+        (
+            "0413_merge_chat_embedding",
+            "google_chat",
+            "mentioned",
+            "whatsapp",
+            "channel_binding_requested",
+        ),
+        (
+            "0409_merge_skills_integrations",
+            "whatsapp",
+            "channel_binding_requested",
+            "google_chat",
+            "mentioned",
+        ),
+    ],
+)
+def test_native_channel_merge_preserves_rows_from_both_histories(
+    starting_revision: str, surface: str, event_type: str, other_surface: str, other_event: str
+) -> None:
+    for action, target in (("downgrade", "base"), ("upgrade", starting_revision)):
+        result = _alembic(action, target)
+        assert result.returncode == 0, result.stderr
+
+    engine = create_engine(_url(MIGRATION_DATABASE))
+    user_id, org_id, agent_id = uuid4(), uuid4(), uuid4()
+
+    def add_rows(channel: str, kind: str) -> None:
+        bot_id, exposure_id = uuid4(), uuid4()
+        with engine.begin() as conn:
+            conn.execute(
+                text(
+                    "INSERT INTO channel_bots (id, organization_id, platform, name, "
+                    "token_encrypted, secret_key_version, is_active, webhook_mode, access_policy) "
+                    "VALUES (:id, :org, :channel, :channel, 'sealed', 1, true, true, '{}')"
+                ),
+                {"id": bot_id, "org": org_id, "channel": channel},
+            )
+            conn.execute(
+                text(
+                    "INSERT INTO agent_exposures (id, organization_id, agent_id, channel_bot_id, "
+                    "surface, is_active) VALUES (:id, :org, :agent, :bot, :channel, true)"
+                ),
+                {
+                    "id": exposure_id,
+                    "org": org_id,
+                    "agent": agent_id,
+                    "bot": bot_id,
+                    "channel": channel,
+                },
+            )
+            conn.execute(
+                text(
+                    "INSERT INTO notifications (id, organization_id, recipient_user_id, event_type, "
+                    "occurrence_id, summary, in_app_visible) "
+                    "VALUES (:id, :org, :user, :kind, :kind, 'Migration test', true)"
+                ),
+                {"id": uuid4(), "org": org_id, "user": user_id, "kind": kind},
+            )
+            conn.execute(
+                text(
+                    "INSERT INTO notification_preferences (id, user_id, event_type, channel, enabled) "
+                    "VALUES (:id, :user, :kind, 'in_app', true)"
+                ),
+                {"id": uuid4(), "user": user_id, "kind": kind},
+            )
+
+    try:
+        with engine.begin() as conn:
+            conn.execute(
+                _HISTORICAL_USER_INSERT, {"id": user_id, "email": f"{user_id}@example.test"}
+            )
+            conn.execute(
+                _HISTORICAL_ORGANIZATION_INSERT,
+                {
+                    "id": org_id,
+                    "name": "Parallel branches",
+                    "slug": f"parallel-{org_id}",
+                    "owner": user_id,
+                },
+            )
+            conn.execute(
+                text(
+                    "INSERT INTO agents (id, organization_id, visibility, slug, name, status) "
+                    "VALUES (:id, :org, 'org', 'parallel', 'Parallel', 'published')"
+                ),
+                {"id": agent_id, "org": org_id},
+            )
+
+        add_rows(surface, event_type)
+        upgraded = _alembic("upgrade", "head")
+        assert upgraded.returncode == 0, upgraded.stderr
+        add_rows(other_surface, other_event)
+
+        with engine.connect() as conn:
+            channels = set(conn.scalars(text("SELECT surface FROM agent_exposures")))
+            kinds = set(conn.scalars(text("SELECT event_type FROM notifications")))
+            preferences = set(conn.scalars(text("SELECT event_type FROM notification_preferences")))
+        assert {surface, other_surface} <= channels
+        assert {event_type, other_event} <= kinds & preferences
+
+        check = _alembic("check")
+        assert check.returncode == 0, check.stderr + check.stdout
+        downgraded = _alembic("downgrade", "base")
+        assert downgraded.returncode == 0, downgraded.stderr
+        restored = _alembic("upgrade", "head")
+        assert restored.returncode == 0, restored.stderr
+    finally:
+        engine.dispose()
+
+
 def test_custom_pricing_upgrade_preserves_existing_profiles_and_downgrades_cleanly() -> None:
     result = _alembic("upgrade", "head")
     assert result.returncode == 0, result.stderr
@@ -3343,7 +3473,6 @@ def test_custom_pricing_upgrade_preserves_existing_profiles_and_downgrades_clean
 
 def test_routine_chat_mode_migration_maps_destinations_without_changing_authority() -> None:
     from app.db.models.agent import Agent
-    from app.db.models.conversation import Conversation
 
     assert _alembic("upgrade", "head").returncode == 0
     assert _alembic("downgrade", "0350_run_reporting_credential").returncode == 0
@@ -3367,9 +3496,9 @@ def test_routine_chat_mode_migration_maps_destinations_without_changing_authorit
                 name="Reporter",
                 slug=f"reporter-{uuid4()}",
             )
-            target = Conversation(organization_id=org_id, user_id=user_id)
-            history = Conversation(organization_id=org_id, user_id=None)
-            db.add_all([agent, target, history])
+            target = _historical_conversation(db, organization_id=org_id, user_id=user_id)
+            history = _historical_conversation(db, organization_id=org_id, user_id=None)
+            db.add(agent)
             db.flush()
             policy = {"id": "retained-source-consent", "scope_hash": "unchanged"}
             for label, answer_to, result_mode in (
@@ -3869,6 +3998,7 @@ class TestServiceConnectionsRename:
             assert checks == {
                 "service_connections_ck_service_connections_kind_check",
                 "service_connections_ck_service_connections_deployment_k_44ad",
+                "service_connections_price_embedding_check",
             }
             fk = next(
                 f
@@ -4419,3 +4549,71 @@ def test_mfa_budget_downgrade_rechecks_a_writer_that_commits_while_it_waits() ->
         with engine.begin() as cleanup:
             cleanup.execute(text("DELETE FROM users WHERE id=:id"), {"id": actor})
         engine.dispose()
+
+
+def test_oidc_vouch_marks_only_identities_unlinked_before_it_as_declined() -> None:
+    """0401_oidc_vouch.py: an unlink made before the upgrade must still hold (#3736).
+
+    Every update of an identity sets `user_id`, so one with no account and an
+    `updated_at` was linked once and unlinked since; one never linked has no
+    `updated_at`, and a linked one keeps being vouched as before.
+    """
+    result = _alembic("upgrade", "head")
+    assert result.returncode == 0, result.stderr
+    result = _alembic("downgrade", "0408_skill_improvement_search")
+    assert result.returncode == 0, result.stderr
+    engine = create_engine(_url(MIGRATION_DATABASE))
+    try:
+        with engine.begin() as connection:
+            user_id = uuid4()
+            connection.execute(
+                _HISTORICAL_USER_INSERT, {"id": user_id, "email": "vouch-upgrade@example.com"}
+            )
+            seed = text(
+                "INSERT INTO channel_identities "
+                "(id, platform, platform_user_id, server_url, user_id, is_active, updated_at) "
+                "VALUES (gen_random_uuid(), 'matrix', :sender, 'https://m.example.org', :user, "
+                "true, CASE WHEN :touched THEN now() END)"
+            )
+            connection.execute(
+                seed, {"sender": "@never:example.org", "user": None, "touched": False}
+            )
+            connection.execute(
+                seed, {"sender": "@unlinked:example.org", "user": None, "touched": True}
+            )
+            connection.execute(
+                seed, {"sender": "@linked:example.org", "user": user_id, "touched": True}
+            )
+        result = _alembic("upgrade", "0401_oidc_vouch")
+        assert result.returncode == 0, result.stderr
+        with engine.connect() as connection:
+            declined = {
+                sender: (declined, everywhere)
+                for sender, declined, everywhere in connection.execute(
+                    text(
+                        "SELECT platform_user_id, vouch_declined, vouch_declined_everywhere "
+                        "FROM channel_identities WHERE platform_user_id IN "
+                        "('@never:example.org', '@unlinked:example.org', '@linked:example.org')"
+                    )
+                ).all()
+            }
+        # Not everywhere: no homeserver was mapped when these unlinks were made.
+        assert declined == {
+            "@never:example.org": (False, False),
+            "@unlinked:example.org": (True, False),
+            "@linked:example.org": (False, False),
+        }
+    finally:
+        # Homeserver-bound rows left behind would refuse every later test's
+        # downgrade past 0345_matrix_channel.py.
+        with engine.begin() as connection:
+            connection.execute(
+                text(
+                    "DELETE FROM channel_identities WHERE platform_user_id IN "
+                    "('@never:example.org', '@unlinked:example.org', '@linked:example.org')"
+                )
+            )
+            connection.execute(text("DELETE FROM users WHERE email = 'vouch-upgrade@example.com'"))
+        engine.dispose()
+    result = _alembic("upgrade", "head")
+    assert result.returncode == 0, result.stderr

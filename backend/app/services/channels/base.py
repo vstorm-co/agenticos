@@ -63,6 +63,7 @@ ChannelType = Literal[
     "telegram",
     "mattermost",
     "teams",
+    "google_chat",
     "sms",
     "email",
     "discord",
@@ -221,6 +222,7 @@ PLATFORM_NAMES: dict[str, str] = {
     "telegram": "Telegram",
     "mattermost": "Mattermost",
     "teams": "Microsoft Teams",
+    "google_chat": "Google Chat",
     "discord": "Discord",
     "matrix": "Matrix",
     "whatsapp": "WhatsApp",
@@ -723,6 +725,17 @@ class ChannelAdapter(ABC):
         roster comes from the identity provider the deployment's own sign-in uses -
         Teams in the deployment's Entra tenant - can answer, and an unlinked sender
         is then linked to the member who signed in with that address (#1985).
+        """
+        return None
+
+    async def vouched_username(
+        self, incoming: IncomingMessage, *, api_base_url: str | None
+    ) -> str | None:
+        """The sender's username at this deployment's OIDC provider, if the platform's accounts are its (#3736).
+
+        `None` by default, which leaves linking to the link flow. Asked only
+        when `vouched_email` had no answer. `api_base_url` is the bot's own
+        server, from its row - never from anything the platform sent.
         """
         return None
 

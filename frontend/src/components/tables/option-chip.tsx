@@ -16,7 +16,11 @@ const TONES = [
   OPTION_TONES.gray,
 ];
 
-/** A select value as a chip: its option's label, tinted by where the option sits. */
+/**
+ * A select value as a chip: its option's label behind a dot of its colour, on
+ * a soft tint of the same - a status read at a glance down a column without
+ * every row shouting it.
+ */
 export function OptionChip({
   column,
   optionId,
@@ -30,7 +34,8 @@ export function OptionChip({
   return (
     <span
       className={cn(
-        "inline-flex max-w-full items-center truncate rounded-md px-1.5 py-0.5 text-xs font-medium",
+        // A block, not a flex box: an ellipsis needs inline content to cut.
+        "inline-block max-w-full truncate rounded-md px-1.5 py-0.5 align-middle text-xs leading-4 font-medium",
         option?.color
           ? OPTION_TONES[option.color]
           : index === -1
@@ -39,6 +44,10 @@ export function OptionChip({
         option?.archived && "line-through opacity-70",
       )}
     >
+      <span
+        aria-hidden="true"
+        className="mr-1.5 mb-px inline-block size-1.5 rounded-full bg-current align-middle opacity-80"
+      />
       {option?.label ?? optionId}
     </span>
   );

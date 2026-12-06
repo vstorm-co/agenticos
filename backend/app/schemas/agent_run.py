@@ -7,6 +7,7 @@ from uuid import UUID
 
 from pydantic import AliasPath, Field, model_validator
 
+from app.db.models.agent_run import PartialReason
 from app.schemas.base import BaseSchema
 from app.schemas.conversation import MessageRead
 from app.schemas.eval_run import EvalCaseLinkRead
@@ -129,6 +130,16 @@ class AgentRunRead(BaseSchema):
     cost_usd: Decimal
     cost_is_partial: bool = Field(
         description="True when a model in this run had no price - the cost is a floor"
+    )
+    partial_reason: PartialReason | None = Field(
+        default=None,
+        description=(
+            "Set on a completed run whose answer is only part of what was asked: "
+            "`request_limit` or `tool_calls_limit` when it wrapped up at a limit, "
+            "`goal_unmet` when its goal was not reached, `unverified` when a required "
+            "check did not run. When several apply, the first listed wins. Null when "
+            "the answer is whole, and always null on a run that did not complete"
+        ),
     )
     tool_args_repaired: int = Field(
         default=0,

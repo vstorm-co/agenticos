@@ -25,7 +25,7 @@ import {
 import { cn } from "@/lib/utils";
 import { DIALOG_CONFIRM } from "@/lib/dialog-sizes";
 import { NO_FAILURE, submitFailure } from "@/lib/api-error";
-import type { TableViewRead, ViewKind, ViewVisibility } from "@/types/tables";
+import type { RecordCount, TableViewRead, ViewKind, ViewVisibility } from "@/types/tables";
 
 const NAME_FORM = { fields: ["name"], identifiedBy: "name" } as const;
 
@@ -153,6 +153,7 @@ export function ViewSelect({
   onSetVisibility,
   meId,
   canCreate,
+  matching,
 }: {
   kind: ViewKind;
   views: TableViewRead[];
@@ -166,6 +167,12 @@ export function ViewSelect({
   /** The signed-in member, to tell their own views from the rest. */
   meId: string | null;
   canCreate: boolean;
+  /**
+   * How many records the screen holds now, as the service counted them - shown
+   * on the view the way a saved tab carries its count. Only the active view's
+   * is known; counting every view would be a request per view nobody asked for.
+   */
+  matching?: RecordCount | null;
 }) {
   const t = useTranslations("pages.tables.views");
   const [createOpen, setCreateOpen] = useState(false);
@@ -181,20 +188,27 @@ export function ViewSelect({
       <span className="sr-only">{t("label")}</span>
       <div className="flex min-w-0 flex-wrap items-center gap-1">
         {/* The view and saving the screen as a new one read as one control. */}
-        <div className="border-input bg-field touch:min-h-11 flex h-10 min-w-0 flex-1 items-stretch rounded-lg sm:h-9 sm:flex-none">
+        <div className="border-input bg-field touch:min-h-10 flex h-10 min-w-0 flex-1 items-stretch rounded-lg sm:h-9 sm:flex-none">
           <Select
             value={activeViewId ?? "__default__"}
             onValueChange={(id) => onSelect(id === "__default__" ? null : id)}
           >
             <SelectTrigger
               className={cn(
-                "h-full min-w-0 flex-1 bg-transparent text-[13px] shadow-none sm:w-40 sm:flex-none",
+                "h-full min-w-0 flex-1 bg-transparent text-[13px] shadow-none sm:w-48 sm:flex-none",
                 (canCreate || active?.can_manage || active?.can_delete) && "max-sm:rounded-r-none",
                 canCreate && "sm:rounded-r-none",
               )}
               aria-label={t("selectViewFor", { kind })}
             >
               <SelectValue placeholder={t("unsavedView")} />
+              {/* The page header counts the table's records; on the narrowest phone the
+                  view's name needs the room more than this view's count. */}
+              {matching && (
+                <span className="text-muted-foreground shrink-0 text-xs tabular-nums max-[359px]:hidden">
+                  {t(matching.capped ? "countCapped" : "count", { count: matching.count })}
+                </span>
+              )}
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="__default__">{t("unsavedView")}</SelectItem>
@@ -212,7 +226,7 @@ export function ViewSelect({
                   type="button"
                   aria-label={t("label")}
                   title={t("label")}
-                  className="border-input text-muted-foreground hover:bg-accent focus-visible:outline-foreground/60 touch:min-h-11 touch:min-w-11 flex min-h-10 min-w-9 shrink-0 touch-manipulation items-center justify-center rounded-r-lg border border-l-0 focus-visible:outline-2 focus-visible:outline-offset-2 sm:hidden"
+                  className="border-input text-muted-foreground hover:bg-accent focus-visible:outline-foreground/60 touch-hit flex min-h-10 min-w-9 shrink-0 touch-manipulation items-center justify-center rounded-r-lg border border-l-0 focus-visible:outline-2 focus-visible:outline-offset-2 sm:hidden"
                 >
                   <MoreHorizontal className="size-4" aria-hidden />
                 </button>
@@ -275,7 +289,7 @@ export function ViewSelect({
               aria-label={t("newView")}
               title={t("newView")}
               className={cn(
-                "border-input text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring touch:min-w-11 flex w-9 shrink-0 touch-manipulation items-center justify-center rounded-r-lg border border-l-0 outline-none focus-visible:ring-2",
+                "border-input text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring touch-hit touch:min-w-10 flex w-9 shrink-0 touch-manipulation items-center justify-center rounded-r-lg border border-l-0 outline-none focus-visible:ring-2",
                 (active?.can_manage || active?.can_delete) && "max-sm:hidden",
               )}
             >

@@ -171,6 +171,7 @@ def _read_bot_token(token: str | None, token_file: TextIO | None) -> str:
             "teams",
             "discord",
             "matrix",
+            "google_chat",
             "sms",
             "email",
             "imessage",
@@ -298,7 +299,7 @@ def channel_add_bot(
         info(f"  Mode     : {mode}")
         if api_base_url:
             info(f"  Server   : {api_base_url}")
-        if webhook_secret or platform in ("teams", "whatsapp"):
+        if webhook_secret or platform in ("teams", "google_chat", "whatsapp"):
             info(f"  Webhook  : {inbound_webhook_url(platform, bot.id)}")
 
     asyncio.run(_run())

@@ -188,6 +188,7 @@ export function ConnectionsTable({
 
   return (
     <DataTable<SandboxConnectionRecord>
+      // Paged only past one page: a "1-3 of 3 · 1/1" bar repeated the count.
       clientPagination
       empty={empty}
       fillHeight

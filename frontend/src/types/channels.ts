@@ -1,6 +1,6 @@
 /**
  * Channel bots - the organization-level bindings to Slack, Telegram, Mattermost, Teams,
- * Discord, Matrix and WhatsApp.
+ * Google Chat, Discord, Matrix and WhatsApp.
  */
 
 import type { OrgRole } from "./organization";
@@ -12,6 +12,7 @@ export type ChannelPlatform =
   | "teams"
   | "discord"
   | "matrix"
+  | "google_chat"
   | "sms"
   | "email"
   | "imessage"

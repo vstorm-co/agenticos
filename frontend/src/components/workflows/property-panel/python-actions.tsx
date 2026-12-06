@@ -164,7 +164,7 @@ export function PythonActionsGuide({
         <p>{t("pythonOutputGuide")}</p>
       </div>
       <NativeDisclosure className="border-foreground/8 border-t pt-2">
-        <summary className="text-muted-foreground touch:min-h-11 min-h-6 cursor-pointer">
+        <summary className="text-muted-foreground touch:min-h-10 min-h-6 cursor-pointer">
           {t("pythonExampleGuide")}
         </summary>
         <div className="space-y-2 pt-2">

@@ -130,13 +130,14 @@ async def list_with_workflow(
     oldest_first: bool = True,
     decidable_by: UUID | None = None,
     through_groups: Collection[str] = (),
+    include_unassigned: bool = True,
 ) -> tuple[list[tuple[WorkflowApproval, str]], int]:
     """One organization's requests in `statuses`, each with its workflow's name.
 
     Oldest first unless `oldest_first` is false, and narrowed to those asked
     within `created_from` .. `created_to` when given. `decidable_by` keeps the
-    requests that person may decide: those naming nobody, those naming them,
-    and those naming one of `through_groups` - the groups they decide through.
+    requests that person may decide: those naming them, those naming one of
+    `through_groups`, and those naming nobody if `include_unassigned` is set.
     The page and the count are narrowed alike.
     """
     where = [
@@ -148,11 +149,12 @@ async def list_with_workflow(
     if created_to is not None:
         where.append(WorkflowApproval.created_at <= created_to)
     if decidable_by is not None:
-        audience = [
-            (func.jsonb_array_length(WorkflowApproval.approver_user_ids) == 0)
-            & (func.jsonb_array_length(WorkflowApproval.approver_group_ids) == 0),
-            WorkflowApproval.approver_user_ids.contains([str(decidable_by)]),
-        ]
+        audience = [WorkflowApproval.approver_user_ids.contains([str(decidable_by)])]
+        if include_unassigned:
+            audience.append(
+                (func.jsonb_array_length(WorkflowApproval.approver_user_ids) == 0)
+                & (func.jsonb_array_length(WorkflowApproval.approver_group_ids) == 0)
+            )
         if through_groups:
             audience.append(
                 WorkflowApproval.approver_group_ids.has_any(array(sorted(through_groups)))

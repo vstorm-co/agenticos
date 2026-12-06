@@ -1688,6 +1688,10 @@ chat of the tenant. Where this deployment signs people in with Entra in the same
 tenant, an unlinked Teams account is linked to the member who signs in with the
 address Teams' roster gives it, with no link to click; anywhere else the link
 flow applies as on every platform, and `require_link` decides as it does there.
+An account its owner unlinked stays unlinked until they link it themselves.
+Members with a second factor of their own use the link flow, and so does
+everybody when every sign-in needs one (the MFA policy or
+`OIDC_REQUIRED_ACR_VALUES`).
 
 **Approvals and questions are Adaptive Cards.** A press is decided as the member
 who pressed it, and the card is replaced with what was chosen. A file the agent
@@ -1699,6 +1703,71 @@ bot there. A chart is drawn into the message.
 remembered, and a trigger can name one of the organization's team channels or
 group chats: every fire's answer is then posted there as a new message, under the
 trigger's name. A personal chat is never offered — it is somebody's own.
+
+## Google Chat { #google-chat }
+
+Register a standalone Chat app in a Google Cloud project with a Google Workspace
+account. Choose the setup for Chat apps that are not Google Workspace add-ons.
+
+1. In the Google Cloud console, pick or create a project, enable the **Google
+   Chat API**, and create a **service account** in it. Add a **JSON key** to the
+   service account and download it.
+2. Register the bot: **Channels → Add channel**, platform **Google Chat**, and
+   paste the downloaded key as the **service account key**. Only the account's
+   address and private key are kept, sealed in the vault.
+3. In the Chat API's **Configuration**, give the app a name and an avatar, choose
+   **HTTP endpoint URL** as the connection, and paste the **HTTP endpoint URL**
+   the bot's settings show. Set **Authentication Audience** to **HTTP endpoint
+   URL** as well. Under *Visibility*, choose who in your domain may add the app.
+4. Publish the agent and bind it to the bot under **Channels → Bind agent** or
+   the agent's **Availability** tab. Add the Chat app to a space or open a direct
+   message with it.
+
+**Every event is verified before it is read.** Google signs each one with an
+OpenID Connect ID token: its signature is checked against the keys Google
+publishes, the issuer must be Google, the audience must be this bot's own
+endpoint URL, it must not have expired, and it must have been issued to Chat's
+own service account (`chat@system.gserviceaccount.com`). A request that fails
+any of these is a 401, before a field of the body is used. The *Project number*
+audience signs differently and is not accepted, so the audience must be the
+endpoint URL.
+
+Use the public HTTPS endpoint shown in the bot settings. Its origin comes from
+`PUBLIC_BASE_URL`. Keep that endpoint dedicated to this app. If it changes,
+update the URL in Google Cloud so the webhook and token audience still agree.
+
+Ordinary messages are queued for the agent, and the reply is posted through the
+Chat API as the service account. Runs can continue past Chat's 30-second
+synchronous response window.
+
+| Where | When it answers |
+|---|---|
+| A direct message | Every message. The chat is one conversation |
+| A space with threads | When it is @mentioned or its slash command is used, in the thread it was asked in — each thread its own conversation |
+| A space without threads | When it is @mentioned or its slash command is used. The space is one conversation |
+
+Topics in an older grouped space also have separate conversations. A reply for
+a thread that is no longer available stays in the console.
+
+**Who is speaking** is the sender's Chat user ID. To use the bot as an
+AgenticOS member, send `/link` in a direct message and confirm in the console
+using your own account. This also applies when you sign in to AgenticOS with Google.
+
+**Approvals and questions are cards.** A press is decided as the member who
+pressed it, and the card is replaced with what was chosen. Answers are streamed
+into one message that is rewritten as the agent writes, and an answer longer
+than one message continues in the next.
+
+**What a Chat app cannot do.** The Chat API takes a file from an app only with a
+person's credentials, never the app's own, so a file or chart the agent makes is
+named in the answer rather than attached; it is in the console. Reactions need a
+person's credentials too, so a Google Chat bot does not acknowledge a message
+with one. A file somebody uploads into a message to the bot is read; a file
+shared from Drive is not, because the app has no access to the person's Drive.
+
+A routine set up from a direct message with the bot posts its answers back into
+that direct message, as on the other chat platforms
+([Routine answers in a private chat](#routine-answers-in-a-private-chat)).
 
 ## Discord
 
@@ -1902,6 +1971,11 @@ screened is written. Nothing the bot posts can notify anybody: every message
 carries an empty `m.mentions`. Answers are sent as Markdown rendered to HTML, and
 HTML in the model's output is escaped, never sent as markup.
 
+Bot replies and edits use the Matrix `m.notice` message type so other bots can
+ignore them. Attached images and files retain their standard display in Matrix
+clients and carry a marker that other AgenticOS bots ignore in live threads.
+Notices and bot attachments are still included when AgenticOS reads history.
+
 **Approvals and questions are numbered.** Matrix has no buttons, and polls are
 not in the specification, so a prompt lists its choices as numbered lines in the
 thread. A reply that is just the number decides it, as with
@@ -1931,6 +2005,11 @@ as on Slack and Mattermost. Each message is read as its latest edit says, and
 files the bot posted itself are left out. Where the binding allows it, the agent
 can describe the room, list its members and read its history.
 
+**Posting from a routine.** With the [From any run](#connected-messaging-actions)
+actions granted, any run of the agent, a routine's included, can find the group
+rooms the bot has joined, read them and post into them. These actions require
+an unencrypted room with at least three joined members, including the bot.
+
 **Who is speaking** is the Matrix user ID (`@ada:example.org`) together with the
 configured homeserver client URL. `/link` confirms that pair; another homeserver
 requires a separate link, even if it claims the same user ID. The confirmation
@@ -1939,6 +2018,63 @@ trailing slashes are normalized; different paths remain separate authorities.
 Changing the bot's server cannot resume an old identity or send an old answer
 through the new server. A conversation from a room is shown in the console to
 those still joined to that room.
+
+**Linked without `link`, where your homeserver is your sign-in.** If the
+homeserver's accounts come only from the identity provider AgenticOS signs in
+with - the Matrix Authentication Service with passwords and registration off,
+and the localpart imported from `preferred_username` as sent (the template
+`{{ user.preferred_username }}`, with no `| lower`) and `action: require` - map its server name to its client URL in
+[`MATRIX_OIDC_HOMESERVERS`](configuration.md#single-sign-on-generic-oidc), as in
+`{"example.org": "https://matrix.example.org"}`. A sender `@ada:example.org`
+writing to a bot whose homeserver URL is that one is then linked to the member
+whose sign-in through that provider carried the username `ada`, with no link and
+no direct message. A bot pointed at any other homeserver is not believed about
+who sends from `example.org`, whatever that homeserver says about itself.
+
+Only accounts that sign in through the provider are linked, never a password
+account, and whether the member may use the bot is still their membership.
+Usernames are recorded at sign-in once the setting is on, so somebody who has
+not signed in since keeps `link` until they do; the provider has to send
+`preferred_username`, in the ID token or at UserInfo. A username that is not a
+valid localpart exactly as sent - `Ada`, ` ada` - is recorded as no name.
+
+Members with a second factor of their own still use `link`. So does everybody
+when every sign-in needs a second factor (the deployment's MFA policy or
+`OIDC_REQUIRED_ACR_VALUES`). The homeserver's sign-in never showed AgenticOS
+that factor. Organizations that require MFA also require a manual link.
+An automatic link remains usable in organizations that allow it.
+
+!!! warning "Switch it on only where usernames are permanent"
+
+    A username belongs to the first account that presents it here, and the link
+    assumes that is the person the homeserver gave the same localpart. That holds
+    only while the provider never gives a username to a second person, never lets
+    people change their own, and sends the Matrix Authentication Service the same
+    `preferred_username` it sends AgenticOS. A name the provider renamed or reused
+    before the setting was on, or before its first owner signs in here again, can
+    link `@ada` to the wrong member.
+
+    When a second account presents a name, the name links nobody from then on and
+    every link it made is undone; the person behind `@ada` uses `link`. A name its
+    holder stops using links nobody new and keeps the links it made. The
+    homeserver's administrators can create or sign in as any account on it, so
+    they can act as any member with a recorded username and no second factor, not
+    only those who linked Matrix.
+
+Unlinking - `/unlink`, the account settings, revoking everything - holds: the
+account is not linked again until its owner links it themselves. An unlink made
+on the mapped homeserver still holds after the bot moves to another URL. An
+unlink sent through any other homeserver holds only there, because any
+homeserver can claim the same user id. Confirming a link on the currently
+mapped homeserver restores consent for later URL changes. Automatic linking by
+username accepts a holder only from the currently configured OIDC issuer.
+
+Each link made this way is logged as
+`channel_identity_vouched`, and each one undone as
+`channel_identity_vouch_revoked`. Accounts the provider did not make on that
+server - a bot issued with `mas-cli`, an appservice user, a bridge's puppets -
+are trusted by their localpart too, so no provider username may equal one of
+them.
 
 ## WhatsApp { #whatsapp }
 
@@ -2333,7 +2469,7 @@ are visible in **Admin → Background jobs** (`deliver-channel-handback`).
 
 ### Routine answers in a private chat { #routine-answers-in-a-private-chat }
 
-A routine made in a private chat on Telegram, Slack, Mattermost, Teams, Discord or Matrix that opens a new chat for each run (`chat_mode=per_run`) also has the bot post each run's answer to the chat it was made in, so the person reads it where they asked for it. The whole run stays in its own console chat.
+A routine made in a private chat on Telegram, Slack, Mattermost, Teams, Google Chat, Discord or Matrix that opens a new chat for each run (`chat_mode=per_run`) also has the bot post each run's answer to the chat it was made in, so the person reads it where they asked for it. The whole run stays in its own console chat.
 
 The private-chat routine send has one durable attempt. If the worker stops or the platform does not confirm acceptance, it is marked unavailable rather than sent automatically again; the complete answer remains in the console. This favors avoiding duplicate messages over retrying an uncertain send.
 
@@ -2382,13 +2518,16 @@ settings:
   thumbs-down. A press is the presser's rating of that run's answer, the same
   rating the console records, and pressing again changes it. A thumbs-down then
   asks **what was wrong?** in a Slack modal or a Mattermost dialog; the reply is
-  kept as the rating's comment. Telegram takes the thumbs without the question.
+  kept as the rating's comment. In Teams, a rating card follows the answer and
+  its attachments. In a personal chat, a thumbs-down opens the comment form.
+  In a shared conversation, the card stays available to every participant.
+  Telegram takes the thumbs without the question.
 
 **Mattermost does not require an AgenticOS account to rate.** The server-signed
 participant identity owns the vote. Each participant can change their vote;
 buttons stay available to everybody, and confirmation is private. A thumbs-down
-comment belongs to the same participant. Slack and Telegram retain their
-linked-member requirement; approving a tool call still requires membership.
+comment belongs to the same participant. Slack, Telegram and Teams require a
+linked member to rate. Approving a tool call still requires membership.
 Channel-authored ratings have a null `user_id` in API responses, rather than
 being attributed to the bot owner. Upgrade the database before enabling this
 version. A downgrade removes channel-authored ratings and keeps account votes.
@@ -2404,7 +2543,7 @@ surface, so a difference between the console and Mattermost remains visible.
 
     The canonical conversation uses the same history and compaction mechanism as web chat, with a recent window of 200 stored messages and its retained summary. The channel does not append the original thread again after that history has been summarized. `/new` starts a new canonical conversation without reloading the previous discussion. Where supported, up to four earlier thread files are fetched once, using the usual attachment limits and linked-user requirements.
 
-- **Ordinary inbound messages are durable.** Slack, Mattermost, Telegram, Teams and Discord messages enter the PostgreSQL job queue before their webhook response or native admission completes. A worker processes messages sequentially per bot and thread. Once execution starts, a lost worker does not automatically replay the paid agent run or its tool effects. Operators can inspect failed jobs; a new request should check which actions already happened.
+- **Ordinary inbound messages are durable.** Slack, Mattermost, Telegram, Teams, Google Chat and Discord messages enter the PostgreSQL job queue before their webhook response or native admission completes. A worker processes messages sequentially per bot and thread. Once execution starts, a lost worker does not automatically replay the paid agent run or its tool effects. Operators can inspect failed jobs; a new request should check which actions already happened.
 
     The final response is saved in the run's terminal transaction. An unattempted response can be delivered from that snapshot without running the model again. Submission is claimed before contacting the provider: an ambiguous transport outcome is recorded as unconfirmed and is not blindly retried. Streaming placeholders and optional UI interactions remain best-effort. Slack `/agent` commands and message shortcuts use durable admission in both HTTP and Socket Mode; their acknowledgement follows the committed job. Telegram polling records each message batch before the SDK advances its offset. Discord resolves message metadata outside the Gateway receive loop, keeping later interactions responsive. Prompt decisions and other native UI actions retain their existing interaction handling.
 
@@ -3458,7 +3597,7 @@ Browser and computer actions can show an authenticated live-view link during exe
 
 ## Connected messaging actions
 
-The checkboxes under **What this agent may do** grant real tools. Conversation tools operate only in the incoming channel/thread; binding instructions are separate text added to that surface. The **From any run** group grants `find_chat_channels`, `read_chat_messages` and `send_chat_message` on a selected Mattermost or Slack bot. New bindings enable these actions along with the supported conversation tools; existing selections are preserved. An enabled action reaches every channel that bot has joined, including when the agent runs in web chat, another linked channel conversation or a routine. `list_chat_connections` discovers granted bots and the verified current destination.
+The checkboxes under **What this agent may do** grant real tools. Conversation tools operate only in the incoming channel/thread; binding instructions are separate text added to that surface. The **From any run** group grants `find_chat_channels`, `read_chat_messages` and `send_chat_message` on a selected Mattermost, Slack or Matrix bot. New bindings enable these actions along with the supported conversation tools; existing selections are preserved. An enabled action reaches every channel that bot has joined, including when the agent runs in web chat, another linked channel conversation or a routine. `list_chat_connections` discovers granted bots and the verified current destination.
 
 The service rechecks organization membership, agent access, the active binding and bot, then destination membership and thread ownership on each operation. It never joins channels or borrows another agent’s bot. Search and history are bounded pages; follow their cursors and treat empty matches as one scanned page. Provider failures are refusals, not empty results. Other platforms retain their existing conversation tools; cross-channel actions are offered only where the adapter verifies membership.
 

@@ -27,7 +27,8 @@ from app.services.impersonation import ActiveImpersonation
 
 pytestmark = pytest.mark.anyio
 
-REPO = "app.services.channel_link.channel_link_request_repo"
+MODULE = "app.services.channel_link"
+REPO = f"{MODULE}.channel_link_request_repo"
 USER_ID = uuid.uuid4()
 OTHER_ID = uuid.uuid4()
 
@@ -201,8 +202,15 @@ class TestConfirmingIssuesACode:
 
     async def test_telegram_links_exactly_as_before(self):
         request = _request(platform="telegram", platform_user_id="42")
-        identity = MagicMock(id=uuid.uuid4(), user_id=None)
+        identity = MagicMock(
+            id=uuid.uuid4(),
+            user_id=None,
+            platform="telegram",
+            vouch_declined=False,
+            vouched_username=None,
+        )
         with (
+            patch(f"{MODULE}.record_audit", new=AsyncMock()) as audit,
             patch(f"{REPO}.get_valid", new=AsyncMock(return_value=request)),
             patch(f"{REPO}.claim_for_code", new=AsyncMock()) as claim,
             patch(f"{REPO}.delete_by_id", new=AsyncMock(return_value=True)) as spent,
@@ -223,7 +231,12 @@ class TestConfirmingIssuesACode:
         assert result is request
         claim.assert_not_awaited()
         spent.assert_awaited_once()
-        assert updated.call_args.kwargs["update_data"] == {"user_id": USER_ID}
+        assert updated.call_args.kwargs["update_data"] == {
+            "user_id": USER_ID,
+            "vouch_declined": False,
+            "vouch_declined_everywhere": False,
+        }
+        assert audit.await_args.kwargs["action"] == "channel.account_linked"
 
 
 class TestSendingTheCode:
@@ -240,6 +253,7 @@ class TestSendingTheCode:
     async def _complete(self, request: MagicMock | None, text: str, *, claimed: bool = True):
         identity = MagicMock(id=uuid.uuid4(), user_id=None)
         with (
+            patch(f"{MODULE}.record_audit", new=AsyncMock()) as audit,
             patch(f"{REPO}.get_for_identity", new=AsyncMock(return_value=request)),
             patch(f"{REPO}.delete_by_id", new=AsyncMock(return_value=claimed)) as spent,
             patch(f"{REPO}.delete_for_identity", new=AsyncMock()) as cleared,
@@ -258,14 +272,20 @@ class TestSendingTheCode:
             outcome = await ChannelLinkService(_db()).complete_with_code(_incoming(text))
         self.spent, self.cleared, self.resolved = spent, cleared, resolved
         self.updated, self.adopted, self.identity = updated, adopted, identity
+        self.audit = audit
         return outcome
 
     async def test_the_code_sent_from_that_chat_completes_the_link(self):
         assert await self._complete(_awaiting(), " 123456\n") == "linked"
         self.spent.assert_awaited_once()
         assert self.resolved.call_args.kwargs["user_id"] == USER_ID
-        assert self.updated.call_args.kwargs["update_data"] == {"user_id": USER_ID}
+        assert self.updated.call_args.kwargs["update_data"] == {
+            "user_id": USER_ID,
+            "vouch_declined": False,
+            "vouch_declined_everywhere": False,
+        }
         self.adopted.assert_awaited_once_with(ANY, identity_id=self.identity.id, user_id=USER_ID)
+        assert self.audit.await_args.kwargs["action"] == "channel.account_linked"
 
     async def test_a_code_whose_claim_is_lost_links_nothing(self):
         assert await self._complete(_awaiting(), "123456", claimed=False) == "none"

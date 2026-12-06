@@ -1,5 +1,5 @@
 ---
-source_sha: "39befbf68ed4"
+source_sha: "725deb5b2a82"
 ---
 
 # Einen Agent dorthin bringen, wo die Menschen schon sind { #putting-an-agent-where-people-already-are }
@@ -1849,7 +1849,10 @@ dieselbe. Wo dieses Deployment Personen mit Entra im selben Mandanten anmeldet,
 wird ein nicht verknüpftes Teams-Konto mit dem Mitglied verknüpft, das sich mit der
 Adresse aus der Teams-Mitgliederliste anmeldet, ohne Link zum Klicken; überall sonst
 gilt der Verknüpfungsablauf wie auf jeder Plattform, und `require_link` entscheidet
-wie dort.
+wie dort. Ein Konto, dessen Inhaber es getrennt hat, bleibt getrennt, bis er es
+selbst wieder verknüpft. Mitglieder mit eigenem zweiten Faktor verknüpfen über
+den Link-Ablauf, ebenso alle, wenn jede Anmeldung einen braucht (die
+MFA-Richtlinie oder `OIDC_REQUIRED_ACR_VALUES`).
 
 **Freigaben und Fragen sind Adaptive Cards.** Ein Druck wird als das Mitglied
 entschieden, das gedrückt hat, und die Karte wird durch das Gewählte ersetzt. Eine
@@ -1863,6 +1866,78 @@ ist, wird gemerkt, und ein Trigger kann einen der Team-Channels oder Gruppenchat
 Organisation nennen: Die Antwort jeder Ausführung wird dann dort als neue Nachricht
 gepostet, unter dem Namen des Triggers. Ein persönlicher Chat wird nie angeboten — er
 gehört jemandem.
+
+## Google Chat { #google-chat }
+
+Registrieren Sie eine eigenständige Chat-App in einem Google-Cloud-Projekt mit einem
+Google-Workspace-Konto. Wählen Sie die Konfiguration für Chat-Apps, die keine
+Google-Workspace-Add-ons sind.
+
+1. Wählen oder erstellen Sie in der Google Cloud Console ein Projekt, aktivieren
+   Sie die **Google Chat API** und legen Sie darin ein **Dienstkonto** an. Fügen
+   Sie dem Dienstkonto einen **JSON-Schlüssel** hinzu und laden Sie ihn herunter.
+2. Registrieren Sie den Bot: **Kanäle → Kanal hinzufügen**, Plattform **Google
+   Chat**, und fügen Sie den heruntergeladenen Schlüssel als
+   **Dienstkontoschlüssel** ein. Aufbewahrt werden nur die Adresse des Kontos und
+   der private Schlüssel, versiegelt im Vault.
+3. Geben Sie der App unter **Configuration** der Chat API einen Namen und einen
+   Avatar, wählen Sie **HTTP endpoint URL** als Verbindung und fügen Sie die
+   **HTTP-Endpunkt-URL** ein, die die Einstellungen des Bots zeigen. Setzen Sie
+   auch **Authentication Audience** auf **HTTP endpoint URL**. Wählen Sie unter
+   *Visibility*, wer in Ihrer Domain die App hinzufügen darf.
+4. Veröffentlichen Sie den Agenten und verknüpfen Sie ihn unter **Kanäle →
+   Agenten verknüpfen** oder im Tab **Verfügbarkeit** mit dem Bot. Fügen Sie die
+   Chat-App einem Bereich hinzu oder öffnen Sie eine Direktnachricht.
+
+**Jedes Ereignis wird geprüft, bevor es gelesen wird.** Google signiert jedes mit
+einem OpenID-Connect-ID-Token: Die Signatur wird gegen die Schlüssel geprüft,
+die Google veröffentlicht, der Aussteller muss Google sein, die Zielgruppe
+(Audience) muss die eigene Endpunkt-URL dieses Bots sein, das Token darf nicht
+abgelaufen sein und muss für das eigene Dienstkonto von Chat
+(`chat@system.gserviceaccount.com`) ausgestellt sein. Eine Anfrage, die eine
+dieser Prüfungen nicht besteht, erhält 401, bevor ein Feld des Inhalts verwendet
+wird. Die Zielgruppe *Project number* signiert anders und wird nicht akzeptiert;
+die Zielgruppe muss daher die Endpunkt-URL sein.
+
+Verwenden Sie den öffentlichen HTTPS-Endpunkt aus den Bot-Einstellungen.
+Sein Ursprung wird aus `PUBLIC_BASE_URL` gebildet. Verwenden Sie diesen Endpunkt
+nur für diese App. Ändern Sie den Endpunkt auch in Google Cloud, damit Webhook
+und Token-Audience weiterhin übereinstimmen.
+
+Nachrichten werden für den Agenten in eine Warteschlange gestellt. Die Antwort
+postet das Dienstkonto über die Chat API. Dadurch kann der Run länger als das
+30-Sekunden-Zeitfenster für synchrone Antworten dauern.
+
+| Wo | Wann er antwortet |
+|---|---|
+| Eine Direktnachricht | Auf jede Nachricht. Der Chat ist eine Unterhaltung |
+| Ein Bereich mit Threads | Wenn er @erwähnt oder sein Slash-Befehl verwendet wird, im Thread, in dem gefragt wurde — jeder Thread eine eigene Unterhaltung |
+| Ein Bereich ohne Threads | Wenn er @erwähnt oder sein Slash-Befehl verwendet wird. Der Bereich ist eine Unterhaltung |
+
+Auch Themen in älteren gruppierten Bereichen haben getrennte Unterhaltungen.
+Die Antwort auf einen nicht mehr verfügbaren Thread bleibt in der Konsole.
+
+**Wer spricht**, ergibt sich aus der Chat-Benutzer-ID des Absenders. Senden
+Sie `/link` in einer Direktnachricht und bestätigen Sie die Verknüpfung in der
+Konsole mit Ihrem eigenen AgenticOS-Konto. Das gilt auch bei der Anmeldung mit Google.
+
+**Freigaben und Fragen sind Karten.** Ein Klick wird als das Mitglied
+entschieden, das geklickt hat, und die Karte wird durch die getroffene Wahl
+ersetzt. Antworten werden in eine Nachricht gestreamt, die beim Schreiben des
+Agenten neu geschrieben wird; eine Antwort, die länger als eine Nachricht ist,
+wird in der nächsten fortgesetzt.
+
+**Was eine Chat-App nicht kann.** Die Chat API nimmt eine Datei von einer App nur
+mit den Anmeldedaten einer Person an, nie mit denen der App selbst. Eine Datei
+oder ein Diagramm des Agenten wird daher in der Antwort genannt statt angehängt;
+es liegt in der Konsole. Auch Reaktionen brauchen die Anmeldedaten einer Person,
+daher bestätigt ein Google-Chat-Bot eine Nachricht nicht mit einer Reaktion. Eine
+Datei, die jemand in einer Nachricht an den Bot hochlädt, wird gelesen; eine aus
+Drive geteilte Datei nicht, weil die App keinen Zugriff auf das Drive der Person hat.
+
+Eine Routine, die in einer Direktnachricht mit dem Bot angelegt wurde, postet
+ihre Antworten zurück in diese Direktnachricht, wie auf den anderen
+Chat-Plattformen ([Routine-Antworten in einem privaten Chat](#routine-answers-in-a-private-chat)).
 
 ## Discord { #discord }
 
@@ -2094,6 +2169,12 @@ der Bot postet, kann jemanden benachrichtigen: Jede Nachricht trägt ein leeres
 `m.mentions`. Antworten werden als zu HTML gerendertes Markdown gesendet, und
 HTML in der Ausgabe des Modells wird escaped, nie als Markup gesendet.
 
+Bot-Antworten und Bearbeitungen verwenden den Matrix-Nachrichtentyp
+`m.notice`, damit andere Bots sie ignorieren können. Bilder und Dateien
+behalten ihre gewohnte Darstellung im Matrix-Client. Eine Kennzeichnung
+sorgt dafür, dass andere AgenticOS-Bots diese Anhänge in laufenden Threads
+ignorieren. Im Verlauf bleiben Hinweise und Bot-Anhänge sichtbar.
+
 **Freigaben und Fragen sind nummeriert.** Matrix hat keine Schaltflächen, und
 Umfragen stehen nicht in der Spezifikation, also listet eine Anfrage ihre
 Auswahlmöglichkeiten als nummerierte Zeilen im Thread auf. Eine Antwort, die nur
@@ -2127,6 +2208,12 @@ Bearbeitung sie zeigt, und Dateien, die der Bot selbst gepostet hat, bleiben
 außen vor. Wo die Anbindung es erlaubt, kann der Agent den Raum beschreiben,
 seine Mitglieder auflisten und seinen Verlauf lesen.
 
+**Aus einer Routine posten.** Sind die Aktionen
+[Aus jedem Lauf](#connected-messaging-actions) gewährt, kann jeder Lauf des Agenten,
+auch der einer Routine, die Gruppenräume finden, denen der Bot beigetreten ist,
+sie lesen und in sie posten. Diese Aktionen erfordern einen unverschlüsselten
+Raum mit mindestens drei beigetretenen Mitgliedern, einschließlich des Bots.
+
 **Wer spricht**, bestimmen die Matrix-Benutzer-ID (`@ada:example.org`) und die
 konfigurierte Client-URL des Homeservers gemeinsam. `/link` bestätigt dieses
 Paar; ein anderer Homeserver erfordert eine eigene Verknüpfung, auch bei gleicher
@@ -2136,6 +2223,73 @@ normalisiert; unterschiedliche Pfade bleiben getrennte Identitätsquellen.
 Ein Serverwechsel kann weder die alte Identität fortsetzen noch eine alte
 Antwort über den neuen Server senden. Eine Raumunterhaltung sehen in der
 Konsole nur Personen, die weiterhin dem Raum angehören.
+
+**Ohne `link` verknüpft, wo der Homeserver Ihre Anmeldung ist.** Stammen die
+Konten des Homeservers nur vom Identitätsanbieter, mit dem sich AgenticOS
+anmeldet - der Matrix Authentication Service mit abgeschalteten Passwörtern und
+abgeschalteter Registrierung, der Localpart unverändert aus `preferred_username`
+übernommen (die Vorlage `{{ user.preferred_username }}`, ohne `| lower`) und mit
+`action: require` -, ordnen Sie in
+[`MATRIX_OIDC_HOMESERVERS`](configuration.md#single-sign-on-generic-oidc) seinem
+Servernamen seine Client-URL zu, etwa
+`{"example.org": "https://matrix.example.org"}`. Ein Absender `@ada:example.org`,
+der einem Bot mit genau dieser Homeserver-URL schreibt, wird dann mit dem
+Mitglied verknüpft, dessen Anmeldung über diesen Anbieter den Benutzernamen
+`ada` trug, ohne Link und ohne Direktnachricht. Einem Bot, der auf einen anderen
+Homeserver zeigt, wird nicht geglaubt, wer von `example.org` schreibt, was
+dieser Homeserver auch über sich sagt.
+
+Verknüpft werden nur Konten, die sich über den Anbieter anmelden, nie ein
+Passwortkonto; ob das Mitglied den Bot nutzen darf, entscheidet weiterhin seine
+Mitgliedschaft. Benutzernamen werden bei der Anmeldung erfasst, sobald die
+Einstellung gesetzt ist; wer sich seitdem nicht angemeldet hat, behält `link`,
+bis er es tut. Der Anbieter muss `preferred_username` senden, im ID-Token oder
+über UserInfo. Ein Benutzername, der so, wie er gesendet wird, kein gültiger
+Localpart ist - `Ada`, ` ada` -, wird als kein Name erfasst.
+
+Mitglieder mit eigenem zweiten Faktor nutzen weiter `link`. Ebenso alle, wenn
+jede Anmeldung einen zweiten Faktor braucht (die MFA-Richtlinie der
+Bereitstellung oder `OIDC_REQUIRED_ACR_VALUES`). Die Anmeldung am Homeserver hat
+AgenticOS diesen Faktor nie gezeigt. Auch in Organisationen mit MFA-Pflicht
+müssen Mitglieder ihr Konto manuell verknüpfen. Automatische Verknüpfungen
+gelten weiter in Organisationen, die sie zulassen.
+
+!!! warning "Nur einschalten, wo Benutzernamen dauerhaft sind"
+
+    Ein Benutzername gehört dem ersten Konto, das ihn hier vorlegt, und die
+    Verknüpfung nimmt an, dass das die Person ist, der der Homeserver denselben
+    Localpart gab. Das gilt nur, solange der Anbieter einen Benutzernamen nie an
+    eine zweite Person vergibt, niemanden den eigenen ändern lässt und dem Matrix
+    Authentication Service denselben `preferred_username` sendet wie AgenticOS.
+    Ein Name, den der Anbieter umbenannt oder neu vergeben hat, bevor die
+    Einstellung gesetzt war oder bevor sein erster Inhaber sich hier wieder
+    anmeldet, kann `@ada` mit dem falschen Mitglied verknüpfen.
+
+    Legt ein zweites Konto einen Namen vor, verknüpft der Name niemanden mehr, und
+    jede Verknüpfung, die er hergestellt hat, wird aufgehoben; die Person hinter
+    `@ada` nutzt `link`. Ein Name, den sein Inhaber nicht mehr verwendet,
+    verknüpft niemanden neu und behält die Verknüpfungen, die er hergestellt hat.
+    Die Administratoren des Homeservers können jedes Konto darauf anlegen oder
+    sich als es anmelden und so als jedes Mitglied mit erfasstem Benutzernamen
+    und ohne zweiten Faktor handeln, nicht nur als die, die Matrix verknüpft
+    haben.
+
+Eine Trennung - `/unlink`, die Kontoeinstellungen, alles widerrufen - hält: Das
+Konto wird erst wieder verknüpft, wenn sein Inhaber es selbst tut. Eine Trennung
+auf dem zugeordneten Homeserver gilt weiter, nachdem der Bot auf eine andere URL
+umgezogen ist. Eine Trennung über einen anderen Homeserver gilt nur dort, denn
+jeder Homeserver kann dieselbe Benutzer-ID beanspruchen. Wer die Verknüpfung
+auf dem aktuell zugeordneten Homeserver bestätigt, erlaubt sie auch bei
+späteren URL-Wechseln wieder. Automatisch per Benutzername verknüpft werden
+nur Konten des aktuell konfigurierten OIDC-Ausstellers.
+
+Jede so
+hergestellte Verknüpfung wird als `channel_identity_vouched` protokolliert, jede
+aufgehobene als `channel_identity_vouch_revoked`. Konten auf diesem Server, die
+nicht der Anbieter angelegt hat - ein mit `mas-cli` ausgestellter Bot, ein
+Appservice-Nutzer, die Puppets einer Bridge -, werden ebenfalls über ihren
+Localpart vertraut; kein Benutzername beim Anbieter darf daher einem von ihnen
+gleichen.
 
 ## WhatsApp { #whatsapp }
 
@@ -2579,7 +2733,7 @@ ihre Bestätigung verloren ging. Ausgeschöpfte Versuche stehen unter
 
 ### Routine-Antworten in einem privaten Chat { #routine-answers-in-a-private-chat }
 
-Öffnet eine Routine, die in einem privaten Chat auf Telegram, Slack, Mattermost, Teams, Discord oder Matrix angelegt wurde, für jeden Lauf einen neuen Chat (`chat_mode=per_run`), postet der Bot die Antwort jedes Laufs auch in den Chat, in dem sie angelegt wurde, damit die Person sie dort liest, wo sie danach gefragt hat. Der ganze Lauf bleibt in seinem eigenen Chat in der Konsole.
+Öffnet eine Routine, die in einem privaten Chat auf Telegram, Slack, Mattermost, Teams, Google Chat, Discord oder Matrix angelegt wurde, für jeden Lauf einen neuen Chat (`chat_mode=per_run`), postet der Bot die Antwort jedes Laufs auch in den Chat, in dem sie angelegt wurde, damit die Person sie dort liest, wo sie danach gefragt hat. Der ganze Lauf bleibt in seinem eigenen Chat in der Konsole.
 
 Für die Antwort einer Routine im privaten Chat gibt es einen dauerhaft erfassten Sendeversuch. Stoppt der Worker oder bestätigt die Plattform die Annahme nicht, gilt die Zustellung als nicht verfügbar; sie wird nicht automatisch wiederholt. Die vollständige Antwort bleibt in der Konsole. So werden doppelte Nachrichten nach einem ungewissen Versand vermieden.
 
@@ -2632,14 +2786,17 @@ Bots schaltbar:
   Person, dieselbe Bewertung, die die Konsole speichert, und erneutes Drücken
   ändert sie. Ein Daumen runter fragt dann **was war falsch?** in einem Slack-Modal
   oder Mattermost-Dialog; die Antwort wird als Kommentar der Bewertung gespeichert.
+  In Teams folgt die Bewertungskarte auf die Antwort und ihre Anhänge. Im
+  Einzelchat öffnet ein Daumen nach unten ein Kommentarformular. In einer
+  gemeinsamen Unterhaltung bleibt die Karte für alle Beteiligten verfügbar.
   Telegram nimmt die Daumen ohne die Frage.
 
 **Bewertungen in Mattermost benötigen kein AgenticOS-Konto.** Die vom Server
 signierte Teilnehmeridentität ist der Autor. Jeder kann seine Stimme ändern;
 die Schaltflächen bleiben für andere verfügbar, die Bestätigung ist privat.
-Ein Kommentar zur negativen Bewertung gehört demselben Teilnehmer. Slack und
-Telegram verlangen weiterhin eine verknüpfte Mitgliedschaft; auch die Freigabe
-eines Werkzeugaufrufs erfordert sie. Kanalbewertungen liefern `user_id: null`
+Ein Kommentar zur negativen Bewertung gehört demselben Teilnehmer. In Slack,
+Telegram und Teams setzt die Bewertung ein verknüpftes Mitgliedskonto voraus.
+Auch die Freigabe eines Werkzeugaufrufs erfordert die Mitgliedschaft. Kanalbewertungen liefern `user_id: null`
 in der API statt einer Zuordnung zum Bot-Eigentümer. Aktualisiere die Datenbank
 vor dem Start dieser Version. Ein Downgrade entfernt Kanalbewertungen und
 behält Kontobewertungen.
@@ -2655,7 +2812,7 @@ Oberfläche, damit Unterschiede zwischen Konsole und Mattermost sichtbar bleiben
 
     Der kanonische Verlauf nutzt denselben Mechanismus wie Web-Chat und Compaction: ein Fenster von 200 gespeicherten Nachrichten und die erhaltene Zusammenfassung. Zusammengefasste Originalbeiträge werden nicht erneut angehängt. `/new` startet ein neues Gespräch ohne die frühere Diskussion erneut zu laden. Soweit unterstützt, werden bis zu vier frühere Thread-Dateien einmalig abgerufen, mit den üblichen Anhangslimits und einem verknüpften Nutzerkonto.
 
-- **Gewöhnliche eingehende Nachrichten sind dauerhaft.** Nachrichten aus Slack, Mattermost, Telegram, Teams und Discord gelangen vor der Webhook-Antwort beziehungsweise abgeschlossenen Stream-Annahme in die PostgreSQL-Warteschlange. Worker verarbeiten sie pro Bot und Thread nacheinander. Nach Ausführungsbeginn wiederholt ein verlorener Worker weder den kostenpflichtigen Lauf noch Werkzeugwirkungen automatisch. Betreiber können fehlgeschlagene Jobs prüfen; eine neue Anfrage sollte bereits erfolgte Aktionen berücksichtigen.
+- **Gewöhnliche eingehende Nachrichten sind dauerhaft.** Nachrichten aus Slack, Mattermost, Telegram, Teams, Google Chat und Discord gelangen vor der Webhook-Antwort beziehungsweise abgeschlossenen Stream-Annahme in die PostgreSQL-Warteschlange. Worker verarbeiten sie pro Bot und Thread nacheinander. Nach Ausführungsbeginn wiederholt ein verlorener Worker weder den kostenpflichtigen Lauf noch Werkzeugwirkungen automatisch. Betreiber können fehlgeschlagene Jobs prüfen; eine neue Anfrage sollte bereits erfolgte Aktionen berücksichtigen.
 
     Die endgültige Antwort wird in der Abschlusstransaktion des Laufs gespeichert. Eine noch nicht versuchte Zustellung kann daraus ohne erneuten Modelllauf erfolgen. Der Versandversuch wird vor dem Anbieteraufruf beansprucht: Ein mehrdeutiger Transportausgang bleibt unbestätigt und wird nicht blind wiederholt. Streaming-Platzhalter und optionale UI-Interaktionen bleiben best-effort. Slack-Befehle `/agent` und Nachrichten-Kurzbefehle werden über HTTP und Socket Mode dauerhaft angenommen; die Bestätigung folgt erst nach dem Commit des Jobs. Telegram-Polling speichert jeden Nachrichtenstapel, bevor das SDK den Offset erhöht. Discord löst Nachrichtenmetadaten außerhalb der Gateway-Empfangsschleife auf, damit spätere Interaktionen reaktionsfähig bleiben. Prompt-Entscheidungen und andere native UI-Aktionen behalten ihre bisherige Verarbeitung.
 
@@ -3831,7 +3988,7 @@ Browser- und Computeraktionen können während der Ausführung einen authentifiz
 
 ## Aktionen in verbundenen Chat-Apps { #connected-messaging-actions }
 
-Die Kontrollkästchen unter **Was dieser Agent tun darf** gewähren echte Werkzeuge. Gesprächswerkzeuge gelten nur für den eingehenden Kanal oder Thread; Bindungsanweisungen sind separater Text für diese Oberfläche. Die Gruppe **Aus jedem Lauf** gewährt `find_chat_channels`, `read_chat_messages` und `send_chat_message` auf einem ausgewählten Mattermost- oder Slack-Bot. Neue Bindungen aktivieren diese Aktionen und die unterstützten Gesprächswerkzeuge; vorhandene Einstellungen bleiben erhalten. Eine aktivierte Aktion umfasst alle Kanäle, denen der Bot beigetreten ist, auch aus Webchat, anderen Unterhaltungen verknüpfter Benutzer oder Routinen. `list_chat_connections` liefert freigegebene Bots und das verifizierte aktuelle Ziel.
+Die Kontrollkästchen unter **Was dieser Agent tun darf** gewähren echte Werkzeuge. Gesprächswerkzeuge gelten nur für den eingehenden Kanal oder Thread; Bindungsanweisungen sind separater Text für diese Oberfläche. Die Gruppe **Aus jedem Lauf** gewährt `find_chat_channels`, `read_chat_messages` und `send_chat_message` auf einem ausgewählten Mattermost-, Slack- oder Matrix-Bot. Neue Bindungen aktivieren diese Aktionen und die unterstützten Gesprächswerkzeuge; vorhandene Einstellungen bleiben erhalten. Eine aktivierte Aktion umfasst alle Kanäle, denen der Bot beigetreten ist, auch aus Webchat, anderen Unterhaltungen verknüpfter Benutzer oder Routinen. `list_chat_connections` liefert freigegebene Bots und das verifizierte aktuelle Ziel.
 
 Jede Operation prüft erneut Organisationsmitgliedschaft, Agentenzugriff, aktive Bindung und Bot sowie anschließend Kanalmitgliedschaft und Thread-Zugehörigkeit. Sie tritt keinen Kanälen bei und verwendet keine Bots anderer Agenten. Suche und Verlauf liefern begrenzte Seiten mit Cursorn; eine leere Trefferseite ist nicht das Ende, solange ein Cursor besteht. Anbieterfehler sind Ablehnungen, keine leeren Ergebnisse. Andere Plattformen behalten ihre Gesprächswerkzeuge; kanalübergreifende Aktionen werden nur bei überprüfbarer Mitgliedschaft angeboten.
 

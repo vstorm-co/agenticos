@@ -3,7 +3,7 @@ name: channel-bot
 description: Work with messaging-channel bots — Telegram, Slack, Mattermost, Microsoft Teams, Discord, Matrix or WhatsApp. Register a bot, route inbound messages through an agent, choose webhook vs polling, handle an @slug mention, or add a new channel adapter. Use when wiring chat into a messaging platform or debugging bot delivery, identity linking or "the bot answered as itself".
 ---
 
-# Channels — Telegram, Slack, Mattermost, Teams, Discord, Matrix, WhatsApp
+# Channels — Telegram, Slack, Mattermost, Teams, Google Chat, Discord, Matrix, WhatsApp
 
 **Read `docs/channels.md`.** Code: `app/services/channels/` — a thick service with
 per-platform adapters plus a router that funnels inbound messages into the **same**
@@ -17,6 +17,7 @@ agent pipeline as the web chat.
 | `mattermost.py` | Mattermost |
 | `imessage.py`, `imessage_transport.py` | Company BlueBubbles Mac: bounded HTTP, separately authenticated webhook, text/files, optional tapbacks and numbered prompts; no polling |
 | `teams.py`, `teams_auth.py` | Microsoft Teams over the Bot Connector's HTTP protocol (#1985): JWT-verified activities, Adaptive Cards, conversation references in `teams_conversations` |
+| `google_chat.py`, `google_chat_auth.py` | Google Chat as a Chat app over HTTP: events verified by Google's ID token whose audience is the bot's own endpoint URL, replies through the Chat REST API as the service account (`chat.bot`), cards for prompts. Files are named, not uploaded - the API takes them only with user credentials |
 | `discord.py`, `discord_protocol.py` | Discord over its Gateway and REST API, no library (#2079); the protocol module holds the pure payloads, chunking and the channel-visibility arithmetic |
 | `whatsapp.py`, `whatsapp_payload.py`, `whatsapp_format.py`, `whatsapp_graph.py`, `whatsapp_window.py`, `whatsapp_templates.py`, `whatsapp_customers.py`, `whatsapp_inbound.py`, `whatsapp_nudge.py` | WhatsApp over Meta's Cloud API (#2076): HMAC-verified webhook batches queued durably in the webhook transaction and grouped per customer, Markdown converted and split to 4096 UTF-16 units, the Graph client (a refused token marks the bot down in the console list); the 24-hour window: the customer record the webhook keeps, late answers and fixed chat notices in the bot's utility template or held until the customer writes, and a one-button nudge before the window closes on a run awaiting approval |
 
@@ -155,6 +156,12 @@ makes the *other* modes refuse in a channel too (#639).
   **Verify the signature or secret before processing anything** (HMAC for Telegram,
   signing secret for Slack, the Bot Connector JWT for Teams - `TeamsAuth.verify`,
   which needs the network and so is not `verify_webhook_signature`).
+- **Google Chat is push only** too - `/api/v1/google-chat/{bot_id}/events`, verified by
+  `GoogleChatAuth.verify` against the bot's own endpoint URL as the audience.
+  Members link explicitly in a direct message. Bind cached Chat API access tokens
+  to the bot row and its sealed credential. A reply for an existing thread must
+  stay in that thread, and a failed continuation after the final edit is partial
+  delivery.
 - **Teams is push only** - there is nothing to poll, and a reply needs the
   conversation's `serviceUrl`, which the route records on every activity.
 - **Discord is stream only** - everything, interactions included, arrives over

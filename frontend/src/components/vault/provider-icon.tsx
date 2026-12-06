@@ -43,6 +43,7 @@ const SERVICE_MARKS: Readonly<Record<string, LucideIcon>> = {
   "system-one": Workflow,
   stav: Route,
   martllm: Route,
+  requesty: Route,
   synthetic: Atom,
   // Custom endpoints identify a server rather than a model maker.
   openai_compatible: Plug,

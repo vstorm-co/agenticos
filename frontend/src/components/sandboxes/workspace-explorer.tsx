@@ -13,7 +13,6 @@ import { treeOf, type WorkspaceTreeNode } from "@/lib/workspace-tree";
 import { hasSourceView, readsAsText, resolveFileKind } from "@/lib/file-kinds";
 import { useWorkspaceFiles } from "@/hooks";
 import { useWorkspaceFullscreen } from "@/hooks/use-workspace-fullscreen";
-import { WorkspaceFullscreenButton } from "@/components/ui/workspace-fullscreen-button";
 import { cn, formatBytes } from "@/lib/utils";
 import { workspaceFileAccess, type FileSource } from "@/lib/workspace-files";
 import type { WorkspaceFile, WorkspaceFiles } from "@/lib/sandbox-workspaces-api";
@@ -28,6 +27,9 @@ const WorkspaceGraph = dynamic(() =>
 /** Reserve the action column so revealing controls never shifts or truncates the name. */
 const FILE_ACTIONS_CLASS =
   "pointer-events-none flex w-16 touch:w-24 shrink-0 items-center justify-end gap-1 opacity-0 transition-opacity duration-[var(--duration-fast)] group-hover/file:pointer-events-auto group-hover/file:opacity-100 group-focus-within/file:pointer-events-auto group-focus-within/file:opacity-100 touch:pointer-events-auto touch:opacity-100";
+const PROJECT_FILE_ACTIONS = "max-sm:w-auto touch:max-sm:w-auto";
+const FILE_NAME = "min-w-0 flex-1 truncate text-[13px]";
+const PROJECT_FILE_NAME = "max-sm:line-clamp-2 max-sm:wrap-anywhere max-sm:whitespace-normal";
 
 interface WorkspaceExplorerProps {
   workspaceId: string;
@@ -285,13 +287,18 @@ export function FileExplorer({
       /* Mutation owns the error toast. */
     });
   };
-  const actions = (node: TreeNode) =>
+  const renderEntryActions = (path: string, isDir: boolean) =>
     onMove ? (
       <ProjectEntryActions
-        path={node.path}
+        path={path}
         folders={folders}
         onMove={moveEntry}
         onRemove={onRemove}
+        onDownload={
+          isDir || source.kind !== "project"
+            ? undefined
+            : () => void workspaceFileAccess(source, path).download()
+        }
       />
     ) : null;
 
@@ -413,7 +420,7 @@ export function FileExplorer({
                 aria-label={t("searchLabel")}
                 placeholder={t("searchPlaceholder")}
                 onChange={(event) => setQuery(event.target.value)}
-                className="h-8 pl-7 text-base md:text-xs"
+                className="touch:min-h-11 h-8 pl-7 text-base md:text-xs"
               />
             </div>
 
@@ -452,16 +459,7 @@ export function FileExplorer({
                   onSelect={choose}
                   onRemove={onRemove}
                   renderActions={
-                    onMove
-                      ? (file) => (
-                          <ProjectEntryActions
-                            path={file.path}
-                            folders={folders}
-                            onMove={moveEntry}
-                            onRemove={onRemove}
-                          />
-                        )
-                      : undefined
+                    onMove ? (file) => renderEntryActions(file.path, false) : undefined
                   }
                   showFullPath
                 />
@@ -528,7 +526,9 @@ export function FileExplorer({
                 renderFile={(node) => (
                   <>
                     <FileIcon name={node.label} className="text-muted-foreground size-4 shrink-0" />
-                    <span className="min-w-0 flex-1 truncate text-[13px]">{node.label}</span>
+                    <span className={cn(FILE_NAME, source.kind === "project" && PROJECT_FILE_NAME)}>
+                      {node.label}
+                    </span>
                   </>
                 )}
                 /* Outside the button that opens the file: the download does not
@@ -538,7 +538,7 @@ export function FileExplorer({
                   <div
                     className={cn(
                       FILE_ACTIONS_CLASS,
-                      source.kind !== "project" && "touch:w-40 w-32",
+                      source.kind === "project" ? PROJECT_FILE_ACTIONS : "touch:w-40 w-32",
                     )}
                   >
                     <span className="text-muted-foreground shrink-0 text-xs">
@@ -549,18 +549,23 @@ export function FileExplorer({
                       type="button"
                       aria-label={tc("downloadNamed", { name: node.path })}
                       onClick={() => void workspaceFileAccess(source, node.path).download()}
-                      className="text-muted-foreground hover:text-foreground hover:bg-foreground/5 touch:size-11 flex size-7 shrink-0 items-center justify-center rounded-md focus-visible:outline-offset-[-2px]"
+                      className={cn(
+                        "text-muted-foreground hover:text-foreground hover:bg-foreground/5 touch-hit flex size-7 shrink-0 items-center justify-center rounded-md focus-visible:outline-offset-[-2px]",
+                        source.kind === "project" && (onMove ? "max-sm:hidden" : "touch:size-11"),
+                      )}
                     >
                       <Download className="h-3.5 w-3.5" aria-hidden />
                     </button>
                     {onMove
-                      ? actions(node)
+                      ? renderEntryActions(node.path, false)
                       : onRemove && <RemoveButton path={node.path} onRemove={onRemove} />}
                   </div>
                 )}
                 renderFolderMeta={(node) =>
                   onMove ? (
-                    <div className={FILE_ACTIONS_CLASS}>{actions(node)}</div>
+                    <div className={cn(FILE_ACTIONS_CLASS, PROJECT_FILE_ACTIONS)}>
+                      {renderEntryActions(node.path, true)}
+                    </div>
                   ) : onRemove ? (
                     <RemoveButton path={node.path} onRemove={onRemove} />
                   ) : null
@@ -602,7 +607,7 @@ export function FileExplorer({
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="lg:hidden"
+                      className="touch:size-11 lg:hidden"
                       aria-label={t("folders")}
                       onClick={() => {
                         if (readerExpanded) toggleReader();
@@ -616,16 +621,10 @@ export function FileExplorer({
                       className="text-muted-foreground h-4 w-4 shrink-0"
                     />
                     <span
-                      className="min-w-0 flex-1 truncate text-sm font-medium"
+                      className="min-w-0 flex-1 truncate text-sm font-medium max-sm:line-clamp-2 max-sm:wrap-anywhere max-sm:whitespace-normal"
                       title={chosen.path}
                     >
                       {chosen.path}
-                    </span>
-                    <span data-tour="workspace-fullscreen" className="shrink-0">
-                      <WorkspaceFullscreenButton
-                        expanded={readerExpanded}
-                        onToggle={toggleReader}
-                      />
                     </span>
                   </div>
                   <span className="text-muted-foreground shrink-0 text-xs">
@@ -691,7 +690,7 @@ function RemoveButton({ path, onRemove }: { path: string; onRemove: (path: strin
       type="button"
       aria-label={tc("removeNamed", { name: path })}
       onClick={() => onRemove(path)}
-      className="text-muted-foreground hover:text-destructive hover:bg-destructive/5 touch:size-11 flex size-7 shrink-0 items-center justify-center rounded-md focus-visible:outline-offset-[-2px]"
+      className="text-muted-foreground hover:text-destructive hover:bg-destructive/5 touch-hit flex size-7 shrink-0 items-center justify-center rounded-md focus-visible:outline-offset-[-2px]"
     >
       <Trash2 className="h-3.5 w-3.5" aria-hidden />
     </button>
@@ -741,14 +740,20 @@ function FileList({
                 test has to match. */}
             <span
               className={cn(
-                "min-w-0 flex-1 truncate text-[13px]",
+                FILE_NAME,
+                source.kind === "project" && PROJECT_FILE_NAME,
                 showFullPath && "font-mono text-xs",
               )}
             >
               {showFullPath ? file.path : (file.path.split("/").pop() ?? file.path)}
             </span>
           </button>
-          <div className={cn(FILE_ACTIONS_CLASS, source.kind !== "project" && "touch:w-40 w-32")}>
+          <div
+            className={cn(
+              FILE_ACTIONS_CLASS,
+              source.kind === "project" ? PROJECT_FILE_ACTIONS : "touch:w-40 w-32",
+            )}
+          >
             <span className="text-muted-foreground shrink-0 text-xs">
               {source.kind !== "project" && (file.size == null ? "—" : formatBytes(file.size))}
             </span>
@@ -756,7 +761,10 @@ function FileList({
               type="button"
               aria-label={tc("downloadNamed", { name: file.path })}
               onClick={() => void workspaceFileAccess(source, file.path).download()}
-              className="text-muted-foreground hover:text-foreground hover:bg-foreground/5 touch:size-11 flex size-7 shrink-0 items-center justify-center rounded-md focus-visible:outline-offset-[-2px]"
+              className={cn(
+                "text-muted-foreground hover:text-foreground hover:bg-foreground/5 touch-hit flex size-7 shrink-0 items-center justify-center rounded-md focus-visible:outline-offset-[-2px]",
+                source.kind === "project" && (renderActions ? "max-sm:hidden" : "touch:size-11"),
+              )}
             >
               <Download className="h-3.5 w-3.5" />
             </button>

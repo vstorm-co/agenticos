@@ -7,6 +7,7 @@ import { BookOpen, Database, Wrench } from "lucide-react";
 import { ChatIcon as MessageSquare } from "@/components/icons/product-icons";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
+import { EntityAvatar } from "@/components/ui/entity-avatar";
 import { BrandMark } from "@/components/branding/brand-mark";
 import { McpServerIcon } from "@/components/mcp/mcp-server-icon";
 import { readableLink, richSegments } from "@/lib/rich-text";
@@ -72,6 +73,19 @@ export function MentionMark({ item, className }: { item: Mentionable; className?
   if (item.kind === "conversation")
     return <MessageSquare className={cn(size, "text-muted-foreground")} aria-hidden />;
   if (item.kind === "project") return <ProjectAvatar name={item.name} className={size} />;
+  if (item.kind === "member")
+    return (
+      <EntityAvatar
+        seed={item.id}
+        name={item.name}
+        hasImage={item.has_avatar === true}
+        imageSrc={`/api/users/avatar/${item.id}`}
+        colorSlot={item.avatar_color}
+        size="xs"
+        ariaHidden
+        className={cn(size, "text-[8px]")}
+      />
+    );
   const Icon = item.kind === "collection" ? Database : BookOpen;
   return <Icon className={cn(size, "text-muted-foreground")} aria-hidden />;
 }

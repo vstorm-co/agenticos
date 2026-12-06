@@ -126,8 +126,14 @@ export const prepareStarter = async (modelId: string, organizationId?: string) =
       : await apiClient.post<unknown>("/me/onboarding/starter", { model_profile_id: modelId }),
   );
 
-export function exampleChat(agentId: string, goal: StartGoal): string {
-  const query = new URLSearchParams({ with: agentId, new: crypto.randomUUID(), example: goal });
+export function exampleChat(agentId: string | undefined, goal: StartGoal): string {
+  // Without an agent the chat opens on its default, the starter, which a turn
+  // bringing its own model publishes for that model.
+  const query = new URLSearchParams({
+    ...(agentId ? { with: agentId } : {}),
+    new: crypto.randomUUID(),
+    example: goal,
+  });
   return `/chat?${query}`;
 }
 export function startGoal(value: string | null): StartGoal | null {

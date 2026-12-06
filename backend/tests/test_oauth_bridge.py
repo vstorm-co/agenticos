@@ -96,7 +96,9 @@ async def test_revoked_receipts_require_reconnect(monkeypatch, failure) -> None:
         await bridge._request("/v1/oauth/refresh", {"refresh_token": "secret"})
 
 
-@pytest.mark.parametrize("alter", ["none", "host", "client", "callback", "malformed"])
+@pytest.mark.parametrize(
+    "alter", ["none", "host", "client", "callback", "malformed", "bad_url", "duplicate_state"]
+)
 async def test_consent_destination_is_pinned_to_the_requested_provider(monkeypatch, alter) -> None:
     monkeypatch.setattr(settings, "OAUTH_BRIDGE_URL", "https://bridge.example")
     params = {
@@ -119,6 +121,10 @@ async def test_consent_destination_is_pinned_to_the_requested_provider(monkeypat
         + "?"
         + urlencode(params)
     )
+    if alter == "bad_url":
+        url = "https://[invalid"
+    if alter == "duplicate_state":
+        url += "&state=another-value"
     request = AsyncMock(
         return_value=b"{}"
         if alter == "malformed"

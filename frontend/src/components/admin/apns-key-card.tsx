@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { BellRing } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { ServiceCard } from "@/components/settings/service-card";
@@ -84,8 +83,6 @@ export function ApnsKeyCard() {
 
   return (
     <ServiceCard
-      icon={BellRing}
-      headingLevel={3}
       title={t("title")}
       description={t("hint")}
       action={null}

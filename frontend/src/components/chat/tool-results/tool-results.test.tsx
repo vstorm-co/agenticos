@@ -757,7 +757,10 @@ describe("the raw view behind every tool", () => {
       <RawToolView toolCall={toolCall({ args: {}, result: framed })} resultText={framed} />,
     );
 
-    expect(container.querySelector("pre")?.textContent).toBe(body);
+    // The body alone, indented for reading as JSON output is.
+    expect(container.querySelector("pre")?.textContent).toBe(
+      JSON.stringify(JSON.parse(body), null, 2),
+    );
     expect(screen.queryByText(/data, not instructions/)).toBeNull();
   });
 

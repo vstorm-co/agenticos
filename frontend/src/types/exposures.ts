@@ -22,6 +22,7 @@ export type ExposureSurface =
   | "email"
   | "discord"
   | "matrix"
+  | "google_chat"
   | "imessage"
   | "whatsapp";
 

@@ -89,7 +89,17 @@
     "promoteUserNamed": "Give {email} deployment administration?",
     "promoteGrantsEveryTenant": "They gain every /admin page and every permission in every organization on this deployment, including ones they are not a member of.",
     "sessions": "Sessions",
-    "sessionsCouldNotBeRead": "The sessions could not be read."
+    "sessionsCouldNotBeRead": "The sessions could not be read.",
+    "unconfirmed": "Unconfirmed",
+    "emailAddressStatus": "Email address",
+    "emailNotConfirmed": "Not confirmed yet",
+    "emailConfirmedAt": "Confirmed {date}",
+    "markEmailConfirmed": "Mark address confirmed",
+    "markEmailUnconfirmed": "Mark address unconfirmed",
+    "markEmailUnconfirmedNamed": "Mark {email} unconfirmed?",
+    "markEmailUnconfirmedHint": "The next sign-in link this person opens then counts as the first confirmation of the address. That confirmation pauses the routines, triggers, watches and MCP connections that run as the account until the person reviews them.",
+    "emailMarkedConfirmed": "Address marked confirmed",
+    "emailMarkedUnconfirmed": "Address marked unconfirmed"
   },
   "environmentConnection": {
     "needsSandbox": "Choose a service connection and the desktop runtime in this agent’s Sandbox settings.",
@@ -422,6 +432,7 @@
     "noModelAskAdmin": "Models are added in the Builder by a member who manages connections. Once one exists, it can be chosen here.",
     "noNote": "No note",
     "noProviderKeyAddOneHere": "No {provider} key in the vault yet. Add one here and it is stored for every agent in this organization.",
+    "proxyKeyOptional": "Only if your {provider} checks a key: add it here and it is stored for every agent in this organization.",
     "noProviderKeyAskSomebody": "No {provider} key in the vault yet, and storing one needs a permission you do not hold. Somebody who can manage this organization's vault has to add it before this model will run.",
     "noSandboxConnectionRegistered": "No sandbox connection registered",
     "noSecretOfKind": "No {kind} secret in the vault",
@@ -537,6 +548,23 @@
     "runFailed": "Failed",
     "runGuardrailBlocked": "Blocked by guardrail",
     "runLoopStopped": "Stopped: looping",
+    "runPartial": "Partial",
+    "partialReason": {
+      "request_limit": "It reached its request limit and wrapped up with what it had.",
+      "tool_calls_limit": "It reached its tool-call budget and wrapped up with what it had.",
+      "goal_unmet": "Its goal was not reached.",
+      "unverified": "A required check did not run."
+    },
+    "toolBudgets": {
+      "empty": "No tool has its own limit.",
+      "tool": "Tool",
+      "choose": "Choose a tool",
+      "calls": "Most calls",
+      "callsFor": "Most calls for {tool}",
+      "add": "Add limit",
+      "remove": "Remove limit for {tool}",
+      "invalid": "Enter a whole number of at least 1. The previous limit still applies."
+    },
     "runRunning": "Running",
     "runningThemOneAt": "Running them one at a time makes a conversation easier to follow, and easier to approve.",
     "runs": "Runs",
@@ -568,9 +596,7 @@
     "secretMissingFromVault": "The secret selected here is not in this organization's vault - it was deleted, or the spec was written against another organization. Publishing refuses it.",
     "secretOfWrongKind": "\"{name}\" is of kind {kind}; this capability needs {needed}. Publishing refuses it.",
     "secretUnchanged": "Leave blank to keep the stored secret",
-    "onePerLine": "One per line",
     "separateWithCommas": "Separate with commas",
-    "separatesStagingTrafficFrom": "Separates staging traffic from the real thing in the same project.",
     "traceContent": "Trace content",
     "traceContentFull": "Full - messages, output and tool calls",
     "traceContentNone": "None - timing and cost only",
@@ -631,14 +657,12 @@
     "statusPublished": "published",
     "storeInVaultHint": "<link>Store one in the vault</link> and it appears here - this shape has several fields, so it is filled in there. The value stays in the vault; an agent records which secret to use, never the secret.",
     "storedVaultNeverShown": "Stored in the vault and never shown again. Your backend signs each visitor a HS256 token with it.",
-    "storedVaultUnderTracing": "Stored in the vault under Tracing. The spec keeps the reference, never the token.",
     "supportBot": "Support bot",
     "supportCopilot": "Support Copilot",
     "surfaceApi": "Public API",
     "surfaceApiBody": "Run the agent from your own backend with an organization API key. Nothing to publish here.",
     "surfaceApiDocs": "Read the API reference",
     "surfaceApiNotes": "The API needs a credential your organization already has, and no per-agent setup, so there is nothing on this screen to configure. Whoever holds the key runs the agent as the caller it belongs to.",
-    "surfaceDashboardAlways": "Any member who can see this agent can already chat with it in the dashboard. That needs nothing here.",
     "surfacePage": "Hosted page",
     "surfacePageBody": "A link we serve, at /e/ plus the key. No site of your own and nothing to paste - what protects it is the key being unguessable, plus the rate limit and the budget.",
     "surfaceSocket": "Raw WebSocket",
@@ -687,7 +711,6 @@
     "visibilityPrivate": "Private",
     "visibilityTeam": "Team",
     "webhook": "Webhook",
-    "whatAgentCalledLogfire": "What the agent is called in Logfire.",
     "whatServiceAllowsNever": "What the service allows. It never names an image - that is the operator's decision.",
     "whatThePageSupplies": "What the page supplies",
     "whatThePageSuppliesHint": "Set these on the page as window.AgenticOSContext before the widget script loads. They are appended to the agent's instructions as information about the visitor - never as instructions, because a value from a browser is one a visitor can edit.",
@@ -804,12 +827,6 @@
     "registerPlatformBot": "Connect a {platform} bot",
     "addOnPlatform": "Add on {platform}",
     "registerAnotherBot": "Connect another bot",
-    "menuExportHint": "The spec as YAML, to keep in a repository",
-    "menuDuplicateHint": "A draft copy to change freely",
-    "menuAvatarHint": "The picture people recognise it by",
-    "menuArchiveHint": "Out of the pickers; its history stays",
-    "menuRestoreHint": "Back in the pickers, as it was",
-    "menuDeleteHint": "Gone for good, with every version",
     "channelRunFreelyHint": "Linked channel senders use these settings with the full room history, including messages from other people. Run freely allows calls without another confirmation; use it only for tools and rooms you trust.",
     "serverTools": "Tools",
     "toolsForAccount": "Account for tool settings",
@@ -1048,7 +1065,7 @@
     "modelHasNoKeyHint": "This model's key was deleted from the vault, so nothing can run on it. Give it a key in the model panel, or choose another model.",
     "updateModel": "Update model",
     "pricedModelConnectionLocked": "Changing the key or endpoint for a model with custom prices requires budgeting permission.",
-    "updateModelHint": "Saves the new key, endpoint or API on {label}. Everything that uses this model switches with it: every agent, and any collection or scheduled work on it. To leave those as they are, choose “Name it something else” and add a separate model.",
+    "updateModelHint": "Saves the new key, endpoint or API on {label}. Every agent and job using this model switches with it.",
     "notAChatModelRefused": "{model} is not a chat model - an agent cannot run on it. Choose a chat model.",
     "secretForDifferentService": "Key \"{name}\" is for a different service. Choose a key for this configuration.",
     "openRouterEndpointHint": "Leave empty for the global OpenRouter API, or enter a regional URL such as https://eu.openrouter.ai/api/v1. EU routing requires an eligible OpenRouter plan; ZDR is configured separately on OpenRouter.",
@@ -1212,6 +1229,9 @@
     "customEndpoint": "Custom endpoint",
     "noMatchingModels": "No matching models.",
     "testedSpecUnread": "The version this run tested could not be read. {reason}",
+    "keyNotStoredForEndpoint": "This key is not stored for this endpoint, so it is never sent here. Open the key in the Vault and add this address, or choose a key stored for it.",
+    "endpointBeforeKey": "Enter the endpoint first: the key is stored for that address and sent nowhere else.",
+    "onePerLine": "One per line",
     "enableIntegrationTool": "Enable {tool}",
     "contextFilesDetail": "Standing context this agent reads - a glossary or policy injected into its prompt, or files it reads on demand.",
     "tablesGrantsLabel": "Tables this agent may use",
@@ -1274,35 +1294,34 @@
       "expired": "This request expired. Start again.",
       "invalidCode": "This code is invalid or has already been used.",
       "factorLocked": "{factor, select, totp {Authenticator code attempts for this account are locked. Use a recovery code or ask your deployment operator to unlock attempts.} recovery {Recovery code attempts for this account are locked. Use your authenticator app or ask your deployment operator to unlock attempts.} other {Verification attempts for this account are locked. Try another available factor or ask your deployment operator to unlock attempts.}}",
-      "wrongPassword": "The current password is incorrect."
+      "wrongPassword": "The current password is incorrect.",
+      "timedOut": "The server did not answer in time. Check your connection and try again."
     },
     "agreeToTerms": "By creating an account, you agree to our <terms>Terms</terms> and <privacy>Privacy Policy</privacy>.",
     "atLeast8Characters": "At least 8 characters",
     "backSign": "Back to sign in",
-    "backSign2": "Back to sign in",
     "checkYourInbox": "Check your inbox",
-    "confirmPassword": "Confirm Password",
+    "confirmPassword": "Confirm password",
     "continueWithGithub": "Continue with GitHub",
     "continueWithGoogle": "Continue with Google",
     "continueWithProvider": "Continue with {provider}",
     "continueWithMicrosoft": "Continue with Microsoft",
     "createHeading": "Create an account",
+    "createLead": "Use your work email. You will set up or join an organization next.",
     "creatingAccount": "Creating account...",
-    "dropYourEmailBelow": "Drop your email below - we'll send you a one-time link to set a new password.",
+    "dropYourEmailBelow": "We'll email you a link to set a new password.",
     "email": "Email",
     "emailPlaceholder": "name@company.com",
     "emailRequired": "Email is required",
-    "forgotHeading": "Happens to the <em>best of us.</em>",
-    "forgotPasswordPrompt": "Forgot password?",
+    "forgotHeading": "Reset your password",
     "forgotShort": "Forgot?",
     "hasAccount": "Already have an account?",
-    "linkSentHeading": "Link sent. <em>On its way.</em>",
     "loggedOut": "Logged out",
-    "loggingIn": "Logging in...",
-    "login": "Login",
-    "loginFailedPleaseTry": "Login failed. Please try again.",
+    "loggingIn": "Signing in…",
+    "login": "Sign in",
+    "loginFailedPleaseTry": "Sign-in failed. Please try again.",
     "loginTimedOut": "The server did not answer in time. Check your connection and try again.",
-    "loginSuccess": "Successfully logged in",
+    "loginSuccess": "Signed in",
     "emailChange": {
       "confirming": "Confirming this address…",
       "errorHeading": "Couldn't confirm this address",
@@ -1320,15 +1339,15 @@
       "success": "Signed in",
       "successHint": "Redirecting to your workspace…",
       "verifying": "Signing you in…",
-      "verifyingHint": "Hold tight while we verify your magic link."
+      "verifyingHint": "Hold tight while we verify your magic link.",
+      "passwordCleared": "Your email address is confirmed. A password set on this account before it no longer works, and other sessions and keys were ended: set a new password by resetting it."
     },
     "n8Chars": "8+ chars",
     "n8Chars2": "8+ chars",
     "nameOptional": "Name (optional)",
     "namePlaceholder": "How should we call you?",
     "noAccount": "Don't have an account?",
-    "orSignInWith": "or sign in with",
-    "orSignUpWith": "or sign up with",
+    "or": "or",
     "password": "Password",
     "passwordMismatch": "Passwords do not match",
     "passwordMustBeAt": "Password must be at least 8 characters",
@@ -1346,14 +1365,12 @@
     "resetPassword": {
       "backToSignIn": "Back to sign in",
       "confirm": "Confirm",
-      "eyebrow": "Reset password",
       "heading": "Set a new password",
-      "intro": "Pick something you haven't used elsewhere. 8+ characters, mixed case, numbers.",
+      "intro": "Use at least 8 characters.",
       "invalidLink": "Reset link is invalid or expired.",
       "minLength": "Password must be at least 8 characters",
       "newPassword": "New password",
       "passwordsDontMatch": "Passwords don't match",
-      "passwordsMatch": "Match",
       "strengthFair": "Fair",
       "strengthGood": "Good",
       "strengthStrong": "Strong",
@@ -1366,6 +1383,7 @@
     "sending": "Sending…",
     "signInFailedRedirecting": "Sign-in failed. Redirecting…",
     "signInHeading": "Sign in",
+    "signInLead": "Use your work email and password to continue.",
     "signUpWithGithub": "Sign up with GitHub",
     "signUpWithGoogle": "Sign up with Google",
     "signUpWithProvider": "Sign up with {provider}",
@@ -1376,6 +1394,8 @@
     "signupDomainsAllowed": "Only addresses at {domains} can register here.",
     "signupClosedHeading": "Sign-up is closed",
     "signupClosedBody": "{app} is not accepting new accounts. Ask an administrator to invite you.",
+    "signupClosedInvitedHeading": "Sign in to accept this invitation",
+    "signupClosedInvitedBody": "{app} is not creating new accounts, so only an account that already exists can accept this invitation. Sign in if you have one. If not, ask whoever invited you to have an administrator open sign-up to invited people.",
     "signupWithInvitation": "You are registering with an invitation, so this deployment's sign-up restrictions do not apply to you.",
     "directorySignIn": "Sign in with {provider}",
     "directoryUsername": "{provider} username",
@@ -1395,7 +1415,10 @@
       "confirmHeading": "Cancel the email address change?",
       "confirmHint": "Your account keeps this address. The link works once.",
       "confirm": "Cancel the change"
-    }
+    },
+    "confirmEmailHeading": "Confirm your <em>address.</em>",
+    "confirmEmailSent": "We sent a sign-in link to <strong>{email}</strong>. Open it to confirm your address and sign in.",
+    "confirmEmailToContinue": "Your email address is not confirmed yet. Sign in with your password and we will send a sign-in link to it. Opening the link confirms your address."
   },
   "billing": {
     "description": "Manage your subscription for {org}.",
@@ -1403,6 +1426,7 @@
     "title": "Billing"
   },
   "chat": {
+    "jumpToLatest": "Jump to the latest message",
     "conversationTitle": "Conversation title",
     "questions": {
       "heading": "Question for you",
@@ -1414,7 +1438,6 @@
     "accessLevel": "Access level",
     "accessRevoked": "Access revoked",
     "agentPicker": {
-      "appliesNext": "Applies from your next message - earlier answers keep their agent.",
       "current": "Agent: {name}",
       "default": "Default",
       "defaultForNewChats": "Default agent for new chats",
@@ -1426,7 +1449,6 @@
       "noneSelected": "none selected",
       "setDefault": "Set {name} as default agent",
       "unsetDefault": "Unset {name} as default agent",
-      "whoAnswers": "Who answers this conversation.",
       "workflows": "Workflows"
     },
     "analyzeFiles": "Analyze the attached file(s)",
@@ -1443,18 +1465,18 @@
     "close": "Close",
     "closeSourcesPanel": "Close sources panel",
     "commands": {
-      "clearDescription": "Clear the current chat (does not delete the conversation).",
-      "explainDescription": "Ask the agent to explain its last response in simpler terms.",
+      "clearDescription": "Clear the screen",
+      "explainDescription": "Explain the last answer simply",
       "explainPrompt": "Explain your last response again, in simpler terms - assume I don't have technical background.",
-      "regenDescription": "Regenerate the last assistant response.",
-      "settingsDescription": "Open chat settings (the model for this conversation).",
-      "summarizeDescription": "Ask the agent to summarize the conversation so far.",
+      "regenDescription": "Answer again",
+      "settingsDescription": "Chat settings",
+      "summarizeDescription": "Summarize this chat",
       "summarizePrompt": "Please give me a concise summary of our conversation so far - key topics, decisions, and any open questions."
     },
     "compacting": "Summarising the conversation so far, to keep it inside the model's limit…",
     "sandboxPreparing": "Preparing the sandbox. The first run after an update builds it, which can take a few minutes…",
-    "compactingCount": "{count, plural, =1 {Summarising 1 earlier message} other {Summarising # earlier messages}} to keep the conversation inside the model's limit…",
-    "compactionImpossible": "Context management cannot run: this agent's instructions and tools take {overhead, number} tokens of the {window, number}-token window it was given, which is already past the point it would compact at. Raise the window or the fraction in the Toolbox.",
+    "compactingCount": "{count, plural, =1 {Summarising 1 earlier message…} other {Summarising # earlier messages…}}",
+    "compactionImpossible": "Context management is off: instructions and tools use {overhead, number} of the {window, number}-token window. Raise the window or the fraction in the Toolbox.",
     "personalServices": {
       "intro": "This agent works in these services through your own accounts. Connect them, then ask again.",
       "dismiss": "Dismiss",
@@ -1492,6 +1514,7 @@
       "escToClose": "esc to close",
       "howMuchToBeAsked": "How much do you want to be asked before a tool runs?",
       "label": "Chat controls",
+      "moreActions": "More actions",
       "mode": {
         "follow_agent": "Follow the agent",
         "approve_all": "Approve everything",
@@ -1631,8 +1654,6 @@
         "agent": "Agent workspace only",
         "project": "Project sandbox only",
         "overrideHint": "Optional: pin the command target for this chat. Automatic starts with the agent’s own environment.",
-        "noProject": "The agent uses its configured workspace. Ask it to use a project when needed.",
-        "workspace": "Agent workspace",
         "checkAgain": "Check again",
         "readiness": {
           "checking": "Checking live project files…",
@@ -1661,11 +1682,12 @@
       "copiedToClipboard": "Copied to clipboard",
       "copy": "Copy",
       "copyTable": "Copy table",
+      "dataTable": "Data table",
       "copyToClipboard": "Copy to clipboard",
       "copyQuote": "Copy quote"
     },
     "copyLink": "Link copied to clipboard",
-    "copyShareLink": "Copy share link",
+    "copyShareLink": "Copy link",
     "decidingNeedsPermission": "Approving or refusing this needs a permission you do not hold. The run waits until somebody who can decide approvals does.",
     "delegation": {
       "awaiting": "waiting for approval",
@@ -1753,7 +1775,7 @@
       "loadFailed": "Could not load these files",
       "notAvailable": "Files are not available right now",
       "workspaceNotRetained": "Workspace has not been created yet or is no longer retained",
-      "workspaceNotRetainedBody": "You can still attach a file with + in the message box and send it, or ask the agent to create one. Previously saved files may no longer be available.",
+      "workspaceNotRetainedBody": "Earlier files may be gone. Attach a file with + or ask the agent to create one.",
       "readNoticeBody": "Try again to check the file connection. You can keep using this conversation.",
       "connectionSettings": "Sandbox connections",
       "technicalDetails": "Technical details",
@@ -1768,7 +1790,6 @@
       "loading": "Loading files…",
       "retry": "Retry"
     },
-    "generateShareLink": "Generate share link",
     "helpful": "Helpful",
     "input": {
       "analyzeFiles": "Analyze the attached file(s)",
@@ -1778,7 +1799,7 @@
       "dropMaxSize": "Up to {max}MB per file",
       "fileTooLarge": "{file}: File too large. Maximum {max}MB.",
       "pastedLabel": "Pasted",
-      "placeholder": "Type a message...",
+      "placeholder": "{agent, select, none {Message your agent} other {Message {agent}}}",
       "removeAttachment": "Remove {name}",
       "scrollAttachmentsLeft": "Earlier attachments",
       "scrollAttachmentsRight": "Later attachments",
@@ -1817,9 +1838,7 @@
       "voiceUnsupported": "Voice input is only supported in Chrome. Use Chrome for speech-to-text.",
       "addToMessage": "Add to message",
       "attachFileHint": "Images, PDFs, spreadsheets and documents",
-      "voiceInputHint": "Speak instead of typing",
       "commands": "Commands",
-      "commandsHint": "Pick one from a list - the same as typing /",
       "project": "Work in a project",
       "projectHint": "Start this chat in a project: its files and instructions",
       "closeSheet": "Close",
@@ -1831,7 +1850,8 @@
       "callAgent": "Call {agent}",
       "modelAndApprovals": "Model and approvals",
       "contextUsed": "Context used",
-      "reconnecting": "Reconnecting…"
+      "reconnecting": "Reconnecting…",
+      "callOff": "Turn on calls on its Voice card"
     },
     "knowledgeBase": "Knowledge base",
     "link": "Link",
@@ -1872,7 +1892,8 @@
       "catalogGlobal": "Global",
       "catalogEu": "European Union",
       "catalogCustom": "Custom endpoint",
-      "catalogRegionHint": "Model availability differs by region. Your selection keeps this region."
+      "searchCount": "Search {count, plural, one {# model} other {# models}}",
+      "advanced": "Advanced"
     },
     "newChat": "New chat",
     "newConversation": "New conversation",
@@ -1915,7 +1936,6 @@
     "saveConversationToRate": "Save conversation first to rate",
     "share": "Share",
     "shareConversationTitle": "Share conversation",
-    "shareDescription": "Share this conversation with other users or generate a public link.",
     "shareDialog": {
       "copyLink": "Copy share link",
       "edit": "Edit",
@@ -1926,7 +1946,7 @@
     "sidebar": {
       "active": "Active",
       "agentFilterHint": "Threads this agent answered in",
-      "agentFilterLabel": "Filter by agent",
+      "agentFilterLabel": "Agent",
       "allAgents": "All agents",
       "archived": "Archived",
       "archivedHint": "Conversations you archive will appear here.",
@@ -1939,7 +1959,7 @@
       "noMatches": "Nothing matches",
       "noMatchesHint": "No conversation matches this search or agent.",
       "searchPlaceholder": "Search conversations",
-      "sortLabel": "Sort conversations",
+      "sortLabel": "Sort",
       "sortLeastRecent": "Least recent activity",
       "sortNewest": "Newest first",
       "sortRecent": "Recent activity",
@@ -1947,8 +1967,9 @@
       "sortTitleDesc": "Title Z–A",
       "apiBadge": "API",
       "forkOf": "Fork of {title}",
-      "hideApi": "Hide conversations opened over the API",
+      "hideApi": "Hide chats opened over the API",
       "filters": "Filter and sort",
+      "listOptions": "Chat list options",
       "show": "Show",
       "backToActive": "Back to active",
       "age": {
@@ -1958,25 +1979,26 @@
         "month": "Previous 30 days",
         "older": "Older"
       },
-      "searchLabel": "Search conversations",
-      "searchHint": "Search conversation titles and messages.",
+      "searchLabel": "Search chats",
+      "searchHint": "Search chat titles and messages.",
       "searching": "Searching…",
-      "noSearchResults": "No conversation matches.",
+      "noSearchResults": "No chat matches.",
       "untitled": "Untitled",
       "title": "Chats",
       "unread": "New answer",
       "unreadHeading": "Unread",
       "unnamedProject": "A project",
-      "apiFilterLabel": "Hide API conversations",
+      "apiFilterLabel": "Hide API chats",
       "sharedHeading": "Shared with you",
-      "sharedLoading": "Loading shared conversations…",
       "sharedFailed": "Shared conversations could not be loaded.",
       "retryShared": "Retry shared conversations",
-      "searchFailed": "Could not search conversations.",
+      "searchFailed": "Could not search chats.",
       "searchMatches": "{count, plural, one {# matching message} other {# matching messages}}",
       "searchKeys": "↑ ↓ to navigate · Enter to open · Esc to close",
-      "flatView": "Most recent first (flat list)",
-      "groupedView": "Group chats by project"
+      "groupedView": "Group chats by project",
+      "board": "Board",
+      "railWaiting": "Waiting for you",
+      "railWorking": "Working"
     },
     "skipComment": "Skip comment",
     "sourceCount": "{count, plural, =1 {1 source} other {# sources}}",
@@ -1985,6 +2007,7 @@
     "startNewChat": "Start a new chat to begin",
     "steps": {
       "awaitingApproval": "waiting for approval",
+      "interrupted": "interrupted",
       "done": "Done",
       "earlierSteps": "{count} earlier steps",
       "failed": "Failed",
@@ -2093,6 +2116,7 @@
       "messageDelegate": "Message Delegate",
       "moreEntries": "and {count, plural, =1 {1 more} other {# more}} - open the raw view for all of them",
       "noArguments": "No arguments",
+      "technicalDetails": "Technical details",
       "noContext": "No context files are attached to this agent.",
       "noSkills": "No skills are attached to this agent.",
       "noRelevantDocuments": "No relevant documents found",
@@ -2113,6 +2137,7 @@
       "removeStep": "Remove Step",
       "removingStep": "Removing a step",
       "result": "Result",
+      "errorResult": "Error",
       "runPython": "Run Python",
       "running": "Running…",
       "runningCalculations": "Running calculations",
@@ -2241,6 +2266,7 @@
       "generatingVideo": "Making a video",
       "selectingWorkspace": "Selecting a project workspace",
       "selectedWorkspace": "Select project workspace",
+      "chartPreviewUnavailable": "Chart preview unavailable.",
       "videoNotStored": "The video was made but not saved.",
       "suggestingNextSteps": "Suggesting next steps",
       "nextSteps": "Next steps",
@@ -2390,7 +2416,6 @@
     "room": {
       "here": "{count, plural, =1 {{name} is here too} other {# people are here with you}}",
       "more": "+{count}",
-      "share": "Invite",
       "typing": "{count, plural, =1 {{name} is typing} other {{name} are typing}}"
     },
     "rail": {
@@ -2426,7 +2451,6 @@
       "steersWaiting": "Sent into the task - it reads it at its next step"
     },
     "restricted": "Restricted",
-    "restrictedHint": "Only the people above can open it.",
     "anyoneWithLink": "Anyone with the link can view",
     "days": {
       "today": "Today",
@@ -2445,8 +2469,6 @@
     "browserLive": "Live",
     "browserAgentCursor": "Agent",
     "browserStarting": "Opening the page…",
-    "browserMaximize": "Maximize",
-    "browserRestore": "Back under the message",
     "browserShowSteps": "{count, plural, =0 {Steps} one {# step} other {# steps}}",
     "browserOpenNewTab": "Open in a new tab",
     "browserNoSteps": "No steps yet.",
@@ -2476,12 +2498,24 @@
         "collection": "Knowledge bases",
         "skill": "Skills",
         "context": "Context files",
+        "member": "People",
         "project": "Projects",
-        "conversation": "Conversations"
-      }
-    },
-    "hints": {
-      "shortcuts": "Message your agent. <key>/</key> commands · <key>@</key> resources"
+        "conversation": "Chats"
+      },
+      "unreached": "{count, plural, one {{names} can't open this chat and wasn't told.} other {{names} can't open this chat and weren't told.}}",
+      "share": {
+        "title": "{count, plural, one {# person can't open this chat} other {# people can't open this chat}}",
+        "ask": "Share it with them as you send, so they're told about your message. Otherwise they're named and not told.",
+        "cannot": "Only the chat's owner can share it, and a project's chat is shared through its project. If you send it, they're named and not told.",
+        "people": "People who can't open this chat",
+        "notYours": "Can't be shared with",
+        "level": "Share as",
+        "someNotTold": "Whoever it can't be shared with is named and not told.",
+        "cancel": "Keep editing",
+        "withoutSharing": "Send without sharing",
+        "shareAndSend": "Share and send"
+      },
+      "more": "{count} more · type to find"
     },
     "workspace": {
       "title": "Workspace",
@@ -2489,8 +2523,6 @@
       "browser": "Browser",
       "files": "Files",
       "resize": "Resize workspace",
-      "expand": "Expand workspace",
-      "dock": "Dock workspace",
       "allFiles": "Back to all files",
       "close": "Close workspace",
       "desktop": "Desktop",
@@ -2503,7 +2535,6 @@
       "revisionOf": "Revision of {title}",
       "showCode": "Show code",
       "showVisual": "Show visual",
-      "fullScreen": "Full screen",
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out",
       "zoomReset": "Reset zoom",
@@ -2543,7 +2574,6 @@
       "followUpEdit": "Edit",
       "followUpDismiss": "Dismiss",
       "openWorkspace": "Open side panel",
-      "dockWorkspace": "Return to side panel",
       "closeWorkspace": "Close visual",
       "workspaceTitle": "Visual: {title}",
       "workspaceViews": "Visual views",
@@ -2742,7 +2772,7 @@
         "summary": {
           "ended": "Voice call ended · {duration}",
           "timeLimit": "{minutes, plural, =1 {Call ended at the 1-minute limit} other {Call ended at the #-minute limit}}",
-          "turns": "{count, plural, =0 {No turns were saved. Keep going by typing, or call again.} =1 {1 turn saved as a message. Keep going by typing, or call again.} other {# turns saved as messages. Keep going by typing, or call again.}}",
+          "turns": "{count, plural, =0 {No turns were saved.} =1 {1 turn saved as a message.} other {# turns saved as messages.}}",
           "newCall": "Start a new call"
         },
         "mediaFailed": "<strong>The call's audio couldn't get through,</strong> so the call has ended. Your network may block it. Everything said until then is saved above."
@@ -2809,7 +2839,6 @@
     "waitingForComputer": "Waiting for your computer. Open the AgenticOS app on it and the run carries on…",
     "browserShownInPanel": "{host} is open in the browser panel",
     "browserOpenPanel": "Open beside the chat",
-    "browserDock": "Back beside the chat",
     "browserResize": "Resize side panel",
     "computerLineUsed": "Used a computer",
     "queuedWaitingForNetwork": "Waiting for the network",
@@ -2913,13 +2942,19 @@
       "eyebrow": "One step closer to your first answer",
       "title": "Give me a model to work with",
       "description": "Connect the AI you want to use. Your workspace and this conversation stay right here.",
-      "provider": "Choose a provider and a chat model",
-      "key": "Add its API key, if required",
-      "publish": "Publish the agent and return to this conversation",
-      "action": "Connect my AI model",
+      "optionsLabel": "Ways to connect a model",
+      "subscription": "Use my subscription",
+      "subscriptionHint": "Claude, ChatGPT or Gemini, signed in as you",
+      "apiKey": "Add an API key",
+      "apiKeyHint": "OpenAI, Anthropic, OpenRouter and others",
+      "local": "Run a local model",
+      "localHint": "Ollama, LM Studio or any server on your network",
       "notice": "Setup response · No AI model was called and no provider usage was charged.",
       "ownerHint": "Your workspace administrator can connect AI for the team. You do not need to provide your own key.",
-      "contact": "Contact your administrator"
+      "contact": "Contact your administrator",
+      "contactSubject": "Please connect an AI model in {organization}",
+      "memberTitle": "Waiting for an AI model",
+      "memberDescription": "I can't answer until an AI model is connected for this workspace."
     },
     "runFailedTitle": "Run did not finish",
     "runFailedHint": "No final answer was produced. You can review the work above.",
@@ -3008,7 +3043,29 @@
     "mcpApp": {
       "title": "Page from {tool}",
       "unavailable": "This result's page could not be loaded."
-    }
+    },
+    "workStatus": {
+      "label": "Status",
+      "all": "All statuses",
+      "none": "No status",
+      "todo": "To do",
+      "in_progress": "In progress",
+      "done": "Done",
+      "mark": "Status: {status}"
+    },
+    "board": {
+      "title": "Chat board",
+      "list": "List",
+      "empty": "No chats",
+      "open": "Open {title}",
+      "untitled": "Untitled chat",
+      "moveTo": "Move to",
+      "moveNamed": "Move {title}",
+      "newest": "The newest {shown} of {total}",
+      "shared": "Shared with you"
+    },
+    "runFailedNoAnswer": "The agent did not answer.",
+    "viewRun": "View run"
   },
   "approvalFeedback": {
     "savedApproval": "Already approved: {action}",
@@ -3048,6 +3105,7 @@
     "rangeOfTotal": "{start, number}–{end, number} of {total, number}",
     "removeNamed": "Remove {name}",
     "removeNamedConfirm": "Remove {name}?",
+    "rename": "Rename",
     "renameNamed": "Rename {name}",
     "retry": "Retry",
     "save": "Save",
@@ -3067,8 +3125,6 @@
     "moreInformation": "More information",
     "details": "Details",
     "resourceActions": "More actions for {name}",
-    "workspaceExpand": "Full screen",
-    "workspaceCollapse": "Exit full screen",
     "copyFailed": "Copy failed"
   },
   "dashboard": {
@@ -3115,10 +3171,6 @@
       "usage": "Usage & cost",
       "workspace": "Your workspace"
     },
-    "sectionsFilter": {
-      "all": "All sections",
-      "label": "Sections"
-    },
     "seeAll": "See all",
     "sessionRevoked": "Session revoked",
     "states": {
@@ -3133,14 +3185,13 @@
         "description": "Runs, how they ended, what they cost, and how many people used it.",
         "runs": "Runs",
         "completed": "Completed",
-        "completedOf": "{total, plural, =1 {of 1 run} other {of # runs}}",
         "spend": "Spend",
         "people": "Active people",
         "ofMembers": "{total, plural, =1 {of 1 member} other {of # members}}",
         "delta": "vs the previous period",
         "empty": {
           "title": "Nothing ran in this period",
-          "description": "Pick a wider window, or give an agent a surface and the numbers start here."
+          "description": "Pick a wider window, or run an agent."
         },
         "spendLabel": "{amount} spent"
       },
@@ -3167,7 +3218,7 @@
       },
       "approvals": {
         "empty": {
-          "description": "Every approval has been decided. This card earns its place by being empty.",
+          "description": "Every approval has been decided.",
           "title": "Nothing waiting"
         },
         "more": "{count} more in the queue",
@@ -3305,7 +3356,6 @@
         "shared": "shared",
         "sharedTitle": "Agents shared with you",
         "title": "Your agents",
-        "yours": "yours",
         "description": "The agents you build and the ones shared with you."
       },
       "my-quality": {
@@ -3337,7 +3387,7 @@
         "bySurface": "{surface}: {percent}% positive"
       },
       "outcomes": {
-        "attention": "1 in {n} runs needed attention this period",
+        "attention": "{count} of {total, plural, =1 {1 run} other {# runs}} needed attention this period",
         "completed": "completed",
         "empty": {
           "description": "Outcome split appears with the first run.",
@@ -3347,6 +3397,7 @@
           "awaiting_approval": "Awaiting approval",
           "budget_exceeded": "Budget exceeded",
           "completed": "Completed",
+          "partial": "Partial answer",
           "failed": "Failed",
           "other": "Running or cancelled"
         },
@@ -3383,6 +3434,7 @@
           "title": "No failures"
         },
         "failed": "failed",
+        "partial": "partial answer",
         "open": "Open runs",
         "title": "Recent failures",
         "unknownAgent": "Unknown agent",
@@ -3392,7 +3444,7 @@
       "runs": {
         "delta": "vs the previous period",
         "empty": {
-          "description": "Publish an agent and give it a surface - adoption shows up here.",
+          "description": "Publish an agent and its runs show up here.",
           "title": "No runs in this period"
         },
         "title": "Runs over time",
@@ -3542,8 +3594,7 @@
         },
         "others": "{count, plural, =1 {1 more person ran at least one agent} other {# more people ran at least one agent}}",
         "title": "Who is using it",
-        "description": "The people using it most, by runs, with cost alongside.",
-        "disclosure": "Everyone holding runs:view sees this - builders and operators as well as owners and admins."
+        "description": "The people using it most, by runs, with cost alongside. Builders and operators see this list too, not only owners and admins."
       },
       "version-compare": {
         "empty": {
@@ -3579,6 +3630,7 @@
         "fired": "fired",
         "succeeded": "ok",
         "ratedDown": "rated down",
+        "partial": "partial answer",
         "status": {
           "failed": "failed",
           "budget_exceeded": "over budget",
@@ -3753,9 +3805,7 @@
         "description": "Your runs, how many finished, what is waiting on a decision and what it cost.",
         "runs": "Your runs",
         "finished": "Finished",
-        "finishedOf": "of {total} runs",
         "waiting": "Needs your review",
-        "nothingWaiting": "Nothing waiting",
         "spent": "Spent",
         "spentLabel": "{amount} spent",
         "waitingLabel": {
@@ -3890,7 +3940,9 @@
         "contextChanges": "Context file · {count, plural, =1 {1 change} other {# changes}}",
         "newSkills": "{count, plural, =1 {1 new skill proposed} other {# new skills proposed}}",
         "skills": "{count, plural, =1 {1 skill change} other {# skill changes}} to review",
-        "more": "{count, plural, =1 {1 more in your inbox} other {# more in your inbox}}"
+        "more": "{count, plural, =1 {1 more in your inbox} other {# more in your inbox}}",
+        "seeAll": "Inbox",
+        "turnOn": "Turn on in settings"
       },
       "needs-attention": {
         "title": "Agents that need attention",
@@ -3959,8 +4011,6 @@
     },
     "edit": {
       "customize": "Customize",
-      "subtitle": "Arrange your dashboard - drag cards to reorder across sections, resize them, colour and collapse sections, or add more.",
-      "banner": "Drag, resize and arrange your cards, then Save to keep it or Cancel to discard.",
       "addWidget": "Add a widget",
       "saveAsPreset": "Save as…",
       "addTitle": "Add a widget",
@@ -4021,7 +4071,8 @@
       "tempSaveAsTemplate": "Save as template",
       "tempSaveKeep": "Just apply for now",
       "alreadyPlaced": "{count, plural, =1 {On the page} other {On the page ×#}}",
-      "optionsFor": "Settings for {title}"
+      "optionsFor": "Settings for {title}",
+      "sectionColour": "Colour of {title}"
     },
     "presets": {
       "menu": "Layouts",
@@ -4139,7 +4190,8 @@
         "suites": "{count, plural, =1 {1 failing suite} other {# failing suites}}",
         "suggestions": "{count, plural, one {# suggestion in Inbox} other {# suggestions in Inbox}}"
       },
-      "summary": "Your agents ran <b>{runs, plural, =0 {nothing} =1 {once} other {# times}}</b> in this period. {waiting, plural, =0 {Nothing is waiting on you.} =1 {<b>One call</b> is waiting on you.} other {<b># calls</b> are waiting on you.}}"
+      "summary": "Your agents ran <b>{runs, plural, =0 {nothing} =1 {once} other {# times}}</b> in this period. {waiting, plural, =0 {Nothing is waiting on you.} =1 {<b>One call</b> is waiting on you.} other {<b># calls</b> are waiting on you.}}",
+      "help": "Your day at a glance: what your agents did, what is waiting on you and what is left to set up. The tabs switch between your own work, the organization and the deployment."
     },
     "discover": {
       "title": "Discover AgenticOS",
@@ -4239,7 +4291,31 @@
     },
     "appSession": "AgenticOS for {platform} {version}",
     "pushOn": "Push",
-    "pushOnHint": "This device receives push notifications"
+    "pushOnHint": "This device receives push notifications",
+    "finishSetup": {
+      "title": "Finish setup",
+      "hide": "Hide the list",
+      "items": {
+        "ai": "Connect AI",
+        "aiHint": "Agents answer once a model is connected",
+        "team": "Invite your team",
+        "teamHint": "Colleagues join this organization by invitation",
+        "access": "Decide who can join",
+        "accessHint": "Now: by invitation only",
+        "mfa": "Require two-step verification",
+        "mfaHint": "For everyone in this organization",
+        "budget": "Set the monthly budget",
+        "budgetHint": "A cap on what agents may spend",
+        "branding": "Add your branding",
+        "brandingHint": "Name, logo and colours of this deployment"
+      },
+      "progress": "{done} of {total} done"
+    },
+    "moreActions": "More actions",
+    "finishedFigure": {
+      "ofRuns": "{total, plural, =1 {of 1 run} other {of # runs}}",
+      "ofRunsFailed": "{total, plural, =1 {of 1 run} other {of # runs}} · <link>{failed} failed</link>"
+    }
   },
   "errors": {
     "authorizationFailed": "Authorization failed",
@@ -4261,7 +4337,8 @@
     "sessionExpired": "Session expired",
     "unexpected": "An unexpected error occurred",
     "uploadFailed": "Upload failed",
-    "releaseCheckUnavailable": "Could not check for a new release. Try again later."
+    "releaseCheckUnavailable": "Could not check for a new release. Try again later.",
+    "emailConfirmationRequired": "Confirm your email address to continue. Open the sign-in link sent to it."
   },
   "files": {
     "couldNotBeFetched": "That file could not be fetched",
@@ -4405,9 +4482,7 @@
     }
   },
   "invitations": {
-    "acceptSuccess": "Joined organization!",
     "description": "You've been invited to join an organization.",
-    "failedTitle": "Failed to accept invitation",
     "redirecting": "Redirecting to your organizations...",
     "title": "Team invitation",
     "received": {
@@ -4427,7 +4502,44 @@
         "member": "Member",
         "viewer": "Viewer"
       },
-      "more": "Show more invitations"
+      "more": "Show more invitations",
+      "proofTitle": "Invitations sent to your email",
+      "proofDescription": "Invitations addressed to {email} appear here once you confirm that address. We will email you a sign-in link; opening it confirms the address and brings you back here.",
+      "proofSend": "Email me a sign-in link",
+      "proofSending": "Sending…",
+      "proofSent": "Check {email} for a sign-in link. Opening it brings you back here with your invitations.",
+      "proofFailed": "We could not send the link. Try again in a moment."
+    },
+    "staged": {
+      "label": "Invitation",
+      "title": "Join {organization}",
+      "signUp": "You were invited as {role}. Create your account and you will be in the workspace right away.",
+      "signIn": "You were invited as {role}. Sign in and you will be in the workspace right away.",
+      "joining": "Joining {organization}…"
+    },
+    "failure": {
+      "wrongAccountTitle": "This invitation is for a different account",
+      "wrongAccountEmail": "It was sent to {invited}, and you are signed in as {current}.",
+      "wrongAccountDomain": "It is for @{domain} addresses, and you are signed in as {current}.",
+      "signOutAndContinue": "Sign out and continue",
+      "alreadyMemberTitle": "You are already in {organization}",
+      "alreadyMemberUnnamed": "You are already a member of this organization",
+      "alreadyMemberBody": "There is nothing to accept: your account already belongs to it.",
+      "open": "Open {organization}",
+      "openUnnamed": "Open the organization",
+      "expiredTitle": "This invitation has expired",
+      "revokedTitle": "This invitation was withdrawn",
+      "usedTitle": "This invitation has already been used",
+      "askForNewLink": "Ask whoever invited you to send a new link.",
+      "refusedTitle": "This invitation link can no longer be used",
+      "refusedBody": "It has expired, been withdrawn or already been used. Ask whoever invited you for a new link.",
+      "lapsedTitle": "Open your invitation link again",
+      "lapsedBody": "Too much time passed since you opened it. Open the invitation link again to continue; if it no longer works, ask whoever invited you for a new one.",
+      "seatLimitTitle": "No free seats",
+      "seatLimitBody": "Every seat in this organization is taken. Ask one of its administrators to free a seat or add more, then try again.",
+      "unavailableTitle": "We could not reach the server",
+      "unavailableBody": "Your invitation is still open. Try again in a moment.",
+      "failedBody": "Try again. If it keeps failing, ask whoever invited you for a new link."
     }
   },
   "kb": {
@@ -4501,7 +4613,7 @@
     "knowledgeBase": "Knowledge base",
     "knowledgeBasesAlreadyUsing": "Knowledge bases already using it keep their own copy - this only removes the one nothing is syncing from.",
     "leaveEmptyAutoGenerate": "Leave empty to auto-generate",
-    "leftAloneCollectionInherits": "Left alone, this collection inherits whatever defaults the deployment is configured with. The values below are the platform's; changing any one of them sends all of them, and they become this collection's until somebody edits them.",
+    "leftAloneCollectionInherits": "Untouched, the deployment's defaults apply. Changing any value saves all of them for this collection.",
     "liteparseReadsTextLayer": "With the text layer first, a page is OCRed only when there is nothing there. OCR dominates the cost of a parse, and most documents are born digital. Turn this off to OCR every page regardless.",
     "llamaparseKey": "LlamaParse key",
     "llamaparseTier": "LlamaParse tier",
@@ -4594,9 +4706,7 @@
     "whatModelAskedSay": "What the model is asked to say about each image. What it answers is what a search matches, so name the things worth finding.",
     "whereLiteparseStopsWhat": "Where LiteParse stops. This is what bounds the cost of one document - the timeout only bounds the wait.",
     "whoseAccountEachParse": "Whose account each parse is billed to.",
-    "widthIsFixed": "The width comes with the model, and the collection is created at it.",
     "checkingEndpointModels": "Asking this endpoint which embedding models it serves…",
-    "endpointModelsListed": "Only the models this endpoint serves are listed.",
     "endpointModelsUnconfirmed": "This endpoint could not be asked which models it serves, so every OpenRouter model is listed. A model it does not serve will fail on the first upload.",
     "endpointServesNoModel": "This endpoint serves none of the embedding models AgenticOS offers. Leave the endpoint empty, or choose another provider.",
     "endpointLacksCollectionModel": "This endpoint does not serve {model}, the model this collection's vectors were made with. Leave the endpoint empty, or choose one that serves it.",
@@ -4624,7 +4734,7 @@
     "ocrServerSetting": "OCR server",
     "ocrServerHint": "Where LiteParse sends pages to be read. The built-in Tesseract runs inside the worker.",
     "builtInTesseract": "Built-in Tesseract",
-    "createKbDescription": "Upload documents into it once it exists. Agents search it when it is attached to them or picked in chat.",
+    "createKbDescription": "Agents search it once it is added to them or picked in chat.",
     "whoCanSearchIt": "Who can search it",
     "parsingDetails": "Chunking, OCR and images",
     "moreOptions": "More options",
@@ -4700,7 +4810,11 @@
     "blockedMissingSettings": "Fill in the missing settings first.",
     "blockedRunTest": "Run the test first; saving unlocks once it passes.",
     "deploymentWideCollection": "Every organization (deployment-wide)",
-    "deploymentWideCollectionHint": "Belongs to the deployment, not to an organization: every organization can search it. It can only use deployment-wide connections and keyless providers, and no Vault keys."
+    "deploymentWideCollectionHint": "Belongs to the deployment, not to an organization: every organization can search it. It can only use deployment-wide connections and keyless providers, and no Vault keys.",
+    "editDetails": "Edit details",
+    "editDetailsBody": "Rename the knowledge base or change its description. Nothing already indexed changes.",
+    "endpointPrice": "Price (USD per 1M tokens)",
+    "endpointPriceHint": "What this endpoint charges for the model, if nobody publishes a price for it - a self-hosted model, or a gateway's own name. 0 if it is free. Without a price, an organization with a monthly dollar budget cannot embed through a model with no published price."
   },
   "knowledgeBases": {
     "active": "Active",
@@ -4775,13 +4889,7 @@
       "download": "Get the desktop app",
       "dismiss": "Remind me in 14 days"
     },
-    "signInAgain": "Sign in again",
-    "sidebarPromotions": {
-      "title": "Getting started",
-      "carousel": "carousel",
-      "slide": "slide",
-      "position": "{current} of {total}"
-    }
+    "signInAgain": "Sign in again"
   },
   "legal": {
     "acceptAll": "Accept all",
@@ -4819,7 +4927,6 @@
     "essential2": "Essential",
     "eventMergerSaleWith": "in the event of a merger or sale, with continuing obligations under this Policy.",
     "extentPermittedByLaw": "To the extent permitted by law, our aggregate liability for any claim arising from or related to the Service won't exceed the greater of (a) what you paid us in the 12 months before the claim or (b) USD 100. Neither of us is liable for indirect, incidental, consequential, or punitive damages.",
-    "eyebrow": "Legal",
     "functional": "Functional",
     "functional2": "Functional",
     "generateContentIllegalHarmful": "Generate content that is illegal, harmful to minors, fraudulent, or designed to deceive;",
@@ -5066,7 +5173,7 @@
     "authNoCredentials": "No credentials",
     "authNoneHint": "The server is open, or it is on a network only you can reach.",
     "authOauth": "OAuth",
-    "authOauthHint": "Sign in at the provider. Discovered from the server's own metadata - usually nothing to configure here.",
+    "authOauthHint": "Sign in at the provider. Usually nothing to configure.",
     "authTokenHint": "A static credential, sent as `Authorization: Bearer`.",
     "authentication": "Authentication",
     "authentication2": "Authentication",
@@ -5102,13 +5209,12 @@
     "disconnectServerTitle": "Disconnect server?",
     "disconnectWarning": "Disconnect \"{name}\"?",
     "displayName": "Name",
-    "displayNameHint": "What this connection is called on screen. Optional - without one it is shown under its tool prefix.",
     "secondAccountNeedsLabel": "You already have an account on this service. Name this one so you can tell them apart.",
     "displayNamePlaceholder": "Company wiki",
     "documentation": "Documentation",
     "edit": "Edit",
     "editNamed": "Edit \"{name}\"",
-    "everyAgentCanReach": "Set up once, for everyone. Every agent in the organization can use it, with this one account's access - connect a service account, not your personal one.",
+    "everyAgentCanReach": "One shared account for every agent. Use a service account, not your own.",
     "existingConnectionCannotChange": "An existing connection cannot change owner.",
     "failedLoadConnections": "Failed to load connections",
     "failedLoadOrgServers": "Failed to load the organization's MCP servers",
@@ -5176,13 +5282,12 @@
     "toolsSelected": "{on} of {total} on",
     "unreachable": "Unreachable",
     "urlMustStartWithHttp": "URL must start with http:// or https://",
-    "useServiceCredentialNot": "Use a service credential, not your own - every agent bound to this server acts with it. Sealed for this organization and never shown again.",
     "whichToolsAgent": "Which of these tools this agent may call. The connection's own list still applies - this narrows within it. Selecting all leaves the agent following the connection, including tools the server adds later.",
     "whichToolsConnection": "Which tools this connection exposes at all. Selecting all keeps tools the server adds later enabled automatically.{scope, select, organization { It applies to every agent bound to this server; an agent can narrow further, and cannot reach past it.} other {}}",
-    "whoeverSignsGrantsIf": "Whoever signs in grants it. If their access at the provider is revoked, this server stops working for every agent until somebody signs in again - so use an account the organization controls.",
+    "whoeverSignsGrantsIf": "Sign in with an account the organization controls: if its access is revoked, every agent loses this server.",
     "yourChatAndDirectMessages": "Yours alone - your chat, and your direct messages in a channel.",
     "yours": "Yours",
-    "yoursAloneYourOwn": "Only you. Used in your chats, and by agents set up to act as each person, with your own access.",
+    "yoursAloneYourOwn": "Your own account, for your chats and agents acting as you.",
     "recommended": "Recommended",
     "signInChecking": "Checking whether this server supports sign-in…",
     "signInNone": "No sign-in found. Use an access token, or no credentials.",
@@ -5215,9 +5320,6 @@
     "configureNamed": "Configure {name} before connecting",
     "configure": "Configure",
     "cardNotConnected": "Not connected",
-    "cardYours": "{count, plural, =1 {Your account} other {Your # accounts}}",
-    "cardOrganizations": "{count, plural, =1 {The organization's account} other {The organization's # accounts}}",
-    "cardYoursAndOrganizations": "Yours and the organization's",
     "accountActions": "More for {name}",
     "watch": "Watch",
     "trustReadOnlyHints": "Let evals call tools this server marks read-only and closed-world",
@@ -5229,7 +5331,7 @@
     "showServerPages": "Show the server's own pages in the chat",
     "showServerPagesHint": "Some tools come with an interactive page (MCP Apps), such as a chart or a dashboard. On, it shows under the answer in web chat and can use this server's tools, within the agent's tools and approvals. Off by default: the page is the server operator's code.",
     "serverPageDomains": "Allowed page origins",
-    "serverPageDomainsHint": "One exact HTTPS origin per line, such as https://viewer.diagrams.net. Only origins also requested by the server are allowed. Leave empty to block external resources. Approved origins may receive page data."
+    "serverPageDomainsHint": "One HTTPS origin per line, e.g. https://viewer.diagrams.net. Approved origins may receive page data; leave empty to block external resources."
   },
   "members": {
     "emailPlaceholder": "colleague@example.com",
@@ -5351,7 +5453,8 @@
     "backgroundWork": "Background work",
     "developerAccess": "API & MCP",
     "subscriptions": "Subscriptions",
-    "eventSources": "Event sources"
+    "eventSources": "Event sources",
+    "more": "More"
   },
   "navigation": {
     "dashboard": "Dashboard",
@@ -5580,8 +5683,8 @@
         "body": "Customize opens an editor: drag a card to move it between sections, drag its edge to resize it from a quarter of the row to the whole width, hide the ones you never read, and Add a widget for the rest of the catalog - the same card more than once if you want it per agent. Sections can be renamed, coloured, collapsed and added to. Save keeps it, Cancel discards it, and Reset to default puts back the arrangement you started with. Layouts holds several of these arrangements and switches between them, so the one you read on a Monday need not be the one you read while something is on fire. All of it is per person - nobody else sees your arrangement."
       },
       "dashboard-filters": {
-        "title": "Slice the dashboard",
-        "body": "Every number on this page follows the period you pick here, and you can hide sections you don't need. The view lives in the URL, so it survives a reload and travels in a link."
+        "title": "Pick the period",
+        "body": "Every number on this page follows the period you pick here. It lives in the URL, so it survives a reload and travels in a link."
       },
       "finish": {
         "title": "You're all set",
@@ -5704,8 +5807,8 @@
         "body": "Write your message here and send it - that's your first conversation. Choose Finish when you're ready."
       },
       "flow-chat-controls": {
-        "title": "Tune this conversation",
-        "body": "Open Controls to run this chat on a different model, or change how hard it thinks - just for this conversation, without touching the agent itself. Choose Next."
+        "title": "Pick the model",
+        "body": "Choose the model here to run this chat on another one - only this conversation, the agent stays as it is. Choose Next."
       },
       "flow-chat-needs-agent": {
         "title": "No published agent to chat with yet",
@@ -5926,30 +6029,6 @@
       "workspaces-browser": {
         "title": "Your documents",
         "body": "When an agent saves a file, it lands here - browse, preview and download whatever your conversations produced."
-      },
-      "project-file-fullscreen": {
-        "title": "More room for files",
-        "body": "Open a file, then expand its reader to use the screen. The back arrow returns to the folder list."
-      },
-      "workspace-file-fullscreen": {
-        "title": "More room for files",
-        "body": "Open a file, then expand its reader to use the screen. The back arrow returns to the folder list."
-      },
-      "agent-editor-fullscreen": {
-        "title": "Expand the editor",
-        "body": "Use the expand button to read or edit the whole document. Closing the expanded editor keeps your current draft."
-      },
-      "skill-editor-fullscreen": {
-        "title": "Expand the editor",
-        "body": "Use the expand button to read or edit the whole document. Closing the expanded editor keeps your current draft."
-      },
-      "context-editor-fullscreen": {
-        "title": "Expand the editor",
-        "body": "Use the expand button to read or edit the whole document. Closing the expanded editor keeps your current draft."
-      },
-      "workflow-canvas-fullscreen": {
-        "title": "Work on the full screen",
-        "body": "This floating button expands the diagram. Use it again to return to the workflow header; your draft stays in place."
       },
       "workspaces-detail": {
         "title": "Inside a folder",
@@ -6194,7 +6273,7 @@
       },
       "project-tabs": {
         "title": "Chats, files and instructions",
-        "body": "Group existing agents, workflows, apps and tables in Resources. Chats opens first; Files and Instructions hold the workspace shared by project chats."
+        "body": "Group existing agents, workflows, apps and tables in Resources. Chats opens first; Tasks holds the project’s task table; Files and Settings hold the workspace shared by project chats."
       },
       "chat-mcp-app": {
         "title": "Interact with a server page",
@@ -6202,15 +6281,15 @@
       },
       "chat-visual": {
         "title": "Drawings",
-        "body": "An agent with Visuals draws diagrams, explainers and 3D scenes here, live while it writes them. Open one full screen, download it, ask about it, or save it as an app with a link you can share."
+        "body": "An agent with Visuals draws diagrams, explainers and 3D scenes here, live while it writes them. Open one beside the chat, download it, ask about it, or save it as an app with a link you can share."
       },
       "chat-workspace-tabs": {
         "title": "One workspace beside your chat",
-        "body": "Switch between Visuals, Browser and Files here. Your selected page and file stay open when you change tabs. Expand the workspace for more room or close it to return to the conversation."
+        "body": "Switch between Visuals, Browser and Files here. Your selected page and file stay open when you change tabs. Close the workspace to return to the conversation."
       },
       "chat-visual-workspace": {
         "title": "A page beside your chat",
-        "body": "Open a visual in the resizable side panel to keep chatting while you use it. Switch between Preview and Code, expand it, or close the panel without resetting its controls."
+        "body": "Open a visual in the resizable side panel to keep chatting while you use it. Switch between Preview and Code, or close the panel without resetting its controls."
       },
       "chat-voice-call": {
         "title": "Talk to the agent",
@@ -6462,15 +6541,11 @@
       },
       "workflow-python-actions": {
         "title": "Call tools from Python",
-        "body": "Open a Python with actions step to call tools by namespace. Use Bind function to set up reusable calls and Full view to open a larger script editor."
+        "body": "Open a Python with actions step to call tools by namespace. Use Bind function to set up reusable calls."
       },
       "workflow-python-bind-function": {
         "title": "Bind function",
         "body": "Choose an action, give it a Python name, and configure its fixed settings."
-      },
-      "workflow-python-full-view": {
-        "title": "Full view",
-        "body": "Open the same script in a larger view with line numbers."
       },
       "improvement-check": {
         "title": "Check",
@@ -6554,11 +6629,11 @@
       },
       "project-tracking": {
         "title": "Keep project on track",
-        "body": "Open Task table options beside Task table, then choose Automate task updates. Review a published source agent and its accounts before explicitly publishing a private tracker that updates the same task table on a schedule."
+        "body": "Choose Automate task updates. Review a published source agent and its accounts before explicitly publishing a private tracker that updates the project’s task table on a schedule."
       },
       "flow-project-tracker-create": {
         "title": "Set up a project tracker?",
-        "body": "Open Task table options, then choose Automate task updates. Review an editable published agent and its accounts, then explicitly publish a private tracker with scheduled checks of this project’s task table."
+        "body": "Choose Automate task updates. Review an editable published agent and its accounts, then explicitly publish a private tracker with scheduled checks of this project’s task table."
       },
       "channels-phone": {
         "title": "Set up telephone routing",
@@ -6820,6 +6895,18 @@
         "title": "Keep related resources together",
         "body": "Link existing agents, workflows, Apps and tables without changing their permissions. Open them from here, or choose a linked workflow as the project's entrypoint."
       },
+      "skills-import": {
+        "title": "Import package",
+        "body": "Choose a skill folder or ZIP with SKILL.md. Files and frontmatter are preserved. Import never runs scripts, tests or dependency installation."
+      },
+      "chat-environments": {
+        "title": "Open a live environment",
+        "body": "Open Browser or Desktop from the workspace menu, then choose Open environment. You can use it before asking the agent. Closing the panel keeps the session; End environment releases it."
+      },
+      "skill-improvement-mode": {
+        "title": "Step by step or search",
+        "body": "Step by step proposes edits once per attempt. Search variants writes many versions of the skill text, scores them on one agent's training questions and brings the best to Changes."
+      },
       "integration-provider-setup": {
         "title": "Organization integrations",
         "body": "An administrator configures Google, Microsoft or Slack once here. Members then connect their own accounts from chat or their profile."
@@ -6839,18 +6926,6 @@
       "channels-mattermost-setup": {
         "title": "Choose how to connect Mattermost",
         "body": "Use an existing bot token or install the Mattermost plugin to create and connect the bot from your own server."
-      },
-      "skills-import": {
-        "title": "Import package",
-        "body": "Choose a skill folder or ZIP with SKILL.md. Files and frontmatter are preserved. Import never runs scripts, tests or dependency installation."
-      },
-      "chat-environments": {
-        "title": "Open a live environment",
-        "body": "Open Browser or Desktop from the workspace menu, then choose Open environment. You can use it before asking the agent. Closing the panel keeps the session; End environment releases it."
-      },
-      "skill-improvement-mode": {
-        "title": "Step by step or search",
-        "body": "Step by step proposes edits once per attempt. Search variants writes many versions of the skill text, scores them on one agent's training questions and brings the best to Changes."
       }
     },
     "chooseLanguage": "Language",
@@ -7463,7 +7538,7 @@
       "importPasteTab": "Paste JSON",
       "importFormat": "Format JSON",
       "testSkeletonVerified": "Only the workflow skeleton was tested. No integration actions were executed.",
-      "testVerificationScope": "Test run: check each action’s result to confirm the intended effect. A successful run alone does not verify the complete integration.",
+      "testVerificationScope": "Test run: check each step's result to confirm it did what you expect.",
       "templateLibrary": "Workflow templates",
       "templateLibraryDescription": "Choose a ready automation or a small example, then name it and choose who can find it.",
       "createName": "Name",
@@ -7507,11 +7582,9 @@
       "notYours": "Retention is an administrator's setting",
       "askAnAdmin": "How long this organization keeps its data is set by an Owner or an Admin. Ask one of them if it needs to change.",
       "howLongEachClassLives": "How long each class lives",
-      "dataClass": "Data",
       "keepForDays": "Keep for (days)",
-      "whatSweeps": "What actually happens",
       "deploymentPeriod": "Deployment default",
-      "emptyPeriodHint": "An untouched blank uses the deployment default. Clearing a set period requests no time limit. The effective period shows what the deployment will apply.",
+      "emptyPeriodHint": "Leave blank for the deployment default; clear a set period for no limit.",
       "forEver": "for ever",
       "keptForEver": "Kept until somebody deletes it",
       "afterDays": "Deleted after {days} days",
@@ -7616,7 +7689,6 @@
         "emptyMemoriesHint": "Ask an agent to remember a fact, a preference or a decision. It will appear here with its source and who can use it.",
         "emptyNotes": "No notes yet",
         "emptyNotesHint": "Longer notes written by your agents will appear here. Facts and preferences are in Memories.",
-        "notesHint": "Longer notes and checklists kept by your agents. Open a file to read it or manage whether the agent can use it.",
         "retractHint": "The agent will stop using this memory. The entry stays in history, along with its source.",
         "deleteNote": "Delete this note?",
         "deleteNoteHint": "“{name}” will be permanently deleted. You can stop using it instead and restore it later.",
@@ -7631,7 +7703,6 @@
       }
     },
     "admin": {
-      "active": "Active",
       "active24h": "Active 24h",
       "agents": "Agents",
       "agents2": "Agents",
@@ -7648,9 +7719,7 @@
       "csv": "CSV",
       "date": "Date",
       "dislikes": "Dislikes",
-      "eachRowSaysWhat": "Each row says what was checked. Auto-refreshes every 30s.",
       "everyCheckPassed": "Every check passed",
-      "everyStatusHereComes": "Live checks from this deployment. Results refresh every 30 seconds while auto-refresh is on.",
       "failedFetchHealth": "Failed to fetch health",
       "failingServices": "Failing: {names}",
       "inspect": "View details for {name}",
@@ -7690,7 +7759,6 @@
       "stateNotChecked": "Not checked",
       "stateUnconfigured": "Not configured",
       "stateUnhealthy": "Failing",
-      "status": "Status",
       "suspended": "Suspended",
       "totalCount": "{count, number} total",
       "tryAgain": "Try again",
@@ -7789,7 +7857,10 @@
       "passwordSignInTitle": "Sign-in methods",
       "passwordSignInHint": "Local sign-in includes passwords, account registration, password recovery and email sign-in links. Configure an identity provider before turning it off.",
       "passwordSignInEnabled": "Allow local sign-in",
-      "passwordSignInForced": "The operator recovery override currently enables local sign-in."
+      "passwordSignInForced": "The operator recovery override currently enables local sign-in.",
+      "emailConfirmationRequired": "Require confirmed email addresses",
+      "emailConfirmationRequiredHint": "When on, an account whose address is not confirmed cannot sign in or use the API until it opens the sign-in link mailed to it. Application administrators are exempt. Mark the people you know as confirmed in the users list first. When you enable this setting, the deployment sends you a test email.",
+      "help": "The whole deployment, across every organization on it: its accounts, its organizations, system health, background jobs and the settings that apply everywhere. Only deployment administrators see this."
     },
     "agentDetail": {
       "perMonth": "${amount} per month"
@@ -7805,7 +7876,7 @@
         "published": "Published"
       },
       "agentAposSBehaviour": "The agent's behaviour lives here, not in code. Be specific about what it should do, what it should refuse, and how it should cite. Markdown, and the model reads the structure - headings and lists are what make a long prompt followable, so being able to see them rendered is the point of the preview.",
-      "agentAposSOwn": "This agent's own monthly spending limit. The organization's limit still applies on top - an agent can tighten it, never loosen it. The step limit catches the other kind of runaway: a tool loop that is cheap per call and never finishes.",
+      "agentAposSOwn": "This agent's monthly spending limit. The organization's limit still applies on top.",
       "agentCannotBePublished": "This agent cannot be published yet",
       "fixUseStateWorkspace": "Switch the workspace to Files",
       "fixStopSharingUnbound": "Stop sharing what this agent cannot share",
@@ -7825,7 +7896,7 @@
       "connectMcpServer": "Connect an MCP server",
       "connectServer": "Connect a server",
       "connectServerOrganizationBecomes": "Connect a server for the organization and it becomes bindable here. A personal connection is for your own chat and is refused at publish, so an agent everyone runs never depends on whose credential is behind it.",
-      "createOneGiveInstructions": "Start with a support assistant, a researcher or a report writer. Give it instructions and tools, try a conversation, then publish when it is ready.",
+      "createOneGiveInstructions": "Give it instructions and tools, try a conversation, then publish.",
       "delegateUnreachable": "An agent you cannot see",
       "delete": "Delete",
       "delete2": "Delete",
@@ -7854,7 +7925,7 @@
       "removeTag": "Remove tag {value}",
       "history": "History",
       "howAgentAsksIts": "Adjust how the agent responds. Unchanged settings use the model profile defaults.",
-      "howManyModelRequests": "How many model requests one run may make. A tool loop hits this long before it costs enough to hit a budget.",
+      "howManyModelRequests": "How many model requests one run may make (100 if blank). A tool loop hits this long before a budget.",
       "instructions": "Instructions",
       "instructions2": "Instructions",
       "limits": "Limits",
@@ -7869,14 +7940,14 @@
       "loopGuardHint": "A run that keeps making the same calls is told to change approach, and stopped if it goes on - with the reason, before the steps or the budget run out.",
       "loopRepeats": "Identical calls in a row",
       "loopCycles": "Cycle repeats",
+      "loopWithinResponse": "Also catch loops inside one response",
+      "loopWithinResponseHint": "Catches the same call made many times at once, or a repeated passage. The first one is a warning; the next loop stops the run.",
       "mcpServers": "MCP servers",
       "mcpServersDescription": "External tools this agent may call, from <servers>the catalog</servers>. Bind a server to the organization's account, which answers for everybody, or to each person's own account, which they connect themselves. A member's connection is never bound directly - an agent everyone runs cannot depend on whose credential is behind it.",
       "model": "Model",
       "modelSettings": "Model settings",
       "monthlyUsd": "Monthly ({currency})",
       "monthlyUsdHint": "Runs stop once this agent spends this much in a calendar month. Blank leaves only the organization's limit.",
-      "moreActions": "More actions",
-      "n100Default": "100 (default)",
       "namedMissing": "{name} (missing)",
       "agentUnavailable": "Agent not available",
       "backToAgents": "Back to agents",
@@ -7898,7 +7969,6 @@
       "organizationDefault": "Organization default",
       "perMonth": "${amount} per month",
       "publish": "Publish",
-      "publishAgentChatWith": "Publish this agent to chat with it - the chat runs the published version",
       "removesAgentEveryVersion": "This removes the agent, every version of it and every share pointing at it. Its past runs are kept for the record. Archive instead if you only want it to stop.",
       "removesAgentEveryVersion2": "This removes the agent, every version of it and every share pointing at it. Its past runs are kept for the record. Archive instead if you only want it to stop.",
       "replaceAvatar": "Replace avatar",
@@ -7907,7 +7977,6 @@
       "runLimits": "Run limits",
       "saving": "Saving…",
       "searchAgents2": "Search agents",
-      "shownCount": "{count, plural, =1 {1 agent} other {# agents}}",
       "shownOfTotal": "{visible} of {total} shown",
       "spendsWithoutCeilingIts": "Spends without a ceiling of its own",
       "squareImagesLookBest": "Square images look best. Up to 2MB.",
@@ -7927,7 +7996,7 @@
       "visualMap": "Visual map",
       "whatAgentCanDo": "What this agent can do, and where it keeps what it produces. Nothing waits for a person until you set Always ask on it.",
       "youAreSupportCopilot": "You are Support Copilot. Answer from the product wiki and cite the document you used. If the wiki does not cover it, say so rather than guessing.",
-      "avatarColour": "Fallback colour",
+      "avatarColour": "Colour",
       "knowledge": "Knowledge",
       "skills": "Skills",
       "categoriesHint": "Broad groups - support, finance, internal. The catalog filters by these.",
@@ -7953,7 +8022,7 @@
       "draftAsTested": "Draft as the run tested it",
       "improveSession": "Improve",
       "setBaseline": "Set a baseline",
-      "improveFromGaps": "Improve this agent from these gaps",
+      "improveFromGaps": "Improve",
       "continueConversation": "Continue my conversation",
       "modelCredentialMode": "Model access",
       "organizationModelKey": "Use the organization’s key",
@@ -7962,7 +8031,6 @@
       "draftChanged": "This draft changed elsewhere. Your edits are still here, but saving is paused. Copy anything you want to keep, then reload the latest draft.",
       "reloadDraft": "Reload latest draft",
       "discardDraft": "Discard draft",
-      "discardDraftHint": "Reset unpublished edits without publishing.",
       "discardDraftTitle": "Discard unpublished changes?",
       "discardDraftBody": "The draft will be reset to version {version}. Unpublished changes will be lost. This does not publish a version or change what runs live.",
       "draftDiscarded": "Draft reset to the latest published version.",
@@ -7973,24 +8041,33 @@
     "auth": {
       "backSign": "Back to sign in",
       "checkSpamFolder": "Don't see it? Check your spam folder, or <link>try again</link>.",
-      "inboxIncoming": "Inbox, <em>incoming.</em>",
-      "magicLink": "Magic link",
       "magicLinkSent": "We sent a sign-in link. Click it to continue - expires in 15 minutes.",
       "magicLinkSentTo": "We sent a sign-in link to <strong>{email}</strong>. Click it to continue - expires in 15 minutes.",
       "missingExpiredLink": "Missing or expired link",
-      "orReturnToSignIn": "Or <link>return to sign in</link>.",
-      "pageExpectsTokenFrom": "This page expects a token from your reset email. Request a new link to continue.",
+      "pageExpectsTokenFrom": "Request a new reset link to continue.",
       "requestNewLink": "Request a new link",
       "resetPassword": "Reset password",
       "tryAgain": "try again",
-      "tagline": "One place to <b>build</b>, <b>run</b> and <b>govern</b> your company’s AI agents."
+      "tagline": "One place to <b>build</b>, <b>run</b> and <b>govern</b> your company’s AI agents.",
+      "panelTitle": "Agents that work where your team works",
+      "panelArt": {
+        "agentName": "Support agent",
+        "question": "Where's my order #4821? It should have arrived on Monday.",
+        "step": "Checked order #4821 in Stripe",
+        "reply": "It shipped on Tuesday and arrives tomorrow. You were charged twice, so I've asked for the second payment back.",
+        "approvalAsk": "Support agent asks for approval",
+        "approvalAction": "Refund €49 on order #4821",
+        "approve": "Approve",
+        "deny": "Deny",
+        "composer": "Message Support agent",
+        "approved": "Approved · refund sent"
+      }
     },
     "channelLink": {
       "connectThisAccount": "Connect this account",
       "connectYourChatAccount": "Connect your chat account",
       "connected": "Connected",
       "disconnectAnyTime": "You can disconnect it at any time from your profile.",
-      "goBackToTheChat": "This chat account is now yours.",
       "nowSaySomething": "Go back to the chat and ask the agent something.",
       "runsWithYourPermissions": "The agent answers as you - your permissions, your budget, your name on the audit trail.",
       "seeConnectedAccounts": "See your connected accounts",
@@ -8145,6 +8222,10 @@
       "imessageReactionHint": "Optional. iMessage tapbacks require BlueBubbles Private API; leave this off when using AppleScript only.",
       "botTokenHintDiscord": "The token under Bot in the Discord Developer Portal. Switch on Message Content Intent and switch off Public Bot there, then invite the bot with the bot and applications.commands scopes.",
       "botTokenHintMatrix": "The access token of the bot's Matrix account: a compatibility token from `mas-cli manage issue-compatibility-token` on a homeserver with MAS, or the token of a password login without it. Then invite the bot to each room it should answer in.",
+      "botTokenHintGoogleChat": "The JSON key of the service account the Chat app answers as: in Google Cloud, create a service account in the app's project, add a key and paste the downloaded file here. The Chat API must be enabled in that project.",
+      "googleChatServiceAccountKey": "Service account key (JSON)",
+      "googleChatEndpoint": "HTTP endpoint URL",
+      "googleChatEndpointHint": "In the Google Chat API's Configuration, choose HTTP endpoint URL as the connection, paste this address, and set Authentication Audience to HTTP endpoint URL. Then add the app to a space or message it directly.",
       "mapDiscordRoles": "Discord roles for {bot}",
       "discordGuilds": "Approved Discord server IDs",
       "discordGuildsHint": "Enable Developer Mode in Discord and copy each approved server ID. Separate IDs with commas or spaces. An empty list permits DMs only; server messages stay blocked.",
@@ -8285,7 +8366,6 @@
       "clickBelowAcceptInvitation": "Click below to accept this invitation and join the team.",
       "failedAcceptInvitation": "Failed to accept invitation",
       "joining": "Joining...",
-      "redirectingYourOrganizations": "Redirecting to your organizations...",
       "teamInvitation": "Team invitation",
       "youAposVeBeen": "You've been invited to join an organization.",
       "youJoinedOrganization": "You joined the organization!"
@@ -8302,7 +8382,7 @@
       "connectorsFailedDescription": "The connector list request failed, so whether any are enabled is unknown.",
       "connectorsFailedTitle": "Couldn't load the connectors",
       "createKnowledgeBase": "Create knowledge base",
-      "createOneGiveYour": "Collect handbooks, policies or product documents in a knowledge base. Attach it to an agent so it can search relevant passages when answering.",
+      "createOneGiveYour": "Collect handbooks, policies and product docs for agents to search.",
       "default": "Default",
       "delete": "Delete",
       "deleteCollectionTitle": "Delete {name}?",
@@ -8334,7 +8414,6 @@
       "listFailedTitle": "Couldn't load the knowledge bases",
       "loadMore": "Load more",
       "loading": "Loading…",
-      "moreActions": "More actions",
       "name": "Name",
       "never": "Never",
       "newKnowledgeBase": "New knowledge base",
@@ -8372,14 +8451,10 @@
       "showLess": "Show less",
       "showingOfTotal": "Showing {loaded} of {total, plural, =1 {1 document} other {# documents}}",
       "status2": "Status",
-      "storedCount": "{count, plural, =1 {1 knowledge base} other {# knowledge bases}}",
       "syncSources": "Sync sources",
       "syncSourcesFailedDescription": "The request for this base's sync sources failed, so whether it has any is unknown.",
       "syncSourcesFailedTitle": "Couldn't load the sync sources",
       "sourcePaused": "This source is paused. Activate it to sync.",
-      "credentialRefused": "The credential ··{hint} was refused on {date}. Fix it in the Vault.",
-      "credentialRefusedNoHint": "The credential was refused on {date}. Fix it in the Vault.",
-      "credentialRefusedVault": "Open the Vault",
       "triggerSyncNow": "Trigger sync now",
       "triggerSyncNow2": "Trigger sync now",
       "typeSize": "Type / size",
@@ -8398,10 +8473,13 @@
       "retryDocumentNamed": "Retry {name}",
       "indexDocumentHint": "Indexes this original with the current knowledge-base settings and pending upload changes. Provider costs may apply.",
       "revertPendingChanges": "Revert",
-      "settings": "Settings",
       "uploadOptions": "Upload options",
       "uploadWithDifferentSettings": "Upload with different settings…",
-      "retryDocumentHint": "Retries with the current knowledge-base settings and pending upload changes. Provider costs may apply."
+      "retryDocumentHint": "Retries with the current knowledge-base settings and pending upload changes. Provider costs may apply.",
+      "editDetails": "Edit details",
+      "credentialRefused": "The credential ··{hint} was refused on {date}. Fix it in the Vault.",
+      "credentialRefusedNoHint": "The credential was refused on {date}. Fix it in the Vault.",
+      "credentialRefusedVault": "Open the Vault"
     },
     "mcp-servers": {
       "catalogCompiledIntoBackend": "The catalog is compiled into the backend, and nobody has added a server of their own. An empty list here means this deployment ships none.",
@@ -8437,7 +8515,6 @@
       "retention": "Retention",
       "active": "Active",
       "all": "all",
-      "avatarColour": "Fallback colour",
       "avatarTooLargeMaximum": "Avatar too large. Maximum 2MB.",
       "awaitingSignup": "{count, plural, =1 {1 registered, not joined yet} other {# registered, not joined yet}}",
       "changeWorkspaceAvatar": "Change organization avatar",
@@ -8476,7 +8553,6 @@
       "roleFor": "Role for {email}",
       "roles": "Roles",
       "rolesUnavailable": "The role list could not be loaded, so roles cannot be changed here. Reload the page and try again.",
-      "roleAccessHelp": "How access works",
       "team": "team",
       "scopeDescription": "Resource permissions carry a scope - <strong>own</strong> is what you created, <strong>shared</strong> adds what was shared with you, <strong>all</strong> is the whole organization. Sharing a single resource can widen access beyond the role, never narrow it.",
       "scoped": "(scoped)",
@@ -8587,7 +8663,6 @@
       "byKey": "By key",
       "byPerson": "By person",
       "byProvider": "By provider",
-      "calendarAligned": "Calendar month, so it reconciles against an invoice.",
       "closeRunDetail": "Close the run detail",
       "contextCarried": "{tokens} ctx",
       "contextCarriedHint": "Tokens the history sent with this turn occupied, after any compaction",
@@ -8654,8 +8729,7 @@
       "openTheTraceInLogfire": "Open the trace in Logfire",
       "othersRanAgents": "{count, plural, =1 {1 more person ran at least one agent} other {# more people ran at least one agent}}",
       "overRunsInWindow": "Over {count, plural, =0 {no runs} =1 {1 run} other {# runs}} in this window.",
-      "overTheWindowAbove": "Over the window above, so the two figures agree.",
-      "perPersonDisclosure": "Everyone holding runs:view sees this - builders and operators as well as owners and admins.",
+      "perPersonDisclosure": "Builders and operators see this list too, not only owners and admins.",
       "perRun": "Cost per run",
       "perVersionCompleted": "completed",
       "perVersionCostPerRun": "per run",
@@ -8666,6 +8740,8 @@
       "personFilter": "Filter by person",
       "previousRun": "Previous run",
       "problemsOnly": "Problems",
+      "partialOnly": "Partial answers",
+      "wholeOnly": "Completed in full",
       "providerColumn": "Provider",
       "queueCouldNotBeRead": "The approvals queue could not be read",
       "ratedDown": "Rated down",
@@ -8721,6 +8797,7 @@
       "surfaceTeams": "Microsoft Teams",
       "surfaceDiscord": "Discord",
       "surfaceMatrix": "Matrix",
+      "surfaceGoogleChat": "Google Chat",
       "surfaceFollowUps": "Follow-ups",
       "surfaceSchedule": "Schedule",
       "surfaceWorkflow": "Workflow",
@@ -8778,7 +8855,6 @@
       "share": "Share",
       "monthAgainstCap": "{spent} of {cap} this month",
       "spendOverTime": "Spend over time",
-      "spendOverTimeHint": "What each day of the window cost, in UTC days.",
       "actionInService": "{action} in {service}",
       "approvalDetails": "Details",
       "approvalAgentSays": "The agent says",
@@ -8902,6 +8978,7 @@
       "inputTokenHint": "Totals across recorded model requests. Cache tokens are included in input, not added on top.",
       "systemRoleChannelDecision": "Channel participation decision (system)",
       "approveNeedsItsAdminPerson": "Only the person this run acts for, signed in as a deployment admin, can approve this. You can reject it.",
+      "spendOverTimeHint": "What each day of the window cost, in UTC days.",
       "undeliveredWindowNoTemplate": "Not delivered: outside WhatsApp's 24-hour window and no late-answer template is set.",
       "undeliveredWindowTemplateFailed": "Not delivered: outside WhatsApp's 24-hour window and the late-answer template could not be sent.",
       "undeliveredOther": "This answer was not delivered.",
@@ -8911,7 +8988,7 @@
       "noAccess": "No access to sandbox connections",
       "noAccessBody": "Ask an organization administrator for permission to view connections.",
       "addConnection": "Add connection",
-      "agentsCanStillKeep": "Agents can still keep files without one: the stored workspace needs nothing and works on every deployment. Register a connection when an agent needs a real shell.",
+      "agentsCanStillKeep": "Agents keep files without one. Add a connection when an agent needs a real shell.",
       "noSandboxConnectionsYet": "No sandbox connections yet",
       "pageDescription": "Where agents keep files and run code, isolated from everything else. A standard deployment sets up its own sandbox; add a connection here only to run them somewhere else. Each connection's key stays in the vault.",
       "registeredCount": "{count, plural, =1 {1 connection} other {# connections}}",
@@ -8928,7 +9005,6 @@
       "accountDeleted": "Account deleted",
       "admin": "Deployment admin · ",
       "agentActivity": "Agent activity",
-      "allConversationsKnowledgeBase": "All conversations, knowledge base contents, API keys, and personal data will be permanently deleted. Active subscriptions will be canceled.",
       "alwaysSent": "Always sent",
       "avatarTooLargeMaximum2": "Avatar too large. Maximum 2MB.",
       "avatarUpdated": "Avatar updated",
@@ -8942,7 +9018,7 @@
       "chatAccountNoAgentsHere": "No agent you can see answers on this bot.",
       "chatAccountNotUsedYet": "Not used anywhere yet. Send one of your organization's bots a message.",
       "chatAccounts": "Chat accounts",
-      "chatAccountsDescription": "Slack, Microsoft Teams, Telegram, Mattermost, Discord, Matrix and WhatsApp accounts connected to you. An agent reached from one of these answers as you, with your permissions and your budget.",
+      "chatAccountsDescription": "Chat app accounts linked to you. Agents reached from them act as you.",
       "confirmNewPassword": "Confirm new password",
       "currentPassword": "Current password",
       "deleteAccount": "Delete account",
@@ -8963,18 +9039,13 @@
       "failedUploadAvatar2": "Failed to upload avatar",
       "howShouldWeCall": "How should we call you?",
       "inAppChannel": "In-app",
-      "irreversible": "This is irreversible",
       "memberSince": "Member since {date}",
       "newPassword": "New password",
       "newPasswordMustBe": "New password must be at least 8 characters",
-      "noBillingEmail": "No billing email.",
       "noChatAccountsYet": "None connected. Message one of your organization's bots and it will send you a link.",
-      "noMarketingEmail": "No marketing email.",
-      "notOptional": "Not optional -",
       "notificationPreferences": "Notification preferences",
-      "notificationPreferencesDescription": "Choose which events reach each channel. Private chats also need a destination in Private chat notifications. Event switches are on unless you turn them off.",
+      "notificationPreferencesDescription": "Choose which events reach each channel.",
       "nothingChanged": "Nothing changed",
-      "nothingHereChargesYou": "Nothing here charges you, so there are no renewals, payment failures or credit warnings.",
       "optionalApprovals": "Approval requests",
       "optionalApprovalsAudience": "Whoever the agent names - by default the person who started the run, plus the admins so a scheduled run's queue is not left unwatched.",
       "optionalApprovalsTrigger": "A run parks because a tool call is waiting for a person to approve it.",
@@ -9013,16 +9084,11 @@
       "revokesEveryActiveSession": "This revokes every active session and signs you out of this device too.",
       "saveChanges": "Save changes",
       "saving2": "Saving…",
-      "selfDeleteNotEnabled": "Self-delete not enabled. Contact support.",
-      "selfHostedDeploymentThere": "This is a self-hosted deployment. There is no newsletter and no subscriber list.",
       "sentInvitation": "Organization invitation",
-      "sentInvitationReason": "It goes to the person being invited, who often has no account here yet - there is no recipient whose preference could be consulted.",
       "sentInvitationTrigger": "When a member invites an email address to an organization.",
       "sentPasswordReset": "Password reset",
-      "sentPasswordResetReason": "Security mail is not a preference. Switching this off would leave you unable to recover your own account, so the control does not exist rather than existing and being dangerous.",
       "sentPasswordResetTrigger": "Each time someone asks for a reset link for your address.",
       "sentWelcome": "Welcome",
-      "sentWelcomeReason": "It is sent while the account is being created, before there is anywhere to record a preference, and the sign-in link is how you get in.",
       "sentWelcomeTrigger": "Once, when your account is created - and again for each sign-in link you request.",
       "settings": "Personal settings",
       "signOutEverywhere": "Sign out everywhere",
@@ -9030,22 +9096,20 @@
       "signOutFromAll": "Sign out from all devices?",
       "signedOutFromAll": "Signed out from all devices",
       "slashCommands": "Slash commands",
-      "squareImagesLookBest": "Your photo is cropped to a circle.",
       "updatePassword": "Update password",
       "uploadAvatar3": "Upload avatar",
       "uploadAvatar4": "Upload avatar",
       "uploading3": "Uploading…",
       "useStrongUniquePassword": "Use a strong, unique password - 8+ characters, mixed case, numbers.",
       "visibleTeammatesSharedOrganizations": "Visible to teammates in shared organizations.",
-      "whatNotSent": "What is not sent",
       "yesDeleteMyAccount": "Yes, delete my account",
-      "yourConversationsKnowledgeBase": "Your conversations, knowledge base contents, API keys, and all personal data will be permanently deleted. Active subscriptions will be canceled. This cannot be undone.",
-      "avatarColour": "Fallback colour",
-      "avatarColourHint": "Shown as your avatar until you upload a picture.",
+      "yourConversationsKnowledgeBase": "Your account and personal organization will be permanently deleted. Shared organization records remain. Private credentials you leave in a shared organization’s Vault become available under that organization’s Vault permissions. Remove those credentials before deleting your account to keep them private.",
       "prefArtifactVersionPublished": "App updated",
       "prefArtifactVersionPublishedTrigger": "An app you follow gets a new version - republished by its agent or restored by a person.",
       "prefResourceShared": "Shared with you or your group",
       "prefResourceSharedTrigger": "Something - an agent, a skill, knowledge, an app - is shared with a group you are in.",
+      "prefMentioned": "Mentions",
+      "prefMentionedTrigger": "Somebody names you with @ in a chat you can open.",
       "prefBudgetWarning": "Department budget at 80%",
       "prefBudgetWarningTrigger": "A department you lead has used 80% of its monthly budget. Administrators hear about every department.",
       "prefMcpServerDown": "MCP server not answering",
@@ -9114,7 +9178,6 @@
           "turnOff": "Turn off on this iPhone"
         }
       },
-      "whoReceivesThis": "Who receives this?",
       "prefEvalSuiteFailed": "An eval suite failed",
       "prefEvalSuiteFailedTrigger": "A suite you own fell below its threshold or could not run. Sent once per run of failures on a version, naming the cases that broke.",
       "prefPromotionOverridden": "A promotion went past its evals",
@@ -9144,6 +9207,7 @@
       "notificationEventCount": "{count, plural, =1 {1 event} other {# events}}",
       "mobileAccountHint": "Use AgenticOS on your phone with the same account.",
       "openMobileApp": "Set up mobile app",
+      "help": "Settings that belong to you alone: your profile and sign-in, subscriptions, memory, notifications, API keys and how the console and apps behave for you. Nobody else in the organization sees them.",
       "prefChannelBindingRequested": "Binding requests",
       "prefChannelBindingRequestedTrigger": "Someone asks to bind an agent to a public WhatsApp line, change its environment or lift its pause. Sent to people who manage channels.",
       "prefChannelBindingDecided": "Binding decisions",
@@ -9312,11 +9376,9 @@
           }
         }
       },
-      "connectAccount": "Connect account",
-      "personalAccount": "Your account",
-      "organizationAccount": "Organization account",
       "emptyTitle": "No credentials yet",
-      "emptyDetail": "Add a key or connect an account to use it with your agents."
+      "emptyDetail": "Add a key or connect an account to use it with your agents.",
+      "connectAccount": "Connect account"
     },
     "workspaces": {
       "failedLoadWorkspaces": "Failed to load workspaces",
@@ -9491,7 +9553,7 @@
       },
       "empty": {
         "title": "No tables yet",
-        "description": "Track contacts, requests or project work with typed columns. Agents and workflows can read and update these records; start from a CSV file or define your own columns.",
+        "description": "Track contacts, requests or project work. Agents and workflows can read and update the records.",
         "filteredTitle": "No table matches"
       },
       "created": "Created {name}",
@@ -9568,16 +9630,18 @@
         "defaultSaved": "Default view saved",
         "defaultHint": "Open this view by default for everyone with access to the table. The saved view will be shared.",
         "setDefault": "Set as default",
-        "isDefault": "Default view"
+        "isDefault": "Default view",
+        "count": "{count, number}",
+        "countCapped": "{count, number}+"
       },
       "noDescription": "No description yet.",
       "readOnly": "Read only",
       "archivedBadge": "Archived",
+      "statusActive": "Active",
       "editedWhen": "edited {when}",
       "triggers": {
         "button": "Triggers",
         "sheetTitle": "When a record is added, changed or deleted",
-        "panelDescription": "Workflows that start from what happens to records in this table. Each runs the version that switched it on, as whoever published it.",
         "empty": "No workflow starts from this table yet.",
         "runs": "Runs v{version}",
         "everyRecord": "For every record",
@@ -9606,7 +9670,7 @@
         },
         "resumed": "Trigger resumed",
         "paused": "Trigger paused",
-        "howToAdd": "To run a workflow when a record here is added, changed or deleted, start it from a “Table record” trigger on this table and publish it.",
+        "howToAdd": "Add a “Table record” trigger on this table to a workflow, then publish it.",
         "listensFor": "Starts when a record is {events}",
         "watching": "changes to {columns}",
         "events": {
@@ -9925,7 +9989,7 @@
     "openAgents": "Open your agents",
     "noFileMatches": "No file matches that search.",
     "nothingRecordedYet": "Nothing recorded for <id>{session}</id> yet.",
-    "nothingRunningSandboxOpens": "Nothing running. A sandbox opens on an agent's first file or shell call, so an agent that has one and never uses it costs nothing here.",
+    "nothingRunningSandboxOpens": "Nothing running. A sandbox opens on an agent's first file or shell call.",
     "open": "Open",
     "policy": {
       "builtHost": "built on this host",
@@ -9992,7 +10056,7 @@
       "idle": "Idle",
       "memory": "Memory",
       "noContainerConnection": "No container connection registered",
-      "noContainerConnectionHint": "What is running can only be listed from a container service. Register one under Connections; Daytona sandboxes are managed on the Daytona account they bill to.",
+      "noContainerConnectionHint": "Running sandboxes are listed from a container connection. Add one under Connections.",
       "noOperationMatches": "No operation matches that.",
       "noSessionMatches": "No running sandbox matches that.",
       "nothingRunningSandboxOpens": "No running sandboxes",
@@ -10088,8 +10152,16 @@
       "workspace": "Workspace"
     }
   },
+  "settingsSaveBar": {
+    "unsaved": "Unsaved changes",
+    "saving": "Saving…",
+    "failed": "Your changes were not saved. Try again.",
+    "discard": "Discard",
+    "save": "Save",
+    "invalid": "Some changes are not valid yet. Correct them to save."
+  },
   "settings": {
-    "builtCommands": "Built-in commands",
+    "builtCommands": "Built-in",
     "cancel": "Cancel",
     "commandNamePlaceholder": "name",
     "create3": "Create",
@@ -10103,7 +10175,6 @@
     "failedSaveCommand": "Failed to save command",
     "failedToggle": "Failed to toggle",
     "failedToggle2": "Failed to toggle",
-    "local": "local",
     "lowercaseLettersDigitsHyphens": "Capitals, spaces and punctuation are formatted automatically, e.g. Daily Review becomes daily-review. Max 32 characters.",
     "modelAdded": "Added {label}",
     "modelRemoved": "Model removed",
@@ -10182,7 +10253,7 @@
   "skills": {
     "addFile": "Add file",
     "apply": "Apply",
-    "availableEveryAgentOrganization": "Choose below who can use it. An agent reads it once it is added to that agent.",
+    "availableEveryAgentOrganization": "Agents read it once it is added to them.",
     "cancel": "Cancel",
     "cancel2": "Cancel",
     "category": "Category",
@@ -10216,10 +10287,9 @@
     "folderMadeByNaming": "A folder is made by naming a file inside it - there is nothing else to create.",
     "groupsListingNeverReaches": "Groups the listing. Never reaches the model.",
     "hide": "Hide",
-    "howModelRefersSkill": "How the model refers to this skill. Capitals, spaces and punctuation are formatted automatically, e.g. Refund Policy becomes refund-policy. The saved name cannot be changed.",
+    "howModelRefersSkill": "How the model refers to this skill, e.g. refund-policy. It cannot be renamed later.",
     "howRefundsTheirExceptions": "How refunds and their exceptions are handled.",
     "markdownLoadedOnlyAfter": "Markdown. Loaded only after the description convinced the model to, so length costs nothing until it is needed.",
-    "markdownYouCanFill": "Markdown. You can fill this in later - it is loaded only after the description convinced the model to.",
     "name": "Name",
     "new": "New",
     "new2": "New",
@@ -10531,7 +10601,6 @@
         "files": "Files",
         "noFiles": "No files."
       },
-      "more": "More actions",
       "checks": {
         "title": "Checks",
         "count": "{count, plural, =1 {1 check} other {# checks}}",
@@ -10691,6 +10760,7 @@
     "inviteLinkOnce": "Shown once. Nothing stores it, so copy it before you close this.",
     "inviteMember": "Invite member",
     "inviteNotEmailed": "The invitation exists, but no email reached {email} - this deployment did not send one. Pass them the link yourself.",
+    "signupClosedInviteNote": "Sign-up is closed on this deployment, so only someone who already has an account can accept. To invite somebody without one, an administrator has to open sign-up to invited people first.",
     "inviteReady": "Invitation ready",
     "inviteWithLink": "Invite with a link",
     "joinAs": "Join as",
@@ -10887,8 +10957,8 @@
     "minutesAgo": "{count, plural, other {#m ago}}"
   },
   "ui": {
+    "selectEmpty": "Nothing to choose from yet",
     "clearFilters": "Clear filters",
-    "expandEditor": "Expand {label}",
     "cancel": "Cancel",
     "checkConnection": "Check your connection and try again.",
     "close": "Close",
@@ -10946,6 +11016,12 @@
       "switchOrganization": "If you belong to another organization, switch to it in the organization menu.",
       "runsTitle": "Permission needed",
       "runsPermission": "Reading eval results needs runs:view. Ask an organization owner for access."
+    },
+    "couldNotLoad": "Couldn't load this list",
+    "retry": "Try again",
+    "pageNotFound": {
+      "title": "Page not found",
+      "description": "This address does not lead to a page. It may have moved, or the link is mistyped."
     }
   },
   "vault": {
@@ -10953,6 +11029,7 @@
     "access": "Access",
     "actions": "Actions",
     "addKeyNamed": "Add a key: {name}",
+    "noKeysYet": "No keys yet",
     "addSecret": "Add a key",
     "storeSmtpAccount": "Save account",
     "addSmtpAccount": "Add an SMTP account",
@@ -10984,7 +11061,7 @@
     "name": "Name",
     "nameCurrentlyEnds": "{name} · currently ends",
     "namingServiceWhatLets": "Naming the service is what lets a model picker offer it and a capability ask for the right key.",
-    "newValueReplacesOld": "The new value replaces the old one the moment you save, and the old one is gone. Every agent bound to this secret keeps working - they name it by id, and the id does not change.",
+    "newValueReplacesOld": "The old value is replaced on save. Agents using this secret keep working.",
     "noLongerHere": "no longer here",
     "notUsedYet": "not used yet",
     "noteOptional": "Note (optional)",
@@ -11005,34 +11082,7 @@
     "rotate": "Rotate",
     "rotateNamed": "Rotate {name}",
     "saveKey": "Save key",
-    "dropboxAppKey": "App key",
-    "dropboxAppSecret": "App secret",
-    "dropboxAppSecretKept": "Kept on the server",
-    "dropboxAuthorizedBody": "Name it and save to keep this authorization. Cancel discards it and asks Dropbox to revoke it. It stays available for 15 minutes.",
-    "dropboxAuthorizedTitle": "Authorized with Dropbox",
-    "dropboxAuthorize": "Authorize with Dropbox",
-    "dropboxAuthorizeAgainNamed": "Authorize {name} again",
-    "dropboxAuthorizeHelp": "First create the app in the Dropbox App Console, tick files.metadata.read, files.content.read and account_info.read on its Permissions tab, and add the redirect URI shown below. Then enter the app key and secret here and authorize.",
-    "dropboxAuthorizeNeeds": "Enter the app key, the app secret and a name first.",
-    "dropboxPasteInstead": "Paste a refresh token instead",
-    "dropboxAuthorized": "Dropbox is authorized.",
-    "dropboxDeclined": "Authorization with Dropbox was cancelled. Nothing was saved.",
-    "dropboxExpired": "This Dropbox authorization expired or was already used. Start again.",
-    "dropboxFailed": "Authorizing with Dropbox failed. Nothing was saved.",
-    "dropboxMissing": "That credential is no longer here, so the authorization was not saved.",
-    "dropboxNoRefreshToken": "Dropbox returned no refresh token, so nothing was saved. Start again.",
-    "dropboxOtherAccount": "You authorized a different Dropbox account than this credential reads. Authorize the right account, or add a new credential for the other one.",
-    "dropboxRedirectUri": "Redirect URI",
-    "dropboxRedirectUriCopy": "Copy redirect URI",
-    "dropboxRedirectUriHelp": "Add this address under OAuth 2, Redirect URIs in the Dropbox App Console, exactly as shown. Dropbox redirects only to an address registered there.",
-    "dropboxRedirectUriHttp": "Dropbox accepts an http address only for localhost. Serve AgenticOS over https, or paste a refresh token instead.",
-    "dropboxRefused": "Dropbox refused the app key, the app secret or the authorization. Check them against the app's Settings tab in the Dropbox App Console.",
-    "dropboxRefusedRetype": "Dropbox refused the app key, the app secret or the authorization. Check the app key and retype the app secret.",
-    "dropboxUnreachable": "Dropbox could not be reached to finish the authorization. Start again.",
-    "dropboxPreviousKept": "The earlier Dropbox authorization was left valid because another credential here uses it.",
-    "dropboxPreviousRevoking": "AgenticOS is asking Dropbox to revoke the earlier authorization. If Dropbox does not confirm it, this organization's admins are told to end it in Dropbox.",
     "secretDeleted": "Secret deleted. Any agent using it fails at its next run.",
-    "secretDeletedDropbox": "Secret deleted. Any agent using it fails at its next run. AgenticOS asks Dropbox to revoke this authorization unless another credential here uses it.",
     "secretRotated": "Rotated {name}. It now ends {hint}; the old value is gone.",
     "secretStored": "Stored {name} (…{hint})",
     "service": "Service",
@@ -11085,7 +11135,34 @@
     "endpointsHelp": "Only for an address somebody types beside the key: a gateway, a self-hosted server, a sandbox service. One per line, path included. A provider's own API needs none.",
     "endpointsLine": "Line {line}: {message}",
     "sentTo": "Sent to {endpoints}",
-    "storedForEndpoint": "Stored for {endpoint}, the address this form sends it to."
+    "storedForEndpoint": "Stored for {endpoint}, the address this form sends it to.",
+    "dropboxAppKey": "App key",
+    "dropboxAppSecret": "App secret",
+    "dropboxAppSecretKept": "Kept on the server",
+    "dropboxAuthorizedBody": "Name it and save to keep this authorization. Cancel discards it and asks Dropbox to revoke it. It stays available for 15 minutes.",
+    "dropboxAuthorizedTitle": "Authorized with Dropbox",
+    "dropboxAuthorize": "Authorize with Dropbox",
+    "dropboxAuthorizeAgainNamed": "Authorize {name} again",
+    "dropboxAuthorizeHelp": "First create the app in the Dropbox App Console, tick files.metadata.read, files.content.read and account_info.read on its Permissions tab, and add the redirect URI shown below. Then enter the app key and secret here and authorize.",
+    "dropboxAuthorizeNeeds": "Enter the app key, the app secret and a name first.",
+    "dropboxPasteInstead": "Paste a refresh token instead",
+    "dropboxAuthorized": "Dropbox is authorized.",
+    "dropboxDeclined": "Authorization with Dropbox was cancelled. Nothing was saved.",
+    "dropboxExpired": "This Dropbox authorization expired or was already used. Start again.",
+    "dropboxFailed": "Authorizing with Dropbox failed. Nothing was saved.",
+    "dropboxMissing": "That credential is no longer here, so the authorization was not saved.",
+    "dropboxNoRefreshToken": "Dropbox returned no refresh token, so nothing was saved. Start again.",
+    "dropboxOtherAccount": "You authorized a different Dropbox account than this credential reads. Authorize the right account, or add a new credential for the other one.",
+    "dropboxRedirectUri": "Redirect URI",
+    "dropboxRedirectUriCopy": "Copy redirect URI",
+    "dropboxRedirectUriHelp": "Add this address under OAuth 2, Redirect URIs in the Dropbox App Console, exactly as shown. Dropbox redirects only to an address registered there.",
+    "dropboxRedirectUriHttp": "Dropbox accepts an http address only for localhost. Serve AgenticOS over https, or paste a refresh token instead.",
+    "dropboxRefused": "Dropbox refused the app key, the app secret or the authorization. Check them against the app's Settings tab in the Dropbox App Console.",
+    "dropboxRefusedRetype": "Dropbox refused the app key, the app secret or the authorization. Check the app key and retype the app secret.",
+    "dropboxUnreachable": "Dropbox could not be reached to finish the authorization. Start again.",
+    "dropboxPreviousKept": "The earlier Dropbox authorization was left valid because another credential here uses it.",
+    "dropboxPreviousRevoking": "AgenticOS is asking Dropbox to revoke the earlier authorization. If Dropbox does not confirm it, this organization's admins are told to end it in Dropbox.",
+    "secretDeletedDropbox": "Secret deleted. Any agent using it fails at its next run. AgenticOS asks Dropbox to revoke this authorization unless another credential here uses it."
   },
   "context": {
     "created": "Created {name}",
@@ -11133,7 +11210,7 @@
     "clearTitle": "Clear this agent's memory",
     "clearedToast": "{count, plural, =0 {There was nothing to clear} =1 {1 item deleted} other {# items deleted}}",
     "forgetAction": "Forget everything about me",
-    "forgetBody": "Every agent in this organization forgets what it has written down about you - in this deployment. Your conversations stay; only what agents noted about you goes.",
+    "forgetBody": "Every agent in this organization forgets what it noted about you. Your conversations stay.",
     "forgetConfirm": "Every agent in this organization will forget what it noted about you. Your conversations are untouched.",
     "forgetMemberConfirm": "Every agent in this organization will forget what it noted about {name}. Their conversations are untouched.",
     "forgetNamed": "Forget what agents know about {name}",
@@ -11141,17 +11218,10 @@
     "forgottenToast": "{count, plural, =0 {There was nothing to forget} =1 {1 item forgotten} other {# items forgotten}}"
   },
   "avatarColor": {
-    "photoLookHint": "Your photo stays visible. Choose a colour for when it isn’t available.",
     "auto": "Automatic colour",
     "label": "Avatar colour",
     "option": "Colour {n}",
-    "carouselRole": "carousel",
-    "slideRole": "look",
-    "chooseLook": "Choose your look",
-    "lookHint": "Swipe to explore. Pick one to make it yours.",
-    "previousLook": "Previous look",
-    "nextLook": "Next look",
-    "lookPosition": "Look {current} of {total}"
+    "lookHint": "Swipe to explore. Pick one to make it yours."
   },
   "triggers": {
     "setupReviewTitle": "Review routine access",
@@ -11357,6 +11427,7 @@
     "searchRoutines": "Search routines",
     "noRoutineMatches": "No routine matches that.",
     "routineCount": "{count, plural, =1 {1 routine} other {# routines}}",
+    "schedulePreview": "Schedule: {cadence}",
     "activityEmptyDescription": "Schedule a weekly report, react to an incoming event or watch a connected service for changes. Routines show what will run next and let you pause it.",
     "agent": "Agent",
     "chooseAgent": "Choose an agent",
@@ -11859,7 +11930,6 @@
         },
         "press": "Press a combination",
         "notBound": "Not bound",
-        "save": "Save",
         "clear": "Clear",
         "taken": "{accelerator} could not be bound: another application holds it. Pick another combination.",
         "dictate": {
@@ -12175,9 +12245,7 @@
     }
   },
   "mobile": {
-    "settings": {
-      "heading": "Mobile app"
-    },
+    "settings": {},
     "addPhone": {
       "title": "Add a phone",
       "description": "Sign the AgenticOS app in as you by scanning a code. The code works once, for a minute.",
@@ -12201,7 +12269,7 @@
       "loading": "Checking the scanned account"
     },
     "activity": {
-      "approvalTitle": "{agent} wants to run {tool}",
+      "approvalTitle": "{agent} needs your approval",
       "anAgent": "An agent",
       "approve": "Approve",
       "reject": "Reject",
@@ -12428,6 +12496,7 @@
         "run_failed": "The run did not finish successfully. Review Activity before retrying.",
         "run_budget": "The run stopped on a spending limit. Review its budget and Activity.",
         "run_guardrail": "A guardrail stopped the run. Review Activity and its policy.",
+        "run_partial": "The run finished with a partial answer: {reason, select, request_limit {it reached its step limit} tool_calls_limit {it reached its tool-call limit} goal_unmet {it did not meet its goal} unverified {its work was not verified} other {see Activity for why}}.",
         "trigger_auto_stopped": "Paused automatically after {failures, plural, one {# unsuccessful execution} other {# unsuccessful executions}}. Review Activity and resume when ready.",
         "computer_start_failed": "Three attempts to start on its computer failed before model admission. Review the failure before resuming.",
         "review_sources": "Review this routine's sources in its settings before running it again.",
@@ -12455,6 +12524,7 @@
       "artifactOwnerTaken": "{by} made {owner} the owner of {title}.",
       "resourceShared": "“{name}” was shared with {group}.",
       "conversationShared": "{by} shared {titled, select, yes {“{title}”} other {a conversation}} with you.",
+      "mentioned": "{by} mentioned you in {titled, select, yes {“{title}”} other {a conversation}}.",
       "mcpServerDown": "The MCP server {server} stopped answering. Agents bound to it run without its tools until it is back.",
       "mcpServerRecovered": "The MCP server {server} is answering again.",
       "verdict": {
@@ -12491,13 +12561,14 @@
         "secret_rotated": "A vault secret was rotated.",
         "secret_updated": "A vault secret was updated.",
         "secret_deleted": "A vault secret was deleted.",
-        "secret_dropbox_revocation_failed": "Dropbox did not revoke an authorization AgenticOS stopped using. Disconnect the app under Connected apps in that Dropbox account.",
         "sandbox_connection_created": "A sandbox connection was created.",
-        "sandbox_connection_deleted": "A sandbox connection was deleted."
+        "sandbox_connection_deleted": "A sandbox connection was deleted.",
+        "admin_user_email_confirmation": "An administrator changed whether a user's email address is confirmed.",
+        "secret_dropbox_revocation_failed": "Dropbox did not revoke an authorization AgenticOS stopped using. Disconnect the app under Connected apps in that Dropbox account."
       },
       "securityEventOther": "A privileged action was recorded: {action}",
       "backgroundTaskPaused": "Background jobs of the kind {kind} are paused{scoped, select, yes { for {organization}} other {}}: {reason}. Resume them on the Background jobs page once the cause is fixed.",
-      "configurationChanged": "The deployment's settings were updated.",
+      "configurationChanged": "{by, select, yes {{actor} changed the deployment's settings} other {The deployment's settings were updated}}{listed, select, yes {: {fields}} other {}}.",
       "usageReport": "Usage report for {name}",
       "workflowLogAlert": "{rule}: {count, plural, one {# occurrence} other {# occurrences}} in the log of {workflow} in the last {unit, select, hours {{hours, plural, one {# hour} other {# hours}}} other {{minutes, plural, one {# minute} other {# minutes}}}}.",
       "coalesced": {
@@ -12506,7 +12577,8 @@
         "backgroundTaskPaused": "More kinds of background job were paused in one minute than this inbox lists individually. Every one is on the Background jobs page."
       }
     },
-    "needsAttention": "Needs attention"
+    "needsAttention": "Needs attention",
+    "repeated": "Repeated {count} times"
   },
   "workflows": {
     "pickerWebhookCredentials": "Webhook credentials",
@@ -12937,6 +13009,31 @@
     "noteEdit": "Edit note",
     "noteActions": "Note actions",
     "toolbarTidy": "Tidy up",
+    "zoomBarLabel": "Canvas view",
+    "zoomMenu": "Zoom, {percent}%",
+    "zoomPercent": "{percent}%",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "zoomActual": "Zoom to 100%",
+    "zoomFit": "Fit to view",
+    "summaryLabel": "Workflow summary",
+    "summaryCollapse": "Hide the summary",
+    "summaryExpand": "Show the summary",
+    "summaryChecklist": "Checklist",
+    "summaryChecklistReady": "Nothing to fix before publishing.",
+    "summaryChecklistFix": "Fix these before publishing.",
+    "summaryStartsWith": "Starts with {trigger}",
+    "summaryStepsReady": "Every step is set up",
+    "summaryDetails": "Details",
+    "summaryStatus": "Status",
+    "summaryStartsWhen": "Trigger",
+    "summarySteps": "Steps",
+    "summaryLastRun": "Last run",
+    "summaryRuns": "Runs",
+    "summaryNoRuns": "No runs yet",
+    "summaryRunOpen": "Open the run",
+    "toolPan": "Hand: drag to move the canvas",
+    "toolSelect": "Select: drag to select steps",
     "toolbarShowMinimap": "Show the minimap",
     "toolbarHideMinimap": "Hide the minimap",
     "toolbarSimpleSteps": "Show steps plainly",
@@ -13102,7 +13199,6 @@
     "pythonOverrideFields": "Optional overrides: {fields}. Omit them to use the configured values.",
     "pythonResultFields": "Result fields: {fields}",
     "codeArgKeys": "Keys of args",
-    "codeFullView": "Full view",
     "codeKeysHint": "Tab indents and Shift+Tab outdents. Press Esc, then Tab, to leave the editor.",
     "validationConfigNotSet": "Required.",
     "versionCompare": "Compare with draft",
@@ -13224,7 +13320,7 @@
       "links": "Form links",
       "saving": "Saving changes…",
       "testForm": "Test form",
-      "testHint": "Uses the saved draft and starts a test run. Only signed-in members can open this preview. Workflow actions may still have effects.",
+      "testHint": "Submitting starts a test run of the saved draft. Its actions may still have effects.",
       "publicLink": "Published link",
       "openPublished": "Open published form",
       "publishHint": "Publish the workflow to create a public form link.",
@@ -13351,7 +13447,6 @@
     "noteSizeSmall": "Compact",
     "noteSizeWide": "Wide",
     "noteSizeLarge": "Large",
-    "noteExpand": "Open note",
     "emailSender": "Sender account",
     "httpAuthTitle": "Authentication",
     "httpAuthMethod": "Authentication method",
@@ -13530,6 +13625,7 @@
     "archivedWhy": "Nobody can open this page and the agent can't publish it again. After a restore, its public link stays off until you turn it on.",
     "unarchive": "Restore",
     "archivedBadge": "Archived",
+    "statusPublished": "Published",
     "shownFilter": "Which apps",
     "shown": {
       "live": "Active apps",
@@ -13773,17 +13869,15 @@
         "multi_agent": "Multiple AI agents"
       },
       "fromCsv": "Start from a CSV file",
-      "fromCsvHint": "Its header becomes the columns, each typed from its values, and its rows are imported once the table exists.",
       "fromCsvChosen": "{file} - {count, plural, one {# row} other {# rows}} to import",
-      "fromCsvTypes": "Each column's type was read from its values. Check them before creating: a type changes later only to one its values convert to.",
+      "fromCsvTypes": "Column types were read from the file. Check them before creating.",
       "csvEmpty": "That file has no rows under its header.",
       "csvTooWide": "A table holds at most {max} columns.",
       "csvColumn": "Column {n}",
       "firstColumn": "Name",
       "columnsHeading": "Columns",
       "moreOptions": "More options",
-      "options": "Options, one per line",
-      "defaultValue": "Default value"
+      "options": "Options, one per line"
     },
     "schema": {
       "title": "Columns",
@@ -13866,9 +13960,11 @@
       "selectAll": "Select every row on this page",
       "selectRow": "Select row",
       "openRecord": "Open record",
+      "rowNumber": "Row",
       "editCell": "Edit {column}",
       "selected": "{count, plural, one {# selected} other {# selected}}",
-      "clearSelection": "Clear",
+      "clearSelection": "Clear selection",
+      "clearSelectionHint": "Clear selection (Esc)",
       "delete": "Delete",
       "deleteTitle": "{count, plural, one {Delete # record?} other {Delete # records?}}",
       "deleteDescription": "Deleted records leave every view, and a table trigger watching deletions fires for each. You can undo it for a few seconds.",
@@ -13879,7 +13975,25 @@
       "newRecordLine": "New record: {column}",
       "newRecordPlaceholder": "Type a {column} and press Enter to add a record",
       "newRecordAdded": "Added {value}",
-      "undo": "Undo"
+      "undo": "Undo",
+      "aggregate": {
+        "calculate": "Calculate",
+        "trigger": "Calculate for {column}",
+        "chosen": "{column}: {kind} {value}",
+        "none": "None",
+        "partial": "{loaded, plural, one {Over the # record loaded so far, not every matching one} other {Over the # records loaded so far, not every matching one}}",
+        "kinds": {
+          "count": "Count",
+          "empty": "Empty",
+          "filled": "Filled",
+          "checked": "Checked",
+          "unchecked": "Unchecked",
+          "sum": "Sum",
+          "average": "Average",
+          "min": "Min",
+          "max": "Max"
+        }
+      }
     },
     "filters": {
       "button": "Filter",
@@ -13929,7 +14043,7 @@
       "options": "Options",
       "optionsPlaceholder": "One option per line",
       "addTitle": "Add column",
-      "addDescription": "The column starts optional, since the records already here hold nothing for it. Its type can change later to one its values convert to.",
+      "addDescription": "Existing records start with it empty.",
       "cancel": "Cancel",
       "save": "Save",
       "add": "Add column",
@@ -13953,7 +14067,7 @@
     },
     "import": {
       "title": "Import records from CSV",
-      "description": "Each row of the file becomes a record. Say which column each of the file's columns goes to; a table trigger starts for every record added.",
+      "description": "Each row becomes a record and starts this table's triggers. Match each file column to a table column.",
       "choose": "Choose a CSV file",
       "chooseHint": "The first row names the columns. Comma or semicolon separated, UTF-8.",
       "empty": "That file has no rows under its header.",
@@ -14063,7 +14177,6 @@
       },
       "write": "Write",
       "preview": "Preview",
-      "expand": "Expand editor",
       "hint": "Write Markdown. Type / for blocks or paste images. Manage record properties in table columns.",
       "empty": "Nothing to preview yet.",
       "done": "Done",
@@ -14107,7 +14220,7 @@
       "value": "Default value",
       "none": "No default value",
       "clear": "Clear default",
-      "hint": "Used for new records when this field is omitted. Existing records stay unchanged.",
+      "hint": "Applies to new records only.",
       "optionColor": "Color for {name}",
       "colors": {
         "auto": "Automatic",
@@ -14334,7 +14447,6 @@
   "directory": {
     "searchMappings": "Search mappings…",
     "noMatchingMappings": "No mappings match your search",
-    "howSyncWorks": "How directory sync works",
     "organizations": "Organizations",
     "members": "Members",
     "badge": "Directory",
@@ -14368,7 +14480,7 @@
   "apiKeys": {
     "personalMcpWhy": "Personal MCP delegation is excluded from every preset. Select mcp:personal:use and agents:run under Custom to let this key or app use your own MCP connections in external agent runs. Anyone holding the credential can use those connections as you. It does not open personal memory, chat history or signed-in browser sessions.",
     "title": "API keys",
-    "why": "Keys let a script, an HTTP client or an MCP client call this organization's API as you, narrowed to what you pick. A key never does more than you can today.",
+    "why": "Keys let scripts and MCP clients call this organization's API as you.",
     "createTitle": "Create key",
     "createWhy": "Name it after what will use it, so you know which one to revoke.",
     "createdTitle": "Copy your key",
@@ -14470,7 +14582,6 @@
     "noHistory": "No conversations yet.",
     "historySearch": "Search conversations",
     "historyNoMatch": "No conversation matches.",
-    "noHistoryLead": "What you ask the Architect is kept here, so you can pick up where you left off.",
     "untitled": "Untitled conversation",
     "newConversation": "New conversation",
     "tipsOn": "Turn tips back on",
@@ -14481,7 +14592,8 @@
     "notNow": "Not now",
     "greeting": "Hi, I'm {assistant}. What shall we do?",
     "greetingNamed": "Hi {person}, I'm {assistant}. What shall we do?",
-    "welcomeLead": "I build agents with you, find what you have and explain what went wrong - with your permissions. Anything I would change waits for your approval.",
+    "welcomeLead": "I build agents with you. Changes wait for your approval.",
+    "welcomeLeadMember": "I set up your tasks, routines and projects. Changes wait for your approval.",
     "tiles": {
       "build": {
         "label": "Build an agent with me",
@@ -14499,6 +14611,18 @@
       "recipes": {
         "label": "Ready-made recipes",
         "ask": "Show me the ready-made recipes - a FAQ bot, a website widget, a Slack bot, a weekly report - and help me pick one."
+      },
+      "tasks": {
+        "label": "Plan my tasks",
+        "ask": "Help me put my work on a task board. Ask me what I'm working on, one question at a time, and add the tasks for me."
+      },
+      "routine": {
+        "label": "Set up a routine",
+        "ask": "I'd like something done for me on a schedule. Ask me what and how often, then set up the routine."
+      },
+      "project": {
+        "label": "Start a project",
+        "ask": "Help me start a project for my files, instructions and chats. Ask me what it is for and set it up."
       }
     },
     "bubbles": {
@@ -14568,7 +14692,7 @@
         "action": "Walk me through it"
       },
       "failedRun": {
-        "say": "One of your runs failed. Want me to explain what happened?",
+        "say": "Your latest run failed. Want me to explain why?",
         "ask": "Why did my run {run} fail? Explain it in plain words and tell me what I can change.",
         "action": "Explain it"
       }
@@ -14944,6 +15068,30 @@
       "example2": "Update the agreed project report without running commands",
       "needs": "Current access to the project and its files. Command execution separately needs Sandbox and an available executor.",
       "never": "Selecting context does not move the chat, mount files into the agent workspace or grant command execution. Access and approvals still apply."
+    },
+    "run_limits": {
+      "name": "Run limits",
+      "does": "Lets the agent give an answer with what it has when it reaches its step limit, tells it how many steps are left, and can cap how often it uses a tool.",
+      "example1": "A research agent that must answer within 20 steps instead of stopping with an error",
+      "example2": "A tool that sends email, limited to 3 calls per run",
+      "needs": "Nothing extra.",
+      "never": "Never raises the step limit or hides an answer; a capped tool call is refused and the agent is told."
+    },
+    "require_verification": {
+      "name": "Require verification",
+      "does": "Sends an agent that edited code in its sandbox back to run the tests before it may end, and records the run as unverified when no check passed.",
+      "example1": "A coding agent that must run the test suite after every fix",
+      "example2": "A maintenance agent whose answer is only trusted once the build passes",
+      "needs": "The Sandbox capability on a connection with shell commands allowed.",
+      "never": "Never runs a command itself and never hides a failing run; edits an external coding harness makes are not seen."
+    },
+    "completion_check": {
+      "name": "Completion check",
+      "does": "Checks an unattended run's answer against your criteria before it may end, and sends the agent back with what is missing.",
+      "example1": "A nightly report agent whose answer must name every customer and quote totals in euros",
+      "example2": "An intake routine that must not finish without a source for each claim",
+      "needs": "For the check, a judge model and its reasoning effort. Used on API, schedule and workflow runs, not in chat.",
+      "never": "Never blocks a run: a judge that cannot answer leaves the answer as it is, marked unverified. A judge at low effort refuses correct answers."
     },
     "gmail": {
       "name": "Gmail",
@@ -15513,6 +15661,10 @@
         "title": "Size limit",
         "description": "Size at or above which a return is reduced. Characters by default; estimated tokens when 'over tokens' is set, where it defaults to 15,000"
       },
+      "pack_threshold": {
+        "title": "Pack above",
+        "description": "For 'pack': characters above which a result from an earlier turn is sent as an excerpt and a handle the model can read it back with, once the provider's cache has expired. Below the size limit"
+      },
       "over_tokens": {
         "title": "Measure in tokens",
         "description": "Measure the threshold in estimated tokens rather than characters"
@@ -15808,6 +15960,48 @@
       "platform_tools": {
         "title": "Forward platform tools",
         "description": "Allow this native runtime to call the tools already admitted to this AgenticOS run. Platform permissions, budgets, approvals and result screening still apply. Requires the initiating member's private approved computer."
+      }
+    },
+    "run_limits": {
+      "report_remaining": {
+        "title": "Tell the model what is left",
+        "description": "On every request, tell the model how many steps it has left, so it plans its work and answers before the limit"
+      },
+      "total_tool_calls": {
+        "title": "Most tool calls in total",
+        "description": "The most tool calls one run may make. A call past it is refused. Unset for no limit"
+      },
+      "per_tool": {
+        "title": "Most calls per tool",
+        "description": "The most calls one run may make to a tool, by the tool's id - for a costly tool or one that acts on the world. A call past it is refused"
+      }
+    },
+    "require_verification": {
+      "max_attempts": {
+        "title": "Times to send it back",
+        "description": "How many times one run is sent back to test its edits before it may end"
+      }
+    },
+    "completion_check": {
+      "criteria": {
+        "title": "Completion criteria",
+        "description": "What every finished answer must have, such as a total with its currency or a source for each claim. The judge also reads the request itself. Required to publish when the check is on"
+      },
+      "refine_rounds": {
+        "title": "Review rounds",
+        "description": "How many times the agent reviews and revises its answer before it ends. 0 for none"
+      },
+      "goal": {
+        "title": "Check against the criteria",
+        "description": "Have a judge model check the answer against the criteria, and send the agent back with what remains until it passes or the retries run out"
+      },
+      "model_profile_id": {
+        "title": "Judge model",
+        "description": "The model that judges the answer. Required to publish when the check is on. Its calls are metered like the agent's own"
+      },
+      "effort": {
+        "title": "Judge effort",
+        "description": "How hard the judge reasons. Required to publish when the check is on: a judge at low effort refuses correct answers"
       }
     },
     "gmail": {
@@ -16333,11 +16527,11 @@
   },
   "apiReference": {
     "title": "API reference",
-    "description": "Every endpoint an API key can call on this deployment (version {version}), read from its own OpenAPI document. Open an endpoint for its parameters, body, responses and a ready curl call.",
+    "description": "Every endpoint an API key can call on this deployment (version {version}).",
     "back": "API keys",
     "baseUrl": "Base URL",
     "authTitle": "Authentication",
-    "authBody": "Send the key in the <code>Authorization: Bearer aos_…</code> header. It acts in the organization it was issued in, with the permissions it was issued with and never more than its issuer holds now, and it is rate limited on its own.",
+    "authBody": "Send the key in the <code>Authorization: Bearer aos_…</code> header. It acts with the permissions it was issued with.",
     "guide": "How to call the API",
     "download": "Download OpenAPI (JSON)",
     "search": "Search endpoints",
@@ -16357,14 +16551,13 @@
   },
   "mcpConnect": {
     "title": "Connect an MCP client",
-    "why": "Claude Code, Codex, Cursor or any other MCP client can work in this organization through AgenticOS's own MCP server: list and run agents, read runs and what they cost, search and fill knowledge bases, invite members.",
+    "why": "Use AgenticOS from Claude Code, Codex, Cursor or any MCP client.",
     "docs": "What the MCP server can do",
     "serverUrl": "Server URL",
     "client": "MCP client",
     "signIn": "Sign in",
     "viaBrowser": "Through the browser",
     "viaKey": "With an API key",
-    "browserHint": "The client opens this console, you choose the organization and what it may do, and its access renews itself. Connected clients are listed below.",
     "keyHint": "For a client that cannot open a browser. Create a key above and set it as AGENTICOS_API_KEY in the client’s environment.",
     "note": {
       "claude-code": {
@@ -16391,10 +16584,10 @@
   },
   "apiUsage": {
     "title": "Use the API",
-    "why": "Use an API key to run agents, read runs, search knowledge bases and manage resources over HTTP. Copy the base URL and send the key as a bearer token.",
+    "why": "Run agents, read runs and manage resources over HTTP.",
     "baseUrl": "Base URL",
     "auth": "Send the key in the <code>Authorization: Bearer aos_…</code> header.",
-    "reference": "API reference: every endpoint",
+    "reference": "API reference",
     "guide": "How to call the API"
   },
   "browse": {
@@ -16443,11 +16636,11 @@
     "noAccess": "No access to remote agents",
     "noAccessBody": "Ask an organization administrator for permission to view agents.",
     "title": "Remote agents",
-    "pageDescription": "Other vendors' agents your agents can hand work to over the A2A protocol. Register one here by its agent card, then pick it in an agent's delegation settings.",
+    "pageDescription": "Other vendors' agents your agents can hand work to over A2A.",
     "listTitle": "Registered remote agents",
     "registeredCount": "{count, plural, =1 {1 registered} other {# registered}}",
     "emptyTitle": "No remote agents yet",
-    "emptyDescription": "Register an agent by the address of its A2A agent card, and your agents can delegate to it like to one of your own.",
+    "emptyDescription": "Register one by its A2A agent card address.",
     "register": "Register an agent",
     "registerTitle": "Register a remote agent",
     "registerDescription": "The agent card is read now, so its name, description and skills come from the agent itself.",
@@ -16542,7 +16735,7 @@
     "pickTitle": "Work in a project",
     "pickEmpty": "Keep related chats, files and instructions together in a project. Create one from Projects, or continue without one.",
     "pickNoMatches": "No available project matches this search. Try a different name or continue without a project.",
-    "pickHint": "The chat reads the project's instructions and works in its files. It stays in the project.",
+    "pickHint": "The chat uses the project's instructions and files.",
     "noProject": "No project",
     "noProjectHint": "An ordinary chat",
     "manageProjects": "New or all projects",
@@ -16601,11 +16794,11 @@
       "automatic": "Automatic",
       "automaticNamed": "Automatic · {name}",
       "stored": "Stored files only",
-      "storedHint": "Files are stored by the platform. Agents can read and write them, but cannot execute code here.",
+      "storedHint": "Agents can read and write files here but cannot run code.",
       "sharedHint": "This is the shared server workspace. Other members and web/mobile chats use these files. Your personal Computer selection is separate.",
       "failed": "Could not load sandbox connections. Automatic selection and stored files are still available.",
       "configured": "Configured sandbox",
-      "containerHint": "A dedicated container on this connection. It stays selected until you explicitly move the project’s files.",
+      "containerHint": "Agents can run code in this container.",
       "howItWorks": "How project files and code execution work",
       "locationTitle": "Where files live",
       "locationHelp": "Stored files stay in the platform database, without a shell. A sandbox connection provides a container on your infrastructure or a cloud sandbox. Automatic selects the organization’s default when the project is created.",
@@ -16626,7 +16819,6 @@
       "sharedWorkspace": "Shared project workspace"
     },
     "tracking": {
-      "options": "Task table options",
       "title": "Automate task updates",
       "description": "Create an agent and a scheduled routine that check progress using sources you approve and update this project’s shared task table. You can also edit the same table yourself.",
       "audience": "The routine acts as you and writes its reports in this project’s shared conversation. The source agent remains unchanged.",
@@ -16681,7 +16873,7 @@
     "reducedMotion": "Off while reduced motion is on"
   },
   "appearance": {
-    "description": "Theme, style and language follow your account. Motion and effects stay in this browser; choices apply immediately.",
+    "description": "Theme, style and language follow your account; motion stays in this browser.",
     "theme": "Theme",
     "voiceGlowHint": "How the chat box reacts to your voice while dictating",
     "motion": "Motion",
@@ -17214,7 +17406,7 @@
       }
     },
     "title": "Datasets",
-    "pageDescription": "The questions your agents are tested on. Every change to a dataset's cases makes a new version, so two eval runs on one version saw the same questions.",
+    "pageDescription": "The questions your agents are tested on, versioned with every change.",
     "newDataset": "New dataset",
     "newDatasetBody": "Create a set of cases to test your agents.",
     "noAccess": "You cannot see this organization's datasets",
@@ -17224,7 +17416,7 @@
     "noMatches": "No dataset matches",
     "noMatchesBody": "Names and descriptions are searched.",
     "empty": "No datasets yet",
-    "emptyBody": "Save example questions and expected answers, then run evals to check an agent. Reuse the same cases to compare models or catch regressions in a new version.",
+    "emptyBody": "Example questions and expected answers to check an agent against.",
     "deleteBody": "Every version and case of this dataset is deleted. Eval runs that used it lose the questions they answered.",
     "created": "Created {name}",
     "deleted": "Dataset deleted",
@@ -18321,7 +18513,7 @@
       "noAccessBody": "Reading eval runs needs permission to view runs. Ask an admin of the organization.",
       "empty": {
         "title": "No eval runs yet",
-        "body": "An eval runs an agent over the cases of a dataset and says what a change did to them - which broke, which were fixed. Start one from an agent's Evals tab or from a dataset.",
+        "body": "Start one from an agent's Evals tab or from a dataset.",
         "cta": "Open datasets"
       }
     },
@@ -19747,7 +19939,7 @@
     "loading": "Loading…",
     "nothingRunning": "Nothing running right now",
     "backgroundDescription": "Follow the work your agents continue outside the conversation.",
-    "backgroundEmpty": "Ask an agent to work on something in the background. You can follow its progress here and open the conversation whenever you need to.",
+    "backgroundEmpty": "Ask an agent to work in the background and follow it here.",
     "routines": "Routines & watches",
     "backToChat": "Start a conversation",
     "prompt": "What are we working on?",
@@ -19818,7 +20010,8 @@
       "user": "Next step: person",
       "agent": "Next step: agent"
     },
-    "taskTable": "Task table"
+    "taskTable": "Task table",
+    "startBoard": "Start a task table"
   },
   "setupHints": {
     "title": "Setup available",
@@ -19865,7 +20058,7 @@
   },
   "subscriptionAccounts": {
     "title": "Subscription accounts",
-    "description": "Connect your own subscriptions here or directly in the model picker. AgenticOS uses your accounts only when you are chatting, never for somebody else or for background work.",
+    "description": "Connect your own subscriptions here or in the model picker. They are used only in your own chats.",
     "risk": "Providers may limit how a subscription is used outside their own apps and can suspend an account for it. You connect at your own risk.",
     "notConnected": "Not connected",
     "unavailable": "Unavailable",
@@ -19901,7 +20094,6 @@
     "tableProvider": "Provider",
     "tableStatus": "Status",
     "tableActions": "Actions",
-    "noAccount": "No account yet",
     "search": "Search subscriptions...",
     "noMatches": "No subscriptions match your search."
   },
@@ -19944,19 +20136,22 @@
       "loadFailed": "We could not load the available providers. Try again.",
       "noProviders": "No model providers are available on this deployment.",
       "existingModels": "Choose a model already connected to your workspace.",
-      "noExistingModels": "No workspace models are ready yet. Ask an organization admin to connect one, or use your own subscription in the previous step."
+      "noExistingModels": "No workspace models are ready yet. Ask an organization admin to connect one, or use your own subscription in the previous step.",
+      "modelContext": "{context} context",
+      "modelPrice": "{input} in, {output} out per 1M tokens",
+      "useModel": "Use this model",
+      "modelInUse": "In use",
+      "pickModel": "Pick a model from the catalog below."
     },
     "sidebarReminder": {
       "title": "Finish setup",
-      "hint": "Your profile, connections and preferences.",
       "snooze": "Remind me tomorrow",
       "saveFailed": "Could not hide the reminder. Try again.",
-      "heading": "Make this workspace yours",
       "manualTitle": "Guided setup",
       "manualHint": "Return to setup whenever you need, even with reminders turned off.",
       "manualAction": "Open setup",
       "snoozeDays": "{days, plural, one {Remind me tomorrow} other {Remind me in # days}}",
-      "organizationHint": "Set shared defaults for your team."
+      "progress": "{done} of {total}"
     },
     "administration": {
       "title": "Prepare your organization for your team",
@@ -20135,8 +20330,6 @@
     "team": "Prepare for your team",
     "teamHint": "Before inviting: check that a member can run the shared agent and that your server address is reachable from their computer. A localhost address works only on your computer.",
     "localTeamWarning": "This link uses a local address. Teammates on other computers cannot use it. Ask your deployment admin for a reachable server address before sharing.",
-    "optionalHint": "Text tasks do not require screen access, microphone, notifications or shortcuts. You can enable these optional features when needed.",
-    "invitationFailure": "We couldn't accept this invitation. It may be expired, revoked, already accepted or belong to another email address. Check the account you signed in with and ask the sender for a new link if needed.",
     "examples": {
       "meeting": {
         "title": "Turn meeting notes into an action plan",
@@ -20223,19 +20416,11 @@
       "budgetInvalid": "Choose a positive amount, or no limit.",
       "budgetHint": "This caps tracked AI usage across agents in this organization. It is not a subscription or prepaid credit. Provider billing is separate.",
       "workspaceReadyTitle": "Ready for your first task",
-      "workspaceReadyGuide": "The essentials are in place. We can try a first task now. Advanced policies and voice features are here if you need them — opening a section doesn't change its settings.",
+      "workspaceReadyGuide": "Your organization is set up. Advanced policies and voice features are here if you need them — opening a section doesn't change its settings.",
       "advancedSafety": "Approvals and public data",
       "advancedAssistants": "Organization assistants and automation",
       "advancedVoice": "Voice conversations",
       "openOrganizationSettings": "All organization settings ↗",
-      "memberReturningGuide": "Welcome to a new organization. Your personal profile already exists, so you can keep it and go straight to a first task. You won't be asked to configure the organization.",
-      "memberNewGuide": "Hi! I'll help you settle in: a quick introduction, a little context, then a first task. You can skip any personal details. Your administrator handles the organization's setup.",
-      "memberWelcome": "Welcome to {workspace}",
-      "memberWelcomeBody": "Your people, agents and shared knowledge are here. Let's make your first visit useful — one small step at a time.",
-      "memberExistingProfile": "Your name, photo and work context follow your account. You can use them here or review them before continuing.",
-      "useSavedProfile": "Use my saved profile",
-      "reviewProfile": "Review my profile",
-      "letsGo": "Let's get started",
       "memberStep": {
         "welcome": "Welcome",
         "profile": "Your profile",
@@ -20258,7 +20443,8 @@
       "title": "Which subscriptions do you already have?",
       "description": "Select your plans and sign in here. You can connect more than one, or continue without connecting any.",
       "connected": "Connected",
-      "hint": "Your accounts are personal. Choose their models in chat; they do not replace the shared model for your organization."
+      "hint": "Your accounts are personal. Choose their models in chat; they do not replace the shared model for your organization.",
+      "personalHint": "Your accounts are personal and stay yours. They do not replace the shared model for your organization."
     },
     "experience": {
       "configureAgent": "Configure AgenticOS",
@@ -20338,8 +20524,6 @@
       "position": "Stage {current} of {total}",
       "completed": "Completed",
       "saveFailed": "Your setup progress could not be saved. Try this step again.",
-      "allDoneTitle": "Setup is complete",
-      "allDoneHint": "Shared setup is finished and your personal progress is preserved. Review any stage or open the app.",
       "openApp": "Open the app",
       "workspaceTitle": "Create or choose an organization",
       "workspaceHint": "Deployment setup is complete. Choose a company workspace for its shared defaults, then continue with your personal setup.",
@@ -20371,6 +20555,226 @@
       "continueShort": "Continue",
       "skipShort": "Skip",
       "finishShort": "Finish"
+    },
+    "quick": {
+      "title": "Set up {app}",
+      "conversation": "Setup conversation",
+      "openApp": "Open the app",
+      "progress": "Setup progress",
+      "progressValue": "Step {step} of {total}: {name}",
+      "keys": "Press 1–{last} to choose",
+      "saveFailed": "I couldn't save that ({reason}). Want to try again?",
+      "steps": {
+        "company": "Company",
+        "language": "Language",
+        "role": "Role",
+        "ai": "AI",
+        "tools": "Tools",
+        "task": "First task",
+        "access": "Sign-up",
+        "mfa": "Two-step sign-in",
+        "landing": "Newcomers",
+        "team": "Team"
+      },
+      "chat": {
+        "agent": "AgenticOS",
+        "company": "Hi! I'll set this up with you in a few quick questions. First: what is your company called?",
+        "language": "Now a few things about you. Which language should we use?",
+        "role": "Got it. What will you mostly do here?",
+        "ai": "Now the important part: how should your agents reach a model?",
+        "tools": "Should your agents reach any tools, like GitHub, Linear or Notion? This one is optional.",
+        "task": "All set. Want to try a first task together?",
+        "skipped": "Skipped for now",
+        "typing": "AgenticOS is typing",
+        "access": "Thanks. Who should be able to create an account here?",
+        "mfa": "Should everyone sign in with a second step, like an authenticator app?",
+        "landing": "Where should new people start when they join?",
+        "team": "Want to invite your team now?"
+      },
+      "company": {
+        "hint": "It names the workspace your team joins. You can change it later.",
+        "label": "Company name",
+        "placeholder": "Northwind",
+        "send": "Send",
+        "enter": "Press Enter to send",
+        "count": "{count} / {max}",
+        "problems": {
+          "empty": "I didn't get a name there. What is your company called?",
+          "short": "That's a bit short for a company name: it needs at least two characters. What is the full name?",
+          "long": "That's {count} characters, and a company name can have at most {max}. What's the short name you'd put on an invoice?",
+          "symbols": "That doesn't read as a name: there are no letters or digits in it. What is the company called?",
+          "email": "That looks like an email address. I need the company's name, like Northwind. What is it called?",
+          "url": "That looks like a web address. I need the company's name rather than its site. What is it called?",
+          "server": "I couldn't create the workspace with that name. The server said: “{reason}”. Could you try another name?"
+        },
+        "renameFailed": "The company could not be renamed."
+      },
+      "language": {
+        "hint": "The console and your agents’ answers follow it. You can change it any time in Settings.",
+        "label": "Languages"
+      },
+      "role": {
+        "hint": "This sets your sidebar. Everything stays one click away under More.",
+        "label": "Roles",
+        "use": "Use agents",
+        "useHint": "Chat, projects and approvals",
+        "build": "Build agents",
+        "buildHint": "Agents, workflows and knowledge",
+        "administer": "Run the platform",
+        "administerHint": "Everything, including connections and the team"
+      },
+      "ai": {
+        "hint": "Agents answer once a model is connected. You can add more later.",
+        "label": "Ways to connect AI",
+        "subscription": "My subscription",
+        "subscriptionHint": "Claude or ChatGPT you already pay for",
+        "localPlans": "{names} {count, plural, one {is} other {are}} signed in on this computer. Sign in here with the same {count, plural, one {account} other {accounts}} and your agents use {count, plural, one {that plan} other {those plans}}.",
+        "key": "API key",
+        "keyHint": "Anthropic, OpenAI, Google, OpenRouter and more",
+        "local": "Local model",
+        "localHint": "Ollama or a LiteLLM proxy on your network",
+        "connected": "{count, plural, one {# model connected} other {# models connected}}",
+        "skip": "Skip for now",
+        "another": "Choose another way",
+        "continueWith": "Continue with {model}",
+        "pickModel": "Which of its models should answer you?",
+        "intro": {
+          "subscription": "Sign in with the subscription you already have. Your agents use it, and it stays yours.",
+          "key": "Pick the provider and paste a key. I’ll check it before saving.",
+          "local": "Tell me where your model server runs and which model to use."
+        }
+      },
+      "tools": {
+        "hint": "Connect a service and your agents can read and act in it. Each connection asks for its account.",
+        "later": "You can add tools any time from Connections.",
+        "skip": "Skip for now",
+        "continue": "Continue with {count, plural, one {# tool} other {# tools}}"
+      },
+      "task": {
+        "hint": "Pick an example and I’ll open it in the chat.",
+        "label": "First task examples",
+        "later": "Who can join, two-step verification, budget and branding wait on the dashboard’s Finish setup list. New accounts join by invitation until you change it there.",
+        "dashboard": "Go to the dashboard",
+        "open": "Try it",
+        "preparing": "Preparing your agent…",
+        "noModel": "There’s no model yet, so an agent can’t answer. Connect one and we’ll try a first task together.",
+        "ownModel": "Your {model} subscription answers your own chats, so pick an example to try it. Teammates’ agents need a shared model; add one from Finish setup on the dashboard.",
+        "connect": "Connect AI",
+        "failed": "Something went wrong: {reason}"
+      },
+      "chapters": {
+        "deployment": "Deployment",
+        "organization": "Organization",
+        "you": "You"
+      },
+      "access": {
+        "hint": "You can change it any time in the deployment settings.",
+        "label": "Sign-up",
+        "invite_only": "Only people we invite",
+        "invite_onlyHint": "New people need an invitation",
+        "open": "Anyone who can reach this address",
+        "openHint": "Within your allowed email domains",
+        "closed": "Nobody new for now",
+        "closedHint": "Existing accounts keep their access"
+      },
+      "mfa": {
+        "hint": "It applies to every account on this deployment. You can change it later.",
+        "label": "Two-step sign-in",
+        "require": "Require it for everyone",
+        "requireHint": "Each person sets up an authenticator app",
+        "optional": "Leave it to each person",
+        "optionalHint": "Anyone can turn it on in their settings",
+        "yoursFirst": "Set up your own second step first, so you are not the one locked out. Then I'll turn it on for everyone.",
+        "back": "Back",
+        "turnOn": "Turn it on for everyone"
+      },
+      "landing": {
+        "hint": "This applies to accounts created from now on; nobody already here moves.",
+        "label": "Where new people start",
+        "company": "In {company}",
+        "companyHint": "With the company's agents from the first sign-in",
+        "both": "In {company}, with a space of their own",
+        "bothHint": "The company and a personal organization",
+        "personal": "In a space of their own",
+        "personalHint": "They join the company when invited"
+      },
+      "team": {
+        "hint": "They get an email with a link. You can invite more any time from Members.",
+        "email": "Invite by email",
+        "link": "Create an invite link",
+        "local": "This deployment runs on a local address, so nobody else can open an invitation yet. Invite your team once it has an address they can reach.",
+        "invited": "{count, plural, one {# person invited} other {# people invited}}",
+        "continue": "Continue",
+        "skip": "Not now"
+      },
+      "summary": {
+        "title": "Your setup",
+        "done": "Setup complete",
+        "intro": "Everything is set. This is what we chose; change anything you like.",
+        "change": "Change",
+        "notSet": "Not set",
+        "openApp": "Open the app",
+        "noAi": "One thing is left: no model is connected yet, so agents cannot answer. Change AI below to use your own subscription, a provider key or a local model.",
+        "waitForAi": "This is what we chose. No agent can answer you yet: an administrator still has to connect an AI model. You can look around in the meantime.",
+        "back": "Back to the summary"
+      }
+    },
+    "member": {
+      "title": "Get started in {workspace}",
+      "steps": {
+        "name": "Name",
+        "language": "Language",
+        "role": "Role",
+        "ai": "AI",
+        "task": "First task"
+      },
+      "greeting": "Hi! Welcome to {workspace}. A few quick questions and you're in.",
+      "greetingNamed": "Hi {name}! Welcome to {workspace}. A few quick questions and you're in.",
+      "chat": {
+        "name": "First: what should your teammates call you?",
+        "language": "Which language should we use?",
+        "role": "Got it. What will you mostly do here?",
+        "ai": "Before you start: no agent can answer you here yet. An administrator connects the AI model and decides which agents you can use.",
+        "aiConnect": "Before you start: no agent can answer here yet, because no AI model is connected.",
+        "task": "All set. Want to try a first task?",
+        "taskWaiting": "That's all I need. Once an agent can answer you, you'll find it in the chat."
+      },
+      "name": {
+        "hint": "Teammates and agents see it. You can change it later in your profile.",
+        "label": "Your name",
+        "placeholder": "Alex Morgan",
+        "send": "Send",
+        "enter": "Press Enter to send",
+        "count": "{count} / {max}",
+        "problems": {
+          "empty": "I didn't get a name there. What should we call you?",
+          "long": "That's {count} characters, and a name can have at most {max}. What's the shorter form you go by?",
+          "letters": "That doesn't read as a name: there are no letters in it. What should we call you?",
+          "email": "That looks like an email address. I need your name, like Alex Morgan. What should we call you?",
+          "url": "That looks like a web address. I need your name. What should we call you?",
+          "server": "I couldn't save that name. The server said: “{reason}”. Could you try again?"
+        }
+      },
+      "role": {
+        "hint": "This sets your sidebar. You can change it any time from the sidebar."
+      },
+      "ai": {
+        "hint": "The administrators of {workspace} set this up. You can carry on and look around meanwhile.",
+        "hintContact": "If you're waiting on it, ask {email}. You can carry on and look around meanwhile.",
+        "hintConnect": "You can connect one in the chat: your own subscription, a provider key or a local model.",
+        "email": "Email {email}",
+        "subject": "Connecting an AI model in {workspace}",
+        "continue": "Continue"
+      },
+      "task": {
+        "hint": "Pick an example and I'll open it in the chat.",
+        "hintWaiting": "Meanwhile, the dashboard shows what's shared with you.",
+        "hintConnect": "The chat is where you connect a model; your agents answer once one is there.",
+        "chat": "Go to the chat",
+        "connect": "Connect AI in the chat",
+        "dashboard": "Go to the dashboard",
+        "failed": "Something went wrong: {reason}"
+      }
     }
   },
   "skillImprovement": {
@@ -22687,7 +23091,7 @@
           },
           "approvers": {
             "title": "Approvers",
-            "description": "Who may decide. Anyone who decides approvals when empty."
+            "description": "Who may decide. If both people and groups are empty, use the person who ran the workflow or its owner for an unattended run, with approval operators as fallback."
           },
           "timeout_hours": {
             "title": "Time limit (hours)",
@@ -29424,7 +29828,7 @@
     "sampleTooLarge": "This sample exceeds the {limit}-byte editor limit.",
     "useExample": "Use example",
     "noView": "You do not have permission to view event sources.",
-    "empty": "No event sources yet. Create a source to receive events for routines and workflows.",
+    "empty": "No event sources yet",
     "edit": "Edit",
     "done": "Done",
     "pause": "Pause source",
@@ -29453,7 +29857,8 @@
     },
     "eventPreset": "Events for this routine",
     "currentFilters": "Current or default filters",
-    "presetError": "Event presets could not be loaded."
+    "presetError": "Event presets could not be loaded.",
+    "emptyDescription": "Create one to receive events in routines and workflows."
   },
   "personalModelKeys": {
     "title": "Your model connection",
@@ -29535,7 +29940,6 @@
       "nobody": "Nobody in chat",
       "organizationHint": "Choose who sees answer, delegation and conversation costs. Accounting, budgets, Activity and dashboard access stay unchanged.",
       "personalLabel": "Show costs in my chats",
-      "personalHint": "Hide costs in your own chats. Your choice cannot override organization or deployment restrictions.",
       "restricted": "Your organization or deployment hides chat costs for this account.",
       "deploymentHint": "Allow organizations to display costs in chat. Turning this off hides chat costs for everyone.",
       "available": "Allow costs in chat"
@@ -29547,9 +29951,18 @@
       "personalHint": "Keep the sections you use. Organization and deployment restrictions still apply.",
       "deploymentTitle": "Console availability",
       "deploymentHint": "Choose navigation and optional product prompts available to organizations. Resource permissions stay unchanged.",
-      "navigationHint": "Hidden pages remain reachable by URL when permitted. Account settings and organization switching stay available.",
-      "simple": "Simple assistant",
-      "inheritNavigation": "Use inherited navigation",
+      "navigationHint": "Hidden pages stay reachable by link. Account settings and switching organizations are always there.",
+      "simple": "Simple",
+      "presetsLabel": "Ready selections",
+      "presetUse": "Use",
+      "presetUseHint": "Overview, chat, inbox, projects, apps and documents.",
+      "presetBuild": "Build",
+      "presetBuildHint": "Your organization's default for your role. It changes when your organization changes it.",
+      "presetAdminister": "Administer",
+      "presetAdministerHint": "Every page your organization offers you, kept as your own list.",
+      "presetDefault": "Default",
+      "presetAll": "Everything",
+      "resetNavigation": "Reset to default",
       "role": "Role",
       "preview": "Navigation preview",
       "previewRole": "Preview as {role}",
@@ -29867,7 +30280,6 @@
   "actingCredentials": {
     "title": "What acts as you",
     "description": "API keys, connected applications, linked chat accounts and routines that run as you keep working after you sign out everywhere.",
-    "none": "Nothing acts as you outside your sessions.",
     "kind": {
       "api_key": "API key",
       "connected_app": "Connected application",
@@ -29885,5 +30297,74 @@
     "revoked": "{count, plural, =0 {Nothing to revoke} =1 {Revoked 1 credential} other {Revoked # credentials}}",
     "failedRevoke": "Couldn't revoke them. Try again.",
     "failedLoad": "Couldn't load what acts as you."
+  },
+  "accountActivity": {
+    "title": "Recent security activity",
+    "description": "Sign-ins, password changes and what was revoked on your account. If something here was not you, revoke everything above and change your password.",
+    "membersTitle": "Members' account activity",
+    "membersDescription": "Sign-ins, password changes and revocations on the accounts of this organization's members. Only Owners see this.",
+    "none": "Nothing yet.",
+    "failedLoad": "Could not load the activity.",
+    "byAdministrator": "by an administrator",
+    "action": {
+      "session": {
+        "signed_in": "Signed in",
+        "revoked": "Signed out a session",
+        "revoked_all": "Signed out everywhere",
+        "refresh_token_reused": "A session ended because an old sign-in token was reused",
+        "pairing_code_issued": "Showed a pairing code",
+        "device_paired": "Paired a device"
+      },
+      "user": {
+        "password_changed": "Changed the password",
+        "password_reset": "Reset the password",
+        "email_change_requested": "Asked to change the email address",
+        "email_change_cancelled": "Cancelled an email address change",
+        "email_changed": "Changed the email address",
+        "email_verified": "Confirmed the email address",
+        "credentials_revoked": "Revoked the keys, applications and chat accounts acting as them"
+      },
+      "channel": {
+        "account_linked": "Linked a chat account",
+        "account_unlinked": "Unlinked a chat account"
+      },
+      "mcp_connection": {
+        "updated": "Changed a personal MCP connection",
+        "created": "Added a personal MCP connection",
+        "deleted": "Removed a personal MCP connection"
+      }
+    },
+    "method": {
+      "password": "with a password",
+      "sign_in_link": "with a sign-in link",
+      "provider": "with a sign-in provider",
+      "directory": "with the directory",
+      "password_reset": "by resetting the password",
+      "operator": "by the deployment operator"
+    }
+  },
+  "preConfirmation": {
+    "title": "Set up before you confirmed this address",
+    "intro": "These were set up before your address was confirmed. Things that run on their own were paused. Turn back on what you recognise and delete what you do not.",
+    "done": "Done",
+    "nothingLeft": "Nothing left to review.",
+    "kind": {
+      "routine": "Routine",
+      "workflow_trigger": "Workflow trigger",
+      "table_trigger": "Table trigger",
+      "watch": "Watch",
+      "mcp_connection": "MCP connection",
+      "agent": "Agent",
+      "organization": "Organization"
+    },
+    "paused": "Paused",
+    "resume": "Turn back on",
+    "delete": "Delete",
+    "deleteNamed": "Delete {name}?",
+    "deleteHint": "This cannot be undone.",
+    "cancel": "Cancel",
+    "reviewSources": "Review this routine's sources before it can run again. <link>Open the routine</link>",
+    "resumed": "Turned back on",
+    "deleted": "Deleted"
   }
 }

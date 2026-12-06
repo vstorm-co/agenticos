@@ -1,13 +1,9 @@
 "use client";
 
-import { cn } from "@/lib/utils";
-
 import { ProjectFilter } from "@/components/projects/project-filter";
 
 import { CatalogLoading } from "@/components/states/catalog-loading";
 
-import { useWorkspaceFullscreen } from "@/hooks/use-workspace-fullscreen";
-import { WorkspaceFullscreenButton } from "@/components/ui/workspace-fullscreen-button";
 import { useMemo, useState } from "react";
 import { ListFilters } from "@/components/ui/list-filters";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
@@ -16,7 +12,6 @@ import { ArrowDownWideNarrow, Activity, Library, Plus, Upload } from "lucide-rea
 import { WorkflowIcon as Workflow } from "@/components/icons/product-icons";
 import { useTranslations } from "next-intl";
 
-import { ErrorState } from "@/components/states";
 import { PageHeader } from "@/components/dashboard/page-header";
 import {
   Button,
@@ -38,16 +33,22 @@ import { WorkflowCreateDialog } from "@/components/workflows/workflow-create-dia
 import type { WorkflowCreateChoice } from "@/components/workflows/workflow-create-dialog";
 import { usePermissions, useWorkflowActions, useWorkflows } from "@/hooks";
 import { useUrlState } from "@/hooks/use-url-state";
+import { StatusDot } from "@/components/agents/status-badge";
 import { ROUTES } from "@/lib/constants";
+import { cn } from "@/lib/utils";
 import { Perm } from "@/types/permissions";
 import type { WorkflowRead, WorkflowStatus } from "@/lib/workflows/types";
-import { FULLSCREEN_SAFE_PADDED } from "@/lib/safe-area";
 
 type Filter = "all" | WorkflowStatus;
 type Sort = "edited" | "name" | "created";
 
 const FILTERS: readonly Filter[] = ["all", "draft", "published", "archived"];
 const SORTS: readonly Sort[] = ["edited", "name", "created"];
+const FILTER_DOT: Record<Exclude<Filter, "all">, string> = {
+  published: "bg-success",
+  draft: "bg-warning",
+  archived: "bg-muted-foreground/50",
+};
 const ALL_TAGS = "__all__";
 
 function parseFilter(value: string | null): Filter {
@@ -74,14 +75,8 @@ function compare(sort: Sort): (a: WorkflowRead, b: WorkflowRead) => number {
  * seed a new workflow's draft and route straight into the editor.
  */
 export default function WorkflowsPage() {
-  const {
-    ref: galleryRef,
-    expanded: galleryFullscreen,
-    toggle: toggleGalleryFullscreen,
-  } = useWorkspaceFullscreen();
   const t = useTranslations("pages.workflows");
   const router = useRouter();
-  const tc = useTranslations("common");
   const { can, isLoading: permissionsLoading } = usePermissions();
   const canCreate = can(Perm.workflowsCreate);
   const [projectId, setProjectId] = useUrlState("project");
@@ -164,9 +159,8 @@ export default function WorkflowsPage() {
 
   const statusControls = (
     <div data-tour="workflows-list" className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-      <ProjectFilter value={projectId} onChange={setProjectId} />
       <SearchInput
-        className="min-w-0 flex-1 sm:flex-none"
+        className="min-w-0 flex-1 md:flex-none max-md:[&_input]:h-11"
         value={queryParam ?? ""}
         onChange={(next) => {
           setQueryParam(next === "" ? null : next);
@@ -176,6 +170,11 @@ export default function WorkflowsPage() {
       />
       <ListFilters
         compact
+        mobilePopover
+        desktopInline={{
+          controls: <ProjectFilter value={projectId} onChange={setProjectId} fullLabel />,
+          active: Number(projectId !== null),
+        }}
         active={Number(filter !== "all") + Number(tagParam !== null) + Number(sort !== "edited")}
       >
         <Select value={filter} onValueChange={(value) => onFilter(value as Filter)}>
@@ -185,7 +184,15 @@ export default function WorkflowsPage() {
           <SelectContent>
             {FILTERS.map((value) => (
               <SelectItem key={value} value={value}>
-                {t(`filter.${value}`)}
+                {value === "all" ? (
+                  t(`filter.${value}`)
+                ) : (
+                  // The colours of the cards' rings: the filter is their legend.
+                  <span className="inline-flex items-center gap-2">
+                    <StatusDot className={cn("size-2", FILTER_DOT[value])} />
+                    {t(`filter.${value}`)}
+                  </span>
+                )}
               </SelectItem>
             ))}
           </SelectContent>
@@ -284,19 +291,8 @@ export default function WorkflowsPage() {
       />
 
       <ListCard
-        ref={galleryRef}
         fill
-        role={galleryFullscreen ? "dialog" : undefined}
-        aria-modal={galleryFullscreen || undefined}
         aria-label={t("catalog")}
-        className={
-          galleryFullscreen
-            ? cn(
-                "bg-background fixed inset-0 z-40 overflow-y-auto rounded-none p-4 sm:p-6",
-                FULLSCREEN_SAFE_PADDED,
-              )
-            : undefined
-        }
         namedByPage
         layout="grid"
         title={t("catalog")}
@@ -307,20 +303,12 @@ export default function WorkflowsPage() {
               ? t("shownCount", { count: list.total })
               : t("shownOfTotal", { visible: list.matched, total: list.total })
         }
-        controls={
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
-            {statusControls}
-            <WorkspaceFullscreenButton
-              expanded={galleryFullscreen}
-              onToggle={toggleGalleryFullscreen}
-            />
-          </div>
-        }
+        controls={<div className="flex min-w-0 flex-wrap items-center gap-2">{statusControls}</div>}
       >
         {loading ? (
           <CatalogLoading kind="resource" />
         ) : error && workflows.length === 0 ? (
-          <ErrorState cta={{ label: tc("retry"), onClick: () => void refetch() }} />
+          <ListCardEmpty error={error} onRetry={() => void refetch()} />
         ) : list.matched === 0 ? (
           <ListCardEmpty
             onClearFilters={filtersActive ? clearFilters : undefined}
@@ -332,19 +320,6 @@ export default function WorkflowsPage() {
                 : canCreate
                   ? t("createFirst")
                   : t("nobodyHasShared")
-            }
-            cta={
-              filtersActive
-                ? { label: t("clearFilter"), onClick: clearFilters }
-                : canCreate
-                  ? {
-                      label: t("newWorkflow"),
-                      onClick: () => {
-                        setInitial(undefined);
-                        setCreateOpen(true);
-                      },
-                    }
-                  : undefined
             }
           />
         ) : (

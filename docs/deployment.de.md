@@ -1,5 +1,5 @@
 ---
-source_sha: "5b7909f5abc7"
+source_sha: "762675566014"
 ---
 
 # Das Deployment selbst { #the-deployment-itself }
@@ -21,7 +21,7 @@ kein Rebuild.
     Es ist dieselbe Autorität, die Nutzer und Tenants bereits über die gesamte
     Installation hinweg verwaltet.
 
-Die Konsole gliedert die Einstellungen in Identität, Zugang und Konten, Mitteilungen und Wartungsmodus, Dienste und Kosten sowie Updates und Diagnose. Jeder Abschnitt hat eine teilbare URL mit `?section=`. Beim Wechsel über einen Abschnittslink bleiben ungespeicherte Änderungen erhalten. Speichern übernimmt die bearbeiteten Felder aller Abschnitte; Änderungen verwerfen stellt deren gespeicherte Werte wieder her. Bilduploads und Zugangsdaten für mobile Push-Benachrichtigungen werden weiterhin separat gespeichert.
+Die Konsole gliedert die Einstellungen in Identität, Zugang und Konten, Mitteilungen und Wartungsmodus, Dienste und Kosten sowie Updates und Diagnose. Jeder Abschnitt hat eine teilbare URL mit `?section=`. Beim Wechsel über einen Abschnittslink bleiben ungespeicherte Änderungen erhalten. Solange etwas ungespeichert ist, bietet eine Speicherleiste am Fuß der Einstellungsspalte **Save**, das die bearbeiteten Felder aller Abschnitte übernimmt, und **Discard**, das deren gespeicherte Werte wiederherstellt. Bilduploads und Zugangsdaten für mobile Push-Benachrichtigungen werden weiterhin separat gespeichert; Mitteilungen und Wartungsmodus sind getrennte Karten.
 
 Dienste und Kosten enthält auch manuelle Wechselkurse und die Standard-Währungspräferenz der Organisation. Kurse bedeuten Währungseinheiten pro USD; USD bleibt genau 1. Das Löschen der Überschreibung stellt `DEFAULT_ORG_CURRENCY` und `CURRENCY_RATES` wieder her. Gespeicherte Preise und bestehende USD-Limits werden nicht umgedeutet.
 
@@ -195,7 +195,7 @@ Eine vorhandene Sitzung ohne bestätigte MFA kann den Authenticator einrichten. 
 
 Die Benutzerliste der Installation und die Mitgliederliste für Organisationsadministratoren zeigen den lokalen Authenticator und eine frühere OIDC-MFA-Bestätigung. Das OIDC-Abzeichen enthält die letzte Bestätigung. Für die Zugriffskontrolle zählt die aktuelle Sitzung.
 
-Im Einrichtungsassistenten kannst du beim Einrichten deines Profils einen Authenticator hinzufügen. Ist MFA optional, kannst du ohne Einrichtung fortfahren. Installationsadministratoren legen die Vorgabe im Schritt für den Zugang fest, Organisationsadministratoren in den Arbeitsbereichseinstellungen. Beide können dort ihren Authenticator einrichten, bevor sie die Vorgabe ändern.
+Das Einrichtungsgespräch des Administrators und der Start eines Mitglieds fragen nicht nach einem Authenticator; stattdessen bietet die Liste **Finish setup** im Dashboard **Require two-step verification** an. Die Einrichtungsphasen für Deployment und Organisation behalten ihre Richtlinienschritte: Installationsadministratoren legen die Vorgabe im Schritt für den Zugang fest, Organisationsadministratoren in den Arbeitsbereichseinstellungen. Beide können dort ihren Authenticator einrichten, bevor sie die Vorgabe ändern.
 
 ## Wer sich registrieren darf { #who-may-register }
 
@@ -214,6 +214,19 @@ eigenen Satz der Richtlinie, denselben, den das Registrierungsformular zeigt.
 | `open` | Jeder darf sich registrieren. Die Voreinstellung, und das, was jedes Deployment vor diesem Feature war. |
 | `invite_only` | Nur eine Adresse, die irgendeine Organisation tatsächlich eingeladen hat. |
 | `closed` | Niemand registriert sich, auf keinem Weg — eine Einladung setzt das nicht außer Kraft. |
+
+Das Einrichtungsgespräch des Anwendungsadministrators ändert `open` in
+`invite_only`, wenn sich seine letzte Runde öffnet, solange die Deployment-Phase
+noch nicht abgeschlossen ist, damit ein so eingerichtetes Deployment nicht
+standardmäßig Fremde aufnimmt. **Decide who can join** in der Liste **Finish
+setup** im Dashboard führt zu **Admin → Deployment → Zugang und Konten**, wo sich
+der Modus zurückstellen lässt. Ein Deployment, dessen Administrator die
+Deployment-Phase schon vorher abgeschlossen hat, behält seinen Modus.
+
+Unter `closed` sagt die Registrierungsseite allen mit einer Einladung, dass sie
+sich anmelden sollen, weil nur ein bestehendes Konto annehmen kann, und der
+Einladungsdialog warnt den Administrator, dass jemand ohne Konto erst beitreten
+kann, wenn die Registrierung für Eingeladene geöffnet ist.
 
 Über alle drei hinweg schränkt eine nicht leere `allowed_email_domains` ein, wer
 sich überhaupt registrieren darf. **Eine Einladung setzt diese Liste außer
@@ -279,7 +292,8 @@ Person nicht beheben kann.
 
 **Eine Registrierung mit Token nimmt die Einladung nicht an.** Sie lässt das Konto
 zu und sonst nichts; der Beitritt zur Organisation ist weiterhin
-`InvitationService.accept`, das der Client aufruft, sobald er eine Session hat.
+`InvitationService.accept`, das die Konsole selbst aufruft, sobald das neue Konto
+eine Session hat.
 Ein Token in einem unauthentifizierten Anmelde-Body, der auch noch Mitgliedschaft
 gewährte, wäre eine Mitgliedschaftszuteilung auf einer öffentlichen Route.
 
@@ -289,10 +303,24 @@ serverseitig gegen einen undurchsichtigen Handle, den er in einem
 `httpOnly`-Cookie hält, das der Browser nicht lesen kann, und schickt sie dann zu
 `/login?returnTo=/invitations/pending?flow=…` — eine Landeseite ohne Credential
 darin, der Token steht also weder im `returnTo` noch im Browserverlauf noch im
-Session Storage. Schlägt der Tausch fehl — Server nicht erreichbar, ein Rate
+Session Storage.
+
+Die Anmeldeseite bietet die Registrierung mit derselben Rücksprungadresse an.
+Beide Formulare zeigen „Join *Organisation*“ anhand von Organisation, Rolle
+und Adresse aus der Vorschau. Die Registrierung übernimmt die eingeladene Adresse.
+
+Schlägt der Tausch fehl — Server nicht erreichbar, ein Rate
 Limit — bleibt der Guard auf dem Einladungslink und bietet einen neuen Versuch
 an, statt ohne etwas Vorgemerktes zu gehen, denn der Link ist das einzige
-Credential, das die eingeladene Person hält.
+Credential, das die eingeladene Person hält. Ein Link, den der Server ablehnt —
+abgelaufen, zurückgezogen oder schon verwendet —, bekommt keinen neuen Versuch,
+weil keiner gelingen könnte: Die Seite sagt, dass der Link nicht mehr verwendet
+werden kann, bittet um einen neuen und bietet die Anmeldung für alle an, die
+bereits beigetreten sind.
+
+Wer bereits angemeldet ist, bekommt den Link auf dieselbe Weise vorgemerkt und
+sieht „Join *Organisation*“ mit der Rolle, die er vergibt. Beigetreten wird erst,
+wenn die Person bestätigt.
 
 Der `flow` ist eine zufällige Id, die der Tausch pro Vormerkung prägt, und das
 Cookie ist nach ihr benannt. Er ist kein Credential: ohne das Cookie benennt er
@@ -304,13 +332,50 @@ löst jetzt genau das Cookie ein, das sein eigener `flow` benennt.
 „Create an account" trägt diese credential-freie Landeseite weiter, und der
 Register-Proxy reicht den vorgemerkten Handle des benannten `flow` als Header
 weiter, die Zulassung bei der Registrierung hat den benötigten Token also
-weiterhin, ohne dass der Token je in einer URL oder im Body steht. Nach der
+weiterhin, ohne dass der Token je in einer URL oder im Body steht.
+
+Nach der
 Anmeldung löst die wartende Seite den Handle ein und nimmt an — dieselbe Form wie
 der Tausch des OAuth-Codes, ein undurchsichtiger, einmal verwendbarer,
 ablaufender Stellvertreter für ein Credential, damit das Credential nie auf einer
-URL mitreist. Das Cookie wird gelöscht, sobald das Einlösen gelaufen ist; ein
-401, ein 429 oder ein Serverfehler lässt es stehen, denn der Handle ist
-womöglich noch ungenutzt und ein neuer Versuch braucht ihn.
+URL mitreist. Nach der Anmeldung oder Registrierung geschieht das sofort, ohne
+zweite Bestätigung, und danach öffnet sich die Einrichtung in der beigetretenen
+Organisation.
+
+Das Backend verbraucht den Handle erst, wenn die Annahme gelingt, und dann löscht
+die Konsole das Cookie. Bei einer Ablehnung löscht sie es nur dort, wo von diesem
+Browser aus nichts mehr angenommen werden kann, was der Handle benennt: eine tote
+Einladung (400), ein Handle, den der Server nicht mehr hält (404), oder eine
+Mitgliedschaft, die die Person schon hat (409). Ein falsches Konto (403), eine
+volle Organisation (402), ein Rate Limit (429), ein Serverfehler oder ein nicht
+erreichbares Backend lassen es stehen, damit sich ein anderes Konto anmelden, ein
+Platz frei werden oder ein neuer Versuch denselben Ablauf beenden kann.
+
+Ein vorgemerkter Handle lebt 30 Minuten in Redis und wird bei jedem Lesen
+erneuert: Vorschau, Zulassung einer Registrierung, Anmeldung über einen Anbieter
+und Annahme. Die Anmelde- und Registrierungsseiten lesen ihn alle zehn Minuten,
+solange sie offen sind, damit eine langsame Registrierung oder ein
+Passwort-Reset ihn nicht verliert, und die Lebensdauer des Cookies von 24 Stunden
+begrenzt die Erneuerungen. Ein abgelaufener Handle bittet die eingeladene Person,
+den Einladungslink erneut zu öffnen.
+
+Jede Ablehnung einer Annahme trägt einen `code`, weil jede einen anderen Weg
+weiter hat:
+
+| Status | `code` | Weg weiter |
+|---|---|---|
+| 400 | `INVITATION_EXPIRED`, `INVITATION_REVOKED` (zurückgezogen oder abgelehnt), `INVITATION_ALREADY_USED`, `INVITATION_USED_UP` | Bitten Sie die einladende Person um einen neuen Link |
+| 409 | `INVITATION_ALREADY_MEMBER`, mit `organization_id` und `organization_name` | Diese Organisation öffnen; so wird auch eine verbrauchte Einladung beantwortet, die nach dem Beitritt erneut geöffnet wird |
+| 403 | `INVITATION_WRONG_ACCOUNT`, nur mit maskierter `invited_email` (`j***@acme.com`) oder der `email_domain` des Links | Abmelden und als eingeladenes Konto fortfahren |
+| 402 | keiner; `seats_limit` und `current` in den Details | Warten, bis ein Administrator einen Platz freigibt oder hinzufügt |
+
+Das falsche Konto ist ein 403, kein 401: Die Sitzung ist gültig, und ein 401
+liest die Konsole als abgelaufene Sitzung und meldet die Person ab.
+
+**Passwort vergessen?** (Forgot password) behält die Seite, von der aus es
+geöffnet wurde, etwa eine wartende Einladung, über die Reset-E-Mail und das
+Reset-Formular hinweg, und die anschließende Anmeldung kehrt dorthin zurück. Die
+Einladungs-E-Mail nennt die Rolle und wann die Einladung abläuft.
 
 **Ein Link mit `max_uses` begrenzt Konten, nicht nur Beitritte.**
 
@@ -362,6 +427,124 @@ existiert, und liest die Ablehnung als ein kaputtes Produkt. Auch deshalb werden
 die erlaubten Domains veröffentlicht: sie sind kein Geheimnis, und das Deployment
 läuft auf dem eigenen Host des Unternehmens.
 
+## Bestätigte E-Mail-Adressen { #confirmed-email-addresses }
+
+Ein mit Passwort angelegtes Konto hat eine Adresse, die jemand eingetippt hat. Die
+Adresse ist **bestätigt** (`users.email_verified_at`), wenn wer sie hält, sie
+vorweist: mit einem Anmeldelink, einem abgeschlossenen Zurücksetzen des Passworts,
+einer abgeschlossenen Adressänderung, einem Konto, das ein Anbieter oder das
+Verzeichnis angelegt hat, dem Betreiber, der für das von `bootstrap` angelegte
+Konto bürgt, oder einem Administrator.
+
+**Standardmäßig ist keine Bestätigung nötig.** Ein Konto funktioniert ab der
+ersten Anmeldung und tritt sofort der Standardorganisation bei. Drei Dinge warten
+trotzdem auf eine bestätigte Adresse, weil es bei keinem davon um die Person geht,
+die das Deployment nutzt:
+
+- **Ein Anbieter oder das Verzeichnis hängt sich nicht an ein unbestätigtes
+  Passwortkonto.** Eine Anmeldung mit Google, OIDC oder dem Verzeichnis unter dieser
+  Adresse wird abgewiesen, und ein Anmeldelink geht an die Adresse. Ihn zu öffnen
+  bestätigt die Adresse; die nächste Anmeldung über den Anbieter verknüpft. Ohne das
+  würde jemand, der die Adresse einer anderen Person mit Passwort registriert hat,
+  das Konto nach deren erster Anmeldung über den Anbieter mit ihr teilen.
+- **Ein auf eine Domain beschränkter Einladungslink braucht eine bestätigte
+  Adresse.** Er ist das Vertrauen einer anderen Organisation in die Domain. Eine
+  Einladung auf einen Namen braucht keine.
+- **Die erste Bestätigung beendet, was vorher da war,** es sei denn, sie kommt aus
+  einem Browser, der schon eine mit dem Passwort angemeldete Sitzung des Kontos
+  hat. Siehe [was ein Konto vor der Bestätigung seiner Adresse eingerichtet hat](#what-an-account-set-up-before-its-address-was-confirmed).
+
+**Ein Administrator kann sie verlangen:** *Require confirmed email addresses* in
+den Deployment-Einstellungen (`email_confirmation_required`). Ist die Einstellung
+an, kann ein Konto mit unbestätigter Adresse das Deployment nicht nutzen:
+
+- eine Passwortanmeldung wird mit `403 EMAIL_CONFIRMATION_REQUIRED` abgewiesen, und
+  ein Anmeldelink geht an die Adresse; ihn zu öffnen bestätigt die Adresse und
+  meldet an;
+- ein Refresh, ein Access-Token, ein Socket und ein API-Schlüssel, den das Konto
+  ausgestellt hat, werden genauso abgewiesen, sodass ein Konto, das beim
+  Einschalten der Anforderung schon angemeldet ist, bei seiner nächsten Anfrage
+  stoppt;
+- eine Registrierung schickt den Link sofort, und das Konto tritt der
+  Standardorganisation bei, wenn die Adresse bestätigt ist.
+
+Die Anforderung regelt, wie sich das Konto anmeldet und die API aufruft. Was es vor
+dem Einschalten der Anforderung eingerichtet hat — Routinen, Trigger,
+Beobachtungen, verknüpfte Chat-Konten — läuft weiter als das Konto. Um auch das zu
+stoppen, sperrt ein Administrator das Konto unter *Administration → Users*, oder
+die Person bestätigt die Adresse außerhalb einer mit dem Passwort angemeldeten
+Sitzung, was sie pausiert (unten).
+
+App-Admins werden nie an die Anforderung gebunden, sodass sie die Personen, die
+sie verwalten, nicht aus der Konsole aussperren kann. Lassen Sie die lokale
+Anmeldung aktiv und richten Sie den SMTP-Server des Deployments ein. Vor dem
+Speichern muss der Server eine Testnachricht an den Administrator annehmen. Der
+Hintergrundprozess verschickt die Bestätigungslinks und benötigt dieselbe
+Mail-Konfiguration wie die API. Die Einstellung wird nur für ein unbestätigtes
+Konto gelesen.
+
+**Ein Administrator kann eine Adresse von Hand bestätigen.** Unter
+*Administration → Users* trägt ein unbestätigtes Konto ein Badge, und sein
+Seitenpanel hat *Mark address confirmed*
+(`PUT /admin/users/{id}/email-confirmation`, `{"confirmed": true}`). Damit bürgt
+der Administrator für die Adresse: nichts, was das Konto hat, endet, und es tritt
+der Standardorganisation bei, falls es darauf gewartet hat. *Mark address
+unconfirmed* hebt das wieder auf, und der nächste Anmeldelink der Person ist eine
+erste Bestätigung, mit allem, was diese auslöst. Beides wird auditiert
+(`admin.user.email_confirmation`), und jeder Administrator wird benachrichtigt.
+
+### Was ein Konto vor der Bestätigung seiner Adresse eingerichtet hat { #what-an-account-set-up-before-its-address-was-confirmed }
+
+Solange eine Adresse nicht bestätigt ist, hätte jeder sie registrieren und das
+Passwort setzen können. Kommt die erste Bestätigung von jemandem, der dieses
+Passwort nicht hält, behandelt das Deployment, was vorher da war, als
+möglicherweise fremd:
+
+- das frühere Passwort wird gelöscht (die Person setzt auf der Seite zum
+  Zurücksetzen ein neues), jede Sitzung endet, und API-Schlüssel, verbundene
+  Anwendungen, verknüpfte Chat-Konten und Ereignisquellen, die dem Konto gehören,
+  werden widerrufen oder gestoppt;
+- alles, was von selbst als das Konto läuft, wird **pausiert**: Routinen und
+  Zeitpläne, die es angelegt hat, Workflow- und Tabellen-Trigger, die als es
+  laufen, Beobachtungen und seine eigenen MCP-Verbindungen;
+- die Adresse wird benachrichtigt.
+
+Ein Konto aus einem früheren Release, das sowohl ein Passwort als auch eine
+Identität bei einem Anbieter oder im Verzeichnis hat, beginnt unbestätigt, weil
+sich ein Anbieter früher an jedes Passwortkonto mit derselben Adresse gehängt hat.
+Seine nächste Anmeldung über den Anbieter oder das Verzeichnis ist seine erste
+Bestätigung mit allem oben Beschriebenen, daher müssen seine API-Schlüssel neu
+ausgestellt werden.
+
+Die Pause gilt für das ganze Konto, in jeder Organisation, auch in einer, die die
+Person inzwischen verlassen hat. Die Administratoren dieser Organisation werden
+nicht benachrichtigt; sie sehen die Routine oder den Trigger auf dessen eigener
+Seite als pausiert und können ihn dort wieder einschalten.
+
+Nichts wird gelöscht. Nach der Anmeldung findet die Person *Set up before you
+confirmed this address* in ihren Kontoeinstellungen
+(`GET /users/me/pre-confirmation`). Dort steht, was vor der Bestätigung
+eingerichtet wurde und was sie noch erreichen kann:
+
+| Aufgeführt | Kann |
+|---|---|
+| Routinen und Zeitpläne | Wieder eingeschaltet oder gelöscht werden |
+| Workflow- und Tabellen-Trigger | Wieder eingeschaltet werden |
+| Beobachtungen | Wieder eingeschaltet oder gelöscht werden |
+| Eigene MCP-Verbindungen | Wieder eingeschaltet oder gelöscht werden |
+| Agents | Gelöscht oder behalten werden |
+| Organisationen, die die Person angelegt hat, und Organisations-MCP-Verbindungen, die sie hinzugefügt hat | Angezeigt werden, damit die Person weiß, dass es sie gibt |
+
+Jede Aktion läuft durch denselben Service, mit derselben Zugriffsprüfung, wie auf
+der eigenen Seite des Elements. Eine Routine braucht weiterhin eine Prüfung ihrer
+Quellen, bevor sie wieder läuft, und eine Beobachtung einen Agenten, der sie
+ausführt. Was in einer Organisation liegt, die die Person verlassen hat, oder was
+sie nicht mehr sehen kann, wird nicht aufgeführt. *Done* schließt die Durchsicht;
+was noch pausiert ist, bleibt pausiert.
+
+Eine Bestätigung aus dem Browser mit dem Passwort, von einem Administrator oder vom
+Betreiber hält nichts an: Es ist dieselbe Person oder jemand, der für sie bürgt.
+
 ## Wo ein neues Konto beginnt { #where-a-new-account-starts }
 
 Zwei Einstellungen neben dem Anmeldemodus entscheiden das, beide unter **Neue
@@ -389,6 +572,13 @@ Standardorganisation registriert oder für dessen Adresse eine aussteht, tritt i
 bei der Registrierung nicht bei. Der Beitritt erfolgt beim Annehmen, mit der Rolle
 der Einladung.
 
+Wo das Deployment [bestätigte Adressen verlangt](#confirmed-email-addresses),
+bewahrt die Registrierung bis zur Adressbestätigung die Einladungs-ID auf, nie
+deren Zugriffstoken. Die Bestätigung prüft die Einladung und die aktuelle
+Bereitstellungsregel erneut; die Annahme prüft weiterhin Rolle, Ablauf, Widerruf
+und Nutzungslimit. Die ID allein gewährt keine Mitgliedschaft. Das Upgrade stellt
+den Einladungskontext früherer Registrierungen nicht wieder her.
+
 **Nur die eigene Regel des Deployments lässt jemanden beitreten.** Ein Konto,
 das der Anmeldemodus selbst zulässt — ein offenes Deployment, eine Adresse unter
 einer erlaubten Domain — tritt der Standardorganisation bei. Eines, das nur durch
@@ -396,6 +586,18 @@ die Einladung oder Verzeichniszuordnung einer anderen Organisation zugelassen
 wurde, nicht: Deren Manager haben für die Person bei ihrer eigenen Organisation
 gebürgt, und ein Beitritt zur Standardorganisation ließe sie Personen zu einer
 Organisation hinzufügen, die sie nicht verwalten.
+
+**Wo das Deployment bestätigte Adressen verlangt, erst, wenn die Adresse bestätigt
+ist.** Standardmäßig tritt ein mit Passwort angelegtes Konto bei der Registrierung
+bei. Mit eingeschalteter [Anforderung](#confirmed-email-addresses) tritt es bei,
+wenn es den Anmeldelink öffnet, der ihm bei der Registrierung geschickt wurde, oder
+seine Adresse anders bestätigt: mit einem späteren Anmeldelink, einem
+zurückgesetzten Passwort, einer Adressänderung oder durch einen Administrator. Die
+Regel des Deployments wird dann erneut gelesen, sodass ein Konto, das sie nicht
+mehr zulässt, nicht beitritt. Ein Konto, das gewartet hat und sich nach dem
+Abschalten der Anforderung anmeldet, tritt dann bei. Ein Konto, das ein
+Anmeldeanbieter oder das Verzeichnis anlegt, tritt sofort bei, weil der Anbieter
+die Adresse schon bestätigt hat.
 
 **Die Standardorganisation ist auch, wo eine Sitzung landet.** Eine Anfrage mit
 Sitzungs-Token und ohne `X-Organization-Id` handelt in der Standardorganisation,
@@ -534,7 +736,8 @@ Beginn als auch das Ende, mit der Session, zu der sie gehören — was
 ## Hinweise, und das Schließen des Deployments { #notices-and-closing-the-deployment }
 
 **Die Ankündigung** ist ein Satz in einem von drei Stilen, angemeldeten Nutzern
-über jeder Seite gezeigt, bis sie ihn ausblenden. Sie ist das eine Feld dieser
+als Leiste oben in der Konsole gezeigt, über der Navigation und jeder Seite, bis
+sie ihn ausblenden. Sie ist das eine Feld dieser
 Zeile, das *nicht* am öffentlichen Endpunkt hängt: eine Ankündigung ist ein
 Betreiber, der zu den Menschen spricht, die das Deployment nutzen — ein
 Wartungsfenster, wen man anpingt — sie hat also ihre eigene Route,

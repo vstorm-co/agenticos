@@ -64,7 +64,7 @@ export function WorkingHoursField({
             aria-pressed={hours.days.includes(day)}
             onClick={() => toggle(day)}
             className={cn(
-              "h-auto min-h-11 min-w-11 gap-1 px-2 py-2 text-xs [&_svg]:size-3",
+              "h-auto min-h-10 min-w-11 gap-1 px-2 py-2 text-xs [&_svg]:size-3",
               hours.days.includes(day)
                 ? "border-foreground/35 bg-control-active hover:border-foreground/35 hover:bg-control-active font-semibold"
                 : "bg-field",

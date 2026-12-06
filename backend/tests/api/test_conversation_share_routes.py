@@ -109,6 +109,18 @@ async def test_the_shared_list_is_the_active_organizations(shares: AsyncMock) ->
     assert shares.list_shared_with_me.await_args.kwargs["organization_id"] == ORGANIZATION.id
 
 
+async def test_the_shared_list_narrows_to_one_work_status(shares: AsyncMock) -> None:
+    shares.list_shared_with_me = AsyncMock(return_value=([], 0))
+
+    async with _client() as client:
+        response = await client.get(
+            f"{settings.API_V1_STR}/conversations/shared-with-me", params={"work_status": "done"}
+        )
+
+    assert response.status_code == 200
+    assert shares.list_shared_with_me.await_args.kwargs["work_status"] == "done"
+
+
 @pytest.mark.security
 async def test_a_permission_the_api_does_not_know_is_refused(shares: AsyncMock) -> None:
     async with _client() as client:

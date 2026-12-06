@@ -6381,7 +6381,9 @@ class TestAUrlNoRequestCanBeBuiltFor:
         await mcp_oauth.discover(self._SERVER)
 
         assert agents and all(agents), "a request went out with no User-Agent"
-        assert "agenticos MCP client" in agents[1:], "the SDK's bare requests carry ours"
+        assert f"{settings.PROJECT_NAME} MCP client" in agents[1:], (
+            "the SDK's bare requests carry ours"
+        )
 
     @pytest.mark.anyio
     async def test_a_token_endpoint_discovery_accepted_but_httpx2_will_not_build(

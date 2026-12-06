@@ -752,14 +752,14 @@ describe("RotateSecretDialog", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("says the old value is gone and the id is not", () => {
+  it("says the old value is replaced and bound agents keep working", () => {
     // Both halves matter: somebody who has not written the old key down
     // elsewhere needs the warning, and somebody worried about their agents
     // needs the reassurance.
     open();
     const dialog = screen.getByRole("dialog");
-    expect(dialog).toHaveTextContent(/the old one is gone/i);
-    expect(dialog).toHaveTextContent(/keeps working/i);
+    expect(dialog).toHaveTextContent(/old value is replaced on save/i);
+    expect(dialog).toHaveTextContent(/keep working/i);
   });
 
   it("names the value being replaced by the four characters it ends with", () => {
