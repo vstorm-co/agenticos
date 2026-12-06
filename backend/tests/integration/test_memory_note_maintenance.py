@@ -416,7 +416,7 @@ async def test_one_session_can_record_the_same_property_on_distinct_projects(
 ) -> None:
     data = await world(db)
     quote = "Anna owns Atlas. Piotr owns Boreal."
-    run, _ = await session(db, data, at=datetime.now(UTC), content=quote)
+    run, message_id = await session(db, data, at=datetime.now(UTC), content=quote)
 
     async def think(_self, _ctx, *, output_type, **_kwargs):
         return output_type.model_validate(
@@ -449,13 +449,29 @@ async def test_one_session_can_record_the_same_property_on_distinct_projects(
     monkeypatch.setattr(runtime, "get_db_context", current_db)
     owner = data.owner.subject_id
     owner_key = person_owner_key(owner)
-    hits = await runtime.recall(
-        organization_id=data.owner.organization_id,
-        scopes=[ClaimScope(owner_key, data.agent_id)],
-        query="Atlas",
-        reading_member=owner,
+
+    async def recall_atlas():
+        return await runtime.recall(
+            organization_id=data.owner.organization_id,
+            scopes=[ClaimScope(owner_key, data.agent_id)],
+            query="Atlas",
+            reading_member=owner,
+            include_conversation_links=True,
+        )
+
+    hits = await recall_atlas()
+    (source,) = hits[0].evidence
+    assert source.quote == "Anna owns Atlas."
+    message = await db.get_one(Message, message_id)
+    conversation_id = message.conversation_id
+    assert source.source_url == (
+        f"/chat?id={conversation_id}&message={message_id}&org={data.owner.organization_id}"
     )
-    assert [item.quote for item in hits[0].evidence] == ["Anna owns Atlas."]
+
+    conversation = await db.get_one(Conversation, conversation_id)
+    conversation.user_id = None
+    await db.flush()
+    assert (await recall_atlas())[0].evidence == ()
     notes = await runtime.find_notes(
         organization_id=data.owner.organization_id,
         agent_id=data.agent_id,

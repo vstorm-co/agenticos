@@ -17,6 +17,7 @@ Everything returned is data. How a transcript is written out for a model - the
 the thing that knows it is writing a prompt.
 """
 
+from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
@@ -91,6 +92,22 @@ async def _readable(
     )
     project_ids = await ConversationService(db).visible_project_ids(user_id, organization_id)
     return search_repo.readable_by(user_id, participant_ids, project_ids)
+
+
+async def readable_message_conversations(
+    db: AsyncSession,
+    *,
+    message_ids: Collection[UUID],
+    organization_id: UUID,
+    user_id: UUID,
+) -> dict[UUID, UUID]:
+    """Resolve source messages using the same access rules as search and transcript reads."""
+    if not message_ids:
+        return {}
+    readable = await _readable(db, user_id=user_id, organization_id=organization_id)
+    return await search_repo.message_conversations(
+        db, message_ids=message_ids, organization_id=organization_id, readable=readable
+    )
 
 
 async def search(

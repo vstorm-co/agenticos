@@ -447,8 +447,7 @@ def test_shipped_agents_have_async_work_and_bounded_search_defaults() -> None:
             if key == "general/agenticos"
             else ["ask_user", "sandbox"],
         }
-        if key == "general/platform-assistant":
-            assert bindings["conversation_search"]["config"]["max_results"] == 5
+        assert bindings["conversation_search"]["config"]["max_results"] == 5
         config = bindings["subagents"]["config"]
         assert config["mode"] == "auto"
         assert config["allow_dynamic"] is (key != "general/agenticos")
@@ -502,6 +501,7 @@ def test_agenticos_ships_the_requested_tools_without_a_shared_coding_account() -
         "monitor",
         "context",
         "memory_files",
+        "conversation_search",
         "skills",
         "background_tasks",
         "subagents",

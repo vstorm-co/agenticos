@@ -111,6 +111,17 @@ class TestWhoMayHearTheAnswer:
         assert await toolset.search_conversations(ctx, "pricing") == _IN_A_ROOM
         assert await toolset.read_conversation(ctx, str(THREAD)) == _IN_A_ROOM
 
+    @pytest.mark.security
+    async def test_a_shared_web_transcript_cannot_read_the_speakers_personal_history(self):
+        deps = _deps()
+        deps.audience = RunAudience(user_id=PERSON, shared_transcript=True)
+        ctx = _ctx(deps)
+        tools = ConversationSearchToolset(max_results=10)
+
+        assert await tools.search_conversations(ctx, "pricing") == _IN_A_ROOM
+        assert await tools.read_conversation(ctx, str(THREAD)) == _IN_A_ROOM
+        assert await ConversationSearch().get_instructions()(ctx) == ""
+
     async def test_an_anonymous_visitor_has_nothing_to_search(self):
         """A widget or an embed runs as the publisher standing in for whoever is
         typing, so there is no person whose conversations these are. Keying on the

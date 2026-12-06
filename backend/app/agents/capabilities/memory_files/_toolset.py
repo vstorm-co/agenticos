@@ -496,6 +496,7 @@ class MemoryToolset(FunctionToolset[AgentDeps]):
 
         Returns:
             Facts with their scope, validity, typed value and available evidence.
+            A private interactive chat may also receive a source URL for a readable message.
             A `[disputed]` mark means the value needs review. When asked, includes
             names of matching working notes.
         """
@@ -520,6 +521,10 @@ class MemoryToolset(FunctionToolset[AgentDeps]):
             related_to=related_to,
             subject=subject,
             reading_member=reader,
+            include_conversation_links=reader is not None
+            and audience is not None
+            and not audience.shared_transcript
+            and audience.searches_conversations,
             include_groups=reader is not None
             and audience is not None
             and not audience.shared_transcript,
@@ -683,7 +688,9 @@ def _line(claim: ClaimView) -> str:
     if claim.related_object_id is not None:
         details += f" · {claim.subject} → object {claim.related_object_id}"
     if claim.evidence:
-        details += " · Sources: " + ", ".join(item.model_dump_json() for item in claim.evidence)
+        details += " · Sources: " + ", ".join(
+            item.model_dump_json(exclude_none=True) for item in claim.evidence
+        )
     object_context = f" object={claim.object_id}" if claim.object_id else ""
     return (
         f"- {claim.statement}{since} [{claim.scope}]{mark} id={claim.id}{object_context}{details}"

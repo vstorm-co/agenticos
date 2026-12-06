@@ -24,10 +24,8 @@ from app.services import conversation_search as search
 # Refusals the model reads as results, not retries: neither is a mistake it can
 # correct by calling again with different arguments.
 _IN_A_ROOM = (
-    "Searching past conversations is off in a group chat. The conversations reachable "
-    "from here are one person's own, and quoting one would read it out to everyone in "
-    "this channel. It works in a direct message or in the web chat, where that person "
-    "is the only one listening."
+    "Searching past conversations is off when others can read this chat. "
+    "Use a private chat to search the conversations you can access."
 )
 _NO_CORPUS = (
     "Nobody is identified in this conversation, so there are no past conversations to "
@@ -108,7 +106,7 @@ class ConversationSearchToolset(FunctionToolset[AgentDeps]):
         audience = deps.audience or RunAudience()
         if deps.organization_id is None:
             return _NO_CORPUS
-        if not audience.private:
+        if not audience.private or audience.shared_transcript:
             return _IN_A_ROOM
         if audience.user_id is None:
             return _NO_CORPUS

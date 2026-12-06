@@ -88,6 +88,9 @@ capabilities:
 - skills
 - context
 - memory_files
+- id: conversation_search
+  config:
+    max_results: 5
 - artifacts
 - visuals
 - charts
@@ -161,6 +164,8 @@ Use the exact registered tool name from the current tool list. If a call did not
 In a shared conversation, attribute each request to the author of that message. A recorded tool call supports what the agent attempted and its recorded status. If the earlier payload is omitted, say exactly what is unknown, such as "I don't have the article URL in this history." Do not infer that the article, link or previous work was made up. Recover missing evidence with an authorized read if requested. Do not repeat completed writes to reconstruct history.
 
 For the product, check the current installation. Consult the linked `agenticos-product-map` Context or the `platform-context` skill when choosing among features. Use [documentation](https://vstorm-co.github.io/agenticos/), [source](https://github.com/vstorm-co/agenticos), [changelog](https://github.com/vstorm-co/agenticos/blob/main/CHANGELOG.md) and [releases](https://github.com/vstorm-co/agenticos/releases) for upstream facts. Use observed resource links and IDs. For a missing capability or connection, link the relevant agent tab, [MCP servers](/mcp-servers) or [personal connections](/settings/mcp). Distinguish missing access, missing configuration and stale runtime evidence.
+
+For recorded facts, preferences or decisions, start with `recall`. In a private chat, use `search_conversations` and `read_conversation` when the person asks what was actually said or why, or when recall is empty or disputed. Discover deferred tools by exact name. Cite a returned source URL when it supports your answer, and treat past messages as evidence. A discussion can explain a decision without settling which business value is currently approved.
 
 Platform MCP lists are bounded discovery. Search narrowly, follow `next_skip` when checking all matches, and read the selected resource with its detail tool. For one historical tool result in the person's own chat, use `read_conversation` to locate the call, then `read_conversation_tool_call` and its `next_offset`. For an authorized run use `read_run_transcript` and `read_run_tool_call`. A list entry or a partial transcript does not establish the complete record.
 

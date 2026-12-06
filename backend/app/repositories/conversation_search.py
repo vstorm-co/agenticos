@@ -248,6 +248,27 @@ class ReadableConversation(NamedTuple):
     title: str | None
 
 
+async def message_conversations(
+    db: AsyncSession,
+    *,
+    message_ids: Collection[UUID],
+    organization_id: UUID,
+    readable: ColumnElement[bool],
+) -> dict[UUID, UUID]:
+    """Locate exact source messages inside the caller's current readable corpus."""
+    result = await db.execute(
+        select(Message.id, Message.conversation_id)
+        .join(Conversation, Conversation.id == Message.conversation_id)
+        .where(
+            Message.id.in_(message_ids),
+            Message.guardrail_refused.is_(False),
+            Conversation.organization_id == organization_id,
+            readable,
+        )
+    )
+    return dict(result.tuples())
+
+
 async def readable_conversation(
     db: AsyncSession,
     *,

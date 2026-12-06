@@ -573,4 +573,37 @@ async def test_recall_never_searches_private_notes_from_a_shared_chat(
     ledger["recall"].return_value = [_view(statement="Shared claim", scope="organization")]
     result = await _tools().recall(_ctx(deps), "Shared claim", include_notes=True)
     assert "Shared claim" in result
+    assert ledger["recall"].await_args.kwargs["include_conversation_links"] is False
     lookup.assert_not_awaited()
+
+
+async def test_recall_returns_a_message_link_to_a_private_interactive_chat(
+    ledger: dict[str, AsyncMock],
+) -> None:
+    from dataclasses import replace
+
+    from app.schemas.memory import MemoryClaimEvidenceRead
+
+    url = f"/chat?id={uuid4()}&message={uuid4()}&org={ORG}"
+    ledger["recall"].return_value = [
+        replace(
+            _view(),
+            evidence=(
+                MemoryClaimEvidenceRead(
+                    kind="message",
+                    source_id="fixture-source",
+                    quote="Anna owns Atlas",
+                    occurred_at=datetime(2026, 11, 2, tzinfo=UTC),
+                    source_url=url,
+                ),
+            ),
+        )
+    ]
+    reply = await _tools().recall(_ctx(_deps()), "atlas")
+    assert url in reply
+    assert ledger["recall"].await_args.kwargs["include_conversation_links"] is True
+
+    deps = _deps()
+    deps.audience = RunAudience(user_id=PERSON, searches_conversations=False)
+    await _tools().recall(_ctx(deps), "atlas")
+    assert ledger["recall"].await_args.kwargs["include_conversation_links"] is False

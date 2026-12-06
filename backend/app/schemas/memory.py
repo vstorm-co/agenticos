@@ -121,6 +121,7 @@ class MemoryClaimEvidenceRead(BaseSchema):
     source_id: str
     quote: str
     occurred_at: datetime
+    source_url: str | None = None
 
 
 class MemoryClaimRead(BaseSchema):

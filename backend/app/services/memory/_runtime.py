@@ -43,6 +43,7 @@ from app.schemas.memory import (
     MemoryValue,
 )
 from app.services.access import PROJECT, acting_member, resolve_access
+from app.services.conversation_search import readable_message_conversations
 from app.services.memory import _claims
 from app.services.memory._native import (
     MemoryFileIndexEntry,
@@ -187,20 +188,9 @@ async def find_notes(
     ]
 
 
-async def _evidence(
-    db: AsyncSession, row: MemoryClaim, *, reading_member: UUID | None
+async def _shared_evidence(
+    db: AsyncSession, row: MemoryClaim
 ) -> tuple[MemoryClaimEvidenceRead, ...]:
-    # Message IDs and quotes from another audience must never travel with its publication.
-    if reading_member is not None and row.scope_key == person_owner_key(reading_member):
-        return tuple(
-            MemoryClaimEvidenceRead(
-                kind="message",
-                source_id=f"message:{item.message_id}",
-                quote=item.quote,
-                occurred_at=item.occurred_at,
-            )
-            for item in await claim_repo.message_evidence(db, row.id, limit=2)
-        )
     if row.observation_source is None and row.mail_event_id is None and not row.derived_from:
         return ()
     return tuple(
@@ -223,6 +213,7 @@ async def recall(
     known_at: datetime | None = None,
     reading_member: UUID | None = None,
     include_groups: bool = False,
+    include_conversation_links: bool = False,
     object_id: UUID | None = None,
     related_to: UUID | None = None,
     subject: str | None = None,
@@ -257,8 +248,44 @@ async def recall(
         )
         views = [_view(row) for row in rows]
         if known_at is None:
+            personal_key = person_owner_key(reading_member) if reading_member is not None else None
+            personal_sources = {
+                row.id: await claim_repo.message_evidence(db, row.id, limit=2)
+                for row in rows
+                if row.scope_key == personal_key
+            }
+            source_conversations = None
+            if include_conversation_links and reading_member is not None:
+                source_conversations = await readable_message_conversations(
+                    db,
+                    message_ids={
+                        item.message_id for items in personal_sources.values() for item in items
+                    },
+                    organization_id=organization_id,
+                    user_id=reading_member,
+                )
             return [
-                replace(view, evidence=await _evidence(db, row, reading_member=reading_member))
+                replace(
+                    view,
+                    evidence=tuple(
+                        MemoryClaimEvidenceRead(
+                            kind="message",
+                            source_id=f"message:{item.message_id}",
+                            quote=item.quote,
+                            occurred_at=item.occurred_at,
+                            source_url=(
+                                f"/chat?id={source_conversations[item.message_id]}"
+                                f"&message={item.message_id}&org={organization_id}"
+                                if source_conversations is not None
+                                else None
+                            ),
+                        )
+                        for item in personal_sources[row.id]
+                        if source_conversations is None or item.message_id in source_conversations
+                    )
+                    if row.id in personal_sources
+                    else await _shared_evidence(db, row),
+                )
                 for row, view in zip(rows, views, strict=True)
             ]
         states = await claim_repo.states_known_at(db, rows=rows, known_at=known_at)
