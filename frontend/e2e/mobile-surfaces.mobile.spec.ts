@@ -7,6 +7,7 @@ import { expect, test } from "./fixtures";
 import {
   AUTH_STATE,
   OWNER_EMAIL,
+  SEEDED_AGENT_NAME,
   SEEDED_CONTEXT_NAME,
   SEEDED_KB_NAME,
   SEEDED_PROJECT_NAME,
@@ -222,23 +223,32 @@ for (const platform of ["ios", "android"] as const) {
         await page.goto("/agents");
         // The toolbar mounts before the catalog query settles. Interact with
         // the loaded seeded page, including after the viewport/navigation change.
-        await expect(
-          page.getByRole("heading", { name: "AgenticOS", exact: true, level: 3 }),
-        ).toBeVisible();
+        const title = page.getByRole("heading", { name: SEEDED_AGENT_NAME, exact: true, level: 3 });
+        await expect(title).toBeVisible();
         const search = page.getByRole("textbox", { name: "Search agents" });
+        const filters = page.getByRole("button", { name: /^Filters(?: \d+)?$/ });
         await expectTouchTarget(search);
-        const status = page.getByRole("combobox", { name: "Filter by status" });
+        await expectTouchTarget(filters);
+        const [searchBox, filtersBox] = await Promise.all([
+          search.boundingBox(),
+          filters.boundingBox(),
+        ]);
+        if (!searchBox || !filtersBox) throw new Error("Expected the agent toolbar bounds");
+        expect(searchBox.width).toBeGreaterThan(120);
+        expect(filtersBox.y).toBeCloseTo(searchBox.y, 0);
+        expect(searchBox.x + searchBox.width).toBeLessThanOrEqual(filtersBox.x);
+        expect(filtersBox.x + filtersBox.width).toBeLessThanOrEqual(width);
+
+        await filters.tap();
+        const panel = page.getByRole("dialog", { name: "Filters", exact: true });
+        const status = panel.getByRole("combobox", { name: "Filter by status" });
         await expectTouchTarget(status);
-        const searchBox = await search.boundingBox();
-        const statusBox = await status.boundingBox();
-        if (!searchBox || !statusBox) throw new Error("Expected the agent toolbar bounds");
-        expect(searchBox.width).toBeGreaterThanOrEqual(width - 72);
-        expect(statusBox.y).toBeGreaterThanOrEqual(searchBox.y + searchBox.height);
         await status.tap();
         await page.getByRole("option", { name: "published", exact: true }).tap();
-        await expect(status).toBeVisible();
         await expect(status).toContainText("published");
-        const title = page.getByRole("heading", { level: 3 }).first();
+        await expect(filters).toHaveAccessibleName("Filters 1");
+        await filters.tap();
+        await expect(panel).toBeHidden();
         await expect(title).toBeVisible();
         expect(await title.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
           true,
