@@ -1,8 +1,12 @@
 import { test, expect } from "./fixtures";
 import {
   AUTH_STATE,
+  LIVE_TABLE_NAME,
   PYTHON_EDITOR_WORKFLOW,
+  SEEDED_AGENT_NAME,
+  SEEDED_CONTEXT_NAME,
   SEEDED_KB_NAME,
+  SEEDED_SKILL_NAME,
   nowListed,
   submitDialog,
 } from "./helpers";
@@ -181,11 +185,18 @@ test("phone catalog filters leave room for search and keep their accessible stat
   page,
 }) => {
   test.setTimeout(90_000);
-  for (const path of ["/agents", "/skills", "/context", "/workflows", "/tables"]) {
+  const catalogs = {
+    "/agents": SEEDED_AGENT_NAME,
+    "/skills": SEEDED_SKILL_NAME,
+    "/context": SEEDED_CONTEXT_NAME,
+    "/workflows": PYTHON_EDITOR_WORKFLOW,
+    "/tables": LIVE_TABLE_NAME,
+  };
+  for (const [path, seed] of Object.entries(catalogs)) {
     await page.setViewportSize({ width: 320, height: 844 });
     await page.goto(path);
-    const response = await page.request.get(`/api${path}`);
-    expect(response.ok(), `${path} must load its real resource`).toBe(true);
+    // Measure after the page has replaced the loading state with the catalog rows.
+    await expect(page.getByRole("main").getByText(seed, { exact: true })).toBeVisible();
     const search = page.locator("[data-search-input]").first();
     await expect(search).toBeVisible();
     const filters = page.getByRole("button", { name: /^Filters/ }).first();
