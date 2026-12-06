@@ -1,5 +1,5 @@
 ---
-source_sha: "2f2eec7b4437"
+source_sha: "29bc091f78bf"
 ---
 
 # Integrierte Integrationen { #built-in-integrations }
@@ -11,7 +11,7 @@ Sie können Ihr Konto auch direkt in den Produkteinstellungen in der **Toolbox**
 
 ## Mit AgenticOS fortfahren { #continue-with-agenticos }
 
-Die gemeinsame Option **Mit AgenticOS fortfahren** ist standardmäßig ausgeblendet. Beantragen Sie Zugang unter **dev@vstorm.co** mit Organisation, genauer öffentlicher AgenticOS-URL, gewünschten Anbietern und einem Vorfallkontakt. Vstorm prüft jeden Antrag einzeln; Zugang wird nicht automatisch erteilt. Konfigurieren Sie nach Freigabe im Backend `OAUTH_BRIDGE_URL=https://bridge-agenticos.testapp.ovh` und den erhaltenen `OAUTH_BRIDGE_ACCESS_KEY`. Der Schlüssel gehört ausschließlich in die geheime Serverkonfiguration, niemals in Frontend-Variablen, Agentenspezifikationen oder die Versionsverwaltung. Die Option erscheint nur bei zugelassenem Schlüssel, Ziel und Anbieter. **Eigene Zugangsdaten verwenden** bleibt ohne Vstorm-Freigabe oder Bridge-Schlüssel verfügbar.
+Die gemeinsame Option **Mit AgenticOS fortfahren** ist beim Verbinden eines Kontos sichtbar und bleibt deaktiviert, bis Bridge den Zugriff freigibt. Fordern Sie einen Zugangscode unter **kacper.wlodarczyk@vstorm.co** an und nennen Sie Ihre Organisation, die genaue öffentliche AgenticOS-URL, die gewünschten Anbieter und einen Kontakt für Sicherheitsvorfälle. Vstorm prüft jeden Antrag einzeln; Zugang wird nicht automatisch erteilt. Konfigurieren Sie nach Freigabe im Backend `OAUTH_BRIDGE_URL=https://bridge-agenticos.testapp.ovh` und den erhaltenen `OAUTH_BRIDGE_ACCESS_KEY`. Der Schlüssel gehört ausschließlich in die geheime Serverkonfiguration, niemals in Frontend-Variablen, Agentenspezifikationen oder die Versionsverwaltung. Die Option wird erst aktiviert, wenn Schlüssel, Ziel und Anbieter zugelassen sind. **Eigene Zugangsdaten verwenden** bleibt ohne Vstorm-Freigabe oder Bridge-Schlüssel verfügbar.
 
 Nur OAuth-Codeaustausch und Erneuerung laufen über die Bridge. Tokens liegen verschlüsselt im eigentümergebundenen Vault dieser Instanz; Arbeitsdaten gehen direkt an Google, Microsoft oder Slack. Die Bridge speichert App-Zugangsdaten und einen Verschlüsselungsschlüssel in der Serverkonfiguration, ohne Benutzertoken-Datenbank. Verschlüsselte, befristete Übergabetickets verlangen PKCE; Erneuerungen benötigen eine an Token und OAuth-App gebundene Bestätigung. Der Betreiber bleibt vertrauenswürdig, da Tokens vorübergehend im Prozessspeicher existieren. Anbieterprüfung, Vertriebsregeln und Mandantenzustimmung gelten weiterhin.
 

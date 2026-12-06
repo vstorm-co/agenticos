@@ -9193,6 +9193,7 @@
           "bridgeHelp": "Conecte sem configurar um aplicativo OAuth.",
           "bridgePrivacy": "Use o aplicativo OAuth do AgenticOS. Os tokens são trocados por meio da nossa bridge e armazenados no vault desta instalação. Seus dados de trabalho vão diretamente para o provider.",
           "bridgeUnavailable": "Ainda não disponível nesta instalação.",
+          "bridgeRequestAccess": "Para pedir um código de acesso, envie um e-mail para <contact></contact>.",
           "chooseCredential": "Escolha uma credencial",
           "clientStatus": {
             "ambiguous": "Há vários clientes OAuth. Mantenha um.",

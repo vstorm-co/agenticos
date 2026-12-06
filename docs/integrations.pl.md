@@ -1,5 +1,5 @@
 ---
-source_sha: "2f2eec7b4437"
+source_sha: "29bc091f78bf"
 ---
 
 # Wbudowane integracje { #built-in-integrations }
@@ -11,7 +11,7 @@ Własne konto możesz też połączyć bezpośrednio w ustawieniach danej usług
 
 ## Kontynuuj z AgenticOS { #continue-with-agenticos }
 
-Opcja **Kontynuuj z AgenticOS** jest domyślnie ukryta. Aby poprosić o dostęp, napisz na **dev@vstorm.co**, podając organizację, dokładny publiczny adres AgenticOS, potrzebnych dostawców i kontakt na wypadek incydentu. Vstorm rozpatruje wnioski indywidualnie; dostęp nie jest automatyczny. Po zatwierdzeniu ustaw w backendzie `OAUTH_BRIDGE_URL=https://bridge-agenticos.testapp.ovh` i otrzymany `OAUTH_BRIDGE_ACCESS_KEY`. Klucz przechowuj w sekretach serwera, nigdy w zmiennych frontendu, specyfikacji agenta ani repozytorium. Opcja pojawi się dopiero po zaakceptowaniu klucza, adresu instancji i dostawcy. **Użyj własnych credentials** pozostaje dostępne bez zgody Vstorm i bez klucza bridge’a.
+Opcja **Kontynuuj z AgenticOS** jest widoczna przy łączeniu konta i pozostaje nieaktywna do czasu przyznania dostępu przez Bridge. Aby otrzymać kod dostępu, napisz na **kacper.wlodarczyk@vstorm.co**, podając organizację, dokładny publiczny adres AgenticOS, potrzebnych dostawców i kontakt na wypadek incydentu. Vstorm rozpatruje wnioski indywidualnie; dostęp nie jest automatyczny. Po zatwierdzeniu ustaw w backendzie `OAUTH_BRIDGE_URL=https://bridge-agenticos.testapp.ovh` i otrzymany `OAUTH_BRIDGE_ACCESS_KEY`. Klucz przechowuj w sekretach serwera, nigdy w zmiennych frontendu, specyfikacji agenta ani repozytorium. Opcja stanie się aktywna dopiero po zaakceptowaniu klucza, adresu instancji i dostawcy. **Użyj własnych credentials** pozostaje dostępne bez zgody Vstorm i bez klucza bridge’a.
 
 Przez bridge przechodzą tylko wymiana kodu OAuth i odświeżanie. Tokeny są szyfrowane w Vault tej instancji, przypisanym do właściciela; dane robocze trafiają bezpośrednio do Google, Microsoft lub Slacka. Bridge ma credentials aplikacji i klucz szyfrowania w konfiguracji serwera, bez bazy tokenów użytkowników. Szyfrowane bilety mają termin ważności i wymagają PKCE; odświeżanie wymaga potwierdzenia przypisanego do tokena i aplikacji OAuth. Operator bridge’a pozostaje zaufaną stroną, bo tokeny chwilowo są w pamięci jego procesu. Nadal obowiązują weryfikacja dostawcy, zasady dystrybucji i zgody administratorów tenantów.
 

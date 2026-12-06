@@ -114,7 +114,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
-- Personal integration accounts have a **Connected accounts** tab under Settings. An agent’s **Toolbox** can also open the personal connection dialog with the selected service already chosen.
+- Personal integration accounts have a **Connected accounts** tab under Settings. Account setup uses the full screen, and an agent’s **Toolbox** opens it with the selected service already chosen. **Continue with AgenticOS** shows how to request a bridge access code when the deployment cannot use shared credentials yet.
 
 - A renamed file in a synced folder shows its new name in the knowledge base.
 

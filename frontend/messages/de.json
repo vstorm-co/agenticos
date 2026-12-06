@@ -8546,6 +8546,7 @@
           "ownCredentials": "Eigene Zugangsdaten verwenden",
           "bridgePrivacy": "Die OAuth-App von AgenticOS verwenden. Tokens werden über unsere Bridge ausgetauscht und im Vault dieser Instanz gespeichert. Arbeitsdaten gehen direkt an den Anbieter.",
           "bridgeUnavailable": "In dieser Instanz noch nicht verfügbar.",
+          "bridgeRequestAccess": "Fordern Sie einen Zugangscode per E-Mail an <contact></contact> an.",
           "ownCredentialsHelp": "Die OAuth-App Ihrer Organisation verwenden.",
           "bridgeHelp": "Ohne Einrichtung einer OAuth-App verbinden."
         },

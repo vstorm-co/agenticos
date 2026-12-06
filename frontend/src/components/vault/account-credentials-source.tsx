@@ -4,6 +4,7 @@ import { useId } from "react";
 import Image from "next/image";
 import { Check, KeyRound } from "lucide-react";
 import { useTranslations } from "next-intl";
+import type { IntegrationSetup } from "@/hooks/use-integration-setup";
 
 import { LOGO_DATA_URI } from "@/lib/logo.generated";
 import { SECONDARY_CONTROL } from "@/components/ui/control-styles";
@@ -13,18 +14,19 @@ type Source = "own" | "agenticos";
 
 export function AccountCredentialsSource({
   value,
-  available,
+  bridgeStatus,
   locked,
   onChange,
 }: {
   value: Source;
-  available: boolean;
+  bridgeStatus: IntegrationSetup["bridge_status"];
   locked: boolean;
   onChange: (source: Source) => void;
 }) {
   const t = useTranslations("pages.vault.connectedAccounts.setup");
   const id = useId();
-  if (!available && value === "own") return null;
+  const available = bridgeStatus === "ready";
+  const requestAccess = bridgeStatus === "disabled" || bridgeStatus === "unconfigured";
   return (
     <fieldset className="space-y-2">
       <legend className="mb-2 text-sm font-medium">{t("credentialsSource")}</legend>
@@ -85,6 +87,20 @@ export function AccountCredentialsSource({
       })}
       {value === "agenticos" && available && (
         <p className="text-muted-foreground pt-1 text-xs leading-relaxed">{t("bridgePrivacy")}</p>
+      )}
+      {requestAccess && (
+        <p className="text-muted-foreground pt-1 text-sm">
+          {t.rich("bridgeRequestAccess", {
+            contact: () => (
+              <a
+                href="mailto:kacper.wlodarczyk@vstorm.co"
+                className="text-foreground underline underline-offset-4"
+              >
+                kacper.wlodarczyk@vstorm.co
+              </a>
+            ),
+          })}
+        </p>
       )}
     </fieldset>
   );

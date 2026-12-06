@@ -9345,6 +9345,7 @@
           "ownCredentials": "Use your own credentials",
           "bridgePrivacy": "Use the AgenticOS OAuth app. Tokens are exchanged through our bridge and stored in this deployment’s Vault. Your work data goes directly to the provider.",
           "bridgeUnavailable": "Not available on this deployment yet.",
+          "bridgeRequestAccess": "To request an access code, email <contact></contact>.",
           "ownCredentialsHelp": "Use your organization’s OAuth app.",
           "bridgeHelp": "Connect without setting up an OAuth app."
         },

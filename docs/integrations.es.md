@@ -1,5 +1,5 @@
 ---
-source_sha: "2f2eec7b4437"
+source_sha: "29bc091f78bf"
 ---
 
 # Integraciones incorporadas { #built-in-integrations }
@@ -11,7 +11,7 @@ También puedes conectar tu cuenta desde la configuración del producto en la **
 
 ## Continuar con AgenticOS { #continue-with-agenticos }
 
-La opción compartida **Continuar con AgenticOS** está oculta de forma predeterminada. Solicite acceso a **dev@vstorm.co** indicando su organización, la URL pública exacta de AgenticOS, los proveedores deseados y un contacto para incidentes. Vstorm revisa cada solicitud individualmente; el acceso no es automático. Tras la aprobación, configure en el backend `OAUTH_BRIDGE_URL=https://bridge-agenticos.testapp.ovh` y el `OAUTH_BRIDGE_ACCESS_KEY` recibido. Guarde la clave solo en la configuración secreta del servidor, nunca en variables del frontend, especificaciones de agentes ni el repositorio. La opción aparece únicamente cuando se aceptan la clave, el destino y el proveedor. **Usar credenciales propias** sigue disponible sin aprobación de Vstorm ni clave del bridge.
+La opción compartida **Continuar con AgenticOS** aparece al conectar una cuenta y permanece desactivada hasta que Bridge conceda el acceso. Solicite un código de acceso a **kacper.wlodarczyk@vstorm.co** indicando su organización, la URL pública exacta de AgenticOS, los proveedores deseados y un contacto para incidentes. Vstorm revisa cada solicitud individualmente; el acceso no es automático. Tras la aprobación, configure en el backend `OAUTH_BRIDGE_URL=https://bridge-agenticos.testapp.ovh` y el `OAUTH_BRIDGE_ACCESS_KEY` recibido. Guarde la clave solo en la configuración secreta del servidor, nunca en variables del frontend, especificaciones de agentes ni el repositorio. La opción se activa únicamente cuando se aceptan la clave, el destino y el proveedor. **Usar credenciales propias** sigue disponible sin aprobación de Vstorm ni clave del bridge.
 
 Solo el intercambio de códigos OAuth y la renovación pasan por el bridge. Los tokens se cifran en el Vault de esta instancia, vinculado a su propietario; los datos de trabajo van directamente a Google, Microsoft o Slack. El bridge mantiene credenciales de aplicación y una clave de cifrado en la configuración del servidor, sin base de datos de tokens de usuarios. Sus tickets cifrados y temporales requieren PKCE; renovar requiere un comprobante vinculado al token y la aplicación OAuth. Se debe confiar en el operador porque los tokens existen temporalmente en la memoria del proceso. Siguen vigentes la verificación del proveedor, las reglas de distribución y el consentimiento del tenant.
 

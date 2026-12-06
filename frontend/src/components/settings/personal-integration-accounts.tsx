@@ -29,6 +29,7 @@ export function PersonalIntegrationAccounts() {
   useMcpOAuthOutcome();
   return (
     <SectionCard
+      framed
       title={t("personalTitle")}
       description={t("personalDescription")}
       tour="personal-integration-accounts"

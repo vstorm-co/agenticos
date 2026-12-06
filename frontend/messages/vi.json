@@ -9306,6 +9306,7 @@
           "ownCredentials": "Sử dụng giấy ủy quyền của riêng bạn",
           "bridgePrivacy": "Chúng tôi dùng ứng dụng đặc vụ OAuth để trao đổi thông qua cầu và lưu trữ trong hầm triển khai này.",
           "bridgeUnavailable": "Vẫn chưa có trong cuộc triển khai này.",
+          "bridgeRequestAccess": "Để yêu cầu mã truy cập, hãy gửi email đến <contact></contact>.",
           "ownCredentialsHelp": "Dùng ứng dụng OAuth của tổ chức.",
           "bridgeHelp": "Kết nối mà không cần thiết lập ứng dụng OAuth."
         },

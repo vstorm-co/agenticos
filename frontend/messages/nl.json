@@ -9193,6 +9193,7 @@
           "bridgeHelp": "Koppel zonder een OAuth-app in te stellen.",
           "bridgePrivacy": "Gebruik de OAuth-app van AgenticOS. Tokens worden via onze bridge uitgewisseld en in de vault van deze installatie opgeslagen. Je werkgegevens gaan rechtstreeks naar de provider.",
           "bridgeUnavailable": "Nog niet beschikbaar in deze installatie.",
+          "bridgeRequestAccess": "Mail naar <contact></contact> om een toegangscode aan te vragen.",
           "chooseCredential": "Kies een credential",
           "clientStatus": {
             "ambiguous": "Meerdere OAuth-clients: behoud er één",
