@@ -1233,7 +1233,9 @@
     "connectionSettings": "Paramètres de connexion · {provider} · {endpoint}",
     "customEndpoint": "Endpoint personnalisé",
     "testedSpecUnread": "La version testée par ce run n’a pas pu être lue. {reason}",
-    "pricedModelConnectionLocked": "Modifier la clé ou le point de terminaison d’un modèle avec des tarifs personnalisés nécessite l’autorisation de gérer les budgets."
+    "pricedModelConnectionLocked": "Modifier la clé ou le point de terminaison d’un modèle avec des tarifs personnalisés nécessite l’autorisation de gérer les budgets.",
+    "keyNotStoredForEndpoint": "Cette clé n'est pas enregistrée pour ce point de terminaison, elle n'est donc jamais envoyée ici. Ouvrez la clé dans le vault et ajoutez cette adresse, ou choisissez une clé enregistrée pour elle.",
+    "endpointBeforeKey": "Saisissez d'abord le point de terminaison : la clé est enregistrée pour cette adresse et n'est envoyée nulle part ailleurs."
   },
   "auth": {
     "mfa": {

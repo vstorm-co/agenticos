@@ -11215,7 +11215,9 @@
     "connectionSettings": "Ustawienia połączenia · {provider} · {endpoint}",
     "customEndpoint": "Własny endpoint",
     "noMatchingModels": "Brak pasujących modeli.",
-    "testedSpecUnread": "Nie udało się odczytać wersji, którą przetestował ten run. {reason}"
+    "testedSpecUnread": "Nie udało się odczytać wersji, którą przetestował ten run. {reason}",
+    "keyNotStoredForEndpoint": "Ten klucz nie jest zapisany dla tego endpointu, więc nigdy nie jest tu wysyłany. Otwórz klucz w vault i dodaj ten adres albo wybierz klucz zapisany dla niego.",
+    "endpointBeforeKey": "Najpierw wpisz endpoint: klucz jest zapisywany dla tego adresu i nie jest wysyłany nigdzie indziej."
   },
   "steps": {
     "skills-gallery": {

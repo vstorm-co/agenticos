@@ -1228,7 +1228,9 @@
     "connectionSettings": "Connection settings · {provider} · {endpoint}",
     "customEndpoint": "Custom endpoint",
     "noMatchingModels": "No matching models.",
-    "testedSpecUnread": "The version this run tested could not be read. {reason}"
+    "testedSpecUnread": "The version this run tested could not be read. {reason}",
+    "keyNotStoredForEndpoint": "This key is not stored for this endpoint, so it is never sent here. Open the key in the Vault and add this address, or choose a key stored for it.",
+    "endpointBeforeKey": "Enter the endpoint first: the key is stored for that address and sent nowhere else."
   },
   "auth": {
     "mfa": {

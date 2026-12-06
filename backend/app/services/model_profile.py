@@ -43,6 +43,7 @@ from app.core.field_errors import refused_field
 from app.core.permissions import AuthContext, Perm
 from app.core.secret_kinds import (
     NOT_STORED_FOR_ADDRESS,
+    NOT_STORED_FOR_ADDRESS_REASON,
     AwsCredentialsSecret,
     AzureOpenAISecret,
     GcpServiceAccountSecret,
@@ -545,7 +546,9 @@ class ModelProfileService:
                 details={"secret_purpose": secret.purpose, "provider": provider},
             )
         if sent_to is not None and not may_send(secret.endpoints, sent_to):
-            raise refused_field("base_url", NOT_STORED_FOR_ADDRESS)
+            raise refused_field(
+                "base_url", NOT_STORED_FOR_ADDRESS, reason=NOT_STORED_FOR_ADDRESS_REASON
+            )
 
     async def _get_profile(self, ctx: AuthContext, profile_id: UUID) -> ModelProfile:
         """The profile, locked until this transaction ends: every caller writes it."""

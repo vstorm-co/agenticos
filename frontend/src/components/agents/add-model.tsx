@@ -6,7 +6,7 @@ import { Check, KeyRound, Pencil, Plus, Save } from "lucide-react";
 
 import { canonicalJson } from "@/lib/canonical-json";
 import { cn } from "@/lib/utils";
-import { NO_FAILURE, submitFailure } from "@/lib/api-error";
+import { ApiError, NO_FAILURE, fieldProblems, submitFailure } from "@/lib/api-error";
 import { hasKey, LISTED_AT_ENDPOINT, LISTED_WITH_KEY, runsAgents } from "@/lib/model-profiles";
 import { useCurrencies } from "@/hooks/use-currencies";
 import { ModelPricing, sameTokenPricing, validTokenPricing } from "./model-pricing";
@@ -274,6 +274,22 @@ export function endpointProfileLabel(
   return result;
 }
 
+/**
+ * What to say when listing a provider's models was refused.
+ *
+ * Two refusals name the endpoint field. One is the key stored for other
+ * addresses, which retrying can never fix: say so in the reader's language. The
+ * other is the address itself - no scheme, no host, credentials in it - whose
+ * own sentence says what to correct. Anything else is the generic failure.
+ */
+function listingMessage(error: unknown, keyNotStored: string, failed: string): string {
+  if (error instanceof ApiError && error.details?.reason === "not_stored_for_address") {
+    return keyNotStored;
+  }
+  const endpoint = fieldProblems(error).find((problem) => problem.field === "base_url");
+  return endpoint?.message ?? failed;
+}
+
 export function AddModel({
   fixedProviderId,
   presentation = "form",
@@ -457,6 +473,7 @@ export function AddModel({
     providerId === selected.provider;
   const chosenKey = secretId || (offersNoKey ? "" : (keys[0]?.id ?? ""));
   const endpoint = baseUrl.trim().replace(/\/+$/, "");
+  const keyNeedsEndpoint = (capabilities?.requires_base_url ?? false) && endpoint === "";
   const manualDiscovery =
     providerId !== "system-one" &&
     (providerId === "otari" ||
@@ -898,7 +915,11 @@ export function AddModel({
       </div>
       {listingError && (
         <p role="alert" className="text-destructive text-xs">
-          {tRoot("chat.modelPicker.catalogFailed")}
+          {listingMessage(
+            listingError,
+            t("keyNotStoredForEndpoint"),
+            tRoot("chat.modelPicker.catalogFailed"),
+          )}
         </p>
       )}
 
@@ -980,6 +1001,9 @@ export function AddModel({
                     disabled={disabled}
                   />
                 )}
+                {canStoreKey && !isChatGPTSignInKind(provider.kind) && keyNeedsEndpoint && (
+                  <p className="text-muted-foreground text-xs">{t("endpointBeforeKey")}</p>
+                )}
                 {canStoreKey && !isChatGPTSignInKind(provider.kind) && (
                   <InlineSecret
                     kind="api_key"
@@ -991,8 +1015,10 @@ export function AddModel({
                     // Passed on rather than left to the submit button. This writes
                     // an organization-wide secret, and a caller that disabled the
                     // form - a dialog mid-save, a panel somebody may only read -
-                    // did not mean "except the vault".
-                    disabled={disabled}
+                    // did not mean "except the vault". A custom endpoint's key is
+                    // only ever sent to the addresses stored with it, so one stored
+                    // before the address is typed could never be used.
+                    disabled={disabled || keyNeedsEndpoint}
                   />
                 )}
               </div>

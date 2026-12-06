@@ -1227,7 +1227,9 @@
     "connectionSettings": "Verbindungseinstellungen · {provider} · {endpoint}",
     "customEndpoint": "Eigener Endpunkt",
     "noMatchingModels": "Keine passenden Modelle.",
-    "testedSpecUnread": "Die Version, die dieser Run getestet hat, konnte nicht gelesen werden. {reason}"
+    "testedSpecUnread": "Die Version, die dieser Run getestet hat, konnte nicht gelesen werden. {reason}",
+    "keyNotStoredForEndpoint": "Dieser Schlüssel ist nicht für diesen Endpunkt gespeichert und wird deshalb nie hierher gesendet. Öffnen Sie den Schlüssel im Vault und fügen Sie diese Adresse hinzu, oder wählen Sie einen Schlüssel, der für sie gespeichert ist.",
+    "endpointBeforeKey": "Geben Sie zuerst den Endpunkt ein: Der Schlüssel wird für diese Adresse gespeichert und nirgendwohin sonst gesendet."
   },
   "auth": {
     "mfa": {
