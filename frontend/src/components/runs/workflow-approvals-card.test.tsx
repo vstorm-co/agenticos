@@ -91,13 +91,10 @@ describe("WorkflowApprovalsCard", () => {
   it("can reach the next workflow request past the first fifty and return from a failed page", async () => {
     const first = { items: [ASKING], total: 51 };
     const last = { items: [{ ...ASKING, id: "wa-51", title: "Newest request" }], total: 51 };
-    let failed = false;
+    let secondPageOffline = true;
     vi.mocked(apiClient.get).mockImplementation((_path, options) => {
       if (!options) return Promise.resolve(first);
-      if (!failed) {
-        failed = true;
-        return Promise.reject(new Error("offline"));
-      }
+      if (secondPageOffline) return Promise.reject(new Error("offline"));
       return Promise.resolve(last);
     });
     const user = userEvent.setup();
@@ -109,11 +106,37 @@ describe("WorkflowApprovalsCard", () => {
     expect(await screen.findByText("Send the refund?")).toBeVisible();
 
     await user.click(screen.getByRole("button", { name: "Next page" }));
+    expect(await screen.findByRole("alert")).toBeVisible();
+    secondPageOffline = false;
+    await user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Newest request")).toBeVisible();
     expect(screen.queryByText("Send the refund?")).toBeNull();
     expect(apiClient.get).toHaveBeenCalledWith("/workflow-approvals", {
       params: { skip: "50", limit: "50" },
     });
+  });
+
+  it("returns to the previous page after deciding the last request on a page", async () => {
+    const last = { ...ASKING, id: "wa-51", title: "Newest request" };
+    let settled = false;
+    vi.mocked(apiClient.get).mockImplementation((_path, options) => {
+      const total = settled ? 50 : 51;
+      const items = options ? (settled ? [] : [last]) : [ASKING];
+      return Promise.resolve({ items, total });
+    });
+    vi.mocked(apiClient.post).mockImplementation(() => {
+      settled = true;
+      return Promise.resolve({ ...last, status: "approved" });
+    });
+    const user = userEvent.setup();
+    render(<WorkflowApprovalsCard />, { wrapper });
+
+    await user.click(await screen.findByRole("button", { name: "Next page" }));
+    expect(await screen.findByText("Newest request")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Approve" }));
+
+    expect(await screen.findByText("Send the refund?")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Next page" })).toBeNull();
   });
 
   it("uses current group eligibility returned by the server", async () => {

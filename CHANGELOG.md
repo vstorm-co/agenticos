@@ -27,7 +27,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
-- An unreadable chart result leaves the rest of the chat reply visible. Activity can page through every pending workflow approval and shows a retry action when the queue fails to load.
+- An unreadable chart result leaves the rest of the chat reply visible. Activity can page through pending workflow approvals and retry failed queue or history reads. A personal Approvals link opens the person's requests or decision history, falling back to Runs when both are empty.
 
 ### Upgrading
 

@@ -487,6 +487,14 @@ describe("the workflow steps beside the tool calls", () => {
     render(<ApprovalsTab period={PERIOD} onFocusRun={vi.fn()} />, { wrapper });
 
     expect(await screen.findByText("The decided record could not be read.")).toBeVisible();
+    backend({ stepDecided: [STEP], decided: [DECIDED] });
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() =>
+      expect(
+        within(screen.getByRole("region", { name: "Decided" })).getAllByRole("listitem"),
+      ).toHaveLength(2),
+    );
+    expect(screen.queryByText("The decided record could not be read.")).toBeNull();
   });
 
   it("interleaves decided steps and tool calls newest first", async () => {

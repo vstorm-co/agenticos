@@ -21354,7 +21354,7 @@
           },
           "approvers": {
             "title": "Zatwierdzający",
-            "description": "Kto może decydować. Gdy puste, każdy, kto decyduje o zatwierdzeniach."
+            "description": "Kto może zdecydować. Gdy nie wskażesz osób ani grup, prośbę otrzyma osoba uruchamiająca workflow lub jego właściciel przy uruchomieniu automatycznym. W razie ich braku prośba trafi do osób z uprawnieniem do zatwierdzania."
           },
           "timeout_hours": {
             "title": "Limit czasu (godziny)",

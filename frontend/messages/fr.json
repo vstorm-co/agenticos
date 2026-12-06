@@ -20701,7 +20701,7 @@
           },
           "approvers": {
             "title": "Approbateurs",
-            "description": "Qui peut décider. Toute personne qui décide des approbations si vide."
+            "description": "Qui peut décider. Si aucune personne ni aucun groupe n’est indiqué, la demande va à la personne qui a lancé le workflow ou à son propriétaire pour une exécution sans intervention. À défaut, elle va aux personnes habilitées à approuver."
           },
           "timeout_hours": {
             "title": "Limite de temps (heures)",

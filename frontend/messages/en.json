@@ -21580,7 +21580,7 @@
           },
           "approvers": {
             "title": "Approvers",
-            "description": "Who may decide. Anyone who decides approvals when empty."
+            "description": "Who may decide. If both people and groups are empty, use the person who ran the workflow or its owner for an unattended run, with approval operators as fallback."
           },
           "timeout_hours": {
             "title": "Time limit (hours)",

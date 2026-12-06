@@ -342,6 +342,16 @@ describe("diagnostic details", () => {
     );
   });
 
+  it("keeps a truncated JSON result readable as text", async () => {
+    const partial = '{"items": [{"name": "Handoff"';
+    card({ name: "agenticos_list_routines", result: partial });
+
+    await userEvent.click(screen.getByRole("button", { name: /List routines/ }));
+    const result = screen.getByRole("region", { name: "Result" });
+    expect(result).toHaveTextContent(partial);
+    expect(result.querySelector("code")).toBeNull();
+  });
+
   it("falls back to the humanised name when no server claims the prefix", () => {
     // A server deleted since the turn ran, or one this caller cannot list. The step
     // still reads as English; it just does not name the product.

@@ -10,7 +10,7 @@ import { DecidedApproval, PendingApproval } from "@/components/runs/approval-car
 import { DecidedWorkflowApproval } from "@/components/runs/workflow-approvals-card";
 import { ExportMenu } from "@/components/runs/export-menu";
 import { ErrorState } from "@/components/states";
-import { ListCard, ListCardEmpty, ListCardFootRow, Pager, Skeleton } from "@/components/ui";
+import { Button, ListCard, ListCardEmpty, ListCardFootRow, Pager, Skeleton } from "@/components/ui";
 import {
   useApprovalHistory,
   useApprovals,
@@ -107,7 +107,13 @@ export function ApprovalsTab({
   // the badge says otherwise (the render-time adjustment pattern).
   const pageCount = Math.max(1, Math.ceil(total / APPROVALS_PAGE));
   const stepCountKnown = !stepQueue.isLoading && !stepQueue.error;
-  const quiet = total === 0 && stepCountKnown && stepQueue.total === 0 && decided.length === 0;
+  const quiet =
+    total === 0 &&
+    stepCountKnown &&
+    stepQueue.total === 0 &&
+    decided.length === 0 &&
+    !history.isLoading &&
+    !history.error;
   if (page >= pageCount) setPage(pageCount - 1);
   if (
     !includeToolApprovals &&
@@ -130,7 +136,7 @@ export function ApprovalsTab({
       counted={
         isLoading || history.isLoading || stepQueue.isLoading
           ? null
-          : quiet || !stepCountKnown
+          : quiet || !stepCountKnown || history.error
             ? undefined
             : t("approvalsCounted", { waiting: total + stepQueue.total, decided: history.total })
       }
@@ -253,9 +259,25 @@ export function ApprovalsTab({
           )}
           {history.error != null && (
             <ListCardFootRow>
-              <p className="text-muted-foreground text-xs" role="note">
-                {t("decisionsCouldNotBeRead")}
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-muted-foreground text-sm" role="alert">
+                  {t("decisionsCouldNotBeRead")}
+                </p>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  loading={
+                    (includeToolApprovals && toolHistory.isFetching) || stepHistory.isFetching
+                  }
+                  onClick={() => {
+                    if (includeToolApprovals && toolHistory.error) void toolHistory.refetch();
+                    if (stepHistory.error) void stepHistory.refetch();
+                  }}
+                >
+                  {t("tryAgain")}
+                </Button>
+              </div>
             </ListCardFootRow>
           )}
         </>

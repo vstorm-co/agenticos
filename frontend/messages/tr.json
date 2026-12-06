@@ -16576,7 +16576,7 @@
           },
           "approvers": {
             "title": "Onaylayanlar",
-            "description": "Kimlerin karar verebileceği. Boşsa onaylar hakkında karar veren herkes."
+            "description": "Kimin karar verebileceği. Kişi veya grup belirtilmezse istek iş akışını başlatan kişiye, otomatik çalıştırmada ise iş akışının sahibine gider. İkisi de yoksa onay yetkisine sahip kişiler karar verebilir."
           },
           "timeout_hours": {
             "title": "Süre sınırı (saat)",

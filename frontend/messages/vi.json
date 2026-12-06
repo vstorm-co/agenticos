@@ -21477,7 +21477,7 @@
           },
           "approvers": {
             "title": "Người phê duyệt",
-            "description": "Ai được quyết định. Để trống thì bất kỳ ai có quyền quyết định phê duyệt."
+            "description": "Ai có thể quyết định. Nếu không chỉ định người hoặc nhóm, yêu cầu sẽ gửi tới người đã chạy quy trình hoặc chủ sở hữu nếu lần chạy không có người giám sát. Nếu không có người phù hợp, yêu cầu sẽ gửi tới những người có quyền phê duyệt."
           },
           "timeout_hours": {
             "title": "Giới hạn thời gian (giờ)",

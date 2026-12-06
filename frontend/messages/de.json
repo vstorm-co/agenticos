@@ -20978,7 +20978,7 @@
           },
           "approvers": {
             "title": "Freigebende",
-            "description": "Wer entscheiden darf. Wenn leer, jeder, der über Freigaben entscheidet."
+            "description": "Wer entscheiden darf. Sind keine Personen oder Gruppen angegeben, erhält die Anfrage, wer den Workflow gestartet hat, oder bei einem unbeaufsichtigten Run sein Eigentümer. Sind beide nicht verfügbar, geht sie an die Freigabeberechtigten."
           },
           "timeout_hours": {
             "title": "Zeitlimit (Stunden)",

@@ -21441,7 +21441,7 @@
           },
           "approvers": {
             "title": "Goedkeurders",
-            "description": "Wie mag beslissen. Als dit leeg is: iedereen die over goedkeuringen beslist."
+            "description": "Wie mag beslissen. Als er geen personen of groepen zijn ingevuld, gaat het verzoek naar degene die de workflow heeft gestart of naar de eigenaar bij een uitvoering zonder toezicht. Als geen van beiden beschikbaar is, gaat het naar de goedkeuringsbeheerders."
           },
           "timeout_hours": {
             "title": "Tijdslimiet (uren)",

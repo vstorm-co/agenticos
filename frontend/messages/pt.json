@@ -21441,7 +21441,7 @@
           },
           "approvers": {
             "title": "Aprovadores",
-            "description": "Quem pode decidir. Se vazio, qualquer pessoa que decida aprovações pode decidir."
+            "description": "Quem pode decidir. Se não houver pessoas nem grupos definidos, o pedido vai para quem iniciou o workflow ou para o proprietário numa execução automática. Se nenhum estiver disponível, vai para as pessoas com permissão de aprovação."
           },
           "timeout_hours": {
             "title": "Prazo (horas)",
