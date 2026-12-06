@@ -5313,7 +5313,6 @@
     "you": "(bạn)"
   },
   "nav": {
-    "integrationCatalog": "Tích hợp",
     "members": "Thành viên",
     "roles": "Vai trò",
     "directory": "Danh bạ",
@@ -5344,7 +5343,7 @@
     "knowledgeBases": "Kho tri thức",
     "login": "Đăng nhập",
     "logout": "Đăng xuất",
-    "mcpServers": "Máy chủ MCP",
+    "mcpServers": "Tích hợp",
     "navigate": "Điều hướng",
     "noMatches": "Không có kết quả khớp.",
     "notifications": "Thông báo",

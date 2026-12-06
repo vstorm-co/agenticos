@@ -200,7 +200,7 @@ export const NAV_GROUPS: NavGroup[] = [
     collapsible: true,
     items: [
       {
-        labelKey: "integrationCatalog",
+        labelKey: "mcpServers",
         href: ROUTES.MCP_SERVERS,
         icon: Plug,
       },

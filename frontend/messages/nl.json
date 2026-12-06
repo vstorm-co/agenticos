@@ -5236,7 +5236,6 @@
     "you": "(jij)"
   },
   "nav": {
-    "integrationCatalog": "Integraties",
     "members": "Leden",
     "roles": "Rollen",
     "directory": "Directory",
@@ -5267,7 +5266,7 @@
     "knowledgeBases": "Kennisbanken",
     "login": "Inloggen",
     "logout": "Uitloggen",
-    "mcpServers": "MCP-servers",
+    "mcpServers": "Integraties",
     "navigate": "Navigeren",
     "noMatches": "Geen resultaten.",
     "notifications": "Meldingen",

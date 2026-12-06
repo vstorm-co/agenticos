@@ -288,7 +288,6 @@
     "emailConfirmationRequired": "Devam etmek için e-posta adresinizi doğrulayın. Adresinize gönderilen oturum açma bağlantısını açın."
   },
   "nav": {
-    "integrationCatalog": "Entegrasyonlar",
     "members": "Üyeler",
     "roles": "Roller",
     "directory": "Dizin",
@@ -320,7 +319,7 @@
     "knowledgeBases": "Bilgi tabanları",
     "login": "Giriş yap",
     "logout": "Oturumu kapat",
-    "mcpServers": "MCP sunucuları",
+    "mcpServers": "Entegrasyonlar",
     "navigate": "Git",
     "noMatches": "Eşleşme yok.",
     "notifications": "Bildirimler",

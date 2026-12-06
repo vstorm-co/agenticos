@@ -5169,7 +5169,6 @@
     "you": "(Sie)"
   },
   "nav": {
-    "integrationCatalog": "Integrationen",
     "members": "Mitglieder",
     "roles": "Rollen",
     "directory": "Verzeichnis",
@@ -5200,7 +5199,7 @@
     "knowledgeBases": "Wissensdatenbanken",
     "login": "Anmelden",
     "logout": "Abmelden",
-    "mcpServers": "MCP-Server",
+    "mcpServers": "Integrationen",
     "navigate": "Navigieren",
     "noMatches": "Keine Treffer.",
     "notifications": "Benachrichtigungen",

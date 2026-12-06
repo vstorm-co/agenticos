@@ -72,7 +72,6 @@
     "logout": "Wyloguj"
   },
   "nav": {
-    "integrationCatalog": "Integracje",
     "members": "Członkowie",
     "roles": "Role",
     "directory": "Katalog",
@@ -103,7 +102,7 @@
     "knowledgeBases": "Bazy wiedzy",
     "login": "Zaloguj",
     "logout": "Wyloguj",
-    "mcpServers": "Serwery MCP",
+    "mcpServers": "Integracje",
     "workspaces": "Pliki agentów",
     "navigate": "Nawigacja",
     "noMatches": "Brak dopasowań.",

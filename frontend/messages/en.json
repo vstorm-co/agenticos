@@ -5352,7 +5352,6 @@
     "you": "(you)"
   },
   "nav": {
-    "integrationCatalog": "Integrations",
     "members": "Members",
     "roles": "Roles",
     "directory": "Directory",
@@ -5383,7 +5382,7 @@
     "knowledgeBases": "Knowledge bases",
     "login": "Login",
     "logout": "Log out",
-    "mcpServers": "MCP servers",
+    "mcpServers": "Integrations",
     "navigate": "Navigate",
     "noMatches": "No matches.",
     "notifications": "Notifications",
