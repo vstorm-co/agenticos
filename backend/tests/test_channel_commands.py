@@ -198,3 +198,84 @@ class TestThePublicLineCommand:
 
         assert result.exit_code != 0
         assert "not found" in result.output.lower()
+
+
+@pytest.mark.parametrize("meta_refused", [False, True])
+def test_whatsapp_health_reports_the_blocked_entity_and_meta_codes(
+    monkeypatch: pytest.MonkeyPatch, meta_refused: bool
+) -> None:
+    from contextlib import asynccontextmanager
+
+    from click.testing import CliRunner
+
+    from app.commands import channel
+    from app.core.exceptions import ExternalServiceError
+    from app.services.channels.whatsapp_graph import WhatsAppMessagingHealth
+
+    org_id, bot_id = str(uuid4()), uuid4()
+    service = AsyncMock()
+    service.whatsapp_messaging_health.return_value = WhatsAppMessagingHealth.model_validate(
+        {
+            "can_send_message": "BLOCKED",
+            "entities": [
+                {
+                    "entity_type": "WABA",
+                    "can_send_message": "BLOCKED",
+                    "errors": [{"error_code": 131031}],
+                }
+            ],
+        }
+    )
+    if meta_refused:
+        service.whatsapp_messaging_health.side_effect = ExternalServiceError(
+            message="Could not read messaging health from Meta", details={"code": 190}
+        )
+
+    @asynccontextmanager
+    async def opened(requested_org: str | None):
+        assert requested_org == org_id
+        yield service
+
+    monkeypatch.setattr(channel, "_channel_service", opened)
+    result = CliRunner().invoke(
+        channel.channel_whatsapp_health, ["--org", org_id, "--bot-id", str(bot_id)]
+    )
+    service.whatsapp_messaging_health.assert_awaited_once_with(bot_id)
+    if meta_refused:
+        assert result.exit_code == 1
+        assert "Meta code 190" in result.output
+    else:
+        assert result.exit_code == 0
+        assert "Messaging on this number: BLOCKED" in result.output
+        assert "WABA: BLOCKED (Meta codes 131031)" in result.output
+
+
+def test_whatsapp_test_send_reports_submission_without_claiming_delivery(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from contextlib import asynccontextmanager
+
+    from click.testing import CliRunner
+
+    from app.commands import channel
+
+    bot_id = uuid4()
+    service = AsyncMock()
+    service.get.return_value = SimpleNamespace(platform="whatsapp", api_base_url=None, name="Demo")
+    service.get_decrypted_token = lambda _: "private token"
+    adapter = AsyncMock()
+
+    @asynccontextmanager
+    async def opened(_org: str | None):
+        yield service
+
+    monkeypatch.setattr(channel, "_channel_service", opened)
+    monkeypatch.setattr(channel, "get_adapter", lambda _: adapter)
+    result = CliRunner().invoke(
+        channel.channel_test_message, ["--bot-id", str(bot_id), "--chat-id", "customer-bsuid"]
+    )
+    assert result.exit_code == 0
+    assert "Meta accepted the submission" in result.output
+    assert "Message sent successfully" not in result.output
+    assert "customer-bsuid" not in result.output
+    adapter.send_message.assert_awaited_once()

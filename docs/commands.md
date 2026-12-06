@@ -538,12 +538,23 @@ uv run agenticos cmd channel-list-bots --platform telegram
 # address are right. --chat-id is a Telegram chat id or a Mattermost channel id.
 uv run agenticos cmd channel-test-message --bot-id <uuid> --chat-id <chat> --text "ping"
 
+# Check whether Meta allows a WhatsApp bot to send, without sending.
+uv run agenticos cmd channel-whatsapp-health --bot-id <uuid>
+
 # Webhook delivery, or delete the webhook to fall back to polling. Telegram is
 # the only platform with an API for this; for Slack and Mattermost the command
 # prints the URL to paste into their own settings.
 uv run agenticos cmd channel-webhook-register --bot-id <uuid>
 uv run agenticos cmd channel-webhook-delete --bot-id <uuid>
 ```
+
+For WhatsApp, a successful test submission means Meta accepted the request.
+Check the recipient's device for delivery. If a signed status webhook reports
+`failed`, look up the numeric codes in the `whatsapp_status_failed` log event.
+Use `channel-whatsapp-health` to check the phone number, WhatsApp Business
+Account, business portfolio and app with the bot's token. Reading this report
+requires Meta's `whatsapp_business_management` permission. A healthy report
+still leaves recipient-specific restrictions to check.
 
 Registering a bot from the CLI is the only way on a deployment with no browser
 pointed at it, which is what a Mattermost server behind a VPN usually is.

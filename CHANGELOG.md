@@ -120,6 +120,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- A WhatsApp test send reports Meta's acceptance separately from delivery. The
+  `channel-whatsapp-health` command reports which Meta entity is blocking sends
+  and its numeric error codes without sending a message.
+
 - Show the destination, message preview and optional thread when approving a
   native Slack message, rather than its internal account identifier. Include
   the acknowledgement reaction permission in the manual Slack setup manifest.

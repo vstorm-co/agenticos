@@ -80,6 +80,60 @@ async def test_send_text_posts_to_the_pinned_version_with_a_bearer_header():
     await graph.aclose()
 
 
+async def test_messaging_health_uses_a_read_only_get_and_keeps_only_safe_fields() -> None:
+    graph, seen = _graph(
+        httpx.Response(
+            200,
+            json={
+                "health_status": {
+                    "can_send_message": "BLOCKED",
+                    "entities": [
+                        {"entity_type": "PHONE_NUMBER", "can_send_message": "AVAILABLE"},
+                        {
+                            "entity_type": "WABA",
+                            "id": "account-id",
+                            "can_send_message": "BLOCKED",
+                            "errors": [
+                                {
+                                    "error_code": 131031,
+                                    "error_description": "Private account detail",
+                                }
+                            ],
+                        },
+                    ],
+                }
+            },
+        ),
+    )
+    try:
+        report = await graph.messaging_health(CREDS)
+    finally:
+        await graph.aclose()
+    [request] = seen
+    assert request.method == "GET"
+    assert request.url.path == f"/{GRAPH_VERSION}/PNID1"
+    assert dict(request.url.params) == {"fields": "health_status"}
+    assert report.can_send_message == "BLOCKED"
+    assert [(entity.entity_type, entity.can_send_message) for entity in report.entities] == [
+        ("PHONE_NUMBER", "AVAILABLE"),
+        ("WABA", "BLOCKED"),
+    ]
+    assert report.entities[1].errors[0].error_code == 131031
+    assert "Private account detail" not in report.model_dump_json()
+    assert "account-id" not in report.model_dump_json()
+
+
+async def test_messaging_health_treats_a_missing_report_as_unknown() -> None:
+    graph, _ = _graph(httpx.Response(200, json={"id": "private"}))
+    try:
+        with pytest.raises(WhatsAppGraphError) as refused:
+            await graph.messaging_health(CREDS)
+        assert refused.value.details == {"code": None}
+        assert "private" not in str(refused.value)
+    finally:
+        await graph.aclose()
+
+
 async def test_reply_to_adds_the_context():
     graph, seen = _graph(_accepted())
     await graph.send_text(CREDS, recipient="US.111", body="hi", reply_to="wamid.IN")

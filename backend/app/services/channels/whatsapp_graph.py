@@ -3,9 +3,8 @@
 `WhatsAppCredentials` is the envelope the rest of the channel layer passes around
 as the bot's "token". `WhatsAppGraph` is the only code that talks to Meta.
 
-Nothing Graph says is ever kept: a response body or an httpx exception can carry
-a customer's phone number or a fragment of the token, so a failure is reduced to
-its numeric `code` and everything else is dropped.
+Raw Graph errors can carry a customer's phone number or credentials. Keep only
+provider codes and the enumerated statuses needed for messaging diagnostics.
 """
 
 import asyncio
@@ -17,6 +16,7 @@ from urllib.parse import urlparse
 
 import httpx
 import logfire
+from pydantic import BaseModel, StrictInt, ValidationError
 
 from app.core.exceptions import ExternalServiceError
 from app.services.channels.exceptions import ChannelNotConfigured
@@ -56,6 +56,24 @@ TOKEN_REFUSED = (
     "Meta refused this bot's access token. Create a permanent System User token in "
     "Meta Business Settings and paste it into the bot."
 )
+
+
+type MessagingAvailability = Literal["AVAILABLE", "LIMITED", "BLOCKED"]
+
+
+class WhatsAppHealthError(BaseModel):
+    error_code: StrictInt
+
+
+class WhatsAppHealthEntity(BaseModel):
+    entity_type: Literal["PHONE_NUMBER", "WABA", "BUSINESS", "APP", "MESSAGE_TEMPLATE"]
+    can_send_message: MessagingAvailability
+    errors: tuple[WhatsAppHealthError, ...] = ()
+
+
+class WhatsAppMessagingHealth(BaseModel):
+    can_send_message: MessagingAvailability
+    entities: tuple[WhatsAppHealthEntity, ...]
 
 
 class WhatsAppGraphError(ExternalServiceError):
@@ -278,6 +296,16 @@ class WhatsAppGraph:
         return await self._send(
             creds, self._envelope(recipient, "template", content, reply_to=None, callback=callback)
         )
+
+    async def messaging_health(self, creds: WhatsAppCredentials) -> WhatsAppMessagingHealth:
+        """Check whether this number, account, business and app can send messages."""
+        reply = await self._call(
+            creds, "GET", f"/{creds.phone_number_id}", params={"fields": "health_status"}
+        )
+        try:
+            return WhatsAppMessagingHealth.model_validate(reply.get("health_status"))
+        except ValidationError:
+            self._refused(creds, None)
 
     async def message_templates(
         self, creds: WhatsAppCredentials, *, account_id: str

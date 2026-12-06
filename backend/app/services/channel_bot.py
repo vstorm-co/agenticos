@@ -106,6 +106,7 @@ from app.services.channels.whatsapp_graph import (
     WhatsAppCredentials,
     WhatsAppGraph,
     WhatsAppGraphError,
+    WhatsAppMessagingHealth,
     WhatsAppTokenRefused,
 )
 from app.services.channels.whatsapp_templates import LateTemplate, to_stored, usable_templates
@@ -1183,6 +1184,25 @@ class ChannelBotService:
             "Meta lists no approved utility template with that name and language, "
             "one variable in its body and at most one quick-reply button",
         )
+
+    async def whatsapp_messaging_health(self, bot_id: UUID) -> WhatsAppMessagingHealth:
+        """Read Meta's current ability to send from an organization-owned bot."""
+        bot = await self._whatsapp_bot(bot_id)
+        creds = WhatsAppCredentials.decode(unseal_bot_token(bot))
+        graph = WhatsAppGraph()
+        try:
+            return await graph.messaging_health(creds)
+        except WhatsAppTokenRefused as exc:
+            raise ExternalServiceError(
+                message="Meta refused the health check. Check the token and its management permission",
+                details=exc.details,
+            ) from None
+        except WhatsAppGraphError as exc:
+            raise ExternalServiceError(
+                message="Could not read messaging health from Meta", details=exc.details
+            ) from None
+        finally:
+            await graph.aclose()
 
     async def whatsapp_templates(self, bot_id: UUID) -> list[LateTemplate]:
         """The templates on this WhatsApp bot's account that can carry a late answer (#2076).

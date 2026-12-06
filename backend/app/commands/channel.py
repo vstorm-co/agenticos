@@ -6,6 +6,7 @@ Commands:
     channel-webhook-register  - Register a bot's webhook URL with its platform
     channel-webhook-delete    - Remove webhook for a bot (switches to polling)
     channel-test-message      - Send a test message through a bot
+    channel-whatsapp-health   - Check Meta messaging health without sending
     channel-forget-customer   - Erase a WhatsApp customer and what is kept of them
     channel-public-line       - Show what a WhatsApp line reaches; switch it on or off
 
@@ -400,15 +401,41 @@ def channel_test_message(bot_id: str, chat_id: str, text: str, org_id: str | Non
         # A self-hosted platform's address travels with the message: the adapter
         # is a singleton and the server is per bot.
         msg = OutgoingMessage(platform_chat_id=chat_id, text=text, api_base_url=bot.api_base_url)
-        info(f"Sending test message to chat {chat_id} via bot {bot.name}...")
+        info(f"Sending test message via bot {bot.name}...")
 
         try:
             await adapter.send_message(token, msg)
-            success("Message sent successfully.")
+            if bot.platform == "whatsapp":
+                success("Meta accepted the submission. Check WhatsApp for delivery.")
+            else:
+                success("Message sent successfully.")
         except Exception as exc:
             error(f"Failed to send message: {exc}")
 
     asyncio.run(_run())
+
+
+@command("channel-whatsapp-health", help="Check Meta messaging health without sending")
+@click.option("--bot-id", required=True, help="WhatsApp bot UUID")
+@_org_option
+def channel_whatsapp_health(bot_id: str, org_id: str | None) -> None:
+    """Read the Graph health report without sending to a customer."""
+
+    async def _run() -> None:
+        async with _channel_service(org_id) as service:
+            report = await service.whatsapp_messaging_health(_coerce_bot_id(bot_id))
+        info(f"Messaging on this number: {report.can_send_message}")
+        for entity in report.entities:
+            codes = ", ".join(str(failure.error_code) for failure in entity.errors)
+            result = f"{entity.entity_type}: {entity.can_send_message}"
+            info(f"{result} (Meta codes {codes})" if codes else result)
+
+    try:
+        asyncio.run(_run())
+    except AppException as exc:
+        code = exc.details.get("code") if exc.details else None
+        error(f"{exc.message} (Meta code {code})" if isinstance(code, int) else exc.message)
+        raise SystemExit(1) from None
 
 
 def _read_hidden(label: str) -> str:
