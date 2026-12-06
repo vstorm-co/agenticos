@@ -2444,7 +2444,8 @@ class _Line:
             for each in patches:
                 stack.enter_context(each)
             await router._route_inner(
-                self.message(text, chat_type=chat_type), MagicMock(commit=AsyncMock())
+                self.message(text, chat_type=chat_type),
+                MagicMock(commit=AsyncMock(), get=AsyncMock(return_value=None)),
             )
 
 
