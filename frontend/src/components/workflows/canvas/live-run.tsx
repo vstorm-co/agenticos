@@ -54,7 +54,7 @@ export function LiveRun({ workflowId, runId, onClose, onStale, children }: LiveR
       {children}
       <div
         role="status"
-        className="bg-background/95 border-border absolute bottom-4 left-1/2 z-20 flex w-max max-w-[calc(100%-2rem)] -translate-x-1/2 flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border px-3 py-2 shadow-md backdrop-blur"
+        className="bg-background/95 border-border absolute bottom-16 left-1/2 z-20 flex w-max max-w-[calc(100%-2rem)] -translate-x-1/2 flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border px-3 py-2 shadow-md backdrop-blur"
       >
         <span className="text-sm font-medium">{t("liveRunTitle")}</span>
         {run !== null && <WorkflowRunStatusBadge status={run.status} />}
@@ -99,7 +99,7 @@ export function StaleRun({
   return (
     <div
       role="status"
-      className="bg-background/95 border-border absolute bottom-4 left-1/2 z-20 flex w-max max-w-[calc(100%-2rem)] -translate-x-1/2 flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border px-3 py-2 shadow-md backdrop-blur"
+      className="bg-background/95 border-border absolute bottom-16 left-1/2 z-20 flex w-max max-w-[calc(100%-2rem)] -translate-x-1/2 flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border px-3 py-2 shadow-md backdrop-blur"
     >
       <span className="text-muted-foreground text-sm">{t("liveRunStale")}</span>
       <Button asChild size="sm" variant="ghost" className="shrink-0">

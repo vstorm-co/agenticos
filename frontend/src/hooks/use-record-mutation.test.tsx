@@ -4,7 +4,12 @@ import type { ReactNode } from "react";
 import type { RecordRead } from "@/types/tables";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { isRecordGone, isRevisionConflict, useRecordMutation } from "./use-record-mutation";
+import {
+  cellProblem,
+  isRecordGone,
+  isRevisionConflict,
+  useRecordMutation,
+} from "./use-record-mutation";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { qk } from "@/lib/query-keys";
 
@@ -101,13 +106,32 @@ describe("useRecordMutation", () => {
     vi.mocked(apiClient.patch).mockRejectedValue(new ApiError(422, "invalid"));
     const { result } = renderHook(() => useRecordMutation("t1"), { wrapper });
 
-    result.current.update.mutate({
-      recordId: "r1",
-      data: { expected_revision: 1, values: {} },
-    });
+    await expect(result.current.commit({ id: "r1", revision: 1 }, {})).rejects.toThrow();
+    await waitFor(() => expect(toastError).toHaveBeenCalled());
+  });
 
-    await waitFor(() => expect(result.current.update.isError).toBe(true));
-    expect(toastError).toHaveBeenCalled();
+  it("leaves a refused value to a caller that shows it beside the cell", async () => {
+    const refused = new ApiError(422, "Phone: no", {
+      error: {
+        code: "INVALID_RECORD",
+        message: "Phone: no",
+        details: { fields: [{ field: "values.c1", message: 'A phone number cannot contain "#"' }] },
+      },
+    });
+    vi.mocked(apiClient.patch).mockRejectedValue(refused);
+    const { result } = renderHook(() => useRecordMutation("t1"), { wrapper });
+
+    const failure = await result.current
+      .commit({ id: "r1", revision: 1 }, { c1: "1#2" }, { inline: true })
+      .catch((error: unknown) => error);
+    expect(cellProblem(failure, "c1")).toBe('A phone number cannot contain "#"');
+    expect(cellProblem(failure, "c2")).toBeNull();
+    await Promise.resolve();
+    expect(toastError).not.toHaveBeenCalled();
+
+    // Without `inline` there is nowhere else to say it.
+    await result.current.commit({ id: "r1", revision: 1 }, { c1: "1#2" }).catch(() => undefined);
+    await waitFor(() => expect(toastError).toHaveBeenCalledTimes(1));
   });
 
   it("deletes a record successfully", async () => {

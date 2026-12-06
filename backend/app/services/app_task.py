@@ -32,7 +32,7 @@ import posixpath
 from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
-from uuid import UUID, uuid4
+from uuid import UUID, uuid4, uuid5
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -56,6 +56,7 @@ from app.db.models.app_task import (
 )
 from app.db.models.artifact import Artifact, ArtifactVersion
 from app.db.models.project import Project
+from app.db.models.workflow_file import WorkflowFile
 from app.db.models.workflow_run import WorkflowRun, WorkflowRunStatus
 from app.repositories import app_task as task_repo
 from app.repositories import member_repo, user_repo
@@ -91,6 +92,7 @@ NOT_FOUND = "Task not found"
 NO_LONGER_KEPT = (
     "This input's copy was removed after the task stayed idle; add the file again to continue."
 )
+RESULT_FILES_EXPIRED = "The run's files are no longer kept; start the run again"
 
 
 def task_status_of(run_status: str) -> AppTaskStatus:
@@ -100,6 +102,11 @@ def task_status_of(run_status: str) -> AppTaskStatus:
 
 def _storage_path(task: AppTask, file_id: UUID) -> str:
     return f"app-tasks/{task.organization_id}/{task.id}/{file_id}"
+
+
+def _deliverable_id(task: AppTask, run: WorkflowRun, ref: FileRef) -> UUID:
+    # A retry must reuse the same row and personal storage key for this output.
+    return uuid5(task.id, f"{run.id}:{ref.file_id}")
 
 
 def _delivery_of(
@@ -138,12 +145,12 @@ class AppTaskService:
     # Access -------------------------------------------------------------------
 
     async def _task(
-        self, ctx: AuthContext, task_id: UUID, *, act: bool
+        self, ctx: AuthContext, task_id: UUID, *, act: bool, lock: bool = False
     ) -> tuple[AppTask, Project | None]:
         """The task and its Project, when `ctx` may read it - or, with `act`, continue it.
 
-        Continuing locks the task's row for the rest of the transaction, so two
-        submissions or revisions of one task are decided one after the other.
+        Continuing or deleting locks the row for the rest of the transaction,
+        so a deletion can account for every file a concurrent revision added.
 
         Raises:
             NotFoundError: No such task, or one `ctx` may not read - told alike.
@@ -151,7 +158,7 @@ class AppTaskService:
                 acting as themselves.
         """
         task = await task_repo.get(
-            self.db, task_id, organization_id=ctx.organization_id, for_update=act
+            self.db, task_id, organization_id=ctx.organization_id, for_update=act or lock
         )
         missing = NotFoundError(message=NOT_FOUND, details={"task_id": str(task_id)})
         if task is None:
@@ -190,6 +197,12 @@ class AppTaskService:
             return as_themselves(ctx) and task.created_by_user_id == ctx.user_id
         return as_themselves(ctx) and await resolve_access(
             self.db, ctx, project, perm, resource_type=PROJECT
+        )
+
+    async def _may_delete(self, ctx: AuthContext, task: AppTask, project: Project | None) -> bool:
+        return as_themselves(ctx) and (
+            task.created_by_user_id == ctx.user_id
+            or (project is not None and await self._may(ctx, task, project, Perm.PROJECTS_EDIT))
         )
 
     async def _event(
@@ -376,8 +389,7 @@ class AppTaskService:
             state_version=task.state_version,
             scratch_expired_at=task.scratch_expired_at,
             can_continue=await self._may(ctx, task, project, Perm.PROJECTS_USE),
-            can_delete=task.created_by_user_id == ctx.user_id
-            or (project is not None and await self._may(ctx, task, project, Perm.PROJECTS_EDIT)),
+            can_delete=await self._may_delete(ctx, task, project),
             inputs=[
                 self._file_read(task, row)
                 for row in files
@@ -555,10 +567,9 @@ class AppTaskService:
             NotFoundError: No such task, or not the caller's to read.
             AuthorizationError: The caller may read it but not delete it.
         """
-        task, project = await self._task(ctx, task_id, act=False)
-        if task.created_by_user_id != ctx.user_id and not (
-            project is not None and await self._may(ctx, task, project, Perm.PROJECTS_EDIT)
-        ):
+        task, project = await self._task(ctx, task_id, act=False, lock=True)
+        await self._acting_member(ctx)
+        if not await self._may_delete(ctx, task, project):
             raise AuthorizationError(message="Only its creator or a Project editor may delete it")
         paths = await task_repo.storage_paths(self.db, [task.id])
         await self.db.delete(task)
@@ -916,42 +927,41 @@ class AppTaskService:
                 details={"run_id": str(run.id)},
             )
         refs = list({ref.file_id: ref for ref in file_refs(run.output)}.values())
+        kept = {row.id for row in await task_repo.deliverables_of_run(self.db, run.id)}
         for ref in refs:
-            if (
-                await workflow_file_repo.get_for_run(
-                    self.db,
-                    ref.file_id,
-                    organization_id=ctx.organization_id,
-                    workflow_run_id=run.id,
-                )
-                is None
-            ):
-                raise BadRequestError(
-                    message="The run's files are no longer kept; start the run again",
-                    details={"run_id": str(run.id)},
-                )
+            if _deliverable_id(task, run, ref) in kept:
+                continue
+            if await self._delivery_source(run, ref) is None:
+                raise BadRequestError(message=RESULT_FILES_EXPIRED, details={"run_id": str(run.id)})
         await self._deliver_run(ctx, task, run, refs)
         return await self.read(ctx, task.id)
+
+    async def _delivery_source(self, run: WorkflowRun, ref: FileRef) -> WorkflowFile | None:
+        return await workflow_file_repo.get_for_run(
+            self.db,
+            ref.file_id,
+            organization_id=run.organization_id,
+            workflow_run_id=run.id,
+        )
 
     async def _deliver_run(
         self, principal: AuthContext, task: AppTask, run: WorkflowRun, refs: Sequence[FileRef]
     ) -> int:
         """Deliver `refs` as `principal` and record how it ended; answers how many were."""
         delivered = 0
+        kept = {row.id for row in await task_repo.deliverables_of_run(self.db, run.id)}
         storage = get_file_storage()
         try:
-            for ref in refs:
-                source = await workflow_file_repo.get_for_run(
-                    self.db,
-                    ref.file_id,
-                    organization_id=task.organization_id,
-                    workflow_run_id=run.id,
-                )
+            for index, ref in enumerate(refs, start=1):
+                file_id = _deliverable_id(task, run, ref)
+                if file_id in kept:
+                    continue
+                source = await self._delivery_source(run, ref)
                 if source is None:
                     continue
                 data = await storage.load(source.storage_path)
-                name = input_name(source.filename or f"result-{delivered + 1}")
-                await self._deliver(principal, task, run, name, source.content_type, data)
+                name = input_name(source.filename or f"result-{index}")
+                await self._deliver(principal, task, run, file_id, name, source.content_type, data)
                 delivered += 1
         except (NotFoundError, AuthorizationError, BadRequestError, FileNotFoundError) as exc:
             message = getattr(exc, "message", None) or "A delivered file could not be saved"
@@ -962,7 +972,7 @@ class AppTaskService:
                 run_id=run.id,
                 actor_user_id=principal.user_id,
                 reason=str(message)[:300],
-                delivered=delivered,
+                delivered=len(kept) + delivered,
             )
             return delivered
         await self._event(
@@ -971,7 +981,7 @@ class AppTaskService:
             AppTaskEventKind.DELIVERED,
             run_id=run.id,
             actor_user_id=principal.user_id,
-            count=delivered,
+            count=len(kept) + delivered,
         )
         await task_repo.touch(self.db, task, now=datetime.now(UTC))
         return delivered
@@ -1007,11 +1017,11 @@ class AppTaskService:
         principal: AuthContext,
         task: AppTask,
         run: WorkflowRun,
+        file_id: UUID,
         name: str,
         content_type: str,
         data: bytes,
     ) -> None:
-        file_id = uuid4()
         project_file: str | None = None
         stored: str | None = None
         if task.project_id is not None and task.folder is not None:
@@ -1040,6 +1050,7 @@ class AppTaskService:
             storage_path=stored,
             project_path=project_file,
             workflow_run_id=run.id,
+            origin_run_id=run.id,
             created_by_user_id=principal.user_id,
         )
 

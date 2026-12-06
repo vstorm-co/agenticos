@@ -1029,12 +1029,23 @@ describe("the list card", () => {
     expect(screen.getByText("staging")).toHaveAttribute("title", "Published from this environment");
   });
 
+  it("rings a served page green, read out as published", () => {
+    useArtifactViewMock.mockReturnValue({ isLoading: false, data: undefined });
+    const { container } = render(<ArtifactCard artifact={artifact()} />);
+    const ring = container.querySelector('[data-status-ring="live"]');
+    expect(ring).not.toBeNull();
+    expect(ring?.querySelector(".peek-paper")).not.toBeNull();
+    expect(screen.getByText("Published")).toHaveClass("status-ring-word");
+  });
+
   it("marks an archived page and draws no thumbnail of a page that would not load", () => {
     useArtifactViewMock.mockReset();
-    render(
+    const { container } = render(
       <ArtifactCard artifact={artifact({ archived_at: "2026-10-01T09:00:00Z", live: true })} />,
     );
-    expect(screen.getByText("Archived")).toBeInTheDocument();
+    // A dashed ring round the page, not a badge beside it.
+    expect(container.querySelector('[data-status-ring="off"]')).not.toBeNull();
+    expect(screen.getByText("Archived")).toHaveClass("status-ring-word");
     // Archived serves nothing, so it is not live, whatever its bindings.
     expect(screen.queryByText("Live")).toBeNull();
     expect(useArtifactViewMock).not.toHaveBeenCalled();

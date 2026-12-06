@@ -53,7 +53,7 @@ export function tidyLayout(
   const columns = new Map<number, { node: NodeInstance; height: number; width: number }[]>();
   for (const node of graph.nodes) {
     const at = column.get(node.id) ?? 0;
-    const { width, height } = stepFootprint(node, definitions.get(node.id) ?? null, graph.bindings);
+    const { width, height } = stepFootprint(node, definitions.get(node.id) ?? null, graph);
     columns.set(at, [...(columns.get(at) ?? []), { node, width, height }]);
   }
   const first = graph.nodes.find((node) => node.id === graph.entry_node_id) ?? graph.nodes[0];

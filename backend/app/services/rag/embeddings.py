@@ -30,6 +30,7 @@ from app.core.blocking import run_blocking_settled
 from app.core.exceptions import BadRequestError as BudgetPolicyError
 from app.core.exceptions import ConfigurationError, EmbeddingBudgetError, ExternalServiceError
 from app.core.secret_kinds import AwsCredentialsSecret
+from app.schemas.token_pricing import TokenPricing
 from app.services.rag import bedrock_embedding_models, embedding_providers
 from app.services.rag.bedrock_embedding_models import BedrockEmbeddingAnswer, BedrockEmbeddingFormat
 from app.services.rag.config import RAGSettings
@@ -147,6 +148,21 @@ PROBE_TIMEOUT_SECONDS = 30.0
 """How long one test request may take."""
 
 
+def _book_usage(
+    model: str, prompt_tokens: int, pricing: TokenPricing | None, provider: str
+) -> None:
+    """Book one request's input tokens, at the connection's stated price when it has one.
+
+    The price rides on the usage the way a model profile's does, so the ledger
+    keeps the tokens and books the stated amount rather than looking one up.
+    """
+    usage = RequestUsage(input_tokens=prompt_tokens)
+    if pricing is not None:
+        usage.cost = pricing.usd_cost(usage)
+        setattr(usage, "profile_priced_requests", 1)  # noqa: B010 - SDK usage counter
+    record_ambient_usage(model, usage, provider=provider)
+
+
 async def embed_for_probe(
     *,
     base_url: str,
@@ -154,6 +170,7 @@ async def embed_for_probe(
     keyless: bool,
     model: str,
     text: str,
+    pricing: TokenPricing | None = None,
     provider: str = "openai",
     aws_credentials: AwsCredentialsSecret | None = None,
 ) -> list[float]:
@@ -196,10 +213,11 @@ async def embed_for_probe(
         if answer.usage is None:
             record_ambient_cost(model, None)
         else:
-            record_ambient_usage(
+            _book_usage(
                 model,
-                RequestUsage(input_tokens=answer.usage.prompt_tokens),
-                provider=embedding_providers.pricing_provider(provider),
+                answer.usage.prompt_tokens,
+                pricing,
+                embedding_providers.pricing_provider(provider),
             )
         return _embedding_vectors(answer.data, expected=1)[0]
     except (AuthenticationError, PermissionDeniedError) as error:
@@ -264,6 +282,7 @@ class OpenAIEmbeddingProvider(BaseEmbeddingProvider):
         key_origin: str | None = None,
         keyless: bool = False,
         require_usage: bool = False,
+        pricing: TokenPricing | None = None,
         pricing_provider: str = "openai",
     ) -> None:
         """Initialize the OpenAI embedding provider.
@@ -280,6 +299,10 @@ class OpenAIEmbeddingProvider(BaseEmbeddingProvider):
             keyless: The endpoint takes no credential - an Ollama server on the
                 deployment's own network. The SDK still insists on a non-empty
                 key, so a placeholder goes on the wire and the server ignores it.
+            require_usage: The paying organization has a dollar cap, so a batch
+                with no verifiable usage or price stops the job.
+            pricing: The price the endpoint's connection states, used in place
+                of a published one.
         """
         self.model = model
         self._api_key = api_key
@@ -287,6 +310,7 @@ class OpenAIEmbeddingProvider(BaseEmbeddingProvider):
         self._key_origin = key_origin
         self._keyless = keyless
         self._require_usage = require_usage
+        self._pricing = pricing
         self._pricing_provider = pricing_provider
         self._client: OpenAI | None = None
 
@@ -391,11 +415,7 @@ class OpenAIEmbeddingProvider(BaseEmbeddingProvider):
             raise
         usage = answer.usage
         if usage is not None:
-            record_ambient_usage(
-                self.model,
-                RequestUsage(input_tokens=usage.prompt_tokens),
-                provider=self._pricing_provider,
-            )
+            _book_usage(self.model, usage.prompt_tokens, self._pricing, self._pricing_provider)
         else:
             record_ambient_cost(self.model, None)
             if self._require_usage:
@@ -411,14 +431,19 @@ class OpenAIEmbeddingProvider(BaseEmbeddingProvider):
             return
         if (
             self._require_usage
-            and price_request(RequestUsage(input_tokens=1), self.model, self._pricing_provider)
+            and price_request(
+                RequestUsage(input_tokens=1),
+                self.model,
+                self._pricing_provider,
+                custom_pricing=self._pricing,
+            )
             is None
         ):
             raise EmbeddingBudgetError(
-                message="The embedding model has no reviewed price, so the paying organization's dollar budget cannot be enforced. Choose a priced model before indexing or searching.",
+                message="The embedding model has no reviewed price, so the paying organization's dollar budget cannot be enforced. Set the endpoint's price on its connection, or choose a priced model, before indexing or searching.",
                 details={"model": self.model},
             )
-        _require_embedding_price(self._pricing_provider, self.model)
+        _require_embedding_price(self._pricing_provider, self.model, self._pricing)
 
     def embed_document(self, document: Document) -> list[list[float]]:
         return self.embed_queries(_chunk_texts(document))
@@ -427,8 +452,13 @@ class OpenAIEmbeddingProvider(BaseEmbeddingProvider):
         pass
 
 
-def embedding_price_is_known(provider: str, model: str) -> bool:
-    if provider == "bedrock":
+def embedding_price_is_known(
+    provider: str, model: str, pricing: TokenPricing | None = None
+) -> bool:
+    """Whether a request to `model` can be priced, at `pricing` when the connection states one."""
+    if pricing is not None:
+        prices: TokenPricing | None = pricing
+    elif provider == "bedrock":
         if bedrock_embedding_models.request_price(model) is not None:
             return True
         prices = bedrock_embedding_models.token_pricing(model)
@@ -445,9 +475,13 @@ def embedding_price_is_known(provider: str, model: str) -> bool:
     )
 
 
-def _require_embedding_price(provider: str, model: str) -> None:
+def _require_embedding_price(
+    provider: str, model: str, pricing: TokenPricing | None = None
+) -> None:
     try:
-        if provider == "bedrock":
+        if pricing is not None:
+            require_ambient_price(provider, model, custom_pricing=pricing)
+        elif provider == "bedrock":
             require_ambient_price(
                 provider,
                 model,
@@ -654,6 +688,7 @@ class EmbeddingService:
         base_url: str | None = None,
         keyless: bool = False,
         require_usage: bool = False,
+        pricing: TokenPricing | None = None,
         provider: str = "openai",
         aws_credentials: AwsCredentialsSecret | None = None,
     ) -> None:
@@ -691,6 +726,7 @@ class EmbeddingService:
             key_origin=key_origin,
             keyless=keyless,
             require_usage=require_usage,
+            pricing=pricing,
             pricing_provider=embedding_providers.pricing_provider(provider),
         )
 

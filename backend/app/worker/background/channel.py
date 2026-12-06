@@ -16,6 +16,7 @@ from app.services.channels.next_steps import ChannelNextSteps, read_next
 from app.services.channels.prompts import ChannelPrompts
 from app.services.channels.router import ChannelMessageRouter
 from app.services.channels.slack_app import SlackSurfaces
+from app.services.channels.teams import teams_adapter
 
 logger = logging.getLogger(__name__)
 
@@ -81,6 +82,19 @@ async def process_feedback_comment(comment: FeedbackComment) -> bool:
     except Exception:
         logger.exception("channel_feedback_comment_failed")
         return False
+
+
+async def process_teams_feedback_comment(
+    comment: FeedbackComment, bot_token: str, platform_chat_id: str, message_id: str | None
+) -> None:
+    """Keep a comment sent from a Teams card, then say on the card whether it was (#2084)."""
+    saved = await process_feedback_comment(comment)
+    try:
+        await teams_adapter().settle_feedback_comment(
+            bot_token, platform_chat_id, message_id, saved=saved
+        )
+    except Exception:
+        logger.warning("Could not settle a Teams feedback card", exc_info=True)
 
 
 async def process_slack_surface(payload: dict[str, Any], bot_id: str) -> None:

@@ -707,6 +707,33 @@ class TestPersistAssistantTurnRecordsWhatItCost:
         assert written.cost_usd == Decimal("0.0125")
 
     @pytest.mark.anyio
+    @pytest.mark.parametrize("reason", ["request_limit", None])
+    async def test_why_an_answer_is_partial_is_written_to_the_message(self, reason):
+        from decimal import Decimal
+
+        from app.services.agent import persist_assistant_turn
+        from app.services.usage_report import UsageReport
+
+        service = self._conv_service()
+
+        with (
+            patch("app.services.agent.get_db_context", _fake_db_context),
+            patch("app.services.agent.ConversationService", return_value=service),
+        ):
+            await persist_assistant_turn(
+                str(uuid.uuid4()),
+                "answered",
+                "gpt-4.1",
+                [],
+                organization_id=uuid.uuid4(),
+                usage=UsageReport(
+                    input_tokens=1, output_tokens=1, cost_usd=Decimal(0), partial_reason=reason
+                ),
+            )
+
+        assert service.add_message.await_args.kwargs["data"].partial_reason == reason
+
+    @pytest.mark.anyio
     async def test_a_call_an_organization_server_served_is_stored_against_it(self):
         """What a server's call log reads (#2072); a tool no organization
         connection served is stored against none."""

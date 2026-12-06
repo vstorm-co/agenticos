@@ -119,6 +119,31 @@ describe("waitForElement", () => {
     host.remove();
   });
 
+  it("finds a late responsive tab only when looking for a section activation", async () => {
+    const selector = '[data-tour="agent-tab-toolbox"]';
+    const controller = new AbortController();
+    const activation = waitForElement(selector, controller.signal, 1000, {
+      allowResponsiveTab: true,
+    });
+    const target = waitForElement(selector, controller.signal, null);
+    const host = document.createElement("div");
+    host.style.display = "none";
+    host.innerHTML =
+      '<button role="tab" data-tour="agent-tab-toolbox"></button>' +
+      "<div data-responsive-tab-activation>" +
+      '<button data-tour="agent-tab-toolbox"></button>' +
+      '<button role="tab" data-tour="agent-tab-toolbox"></button></div>';
+    document.body.append(host);
+    try {
+      expect(await activation).toBe(host.lastElementChild?.lastElementChild);
+      controller.abort();
+      expect(await target).toBeNull();
+    } finally {
+      controller.abort();
+      host.remove();
+    }
+  });
+
   it("opens the disclosure a control is hiding inside", () => {
     // A `<details>` keeps its content in the document while hiding it, so the wait
     // returns a control nobody can see. The builder's model picker is exactly that:

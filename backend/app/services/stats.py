@@ -282,6 +282,7 @@ class StatsService:
                 date=day,
                 runs=day_rows[day][1] if day in day_rows else 0,
                 completed=day_rows[day][2] if day in day_rows else 0,
+                partial=day_rows[day][4] if day in day_rows else 0,
                 cost_usd=day_rows[day][3] if day in day_rows else Decimal(0),
             )
             for day in _each_day(window.from_date, window.to_date)
@@ -383,6 +384,7 @@ class StatsService:
             by_surface=by_surface,
             by_agent=by_agent,
             by_status=by_status,
+            partial_runs=breakdown.partial_runs,
             by_model=by_model,
             latency_ms=latency,
             cost=cost,
@@ -396,8 +398,8 @@ class StatsService:
         """The window's runs at the step `plan_timeline` chooses, zero-filled."""
         plan = plan_timeline(window, first_run, datetime.now(UTC))
         rows = {
-            bin_start: (runs, completed, cost)
-            for bin_start, runs, completed, cost in await agent_run_repo.runs_by_bin(
+            bin_start: (runs, completed, cost, partial)
+            for bin_start, runs, completed, cost, partial in await agent_run_repo.runs_by_bin(
                 self.db,
                 organization_id=org,
                 start=plan.start,
@@ -409,9 +411,15 @@ class StatsService:
         buckets: list[TimeBucket] = []
         bin_start = plan.start
         while bin_start < plan.end:
-            runs, completed, cost = rows.get(bin_start, (0, 0, Decimal(0)))
+            runs, completed, cost, partial = rows.get(bin_start, (0, 0, Decimal(0), 0))
             buckets.append(
-                TimeBucket(start=bin_start, runs=runs, completed=completed, cost_usd=cost)
+                TimeBucket(
+                    start=bin_start,
+                    runs=runs,
+                    completed=completed,
+                    partial=partial,
+                    cost_usd=cost,
+                )
             )
             bin_start += plan.step
         return Timeline(step_seconds=int(plan.step.total_seconds()), buckets=buckets)
@@ -496,7 +504,7 @@ class StatsService:
             )
 
         by_version = []
-        for version_id, version, runs, completed, p95, avg_cost in rows:
+        for version_id, version, runs, completed, partial, p95, avg_cost in rows:
             likes, total = ratings.get(version_id, (0, 0)) if version_id is not None else (0, 0)
             by_version.append(
                 VersionUsageRow(
@@ -504,6 +512,7 @@ class StatsService:
                     version=version,
                     runs=runs,
                     completed_runs=completed,
+                    partial_runs=partial,
                     p95_ms=round(p95) if p95 is not None else None,
                     avg_cost_usd=avg_cost,
                     like_count=likes,

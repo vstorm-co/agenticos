@@ -104,6 +104,7 @@ _RUNS_HEADER = [
     "started_at",
     "ended_at",
     "error",
+    "partial_reason",
 ]
 
 _APPROVALS_HEADER = [
@@ -343,6 +344,7 @@ def _run_row(run: AgentRun) -> list[object]:
         run.started_at,
         run.ended_at,
         run.error,
+        run.partial_reason,
     ]
 
 
@@ -412,6 +414,7 @@ def _applied_run_filters(
         "agent_id": agent_id is not None,
         "parent_run_id": parent_run_id is not None,
         "statuses": bool(filters.statuses),
+        "partial": filters.partial is not None,
         "surface": filters.surface is not None,
         "user_id": filters.user_id is not None,
         "environment_id": filters.environment_id is not None,

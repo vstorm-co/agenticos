@@ -1,6 +1,7 @@
 import type { McpAppData } from "@/lib/mcp-apps-api";
 import type { ChatPerson } from "./conversation";
 import type { Mentionable } from "./mention";
+import type { PartialReason } from "./runs";
 
 export type MessageRole = "user" | "assistant" | "system";
 /** Rating values for message feedback. */
@@ -301,6 +302,7 @@ export interface ChartSpec {
 export type WSEventType =
   // Read by `use-chat.ts`.
   | "conversation_created"
+  | "mentions_unreached"
   | "message_saved"
   | "next_steps"
   | "user_prompt"
@@ -472,6 +474,8 @@ export interface TurnUsage {
    * more than nothing, provided it does not claim to be exact.
    */
   cost_is_partial?: boolean | null;
+  /** Why the answer is only part of what was asked; null or absent for a whole one. */
+  partial_reason?: PartialReason | null;
   budget_percent: number | null;
   /** This agent's own monthly cap, which is the one an author can raise. */
   agent_budget_percent: number | null;

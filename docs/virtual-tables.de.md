@@ -1,5 +1,5 @@
 ---
-source_sha: "55bdedc91bc7"
+source_sha: "3bccaa9d016e"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -19,7 +19,9 @@ Diese Seite beschreibt den Service und seine HTTP-Routen unter `/api/v1/tables`;
 OpenAPI-Dokument ist ihr Vertrag.
 
 
-Der Tabellenbereich füllt den verfügbaren Platz automatisch, ohne Vergrößerungsknopf. Das Datensatzpanel hat einen eigenen **Full screen**-Knopf, der alle Felder ohne Verlust laufender Änderungen vergrößert; **Exit full screen** stellt das Seitenpanel wieder her. Zeilen liegen direkt unter der Leiste, ohne zweiten Rahmen oder leeres gepolstertes Panel. Der Katalog füllt den verfügbaren Seitenbereich, bietet einen eigenen Vollbildknopf und zeigt Seitennavigation nur bei mehreren Seiten.
+Der Tabellenbereich füllt den verfügbaren Platz automatisch, ohne Vergrößerungsknopf. Ein Datensatz öffnet sich in einem Seitenpanel, das auf dem Smartphone den Bildschirm füllt. Zeilen liegen direkt unter der Leiste, ohne zweiten Rahmen oder leeres gepolstertes Panel. Der Katalog füllt den verfügbaren Seitenbereich und zeigt Seitennavigation nur bei mehreren Seiten.
+
+Auf dem Smartphone öffnet sich die Tabelle als **Liste**, wenn keine Standardansicht gespeichert und kein Format im Link gewählt ist. Wähle unter **Format** die Option **Tabelle**, um zum bearbeitbaren Raster zu wechseln.
 
 Jede Tabelle zeigt die gesperrten Datensatzfelder `created_at`, `updated_at`, `created_by` und `updated_by`. Es sind dieselben Eigenschaften wie über Markdown, keine bearbeitbaren Kopien in Zellen. Vor der ersten Aktualisierung zeigt `updated_at` das Erstellungsdatum. Die Felder bleiben sichtbar, wenn eigene Spalten ausgeblendet werden. Ihre Namen sind beim Hinzufügen und Umbenennen von Spalten reserviert; bestehende ältere Namen bleiben lesbar.
 
@@ -33,7 +35,15 @@ Die Spaltentypen `user` und `agent` verweisen auf ein Organisationsmitglied oder
 
 **Dokumentvorlagen** im Markdown-Feld öffnen die Bibliothek dieser Spalte. Speichern Sie das aktuelle Dokument, passen Sie eine Startvorlage an, bearbeiten oder löschen Sie benannte Vorlagen und wählen Sie einen Standard. Dieser füllt neue Datensätze automatisch; Änderungen überschreiben keine vorhandenen Dokumente. Pro Spalte sind bis zu 10 Vorlagen mit insgesamt 100.000 Zeichen möglich. Normale Datensatzeigenschaften stehen im Datensatzpanel über den Dokumentinhalten.
 
-Die Datensatzauswahl zeigt eine schwebende Aktionsleiste, ohne das Raster zu verschieben. Der Öffnen-Button bleibt neben dem Auswahlkästchen angeheftet, auch beim horizontalen Scrollen. Jedes Datensatzpanel zeigt Erstellungs- und Änderungszeiten sowie Autoren mit Avataren. Seitenpanels starten in Preview, ganzseitige Dokumente in Write.
+Die Datensatzauswahl zeigt unten im Raster eine schwebende Leiste, ohne es zu verschieben: wie viele Datensätze ausgewählt sind, ein Steuerelement, das die Auswahl aufhebt, und **Löschen**. Auch Escape hebt die Auswahl auf, sofern nicht zuerst ein Menü, ein Dialog oder ein Feld, in das du tippst, die Taste übernimmt.
+
+Die erste Spalte nummeriert die Zeilen; in einer Tabelle, die du bearbeiten kannst, wird die Nummer einer Zeile zu ihrem Auswahlkästchen, sobald du auf die Zeile zeigst, und sobald eine Zeile angehakt ist, zeigt jede Zeile ihr Kästchen. Der Öffnen-Button bleibt daneben angeheftet, auch beim horizontalen Scrollen, und erscheint auf dem Desktop beim Darüberfahren.
+
+Jedes Datensatzpanel zeigt Erstellungs- und Änderungszeiten sowie Autoren mit Avataren. Seitenpanels starten in Preview, ganzseitige Dokumente in Write. Jede Spaltenüberschrift trägt das Symbol ihres Typs, auch die Systemspalten, und die Ansichtsauswahl zeigt, wie viele Datensätze die Ansicht enthält.
+
+Die Zeile unter den Datensätzen zeigt in jeder Spalte **Berechnen**. Wähle in ihrem Menü, was sie ausrechnet: **Anzahl**, **Leer** und **Gefüllt** für jede Spalte, **Angehakt** und **Nicht angehakt** für eine Ja/Nein-Spalte sowie **Summe**, **Durchschnitt**, **Min** und **Max** für eine Zahl, eine Ganzzahl oder ein Rollup, geschrieben wie die Zellen der Spalte.
+
+Das Raster lädt Datensätze beim Scrollen seitenweise, daher deckt ein Wert die bisher geladenen Datensätze ab: Bis alle passenden Datensätze geladen sind, ist der Wert gepunktet unterstrichen, und sein Tooltip und sein Menü nennen, wie viele Datensätze er abdeckt. Die Auswahl wird pro Tabelle und Ansicht in diesem Browser gespeichert; sie wird nicht mit der Ansicht gespeichert, und andere, die die Ansicht teilen, wählen ihre eigene.
 
 ## Externe Clients { #external-clients }
 
@@ -84,7 +94,7 @@ die Sie als `null` senden, bleibt leer.
 | `rich_text` | Markdown-Quelltext mit bis zu 100.000 Zeichen | wie `text` |
 | `email` | Eine Adresse mit einem `@` und einem Punkt in der Domain, bis 254 Zeichen | wie `text` |
 | `url` | Eine `http`- oder `https`-Adresse mit Host, bis 2.048 Zeichen | wie `text` |
-| `phone` | Ziffern, Leerzeichen und `+ ( ) - . /`, mindestens fünf Ziffern | wie `text` |
+| `phone` | Ziffern, Leerzeichen und `+ ( ) - . /`, mindestens fünf Ziffern, und am Ende eine Durchwahl wie `x12` oder `ext. 12`. Ein eingefügtes geschütztes Leerzeichen, ein typografischer Strich oder ein `tel:`-Präfix wird als Leerzeichen, Bindestrich bzw. gar nicht gespeichert | wie `text` |
 | `number` | Eine endliche Zahl | `eq` `ne` `lt` `lte` `gt` `gte` `in` `is_null` |
 | `integer` | Eine ganze Zahl, höchstens 2^53 - 1 | wie `number` |
 | `rating` | Eine ganze Zahl von 1 bis 5 | wie `number` |
@@ -103,6 +113,11 @@ Benutzers und werden deshalb nicht beschnitten. Es gilt nur eine Längenbegrenzu
 das NUL-Zeichen wird abgelehnt, in Zellen ebenso wie in Namen, Bezeichnungen,
 Beschreibungen und external ids, weil PostgreSQL es nicht speichern kann.
 
+Ein abgelehnter Wert nennt seine Spalte in der Meldung der Ablehnung mit ihrer
+Bezeichnung, und `details.fields` behält den Pfad `values.<column id>`. In der
+Konsole bleibt ein abgelehnter Wert in seiner Zelle oder seinem Feld im
+Datensatzbereich, mit dem Grund darunter.
+
 Vergleiche treffen nur Zellen, die einen Wert enthalten. Mit `is_null` finden Sie die
 leeren. `contains` und `starts_with` nehmen ein Stück eines Werts, sodass
 `@example.com` in einer `email`-Spalte die Adressen einer Domain findet.
@@ -115,7 +130,7 @@ aktive Option nennt, wird mit den Optionen der Spalte abgelehnt.
 
 ### Formatierter Text und Markdown { #rich-text }
 
-Wähle **Rich text (Markdown)** für Notizen mit Überschriften, Listen, Aufgaben, Tabellen, Links und Code. Ein Zellklick öffnet den Datensatz. **Write** bietet ein Dokumentfeld mit Werkzeugen für Fett, Kursiv, Links, Bilder und Video. **Preview** nutzt den Chat-Renderer für Links und Bilder; direkte HTTP(S)-Links auf MP4, WebM oder Ogg werden als Video mit Steuerelementen ohne Autoplay angezeigt. Rohes HTML wird nicht ausgeführt. **Expand editor** öffnet mehr Platz. Gespeicherte Dokumente starten in der Vorschau; **Write** wechselt zur Bearbeitung.
+Wähle **Rich text (Markdown)** für Notizen mit Überschriften, Listen, Aufgaben, Tabellen, Links und Code. Ein Zellklick öffnet den Datensatz. **Write** bietet ein Dokumentfeld mit Werkzeugen für Fett, Kursiv, Links, Bilder und Video. **Preview** nutzt den Chat-Renderer für Links und Bilder; direkte HTTP(S)-Links auf MP4, WebM oder Ogg werden als Video mit Steuerelementen ohne Autoplay angezeigt. Rohes HTML wird nicht ausgeführt. Auf breiteren Bildschirmen öffnet **Expand editor** mehr Platz. Gespeicherte Dokumente starten in der Vorschau; **Write** wechselt zur Bearbeitung.
 
 Kanban zeigt eine Karte unter dem Zeiger und markiert die Zielspalte; beim Speichern steht die Karte bereits dort. Bei abgelehntem Schreiben kehrt sie zurück und die Konfliktaktionen bleiben erhalten. Das Menü Move to ist per Tastatur erreichbar.
 
@@ -291,8 +306,10 @@ Die Seite einer archivierten Tabelle sagt, wann sie archiviert wurde. Für ein
 Mitglied, das die Tabelle bearbeiten darf, trägt der Hinweis **Restore**, das sie
 unter ihrem Namen zurückholt; alle anderen lesen ihre Datensätze und erfahren, wer
 sie wiederherstellen kann. Der Katalog listet aktive Tabellen, bis darüber
-**Archived included** gewählt wird, und die Karte einer archivierten Tabelle sagt,
-dass sie archiviert ist.
+**Archived included** gewählt wird. Die Karte einer archivierten Tabelle hat einen
+gestrichelten Ring um ihr Symbol, die einer aktiven Tabelle einen grünen; eine
+Tabelle, die Sie nur lesen dürfen, zeigt ein kleines Stiftzeichen mit dem Tooltip
+**Read only**.
 
 | Aktion | Route | Abgelehnt mit |
 |---|---|---|
@@ -350,6 +367,13 @@ rechtsbündig, und Daten lesen sich so, wie Ihre Sprache sie schreibt. Das
 Datensatz-Panel trägt die erste Spalte des Datensatzes als Titel und sagt, wann er
 hinzugefügt und zuletzt geändert wurde.
 
+Ein Klick auf den Namen einer Tabelle oben auf ihrer Seite benennt sie um, ebenso
+**Rename** unter **More actions**: Enter oder ein Klick daneben speichert, Escape lässt
+den Namen, wie er war, und ein Name, den schon eine andere aktive Tabelle trägt, wird
+unter dem Feld abgelehnt, mit dem Versuch darin. Beides sieht nur, wem `can_manage` der
+Tabelle es erlaubt; auf einem Aufgabenboard sind das ein Owner oder Admin oder die
+Leitung des Bereichs, zu dem das Board gehört.
+
 Ein Mitglied, das die Tabelle bearbeiten darf, fügt Datensätze auf ihrer Seite hinzu,
 ändert und löscht sie. **Add record** fragt nach einem Wert je aktiver Spalte, im Typ
 der Spalte. Eine Pflichtspalte ohne Standardwert ist mit `*` markiert und muss
@@ -357,7 +381,7 @@ ausgefüllt sein, bevor der Datensatz geschrieben wird; jede andere leere Spalte
 übernimmt ihren Standardwert. Ein Klick auf eine Zelle bearbeitet sie direkt: Enter
 oder ein Klick daneben speichert, Escape lässt sie unverändert, und ein Ja/Nein, das
 nicht leer sein darf, wechselt mit einem Klick. Die Pfeiltasten wechseln zwischen Zellen, und die Schaltfläche zum Aufklappen am
-Zeilenende öffnet den ganzen Datensatz.
+Zeilenanfang, neben der Zeilennummer, öffnet den ganzen Datensatz.
 
 Die Zeile unter dem Raster fügt Datensätze beim Tippen hinzu: Was du tippst, landet
 in der ersten Textspalte, und Enter legt den Datensatz an und lässt die Zeile für den

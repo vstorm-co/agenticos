@@ -14,10 +14,6 @@ import {
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
-import { useWorkspaceFullscreen } from "@/hooks/use-workspace-fullscreen";
-import { WorkspaceFullscreenButton } from "@/components/ui/workspace-fullscreen-button";
-import { cn } from "@/lib/utils";
-
 import { CaseEditorDialog, type CaseCopy } from "@/components/datasets/case-editor-dialog";
 import { draftOf, EMPTY_DRAFT, type CaseDraft } from "@/components/datasets/case-form";
 import { CasesTable } from "@/components/datasets/cases-table";
@@ -64,7 +60,6 @@ import { useOrgStore } from "@/stores/org-store";
 import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
 import type { DatasetCase, DatasetCaseContent } from "@/types/datasets";
 import { Perm } from "@/types/permissions";
-import { FULLSCREEN_SAFE_PADDED } from "@/lib/safe-area";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -104,7 +99,6 @@ export default function DatasetPage({ params }: PageProps) {
   const tErrors = useTranslations("errors");
   const tUnsaved = useTranslations("unsaved");
   const router = useRouter();
-  const { ref: workspaceRef, expanded, toggle } = useWorkspaceFullscreen();
   const [tabParam, setTabParam] = useUrlState("tab");
   const tab = tabParam !== null && TABS.includes(tabParam) ? tabParam : "cases";
   const setTab = (next: string) => setTabParam(next === "cases" ? null : next);
@@ -259,23 +253,12 @@ export default function DatasetPage({ params }: PageProps) {
           }}
         />
       )}
-      <div
-        ref={workspaceRef}
-        role={expanded ? "dialog" : undefined}
-        aria-modal={expanded || undefined}
-        aria-label={dataset.name}
-        className={cn(
-          "flex min-h-0 min-w-0 flex-1 flex-col",
-          expanded && "bg-background fixed inset-0 z-40 overflow-y-auto p-4 sm:p-6",
-          expanded && FULLSCREEN_SAFE_PADDED,
-        )}
-      >
+      <div aria-label={dataset.name} className="flex min-h-0 min-w-0 flex-1 flex-col">
         <Tabs
           value={primaryTab}
           onValueChange={(next) => showTab(next === "results" ? "review" : next)}
           className="flex min-h-0 flex-1 flex-col gap-4"
         >
-          {expanded && <h2 className="mb-4 text-lg font-semibold break-words">{dataset.name}</h2>}
           <div className="flex min-w-0 items-center gap-2">
             <TabsList aria-label={dataset.name} className="min-w-0 flex-1">
               <TabsTrigger value="cases">
@@ -298,7 +281,6 @@ export default function DatasetPage({ params }: PageProps) {
                 )}
               </TabsTrigger>
             </TabsList>
-            <WorkspaceFullscreenButton expanded={expanded} onToggle={toggle} />
           </div>
           <TabsContent value="cases" className="flex min-h-0 flex-1 flex-col gap-4">
             {shown === "generated" && dataset.can_edit ? (

@@ -4,6 +4,7 @@ export { FormField } from "./form-field";
 export { ConfirmDialog } from "./confirm-dialog";
 export { SectionHeading } from "./section-heading";
 export { Input } from "./input";
+export { InlineRename } from "./inline-rename";
 export { Label } from "./label";
 export { Textarea } from "./textarea";
 export { LineDiff } from "./line-diff";
@@ -52,7 +53,7 @@ export { EntityAvatar, type EntityAvatarProps } from "./entity-avatar";
 export { AvatarColorPicker, type AvatarColorPickerProps } from "./avatar-color-picker";
 export { Skeleton } from "./skeleton";
 export { Separator } from "./separator";
-export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "./tooltip";
+export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider, IconTooltip } from "./tooltip";
 export { ActionTooltip } from "./action-tooltip";
 export { Tabs, TabsList, TabsTrigger, TabsContent } from "./tabs";
 export {

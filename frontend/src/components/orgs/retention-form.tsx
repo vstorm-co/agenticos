@@ -3,16 +3,9 @@
 import { useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
+import { useSettingsDraft } from "@/components/settings/settings-drafts";
 import { getErrorMessage } from "@/lib/api-error";
 import { AlertTriangle } from "lucide-react";
-
-import {
-  RetentionTable,
-  RETENTION_ROW,
-  RETENTION_NAME,
-  RETENTION_INPUT,
-  RETENTION_EFFECTIVE,
-} from "./retention-table";
 
 import { Button, Input } from "@/components/ui";
 import {
@@ -22,7 +15,7 @@ import {
   type RetentionPolicy,
 } from "@/lib/retention-api";
 import { useTranslations } from "next-intl";
-import { Label } from "@/components/ui/label";
+import { SettingsRow } from "@/components/settings/settings-section";
 
 interface RetentionFormProps {
   policy: RetentionPolicy;
@@ -34,9 +27,9 @@ interface RetentionFormProps {
 /**
  * One row per class: what was asked for, and what the deployment makes of it.
  *
- * The second column is the reason this is not six inputs. A ceiling cuts a
- * longer period and the audit floor raises a shorter one, so the number that
- * sweeps is frequently not the number in the box beside it - and a page that
+ * The line under each class is the reason this is not seven bare inputs. A
+ * ceiling cuts a longer period and the audit floor raises a shorter one, so the
+ * number that sweeps is frequently not the number in the box beside it - and a page that
  * showed only one of the two would be a page somebody argues with (#1420).
  *
  * An empty box is ambiguous, and the form resolves it by what was typed rather
@@ -98,13 +91,17 @@ export function RetentionForm({ policy, isSaving, saved, onSave }: RetentionForm
     }
   };
 
-  useUnsavedChanges(`org-retention:${guardId}`, {
+  const discard = () => {
+    setDraft(asText(policy.requested));
+    setTouched(new Set());
+  };
+  useUnsavedChanges(`org-retention:${guardId}`, { dirty, save: submit, discard });
+  // The settings page's save bar saves it; Enter in a box still submits the form.
+  const inBar = useSettingsDraft(`org-retention:${guardId}`, {
     dirty,
+    saving: isSaving,
     save: submit,
-    discard: () => {
-      setDraft(asText(policy.requested));
-      setTouched(new Set());
-    },
+    discard,
   });
 
   return (
@@ -114,78 +111,71 @@ export function RetentionForm({ policy, isSaving, saved, onSave }: RetentionForm
         event.preventDefault();
         void submit();
       }}
-      className="flex min-h-0 flex-1 flex-col"
     >
       {policy.conflicts.length > 0 ? (
-        <p className="border-destructive/40 text-destructive m-4 flex items-start gap-2 rounded-md border p-3 text-xs">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-          {t("conflictingBounds", {
-            classes: policy.conflicts.map((name) => t(`classes.${name}`)).join(", "),
-          })}
-        </p>
+        <SettingsRow>
+          <p className="border-destructive/40 text-destructive flex items-start gap-2 rounded-md border p-3 text-xs">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+            {t("conflictingBounds", {
+              classes: policy.conflicts.map((name) => t(`classes.${name}`)).join(", "),
+            })}
+          </p>
+        </SettingsRow>
       ) : null}
-      <p
-        id={`retention-${guardId}-hint`}
-        className="text-muted-foreground px-4 py-3 text-xs leading-5 sm:px-5"
-      >
-        {t("emptyPeriodHint")}
-      </p>
-
-      <RetentionTable>
-        {RETENTION_CLASSES.map((name) => (
-          <tr key={name} className={RETENTION_ROW}>
-            <th scope="row" className={RETENTION_NAME}>
-              {t(`classes.${name}`)}
-            </th>
-            <td className={RETENTION_INPUT}>
-              <Label
-                className="text-muted-foreground text-xs @3xl/retention:hidden"
-                htmlFor={`retention-${guardId}-${name}`}
-              >
-                {t("keepForDays")}
-              </Label>
-              <Input
-                id={`retention-${guardId}-${name}`}
-                name={name}
-                aria-describedby={`retention-${guardId}-hint retention-${guardId}-${name}-effective`}
-                disabled={isSaving}
-                type="number"
-                min={1}
-                inputMode="numeric"
-                className="h-9 w-44 max-w-full placeholder:text-xs"
-                aria-label={t(`classes.${name}`)}
-                placeholder={t(
-                  policy.requested[name] === undefined && !touched.has(name)
-                    ? "deploymentPeriod"
-                    : "forEver",
-                )}
-                value={draft[name] ?? ""}
-                onChange={(event) => edit(name, event.target.value)}
-              />
-            </td>
-            <td className={RETENTION_EFFECTIVE} id={`retention-${guardId}-${name}-effective`}>
-              <span className="mr-2 font-medium @3xl/retention:hidden">{t("whatSweeps")}</span>
-              {describe(policy, name, t)}
-            </td>
-          </tr>
-        ))}
-      </RetentionTable>
-
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-t p-4 sm:px-5">
-        <div className="flex items-center gap-3">
-          <Button type="submit" disabled={isSaving || !dirty}>
-            {isSaving ? t("saving") : t("save")}
-          </Button>
-          {saved && !dirty ? (
-            <span role="status" className="text-muted-foreground text-xs">
-              {t("saved")}
-            </span>
-          ) : null}
+      <SettingsRow
+        label={t("keepForDays")}
+        description={t("emptyPeriodHint")}
+        descriptionId={`retention-${guardId}-hint`}
+      />
+      {RETENTION_CLASSES.map((name) => (
+        <SettingsRow
+          key={name}
+          label={t(`classes.${name}`)}
+          htmlFor={`retention-${guardId}-${name}`}
+          description={describe(policy, name, t)}
+          descriptionId={`retention-${guardId}-${name}-effective`}
+          control={
+            <Input
+              id={`retention-${guardId}-${name}`}
+              name={name}
+              aria-describedby={`retention-${guardId}-hint retention-${guardId}-${name}-effective`}
+              disabled={isSaving}
+              type="number"
+              min={1}
+              inputMode="numeric"
+              className="h-9 w-44 max-w-full placeholder:text-xs"
+              placeholder={t(
+                policy.requested[name] === undefined && !touched.has(name)
+                  ? "deploymentPeriod"
+                  : "forEver",
+              )}
+              value={draft[name] ?? ""}
+              onChange={(event) => edit(name, event.target.value)}
+            />
+          }
+        />
+      ))}
+      <SettingsRow>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+          {(!inBar || (saved && !dirty)) && (
+            <div className="flex items-center gap-3">
+              {!inBar && (
+                <Button type="submit" disabled={isSaving || !dirty}>
+                  {isSaving ? t("saving") : t("save")}
+                </Button>
+              )}
+              {saved && !dirty ? (
+                <span role="status" className="text-muted-foreground text-[13px]">
+                  {t("saved")}
+                </span>
+              ) : null}
+            </div>
+          )}
+          <p className="text-muted-foreground max-w-2xl flex-1 basis-64 text-[13px] leading-5">
+            {t("hardDeleteNotice")}
+          </p>
         </div>
-        <p className="text-muted-foreground max-w-2xl flex-1 basis-64 text-xs leading-5">
-          {t("hardDeleteNotice")}
-        </p>
-      </div>
+      </SettingsRow>
     </form>
   );
 }

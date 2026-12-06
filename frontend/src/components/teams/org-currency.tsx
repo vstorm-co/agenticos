@@ -1,6 +1,5 @@
 "use client";
 
-import { Coins } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useOrganizationCurrency } from "@/hooks/use-currencies";
 import { usePermissions } from "@/hooks/use-permissions";
@@ -39,7 +38,6 @@ function CurrencyForm({ org }: { org: Organization }) {
   const missingRate = data && org.currency != null && !availableCurrencies.includes(org.currency);
   return (
     <ServiceCard
-      icon={Coins}
       responsiveAction
       title={t("organization")}
       description={t("organizationHint")}

@@ -14,7 +14,9 @@ API share the same rules. This page describes the service and its HTTP routes
 under `/api/v1/tables`; the OpenAPI document is the contract for them.
 
 
-The table workspace fills the available area by default, without an expansion button. A record panel has its own **Full screen** button to expand all fields while preserving edits; **Exit full screen** returns it to the side. Table rows sit directly below the toolbar, without a second frame or padded empty panel. The catalog fills the available page area, has its own Full screen control, and shows a pager only when more than one page exists.
+The table workspace fills the available area by default, without an expansion button. A record opens in a side panel, which fills the screen on a phone. Table rows sit directly below the toolbar, without a second frame or padded empty panel. The catalog fills the available page area and shows a pager only when more than one page exists.
+
+On phones, the table opens in **List** when there is no saved default or format selected in the link. Use **Format** to switch to **Table** for the editable grid.
 
 Every table shows locked `created_at`, `updated_at`, `created_by` and `updated_by` fields from the record. They are the same properties shown above Markdown, not editable copies in cell values. Before the first update, `updated_at` displays the creation time. These fields stay visible when custom columns are hidden. Their names are reserved for newly added or renamed columns; existing legacy names remain readable.
 
@@ -28,7 +30,15 @@ The `user` and `agent` column types reference one organization member or accessi
 
 **Document templates** in a Markdown field opens that column's reusable library. Save the current document, customize a starter, edit or delete named templates and choose a default. A selected default supplies new records automatically; editing it never rewrites existing documents. Each column holds up to 10 templates with at most 100,000 characters in total. Ordinary record properties stay above document bodies in the record panel.
 
-Selecting records shows a floating action bar without shifting the grid. The record opener stays pinned beside the selection checkbox, even in a horizontally scrolled table. Every record panel shows created and updated times and authors, with avatars. Side panels start in Preview; full-page documents start in Write.
+Selecting records shows a floating bar at the bottom of the grid, without shifting it: how many records are selected, a control that clears the selection, and **Delete**. Escape clears the selection too, unless a menu, dialog or field being typed in takes it first.
+
+The first column numbers the rows; in a table you can edit, a row's number turns into its checkbox when you point at the row, and every row shows its checkbox once one is ticked. The record opener stays pinned beside it, even in a horizontally scrolled table, and appears on hover on a desktop.
+
+Every record panel shows created and updated times and authors, with avatars. Side panels start in Preview; full-page documents start in Write. Every column heading carries its type's icon, the system columns' included, and the view picker shows how many records the view holds.
+
+The row under the records reads **Calculate** in every column. Choose what it works out from its menu: **Count**, **Empty** and **Filled** for any column, **Checked** and **Unchecked** for a yes/no, and **Sum**, **Average**, **Min** and **Max** for a number, integer or rollup, written the way the column's cells are.
+
+The grid loads records a page at a time as you scroll, so a figure covers the records loaded so far: until every matching record is loaded, the figure is underlined with dots, and its tooltip and its menu say how many records it covers. The choices are remembered per table and view in this browser; they are not saved with the view, and other people sharing the view pick their own.
 
 ## External clients { #external-clients }
 
@@ -77,7 +87,7 @@ you leave out; a cell you send as `null` stays empty.
 | `rich_text` | Markdown source up to 100,000 characters | the same as `text` |
 | `email` | An address with one `@` and a dot in its domain, up to 254 characters | the same as `text` |
 | `url` | An `http` or `https` address with a host, up to 2,048 characters | the same as `text` |
-| `phone` | Digits, spaces and `+ ( ) - . /`, at least five digits | the same as `text` |
+| `phone` | Digits, spaces and `+ ( ) - . /`, at least five digits, and an extension such as `x12` or `ext. 12` at the end. A pasted non-breaking space, typographic dash or `tel:` prefix is stored as a space, a hyphen and nothing | the same as `text` |
 | `number` | A finite number | `eq` `ne` `lt` `lte` `gt` `gte` `in` `is_null` |
 | `integer` | A whole number, at most 2^53 - 1 | the same as `number` |
 | `rating` | A whole number from 1 to 5 | the same as `number` |
@@ -95,6 +105,11 @@ whitespace-only values are the user's data, so they are not trimmed. Only a leng
 limit applies, and the NUL character is refused, in cells and equally in names, labels,
 descriptions and external ids, because PostgreSQL cannot store it.
 
+A refused value names its column by its label in the refusal's message, and
+`details.fields` keeps the `values.<column id>` path. In the console a refused
+value stays in its cell, or its field in the record panel, with the reason under
+it.
+
 Comparisons match only cells that hold a value. Use `is_null` to find the empty ones.
 `contains` and `starts_with` take a piece of a value, so `@example.com` finds the
 addresses at a domain in an `email` column.
@@ -106,7 +121,7 @@ option is refused with the options the column has.
 
 ### Rich text and Markdown { #rich-text }
 
-Choose **Rich text (Markdown)** for notes with headings, lists, tasks, tables, links and code. Clicking its cell opens the record. **Write** offers a document text area and a toolbar for bold, italic, links, images and video; **Preview** uses the chat renderer for links and images, and direct HTTP(S) MP4, WebM or Ogg links become videos with playback controls and no autoplay. Raw HTML is not executed. **Expand editor** opens a larger workspace. Saved documents start in preview; **Write** switches to editing.
+Choose **Rich text (Markdown)** for notes with headings, lists, tasks, tables, links and code. Clicking its cell opens the record. **Write** offers a document text area and a toolbar for bold, italic, links, images and video; **Preview** uses the chat renderer for links and images, and direct HTTP(S) MP4, WebM or Ogg links become videos with playback controls and no autoplay. Raw HTML is not executed. On wider screens, **Expand editor** opens a larger workspace. Saved documents start in preview; **Write** switches to editing.
 
 Kanban cards move with a pointer preview and destination highlight, animate between lanes and appear in the target lane while saving. A refused write restores the prior lane and preserves conflict actions. The Move to menu remains available to keyboard users.
 
@@ -259,8 +274,9 @@ as a link. Saved views and triggers block only a column archive.
 An archived table's page says when it was archived. For a member who may edit the
 table, the notice carries **Restore**, which brings it back under its name; anyone
 else reads its records and is told who can restore it. The catalog lists live tables
-until **Archived included** is chosen above it, and an archived table's card says it
-is archived.
+until **Archived included** is chosen above it. An archived table's card has a dashed
+ring round its icon, where an active table's is green; a table you can only read
+shows a small pencil mark with **Read only** as its tooltip.
 
 | Action | Route | Refused with |
 |---|---|---|
@@ -315,13 +331,19 @@ type by an icon, numbers sit right-aligned, and dates read as your locale writes
 them. The record panel is titled by the record's first column and says when it was
 added and last changed.
 
+Clicking a table's name at the top of its page renames it, as does **Rename** under
+**More actions**: Enter or clicking away saves, Escape leaves the name as it was, and a
+name another live table already has is refused under the field, with the attempt kept.
+Only a caller the table's `can_manage` allows sees either; on a task board that is an
+owner or admin, or the leader of the board's scope.
+
 A member who can edit the table adds, changes and deletes records from its page.
 **Add record** asks for a value per live column, typed as the column is. A column that
 is required and has no default is marked `*` and must be filled before the record is
 written; any other column left empty takes its default. Clicking a cell edits it in
 place: Enter or clicking away saves it, Escape leaves it unchanged, and a yes/no that
 cannot be empty flips with one click. The arrow keys move between cells, and the
-expand button at the end of a row opens the whole record.
+expand button at the start of a row, beside its number, opens the whole record.
 
 The line under the grid adds records as you type: what you type goes into the first
 text column, and Enter creates the record and leaves the line ready for the next. A

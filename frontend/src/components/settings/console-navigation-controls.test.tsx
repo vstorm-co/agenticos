@@ -18,7 +18,7 @@ it("drafts a simple selection and saves only after an explicit click", async () 
       onSave={save}
     />,
   );
-  await userEvent.click(screen.getByRole("button", { name: "Simple assistant" }));
+  await userEvent.click(screen.getByRole("radio", { name: "Simple" }));
   expect(screen.getByRole("checkbox", { name: "Agents" })).not.toBeChecked();
   expect(save).not.toHaveBeenCalled();
   const proceed = vi.fn();
@@ -29,7 +29,7 @@ it("drafts a simple selection and saves only after an explicit click", async () 
   });
   expect(proceed).toHaveBeenCalledOnce();
   expect(screen.getByRole("checkbox", { name: "Agents" })).toBeChecked();
-  await userEvent.click(screen.getByRole("button", { name: "Simple assistant" }));
+  await userEvent.click(screen.getByRole("radio", { name: "Simple" }));
 
   await userEvent.click(screen.getByRole("button", { name: "Save" }));
   expect(save.mock.calls[0]?.[0]).toEqual(["chat", "inbox"]);
@@ -51,10 +51,28 @@ it("supports an intentionally empty selection, discard and inheritance", async (
   expect(save.mock.calls[0]?.[0]).toEqual([]);
   await userEvent.click(screen.getByRole("button", { name: "Discard changes" }));
   expect(screen.getByRole("checkbox", { name: "Chat" })).toBeChecked();
-  await userEvent.click(screen.getByRole("button", { name: "Use inherited navigation" }));
+  await userEvent.click(screen.getByRole("radio", { name: "Default" }));
   await userEvent.click(screen.getByRole("button", { name: "Save" }));
   expect(save.mock.calls[1]?.[0]).toBeNull();
 });
+it("marks the ready selection the current choice matches, and none for a custom one", async () => {
+  render(
+    <ConsoleNavigationControls
+      value={null}
+      allowed={["chat", "inbox", "agents"]}
+      simple={["chat"]}
+      disabled={false}
+      onSave={vi.fn()}
+    />,
+  );
+  expect(screen.getByRole("radio", { name: "Default" })).toHaveAttribute("aria-checked", "true");
+  await userEvent.click(screen.getByRole("radio", { name: "Everything" }));
+  expect(screen.getByRole("radio", { name: "Everything" })).toHaveAttribute("aria-checked", "true");
+  await userEvent.click(screen.getByRole("checkbox", { name: "Agents" }));
+  for (const radio of screen.getAllByRole("radio"))
+    expect(radio).toHaveAttribute("aria-checked", "false");
+});
+
 it("cannot widen the allowed list, and labels unavailable choices", async () => {
   const change = vi.fn();
   render(
@@ -81,7 +99,7 @@ it("shows only organization-offered destinations in personal settings", () => {
 it("does not allow editing while a navigation save is pending", () => {
   render(<ConsoleNavigationControls value={null} allowed={["chat"]} disabled onSave={vi.fn()} />);
   expect(screen.getByRole("checkbox", { name: "Chat" })).toBeDisabled();
-  expect(screen.getByRole("button", { name: "Use inherited navigation" })).toBeDisabled();
+  expect(screen.getByRole("radio", { name: "Default" })).toBeDisabled();
 });
 
 it("lets a personal selection hide Event sources while keeping them in inherited navigation", async () => {
@@ -101,6 +119,6 @@ it("lets a personal selection hide Event sources while keeping them in inherited
   await userEvent.click(eventSources);
   await userEvent.click(screen.getByRole("button", { name: "Save" }));
   expect(save.mock.calls[0]?.[0]).toEqual(["chat"]);
-  await userEvent.click(screen.getByRole("button", { name: "Use inherited navigation" }));
+  await userEvent.click(screen.getByRole("radio", { name: "Default" }));
   expect(eventSources).toBeChecked();
 });

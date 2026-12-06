@@ -1,14 +1,13 @@
 "use client";
 
 import { use, useState } from "react";
-import { Network, Plus } from "lucide-react";
+import { Network } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { SettingsSection } from "@/components/settings/settings-section";
 import { DirectoryMappingDialog } from "@/components/orgs/directory-mapping-dialog";
 import { DirectoryMappingList } from "@/components/orgs/directory-mapping-list";
 import { EmptyState, ErrorState } from "@/components/states";
-import { Button, ConfirmDialog } from "@/components/ui";
+import { ConfirmDialog } from "@/components/ui";
 import { useDirectoryMappings, usePermissions } from "@/hooks";
 import { Perm } from "@/types/permissions";
 import type { DirectoryMapping } from "@/types/directory";
@@ -62,15 +61,6 @@ export default function DirectoryPage({ params }: PageProps) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
-      {canEdit && !isLoading && !error && mappings.length > 0 && (
-        <div className="flex justify-end">
-          <Button size="sm" onClick={() => setAdding(true)} data-tour="org-directory-new">
-            <Plus aria-hidden />
-            {t("addMapping")}
-          </Button>
-        </div>
-      )}
-
       <DirectoryMappingList
         mappings={mappings}
         onRetry={() => void refetch()}
@@ -80,14 +70,6 @@ export default function DirectoryPage({ params }: PageProps) {
         onAdd={() => setAdding(true)}
         onDelete={setDeleting}
       />
-
-      <SettingsSection title={t("howSyncWorks")} collapsible>
-        <div className="text-muted-foreground space-y-2 text-sm leading-relaxed">
-          <p>{t("howItWorks")}</p>
-          <p>{t("precedence")}</p>
-          <p>{t("removal")}</p>
-        </div>
-      </SettingsSection>
 
       {adding && <DirectoryMappingDialog orgId={orgId} onClose={() => setAdding(false)} />}
       {deleting !== null && (

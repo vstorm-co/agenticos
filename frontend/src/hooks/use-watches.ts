@@ -20,11 +20,12 @@ import {
  * them (#2301). Every change refetches the list, which also says why a watch that
  * is on is not being read.
  */
-export function useWatches() {
+export function useWatches({ enabled = true }: { enabled?: boolean } = {}) {
   const client = useQueryClient();
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: qk.watches.mine(),
     queryFn: listWatches,
+    enabled,
   });
   const settle = { onSettled: () => client.invalidateQueries({ queryKey: qk.watches.mine() }) };
   const create = useMutation({ mutationFn: (draft: WatchDraft) => createWatch(draft), ...settle });

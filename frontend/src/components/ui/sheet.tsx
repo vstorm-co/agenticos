@@ -19,6 +19,8 @@ interface SheetContentProps {
   side?: "left" | "right" | "bottom";
   /** Navigation opens on its container, without selecting a close control or opening a keyboard. */
   focusContent?: boolean;
+  /** A particular control to focus when this sheet opens. */
+  initialFocusRef?: React.RefObject<HTMLElement | null>;
   /** A replacement dialog owns focus while this sheet closes. */
   restoreFocus?: boolean;
   onEscapeKeyDown?: React.ComponentProps<typeof DialogPrimitive.Content>["onEscapeKeyDown"];
@@ -37,6 +39,7 @@ export function SheetContent({
   className,
   side = "left",
   focusContent = false,
+  initialFocusRef,
   restoreFocus = true,
   onEscapeKeyDown,
 }: SheetContentProps) {
@@ -64,9 +67,10 @@ export function SheetContent({
           // Most sheets are controlled by actions outside a Radix trigger.
           opener.current =
             document.activeElement instanceof HTMLElement ? document.activeElement : null;
-          if (focusContent) {
+          const target = initialFocusRef?.current ?? (focusContent ? content.current : null);
+          if (target) {
             event.preventDefault();
-            content.current?.focus({ preventScroll: true });
+            target.focus({ preventScroll: true });
           }
         }}
         onCloseAutoFocus={(event) => {
@@ -136,7 +140,7 @@ export function SheetClose({ onClick, className }: { onClick: () => void; classN
       className={cn(
         "ring-offset-background rounded-sm opacity-70 transition-opacity",
         "focus-visible:ring-ring hover:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
-        "touch:min-h-11 touch:min-w-11 flex size-9 shrink-0 touch-manipulation items-center justify-center",
+        "touch-hit flex size-9 shrink-0 touch-manipulation items-center justify-center",
         className,
       )}
     >

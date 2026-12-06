@@ -144,8 +144,14 @@ async def get_file(db: AsyncSession, file_id: UUID, *, task_id: UUID) -> AppTask
 
 
 async def sibling(db: AsyncSession, of: AppTaskFile, *, name: str) -> AppTaskFile | None:
-    """The kept file named `name` that sits beside `of`: of its role, the same run's or
-    revision's first, then the newest. A document's relative reference resolves to it."""
+    """Resolve a relative reference within the same result or input revision."""
+    if of.role == AppTaskFileRole.DELIVERABLE.value:
+        group = AppTaskFile.origin_run_id == of.origin_run_id
+    else:
+        group = and_(
+            AppTaskFile.revision <= of.revision,
+            or_(AppTaskFile.superseded_in.is_(None), AppTaskFile.superseded_in > of.revision),
+        )
     result = await db.execute(
         select(AppTaskFile)
         .where(
@@ -153,13 +159,9 @@ async def sibling(db: AsyncSession, of: AppTaskFile, *, name: str) -> AppTaskFil
             AppTaskFile.role == of.role,
             AppTaskFile.filename == name,
             AppTaskFile.storage_path.is_not(None),
+            group,
         )
-        .order_by(
-            AppTaskFile.workflow_run_id.is_not_distinct_from(of.workflow_run_id).desc(),
-            (AppTaskFile.revision == of.revision).desc(),
-            AppTaskFile.created_at.desc(),
-            AppTaskFile.id.desc(),
-        )
+        .order_by(AppTaskFile.revision.desc(), AppTaskFile.created_at.desc(), AppTaskFile.id.desc())
         .limit(1)
     )
     return result.scalar_one_or_none()

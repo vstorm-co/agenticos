@@ -2,17 +2,20 @@ import * as React from "react";
 import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
 import { Spinner } from "./spinner";
+import { IconTooltip } from "./tooltip";
 import { CONTROL_DISABLED, CONTROL_FOCUS, SECONDARY_CONTROL } from "./control-styles";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  `${CONTROL_FOCUS} ${CONTROL_DISABLED} pressable-control inline-flex touch:min-h-11 touch:min-w-11 touch-manipulation items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-medium transition-colors duration-[var(--duration-fast)] disabled:pointer-events-none aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[loading=true]:opacity-100 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0`,
+  `${CONTROL_FOCUS} ${CONTROL_DISABLED} pressable-control inline-flex touch-hit touch-manipulation items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-medium transition-colors duration-[var(--duration-fast)] disabled:pointer-events-none aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[loading=true]:opacity-100 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0`,
   {
     variants: {
       // Primary actions carry full contrast; repeated row actions use softer fills.
       variant: {
+        // Unavailable, the primary action is a quiet neutral control with
+        // muted text: half-transparent ink read as a muddy grey slab.
         default:
-          "border border-foreground/10 bg-action text-action-foreground hover:border-foreground/15 hover:bg-action-hover active:bg-action-active",
+          "border border-foreground/10 bg-action text-action-foreground hover:border-foreground/15 hover:bg-action-hover active:bg-action-active not-data-[loading=true]:disabled:border-transparent not-data-[loading=true]:disabled:bg-control not-data-[loading=true]:disabled:text-muted-foreground not-data-[loading=true]:disabled:opacity-100",
         destructive:
           "bg-destructive text-destructive-foreground hover:bg-destructive/90 active:bg-destructive/80",
         "destructive-ghost":
@@ -26,10 +29,10 @@ const buttonVariants = cva(
       size: {
         default: "h-10 px-3.5 py-1.5",
         sm: "h-8 px-3.5 text-[13px]",
-        lg: "h-11 px-6",
+        lg: "h-10 px-5",
         icon: "pressable-icon h-10 w-10",
         "icon-sm": "pressable-icon h-8 w-8 [&_svg]:size-3.5",
-        "icon-lg": "pressable-icon h-11 w-11",
+        "icon-lg": "pressable-icon h-10 w-10",
       },
     },
     // The small secondary buttons - Export CSV, a filter, a period - are lower
@@ -51,7 +54,15 @@ export interface ButtonProps
   asChild?: boolean;
   /** Keep the action label and dimensions while preventing repeated submissions. */
   loading?: boolean;
+  /**
+   * What an icon-only button's tooltip says: its `title`, else its
+   * `aria-label`, unless given here. False for a button whose name is already
+   * visible beside it.
+   */
+  tooltip?: string | false;
 }
+
+const ICON_SIZES = new Set(["icon", "icon-sm", "icon-lg"]);
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   (
@@ -64,15 +75,35 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       disabled,
       children,
       onClick,
+      tooltip,
+      title,
       ...props
     },
     ref,
   ) => {
     const Comp = asChild ? Slot : "button";
     const unavailable = disabled || loading;
-    return (
+    // An icon-only button shows its name in a tooltip rather than the
+    // browser's slow, unstyled title. A disabled one keeps the title: it gets
+    // no pointer events, so a tooltip would never open, and its title is
+    // usually the reason it cannot be used. The wrapper stays either way, so
+    // becoming disabled does not remount the button and lose its focus.
+    const iconOnly = size != null && ICON_SIZES.has(size);
+    const label = iconOnly && tooltip !== false ? (tooltip ?? title ?? props["aria-label"]) : null;
+    const button = (
       <Comp
         {...props}
+        title={label && !unavailable ? undefined : title}
+        // A title that says more than the name - a shortcut, a caveat - stays
+        // readable to a screen reader while the tooltip is closed.
+        aria-description={
+          label && !unavailable && title && title !== props["aria-label"]
+            ? title
+            : props["aria-description"]
+        }
+        // A layout can align by the drawn edge: a ghost button's text sits
+        // its padding in from where its box starts.
+        data-variant={variant ?? "default"}
         className={cn(buttonVariants({ variant, size, className }), loading && "relative")}
         ref={ref}
         disabled={asChild ? undefined : unavailable}
@@ -100,6 +131,13 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
           children
         )}
       </Comp>
+    );
+    return label ? (
+      <IconTooltip label={label} suppressed={unavailable}>
+        {button}
+      </IconTooltip>
+    ) : (
+      button
     );
   },
 );

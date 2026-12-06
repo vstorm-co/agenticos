@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { offerRecentPhoto, openAttachSheet } from "./attach";
+import { openAttachSheet } from "./attach";
 
 afterEach(() => {
   delete window.__TAURI__;
 });
 
 describe("the phone app's attach commands", () => {
-  it("open the sheet and ask for a recent photo, reading what comes back", async () => {
+  it("opens only the requested picker and reads the selected file", async () => {
     const invoke = vi.fn(async (command: string) =>
       command === "attach_sheet"
         ? {
@@ -19,11 +19,7 @@ describe("the phone app's attach commands", () => {
     );
     window.__TAURI__ = { core: { invoke }, event: { listen: vi.fn() } };
     expect((await openAttachSheet("photos"))?.files[0]?.name).toBe("a.png");
-    expect(await offerRecentPhoto()).toBeNull();
-    expect(invoke.mock.calls.map(([command]) => command)).toEqual([
-      "attach_sheet",
-      "offer_recent_photo",
-    ]);
+    expect(invoke).toHaveBeenCalledTimes(1);
     expect(invoke).toHaveBeenCalledWith("attach_sheet", { source: "photos" });
   });
 });

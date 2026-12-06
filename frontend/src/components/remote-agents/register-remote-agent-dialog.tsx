@@ -147,7 +147,6 @@ export function RegisterRemoteAgentDialog({
             <NativeDisclosure
               open={optionalOpen}
               onToggle={(event) => setOptionalOpen(event.currentTarget.open)}
-              className="border-border rounded-xl border px-3 py-2"
             >
               <summary className="text-muted-foreground text-sm">{t("optionalSettings")}</summary>
               <div className="space-y-4 pt-3 pb-1">

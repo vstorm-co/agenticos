@@ -107,6 +107,20 @@ class ShippedAgentService:
             return None
         return await self.registry.get(ctx, agent.id, perm=Perm.AGENTS_RUN)
 
+    @staticmethod
+    def may_connect_model(ctx: AuthContext, agent: Agent) -> bool:
+        """Whether this person can give a setup candidate its model themselves.
+
+        The rule the console's setup card offers its connection choices by:
+        managing the organization's connections and editing the agent. The
+        Architect is also the organization's assistant, which only `org:settings`
+        changes. Everybody else is pointed at an administrator instead.
+        """
+        if not (ctx.has(Perm.CONNECTIONS_MANAGE) and ctx.has(Perm.AGENTS_EDIT)):
+            return False
+        template = agent.shipped_template or {}
+        return template.get("key") == STARTER or ctx.has(Perm.ORG_SETTINGS)
+
     async def canonical_starter_spec(self, ctx: AuthContext) -> AgentSpec:
         """Read deployment-owned starter defaults, without installing or borrowing draft edits."""
         owner = await member_repo.first_owner_id(self.db, organization_id=ctx.organization_id)

@@ -93,7 +93,10 @@ export function QuestionTurnCard({
         </>
       ) : (
         <NativeDisclosure className="group/question">
-          <summary className="focus-visible:outline-ring cursor-pointer list-none rounded-2xl px-4 py-3 [&::-webkit-details-marker]:hidden">
+          <summary
+            data-plain
+            className="focus-visible:outline-ring cursor-pointer list-none rounded-2xl px-4 py-3 [&::-webkit-details-marker]:hidden"
+          >
             <span className="flex items-center justify-between gap-3">
               {heading}
               <ChevronDown

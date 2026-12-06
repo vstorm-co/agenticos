@@ -46,7 +46,7 @@ describe("KnowledgeGapDraftStatus", () => {
     let finish: (value: unknown) => void = () => {};
     vi.mocked(apiClient.post).mockReturnValue(new Promise((resolve) => (finish = resolve)));
     renderStatus(<KnowledgeGapDraftStatus topic={TOPIC} editable />);
-    const button = await screen.findByRole("button", { name: "Draft · $0.0123" });
+    const button = await screen.findByRole("button", { name: "Draft · $0.01" });
     expect(apiClient.get).toHaveBeenCalledWith("/knowledge-gaps/t1/draft/estimate");
 
     await userEvent.click(button);
@@ -96,7 +96,7 @@ describe("KnowledgeGapDraftStatus", () => {
       <KnowledgeGapDraftStatus topic={{ ...TOPIC, has_draft: true, draft_stale: true }} editable />,
     );
     expect(screen.getByText("The knowledge base changed after this draft")).toBeInTheDocument();
-    await userEvent.click(await screen.findByRole("button", { name: "Redraft · $0.0123" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Redraft · $0.01" }));
     expect(apiClient.post).toHaveBeenCalledWith("/knowledge-gaps/t1/draft");
   });
 
@@ -108,7 +108,7 @@ describe("KnowledgeGapDraftStatus", () => {
     expect(container).toBeEmptyDOMElement();
     unmount();
     renderStatus(<KnowledgeGapDraftStatus topic={drafted} editable offerRedraft />);
-    expect(await screen.findByRole("button", { name: "Redraft · $0.0123" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Redraft · $0.01" })).toBeInTheDocument();
   });
 
   it("shows where a draft stands, without buttons, to somebody who may not draft", () => {

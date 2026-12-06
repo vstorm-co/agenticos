@@ -169,6 +169,7 @@ function state(artifact: ArtifactDetailData | null, overrides: Record<string, un
     withdrawPublicData: mutation(),
     setAutoConsent: mutation(),
     changeOwner: mutation(),
+    rename: mutation(),
     ...overrides,
   };
 }
@@ -514,6 +515,56 @@ describe("ArtifactViewer", () => {
     expect(hooks.archive.mutate).toHaveBeenCalled();
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(hooks.remove.mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("retitles the page from its title in the strip", async () => {
+    const hooks = state(detail({ can_edit: true }));
+    useArtifactMock.mockReturnValue(hooks);
+    const user = userEvent.setup();
+    render(<ArtifactViewer artifactId="a1" initialVersionId={null} />);
+
+    await user.click(screen.getByRole("button", { name: "Weekly report", description: "Rename" }));
+    const field = screen.getByRole("textbox", { name: "Rename Weekly report" });
+    await user.clear(field);
+    await user.type(field, "Monthly report{Enter}");
+
+    expect(hooks.rename.mutateAsync).toHaveBeenCalledWith("Monthly report");
+    await waitFor(() => expect(screen.queryByRole("textbox")).toBeNull());
+  });
+
+  it("opens the title as a field from the menu, and shows the server's refusal there", async () => {
+    const hooks = state(detail({ can_edit: true }));
+    hooks.rename.mutateAsync.mockRejectedValue(
+      new ApiError(422, "String should have at most 200 characters"),
+    );
+    useArtifactMock.mockReturnValue(hooks);
+    const user = userEvent.setup();
+    render(<ArtifactViewer artifactId="a1" initialVersionId={null} />);
+
+    await user.click(screen.getByRole("button", { name: "More actions" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Rename" }));
+    const field = await screen.findByRole("textbox", { name: "Rename Weekly report" });
+    expect(field).toHaveFocus();
+    await user.type(field, " 2026{Enter}");
+
+    expect(await screen.findByText("String should have at most 200 characters")).toBeVisible();
+    expect(field).toHaveValue("Weekly report 2026");
+  });
+
+  it("offers no rename to a reader, or on an archived page", async () => {
+    useArtifactMock.mockReturnValue(state(detail({ can_edit: false })));
+    const { unmount } = render(<ArtifactViewer artifactId="a1" initialVersionId={null} />);
+    expect(screen.getByRole("heading", { name: "Weekly report" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Weekly report" })).toBeNull();
+    unmount();
+
+    useArtifactMock.mockReturnValue(
+      state(detail({ can_edit: true, archived_at: "2026-10-01T09:00:00Z" })),
+    );
+    render(<ArtifactViewer artifactId="a1" initialVersionId={null} />);
+    expect(screen.queryByRole("button", { name: "Weekly report" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
+    expect(screen.queryByRole("menuitem", { name: "Rename" })).toBeNull();
   });
 
   it("offers a reader no Archive, and nothing else that changes the page", () => {

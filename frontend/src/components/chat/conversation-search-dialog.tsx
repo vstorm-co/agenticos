@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
 import { Command } from "cmdk";
 import { Search } from "lucide-react";
 import { ChatIcon as MessageSquare } from "@/components/icons/product-icons";
 import { useLocale, useTranslations } from "next-intl";
 
 import { COMMAND_ITEM_FOCUS, MENU_ROW, SEARCH_FIELD_FOCUS } from "@/components/ui/control-styles";
+import { ConversationAgents } from "@/components/agents/conversation-agents";
 import { Button, Dialog, DialogContent, DialogTitle, Spinner } from "@/components/ui";
 import { useDebounced } from "@/components/ui/list-controls";
 import { useConversationSearch } from "@/hooks";
@@ -26,6 +27,12 @@ function SearchExcerpt({ text }: { text: string }) {
   );
 }
 
+/** A title match's excerpt is often the title again ("hej" over "hej"). */
+function repeatsTitle(snippet: string, title: string | null): boolean {
+  const plain = (text: string) => text.replaceAll("**", "").trim().toLocaleLowerCase();
+  return title !== null && plain(snippet) === plain(title);
+}
+
 function SearchTitle({ text, term }: { text: string; term: string }) {
   const start = text.toLocaleLowerCase().indexOf(term.toLocaleLowerCase());
   if (start < 0 || !term) return text;
@@ -40,15 +47,22 @@ function SearchTitle({ text, term }: { text: string; term: string }) {
   );
 }
 
-/** Search readable titles and message text without fetching whole transcripts. */
+/**
+ * Search readable titles and message text without fetching whole transcripts.
+ *
+ * Held near the top at a desk rather than centred, so the field stays put while
+ * results arrive under it.
+ */
 export function ConversationSearchDialog({
   open,
   onOpenChange,
   onSelect,
+  onCloseAutoFocus,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSelect: (id: string) => void;
+  onCloseAutoFocus?: ComponentProps<typeof DialogContent>["onCloseAutoFocus"];
 }) {
   const t = useTranslations("chat.sidebar");
   const tTime = useTranslations("time");
@@ -68,7 +82,14 @@ export function ConversationSearchDialog({
         if (!next) setTerm("");
       }}
     >
-      <DialogContent className={cn(DIALOG_FORM, DIALOG_COLUMN, "gap-0 p-0")}>
+      <DialogContent
+        onCloseAutoFocus={onCloseAutoFocus}
+        className={cn(
+          DIALOG_FORM,
+          DIALOG_COLUMN,
+          "gap-0 p-0 md:top-[15dvh] md:max-h-[80dvh] md:translate-y-0",
+        )}
+      >
         <DialogTitle className="sr-only">{t("searchLabel")}</DialogTitle>
         <Command shouldFilter={false} label={t("searchLabel")} className="flex min-h-0 flex-col">
           <div className="border-border shrink-0 border-b p-3 pr-12">
@@ -86,7 +107,7 @@ export function ConversationSearchDialog({
                 maxLength={500}
                 placeholder={t("searchLabel")}
                 aria-label={t("searchLabel")}
-                className="placeholder:text-muted-foreground h-11 min-w-0 flex-1 bg-transparent text-base outline-none md:text-sm"
+                className="placeholder:text-muted-foreground h-10 min-w-0 flex-1 bg-transparent text-base outline-none md:text-sm"
               />
               {isFetching && <Spinner className="size-4" />}
             </div>
@@ -137,10 +158,19 @@ export function ConversationSearchDialog({
                     "cursor-pointer items-start gap-3 px-3 py-3",
                   )}
                 >
-                  <MessageSquare
-                    className="text-muted-foreground mt-0.5 size-4 shrink-0"
-                    aria-hidden
-                  />
+                  {conversation.agents?.length || conversation.coding_agents?.length ? (
+                    <ConversationAgents
+                      agents={conversation.agents}
+                      codingAgents={conversation.coding_agents}
+                      showName={false}
+                      className="shrink-0"
+                    />
+                  ) : (
+                    <MessageSquare
+                      className="text-muted-foreground mt-0.5 size-4 shrink-0"
+                      aria-hidden
+                    />
+                  )}
                   <div className="min-w-0 flex-1 space-y-1.5">
                     <div className="flex items-start justify-between gap-3">
                       <span className="line-clamp-2 text-sm font-medium">
@@ -157,11 +187,12 @@ export function ConversationSearchDialog({
                         )}
                       </span>
                     </div>
-                    {conversation.snippet && (
-                      <p className="text-muted-foreground line-clamp-3 text-[13px] leading-relaxed break-words">
-                        <SearchExcerpt text={conversation.snippet} />
-                      </p>
-                    )}
+                    {conversation.snippet &&
+                      !repeatsTitle(conversation.snippet, conversation.title) && (
+                        <p className="text-muted-foreground line-clamp-3 text-[13px] leading-relaxed break-words">
+                          <SearchExcerpt text={conversation.snippet} />
+                        </p>
+                      )}
                     {conversation.hits !== undefined && (
                       <span className="text-muted-foreground text-[11px]">
                         {t("searchMatches", { count: conversation.hits })}

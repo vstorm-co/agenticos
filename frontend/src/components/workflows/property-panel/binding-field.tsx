@@ -57,6 +57,12 @@ export interface BindingFieldProps {
   disabled?: boolean;
   onUpsert: (binding: Binding) => void;
   onRemove: (targetNodeId: Uuid, targetField: string) => void;
+  /**
+   * What the node's configuration holds for a bindable configuration field.
+   * A run uses it whenever nothing is bound, so the field shows it as the
+   * typed value; editing writes a binding, which takes its place.
+   */
+  configValue?: unknown;
 }
 
 /**
@@ -71,7 +77,8 @@ export interface BindingFieldProps {
  * dialog's Input pane does the same, and is refused with the reason when it is
  * none of the values the menu would offer.
  *
- * It reads and writes only the flat `bindings` list, never `config`. The values
+ * It writes only the flat `bindings` list, never `config`, and reads `config`
+ * only as `configValue`, the value a run falls back on. The values
  * offered are every reachable, type-compatible upstream output (rule 4 ∩ rule 3).
  */
 export function BindingField({
@@ -87,9 +94,19 @@ export function BindingField({
   disabled,
   onUpsert,
   onRemove,
+  configValue,
 }: BindingFieldProps) {
   const t = useTranslations("workflows");
-  const binding = bindingFor(bindings, targetNodeId, targetField);
+  // A template or an imported graph may set the value in `config`; blank here,
+  // the field hid the URL a request was about to call.
+  const binding = useMemo(
+    () =>
+      bindingFor(bindings, targetNodeId, targetField) ??
+      (configValue === undefined
+        ? undefined
+        : literalBinding(targetNodeId, targetField, configValue)),
+    [bindings, targetNodeId, targetField, configValue],
+  );
   const label = labelOf(schema, name);
   const own = unwrapOptional(schema);
   const names = useMemo(() => nodeNames(graph, catalog), [graph, catalog]);
@@ -190,7 +207,9 @@ export function BindingField({
               <span className="text-muted-foreground"> › {current.extraPath.join(".")}</span>
             )}
           </span>
-          {current !== undefined && (
+          {/* Past a free-form value the type is whatever the run holds there,
+              not the value's own, so `body › title` is not called an object. */}
+          {current !== undefined && current.extraPath.length === 0 && (
             <span className="text-muted-foreground ml-auto shrink-0 text-xs">
               {t(`dataType.${plainType(current.candidate.typeToken)}`)}
             </span>

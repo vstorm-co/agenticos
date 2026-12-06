@@ -13,6 +13,7 @@ import { TriangleAlert } from "lucide-react";
 
 import { WidgetEmptyBody, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
 import type { DashboardWidgetProps } from "./types";
+import type { PartialReason } from "@/types/runs";
 
 /** How many runs to ask for, against the five groups the card has room for. */
 const FAILURE_CANDIDATES = 25;
@@ -55,9 +56,14 @@ function groupFailures(
     agent_id: string;
     status: string;
     error: string | null;
+    partial_reason?: PartialReason | null;
     started_at: string | null;
   }[],
-  describe: (run: { status: string; error: string | null }) => string,
+  describe: (run: {
+    status: string;
+    error: string | null;
+    partial_reason?: PartialReason | null;
+  }) => string,
 ): FailureGroup[] {
   const groups = new Map<string, FailureGroup>();
   for (const run of failures) {
@@ -111,7 +117,11 @@ export function RecentFailuresWidget({ title, hint, seeAll, options }: Dashboard
   const groups = useMemo(
     () =>
       groupFailures(failures, (run) =>
-        run.status === "budget_exceeded" ? t("budgetExceeded") : (run.error ?? t("failed")),
+        run.status === "budget_exceeded"
+          ? t("budgetExceeded")
+          : run.status === "completed" && run.partial_reason != null
+            ? t("partial")
+            : (run.error ?? t("failed")),
       ).slice(0, SHOWN_GROUPS),
     [failures, t],
   );

@@ -20,10 +20,14 @@ export function DraftSegment({ field, named }: { field: DraftField; named: boole
   return (
     <div data-draft-segment className="border-border relative min-w-0 border-t px-4 py-3">
       <div className="mb-2 flex min-h-7 flex-wrap items-center justify-end gap-x-3 gap-y-1">
-        {showName && (
-          <p className="text-muted-foreground min-w-0 text-xs wrap-anywhere">{field.name}</p>
-        )}
-        <span className="text-muted-foreground mr-auto font-mono text-[10px]">{field.format}</span>
+        <div className="mr-auto flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
+          {showName && (
+            <p className="text-muted-foreground min-w-0 text-xs wrap-anywhere">{field.name}</p>
+          )}
+          {(!showName || field.format !== "text") && (
+            <span className="text-muted-foreground font-mono text-[10px]">{field.format}</span>
+          )}
+        </div>
         {field.format === "markdown" && <MarkdownModeToggle mode={mode} onChange={setMode} />}
         <CopyButton text={copyableText(field.text)} className="opacity-100" />
       </div>

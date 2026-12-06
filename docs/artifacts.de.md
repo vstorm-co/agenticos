@@ -1,5 +1,5 @@
 ---
-source_sha: "e875bda84977"
+source_sha: "75483d6a4de6"
 ---
 
 # Apps { #artifacts }
@@ -1146,11 +1146,11 @@ linken Rand des Nachrichtentexts: ein SVG wird nach seiner `viewBox` eingepasst 
 über 900 verkleinert. Eine ruhige Zeile darunter nennt sie und sagt, ob sie noch
 gezeichnet wird; *Code anzeigen*, *Herunterladen* (`.svg`, `.html` oder die
 Mermaid-Quelle), *Als Bild kopieren* für ein SVG, *In Apps speichern* und
-*Vollbild* erscheinen in dieser Zeile, wenn der Zeiger über der Zeichnung ist, und
+*Seitenbereich öffnen* erscheinen in dieser Zeile, wenn der Zeiger über der Zeichnung ist, und
 auf einem Touchscreen immer. Während sie gestreamt wird, behält die Zeichnung die
 Höhe, die ihr Aufruf angegeben hat, auf einem leichten Ton, damit sich das Gespräch
-unter dem Leser nicht verschiebt. Vollbild zeigt sie in ihrer eigenen Größe; auf
-einem Telefon öffnet ein Tippen die Vorschau im Vollbild. Der Zoom sitzt unten
+unter dem Leser nicht verschiebt. Auf einem Telefon öffnet ein Tippen auf die
+Vorschau sie über dem Gespräch. Der Zoom sitzt unten
 rechts in der Zeichnung, solange der Zeiger darauf ist: ein SVG wird größer
 gezeichnet, eine Seite skaliert, und der Rahmen scrollt, sobald die Zeichnung ihm
 entwächst. Ein Fehler, den die Zeichnung meldet, kommt mit *Beheben*, das den
@@ -1158,7 +1158,7 @@ Agent fragt.
 
 Für ein fertiges SVG bietet **Herunterladen** die Vektorquelle oder ein PNG mit
 2000 Pixeln Breite und denselben Proportionen. Das PNG wird im Browser erstellt und
-ist auch im Vollbild verfügbar. Während der Vorbereitung ist das Herunterladen
+ist auch im Seitenbereich verfügbar. Während der Vorbereitung ist das Herunterladen
 gesperrt. Schlägt der Export fehl, weist eine Meldung auf die erneute Versuchsmöglichkeit hin.
 
 **Seitenbereich öffnen** zeigt eine Visualisierung auf breiten Bildschirmen neben dem Chat und dem Eingabefeld. Ziehen Sie die Begrenzung oder ändern Sie die Breite mit den Pfeiltasten und wechseln Sie zwischen **Vorschau** und **Code**. Schmale Chats nutzen das ganze Fenster. Dieselbe Seite bleibt beim Ansichtswechsel und beim Schließen des Bereichs geladen; Formularwerte, Regler und 3D-Kamerapositionen bleiben erhalten. Eine andere Visualisierung lässt die vorherige Seite unverändert. Ein Gesprächswechsel beendet diesen Workspace.
@@ -1240,6 +1240,11 @@ fensterfüllend unter einer Leiste mit Titel, Version und **Share**. Der Link al
 ein angemeldetes Mitglied, das die Regeln unten bereits hereinlassen. Er nennt
 die Organisation, in der die App liegt (`?org=`), sodass ein Mitglied
 mehrerer Organisationen in der richtigen landet.
+
+Wer die App bearbeiten darf, benennt sie in dieser Leiste um: Ein Klick auf ihren
+Titel oder **Rename** unter **More actions** öffnet den Titel als Feld, in dem Enter oder
+ein Klick daneben speichert und Escape ihn lässt, wie er war. Nur der Titel ändert sich;
+die Seite selbst ändert sich, wenn der Agent sie erneut veröffentlicht.
 
 Unter **Share**
 kann jeder, der sie verwalten darf, sie auf drei Wegen teilen:
@@ -1534,8 +1539,10 @@ gäbe es sie nicht:
   ihren Link öffnet, erfährt, dass sie nicht verfügbar ist. Wer sie bearbeiten
   darf, sieht, wann sie archiviert wurde, mit **Restore** und **Delete**.
 - **Listen.** Die Liste Apps und das Dashboard-Widget lassen sie weg. Wählen
-  Sie in der Liste **Archived included**, um sie zu sehen, markiert als
-  **Archived**. Dort sehen sie nur diejenigen, die sie bearbeiten dürfen.
+  Sie in der Liste **Archived included**, um sie zu sehen, mit einem
+  gestrichelten Ring um die Seite, wo eine ausgelieferte Seite einen grünen hat;
+  ein Screenreader liest ihn als **Archived** vor. Dort sehen sie nur
+  diejenigen, die sie bearbeiten dürfen.
 - **Der öffentliche Link und die Einbettung.** Beide öffnen nichts.
 - **Der Agent.** `publish_artifact` lehnt den Namen mit einer Meldung ab, die das
   Archiv nennt, sodass ein Run keine zweite Seite unter ihm anlegen kann.

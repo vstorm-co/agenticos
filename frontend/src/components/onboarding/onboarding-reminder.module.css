@@ -1,166 +1,103 @@
 .card {
-  --illustration: var(--color-brand);
-  position: relative;
   display: flex;
   flex: none;
   flex-direction: column;
   min-inline-size: 0;
-  margin: 0 12px 8px;
+  margin: 4px 12px 8px;
+  padding: 4px 0 6px;
   overflow: hidden;
-  border: 1px solid color-mix(in oklab, var(--illustration) 30%, var(--color-border));
+  border: 1px solid var(--color-border);
   border-radius: 12px;
-  background: var(--color-popover);
+  background: var(--color-card);
 }
 
-.desktopCard {
-  --illustration: oklch(from var(--color-foreground) calc(l * 0.53 + 0.315) 0.125 295);
+/* How far the setup has got: a hairline under the row, filled to the steps
+   behind. Decoration only; the link's name says the count. */
+.track {
+  display: block;
+  block-size: 4px;
+  margin: 2px 12px 4px;
+  border-radius: 2px;
+  background: var(--color-muted);
 }
 
-.artwork {
-  position: relative;
-  display: grid;
-  isolation: isolate;
+.fill {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--color-foreground);
+}
+
+.count {
   flex: none;
-  place-items: center;
-  block-size: 58px;
-  overflow: hidden;
-  border-block-end: 1px solid color-mix(in oklab, var(--illustration) 25%, var(--color-border));
-  background:
-    radial-gradient(
-      ellipse at center,
-      color-mix(in oklab, var(--illustration) 23%, transparent),
-      transparent 72%
-    ),
-    radial-gradient(
-        circle,
-        color-mix(in oklab, var(--illustration) 35%, transparent) 0.65px,
-        transparent 1px
-      )
-      center / 8px 8px,
-    color-mix(in oklab, var(--illustration) 5%, var(--color-popover));
-  color: var(--illustration);
-}
-
-.artwork::before,
-.artwork::after {
-  position: absolute;
-  grid-area: 1 / 1;
-  border: 1px solid color-mix(in oklab, var(--illustration) 43%, transparent);
-  content: "";
-}
-
-.setupArtwork::before,
-.setupArtwork::after {
-  inline-size: 96px;
-  block-size: 96px;
-  border-radius: 50%;
-}
-
-.setupArtwork::after {
-  inline-size: 128px;
-  block-size: 128px;
-  border-style: dashed;
-  opacity: 0.72;
-}
-
-.desktopArtwork::before,
-.desktopArtwork::after {
-  inline-size: 66px;
-  block-size: 33px;
-  border-radius: 9px;
-  background:
-    linear-gradient(
-        color-mix(in oklab, var(--illustration) 30%, transparent),
-        color-mix(in oklab, var(--illustration) 30%, transparent)
-      )
-      top 7px left / 100% 1px no-repeat,
-    color-mix(in oklab, var(--illustration) 9%, var(--color-popover));
-}
-
-.desktopArtwork::before {
-  transform: translateX(-46px) rotate(-12deg);
-}
-
-.desktopArtwork::after {
-  transform: translateX(46px) rotate(12deg);
-}
-
-.artworkIcon {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  inline-size: 38px;
-  block-size: 38px;
-  border: 1px solid color-mix(in oklab, var(--illustration) 58%, var(--color-border));
-  border-radius: 10px;
-  background: color-mix(in oklab, var(--illustration) 12%, var(--color-popover));
-  box-shadow: 0 3px 12px color-mix(in oklab, #000 16%, transparent);
-}
-
-.content {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 5px;
-  padding: 9px 10px 8px;
-}
-
-.content h3 {
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-}
-
-.hint {
   color: var(--color-muted-foreground);
   font-size: 12px;
-  line-height: 1.4;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
 }
 
-.action {
+/* Each offer is one line drawn like the navigation above it: an icon, a
+   label and where it leads. Two-line rows with boxed icons and a second line
+   repeating the first read as a different product in a narrow sidebar. */
+.row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  inline-size: 100%;
-  min-block-size: 30px;
-  margin-block-start: auto;
+  min-inline-size: 0;
+  padding-inline: 4px;
+}
+
+.rowLink {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-inline-size: 0;
+  min-block-size: 36px;
   padding: 6px 8px;
-  border: 1px solid color-mix(in oklab, var(--illustration) 28%, var(--color-border));
-  border-radius: 6px;
-  background: color-mix(in oklab, var(--illustration) 10%, var(--color-popover));
-  color: var(--illustration);
-  font-size: 12px;
-  font-weight: 550;
-  line-height: 1.25;
+  border-radius: 8px;
+  color: var(--color-foreground);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
 }
 
-.actionLabel {
-  overflow-wrap: anywhere;
+.rowLink:hover {
+  background: var(--color-accent);
 }
 
-.action > svg {
-  flex-shrink: 0;
-}
-
-.action:hover {
-  background: color-mix(in oklab, var(--illustration) 19%, var(--color-popover));
-}
-
-.action:focus-visible,
+.rowLink:focus-visible,
 .dismiss:focus-visible {
   outline: 2px solid var(--color-ring);
   outline-offset: -2px;
 }
 
-.dismiss {
-  position: absolute;
-  z-index: 2;
-  inset-block-start: 4px;
-  inset-inline-end: 4px;
+.rowIcon {
   display: grid;
+  flex: none;
+  place-items: center;
+  color: var(--color-muted-foreground);
+}
+
+.rowIcon > svg {
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+.rowTitle {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowLink:hover .rowIcon {
+  color: var(--color-foreground);
+}
+
+.dismiss {
+  display: grid;
+  flex: none;
   place-items: center;
   inline-size: 28px;
   block-size: 28px;
@@ -177,50 +114,90 @@
   opacity: 0.5;
 }
 
+/* With a mouse the close button takes the arrow's place while the row is
+   hovered, so the label keeps the whole width and the row shows one icon. */
+@media (hover: hover) and (pointer: fine) {
+  .row {
+    position: relative;
+  }
+
+  .row .dismiss {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-end: 8px;
+    inline-size: 26px;
+    block-size: 26px;
+    background: var(--color-accent);
+    transform: translateY(-50%);
+  }
+
+  .row:not(:hover, :focus-within) .dismiss:not(:disabled) {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .row:has(.dismiss):is(:hover, :focus-within) .count {
+    opacity: 0;
+  }
+}
+
+.failure {
+  padding: 0 12px 8px 38px;
+  color: var(--color-destructive);
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
 .railMark {
   position: relative;
   display: grid;
   place-items: center;
 }
+
 .unfinished::after {
-  content: "";
   position: absolute;
   top: -3px;
   right: -4px;
-  width: 5px;
-  height: 5px;
+  inline-size: 5px;
+  block-size: 5px;
   border-radius: 50%;
   background: var(--color-muted-foreground);
+  content: "";
 }
+
 @media (pointer: coarse) {
-  .action,
-  .dismiss {
+  .rowLink {
     min-block-size: 44px;
   }
+
+  .rowTitle {
+    display: -webkit-box;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
   .dismiss {
     min-inline-size: 44px;
+    min-block-size: 44px;
   }
 }
+
 @media (prefers-reduced-motion: no-preference) {
   :global(html:not([data-motion="reduce"])) .unfinished::after {
     animation: setup-signal 2.8s ease-in-out 2;
   }
 }
+
 @keyframes setup-signal {
   0%,
   100% {
     opacity: 0.65;
   }
+
   50% {
     opacity: 1;
     box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-foreground) 8%, transparent);
   }
-}
-
-.embedded {
-  flex: 1;
-  margin: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
 }

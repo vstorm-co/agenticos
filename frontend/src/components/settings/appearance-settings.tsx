@@ -3,7 +3,6 @@
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
-import { ChevronDown } from "lucide-react";
 import { NativeDisclosure } from "@/components/ui/native-disclosure";
 import { ContextHelp } from "@/components/ui/context-help";
 import { ChoiceGroup } from "@/components/ui/choice-group";
@@ -75,7 +74,7 @@ export function AppearanceSettings() {
 
   return (
     <div data-tour="settings-appearance">
-      <SectionCard title={tTheme("appearance")} description={t("description")}>
+      <SectionCard framed title={tTheme("appearance")} description={t("description")}>
         <div className="space-y-5">
           <Setting id="appearance-theme" label={t("theme")}>
             <ChoiceGroup
@@ -105,14 +104,10 @@ export function AppearanceSettings() {
             <summary className="focus-visible:outline-ring flex cursor-pointer list-none items-center gap-3 rounded-lg py-2 [&::-webkit-details-marker]:hidden">
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-medium">{t("advancedTitle")}</span>
-                <span className="text-muted-foreground mt-1 block text-xs font-normal">
+                <span className="text-muted-foreground mt-1 block text-[13px] font-normal">
                   {t("advancedHint")}
                 </span>
               </span>
-              <ChevronDown
-                className="text-muted-foreground size-4 shrink-0 transition-transform group-open/advanced:rotate-180 motion-reduce:transition-none"
-                aria-hidden
-              />
             </summary>
             <div className="space-y-5 pt-4">
               <Setting id="appearance-voice-glow" label={tGlow("title")} hint={t("voiceGlowHint")}>
@@ -124,7 +119,9 @@ export function AppearanceSettings() {
                   disabled={reduced}
                 />
                 {reduced && (
-                  <p className="text-muted-foreground mt-1.5 text-xs">{tGlow("reducedMotion")}</p>
+                  <p className="text-muted-foreground mt-1.5 text-[13px]">
+                    {tGlow("reducedMotion")}
+                  </p>
                 )}
               </Setting>
               <Setting

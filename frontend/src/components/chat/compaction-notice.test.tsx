@@ -64,7 +64,7 @@ describe("CompactionNotice", () => {
       />,
     );
 
-    expect(screen.getByText(/3,843 tokens of the 5,000-token window/)).toBeVisible();
+    expect(screen.getByText(/3,843 of the 5,000-token window/)).toBeVisible();
   });
 
   it("gives way the moment a summary actually runs", () => {

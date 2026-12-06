@@ -139,14 +139,8 @@ describe("a note on the canvas", () => {
     const { unmount } = render(<WorkflowCanvas workflow={WORKFLOW} catalog={[ACT]} readOnly />);
     expect(screen.getByText("Kept")).toBeInTheDocument();
     expect(screen.queryByLabelText("Edit note")).toBeNull();
-    await userEvent.click(
-      screen.getByLabelText("Note actions", { selector: '[data-note-id="m"] button' }),
-    );
-    expect(screen.getByRole("menuitem", { name: "Open note" })).toBeInTheDocument();
-    expect(screen.queryByRole("menuitem", { name: "Edit note" })).toBeNull();
-    expect(screen.queryByRole("menuitem", { name: "Note colour" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Note actions" })).toBeNull();
     expect(document.querySelector(".react-flow__resize-control")).toBeNull();
-    await userEvent.keyboard("{Escape}");
     fireEvent.dblClick(screen.getByText("Kept"));
     expect(screen.queryByLabelText("Note")).toBeNull();
     unmount();
@@ -169,53 +163,13 @@ describe("a note on the canvas", () => {
   });
 });
 
-it("changes note dimensions and saves expanded edits while returning focus", async () => {
+it("changes note dimensions from the actions menu and offers no expanded view", async () => {
   seed([note()]);
   render(<WorkflowCanvas workflow={WORKFLOW} catalog={[ACT]} />);
   await userEvent.click(screen.getByRole("button", { name: "Note actions" }));
+  expect(screen.queryByRole("menuitem", { name: "Open note" })).toBeNull();
   await userEvent.hover(screen.getByRole("menuitem", { name: "Note size" }));
   await screen.findByRole("menuitem", { name: "Wide" });
   await userEvent.click(screen.getByRole("menuitem", { name: "Wide" }));
   expect(store.getState().graph?.notes?.[0]).toMatchObject({ width: 480, height: 180 });
-  await userEvent.click(screen.getByRole("button", { name: "Note actions" }));
-  await userEvent.click(screen.getByRole("menuitem", { name: "Open note" }));
-  const editor = screen.getByRole("dialog").querySelector("textarea");
-  expect(editor).not.toBeNull();
-  fireEvent.change(editor!, { target: { value: "## Updated\n\nKeep this note." } });
-  await userEvent.click(screen.getByRole("button", { name: "Done" }));
-  expect(stored()).toBe("## Updated\n\nKeep this note.");
-  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Note actions" }));
-});
-
-it("opens a note full-size on a read-only canvas and closes it with Done or Escape, changing nothing", async () => {
-  seed([note({ text: "Kept as written" })]);
-  render(<WorkflowCanvas workflow={WORKFLOW} catalog={[ACT]} readOnly />);
-
-  await userEvent.click(screen.getByRole("button", { name: "Note actions" }));
-  await userEvent.click(screen.getByRole("menuitem", { name: "Open note" }));
-  expect(screen.getByRole("dialog")).toHaveTextContent("Kept as written");
-  expect(screen.getByRole("dialog").querySelector("textarea")).toBeNull();
-  await userEvent.click(screen.getByRole("button", { name: "Done" }));
-  expect(screen.queryByRole("dialog")).toBeNull();
-
-  await userEvent.click(screen.getByRole("button", { name: "Note actions" }));
-  await userEvent.click(screen.getByRole("menuitem", { name: "Open note" }));
-  await userEvent.keyboard("{Escape}");
-  expect(screen.queryByRole("dialog")).toBeNull();
-  expect(stored()).toBe("Kept as written");
-});
-
-it("saves an expanded edit when the dialog is dismissed with Escape", async () => {
-  seed([note()]);
-  render(<WorkflowCanvas workflow={WORKFLOW} catalog={[ACT]} />);
-
-  await userEvent.click(screen.getByRole("button", { name: "Note actions" }));
-  await userEvent.click(screen.getByRole("menuitem", { name: "Open note" }));
-  fireEvent.change(screen.getByRole("dialog").querySelector("textarea")!, {
-    target: { value: "Dismissed, not lost" },
-  });
-  await userEvent.keyboard("{Escape}");
-
-  expect(screen.queryByRole("dialog")).toBeNull();
-  expect(stored()).toBe("Dismissed, not lost");
 });

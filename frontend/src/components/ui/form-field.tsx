@@ -78,7 +78,9 @@ export function FormField({
       {(label || help) && (
         <div
           className={cn(
-            "touch:min-h-11 flex min-h-6 items-center gap-1",
+            // No touch minimum here: the help button's tap ring takes no
+            // layout, and a taller row floated the label away from its field.
+            "flex min-h-6 items-center gap-1",
             layout === "switch" && "col-start-1 row-start-1",
           )}
         >

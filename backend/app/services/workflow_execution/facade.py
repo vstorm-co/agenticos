@@ -58,6 +58,7 @@ from app.schemas.workflow_log_entry import (
     WorkflowRecentLogs,
 )
 from app.schemas.workflow_run import (
+    WorkflowCausingRun,
     WorkflowEventList,
     WorkflowEventRead,
     WorkflowFileList,
@@ -74,7 +75,13 @@ from app.schemas.workflow_run import (
     WorkflowStepTest,
     WorkflowTestedStep,
 )
-from app.services.access import PROJECT, WORKFLOW, resolve_access, visible_resource_ids
+from app.services.access import (
+    PROJECT,
+    WORKFLOW,
+    accessible_ids,
+    resolve_access,
+    visible_resource_ids,
+)
 from app.services.workflow_execution import (
     admission,
     budget,
@@ -226,7 +233,12 @@ _RETRYABLE = frozenset(
 )
 
 
-def _read(run: WorkflowRun, *, can_cancel: bool = False) -> WorkflowRunRead:
+def _read(
+    run: WorkflowRun,
+    *,
+    can_cancel: bool = False,
+    causing_run: WorkflowCausingRun | None = None,
+) -> WorkflowRunRead:
     return WorkflowRunRead(
         can_cancel=can_cancel,
         id=run.id,
@@ -245,6 +257,7 @@ def _read(run: WorkflowRun, *, can_cancel: bool = False) -> WorkflowRunRead:
         output=run.output,
         root_run_id=run.root_run_id,
         causation_run_id=run.causation_run_id,
+        causing_run=causing_run,
         retry_of_run_id=run.retry_of_run_id,
         depth=run.depth,
         tested_step=_tested_step(run),
@@ -856,7 +869,7 @@ class WorkflowExecutionService:
         await events.append(self.db, run=run, kind=events.EventKind.RUN_CANCELLED)
         await delivery.deliver_result(self.db, run=run)
         await cleanup.stop_called_runs(self.db, run=run, now=ended_at)
-        return _read(run, can_cancel=True)
+        return await self._read_detail(ctx, run, can_cancel=True)
 
     async def edit_reply_expectation(
         self, ctx: AuthContext, run_id: UUID, node_run_id: UUID, body: ReplyExpectationEdit
@@ -1025,11 +1038,13 @@ class WorkflowExecutionService:
                 "choice": body.choice,
             },
         )
-        return _read(run, can_cancel=True)
+        return await self._read_detail(ctx, run, can_cancel=True)
 
     async def get(self, ctx: AuthContext, run_id: UUID) -> WorkflowRunRead:
         run, workflow = await self._load_with_workflow(ctx, run_id, Perm.WORKFLOWS_VIEW)
-        return _read(run, can_cancel=await self._may_resolve(ctx, run, workflow))
+        return await self._read_detail(
+            ctx, run, can_cancel=await self._may_resolve(ctx, run, workflow)
+        )
 
     async def questions(self, ctx: AuthContext, run_id: UUID) -> WorkflowQuestions:
         """The open questions asked of this run's execution principal."""
@@ -1084,7 +1099,7 @@ class WorkflowExecutionService:
         if node is None or node.workflow_run_id != locked.id:
             raise WorkflowStepNotFoundError(node_run_id=node_run_id)
         await questions.accept(self.db, ctx, run=locked, node=node, responses=responses)
-        return _read(locked, can_cancel=True)
+        return await self._read_detail(ctx, locked, can_cancel=True)
 
     async def answer_agent_questions(
         self,
@@ -1143,7 +1158,10 @@ class WorkflowExecutionService:
             skip=skip,
             limit=limit,
         )
-        return WorkflowRunList(items=[_read(item) for item in items], total=total)
+        causes = await self._causing_runs(ctx, items)
+        return WorkflowRunList(
+            items=[_read(item, causing_run=causes.get(item.id)) for item in items], total=total
+        )
 
     async def _task_reader(self, ctx: AuthContext) -> TaskWorkReader:
         """Which App tasks' runs `ctx` reads, as `_reads_task_work` decides one run."""
@@ -1491,6 +1509,38 @@ class WorkflowExecutionService:
         return WorkflowEventList(
             items=[WorkflowEventRead.model_validate(row) for row in rows], next_cursor=next_cursor
         )
+
+    async def _read_detail(
+        self, ctx: AuthContext, run: WorkflowRun, *, can_cancel: bool
+    ) -> WorkflowRunRead:
+        causes = await self._causing_runs(ctx, [run])
+        return _read(run, can_cancel=can_cancel, causing_run=causes.get(run.id))
+
+    async def _causing_runs(
+        self, ctx: AuthContext, runs: Sequence[WorkflowRun]
+    ) -> dict[UUID, WorkflowCausingRun]:
+        """Resolve source runs in a batch, under the same permissions as a direct read."""
+        source_ids = {
+            run.id: source_id for run in runs if (source_id := run.causation_run_id) is not None
+        }
+        if not source_ids:
+            return {}
+        workflows = await workflow_run_repo.workflows_for_runs(
+            self.db,
+            run_ids=set(source_ids.values()),
+            organization_id=ctx.organization_id,
+            public_only=ctx.api_key_id is not None,
+        )
+        visible = await accessible_ids(
+            self.db, ctx, workflows.values(), Perm.WORKFLOWS_VIEW, resource_type=WORKFLOW
+        )
+        return {
+            run_id: WorkflowCausingRun(
+                run_id=source_id, workflow_id=workflow.id, workflow_name=workflow.name
+            )
+            for run_id, source_id in source_ids.items()
+            if (workflow := workflows.get(source_id)) is not None and workflow.id in visible
+        }
 
     async def _reachable(self, ctx: AuthContext, workflow_id: UUID, perm: Perm) -> Workflow | None:
         """The workflow, if this caller may exercise `perm` on it; else `None`.

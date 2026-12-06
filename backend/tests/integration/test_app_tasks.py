@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError, BadRequestError, ConflictError, NotFoundError
-from app.core.permissions import AuthContext
+from app.core.permissions import AuthContext, Perm
 from app.db.models.app_task import AppTask, AppTaskEvent, AppTaskFile
 from app.db.models.artifact import ArtifactMediaType
 from app.db.models.background_job import BackgroundJob
@@ -440,6 +440,7 @@ class TestWhoMayDoWhat:
             await WorkflowExecutionService(db).start(
                 world.olga, workflow.id, run_input={"source": forged}
             )
+        assert refused.value.details is not None
         assert refused.value.details["problems"][0]["type"] == "file_not_supplied"
         task_id = await _task(db, world.olga, page_id, project)
         other_task = await _task(db, world.olga, page_id, project)
@@ -483,6 +484,7 @@ class TestWhoMayDoWhat:
                 workflow.id,
                 uploads=[Upload(field="brief", filename="a.txt", data=b"x")],
             )
+        assert refused.value.details is not None
         assert refused.value.details["problems"][0]["type"] == "not_a_file_field"
 
 
@@ -546,6 +548,77 @@ class TestFiles:
 
 
 class TestDelivery:
+    @pytest.mark.parametrize("project_task", [False, True])
+    async def test_saving_again_skips_a_result_that_was_delivered(
+        self, db: AsyncSession, storage: LocalFileStorage, project_task: bool
+    ) -> None:
+        world, workflow, page_id, project = await _setup(db)
+        service = AppTaskService(db)
+        task_id = await _task(db, world.olga, page_id, project if project_task else None)
+        source = await service.add_upload(
+            world.olga, task_id, field="source", filename="input.txt", data=b"input"
+        )
+        run_id = await _submit(
+            db, world.olga, page_id, workflow, task_id, {"source": str(source.id)}
+        )
+        await _finish(db, storage, run_id, "first.txt", "second.txt")
+        second = (
+            await db.execute(
+                select(WorkflowFile).where(
+                    WorkflowFile.workflow_run_id == run_id, WorkflowFile.filename == "second.txt"
+                )
+            )
+        ).scalar_one()
+        await storage.delete(second.storage_path)
+        assert await service.collect(world.org.id, run_id) == 1
+        partial = await service.read(world.olga, task_id)
+        assert partial.runs[0].delivery == "failed"
+        assert [file.filename for file in partial.deliverables] == ["first.txt"]
+
+        await storage.save_at(second.storage_path, b"result second.txt")
+        saved = await service.redeliver(world.olga, task_id, run_id)
+        assert saved.runs[0].delivery == "delivered"
+        assert [file.filename for file in saved.deliverables] == ["first.txt", "second.txt"]
+        assert saved.deliverables[0].id == partial.deliverables[0].id
+        assert saved.events[-1].details["count"] == 2
+
+    async def test_retained_html_resolves_only_assets_from_its_own_run(
+        self, db: AsyncSession, storage: LocalFileStorage
+    ) -> None:
+        world, workflow, page_id, _project = await _setup(db)
+        service = AppTaskService(db)
+        task_id = await _task(db, world.olga, page_id, None)
+        source = await service.add_upload(
+            world.olga, task_id, field="source", filename="input.txt", data=b"input"
+        )
+        payload = {"source": str(source.id)}
+        first_id = await _submit(db, world.olga, page_id, workflow, task_id, payload)
+        first = await _finish(db, storage, first_id, "report.html", "style.css")
+        assert await service.collect(world.org.id, first_id) == 2
+        first_page = (await service.read(world.olga, task_id)).deliverables[0]
+
+        second_id = await _submit(db, world.olga, page_id, workflow, task_id, payload)
+        second = await _finish(db, storage, second_id, "report.html", "style.css", "extra.css")
+        new_style = (
+            await db.execute(
+                select(WorkflowFile).where(
+                    WorkflowFile.workflow_run_id == second_id, WorkflowFile.filename == "style.css"
+                )
+            )
+        ).scalar_one()
+        await storage.save_at(new_style.storage_path, b"different style!")
+        assert await service.collect(world.org.id, second_id) == 3
+        await db.delete(first)
+        await db.delete(second)
+        await db.flush()
+
+        assert (
+            await service.file_bytes(world.olga, task_id, path=f"{first_page.id}/style.css")
+            == b"result style.css"
+        )
+        with pytest.raises(NotFoundError):
+            await service.file_bytes(world.olga, task_id, path=f"{first_page.id}/extra.css")
+
     async def test_a_principal_who_left_delivers_nothing_and_the_task_says_so(
         self, db: AsyncSession, storage: LocalFileStorage
     ) -> None:
@@ -822,11 +895,16 @@ class TestTheEdges:
         # A Project the reader cannot see keeps its tasks out of the App's list.
         artifact = await ArtifactService(db).get(world.olga, page_id)
         assert [i.id for i in (await service.list_for_app(world.olga, artifact)).items] == [shared]
-        # A key reads like its issuer, but continues nothing and lists no personal tasks.
-        key = replace(world.boss, api_key_id=uuid.uuid4())
-        assert (await service.read(key, shared)).id == shared
+        # A view-scoped key reads like its issuer but cannot change or delete a task.
+        key = replace(
+            world.boss, api_key_id=uuid.uuid4(), key_scopes=frozenset({Perm.PROJECTS_VIEW.value})
+        )
+        key_task = await service.read(key, shared)
+        assert key_task.id == shared and not key_task.can_delete
         with pytest.raises(AuthorizationError, match="acting as themselves"):
             await service.save_state(key, shared, state={}, version=0, confirmed=False)
+        with pytest.raises(AuthorizationError, match="acting as themselves"):
+            await service.delete(key, shared)
         assert (await service.list_for_app(replace(key, user_id=None), artifact)).total == 0
 
     async def test_an_apps_tasks_are_found_by_title_a_page_at_a_time(

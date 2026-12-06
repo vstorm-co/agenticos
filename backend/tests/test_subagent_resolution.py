@@ -46,6 +46,7 @@ from app.agents.computer_on_use import (
 from app.agents.isolation import RunIsolation
 from app.agents.manifest import RecordedRequest, RunRecorder
 from app.agents.model_resolver import ModelRequestSpec
+from app.agents.run_counts import RUN_COUNTS_RESOURCE, LiveRunCounts
 from app.agents.spec import (
     AgentSpec,
     CapabilityBindingSpec,
@@ -1678,7 +1679,11 @@ class TestASpecialistTheModelInvents:
             [],
             [],
         )
-        assert built["resources"] == {
+        resources = dict(built["resources"])
+        # The run tree's live counts are bookkeeping, not something it was granted.
+        counts = resources.pop(RUN_COUNTS_RESOURCE)
+        assert isinstance(counts, LiveRunCounts)
+        assert resources == {
             "kb_collection_names": [],
             "kb_vector_scopes": {},
             "skills": [],
@@ -2631,6 +2636,51 @@ async def test_discovered_delegate_authorization_reloads_membership_and_retains_
         refreshed = get.await_args.args[0]
         assert refreshed.role == ctx.role
         assert refreshed.key_scopes == ctx.key_scopes and refreshed.api_key_id == ctx.api_key_id
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("run_is_app_admin", [False, True])
+async def test_discovered_delegate_authorization_only_refuses_a_lost_app_admin_flag(
+    monkeypatch: pytest.MonkeyPatch, run_is_app_admin: bool
+) -> None:
+    """A deployment admin chatting over the socket runs with their role alone.
+
+    The socket builds its context from the membership row and leaves
+    `is_app_admin` unset, so re-reading the member now answered "authority
+    changed" for the first user of every deployment. Only an admin flag the run
+    held and has since lost may refuse; one it never held changes nothing.
+    """
+    from contextlib import asynccontextmanager
+
+    from app.services.agent_runner import _catalog_delegate_access
+
+    ctx = replace(_ctx(), is_app_admin=run_is_app_admin)
+    db = _db()
+
+    @asynccontextmanager
+    async def session():
+        yield db
+
+    monkeypatch.setattr(f"{RUNNER}.get_db_context", session)
+    monkeypatch.setattr(
+        "app.services.access.member_repo.get_active",
+        AsyncMock(return_value=MagicMock(role=ctx.role)),
+    )
+    user = MagicMock(is_app_admin=True)
+    monkeypatch.setattr("app.services.access.user_repo.get_by_id", AsyncMock(return_value=user))
+    get = AsyncMock(return_value=MagicMock(status="published"))
+    monkeypatch.setattr(AgentRegistryService, "get", get)
+    check = _catalog_delegate_access(ctx, uuid.uuid4())
+
+    await check()
+
+    assert get.await_args.args[0].is_app_admin is run_is_app_admin
+    user.is_app_admin = False
+    if run_is_app_admin:
+        with pytest.raises(AuthorizationError, match="authority changed"):
+            await check()
+    else:
+        await check()
 
 
 @pytest.mark.security

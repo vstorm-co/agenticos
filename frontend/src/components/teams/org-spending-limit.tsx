@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2, Wallet } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { CurrencyOrganizationSwitch } from "@/components/money/currency-organization-switch";
@@ -19,6 +19,7 @@ import { submitFailure } from "@/lib/api-error";
 import { Perm } from "@/types/permissions";
 import type { Organization } from "@/types";
 import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
+import { useSettingsDraft } from "@/components/settings/settings-drafts";
 import { useChanged } from "@/hooks/use-changed";
 import { useTranslations } from "next-intl";
 
@@ -50,7 +51,6 @@ export function OrgSpendingLimit({ org }: { org: Organization }) {
   if (tenant !== org.id)
     return (
       <ServiceCard
-        icon={Wallet}
         action={null}
         title={t("monthlySpendingLimit")}
         description={t("ceilingWhatEveryAgent")}
@@ -117,19 +117,21 @@ function SpendingLimitForm({ org }: { org: Organization }) {
     }
   };
 
-  useUnsavedChanges(`org-budget:${org.id}`, {
+  const discard = () => {
+    monetary.reset();
+    setValue(asInputValue(org.monthly_budget_usd));
+    setError(null);
+  };
+  useUnsavedChanges(`org-budget:${org.id}`, { dirty: changed, save: handleSave, discard });
+  const inBar = useSettingsDraft(`org-budget:${org.id}`, {
     dirty: changed,
+    saving,
     save: handleSave,
-    discard: () => {
-      monetary.reset();
-      setValue(asInputValue(org.monthly_budget_usd));
-      setError(null);
-    },
+    discard,
   });
 
   return (
     <ServiceCard
-      icon={Wallet}
       action={null}
       title={t("monthlySpendingLimit")}
       description={t("ceilingWhatEveryAgent") + t("monthNextAgentS") + t("emptyNoLimit")}
@@ -153,13 +155,13 @@ function SpendingLimitForm({ org }: { org: Organization }) {
             placeholder={t("noLimit")}
           />
         </FormField>
-        {changed && (
+        {changed && !inBar && (
           <Button className="sm:mt-6" onClick={handleSave} disabled={saving}>
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : tc("save")}
           </Button>
         )}
       </div>
-      <p className="text-muted-foreground mt-3 text-xs">
+      <p className="text-muted-foreground mt-3 text-[13px]">
         {org.monthly_budget_usd === null
           ? tm("spentNoLimit", { spent: money.format(spend?.month_to_date_usd, locale) })
           : tm("spentOfLimit", {

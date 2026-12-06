@@ -12,6 +12,7 @@ import {
 } from "@/lib/appearance";
 import { setAppearance } from "@/lib/desktop/commands";
 import { isDesktopShell, readShellInfo, reportShellFailure } from "@/lib/desktop/shell";
+import { setInterfaceStyle } from "@/lib/mobile/chrome";
 import { prefersReducedMotion } from "@/lib/motion";
 import { useThemeStore, getResolvedTheme } from "@/stores/theme-store";
 
@@ -112,6 +113,16 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
       reportShellFailure("could not dress the window in the chosen appearance", error),
     );
   }, [look, theme, setupPage, hydrated]);
+
+  // The iPhone app draws its status bar, keyboard and sheets in the window's
+  // style, which follows the phone unless told otherwise: a dark console on a
+  // light phone had dark text on a dark status bar.
+  useEffect(() => {
+    if (!hydrated || readShellInfo()?.platform !== "ios") return;
+    setInterfaceStyle(theme).catch((error: unknown) =>
+      reportShellFailure("could not dress the phone's chrome in the chosen theme", error),
+    );
+  }, [theme, hydrated]);
 
   // Every window of the desktop app is a page of this origin with one
   // `localStorage`, and a choice made in the console has to reach blobby and

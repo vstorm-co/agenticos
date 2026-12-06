@@ -1,5 +1,6 @@
 import { test, expect } from "./fixtures";
 import { AUTH_STATE, nowMatching, submitDialog, SEEDED_ORG_MCP_URL } from "./helpers";
+import { expectTouchTarget } from "./touch-hit";
 import { join } from "node:path";
 
 test.use({
@@ -54,10 +55,9 @@ test("phone command editing guards drafts, serializes writes and confirms remova
       row.getByRole("button", { name: `Delete /${name}`, exact: true }),
       row.getByRole("switch"),
     ]) {
+      await expectTouchTarget(target);
       const bounds = await target.boundingBox();
       expect(bounds).not.toBeNull();
-      expect(bounds!.width).toBeGreaterThanOrEqual(44);
-      expect(bounds!.height).toBeGreaterThanOrEqual(44);
       expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(320);
     }
     if (process.env.UI_AUDIT_SHOTS)

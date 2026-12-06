@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle } from "lucide-react";
+import { CircleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button, Card, CardContent } from "@/components/ui";
@@ -41,7 +41,7 @@ export function PublishRefusal({
     <Card className="border-destructive/40 bg-destructive/5">
       <CardContent className="space-y-2 p-4">
         <p className="flex items-center gap-2 text-sm font-medium">
-          <AlertCircle className="h-4 w-4" />
+          <CircleAlert className="h-4 w-4" />
           {t("agentCannotBePublished")}
         </p>
         <ul className="text-muted-foreground list-inside list-disc space-y-1 text-sm">

@@ -480,6 +480,31 @@ class TestListRoute:
         body = response.json()
         assert body["total"] == 1
         assert body["items"][0]["id"] == str(run.id)
+        assert body["items"][0]["causing_run"] is None
+
+    async def test_listing_resolves_one_source_for_multiple_runs(self, owner_client: OpenClient):
+        source_id = uuid.uuid4()
+        source_workflow = _workflow(name="Change control")
+        runs = [_run_row(causation_run_id=source_id), _run_row(causation_run_id=source_id)]
+        sources = AsyncMock(return_value={source_id: source_workflow})
+        with (
+            patch(
+                f"{FACADE_PATH}.workflow_run_repo.list_runs", new=AsyncMock(return_value=(runs, 2))
+            ),
+            patch(f"{FACADE_PATH}.workflow_run_repo.workflows_for_runs", new=sources),
+        ):
+            async with owner_client() as http:
+                response = await http.get(_url())
+
+        assert response.status_code == 200
+        source = {
+            "run_id": str(source_id),
+            "workflow_id": str(source_workflow.id),
+            "workflow_name": "Change control",
+        }
+        assert [item["causing_run"] for item in response.json()["items"]] == [source, source]
+        sources.assert_awaited_once()
+        assert sources.await_args.kwargs["run_ids"] == {source_id}
 
     async def test_listing_passes_the_filters_through(self, owner_client: OpenClient):
         listed = AsyncMock(return_value=([], 0))

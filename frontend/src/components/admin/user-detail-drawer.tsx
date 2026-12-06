@@ -9,6 +9,7 @@ import { Building2, Copy, MonitorSmartphone, Shield } from "lucide-react";
 import { toast } from "sonner";
 
 import { UserAccountActions } from "./user-account-actions";
+import { UserEmailConfirmation } from "./user-email-confirmation";
 import { LoadingState } from "@/components/states";
 import { EntityAvatar } from "@/components/ui/entity-avatar";
 import {
@@ -38,6 +39,7 @@ interface UserDetailDrawerProps {
   onUpdate: (userId: string, patch: Partial<AdminUser>) => void;
   onDelete: (userId: string) => void;
   onImpersonate: (userId: string) => Promise<boolean>;
+  onEmailConfirmation: (userId: string, confirmed: boolean) => void;
 }
 
 interface ConversationStub {
@@ -69,6 +71,7 @@ export function UserDetailDrawer({
   onUpdate,
   onDelete,
   onImpersonate,
+  onEmailConfirmation,
 }: UserDetailDrawerProps) {
   const tErrors = useTranslations("errors");
   const t = useTranslations("admin");
@@ -221,6 +224,10 @@ export function UserDetailDrawer({
                 }
               />
             </dl>
+            <UserEmailConfirmation
+              user={subject}
+              onChange={(confirmed) => onEmailConfirmation(subject.id, confirmed)}
+            />
 
             <section className="mt-7">
               <h3 className="text-foreground mb-3 flex items-center gap-2 text-sm font-semibold">

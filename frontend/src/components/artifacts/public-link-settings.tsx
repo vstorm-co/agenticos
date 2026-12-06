@@ -3,7 +3,7 @@
 import { NativeDisclosure } from "@/components/ui/native-disclosure";
 
 import { useState } from "react";
-import { ChevronRight, KeyRound } from "lucide-react";
+import { KeyRound } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -151,16 +151,12 @@ export function PublicLinkSettings({
       )}
       <NativeDisclosure className="group/link-options border-t pt-3">
         <summary
-          className="text-muted-foreground hover:text-foreground focus-visible:ring-ring touch:min-h-11 flex min-h-9 cursor-pointer list-none items-center gap-2 rounded-md text-[13px] font-medium outline-none focus-visible:ring-2 aria-disabled:cursor-wait [&::-webkit-details-marker]:hidden"
+          className="text-muted-foreground hover:text-foreground focus-visible:ring-ring touch:min-h-10 flex min-h-9 cursor-pointer list-none items-center gap-2 rounded-md text-[13px] font-medium outline-none focus-visible:ring-2 aria-disabled:cursor-wait [&::-webkit-details-marker]:hidden"
           aria-disabled={saving || undefined}
           onClick={(event) => {
             if (saving) event.preventDefault();
           }}
         >
-          <ChevronRight
-            className="size-4 shrink-0 transition-transform group-open/link-options:rotate-90"
-            aria-hidden
-          />
           {t("linkSettings")}
         </summary>
         <fieldset disabled={saving} className="mt-3 min-w-0 space-y-4">

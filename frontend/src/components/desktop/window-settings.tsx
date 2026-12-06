@@ -2,8 +2,8 @@
 
 import { useTranslations } from "next-intl";
 
-import { DesktopOnly, DesktopSetting } from "@/components/desktop/desktop-only";
-import { SectionCard } from "@/components/settings/settings-section";
+import { DesktopOnly } from "@/components/desktop/desktop-only";
+import { SectionCard, SettingsRow } from "@/components/settings/settings-section";
 import { Switch } from "@/components/ui/switch";
 import { useSetWindowPreferences } from "@/hooks/use-desktop";
 import type { WindowPreferences } from "@/lib/desktop/commands";
@@ -21,24 +21,25 @@ export function WindowSettings() {
   return (
     <DesktopOnly>
       {({ window }) => (
-        <SectionCard title={t("title")} description={t("description")}>
-          <div className="space-y-5">
-            {ROWS.map((row) => (
-              <DesktopSetting
-                key={row}
-                id={`window-${row}`}
-                label={t(`${row}.label`)}
-                hint={t(`${row}.hint`)}
-              >
+        <SectionCard framed title={t("title")} description={t("description")}>
+          {ROWS.map((row) => (
+            <SettingsRow
+              key={row}
+              label={t(`${row}.label`)}
+              htmlFor={`window-${row}`}
+              description={t(`${row}.hint`)}
+              descriptionId={`window-${row}-hint`}
+              control={
                 <Switch
-                  aria-labelledby={`window-${row}`}
+                  id={`window-${row}`}
+                  aria-describedby={`window-${row}-hint`}
                   checked={window[row]}
                   disabled={change.isPending}
                   onCheckedChange={(checked) => change.mutate({ ...window, [row]: checked })}
                 />
-              </DesktopSetting>
-            ))}
-          </div>
+              }
+            />
+          ))}
         </SectionCard>
       )}
     </DesktopOnly>

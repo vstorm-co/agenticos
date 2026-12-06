@@ -11,6 +11,7 @@ What reaches the model is a short note naming each thing and how to use it, neve
 the thing's content.
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 from uuid import UUID
@@ -126,7 +127,12 @@ class MentionService:
         return public
 
     async def resolve(
-        self, ctx: AuthContext, agent_id: UUID, refs: list[MentionRef], *, draft: bool = False
+        self,
+        ctx: AuthContext,
+        agent_id: UUID,
+        refs: Sequence[MentionRef],
+        *,
+        draft: bool = False,
     ) -> ResolvedMentions:
         """A frame's mentions against what the person could have picked.
 

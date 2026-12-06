@@ -1,5 +1,6 @@
 import enum
 import logging
+from datetime import UTC, datetime
 from typing import Any
 
 from app.core.config import settings
@@ -20,6 +21,7 @@ class EmailKey(enum.StrEnum):
     EMAIL_CHANGE_VERIFICATION = "email_change_verification"
     EMAIL_CHANGE_NOTICE = "email_change_notice"
     EMAIL_CHANGE_COMPLETED = "email_change_completed"
+    SECURITY_NOTICE = "security_notice"
     MAGIC_LINK = "magic_link"
     PASSWORD_RESET = "password_reset"
     INVITATION = "invitation"
@@ -50,6 +52,7 @@ _CATEGORIES: dict[EmailKey, EmailCategory] = {
     EmailKey.EMAIL_CHANGE_VERIFICATION: EmailCategory.TRANSACTIONAL,
     EmailKey.EMAIL_CHANGE_NOTICE: EmailCategory.TRANSACTIONAL,
     EmailKey.EMAIL_CHANGE_COMPLETED: EmailCategory.TRANSACTIONAL,
+    EmailKey.SECURITY_NOTICE: EmailCategory.TRANSACTIONAL,
     EmailKey.MAGIC_LINK: EmailCategory.TRANSACTIONAL,
     EmailKey.PASSWORD_RESET: EmailCategory.TRANSACTIONAL,
     EmailKey.INVITATION: EmailCategory.TRANSACTIONAL,
@@ -156,6 +159,44 @@ class EmailService:
             context={"name": name, "login_url": login_url, "app_name": app_name},
         )
 
+    async def send_email_verification(
+        self, *, to: str, name: str, verify_url: str, app_name: str
+    ) -> SendResult:
+        """A sign-in link whose use confirms the address it was sent to."""
+        return await self.send(
+            key=EmailKey.EMAIL_VERIFICATION,
+            to=to,
+            context={
+                "name": name,
+                "verify_url": verify_url,
+                "expires_in": "15 minutes",
+                "app_name": app_name,
+            },
+        )
+
+    async def send_security_notice(
+        self,
+        *,
+        to: str,
+        name: str,
+        headline: str,
+        what_happened: str,
+        settings_url: str,
+        app_name: str,
+    ) -> SendResult:
+        """To the account's own address, saying what lasting change was made to it."""
+        return await self.send(
+            key=EmailKey.SECURITY_NOTICE,
+            to=to,
+            context={
+                "name": name,
+                "headline": headline,
+                "what_happened": what_happened,
+                "settings_url": settings_url,
+                "app_name": app_name,
+            },
+        )
+
     async def send_password_reset(
         self, *, to: str, name: str, reset_url: str, app_name: str
     ) -> SendResult:
@@ -216,18 +257,40 @@ class EmailService:
         )
 
     async def send_invitation(
-        self, *, to: str, inviter_name: str, org_name: str, accept_url: str, app_name: str
+        self,
+        *,
+        to: str,
+        inviter_name: str,
+        org_name: str,
+        role: str,
+        expires_at: datetime,
+        accept_url: str,
+        app_name: str,
     ) -> SendResult:
+        """Invite `to`, saying what they join as, until when, and what accepting starts."""
         return await self.send(
             key=EmailKey.INVITATION,
             to=to,
             context={
                 "inviter_name": inviter_name,
                 "org_name": org_name,
+                "role": _role_label(role),
+                "expires_on": _expiry_label(expires_at),
                 "accept_url": accept_url,
                 "app_name": app_name,
             },
         )
+
+
+def _role_label(role: str) -> str:
+    """`member` -> `Member`: the email has no translator, and the role name is the product's own."""
+    return role.replace("_", " ").capitalize()
+
+
+def _expiry_label(expires_at: datetime) -> str:
+    """`December 10, 2026, 14:05 UTC`: one moment for a reader in any time zone, and saying which."""
+    moment = expires_at.astimezone(UTC)
+    return f"{moment:%B} {moment.day}, {moment.year}, {moment:%H:%M} UTC"
 
 
 def get_email_service() -> EmailService:

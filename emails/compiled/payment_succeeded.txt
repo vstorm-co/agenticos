@@ -2,11 +2,14 @@ Subject: Payment confirmed - [[plan_name]] on [[app_name]]
 
 Hi [[name]],
 
-Your payment of [[amount]] for [[plan_name]] has been processed successfully.
+Your payment has been processed successfully.
+
+Plan: [[plan_name]]
+Amount: [[amount]]
 
 View your invoice:
 [[invoice_url]]
 
-Thank you for your continued support!
-
-- The [[app_name]] Team
+--
+You received this because you manage billing on [[app_name]].
+AgenticOS is open source: https://github.com/vstorm-co/agenticos

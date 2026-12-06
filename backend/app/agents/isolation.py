@@ -134,6 +134,7 @@ LIVE_IN_ISOLATION: frozenset[str] = frozenset(
         "capability:subagents.task",
         "capability:subagents.wait_tasks",
         "capability:tool_output_limits.read_tool_result",
+        "capability:visuals.list_visuals",
         "capability:workflows.get_workflow_run",
         "capability:workflows.list_workflows",
     }

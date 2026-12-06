@@ -38,7 +38,9 @@ export function WorkspaceGraph({
   const t = useTranslations("wikiGraph");
   const query = useWikiGraph(source);
   const client = useQueryClient();
-  const { ref, expanded, toggle } = useWorkspaceFullscreen(true);
+  // Always the whole screen on a phone, where a graph inside the page had no
+  // room to pan; the toolbar's close is the way back.
+  const { ref, expanded } = useWorkspaceFullscreen(true);
   const [search, setSearch] = useState("");
   const [notesOpen, setNotesOpen] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
@@ -120,8 +122,6 @@ export function WorkspaceGraph({
               } else setGroupsOpen(!groupsOpen);
             }}
             onRefresh={() => void query.refetch()}
-            expanded={expanded}
-            onExpand={toggle}
             onClose={onClose}
           />
         </Panel>

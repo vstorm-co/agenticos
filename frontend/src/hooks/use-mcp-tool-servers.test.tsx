@@ -10,6 +10,18 @@ import * as orgApi from "@/lib/org-mcp-connections-api";
 vi.mock("@/lib/mcp-connections-api", () => ({ listMcpConnections: vi.fn() }));
 vi.mock("@/lib/org-mcp-connections-api", () => ({ listOrgMcpConnections: vi.fn() }));
 
+const access = vi.hoisted(() => ({ manage: true, mentionables: [] as unknown[] }));
+vi.mock("./use-permissions", () => ({
+  usePermissions: () => ({
+    can: (permission: string) => permission === "mcp:manage" && access.manage,
+  }),
+}));
+vi.mock("./use-mentionables", () => ({
+  useMentionables: (agentId: string | null) => ({
+    items: agentId === null ? [] : access.mentionables,
+  }),
+}));
+
 function wrapper({ children }: { children: ReactNode }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
@@ -17,6 +29,8 @@ function wrapper({ children }: { children: ReactNode }) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  access.manage = true;
+  access.mentionables = [];
   vi.mocked(personalApi.listMcpConnections).mockResolvedValue([]);
   vi.mocked(orgApi.listOrgMcpConnections).mockResolvedValue([]);
 });
@@ -57,5 +71,25 @@ describe("the MCP servers a step can be named after", () => {
 
     await waitFor(() => expect(personalApi.listMcpConnections).toHaveBeenCalled());
     expect(result.current).toEqual([]);
+  });
+
+  it("names the answering agent's servers for a member who cannot list connections", async () => {
+    // The organization's list is refused without `mcp:manage`; the agent's chat
+    // mentions are not, and carry the catalog's name and the backend's prefix.
+    access.manage = false;
+    access.mentionables = [
+      { kind: "mcp", id: "c-1", name: "GitHub", detail: "github_*", host: "api.githubcopilot.com" },
+      { kind: "mcp", id: "platform", name: "AgenticOS", detail: "agenticos_*" },
+      { kind: "capability", id: "web_search", name: "Web search", detail: "Searches the web" },
+    ];
+
+    const { result } = renderHook(() => useMcpToolServers("agent-1"), { wrapper });
+
+    await waitFor(() => expect(personalApi.listMcpConnections).toHaveBeenCalled());
+    expect(orgApi.listOrgMcpConnections).not.toHaveBeenCalled();
+    expect(result.current).toEqual([
+      { name: "GitHub", url: "https://api.githubcopilot.com", prefix: "github" },
+      { name: "AgenticOS", url: "", prefix: "agenticos" },
+    ]);
   });
 });

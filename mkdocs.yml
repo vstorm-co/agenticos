@@ -353,6 +353,7 @@ nav:
           - file-processing.md
           - mcp.md
           - sandbox.md
+          - howto/remote-sandbox.md
           - triggers.md
       - Put it in front of people:
           - environments.md

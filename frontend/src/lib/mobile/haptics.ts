@@ -13,18 +13,23 @@ import { invokeShell, isMobileShell, readShellInfo, reportShellFailure } from "@
 
 /**
  * `threshold`: a gesture crossed the point of no return. `success` and
- * `warning`: what it decided - yes, or no.
+ * `warning`: what it decided - yes, or no. `selection`: a switch flipped, the
+ * tick an iPhone's own switches give - in the phone app only.
  */
-export type Haptic = "threshold" | "success" | "warning";
+export type Haptic = "threshold" | "success" | "warning" | "selection";
 
 const NATIVE: Record<Haptic, [command: string, args: Record<string, unknown>]> = {
   threshold: ["plugin:haptics|impact_feedback", { style: "medium" }],
   success: ["plugin:haptics|notification_feedback", { type: "success" }],
   warning: ["plugin:haptics|notification_feedback", { type: "warning" }],
+  selection: ["plugin:haptics|selection_feedback", {}],
 };
 
-/** Milliseconds of vibration, for a browser that has nothing finer. */
-const VIBRATION: Record<Haptic, number> = { threshold: 10, success: 20, warning: 30 };
+/**
+ * Milliseconds of vibration, for a browser that has nothing finer. None for a
+ * selection: a buzz on every switch is noise where no tick is available.
+ */
+const VIBRATION: Partial<Record<Haptic, number>> = { threshold: 10, success: 20, warning: 30 };
 
 export function haptic(kind: Haptic): void {
   if (isMobileShell(readShellInfo())) {
@@ -32,6 +37,7 @@ export function haptic(kind: Haptic): void {
     invokeShell(command, args).catch((error: unknown) => reportShellFailure("haptics", error));
     return;
   }
-  if (typeof navigator !== "undefined" && "vibrate" in navigator)
-    navigator.vibrate(VIBRATION[kind]);
+  const vibration = VIBRATION[kind];
+  if (vibration !== undefined && typeof navigator !== "undefined" && "vibrate" in navigator)
+    navigator.vibrate(vibration);
 }

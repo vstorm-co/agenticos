@@ -6,12 +6,21 @@ import { useTranslations } from "next-intl";
 
 import { urgentFirst } from "@/components/chat/suggestion-actions";
 import { SuggestionRows } from "@/components/inbox/suggestion-rows";
-import { useOrganizations } from "@/hooks";
+import { useOrganizations, usePermissions } from "@/hooks";
 import { useSuggestions } from "@/hooks/use-suggestions";
 import { ROUTES } from "@/lib/constants";
+import type { Organization } from "@/types/organization";
+import { Perm } from "@/types/permissions";
 import { WidgetFrame } from "../widget-frame";
 import { WidgetEmptyBody, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
 import type { DashboardWidgetProps } from "./types";
+
+/** Whether anything in the organization proposes things to its people. */
+export function briefingOn(
+  org: Pick<Organization, "proactive_enabled" | "proactive_watches_enabled"> | null | undefined,
+): boolean {
+  return org?.proactive_enabled === true || org?.proactive_watches_enabled === true;
+}
 
 /** How many the card shows; the rest are a link away, in the inbox. */
 const SHOWN = 4;
@@ -26,10 +35,17 @@ export function SuggestionsWidget({ title, hint, seeAll, options }: DashboardWid
   const { suggestions, isLoading, error, refetch } = useSuggestions();
   const { activeOrg } = useOrganizations();
   const first = urgentFirst(suggestions).slice(0, SHOWN);
-  const on = activeOrg?.proactive_enabled === true || activeOrg?.proactive_watches_enabled === true;
+  const on = briefingOn(activeOrg);
+  const { can } = usePermissions();
 
   return (
-    <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>
+    <WidgetFrame
+      title={title}
+      hint={hint}
+      seeAll={seeAll}
+      seeAllLabel={t("seeAll")}
+      options={options}
+    >
       {isLoading ? (
         <WidgetSkeleton />
       ) : error ? (
@@ -39,6 +55,16 @@ export function SuggestionsWidget({ title, hint, seeAll, options }: DashboardWid
           icon={Sparkles}
           title={t("empty.title")}
           description={on ? t("empty.description") : t("empty.descriptionOff")}
+          action={
+            !on && activeOrg && can(Perm.budgetsManage) ? (
+              <Link
+                href={`${ROUTES.ORG_MEMBERS(activeOrg.id)}?tab=proactivity`}
+                className="text-foreground text-xs font-medium underline-offset-2 hover:underline"
+              >
+                {t("turnOn")}
+              </Link>
+            ) : undefined
+          }
         />
       ) : (
         <div className="space-y-2">

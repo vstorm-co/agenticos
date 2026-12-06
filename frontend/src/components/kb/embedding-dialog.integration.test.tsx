@@ -160,6 +160,7 @@ beforeEach(() => {
             is_active: true,
             secret_id: "s-9",
             requires_key: true,
+            price_per_million_tokens: null,
             created_at: "2026-09-01T00:00:00Z",
             updated_at: null,
           },
@@ -261,7 +262,6 @@ describe("what this dialog will and will not change", () => {
     await userEvent.click(await screen.findByRole("option", { name: "Ollama" }));
 
     expect(screen.queryByLabelText("Key")).toBeNull();
-    expect(screen.getByText(/Ollama takes no key/)).toBeVisible();
     await userEvent.click(screen.getByLabelText("Server"));
     await userEvent.click(await screen.findByRole("option", { name: /GPU box/ }));
     await testThenSave();

@@ -111,6 +111,13 @@ class TestOrganizationService:
         with patch("app.services.system_agents.SystemAgentService.seed", new=AsyncMock()) as seed:
             yield seed
 
+    @pytest.fixture(autouse=True)
+    def seed_shipped_agents(self):
+        """The Architect and AgenticOS install through the registry too; the
+        install itself is `AssistantService`'s, tested in `test_assistant.py`."""
+        with patch("app.services.assistant.AssistantService.seed", new=AsyncMock()) as seed:
+            yield seed
+
     @pytest.fixture
     def service(self, mock_db):
         return OrganizationService(mock_db)
@@ -343,7 +350,7 @@ class TestOrganizationService:
 
     @pytest.mark.anyio
     async def test_a_new_organization_seeds_its_system_agents_as_its_owner(
-        self, service, seed_system_agents
+        self, service, seed_system_agents, seed_shipped_agents
     ):
         mock_org = MagicMock()
         mock_org.id = uuid.uuid4()
@@ -364,6 +371,7 @@ class TestOrganizationService:
             await service.create_personal_org(owner_id, "alice@example.com")
 
         seed_system_agents.assert_awaited_once_with(organization_id=mock_org.id, owner_id=owner_id)
+        seed_shipped_agents.assert_awaited_once_with(mock_org.id)
 
     @pytest.mark.anyio
     async def test_delete_blocks_personal_org(self, service, mock_db):

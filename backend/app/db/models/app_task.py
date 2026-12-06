@@ -193,6 +193,8 @@ class AppTaskFile(Base, TimestampMixin):
         index=True,
     )
     """The run that delivered it; kept as a link while the run's history is."""
+    origin_run_id: Mapped[uuid.UUID | None] = mapped_column(PG_UUID(as_uuid=True), nullable=True)
+    """Groups deliverables from the same run even after its history is removed."""
     created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
         PG_UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="SET NULL"),

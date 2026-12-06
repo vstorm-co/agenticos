@@ -7,6 +7,7 @@ import { BrandIcon } from "@/components/icons/brand-icon";
 import { Badge, Button } from "@/components/ui";
 import { ErrorState } from "@/components/states";
 import { SectionCard } from "@/components/settings/settings-section";
+import { ContextHelp } from "@/components/ui/context-help";
 import { ExternalAgentSettings } from "@/components/desktop/external-agent-settings";
 import { LocalAgentSettings } from "@/components/desktop/local-agent-settings";
 import { useCodingAccounts } from "@/hooks/use-coding-accounts";
@@ -25,23 +26,28 @@ export function CodingAccounts() {
   return (
     <>
       <SectionCard
+        framed
         title={t("title")}
-        description={
-          <div className="space-y-3">
-            <p>{t("description")}</p>
-            <p>{t("localHelp")}</p>
-            <p>{t("disconnectHelp")}</p>
-          </div>
-        }
+        description={t("description")}
         tour="personal-coding-accounts"
+        status={
+          <ContextHelp>
+            <div className="space-y-2">
+              <p>{t("localHelp")}</p>
+              <p>{t("disconnectHelp")}</p>
+            </div>
+          </ContextHelp>
+        }
       >
         <CodingAccountList harnesses={HARNESSES} />
       </SectionCard>
       {isDesktopShell(shell) && (
-        <>
+        // Desktop-only sections the device page also shows unframed; here they
+        // share one card rather than sitting loose between the profile's cards.
+        <div className="bg-card min-w-0 rounded-xl border px-(--card-pad)">
           <LocalAgentSettings />
           <ExternalAgentSettings />
-        </>
+        </div>
       )}
     </>
   );
@@ -68,7 +74,7 @@ export function PersonalCodingAccount({
       {!compact && (
         <>
           <h3 className="text-[13px] font-medium">{t("chatTitle", { name: t(harness) })}</h3>
-          <p className="text-muted-foreground mt-1 text-xs leading-relaxed">{t("chatHelp")}</p>
+          <p className="text-muted-foreground mt-1 text-[13px] leading-5">{t("chatHelp")}</p>
         </>
       )}
       <CodingAccountList harnesses={[harness]} />

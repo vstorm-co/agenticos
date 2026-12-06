@@ -111,6 +111,7 @@ export function ArtifactViewer({
     withdrawPublicData,
     setAutoConsent,
     changeOwner,
+    rename,
   } = useArtifact(artifactId);
   // Whoever may decide requests is told what waits on them, in the strip and under it.
   const decider = artifact !== null && (artifact.can_edit || artifact.may_change_owner);
@@ -302,6 +303,7 @@ export function ArtifactViewer({
         onChangeOwner={() => setChangingOwner(true)}
         waitingRequests={waiting.length}
         onRequests={() => setSharing(true)}
+        onRename={(title) => rename.mutateAsync(title)}
       >
         <ArtifactThemeToggle theme={theme} onChange={setTheme} />
         {live && bridge !== null && (
@@ -316,7 +318,7 @@ export function ArtifactViewer({
         <Button
           size="sm"
           variant="outline"
-          className="max-sm:size-11 max-sm:p-0"
+          className="max-sm:size-9 max-sm:p-0"
           aria-pressed={artifact.following}
           disabled={follow.isPending}
           onClick={() => follow.mutate(!artifact.following)}

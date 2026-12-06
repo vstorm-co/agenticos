@@ -31,6 +31,7 @@ from pydantic_ai.messages import BinaryContent
 from pydantic_ai.workspaces import Workspace, WorkspaceError
 
 from app.agents.capabilities.guardrails import GuardrailBlocked
+from app.agents.untrusted_text import as_data
 from app.core.blocking import run_blocking
 from app.core.config import settings
 from app.core.exceptions import ExternalServiceError
@@ -201,6 +202,22 @@ def _head(text: str) -> str:
     return "\n".join(text.splitlines()[:HEAD_LINES])[:HEAD_CHARS]
 
 
+_NAME_CHARS = 200
+"""How much of a file's name the model is told."""
+
+
+def _named(filename: str) -> str:
+    """A file's name as the model reads it: one line, no fence, a bounded length.
+
+    The name is whatever the uploader called the file and sits on its own line
+    outside the fence around the file's text, so it cannot break that line, open
+    or close a fence, or run on.
+    """
+    printable = "".join(char if char.isprintable() else " " for char in filename)
+    flat = " ".join(printable.replace("`", "").split())
+    return flat[:_NAME_CHARS] or "unnamed"
+
+
 def _size(chat_file: ChatFile) -> str:
     if chat_file.size >= 1024 * 1024:
         return f"{chat_file.size / (1024 * 1024):.1f} MB"
@@ -218,13 +235,13 @@ def _pasted(chat_file: ChatFile) -> str:
     exists in the file (#1591, §7 finding 9).
     """
     body = cap_text(chat_file.parsed_content, settings.CHAT_PROMPT_TEXT_MAX_CHARS)
-    return f"\n---\nAttached file: {chat_file.filename}\n```\n{body}\n```"
+    return f"\n---\nAttached file: {_named(chat_file.filename)}\n{as_data('Its text', body or '')}"
 
 
 def _shown_once(filename: str) -> str:
     """How a later turn's history names a picture that was sent as bytes."""
     return (
-        f"\n---\nAttached image: {filename} - it was shown with this message and is "
+        f"\n---\nAttached image: {_named(filename)} - it was shown with this message and is "
         "not repeated; ask for it again if you need to look at it."
     )
 
@@ -273,19 +290,19 @@ def _referenced(chat_file: ChatFile, path: str, *, sibling: str | None) -> str:
     """
     if chat_file.file_type == ARCHIVE:
         parts = [
-            f"\n---\nAttached archive: {chat_file.filename} ({_size(chat_file)}), "
+            f"\n---\nAttached archive: {_named(chat_file.filename)} ({_size(chat_file)}), "
             f"unpacked into your workspace at {path}/ - the same tree the archive holds"
         ]
     else:
         parts = [
-            f"\n---\nAttached file: {chat_file.filename} "
+            f"\n---\nAttached file: {_named(chat_file.filename)} "
             f"({_size(chat_file)}, {chat_file.file_type}), "
             f"in your workspace at {path}"
         ]
     if sibling is not None:
         parts.append(f"\nIts text, extracted for you, is beside it at {sibling}")
     if chat_file.parsed_content:
-        parts.append(f"\nFirst {HEAD_LINES} lines:\n```\n{_head(chat_file.parsed_content)}\n```")
+        parts.append("\n" + as_data(f"First {HEAD_LINES} lines", _head(chat_file.parsed_content)))
     return "".join(parts)
 
 
@@ -297,7 +314,7 @@ def _too_large_to_show(chat_file: ChatFile) -> str:
     the fix is a smaller image rather than a better question.
     """
     return (
-        f"\n---\nAttached image: {chat_file.filename} ({_size(chat_file)}) - too large "
+        f"\n---\nAttached image: {_named(chat_file.filename)} ({_size(chat_file)}) - too large "
         "to show, and this agent has no workspace to read it from. Attach a smaller "
         "version, or give the agent the Sandbox capability."
     )
@@ -324,12 +341,12 @@ def _unstored(chat_file: ChatFile) -> str:
     cost it a tool call to discover a file that is not there.
     """
     parts = [
-        f"\n---\nAttached file: {chat_file.filename} "
+        f"\n---\nAttached file: {_named(chat_file.filename)} "
         f"({_size(chat_file)}, {chat_file.file_type}) - it could not be written to "
         "your workspace, so there is no file to open. Do not guess at why"
     ]
     if chat_file.parsed_content:
-        parts.append(f"\nFirst {HEAD_LINES} lines:\n```\n{_head(chat_file.parsed_content)}\n```")
+        parts.append("\n" + as_data(f"First {HEAD_LINES} lines", _head(chat_file.parsed_content)))
     return "".join(parts)
 
 
@@ -343,7 +360,7 @@ def _unreadable(chat_file: ChatFile) -> str:
     be opened.
     """
     return (
-        f"\n---\nAttached file: {chat_file.filename} "
+        f"\n---\nAttached file: {_named(chat_file.filename)} "
         f"({_size(chat_file)}, {chat_file.file_type}) - its text could not be extracted, "
         "and this agent has no workspace to open it from."
     )
@@ -357,7 +374,7 @@ def _archive_without_workspace(chat_file: ChatFile) -> str:
     skipped, so the person learns the fix is an agent with a workspace.
     """
     return (
-        f"\n---\nAttached archive: {chat_file.filename} ({_size(chat_file)}) - not "
+        f"\n---\nAttached archive: {_named(chat_file.filename)} ({_size(chat_file)}) - not "
         "opened: this agent has no workspace to unpack it into, so none of its files "
         "are available. Say so plainly, and do not guess at what it holds. Attach it "
         "to an agent with the Sandbox capability instead."
@@ -373,7 +390,7 @@ def _unprocessable(chat_file: ChatFile) -> str:
     all it can honestly say about it.
     """
     return (
-        f"\n---\nAttached file: {chat_file.filename} "
+        f"\n---\nAttached file: {_named(chat_file.filename)} "
         f"({_size(chat_file)}, {chat_file.file_type}) - it arrived but could not be "
         "processed, so its contents are unavailable."
     )
@@ -395,7 +412,7 @@ def _inline_budget_spent(chat_file: ChatFile) -> str:
     file deliberately if the answer needs it.
     """
     return (
-        f"\n---\nAttached image: {chat_file.filename} ({_size(chat_file)}) - not shown "
+        f"\n---\nAttached image: {_named(chat_file.filename)} ({_size(chat_file)}) - not shown "
         "inline: this turn has already reached the limit on how much image data it "
         "can carry."
     )
@@ -404,7 +421,7 @@ def _inline_budget_spent(chat_file: ChatFile) -> str:
 def _tiff_unshowable(chat_file: ChatFile) -> str:
     """A TIFF that yielded no usable page - a bomb, or every page over the cap."""
     return (
-        f"\n---\nAttached image: {chat_file.filename} ({_size(chat_file)}) - it could "
+        f"\n---\nAttached image: {_named(chat_file.filename)} ({_size(chat_file)}) - it could "
         "not be converted to an image the model can view."
     )
 
@@ -420,11 +437,11 @@ def _tiff_note(chat_file: ChatFile, conversion: TiffConversion) -> str | None:
     shown = len(conversion.images)
     if conversion.total is not None:
         return (
-            f"\n(Showing {shown} of {conversion.total} pages of {chat_file.filename}; "
+            f"\n(Showing {shown} of {conversion.total} pages of {_named(chat_file.filename)}; "
             "the rest are in the original.)"
         )
     return (
-        f"\n(Showing the first {shown} pages of {chat_file.filename}; additional pages "
+        f"\n(Showing the first {shown} pages of {_named(chat_file.filename)}; additional pages "
         "were omitted.)"
     )
 

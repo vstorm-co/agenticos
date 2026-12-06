@@ -1,12 +1,16 @@
 "use client";
 
 import { toolLookupName } from "@/lib/tool-identity";
-import { memo, useMemo, useState } from "react";
+import { memo, useMemo, useState, type ReactNode } from "react";
 import { toolIcon } from "@/lib/step-icons";
 import type { ToolCall } from "@/types";
 import { toolStep } from "@/lib/tool-steps";
 import { toolEntry } from "@/lib/tool-catalog";
 import { RawToolView } from "./tool-results/generic";
+import { RunPythonResult } from "./tool-results/run-python";
+import { CopyButton } from "./copy-button";
+import { NativeDisclosure } from "@/components/ui/native-disclosure";
+import { shownResult } from "@/lib/untrusted-text";
 import { AgentStep } from "./agent-step";
 import { platformCallError } from "./tool-results/platform-objects";
 import { AgentAvatar } from "@/components/agents/agent-avatar";
@@ -35,7 +39,7 @@ interface ToolCallCardProps {
   agents?: readonly DelegateRef[];
 }
 
-/** Diagnostic details stay raw; charts, media and question cards belong in the transcript. */
+/** Tool diagnostics are expandable; the transcript owns the produced cards. */
 export const ToolCallCard = memo(function ToolCallCard({
   toolCall,
   mcpServers,
@@ -55,7 +59,8 @@ export const ToolCallCard = memo(function ToolCallCard({
   // Its own state, not a kind of running: a parked call produces no result until
   // somebody decides, so a spinner here is a lie that never resolves.
   const isParked = toolCall.status === "awaiting_approval" || toolCall.status === "awaiting_answer";
-  const isError = toolCall.status === "error" || platformCallError(toolCall) !== null;
+  const platformError = platformCallError(toolCall);
+  const isError = toolCall.status === "error" || platformError !== null;
   // The servers are what turn `linear_create_issue` into "Linear · Create issue".
   // Nothing on a tool call says where it came from, so the prefix is matched against
   // the connections this caller has - see `useMcpToolServers`.
@@ -87,7 +92,15 @@ export const ToolCallCard = memo(function ToolCallCard({
               { name: delegate.name },
             )
       }
-      detail={delegate !== null ? null : step.detail}
+      // A failed call says why on its own line: the reason is what the reader
+      // needs, and it used to wait behind a click on a red row.
+      detail={
+        delegate !== null
+          ? null
+          : isError
+            ? (platformError ?? failureReason(toolCall.result) ?? step.detail)
+            : step.detail
+      }
       kind={step.kind}
       icon={toolIcon(step.kind === "mcp" ? toolCall.name : toolLookupName(toolCall), step.kind)}
       logoDomain={step.logoDomain}
@@ -103,12 +116,102 @@ export const ToolCallCard = memo(function ToolCallCard({
           />
         )
       }
-      state={isParked ? "parked" : isRunning ? "running" : isError ? "error" : "done"}
+      state={
+        isParked
+          ? "parked"
+          : isRunning
+            ? "running"
+            : isError
+              ? "error"
+              : toolCall.status === "unfinished"
+                ? "stopped"
+                : "done"
+      }
       parkedOn={toolCall.status === "awaiting_answer" ? "answer" : "approval"}
       expanded={expanded}
       onToggle={() => setExpanded((previous) => !previous)}
     >
-      <RawToolView toolCall={toolCall} resultText={resultText} />
+      {expanded && renderer === "run-python" ? (
+        <>
+          <RunPythonResult toolCall={toolCall} resultText={resultText} />
+          {Object.keys(toolCall.args).some((key) => key !== "code") && (
+            <ToolDiagnostics label={t("technicalDetails")}>
+              <RawToolView toolCall={toolCall} resultText="" />
+            </ToolDiagnostics>
+          )}
+        </>
+      ) : expanded && step.kind === "mcp" && !isError && resultText ? (
+        <>
+          <McpReadout resultText={resultText} />
+          {Object.keys(toolCall.args).length > 0 && (
+            <ToolDiagnostics label={t("technicalDetails")}>
+              <RawToolView toolCall={toolCall} resultText="" />
+            </ToolDiagnostics>
+          )}
+        </>
+      ) : (
+        <RawToolView toolCall={toolCall} resultText={resultText} />
+      )}
     </AgentStep>
   );
 });
+
+function McpReadout({ resultText }: { resultText: string }) {
+  const t = useTranslations("chat.tools");
+  const text = shownResult(resultText);
+  const json = structuredMcpResult(text);
+  return (
+    <div className="min-w-0 space-y-1.5">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-muted-foreground text-xs font-medium">{t("result")}</p>
+        <CopyButton text={json ?? text} />
+      </div>
+      <div
+        className="bg-background/60 border-foreground/10 max-h-80 overflow-auto rounded-lg border p-3 text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap focus-visible:outline-2 focus-visible:outline-offset-2"
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- keyboard users need to scroll long tool results
+        tabIndex={0}
+        role="region"
+        aria-label={t("result")}
+      >
+        {json === null ? text : <code className="font-mono text-xs">{json}</code>}
+      </div>
+    </div>
+  );
+}
+
+function structuredMcpResult(text: string): string | null {
+  if (!/^[\s]*[\[{]/.test(text)) return null;
+  try {
+    const parsed: unknown = JSON.parse(text);
+    return parsed !== null && typeof parsed === "object" ? JSON.stringify(parsed, null, 2) : null;
+  } catch {
+    return null;
+  }
+}
+
+function ToolDiagnostics({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <NativeDisclosure className="mt-2">
+      <summary className="text-muted-foreground hover:text-foreground cursor-pointer rounded-sm py-1 text-xs focus-visible:outline-2 focus-visible:outline-offset-2">
+        {label}
+      </summary>
+      {children}
+    </NativeDisclosure>
+  );
+}
+
+/**
+ * The first line of a failed call's result, without the protocol's own preamble.
+ *
+ * `MCP error -32001: 401 Bad credentials` reads as *401 Bad credentials*: the code
+ * is in the result the row opens, and the line is for the reason.
+ */
+export function failureReason(result: unknown): string | null {
+  if (typeof result !== "string") return null;
+  const line = result
+    .trim()
+    .split("\n", 1)[0]!
+    .replace(/^(?:mcp\s+)?error(?:\s+-?\d+)?\s*:\s*/i, "")
+    .trim();
+  return line === "" ? null : line;
+}

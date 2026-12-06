@@ -82,7 +82,9 @@ it("names ingestion settings for the person while retaining the technical collec
   await act(async () => {
     await params;
   });
-  await userEvent.click(await screen.findByRole("button", { name: "Settings" }));
+  // The collection's settings are edited from the tab that shows them.
+  await userEvent.click(await screen.findByRole("tab", { name: "How documents are read" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Edit" }));
   const dialog = await screen.findByRole("dialog", { name: "Ingestion settings" });
   expect(within(dialog).getByText(KB.name)).toHaveClass("font-medium");
   expect(within(dialog).getByText(KB.name)).not.toHaveClass("font-mono");

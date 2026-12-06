@@ -11,6 +11,7 @@ import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import { Bot, Library, Plus } from "lucide-react";
 
 import { AgentCard } from "@/components/agents/agent-card";
+import { AGENT_DOT, AGENT_LABEL, StatusDot } from "@/components/agents/status-badge";
 import { ImportAgentDialog } from "@/components/agents/import-dialog";
 import {
   AGENT_LIMIT_NOTICE_ID,
@@ -40,6 +41,7 @@ import {
 } from "@/components/ui";
 import { useAgentAttention, useAgentCeiling, useAgents, usePermissions } from "@/hooks";
 import { ROUTES } from "@/lib/constants";
+import { cn } from "@/lib/utils";
 import { resolvePreset } from "@/lib/dashboard/period";
 import { Perm } from "@/types/permissions";
 import type { Agent, AgentStatus } from "@/types/agents";
@@ -49,11 +51,6 @@ import { MAX_AGENT_CATEGORIES, MAX_AGENT_TAGS } from "@/lib/agent-labels";
 type Filter = "all" | AgentStatus;
 
 const FILTERS: Filter[] = ["all", "published", "draft", "archived"];
-const STATUS_LABEL: Record<AgentStatus, string> = {
-  published: "statusPublished",
-  draft: "statusDraft",
-  archived: "statusArchived",
-};
 
 /** The shared list-card, with this page's count line - honest about a filter
  * narrowing the view. */
@@ -75,12 +72,10 @@ function AgentsCard({
       namedByPage
       layout="grid"
       title={t("catalog")}
+      // The grid shows how many agents there are; a count earns its line only
+      // while a filter hides some of them.
       counted={
-        visible === null
-          ? null
-          : visible === total
-            ? t("shownCount", { count: total })
-            : t("shownOfTotal", { visible, total })
+        visible !== null && visible !== total ? t("shownOfTotal", { visible, total }) : undefined
       }
       controls={controls}
     >
@@ -182,35 +177,61 @@ export default function AgentsPage() {
       ? (clone.variables ?? archive.variables ?? unarchive.variables ?? remove.variables)
       : undefined;
 
-  // Both controls narrow the gallery, so they live in its card header - the
-  // container's own controls slot, like every list card's.
+  const inlineFilters = (
+    <>
+      <ProjectFilter value={projectId} onChange={setProjectId} fullLabel />
+      <div className="contents max-md:flex max-md:flex-col max-md:gap-1">
+        <span className="text-muted-foreground text-xs md:hidden" aria-hidden>
+          {t("filterByStatus")}
+        </span>
+        <Select value={filter} onValueChange={(value) => setFilter(value as Filter)}>
+          <SelectTrigger
+            size="sm"
+            className="touch:min-h-11 w-32 sm:w-36"
+            aria-label={t("filterByStatus")}
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {FILTERS.map((entry) => (
+              <SelectItem key={entry} value={entry}>
+                {entry === "all" ? (
+                  tAdmin("all")
+                ) : (
+                  // The colours the cards' avatar rings use: the filter is their legend.
+                  <span className="inline-flex items-center gap-2">
+                    <StatusDot className={cn("size-2", AGENT_DOT[entry])} />
+                    {tStatus(AGENT_LABEL[entry])}
+                  </span>
+                )}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+    </>
+  );
+  const hasLabels =
+    categoryOptions.length > 0 || tagOptions.length > 0 || categories.length > 0 || tags.length > 0;
+
   const galleryControls = (
     <div data-tour="agents-filters" className="flex min-w-0 flex-wrap items-center gap-2">
-      <ProjectFilter value={projectId} onChange={setProjectId} />
       <SearchInput
         value={query}
         onChange={setQuery}
         placeholder={t("searchAgents2")}
-        className="min-w-0 flex-1 sm:flex-none"
+        className="min-w-0 max-md:flex-1 max-md:[&_input]:h-11"
       />
-
-      <Select value={filter} onValueChange={(value) => setFilter(value as Filter)}>
-        <SelectTrigger size="sm" className="w-32 sm:w-36" aria-label={t("filterByStatus")}>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {FILTERS.map((entry) => (
-            <SelectItem key={entry} value={entry}>
-              {entry === "all" ? tAdmin("all") : tStatus(STATUS_LABEL[entry])}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      {(categoryOptions.length > 0 ||
-        tagOptions.length > 0 ||
-        categories.length > 0 ||
-        tags.length > 0) && (
-        <ListFilters compact active={categories.length + tags.length}>
+      <ListFilters
+        compact
+        mobilePopover
+        active={categories.length + tags.length}
+        desktopInline={{
+          controls: inlineFilters,
+          active: Number(projectId !== null) + Number(filter !== "all"),
+        }}
+      >
+        {hasLabels && (
           <div className="grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center max-sm:[&>button]:w-full max-sm:[&>button]:justify-between">
             <LabelFilter
               options={categoryOptions}
@@ -233,8 +254,8 @@ export default function AgentsPage() {
               max={MAX_AGENT_TAGS}
             />
           </div>
-        </ListFilters>
-      )}
+        )}
+      </ListFilters>
     </div>
   );
 

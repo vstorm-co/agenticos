@@ -36,7 +36,7 @@ from sqlalchemy import delete as sql_delete
 from sqlalchemy import update as sql_update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import aliased
+from sqlalchemy.orm import aliased, load_only
 
 from app.db.locks import LockScope, hold_subject
 from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus, ToolApproval
@@ -194,6 +194,34 @@ async def get_run(db: AsyncSession, run_id: UUID, *, organization_id: UUID) -> W
         )
     )
     return result.scalar_one_or_none()
+
+
+async def workflows_for_runs(
+    db: AsyncSession, *, run_ids: set[UUID], organization_id: UUID, public_only: bool
+) -> dict[UUID, Workflow]:
+    """The owning workflows of matching runs in the organization, keyed by run ID."""
+    query = (
+        select(WorkflowRun.id, Workflow)
+        .join(Workflow, Workflow.id == WorkflowRun.workflow_id)
+        .options(
+            load_only(
+                Workflow.id,
+                Workflow.organization_id,
+                Workflow.owner_user_id,
+                Workflow.visibility,
+                Workflow.name,
+            )
+        )
+        .where(
+            WorkflowRun.id.in_(run_ids),
+            WorkflowRun.organization_id == organization_id,
+            Workflow.organization_id == organization_id,
+        )
+    )
+    if public_only:
+        query = query.where(WorkflowRun.public_origin.is_(True))
+    result = await db.execute(query)
+    return dict(result.all())
 
 
 async def run_organization_id(db: AsyncSession, run_id: UUID) -> UUID | None:

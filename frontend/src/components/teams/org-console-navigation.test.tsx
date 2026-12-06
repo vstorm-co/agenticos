@@ -63,7 +63,7 @@ it("previews presentation through the selected role, without impersonating anyon
   const preview = screen.getByRole("complementary", { name: "Navigation preview" });
   expect(within(preview).queryByText("Activity")).toBeNull();
   expect(within(preview).getByText("Agents")).toBeVisible();
-  await userEvent.click(screen.getByRole("button", { name: "Simple assistant" }));
+  await userEvent.click(screen.getByRole("radio", { name: "Simple" }));
   await waitFor(() => expect(screen.getByRole("combobox", { name: "Role" })).toBeDisabled());
   expect(within(preview).queryByText("Agents")).toBeNull();
   expect(save).not.toHaveBeenCalled();
